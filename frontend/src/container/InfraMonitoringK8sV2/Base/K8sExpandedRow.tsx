@@ -13,6 +13,10 @@ import TanStackTable, {
 import { CornerDownRight } from '@signozhq/icons';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
+import {
+	applySerializedParams,
+	serialize,
+} from 'lib/compositeQuery/serializer';
 import { v4 as uuid } from 'uuid';
 import { useQueryState } from 'nuqs';
 import { useGlobalTimeStore } from 'store/globalTime';
@@ -39,7 +43,6 @@ import styles from './K8sExpandedRow.module.scss';
 import { buildExpressionFromGroupMeta } from './utils';
 import { logInfraColumnSortedEvent } from 'container/InfraMonitoringK8sV2/Base/events';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
-import { QueryParams } from 'constants/query';
 
 const EXPANDED_ROW_LIMIT = 10;
 
@@ -268,10 +271,7 @@ export function K8sExpandedRow<
 
 		const searchParams = getUnstableCurrentSearchParams();
 
-		searchParams.set(
-			QueryParams.compositeQuery,
-			encodeURIComponent(JSON.stringify(updatedQuery)),
-		);
+		applySerializedParams(serialize(updatedQuery), searchParams);
 
 		searchParams.delete(INFRA_MONITORING_K8S_PARAMS_KEYS.GROUP_BY);
 		searchParams.delete(INFRA_MONITORING_K8S_PARAMS_KEYS.EXPANDED);
