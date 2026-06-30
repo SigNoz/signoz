@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { cloneDeep, isEqual } from 'lodash-es';
+import { deserialize } from 'lib/compositeQuery/serializer';
+import { isEqual, omit } from 'lodash-es';
 import { withBasePath } from 'utils/basePath';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 
@@ -32,23 +33,14 @@ const areUrlsEffectivelySame = (url1: URL, url2: URL): boolean => {
 	return [...allParams].every((param) => {
 		if (param === 'compositeQuery') {
 			try {
-				const query1 = params1.get('compositeQuery');
-				const query2 = params2.get('compositeQuery');
+				const decoded1 = deserialize(params1);
+				const decoded2 = deserialize(params2);
 
-				if (!query1 || !query2) {
+				if (!decoded1 || !decoded2) {
 					return false;
 				}
 
-				const decoded1 = JSON.parse(decodeURIComponent(query1));
-				const decoded2 = JSON.parse(decodeURIComponent(query2));
-
-				const filtered1 = cloneDeep(decoded1);
-				const filtered2 = cloneDeep(decoded2);
-
-				delete filtered1.id;
-				delete filtered2.id;
-
-				return isEqual(filtered1, filtered2);
+				return isEqual(omit(decoded1, 'id'), omit(decoded2, 'id'));
 			} catch (error) {
 				console.warn('Error comparing compositeQuery:', error);
 				return false;
