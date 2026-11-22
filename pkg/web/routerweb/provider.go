@@ -2,6 +2,8 @@ package routerweb
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"html/template"
 	"log/slog"
@@ -30,6 +32,7 @@ type provider struct {
 	logger        *slog.Logger
 	config        web.Config
 	indexContents []byte
+	indexETag     string
 	fileHandler   http.Handler
 }
 
@@ -71,6 +74,7 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 		logger:        logger,
 		config:        config,
 		indexContents: indexContents,
+		indexETag:     indexETag(indexContents),
 		fileHandler:   newPrecompressedHandler(http.Dir(config.Directory), config.Index),
 	}, nil
 }
@@ -109,7 +113,7 @@ func (provider *provider) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 	if err != nil {
 		// if no file can exist at this path, serve index.html
 		if isMissingFile(err) {
-			provider.serveIndex(rw)
+			provider.serveIndex(rw, req)
 			return
 		}
 
@@ -123,7 +127,7 @@ func (provider *provider) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 
 	if fi.IsDir() {
 		// path is a directory, serve index.html
-		provider.serveIndex(rw)
+		provider.serveIndex(rw, req)
 		return
 	}
 
@@ -169,7 +173,36 @@ func (provider *provider) matchAsset(req *http.Request, _ *mux.RouteMatch) bool 
 	return !fi.IsDir()
 }
 
-func (provider *provider) serveIndex(rw http.ResponseWriter) {
+func (provider *provider) serveIndex(rw http.ResponseWriter, req *http.Request) {
+	rw.Header().Set("ETag", provider.indexETag)
+
+	if (req.Method == http.MethodGet || req.Method == http.MethodHead) && matchesIfNoneMatch(req.Header.Values("If-None-Match"), provider.indexETag) {
+		rw.WriteHeader(http.StatusNotModified)
+		return
+	}
+
 	rw.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = rw.Write(provider.indexContents)
+}
+
+// Weak because the compression middleware may gzip the index after this
+// handler, so one ETag labels both the gzip and the plain body.
+func indexETag(contents []byte) string {
+	sum := sha256.Sum256(contents)
+	return `W/"` + hex.EncodeToString(sum[:16]) + `"`
+}
+
+func matchesIfNoneMatch(values []string, etag string) bool {
+	opaque := strings.TrimPrefix(etag, "W/")
+
+	for _, value := range values {
+		for _, candidate := range strings.Split(value, ",") {
+			candidate = strings.TrimSpace(candidate)
+			if candidate == "*" || strings.TrimPrefix(candidate, "W/") == opaque {
+				return true
+			}
+		}
+	}
+
+	return false
 }
