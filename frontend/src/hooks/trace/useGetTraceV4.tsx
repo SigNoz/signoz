@@ -1,4 +1,6 @@
 import { useQuery, UseQueryResult } from 'react-query';
+import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
+import type { ErrorType } from 'api/generatedAPIInstance';
 import getTraceV4 from 'api/trace/getTraceV4';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { ErrorResponse, SuccessResponse } from 'types/api';
@@ -23,7 +25,7 @@ const useGetTraceV4 = (props: GetTraceV4PayloadProps): UseTraceV4 =>
 
 type UseTraceV4 = UseQueryResult<
 	SuccessResponse<GetTraceV4SuccessResponse> | ErrorResponse,
-	unknown
+	ErrorType<RenderErrorResponseDTO>
 >;
 
 export default useGetTraceV4;

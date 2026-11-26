@@ -25,8 +25,7 @@ import TimelineV3 from 'components/TimelineV3/TimelineV3';
 import { convertTimeToRelevantUnit } from 'utils/traceUtils';
 import { useCopySpanLink } from 'hooks/trace/useCopySpanLink';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { useSelectedSpanId } from 'pages/TraceDetailsV3/hooks/useSelectedSpanId';
 import { colorToRgb } from 'lib/uPlotLib/utils/generateColor';
 import {
 	ChevronDown,
@@ -696,19 +695,16 @@ function Success(props: ISuccessProps): JSX.Element {
 		setSelectedSpanToAddToFunnel(span);
 	}, []);
 
-	const { safeNavigate } = useSafeNavigate();
+	const [selectedSpanId, setSelectedSpanId] = useSelectedSpanId();
 
 	const handleSpanClick = useCallback(
 		(span: SpanV3): void => {
 			setSelectedSpan(span);
-			const params = getUnstableCurrentSearchParams();
-			if (span?.span_id) {
-				params.set('spanId', span?.span_id);
+			if (span?.span_id && span.span_id !== selectedSpanId) {
+				setSelectedSpanId(span.span_id);
 			}
-
-			safeNavigate({ search: params.toString() }, { replace: true });
 		},
-		[setSelectedSpan, safeNavigate],
+		[setSelectedSpan, selectedSpanId, setSelectedSpanId],
 	);
 
 	// Left side columns using TanStack React Table (extensible for future columns)
