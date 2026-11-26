@@ -450,8 +450,8 @@ export const SpanDuration = memo(function SpanDuration({
 				className={styles.spanBar}
 				style={
 					{
-						left: `${leftOffset}%`,
 						width: `${width}%`,
+						'--span-left': `${leftOffset}%`,
 						'--span-color': effectiveColor,
 						'--span-color-rgb': rgbColor,
 						'--span-text-color': spanTextColor,
@@ -868,7 +868,6 @@ function Success(props: ISuccessProps): JSX.Element {
 						className={styles.sidebarHeader}
 						style={{ width: sidebarWidth, flexShrink: 0 }}
 					/>
-					<div className={styles.resizeHandleHeader} />
 					<div className={styles.statusHeader} />
 					<div className={styles.timelineHeader}>
 						<TimelineV3

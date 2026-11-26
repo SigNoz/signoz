@@ -63,11 +63,6 @@
 	border-right: 1px solid var(--l2-border);
 }
 
-.resizeHandleHeader {
-	width: 4px;
-	flex-shrink: 0;
-}
-
 .statusHeader {
 	width: 50px;
 	flex-shrink: 0;
@@ -438,14 +433,23 @@
 	cursor: pointer;
 }
 
+$span-bar-padding-x: 8px;
+$span-bar-border-width: 1px;
+
 .spanBar {
 	position: absolute;
+	// Padding and border set a minimum width; shift short bars near the
+	// trace end left so they don't overflow the track.
+	left: min(
+		var(--span-left),
+		calc(100% - #{2 * ($span-bar-padding-x + $span-bar-border-width)})
+	);
 	height: 18px;
 	top: 3px;
 	border-radius: 2px;
 	display: flex;
 	align-items: center;
-	padding: 0 8px;
+	padding: 0 $span-bar-padding-x;
 	overflow: hidden;
 	cursor: pointer;
 	white-space: nowrap;
@@ -453,7 +457,7 @@
 	// the darkened light-mode fill. See SpanDuration in Success.tsx.
 	color: var(--span-text-color);
 	background-color: var(--span-color);
-	border: 1px solid transparent;
+	border: $span-bar-border-width solid transparent;
 }
 
 .spanInfo {
