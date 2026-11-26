@@ -59,14 +59,15 @@ import styles from './Success.module.scss';
 const LazyEventDotPopover = memo(function LazyEventDotPopover({
 	event,
 	spanTimestamp,
-	dotLeft,
+	dotOffset,
 	isError,
 	dotBg,
 	dotBorder,
 }: {
 	event: EventV3;
 	spanTimestamp: number;
-	dotLeft: number;
+	/** Percent of the row, from the bar's left edge. */
+	dotOffset: number;
 	isError: boolean;
 	dotBg: string;
 	dotBorder: string;
@@ -91,7 +92,7 @@ const LazyEventDotPopover = memo(function LazyEventDotPopover({
 			className={cx(styles.eventDot, isError && styles.hasError)}
 			style={
 				{
-					left: `${dotLeft}%`,
+					left: `calc(var(--bar-left) + ${dotOffset}%)`,
 					'--event-dot-bg': isError ? undefined : dotBg,
 					'--event-dot-border': isError ? undefined : dotBorder,
 				} as React.CSSProperties
@@ -443,6 +444,7 @@ export const SpanDuration = memo(function SpanDuration({
 				[styles.isSelectedNonMatching]: isSelectedNonMatching,
 				[styles.isDimmed]: isDimmed,
 			})}
+			style={{ '--span-left': `${leftOffset}%` } as React.CSSProperties}
 			data-testid={`span-duration-${span.span_id}`}
 			onClick={(): void => handleSpanClick(span)}
 		>
@@ -450,7 +452,6 @@ export const SpanDuration = memo(function SpanDuration({
 				className={styles.spanBar}
 				style={
 					{
-						left: `${leftOffset}%`,
 						width: `${width}%`,
 						'--span-color': effectiveColor,
 						'--span-color-rgb': rgbColor,
@@ -473,8 +474,8 @@ export const SpanDuration = memo(function SpanDuration({
 					((eventTimeMs - span.timestamp) / spanDurationMs) * 100;
 				const clampedOffset = Math.max(1, Math.min(eventOffsetPercent, 99));
 				const { isError } = event;
-				// Position relative to the span bar: leftOffset% + clampedOffset% of width%
-				const dotLeft = leftOffset + (clampedOffset / 100) * width;
+				// Position within the span bar: clampedOffset% of width%
+				const dotOffset = (clampedOffset / 100) * width;
 				const parts = rgbColor.split(', ');
 				const dotBg = `rgb(${parts
 					.map((c) => Math.round(Number(c) * 0.7))
@@ -487,7 +488,7 @@ export const SpanDuration = memo(function SpanDuration({
 						key={`${span.span_id}-event-${event.name}-${event.timeUnixNano}`}
 						event={event}
 						spanTimestamp={span.timestamp}
-						dotLeft={dotLeft}
+						dotOffset={dotOffset}
 						isError={isError}
 						dotBg={dotBg}
 						dotBorder={dotBorder}
@@ -868,7 +869,6 @@ function Success(props: ISuccessProps): JSX.Element {
 						className={styles.sidebarHeader}
 						style={{ width: sidebarWidth, flexShrink: 0 }}
 					/>
-					<div className={styles.resizeHandleHeader} />
 					<div className={styles.statusHeader} />
 					<div className={styles.timelineHeader}>
 						<TimelineV3
