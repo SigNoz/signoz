@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { navigate } from 'lib/router/navigation';
 import { useAppParams } from 'lib/router/useAppParams';
 import { Skeleton } from 'antd';
 import useGetTraceFlamegraphV3 from 'hooks/trace/useGetTraceFlamegraphV3';
-import useUrlQuery from 'hooks/useUrlQuery';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import { COLOR_BY_FIELDS } from '../constants';
+import { useSelectedSpanId } from '../hooks/useSelectedSpanId';
 import { useTraceStore } from '../stores/traceStore';
 import Error from '../TraceWaterfall/TraceWaterfallStates/Error/Error';
 import { mergeTelemetryFieldKeys } from '../utils/previewFields';
@@ -29,24 +27,24 @@ function TraceFlamegraph({
 	totalSpansCount,
 }: TraceFlamegraphProps): JSX.Element {
 	const { id: traceId } = useAppParams<'id'>();
-	const urlQuery = useUrlQuery();
+	const [selectedSpanId, setSelectedSpanId] = useSelectedSpanId();
 	const [firstSpanAtFetchLevel, setFirstSpanAtFetchLevel] = useState<string>(
-		urlQuery.get('spanId') || '',
+		selectedSpanId || '',
 	);
 
 	useEffect(() => {
-		setFirstSpanAtFetchLevel(urlQuery.get('spanId') || '');
-	}, [urlQuery]);
+		setFirstSpanAtFetchLevel(selectedSpanId || '');
+	}, [selectedSpanId]);
 
-	const handleSpanClick = useCallback((spanId: string): void => {
-		setFirstSpanAtFetchLevel(spanId);
-		const searchParams = getUnstableCurrentSearchParams();
-		//tood: use from query params constants
-		if (searchParams.get('spanId') !== spanId) {
-			searchParams.set('spanId', spanId);
-			navigate({ search: searchParams.toString() }, { replace: true });
-		}
-	}, []);
+	const handleSpanClick = useCallback(
+		(spanId: string): void => {
+			setFirstSpanAtFetchLevel(spanId);
+			if (selectedSpanId !== spanId) {
+				setSelectedSpanId(spanId);
+			}
+		},
+		[selectedSpanId, setSelectedSpanId],
+	);
 
 	const previewFields = useTraceStore((s) => s.previewFields);
 	// Gate the fetch until prefs load, else selectFields (in the query key)
