@@ -1,5 +1,4 @@
 import { isEqual } from 'lodash-es';
-import type { QueryKey } from 'react-query';
 import type { StateCreator } from 'zustand';
 import type {
 	DashboardtypesGettableDashboardV2DTO,
@@ -13,16 +12,6 @@ import type {
 	DashboardControlsInput,
 } from '../../controls/types';
 import type { DashboardStore } from '../useDashboardStore';
-
-/**
- * The react-query entry a host loaded the dashboard into, and how to read the
- * dashboard out of it. Must be referentially stable (module-level).
- */
-export interface DashboardQuerySource {
-	queryKey: QueryKey;
-	// `never` accepts any host's response type; the one caller casts at the boundary.
-	select: (response: never) => DashboardtypesGettableDashboardV2DTO | undefined;
-}
 
 /**
  * Runs a panel's query, when not via `POST /api/v5/query_range`. `key` joins
@@ -45,8 +34,8 @@ export interface QueryRunner {
  */
 export interface EditContextSlice {
 	dashboardId: string;
-	/** `null` reads the dashboards API entry for `dashboardId`. */
-	dashboardQuerySource: DashboardQuerySource | null;
+	/** The host's dashboard on a read-only mount; `null` reads the dashboards API cache, which edits patch. */
+	readOnlyDashboard: DashboardtypesGettableDashboardV2DTO | null;
 	refetch: () => void;
 	readOnly: boolean;
 	/** Resolved: the host's `controls` over the defaults, writing ones off when read-only. */
@@ -56,7 +45,7 @@ export interface EditContextSlice {
 	setEditContext: (ctx: {
 		dashboardId: string;
 		refetch: () => void;
-		querySource?: DashboardQuerySource;
+		dashboard?: DashboardtypesGettableDashboardV2DTO;
 		readOnly?: boolean;
 		controls?: DashboardControlsInput;
 		queryRunner?: QueryRunner;
@@ -70,7 +59,7 @@ export const createEditContextSlice: StateCreator<
 	EditContextSlice
 > = (set, get) => ({
 	dashboardId: '',
-	dashboardQuerySource: null,
+	readOnlyDashboard: null,
 	refetch: (): void => undefined,
 	readOnly: false,
 	controls: resolveControls(undefined, false),
@@ -78,8 +67,8 @@ export const createEditContextSlice: StateCreator<
 	// Idempotent (no-op when unchanged) so it's safe to call during render.
 	setEditContext: (ctx): void => {
 		const prev = get();
-		const querySource = ctx.querySource ?? null;
 		const readOnly = ctx.readOnly ?? false;
+		const readOnlyDashboard = readOnly ? (ctx.dashboard ?? null) : null;
 		// Hosts pass `controls` inline, so compare by value, not reference.
 		const controls = resolveControls(ctx.controls, readOnly);
 		const queryRunner = ctx.queryRunner ?? null;
@@ -87,7 +76,7 @@ export const createEditContextSlice: StateCreator<
 			prev.dashboardId === ctx.dashboardId &&
 			prev.refetch === ctx.refetch &&
 			prev.readOnly === readOnly &&
-			prev.dashboardQuerySource === querySource &&
+			prev.readOnlyDashboard === readOnlyDashboard &&
 			isEqual(prev.controls, controls) &&
 			// The key identifies a runner, so an inline one doesn't re-seed on every render.
 			prev.queryRunner?.key === queryRunner?.key
@@ -96,7 +85,7 @@ export const createEditContextSlice: StateCreator<
 		}
 		set({
 			dashboardId: ctx.dashboardId,
-			dashboardQuerySource: querySource,
+			readOnlyDashboard,
 			refetch: ctx.refetch,
 			readOnly,
 			controls,

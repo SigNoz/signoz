@@ -9,10 +9,7 @@ import PanelsAndSectionsLayout from './PanelsAndSectionsLayout';
 import { useResolvedVariables } from './hooks/useResolvedVariables';
 import { useSyncVariablesForSuggestions } from './hooks/useSyncVariablesForSuggestions';
 import { useDashboardStore } from './store/useDashboardStore';
-import type {
-	DashboardQuerySource,
-	QueryRunner,
-} from './store/slices/editContextSlice';
+import type { QueryRunner } from './store/slices/editContextSlice';
 import type { DashboardControlsInput } from './controls/types';
 import { hasVisibleControl } from './controls/dashboardControls';
 import { useDashboardControlGroup } from './controls/useDashboardControlGroup';
@@ -28,8 +25,6 @@ import { resolveDashboardImage } from 'pages/DashboardPage/DashboardContainer/da
 interface DashboardContainerProps {
 	dashboard: DashboardtypesGettableDashboardV2DTO;
 	refetch: () => void;
-	/** Where the host cached `dashboard`; defaults to the dashboards API entry. */
-	querySource?: DashboardQuerySource;
 	/** View-only mount: no edit affordance, no write, no server freshness probe. */
 	readOnly?: boolean;
 	/** What renders; omitted controls are shown. Writing controls are off when read-only. */
@@ -41,7 +36,6 @@ interface DashboardContainerProps {
 function DashboardContainer({
 	dashboard,
 	refetch,
-	querySource,
 	readOnly = false,
 	controls,
 	queryRunner,
@@ -68,7 +62,7 @@ function DashboardContainer({
 	setEditContext({
 		dashboardId: dashboard.id,
 		refetch,
-		querySource,
+		dashboard,
 		readOnly,
 		controls,
 		queryRunner,

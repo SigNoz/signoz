@@ -1,15 +1,11 @@
 import { useCallback } from 'react';
 
-import {
-	getGetSystemDashboardQueryKey,
-	useGetSystemDashboard,
-} from 'api/generated/services/dashboard';
+import { useGetSystemDashboard } from 'api/generated/services/dashboard';
 import type { GetSystemDashboardQueryError } from 'api/generated/services/dashboard';
 import type {
 	DashboardtypesGettableDashboardV2DTO,
 	GetSystemDashboard200,
 } from 'api/generated/services/sigNoz.schemas';
-import type { DashboardQuerySource } from 'pages/DashboardPage/DashboardContainer/store/slices/editContextSlice';
 
 const SYSTEM_DASHBOARD_NAME = 'ai-o11y-overview';
 
@@ -23,11 +19,6 @@ const selectDashboard = (
 		...response.data,
 		id: DASHBOARD_ID,
 	}) as DashboardtypesGettableDashboardV2DTO;
-
-export const SYSTEM_DASHBOARD_SOURCE: DashboardQuerySource = {
-	queryKey: getGetSystemDashboardQueryKey({ name: SYSTEM_DASHBOARD_NAME }),
-	select: selectDashboard,
-};
 
 export interface UseSystemDashboardResult {
 	dashboard: DashboardtypesGettableDashboardV2DTO | undefined;

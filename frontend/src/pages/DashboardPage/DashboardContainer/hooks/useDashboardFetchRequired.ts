@@ -22,9 +22,8 @@ const selectDashboardV2 = (
 
 /**
  * Dashboard accessor for components rendered inside a loaded dashboard subtree. The
- * root owns the fetch and publishes where it cached the dashboard
- * (`dashboardQuerySource`); this observes that entry without fetching, and throws if
- * it's empty — turning a silent `undefined` into a loud programmer error. It also
+ * root owns the fetch; this observes the dashboards API entry without fetching (or
+ * reads the host's `readOnlyDashboard`), and throws if it's empty — turning a silent `undefined` into a loud programmer error. It also
  * derives spec collections (`variables`) since the dashboard is guaranteed here.
  *
  * Prefer this over `useDashboardFetch` outside the two root pages; the
@@ -32,21 +31,19 @@ const selectDashboardV2 = (
  */
 export function useDashboardFetchRequired(): UseDashboardFetchRequiredResult {
 	const dashboardId = useDashboardStore((s) => s.dashboardId);
-	const source = useDashboardStore((s) => s.dashboardQuerySource);
-	const queryKey =
-		source?.queryKey ?? getGetDashboardV2QueryKey({ id: dashboardId });
-	const select = source?.select ?? selectDashboardV2;
+	const readOnlyDashboard = useDashboardStore((s) => s.readOnlyDashboard);
 	const refetch = useDashboardStore((s) => s.refetch);
 	// Observe only: the root owns the request, so this never fetches.
-	const { data: dashboard } = useQuery<
-		never,
+	const { data: cachedDashboard } = useQuery<
+		GetDashboardV2200,
 		unknown,
-		DashboardtypesGettableDashboardV2DTO | undefined
+		DashboardtypesGettableDashboardV2DTO
 	>({
-		queryKey,
-		select,
+		queryKey: getGetDashboardV2QueryKey({ id: dashboardId }),
+		select: selectDashboardV2,
 		enabled: false,
 	});
+	const dashboard = readOnlyDashboard ?? cachedDashboard;
 
 	const variables = useMemo(
 		() => dashboard?.spec?.variables ?? [],
