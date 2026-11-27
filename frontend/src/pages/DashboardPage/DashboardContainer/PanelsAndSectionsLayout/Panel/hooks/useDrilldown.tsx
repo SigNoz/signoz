@@ -90,17 +90,17 @@ export function useDrilldown(
 	// Drilldown only for builder-authored panels with a query to drill into (PromQL /
 	// ClickHouse have no builder context to refine). A panel whose builder queries
 	// are all disabled draws only formulas, which have no series to drill into.
-	const showDrilldown = useDashboardControl('panelActions.drilldown');
+	const isDrilldownVisible = useDashboardControl('panelActions.drilldown');
 	const enableDrillDown = useMemo(() => {
 		const queryType = getPanelQueryType(panel);
 		return (
-			showDrilldown &&
+			isDrilldownVisible &&
 			getPanelDefinition(kind).actions.drilldown &&
 			!!queryType &&
 			isBuilderQueryType(queryType) &&
 			getBuilderQueries(queries).some((query) => !query.disabled)
 		);
-	}, [showDrilldown, kind, panel, queries]);
+	}, [isDrilldownVisible, kind, panel, queries]);
 
 	const slotQuery = useMemo(
 		() => fromPerses(queries, panelType),

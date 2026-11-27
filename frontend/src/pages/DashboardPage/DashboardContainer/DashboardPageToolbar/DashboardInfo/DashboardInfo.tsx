@@ -30,7 +30,7 @@ import { useDashboardEditContext } from '../../hooks/useDashboardEditContext';
 import { useDashboardControlGroup } from '../../controls/useDashboardControlGroup';
 
 // The tag cluster keeps a fixed footprint so a long title ellipsizes around it
-// instead of collapsing the tags: titleControls up to two tags, then a `+N` overflow badge.
+// instead of collapsing the tags: show up to two tags, then a `+N` overflow badge.
 const MAX_VISIBLE_TAGS = 2;
 
 interface DashboardInfoProps {

@@ -3,7 +3,7 @@ import type {
 	DashboardtypesGettableDashboardV2DTO,
 	GetDashboardV2200,
 } from 'api/generated/services/sigNoz.schemas';
-import { render, screen, waitFor } from 'tests/test-utils';
+import { render, screen } from 'tests/test-utils';
 
 import { dashboardResponse } from '../../stories/__story_mockdata__/dashboard';
 import { DEFAULT_CONTROLS } from '../controls/dashboardControls';
@@ -50,7 +50,7 @@ function LockdownHost({ panels }: { panels: number }): JSX.Element | null {
 		<DashboardContainer
 			dashboard={data.data}
 			refetch={jest.fn()}
-			source={SOURCE}
+			querySource={SOURCE}
 			readOnly
 			controls={ALL_CONTROLS_OFF}
 		/>
@@ -87,9 +87,7 @@ describe('DashboardContainer lockdown', () => {
 	it('renders nothing interactive with every control off on a read-only mount', async () => {
 		render(<LockdownHost panels={3} />);
 
-		await waitFor(() =>
-			expect(screen.getAllByTestId(/^panel-/).length).toBeGreaterThan(0),
-		);
+		await screen.findAllByTestId(/^panel-/);
 
 		expect(leakedInteractive()).toStrictEqual([]);
 	});
