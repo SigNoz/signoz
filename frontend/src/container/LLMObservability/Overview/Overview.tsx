@@ -5,10 +5,7 @@ import Spinner from 'components/Spinner';
 import DashboardContainer from 'pages/DashboardPage/DashboardContainer';
 import { EMBEDDED } from 'pages/DashboardPage/DashboardContainer/controls/presets';
 
-import {
-	SYSTEM_DASHBOARD_SOURCE,
-	useSystemDashboard,
-} from './hooks/useSystemDashboard';
+import { useSystemDashboard } from './hooks/useSystemDashboard';
 import styles from './Overview.module.scss';
 
 function Overview(): JSX.Element {
@@ -55,7 +52,6 @@ function Overview(): JSX.Element {
 			<DashboardContainer
 				dashboard={dashboard}
 				refetch={refetch}
-				querySource={SYSTEM_DASHBOARD_SOURCE}
 				readOnly
 				controls={EMBEDDED}
 			/>
