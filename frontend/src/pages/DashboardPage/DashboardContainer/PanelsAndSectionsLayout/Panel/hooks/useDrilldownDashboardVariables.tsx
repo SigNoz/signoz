@@ -45,8 +45,6 @@ export interface DrilldownVariableAction {
 }
 
 export interface UseDrilldownDashboardVariablesApi {
-	/** Whether the submenu has any entry to offer (gates the base-menu entry). */
-	hasFieldVariables: boolean;
 	/** Resolved menu entries, one per group-by field on the clicked point. */
 	actions: DrilldownVariableAction[];
 }
@@ -204,5 +202,5 @@ export function useDrilldownDashboardVariables({
 		],
 	);
 
-	return { hasFieldVariables: actions.length > 0, actions };
+	return { actions };
 }
