@@ -4,16 +4,14 @@ import { Alert } from 'antd';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import { LOCALSTORAGE } from 'constants/localStorage';
-import { useQuery } from 'react-query';
 import dayjs from 'dayjs';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
-import { identity, noop } from 'lodash-es';
+import { noop } from 'lodash-es';
 import DashboardContainer from 'pages/DashboardPage/DashboardContainer';
 import {
 	CHARTS_ONLY,
 	withControls,
 } from 'pages/DashboardPage/DashboardContainer/controls/presets';
-import type { DashboardQuerySource } from 'pages/DashboardPage/DashboardContainer/store/slices/editContextSlice';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
@@ -21,23 +19,12 @@ import { COST_METER_DASHBOARD } from './dashboard';
 
 import styles from './BreakDown.module.scss';
 
-// Built in the frontend, never fetched: the container reads it back from this cache entry.
-const REACT_QUERY_KEY = ['cost-meter-breakdown-dashboard'];
-const SOURCE: DashboardQuerySource = {
-	queryKey: REACT_QUERY_KEY,
-	select: identity,
-};
-
 const CONTROLS = withControls(CHARTS_ONLY, {
 	toolbar: { autoRefresh: false },
 });
 
 function BreakDown(): JSX.Element {
 	const { isCloudUser } = useGetTenantLicense();
-	useQuery(REACT_QUERY_KEY, () => COST_METER_DASHBOARD, {
-		initialData: COST_METER_DASHBOARD,
-		staleTime: Infinity,
-	});
 	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);
@@ -100,7 +87,6 @@ function BreakDown(): JSX.Element {
 			<DashboardContainer
 				dashboard={COST_METER_DASHBOARD}
 				refetch={noop}
-				querySource={SOURCE}
 				readOnly
 				controls={CONTROLS}
 			/>
