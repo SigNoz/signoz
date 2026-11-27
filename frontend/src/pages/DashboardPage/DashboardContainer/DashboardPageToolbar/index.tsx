@@ -17,6 +17,7 @@ import { getAbsoluteUrl } from 'utils/basePath';
 
 import { useCreatePanel } from '../hooks/useCreatePanel';
 import { useOptimisticPatch } from '../hooks/useOptimisticPatch';
+import { hasVisibleControl } from '../controls/dashboardControls';
 import { useDashboardControlGroup } from '../controls/useDashboardControlGroup';
 import { usePublicDashboardMeta } from '../DashboardSettings/PublicDashboard/usePublicDashboardMeta';
 import PanelTypeSelectionModal from '../PanelsAndSectionsLayout/Panel/PanelTypeSelectionModal/PanelTypeSelectionModal';
@@ -60,8 +61,8 @@ function DashboardPageToolbar(props: DashboardPageToolbarProps): JSX.Element {
 	const titleControls = useDashboardControlGroup('title');
 	const actionControls = useDashboardControlGroup('dashboardActions');
 	const toolbarControls = useDashboardControlGroup('toolbar');
-	const hasTitleRow = Object.values(titleControls).some(Boolean);
-	const hasActions = Object.values(actionControls).some(Boolean);
+	const hasTitleRow = hasVisibleControl(titleControls);
+	const hasActions = hasVisibleControl(actionControls);
 	const hasVisibleRows =
 		hasTitleRow ||
 		hasActions ||
@@ -225,14 +226,10 @@ function DashboardPageToolbar(props: DashboardPageToolbarProps): JSX.Element {
 						/>
 					</div>
 				)}
-				{toolbarControls.variables ? (
+				{/* Mounted even when hidden: the selectors seed and auto-select the values panels query with. */}
+				<div hidden={!toolbarControls.variables}>
 					<VariablesBar dashboard={dashboard} />
-				) : (
-					// Still mounted: the selectors seed and auto-select the values panels query with.
-					<div hidden>
-						<VariablesBar dashboard={dashboard} />
-					</div>
-				)}
+				</div>
 			</div>
 			<PanelTypeSelectionModal
 				open={isPickerOpen}

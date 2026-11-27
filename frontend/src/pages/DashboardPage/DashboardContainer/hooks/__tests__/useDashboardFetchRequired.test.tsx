@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { omit } from 'lodash-es';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { renderHook } from 'tests/test-utils';
 import {
@@ -7,6 +8,7 @@ import {
 	DashboardtypesVariableEnvelopeGithubComSigNozSignozPkgTypesDashboardtypesTextVariableSpecDTOKind as TextVariableKind,
 } from 'api/generated/services/sigNoz.schemas';
 
+import { dashboardResponse } from '../../../stories/__story_mockdata__/dashboard';
 import type { DashboardQuerySource } from '../../store/slices/editContextSlice';
 import { useDashboardFetchRequired } from '../useDashboardFetchRequired';
 
@@ -40,9 +42,15 @@ function textVariable(name: string): DashboardtypesVariableDTO {
 }
 
 function dashboardWith(
-	spec: Partial<DashboardtypesGettableDashboardV2DTO['spec']>,
+	variables: DashboardtypesVariableDTO[],
 ): DashboardtypesGettableDashboardV2DTO {
-	return { id: 'dash-1', spec } as DashboardtypesGettableDashboardV2DTO;
+	const { data } = dashboardResponse({
+		panels: 0,
+		sectioned: false,
+		variables: [],
+		locked: false,
+	});
+	return { ...data, spec: { ...data.spec, variables } };
 }
 
 function renderWithCache(
@@ -68,7 +76,7 @@ describe('useDashboardFetchRequired', () => {
 
 	it('reads the dashboards API entry when the host sets no source', () => {
 		const variables = [textVariable('region'), textVariable('tier')];
-		const dashboard = dashboardWith({ variables });
+		const dashboard = dashboardWith(variables);
 
 		const { result } = renderWithCache({ data: dashboard, status: 'success' });
 
@@ -98,7 +106,11 @@ describe('useDashboardFetchRequired', () => {
 	});
 
 	it('normalizes variables to an empty array when the spec has none', () => {
-		const { result } = renderWithCache({ data: dashboardWith({}) });
+		const dashboard = dashboardWith([]);
+		// Older payloads omit `variables`, which the generated type marks required.
+		const { result } = renderWithCache({
+			data: { ...dashboard, spec: omit(dashboard.spec, 'variables') },
+		});
 
 		expect(result.current.variables).toStrictEqual([]);
 	});

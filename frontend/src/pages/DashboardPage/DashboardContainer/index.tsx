@@ -14,6 +14,7 @@ import type {
 	QueryRunner,
 } from './store/slices/editContextSlice';
 import type { DashboardControlsInput } from './controls/types';
+import { hasVisibleControl } from './controls/dashboardControls';
 import { useDashboardControlGroup } from './controls/useDashboardControlGroup';
 import styles from './DashboardContainer.module.scss';
 import DashboardPageHeader from './components/DashboardPageHeader/DashboardPageHeader';
@@ -28,7 +29,7 @@ interface DashboardContainerProps {
 	dashboard: DashboardtypesGettableDashboardV2DTO;
 	refetch: () => void;
 	/** Where the host cached `dashboard`; defaults to the dashboards API entry. */
-	source?: DashboardQuerySource;
+	querySource?: DashboardQuerySource;
 	/** View-only mount: no edit affordance, no write, no server freshness probe. */
 	readOnly?: boolean;
 	/** What renders; omitted controls are shown. Writing controls are off when read-only. */
@@ -40,7 +41,7 @@ interface DashboardContainerProps {
 function DashboardContainer({
 	dashboard,
 	refetch,
-	source,
+	querySource,
 	readOnly = false,
 	controls,
 	queryRunner,
@@ -67,7 +68,7 @@ function DashboardContainer({
 	setEditContext({
 		dashboardId: dashboard.id,
 		refetch,
-		source,
+		querySource,
 		readOnly,
 		controls,
 		queryRunner,
@@ -84,9 +85,7 @@ function DashboardContainer({
 	const staleCheck = useDashboardStaleCheck(dashboard, refetch, {
 		enabled: !readOnly,
 	});
-	const showHeader = Object.values(useDashboardControlGroup('header')).some(
-		Boolean,
-	);
+	const hasHeader = hasVisibleControl(useDashboardControlGroup('header'));
 
 	if (!isTimeInitialized) {
 		return null;
@@ -102,7 +101,7 @@ function DashboardContainer({
 					<AutoRefreshTicker />
 				) : (
 					<>
-						{showHeader && <DashboardPageHeader title={name} image={image} />}
+						{hasHeader && <DashboardPageHeader title={name} image={image} />}
 						<DashboardPageToolbar dashboard={dashboard} handle={fullScreenHandle} />
 					</>
 				)}

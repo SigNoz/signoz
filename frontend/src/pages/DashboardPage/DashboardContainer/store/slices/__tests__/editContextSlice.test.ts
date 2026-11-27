@@ -31,7 +31,7 @@ describe('editContextSlice.setEditContext', () => {
 		store().setEditContext({
 			dashboardId: 'system',
 			refetch,
-			source: systemSource,
+			querySource: systemSource,
 			readOnly: true,
 		});
 
@@ -43,7 +43,7 @@ describe('editContextSlice.setEditContext', () => {
 		store().setEditContext({
 			dashboardId: 'system',
 			refetch,
-			source: systemSource,
+			querySource: systemSource,
 			readOnly: true,
 		});
 		store().setEditContext({ dashboardId: 'dash-1', refetch });

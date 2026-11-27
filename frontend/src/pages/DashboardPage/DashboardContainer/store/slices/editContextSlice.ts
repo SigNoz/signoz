@@ -56,7 +56,7 @@ export interface EditContextSlice {
 	setEditContext: (ctx: {
 		dashboardId: string;
 		refetch: () => void;
-		source?: DashboardQuerySource;
+		querySource?: DashboardQuerySource;
 		readOnly?: boolean;
 		controls?: DashboardControlsInput;
 		queryRunner?: QueryRunner;
@@ -78,7 +78,7 @@ export const createEditContextSlice: StateCreator<
 	// Idempotent (no-op when unchanged) so it's safe to call during render.
 	setEditContext: (ctx): void => {
 		const prev = get();
-		const source = ctx.source ?? null;
+		const querySource = ctx.querySource ?? null;
 		const readOnly = ctx.readOnly ?? false;
 		// Hosts pass `controls` inline, so compare by value, not reference.
 		const controls = resolveControls(ctx.controls, readOnly);
@@ -87,7 +87,7 @@ export const createEditContextSlice: StateCreator<
 			prev.dashboardId === ctx.dashboardId &&
 			prev.refetch === ctx.refetch &&
 			prev.readOnly === readOnly &&
-			prev.dashboardQuerySource === source &&
+			prev.dashboardQuerySource === querySource &&
 			isEqual(prev.controls, controls) &&
 			// The key identifies a runner, so an inline one doesn't re-seed on every render.
 			prev.queryRunner?.key === queryRunner?.key
@@ -96,7 +96,7 @@ export const createEditContextSlice: StateCreator<
 		}
 		set({
 			dashboardId: ctx.dashboardId,
-			dashboardQuerySource: source,
+			dashboardQuerySource: querySource,
 			refetch: ctx.refetch,
 			readOnly,
 			controls,

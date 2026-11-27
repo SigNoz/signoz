@@ -25,8 +25,8 @@ function DashboardEmptyState({
 	const { isPickerOpen, openPicker, closePicker, createPanel } =
 		useCreatePanel();
 	const requestSettings = useDashboardStore((s) => s.requestSettings);
-	const showConfigure = useDashboardControl('dashboardActions.configure');
-	const showNewPanel = useDashboardControl('dashboardActions.newPanel');
+	const isConfigureVisible = useDashboardControl('dashboardActions.configure');
+	const isNewPanelVisible = useDashboardControl('dashboardActions.newPanel');
 
 	return (
 		<section className={styles.emptyState} data-testid="dashboard-empty-state">
@@ -56,7 +56,7 @@ function DashboardEmptyState({
 				</div>
 
 				<div className={styles.steps}>
-					{showConfigure && (
+					{isConfigureVisible && (
 						<div className={styles.step}>
 							<div className={styles.stepText}>
 								<Configure size={14} className={styles.stepIcon} />
@@ -101,7 +101,7 @@ function DashboardEmptyState({
 						</div>
 					)}
 
-					{showNewPanel && (
+					{isNewPanelVisible && (
 						<div className={styles.step}>
 							<div className={styles.stepText}>
 								<img src={landscapeUrl} alt="" className={styles.stepIcon} />

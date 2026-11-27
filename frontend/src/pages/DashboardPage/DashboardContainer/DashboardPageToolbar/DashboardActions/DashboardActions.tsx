@@ -157,118 +157,105 @@ function DashboardActions({
 
 	// Unavailable items stay in the menu, carrying the reason; hidden ones are dropped.
 	const menuItems = useMemo<AuthZDropdownItemType[]>(() => {
-		const dashboardItems: AuthZGroupChildType[] = [
-			...(actionControls.rename
-				? [
-						{
-							type: 'item' as const,
-							value: 'rename',
-							testId: 'dashboard-action-rename',
-							label: 'Rename',
-							prefix: <PenLine size={14} />,
-							checks: editChecks,
-							...blockedBy(editDisabledTooltip),
-							onClick: onOpenRename,
-						},
-					]
-				: []),
-			// Clone creates a new dashboard, so it's not lock-gated.
-			...(actionControls.clone
-				? [
-						{
-							type: 'item' as const,
-							value: 'clone',
-							testId: 'dashboard-action-clone',
-							label: 'Clone dashboard',
-							prefix: <Copy size={14} />,
-							checks: cloneChecks,
-							loading: isCloning,
-							loadingTooltip: 'Cloning dashboard',
-							onClick: (): void => void handleClone(),
-						},
-					]
-				: []),
-			...(actionControls.lock
-				? [
-						{
-							type: 'item' as const,
-							value: 'lock',
-							testId: 'dashboard-action-lock',
-							label: isDashboardLocked ? 'Unlock dashboard' : 'Lock dashboard',
-							prefix: <LockKeyhole size={14} />,
-							checks: editChecks,
-							...blockedBy(lockDisabledTooltip),
-							onClick: onLockToggle,
-						},
-					]
-				: []),
-			...(actionControls.fullscreen
-				? [
-						{
-							type: 'item' as const,
-							value: 'fullscreen',
-							testId: 'dashboard-action-fullscreen',
-							label: 'Full screen',
-							prefix: <Fullscreen size={14} />,
-							onClick: handleEnterFullScreen,
-						},
-					]
-				: []),
-		];
-		const layoutItems: AuthZGroupChildType[] = actionControls.newSection
-			? [
-					{
-						type: 'item',
-						value: 'new-section',
-						testId: 'dashboard-action-new-section',
-						label: 'New section',
-						prefix: <SquareStack size={14} />,
-						checks: editChecks,
-						...blockedBy(editDisabledTooltip),
-						onClick: (): void => setIsNewSectionOpen(true),
-					},
-				]
-			: [];
+		const dashboardItems: AuthZGroupChildType[] = [];
+		if (actionControls.rename) {
+			dashboardItems.push({
+				type: 'item',
+				value: 'rename',
+				testId: 'dashboard-action-rename',
+				label: 'Rename',
+				prefix: <PenLine size={14} />,
+				checks: editChecks,
+				...blockedBy(editDisabledTooltip),
+				onClick: onOpenRename,
+			});
+		}
+		// Clone creates a new dashboard, so it's not lock-gated.
+		if (actionControls.clone) {
+			dashboardItems.push({
+				type: 'item',
+				value: 'clone',
+				testId: 'dashboard-action-clone',
+				label: 'Clone dashboard',
+				prefix: <Copy size={14} />,
+				checks: cloneChecks,
+				loading: isCloning,
+				loadingTooltip: 'Cloning dashboard',
+				onClick: (): void => void handleClone(),
+			});
+		}
+		if (actionControls.lock) {
+			dashboardItems.push({
+				type: 'item',
+				value: 'lock',
+				testId: 'dashboard-action-lock',
+				label: isDashboardLocked ? 'Unlock dashboard' : 'Lock dashboard',
+				prefix: <LockKeyhole size={14} />,
+				checks: editChecks,
+				...blockedBy(lockDisabledTooltip),
+				onClick: onLockToggle,
+			});
+		}
+		if (actionControls.fullscreen) {
+			dashboardItems.push({
+				type: 'item',
+				value: 'fullscreen',
+				testId: 'dashboard-action-fullscreen',
+				label: 'Full screen',
+				prefix: <Fullscreen size={14} />,
+				onClick: handleEnterFullScreen,
+			});
+		}
 
-		return [
-			...(dashboardItems.length
-				? [
-						{
-							type: 'group' as const,
-							value: 'group-dashboard',
-							label: 'Dashboard',
-							items: dashboardItems,
-						},
-					]
-				: []),
-			...(layoutItems.length
-				? [
-						{
-							type: 'group' as const,
-							value: 'group-layout',
-							label: 'Layout',
-							items: layoutItems,
-						},
-					]
-				: []),
-			...(actionControls.delete
-				? [
-						{ type: 'separator' as const, value: 'divider-danger' },
-						{
-							type: 'item' as const,
-							value: 'delete',
-							testId: 'dashboard-action-delete',
-							label: 'Delete dashboard',
-							prefix: <Trash2 size={14} />,
-							danger: true,
-							checks: deleteChecks,
-							// Independent of read/update, but a locked dashboard can't be removed.
-							...blockedBy(deleteDisabledTooltip),
-							onClick: confirmDeleteDashboard,
-						},
-					]
-				: []),
-		];
+		const layoutItems: AuthZGroupChildType[] = [];
+		if (actionControls.newSection) {
+			layoutItems.push({
+				type: 'item',
+				value: 'new-section',
+				testId: 'dashboard-action-new-section',
+				label: 'New section',
+				prefix: <SquareStack size={14} />,
+				checks: editChecks,
+				...blockedBy(editDisabledTooltip),
+				onClick: (): void => setIsNewSectionOpen(true),
+			});
+		}
+
+		const items: AuthZDropdownItemType[] = [];
+		if (dashboardItems.length) {
+			items.push({
+				type: 'group',
+				value: 'group-dashboard',
+				label: 'Dashboard',
+				items: dashboardItems,
+			});
+		}
+		if (layoutItems.length) {
+			items.push({
+				type: 'group',
+				value: 'group-layout',
+				label: 'Layout',
+				items: layoutItems,
+			});
+		}
+		if (actionControls.delete) {
+			items.push(
+				{ type: 'separator', value: 'divider-danger' },
+				{
+					type: 'item',
+					value: 'delete',
+					testId: 'dashboard-action-delete',
+					label: 'Delete dashboard',
+					prefix: <Trash2 size={14} />,
+					danger: true,
+					checks: deleteChecks,
+					// Independent of read/update, but a locked dashboard can't be removed.
+					...blockedBy(deleteDisabledTooltip),
+					onClick: confirmDeleteDashboard,
+				},
+			);
+		}
+		return items;
 	}, [
 		actionControls,
 		editChecks,
@@ -308,7 +295,7 @@ function DashboardActions({
 						variant="solid"
 						color="secondary"
 						prefix={<Configure size="md" />}
-						testId="actionControls-drawer"
+						testId="show-drawer"
 						disabled={!isEditable}
 						onClick={handleOpenSettings}
 						size="md"

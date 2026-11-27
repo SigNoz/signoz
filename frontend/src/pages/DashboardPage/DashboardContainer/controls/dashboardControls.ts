@@ -51,7 +51,7 @@ export const DEFAULT_CONTROLS: DashboardControls = {
  * `true` here regardless of what the host asked for. Exhaustive, so a new
  * control can't ship without deciding.
  */
-export const WRITING_CONTROLS: Record<DashboardControlId, boolean> = {
+export const CONTROL_WRITES_DASHBOARD: Record<DashboardControlId, boolean> = {
 	'header.breadcrumbs': false,
 	'header.share': false,
 	'header.feedback': false,
@@ -105,7 +105,8 @@ function resolveGroup<G extends DashboardControlGroup>(
 			typeof override === 'boolean'
 				? override
 				: (override?.[item] ?? defaults[item]);
-		const writes = WRITING_CONTROLS[`${group}.${item}` as DashboardControlId];
+		const writes =
+			CONTROL_WRITES_DASHBOARD[`${group}.${item}` as DashboardControlId];
 		return [item, requested && !(readOnly && writes)];
 	});
 	return Object.fromEntries(items) as DashboardControls[G];
@@ -125,6 +126,10 @@ export function resolveControls(
 		panelActions: resolveGroup('panelActions', input, readOnly),
 		viewModal: resolveGroup('viewModal', input, readOnly),
 	};
+}
+
+export function hasVisibleControl(group: Record<string, boolean>): boolean {
+	return Object.values(group).some(Boolean);
 }
 
 export function isControlVisible(

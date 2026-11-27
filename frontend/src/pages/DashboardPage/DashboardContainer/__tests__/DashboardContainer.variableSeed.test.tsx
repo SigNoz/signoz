@@ -51,7 +51,7 @@ function Host(): JSX.Element | null {
 		<DashboardContainer
 			dashboard={data.data}
 			refetch={jest.fn()}
-			source={SOURCE}
+			querySource={SOURCE}
 			readOnly
 		/>
 	);
