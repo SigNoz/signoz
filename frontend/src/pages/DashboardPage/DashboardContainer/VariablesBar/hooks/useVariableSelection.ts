@@ -136,9 +136,10 @@ export function useVariableSelection(
 		// nobody is asking any more and would overwrite the newer value.
 		Object.keys(fills).forEach((name) => {
 			const base = bases[name];
-			const now = selectionRef.current[name];
-			const moved = base && now ? !areSelectionsEqual(base, now) : base !== now;
-			if (moved) {
+			const latest = selectionRef.current[name];
+			const hasSelectionMoved =
+				base && latest ? !areSelectionsEqual(base, latest) : base !== latest;
+			if (hasSelectionMoved) {
 				delete fills[name];
 			}
 		});

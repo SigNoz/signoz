@@ -110,16 +110,16 @@ describe('useDrilldownDashboardVariables', () => {
 		mockSelectionMap = {};
 	});
 
-	it('hasFieldVariables reflects the clicked point group-by fields', () => {
+	it('offers an action per clicked point group-by field', () => {
 		const withFields = renderHook(() =>
 			useDrilldownDashboardVariables({ filters, onClose: jest.fn() }),
 		);
-		expect(withFields.result.current.hasFieldVariables).toBe(true);
+		expect(withFields.result.current.actions).toHaveLength(1);
 
 		const noFields = renderHook(() =>
 			useDrilldownDashboardVariables({ filters: [], onClose: jest.fn() }),
 		);
-		expect(noFields.result.current.hasFieldVariables).toBe(false);
+		expect(noFields.result.current.actions).toStrictEqual([]);
 	});
 
 	it('offers Set — writing an array for a multi-select var so the selector shows it', async () => {
@@ -187,7 +187,26 @@ describe('useDrilldownDashboardVariables', () => {
 		);
 
 		expect(result.current.actions).toStrictEqual([]);
-		expect(result.current.hasFieldVariables).toBe(false);
+	});
+
+	it('still offers Set on a dashboard the viewer cannot edit', async () => {
+		mockVariables = [
+			{
+				name: 'svc',
+				dynamicAttribute: 'service.name',
+				multiSelect: true,
+				spec: { plugin: { kind: DYNAMIC_KIND } },
+			},
+		];
+		mockSelectionMap = { svc: { value: ['backend'], allSelected: false } };
+		mockIsEditable = false;
+		renderItems();
+
+		await userEvent.click(screen.getByTestId('drilldown-var-set'));
+		expect(mockSetVariableValue).toHaveBeenCalledWith('d1', 'svc', {
+			value: ['frontend'],
+			allSelected: false,
+		});
 	});
 
 	it('offers Create and persists a new dynamic variable when none matches', async () => {

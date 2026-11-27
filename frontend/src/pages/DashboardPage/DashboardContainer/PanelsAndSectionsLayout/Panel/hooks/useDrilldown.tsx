@@ -242,7 +242,7 @@ export function useDrilldown(
 				query={v1Query}
 				isResolving={isResolving}
 				links={panel.spec.links}
-				canSetDashboardVariables={dashboardVariables.hasFieldVariables}
+				canSetDashboardVariables={dashboardVariables.actions.length > 0}
 				onViewLogs={(): void => navigate('view_logs')}
 				onViewTraces={(): void => navigate('view_traces')}
 				onBreakout={openBreakout}
@@ -255,7 +255,6 @@ export function useDrilldown(
 		breakout.queryData,
 		breakout.onBreakout,
 		dashboardVariables.actions,
-		dashboardVariables.hasFieldVariables,
 		filter.isGroupColumnClick,
 		filter.onFilter,
 		context,
