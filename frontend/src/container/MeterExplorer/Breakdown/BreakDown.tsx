@@ -19,11 +19,14 @@ import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { COST_METER_DASHBOARD } from './dashboard';
 
-import './BreakDown.styles.scss';
+import styles from './BreakDown.module.scss';
 
 // Built in the frontend, never fetched: the container reads it back from this cache entry.
-const QUERY_KEY = ['cost-meter-breakdown-dashboard'];
-const SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select: identity };
+const REACT_QUERY_KEY = ['cost-meter-breakdown-dashboard'];
+const SOURCE: DashboardQuerySource = {
+	queryKey: REACT_QUERY_KEY,
+	select: identity,
+};
 
 const CONTROLS = withControls(CHARTS_ONLY, {
 	toolbar: { autoRefresh: false },
@@ -31,7 +34,7 @@ const CONTROLS = withControls(CHARTS_ONLY, {
 
 function BreakDown(): JSX.Element {
 	const { isCloudUser } = useGetTenantLicense();
-	useQuery(QUERY_KEY, () => COST_METER_DASHBOARD, {
+	useQuery(REACT_QUERY_KEY, () => COST_METER_DASHBOARD, {
 		initialData: COST_METER_DASHBOARD,
 		staleTime: Infinity,
 	});
@@ -48,8 +51,8 @@ function BreakDown(): JSX.Element {
 	const showShortRangeWarning = (maxTime - minTime) / 1e6 < 61 * 60 * 1000;
 
 	return (
-		<div className="meter-explorer-breakdown">
-			<section className="meter-explorer-notices">
+		<div className={styles.breakdown}>
+			<section className={styles.notices}>
 				{showInfo && (
 					<Alert
 						data-testid="cost-meter-utc-notice"
@@ -97,7 +100,7 @@ function BreakDown(): JSX.Element {
 			<DashboardContainer
 				dashboard={COST_METER_DASHBOARD}
 				refetch={noop}
-				source={SOURCE}
+				querySource={SOURCE}
 				readOnly
 				controls={CONTROLS}
 			/>

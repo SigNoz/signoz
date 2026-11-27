@@ -1,0 +1,15 @@
+.breakdown {
+	display: flex;
+	flex-direction: column;
+}
+
+.notices {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 16px 20px 0;
+
+	&:empty {
+		display: none;
+	}
+}

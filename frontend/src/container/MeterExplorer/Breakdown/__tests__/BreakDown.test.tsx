@@ -4,11 +4,7 @@ import { resolveControls } from 'pages/DashboardPage/DashboardContainer/controls
 import { render, screen } from 'tests/test-utils';
 
 import BreakDown from '../BreakDown';
-import {
-	COST_METER_DASHBOARD,
-	COST_METER_DASHBOARD_ID,
-	SECTIONS,
-} from '../dashboard';
+import { COST_METER_DASHBOARD, COST_METER_DASHBOARD_ID } from '../dashboard';
 
 jest.mock('pages/DashboardPage/DashboardContainer', () => ({
 	__esModule: true,
@@ -67,11 +63,13 @@ describe('Cost meter breakdown', () => {
 			),
 		);
 
-		expect(placed.sort()).toStrictEqual(
-			Object.keys(COST_METER_DASHBOARD.spec.panels).sort(),
-		);
+		const panelIds = Object.keys(COST_METER_DASHBOARD.spec.panels);
+		expect(placed).toHaveLength(panelIds.length);
+		expect(new Set(placed)).toStrictEqual(new Set(panelIds));
 		expect(
-			COST_METER_DASHBOARD.spec.layouts.map((l) => l.spec.display?.title),
-		).toStrictEqual(SECTIONS.map((s) => s.title));
+			COST_METER_DASHBOARD.spec.layouts.map(
+				(layout) => layout.spec.display?.title,
+			),
+		).toStrictEqual(['Total', 'Logs', 'Traces', 'Metrics']);
 	});
 });

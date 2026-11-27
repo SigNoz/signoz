@@ -17,20 +17,23 @@ import {
 	type DashboardtypesPanelDTO,
 	type DashboardtypesQueryDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
+import { GRID_COLS } from 'pages/DashboardPage/DashboardContainer/patchOps';
 
 /** Namespaced: persisted per-dashboard state keys on it, so it must never match a server id. */
 export const COST_METER_DASHBOARD_ID = 'signoz-app:cost-meter-breakdown';
 
-export enum MeterUnit {
-	Bytes = 'bytes',
-	Short = 'short',
-}
+const BYTES = UniversalYAxisUnit.BYTES_IEC;
+const COUNT = UniversalYAxisUnit.MISC_SHORT;
+
+const TOTAL_PANEL = { width: 4, height: 3 };
+const HOURLY_PANEL = { width: 6, height: 6 };
 
 interface MeterPanel {
 	id: string;
 	name: string;
 	metric: string;
-	unit: MeterUnit;
+	unit: typeof BYTES | typeof COUNT;
 }
 
 interface MeterSection {
@@ -40,7 +43,7 @@ interface MeterSection {
 	panels: MeterPanel[];
 }
 
-export const SECTIONS: MeterSection[] = [
+const SECTIONS: MeterSection[] = [
 	{
 		title: 'Total',
 		isTotal: true,
@@ -49,19 +52,19 @@ export const SECTIONS: MeterSection[] = [
 				id: 'total-log-size',
 				name: 'Total size of log records ingested',
 				metric: 'signoz.meter.log.size',
-				unit: MeterUnit.Bytes,
+				unit: BYTES,
 			},
 			{
 				id: 'total-span-size',
 				name: 'Total size of spans ingested',
 				metric: 'signoz.meter.span.size',
-				unit: MeterUnit.Bytes,
+				unit: BYTES,
 			},
 			{
 				id: 'total-metric-datapoints',
 				name: 'Total metric datapoints ingested',
 				metric: 'signoz.meter.metric.datapoint.count',
-				unit: MeterUnit.Short,
+				unit: COUNT,
 			},
 		],
 	},
@@ -72,13 +75,13 @@ export const SECTIONS: MeterSection[] = [
 				id: 'log-count',
 				name: 'Count of log records ingested',
 				metric: 'signoz.meter.log.count',
-				unit: MeterUnit.Short,
+				unit: COUNT,
 			},
 			{
 				id: 'log-size',
 				name: 'Size of log records ingested',
 				metric: 'signoz.meter.log.size',
-				unit: MeterUnit.Bytes,
+				unit: BYTES,
 			},
 		],
 	},
@@ -89,13 +92,13 @@ export const SECTIONS: MeterSection[] = [
 				id: 'span-count',
 				name: 'Count of spans ingested',
 				metric: 'signoz.meter.span.count',
-				unit: MeterUnit.Short,
+				unit: COUNT,
 			},
 			{
 				id: 'span-size',
 				name: 'Size of spans ingested',
 				metric: 'signoz.meter.span.size',
-				unit: MeterUnit.Bytes,
+				unit: BYTES,
 			},
 		],
 	},
@@ -106,7 +109,7 @@ export const SECTIONS: MeterSection[] = [
 				id: 'metric-datapoints',
 				name: 'Count of metric datapoints ingested',
 				metric: 'signoz.meter.metric.datapoint.count',
-				unit: MeterUnit.Short,
+				unit: COUNT,
 			},
 		],
 	},
@@ -132,7 +135,7 @@ const buildMeterQuery = (
 						reduceTo: Querybuildertypesv5ReduceToDTO.sum,
 					},
 				],
-				legend: unit === MeterUnit.Bytes ? 'size' : 'count',
+				legend: unit === BYTES ? 'size' : 'count',
 			},
 		},
 	},
@@ -176,9 +179,8 @@ const buildGridLayout = ({
 	isTotal,
 	panels,
 }: MeterSection): DashboardtypesLayoutDTO => {
-	const width = isTotal ? 4 : 6;
-	const height = isTotal ? 3 : 6;
-	const perRow = 12 / width;
+	const { width, height } = isTotal ? TOTAL_PANEL : HOURLY_PANEL;
+	const perRow = GRID_COLS / width;
 
 	return {
 		kind: GridKind.Grid,
