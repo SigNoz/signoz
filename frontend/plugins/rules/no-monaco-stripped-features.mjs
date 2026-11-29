@@ -13,12 +13,12 @@
 
 import { MONACO_STRIPPED_FEATURES } from './shared/monaco-stripped-features.mjs';
 
-const featureByApi = new Map();
+const featureByProvider = new Map();
 const featureByOption = new Map();
 for (const [feature, { providers = [], options = [] }] of Object.entries(
 	MONACO_STRIPPED_FEATURES,
 )) {
-	providers.forEach((name) => featureByApi.set(name, feature));
+	providers.forEach((name) => featureByProvider.set(name, feature));
 	options.forEach((name) => featureByOption.set(name, feature));
 }
 
@@ -109,11 +109,11 @@ export default {
 						: callee.type === 'Identifier'
 							? callee.name
 							: null;
-				if (name !== null && featureByApi.has(name)) {
+				if (name !== null && featureByProvider.has(name)) {
 					context.report({
 						node: callee,
 						messageId: 'provider',
-						data: { name, feature: featureByApi.get(name) },
+						data: { name, feature: featureByProvider.get(name) },
 					});
 				}
 			},
