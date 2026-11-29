@@ -34,6 +34,14 @@ function isTypeOnlyImport(node) {
 	);
 }
 
+function isTypeOnlyExport(node) {
+	return (
+		node.exportKind === 'type' ||
+		(node.specifiers.length > 0 &&
+			node.specifiers.every((s) => s.exportKind === 'type'))
+	);
+}
+
 function propertyName(node) {
 	if (node.type === 'Identifier') {
 		return node.name;
@@ -93,7 +101,7 @@ export default {
 				}
 			},
 			ExportNamedDeclaration(node) {
-				if (node.exportKind !== 'type') {
+				if (!isTypeOnlyExport(node)) {
 					reportSource(node.source);
 				}
 			},

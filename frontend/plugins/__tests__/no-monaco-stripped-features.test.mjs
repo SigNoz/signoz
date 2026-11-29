@@ -23,6 +23,10 @@ await ruleTester({
 			code: "export type { editor } from 'monaco-editor';",
 		},
 		{
+			name: 'inline type re-export specifiers only',
+			code: "export { type editor, type languages } from 'monaco-editor';",
+		},
+		{
 			name: 'react wrapper',
 			code: "import Editor from '@monaco-editor/react';",
 		},
@@ -66,6 +70,11 @@ await ruleTester({
 		{
 			name: 're-export',
 			code: "export { editor } from 'monaco-editor';",
+			errors: [{ message: IMPORT }],
+		},
+		{
+			name: 'mixed value and type re-export specifiers',
+			code: "export { editor, type languages } from 'monaco-editor';",
 			errors: [{ message: IMPORT }],
 		},
 		{
