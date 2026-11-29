@@ -79,7 +79,7 @@ function rawMarkdownPlugin(): Plugin {
 
 // Monaco contributions that need a provider SigNoz never registers. monaco-editor
 // declares no `sideEffects`, so its bare imports keep all of them.
-const MONACO_UNUSED_CONTRIBS = Object.keys(MONACO_STRIPPED_FEATURES);
+const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
 
 export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
@@ -198,7 +198,7 @@ export default defineConfig(({ mode }): UserConfig => {
 					moduleSideEffects: [
 						{
 							test: new RegExp(
-								`monaco-editor/esm/vs/editor/contrib/(${MONACO_UNUSED_CONTRIBS.join('|')})/`,
+								`monaco-editor/esm/vs/editor/contrib/(${MONACO_STRIPPED_FEATURE_NAMES.join('|')})/`,
 							),
 							sideEffects: false,
 						},
