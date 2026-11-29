@@ -19,6 +19,7 @@ import { SeriesSpanGapsOption } from '../utils/dataUtils';
 import {
 	ConfigBuilder,
 	ConfigBuilderProps,
+	ExtendedSeries,
 	LegendItem,
 	PlotMode,
 	SelectionPreferencesSource,
@@ -86,6 +87,8 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	private thresholds: Record<string, ThresholdsDrawHookOptions> = {};
 
 	private hasPartialPointsHook = false;
+
+	private liveTimeRange: [number, number] | undefined;
 
 	private tzDate: ((timestamp: number) => Date) | undefined;
 
@@ -447,6 +450,72 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 			},
 			{} as Record<number, LegendItem>,
 		);
+	}
+
+	/**
+	 * Update the values that change on every refresh without changing the chart's
+	 * structure: the time window of the x scale and each series' partial-bucket
+	 * timestamps. A renderer that keeps one builder across refreshes calls this with
+	 * the new response; `UPlotChart` then pushes it to the live plot through
+	 * `applyLiveState` together with `setData`, instead of recreating the plot.
+	 */
+	updateLiveState({
+		timeRange,
+		seriesPartialTimestamps,
+	}: {
+		timeRange?: { min?: number; max?: number };
+		seriesPartialTimestamps?: (Set<number> | undefined)[];
+	}): void {
+		if (timeRange) {
+			const { min, max } = timeRange;
+			this.liveTimeRange = min && max ? [min, max] : undefined;
+			// The default time scale's `range` reads these limits on every re-range. A scale
+			// with its own `range` (the heatmap's) reads `getLiveTimeRange` instead.
+			const xScale = this.scales.find((s) => s.props.scaleKey === 'x');
+			if (xScale?.props.time && !xScale.props.range) {
+				xScale.merge({ min, max });
+			}
+		}
+		if (seriesPartialTimestamps) {
+			this.series.forEach((s, index) => {
+				s.props.partialTimestamps = seriesPartialTimestamps[index];
+			});
+			// Hooks are shared with a live plot by reference, so a late add still draws.
+			if (
+				!this.hasPartialPointsHook &&
+				seriesPartialTimestamps.some((set) => !!set?.size)
+			) {
+				this.hasPartialPointsHook = true;
+				this.addHook('draw', partialPointsDrawHook);
+			}
+		}
+	}
+
+	/**
+	 * Push the state from `updateLiveState` to a plot created from this builder.
+	 * uPlot copies series options at creation, so partial timestamps are set on the
+	 * plot's own series. The time window needs nothing here: the x scale's `range`
+	 * reads it, and the `setData` this runs with re-ranges the x scale. Called by
+	 * `UPlotChart` inside a batch with `setData`.
+	 */
+	applyLiveState(plot: uPlot): void {
+		this.series.forEach((s, index) => {
+			const plotSeries = plot.series[index + 1] as ExtendedSeries | undefined;
+			if (!plotSeries) {
+				return;
+			}
+			const { partialTimestamps } = s.props;
+			if (partialTimestamps?.size) {
+				plotSeries.partialTimestamps = partialTimestamps;
+			} else {
+				delete plotSeries.partialTimestamps;
+			}
+		});
+	}
+
+	/** The time window last passed to `updateLiveState`, if any. */
+	getLiveTimeRange(): [number, number] | undefined {
+		return this.liveTimeRange;
 	}
 
 	/**

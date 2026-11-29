@@ -256,9 +256,14 @@ export function usePanelQuery({
 		requestPayload,
 		queryKey,
 		enabled: enabled && runnable && !isWaitingOnVariable,
-		// Hold the current page while the next loads (offset re-keys) so the pager doesn't flash.
-		keepPreviousData: isPaginated,
+		// Hold the last response across every re-key (a new time window on each auto-refresh
+		// tick, the next page of a list) so the renderer stays mounted and updates in place
+		// instead of dropping to the full-panel loader. PanelBody still discards a retained
+		// response whose request type doesn't match the current request (a panel-kind switch).
+		keepPreviousData: true,
 		// 0 under auto-refresh so time-keyed entries don't accumulate and OOM the tab (V1 parity).
+		// keepPreviousData does not defeat this: the observer holds only its last result, and
+		// the superseded cache entry is still garbage-collected once it has no observer.
 		cacheTime: isAutoRefreshDisabled
 			? DASHBOARD_CACHE_TIME
 			: DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
@@ -325,7 +330,9 @@ export function usePanelQuery({
 		// fold the wait in — else the panel body falls through to "No data" mid-load.
 		isLoading: isWaitingOnVariable || response.isLoading,
 		isFetching: isWaitingOnVariable || response.isFetching,
-		isPreviousData: response.isPreviousData,
+		// Only paged kinds swap in skeleton rows for retained data; every other kind keeps
+		// drawing the retained response while the refetch runs (header shows the spinner).
+		isPreviousData: isPaginated && response.isPreviousData,
 		error: response.error ?? null,
 		refetch: response.refetch,
 		cancelQuery,
