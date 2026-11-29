@@ -29,6 +29,9 @@ import {
 	buildClickData,
 	createInitialViewState,
 	createLayoutObserver,
+	getCursorXValue,
+	getPinnedBins,
+	hasSameBins,
 } from './utils';
 import { Events } from 'constants/events';
 
@@ -194,6 +197,9 @@ export default function TooltipPlugin({
 		function dismissTooltip(): void {
 			const isPinnedBeforeDismiss = controller.pinned;
 			controller.pinned = false;
+			controller.pinnedXValue = null;
+			controller.pinnedSeriesIndex = null;
+			controller.pinnedBins = null;
 			controller.hoverActive = false;
 			controller.clickData = null;
 			const plot = getPlot(controller);
@@ -242,6 +248,13 @@ export default function TooltipPlugin({
 			rafId.current = null;
 			dismissTimeoutId.current = null;
 
+			// A pinned tooltip is a snapshot: its contents are built on the render that
+			// pins it and then kept, so a data refresh under it (setData on the same
+			// plot) does not rewrite it with whatever point now sits under the locked
+			// cursor.
+			const keepPinnedContents =
+				controller.pinned && !controller.pendingPinnedUpdate;
+
 			if (controller.pendingPinnedUpdate) {
 				applyPinnedSideEffects();
 				controller.pendingPinnedUpdate = false;
@@ -252,7 +265,7 @@ export default function TooltipPlugin({
 				isPinned: controller.pinned,
 				isHovering: controller.hoverActive,
 				clickData: controller.clickData,
-				contents: createTooltipContents(),
+				...(keepPinnedContents ? {} : { contents: createTooltipContents() }),
 				dismiss: dismissTooltip,
 			});
 		}
@@ -367,6 +380,9 @@ export default function TooltipPlugin({
 
 			controller.clickData = buildClickData(syntheticEvent, plot);
 			controller.pinned = true;
+			controller.pinnedXValue = getCursorXValue(plot);
+			controller.pinnedSeriesIndex = controller.focusedSeriesIndex;
+			controller.pinnedBins = getPinnedBins(plot);
 			logEvent(Events.TOOLTIP_PINNED, {
 				id: config.getId(),
 			});
@@ -389,6 +405,9 @@ export default function TooltipPlugin({
 				if (canPinTooltip && shouldPinOnClickRef.current?.(clickData)) {
 					controller.clickData = clickData;
 					controller.pinned = true;
+					controller.pinnedXValue = getCursorXValue(plot);
+					controller.pinnedSeriesIndex = controller.focusedSeriesIndex;
+					controller.pinnedBins = getPinnedBins(plot);
 					logEvent(Events.TOOLTIP_PINNED, {
 						id: config.getId(),
 					});
@@ -411,12 +430,64 @@ export default function TooltipPlugin({
 			}
 		};
 
-		// If the underlying data changes we drop any pinned tooltip,
-		// since the contents may no longer match the new series data.
-		const handleSetData = (): void => {
-			if (controller.pinned) {
-				dismissTooltip();
+		// A refresh redraws the same plot over a new x window and new values, while
+		// the locked cursor would stay at its old pixel: it would highlight whatever
+		// point is there now, and uPlot would focus whichever series is nearest its
+		// old height. On each draw, move it back onto the pinned series' value at the
+		// pinned point (uPlot re-applies the cursor right after `draw`, so this
+		// position is the one it keeps), and drop the pin once that point has left
+		// the window or, on a non-time plot, the bins it belonged to have changed.
+		const handleDraw = (u: uPlot): void => {
+			if (!controller.pinned || controller.pinnedXValue == null) {
+				return;
 			}
+			// A non-time plot that re-binned (a histogram whose range moved with the
+			// data) no longer has the bin the frozen tooltip describes.
+			if (controller.pinnedBins && !hasSameBins(u, controller.pinnedBins)) {
+				dismissTooltip();
+				return;
+			}
+			const left = u.valToPos(controller.pinnedXValue, 'x');
+			if (!Number.isFinite(left) || left < 0 || left > u.over.clientWidth) {
+				dismissTooltip();
+				return;
+			}
+			const top = getPinnedSeriesTop(u) ?? u.cursor.top ?? 0;
+			if (
+				Math.abs(left - (u.cursor.left ?? -1)) < 0.5 &&
+				Math.abs(top - (u.cursor.top ?? -1)) < 0.5
+			) {
+				return;
+			}
+			u.setCursor({ left, top });
+		};
+
+		// Pixel height of the pinned series at the data point nearest the pinned x,
+		// or null to keep the cursor's height: when uPlot's own nearest-series focus
+		// is off (heatmap, distribution: they pick the row or bar from the cursor
+		// position, so the old height is already right), when the plot has no shared
+		// x (scatter), or when the series has no value there.
+		const getPinnedSeriesTop = (u: uPlot): number | null => {
+			const seriesIndex = controller.pinnedSeriesIndex;
+			const series = seriesIndex != null ? u.series[seriesIndex] : undefined;
+			if (
+				(u.cursor.focus?.prox ?? -1) < 0 ||
+				seriesIndex == null ||
+				!series?.scale ||
+				u.data[0] == null ||
+				controller.pinnedXValue == null
+			) {
+				return null;
+			}
+			const idx = u.valToIdx(controller.pinnedXValue);
+			const value = (
+				u.data[seriesIndex] as ArrayLike<number | null> | undefined
+			)?.[idx];
+			if (value == null) {
+				return null;
+			}
+			const top = u.valToPos(value, series.scale);
+			return Number.isFinite(top) ? top : null;
 		};
 
 		// Shared context object passed down into all uPlot hook
@@ -446,10 +517,10 @@ export default function TooltipPlugin({
 			updatePlotVisibility(controller),
 		);
 		const removeInitHook = config.addHook('init', handleInit);
-		const removeSetDataHook = config.addHook('setData', handleSetData);
 		const removeSetSeriesHook = config.addHook('setSeries', handleSetSeries);
 		const removeSetLegendHook = config.addHook('setLegend', handleSetLegend);
 		const removeSetCursorHook = config.addHook('setCursor', handleSetCursor);
+		const removeDrawHook = config.addHook('draw', handleDraw);
 
 		window.addEventListener('resize', handleWindowResize);
 		window.addEventListener('scroll', handleScroll, true);
@@ -468,10 +539,10 @@ export default function TooltipPlugin({
 			cancelPendingRender();
 			removeReadyHook();
 			removeInitHook();
-			removeSetDataHook();
 			removeSetSeriesHook();
 			removeSetLegendHook();
 			removeSetCursorHook();
+			removeDrawHook();
 			removeSyncDisplayHook?.();
 			if (overClickHandler) {
 				const plot = getPlot(controller);
