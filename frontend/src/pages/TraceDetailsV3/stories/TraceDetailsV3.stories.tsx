@@ -20,6 +20,7 @@ import {
 	openCreateFunnelStep,
 	openPercentile,
 	openPercentileResourceSelector,
+	openPercentileTimeRange,
 	openSpanEvents,
 	openTraceOptions,
 	showsAnalyticsState,
@@ -188,6 +189,11 @@ export const SpanPercentileOpen: Story = {
 /** The percentile's resource attribute picker, which narrows the spans it ranks against. */
 export const SpanPercentileResourceSelector: Story = {
 	play: openPercentileResourceSelector,
+};
+
+/** The percentile's time range list, open over the distribution table. */
+export const SpanPercentileTimeRange: Story = {
+	play: openPercentileTimeRange,
 };
 
 /** The span panel's Events tab on the failing span: its exception event and attributes. */

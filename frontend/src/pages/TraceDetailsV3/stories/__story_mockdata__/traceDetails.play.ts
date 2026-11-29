@@ -290,6 +290,22 @@ export const openPercentileResourceSelector = async ({
 	await screen.findByPlaceholderText('Search resource attributes');
 };
 
+export const openPercentileTimeRange = async ({
+	canvasElement,
+	args,
+}: PageContext): Promise<void> => {
+	if (!showsSpanPanel(args)) {
+		return;
+	}
+
+	await openSpanPercentile(canvasElement);
+	await userEvent.click(await screen.findByTitle(/^\d+h : /));
+	await waitFor(
+		async () => expect(screen.getByTitle('24h')).toBeVisible(),
+		untilLoaded,
+	);
+};
+
 export const showsTraceOnlyLogs = async ({
 	canvasElement,
 	args,
