@@ -5,9 +5,10 @@
  * plugins/rules/shared/monaco-stripped-features.mjs. Dev and Storybook still carry them,
  * so a provider or option for one of them works there and silently does nothing
  * in production. This rule reports them, plus value imports of `monaco-editor`
- * outside src/lib/monaco: the package entry registers every language and worker.
+ * outside src/lib/monaco/setup.ts: the package entry registers every language and
+ * worker.
  *
- * src/lib/monaco is allowlisted via overrides in .oxlintrc.json.
+ * src/lib/monaco/setup.ts is allowlisted via overrides in .oxlintrc.json.
  */
 
 import { MONACO_STRIPPED_FEATURES } from './shared/monaco-stripped-features.mjs';
@@ -54,7 +55,7 @@ export default {
 		type: 'problem',
 		docs: {
 			description:
-				'Disallow Monaco features the production build strips, and value imports of monaco-editor outside src/lib/monaco',
+				'Disallow Monaco features the production build strips, and value imports of monaco-editor outside src/lib/monaco/setup.ts',
 			category: 'Monaco',
 		},
 		schema: [],

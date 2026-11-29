@@ -299,7 +299,7 @@
     "signoz/no-builder-ai-query-access": "error",
     // Steers AI slot access to lib/query/builderSlot (allowlisted in overrides below)
     "signoz/no-monaco-stripped-features": "error",
-    // Bans Monaco features the production build strips, and monaco-editor value imports outside src/lib/monaco (allowlisted in overrides below)
+    // Bans Monaco features the production build strips, and monaco-editor value imports outside src/lib/monaco/setup.ts (allowlisted in overrides below)
     "no-restricted-globals": [
       "error",
       {
@@ -638,8 +638,8 @@
       }
     },
     {
-      // src/lib/monaco owns the monaco-editor imports that pick the languages and workers
-      "files": ["src/lib/monaco/**"],
+      // setup.ts owns the monaco-editor imports that pick the languages and workers
+      "files": ["src/lib/monaco/setup.ts"],
       "rules": {
         "signoz/no-monaco-stripped-features": "off"
       }
