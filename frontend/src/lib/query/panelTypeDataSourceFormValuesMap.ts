@@ -57,6 +57,7 @@ const IS_CARRIED = {
 	temporality: false,
 	pageSize: false,
 	offset: false,
+	cursor: false,
 	selectColumns: false,
 	source: false,
 } satisfies Record<BuilderField, boolean>;

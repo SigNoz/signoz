@@ -52,6 +52,7 @@ import { ILog } from 'types/api/logs/log';
 import { Query, TagFilter } from 'types/api/queryBuilder/queryBuilderData';
 import { Filter } from 'types/api/v5/queryRange';
 import { QueryDataV3 } from 'types/api/widgets/getQuery';
+import { EQueryType } from 'types/common/dashboard';
 import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
@@ -202,6 +203,7 @@ function LogsExplorerViewsContainer({
 			params: {
 				page: number;
 				pageSize: number;
+				cursor?: string;
 				filters: TagFilter;
 				filter: Filter;
 			},
@@ -229,12 +231,19 @@ function LogsExplorerViewsContainer({
 		}
 	}, [isFetching]);
 
+	const nextCursor =
+		stagedQuery?.queryType === EQueryType.QUERY_BUILDER &&
+		selectedPanelType === PANEL_TYPES.LIST &&
+		orderBy.startsWith('timestamp:')
+			? data?.payload?.data?.newResult?.data?.result?.[0]?.nextCursor
+			: undefined;
+
 	const handleEndReached = useCallback(() => {
 		if (!listQuery || isNextPageRequestedRef.current) {
 			return;
 		}
 
-		if (isLimit) {
+		if (isLimit || nextCursor === '') {
 			return;
 		}
 		if (logs.length < pageSize) {
@@ -255,6 +264,7 @@ function LogsExplorerViewsContainer({
 		const newRequestData = getRequestData(stagedQuery, {
 			filters: filters || { items: [], op: 'AND' },
 			filter: filter || { expression: '' },
+			cursor: nextCursor,
 			page: page + 1,
 			pageSize: nextPageSize,
 		});
@@ -264,7 +274,16 @@ function LogsExplorerViewsContainer({
 		setPage((prevPage) => prevPage + 1);
 
 		setRequestData(newRequestData);
-	}, [isLimit, logs, listQuery, pageSize, stagedQuery, getRequestData, page]);
+	}, [
+		isLimit,
+		logs,
+		listQuery,
+		pageSize,
+		stagedQuery,
+		getRequestData,
+		page,
+		nextCursor,
+	]);
 
 	const logEventCalledRef = useRef(false);
 	useEffect(() => {
