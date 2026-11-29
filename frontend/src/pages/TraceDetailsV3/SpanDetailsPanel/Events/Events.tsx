@@ -18,6 +18,11 @@ interface IEventsTableProps {
 	isSearchVisible: boolean;
 }
 
+// autoFocus would scroll the panel to the search box.
+function focusWithoutScroll(input: HTMLInputElement | null): void {
+	input?.focus({ preventScroll: true });
+}
+
 function EventsTable(props: IEventsTableProps): JSX.Element {
 	const { span, startTime, isSearchVisible } = props;
 	const [fieldSearchInput, setFieldSearchInput] = useState<string>('');
@@ -46,7 +51,8 @@ function EventsTable(props: IEventsTableProps): JSX.Element {
 			<div className={styles.eventsContainer}>
 				{isSearchVisible && events.length > 0 && (
 					<Input
-						autoFocus
+						ref={focusWithoutScroll}
+						testId="span-events-search"
 						placeholder="Search for events..."
 						value={fieldSearchInput}
 						onChange={(e): void => setFieldSearchInput(e.target.value)}

@@ -35,4 +35,14 @@ describe('Events', () => {
 		expect(screen.queryByText('since trace start')).not.toBeInTheDocument();
 		expect(screen.getByText('since span start')).toBeInTheDocument();
 	});
+
+	it('focuses the search without scrolling the panel', () => {
+		const focus = jest.spyOn(HTMLElement.prototype, 'focus');
+
+		render(<Events span={span} isSearchVisible />);
+
+		expect(screen.getByTestId('span-events-search-field')).toHaveFocus();
+		expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+		focus.mockRestore();
+	});
 });
