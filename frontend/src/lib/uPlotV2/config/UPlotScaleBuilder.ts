@@ -53,21 +53,21 @@ export class UPlotScaleBuilder extends ConfigBuilder<
 				return { [scaleKey]: { time: true, auto: false, range } };
 			}
 
-			let minTime = this.min ?? 0;
-			let maxTime = this.max ?? 0;
-
 			// Fallback when min/max are not provided
-			if (!minTime || !maxTime) {
-				const { fallbackMin, fallbackMax } = getFallbackMinMaxTimeStamp();
-				minTime = fallbackMin;
-				maxTime = fallbackMax;
-			}
+			const { fallbackMin, fallbackMax } =
+				this.min && this.max
+					? { fallbackMin: this.min, fallbackMax: this.max }
+					: getFallbackMinMaxTimeStamp();
 
 			return {
 				[scaleKey]: {
 					time: true,
 					auto: false,
-					range: [minTime, maxTime],
+					// uPlot passes the x scale through `range` on every re-range (setData,
+					// setScale), so reading the limits here, not baking them in, lets a plot
+					// kept across refreshes follow a new window set through `merge`.
+					range: (): [number, number] =>
+						this.min && this.max ? [this.min, this.max] : [fallbackMin, fallbackMax],
 				},
 			};
 		}

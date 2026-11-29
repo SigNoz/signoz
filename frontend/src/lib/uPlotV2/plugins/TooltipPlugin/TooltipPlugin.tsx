@@ -65,6 +65,11 @@ export default function TooltipPlugin({
 	shouldPinOnClickRef.current = shouldPinOnClick;
 	const onPinChangeRef = useRef(onPinChange);
 	onPinChangeRef.current = onPinChange;
+	// Read through a ref: the setup effect below re-runs only on a new config, and a
+	// renderer keeps its config across data refreshes while its click handler (which
+	// maps the click onto the current series) changes with every response.
+	const onClickRef = useRef(onClick);
+	onClickRef.current = onClick;
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
 		portalRootProp ??
 			(document.fullscreenElement as HTMLElement) ??
@@ -399,7 +404,7 @@ export default function TooltipPlugin({
 					scheduleRender(true);
 					return;
 				}
-				onClick?.(clickData);
+				onClickRef.current?.(clickData);
 			}
 		};
 
@@ -409,7 +414,7 @@ export default function TooltipPlugin({
 		const handleInit = (u: uPlot): void => {
 			controller.plot = u;
 			updateState({ hasPlot: true });
-			if (onClick || shouldPinOnClick) {
+			if (onClickRef.current || shouldPinOnClickRef.current) {
 				overClickHandler = handleOverClick;
 				u.over.addEventListener('click', overClickHandler);
 			}

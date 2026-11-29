@@ -4,6 +4,7 @@ import Histogram from 'lib/visualization/charts/Histogram/Histogram';
 import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
+import { useStableChartConfig } from 'lib/uPlotV2/hooks/useStableChartConfig';
 import { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
 import {
 	flattenTimeSeries,
@@ -17,6 +18,7 @@ import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import { resolveLegendPosition } from '../../utils/chartAppearance/resolvers';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
+import { seriesStructure } from '../../hooks/useTimeAxisChartState';
 
 import { buildHistogramConfig } from './utils/buildConfig';
 import { prepareHistogramData } from './prepareData';
@@ -50,7 +52,9 @@ function HistogramPanelRenderer({
 		[data.response, data.legendMap],
 	);
 
-	const config = useMemo(
+	// One builder per chart structure: a refresh with the same series reaches the live
+	// plot through setData (both scales auto-range) instead of rebuilding it.
+	const config = useStableChartConfig(
 		() =>
 			buildHistogramConfig({
 				panelId,
@@ -61,7 +65,15 @@ function HistogramPanelRenderer({
 				timezone,
 				panelMode,
 			}),
-		[panelId, spec, builderQueries, flatSeries, isDarkMode, timezone, panelMode],
+		{
+			panelId,
+			spec,
+			builderQueries,
+			series: seriesStructure(flatSeries),
+			isDarkMode,
+			timezone,
+			panelMode,
+		},
 	);
 
 	const chartData = useMemo(
