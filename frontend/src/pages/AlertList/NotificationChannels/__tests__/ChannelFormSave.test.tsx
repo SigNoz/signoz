@@ -722,7 +722,7 @@ describe('ChannelForm save', () => {
 
 			render(<ChannelForm onDone={jest.fn()} />);
 
-			const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 });
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
 			await pickChannelType(user, ChannelKind.msteams);
 
 			const teamsTitle =
