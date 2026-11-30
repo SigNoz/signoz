@@ -6,6 +6,7 @@ import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
 
 const FORMAT_ITEMS = [
 	{ key: 'raw', label: 'Raw' },
+	{ key: 'list', label: 'Default' },
 	{ key: 'table', label: 'Column' },
 ];
 
@@ -22,11 +23,7 @@ export function OptionsMenu(): JSX.Element {
 			fontSize: { value: fontSize, onChange: setFontSize },
 			format: {
 				value: format,
-				onChange: (value): void => {
-					if (value === 'raw' || value === 'table') {
-						setFormat(value);
-					}
-				},
+				onChange: setFormat,
 			},
 			maxLines: {
 				value: maxLines,

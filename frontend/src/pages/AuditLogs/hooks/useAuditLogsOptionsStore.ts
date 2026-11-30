@@ -6,8 +6,8 @@ import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
 interface AuditLogsOptionsState {
 	fontSize: FontSize;
 	setFontSize: (fontSize: FontSize) => void;
-	format: Extract<LogViewMode, 'raw' | 'table'>;
-	setFormat: (format: Extract<LogViewMode, 'raw' | 'table'>) => void;
+	format: LogViewMode;
+	setFormat: (format: LogViewMode) => void;
 	quickFilterCollapsed: boolean;
 	setQuickFilterCollapsed: (newState: boolean) => void;
 	maxLines: number;

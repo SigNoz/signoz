@@ -22,3 +22,11 @@
 .linkedRow td {
 	background-color: var(--row-active-bg) !important;
 }
+
+.results :global(.ant-card) {
+	border: none !important;
+}
+
+.results :global(.ant-card-body) {
+	background-color: var(--l1-background);
+}

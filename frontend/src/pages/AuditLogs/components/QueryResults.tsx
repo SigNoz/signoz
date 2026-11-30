@@ -1,4 +1,5 @@
 import React, { CSSProperties, useCallback, useMemo, useRef } from 'react';
+import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import { LogsLoading } from 'container/LogsLoading/LogsLoading';
@@ -7,11 +8,11 @@ import APIError from 'types/api/error';
 import TanStackTable, {
 	TanStackTableHandle,
 } from 'components/TanStackTableView';
-import { Card } from 'antd';
 
 import { AuditLog } from '../AuditLogs.types';
 import {
 	getAuditFieldValue,
+	getListMarginTop,
 	getOutcomeLogType,
 	getRowHoverColor,
 } from '../AuditLogs.utils';
@@ -23,11 +24,12 @@ import { DetailsDrawer } from './DetailsDrawer';
 import { LoadingFooter } from './LoadingFooter';
 import useScrollToLog from '@/hooks/logs/useScrollToLog';
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
-import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
 import { CARD_BODY_STYLE } from 'constants/card';
+import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
 import OverlayScrollbar from '@/components/OverlayScrollbar/OverlayScrollbar';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
 import RawLogView from '@/components/Logs/RawLogView';
+import ListLogView from '@/components/Logs/ListLogView';
 
 interface QueryResultsProps {
 	logs: AuditLog[];
@@ -89,6 +91,25 @@ export function QueryResults({
 					</div>
 				);
 			}
+			if (format === 'list') {
+				return (
+					<div key={log.id}>
+						<ListLogView<AuditLog>
+							logData={log}
+							isActiveLog={activeLog?.id === log.id}
+							activeLog={activeLog}
+							linesPerRow={maxLines}
+							selectedFields={rawFields}
+							getFieldValue={getAuditFieldValue}
+							logType={getOutcomeLogType(log)}
+							showActions
+							fontSize={fontSize}
+							onSetActiveLog={handleSetActiveLog}
+							onClearActiveLog={handleCloseLogDetail}
+						/>
+					</div>
+				);
+			}
 			return null;
 		},
 		[
@@ -96,7 +117,7 @@ export function QueryResults({
 			maxLines,
 			fontSize,
 			rawFields,
-			activeLog?.id,
+			activeLog,
 			handleSetActiveLog,
 			handleCloseLogDetail,
 		],
@@ -162,7 +183,7 @@ export function QueryResults({
 						/>
 					) : (
 						<Card
-							style={{ width: '100%', marginTop: '12px' }}
+							style={{ width: '100%', marginTop: getListMarginTop(fontSize) }}
 							bodyStyle={CARD_BODY_STYLE}
 						>
 							<OverlayScrollbar isVirtuoso>
