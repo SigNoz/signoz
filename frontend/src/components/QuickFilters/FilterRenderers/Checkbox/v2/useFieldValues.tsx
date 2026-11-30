@@ -31,6 +31,7 @@ const QUICK_FILTERS_SOURCE_TO_SOURCE: Partial<
 	Record<QuickFiltersSource, TelemetrytypesSourceDTO>
 > = {
 	[QuickFiltersSource.METER_EXPLORER]: TelemetrytypesSourceDTO.meter,
+	[QuickFiltersSource.AUDIT_LOGS]: TelemetrytypesSourceDTO.audit,
 };
 
 export function useFieldValues({
