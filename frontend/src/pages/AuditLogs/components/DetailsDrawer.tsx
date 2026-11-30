@@ -102,7 +102,7 @@ export const DetailsDrawer = ({
 						/>
 						<span className={styles.logText}>{getBody(activeLog)}</span>
 					</div>
-					<DetailsField label="Principal">
+					<DetailsField label="Principal" testId="audit-log-detail-principal">
 						<Typography
 							variant="paragraph"
 							size="base"
@@ -119,20 +119,20 @@ export const DetailsDrawer = ({
 							</Badge>
 						)}
 					</DetailsField>
-					<DetailsField label="Outcome">
+					<DetailsField label="Outcome" testId="audit-log-detail-outcome">
 						<OutcomeCell outcome={getOutcome(activeLog)} />
 					</DetailsField>
-					<DetailsField label="Event">
+					<DetailsField label="Event" testId="audit-log-detail-event">
 						<span className={cx(styles.mono, styles.accent)}>
 							{getVerb(activeLog)}
 						</span>
 					</DetailsField>
-					<DetailsField label="Resource">
+					<DetailsField label="Resource" testId="audit-log-detail-resource">
 						<span className={cx(styles.mono, styles.accent)}>
 							{getResourceName(activeLog)}
 						</span>
 					</DetailsField>
-					<DetailsField label="Resource ID">
+					<DetailsField label="Resource ID" testId="audit-log-detail-resource-id">
 						<span className={cx(styles.mono, styles.muted)}>
 							{getResourceId(activeLog)}
 						</span>

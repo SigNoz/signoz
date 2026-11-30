@@ -5,15 +5,17 @@ import styles from './DetailsField.module.scss';
 
 interface DetailsFieldProps {
 	label: string;
+	testId: string;
 	children: ReactNode;
 }
 
 export function DetailsField({
 	label,
+	testId,
 	children,
 }: DetailsFieldProps): JSX.Element {
 	return (
-		<div className={styles.field}>
+		<div className={styles.field} data-testid={testId}>
 			<Typography
 				variant="uppercase"
 				size="small"

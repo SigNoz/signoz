@@ -16,7 +16,7 @@ export function EmailCell({ email, isBot }: EmailCellProps): JSX.Element {
 				<TanStackTable.Text className={styles.email}>{email}</TanStackTable.Text>
 			</Tooltip>
 			{isBot && (
-				<span className={styles.badge}>
+				<span className={styles.badge} data-testid="audit-logs-bot-badge">
 					<Badge variant="outlined" color="info" textTransform="none">
 						BOT
 					</Badge>

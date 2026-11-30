@@ -129,7 +129,9 @@ export function QueryResults({
 		<div className={styles.container}>
 			{showLoading && <LogsLoading />}
 
-			{showError && <ErrorInPlace error={error as APIError} />}
+			{showError && (
+				<ErrorInPlace error={error as APIError} data-testid="audit-logs-error" />
+			)}
 
 			{showEmpty && (
 				<div className={styles.empty} data-testid="audit-logs-empty">
@@ -161,6 +163,7 @@ export function QueryResults({
 							data={logs}
 							isLoading={isFetching}
 							getRowKey={(log): string => log.id}
+							getRowTestId={(log): string => `audit-logs-table-row-${log.id}`}
 							getRowStyle={(log): CSSProperties =>
 								({
 									'--row-active-bg': getRowHoverColor(isDarkMode, log),

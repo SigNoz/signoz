@@ -36,4 +36,20 @@ describe('LogStateIndicator', () => {
 			'severity-error-0',
 		);
 	});
+
+	it('drops its margin when flush', () => {
+		render(
+			<LogStateIndicator severityText="INFO" fontSize={FontSize.MEDIUM} flush />,
+		);
+
+		expect(screen.getByTestId('log-state-indicator-line')).toHaveClass('flush');
+	});
+
+	it('keeps its margin by default', () => {
+		render(<LogStateIndicator severityText="INFO" fontSize={FontSize.MEDIUM} />);
+
+		expect(screen.getByTestId('log-state-indicator-line')).not.toHaveClass(
+			'flush',
+		);
+	});
 });
