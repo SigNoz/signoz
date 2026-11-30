@@ -391,7 +391,7 @@ const FIELD_KEYS = [
  * per keystroke in the query builder, both with a `searchText`, so the answer
  * filters the catalogue rather than always returning it whole.
  */
-export const traceFieldKeys = (searchText: string | null): string[] => {
+const traceFieldKeys = (searchText: string | null): string[] => {
 	const search = (searchText ?? '').toLowerCase();
 
 	return search
