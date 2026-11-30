@@ -144,9 +144,9 @@ func getOperators(ops []pipelinetypes.PipelineOperator) ([]pipelinetypes.Pipelin
 					}
 				}
 			} else if operator.Type == "move" || operator.Type == "copy" {
-				if operator.To == "" {
-					return nil, errors.NewInvalidInputf(
-						CodeOperatorToEmpty, "to of %s operator %s cannot be empty", operator.Type, operator.Name,
+				if _, err := fieldNotNilCheck(operator.To); err != nil {
+					return nil, errors.WrapInvalidInputf(
+						err, CodeFieldNilCheckType, "invalid to field of %s op %s", operator.Type, operator.Name,
 					)
 				}
 				fromNotNilCheck, err := fieldNotNilCheck(operator.From)
