@@ -133,6 +133,10 @@
 		gap: 8px;
 		flex-grow: 1;
 		min-width: 0;
+
+		> svg {
+			flex-shrink: 0;
+		}
 	}
 
 	.qf-filter-content {
