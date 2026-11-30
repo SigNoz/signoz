@@ -7,7 +7,14 @@ values.
 ```bash
 pnpm storybook          # dev server on :6006
 pnpm storybook:build    # static build into storybook-static/
+pnpm test:storybook     # build, then run every story through the test runner
 ```
+
+`pnpm test:storybook` tests the static build, the same code users get. Extra
+arguments go to `test-storybook`: runner flags, and story files to test only
+those (`pnpm test:storybook src/components/NewSelect/stories/NewSelect.stories.tsx`).
+Set `STORYBOOK_STATIC_DIR` to test an existing build instead of building one.
+The build is served on `:6006`, so stop the dev server first.
 
 ## Layout
 
@@ -509,6 +516,15 @@ Wait on a `danger` toast with `findToastText` (or `getToastText` inside
 `waitFor`) from `play/toastText`, never a bare `findByText`. The toast is
 announced through a visually hidden copy of its text, so a bare query finds two
 elements.
+
+Hover a `Typography` with `textOverflow="ellipsis"`, whose tooltip shows only
+while the text is cut, with `hoverTruncatableText` from `play/truncatedText`,
+never a bare `userEvent.hover`. It waits until the text is measured, then checks
+for one tooltip with the full text while it is cut and none while it fits.
+
+`hoverTruncated` in the same file is deprecated. It exists only for NewSelect's
+`TruncatedTooltip`, which measures on hover, so the static build, with no `act`,
+opens nothing during the first hover. It goes away with that component.
 
 The play is a named function in `stories/__story_mockdata__/<page>.play.ts`,
 collapsed for review with the other AI-owned files, and the story file only names
