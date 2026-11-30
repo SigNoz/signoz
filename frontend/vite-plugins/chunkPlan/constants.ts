@@ -1,0 +1,37 @@
+/** Requests a page may make, as counted in the browser. */
+export const MAX_OBSERVED_REQUESTS = 39;
+
+/** Files the app adds at runtime on every page: the uPlot `?url` stylesheet link. */
+export const RUNTIME_REQUESTS = 1;
+
+/** A merged group can emit one more CSS file than the planner counts. */
+export const CSS_DRIFT = 1;
+
+/** Requests the planner aims for per page, first load included. */
+export const PLAN_TARGET = MAX_OBSERVED_REQUESTS - RUNTIME_REQUESTS - CSS_DRIFT;
+
+/** Requests the static graph may show per page once the plan is built. */
+export const MAX_GRAPH_REQUESTS = MAX_OBSERVED_REQUESTS - RUNTIME_REQUESTS;
+
+export const PLAN_GROUP_PREFIX = 'pm-';
+
+export const CHUNK_PLAN_ENV = 'SIGNOZ_CHUNK_PLAN';
+
+/** Pages from pages.json carry the target; dynamic entries only weigh in against waste. */
+export const PAGES_AUDIENCE = {
+	pageWeight: 1,
+	routeWeight: 0.1,
+	nestedWeight: 0.1,
+	dynamicTargeted: false,
+};
+
+/** Without page data every dynamic entry is a page with the target. */
+export const DYNAMIC_AUDIENCE = {
+	pageWeight: 1,
+	routeWeight: 1,
+	nestedWeight: 1,
+	dynamicTargeted: true,
+};
+
+/** The import map Vite writes when `build.chunkImportMap` is on. */
+export const IMPORT_MAP_FILE = 'importmap.json';
