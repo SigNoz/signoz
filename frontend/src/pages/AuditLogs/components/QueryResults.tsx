@@ -23,6 +23,7 @@ import { DetailsDrawer } from './DetailsDrawer';
 import { LoadingFooter } from './LoadingFooter';
 import useScrollToLog from '@/hooks/logs/useScrollToLog';
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
+import { useAddToQuery } from '@/hooks/logs/useAddToQuery';
 import { CARD_BODY_STYLE } from 'constants/card';
 import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
 import OverlayScrollbar from '@/components/OverlayScrollbar/OverlayScrollbar';
@@ -58,6 +59,8 @@ export function QueryResults({
 		useAuditLogDetail();
 
 	const { activeLogId: deeplinkActiveLogId } = useCopyLogLink();
+
+	const onAddToQuery = useAddToQuery();
 
 	const deeplinkActiveLogIndex = useMemo(
 		() => logs.findIndex(({ id }) => id === deeplinkActiveLogId),
@@ -101,6 +104,7 @@ export function QueryResults({
 							getFieldValue={getAuditFieldValue}
 							showActions
 							fontSize={fontSize}
+							onAddToQuery={onAddToQuery}
 							onSetActiveLog={handleSetActiveLog}
 							onClearActiveLog={handleCloseLogDetail}
 						/>
@@ -117,6 +121,7 @@ export function QueryResults({
 			activeLog,
 			handleSetActiveLog,
 			handleCloseLogDetail,
+			onAddToQuery,
 		],
 	);
 
