@@ -242,14 +242,17 @@ func open(dsn string, user string, connection telemetrystore.ConnectionConfig) (
 	return clickhouse.Open(options)
 }
 
-// withUsers gives every user a copy of main that runs its queries over the user's pool.
+// withUsers gives main a store per user that runs its queries over the user's pool.
 func withUsers(main *provider, conns map[string]clickhouse.Conn) {
 	main.users = make(map[string]*provider, len(conns))
 	for user, conn := range conns {
-		userStore := *main
-		userStore.user = user
-		userStore.clickHouseConn = conn
-		main.users[user] = &userStore
+		main.users[user] = &provider{
+			settings:       main.settings,
+			clickHouseConn: conn,
+			user:           user,
+			cluster:        main.cluster,
+			hooks:          main.hooks,
+		}
 	}
 }
 
