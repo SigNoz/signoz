@@ -41,7 +41,6 @@ export const LogType = {
 	WARN: 'WARN',
 	ERROR: 'ERROR',
 	FATAL: 'FATAL',
-	SUCCESS: 'SUCCESS',
 	UNKNOWN: 'UNKNOWN',
 } as const;
 
@@ -131,18 +130,14 @@ function LogStateIndicator({
 	fontSize,
 	severityText,
 	severityNumber,
-	logType,
 	flush = false,
 }: {
 	fontSize: FontSize;
 	severityText?: string;
 	severityNumber?: number;
-	logType?: string;
 	flush?: boolean;
 }): JSX.Element {
-	const severityClass = logType
-		? `severity-${logType.toLowerCase()}-0`
-		: getSeverityClass(severityText, severityNumber);
+	const severityClass = getSeverityClass(severityText, severityNumber);
 
 	return (
 		<div className="log-state-indicator" data-testid="log-state-indicator">

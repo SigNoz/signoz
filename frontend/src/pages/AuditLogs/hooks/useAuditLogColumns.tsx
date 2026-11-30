@@ -10,7 +10,6 @@ import {
 	getBody,
 	getEventName,
 	getOutcome,
-	getOutcomeLogType,
 	getPrincipalEmail,
 	getResourceId,
 	getResourceName,
@@ -59,7 +58,11 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			canBeHidden: false,
 			width: { fixed: 32 },
 			cell: ({ row }): ReactElement => (
-				<LogStateIndicator fontSize={fontSize} logType={getOutcomeLogType(row)} />
+				<LogStateIndicator
+					fontSize={fontSize}
+					severityText={row.severity_text}
+					severityNumber={row.severity_number}
+				/>
 			),
 		};
 

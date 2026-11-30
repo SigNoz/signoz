@@ -15,7 +15,6 @@ export interface RawLogViewProps<T extends RawLogViewData = ILog> {
 	isTextOverflowEllipsisDisabled?: boolean;
 	isHighlighted?: boolean;
 	helpTooltip?: string;
-	logType?: string;
 	showActions?: boolean;
 	data: T;
 	linesPerRow: number;

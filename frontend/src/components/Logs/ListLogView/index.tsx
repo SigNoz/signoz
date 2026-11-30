@@ -141,7 +141,6 @@ type ListLogViewProps<T extends RawLogViewData> = {
 	handleChangeSelectedView?: ChangeViewFunctionType;
 	isActiveLog?: boolean;
 	onClearActiveLog?: () => void;
-	logType?: string;
 	showActions?: boolean;
 	getFieldValue?: (log: T, fieldName: string) => unknown;
 };
@@ -156,7 +155,6 @@ function ListLogView<T extends RawLogViewData>({
 	fontSize,
 	isActiveLog,
 	onClearActiveLog,
-	logType: logTypeOverride,
 	showActions = false,
 	getFieldValue,
 }: ListLogViewProps<T>): JSX.Element {
@@ -209,7 +207,7 @@ function ListLogView<T extends RawLogViewData>({
 		[flattenLogData.timestamp, formatTimezoneAdjustedTimestamp],
 	);
 
-	const logType = logTypeOverride ?? getLogIndicatorType(logData);
+	const logType = getLogIndicatorType(logData);
 
 	return (
 		<>
@@ -226,7 +224,6 @@ function ListLogView<T extends RawLogViewData>({
 						fontSize={fontSize}
 						severityText={logData.severity_text}
 						severityNumber={logData.severity_number}
-						logType={logTypeOverride}
 					/>
 					<div className="log-line-content">
 						<LogContainer fontSize={fontSize}>

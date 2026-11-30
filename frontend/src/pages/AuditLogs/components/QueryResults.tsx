@@ -13,7 +13,6 @@ import { AuditLog } from '../AuditLogs.types';
 import {
 	getAuditFieldValue,
 	getListMarginTop,
-	getOutcomeLogType,
 	getRowHoverColor,
 } from '../AuditLogs.utils';
 
@@ -82,7 +81,6 @@ export function QueryResults({
 							linesPerRow={maxLines}
 							selectedFields={rawFields}
 							getFieldValue={getAuditFieldValue}
-							logType={getOutcomeLogType(log)}
 							showActions
 							fontSize={fontSize}
 							onSetActiveLog={handleSetActiveLog}
@@ -101,7 +99,6 @@ export function QueryResults({
 							linesPerRow={maxLines}
 							selectedFields={rawFields}
 							getFieldValue={getAuditFieldValue}
-							logType={getOutcomeLogType(log)}
 							showActions
 							fontSize={fontSize}
 							onSetActiveLog={handleSetActiveLog}

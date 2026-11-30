@@ -35,7 +35,6 @@ function RawLogView<T extends RawLogViewData>({
 	isTextOverflowEllipsisDisabled = false,
 	isHighlighted = false,
 	helpTooltip,
-	logType: logTypeOverride,
 	showActions = false,
 	selectedFields = [],
 	getFieldValue,
@@ -54,7 +53,7 @@ function RawLogView<T extends RawLogViewData>({
 	const isDarkMode = useIsDarkMode();
 	const showActionButtons = !isReadOnly && (isLogsExplorerPage || showActions);
 
-	const logType = logTypeOverride ?? getLogIndicatorType(data);
+	const logType = getLogIndicatorType(data);
 
 	const updatedSelecedFields = useMemo(
 		() => selectedFields.filter((e) => e.name !== 'id'),
@@ -181,7 +180,6 @@ function RawLogView<T extends RawLogViewData>({
 				fontSize={fontSize}
 				severityText={data.severity_text}
 				severityNumber={data.severity_number}
-				logType={logTypeOverride}
 			/>
 			{helpTooltip && (
 				<Tooltip title={helpTooltip} placement="top" mouseEnterDelay={0.5}>

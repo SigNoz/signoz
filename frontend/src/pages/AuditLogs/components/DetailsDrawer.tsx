@@ -13,7 +13,6 @@ import { AuditLog } from '../AuditLogs.types';
 import {
 	getBody,
 	getOutcome,
-	getOutcomeLogType,
 	getPrincipalEmail,
 	getResourceId,
 	getResourceName,
@@ -97,7 +96,8 @@ export const DetailsDrawer = ({
 					<div className={styles.logLine} data-testid="audit-log-detail-body">
 						<LogStateIndicator
 							fontSize={FontSize.MEDIUM}
-							logType={getOutcomeLogType(activeLog)}
+							severityText={activeLog.severity_text}
+							severityNumber={activeLog.severity_number}
 							flush
 						/>
 						<span className={styles.logText}>{getBody(activeLog)}</span>

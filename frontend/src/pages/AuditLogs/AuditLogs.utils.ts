@@ -1,6 +1,6 @@
 import { getRowBackgroundColor } from 'components/Logs/LogStateIndicator/getRowBackgroundColor';
 import { FontSize } from 'container/OptionsMenu/types';
-import { LogType } from 'components/Logs/LogStateIndicator/LogStateIndicator';
+import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 
 import { AuditLog, AuditOutcome, AuditPrincipalType } from './AuditLogs.types';
 
@@ -10,14 +10,8 @@ export function getOutcome(log: AuditLog): AuditOutcome {
 	return log.attributes['signoz.audit.outcome'];
 }
 
-export function getOutcomeLogType(log: AuditLog): string {
-	return getOutcome(log) === AuditOutcome.SUCCESS
-		? LogType.SUCCESS
-		: LogType.ERROR;
-}
-
 export function getRowHoverColor(isDarkMode: boolean, log: AuditLog): string {
-	return getRowBackgroundColor(isDarkMode, getOutcomeLogType(log));
+	return getRowBackgroundColor(isDarkMode, getLogIndicatorType(log));
 }
 
 export function getPrincipalEmail(log: AuditLog): string {
