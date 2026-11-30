@@ -75,7 +75,7 @@ const DATA = 'Dashboard · panels';
 const SHARING = 'Dashboard · sharing';
 const REQUESTS = 'Dashboard · requests';
 
-export const dashboardRoute = (): string =>
+const dashboardRoute = (): string =>
 	buildRoutePath(ROUTES.DASHBOARD, { dashboardId: STORY_DASHBOARD_ID });
 
 export const tooltipRoute = (): string =>

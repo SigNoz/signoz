@@ -62,7 +62,7 @@ const buildQueryFilters = (
 };
 
 // Main function to build filters
-export const buildFilters = (
+const buildFilters = (
 	query: Query,
 	requestData?: GraphClickMetaData,
 ): {
