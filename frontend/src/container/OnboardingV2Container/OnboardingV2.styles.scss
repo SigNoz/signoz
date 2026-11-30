@@ -113,29 +113,6 @@
 	}
 }
 
-@keyframes selectPulse {
-	0% {
-		background-color: var(--l2-background);
-		border-color: var(--bg-robin-500);
-	}
-	20% {
-		background-color: rgba(58, 134, 255, 0.5);
-		border-color: var(--bg-robin-500);
-	}
-	40% {
-		background-color: var(--l2-background);
-		border-color: var(--bg-robin-500);
-	}
-	60% {
-		background-color: rgba(58, 134, 255, 0.8);
-		border-color: var(--bg-robin-500);
-	}
-	100% {
-		background-color: var(--primary-background);
-		border-color: var(--bg-robin-500);
-	}
-}
-
 .onboarding-v2 {
 	.onboarding-header-container {
 		display: flex;
