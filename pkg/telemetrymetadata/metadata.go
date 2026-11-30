@@ -1,9 +1,12 @@
 package telemetrymetadata
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -35,6 +38,7 @@ var (
 	ErrFailedToGetTracesKeys    = errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to get traces keys")
 	ErrFailedToGetLogsKeys      = errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to get logs keys")
 	ErrFailedToGetAuditKeys     = errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to get audit keys")
+	ErrFailedToGetAuditValues   = errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to get audit values")
 	ErrFailedToGetTblStatement  = errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to get tbl statement")
 	ErrFailedToGetMetricsKeys   = errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to get metrics keys")
 	ErrFailedToGetMeterKeys     = errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to get meter keys")
@@ -60,9 +64,7 @@ type telemetryMetaStore struct {
 	logsV2TblName                  string
 	auditDBName                    string
 	auditLogsTblName               string
-	auditFieldsTblName             string
-	auditAttributeKeysTblName      string
-	auditResourceKeysTblName       string
+	auditLogsResourceTblName       string
 	relatedMetadataDBName          string
 	relatedMetadataTblName         string
 	columnEvolutionMetadataTblName string
@@ -97,9 +99,7 @@ func NewTelemetryMetaStore(
 		logResourceKeysTblName:         logstelemetryschema.LogResourceKeysTblName,
 		auditDBName:                    audittelemetryschema.DBName,
 		auditLogsTblName:               audittelemetryschema.AuditLogsTableName,
-		auditFieldsTblName:             audittelemetryschema.TagAttributesTableName,
-		auditAttributeKeysTblName:      audittelemetryschema.LogAttributeKeysTblName,
-		auditResourceKeysTblName:       audittelemetryschema.LogResourceKeysTblName,
+		auditLogsResourceTblName:       audittelemetryschema.LogsResourceTableName,
 		relatedMetadataDBName:          DBName,
 		relatedMetadataTblName:         AttributesMetadataTableName,
 		columnEvolutionMetadataTblName: ColumnEvolutionMetadataTableName,
@@ -691,222 +691,6 @@ func (t *telemetryMetaStore) getLogsKeys(ctx context.Context, orgID valuer.UUID,
 	return keys, complete, nil
 }
 
-//nolint:unused // not called until audit keys are recorded in signoz_metadata
-func (t *telemetryMetaStore) auditTblStatementToFieldKeys(ctx context.Context) ([]*telemetrytypes.TelemetryFieldKey, error) {
-	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
-		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalLogs.StringValue(),
-		instrumentationtypes.CodeNamespace:    "metadata",
-		instrumentationtypes.CodeFunctionName: "auditTblStatementToFieldKeys",
-	})
-
-	query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", t.auditDBName, t.auditLogsTblName)
-	statements := []telemetrytypes.ShowCreateTableStatement{}
-	err := t.telemetrystore.ClickhouseDB().Select(ctx, &statements, query)
-	if err != nil {
-		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetTblStatement.Error())
-	}
-
-	materialisedKeys, err := ExtractFieldKeysFromTblStatement(statements[0].Statement)
-	if err != nil {
-		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
-	}
-
-	for idx := range materialisedKeys {
-		materialisedKeys[idx].Signal = telemetrytypes.SignalLogs
-	}
-
-	return materialisedKeys, nil
-}
-
-//nolint:unused // not called until audit keys are recorded in signoz_metadata
-func (t *telemetryMetaStore) getAuditKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
-	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
-		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalLogs.StringValue(),
-		instrumentationtypes.CodeNamespace:    "metadata",
-		instrumentationtypes.CodeFunctionName: "getAuditKeys",
-	})
-
-	if len(fieldKeySelectors) == 0 {
-		return nil, true, nil
-	}
-
-	matKeys, err := t.auditTblStatementToFieldKeys(ctx)
-	if err != nil {
-		return nil, false, err
-	}
-	mapOfKeys := make(map[string]*telemetrytypes.TelemetryFieldKey)
-	for _, key := range matKeys {
-		mapOfKeys[key.Name+";"+key.FieldContext.StringValue()+";"+key.FieldDataType.StringValue()] = key
-	}
-
-	var queries []string
-	var allArgs []any
-
-	queryAttributeTable := false
-	queryResourceTable := false
-
-	for _, selector := range fieldKeySelectors {
-		if selector.FieldContext == telemetrytypes.FieldContextUnspecified {
-			queryAttributeTable = true
-			queryResourceTable = true
-			break
-		} else if selector.FieldContext == telemetrytypes.FieldContextAttribute {
-			queryAttributeTable = true
-		} else if selector.FieldContext == telemetrytypes.FieldContextResource {
-			queryResourceTable = true
-		}
-	}
-
-	tablesToQuery := []struct {
-		fieldContext telemetrytypes.FieldContext
-		shouldQuery  bool
-		tblName      string
-	}{
-		{telemetrytypes.FieldContextAttribute, queryAttributeTable, t.auditDBName + "." + t.auditAttributeKeysTblName},
-		{telemetrytypes.FieldContextResource, queryResourceTable, t.auditDBName + "." + t.auditResourceKeysTblName},
-	}
-
-	for _, table := range tablesToQuery {
-		if !table.shouldQuery {
-			continue
-		}
-
-		fieldContext := table.fieldContext
-		tblName := table.tblName
-
-		sb := sqlbuilder.Select(
-			"name AS tag_key",
-			fmt.Sprintf("'%s' AS tag_type", fieldContext.TagType()),
-			"lower(datatype) AS tag_data_type",
-			fmt.Sprintf("%d AS priority", getPriorityForContext(fieldContext)),
-		).From(tblName)
-
-		var limit int
-		conds := []string{}
-
-		for _, fieldKeySelector := range fieldKeySelectors {
-			if fieldKeySelector.FieldContext != telemetrytypes.FieldContextUnspecified && fieldKeySelector.FieldContext != fieldContext {
-				continue
-			}
-
-			fieldKeyConds := []string{}
-			if fieldKeySelector.SelectorMatchType == telemetrytypes.FieldSelectorMatchTypeExact {
-				fieldKeyConds = append(fieldKeyConds, sb.E("name", fieldKeySelector.Name))
-			} else {
-				fieldKeyConds = append(fieldKeyConds, sb.ILike("name", "%"+clickhousesql.LikePattern(fieldKeySelector.Name)+"%"))
-			}
-
-			if fieldKeySelector.FieldDataType != telemetrytypes.FieldDataTypeUnspecified {
-				fieldKeyConds = append(fieldKeyConds, sb.E("datatype", fieldKeySelector.FieldDataType.TagDataType()))
-			}
-
-			if len(fieldKeyConds) > 0 {
-				conds = append(conds, sb.And(fieldKeyConds...))
-			}
-			limit += fieldKeySelector.Limit
-		}
-
-		if len(conds) > 0 {
-			sb.Where(sb.Or(conds...))
-		}
-
-		sb.GroupBy("name", "datatype")
-		if limit == 0 {
-			limit = 1000
-		}
-
-		query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
-		queries = append(queries, query)
-		allArgs = append(allArgs, args...)
-	}
-
-	var limit int
-	for _, fieldKeySelector := range fieldKeySelectors {
-		limit += fieldKeySelector.Limit
-	}
-	if limit == 0 {
-		limit = 1000
-	}
-
-	keys := []*telemetrytypes.TelemetryFieldKey{}
-	rowCount := 0
-
-	// the log and scope contexts have no keys table; they are served by the
-	// static fields appended below
-	if len(queries) > 0 {
-		mainQuery := fmt.Sprintf(`
-		SELECT tag_key, tag_type, tag_data_type, max(priority) as priority
-		FROM (
-			%s
-		) AS combined_results
-		GROUP BY tag_key, tag_type, tag_data_type
-		ORDER BY priority
-		LIMIT %d
-	`, strings.Join(queries, " UNION ALL "), limit+1)
-
-		rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, mainQuery, allArgs...)
-		if err != nil {
-			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
-		}
-		defer rows.Close()
-
-		for rows.Next() {
-			rowCount++
-			if rowCount > limit {
-				break
-			}
-
-			var name string
-			var fieldContext telemetrytypes.FieldContext
-			var fieldDataType telemetrytypes.FieldDataType
-			var priority uint8
-			err = rows.Scan(&name, &fieldContext, &fieldDataType, &priority)
-			if err != nil {
-				return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
-			}
-			key, ok := mapOfKeys[name+";"+fieldContext.StringValue()+";"+fieldDataType.StringValue()]
-
-			if !ok {
-				key = &telemetrytypes.TelemetryFieldKey{
-					Name:          name,
-					Signal:        telemetrytypes.SignalLogs,
-					FieldContext:  fieldContext,
-					FieldDataType: fieldDataType,
-				}
-			}
-
-			keys = append(keys, key)
-			mapOfKeys[name+";"+fieldContext.StringValue()+";"+fieldDataType.StringValue()] = key
-		}
-
-		if rows.Err() != nil {
-			return nil, false, errors.Wrap(rows.Err(), errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
-		}
-	}
-
-	complete := rowCount <= limit
-
-	return appendStaticAuditKeys(keys, mapOfKeys, fieldKeySelectors), complete, nil
-}
-
-// appendStaticAuditKeys adds the matching intrinsic audit fields (same as logs intrinsics: body, severity_text, etc.)
-// and the known resource fields.
-func appendStaticAuditKeys(keys []*telemetrytypes.TelemetryFieldKey, mapOfKeys map[string]*telemetrytypes.TelemetryFieldKey, fieldKeySelectors []*telemetrytypes.FieldKeySelector) []*telemetrytypes.TelemetryFieldKey {
-	for _, fields := range []map[string]telemetrytypes.TelemetryFieldKey{audittelemetryschema.IntrinsicFields, audittelemetryschema.ResourceFields} {
-		for _, field := range fields {
-			if !staticFieldMatchesAny(field, fieldKeySelectors) {
-				continue
-			}
-			if _, added := mapOfKeys[field.Name+";"+field.FieldContext.StringValue()+";"+field.FieldDataType.StringValue()]; added {
-				continue
-			}
-			keys = append(keys, &field)
-		}
-	}
-
-	return keys
-}
-
 func getPriorityForContext(ctx telemetrytypes.FieldContext) int {
 	switch ctx {
 	case telemetrytypes.FieldContextLog:
@@ -1218,7 +1002,7 @@ func (t *telemetryMetaStore) GetKeys(ctx context.Context, orgID valuer.UUID, fie
 		keys, complete, err = t.getTracesKeys(ctx, selectors)
 	case telemetrytypes.SignalLogs:
 		if fieldKeySelector.Source == telemetrytypes.SourceAudit {
-			keys = appendStaticAuditKeys(nil, map[string]*telemetrytypes.TelemetryFieldKey{}, selectors)
+			keys, complete, err = t.getAuditKeys(ctx, selectors)
 		} else {
 			keys, complete, err = t.getLogsKeys(ctx, orgID, selectors)
 		}
@@ -1302,7 +1086,10 @@ func (t *telemetryMetaStore) GetKeysMulti(ctx context.Context, orgID valuer.UUID
 	if err != nil {
 		return nil, false, err
 	}
-	auditKeys := appendStaticAuditKeys(nil, map[string]*telemetrytypes.TelemetryFieldKey{}, auditSelectors)
+	auditKeys, auditComplete, err := t.getAuditKeys(ctx, auditSelectors)
+	if err != nil {
+		return nil, false, err
+	}
 	tracesKeys, tracesComplete, err := t.getTracesKeys(ctx, tracesSelectors)
 	if err != nil {
 		return nil, false, err
@@ -1317,7 +1104,7 @@ func (t *telemetryMetaStore) GetKeysMulti(ctx context.Context, orgID valuer.UUID
 		return nil, false, err
 	}
 	// Complete only if all queries are complete
-	complete := logsComplete && tracesComplete && metricsComplete
+	complete := logsComplete && auditComplete && tracesComplete && metricsComplete
 
 	mapOfKeys := make(map[string][]*telemetrytypes.TelemetryFieldKey)
 	for _, key := range logsKeys {
@@ -1359,6 +1146,11 @@ func (t *telemetryMetaStore) getRelatedValues(ctx context.Context, orgID valuer.
 
 	// nothing to return as "related" value if there is nothing to filter on
 	if fieldValueSelector.ExistingQuery == "" {
+		return nil, true, nil
+	}
+
+	// audit logs do not write to signoz_metadata.distributed_attributes_metadata
+	if fieldValueSelector.Signal == telemetrytypes.SignalLogs && fieldValueSelector.Source == telemetrytypes.SourceAudit {
 		return nil, true, nil
 	}
 
@@ -1713,98 +1505,6 @@ func (t *telemetryMetaStore) getTagTableValues(ctx context.Context, table string
 	}
 
 	// hit the limit?
-	complete := rowCount <= limit
-
-	return values, complete, nil
-}
-
-//nolint:unused // not called until audit values are recorded in signoz_metadata
-func (t *telemetryMetaStore) getAuditFieldValues(ctx context.Context, fieldValueSelector *telemetrytypes.FieldValueSelector) (*telemetrytypes.TelemetryFieldValues, bool, error) {
-	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
-		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalLogs.StringValue(),
-		instrumentationtypes.CodeNamespace:    "metadata",
-		instrumentationtypes.CodeFunctionName: "getAuditFieldValues",
-	})
-
-	limit := fieldValueSelector.Limit
-	if limit == 0 {
-		limit = 50
-	}
-
-	sb := sqlbuilder.Select("DISTINCT string_value, number_value").From(t.auditDBName + "." + t.auditFieldsTblName)
-
-	if fieldValueSelector.Name != "" {
-		sb.Where(sb.E("tag_key", fieldValueSelector.Name))
-	}
-
-	if fieldValueSelector.FieldContext != telemetrytypes.FieldContextUnspecified {
-		sb.Where(sb.E("tag_type", fieldValueSelector.FieldContext.TagType()))
-	}
-
-	if fieldValueSelector.FieldDataType != telemetrytypes.FieldDataTypeUnspecified {
-		sb.Where(sb.E("tag_data_type", fieldValueSelector.FieldDataType.TagDataType()))
-	}
-
-	if fieldValueSelector.Value != "" {
-		switch fieldValueSelector.FieldDataType {
-		case telemetrytypes.FieldDataTypeString:
-			sb.Where(sb.ILike("string_value", "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
-		case telemetrytypes.FieldDataTypeNumber, telemetrytypes.FieldDataTypeInt64, telemetrytypes.FieldDataTypeFloat64:
-			sb.Where(sb.IsNotNull("number_value"))
-			sb.Where(sb.ILike("toString(number_value)", "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
-		case telemetrytypes.FieldDataTypeUnspecified:
-			sb.Where(sb.Or(
-				sb.ILike("string_value", "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"),
-				sb.ILike("toString(number_value)", "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"),
-			))
-		}
-	}
-
-	// fetch one extra row to detect whether the result set is complete
-	sb.Limit(limit + 1)
-
-	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
-
-	rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, query, args...)
-	if err != nil {
-		return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
-	}
-	defer rows.Close()
-
-	values := &telemetrytypes.TelemetryFieldValues{}
-	seen := make(map[string]bool)
-	rowCount := 0
-	totalCount := 0
-
-	for rows.Next() {
-		rowCount++
-
-		var stringValue string
-		var numberValue float64
-		err = rows.Scan(&stringValue, &numberValue)
-		if err != nil {
-			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
-		}
-		if stringValue != "" && !seen[stringValue] {
-			if totalCount >= limit {
-				break
-			}
-			values.StringValues = append(values.StringValues, stringValue)
-			seen[stringValue] = true
-			totalCount++
-		}
-		if numberValue != 0 {
-			if totalCount >= limit {
-				break
-			}
-			if !seen[fmt.Sprintf("%f", numberValue)] {
-				values.NumberValues = append(values.NumberValues, numberValue)
-				seen[fmt.Sprintf("%f", numberValue)] = true
-				totalCount++
-			}
-		}
-	}
-
 	complete := rowCount <= limit
 
 	return values, complete, nil
@@ -2260,7 +1960,7 @@ func (t *telemetryMetaStore) getAllValues(ctx context.Context, orgID valuer.UUID
 		values, complete, err = t.getSpanFieldValues(ctx, orgID, fieldValueSelector)
 	case telemetrytypes.SignalLogs:
 		if fieldValueSelector.Source == telemetrytypes.SourceAudit {
-			values = &telemetrytypes.TelemetryFieldValues{}
+			values, complete, err = t.getAuditFieldValues(ctx, fieldValueSelector)
 		} else {
 			values, complete, err = t.getLogFieldValues(ctx, orgID, fieldValueSelector)
 		}
@@ -2831,4 +2531,640 @@ func (t *telemetryMetaStore) familyValueNames(ctx context.Context, orgID valuer.
 		return querybuilder.MetricLabelSpellings(selector)
 	}
 	return semconv.Members(semconv.KindAttribute, selector)
+}
+
+func (t *telemetryMetaStore) getAuditKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
+	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
+		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalLogs.StringValue(),
+		instrumentationtypes.CodeNamespace:    "metadata",
+		instrumentationtypes.CodeFunctionName: "getAuditKeys",
+	})
+
+	if len(fieldKeySelectors) == 0 {
+		return nil, true, nil
+	}
+
+	var queryAttributes, queryScope, queryResource bool
+	var limit int
+	for _, sel := range fieldKeySelectors {
+		switch sel.FieldContext {
+		case telemetrytypes.FieldContextUnspecified:
+			queryAttributes = true
+			queryScope = true
+			queryResource = true
+		case telemetrytypes.FieldContextAttribute:
+			queryAttributes = true
+		case telemetrytypes.FieldContextScope:
+			queryScope = true
+		case telemetrytypes.FieldContextResource:
+			queryResource = true
+		}
+		limit += sel.Limit
+	}
+	if limit == 0 {
+		limit = 1000
+	}
+
+	jsonKeys, err := t.getAuditJSONPathKeys(ctx, queryAttributes, queryScope)
+	if err != nil {
+		return nil, false, err
+	}
+
+	var resourceKeys []*telemetrytypes.TelemetryFieldKey
+	resourceComplete := true
+	if queryResource {
+		resourceKeys, resourceComplete, err = t.getAuditResourceKeys(ctx, fieldKeySelectors, limit)
+		if err != nil {
+			return nil, false, err
+		}
+	}
+
+	seen := make(map[string]struct{}, len(jsonKeys)+len(resourceKeys))
+	discovered := make([]*telemetrytypes.TelemetryFieldKey, 0, len(jsonKeys)+len(resourceKeys))
+	for _, key := range append(jsonKeys, resourceKeys...) {
+		if !staticFieldMatchesAny(*key, fieldKeySelectors) {
+			continue
+		}
+		id := key.Name + ";" + key.FieldContext.StringValue() + ";" + key.FieldDataType.StringValue()
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		discovered = append(discovered, key)
+	}
+
+	slices.SortFunc(discovered, func(a, b *telemetrytypes.TelemetryFieldKey) int {
+		if c := cmp.Compare(getPriorityForContext(a.FieldContext), getPriorityForContext(b.FieldContext)); c != 0 {
+			return c
+		}
+		if c := cmp.Compare(a.Name, b.Name); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.FieldDataType.StringValue(), b.FieldDataType.StringValue())
+	})
+
+	complete := resourceComplete && len(discovered) <= limit
+	if len(discovered) > limit {
+		discovered = discovered[:limit]
+	}
+
+	kept := make(map[string]*telemetrytypes.TelemetryFieldKey, len(discovered))
+	for _, key := range discovered {
+		kept[key.Name+";"+key.FieldContext.StringValue()+";"+key.FieldDataType.StringValue()] = key
+	}
+
+	return appendStaticAuditKeys(discovered, kept, fieldKeySelectors), complete, nil
+}
+
+func (t *telemetryMetaStore) getAuditJSONPathKeys(ctx context.Context, queryAttributes, queryScope bool) ([]*telemetrytypes.TelemetryFieldKey, error) {
+	if !queryAttributes && !queryScope {
+		return nil, nil
+	}
+
+	var selectExprs []string
+	var contexts []telemetrytypes.FieldContext
+	if queryAttributes {
+		selectExprs = append(selectExprs, fmt.Sprintf("distinctJSONPathsAndTypes(%s)", audittelemetryschema.AttributesColumn))
+		contexts = append(contexts, telemetrytypes.FieldContextAttribute)
+	}
+	if queryScope {
+		selectExprs = append(selectExprs, fmt.Sprintf("distinctJSONPathsAndTypes(%s.attributes)", audittelemetryschema.ScopeColumn))
+		contexts = append(contexts, telemetrytypes.FieldContextScope)
+	}
+
+	sb := sqlbuilder.Select(selectExprs...).From(t.auditDBName + "." + t.auditLogsTblName)
+	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+
+	rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, query, args...)
+	if err != nil {
+		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
+	}
+	defer rows.Close()
+
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
+		}
+		return nil, nil
+	}
+
+	pathMaps := make([]map[string][]string, len(contexts))
+	dests := make([]any, len(contexts))
+	for i := range pathMaps {
+		dests[i] = &pathMaps[i]
+	}
+	if err := rows.Scan(dests...); err != nil {
+		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
+	}
+	if err := rows.Err(); err != nil {
+		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
+	}
+
+	var keys []*telemetrytypes.TelemetryFieldKey
+	for i, fieldContext := range contexts {
+		for path, chTypes := range pathMaps[i] {
+			seenTypes := make(map[telemetrytypes.FieldDataType]struct{}, len(chTypes))
+			for _, chType := range chTypes {
+				dataType := clickhouseJSONTypeToFieldDataType(chType)
+				if _, ok := seenTypes[dataType]; ok {
+					continue
+				}
+				seenTypes[dataType] = struct{}{}
+				keys = append(keys, &telemetrytypes.TelemetryFieldKey{
+					Name:          path,
+					Signal:        telemetrytypes.SignalLogs,
+					FieldContext:  fieldContext,
+					FieldDataType: dataType,
+				})
+			}
+		}
+	}
+
+	return keys, nil
+}
+
+func (t *telemetryMetaStore) getAuditResourceKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector, limit int) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
+	sb := sqlbuilder.Select("DISTINCT arrayJoin(JSONExtractKeys(labels)) AS tag_key").
+		From(t.auditDBName + "." + t.auditLogsResourceTblName)
+
+	var conds []string
+	matchAll := false
+	matchedAnySelector := false
+	for _, sel := range fieldKeySelectors {
+		if sel.FieldContext != telemetrytypes.FieldContextUnspecified && sel.FieldContext != telemetrytypes.FieldContextResource {
+			continue
+		}
+		if sel.FieldDataType != telemetrytypes.FieldDataTypeUnspecified && sel.FieldDataType != telemetrytypes.FieldDataTypeString {
+			continue
+		}
+		matchedAnySelector = true
+		if sel.SelectorMatchType == telemetrytypes.FieldSelectorMatchTypeExact {
+			conds = append(conds, sb.E("tag_key", sel.Name))
+		} else if sel.Name == "" {
+			matchAll = true
+		} else {
+			conds = append(conds, sb.ILike("tag_key", "%"+clickhousesql.LikePattern(sel.Name)+"%"))
+		}
+	}
+	if !matchedAnySelector {
+		return nil, true, nil
+	}
+	if !matchAll && len(conds) > 0 {
+		sb.Where(sb.Or(conds...))
+	}
+	sb.Limit(limit + 1)
+
+	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+	rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, query, args...)
+	if err != nil {
+		return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
+	}
+	defer rows.Close()
+
+	var keys []*telemetrytypes.TelemetryFieldKey
+	rowCount := 0
+	for rows.Next() {
+		rowCount++
+		if rowCount > limit {
+			break
+		}
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
+		}
+		if name == "" {
+			continue
+		}
+		keys = append(keys, &telemetrytypes.TelemetryFieldKey{
+			Name:          name,
+			Signal:        telemetrytypes.SignalLogs,
+			FieldContext:  telemetrytypes.FieldContextResource,
+			FieldDataType: telemetrytypes.FieldDataTypeString,
+		})
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditKeys.Error())
+	}
+
+	return keys, rowCount <= limit, nil
+}
+
+func clickhouseJSONTypeToFieldDataType(chType string) telemetrytypes.FieldDataType {
+	for {
+		switch {
+		case strings.HasPrefix(chType, "Nullable(") && strings.HasSuffix(chType, ")"):
+			chType = chType[len("Nullable(") : len(chType)-1]
+		case strings.HasPrefix(chType, "LowCardinality(") && strings.HasSuffix(chType, ")"):
+			chType = chType[len("LowCardinality(") : len(chType)-1]
+		default:
+			switch chType {
+			case "String":
+				return telemetrytypes.FieldDataTypeString
+			case "Bool":
+				return telemetrytypes.FieldDataTypeBool
+			case "Int8", "Int16", "Int32", "Int64",
+				"UInt8", "UInt16", "UInt32", "UInt64",
+				"Float32", "Float64":
+				return telemetrytypes.FieldDataTypeNumber
+			default:
+				return telemetrytypes.FieldDataTypeString
+			}
+		}
+	}
+}
+
+// appendStaticAuditKeys adds the matching intrinsic audit fields.
+func appendStaticAuditKeys(keys []*telemetrytypes.TelemetryFieldKey, mapOfKeys map[string]*telemetrytypes.TelemetryFieldKey, fieldKeySelectors []*telemetrytypes.FieldKeySelector) []*telemetrytypes.TelemetryFieldKey {
+	for _, field := range audittelemetryschema.IntrinsicFields {
+		if !staticFieldMatchesAny(field, fieldKeySelectors) {
+			continue
+		}
+		if _, added := mapOfKeys[field.Name+";"+field.FieldContext.StringValue()+";"+field.FieldDataType.StringValue()]; added {
+			continue
+		}
+		keys = append(keys, &field)
+	}
+
+	return keys
+}
+
+func (t *telemetryMetaStore) getAuditFieldValues(ctx context.Context, fieldValueSelector *telemetrytypes.FieldValueSelector) (*telemetrytypes.TelemetryFieldValues, bool, error) {
+	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
+		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalLogs.StringValue(),
+		instrumentationtypes.CodeNamespace:    "metadata",
+		instrumentationtypes.CodeFunctionName: "getAuditFieldValues",
+	})
+
+	if fieldValueSelector.Name == "" {
+		return &telemetrytypes.TelemetryFieldValues{}, true, nil
+	}
+
+	limit := fieldValueSelector.Limit
+	if limit == 0 {
+		limit = 50
+	}
+
+	switch fieldValueSelector.FieldContext {
+	case telemetrytypes.FieldContextLog:
+		field, ok := audittelemetryschema.IntrinsicFields[fieldValueSelector.Name]
+		if !ok || field.FieldContext != telemetrytypes.FieldContextLog {
+			return &telemetrytypes.TelemetryFieldValues{}, true, nil
+		}
+		return t.getAuditIntrinsicFieldValues(ctx, fieldValueSelector, field, limit)
+	case telemetrytypes.FieldContextScope:
+		return t.getAuditScopeFieldValues(ctx, fieldValueSelector, limit)
+	case telemetrytypes.FieldContextResource:
+		return t.getAuditResourceFieldValues(ctx, fieldValueSelector, limit)
+	case telemetrytypes.FieldContextAttribute:
+		return t.getAuditAttributeFieldValues(ctx, fieldValueSelector, limit)
+	case telemetrytypes.FieldContextUnspecified:
+		if field, ok := audittelemetryschema.IntrinsicFields[fieldValueSelector.Name]; ok {
+			if field.FieldContext == telemetrytypes.FieldContextScope {
+				return t.getAuditScopeFieldValues(ctx, fieldValueSelector, limit)
+			}
+			return t.getAuditIntrinsicFieldValues(ctx, fieldValueSelector, field, limit)
+		}
+
+		resourceValues, resourceComplete, err := t.getAuditResourceFieldValues(ctx, fieldValueSelector, limit)
+		if err != nil {
+			return nil, false, err
+		}
+		attrValues, attrComplete, err := t.getAuditAttributeFieldValues(ctx, fieldValueSelector, limit)
+		if err != nil {
+			return nil, false, err
+		}
+		merged, mergeComplete := mergeFieldValues(limit, resourceValues, attrValues)
+		return merged, resourceComplete && attrComplete && mergeComplete, nil
+	default:
+		return &telemetrytypes.TelemetryFieldValues{}, true, nil
+	}
+}
+
+func (t *telemetryMetaStore) getAuditIntrinsicFieldValues(ctx context.Context, fieldValueSelector *telemetrytypes.FieldValueSelector, field telemetrytypes.TelemetryFieldKey, limit int) (*telemetrytypes.TelemetryFieldValues, bool, error) {
+	isNumeric := isAuditNumericFieldDataType(field.FieldDataType)
+	if fieldValueSelector.FieldDataType != telemetrytypes.FieldDataTypeUnspecified {
+		if isNumeric && !isAuditNumericFieldDataType(fieldValueSelector.FieldDataType) {
+			return &telemetrytypes.TelemetryFieldValues{}, true, nil
+		}
+		if !isNumeric && fieldValueSelector.FieldDataType != field.FieldDataType {
+			return &telemetrytypes.TelemetryFieldValues{}, true, nil
+		}
+	}
+
+	colExpr := field.Name
+	if field.Name == audittelemetryschema.BodyColumn {
+		colExpr = audittelemetryschema.BodyColumn + ".message"
+	}
+
+	if isNumeric {
+		sb := sqlbuilder.Select(fmt.Sprintf("DISTINCT toFloat64(%s)", colExpr)).
+			From(t.auditDBName + "." + t.auditLogsTblName)
+		if fieldValueSelector.Value != "" {
+			sb.Where(sb.ILike(fmt.Sprintf("toString(%s)", colExpr), "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+		}
+		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
+		sb.Limit(limit + 1)
+		return t.queryAuditNumberValues(ctx, sb, limit)
+	}
+
+	sb := sqlbuilder.Select("DISTINCT " + colExpr).
+		From(t.auditDBName + "." + t.auditLogsTblName)
+	sb.Where(sb.NE(colExpr, ""))
+	if fieldValueSelector.Value != "" {
+		sb.Where(sb.ILike(colExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+	}
+	applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
+	sb.Limit(limit + 1)
+	return t.queryAuditStringValues(ctx, sb, limit)
+}
+
+func (t *telemetryMetaStore) getAuditScopeFieldValues(ctx context.Context, fieldValueSelector *telemetrytypes.FieldValueSelector, limit int) (*telemetrytypes.TelemetryFieldValues, bool, error) {
+	if fieldValueSelector.FieldDataType != telemetrytypes.FieldDataTypeUnspecified && fieldValueSelector.FieldDataType != telemetrytypes.FieldDataTypeString {
+		return &telemetrytypes.TelemetryFieldValues{}, true, nil
+	}
+
+	var rawPath, expr string
+	isDynamic := false
+	switch fieldValueSelector.Name {
+	case "name", "scope.name":
+		expr = audittelemetryschema.ScopeColumn + ".name"
+	case "version", "scope.version":
+		expr = audittelemetryschema.ScopeColumn + ".version"
+	default:
+		rawPath = fmt.Sprintf("%s.attributes.%s", audittelemetryschema.ScopeColumn, clickhousesql.Identifier(fieldValueSelector.Name))
+		expr = rawPath + "::String"
+		isDynamic = true
+	}
+
+	escapedExpr := sqlbuilder.Escape(expr)
+	sb := sqlbuilder.Select("DISTINCT " + escapedExpr).From(t.auditDBName + "." + t.auditLogsTblName)
+	if isDynamic {
+		sb.Where(sqlbuilder.Escape(rawPath) + " IS NOT NULL")
+	}
+	sb.Where(escapedExpr + " <> ''")
+	if fieldValueSelector.Value != "" {
+		sb.Where(sb.ILike(escapedExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+	}
+	applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
+	sb.Limit(limit + 1)
+
+	return t.queryAuditStringValues(ctx, sb, limit)
+}
+
+func (t *telemetryMetaStore) getAuditResourceFieldValues(ctx context.Context, fieldValueSelector *telemetrytypes.FieldValueSelector, limit int) (*telemetrytypes.TelemetryFieldValues, bool, error) {
+	if fieldValueSelector.FieldDataType != telemetrytypes.FieldDataTypeUnspecified && fieldValueSelector.FieldDataType != telemetrytypes.FieldDataTypeString {
+		return &telemetrytypes.TelemetryFieldValues{}, true, nil
+	}
+
+	sb := sqlbuilder.NewSelectBuilder()
+	extractExpr := func() string {
+		return fmt.Sprintf("JSONExtractString(labels, %s)", sb.Var(fieldValueSelector.Name))
+	}
+	sb.Select("DISTINCT " + extractExpr() + " AS val").
+		From(t.auditDBName + "." + t.auditLogsResourceTblName).
+		Where(extractExpr() + " <> ''")
+
+	if fieldValueSelector.Value != "" {
+		sb.Where(fmt.Sprintf("LOWER(%s) LIKE LOWER(%s)", extractExpr(), sb.Var("%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%")))
+	}
+	if fieldValueSelector.StartUnixMilli > 0 {
+		startSec := uint64(fieldValueSelector.StartUnixMilli) / 1000
+		var startBucket uint64
+		if startSec > querybuilder.BucketAdjustment {
+			startBucket = startSec - querybuilder.BucketAdjustment
+		}
+		sb.Where(sb.GE("seen_at_ts_bucket_start", startBucket))
+	}
+	if fieldValueSelector.EndUnixMilli > 0 {
+		endBucket := uint64(fieldValueSelector.EndUnixMilli) / 1000
+		sb.Where(sb.LE("seen_at_ts_bucket_start", endBucket))
+	}
+	sb.Limit(limit + 1)
+
+	return t.queryAuditStringValues(ctx, sb, limit)
+}
+
+func (t *telemetryMetaStore) getAuditAttributeFieldValues(ctx context.Context, fieldValueSelector *telemetrytypes.FieldValueSelector, limit int) (*telemetrytypes.TelemetryFieldValues, bool, error) {
+	rawPath := fmt.Sprintf("%s.%s", audittelemetryschema.AttributesColumn, clickhousesql.Identifier(fieldValueSelector.Name))
+	escapedPath := sqlbuilder.Escape(rawPath)
+	strExpr := escapedPath + "::String"
+
+	switch fieldValueSelector.FieldDataType {
+	case telemetrytypes.FieldDataTypeString:
+		sb := sqlbuilder.Select("DISTINCT " + strExpr).From(t.auditDBName + "." + t.auditLogsTblName)
+		sb.Where(escapedPath+" IS NOT NULL", strExpr+" <> ''")
+		if fieldValueSelector.Value != "" {
+			sb.Where(sb.ILike(strExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+		}
+		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
+		sb.Limit(limit + 1)
+		return t.queryAuditStringValues(ctx, sb, limit)
+
+	case telemetrytypes.FieldDataTypeNumber, telemetrytypes.FieldDataTypeInt64, telemetrytypes.FieldDataTypeFloat64:
+		numExpr := fmt.Sprintf("toFloat64OrNull(%s)", strExpr)
+		sb := sqlbuilder.Select(fmt.Sprintf("DISTINCT assumeNotNull(%s)", numExpr)).From(t.auditDBName + "." + t.auditLogsTblName)
+		sb.Where(numExpr + " IS NOT NULL")
+		if fieldValueSelector.Value != "" {
+			sb.Where(sb.ILike(fmt.Sprintf("toString(%s)", numExpr), "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+		}
+		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
+		sb.Limit(limit + 1)
+		return t.queryAuditNumberValues(ctx, sb, limit)
+
+	case telemetrytypes.FieldDataTypeBool:
+		sb := sqlbuilder.Select("DISTINCT " + strExpr).From(t.auditDBName + "." + t.auditLogsTblName)
+		sb.Where(fmt.Sprintf("dynamicType(%s) = 'Bool'", escapedPath))
+		if fieldValueSelector.Value != "" {
+			sb.Where(sb.ILike(strExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+		}
+		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
+		sb.Limit(limit + 1)
+
+		query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+		rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, query, args...)
+		if err != nil {
+			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+		}
+		defer rows.Close()
+
+		values := &telemetrytypes.TelemetryFieldValues{}
+		seenBool := make(map[bool]struct{})
+		rowCount := 0
+		for rows.Next() {
+			rowCount++
+			if rowCount > limit {
+				break
+			}
+			var strVal string
+			if err := rows.Scan(&strVal); err != nil {
+				return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+			}
+			boolVal, err := strconv.ParseBool(strVal)
+			if err != nil {
+				continue
+			}
+			if _, ok := seenBool[boolVal]; !ok {
+				seenBool[boolVal] = struct{}{}
+				values.BoolValues = append(values.BoolValues, boolVal)
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+		}
+		return values, rowCount <= limit, nil
+
+	case telemetrytypes.FieldDataTypeUnspecified:
+		sb := sqlbuilder.Select(fmt.Sprintf("DISTINCT dynamicType(%s)", escapedPath), strExpr).
+			From(t.auditDBName + "." + t.auditLogsTblName)
+		sb.Where(escapedPath+" IS NOT NULL", strExpr+" <> ''")
+		if fieldValueSelector.Value != "" {
+			sb.Where(sb.ILike(strExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+		}
+		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
+		sb.Limit(limit + 1)
+
+		query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+		rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, query, args...)
+		if err != nil {
+			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+		}
+		defer rows.Close()
+
+		values := &telemetrytypes.TelemetryFieldValues{}
+		seenStr := make(map[string]struct{})
+		seenNum := make(map[float64]struct{})
+		seenBool := make(map[bool]struct{})
+		rowCount := 0
+		for rows.Next() {
+			rowCount++
+			if rowCount > limit {
+				break
+			}
+			var chType, strVal string
+			if err := rows.Scan(&chType, &strVal); err != nil {
+				return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+			}
+			if strVal == "" {
+				continue
+			}
+			switch clickhouseJSONTypeToFieldDataType(chType) {
+			case telemetrytypes.FieldDataTypeBool:
+				if boolVal, err := strconv.ParseBool(strVal); err == nil {
+					if _, ok := seenBool[boolVal]; !ok {
+						seenBool[boolVal] = struct{}{}
+						values.BoolValues = append(values.BoolValues, boolVal)
+					}
+				}
+			case telemetrytypes.FieldDataTypeNumber:
+				if numVal, err := strconv.ParseFloat(strVal, 64); err == nil {
+					if _, ok := seenNum[numVal]; !ok {
+						seenNum[numVal] = struct{}{}
+						values.NumberValues = append(values.NumberValues, numVal)
+					}
+				}
+			default:
+				if _, ok := seenStr[strVal]; !ok {
+					seenStr[strVal] = struct{}{}
+					values.StringValues = append(values.StringValues, strVal)
+				}
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+		}
+		return values, rowCount <= limit, nil
+
+	default:
+		return &telemetrytypes.TelemetryFieldValues{}, true, nil
+	}
+}
+
+func (t *telemetryMetaStore) queryAuditStringValues(ctx context.Context, sb *sqlbuilder.SelectBuilder, limit int) (*telemetrytypes.TelemetryFieldValues, bool, error) {
+	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+	rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, query, args...)
+	if err != nil {
+		return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+	}
+	defer rows.Close()
+
+	values := &telemetrytypes.TelemetryFieldValues{}
+	rowCount := 0
+	for rows.Next() {
+		rowCount++
+		if rowCount > limit {
+			break
+		}
+		var strVal string
+		if err := rows.Scan(&strVal); err != nil {
+			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+		}
+		if strVal != "" {
+			values.StringValues = append(values.StringValues, strVal)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+	}
+
+	return values, rowCount <= limit, nil
+}
+
+func (t *telemetryMetaStore) queryAuditNumberValues(ctx context.Context, sb *sqlbuilder.SelectBuilder, limit int) (*telemetrytypes.TelemetryFieldValues, bool, error) {
+	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+	rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, query, args...)
+	if err != nil {
+		return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+	}
+	defer rows.Close()
+
+	values := &telemetrytypes.TelemetryFieldValues{}
+	rowCount := 0
+	for rows.Next() {
+		rowCount++
+		if rowCount > limit {
+			break
+		}
+		var numVal float64
+		if err := rows.Scan(&numVal); err != nil {
+			return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+		}
+		values.NumberValues = append(values.NumberValues, numVal)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetAuditValues.Error())
+	}
+
+	return values, rowCount <= limit, nil
+}
+
+func applyAuditLogTimeBounds(sb *sqlbuilder.SelectBuilder, startUnixMilli, endUnixMilli int64) {
+	if startUnixMilli > 0 {
+		startNs := uint64(startUnixMilli) * 1_000_000
+		startSec := uint64(startUnixMilli) / 1000
+		var startBucket uint64
+		if startSec > querybuilder.BucketAdjustment {
+			startBucket = startSec - querybuilder.BucketAdjustment
+		}
+		sb.Where(
+			sb.GE(audittelemetryschema.TimestampColumn, startNs),
+			sb.GE(audittelemetryschema.TimestampBucketStartColumn, startBucket),
+		)
+	}
+	if endUnixMilli > 0 {
+		endNs := uint64(endUnixMilli) * 1_000_000
+		endBucket := uint64(endUnixMilli) / 1000
+		sb.Where(
+			sb.L(audittelemetryschema.TimestampColumn, endNs),
+			sb.LE(audittelemetryschema.TimestampBucketStartColumn, endBucket),
+		)
+	}
+}
+
+func isAuditNumericFieldDataType(dataType telemetrytypes.FieldDataType) bool {
+	switch dataType {
+	case telemetrytypes.FieldDataTypeNumber, telemetrytypes.FieldDataTypeInt64, telemetrytypes.FieldDataTypeFloat64:
+		return true
+	default:
+		return false
+	}
 }
