@@ -52,36 +52,11 @@ type OtelSpanRef struct {
 // keys can be directly used to query spans and client need to know the actual fields.
 // This pattern should not be copied elsewhere.
 type WaterfallSpan struct {
-	Attributes   map[string]any    `json:"attributes"`
-	DurationNano uint64            `json:"duration_nano"`
-	Events       []Event           `json:"events"`
-	Flags        uint32            `json:"flags"`
-	HasError     bool              `json:"has_error"`
-	IsRemote     string            `json:"is_remote"`
-	Kind         int32             `json:"-"`
-	KindString   string            `json:"kind_string"`
-	Name         string            `json:"name"`
-	ParentSpanID string            `json:"parent_span_id"`
-	Resource     map[string]string `json:"resource"`
-	Scope        Scope             `json:"scope"`
-	SpanID       string            `json:"span_id"`
-	TimeUnix     uint64            `json:"time_unix"`
-	TraceID      string            `json:"trace_id"`
-	TraceState   string            `json:"trace_state"`
-	References   []OtelSpanRef     `json:"references" required:"true" nullable:"false"`
-
-	// Calculated fields https://signoz.io/docs/traces-management/guides/derived-fields-spans
-	DBName             string `json:"db_name,omitempty"`
-	DBOperation        string `json:"db_operation,omitempty"`
-	ExternalHTTPMethod string `json:"external_http_method,omitempty"`
-	ExternalHTTPURL    string `json:"external_http_url,omitempty"`
-	HTTPHost           string `json:"http_host,omitempty"`
-	HTTPMethod         string `json:"http_method,omitempty"`
-	HTTPURL            string `json:"http_url,omitempty"`
-	ResponseStatusCode string `json:"response_status_code,omitempty"`
-	StatusCode         int16  `json:"status_code,omitempty"`
-	StatusCodeString   string `json:"status_code_string,omitempty"`
-	StatusMessage      string `json:"status_message,omitempty"`
+	Span
+	Flags      uint32 `json:"flags" required:"true"`
+	IsRemote   string `json:"is_remote" required:"true"`
+	Kind       int32  `json:"-"`
+	StatusCode int16  `json:"status_code,omitempty"`
 
 	// The formatted fields hold the span's gen_ai messages or tool call in the OTel GenAI shape, omitted
 	// when the span carries neither; FormatterWarnings holds what the converter could not resolve.
@@ -91,9 +66,9 @@ type WaterfallSpan struct {
 
 	// Internal tree structure fields
 	Children         []*WaterfallSpan `json:"-"`
-	SubTreeNodeCount uint64           `json:"sub_tree_node_count"`
-	HasChildren      bool             `json:"has_children"`
-	Level            uint64           `json:"level"`
+	SubTreeNodeCount uint64           `json:"sub_tree_node_count" required:"true"`
+	HasChildren      bool             `json:"has_children" required:"true"`
+	Level            uint64           `json:"level" required:"true"`
 
 	// used only for service time calculation
 	ServiceName string `json:"-"`
@@ -146,18 +121,20 @@ type MinimalSpan struct {
 
 func (item *MinimalSpan) ToWaterfallSpan(traceID string) *WaterfallSpan {
 	return &WaterfallSpan{
-		SpanID:       item.SpanID,
-		TraceID:      traceID,
-		ParentSpanID: item.ParentSpanID,
-		TimeUnix:     uint64(item.StartTime.UnixNano()),
-		DurationNano: item.DurationNano,
-		HasError:     item.HasError,
-		ServiceName:  item.ServiceName,
-		Resource:     map[string]string{"service.name": item.ServiceName},
-		Scope:        Scope{},
-		Children:     make([]*WaterfallSpan, 0),
-		Attributes:   make(map[string]any),
-		Events:       make([]Event, 0),
+		Span: Span{
+			SpanID:       item.SpanID,
+			TraceID:      traceID,
+			ParentSpanID: item.ParentSpanID,
+			TimeUnix:     uint64(item.StartTime.UnixNano()),
+			DurationNano: item.DurationNano,
+			HasError:     item.HasError,
+			Resource:     map[string]string{"service.name": item.ServiceName},
+			Scope:        Scope{},
+			Attributes:   make(map[string]any),
+			Events:       make([]Event, 0),
+		},
+		ServiceName: item.ServiceName,
+		Children:    make([]*WaterfallSpan, 0),
 	}
 }
 
@@ -175,16 +152,18 @@ func (item *MinimalSpan) ToFlamegraphSpan() *FlamegraphSpan {
 // NewMissingWaterfallSpan creates a synthetic placeholder span for a parent that has no recorded data.
 func NewMissingWaterfallSpan(spanID, traceID string, timeUnixNano, durationNano uint64) *WaterfallSpan {
 	return &WaterfallSpan{
-		SpanID:       spanID,
-		TraceID:      traceID,
-		Name:         "Missing Span",
-		TimeUnix:     timeUnixNano,
-		DurationNano: durationNano,
-		Events:       make([]Event, 0),
-		Children:     make([]*WaterfallSpan, 0),
-		Attributes:   make(map[string]any),
-		Resource:     make(map[string]string),
-		Scope:        Scope{},
+		Span: Span{
+			SpanID:       spanID,
+			TraceID:      traceID,
+			Name:         "Missing Span",
+			TimeUnix:     timeUnixNano,
+			DurationNano: durationNano,
+			Events:       make([]Event, 0),
+			Attributes:   make(map[string]any),
+			Resource:     make(map[string]string),
+			Scope:        Scope{},
+		},
+		Children: make([]*WaterfallSpan, 0),
 	}
 }
 
@@ -326,41 +305,21 @@ func (item *StorableSpan) UnmarshalledRefs() []OtelSpanRef {
 }
 
 func (item *StorableSpan) ToWaterfallSpan(traceID string) *WaterfallSpan {
+	span := NewSpan(traceID, item)
+	// The waterfall orders spans in nanoseconds and converts to milliseconds when it builds the response.
+	span.TimeUnix = uint64(item.StartTime.UnixNano())
 	formatted := aiobservabilitytypes.FormatMessages(item.AttributesJSON.Nest())
 	return &WaterfallSpan{
-		Attributes:         item.Attributes(),
-		DBName:             item.DBName,
-		DBOperation:        item.DBOperation,
-		DurationNano:       item.DurationNano,
-		Events:             item.UnmarshalledEvents(),
-		ExternalHTTPMethod: item.ExternalHTTPMethod,
-		ExternalHTTPURL:    item.ExternalHTTPURL,
-		Flags:              item.Flags,
-		HasError:           item.HasError,
-		HTTPHost:           item.HTTPHost,
-		HTTPMethod:         item.HTTPMethod,
-		HTTPURL:            item.HTTPURL,
-		IsRemote:           item.IsRemote,
-		Kind:               int32(item.Kind),
-		KindString:         item.SpanKind,
-		Name:               item.Name,
-		ParentSpanID:       item.ParentSpanID,
-		Resource:           item.Resource(),
-		Scope:              NewScope(item.Scope.Flatten()),
-		ResponseStatusCode: item.ResponseStatusCode,
-		SpanID:             item.SpanID,
-		StatusCode:         item.StatusCode,
-		StatusCodeString:   item.StatusCodeString,
-		StatusMessage:      item.StatusMessage,
-		TraceID:            traceID,
-		TraceState:         item.TraceState,
-		Children:           make([]*WaterfallSpan, 0),
-		TimeUnix:           uint64(item.StartTime.UnixNano()),
-		ServiceName:        item.ServiceName,
-		References:         item.UnmarshalledRefs(),
-		FormattedInput:     formatted.Input,
-		FormattedOutput:    formatted.Output,
-		FormatterWarnings:  formatted.Warnings,
+		Span:              *span,
+		Flags:             item.Flags,
+		IsRemote:          item.IsRemote,
+		Kind:              int32(item.Kind),
+		StatusCode:        item.StatusCode,
+		Children:          make([]*WaterfallSpan, 0),
+		ServiceName:       item.ServiceName,
+		FormattedInput:    formatted.Input,
+		FormattedOutput:   formatted.Output,
+		FormatterWarnings: formatted.Warnings,
 	}
 }
 

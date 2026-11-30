@@ -14399,24 +14399,53 @@ export interface SpantypesOtelSpanRefDTO {
 	traceId?: string;
 }
 
+/**
+ * Span attributes. A span read by ID has all of them; a span in a list has only the selected ones.
+ */
 export type SpantypesThreadSpanDTOAttributes = { [key: string]: unknown };
 
+/**
+ * Resource attributes. Always includes service.name. A span read by ID has all of them; a span in a list also has the selected ones.
+ */
 export type SpantypesThreadSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesThreadSpanDTO {
 	/**
 	 * @type object
+	 * @description Span attributes. A span read by ID has all of them; a span in a list has only the selected ones.
 	 */
 	attributes: SpantypesThreadSpanDTOAttributes;
 	/**
+	 * @type string
+	 * @description Database name. Left out when the span has none, and in a list unless selected.
+	 */
+	db_name?: string;
+	/**
+	 * @type string
+	 * @description Database operation. Left out when the span has none, and in a list unless selected.
+	 */
+	db_operation?: string;
+	/**
 	 * @type integer
 	 * @minimum 0
+	 * @description Duration, in nanoseconds.
 	 */
 	duration_nano: number;
 	/**
 	 * @type array
+	 * @description Span events. A span read by ID has all of them; a span in a list has none.
 	 */
 	events: SpantypesEventDTO[];
+	/**
+	 * @type string
+	 * @description HTTP request method of an outgoing call. Left out when the span has none, and in a list unless selected.
+	 */
+	external_http_method?: string;
+	/**
+	 * @type string
+	 * @description Host of the URL of an outgoing call. Left out when the span has none, and in a list unless selected.
+	 */
+	external_http_url?: string;
 	formattedInput: AiobservabilitytypesInputMessagesDTO;
 	formattedOutput: AiobservabilitytypesOutputMessagesDTO;
 	/**
@@ -14425,10 +14454,27 @@ export interface SpantypesThreadSpanDTO {
 	formatterWarnings: string[];
 	/**
 	 * @type boolean
+	 * @description Whether the span is marked as an error.
 	 */
 	has_error: boolean;
 	/**
 	 * @type string
+	 * @description HTTP host or server address. Left out when the span has none, and in a list unless selected.
+	 */
+	http_host?: string;
+	/**
+	 * @type string
+	 * @description HTTP request method. Left out when the span has none, and in a list unless selected.
+	 */
+	http_method?: string;
+	/**
+	 * @type string
+	 * @description HTTP request URL. Left out when the span has none, and in a list unless selected.
+	 */
+	http_url?: string;
+	/**
+	 * @type string
+	 * @description Span kind, for example Server, Client or Internal.
 	 */
 	kind_string: string;
 	/**
@@ -14437,37 +14483,57 @@ export interface SpantypesThreadSpanDTO {
 	name: string;
 	/**
 	 * @type string
+	 * @description ID of the parent span. Empty for a root.
 	 */
 	parent_span_id: string;
 	/**
 	 * @type array
+	 * @description References to other spans: the parent as CHILD_OF, and each span link as FOLLOWS_FROM.
 	 */
 	references: SpantypesOtelSpanRefDTO[];
 	/**
 	 * @type object
+	 * @description Resource attributes. Always includes service.name. A span read by ID has all of them; a span in a list also has the selected ones.
 	 */
 	resource: SpantypesThreadSpanDTOResource;
+	/**
+	 * @type string
+	 * @description HTTP or gRPC status code of the response, for example 404. Empty when the span has none.
+	 */
+	response_status_code: string;
+	/**
+	 * @description Instrumentation scope. Left out when the span has none, and in a list unless selected.
+	 */
+	scope?: SpantypesScopeDTO;
 	/**
 	 * @type string
 	 */
 	span_id: string;
 	/**
 	 * @type string
+	 * @description OpenTelemetry status code of the span.
 	 */
 	status_code_string: string;
 	/**
 	 * @type string
+	 * @description Status message, usually the error text. Empty when the span has none.
 	 */
 	status_message: string;
 	/**
 	 * @type integer
 	 * @minimum 0
+	 * @description Start time, in milliseconds since the Unix epoch.
 	 */
 	time_unix: number;
 	/**
 	 * @type string
 	 */
 	trace_id: string;
+	/**
+	 * @type string
+	 * @description W3C trace state. Left out when the span has none, and in a list unless selected.
+	 */
+	trace_state?: string;
 }
 
 export interface SpantypesGettableTraceThreadDTO {
@@ -14485,57 +14551,58 @@ export interface SpantypesGettableTraceThreadDTO {
 	spans: SpantypesThreadSpanDTO[];
 }
 
-export type SpantypesWaterfallSpanDTOAttributesAnyOf = {
-	[key: string]: unknown;
-};
+/**
+ * Span attributes. A span read by ID has all of them; a span in a list has only the selected ones.
+ */
+export type SpantypesWaterfallSpanDTOAttributes = { [key: string]: unknown };
 
 /**
- * @nullable
+ * Resource attributes. Always includes service.name. A span read by ID has all of them; a span in a list also has the selected ones.
  */
-export type SpantypesWaterfallSpanDTOAttributes = SpantypesWaterfallSpanDTOAttributesAnyOf | null;
-
-export type SpantypesWaterfallSpanDTOResourceAnyOf = { [key: string]: string };
-
-/**
- * @nullable
- */
-export type SpantypesWaterfallSpanDTOResource = SpantypesWaterfallSpanDTOResourceAnyOf | null;
+export type SpantypesWaterfallSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesWaterfallSpanDTO {
 	/**
-	 * @type object,null
+	 * @type object
+	 * @description Span attributes. A span read by ID has all of them; a span in a list has only the selected ones.
 	 */
-	attributes?: SpantypesWaterfallSpanDTOAttributes;
+	attributes: SpantypesWaterfallSpanDTOAttributes;
 	/**
 	 * @type string
+	 * @description Database name. Left out when the span has none, and in a list unless selected.
 	 */
 	db_name?: string;
 	/**
 	 * @type string
+	 * @description Database operation. Left out when the span has none, and in a list unless selected.
 	 */
 	db_operation?: string;
 	/**
 	 * @type integer
 	 * @minimum 0
+	 * @description Duration, in nanoseconds.
 	 */
-	duration_nano?: number;
+	duration_nano: number;
 	/**
-	 * @type array,null
+	 * @type array
+	 * @description Span events. A span read by ID has all of them; a span in a list has none.
 	 */
-	events?: SpantypesEventDTO[] | null;
+	events: SpantypesEventDTO[];
 	/**
 	 * @type string
+	 * @description HTTP request method of an outgoing call. Left out when the span has none, and in a list unless selected.
 	 */
 	external_http_method?: string;
 	/**
 	 * @type string
+	 * @description Host of the URL of an outgoing call. Left out when the span has none, and in a list unless selected.
 	 */
 	external_http_url?: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	flags?: number;
+	flags: number;
 	formattedInput?: AiobservabilitytypesInputMessagesDTO;
 	formattedOutput?: AiobservabilitytypesOutputMessagesDTO;
 	/**
@@ -14545,89 +14612,105 @@ export interface SpantypesWaterfallSpanDTO {
 	/**
 	 * @type boolean
 	 */
-	has_children?: boolean;
+	has_children: boolean;
 	/**
 	 * @type boolean
+	 * @description Whether the span is marked as an error.
 	 */
-	has_error?: boolean;
+	has_error: boolean;
 	/**
 	 * @type string
+	 * @description HTTP host or server address. Left out when the span has none, and in a list unless selected.
 	 */
 	http_host?: string;
 	/**
 	 * @type string
+	 * @description HTTP request method. Left out when the span has none, and in a list unless selected.
 	 */
 	http_method?: string;
 	/**
 	 * @type string
+	 * @description HTTP request URL. Left out when the span has none, and in a list unless selected.
 	 */
 	http_url?: string;
 	/**
 	 * @type string
 	 */
-	is_remote?: string;
+	is_remote: string;
 	/**
 	 * @type string
+	 * @description Span kind, for example Server, Client or Internal.
 	 */
-	kind_string?: string;
+	kind_string: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	level?: number;
+	level: number;
 	/**
 	 * @type string
 	 */
-	name?: string;
+	name: string;
 	/**
 	 * @type string
+	 * @description ID of the parent span. Empty for a root.
 	 */
-	parent_span_id?: string;
+	parent_span_id: string;
 	/**
 	 * @type array
+	 * @description References to other spans: the parent as CHILD_OF, and each span link as FOLLOWS_FROM.
 	 */
 	references: SpantypesOtelSpanRefDTO[];
 	/**
-	 * @type object,null
+	 * @type object
+	 * @description Resource attributes. Always includes service.name. A span read by ID has all of them; a span in a list also has the selected ones.
 	 */
-	resource?: SpantypesWaterfallSpanDTOResource;
+	resource: SpantypesWaterfallSpanDTOResource;
 	/**
 	 * @type string
+	 * @description HTTP or gRPC status code of the response, for example 404. Empty when the span has none.
 	 */
-	response_status_code?: string;
+	response_status_code: string;
+	/**
+	 * @description Instrumentation scope. Left out when the span has none, and in a list unless selected.
+	 */
 	scope?: SpantypesScopeDTO;
 	/**
 	 * @type string
 	 */
-	span_id?: string;
+	span_id: string;
 	/**
 	 * @type integer
 	 */
 	status_code?: number;
 	/**
 	 * @type string
+	 * @description OpenTelemetry status code of the span.
 	 */
-	status_code_string?: string;
+	status_code_string: string;
 	/**
 	 * @type string
+	 * @description Status message, usually the error text. Empty when the span has none.
 	 */
-	status_message?: string;
+	status_message: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	sub_tree_node_count?: number;
+	sub_tree_node_count: number;
 	/**
 	 * @type integer
 	 * @minimum 0
+	 * @description Start time, in milliseconds since the Unix epoch.
 	 */
-	time_unix?: number;
+	time_unix: number;
 	/**
 	 * @type string
 	 */
-	trace_id?: string;
+	trace_id: string;
 	/**
 	 * @type string
+	 * @description W3C trace state. Left out when the span has none, and in a list unless selected.
 	 */
 	trace_state?: string;
 }

@@ -47,9 +47,8 @@ import (
 
 func mkSpan(id, service string, children ...*spantypes.WaterfallSpan) *spantypes.WaterfallSpan {
 	return &spantypes.WaterfallSpan{
-		SpanID:      id,
+		Span:        spantypes.Span{SpanID: id, Name: id + "-op"},
 		ServiceName: service,
-		Name:        id + "-op",
 		Children:    children,
 	}
 }
