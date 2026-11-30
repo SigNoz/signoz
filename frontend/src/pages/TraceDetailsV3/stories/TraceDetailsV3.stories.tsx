@@ -11,6 +11,7 @@ import {
 	copySpanLink,
 	copyTraceId,
 	downloadTrace,
+	expandEventStacktrace,
 	expandFilterBar,
 	hoverAiSpan,
 	hoverEventStacktrace,
@@ -210,6 +211,11 @@ export const SpanPanelNoEvents: Story = {
 /** The exception's stacktrace hovered: the preview popover with its Expand action. */
 export const SpanPanelEventAttributePopover: Story = {
 	play: hoverEventStacktrace,
+};
+
+/** The stacktrace expanded from its preview into the full-value dialog; the preview closes. */
+export const SpanPanelEventAttributeExpanded: Story = {
+	play: expandEventStacktrace,
 };
 
 /** The Events tab hovered: a key that fits has no tooltip, attributes cut short show in full once. */

@@ -64,6 +64,9 @@ const highlightErrors = async (canvasElement: HTMLElement): Promise<void> => {
 	await userEvent.click(within(toggle).getByRole('switch'));
 };
 
+// Past the 300ms open delay of a `Typography` tooltip.
+const PAST_TOOLTIP_DELAY_MS = 600;
+
 const openPanelTab = async (
 	canvasElement: HTMLElement,
 	name: RegExp,
@@ -366,9 +369,35 @@ export const hoverEventStacktrace = async (
 	await expect(value).toBeTruthy();
 	await userEvent.hover(value as HTMLElement);
 	await waitFor(
-		() => expect(screen.getByRole('button', { name: 'Expand' })).toBeVisible(),
+		() => expect(screen.getByTestId('span-event-attribute-expand')).toBeVisible(),
 		untilLoaded,
 	);
+	await new Promise((resolve) => {
+		setTimeout(resolve, PAST_TOOLTIP_DELAY_MS);
+	});
+	await expect(screen.queryAllByRole('tooltip')).toHaveLength(0);
+};
+
+export const expandEventStacktrace = async (
+	context: PageContext,
+): Promise<void> => {
+	const { args } = context;
+
+	if (!showsSpanPanel(args) || focusSpanEventCount(traceOf(args)) === 0) {
+		return;
+	}
+
+	await hoverEventStacktrace(context);
+	await userEvent.click(screen.getByTestId('span-event-attribute-expand'));
+
+	await waitFor(async () => {
+		await expect(
+			screen.getByRole('dialog', { name: 'exception.stacktrace' }),
+		).toBeVisible();
+		await expect(
+			screen.queryByTestId('span-event-attribute-preview-popup'),
+		).not.toBeInTheDocument();
+	}, untilLoaded);
 };
 
 export const hoverLongEventAttributes = async (
