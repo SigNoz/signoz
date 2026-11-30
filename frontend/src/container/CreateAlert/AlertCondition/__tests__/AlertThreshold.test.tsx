@@ -102,14 +102,6 @@ jest.mock('hooks/notificationChannels/useChannelOptions', () => ({
 	})),
 }));
 
-// Mock alert format categories
-jest.mock('constants/formats/alertFormatCategories', () => ({
-	getCategorySelectOptionByName: jest.fn(() => [
-		{ label: 'Bytes', value: 'bytes' },
-		{ label: 'KB', value: 'kb' },
-	]),
-}));
-
 jest.mock('container/CreateAlert/utils', () => ({
 	...jest.requireActual('container/CreateAlert/utils'),
 }));
