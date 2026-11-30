@@ -40,7 +40,7 @@ func TestSourceValidate(t *testing.T) {
 		{name: "metrics", source: SourceMetrics},
 		{name: "meter", source: SourceMeter},
 		{name: "ai_observability", source: SourceAIObservability},
-		{name: "audit", source: SourceAudit},
+		{name: "Audit_Valid", source: SourceAudit},
 		{name: "unknown is rejected", source: Source{valuer.NewString("bogus")}, expectError: true},
 	}
 

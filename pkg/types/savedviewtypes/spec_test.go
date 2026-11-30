@@ -189,7 +189,7 @@ func TestSavedViewSpecValidate(t *testing.T) {
 			expectError: false,
 		},
 		{
-			name: "audit list panel query with no aggregation is valid",
+			name: "AuditList_NoAggregation_Valid",
 			spec: SavedViewSpec{
 				DisplayName: "Audit Events",
 				PanelType:   PanelTypeList,
@@ -205,7 +205,7 @@ func TestSavedViewSpecValidate(t *testing.T) {
 			expectError: false,
 		},
 		{
-			name: "audit graph panel query with aggregation is valid",
+			name: "AuditGraph_WithAggregation_Valid",
 			spec: SavedViewSpec{
 				DisplayName: "Audit Event Rate",
 				PanelType:   PanelTypeGraph,
