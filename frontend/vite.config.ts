@@ -2,7 +2,7 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
-import type { Plugin, UserConfig } from 'vite';
+import type { ConfigEnv, Plugin, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
@@ -14,6 +14,11 @@ import type {
 	Sentry,
 	WebSettings,
 } from 'types/generated/webSettings';
+import { applyChunkPlan } from './vite-plugins/chunkPlan/applyChunkPlan';
+import {
+	planChunks,
+	shouldPlanChunks,
+} from './vite-plugins/chunkPlan/planChunks';
 import { inlineBootGuardPlugin } from './vite-plugins/inlineBootGuardPlugin';
 import { vendorChunkName } from './vite-plugins/vendorChunkName';
 
@@ -66,7 +71,8 @@ function devBootDataPlugin(env: ImportMetaEnv): Plugin {
 // declares no `sideEffects`, so its bare imports keep all of them.
 const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
 
-export default defineConfig(({ mode }): UserConfig => {
+/** `sideEffects: false` leaves out the plugins that upload or write files. */
+function createConfig({ mode }: ConfigEnv, sideEffects: boolean): UserConfig {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
 	// Base path for serving the app (e.g., '/signoz/'). Defaults to '/'.
 	const basePath = env.VITE_BASE_PATH || '/';
@@ -84,7 +90,7 @@ export default defineConfig(({ mode }): UserConfig => {
 		}),
 	];
 
-	if (env.VITE_SENTRY_AUTH_TOKEN) {
+	if (sideEffects && env.VITE_SENTRY_AUTH_TOKEN) {
 		if (!env.VITE_SENTRY_ORG || !env.VITE_SENTRY_PROJECT_ID) {
 			throw new Error(
 				'VITE_SENTRY_ORG and VITE_SENTRY_PROJECT_ID must be defined when VITE_SENTRY_AUTH_TOKEN is present.',
@@ -114,7 +120,7 @@ export default defineConfig(({ mode }): UserConfig => {
 		);
 	}
 
-	if (env.BUNDLE_ANALYSER === 'true') {
+	if (sideEffects && env.BUNDLE_ANALYSER === 'true') {
 		plugins.push(
 			visualizer({
 				open: true,
@@ -124,7 +130,7 @@ export default defineConfig(({ mode }): UserConfig => {
 		);
 	}
 
-	if (mode === 'production') {
+	if (sideEffects && mode === 'production') {
 		plugins.push(viteCompression());
 	}
 
@@ -229,4 +235,15 @@ export default defineConfig(({ mode }): UserConfig => {
 			port: 3301,
 		},
 	};
+}
+
+export default defineConfig(async (env): Promise<UserConfig> => {
+	const config = createConfig(env, true);
+	if (!shouldPlanChunks(env)) {
+		return config;
+	}
+	return applyChunkPlan(
+		config,
+		await planChunks(createConfig(env, false), env.mode),
+	);
 });
