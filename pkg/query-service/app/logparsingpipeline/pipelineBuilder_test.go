@@ -231,7 +231,7 @@ func TestGetOperatorsRejectsEmptyTo(t *testing.T) {
 				From:    "attributes.test",
 			}})
 			require.Error(t, err)
-			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+			assert.True(t, errors.Asc(err, CodeOperatorToEmpty))
 		})
 	}
 }
