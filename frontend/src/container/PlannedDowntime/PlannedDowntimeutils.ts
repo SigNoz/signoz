@@ -66,31 +66,6 @@ export const getAlertOptionsFromIds = (
 			alertIds?.includes(alert.value as string),
 	);
 
-export const recurrenceInfo = (
-	schedule?: AlertmanagertypesScheduleDTO | null,
-): string => {
-	if (!schedule) {
-		return 'No';
-	}
-	const { startTime, endTime, timezone, recurrence } = schedule;
-	if (!recurrence) {
-		return 'No';
-	}
-
-	const { duration, repeatOn, repeatType } = recurrence;
-
-	const formattedStartTime = startTime
-		? formatDateTime(startTime, timezone)
-		: '';
-	const formattedEndTime = endTime
-		? `to ${formatDateTime(endTime, timezone)}`
-		: '';
-	const weeklyRepeatString = repeatOn ? `on ${repeatOn.join(', ')}` : '';
-	const durationString = duration ? `- Duration: ${duration}` : '';
-
-	return `Repeats - ${repeatType} ${weeklyRepeatString} from ${formattedStartTime} ${formattedEndTime} ${durationString}`;
-};
-
 export const defaultInitialValues: Partial<AlertmanagertypesPlannedMaintenanceDTO> =
 	{
 		name: '',
