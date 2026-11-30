@@ -7,7 +7,7 @@ export enum PermissionScope {
 	NONE = 'none',
 }
 
-type ActionScope = PermissionScope;
+export type ActionScope = PermissionScope;
 
 export interface ActionConfig {
 	scope: ActionScope;

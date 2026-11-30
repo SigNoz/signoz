@@ -4,7 +4,7 @@ import { Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table/interface';
 import { ServiceAccountRow } from 'container/ServiceAccountsSettings/utils';
 
-function NameEmailCell({
+export function NameEmailCell({
 	name,
 	email,
 }: {
@@ -25,7 +25,7 @@ function NameEmailCell({
 	);
 }
 
-function StatusBadge({ status }: { status: string }): JSX.Element {
+export function StatusBadge({ status }: { status: string }): JSX.Element {
 	if (status?.toUpperCase() === 'ACTIVE') {
 		return (
 			<Badge color="success" variant="outlined">

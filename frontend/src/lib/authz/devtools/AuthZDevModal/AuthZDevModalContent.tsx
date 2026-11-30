@@ -7,7 +7,7 @@ import { PermissionRow } from './PermissionRow';
 
 import styles from './AuthZDevModal.module.css';
 
-interface PermissionGroup {
+export interface PermissionGroup {
 	resource: string;
 	items: string[];
 }

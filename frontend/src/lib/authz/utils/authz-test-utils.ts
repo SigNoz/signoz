@@ -123,7 +123,9 @@ export function setupAuthzGrantByPrefix(...prefixes: string[]): RestHandler {
 	});
 }
 
-function buildLicense(overrides?: Partial<LicenseResModel>): LicenseResModel {
+export function buildLicense(
+	overrides?: Partial<LicenseResModel>,
+): LicenseResModel {
 	return {
 		id: 'test-license-id',
 		status: LicenseStatus.VALID,

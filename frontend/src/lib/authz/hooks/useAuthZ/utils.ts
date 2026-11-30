@@ -13,8 +13,8 @@ import {
 	ResourceType,
 } from './types';
 
-const PermissionSeparator = '||__||';
-const ObjectSeparator = ':';
+export const PermissionSeparator = '||__||';
+export const ObjectSeparator = ':';
 
 export function buildPermission<R extends AuthZRelation>(
 	relation: R,

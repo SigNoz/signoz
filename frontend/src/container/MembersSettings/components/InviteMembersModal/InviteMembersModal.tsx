@@ -9,7 +9,7 @@ import { UserCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/user.
 
 import './InviteMembersModal.styles.scss';
 
-interface InviteMembersModalProps {
+export interface InviteMembersModalProps {
 	open: boolean;
 	onClose: () => void;
 	onComplete?: () => void;

@@ -192,7 +192,7 @@ export function useRolePermissions(
 	};
 }
 
-interface CreateRolePayload {
+export interface CreateRolePayload {
 	name: string;
 	description: string;
 	resources: ResourcePermissions[];
@@ -224,7 +224,7 @@ export function useCreateRolePermissions(): ReturnType<
 	);
 }
 
-interface UpdateRolePermissionsPayload {
+export interface UpdateRolePermissionsPayload {
 	roleId: string;
 	description: string;
 	resources: ResourcePermissions[];

@@ -23,7 +23,7 @@ function buildCreateChecks(accountId?: string): BrandedPermission[] {
 		: [];
 }
 
-interface KeyFormPhaseProps {
+export interface KeyFormPhaseProps {
 	register: UseFormRegister<FormValues>;
 	control: Control<FormValues>;
 	expiryMode: ExpiryMode;

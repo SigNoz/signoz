@@ -24,7 +24,7 @@ export function useRoles(): {
 	};
 }
 
-function getRoleOptions(
+export function getRoleOptions(
 	roles: AuthtypesGettableRoleDTO[],
 	valueField: 'id' | 'name',
 ): ComboboxOptionItemType[] {
@@ -60,7 +60,7 @@ interface MultipleProps extends BaseProps {
 	onChange?: (roles: string[]) => void;
 }
 
-type RolesSelectProps = SingleProps | MultipleProps;
+export type RolesSelectProps = SingleProps | MultipleProps;
 
 function RolesSelect(props: RolesSelectProps): JSX.Element {
 	const externalRoles = props.roles;

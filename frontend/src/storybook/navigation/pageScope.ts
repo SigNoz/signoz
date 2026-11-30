@@ -91,7 +91,7 @@ const normalizePathname = (pathname: string): string =>
 		? pathname.slice(0, -1)
 		: pathname;
 
-const isSamePagePathname = (pathname: string | undefined): boolean =>
+export const isSamePagePathname = (pathname: string | undefined): boolean =>
 	!pathname ||
 	normalizePathname(pathname) === normalizePathname(currentPathname());
 

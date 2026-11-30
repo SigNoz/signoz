@@ -61,7 +61,7 @@ export const queryRangeV5ScalarResponse = (
  * An aggregation column: the query it answers for, and which of that query's
  * aggregations it is when the query asked for several.
  */
-interface ScalarAggregationColumn {
+export interface ScalarAggregationColumn {
 	queryName: string;
 	aggregationIndex?: number;
 }

@@ -30,7 +30,7 @@ import { DEFAULT_FORM_VALUES, ExpiryMode } from './types';
 
 import './EditKeyModal.styles.scss';
 
-interface EditKeyModalProps {
+export interface EditKeyModalProps {
 	keyItem: ServiceaccounttypesGettableFactorAPIKeyDTO | null;
 }
 

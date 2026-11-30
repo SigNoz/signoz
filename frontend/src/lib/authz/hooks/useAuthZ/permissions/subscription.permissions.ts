@@ -12,7 +12,10 @@ export const SubscriptionUpdatePermission = buildPermission(
 	'update',
 	'subscription:*',
 );
-const SubscriptionListPermission = buildPermission('list', 'subscription:*');
+export const SubscriptionListPermission = buildPermission(
+	'list',
+	'subscription:*',
+);
 export const SubscriptionDeletePermission = buildPermission(
 	'delete',
 	'subscription:*',

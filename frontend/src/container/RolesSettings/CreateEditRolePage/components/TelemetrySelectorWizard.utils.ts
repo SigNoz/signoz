@@ -30,7 +30,7 @@ export function isQueryTypeAvailable(
 	return !option.metricsOnly || METRIC_RESOURCES.has(resource);
 }
 
-function supportsKeyScoping(queryType: string): boolean {
+export function supportsKeyScoping(queryType: string): boolean {
 	return getQueryTypeOption(queryType)?.supportsKeyScoping ?? false;
 }
 

@@ -2,7 +2,7 @@ import { ReactElement, ReactNode, useMemo } from 'react';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 
-type AuthZGuardFallback =
+export type AuthZGuardFallback =
 	| ReactNode
 	| ((info: { deniedPermissions: BrandedPermission[] }) => ReactNode);
 

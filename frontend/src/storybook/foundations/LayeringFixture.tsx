@@ -7,7 +7,7 @@ import SignozModal from '@/components/SignozModal/SignozModal';
 
 import styles from './LayeringFixture.module.scss';
 
-type LayeringHost = 'modal' | 'drawer' | 'scrollable-panel';
+export type LayeringHost = 'modal' | 'drawer' | 'scrollable-panel';
 
 interface LayeringFixtureProps {
 	host: LayeringHost;

@@ -17,7 +17,7 @@ import { transformResourcePermissionsToTransactionGroups } from '../hooks/useRol
 
 import styles from './ReadOnlyJsonViewer.module.scss';
 
-interface ReadOnlyJsonViewerProps {
+export interface ReadOnlyJsonViewerProps {
 	permissions: RolePermissionsData;
 }
 
