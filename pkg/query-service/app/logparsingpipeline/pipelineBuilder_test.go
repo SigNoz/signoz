@@ -8,6 +8,7 @@ import (
 	"time"
 
 	signozstanzahelper "github.com/SigNoz/signoz-otel-collector/processor/signozlogspipelineprocessor/stanza/operator/helper"
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/query-service/model"
 	v3 "github.com/SigNoz/signoz/pkg/query-service/model/v3"
 	"github.com/SigNoz/signoz/pkg/query-service/utils"
@@ -17,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/open-telemetry/opentelemetry-collector-contrib/pkg/stanza/entry"
 	. "github.com/smartystreets/goconvey/convey"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -207,6 +209,29 @@ func TestPreparePipelineProcessor(t *testing.T) {
 			res, err := getOperators(test.Operators)
 			So(err, ShouldBeNil)
 			So(res, ShouldResemble, test.Output)
+		})
+	}
+}
+
+func TestGetOperatorsRejectsEmptyTo(t *testing.T) {
+	testCases := []struct {
+		name   string
+		opType string
+	}{
+		{name: "Move", opType: "move"},
+		{name: "Copy", opType: "copy"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := getOperators([]pipelinetypes.PipelineOperator{{
+				ID:      testCase.opType,
+				Type:    testCase.opType,
+				Name:    testCase.opType,
+				Enabled: true,
+				From:    "attributes.test",
+			}})
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
 		})
 	}
 }
