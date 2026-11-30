@@ -253,5 +253,4 @@ AxiosAlertManagerInstance.interceptors.request.use(interceptorsRequestResponse);
 AxiosAlertManagerInstance.interceptors.request.use(interceptorsRequestBasePath);
 
 export { apiV1 };
-
 export default instance;
