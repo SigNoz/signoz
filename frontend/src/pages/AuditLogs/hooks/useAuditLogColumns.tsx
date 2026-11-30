@@ -5,6 +5,7 @@ import { useAuditLogsOptionsStore } from './useAuditLogsOptionsStore';
 import { FontSize } from 'container/OptionsMenu/types';
 import { IField } from 'types/api/logs/fields';
 
+import { AUDIT_FIELD_KEYS } from '../AuditLogs.constants';
 import { AuditLog, AuditLogsColumnIds } from '../AuditLogs.types';
 import {
 	getBody,
@@ -22,17 +23,7 @@ import { OutcomeCell } from '../components/QueryResultCells/OutcomeCell';
 import { TextCell } from '../components/QueryResultCells/TextCell';
 import { TimeCell } from '../components/QueryResultCells/TimeCell';
 
-const RAW_FIELD_NAMES = [
-	'timestamp',
-	'signoz.principal.email',
-	'event_name',
-	'signoz.resource.kind',
-	'signoz.resource.id',
-	'signoz.audit.outcome',
-	'body',
-];
-
-const RAW_FIELDS: IField[] = RAW_FIELD_NAMES.map((name) => ({
+const RAW_FIELDS: IField[] = AUDIT_FIELD_KEYS.map(({ name }) => ({
 	name,
 	type: '',
 	dataType: '',

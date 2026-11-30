@@ -11,6 +11,9 @@ import RunQueryBtn from '@/container/QueryBuilder/components/RunQueryBtn/RunQuer
 import { useQueryClient } from 'react-query';
 import { useQueryBuilder } from '@/hooks/queryBuilder/useQueryBuilder';
 import DateTimeSelectionV2 from '@/container/TopNav/DateTimeSelectionV2';
+import DownloadOptionsMenu from '@/components/DownloadOptionsMenu/DownloadOptionsMenu';
+import { DataSource } from '@/types/common/queryBuilder';
+import { AUDIT_FIELD_KEYS } from './AuditLogs.constants';
 import { QueryResults } from './components/QueryResults';
 import { useAuditLogsQuery } from './hooks/useAuditLogsQuery';
 import { useAuditLogsOptionsStore } from './hooks/useAuditLogsOptionsStore';
@@ -87,6 +90,10 @@ function AuditLogs(): JSX.Element {
 						<QueryBar />
 						<div className={styles.actionsRow}>
 							<OrderBy />
+							<DownloadOptionsMenu
+								dataSource={DataSource.LOGS}
+								selectedColumns={AUDIT_FIELD_KEYS}
+							/>
 							<OptionsMenu />
 						</div>
 						{isCancelled ? (
