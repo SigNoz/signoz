@@ -606,6 +606,56 @@ func TestGetAuditFieldValues(t *testing.T) {
 		assert.Equal(t, []string{"dashboard"}, vals.StringValues)
 		assert.NoError(t, mock.ExpectationsWereMet())
 	})
+
+	t.Run("AttributeAndScopeSearchPreservesDoubleDollarKey", func(t *testing.T) {
+		mockTelemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
+		mock := mockTelemetryStore.Mock()
+		metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t))
+
+		mock.ExpectQuery(`SELECT DISTINCT attributes\.` + "`foo\\$\\$bar`" + `::String FROM signoz_audit\.distributed_logs WHERE attributes\.` + "`foo\\$\\$bar`" + ` IS NOT NULL AND attributes\.` + "`foo\\$\\$bar`" + `::String <> '' AND LOWER\(attributes\.` + "`foo\\$\\$bar`" + `::String\) LIKE LOWER\(\?\) LIMIT \?`).
+			WithArgs("%val%", 51).
+			WillReturnRows(cmock.NewRows(
+				[]cmock.ColumnType{{Name: "val", Type: "String"}},
+				[][]any{{"val1"}},
+			))
+
+		attrSel := telemetrytypes.NewFieldValueSelectorFromPostableFieldValueParams(telemetrytypes.PostableFieldValueParams{
+			Name: "foo$$bar",
+			PostableFieldKeysParams: telemetrytypes.PostableFieldKeysParams{
+				Signal:        telemetrytypes.SignalLogs,
+				Source:        telemetrytypes.SourceAudit,
+				FieldContext:  telemetrytypes.FieldContextAttribute,
+				FieldDataType: telemetrytypes.FieldDataTypeString,
+				SearchText:    "val",
+			},
+		})
+		attrVals, complete, err := metadata.GetAllValues(context.Background(), valuer.GenerateUUID(), attrSel)
+		require.NoError(t, err)
+		assert.True(t, complete)
+		assert.Equal(t, []string{"val1"}, attrVals.StringValues)
+
+		mock.ExpectQuery(`SELECT DISTINCT scope\.attributes\.` + "`foo\\$\\$bar`" + `::String FROM signoz_audit\.distributed_logs WHERE scope\.attributes\.` + "`foo\\$\\$bar`" + ` IS NOT NULL AND scope\.attributes\.` + "`foo\\$\\$bar`" + `::String <> '' AND LOWER\(scope\.attributes\.` + "`foo\\$\\$bar`" + `::String\) LIKE LOWER\(\?\) LIMIT \?`).
+			WithArgs("%val%", 51).
+			WillReturnRows(cmock.NewRows(
+				[]cmock.ColumnType{{Name: "val", Type: "String"}},
+				[][]any{{"val2"}},
+			))
+
+		scopeSel := telemetrytypes.NewFieldValueSelectorFromPostableFieldValueParams(telemetrytypes.PostableFieldValueParams{
+			Name: "foo$$bar",
+			PostableFieldKeysParams: telemetrytypes.PostableFieldKeysParams{
+				Signal:       telemetrytypes.SignalLogs,
+				Source:       telemetrytypes.SourceAudit,
+				FieldContext: telemetrytypes.FieldContextScope,
+				SearchText:   "val",
+			},
+		})
+		scopeVals, complete, err := metadata.GetAllValues(context.Background(), valuer.GenerateUUID(), scopeSel)
+		require.NoError(t, err)
+		assert.True(t, complete)
+		assert.Equal(t, []string{"val2"}, scopeVals.StringValues)
+		assert.NoError(t, mock.ExpectationsWereMet())
+	})
 }
 
 func TestGetRelatedValues_AuditShortCircuitsWithoutQuery(t *testing.T) {
