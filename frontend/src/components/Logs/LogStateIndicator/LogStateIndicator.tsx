@@ -132,11 +132,13 @@ function LogStateIndicator({
 	severityText,
 	severityNumber,
 	logType,
+	flush = false,
 }: {
 	fontSize: FontSize;
 	severityText?: string;
 	severityNumber?: number;
 	logType?: string;
+	flush?: boolean;
 }): JSX.Element {
 	const severityClass = logType
 		? `severity-${logType.toLowerCase()}-0`
@@ -145,7 +147,7 @@ function LogStateIndicator({
 	return (
 		<div className="log-state-indicator" data-testid="log-state-indicator">
 			<div
-				className={cx('line', fontSize, severityClass)}
+				className={cx('line', fontSize, severityClass, { flush })}
 				data-testid="log-state-indicator-line"
 			/>
 		</div>

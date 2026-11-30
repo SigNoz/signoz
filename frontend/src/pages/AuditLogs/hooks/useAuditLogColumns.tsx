@@ -1,4 +1,5 @@
 import { ReactElement, useMemo } from 'react';
+import LogStateIndicator from 'components/Logs/LogStateIndicator/LogStateIndicator';
 import { TableColumnDef } from 'components/TanStackTableView';
 import { useAuditLogsOptionsStore } from './useAuditLogsOptionsStore';
 import { FontSize } from 'container/OptionsMenu/types';
@@ -9,6 +10,7 @@ import {
 	getBody,
 	getEventName,
 	getOutcome,
+	getOutcomeLogType,
 	getPrincipalEmail,
 	getResourceId,
 	getResourceName,
@@ -18,7 +20,6 @@ import {
 import { EmailCell } from '../components/QueryResultCells/EmailCell';
 import { MonospaceCell } from '../components/QueryResultCells/MonospaceCell';
 import { OutcomeCell } from '../components/QueryResultCells/OutcomeCell';
-import { OutcomeIndicator } from '../components/QueryResultCells/OutcomeIndicator';
 import { TextCell } from '../components/QueryResultCells/TextCell';
 import { TimeCell } from '../components/QueryResultCells/TimeCell';
 
@@ -58,7 +59,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			canBeHidden: false,
 			width: { fixed: 32 },
 			cell: ({ row }): ReactElement => (
-				<OutcomeIndicator outcome={getOutcome(row)} fontSize={fontSize} />
+				<LogStateIndicator fontSize={fontSize} logType={getOutcomeLogType(row)} />
 			),
 		};
 

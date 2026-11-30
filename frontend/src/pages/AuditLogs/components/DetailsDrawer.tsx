@@ -2,6 +2,7 @@ import { Badge } from '@signozhq/ui/badge';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
+import LogStateIndicator from 'components/Logs/LogStateIndicator/LogStateIndicator';
 import { FontSize } from 'container/OptionsMenu/types';
 import { DataViewer } from 'periscope/components/DataViewer';
 
@@ -12,6 +13,7 @@ import { AuditLog } from '../AuditLogs.types';
 import {
 	getBody,
 	getOutcome,
+	getOutcomeLogType,
 	getPrincipalEmail,
 	getResourceId,
 	getResourceName,
@@ -23,7 +25,6 @@ import { CopyLinkButton } from './CopyLinkButton';
 import { DetailsField } from './DetailsField';
 import { NavigationHint } from './NavigationHint';
 import { OutcomeCell } from './QueryResultCells/OutcomeCell';
-import { OutcomeIndicator } from './QueryResultCells/OutcomeIndicator';
 
 import styles from './DetailsDrawer.module.scss';
 import { useLogNavigation } from '@/components/LogDetail/LogDetailsHeader/useLogNavigation';
@@ -94,9 +95,9 @@ export const DetailsDrawer = ({
 			{activeLog ? (
 				<div className={styles.summary} data-testid="audit-log-detail-summary">
 					<div className={styles.logLine} data-testid="audit-log-detail-body">
-						<OutcomeIndicator
-							outcome={getOutcome(activeLog)}
+						<LogStateIndicator
 							fontSize={FontSize.MEDIUM}
+							logType={getOutcomeLogType(activeLog)}
 							flush
 						/>
 						<span className={styles.logText}>{getBody(activeLog)}</span>
