@@ -820,7 +820,7 @@ func (v *filterExpressionVisitor) VisitSearchCall(ctx *grammar.SearchCallContext
 			}
 			fc, fok := telemetrytypes.FieldContextFromText(scopeText)
 			if !fok {
-				v.errors = append(v.errors, fmt.Sprintf("invalid search scope %q; expected a field context: body, attribute, resource, or log", scopeText))
+				v.errors = append(v.errors, fmt.Sprintf("invalid search scope %q; expected a field context such as attribute or resource", scopeText))
 				return ErrorConditionLiteral
 			}
 			fieldContexts = append(fieldContexts, fc)

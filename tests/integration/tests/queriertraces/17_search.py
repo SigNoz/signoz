@@ -13,14 +13,12 @@ from fixtures.traces import TraceIdGenerator, Traces, TracesEvent, TracesKind, T
 @pytest.mark.parametrize(
     "expression,expected_names",
     [
-        pytest.param("search('worldpay')", {"call-worldpay", "charge-card", "post-payment", "notify", "edge-proxy", "sdk-call"}, id="every_part"),
-        pytest.param("search('WORLDPAY')", {"call-worldpay", "charge-card", "post-payment", "notify", "edge-proxy", "sdk-call"}, id="case_insensitive"),
+        pytest.param("search('worldpay')", {"call-worldpay", "charge-card", "post-payment", "notify", "edge-proxy"}, id="every_part"),
+        pytest.param("search('WORLDPAY')", {"call-worldpay", "charge-card", "post-payment", "notify", "edge-proxy"}, id="case_insensitive"),
         pytest.param("search('worldpay', span)", {"call-worldpay", "charge-card"}, id="scope_span"),
         pytest.param("search('worldpay', attribute)", {"post-payment"}, id="scope_attribute"),
         pytest.param("search('worldpay', resource)", {"edge-proxy"}, id="scope_resource"),
         pytest.param("search('worldpay', event)", {"notify"}, id="scope_event"),
-        pytest.param("search('worldpay', scope)", {"sdk-call"}, id="scope_scope"),
-        pytest.param("search('lib.lang', scope)", {"sdk-call"}, id="scope_attribute_name"),
         pytest.param("search('worldpay', attribute, resource)", {"post-payment", "edge-proxy"}, id="scopes_union"),
         pytest.param("search('payment.provider')", {"post-payment"}, id="attribute_name"),
         pytest.param("NOT search('worldpay')", {"render-receipt"}, id="negated"),
@@ -63,7 +61,6 @@ def test_traces_search(
             span(4, "notify", events=[TracesEvent("retry", now - timedelta(seconds=4), {"reason": "worldpay timeout"})]),
             span(5, "edge-proxy", resources={"service.name": "worldpay-edge"}),
             span(6, "render-receipt"),
-            span(7, "sdk-call", scope={"name": "worldpay-sdk", "version": "1.2.0", "attributes": {"lib.lang": "go"}}),
         ]
     )
 

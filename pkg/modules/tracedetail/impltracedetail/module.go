@@ -343,6 +343,7 @@ func (m *module) ListTraceSpans(ctx context.Context, orgID valuer.UUID, traceID 
 		return nil, err
 	}
 
+	// The full rows of the page's spans are read only for selected fields and for search() snippets.
 	var rows []spantypes.StorableSpan
 	if page.ReadsAttributes() {
 		rows, err = m.store.GetTraceSpansByIDs(ctx, traceID, bounds.Start, bounds.End, page.SpanIDs())

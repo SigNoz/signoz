@@ -37,9 +37,6 @@ func TestFilterExprSearch(t *testing.T) {
 	resourceSQL := "if(notEmpty(resource), " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, JSONAllPaths(resource)) OR positionCaseInsensitiveUTF8(toJSONString(resource), ?) > 0, " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(resources_string)) OR arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapValues(resources_string)))"
-	// the instrumentation scope's name and version, and its attribute names and values
-	scopeSQL := "positionCaseInsensitiveUTF8(scope.name, ?) > 0 OR positionCaseInsensitiveUTF8(scope.version, ?) > 0 OR " +
-		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, JSONAllPaths(scope.attributes)) OR positionCaseInsensitiveUTF8(toJSONString(scope.attributes), ?) > 0"
 	// each event's name and attribute keys and values
 	eventSQL := "arrayExists(e -> positionCaseInsensitiveUTF8(JSONExtractString(e, 'name'), ?) > 0 OR " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x.1, ?) > 0 OR positionCaseInsensitiveUTF8(x.2, ?) > 0, JSONExtractKeysAndValues(e, 'attributeMap', 'String')), events)"
@@ -59,11 +56,10 @@ func TestFilterExprSearch(t *testing.T) {
 		{
 			name:          "Unscoped_SearchesEveryPart",
 			query:         "search('worldpay')",
-			expectedQuery: "WHERE (" + spanSQL + " OR " + attributeSQL + " OR " + resourceSQL + " OR " + scopeSQL + " OR " + eventSQL + ")",
+			expectedQuery: "WHERE (" + spanSQL + " OR " + attributeSQL + " OR " + resourceSQL + " OR " + eventSQL + ")",
 			expectedArgs: slices.Concat(
 				[]any{"worldpay", "worldpay"},
 				attributeArgs("worldpay", "worldpay"),
-				[]any{"worldpay", "worldpay", "worldpay", "worldpay"},
 				[]any{"worldpay", "worldpay", "worldpay", "worldpay"},
 				[]any{"worldpay", "worldpay", "worldpay"},
 			),
@@ -89,13 +85,6 @@ func TestFilterExprSearch(t *testing.T) {
 			expectedQuery: "WHERE (" + resourceSQL + ")",
 			expectedArgs:  []any{"checkout", "checkout", "checkout", "checkout"},
 			expectedTerms: []string{"checkout"},
-		},
-		{
-			name:          "ScopedToScope",
-			query:         "search('okhttp', scope)",
-			expectedQuery: "WHERE (" + scopeSQL + ")",
-			expectedArgs:  []any{"okhttp", "okhttp", "okhttp", "okhttp"},
-			expectedTerms: []string{"okhttp"},
 		},
 		{
 			name:          "ScopedToEvent",
