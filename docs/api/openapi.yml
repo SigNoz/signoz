@@ -15962,8 +15962,8 @@ paths:
   /api/v1/export_raw_data:
     post:
       deprecated: false
-      description: This endpoints allows complex query exporting raw data for traces
-        and logs
+      description: 'This endpoint allows exporting raw data for traces, logs, and
+        audit logs (signal: logs, source: audit)'
       operationId: HandleExportRawDataPOST
       parameters:
       - description: The output format for the export.
