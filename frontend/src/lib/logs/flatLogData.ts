@@ -1,15 +1,18 @@
 import { defaultTo } from 'lodash-es';
 import { ILog, ILogBody } from 'types/api/logs/log';
 
-export function FlatLogData(log: ILog): Record<string, string> {
+export function FlatLogData<T extends object>(
+	logData: T,
+): Record<string, string> {
+	const log = logData as Record<string, never>;
 	const flattenLogObject: Record<string, string> = {};
 
 	Object.keys(log).forEach((key: string): void => {
-		if (typeof log[key as never] !== 'object') {
-			flattenLogObject[key] = log[key as never];
+		if (typeof log[key] !== 'object') {
+			flattenLogObject[key] = log[key];
 		} else {
-			Object.keys(defaultTo(log[key as never], {})).forEach((childKey) => {
-				flattenLogObject[childKey] = log[key as never][childKey];
+			Object.keys(defaultTo(log[key], {})).forEach((childKey) => {
+				flattenLogObject[childKey] = log[key][childKey];
 			});
 		}
 	});
@@ -29,7 +32,7 @@ function getBodyFieldValue(body: ILogBody, key: string): unknown {
 // only), splitting the key on `.`; otherwise fall back to FlatLogData
 // (attributes/resources/scope/top-level).
 export function getLogFieldValue(
-	log: ILog,
+	log: Pick<ILog, 'body'>,
 	fieldName: string,
 	isBodyJsonEnabled: boolean,
 ): unknown {

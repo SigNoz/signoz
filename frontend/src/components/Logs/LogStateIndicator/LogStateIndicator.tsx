@@ -131,12 +131,16 @@ function LogStateIndicator({
 	fontSize,
 	severityText,
 	severityNumber,
+	logType,
 }: {
 	fontSize: FontSize;
 	severityText?: string;
 	severityNumber?: number;
+	logType?: string;
 }): JSX.Element {
-	const severityClass = getSeverityClass(severityText, severityNumber);
+	const severityClass = logType
+		? `severity-${logType.toLowerCase()}-0`
+		: getSeverityClass(severityText, severityNumber);
 
 	return (
 		<div className="log-state-indicator" data-testid="log-state-indicator">

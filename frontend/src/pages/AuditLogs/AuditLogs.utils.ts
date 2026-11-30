@@ -9,11 +9,14 @@ export function getOutcome(log: AuditLog): AuditOutcome {
 	return log.attributes['signoz.audit.outcome'];
 }
 
+export function getOutcomeLogType(log: AuditLog): string {
+	return getOutcome(log) === AuditOutcome.SUCCESS
+		? LogType.SUCCESS
+		: LogType.ERROR;
+}
+
 export function getRowHoverColor(isDarkMode: boolean, log: AuditLog): string {
-	return getRowBackgroundColor(
-		isDarkMode,
-		getOutcome(log) === AuditOutcome.SUCCESS ? LogType.SUCCESS : LogType.ERROR,
-	);
+	return getRowBackgroundColor(isDarkMode, getOutcomeLogType(log));
 }
 
 export function getPrincipalEmail(log: AuditLog): string {
@@ -51,4 +54,24 @@ export function getBody(log: AuditLog): string {
 
 export function getVerb(log: AuditLog): string {
 	return log.attributes['signoz.audit.verb'] || EMPTY_VALUE;
+}
+
+export function getAuditFieldValue(
+	log: AuditLog,
+	fieldName: string,
+): string | undefined {
+	switch (fieldName) {
+		case 'signoz.principal.email':
+			return log.attributes['signoz.principal.email'];
+		case 'event_name':
+			return log.event_name;
+		case 'signoz.resource.kind':
+			return log.resource.attributes['signoz.resource.kind'];
+		case 'signoz.resource.id':
+			return log.resource.attributes['signoz.resource.id'];
+		case 'signoz.audit.outcome':
+			return log.attributes['signoz.audit.outcome'];
+		default:
+			return undefined;
+	}
 }

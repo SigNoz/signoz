@@ -25,22 +25,24 @@ import LogStateIndicator from '../LogStateIndicator/LogStateIndicator';
 import { getLogIndicatorType } from '../LogStateIndicator/utils';
 // styles
 import { InfoIconWrapper, RawLogContent, RawLogViewContainer } from './styles';
-import { RawLogViewProps } from './types';
+import { RawLogViewData, RawLogViewProps } from './types';
 
-function RawLogView({
-	isActiveLog,
-	isReadOnly,
+function RawLogView<T extends RawLogViewData>({
+	isActiveLog = false,
+	isReadOnly = false,
 	data,
 	linesPerRow,
-	isTextOverflowEllipsisDisabled,
-	isHighlighted,
+	isTextOverflowEllipsisDisabled = false,
+	isHighlighted = false,
 	helpTooltip,
+	logType: logTypeOverride,
 	selectedFields = [],
+	getFieldValue,
 	fontSize,
 	onLogClick,
 	onSetActiveLog,
 	onClearActiveLog,
-}: RawLogViewProps): JSX.Element {
+}: RawLogViewProps<T>): JSX.Element {
 	const {
 		isHighlighted: isUrlHighlighted,
 		isLogsExplorerPage,
@@ -51,7 +53,7 @@ function RawLogView({
 	const isDarkMode = useIsDarkMode();
 	const isReadOnlyLog = !isLogsExplorerPage || isReadOnly;
 
-	const logType = getLogIndicatorType(data);
+	const logType = logTypeOverride ?? getLogIndicatorType(data);
 
 	const updatedSelecedFields = useMemo(
 		() => selectedFields.filter((e) => e.name !== 'id'),
@@ -60,7 +62,11 @@ function RawLogView({
 
 	const attributesValues = updatedSelecedFields
 		.filter((field) => !['timestamp', 'body'].includes(field.name))
-		.map((field) => getLogFieldValue(data, field.name, isBodyJsonEnabled))
+		.map((field) =>
+			getFieldValue
+				? getFieldValue(data, field.name)
+				: getLogFieldValue(data, field.name, isBodyJsonEnabled),
+		)
 		.filter((attribute) => {
 			// loadash isEmpty doesnot work with numbers
 			if (isNumber(attribute) || isBoolean(attribute)) {
@@ -174,6 +180,7 @@ function RawLogView({
 				fontSize={fontSize}
 				severityText={data.severity_text}
 				severityNumber={data.severity_number}
+				logType={logTypeOverride}
 			/>
 			{helpTooltip && (
 				<Tooltip title={helpTooltip} placement="top" mouseEnterDelay={0.5}>
@@ -205,11 +212,4 @@ function RawLogView({
 		</RawLogViewContainer>
 	);
 }
-RawLogView.defaultProps = {
-	isActiveLog: false,
-	isReadOnly: false,
-	isTextOverflowEllipsisDisabled: false,
-	isHighlighted: false,
-};
-
-export default memo(RawLogView);
+export default memo(RawLogView) as typeof RawLogView;

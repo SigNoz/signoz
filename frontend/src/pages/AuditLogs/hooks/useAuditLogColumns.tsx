@@ -2,6 +2,7 @@ import { ReactElement, useMemo } from 'react';
 import { TableColumnDef } from 'components/TanStackTableView';
 import { useAuditLogsOptionsStore } from './useAuditLogsOptionsStore';
 import { FontSize } from 'container/OptionsMenu/types';
+import { IField } from 'types/api/logs/fields';
 
 import { AuditLog, AuditLogsColumnIds } from '../AuditLogs.types';
 import {
@@ -21,9 +22,26 @@ import { OutcomeIndicator } from '../components/QueryResultCells/OutcomeIndicato
 import { TextCell } from '../components/QueryResultCells/TextCell';
 import { TimeCell } from '../components/QueryResultCells/TimeCell';
 
+const RAW_FIELD_NAMES = [
+	'timestamp',
+	'signoz.principal.email',
+	'event_name',
+	'signoz.resource.kind',
+	'signoz.resource.id',
+	'signoz.audit.outcome',
+	'body',
+];
+
+const RAW_FIELDS: IField[] = RAW_FIELD_NAMES.map((name) => ({
+	name,
+	type: '',
+	dataType: '',
+}));
+
 interface UseAuditLogColumnsResult {
 	columns: TableColumnDef<AuditLog>[];
 	fontSize: FontSize;
+	rawFields: IField[];
 }
 
 export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
@@ -140,5 +158,5 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 		return [outcomeIndicator, time, ...fields];
 	}, [fontSize]);
 
-	return { columns, fontSize };
+	return { columns, fontSize, rawFields: RAW_FIELDS };
 };
