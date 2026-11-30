@@ -14,7 +14,7 @@ import type {
 	Sentry,
 	WebSettings,
 } from 'types/generated/webSettings';
-import { injectChunkImportMap } from './vite-plugins/injectChunkImportMap';
+import { inlineBootGuard } from './vite-plugins/inlineBootGuard';
 import { vendorChunkName } from './vite-plugins/vendorChunkName';
 
 // In dev the Go backend is not involved, so replace the [[.BaseHref]] placeholder
@@ -77,7 +77,7 @@ function rawMarkdownPlugin(): Plugin {
 	};
 }
 
-export default defineConfig(({ command, mode }): UserConfig => {
+export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
 	// Base path for serving the app (e.g., '/signoz/'). Defaults to '/'.
 	const basePath = env.VITE_BASE_PATH || '/';
@@ -86,6 +86,7 @@ export default defineConfig(({ command, mode }): UserConfig => {
 		rawMarkdownPlugin(),
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
+		inlineBootGuard(),
 		react(),
 		vitePluginChecker({
 			typescript: true,
@@ -224,9 +225,6 @@ export default defineConfig(({ command, mode }): UserConfig => {
 						],
 					},
 				},
-				// `experimental.bundledDev` runs these during serve without emitting the
-				// import map.
-				plugins: command === 'build' ? [injectChunkImportMap()] : [],
 			},
 		},
 		// An iife worker runs as a sloppy script, where a function declared in a
