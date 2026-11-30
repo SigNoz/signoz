@@ -21,8 +21,8 @@ import { QUERY_BUILDER_METRICS } from './__story_mockdata__/queryBuilderMetrics'
 
 /**
  * The v5 keys list, served from the per-signal fixture so the group-by and
- * order-by filters open on the product's keys. A context
- * prefix in `searchText` narrows to that context the way the backend does.
+ * order-by filters open on the product's keys. A context prefix in
+ * `searchText` narrows to that context the way the backend does.
  */
 const fieldKeysResponseForSignal = (
 	signal: string | null,

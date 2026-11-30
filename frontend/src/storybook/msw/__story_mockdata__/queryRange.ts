@@ -22,7 +22,7 @@ import type {
 	TimeSeriesValue,
 } from 'types/api/v5/queryRange';
 
-/** Typed builders for the query_range response shapes, v5 first then v3. */
+/** Typed builders for the v5 query_range response shapes. */
 
 /** What every builder takes on top of its data: the warning the toolbar reads. */
 interface ResponseOptions {
