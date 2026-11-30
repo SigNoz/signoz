@@ -66,7 +66,6 @@ type SpanListPage struct {
 	warnings []string
 }
 
-// SpanSearch holds the spans of a trace that match a query.
 type SpanSearch struct {
 	SpanIDs []string
 	// Words holds the free-text terms of the query.
