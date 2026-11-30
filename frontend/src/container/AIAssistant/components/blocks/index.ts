@@ -24,7 +24,4 @@ BlockRegistry.register('action', ActionBlock);
 // ─── Public exports ───────────────────────────────────────────────────────────
 
 export { BlockRegistry } from './BlockRegistry';
-
-// ─── Public exports ───────────────────────────────────────────────────────────
-
 export { default as RichCodeBlock } from './RichCodeBlock';

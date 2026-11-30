@@ -203,6 +203,7 @@ export const mockDomainsListResponse = {
 	data: [mockGoogleAuthDomain, mockSamlAuthDomain, mockOidcAuthDomain],
 };
 
+// Mock success responses.
 export const mockUpdateSuccessResponse = {
 	status: 'success',
 	data: {

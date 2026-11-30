@@ -51,7 +51,7 @@ if (!Range.prototype.getClientRects) {
 }
 
 // jsdom doesn't implement the Pointer Capture API, which Base UI primitives
-// (e.g. @signozhq/ui Slider and ScrollArea) call. Stub them so those components
+// (e.g. @signozhq/ui Slider and Toast) call. Stub them so those components
 // can be exercised in tests.
 if (!HTMLElement.prototype.hasPointerCapture) {
 	HTMLElement.prototype.hasPointerCapture = function (): boolean {
