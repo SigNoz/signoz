@@ -5372,7 +5372,7 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	 */
 	signal: DashboardtypesAIBuilderQuerySpecDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -5771,7 +5771,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -5951,7 +5951,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -6050,7 +6050,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -13504,6 +13504,7 @@ export enum SavedviewtypesSourceDTO {
 	metrics = 'metrics',
 	meter = 'meter',
 	ai_observability = 'ai_observability',
+	audit = 'audit',
 }
 export interface SavedviewtypesSavedViewSpecDTO {
 	/**
@@ -13551,7 +13552,7 @@ export interface SavedviewtypesPostableSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability. Builder queries inside spec must use the matching signal; meter views use signal metrics with source meter.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit. Builder queries inside spec must use the matching signal; meter views use signal metrics with source meter, and audit views use signal logs with source audit.
 	 */
 	source: SavedviewtypesSourceDTO;
 	/**
@@ -13584,7 +13585,7 @@ export interface SavedviewtypesSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit.
 	 */
 	source?: SavedviewtypesSourceDTO;
 	/**
@@ -13608,7 +13609,7 @@ export interface SavedviewtypesUpdatableSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability. The machine name cannot be changed; it is identified by the id in the path.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit. The machine name cannot be changed; it is identified by the id in the path.
 	 */
 	source: SavedviewtypesSourceDTO;
 	/**
@@ -17398,7 +17399,7 @@ export type TestRule200 = {
 
 export type ListSavedViewsParams = {
 	/**
-	 * @description Returns only the views of this explorer page: traces, logs, metrics, meter or ai_observability. Defaults to every source.
+	 * @description Returns only the views of this explorer page: traces, logs, metrics, meter, ai_observability or audit. Defaults to every source.
 	 */
 	source?: SavedviewtypesSourceDTO;
 	/**
