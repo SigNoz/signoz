@@ -19,6 +19,7 @@ import {
 	isServiceAccount,
 } from '../AuditLogs.utils';
 
+import { CopyLinkButton } from './CopyLinkButton';
 import { DetailsField } from './DetailsField';
 import { NavigationHint } from './NavigationHint';
 import { OutcomeCell } from './QueryResultCells/OutcomeCell';
@@ -76,12 +77,15 @@ export const DetailsDrawer = ({
 					: ''
 			}
 			headerSuffix={
-				<LogNavigation
-					onNavigatePrev={goToPrev}
-					onNavigateNext={goToNext}
-					isPrevDisabled={isPrevDisabled}
-					isNextDisabled={isNextDisabled}
-				/>
+				<div className={styles.headerActions}>
+					{activeLog && <CopyLinkButton logId={activeLog.id} />}
+					<LogNavigation
+						onNavigatePrev={goToPrev}
+						onNavigateNext={goToNext}
+						isPrevDisabled={isPrevDisabled}
+						isNextDisabled={isNextDisabled}
+					/>
+				</div>
 			}
 			width="extra-wide"
 			testId="audit-log-detail-drawer"

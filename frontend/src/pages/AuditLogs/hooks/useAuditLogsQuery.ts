@@ -23,6 +23,7 @@ import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getListOrderBy } from 'utils/explorerUtils';
 
+import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
 import { AuditLog } from '../AuditLogs.types';
 
 const PAGE_SIZE = DEFAULT_PER_PAGE_VALUE;
@@ -45,6 +46,7 @@ export function useAuditLogsQuery({
 	listAuditLogsKeyRef,
 }: UseAuditLogsQueryProps): UseAuditLogsQueryResult {
 	const { stagedQuery } = useQueryBuilder();
+	const { activeLogId } = useCopyLogLink();
 
 	const { minTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
@@ -69,8 +71,9 @@ export function useAuditLogsQuery({
 				filters: listQuery?.filters || initialFilters,
 				filter: listQuery?.filter || { expression: '' },
 				orderBy,
+				activeLogId,
 			}),
-		[stagedQuery, listQuery, orderBy],
+		[stagedQuery, listQuery, orderBy, activeLogId],
 	);
 
 	useEffect(() => {

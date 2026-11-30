@@ -36,6 +36,7 @@ function RawLogView<T extends RawLogViewData>({
 	isHighlighted = false,
 	helpTooltip,
 	logType: logTypeOverride,
+	showActions = false,
 	selectedFields = [],
 	getFieldValue,
 	fontSize,
@@ -51,7 +52,7 @@ function RawLogView<T extends RawLogViewData>({
 	const isBodyJsonEnabled = useIsBodyJsonEnabled();
 
 	const isDarkMode = useIsDarkMode();
-	const isReadOnlyLog = !isLogsExplorerPage || isReadOnly;
+	const showActionButtons = !isReadOnly && (isLogsExplorerPage || showActions);
 
 	const logType = logTypeOverride ?? getLogIndicatorType(data);
 
@@ -203,9 +204,9 @@ function RawLogView<T extends RawLogViewData>({
 				dangerouslySetInnerHTML={html}
 			/>
 
-			{!isReadOnlyLog && (
+			{showActionButtons && (
 				<LogLinesActionButtons
-					handleShowContext={handleShowContext}
+					handleShowContext={isLogsExplorerPage ? handleShowContext : undefined}
 					onLogCopy={onLogCopy}
 				/>
 			)}

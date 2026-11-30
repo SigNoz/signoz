@@ -81,6 +81,7 @@ export function QueryResults({
 							selectedFields={rawFields}
 							getFieldValue={getAuditFieldValue}
 							logType={getOutcomeLogType(log)}
+							showActions
 							fontSize={fontSize}
 							onSetActiveLog={handleSetActiveLog}
 							onClearActiveLog={handleCloseLogDetail}
@@ -145,6 +146,10 @@ export function QueryResults({
 							}
 							onEndReached={onEndReached}
 							isRowActive={(log): boolean => log.id === activeLog?.id}
+							activeRowIndex={deeplinkActiveLogIndex}
+							getRowClassName={(log): string =>
+								log.id === deeplinkActiveLogId ? styles.linkedRow : ''
+							}
 							cellTypographySize={fontSize}
 							plainTextCellLineClamp={maxLines}
 							onRowClick={(log, _, { isActive }) => {

@@ -18,3 +18,7 @@
 	height: 100%;
 	min-height: 0;
 }
+
+.linkedRow td {
+	background-color: var(--row-active-bg) !important;
+}
