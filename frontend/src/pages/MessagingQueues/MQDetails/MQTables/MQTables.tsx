@@ -41,7 +41,7 @@ import './MQTables.styles.scss';
 const INITIAL_PAGE_SIZE = 10;
 
 // eslint-disable-next-line sonarjs/cognitive-complexity
-function getColumns(
+export function getColumns(
 	data: MessagingQueuesPayloadProps['payload'],
 	isProducerOverview?: boolean,
 ): RowData[] {
@@ -112,7 +112,9 @@ function getColumns(
 	return columns;
 }
 
-function getTableData(data: MessagingQueuesPayloadProps['payload']): RowData[] {
+export function getTableData(
+	data: MessagingQueuesPayloadProps['payload'],
+): RowData[] {
 	if (data?.result?.length === 0) {
 		return [];
 	}

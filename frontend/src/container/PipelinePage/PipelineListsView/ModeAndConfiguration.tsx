@@ -16,7 +16,7 @@ function ModeAndConfiguration({
 	);
 }
 
-interface ModeAndConfigurationType {
+export interface ModeAndConfigurationType {
 	isActionMode: string;
 	version: string | number;
 }

@@ -11,7 +11,7 @@ export type SpanCategory =
 	| 'Jobs'
 	| 'LLM';
 
-const SPAN_CATEGORIES: readonly SpanCategory[] = [
+export const SPAN_CATEGORIES: readonly SpanCategory[] = [
 	'All',
 	'Database',
 	'Functions',

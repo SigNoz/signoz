@@ -17,7 +17,7 @@ const CeleryOverview = Loadable(
 	() => import('pages/Celery/CeleryOverview/CeleryOverview'),
 );
 
-const Kafka: TabRoutes = {
+export const Kafka: TabRoutes = {
 	Component: MessagingQueues,
 	name: (
 		<div className="tab-item">
@@ -28,7 +28,7 @@ const Kafka: TabRoutes = {
 	key: ROUTES.MESSAGING_QUEUES_KAFKA,
 };
 
-const KafkaDetail: TabRoutes = {
+export const KafkaDetail: TabRoutes = {
 	Component: MQDetailPage,
 	name: (
 		<div className="tab-item">
@@ -39,7 +39,7 @@ const KafkaDetail: TabRoutes = {
 	key: ROUTES.MESSAGING_QUEUES_KAFKA_DETAIL,
 };
 
-const Celery: TabRoutes = {
+export const Celery: TabRoutes = {
 	Component: CeleryTask,
 	name: (
 		<div className="tab-item">
@@ -50,7 +50,7 @@ const Celery: TabRoutes = {
 	key: ROUTES.MESSAGING_QUEUES_CELERY_TASK,
 };
 
-const Overview: TabRoutes = {
+export const Overview: TabRoutes = {
 	Component: CeleryOverview,
 	name: (
 		<div className="tab-item">

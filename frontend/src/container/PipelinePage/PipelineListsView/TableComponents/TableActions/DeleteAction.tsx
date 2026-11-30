@@ -28,7 +28,7 @@ function DeleteAction({
 	);
 }
 
-interface DeleteActionProps {
+export interface DeleteActionProps {
 	isPipelineAction: boolean;
 	deleteAction: VoidFunction;
 }

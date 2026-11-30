@@ -48,24 +48,24 @@ export const getFiltersFromResources = (
 		};
 	});
 
-const isServiceOrEnvironmentAttribute = (key: string): boolean =>
+export const isServiceOrEnvironmentAttribute = (key: string): boolean =>
 	SERVICE_AND_ENVIRONMENT_KEYS.includes(key);
 
-const getServiceAndEnvironmentFilterItems = (
+export const getServiceAndEnvironmentFilterItems = (
 	items: TagFilterItem[],
 ): TagFilterItem[] =>
 	items.filter(
 		(item) => item.key?.key && isServiceOrEnvironmentAttribute(item.key.key),
 	);
 
-const findFirstPriorityItem = (
+export const findFirstPriorityItem = (
 	items: TagFilterItem[],
 ): TagFilterItem | undefined =>
 	PRIORITY_CATEGORIES.flat()
 		.map((priorityKey) => items.find((item) => item.key?.key === priorityKey))
 		.find(Boolean);
 
-const getFallbackItems = (items: TagFilterItem[]): TagFilterItem[] =>
+export const getFallbackItems = (items: TagFilterItem[]): TagFilterItem[] =>
 	items.filter((item) => {
 		if (!item.key?.key) {
 			return false;

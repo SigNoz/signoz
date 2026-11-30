@@ -114,7 +114,7 @@ export const optionMenuReturn = {
 	},
 };
 
-const redirectWithQueryBuilderData = jest.fn();
+export const redirectWithQueryBuilderData = jest.fn();
 
 export const qbProviderValue = {
 	isDefaultQuery: jest.fn(() => false),

@@ -25,7 +25,7 @@ function SampleLogsResponseDisplay({
 	return <LogsList logs={logs} />;
 }
 
-interface SampleLogsResponseDisplayProps {
+export interface SampleLogsResponseDisplayProps {
 	response: SampleLogsResponse;
 }
 

@@ -32,7 +32,7 @@ function LogsProcessingSimulator({
 	);
 }
 
-interface LogsProcessingSimulatorProps {
+export interface LogsProcessingSimulatorProps {
 	inputLogs: ILog[];
 	pipeline: PipelineData;
 }

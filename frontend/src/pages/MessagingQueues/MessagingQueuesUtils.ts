@@ -50,7 +50,10 @@ export const ConsumerLagDetailTitle: Record<
 	'partition-host-metric': 'Partition Host Metrics',
 };
 
-function createWidgetFilterItem(key: string, value: string): TagFilterItem {
+export function createWidgetFilterItem(
+	key: string,
+	value: string,
+): TagFilterItem {
 	const id = `${key}--string--tag--false`;
 
 	return {

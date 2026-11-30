@@ -173,7 +173,7 @@ function LogsPanelComponent({
 	);
 }
 
-type LogsPanelComponentProps = {
+export type LogsPanelComponentProps = {
 	setRequestData: Dispatch<SetStateAction<GetQueryResultsProps>>;
 	queryResponse: UseQueryResult<
 		SuccessResponse<MetricRangePayloadProps, unknown>,

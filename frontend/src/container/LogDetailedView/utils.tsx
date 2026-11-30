@@ -261,7 +261,7 @@ export const getDataTypes = (value: unknown): DataTypes => {
 };
 
 // prevent html rendering in the value
-const escapeHtml = (unsafe: string): string =>
+export const escapeHtml = (unsafe: string): string =>
 	unsafe
 		.replace(/&/g, '&amp;')
 		.replace(/</g, '&lt;')
@@ -282,7 +282,7 @@ export const removeEscapeCharacters = (str: string): string =>
 // example: Log [\u001B[32;1mThis is bright green\u001B[0m] is being sent as [\\u001B[32;1mThis is bright green\\u001B[0m]
 //
 // so we need to remove this escapes to render the color properly
-const unescapeString = (str: string): string =>
+export const unescapeString = (str: string): string =>
 	(str ?? '')
 		.replace(/\\n/g, '\n') // Replaces escaped newlines
 		.replace(/\\r/g, '\r') // Replaces escaped carriage returns

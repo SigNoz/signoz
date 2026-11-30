@@ -53,7 +53,7 @@ function PreviewAction({ pipeline }: PreviewActionProps): JSX.Element | null {
 	);
 }
 
-interface PreviewActionProps {
+export interface PreviewActionProps {
 	pipeline: PipelineData;
 }
 export default PreviewAction;

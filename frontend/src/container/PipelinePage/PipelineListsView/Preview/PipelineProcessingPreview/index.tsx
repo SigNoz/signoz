@@ -53,7 +53,7 @@ function PipelineProcessingPreview({
 	);
 }
 
-interface PipelineProcessingPreviewProps {
+export interface PipelineProcessingPreviewProps {
 	pipeline: PipelineData;
 }
 

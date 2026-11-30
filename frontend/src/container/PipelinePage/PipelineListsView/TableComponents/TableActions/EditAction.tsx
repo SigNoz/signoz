@@ -27,7 +27,7 @@ function EditAction({
 	);
 }
 
-interface EditActionProps {
+export interface EditActionProps {
 	isPipelineAction: boolean;
 	editAction: VoidFunction;
 }

@@ -14,7 +14,7 @@ function ProcessorActions({
 	);
 }
 
-interface ProcessorActionsProps {
+export interface ProcessorActionsProps {
 	editAction: VoidFunction;
 	deleteAction: VoidFunction;
 }

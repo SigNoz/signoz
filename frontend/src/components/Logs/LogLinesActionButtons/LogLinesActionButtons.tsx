@@ -4,7 +4,7 @@ import { Button, Tooltip } from 'antd';
 
 import './LogLinesActionButtons.styles.scss';
 
-interface LogLinesActionButtonsProps {
+export interface LogLinesActionButtonsProps {
 	handleShowContext: MouseEventHandler<HTMLElement>;
 	onLogCopy: MouseEventHandler<HTMLElement>;
 	customClassName?: string;

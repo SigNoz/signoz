@@ -6,7 +6,7 @@ import { ORDERBY_FILTERS } from 'container/QueryBuilder/filters/OrderByFilter/co
 import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
 import { LogsAggregatorOperator } from 'types/common/queryBuilder';
 
-const defaultLiveQueryDataConfig: Partial<IBuilderQuery> = {
+export const defaultLiveQueryDataConfig: Partial<IBuilderQuery> = {
 	aggregateOperator: LogsAggregatorOperator.NOOP,
 	disabled: true,
 	pageSize: 10,
@@ -19,7 +19,7 @@ type GetDefaultCompositeQueryParams = {
 	customQueryData?: Partial<IBuilderQuery>;
 };
 
-const constructCompositeQuery = ({
+export const constructCompositeQuery = ({
 	query,
 	initialQueryData,
 	customQueryData,

@@ -137,11 +137,11 @@ export const EXCEPTION_CATALOGUE: ExceptionShape[] = [
 
 export const EXCEPTION_CATALOGUE_SIZE = EXCEPTION_CATALOGUE.length;
 
-const EXCEPTION_SERVICE_NAMES = Array.from(
+export const EXCEPTION_SERVICE_NAMES = Array.from(
 	new Set(EXCEPTION_CATALOGUE.map(({ serviceName }) => serviceName)),
 );
 
-const EXCEPTION_TYPES = EXCEPTION_CATALOGUE.map(
+export const EXCEPTION_TYPES = EXCEPTION_CATALOGUE.map(
 	({ exceptionType }) => exceptionType,
 );
 

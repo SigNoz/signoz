@@ -39,7 +39,7 @@ function PipelineSimulationResult({
 	return <LogsList logs={outputLogs} />;
 }
 
-interface PipelineSimulationResultProps {
+export interface PipelineSimulationResultProps {
 	inputLogs: ILog[];
 	pipeline: PipelineData;
 }

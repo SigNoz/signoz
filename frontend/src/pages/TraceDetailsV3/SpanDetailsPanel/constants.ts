@@ -1,7 +1,7 @@
 import { SPAN_ACTION } from './hooks/useSpanAttributeActions';
 
 // Action identifiers for built-in PrettyView actions (copy, pin)
-const PRETTY_VIEW_ACTION = {
+export const PRETTY_VIEW_ACTION = {
 	COPY: 'copy',
 	PIN: 'pin',
 } as const;

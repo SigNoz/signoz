@@ -28,7 +28,7 @@ function SaveConfigButton({
 		</SaveConfigWrapper>
 	);
 }
-interface SaveConfigButtonTypes {
+export interface SaveConfigButtonTypes {
 	showSaveButton: boolean;
 	onSaveConfigurationHandler: VoidFunction;
 	onCancelConfigurationHandler: VoidFunction;

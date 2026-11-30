@@ -19,7 +19,7 @@ function PipelineActions({
 	);
 }
 
-interface PipelineActionsProps {
+export interface PipelineActionsProps {
 	pipeline: PipelineData;
 	editAction: VoidFunction;
 	deleteAction: VoidFunction;

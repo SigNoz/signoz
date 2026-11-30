@@ -68,19 +68,19 @@ function findEventAtPosition(
 	return null;
 }
 
-interface EventTooltipData {
+export interface EventTooltipData {
 	name: string;
 	timeOffsetMs: number;
 	isError: boolean;
 	attributeMap: Record<string, string>;
 }
 
-interface SpanPreviewRowData {
+export interface SpanPreviewRowData {
 	key: string;
 	value: string;
 }
 
-interface TooltipContent {
+export interface TooltipContent {
 	serviceName: string;
 	spanName: string;
 	status: 'ok' | 'warning' | 'error';

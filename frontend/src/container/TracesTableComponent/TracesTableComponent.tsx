@@ -174,7 +174,7 @@ function TracesTableComponent({
 	);
 }
 
-type TracesTableComponentProps = {
+export type TracesTableComponentProps = {
 	queryResponse: UseQueryResult<
 		SuccessResponse<MetricRangePayloadProps, unknown>,
 		Error

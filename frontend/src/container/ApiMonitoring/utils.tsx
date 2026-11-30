@@ -47,7 +47,7 @@ function metricProgressColor(
 	return 'success';
 }
 
-const isEmptyFilterValue = (value: unknown): boolean =>
+export const isEmptyFilterValue = (value: unknown): boolean =>
 	value === '' || value === null || value === undefined || value === 'n/a';
 /**
  * Returns '-' if value is empty, otherwise returns value as string
@@ -55,10 +55,10 @@ const isEmptyFilterValue = (value: unknown): boolean =>
 export const getDisplayValue = (value: unknown): string =>
 	isEmptyFilterValue(value) ? '-' : String(value);
 
-const getDomainNameFilterExpression = (domainName: string): string =>
+export const getDomainNameFilterExpression = (domainName: string): string =>
 	`${SPAN_ATTRIBUTES.SERVER_NAME} = ${formatValueForExpression(domainName)}`;
 
-const clientKindExpression = "kind_string = 'Client'";
+export const clientKindExpression = "kind_string = 'Client'";
 
 export const getHttpUrlExpression = (endPointName: string): string =>
 	endPointName
@@ -79,7 +79,7 @@ export const getDomainScopeExpression = (
 		.filter(Boolean)
 		.join(' AND ');
 
-const getLastUsedRelativeTime = (lastRefresh: number): string => {
+export const getLastUsedRelativeTime = (lastRefresh: number): string => {
 	const currentTime = dayjs();
 
 	const secondsDiff = currentTime.diff(lastRefresh, 'seconds');
@@ -1721,7 +1721,7 @@ interface DependentServicesResponseRow {
 	};
 }
 
-interface ServiceData {
+export interface ServiceData {
 	serviceName: string;
 	count: number | string;
 	percentage: number | string;
@@ -1900,7 +1900,7 @@ const getStatusCodeClass = (statusCode: string): string => {
 	return 'Other';
 };
 
-const groupStatusCodes = (
+export const groupStatusCodes = (
 	seriesList: QueryData[],
 	aggregationType: 'sum' | 'average' = 'sum',
 	// eslint-disable-next-line sonarjs/cognitive-complexity
