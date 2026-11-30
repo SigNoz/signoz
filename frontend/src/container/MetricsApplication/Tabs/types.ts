@@ -66,7 +66,7 @@ export interface LatencyProps {
 	topLevelOperationsRoute: string[];
 }
 
-interface ApDexProps {
+export interface ApDexProps {
 	servicename: IServiceName['servicename'];
 	tagFilterItems: TagFilterItem[];
 	topLevelOperationsRoute: string[];

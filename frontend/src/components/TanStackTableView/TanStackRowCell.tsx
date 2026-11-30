@@ -10,7 +10,7 @@ import { useShouldShowCellSkeleton } from './TanStackTableStateContext';
 import tableStyles from './TanStackTable.module.scss';
 import skeletonStyles from './TanStackTableSkeleton.module.scss';
 
-type TanStackRowCellProps<TData> = {
+export type TanStackRowCellProps<TData> = {
 	cell: Cell<TData, unknown>;
 	hasSingleColumn: boolean;
 	isLastCell: boolean;

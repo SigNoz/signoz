@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import debounce from 'lodash-es/debounce';
 
-interface DebouncedFunc<T extends (...args: unknown[]) => unknown> {
+export interface DebouncedFunc<T extends (...args: unknown[]) => unknown> {
 	(...args: Parameters<T>): ReturnType<T> | undefined;
 
 	cancel(): void;
@@ -9,7 +9,7 @@ interface DebouncedFunc<T extends (...args: unknown[]) => unknown> {
 	flush(): ReturnType<T> | undefined;
 }
 
-type DebounceOptions = {
+export type DebounceOptions = {
 	leading?: boolean;
 	maxWait?: number;
 	trailing?: boolean;

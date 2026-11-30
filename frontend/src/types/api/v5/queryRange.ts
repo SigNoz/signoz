@@ -8,7 +8,7 @@ import { ReduceOperators } from 'types/common/queryBuilder';
 
 import { Warning } from '..';
 
-type Step = string | number; // Duration string (e.g., "30s") or seconds as number
+export type Step = string | number; // Duration string (e.g., "30s") or seconds as number
 
 export type RequestType =
 	| 'scalar'
@@ -33,9 +33,9 @@ export type BuilderQueryType = Extract<
 	'builder_query' | 'builder_ai_query'
 >;
 
-type OrderDirection = 'asc' | 'desc';
+export type OrderDirection = 'asc' | 'desc';
 
-type JoinType = 'inner' | 'left' | 'right' | 'full' | 'cross';
+export type JoinType = 'inner' | 'left' | 'right' | 'full' | 'cross';
 
 export type SignalType = 'traces' | 'logs' | 'metrics';
 
@@ -83,7 +83,7 @@ export type FunctionName =
 	| 'timeShift'
 	| 'anomaly';
 
-type Temporality = 'cumulative' | 'delta' | '';
+export type Temporality = 'cumulative' | 'delta' | '';
 
 export type TimeAggregation =
 	| 'latest'
@@ -110,7 +110,7 @@ export type SpaceAggregation =
 	| 'p99'
 	| '';
 
-type ColumnType = 'group' | 'aggregation';
+export type ColumnType = 'group' | 'aggregation';
 
 // ===================== Variable Types =====================
 
@@ -150,16 +150,16 @@ export interface OrderBy {
 	direction: OrderDirection;
 }
 
-interface LimitBy {
+export interface LimitBy {
 	keys: string[];
 	value: string;
 }
 
-interface QueryRef {
+export interface QueryRef {
 	name: string;
 }
 
-interface FunctionArg {
+export interface FunctionArg {
 	name?: string;
 	value: string | number;
 }
@@ -191,7 +191,7 @@ export interface MetricAggregation {
 	comparisonSpaceAggregationParam?: MetrictypesComparisonSpaceAggregationParamDTO;
 }
 
-interface SecondaryAggregation {
+export interface SecondaryAggregation {
 	stepInterval?: Step;
 	expression: string;
 	alias?: string;
@@ -239,7 +239,7 @@ export interface MetricBuilderQuery extends BaseBuilderQuery {
 	aggregations?: MetricAggregation[];
 }
 
-interface MeterBuilderQuery extends BaseBuilderQuery {
+export interface MeterBuilderQuery extends BaseBuilderQuery {
 	signal: 'metrics';
 	source: 'meter';
 	aggregations?: MetricAggregation[];
@@ -263,7 +263,7 @@ export interface QueryBuilderFormula {
 	bucketOptions?: Querybuildertypesv5BucketOptionsDTO;
 }
 
-interface QueryBuilderJoin {
+export interface QueryBuilderJoin {
 	name: string;
 	disabled?: boolean;
 	left: QueryRef;
@@ -309,7 +309,7 @@ export interface QueryEnvelope {
 		| ClickHouseQuery;
 }
 
-interface CompositeQuery {
+export interface CompositeQuery {
 	queries: QueryEnvelope[];
 }
 
@@ -337,12 +337,12 @@ export interface ExecStats {
 	stepIntervals: Record<string, number>;
 }
 
-interface Label {
+export interface Label {
 	key: TelemetryFieldKey;
 	value: any;
 }
 
-interface Bucket {
+export interface Bucket {
 	step: number;
 }
 
@@ -359,7 +359,7 @@ export interface TimeSeries {
 	values: TimeSeriesValue[];
 }
 
-interface AggregationBucket {
+export interface AggregationBucket {
 	index: number;
 	alias: string;
 	meta: Record<string, any>;
@@ -406,23 +406,23 @@ export interface DistributionData {
 }
 
 // Response data structures with results array
-interface TimeSeriesResponseData {
+export interface TimeSeriesResponseData {
 	results: TimeSeriesData[];
 }
 
-interface ScalarResponseData {
+export interface ScalarResponseData {
 	results: ScalarData[];
 }
 
-interface RawResponseData {
+export interface RawResponseData {
 	results: RawData[];
 }
 
-interface DistributionResponseData {
+export interface DistributionResponseData {
 	results: DistributionData[];
 }
 
-type QueryRangeDataV5 =
+export type QueryRangeDataV5 =
 	| TimeSeriesResponseData
 	| ScalarResponseData
 	| RawResponseData

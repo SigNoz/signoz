@@ -9,7 +9,7 @@ import SyntaxHighlighter, {
 
 import styles from './CodeBlock.module.scss';
 
-interface CodeBlockProps {
+export interface CodeBlockProps {
 	code: string;
 	language?: string;
 	className?: string;

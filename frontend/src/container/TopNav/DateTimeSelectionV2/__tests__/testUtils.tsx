@@ -18,7 +18,7 @@ export const queryClient = new QueryClient({
 	},
 });
 
-const mockStore = configureStore([thunk]);
+export const mockStore = configureStore([thunk]);
 
 interface WrapperProps {
 	children: React.ReactNode;

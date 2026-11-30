@@ -5,16 +5,16 @@ export interface Props {
 	ref: string;
 }
 
-interface PasswordAuthN {
+export interface PasswordAuthN {
 	provider: string;
 }
 
-interface CallbackAuthN {
+export interface CallbackAuthN {
 	provider: string;
 	url: string;
 }
 
-interface AuthNSupport {
+export interface AuthNSupport {
 	password: PasswordAuthN[];
 	callback: CallbackAuthN[];
 }

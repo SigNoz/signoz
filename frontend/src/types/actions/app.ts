@@ -6,7 +6,7 @@ export const UPDATE_CURRENT_ERROR = 'UPDATE_CURRENT_ERROR';
 export const UPDATE_LATEST_VERSION_ERROR = 'UPDATE_LATEST_VERSION_ERROR';
 export const UPDATE_CONFIGS = 'UPDATE_CONFIGS';
 
-interface UpdateAppVersion {
+export interface UpdateAppVersion {
 	type: typeof UPDATE_CURRENT_VERSION;
 	payload: {
 		currentVersion: AppReducer['currentVersion'];
@@ -15,21 +15,21 @@ interface UpdateAppVersion {
 	};
 }
 
-interface UpdateLatestVersion {
+export interface UpdateLatestVersion {
 	type: typeof UPDATE_LATEST_VERSION;
 	payload: {
 		latestVersion: AppReducer['latestVersion'];
 	};
 }
 
-interface UpdateVersionError {
+export interface UpdateVersionError {
 	type: typeof UPDATE_CURRENT_ERROR | typeof UPDATE_LATEST_VERSION_ERROR;
 	payload: {
 		isError: boolean;
 	};
 }
 
-interface UpdateConfigs {
+export interface UpdateConfigs {
 	type: typeof UPDATE_CONFIGS;
 	payload: {
 		configs: AppReducer['configs'];

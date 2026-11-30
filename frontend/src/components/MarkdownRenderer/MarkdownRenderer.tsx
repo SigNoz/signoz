@@ -137,4 +137,4 @@ MarkdownRenderer.defaultProps = {
 	trackCopyAction: false,
 };
 
-export { MarkdownRenderer };
+export { Code, Link, MarkdownRenderer, Pre };

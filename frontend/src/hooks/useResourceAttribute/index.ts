@@ -1,7 +1,7 @@
 import ResourceProvider from './ResourceProvider';
 import useResourceAttribute from './useResourceAttribute';
-import { isResourceEmpty } from './utils';
+import { convertMetricKeyToTrace, isResourceEmpty } from './utils';
 
 export default useResourceAttribute;
 
-export { isResourceEmpty, ResourceProvider };
+export { convertMetricKeyToTrace, isResourceEmpty, ResourceProvider };

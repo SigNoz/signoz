@@ -185,7 +185,7 @@ export const initialClickHouseData: IClickHouseQuery = {
 	query: '',
 };
 
-const initialQueryBuilderData: QueryBuilderData = {
+export const initialQueryBuilderData: QueryBuilderData = {
 	queryData: [initialQueryBuilderFormValues],
 	queryFormulas: [],
 	queryTraceOperator: [],

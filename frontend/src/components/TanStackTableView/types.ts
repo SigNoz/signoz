@@ -16,7 +16,7 @@ export type SortState = { columnName: string; order: 'asc' | 'desc' };
 /** Sets `--tanstack-plain-cell-*` on the scroll root via CSS module classes (no data attributes). */
 export type CellTypographySize = 'small' | 'medium' | 'large';
 
-type TableCellContext<TData, TValue> = {
+export type TableCellContext<TData, TValue> = {
 	row: TData;
 	value: TValue;
 	isActive: boolean;
@@ -83,7 +83,7 @@ export type FlatItem<TData> =
 	| { kind: 'row'; row: TanStackRowType<TData> }
 	| { kind: 'expansion'; row: TanStackRowType<TData> };
 
-type RowClickContext = {
+export type RowClickContext = {
 	isActive: boolean;
 };
 
@@ -125,7 +125,7 @@ export type AutoPageSizeConfig = {
 	maxPageSize?: number;
 };
 
-type PaginationProps = {
+export type PaginationProps = {
 	total: number;
 	defaultPage?: number;
 	defaultLimit?: number;

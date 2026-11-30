@@ -1,6 +1,6 @@
 export type SecretFieldType = 'url' | 'text';
 
-function isValidUrl(value: string): boolean {
+export function isValidUrl(value: string): boolean {
 	try {
 		return Boolean(new URL(value));
 	} catch {

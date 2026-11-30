@@ -5,7 +5,7 @@ import { getRuleOptionLabel } from '../utils';
 
 // A model + the billing rule it's about to be mapped onto, held while the confirm
 // dialog is open.
-interface PendingMapping {
+export interface PendingMapping {
 	model: UnpricedModel;
 	rule: PricingRule;
 }

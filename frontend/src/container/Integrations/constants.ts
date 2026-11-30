@@ -25,7 +25,7 @@ export const INTEGRATION_TYPES = {
 	GCP: 'gcp',
 };
 
-const AWS_INTEGRATION = {
+export const AWS_INTEGRATION = {
 	id: INTEGRATION_TYPES.AWS,
 	title: 'Amazon Web Services',
 	description: 'One click setup for AWS monitoring with SigNoz',
@@ -40,7 +40,7 @@ const AWS_INTEGRATION = {
 	is_new: false,
 };
 
-const AZURE_INTEGRATION = {
+export const AZURE_INTEGRATION = {
 	id: INTEGRATION_TYPES.AZURE,
 	title: 'Microsoft Azure',
 	description: 'One click setup for Azure monitoring with SigNoz',
@@ -55,7 +55,7 @@ const AZURE_INTEGRATION = {
 	is_new: true,
 };
 
-const GCP_INTEGRATION = {
+export const GCP_INTEGRATION = {
 	id: INTEGRATION_TYPES.GCP,
 	title: 'Google Cloud Platform',
 	description: 'Setup for GCP monitoring with SigNoz',

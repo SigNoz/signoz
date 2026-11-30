@@ -7,9 +7,9 @@ import styles from './EmptyComparison.module.scss';
 export const ANTD_EMPTY_TEST_ID = 'empty-antd';
 export const LOCAL_EMPTY_TEST_ID = 'empty-local';
 
-type EmptyComparisonImage = 'default' | 'simple';
+export type EmptyComparisonImage = 'default' | 'simple';
 
-interface EmptyComparisonProps {
+export interface EmptyComparisonProps {
 	image: EmptyComparisonImage;
 	/** Unset shows antd's default text; set, it ends with a link. */
 	description?: string;

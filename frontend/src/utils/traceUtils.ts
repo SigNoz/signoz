@@ -1,11 +1,11 @@
 type TTimeUnitName = 'ms' | 's' | 'm' | 'hr' | 'day' | 'week';
 
-interface IIntervalUnit {
+export interface IIntervalUnit {
 	name: TTimeUnitName;
 	multiplier: number;
 }
 
-const INTERVAL_UNITS: IIntervalUnit[] = [
+export const INTERVAL_UNITS: IIntervalUnit[] = [
 	{
 		name: 'ms',
 		multiplier: 1,

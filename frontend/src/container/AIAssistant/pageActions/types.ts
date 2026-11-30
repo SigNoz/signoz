@@ -1,4 +1,4 @@
-type JSONSchemaProperty =
+export type JSONSchemaProperty =
 	| { type: 'string'; description?: string; enum?: string[] }
 	| { type: 'number'; description?: string }
 	| { type: 'boolean'; description?: string }
@@ -14,7 +14,7 @@ type JSONSchemaProperty =
 			required?: string[];
 	  };
 
-type JSONSchemaObject = {
+export type JSONSchemaObject = {
 	type: 'object';
 	properties: Record<string, JSONSchemaProperty>;
 	required?: string[];

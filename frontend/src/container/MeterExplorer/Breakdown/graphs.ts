@@ -26,7 +26,7 @@ interface GetWidgetQueryPropsReturn extends GetWidgetQueryBuilderProps {
 	columnUnits?: Record<string, string>;
 }
 
-const getWidgetQueryBuilder = ({
+export const getWidgetQueryBuilder = ({
 	query,
 	title = '',
 	panelTypes,
@@ -52,7 +52,9 @@ const getWidgetQueryBuilder = ({
 	fillSpans,
 });
 
-function getWidgetQuery(props: GetWidgetQueryProps): GetWidgetQueryPropsReturn {
+export function getWidgetQuery(
+	props: GetWidgetQueryProps,
+): GetWidgetQueryPropsReturn {
 	const { title, description, panelTypes, yAxisUnit, columnUnits } = props;
 	return {
 		title,

@@ -1,7 +1,7 @@
 /**
  * These prefixes are added to attribute keys based on their context.
  */
-const FIELD_CONTEXT_PREFIXES = [
+export const FIELD_CONTEXT_PREFIXES = [
 	'metric',
 	'log',
 	'span',
@@ -18,7 +18,7 @@ const FIELD_CONTEXT_PREFIXES = [
  * Example: 'resource.service.name' -> 'service.name'
  * Example: 'attribute.http.method' -> 'http.method'
  */
-function getKeyWithoutPrefix(key: string | undefined): string {
+export function getKeyWithoutPrefix(key: string | undefined): string {
 	if (!key) {
 		return '';
 	}

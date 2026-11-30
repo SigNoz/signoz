@@ -12,7 +12,7 @@ export type IntersectionCursorPluginOptions = {
 	gapSize?: number;
 };
 
-const defaultIntersectionCursorPluginOptions: Required<IntersectionCursorPluginOptions> =
+export const defaultIntersectionCursorPluginOptions: Required<IntersectionCursorPluginOptions> =
 	{
 		color: 'white',
 		dashSize: 3,

@@ -1,10 +1,10 @@
-interface LimitConfig {
+export interface LimitConfig {
 	size?: number;
 	count?: number; // mainly used for metrics
 	enabled?: boolean;
 }
 
-interface LimitSettings {
+export interface LimitSettings {
 	day?: LimitConfig;
 	second?: LimitConfig;
 }

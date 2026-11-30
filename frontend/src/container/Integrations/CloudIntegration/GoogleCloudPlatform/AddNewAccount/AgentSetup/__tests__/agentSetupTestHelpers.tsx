@@ -23,13 +23,15 @@ type AgentSetupProps = ComponentProps<typeof AgentSetup>;
 export const onClose = jest.fn() as jest.MockedFunction<
 	AgentSetupProps['onClose']
 >;
-const onConnectionMethodChange = jest.fn() as jest.MockedFunction<
+export const onConnectionMethodChange = jest.fn() as jest.MockedFunction<
 	AgentSetupProps['onConnectionMethodChange']
 >;
 export const onCommandGenerated = jest.fn() as jest.MockedFunction<
 	AgentSetupProps['onCommandGenerated']
 >;
-const onCancel = jest.fn() as jest.MockedFunction<AgentSetupProps['onCancel']>;
+export const onCancel = jest.fn() as jest.MockedFunction<
+	AgentSetupProps['onCancel']
+>;
 
 export const renderAgentSetup = (): void => {
 	render(

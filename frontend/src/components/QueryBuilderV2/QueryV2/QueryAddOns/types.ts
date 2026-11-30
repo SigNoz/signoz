@@ -1,7 +1,7 @@
 import type { QueryBuilderField } from '../../queryBuilderFields.types';
 
 /** Fields the add-on bar does not own: each has its own control elsewhere in the query. */
-type NonAddOnField =
+export type NonAddOnField =
 	| QueryBuilderField.Aggregation
 	| QueryBuilderField.StepInterval
 	| QueryBuilderField.Functions
@@ -11,7 +11,7 @@ type NonAddOnField =
 
 export type AddOnField = Exclude<QueryBuilderField, NonAddOnField>;
 
-interface AddOnSpec {
+export interface AddOnSpec {
 	icon: React.ReactNode;
 	label: string;
 	/** Where the add-on's value lives on the query; a value there opens it on mount. */

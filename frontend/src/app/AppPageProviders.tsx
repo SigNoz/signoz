@@ -10,7 +10,7 @@ import { QueryBuilderContextType } from 'types/common/queryBuilder';
 
 import { AppLayer } from './types';
 
-interface AppPageProvidersProps {
+export interface AppPageProvidersProps {
 	children: ReactNode;
 	layout: AppLayer;
 	/** When set, replaces `QueryBuilderProvider` with a fixed context value. */

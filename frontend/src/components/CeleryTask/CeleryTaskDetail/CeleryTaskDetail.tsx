@@ -18,7 +18,7 @@ import { useNavigateToExplorer } from '../useNavigateToExplorer';
 
 import './CeleryTaskDetail.style.scss';
 
-type CeleryTaskData = {
+export type CeleryTaskData = {
 	entity: string;
 	value: string | number;
 	timeRange: [number, number];

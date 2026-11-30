@@ -23,7 +23,7 @@ interface UseGraphContextMenuProps {
 	queryRange?: UseQueryResult<MetricQueryRangeSuccessResponse, Error>;
 }
 
-function useGraphContextMenu({
+export function useGraphContextMenu({
 	widgetId = '',
 	query,
 	graphData,

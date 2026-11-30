@@ -2,7 +2,7 @@ import { MetrictypesTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { AlignedData } from 'uplot';
 
-interface InspectMetricsTimestampValue {
+export interface InspectMetricsTimestampValue {
 	timestamp: number;
 	value: string;
 }

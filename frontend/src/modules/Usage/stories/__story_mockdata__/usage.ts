@@ -6,7 +6,13 @@
 import type { UsageDataItem } from 'store/actions';
 import type { ServicesList } from 'types/api/metrics/getService';
 
-const USAGE_SERVICES = ['frontend', 'checkout', 'cart', 'payment', 'shipping'];
+export const USAGE_SERVICES = [
+	'frontend',
+	'checkout',
+	'cart',
+	'payment',
+	'shipping',
+];
 
 /** The select is the only thing this page reads a service for. */
 export const usageServicesResponse = (): {

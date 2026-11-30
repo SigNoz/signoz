@@ -7,7 +7,7 @@ import {
 	GetIntegrationStatusProps,
 } from 'types/api/integrations/types';
 
-function isOneClickIntegration(integrationId: string): boolean {
+export function isOneClickIntegration(integrationId: string): boolean {
 	return (
 		integrationId === INTEGRATION_TYPES.AWS ||
 		integrationId === INTEGRATION_TYPES.AZURE ||

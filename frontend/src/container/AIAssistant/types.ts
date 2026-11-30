@@ -40,17 +40,17 @@ export type FeedbackRating = `${FeedbackRatingDTO}`;
 // typed discriminated union to render each block kind.
 // ---------------------------------------------------------------------------
 
-interface TextBlock {
+export interface TextBlock {
 	type: 'text';
 	content: string;
 }
 
-interface ThinkingBlock {
+export interface ThinkingBlock {
 	type: 'thinking';
 	content: string;
 }
 
-interface ToolCallBlock {
+export interface ToolCallBlock {
 	type: 'tool_call';
 	toolCallId: string;
 	toolName: string;

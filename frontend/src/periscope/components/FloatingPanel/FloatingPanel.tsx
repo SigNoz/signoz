@@ -9,7 +9,7 @@ import { useKeepInViewport } from './useKeepInViewport';
 
 type EnableResizing = ComponentProps<typeof Rnd>['enableResizing'];
 
-interface FloatingPanelProps {
+export interface FloatingPanelProps {
 	isOpen: boolean;
 	children: React.ReactNode;
 	defaultPosition?: { x: number; y: number };

@@ -145,7 +145,9 @@ export const useShouldShowCellSkeleton = (): boolean => {
 	);
 };
 
-const useSetColumnVisibility = (): ((visibility: VisibilityState) => void) => {
+export const useSetColumnVisibility = (): ((
+	visibility: VisibilityState,
+) => void) => {
 	const store = useContext(TanStackTableStateContext);
 	return useCallback(
 		(visibility: VisibilityState) => {

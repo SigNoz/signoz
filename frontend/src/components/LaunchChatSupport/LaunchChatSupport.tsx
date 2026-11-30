@@ -12,7 +12,7 @@ import { useAppContext } from 'providers/App/App';
 
 import './LaunchChatSupport.styles.scss';
 
-interface LaunchChatSupportProps {
+export interface LaunchChatSupportProps {
 	eventName: string;
 	attributes: Record<string, unknown>;
 	message?: string;

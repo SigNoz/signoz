@@ -16,7 +16,7 @@ import { v4 as uuid } from 'uuid';
  * Converts QueryV2 aggregations to BaseAutocompleteData format
  * for compatibility with existing OrderByFilter component
  */
-function convertAggregationsToBaseAutocompleteData(
+export function convertAggregationsToBaseAutocompleteData(
 	aggregations:
 		| TraceAggregation[]
 		| LogAggregation[]

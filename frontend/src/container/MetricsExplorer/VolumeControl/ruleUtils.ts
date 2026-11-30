@@ -1,6 +1,8 @@
 import { MetricreductionruletypesMatchTypeDTO } from 'api/generated/services/sigNoz.schemas';
 
-function isKeepMode(matchType: MetricreductionruletypesMatchTypeDTO): boolean {
+export function isKeepMode(
+	matchType: MetricreductionruletypesMatchTypeDTO,
+): boolean {
 	return matchType === MetricreductionruletypesMatchTypeDTO.keep;
 }
 

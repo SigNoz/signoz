@@ -37,7 +37,7 @@ export type RowData = {
 	[key: string]: string | number;
 };
 
-type DynamicColumn = {
+export type DynamicColumn = {
 	query: IBuilderQuery | IBuilderFormula | IClickHouseQuery | IPromQLQuery;
 	field: string;
 	dataIndex: string;

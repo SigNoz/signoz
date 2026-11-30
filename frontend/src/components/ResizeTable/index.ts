@@ -1,3 +1,4 @@
+import ResizableHeader from './ResizableHeader';
 import ResizeTable from './ResizeTable';
 
-export { ResizeTable };
+export { ResizableHeader, ResizeTable };

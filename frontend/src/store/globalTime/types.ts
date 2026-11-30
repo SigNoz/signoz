@@ -61,7 +61,7 @@ export interface GlobalTimeState {
 	shouldClearUrlParams: boolean;
 }
 
-interface GlobalTimeActions {
+export interface GlobalTimeActions {
 	setSelectedTime: (
 		time: GlobalTimeSelectedTime,
 		refreshInterval?: number,

@@ -228,7 +228,7 @@ export const handleNonInQueryRange = (tags: TagFilterItem[]): TagFilterItem[] =>
 		return tag;
 	});
 
-function handleQueryChange(
+export function handleQueryChange(
 	query: Query,
 	attributeKeys: BaseAutocompleteData,
 	serviceAttribute: string,

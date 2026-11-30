@@ -222,7 +222,7 @@ export function applySpaceAggregation(
 	};
 }
 
-function getSeriesIndexFromPixel(
+export function getSeriesIndexFromPixel(
 	e: MouseEvent,
 	u: uPlot,
 	formattedInspectMetricsTimeSeries: uPlot.AlignedData,

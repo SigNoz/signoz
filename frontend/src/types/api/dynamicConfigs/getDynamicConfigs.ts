@@ -1,4 +1,4 @@
-interface ConfigProps {
+export interface ConfigProps {
 	enabled: boolean;
 	frontendPositionId: string;
 	components: Array<{

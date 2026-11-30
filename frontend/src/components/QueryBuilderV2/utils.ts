@@ -770,7 +770,9 @@ export const removeKeysFromExpression = (
 const escapeRegExp = (value: string): string =>
 	value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const createVariablePlaceholderRegExp = (variableName: string): RegExp => {
+export const createVariablePlaceholderRegExp = (
+	variableName: string,
+): RegExp => {
 	const escapedName = escapeRegExp(variableName);
 	// (?![\w.]) prevents $env from matching inside $environment or $env.attr
 	return new RegExp(

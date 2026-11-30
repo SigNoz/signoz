@@ -12,7 +12,7 @@ import {
 	TimeFormats,
 } from './types';
 
-const alertsCategory = [
+export const alertsCategory = [
 	{
 		name: CategoryNames.Time,
 		formats: [

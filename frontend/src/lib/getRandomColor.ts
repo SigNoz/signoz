@@ -4,7 +4,7 @@ import { themeColors } from '../constants/theme';
 
 export const colors = Object.values(themeColors.chartcolors);
 
-function getRandomNumber(min: number, max: number): number {
+export function getRandomNumber(min: number, max: number): number {
 	return Math.random() * (max - min) + min;
 }
 

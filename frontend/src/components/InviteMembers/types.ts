@@ -12,7 +12,7 @@ export interface InviteResult {
 	error?: string;
 }
 
-interface FooterRenderProps {
+export interface FooterRenderProps {
 	submit: () => Promise<InviteResult[]>;
 	reset: () => void;
 	canSubmit: boolean;

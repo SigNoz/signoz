@@ -110,7 +110,7 @@ const buildCacheCosts = (
 	};
 };
 
-const buildPricingPayload = (
+export const buildPricingPayload = (
 	draft: DrawerDraft,
 ): LlmpricingruletypesLLMRulePricingDTO => {
 	const cache = buildCacheCosts(draft.pricing);

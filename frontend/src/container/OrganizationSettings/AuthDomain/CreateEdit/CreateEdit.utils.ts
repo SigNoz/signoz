@@ -169,7 +169,7 @@ export function prepareInitialValues(
 /**
  * Prepares Google Auth config for API payload
  */
-function prepareGoogleAuthConfig(
+export function prepareGoogleAuthConfig(
 	values: FormValues,
 ): AuthtypesGoogleConfigDTO | undefined {
 	const config = values.googleAuthConfig;

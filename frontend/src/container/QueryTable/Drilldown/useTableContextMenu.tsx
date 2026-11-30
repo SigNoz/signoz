@@ -26,7 +26,7 @@ interface UseTableContextMenuProps {
 	queryRangeRequest?: QueryRangeRequestV5;
 }
 
-function useTableContextMenu({
+export function useTableContextMenu({
 	widgetId = '',
 	query,
 	clickedData,

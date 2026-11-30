@@ -371,7 +371,7 @@ async function* readSSEReader(
  * Carries the HTTP status so callers can branch on rate-limit vs. other
  * failures (e.g. show a "please wait a moment" message on 429).
  */
-class SSEStreamError extends Error {
+export class SSEStreamError extends Error {
 	status: number;
 
 	constructor(status: number, statusText: string) {

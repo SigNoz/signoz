@@ -12,7 +12,7 @@ export enum DataTypes {
 
 export type LocalDataType = 'number' | 'string' | 'bool';
 
-type AutocompleteType = 'tag' | 'resource' | '';
+export type AutocompleteType = 'tag' | 'resource' | '';
 
 export interface BaseAutocompleteData {
 	id?: string;

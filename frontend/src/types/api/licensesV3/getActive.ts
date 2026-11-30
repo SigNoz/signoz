@@ -25,7 +25,7 @@ export enum LicensePlatform {
 	CLOUD = 'cloud',
 }
 
-type LicensePlanResModel = {
+export type LicensePlanResModel = {
 	id: string;
 	name: string;
 	description: string;
@@ -34,7 +34,7 @@ type LicensePlanResModel = {
 	updatedAt: string;
 };
 
-type LicenseEventQueueResModel = {
+export type LicenseEventQueueResModel = {
 	event: LicenseEvent;
 	status: string;
 	scheduledAt: string;

@@ -1,4 +1,4 @@
-interface TelemetryFieldValues {
+export interface TelemetryFieldValues {
 	StringValues?: string[];
 	NumberValues?: number[];
 	RelatedValues?: string[];

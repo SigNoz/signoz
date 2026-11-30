@@ -18,7 +18,7 @@ export interface SuccessResponse<T, P = unknown> {
 }
 
 // Standardize SuccessResponse and Error Response
-interface AdditionalErrors {
+export interface AdditionalErrors {
 	message: string;
 }
 
@@ -43,7 +43,7 @@ export interface SuccessResponseV2<T> {
 	data: T;
 }
 
-interface AdditionalWarnings {
+export interface AdditionalWarnings {
 	message: string;
 }
 

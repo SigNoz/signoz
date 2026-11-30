@@ -11,7 +11,7 @@ import TimezoneProvider from 'providers/Timezone';
 
 import { AppLayer } from './types';
 
-interface AppProvidersProps {
+export interface AppProvidersProps {
 	children: ReactNode;
 	store: Store;
 	queryClient: QueryClient;

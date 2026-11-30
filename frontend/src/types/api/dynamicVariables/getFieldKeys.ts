@@ -11,7 +11,7 @@ export interface FieldKeyResponse {
 /**
  * Field key data structure
  */
-interface FieldKey {
+export interface FieldKey {
 	/** Key name */
 	name?: string;
 	/** Data type of the field */

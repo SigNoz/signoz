@@ -14,7 +14,7 @@ interface WarningContentProps {
 	warning: Warning;
 }
 
-function WarningContent({ warning }: WarningContentProps): JSX.Element {
+export function WarningContent({ warning }: WarningContentProps): JSX.Element {
 	const {
 		url: warningUrl,
 		warnings: warningMessages,

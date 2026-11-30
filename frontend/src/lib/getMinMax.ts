@@ -26,7 +26,10 @@ const extractTimeAndUnit = (time: string): { time: number; unit: string } => {
 	};
 };
 
-const getMinTimeForRelativeTimes = (time: number, unit: string): number => {
+export const getMinTimeForRelativeTimes = (
+	time: number,
+	unit: string,
+): number => {
 	switch (unit) {
 		case 'm':
 			return getMinAgo({ minutes: 1 * time }).getTime();

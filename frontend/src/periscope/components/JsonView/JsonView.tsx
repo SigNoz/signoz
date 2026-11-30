@@ -7,7 +7,7 @@ import { useIsDarkMode } from 'hooks/useDarkMode';
 
 import './JsonView.styles.scss';
 
-interface JsonViewProps {
+export interface JsonViewProps {
 	data: string;
 	height?: string;
 	fontSize?: number;

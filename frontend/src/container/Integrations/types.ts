@@ -7,7 +7,7 @@ export enum IntegrationType {
 	GCP_SERVICES = 'gcp',
 }
 
-interface IConfigConnectionStatus {
+export interface IConfigConnectionStatus {
 	category: string;
 	category_display_name: string;
 	last_received_ts_ms: number;
@@ -30,7 +30,7 @@ export interface CloudAccount {
 	providerAccountId: string;
 }
 
-interface AzureCloudAccountConfig {
+export interface AzureCloudAccountConfig {
 	deployment_region: string;
 	resource_groups: string[];
 }
@@ -42,11 +42,11 @@ export interface GCPCloudAccountConfig {
 	project_ids: string[];
 }
 
-interface AccountStatus {
+export interface AccountStatus {
 	integration: IntegrationStatus;
 }
 
-interface IntegrationStatus {
+export interface IntegrationStatus {
 	last_heartbeat_ts_ms: number;
 }
 

@@ -32,7 +32,7 @@ import {
 import { AuthZGuardContent } from '@/lib/authz/components/AuthZGuard/AuthZGuardContent';
 import AuthZButton from '@/lib/authz/components/AuthZButton/AuthZButton';
 
-const SSOType = new Map<string, string>([
+export const SSOType = new Map<string, string>([
 	['google', 'Google Auth'],
 	['saml', 'SAML'],
 	['email_password', 'Email Password'],

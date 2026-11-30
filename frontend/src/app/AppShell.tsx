@@ -5,7 +5,7 @@ import { NotificationProvider } from 'hooks/useNotifications';
 import { CmdKProvider } from 'providers/cmdKProvider';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 
-interface AppShellProps {
+export interface AppShellProps {
 	children: ReactNode;
 	/** Mounted beside the routed content: the command palette and its siblings. */
 	overlays?: ReactNode;

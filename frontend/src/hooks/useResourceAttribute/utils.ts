@@ -33,17 +33,21 @@ export const convertMetricKeyToTrace = (key: string): string => {
 	return splittedKey.splice(1).join('.');
 };
 
-const convertOperatorLabelToTraceOperator = (label: string): OperatorValues =>
+export const convertOperatorLabelToTraceOperator = (
+	label: string,
+): OperatorValues =>
 	OperatorConversions.find((operator) => operator.label === label)
 		?.traceValue as OperatorValues;
 
-function convertOperatorLabelForExceptions(label: string): OperatorValues {
+export function convertOperatorLabelForExceptions(
+	label: string,
+): OperatorValues {
 	return CompositeQueryOperatorsConfig.find(
 		(operator) => operator.label === label,
 	)?.traceValue as OperatorValues;
 }
 
-function formatStringValuesForTrace(
+export function formatStringValuesForTrace(
 	val: TagFilterItem['value'] = [],
 ): string[] {
 	// IN QB V5 we can pass array of all (boolean, number, string) values. To make this compatible with the old version, we need to convert the array to a string array.

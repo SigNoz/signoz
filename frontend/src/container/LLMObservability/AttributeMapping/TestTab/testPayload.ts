@@ -23,7 +23,7 @@ function shouldSendMappers(
 	return !isEqual(snap.mappers, group.mappers);
 }
 
-function buildTestGroups(
+export function buildTestGroups(
 	snapshot: DraftGroup[],
 	draft: DraftGroup[],
 ): SpantypesPostableSpanMapperTestGroupDTO[] {

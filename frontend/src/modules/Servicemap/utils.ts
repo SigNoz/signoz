@@ -16,7 +16,7 @@ const MIN_WIDTH = 10;
 const MAX_WIDTH = 20;
 const DEFAULT_FONT_SIZE = 6;
 
-const getDimensions = (
+export const getDimensions = (
 	num: number,
 	highest: number,
 ): {
