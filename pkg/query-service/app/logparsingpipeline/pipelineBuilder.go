@@ -481,7 +481,7 @@ func rSplitAfterN(str string, sep string, n int) []string {
 func reverseString(s string) string {
 	r := []rune(s)
 	for i := 0; i < len(r)/2; i++ {
-		j := len(s) - 1 - i
+		j := len(r) - 1 - i
 		r[i], r[j] = r[j], r[i]
 	}
 	return string(r)

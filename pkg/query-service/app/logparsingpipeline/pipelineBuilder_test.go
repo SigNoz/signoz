@@ -236,6 +236,25 @@ func TestGetOperatorsRejectsEmptyTo(t *testing.T) {
 	}
 }
 
+func TestFieldNotNilCheck(t *testing.T) {
+	testCases := []struct {
+		name      string
+		fieldPath string
+		expected  string
+	}{
+		{name: "NonASCIIMembership", fieldPath: `attributes["名前"]`, expected: `attributes["名前"] != nil`},
+		{name: "NonASCIINestedMembership", fieldPath: `attributes["a"]["名前"]`, expected: `attributes["a"] != nil && attributes["a"]["名前"] != nil`},
+		{name: "NonASCIIDotted", fieldPath: `attributes.名前`, expected: `attributes?.名前 != nil`},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			check, err := fieldNotNilCheck(testCase.fieldPath)
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expected, check)
+		})
+	}
+}
+
 func TestNoCollectorErrorsFromProcessorsForMismatchedLogs(t *testing.T) {
 	require := require.New(t)
 
