@@ -91,16 +91,44 @@ func TestNewDefaultQuickFilterAuditDefaults(t *testing.T) {
 func TestNewStorableQuickFilterAuditValidation(t *testing.T) {
 	outcome := telemetrytypes.TelemetryFieldKey{Name: "signoz.audit.outcome", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString}
 
-	_, err := NewStorableQuickFilter(valuer.GenerateUUID(), SourceAudit, []telemetrytypes.TelemetryFieldKey{outcome})
-	require.NoError(t, err)
+	testCases := []struct {
+		name        string
+		filters     []telemetrytypes.TelemetryFieldKey
+		rejectedKey string
+	}{
+		{
+			name:    "SupportedAuditField_Accepted",
+			filters: []telemetrytypes.TelemetryFieldKey{outcome},
+		},
+		{
+			name: "AuditBody_Rejected",
+			filters: []telemetrytypes.TelemetryFieldKey{
+				outcome,
+				{Name: "body", FieldContext: telemetrytypes.FieldContextLog, FieldDataType: telemetrytypes.FieldDataTypeString},
+			},
+			rejectedKey: "body",
+		},
+		{
+			name: "AuditTraceID_Rejected",
+			filters: []telemetrytypes.TelemetryFieldKey{
+				outcome,
+				{Name: "trace_id", FieldContext: telemetrytypes.FieldContextLog, FieldDataType: telemetrytypes.FieldDataTypeString},
+			},
+			rejectedKey: "trace_id",
+		},
+	}
 
-	for _, rejected := range []telemetrytypes.TelemetryFieldKey{
-		{Name: "body", FieldContext: telemetrytypes.FieldContextLog, FieldDataType: telemetrytypes.FieldDataTypeString},
-		{Name: "trace_id", FieldContext: telemetrytypes.FieldContextLog, FieldDataType: telemetrytypes.FieldDataTypeString},
-	} {
-		_, err := NewStorableQuickFilter(valuer.GenerateUUID(), SourceAudit, []telemetrytypes.TelemetryFieldKey{outcome, rejected})
-		require.Error(t, err)
-		assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-		assert.Contains(t, err.Error(), rejected.Name)
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := NewStorableQuickFilter(valuer.GenerateUUID(), SourceAudit, testCase.filters)
+			if testCase.rejectedKey == "" {
+				assert.NoError(t, err)
+				return
+			}
+
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+			assert.Contains(t, err.Error(), testCase.rejectedKey)
+		})
 	}
 }
