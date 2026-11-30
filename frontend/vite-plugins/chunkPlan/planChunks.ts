@@ -4,12 +4,16 @@ import { build } from 'vite';
 
 import { buildModel, relativeId } from './buildModel';
 import { chunkPlanChecks } from './chunkPlanChecks';
-import { CHUNK_PLAN_ENV, PLAN_TARGET } from './constants';
+import { churnRates, readChurnFile } from './churnRates';
+import { CHUNK_PLAN_ENV, PLAN_TARGET, WRITE_LOCK } from './constants';
 import { normalizeOutput } from './normalizeOutput';
 import { pagesCoverage, readPagesFile } from './pagesData';
+import { readLockFile, writeLockFile } from './planLock';
 import { planTarget } from './planTarget';
 
 const PAGES_FILE = resolve(import.meta.dirname, 'pages.json');
+const LOCK_FILE = resolve(import.meta.dirname, 'plan.lock.json');
+const CHURN_FILE = resolve(import.meta.dirname, 'churn.json');
 
 export interface ChunkPlanSetup {
 	groupName: (moduleId: string) => string | null;
@@ -72,7 +76,12 @@ export async function planChunks(
 	const coverage = pagesCoverage(readPagesFile(PAGES_FILE), buildIds);
 	const plan = planTarget(buildModel(pass1, coverage.pages), {
 		target: PLAN_TARGET,
+		lock: readLockFile(LOCK_FILE),
+		rate: churnRates(readChurnFile(CHURN_FILE)),
 	});
+	if (process.env[CHUNK_PLAN_ENV] === WRITE_LOCK) {
+		writeLockFile(LOCK_FILE, plan.lock);
+	}
 	return {
 		groupName: (moduleId) => plan.moduleGroup.get(moduleId) ?? null,
 		checks: chunkPlanChecks({ root, pass1, plan, coverage }),

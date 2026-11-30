@@ -15,6 +15,19 @@ export const MAX_GRAPH_REQUESTS = MAX_OBSERVED_REQUESTS - RUNTIME_REQUESTS;
 
 export const PLAN_GROUP_PREFIX = 'pm-';
 
+/** Candidate merges evaluated exactly per iteration, and over-target pages searched. */
+export const PLAN_TOP_K = 200;
+export const PLAN_PIVOTS = 3;
+
+/** Weight of expected re-downloaded bytes per release against bytes added to a cold load. */
+export const CHURN_WEIGHT = 30;
+
+/** Chance a lazy chunk is renamed in a release without a module change (export or import lists). */
+export const CHUNK_RENAME_RATE = 0.5;
+
+/** `SIGNOZ_CHUNK_PLAN=write-lock` rewrites plan.lock.json after planning. */
+export const WRITE_LOCK = 'write-lock';
+
 export const CHUNK_PLAN_ENV = 'SIGNOZ_CHUNK_PLAN';
 
 /** Pages from pages.json carry the target; dynamic entries only weigh in against waste. */

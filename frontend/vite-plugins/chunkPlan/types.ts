@@ -1,3 +1,6 @@
+import type { ChurnRate } from './churnRates';
+import type { PlanLock } from './planLock';
+
 export interface GraphChunk {
 	fileName: string;
 	isEntry: boolean;
@@ -48,6 +51,10 @@ export interface ChunkModel {
 	pages: ModelPage[];
 	/** First-load requests: entry closure chunks and their CSS. */
 	firstRequests: number;
+	/** Stable keys of each lazy chunk's modules (see moduleKey). */
+	keys: string[][];
+	/** Key of each lazy chunk's largest module. */
+	anchors: string[];
 }
 
 export interface ModelOptions {
@@ -68,7 +75,17 @@ export interface PlanOptions {
 	pivots?: number;
 	maxIterations?: number;
 	prefix?: string;
+	/** Previous plan: groups inherit its names. */
+	lock?: PlanLock | null;
+	/** Per-release change probability of a module key. */
+	rate?: ChurnRate;
+	/** Weight of expected re-downloaded bytes per release against added bytes per load. */
+	lambda?: number;
+	/** Chance a chunk is renamed in a release with no module change (export or import lists). */
+	chunkRenameRate?: number;
 }
+
+export type { PlanLock };
 
 export interface PlanGroup {
 	name: string;
@@ -85,4 +102,5 @@ export interface ChunkPlan {
 	iterations: number;
 	/** Requests of each named page after the plan, first load included. */
 	requests: Record<string, number>;
+	lock: PlanLock;
 }

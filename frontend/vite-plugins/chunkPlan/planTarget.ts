@@ -5,9 +5,30 @@ import {
 	popcount,
 	setBit,
 } from './bitset';
-import { PLAN_GROUP_PREFIX } from './constants';
+import type { ChurnRate } from './churnRates';
+import {
+	CHUNK_RENAME_RATE,
+	CHURN_WEIGHT,
+	PLAN_GROUP_PREFIX,
+	PLAN_PIVOTS,
+	PLAN_TOP_K,
+} from './constants';
 import { MergeState } from './mergeState';
-import type { ChunkModel, ChunkPlan, PlanOptions, PlanStop } from './types';
+import { lockOf, nameGroups } from './planLock';
+import type {
+	ChunkModel,
+	ChunkPlan,
+	PlanLock,
+	PlanOptions,
+	PlanStop,
+} from './types';
+
+interface Search {
+	target: number;
+	topK: number;
+	pivots: number;
+	lambda: number;
+}
 
 interface Candidate {
 	a: number;
@@ -15,12 +36,13 @@ interface Candidate {
 	ratio: number;
 }
 
-/** Bytes one side adds to the other's pages, per over-target page that loads both. */
+/** Bytes one side adds to the other's pages, plus weighted churn, per over-target page that loads both. */
 function pairScore(
 	state: MergeState,
 	a: number,
 	b: number,
 	overMask: Bitset,
+	lambda: number,
 ): number | null {
 	const aa = state.audience[a];
 	const ab = state.audience[b];
@@ -35,18 +57,22 @@ function pairScore(
 	if (!both) {
 		return null;
 	}
-	return (state.groupSize[b] * onlyA + state.groupSize[a] * onlyB) / both;
+	const churn = lambda ? lambda * state.churnCost(a, b) : 0;
+	return (
+		(state.groupSize[b] * onlyA + state.groupSize[a] * onlyB + churn) / both
+	);
 }
 
 function scorePairs(
 	state: MergeState,
 	candidates: number[],
 	overMask: Bitset,
+	lambda: number,
 ): [number, number, number][] {
 	const scored: [number, number, number][] = [];
 	candidates.forEach((a, i) => {
 		for (const b of candidates.slice(i + 1)) {
-			const score = pairScore(state, a, b, overMask);
+			const score = pairScore(state, a, b, overMask, lambda);
 			if (score !== null) {
 				scored.push([score, a, b]);
 			}
@@ -55,12 +81,11 @@ function scorePairs(
 	return scored.sort((x, y) => x[0] - y[0]);
 }
 
-/** Least waste per request saved among the `topK` best-scored pairs that keep the graph acyclic. */
+/** Least waste and churn per request saved among the `topK` best-scored pairs that keep the graph acyclic. */
 function bestMerge(
 	state: MergeState,
 	scored: [number, number, number][],
-	target: number,
-	topK: number,
+	{ target, topK, lambda }: Search,
 ): Candidate | null {
 	let best: Candidate | null = null;
 	let checked = 0;
@@ -74,7 +99,9 @@ function bestMerge(
 		const effect = state.evaluate(a, b, target);
 		checked++;
 		if (effect.benefit > 0) {
-			const ratio = effect.waste / effect.benefit + effect.newOver * 1e12;
+			const churn = lambda ? lambda * state.churnCost(a, b) : 0;
+			const ratio =
+				(effect.waste + churn) / effect.benefit + effect.newOver * 1e12;
 			if (!best || ratio < best.ratio) {
 				best = { a, b, ratio };
 			}
@@ -96,18 +123,14 @@ function overTarget(state: MergeState, target: number): number[] {
 function nextMerge(
 	state: MergeState,
 	over: number[],
-	{
-		target,
-		topK,
-		pivots,
-	}: Required<Pick<PlanOptions, 'target' | 'topK' | 'pivots'>>,
+	search: Search,
 ): Candidate | null {
 	const overMask = makeBitset(state.pageCount);
 	over.forEach((p) => setBit(overMask, p));
 	const tried = new Set<string>();
 	let best: Candidate | null = null;
 	for (const page of over) {
-		if (tried.size >= pivots && best) {
+		if (tried.size >= search.pivots && best) {
 			break;
 		}
 		const candidates: number[] = [];
@@ -121,9 +144,8 @@ function nextMerge(
 			tried.add(key);
 			const found = bestMerge(
 				state,
-				scorePairs(state, candidates, overMask),
-				target,
-				topK,
+				scorePairs(state, candidates, overMask, search.lambda),
+				search,
 			);
 			if (found && (!best || found.ratio < best.ratio)) {
 				best = found;
@@ -133,20 +155,39 @@ function nextMerge(
 	return best;
 }
 
+function logSurvival(
+	model: ChunkModel,
+	rate: ChurnRate | undefined,
+	chunkRenameRate: number,
+): number[] {
+	return model.keys.map((keys) =>
+		keys.reduce(
+			(sum, key) => sum + Math.log(1 - Math.min(rate?.(key) ?? 0, 0.999)),
+			Math.log(1 - chunkRenameRate),
+		),
+	);
+}
+
 /**
  * Greedily merges co-loaded lazy chunks until every targeted page makes at most
- * `target` requests, picking the merge with the fewest added bytes per request saved.
- * Dynamic entries are never merged, and no merge may close a cycle.
+ * `target` requests, picking the merge with the fewest added bytes plus weighted
+ * expected re-downloads per request saved. Dynamic entries are never merged, and no
+ * merge may close a cycle. Groups inherit names from `lock`.
  */
 export function planTarget(model: ChunkModel, options: PlanOptions): ChunkPlan {
 	const {
 		target,
-		topK = 48,
-		pivots = 1,
+		topK = PLAN_TOP_K,
+		pivots = PLAN_PIVOTS,
 		maxIterations = 5000,
 		prefix = PLAN_GROUP_PREFIX,
+		lock = null,
+		rate,
+		lambda = rate ? CHURN_WEIGHT : 0,
+		chunkRenameRate = CHUNK_RENAME_RATE,
 	} = options;
-	const state = new MergeState(model);
+	const state = new MergeState(model, logSurvival(model, rate, chunkRenameRate));
+	const search = { target, topK, pivots, lambda };
 	let stop: PlanStop = 'maxIterations';
 	let iterations = 0;
 	for (; iterations < maxIterations; iterations++) {
@@ -155,14 +196,14 @@ export function planTarget(model: ChunkModel, options: PlanOptions): ChunkPlan {
 			stop = 'target';
 			break;
 		}
-		const merge = nextMerge(state, over, { target, topK, pivots });
+		const merge = nextMerge(state, over, search);
 		if (!merge) {
 			stop = 'stuck';
 			break;
 		}
 		state.merge(merge.a, merge.b);
 	}
-	const groups = planGroups(state, prefix);
+	const groups = planGroups(state, lock, prefix);
 	const requests: Record<string, number> = {};
 	model.pages.forEach((page, p) => {
 		if (page.named) {
@@ -174,14 +215,32 @@ export function planTarget(model: ChunkModel, options: PlanOptions): ChunkPlan {
 
 function planGroups(
 	state: MergeState,
+	lock: PlanLock | null,
 	prefix: string,
-): Pick<ChunkPlan, 'groups' | 'moduleGroup'> {
-	const groups = state.groups(prefix);
+): Pick<ChunkPlan, 'groups' | 'moduleGroup' | 'lock'> {
+	const { keys, anchors } = state.model;
+	const raw = state.groups();
+	const named = raw.map((g) => ({
+		keys: g.members.flatMap((i) => keys[i]),
+		anchors: g.members.map((i) => anchors[i]),
+	}));
+	const names = nameGroups(named, lock, prefix);
+	const groups = raw.map((g, k) => ({
+		name: names[k],
+		files: g.files,
+		modules: g.modules,
+	}));
 	const moduleGroup = new Map<string, string>();
 	for (const group of groups) {
 		for (const id of group.modules) {
 			moduleGroup.set(id, group.name);
 		}
 	}
-	return { groups, moduleGroup };
+	return {
+		groups,
+		moduleGroup,
+		lock: lockOf(
+			groups.map((g, k) => ({ name: g.name, anchors: named[k].anchors })),
+		),
+	};
 }

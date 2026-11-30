@@ -8,7 +8,13 @@ import {
 	unionOf,
 } from './bitset';
 import { computeReach } from './reachability';
-import type { ChunkModel, PlanGroup } from './types';
+import type { ChunkModel } from './types';
+
+export interface StateGroup {
+	members: number[];
+	files: string[];
+	modules: string[];
+}
 
 export interface MergeEffect {
 	/** Weighted bytes the merge adds to pages that did not load all of it. */
@@ -52,7 +58,10 @@ export class MergeState {
 	/** Pages that load each live group. */
 	audience: Bitset[] = [];
 
-	constructor(model: ChunkModel) {
+	/** Log of the chance that no release-level change renames each group. */
+	readonly logSurvival: number[];
+
+	constructor(model: ChunkModel, logSurvival?: number[]) {
 		const n = model.nodes.length;
 		this.model = model;
 		this.pageCount = model.pages.length;
@@ -65,6 +74,7 @@ export class MergeState {
 		this.mergeable = model.nodes.map((c) => !c.isDynamicEntry);
 		this.weight = model.pages.map((p) => p.weight);
 		this.targeted = model.pages.map((p) => p.targeted);
+		this.logSurvival = logSurvival?.slice() ?? new Array(n).fill(0);
 		this.recompute();
 	}
 
@@ -164,6 +174,7 @@ export class MergeState {
 		(this.members[a] as number[]).push(...(this.members[b] as number[]));
 		this.members[b] = null;
 		this.groupSize[a] += this.groupSize[b];
+		this.logSurvival[a] += this.logSurvival[b];
 		const sharedCss = this.groupCss[a] > 0 && this.groupCss[b] > 0 ? 1 : 0;
 		this.groupCss[a] += this.groupCss[b] - sharedCss;
 		for (const d of this.groupDeps[b]) {
@@ -172,18 +183,39 @@ export class MergeState {
 		this.recompute();
 	}
 
-	/** Groups of two or more chunks, named in the order of their first file. */
-	groups(prefix: string): PlanGroup[] {
+	/**
+	 * Expected bytes re-downloaded per release that merging `a` and `b` adds, weighed over the pages
+	 * that load either: one renamed member renames the merged file for all of them.
+	 */
+	churnCost(a: number, b: number): number {
+		const pa = 1 - Math.exp(this.logSurvival[a]);
+		const pb = 1 - Math.exp(this.logSurvival[b]);
+		const merged =
+			(1 - Math.exp(this.logSurvival[a] + this.logSurvival[b])) *
+			(this.groupSize[a] + this.groupSize[b]);
+		const ownA = pa * this.groupSize[a];
+		const ownB = pb * this.groupSize[b];
+		let cost = 0;
+		forEachBit(unionOf(this.audience[a], this.audience[b]), (p) => {
+			const loadsA = hasBit(this.audience[a], p);
+			const loadsB = hasBit(this.audience[b], p);
+			cost +=
+				this.weight[p] * (merged - (loadsA ? ownA : 0) - (loadsB ? ownB : 0));
+		});
+		return cost;
+	}
+
+	/** Groups of two or more chunks, in the order of their first file. */
+	groups(): StateGroup[] {
 		const { nodes } = this.model;
-		const files = this.members
+		return this.members
 			.filter((m, g): m is number[] => !!this.live[g] && !!m && m.length > 1)
-			.map((m) => m.map((i) => nodes[i].fileName).sort());
-		files.sort((x, y) => (x[0] < y[0] ? -1 : 1));
-		const byFile = new Map(nodes.map((c) => [c.fileName, c]));
-		return files.map((list, k) => ({
-			name: `${prefix}${k}`,
-			files: list,
-			modules: list.flatMap((f) => Object.keys(byFile.get(f)?.modules ?? {})),
-		}));
+			.map((m) => {
+				const members = [...m].sort((x, y) => x - y);
+				const files = members.map((i) => nodes[i].fileName).sort();
+				const modules = members.flatMap((i) => Object.keys(nodes[i].modules));
+				return { members, files, modules };
+			})
+			.sort((x, y) => (x.files[0] < y.files[0] ? -1 : 1));
 	}
 }
