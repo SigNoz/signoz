@@ -56,3 +56,51 @@ func TestNewDefaultQuickFilterHasNoUnsupportedFields(t *testing.T) {
 		}
 	}
 }
+
+func TestNewSourceAudit(t *testing.T) {
+	source, err := NewSource("audit")
+	require.NoError(t, err)
+	assert.Equal(t, SourceAudit, source)
+	assert.Contains(t, Source{}.Enum(), SourceAudit)
+}
+
+func TestNewDefaultQuickFilterAuditDefaults(t *testing.T) {
+	defaults, err := NewDefaultQuickFilter(valuer.GenerateUUID())
+	require.NoError(t, err)
+
+	var auditStorable *StorableQuickFilter
+	for _, storable := range defaults {
+		if storable.Source == SourceAudit {
+			auditStorable = storable
+			break
+		}
+	}
+	require.NotNil(t, auditStorable)
+
+	sourceFilters, err := NewSourceFilterFromStorableQuickFilter(auditStorable)
+	require.NoError(t, err)
+	assert.Equal(t, []telemetrytypes.TelemetryFieldKey{
+		{Name: "signoz.audit.outcome", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: "signoz.audit.verb", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: "signoz.resource.kind", FieldContext: telemetrytypes.FieldContextResource, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: "signoz.principal.email", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: "signoz.principal.type", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
+	}, sourceFilters.Filters)
+}
+
+func TestNewStorableQuickFilterAuditValidation(t *testing.T) {
+	outcome := telemetrytypes.TelemetryFieldKey{Name: "signoz.audit.outcome", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString}
+
+	_, err := NewStorableQuickFilter(valuer.GenerateUUID(), SourceAudit, []telemetrytypes.TelemetryFieldKey{outcome})
+	require.NoError(t, err)
+
+	for _, rejected := range []telemetrytypes.TelemetryFieldKey{
+		{Name: "body", FieldContext: telemetrytypes.FieldContextLog, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: "trace_id", FieldContext: telemetrytypes.FieldContextLog, FieldDataType: telemetrytypes.FieldDataTypeString},
+	} {
+		_, err := NewStorableQuickFilter(valuer.GenerateUUID(), SourceAudit, []telemetrytypes.TelemetryFieldKey{outcome, rejected})
+		require.Error(t, err)
+		assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+		assert.Contains(t, err.Error(), rejected.Name)
+	}
+}
