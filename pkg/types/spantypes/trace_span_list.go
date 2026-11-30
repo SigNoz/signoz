@@ -46,7 +46,7 @@ type SpanListQuery struct {
 	ScopeSpanID string
 	// View is empty when every span the scope covers is wanted.
 	View SpanListView
-	// Query holds words, a filter expression, or both. Empty when there is nothing to match.
+	// Query is a filter expression. Empty when there is nothing to match.
 	Query        string
 	SelectFields []telemetrytypes.TelemetryFieldKey
 	Offset       int
@@ -61,14 +61,14 @@ type SpanListPage struct {
 	total        uint64
 	positions    []int32
 	selectFields []telemetrytypes.TelemetryFieldKey
-	// words holds the free-text terms of the query; warnings holds what the query could not use.
+	// words holds the text of the query's search() calls; warnings holds what the query could not use.
 	words    []string
 	warnings []string
 }
 
 type SpanSearch struct {
 	SpanIDs []string
-	// Words holds the free-text terms of the query.
+	// Words holds the text of the query's search() calls.
 	Words    []string
 	Warnings []string
 }

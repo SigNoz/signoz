@@ -237,8 +237,8 @@ def test_list_trace_spans_query(
     spans_url = signoz.self.host_configs["8080"].get(f"/api/v1/traces/{trace_id}/spans")
     headers = {"authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
 
-    # a word is found wherever it occurs, ignoring case; the list keeps its own order
-    response = requests.get(spans_url, params={"query": "worldpay"}, headers=headers, timeout=10)
+    # search() finds the text wherever it occurs, ignoring case; the list keeps its own order
+    response = requests.get(spans_url, params={"query": "search('worldpay')"}, headers=headers, timeout=10)
     assert response.status_code == HTTPStatus.OK, response.text
     found = response.json()["data"]
     assert found["total"] == 4
@@ -255,11 +255,11 @@ def test_list_trace_spans_query(
     assert "warnings" not in found
 
     # offset and limit page the matches
-    page = requests.get(spans_url, params={"query": "worldpay", "limit": 3, "offset": 3}, headers=headers, timeout=10).json()["data"]
+    page = requests.get(spans_url, params={"query": "search('worldpay')", "limit": 3, "offset": 3}, headers=headers, timeout=10).json()["data"]
     assert page["total"] == 4
     assert [item["span"]["span_id"] for item in page["items"]] == [ids["by_event"]]
 
-    # a filter expression has no words to show
+    # a filter expression without search() has no text to show
     failed = requests.get(spans_url, params={"query": "has_error = true"}, headers=headers, timeout=10).json()["data"]
     assert [item["span"]["span_id"] for item in failed["items"]] == [ids["by_status"], ids["unrelated"]]
     assert all("matches" not in item for item in failed["items"])
@@ -267,41 +267,49 @@ def test_list_trace_spans_query(
     by_attribute = requests.get(spans_url, params={"query": "payment.provider = 'worldpay'"}, headers=headers, timeout=10).json()["data"]
     assert [item["span"]["span_id"] for item in by_attribute["items"]] == [ids["by_attribute"]]
 
-    both = requests.get(spans_url, params={"query": "worldpay AND has_error = true"}, headers=headers, timeout=10).json()["data"]
+    both = requests.get(spans_url, params={"query": "search('worldpay') AND has_error = true"}, headers=headers, timeout=10).json()["data"]
     assert [item["span"]["span_id"] for item in both["items"]] == [ids["by_status"]]
 
     # a query narrows the spans a route covers, and a view narrows them further
-    children = requests.get(f"{spans_url}/{ids['root']}/children", params={"query": "worldpay"}, headers=headers, timeout=10).json()["data"]
+    children = requests.get(f"{spans_url}/{ids['root']}/children", params={"query": "search('worldpay')"}, headers=headers, timeout=10).json()["data"]
     assert [item["span"]["span_id"] for item in children["items"]] == [ids[name] for name in ("by_name", "by_status", "by_event")]
-    origins = requests.get(spans_url, params={"query": "worldpay", "view": "error_origins"}, headers=headers, timeout=10).json()["data"]
+    origins = requests.get(spans_url, params={"query": "search('worldpay')", "view": "error_origins"}, headers=headers, timeout=10).json()["data"]
     assert [item["span"]["span_id"] for item in origins["items"]] == [ids["by_status"]]
 
-    # a word is also found in an attribute's name and in a resource attribute
-    by_key = requests.get(spans_url, params={"query": "payment.provider"}, headers=headers, timeout=10).json()["data"]
+    # search() also finds an attribute's name and a resource attribute
+    by_key = requests.get(spans_url, params={"query": "search('payment.provider')"}, headers=headers, timeout=10).json()["data"]
     assert [(item["span"]["span_id"], item["matches"][0]["field"]) for item in by_key["items"]] == [(ids["by_attribute"], "attributes.payment.provider")]
-    by_resource = requests.get(spans_url, params={"query": "td-spans-query"}, headers=headers, timeout=10).json()["data"]
+    by_resource = requests.get(spans_url, params={"query": "search('td-spans-query')"}, headers=headers, timeout=10).json()["data"]
     assert by_resource["total"] == 6
     assert {item["matches"][0]["field"] for item in by_resource["items"]} == {"resource.service.name"}
 
     # a number and a bool are matched as they are written
-    by_number = requests.get(spans_url, params={"query": "1234567"}, headers=headers, timeout=10).json()["data"]
+    by_number = requests.get(spans_url, params={"query": "search('1234567')"}, headers=headers, timeout=10).json()["data"]
     assert [(item["span"]["span_id"], item["matches"]) for item in by_number["items"]] == [(ids["by_attribute"], [{"field": "attributes.order.id", "snippet": "1234567"}])]
-    by_bool = requests.get(spans_url, params={"query": "true"}, headers=headers, timeout=10).json()["data"]
+    by_bool = requests.get(spans_url, params={"query": "search('true')"}, headers=headers, timeout=10).json()["data"]
     assert [(item["span"]["span_id"], item["matches"][0]["field"]) for item in by_bool["items"]] == [(ids["by_attribute"], "attributes.payment.retried")]
 
     # a slash inside a value is matched as written
-    by_url = requests.get(spans_url, params={"query": "'example.com/v1'"}, headers=headers, timeout=10).json()["data"]
+    by_url = requests.get(spans_url, params={"query": "search('example.com/v1')"}, headers=headers, timeout=10).json()["data"]
     assert [(item["span"]["span_id"], item["matches"][0]["field"]) for item in by_url["items"]] == [(ids["by_attribute"], "attributes.url.full")]
 
     # a quote inside a value is matched as written
-    by_quote = requests.get(spans_url, params={"query": """'said "come back later"'"""}, headers=headers, timeout=10).json()["data"]
+    by_quote = requests.get(spans_url, params={"query": """search('said "come back later"')"""}, headers=headers, timeout=10).json()["data"]
     assert [(item["span"]["span_id"], item["matches"][0]["field"]) for item in by_quote["items"]] == [(ids["by_attribute"], "attributes.gateway.reply")]
 
     # of an event only the name and the attributes are matched, not the labels it is stored with
-    assert requests.get(spans_url, params={"query": "retry"}, headers=headers, timeout=10).json()["data"]["total"] == 1
-    assert requests.get(spans_url, params={"query": "attributeMap"}, headers=headers, timeout=10).json()["data"] == {"total": 0, "items": []}
+    assert requests.get(spans_url, params={"query": "search('retry')"}, headers=headers, timeout=10).json()["data"]["total"] == 1
+    assert requests.get(spans_url, params={"query": "search('attributeMap')"}, headers=headers, timeout=10).json()["data"] == {"total": 0, "items": []}
 
-    assert requests.get(spans_url, params={"query": "stripe"}, headers=headers, timeout=10).json()["data"] == {"total": 0, "items": []}
+    assert requests.get(spans_url, params={"query": "search('stripe')"}, headers=headers, timeout=10).json()["data"] == {"total": 0, "items": []}
+
+    # a second argument limits search() to one part of the span
+    scoped = requests.get(spans_url, params={"query": "search('worldpay', attribute)"}, headers=headers, timeout=10).json()["data"]
+    assert [item["span"]["span_id"] for item in scoped["items"]] == [ids["by_attribute"]]
+
+    # text outside search() is not a full-text search on traces
+    bare = requests.get(spans_url, params={"query": "worldpay"}, headers=headers, timeout=10)
+    assert bare.status_code == HTTPStatus.BAD_REQUEST, bare.text
 
     unknown_key = requests.get(spans_url, params={"query": "no.such.key = 'x'"}, headers=headers, timeout=10).json()["data"]
     assert unknown_key["total"] == 0

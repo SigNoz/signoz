@@ -35,7 +35,6 @@ type filterExpressionVisitor struct {
 	mainErrorURL       string
 	builder            *sqlbuilder.SelectBuilder
 	fullTextColumn     *telemetrytypes.TelemetryFieldKey
-	fullTextCondition  func(sb *sqlbuilder.SelectBuilder, text string) string
 	skipResourceFilter bool
 	skipFullTextFilter bool
 	variables          map[string]qbtypes.VariableItem
@@ -43,6 +42,7 @@ type filterExpressionVisitor struct {
 	keysWithWarnings map[string]bool
 
 	requiresCostGuard bool
+	searchTerms       []string
 }
 
 type FilterExprVisitorOpts struct {
@@ -58,8 +58,6 @@ type FilterExprVisitorOpts struct {
 	SkipResourceFilter bool
 	SkipFullTextFilter bool
 	Variables          map[string]qbtypes.VariableItem
-	// FullTextCondition compiles a free-text term for a signal without a full-text column.
-	FullTextCondition func(sb *sqlbuilder.SelectBuilder, text string) string
 }
 
 // newFilterExpressionVisitor creates a new filterExpressionVisitor.
@@ -71,7 +69,6 @@ func newFilterExpressionVisitor(opts FilterExprVisitorOpts) *filterExpressionVis
 		fieldKeys:          opts.FieldKeys,
 		builder:            opts.Builder,
 		fullTextColumn:     opts.FullTextColumn,
-		fullTextCondition:  opts.FullTextCondition,
 		skipResourceFilter: opts.SkipResourceFilter,
 		skipFullTextFilter: opts.SkipFullTextFilter,
 		variables:          opts.Variables,
@@ -87,6 +84,8 @@ type PreparedWhereClause struct {
 	Warnings          []string
 	WarningsDocURL    string
 	RequiresCostGuard bool
+	// SearchTerms holds the term of every search() call, in the order they appear.
+	SearchTerms []string
 }
 
 func (p PreparedWhereClause) IsEmpty() bool {
@@ -168,12 +167,12 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 
 	// Return empty where clause so callers can skip the WHERE clause
 	if cond == "" || cond == SkipConditionLiteral {
-		return PreparedWhereClause{WhereClause: nil, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard}, nil
+		return PreparedWhereClause{WhereClause: nil, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
 	}
 
 	whereClause := sqlbuilder.NewWhereClause().AddWhereExpr(visitor.builder.Args, cond)
 
-	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard}, nil
+	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
 }
 
 // Visit dispatches to the specific visit method based on node type.
@@ -334,7 +333,7 @@ func (v *filterExpressionVisitor) VisitPrimary(ctx *grammar.PrimaryContext) any 
 			return SkipConditionLiteral
 		}
 
-		if v.fullTextColumn == nil && v.fullTextCondition == nil {
+		if v.fullTextColumn == nil {
 			v.errors = append(v.errors, "full text search is not supported")
 			return ErrorConditionLiteral
 		}
@@ -356,9 +355,6 @@ func (v *filterExpressionVisitor) VisitPrimary(ctx *grammar.PrimaryContext) any 
 				v.errors = append(v.errors, fmt.Sprintf("unsupported value type: %s", valCtx.GetText()))
 				return ErrorConditionLiteral
 			}
-		}
-		if v.fullTextColumn == nil {
-			return v.fullTextCondition(v.builder, searchText)
 		}
 		conds, ok := v.compile(storageKey(v.fullTextColumn), qbtypes.FilterOperatorRegexp, FormatFullTextSearch(searchText))
 		if !ok {
@@ -671,9 +667,6 @@ func (v *filterExpressionVisitor) VisitFullText(ctx *grammar.FullTextContext) an
 	}
 
 	if v.fullTextColumn == nil {
-		if v.fullTextCondition != nil {
-			return v.fullTextCondition(v.builder, text)
-		}
 		v.errors = append(v.errors, "full text search is not supported")
 		return ErrorConditionLiteral
 	}
@@ -813,6 +806,7 @@ func (v *filterExpressionVisitor) VisitSearchCall(ctx *grammar.SearchCallContext
 		v.errors = append(v.errors, "function `search` expects a search term as its first argument, e.g. search('error')")
 		return ErrorConditionLiteral
 	}
+	v.searchTerms = append(v.searchTerms, searchText)
 
 	var fieldContexts []telemetrytypes.FieldContext
 	if len(params) == 1 {

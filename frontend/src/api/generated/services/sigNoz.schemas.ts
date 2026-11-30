@@ -14855,7 +14855,7 @@ export enum SpantypesUnmarkedFailureKindDTO {
 export interface SpantypesSpanItemDTO {
 	/**
 	 * @type array
-	 * @description Where the words of the query were found, up to three places. A list does not return all attributes or any events, so this is how to see why a span matched. Omitted when the query has no words.
+	 * @description Where the text of the query's search() calls was found, up to three places. A list does not return all attributes or any events, so this is how to see why a span matched. Omitted when the query has no search().
 	 */
 	matches?: SpantypesSpanTextMatchDTO[];
 	span: SpantypesSpanDTO;
@@ -16447,7 +16447,7 @@ export type ListTraceSpansParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Returns only the spans that match. Takes words, a filter expression, or both, for example: worldpay AND has_error = true. Words are matched, ignoring case, against the span name, status message, attributes, resource attributes and events. A filter expression uses the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
+	 * @description Returns only the spans that match a filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, against the span name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event, for example: search('worldpay', attribute). Other terms use the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
 	 */
 	query?: string;
 	/**
@@ -16498,7 +16498,7 @@ export type ListTraceSpanAncestorsParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Returns only the spans that match. Takes words, a filter expression, or both, for example: worldpay AND has_error = true. Words are matched, ignoring case, against the span name, status message, attributes, resource attributes and events. A filter expression uses the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
+	 * @description Returns only the spans that match a filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, against the span name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event, for example: search('worldpay', attribute). Other terms use the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
 	 */
 	query?: string;
 	/**
@@ -16537,7 +16537,7 @@ export type ListTraceSpanChildrenParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Returns only the spans that match. Takes words, a filter expression, or both, for example: worldpay AND has_error = true. Words are matched, ignoring case, against the span name, status message, attributes, resource attributes and events. A filter expression uses the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
+	 * @description Returns only the spans that match a filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, against the span name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event, for example: search('worldpay', attribute). Other terms use the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
 	 */
 	query?: string;
 	/**
@@ -16576,7 +16576,7 @@ export type ListTraceSpanDescendantsParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Returns only the spans that match. Takes words, a filter expression, or both, for example: worldpay AND has_error = true. Words are matched, ignoring case, against the span name, status message, attributes, resource attributes and events. A filter expression uses the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
+	 * @description Returns only the spans that match a filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, against the span name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event, for example: search('worldpay', attribute). Other terms use the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
 	 */
 	query?: string;
 	/**

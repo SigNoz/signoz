@@ -13207,9 +13207,10 @@ components:
     SpantypesSpanItem:
       properties:
         matches:
-          description: Where the words of the query were found, up to three places.
-            A list does not return all attributes or any events, so this is how to
-            see why a span matched. Omitted when the query has no words.
+          description: Where the text of the query's search() calls was found, up
+            to three places. A list does not return all attributes or any events,
+            so this is how to see why a span matched. Omitted when the query has no
+            search().
           items:
             $ref: '#/components/schemas/SpantypesSpanTextMatch'
           type: array
@@ -19836,22 +19837,25 @@ paths:
             time. ai_usage: the spans that carry gen_ai token or cost usage, by cost,
             or by tokens when none has a cost; each includes those attributes. links:
             the spans that link to other spans, by start time.'
-      - description: 'Returns only the spans that match. Takes words, a filter expression,
-          or both, for example: worldpay AND has_error = true. Words are matched,
-          ignoring case, against the span name, status message, attributes, resource
-          attributes and events. A filter expression uses the keys of a span, such
-          as kind_string or has_error. When view is also given, query is applied first,
-          and the view then keeps the spans of its kind among the ones that matched.'
+      - description: 'Returns only the spans that match a filter expression, for example:
+          search(''worldpay'') AND has_error = true. search() matches text, ignoring
+          case, against the span name, status message, attributes, resource attributes
+          and events; a second argument limits it to span, attribute, resource or
+          event, for example: search(''worldpay'', attribute). Other terms use the
+          keys of a span, such as kind_string or has_error. When view is also given,
+          query is applied first, and the view then keeps the spans of its kind among
+          the ones that matched.'
         in: query
         name: query
         schema:
-          description: 'Returns only the spans that match. Takes words, a filter expression,
-            or both, for example: worldpay AND has_error = true. Words are matched,
+          description: 'Returns only the spans that match a filter expression, for
+            example: search(''worldpay'') AND has_error = true. search() matches text,
             ignoring case, against the span name, status message, attributes, resource
-            attributes and events. A filter expression uses the keys of a span, such
-            as kind_string or has_error. When view is also given, query is applied
-            first, and the view then keeps the spans of its kind among the ones that
-            matched.'
+            attributes and events; a second argument limits it to span, attribute,
+            resource or event, for example: search(''worldpay'', attribute). Other
+            terms use the keys of a span, such as kind_string or has_error. When view
+            is also given, query is applied first, and the view then keeps the spans
+            of its kind among the ones that matched.'
           type: string
       - description: Attributes and resource attributes to include on each span, for
           example http.route or resource.k8s.pod.name. Without it a span includes
@@ -20041,22 +20045,25 @@ paths:
             time. ai_usage: the spans that carry gen_ai token or cost usage, by cost,
             or by tokens when none has a cost; each includes those attributes. links:
             the spans that link to other spans, by start time.'
-      - description: 'Returns only the spans that match. Takes words, a filter expression,
-          or both, for example: worldpay AND has_error = true. Words are matched,
-          ignoring case, against the span name, status message, attributes, resource
-          attributes and events. A filter expression uses the keys of a span, such
-          as kind_string or has_error. When view is also given, query is applied first,
-          and the view then keeps the spans of its kind among the ones that matched.'
+      - description: 'Returns only the spans that match a filter expression, for example:
+          search(''worldpay'') AND has_error = true. search() matches text, ignoring
+          case, against the span name, status message, attributes, resource attributes
+          and events; a second argument limits it to span, attribute, resource or
+          event, for example: search(''worldpay'', attribute). Other terms use the
+          keys of a span, such as kind_string or has_error. When view is also given,
+          query is applied first, and the view then keeps the spans of its kind among
+          the ones that matched.'
         in: query
         name: query
         schema:
-          description: 'Returns only the spans that match. Takes words, a filter expression,
-            or both, for example: worldpay AND has_error = true. Words are matched,
+          description: 'Returns only the spans that match a filter expression, for
+            example: search(''worldpay'') AND has_error = true. search() matches text,
             ignoring case, against the span name, status message, attributes, resource
-            attributes and events. A filter expression uses the keys of a span, such
-            as kind_string or has_error. When view is also given, query is applied
-            first, and the view then keeps the spans of its kind among the ones that
-            matched.'
+            attributes and events; a second argument limits it to span, attribute,
+            resource or event, for example: search(''worldpay'', attribute). Other
+            terms use the keys of a span, such as kind_string or has_error. When view
+            is also given, query is applied first, and the view then keeps the spans
+            of its kind among the ones that matched.'
           type: string
       - description: Attributes and resource attributes to include on each span, for
           example http.route or resource.k8s.pod.name. Without it a span includes
@@ -20183,22 +20190,25 @@ paths:
             time. ai_usage: the spans that carry gen_ai token or cost usage, by cost,
             or by tokens when none has a cost; each includes those attributes. links:
             the spans that link to other spans, by start time.'
-      - description: 'Returns only the spans that match. Takes words, a filter expression,
-          or both, for example: worldpay AND has_error = true. Words are matched,
-          ignoring case, against the span name, status message, attributes, resource
-          attributes and events. A filter expression uses the keys of a span, such
-          as kind_string or has_error. When view is also given, query is applied first,
-          and the view then keeps the spans of its kind among the ones that matched.'
+      - description: 'Returns only the spans that match a filter expression, for example:
+          search(''worldpay'') AND has_error = true. search() matches text, ignoring
+          case, against the span name, status message, attributes, resource attributes
+          and events; a second argument limits it to span, attribute, resource or
+          event, for example: search(''worldpay'', attribute). Other terms use the
+          keys of a span, such as kind_string or has_error. When view is also given,
+          query is applied first, and the view then keeps the spans of its kind among
+          the ones that matched.'
         in: query
         name: query
         schema:
-          description: 'Returns only the spans that match. Takes words, a filter expression,
-            or both, for example: worldpay AND has_error = true. Words are matched,
+          description: 'Returns only the spans that match a filter expression, for
+            example: search(''worldpay'') AND has_error = true. search() matches text,
             ignoring case, against the span name, status message, attributes, resource
-            attributes and events. A filter expression uses the keys of a span, such
-            as kind_string or has_error. When view is also given, query is applied
-            first, and the view then keeps the spans of its kind among the ones that
-            matched.'
+            attributes and events; a second argument limits it to span, attribute,
+            resource or event, for example: search(''worldpay'', attribute). Other
+            terms use the keys of a span, such as kind_string or has_error. When view
+            is also given, query is applied first, and the view then keeps the spans
+            of its kind among the ones that matched.'
           type: string
       - description: Attributes and resource attributes to include on each span, for
           example http.route or resource.k8s.pod.name. Without it a span includes
@@ -20325,22 +20335,25 @@ paths:
             time. ai_usage: the spans that carry gen_ai token or cost usage, by cost,
             or by tokens when none has a cost; each includes those attributes. links:
             the spans that link to other spans, by start time.'
-      - description: 'Returns only the spans that match. Takes words, a filter expression,
-          or both, for example: worldpay AND has_error = true. Words are matched,
-          ignoring case, against the span name, status message, attributes, resource
-          attributes and events. A filter expression uses the keys of a span, such
-          as kind_string or has_error. When view is also given, query is applied first,
-          and the view then keeps the spans of its kind among the ones that matched.'
+      - description: 'Returns only the spans that match a filter expression, for example:
+          search(''worldpay'') AND has_error = true. search() matches text, ignoring
+          case, against the span name, status message, attributes, resource attributes
+          and events; a second argument limits it to span, attribute, resource or
+          event, for example: search(''worldpay'', attribute). Other terms use the
+          keys of a span, such as kind_string or has_error. When view is also given,
+          query is applied first, and the view then keeps the spans of its kind among
+          the ones that matched.'
         in: query
         name: query
         schema:
-          description: 'Returns only the spans that match. Takes words, a filter expression,
-            or both, for example: worldpay AND has_error = true. Words are matched,
+          description: 'Returns only the spans that match a filter expression, for
+            example: search(''worldpay'') AND has_error = true. search() matches text,
             ignoring case, against the span name, status message, attributes, resource
-            attributes and events. A filter expression uses the keys of a span, such
-            as kind_string or has_error. When view is also given, query is applied
-            first, and the view then keeps the spans of its kind among the ones that
-            matched.'
+            attributes and events; a second argument limits it to span, attribute,
+            resource or event, for example: search(''worldpay'', attribute). Other
+            terms use the keys of a span, such as kind_string or has_error. When view
+            is also given, query is applied first, and the view then keeps the spans
+            of its kind among the ones that matched.'
           type: string
       - description: Attributes and resource attributes to include on each span, for
           example http.route or resource.k8s.pod.name. Without it a span includes
