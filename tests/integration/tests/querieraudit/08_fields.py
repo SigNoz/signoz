@@ -1,9 +1,6 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
-from typing import Any
-
-import requests
 
 from fixtures import types
 from fixtures.audit import (
@@ -12,25 +9,7 @@ from fixtures.audit import (
     sample_audit_logs,
 )
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD
-
-KEYS_PATH = "/api/v1/fields/keys"
-VALUES_PATH = "/api/v1/fields/values"
-
-
-def _get_fields(
-    signoz: types.SigNoz,
-    token: str,
-    path: str,
-    params: dict[str, Any],
-) -> dict[str, Any]:
-    response = requests.get(
-        signoz.self.host_configs["8080"].get(path),
-        params=params,
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=10,
-    )
-    assert response.status_code == HTTPStatus.OK, response.text
-    return response.json()["data"]
+from fixtures.metadata import get_field_keys, get_field_values
 
 
 def test_audit_fields_keys_discovery_and_filters(
@@ -43,7 +22,9 @@ def test_audit_fields_keys_discovery_and_filters(
     insert_audit_logs(sample_audit_logs(now))
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-    data = _get_fields(signoz, token, KEYS_PATH, {"signal": "logs", "source": "audit"})
+    response = get_field_keys(signoz, token, {"signal": "logs", "source": "audit"})
+    assert response.status_code == HTTPStatus.OK, response.text
+    data = response.json()["data"]
     assert data["complete"] is True
     keys = data["keys"]
 
@@ -56,31 +37,44 @@ def test_audit_fields_keys_discovery_and_filters(
     assert any(k["fieldContext"] == "scope" for k in keys["scope.name"])
     assert any(k["fieldContext"] == "scope" for k in keys["scope.version"])
 
-    filtered = _get_fields(
+    response = get_field_keys(
         signoz,
         token,
-        KEYS_PATH,
-        {"signal": "logs", "source": "audit", "fieldContext": "resource", "searchText": "resource.kind"},
+        {
+            "signal": "logs",
+            "source": "audit",
+            "fieldContext": "resource",
+            "searchText": "resource.kind",
+        },
     )
+    assert response.status_code == HTTPStatus.OK, response.text
+    filtered = response.json()["data"]
     assert filtered["complete"] is True
     assert list(filtered["keys"].keys()) == ["signoz.resource.kind"]
 
-    numeric = _get_fields(
+    response = get_field_keys(
         signoz,
         token,
-        KEYS_PATH,
         {"signal": "logs", "source": "audit", "fieldDataType": "number"},
     )
+    assert response.status_code == HTTPStatus.OK, response.text
+    numeric = response.json()["data"]
     assert "signoz.audit.fields_changed" in numeric["keys"]
     assert "severity_number" in numeric["keys"]
     assert "signoz.principal.email" not in numeric["keys"]
 
-    limited = _get_fields(
+    response = get_field_keys(
         signoz,
         token,
-        KEYS_PATH,
-        {"signal": "logs", "source": "audit", "fieldContext": "attribute", "limit": 2},
+        {
+            "signal": "logs",
+            "source": "audit",
+            "fieldContext": "attribute",
+            "limit": 2,
+        },
     )
+    assert response.status_code == HTTPStatus.OK, response.text
+    limited = response.json()["data"]
     assert limited["complete"] is False
     assert len(limited["keys"]) == 2
 
@@ -93,7 +87,9 @@ def test_audit_fields_keys_empty_table_returns_intrinsics(
 ) -> None:
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-    data = _get_fields(signoz, token, KEYS_PATH, {"signal": "logs", "source": "audit"})
+    response = get_field_keys(signoz, token, {"signal": "logs", "source": "audit"})
+    assert response.status_code == HTTPStatus.OK, response.text
+    data = response.json()["data"]
     assert data["complete"] is True
     assert "event_name" in data["keys"]
     assert "body" in data["keys"]
@@ -111,17 +107,28 @@ def test_audit_fields_values_across_contexts_and_types(
     insert_audit_logs(sample_audit_logs(now))
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-    bare_res = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "signoz.resource.kind"})
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "signoz.resource.kind"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    bare_res = response.json()["data"]
     assert bare_res["complete"] is True
     assert set(bare_res["values"]["stringValues"]) == {"dashboard", "alert-rule", "user"}
 
-    prefixed_res = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "resource.signoz.resource.kind"})
-    assert set(prefixed_res["values"]["stringValues"]) == {"dashboard", "alert-rule", "user"}
-
-    emails = _get_fields(
+    response = get_field_values(
         signoz,
         token,
-        VALUES_PATH,
+        {"signal": "logs", "source": "audit", "name": "resource.signoz.resource.kind"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    prefixed_res = response.json()["data"]
+    assert set(prefixed_res["values"]["stringValues"]) == {"dashboard", "alert-rule", "user"}
+
+    response = get_field_values(
+        signoz,
+        token,
         {
             "signal": "logs",
             "source": "audit",
@@ -130,27 +137,74 @@ def test_audit_fields_values_across_contexts_and_types(
             "existingQuery": "signoz.audit.outcome = 'failure'",
         },
     )
+    assert response.status_code == HTTPStatus.OK, response.text
+    emails = response.json()["data"]
     assert emails["complete"] is True
     assert emails["values"]["stringValues"] == ["alice@acme.com"]
     assert not emails["values"].get("relatedValues")
 
-    changed = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "signoz.audit.fields_changed"})
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "signoz.audit.fields_changed"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    changed = response.json()["data"]
     assert changed["complete"] is True
     assert set(changed["values"]["numberValues"]) == {3, 8, 12}
 
-    events = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "event_name"})
-    assert set(events["values"]["stringValues"]) == {"signoz.audit.create", "signoz.audit.update", "signoz.audit.delete"}
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "event_name"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    events = response.json()["data"]
+    assert set(events["values"]["stringValues"]) == {
+        "signoz.audit.create",
+        "signoz.audit.update",
+        "signoz.audit.delete",
+    }
 
-    sev_nums = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "severity_number"})
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "severity_number"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    sev_nums = response.json()["data"]
     assert set(sev_nums["values"]["numberValues"]) == {9, 17}
 
-    bodies = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "body", "searchText": "created dashboard"})
+    response = get_field_values(
+        signoz,
+        token,
+        {
+            "signal": "logs",
+            "source": "audit",
+            "name": "body",
+            "searchText": "created dashboard",
+        },
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    bodies = response.json()["data"]
     assert bodies["values"]["stringValues"] == [ALICE_CREATED_DASHBOARD]
 
-    scope_versions = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "scope.version"})
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "scope.version"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    scope_versions = response.json()["data"]
     assert set(scope_versions["values"]["stringValues"]) == {"1.0.0", "2.0.0"}
 
-    limited_verbs = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "signoz.audit.verb", "limit": 2})
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "signoz.audit.verb", "limit": 2},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    limited_verbs = response.json()["data"]
     assert limited_verbs["complete"] is False
     assert len(limited_verbs["values"]["stringValues"]) == 2
 
@@ -181,16 +235,21 @@ def test_audit_fields_values_time_bounds(
     )
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-    unbounded = _get_fields(signoz, token, VALUES_PATH, {"signal": "logs", "source": "audit", "name": "signoz.principal.email"})
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "signoz.principal.email"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    unbounded = response.json()["data"]
     assert set(unbounded["values"]["stringValues"]) == {"old@acme.com", "recent@acme.com"}
 
     # startUnixMilli rounds down to a 6-hour boundary on the backend, so a 2-day-old row stays outside.
     start_ms = int((now - timedelta(hours=1)).timestamp() * 1000)
     end_ms = int((now + timedelta(minutes=1)).timestamp() * 1000)
-    bounded_attr = _get_fields(
+    response = get_field_values(
         signoz,
         token,
-        VALUES_PATH,
         {
             "signal": "logs",
             "source": "audit",
@@ -199,12 +258,13 @@ def test_audit_fields_values_time_bounds(
             "endUnixMilli": end_ms,
         },
     )
+    assert response.status_code == HTTPStatus.OK, response.text
+    bounded_attr = response.json()["data"]
     assert bounded_attr["values"]["stringValues"] == ["recent@acme.com"]
 
-    bounded_res = _get_fields(
+    response = get_field_values(
         signoz,
         token,
-        VALUES_PATH,
         {
             "signal": "logs",
             "source": "audit",
@@ -214,4 +274,6 @@ def test_audit_fields_values_time_bounds(
             "endUnixMilli": end_ms,
         },
     )
+    assert response.status_code == HTTPStatus.OK, response.text
+    bounded_res = response.json()["data"]
     assert bounded_res["values"]["stringValues"] == ["dashboard"]

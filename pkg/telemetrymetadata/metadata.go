@@ -2903,7 +2903,7 @@ func (t *telemetryMetaStore) getAuditScopeFieldValues(ctx context.Context, field
 	}
 	sb.Where(escapedExpr + " <> ''")
 	if fieldValueSelector.Value != "" {
-		sb.Where(sb.ILike(escapedExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+		sb.Where(sb.ILike(expr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
 	}
 	applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
 	sb.Limit(limit + 1)
@@ -2946,6 +2946,7 @@ func (t *telemetryMetaStore) getAuditResourceFieldValues(ctx context.Context, fi
 
 func (t *telemetryMetaStore) getAuditAttributeFieldValues(ctx context.Context, fieldValueSelector *telemetrytypes.FieldValueSelector, limit int) (*telemetrytypes.TelemetryFieldValues, bool, error) {
 	rawPath := fmt.Sprintf("%s.%s", audittelemetryschema.AttributesColumn, clickhousesql.Identifier(fieldValueSelector.Name))
+	rawStrExpr := rawPath + "::String"
 	escapedPath := sqlbuilder.Escape(rawPath)
 	strExpr := escapedPath + "::String"
 
@@ -2954,18 +2955,19 @@ func (t *telemetryMetaStore) getAuditAttributeFieldValues(ctx context.Context, f
 		sb := sqlbuilder.Select("DISTINCT " + strExpr).From(t.auditDBName + "." + t.auditLogsTblName)
 		sb.Where(escapedPath+" IS NOT NULL", strExpr+" <> ''")
 		if fieldValueSelector.Value != "" {
-			sb.Where(sb.ILike(strExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+			sb.Where(sb.ILike(rawStrExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
 		}
 		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
 		sb.Limit(limit + 1)
 		return t.queryAuditStringValues(ctx, sb, limit)
 
 	case telemetrytypes.FieldDataTypeNumber, telemetrytypes.FieldDataTypeInt64, telemetrytypes.FieldDataTypeFloat64:
+		rawNumExpr := fmt.Sprintf("toFloat64OrNull(%s)", rawStrExpr)
 		numExpr := fmt.Sprintf("toFloat64OrNull(%s)", strExpr)
 		sb := sqlbuilder.Select(fmt.Sprintf("DISTINCT assumeNotNull(%s)", numExpr)).From(t.auditDBName + "." + t.auditLogsTblName)
 		sb.Where(numExpr + " IS NOT NULL")
 		if fieldValueSelector.Value != "" {
-			sb.Where(sb.ILike(fmt.Sprintf("toString(%s)", numExpr), "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+			sb.Where(sb.ILike(fmt.Sprintf("toString(%s)", rawNumExpr), "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
 		}
 		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
 		sb.Limit(limit + 1)
@@ -2975,7 +2977,7 @@ func (t *telemetryMetaStore) getAuditAttributeFieldValues(ctx context.Context, f
 		sb := sqlbuilder.Select("DISTINCT " + strExpr).From(t.auditDBName + "." + t.auditLogsTblName)
 		sb.Where(fmt.Sprintf("dynamicType(%s) = 'Bool'", escapedPath))
 		if fieldValueSelector.Value != "" {
-			sb.Where(sb.ILike(strExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+			sb.Where(sb.ILike(rawStrExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
 		}
 		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
 		sb.Limit(limit + 1)
@@ -3018,7 +3020,7 @@ func (t *telemetryMetaStore) getAuditAttributeFieldValues(ctx context.Context, f
 			From(t.auditDBName + "." + t.auditLogsTblName)
 		sb.Where(escapedPath+" IS NOT NULL", strExpr+" <> ''")
 		if fieldValueSelector.Value != "" {
-			sb.Where(sb.ILike(strExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
+			sb.Where(sb.ILike(rawStrExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
 		}
 		applyAuditLogTimeBounds(sb, fieldValueSelector.StartUnixMilli, fieldValueSelector.EndUnixMilli)
 		sb.Limit(limit + 1)
