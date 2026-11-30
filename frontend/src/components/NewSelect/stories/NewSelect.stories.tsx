@@ -3,7 +3,7 @@ import { screen, userEvent } from 'storybook/test';
 
 import { withCanvas } from '@/storybook/decorators/withCanvas';
 import type { GlobalMockArgs } from '@/storybook/globals';
-import { hoverTruncated } from '@/storybook/play/hoverTruncated';
+import { hoverTruncated } from '@/storybook/play/truncatedText';
 
 import { CustomMultiSelect, CustomSelect } from '../index';
 

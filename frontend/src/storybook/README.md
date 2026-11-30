@@ -517,10 +517,14 @@ Wait on a `danger` toast with `findToastText` (or `getToastText` inside
 announced through a visually hidden copy of its text, so a bare query finds two
 elements.
 
-Hover a label that only shows a tooltip when it is cut off with `hoverTruncated`
-from `play/hoverTruncated`, never a bare `userEvent.hover`. The tooltip is
-switched on by the hover that measures it, and the static build, which has no
-`act`, opens nothing during that first hover.
+Hover a `Typography` with `textOverflow="ellipsis"`, whose tooltip shows only
+while the text is cut, with `hoverTruncatableText` from `play/truncatedText`,
+never a bare `userEvent.hover`. It waits until the text is measured, then checks
+for one tooltip with the full text while it is cut and none while it fits.
+
+`hoverTruncated` in the same file is deprecated. It exists only for NewSelect's
+`TruncatedTooltip`, which measures on hover, so the static build, with no `act`,
+opens nothing during the first hover. It goes away with that component.
 
 The play is a named function in `stories/__story_mockdata__/<page>.play.ts`,
 collapsed for review with the other AI-owned files, and the story file only names
