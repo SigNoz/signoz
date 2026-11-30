@@ -211,7 +211,7 @@ function generateWeeklyOccurrences(
 	return occurrences;
 }
 
-function generateDailyOccurrences(
+export function generateDailyOccurrences(
 	hours: number,
 	minutes: number,
 	seconds: number,

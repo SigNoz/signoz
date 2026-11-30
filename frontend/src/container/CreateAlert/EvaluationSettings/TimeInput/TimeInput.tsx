@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Input } from '@signozhq/ui/input';
 import './TimeInput.scss';
 
-interface TimeInputProps {
+export interface TimeInputProps {
 	value?: string; // Format: "HH:MM:SS"
 	onChange?: (value: string) => void;
 	disabled?: boolean;

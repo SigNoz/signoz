@@ -238,7 +238,7 @@ export const THRESHOLDS_BY_TYPE: Record<
 	disk: DISK_THRESHOLDS,
 };
 
-function getStrokeColorForPercent(
+export function getStrokeColorForPercent(
 	type: EntityProgressBarType,
 	percent: number,
 ): string {

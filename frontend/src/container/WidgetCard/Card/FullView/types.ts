@@ -33,7 +33,7 @@ export interface FullViewProps {
 	enableDrillDown?: boolean;
 }
 
-interface GraphManagerProps extends UplotProps {
+export interface GraphManagerProps extends UplotProps {
 	name: string;
 	yAxisUnit?: string;
 	onToggleModelHandler?: () => void;

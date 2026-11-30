@@ -6,7 +6,7 @@ export type EditingState =
 	| { type: 'edit'; index: number }
 	| null;
 
-interface PanelOption {
+export interface PanelOption {
 	label: string;
 	value: string;
 }

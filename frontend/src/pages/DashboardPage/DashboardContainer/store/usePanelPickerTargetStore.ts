@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 import type { PanelKind } from '../Panels/types/panelKind';
 
-interface ScrollOrigin {
+export interface ScrollOrigin {
 	element: HTMLElement;
 	top: number;
 }
@@ -14,7 +14,7 @@ export interface PanelPickerTarget {
 	outline: boolean;
 }
 
-interface PanelPickerDraftSection {
+export interface PanelPickerDraftSection {
 	title: string;
 	panelKind: PanelKind;
 }

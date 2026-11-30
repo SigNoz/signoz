@@ -20,7 +20,7 @@ export function isPlotInViewport(
 	);
 }
 
-function calculateVerticalOffset(
+export function calculateVerticalOffset(
 	currentOffset: number,
 	clientY: number,
 	tooltipHeight: number,
@@ -45,7 +45,7 @@ function calculateVerticalOffset(
 	return 0;
 }
 
-function calculateHorizontalOffset(
+export function calculateHorizontalOffset(
 	currentOffset: number,
 	clientX: number,
 	tooltipWidth: number,

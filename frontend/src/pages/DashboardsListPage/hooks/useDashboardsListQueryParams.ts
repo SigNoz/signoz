@@ -10,8 +10,8 @@ import {
 	type UseQueryStateReturn,
 } from 'nuqs';
 
-const SORT_COLUMNS = Object.values(DashboardtypesListSortDTO);
-const SORT_ORDERS = Object.values(DashboardtypesListOrderDTO);
+export const SORT_COLUMNS = Object.values(DashboardtypesListSortDTO);
+export const SORT_ORDERS = Object.values(DashboardtypesListOrderDTO);
 
 const opts: Options = { history: 'push' };
 

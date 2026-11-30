@@ -15,7 +15,7 @@ export const ALERT_STATUS: Record<RuletypesAlertStateDTO, number> & {
 	muted: 5,
 };
 
-const STATE_VS_COLOR: {
+export const STATE_VS_COLOR: {
 	[key: string]: { stroke: string; fill: string };
 }[] = [
 	{},

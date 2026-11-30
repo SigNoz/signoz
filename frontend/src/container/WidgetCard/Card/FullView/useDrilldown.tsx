@@ -13,13 +13,13 @@ import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import { Widgets } from 'types/api/widgets/widget';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
-interface DrilldownQueryProps {
+export interface DrilldownQueryProps {
 	widget: Widgets;
 	setRequestData: Dispatch<SetStateAction<GetQueryResultsProps>>;
 	enableDrillDown: boolean;
 }
 
-interface UseDrilldownReturn {
+export interface UseDrilldownReturn {
 	drilldownQuery: Query;
 	handleResetQuery: () => void;
 	showResetQuery: boolean;

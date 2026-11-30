@@ -15,7 +15,7 @@ const SERVICES = [
 	'product-catalog',
 ];
 
-type Shape = 'spread' | 'single' | 'sameX';
+export type Shape = 'spread' | 'single' | 'sameX';
 
 export interface ScatterStoryProps {
 	groups: number;

@@ -74,9 +74,9 @@ export const NO_PANEL_ACTIONS: PanelActionCapabilities = {
 	drilldown: false,
 };
 
-type PanelIcon = typeof ChartLine;
+export type PanelIcon = typeof ChartLine;
 
-interface PanelDefinitionBase<K extends PanelKind = PanelKind> {
+export interface PanelDefinitionBase<K extends PanelKind = PanelKind> {
 	kind: K;
 	displayName: string;
 	icon: PanelIcon;
@@ -118,7 +118,7 @@ export type WarningSourceStore = Pick<
  * kind without one carries no query declarations at all — no dummy capabilities,
  * no empty signal lists standing in for "not applicable".
  */
-interface QueryPanelDefinition<
+export interface QueryPanelDefinition<
 	K extends PanelKind = PanelKind,
 > extends PanelDefinitionBase<K> {
 	mode: 'query';
@@ -151,7 +151,7 @@ interface QueryPanelDefinition<
  * pane replaces the query builder (TDD D8). No query machinery mounts for it
  * anywhere — every host forks on `mode` before touching a query hook.
  */
-interface StaticPanelDefinition<
+export interface StaticPanelDefinition<
 	K extends PanelKind = PanelKind,
 > extends PanelDefinitionBase<K> {
 	mode: 'static';

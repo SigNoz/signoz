@@ -18,7 +18,7 @@ import APIError from 'types/api/error';
 
 type DateTimeString = string | null | undefined;
 
-const getDuration = (
+export const getDuration = (
 	startTime: DateTimeString,
 	endTime: DateTimeString,
 ): string => {
@@ -39,7 +39,7 @@ const getDuration = (
 	return `${hours} hours`;
 };
 
-const formatDateTime = (
+export const formatDateTime = (
 	dateTimeString?: string | Dayjs | null,
 	timezone?: string,
 ): string => {

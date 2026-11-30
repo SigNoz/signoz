@@ -39,7 +39,7 @@ interface NormalizedPanelThreshold {
 	operator?: DashboardtypesComparisonOperatorDTO;
 }
 
-function reduceToMatchType(
+export function reduceToMatchType(
 	reduceTo: ReduceOperators | undefined,
 ): AlertThresholdMatchType | undefined {
 	switch (reduceTo) {
@@ -62,7 +62,7 @@ function readReduceTo(
 	return aggregationReduceTo || queryData.reduceTo || undefined;
 }
 
-function uniformReduceTo(query: Query): ReduceOperators | undefined {
+export function uniformReduceTo(query: Query): ReduceOperators | undefined {
 	const { queryData } = getActiveBuilder(query);
 	const first = queryData[0] && readReduceTo(queryData[0]);
 	if (!first) {

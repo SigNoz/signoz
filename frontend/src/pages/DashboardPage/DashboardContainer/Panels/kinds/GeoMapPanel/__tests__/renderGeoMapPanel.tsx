@@ -28,7 +28,7 @@ jest.mock('lib/visualization/charts/GeoMap/GeoMap', () => ({
 	},
 }));
 
-function panelWith(
+export function panelWith(
 	spec: DashboardtypesGeoMapPanelSpecDTO,
 ): DashboardtypesPanelDTO {
 	return {

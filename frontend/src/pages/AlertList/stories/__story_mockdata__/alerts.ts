@@ -41,16 +41,21 @@ const DAY = 24 * HOUR;
 
 const ago = (ms: number): string => new Date(Date.now() - ms).toISOString();
 
-const ALERT_SEVERITIES = ['critical', 'error', 'warning', 'info'] as const;
+export const ALERT_SEVERITIES = [
+	'critical',
+	'error',
+	'warning',
+	'info',
+] as const;
 
-type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
+export type AlertSeverity = (typeof ALERT_SEVERITIES)[number];
 
 /** `mixed` spreads the seeds' own severities instead of forcing one. */
 export const SEVERITY_CHOICES = ['mixed', ...ALERT_SEVERITIES] as const;
 
 export type SeverityChoice = (typeof SEVERITY_CHOICES)[number];
 
-const RULE_STATES = [
+export const RULE_STATES = [
 	'firing',
 	'pending',
 	'inactive',

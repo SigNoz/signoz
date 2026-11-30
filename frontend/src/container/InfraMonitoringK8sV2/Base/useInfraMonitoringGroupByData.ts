@@ -12,7 +12,7 @@ import {
 	METRIC_NAMESPACE_BY_ENTITY,
 } from '../constants';
 
-interface GroupByOption {
+export interface GroupByOption {
 	value: string;
 	label: string;
 }

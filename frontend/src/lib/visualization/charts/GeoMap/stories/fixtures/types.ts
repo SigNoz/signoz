@@ -18,7 +18,7 @@ export interface FixtureRow {
 }
 
 /** A dataset's second metric, drawn as bubble size. */
-interface FixtureSizeMetric {
+export interface FixtureSizeMetric {
 	label: string;
 	unit: 'percent' | 'count' | 'ms';
 }

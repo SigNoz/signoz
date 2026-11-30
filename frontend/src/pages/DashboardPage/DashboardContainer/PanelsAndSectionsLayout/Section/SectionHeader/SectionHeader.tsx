@@ -17,7 +17,7 @@ export interface SectionDragHandle {
 }
 
 /** Editable-mode section actions — present together or not at all. */
-interface SectionHeaderActions {
+export interface SectionHeaderActions {
 	onRename: () => void;
 	onAddPanel: () => void;
 	onCloneSection: () => void;

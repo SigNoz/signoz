@@ -87,7 +87,7 @@ export interface IRenderTooltipFooterArgs {
 	dismiss: () => void;
 }
 
-interface BaseTooltipProps {
+export interface BaseTooltipProps {
 	id: string;
 	showTooltipHeader?: boolean;
 	canPinTooltip?: boolean;

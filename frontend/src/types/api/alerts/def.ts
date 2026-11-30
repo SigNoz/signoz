@@ -29,7 +29,7 @@ export interface AlertDef {
 	broadcastToAll?: boolean;
 }
 
-interface RuleCondition {
+export interface RuleCondition {
 	compositeQuery: ICompositeMetricQuery;
 	op?: string;
 	target?: number;

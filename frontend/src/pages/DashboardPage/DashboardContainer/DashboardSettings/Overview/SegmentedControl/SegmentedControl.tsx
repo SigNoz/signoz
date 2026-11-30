@@ -2,7 +2,7 @@ import { RadioGroup } from '@signozhq/ui/radio-group';
 
 import styles from './SegmentedControl.module.scss';
 
-interface SegmentedControlOption<T extends string> {
+export interface SegmentedControlOption<T extends string> {
 	label: string;
 	value: T;
 }

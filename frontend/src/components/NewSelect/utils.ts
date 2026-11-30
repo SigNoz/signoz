@@ -5,7 +5,7 @@ export const SPACEKEY = ' ';
 export const ALL_SELECTED_VALUE = '__ALL__'; // Constant for the special value
 
 /** De-duplicate options by `value`, keeping the first occurrence. */
-const uniqueOptions = (options: OptionData[]): OptionData[] => {
+export const uniqueOptions = (options: OptionData[]): OptionData[] => {
 	const deduped: OptionData[] = [];
 	const seenValues = new Set<string>();
 

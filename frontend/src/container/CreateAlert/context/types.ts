@@ -232,7 +232,7 @@ export type EvaluationWindowAction =
 	| { type: 'SET_INITIAL_STATE_FOR_METER' }
 	| { type: 'RESET' };
 
-type EvaluationCadenceMode = 'default' | 'custom' | 'rrule';
+export type EvaluationCadenceMode = 'default' | 'custom' | 'rrule';
 
 export interface NotificationSettingsState {
 	multipleNotifications: string[] | null;

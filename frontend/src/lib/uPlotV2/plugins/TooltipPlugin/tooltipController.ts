@@ -82,7 +82,7 @@ export function isScrollEventInPlot(
 	);
 }
 
-function shouldShowTooltipForSync(
+export function shouldShowTooltipForSync(
 	controller: TooltipControllerState,
 	syncTooltipWithDashboard: boolean,
 ): boolean {
@@ -93,13 +93,13 @@ function shouldShowTooltipForSync(
 	);
 }
 
-function shouldShowTooltipForInteraction(
+export function shouldShowTooltipForInteraction(
 	controller: TooltipControllerState,
 ): boolean {
 	return controller.focusedSeriesIndex != null;
 }
 
-function updateHoverState(
+export function updateHoverState(
 	controller: TooltipControllerState,
 	syncTooltipWithDashboard: boolean,
 ): void {

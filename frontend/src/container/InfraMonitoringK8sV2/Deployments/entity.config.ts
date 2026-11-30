@@ -122,7 +122,7 @@ async function fetchEntityData(
 	}
 }
 
-function createCustomTabs(): K8sDetailsCustomTab<InframonitoringtypesDeploymentRecordDTO>[] {
+export function createCustomTabs(): K8sDetailsCustomTab<InframonitoringtypesDeploymentRecordDTO>[] {
 	return [
 		createPodMetricsTab<InframonitoringtypesDeploymentRecordDTO>({
 			getQueryPayload: getDeploymentPodMetricsQueryPayload,

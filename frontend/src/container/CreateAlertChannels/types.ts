@@ -21,7 +21,10 @@ export type ChannelKind = AlertmanagertypesChannelKindDTO;
 export const JiraDeployment = AlertmanagertypesJiraDeploymentDTO;
 export type JiraDeployment = AlertmanagertypesJiraDeploymentDTO;
 
-type JiraFormSpec = Omit<AlertmanagertypesChannelJiraConfigDTO, 'auth'> & {
+export type JiraFormSpec = Omit<
+	AlertmanagertypesChannelJiraConfigDTO,
+	'auth'
+> & {
 	auth?: AlertmanagertypesChannelJiraAuthDTO;
 };
 

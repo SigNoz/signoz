@@ -13,7 +13,7 @@ import type {
  * dashboard-variables runtime; operates on the V2 flat variable model.
  */
 
-type VariableGraph = Record<string, string[]>;
+export type VariableGraph = Record<string, string[]>;
 
 export interface VariableDependencyData {
 	/** Topological order of variables (parents before children). */
@@ -44,7 +44,9 @@ function getDependents(
 }
 
 /** variable name → its direct dependents (children). */
-function buildDependencies(variables: VariableFormModel[]): VariableGraph {
+export function buildDependencies(
+	variables: VariableFormModel[],
+): VariableGraph {
 	const graph: VariableGraph = {};
 	variables.forEach((v) => {
 		if (v.name) {
@@ -55,7 +57,7 @@ function buildDependencies(variables: VariableFormModel[]): VariableGraph {
 }
 
 /** Invert a child graph into a parent graph. */
-function buildParentGraph(graph: VariableGraph): VariableGraph {
+export function buildParentGraph(graph: VariableGraph): VariableGraph {
 	const parents: VariableGraph = {};
 	Object.keys(graph).forEach((node) => {
 		parents[node] = parents[node] ?? [];
@@ -121,7 +123,7 @@ function detectCycle(
 }
 
 /** Build the full dependency data (topo order, parents, transitive descendants, cycle info). */
-function buildDependencyData(
+export function buildDependencyData(
 	dependencies: VariableGraph,
 ): VariableDependencyData {
 	const inDegree: Record<string, number> = {};

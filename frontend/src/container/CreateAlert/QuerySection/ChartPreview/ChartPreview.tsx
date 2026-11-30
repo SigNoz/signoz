@@ -18,7 +18,7 @@ import { AlertDef } from 'types/api/alerts/def';
 import { EQueryType } from 'types/common/dashboard';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
-interface ChartPreviewProps {
+export interface ChartPreviewProps {
 	alertDef: AlertDef;
 	source?: YAxisSource;
 	isCancelled?: boolean;

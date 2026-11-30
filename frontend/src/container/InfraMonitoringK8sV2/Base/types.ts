@@ -55,13 +55,13 @@ export interface K8sDetailsWidgetInfo {
 	description?: string;
 }
 
-type GetEntityQueryPayload<T> = (
+export type GetEntityQueryPayload<T> = (
 	entity: T,
 	start: number,
 	end: number,
 ) => GetQueryResultsProps[];
 
-interface K8sDetailsTabsConfig {
+export interface K8sDetailsTabsConfig {
 	/** Declared by categories whose resources relate to others; see relations.ts */
 	showOverview?: boolean;
 	showMetrics?: boolean;
@@ -70,7 +70,7 @@ interface K8sDetailsTabsConfig {
 	showEvents?: boolean;
 }
 
-interface K8sDetailsCustomTabRenderProps<T> {
+export interface K8sDetailsCustomTabRenderProps<T> {
 	entity: T;
 	/** Time range in seconds — see useEntityDetailsTime */
 	timeRange: { startTime: number; endTime: number };

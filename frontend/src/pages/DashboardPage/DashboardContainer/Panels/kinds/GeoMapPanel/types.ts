@@ -51,7 +51,7 @@ export interface PrepareGeoMapDataArgs extends Pick<
 	columnUnits?: Record<string, string>;
 }
 
-interface UnmappedValue {
+export interface UnmappedValue {
 	raw: string;
 	rows: number;
 }

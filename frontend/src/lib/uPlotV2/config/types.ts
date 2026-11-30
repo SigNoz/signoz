@@ -167,7 +167,7 @@ export enum LineInterpolation {
 /**
  * Props for configuring lines
  */
-interface LineConfig {
+export interface LineConfig {
 	lineColor?: string;
 	lineInterpolation?: LineInterpolation;
 	lineStyle?: LineStyle;
@@ -187,7 +187,7 @@ export enum BarAlignment {
 /**
  * Props for configuring bars
  */
-interface BarConfig {
+export interface BarConfig {
 	barAlignment?: BarAlignment;
 	barMaxWidth?: number;
 	barWidthFactor?: number;
@@ -196,7 +196,7 @@ interface BarConfig {
 /**
  * Props for configuring points
  */
-interface PointsConfig {
+export interface PointsConfig {
 	pointColor?: string;
 	pointSize?: number;
 	showPoints?: boolean;
