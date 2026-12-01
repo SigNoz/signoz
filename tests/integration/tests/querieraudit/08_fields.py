@@ -209,25 +209,37 @@ def test_audit_fields_values_across_contexts_and_types(
     assert len(limited_verbs["values"]["stringValues"]) == 2
 
 
-def test_audit_fields_values_time_bounds(
+def test_audit_fields_fixed_lookback_window(
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
     insert_audit_logs: Callable[[list[AuditLog]], None],
 ) -> None:
     now = datetime.now(tz=UTC)
-    old_ts = now - timedelta(days=2)
+    expired_ts = now - timedelta(days=35)
+    recent_ts = now - timedelta(days=25)
     insert_audit_logs(
         [
             AuditLog(
-                timestamp=old_ts,
-                resources={"service.name": "signoz", "signoz.resource.kind": "legacy-resource"},
-                attributes={"signoz.principal.email": "old@acme.com", "signoz.audit.verb": "create"},
+                timestamp=expired_ts,
+                resources={
+                    "service.name": "signoz",
+                    "signoz.resource.kind": "expired-resource",
+                    "signoz.resource.expired_only_key": "old",
+                },
+                attributes={
+                    "signoz.principal.email": "expired@acme.com",
+                    "signoz.audit.expired_only_key": "old",
+                },
                 event_name="signoz.audit.create",
             ),
             AuditLog(
-                timestamp=now - timedelta(minutes=5),
-                resources={"service.name": "signoz", "signoz.resource.kind": "dashboard"},
+                timestamp=recent_ts,
+                resources={
+                    "service.name": "signoz",
+                    "signoz.resource.kind": "dashboard",
+                    "signoz.resource.recent_only_key": "recent",
+                },
                 attributes={"signoz.principal.email": "recent@acme.com", "signoz.audit.verb": "update"},
                 event_name="signoz.audit.update",
             ),
@@ -235,18 +247,44 @@ def test_audit_fields_values_time_bounds(
     )
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-    response = get_field_values(
+    wide_start_ms = int((now - timedelta(days=40)).timestamp() * 1000)
+    narrow_start_ms = int((now - timedelta(hours=1)).timestamp() * 1000)
+    end_ms = int((now + timedelta(minutes=1)).timestamp() * 1000)
+
+    response = get_field_keys(
         signoz,
         token,
-        {"signal": "logs", "source": "audit", "name": "signoz.principal.email"},
+        {
+            "signal": "logs",
+            "source": "audit",
+            "startUnixMilli": wide_start_ms,
+            "endUnixMilli": end_ms,
+        },
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    unbounded = response.json()["data"]
-    assert set(unbounded["values"]["stringValues"]) == {"old@acme.com", "recent@acme.com"}
+    wide_keys = response.json()["data"]["keys"]
+    assert "signoz.audit.verb" in wide_keys
+    assert "signoz.resource.recent_only_key" in wide_keys
+    assert "signoz.audit.expired_only_key" not in wide_keys
+    assert "signoz.resource.expired_only_key" not in wide_keys
 
-    # startUnixMilli rounds down to a 6-hour boundary on the backend, so a 2-day-old row stays outside.
-    start_ms = int((now - timedelta(hours=1)).timestamp() * 1000)
-    end_ms = int((now + timedelta(minutes=1)).timestamp() * 1000)
+    response = get_field_keys(
+        signoz,
+        token,
+        {
+            "signal": "logs",
+            "source": "audit",
+            "startUnixMilli": narrow_start_ms,
+            "endUnixMilli": end_ms,
+        },
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    narrow_keys = response.json()["data"]["keys"]
+    assert "signoz.audit.verb" in narrow_keys
+    assert "signoz.resource.recent_only_key" in narrow_keys
+    assert "signoz.audit.expired_only_key" not in narrow_keys
+    assert "signoz.resource.expired_only_key" not in narrow_keys
+
     response = get_field_values(
         signoz,
         token,
@@ -254,13 +292,12 @@ def test_audit_fields_values_time_bounds(
             "signal": "logs",
             "source": "audit",
             "name": "signoz.principal.email",
-            "startUnixMilli": start_ms,
+            "startUnixMilli": narrow_start_ms,
             "endUnixMilli": end_ms,
         },
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    bounded_attr = response.json()["data"]
-    assert bounded_attr["values"]["stringValues"] == ["recent@acme.com"]
+    assert response.json()["data"]["values"]["stringValues"] == ["recent@acme.com"]
 
     response = get_field_values(
         signoz,
@@ -270,10 +307,9 @@ def test_audit_fields_values_time_bounds(
             "source": "audit",
             "name": "signoz.resource.kind",
             "fieldContext": "resource",
-            "startUnixMilli": start_ms,
+            "startUnixMilli": narrow_start_ms,
             "endUnixMilli": end_ms,
         },
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    bounded_res = response.json()["data"]
-    assert bounded_res["values"]["stringValues"] == ["dashboard"]
+    assert response.json()["data"]["values"]["stringValues"] == ["dashboard"]
