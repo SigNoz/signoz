@@ -22,6 +22,7 @@ import { sections as listSections } from '../../kinds/ListPanel/sections';
 import { sections as timeSeriesSections } from '../../kinds/TimeSeriesPanel/sections';
 import {
 	SectionKind,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 	type SectionConfig,
 } from '../../types/sections';
@@ -683,7 +684,7 @@ describe('buildPluginSpec', () => {
 			variant: ThresholdVariant | undefined,
 			thresholds: unknown[],
 			queries: unknown[] = [],
-			axis?: boolean,
+			axis?: ThresholdAxisPicker,
 		): unknown {
 			const sections: SectionConfig[] = [
 				{ kind: SectionKind.Thresholds, controls: { variant, axis } },
@@ -804,7 +805,7 @@ describe('buildPluginSpec', () => {
 						{ value: 80, color: '#F1575F' },
 					],
 					[],
-					true,
+					ThresholdAxisPicker.SCATTER,
 				),
 			).toStrictEqual([
 				{ value: 5, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.x },

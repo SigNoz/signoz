@@ -27,6 +27,7 @@ import {
 	type SectionControls,
 	SectionKind,
 	type SectionSpecMap,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 } from '../types/sections';
 import { DEFAULT_BAR_COLOR } from '../../PanelEditor/ConfigPane/sections/AppearanceSection/barColorOptions';
@@ -70,14 +71,16 @@ interface AnyThresholdFields {
 	format?: DashboardtypesThresholdFormatDTO;
 	columnName?: string;
 	label?: string;
-	axis?: DashboardtypesThresholdAxisDTO;
+	/** Scatter's x/y, or a secondary axis id. */
+	axis?: string;
 }
 
 /** Remaps a threshold to the target variant, seeding the fields that variant needs to stay functional. */
 function toThresholdVariant(
 	source: AnyThresholdFields,
 	variant: ThresholdVariant,
-	withAxis: boolean,
+	axisPicker: ThresholdAxisPicker | undefined,
+	secondaryAxisIds: Set<string>,
 	defaultColumnName?: string,
 ): AnyThreshold {
 	const core = {
@@ -106,10 +109,24 @@ function toThresholdVariant(
 			columnName: source.columnName || defaultColumnName || '',
 		};
 	}
+	const label = source.label !== undefined && { label: source.label };
+	if (axisPicker === ThresholdAxisPicker.SCATTER) {
+		return {
+			...core,
+			...label,
+			axis:
+				source.axis === DashboardtypesThresholdAxisDTO.x
+					? DashboardtypesThresholdAxisDTO.x
+					: DashboardtypesThresholdAxisDTO.y,
+		};
+	}
+	// A secondary id carries only to a kind that keeps that axis; anything else is primary.
+	const axis =
+		source.axis && secondaryAxisIds.has(source.axis) ? source.axis : '';
 	return {
 		...core,
-		...(source.label !== undefined && { label: source.label }),
-		...(withAxis && { axis: source.axis ?? DashboardtypesThresholdAxisDTO.y }),
+		...label,
+		...(axisPicker === ThresholdAxisPicker.SECONDARY && axis && { axis }),
 	};
 }
 
@@ -292,6 +309,11 @@ const SECTION_SEEDS: SectionSeeds = {
 					typeof old.softMax === 'number' && { softMax: old.softMax }),
 				...(controls.logScale &&
 					old.isLogScale !== undefined && { isLogScale: old.isLogScale }),
+				...(controls.side && old.side && { side: old.side }),
+				// The appearance override rides along even where the kind ignores it
+				// (Bar), so switching back restores it.
+				...(controls.secondary &&
+					old.secondary?.length && { secondary: old.secondary }),
 				// Seeded so the control opens on the axis being drawn.
 				...(controls.y && {
 					y: { scale: old.y?.scale ?? DashboardtypesHeatmapYScaleDTO.auto },
@@ -414,15 +436,25 @@ const SECTION_SEEDS: SectionSeeds = {
 				variant === ThresholdVariant.TABLE
 					? getTableColumnKeys(oldSpec?.queries ?? [])[0]
 					: undefined;
-			const withAxis = !!controls.axis;
-			// Only a kind that picks the axis can place an x threshold.
+			const axisPicker = controls.axis;
+			const secondaryAxisIds = new Set(
+				(oldPluginSpec?.axes?.secondary ?? []).map((axis) => axis.id),
+			);
+			// Only Scatter can place an x threshold.
 			const mapped = (old as AnyThresholdFields[])
 				.filter(
 					(threshold) =>
-						withAxis || threshold.axis !== DashboardtypesThresholdAxisDTO.x,
+						axisPicker === ThresholdAxisPicker.SCATTER ||
+						threshold.axis !== DashboardtypesThresholdAxisDTO.x,
 				)
 				.map((threshold) =>
-					toThresholdVariant(threshold, variant, withAxis, defaultColumnName),
+					toThresholdVariant(
+						threshold,
+						variant,
+						axisPicker,
+						secondaryAxisIds,
+						defaultColumnName,
+					),
 				);
 			return variant === ThresholdVariant.TABLE
 				? mapped.filter((t) => (t as { columnName?: string }).columnName)
