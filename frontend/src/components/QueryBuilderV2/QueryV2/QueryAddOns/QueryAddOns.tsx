@@ -205,13 +205,16 @@ function QueryAddOns({
 			initializedRef.current = true;
 
 			// Initial seeding from query values on mount. A disabled field never opens.
+			// Bucket options open even when empty: they are what makes a bucket panel.
 			setSelectedViews(
 				offeredAddOns.filter((addOn) => {
 					const resolved = resolvedFields.get(addOn.key);
 
 					return (
 						resolved?.pinned ||
-						(hasValue(get(query, addOn.queryPath)) && !resolved?.disabled)
+						((hasValue(get(query, addOn.queryPath)) ||
+							addOn.key === QueryBuilderField.BucketOptions) &&
+							!resolved?.disabled)
 					);
 				}),
 			);
@@ -502,7 +505,10 @@ function QueryAddOns({
 						{selectedViews.find(
 							(view) => view.key === QueryBuilderField.BucketOptions,
 						) && (
-							<div className="add-on-content" data-testid="bucket-options-content">
+							<div
+								className="add-on-content full-row"
+								data-testid="bucket-options-content"
+							>
 								<BucketOptions
 									bucketOptions={query.bucketOptions}
 									unit={currentQuery.unit}
