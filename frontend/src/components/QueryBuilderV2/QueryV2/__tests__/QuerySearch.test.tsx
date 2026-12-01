@@ -226,6 +226,32 @@ describe('QuerySearch (Integration with Real CodeMirror)', () => {
 		);
 	});
 
+	it('leaves no unhandled rejection when the key suggestions request fails', async () => {
+		const unhandled = jest.fn();
+		process.on('unhandledRejection', unhandled);
+		const mockedGetKeys = jest.mocked(getFieldKeySuggestions);
+		mockedGetKeys.mockClear();
+		mockedGetKeys.mockRejectedValueOnce(
+			new Error('Request failed with status code 500'),
+		);
+
+		render(
+			<QuerySearch
+				onChange={jest.fn()}
+				queryData={initialQueriesMap.logs.builder.queryData[0]}
+				dataSource={DataSource.LOGS}
+			/>,
+		);
+
+		await waitFor(() => expect(mockedGetKeys).toHaveBeenCalled(), {
+			timeout: 2000,
+		});
+		await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+		process.off('unhandledRejection', unhandled);
+
+		expect(unhandled).not.toHaveBeenCalled();
+	});
+
 	it('calls provided onRun on Mod-Enter', async () => {
 		const onRun = jest.fn() as jest.MockedFunction<(q: string) => void>;
 
