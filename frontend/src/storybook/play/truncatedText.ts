@@ -58,3 +58,18 @@ export const hoverTruncatableText = async (
 	await expect(tooltips).toHaveLength(1);
 	await expect(tooltips[0].textContent?.split(text)).toHaveLength(2);
 };
+
+/**
+ * Hovers an element whose tooltip is switched on by the hover that finds it
+ * cut off. `userEvent` dispatches the whole hover before React renders, and a
+ * production build, which has no `act` to render between its events, leaves the
+ * tooltip off for all of it. A second pass finds it on.
+ *
+ * @deprecated Only for NewSelect's `TruncatedTooltip`, which measures on hover
+ * and goes away in favour of `Typography`. Use `hoverTruncatableText`.
+ */
+export const hoverTruncated = async (element: HTMLElement): Promise<void> => {
+	await userEvent.hover(element);
+	await userEvent.unhover(element);
+	await userEvent.hover(element);
+};
