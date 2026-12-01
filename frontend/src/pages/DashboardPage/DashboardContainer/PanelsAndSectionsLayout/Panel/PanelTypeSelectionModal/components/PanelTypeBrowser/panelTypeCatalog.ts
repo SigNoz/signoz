@@ -36,7 +36,6 @@ const PANEL_TYPE_META: Record<PanelKind, PanelTypeMeta> = {
 	'signoz/AreaChartPanel': {
 		group: 'trends',
 		description: 'Stacked volume over time',
-		isNew: true,
 	},
 	'signoz/BarChartPanel': {
 		group: 'compare',
@@ -46,7 +45,6 @@ const PANEL_TYPE_META: Record<PanelKind, PanelTypeMeta> = {
 	'signoz/ScatterPlotPanel': {
 		group: 'compare',
 		description: 'Two values per group, plotted against each other',
-		isNew: true,
 	},
 	'signoz/GeoMapPanel': {
 		group: 'compare',
@@ -65,7 +63,6 @@ const PANEL_TYPE_META: Record<PanelKind, PanelTypeMeta> = {
 	'signoz/HeatmapPanel': {
 		group: 'distributions',
 		description: 'Bucket density over time',
-		isNew: true,
 	},
 	'signoz/NumberPanel': {
 		group: 'single',
@@ -79,7 +76,6 @@ const PANEL_TYPE_META: Record<PanelKind, PanelTypeMeta> = {
 	'signoz/TextPanel': {
 		group: 'docs',
 		description: 'Markdown notes and context',
-		isNew: true,
 	},
 };
 
