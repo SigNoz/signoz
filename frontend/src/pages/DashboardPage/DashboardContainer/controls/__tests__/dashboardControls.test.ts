@@ -34,6 +34,13 @@ describe('resolveControls', () => {
 		expect(controls.panelActions.download).toBe(true);
 	});
 
+	it('drops Rename when the host hides the title it edits', () => {
+		const controls = resolveControls({ title: { name: false } }, false);
+
+		expect(controls.dashboardActions.rename).toBe(false);
+		expect(controls.dashboardActions.clone).toBe(true);
+	});
+
 	it('hides every writing control on a read-only mount, whatever the host asked', () => {
 		const controls = resolveControls(
 			{ dashboardActions: true, panelActions: { edit: true } },
