@@ -25,7 +25,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ErrorStatusCodes:    []int{http.StatusNotFound},
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
@@ -45,7 +45,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
@@ -65,7 +65,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
@@ -85,7 +85,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
@@ -104,7 +104,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
@@ -124,7 +124,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
@@ -144,7 +144,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
@@ -163,7 +163,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
@@ -183,7 +183,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
@@ -203,7 +203,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
@@ -223,7 +223,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
-		handler.WithResourceDefs(traceReadResourceDef()),
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
@@ -231,7 +231,7 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 	return nil
 }
 
-func traceReadResourceDef() handler.TelemetryResourceDef {
+func (provider *provider) traceReadResourceDef() handler.TelemetryResourceDef {
 	return handler.TelemetryResourceDef{
 		Verb:      coretypes.VerbRead,
 		Category:  coretypes.ActionCategoryDataAccess,
