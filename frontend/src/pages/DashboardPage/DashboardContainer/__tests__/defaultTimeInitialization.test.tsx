@@ -21,7 +21,11 @@ const mockSelectorMount = jest.fn() as jest.MockedFunction<
 const mockPanelMount = jest.fn() as jest.MockedFunction<
 	(search: string) => void
 >;
-const mockStore = { resetVariableFetch: jest.fn(), setEditContext: jest.fn() };
+const mockStore = {
+	resetVariableFetch: jest.fn(),
+	setEditContext: jest.fn(),
+	variableValues: {},
+};
 jest.mock('../store/useDashboardStore', () => ({
 	useDashboardStore: (selector: (state: typeof mockStore) => unknown): unknown =>
 		selector(mockStore),
