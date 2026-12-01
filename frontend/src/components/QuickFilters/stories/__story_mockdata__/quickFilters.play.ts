@@ -76,15 +76,16 @@ export const showsLongFilterNames = async (
 	await Promise.all(
 		['quick-filters-added', 'quick-filters-other'].map(async (testId) => {
 			const list = await screen.findByTestId(testId);
-			const [action] = await within(list).findAllByRole(
+			const actions = await within(list).findAllByRole(
 				'button',
 				{ name: /^(Add|Remove)$/ },
 				UNTIL_LOADED,
 			);
+			const listRight = list.getBoundingClientRect().right;
 
-			await expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(
-				list.getBoundingClientRect().right,
-			);
+			actions.forEach((action) => {
+				expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(listRight);
+			});
 		}),
 	);
 };

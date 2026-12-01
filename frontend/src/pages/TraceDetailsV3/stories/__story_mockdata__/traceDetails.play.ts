@@ -302,7 +302,9 @@ export const openPercentileTimeRange = async ({
 	}
 
 	await openSpanPercentile(canvasElement);
-	await userEvent.click(await screen.findByTitle(/^\d+h : /));
+	await userEvent.click(
+		await screen.findByTitle(/^\d+h : /, undefined, untilLoaded),
+	);
 	await waitFor(
 		async () => expect(screen.getByTitle('24h')).toBeVisible(),
 		untilLoaded,
@@ -349,15 +351,11 @@ export const openSpanEvents = async ({
 	);
 };
 
-/** `exception.stacktrace` is an expandable key, so its value sits behind a popover with Expand. */
-export const hoverEventStacktrace = async (
-	context: PageContext,
-): Promise<void> => {
-	const { canvasElement, args } = context;
+const expandButton = (): HTMLElement =>
+	screen.getByRole('button', { name: 'Expand' });
 
-	if (!showsSpanPanel(args) || focusSpanEventCount(traceOf(args)) === 0) {
-		return;
-	}
+const showStacktracePreview = async (context: PageContext): Promise<void> => {
+	const { canvasElement } = context;
 
 	await openSpanEvents(context);
 
@@ -368,10 +366,26 @@ export const hoverEventStacktrace = async (
 
 	await expect(value).toBeTruthy();
 	await userEvent.hover(value as HTMLElement);
-	await waitFor(
-		() => expect(screen.getByTestId('span-event-attribute-expand')).toBeVisible(),
-		untilLoaded,
-	);
+	await waitFor(() => expect(expandButton()).toBeVisible(), untilLoaded);
+};
+
+/** `exception.stacktrace` is an expandable key, so its value sits behind a popover with Expand. */
+export const hoverEventStacktrace = async (
+	context: PageContext,
+): Promise<void> => {
+	const { args } = context;
+
+	if (!showsSpanPanel(args) || focusSpanEventCount(traceOf(args)) === 0) {
+		return;
+	}
+
+	await showStacktracePreview(context);
+
+	// Held-open tooltips elsewhere on the page would fail the check below.
+	if (args.tooltipsOpen) {
+		return;
+	}
+
 	await new Promise((resolve) => {
 		setTimeout(resolve, PAST_TOOLTIP_DELAY_MS);
 	});
@@ -387,15 +401,15 @@ export const expandEventStacktrace = async (
 		return;
 	}
 
-	await hoverEventStacktrace(context);
-	await userEvent.click(screen.getByTestId('span-event-attribute-expand'));
+	await showStacktracePreview(context);
+	await userEvent.click(expandButton());
 
 	await waitFor(async () => {
 		await expect(
 			screen.getByRole('dialog', { name: 'exception.stacktrace' }),
 		).toBeVisible();
 		await expect(
-			screen.queryByTestId('span-event-attribute-preview-popup'),
+			screen.queryByRole('button', { name: 'Expand' }),
 		).not.toBeInTheDocument();
 	}, untilLoaded);
 };
