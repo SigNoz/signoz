@@ -1,0 +1,96 @@
+import { comboboxAt } from '../../../drivers/combobox';
+import {
+	expect,
+	PanelKind,
+	PATH,
+	QueryRange,
+	ramp,
+	Section,
+	SINGLE_PANEL_ID,
+	singlePanelDashboard,
+	test,
+} from '../../../drivers/panel-config';
+
+// Scope: the Axes section's primary side and secondary axis list, saved from
+// the editor, read back from the stored spec and drawn after a reload.
+
+const SERIES = QueryRange.timeSeries([
+	{ labels: { 'service.name': 'adservice' }, points: ramp(24, 10, 80) },
+	{ labels: { 'service.name': 'cartservice' }, points: ramp(24, 20, 60) },
+]);
+
+test.describe('Dashboards — editor axes', () => {
+	test('TC-01 a secondary axis and a right-hand primary axis persist and render', async ({
+		authedPage: page,
+		dashboards,
+		queryRange,
+		editor,
+		panels,
+		config,
+	}) => {
+		await queryRange.respond(SERIES);
+		const id = await dashboards.seedAndEdit(
+			singlePanelDashboard({ kind: PanelKind.TimeSeries }),
+			SINGLE_PANEL_ID,
+		);
+
+		await editor.section.expand(Section.axes);
+		await config.axes.primarySide('right').click();
+		await config.axes.addButton().click();
+		const axis = config.axes.row(0);
+		await expect(axis.root()).toBeVisible();
+		await axis.softMax().fill('95');
+		await comboboxAt(page, axis.series()).pick('A');
+		await axis.save().click();
+		await expect(axis.view()).toContainText('Right · A');
+		await editor.save();
+		await page.waitForURL(PATH.onDashboard(id));
+
+		const { plugin } = await config.saved(id);
+		expect(plugin.axes).toMatchObject({ side: 'right' });
+		expect(plugin.axes?.secondary).toHaveLength(1);
+		expect(plugin.axes?.secondary?.[0]).toMatchObject({
+			side: 'right',
+			softMax: 95,
+			series: ['A'],
+		});
+		expect(plugin.axes?.secondary?.[0].id).not.toBe('');
+
+		const target = panels.panel(SINGLE_PANEL_ID);
+		const expectTwoYAxes = async (): Promise<void> => {
+			await target.waitRendered(PanelKind.TimeSeries);
+			// uPlot draws one `.u-axis` per axis: x, the primary y and the secondary y.
+			await expect(target.root().locator('.u-axis')).toHaveCount(3);
+		};
+		await expectTwoYAxes();
+
+		await dashboards.reload();
+		await expectTwoYAxes();
+	});
+
+	test('TC-02 removing the only secondary axis empties the list in the saved spec', async ({
+		dashboards,
+		editor,
+		config,
+	}) => {
+		const id = await dashboards.seedAndEdit(
+			singlePanelDashboard({
+				kind: PanelKind.TimeSeries,
+				pluginSpec: {
+					axes: { secondary: [{ id: 'lat', unit: 'ms', series: ['A'] }] },
+					thresholds: [{ value: 5, color: '#F1575F', axis: 'lat' }],
+				},
+			}),
+			SINGLE_PANEL_ID,
+		);
+
+		await editor.section.expand(Section.axes);
+		await config.axes.row(0).remove().click();
+		await editor.save();
+
+		const { plugin } = await config.saved(id);
+		expect(plugin.axes?.secondary).toEqual([]);
+		// The threshold that pointed at the removed axis falls back to the primary axis.
+		expect(plugin.thresholds?.[0]).not.toMatchObject({ axis: 'lat' });
+	});
+});
