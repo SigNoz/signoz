@@ -42,9 +42,9 @@ func (UnmarkedFailureKind) Enum() []any {
 // ListTraceSpansParams is shared by every route that returns a list of spans: the route decides
 // which spans it covers, and these narrow and page them.
 type ListTraceSpansParams struct {
-	View         SpanListView `query:"view" description:"A quick filter on the spans the route covers. Without it every span the route covers is returned, in the route's own order. With it only the spans of that kind are returned, in that kind's order. Whether a span is of a kind is decided on the whole trace, not only on the spans that matched query. error_origins: the spans where an error started, meaning error spans with no failing child, by start time. unmarked_failures: spans that are not marked as errors but report a 4xx or 5xx response, a gRPC status other than OK, or an exception event, by start time. time_spent: one span for each group of same-name siblings, by the group's total own time. ai_usage: the spans that carry gen_ai token or cost usage, by cost, or by tokens when none has a cost; each includes those attributes. links: the spans that link to other spans, by start time."`
-	Query        string       `query:"query" description:"Returns only the spans that match a filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, against the span name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event, for example: search('worldpay', attribute). Other terms use the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched."`
-	SelectFields []string     `query:"selectFields" description:"Attributes and resource attributes to include on each span, for example http.route or resource.k8s.pod.name. Without it a span includes only service.name. A field that no returned span has is listed in warnings."`
+	View         SpanListView `query:"view" description:"Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans."`
+	Query        string       `query:"query" description:"A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view."`
+	SelectFields []string     `query:"selectFields" description:"Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only."`
 	Offset       int          `query:"offset" description:"Number of spans to skip. Default: 0."`
 	Limit        int          `query:"limit" description:"Number of spans to return. Default: 50. Maximum: 1000."`
 }
@@ -55,28 +55,28 @@ type ListTraceSpansParams struct {
 type Span struct {
 	SpanID             string            `json:"span_id" required:"true"`
 	TraceID            string            `json:"trace_id" required:"true"`
-	ParentSpanID       string            `json:"parent_span_id" required:"true" description:"ID of the parent span. Empty for a root."`
+	ParentSpanID       string            `json:"parent_span_id" required:"true" description:"Empty for a root."`
 	Name               string            `json:"name" required:"true"`
-	KindString         string            `json:"kind_string" required:"true" description:"Span kind, for example Server, Client or Internal."`
-	TimeUnix           uint64            `json:"time_unix" required:"true" description:"Start time, in milliseconds since the Unix epoch."`
-	DurationNano       uint64            `json:"duration_nano" required:"true" description:"Duration, in nanoseconds."`
-	HasError           bool              `json:"has_error" required:"true" description:"Whether the span is marked as an error."`
-	StatusCodeString   string            `json:"status_code_string" required:"true" description:"OpenTelemetry status code of the span."`
-	StatusMessage      string            `json:"status_message" required:"true" description:"Status message, usually the error text. Empty when the span has none."`
-	ResponseStatusCode string            `json:"response_status_code" required:"true" description:"HTTP or gRPC status code of the response, for example 404. Empty when the span has none."`
-	HTTPMethod         string            `json:"http_method,omitempty" description:"HTTP request method. Left out when the span has none, and in a list unless selected."`
-	HTTPURL            string            `json:"http_url,omitempty" description:"HTTP request URL. Left out when the span has none, and in a list unless selected."`
-	HTTPHost           string            `json:"http_host,omitempty" description:"HTTP host or server address. Left out when the span has none, and in a list unless selected."`
-	ExternalHTTPMethod string            `json:"external_http_method,omitempty" description:"HTTP request method of an outgoing call. Left out when the span has none, and in a list unless selected."`
-	ExternalHTTPURL    string            `json:"external_http_url,omitempty" description:"Host of the URL of an outgoing call. Left out when the span has none, and in a list unless selected."`
-	DBName             string            `json:"db_name,omitempty" description:"Database name. Left out when the span has none, and in a list unless selected."`
-	DBOperation        string            `json:"db_operation,omitempty" description:"Database operation. Left out when the span has none, and in a list unless selected."`
-	TraceState         string            `json:"trace_state,omitempty" description:"W3C trace state. Left out when the span has none, and in a list unless selected."`
-	Scope              Scope             `json:"scope,omitempty" description:"Instrumentation scope. Left out when the span has none, and in a list unless selected."`
-	Resource           map[string]string `json:"resource" required:"true" nullable:"false" description:"Resource attributes. Always includes service.name. A span read by ID has all of them; a span in a list also has the selected ones."`
-	Attributes         map[string]any    `json:"attributes" required:"true" nullable:"false" description:"Span attributes. A span read by ID has all of them; a span in a list has only the selected ones."`
-	Events             []Event           `json:"events" required:"true" nullable:"false" description:"Span events. A span read by ID has all of them; a span in a list has none."`
-	References         []OtelSpanRef     `json:"references" required:"true" nullable:"false" description:"References to other spans: the parent as CHILD_OF, and each span link as FOLLOWS_FROM."`
+	KindString         string            `json:"kind_string" required:"true" description:"For example Server, Client or Internal."`
+	TimeUnix           uint64            `json:"time_unix" required:"true" description:"Start time, in Unix milliseconds."`
+	DurationNano       uint64            `json:"duration_nano" required:"true"`
+	HasError           bool              `json:"has_error" required:"true"`
+	StatusCodeString   string            `json:"status_code_string" required:"true"`
+	StatusMessage      string            `json:"status_message" required:"true" description:"Usually the error text."`
+	ResponseStatusCode string            `json:"response_status_code" required:"true" description:"HTTP or gRPC status code, for example 404."`
+	HTTPMethod         string            `json:"http_method,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	HTTPURL            string            `json:"http_url,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	HTTPHost           string            `json:"http_host,omitempty" description:"Host or server address. Omitted when empty, and in a list unless selected."`
+	ExternalHTTPMethod string            `json:"external_http_method,omitempty" description:"Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
+	ExternalHTTPURL    string            `json:"external_http_url,omitempty" description:"Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
+	DBName             string            `json:"db_name,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	DBOperation        string            `json:"db_operation,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	TraceState         string            `json:"trace_state,omitempty" description:"W3C trace state. Omitted when empty, and in a list unless selected."`
+	Scope              Scope             `json:"scope,omitempty" description:"Instrumentation scope. Omitted when empty, and in a list unless selected."`
+	Resource           map[string]string `json:"resource" required:"true" nullable:"false" description:"Always has service.name. All of them for a span read by ID; the selected ones in a list."`
+	Attributes         map[string]any    `json:"attributes" required:"true" nullable:"false" description:"All of them for a span read by ID; the selected ones in a list."`
+	Events             []Event           `json:"events" required:"true" nullable:"false" description:"All of them for a span read by ID; none in a list."`
+	References         []OtelSpanRef     `json:"references" required:"true" nullable:"false" description:"The parent as CHILD_OF, and each span link as FOLLOWS_FROM."`
 }
 
 // NewSpan returns the span with everything row stores on it: all attributes, resource attributes
@@ -113,36 +113,36 @@ func NewSpan(traceID string, row *StorableSpan) *Span {
 }
 
 type SameNameSiblingStats struct {
-	SpanCount      uint64 `json:"spanCount" required:"true" description:"Number of spans in the group, this span included."`
-	OwnTimeNano    uint64 `json:"ownTimeNano" required:"true" description:"Total own time of the group, in nanoseconds."`
-	ErrorSpanCount uint64 `json:"errorSpanCount" required:"true" description:"Number of spans in the group that are marked as errors."`
+	SpanCount      uint64 `json:"spanCount" required:"true" description:"This span included."`
+	OwnTimeNano    uint64 `json:"ownTimeNano" required:"true"`
+	ErrorSpanCount uint64 `json:"errorSpanCount" required:"true"`
 }
 
 // SpanTreeStats holds what the shape of the trace says about one span. It is computed, never stored.
 type SpanTreeStats struct {
-	Level              uint32                `json:"level" required:"true" description:"Depth in the trace: 0 for a root, 1 for its children, and so on."`
-	ChildCount         uint32                `json:"childCount" required:"true" description:"Number of direct children."`
-	SubtreeSpanCount   uint32                `json:"subtreeSpanCount" required:"true" description:"Number of spans below this one, at any depth."`
-	OwnTimeNano        uint64                `json:"ownTimeNano" required:"true" description:"Time spent in the span itself, in nanoseconds: its duration minus the time its children cover."`
-	ErrorAncestorCount uint32                `json:"errorAncestorCount" required:"true" description:"Number of ancestors in a row, starting at the parent, that are marked as errors. On an error span it shows how far up the error spread."`
-	SameNameSiblings   *SameNameSiblingStats `json:"sameNameSiblings,omitempty" description:"Totals for the spans that share this span's name and parent, this span included. Omitted when no other span does."`
+	Level              uint32                `json:"level" required:"true" description:"0 for a root."`
+	ChildCount         uint32                `json:"childCount" required:"true"`
+	SubtreeSpanCount   uint32                `json:"subtreeSpanCount" required:"true" description:"Spans below this one, at any depth."`
+	OwnTimeNano        uint64                `json:"ownTimeNano" required:"true" description:"Duration minus the time its children cover."`
+	ErrorAncestorCount uint32                `json:"errorAncestorCount" required:"true" description:"Ancestors marked as errors in an unbroken run up from the parent: how far an error spread."`
+	SameNameSiblings   *SameNameSiblingStats `json:"sameNameSiblings,omitempty" description:"Totals for the spans with this span's name and parent. Omitted when it has none."`
 }
 
 type SpanTextMatch struct {
-	Field   string `json:"field" required:"true" description:"Where the word was found: name, status_message, an attribute as attributes.<name> (for example attributes.http.route), a resource attribute as resource.<name> (for example resource.service.name), or an event by its position as events[<index>] (for example events[0])."`
-	Snippet string `json:"snippet" required:"true" description:"The text around the word, about 40 characters on each side, for example: Worldpay declined the card."`
+	Field   string `json:"field" required:"true" description:"name, status_message, attributes.<name>, resource.<name> or events[<index>]."`
+	Snippet string `json:"snippet" required:"true" description:"About 40 characters on each side of the word."`
 }
 
 // SpanItem is an item of every span list: a span, with what the trace says about it.
 type SpanItem struct {
 	Span                Span                `json:"span" required:"true"`
-	TreeStats           SpanTreeStats       `json:"treeStats" required:"true" description:"Numbers computed from the span's place in the trace."`
-	UnmarkedFailureKind UnmarkedFailureKind `json:"unmarkedFailureKind,omitempty" description:"Why the span is in the unmarked_failures list: a 4xx or 5xx response (http_4xx, http_5xx), a gRPC status other than OK (grpc_status), or an exception event (exception_event). Omitted for every other span."`
-	Matches             []SpanTextMatch     `json:"matches,omitempty" nullable:"false" description:"Where the text of the query's search() calls was found, up to three places. A list does not return all attributes or any events, so this is how to see why a span matched. Omitted when the query has no search()."`
+	TreeStats           SpanTreeStats       `json:"treeStats" required:"true"`
+	UnmarkedFailureKind UnmarkedFailureKind `json:"unmarkedFailureKind,omitempty" description:"Why the span is an unmarked failure. Omitted for other spans."`
+	Matches             []SpanTextMatch     `json:"matches,omitempty" nullable:"false" description:"Where the query's search() text was found, up to three places. Omitted when the query has no search()."`
 }
 
 type SpanList struct {
-	Total    uint64     `json:"total" required:"true" description:"Number of spans that match the request, across all pages."`
-	Items    []SpanItem `json:"items" required:"true" nullable:"false" description:"The spans of this page."`
-	Warnings []string   `json:"warnings,omitempty" nullable:"false" description:"Reasons the result may be incomplete, for example a query key that is not known or a selected field that no returned span has. Omitted when there are none."`
+	Total    uint64     `json:"total" required:"true" description:"Matching spans across all pages."`
+	Items    []SpanItem `json:"items" required:"true" nullable:"false"`
+	Warnings []string   `json:"warnings,omitempty" nullable:"false" description:"Why the result may be incomplete, for example an unknown query key or a selected field no returned span has."`
 }
