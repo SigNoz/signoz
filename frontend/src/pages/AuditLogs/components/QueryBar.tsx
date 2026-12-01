@@ -33,7 +33,6 @@ export function QueryBar(): JSX.Element {
 				}}
 				panelType={PANEL_TYPES.LIST}
 				showOnlyWhereClause
-				version="v3"
 			/>
 		</div>
 	);
