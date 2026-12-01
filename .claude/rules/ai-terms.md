@@ -1,6 +1,24 @@
-# AI observability terms
+---
+paths:
+  - "pkg/types/aiobservabilitytypes/**"
+  - "pkg/telemetryschema/aitelemetryschema/**"
+  - "pkg/statementbuilder/aistatementbuilder/**"
+  - "pkg/types/llmpricingruletypes/**"
+  - "pkg/modules/llmpricingrule/**"
+  - "pkg/modules/spanmapper/**"
+  - "pkg/modules/tracedetail/**"
+  - "pkg/types/spantypes/**"
+  - "frontend/src/container/LLMObservability/**"
+  - "frontend/src/pages/LLMObservability/**"
+  - "frontend/src/pages/TraceDetailsV3/**"
+  - "tests/integration/tests/querierai/**"
+  - "tests/integration/tests/tracedetail/**"
+  - "tests/e2e/tests/llm-o11y/**"
+---
 
-One name for each thing, in field names, descriptions, column aliases, UI text and tests. The names are those of the AI explorer's per-trace fields, `TraceAggregateFields` in `pkg/telemetryschema/aitelemetryschema/const.go`.
+# AI observability glossary
+
+The names for AI observability concepts, so code and instructions use them without redefining them: in field names, descriptions, column aliases, UI text and tests. They match the AI explorer's per-trace fields, `TraceAggregateFields` in `pkg/telemetryschema/aitelemetryschema/const.go`.
 
 - **LLM call**: a span with `gen_ai.request.model`. Its count is `llm_call_count`, or `llmCallCount` in a camelCase response.
 - **Tool call**: a span with `gen_ai.tool.name`. Its count is `tool_call_count`, or `toolCallCount`.
