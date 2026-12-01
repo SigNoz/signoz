@@ -55,7 +55,6 @@ type WaterfallSpan struct {
 	Span
 	Flags      uint32 `json:"flags" required:"true"`
 	IsRemote   string `json:"is_remote" required:"true"`
-	Kind       int32  `json:"-"`
 	StatusCode int16  `json:"status_code,omitempty"`
 
 	// The formatted fields hold the span's gen_ai messages or tool call in the OTel GenAI shape, omitted
@@ -70,8 +69,8 @@ type WaterfallSpan struct {
 	HasChildren      bool             `json:"has_children" required:"true"`
 	Level            uint64           `json:"level" required:"true"`
 
-	// used only for service time calculation
-	ServiceName string `json:"-"`
+	// TimeUnix is in milliseconds, too coarse to order spans by.
+	timeUnixNano uint64
 }
 
 // StorableSpan is the ClickHouse scan struct for the v3 waterfall query.
@@ -80,7 +79,6 @@ type StorableSpan struct {
 	DurationNano       uint64                        `ch:"duration_nano"`
 	SpanID             string                        `ch:"span_id"`
 	HasError           bool                          `ch:"has_error"`
-	Kind               int8                          `ch:"kind"`
 	ServiceName        string                        `ch:"resource_string_service$$name"`
 	Name               string                        `ch:"name"`
 	AttributesString   map[string]string             `ch:"attributes_string"`
@@ -125,16 +123,16 @@ func (item *MinimalSpan) ToWaterfallSpan(traceID string) *WaterfallSpan {
 			SpanID:       item.SpanID,
 			TraceID:      traceID,
 			ParentSpanID: item.ParentSpanID,
-			TimeUnix:     uint64(item.StartTime.UnixNano()),
+			TimeUnix:     uint64(item.StartTime.UnixMilli()),
 			DurationNano: item.DurationNano,
 			HasError:     item.HasError,
 			Resource:     map[string]string{"service.name": item.ServiceName},
-			Scope:        Scope{},
 			Attributes:   make(map[string]any),
 			Events:       make([]Event, 0),
+			References:   make([]OtelSpanRef, 0),
 		},
-		ServiceName: item.ServiceName,
-		Children:    make([]*WaterfallSpan, 0),
+		Children:     make([]*WaterfallSpan, 0),
+		timeUnixNano: uint64(item.StartTime.UnixNano()),
 	}
 }
 
@@ -156,24 +154,25 @@ func NewMissingWaterfallSpan(spanID, traceID string, timeUnixNano, durationNano 
 			SpanID:       spanID,
 			TraceID:      traceID,
 			Name:         "Missing Span",
-			TimeUnix:     timeUnixNano,
+			TimeUnix:     timeUnixNano / 1_000_000,
 			DurationNano: durationNano,
 			Events:       make([]Event, 0),
 			Attributes:   make(map[string]any),
 			Resource:     make(map[string]string),
-			Scope:        Scope{},
+			References:   make([]OtelSpanRef, 0),
 		},
-		Children: make([]*WaterfallSpan, 0),
+		Children:     make([]*WaterfallSpan, 0),
+		timeUnixNano: timeUnixNano,
 	}
 }
 
 // SortChildren recursively sorts children of each span by TimeUnixNano then Name.
 func (ws *WaterfallSpan) SortChildren() {
 	sort.Slice(ws.Children, func(i, j int) bool {
-		if ws.Children[i].TimeUnix == ws.Children[j].TimeUnix {
+		if ws.Children[i].timeUnixNano == ws.Children[j].timeUnixNano {
 			return ws.Children[i].Name < ws.Children[j].Name
 		}
-		return ws.Children[i].TimeUnix < ws.Children[j].TimeUnix
+		return ws.Children[i].timeUnixNano < ws.Children[j].timeUnixNano
 	})
 	for _, child := range ws.Children {
 		child.SortChildren()
@@ -305,21 +304,17 @@ func (item *StorableSpan) UnmarshalledRefs() []OtelSpanRef {
 }
 
 func (item *StorableSpan) ToWaterfallSpan(traceID string) *WaterfallSpan {
-	span := NewSpan(traceID, item)
-	// The waterfall orders spans in nanoseconds and converts to milliseconds when it builds the response.
-	span.TimeUnix = uint64(item.StartTime.UnixNano())
 	formatted := aiobservabilitytypes.FormatMessages(item.AttributesJSON.Nest())
 	return &WaterfallSpan{
-		Span:              *span,
+		Span:              *NewSpan(traceID, item),
 		Flags:             item.Flags,
 		IsRemote:          item.IsRemote,
-		Kind:              int32(item.Kind),
 		StatusCode:        item.StatusCode,
 		Children:          make([]*WaterfallSpan, 0),
-		ServiceName:       item.ServiceName,
 		FormattedInput:    formatted.Input,
 		FormattedOutput:   formatted.Output,
 		FormatterWarnings: formatted.Warnings,
+		timeUnixNano:      uint64(item.StartTime.UnixNano()),
 	}
 }
 

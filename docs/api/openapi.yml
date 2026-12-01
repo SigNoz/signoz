@@ -13196,41 +13196,36 @@ components:
       properties:
         attributes:
           additionalProperties: {}
-          description: All of them for a span read by ID; the selected ones in a list.
           type: object
         db_name:
-          description: Omitted when empty, and in a list unless selected.
+          description: Omitted when empty.
           type: string
         db_operation:
-          description: Omitted when empty, and in a list unless selected.
+          description: Omitted when empty.
           type: string
         duration_nano:
           minimum: 0
           type: integer
         events:
-          description: All of them for a span read by ID; none in a list.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
           type: array
         external_http_method:
-          description: Method of an outgoing HTTP call. Omitted when empty, and in
-            a list unless selected.
+          description: Method of an outgoing HTTP call. Omitted when empty.
           type: string
         external_http_url:
-          description: Host of an outgoing HTTP call. Omitted when empty, and in a
-            list unless selected.
+          description: Host of an outgoing HTTP call. Omitted when empty.
           type: string
         has_error:
           type: boolean
         http_host:
-          description: Host or server address. Omitted when empty, and in a list unless
-            selected.
+          description: Host or server address. Omitted when empty.
           type: string
         http_method:
-          description: Omitted when empty, and in a list unless selected.
+          description: Omitted when empty.
           type: string
         http_url:
-          description: Omitted when empty, and in a list unless selected.
+          description: Omitted when empty.
           type: string
         kind_string:
           description: For example Server, Client or Internal.
@@ -13248,8 +13243,7 @@ components:
         resource:
           additionalProperties:
             type: string
-          description: Always has service.name. All of them for a span read by ID;
-            the selected ones in a list.
+          description: Always has service.name.
           type: object
         response_status_code:
           description: HTTP or gRPC status code, for example 404.
@@ -13257,8 +13251,7 @@ components:
         scope:
           allOf:
           - $ref: '#/components/schemas/SpantypesScope'
-          description: Instrumentation scope. Omitted when empty, and in a list unless
-            selected.
+          description: Instrumentation scope. Omitted when empty.
         span_id:
           type: string
         status_code_string:
@@ -13273,7 +13266,7 @@ components:
         trace_id:
           type: string
         trace_state:
-          description: W3C trace state. Omitted when empty, and in a list unless selected.
+          description: W3C trace state. Omitted when empty.
           type: string
       required:
       - span_id
@@ -13334,7 +13327,11 @@ components:
             $ref: '#/components/schemas/SpantypesSpanTextMatch'
           type: array
         span:
-          $ref: '#/components/schemas/SpantypesSpan'
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpan'
+          description: service.name and the selected resource attributes, the selected
+            attributes, no events, and an optional key such as http_method only when
+            selected.
         treeStats:
           $ref: '#/components/schemas/SpantypesSpanTreeStats'
         unmarkedFailureKind:
@@ -13575,34 +13572,25 @@ components:
       properties:
         attributes:
           additionalProperties: {}
-          description: Span attributes. A span read by ID has all of them; a span
-            in a list has only the selected ones.
           type: object
         db_name:
-          description: Database name. Left out when the span has none, and in a list
-            unless selected.
+          description: Omitted when empty.
           type: string
         db_operation:
-          description: Database operation. Left out when the span has none, and in
-            a list unless selected.
+          description: Omitted when empty.
           type: string
         duration_nano:
-          description: Duration, in nanoseconds.
           minimum: 0
           type: integer
         events:
-          description: Span events. A span read by ID has all of them; a span in a
-            list has none.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
           type: array
         external_http_method:
-          description: HTTP request method of an outgoing call. Left out when the
-            span has none, and in a list unless selected.
+          description: Method of an outgoing HTTP call. Omitted when empty.
           type: string
         external_http_url:
-          description: Host of the URL of an outgoing call. Left out when the span
-            has none, and in a list unless selected.
+          description: Host of an outgoing HTTP call. Omitted when empty.
           type: string
         formattedInput:
           $ref: '#/components/schemas/AiobservabilitytypesInputMessages'
@@ -13613,67 +13601,56 @@ components:
             type: string
           type: array
         has_error:
-          description: Whether the span is marked as an error.
           type: boolean
         http_host:
-          description: HTTP host or server address. Left out when the span has none,
-            and in a list unless selected.
+          description: Host or server address. Omitted when empty.
           type: string
         http_method:
-          description: HTTP request method. Left out when the span has none, and in
-            a list unless selected.
+          description: Omitted when empty.
           type: string
         http_url:
-          description: HTTP request URL. Left out when the span has none, and in a
-            list unless selected.
+          description: Omitted when empty.
           type: string
         kind_string:
-          description: Span kind, for example Server, Client or Internal.
+          description: For example Server, Client or Internal.
           type: string
         name:
           type: string
         parent_span_id:
-          description: ID of the parent span. Empty for a root.
+          description: Empty for a root.
           type: string
         references:
-          description: 'References to other spans: the parent as CHILD_OF, and each
-            span link as FOLLOWS_FROM.'
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
-          description: Resource attributes. Always includes service.name. A span read
-            by ID has all of them; a span in a list also has the selected ones.
+          description: Always has service.name.
           type: object
         response_status_code:
-          description: HTTP or gRPC status code of the response, for example 404.
-            Empty when the span has none.
+          description: HTTP or gRPC status code, for example 404.
           type: string
         scope:
           allOf:
           - $ref: '#/components/schemas/SpantypesScope'
-          description: Instrumentation scope. Left out when the span has none, and
-            in a list unless selected.
+          description: Instrumentation scope. Omitted when empty.
         span_id:
           type: string
         status_code_string:
-          description: OpenTelemetry status code of the span.
           type: string
         status_message:
-          description: Status message, usually the error text. Empty when the span
-            has none.
+          description: Usually the error text.
           type: string
         time_unix:
-          description: Start time, in milliseconds since the Unix epoch.
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
           type: string
         trace_state:
-          description: W3C trace state. Left out when the span has none, and in a
-            list unless selected.
+          description: W3C trace state. Omitted when empty.
           type: string
       required:
       - span_id
@@ -13820,34 +13797,25 @@ components:
       properties:
         attributes:
           additionalProperties: {}
-          description: Span attributes. A span read by ID has all of them; a span
-            in a list has only the selected ones.
           type: object
         db_name:
-          description: Database name. Left out when the span has none, and in a list
-            unless selected.
+          description: Omitted when empty.
           type: string
         db_operation:
-          description: Database operation. Left out when the span has none, and in
-            a list unless selected.
+          description: Omitted when empty.
           type: string
         duration_nano:
-          description: Duration, in nanoseconds.
           minimum: 0
           type: integer
         events:
-          description: Span events. A span read by ID has all of them; a span in a
-            list has none.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
           type: array
         external_http_method:
-          description: HTTP request method of an outgoing call. Left out when the
-            span has none, and in a list unless selected.
+          description: Method of an outgoing HTTP call. Omitted when empty.
           type: string
         external_http_url:
-          description: Host of the URL of an outgoing call. Left out when the span
-            has none, and in a list unless selected.
+          description: Host of an outgoing HTTP call. Omitted when empty.
           type: string
         flags:
           minimum: 0
@@ -13863,24 +13831,20 @@ components:
         has_children:
           type: boolean
         has_error:
-          description: Whether the span is marked as an error.
           type: boolean
         http_host:
-          description: HTTP host or server address. Left out when the span has none,
-            and in a list unless selected.
+          description: Host or server address. Omitted when empty.
           type: string
         http_method:
-          description: HTTP request method. Left out when the span has none, and in
-            a list unless selected.
+          description: Omitted when empty.
           type: string
         http_url:
-          description: HTTP request URL. Left out when the span has none, and in a
-            list unless selected.
+          description: Omitted when empty.
           type: string
         is_remote:
           type: string
         kind_string:
-          description: Span kind, for example Server, Client or Internal.
+          description: For example Server, Client or Internal.
           type: string
         level:
           minimum: 0
@@ -13888,52 +13852,45 @@ components:
         name:
           type: string
         parent_span_id:
-          description: ID of the parent span. Empty for a root.
+          description: Empty for a root.
           type: string
         references:
-          description: 'References to other spans: the parent as CHILD_OF, and each
-            span link as FOLLOWS_FROM.'
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
-          description: Resource attributes. Always includes service.name. A span read
-            by ID has all of them; a span in a list also has the selected ones.
+          description: Always has service.name.
           type: object
         response_status_code:
-          description: HTTP or gRPC status code of the response, for example 404.
-            Empty when the span has none.
+          description: HTTP or gRPC status code, for example 404.
           type: string
         scope:
           allOf:
           - $ref: '#/components/schemas/SpantypesScope'
-          description: Instrumentation scope. Left out when the span has none, and
-            in a list unless selected.
+          description: Instrumentation scope. Omitted when empty.
         span_id:
           type: string
         status_code:
           type: integer
         status_code_string:
-          description: OpenTelemetry status code of the span.
           type: string
         status_message:
-          description: Status message, usually the error text. Empty when the span
-            has none.
+          description: Usually the error text.
           type: string
         sub_tree_node_count:
           minimum: 0
           type: integer
         time_unix:
-          description: Start time, in milliseconds since the Unix epoch.
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
           type: string
         trace_state:
-          description: W3C trace state. Left out when the span has none, and in a
-            list unless selected.
+          description: W3C trace state. Omitted when empty.
           type: string
       required:
       - span_id

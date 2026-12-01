@@ -64,18 +64,18 @@ type Span struct {
 	StatusCodeString   string            `json:"status_code_string" required:"true"`
 	StatusMessage      string            `json:"status_message" required:"true" description:"Usually the error text."`
 	ResponseStatusCode string            `json:"response_status_code" required:"true" description:"HTTP or gRPC status code, for example 404."`
-	HTTPMethod         string            `json:"http_method,omitempty" description:"Omitted when empty, and in a list unless selected."`
-	HTTPURL            string            `json:"http_url,omitempty" description:"Omitted when empty, and in a list unless selected."`
-	HTTPHost           string            `json:"http_host,omitempty" description:"Host or server address. Omitted when empty, and in a list unless selected."`
-	ExternalHTTPMethod string            `json:"external_http_method,omitempty" description:"Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
-	ExternalHTTPURL    string            `json:"external_http_url,omitempty" description:"Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
-	DBName             string            `json:"db_name,omitempty" description:"Omitted when empty, and in a list unless selected."`
-	DBOperation        string            `json:"db_operation,omitempty" description:"Omitted when empty, and in a list unless selected."`
-	TraceState         string            `json:"trace_state,omitempty" description:"W3C trace state. Omitted when empty, and in a list unless selected."`
-	Scope              Scope             `json:"scope,omitempty" description:"Instrumentation scope. Omitted when empty, and in a list unless selected."`
-	Resource           map[string]string `json:"resource" required:"true" nullable:"false" description:"Always has service.name. All of them for a span read by ID; the selected ones in a list."`
-	Attributes         map[string]any    `json:"attributes" required:"true" nullable:"false" description:"All of them for a span read by ID; the selected ones in a list."`
-	Events             []Event           `json:"events" required:"true" nullable:"false" description:"All of them for a span read by ID; none in a list."`
+	HTTPMethod         string            `json:"http_method,omitempty" description:"Omitted when empty."`
+	HTTPURL            string            `json:"http_url,omitempty" description:"Omitted when empty."`
+	HTTPHost           string            `json:"http_host,omitempty" description:"Host or server address. Omitted when empty."`
+	ExternalHTTPMethod string            `json:"external_http_method,omitempty" description:"Method of an outgoing HTTP call. Omitted when empty."`
+	ExternalHTTPURL    string            `json:"external_http_url,omitempty" description:"Host of an outgoing HTTP call. Omitted when empty."`
+	DBName             string            `json:"db_name,omitempty" description:"Omitted when empty."`
+	DBOperation        string            `json:"db_operation,omitempty" description:"Omitted when empty."`
+	TraceState         string            `json:"trace_state,omitempty" description:"W3C trace state. Omitted when empty."`
+	Scope              Scope             `json:"scope,omitempty" description:"Instrumentation scope. Omitted when empty."`
+	Resource           map[string]string `json:"resource" required:"true" nullable:"false" description:"Always has service.name."`
+	Attributes         map[string]any    `json:"attributes" required:"true" nullable:"false"`
+	Events             []Event           `json:"events" required:"true" nullable:"false"`
 	References         []OtelSpanRef     `json:"references" required:"true" nullable:"false" description:"The parent as CHILD_OF, and each span link as FOLLOWS_FROM."`
 }
 
@@ -135,7 +135,7 @@ type SpanTextMatch struct {
 
 // SpanItem is an item of every span list: a span, with what the trace says about it.
 type SpanItem struct {
-	Span                Span                `json:"span" required:"true"`
+	Span                Span                `json:"span" required:"true" description:"service.name and the selected resource attributes, the selected attributes, no events, and an optional key such as http_method only when selected."`
 	TreeStats           SpanTreeStats       `json:"treeStats" required:"true"`
 	UnmarkedFailureKind UnmarkedFailureKind `json:"unmarkedFailureKind,omitempty" description:"Why the span is an unmarked failure. Omitted for other spans."`
 	Matches             []SpanTextMatch     `json:"matches,omitempty" nullable:"false" description:"Where the query's search() text was found, up to three places. Omitted when the query has no search()."`
