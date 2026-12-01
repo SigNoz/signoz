@@ -106,7 +106,6 @@ function OtherFilters({
 					color="inherit"
 					as="span"
 					display="block"
-					minWidth={0}
 					textOverflow="ellipsis"
 				>
 					{filter.name}
