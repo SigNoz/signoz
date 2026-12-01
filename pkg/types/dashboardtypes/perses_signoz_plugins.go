@@ -223,7 +223,11 @@ type TimeSeriesPanelSpec struct {
 	ChartAppearance TimeSeriesChartAppearance `json:"chartAppearance" description:"Line drawing options."`
 	Axes            Axes                      `json:"axes" description:"Y axis bounds and scale."`
 	Legend          Legend                    `json:"legend" description:"Legend placement and series colors."`
-	Thresholds      []ThresholdWithLabel      `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values."`
+	Thresholds      []AxisThreshold           `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
+}
+
+func (s TimeSeriesPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds)
 }
 
 type TimeSeriesChartAppearance struct {
@@ -239,7 +243,11 @@ type BarChartPanelSpec struct {
 	Formatting    PanelFormatting       `json:"formatting" description:"Unit and decimal precision of the values."`
 	Axes          Axes                  `json:"axes" description:"Y axis bounds and scale."`
 	Legend        Legend                `json:"legend" description:"Legend placement and series colors."`
-	Thresholds    []ThresholdWithLabel  `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values."`
+	Thresholds    []AxisThreshold       `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
+}
+
+func (s BarChartPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds)
 }
 
 type AreaChartPanelSpec struct {
@@ -248,7 +256,11 @@ type AreaChartPanelSpec struct {
 	ChartAppearance AreaChartAppearance    `json:"chartAppearance" description:"Line and fill drawing options."`
 	Axes            Axes                   `json:"axes" description:"Y axis bounds and scale."`
 	Legend          Legend                 `json:"legend" description:"Legend placement and series colors."`
-	Thresholds      []ThresholdWithLabel   `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values."`
+	Thresholds      []AxisThreshold        `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
+}
+
+func (s AreaChartPanelSpec) validate() error {
+	return validateAxes(s.Axes, s.Thresholds)
 }
 
 // AreaChartAppearance repeats the line-drawing fields rather than embedding
@@ -686,9 +698,53 @@ type TextPresentation struct {
 // ══════════════════════════════════════════════
 
 type Axes struct {
-	SoftMin    *float64 `json:"softMin" description:"The lowest value the Y axis always shows; data below it still extends the axis. Null fits the data."`
-	SoftMax    *float64 `json:"softMax" description:"The highest value the Y axis always shows; data above it still extends the axis. Null fits the data."`
-	IsLogScale bool     `json:"isLogScale" description:"Whether the Y axis uses a logarithmic scale."`
+	SoftMin    *float64        `json:"softMin" description:"The lowest value the Y axis always shows; data below it still extends the axis. Null fits the data."`
+	SoftMax    *float64        `json:"softMax" description:"The highest value the Y axis always shows; data above it still extends the axis. Null fits the data."`
+	IsLogScale bool            `json:"isLogScale" description:"Whether the Y axis uses a logarithmic scale."`
+	Side       AxisSide        `json:"side" description:"The plot edge the primary Y axis is drawn on: left (default) or right."`
+	Secondary  []SecondaryAxis `json:"secondary" validate:"dive" description:"Further Y axes. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines."`
+}
+
+type SecondaryAxis struct {
+	ID              string               `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axis refers to it."`
+	Unit            string               `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
+	Side            AxisSide             `json:"side" description:"The plot edge the axis is drawn on: left (default) or right."`
+	SoftMin         *float64             `json:"softMin" description:"The lowest value the axis always shows; data below it still extends the axis. Null fits the data."`
+	SoftMax         *float64             `json:"softMax" description:"The highest value the axis always shows; data above it still extends the axis. Null fits the data."`
+	IsLogScale      bool                 `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
+	Series          []string             `json:"series" description:"Column keys drawn on this axis: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
+	ChartAppearance *AxisChartAppearance `json:"chartAppearance" description:"Set fields override the panel's chartAppearance for every series on this axis. Bar ignores it."`
+}
+
+type AxisChartAppearance struct {
+	LineInterpolation *LineInterpolation `json:"lineInterpolation,omitempty" description:"How points are joined: linear, spline, step_after or step_before. Null inherits the panel."`
+	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Null inherits the panel."`
+}
+
+func validateAxes(axes Axes, thresholds []AxisThreshold) error {
+	ids := make(map[string]struct{}, len(axes.Secondary))
+	seriesAxis := map[string]string{}
+	for i, axis := range axes.Secondary {
+		if _, dup := ids[axis.ID]; dup {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].id %q is already used by another axis", i, axis.ID)
+		}
+		ids[axis.ID] = struct{}{}
+		for _, key := range axis.Series {
+			if owner, dup := seriesAxis[key]; dup {
+				return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].series: %q is already on axis %q", i, key, owner)
+			}
+			seriesAxis[key] = axis.ID
+		}
+	}
+	for i, threshold := range thresholds {
+		if threshold.Axis == "" {
+			continue
+		}
+		if _, ok := ids[threshold.Axis]; !ok {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "thresholds[%d].axis %q matches no axes.secondary id", i, threshold.Axis)
+		}
+	}
+	return nil
 }
 
 // HeaderOptions controls the panel card's header strip — the title/description
@@ -754,6 +810,11 @@ type ComparisonThreshold struct {
 	Unit     string             `json:"unit" description:"The unit id of value, such as ms or percent. Empty means the panel's unit, or the column's unit for a table threshold. Prefer the panel's unit; a different unit works only when it converts to it, such as s against a panel in ms."`
 	Color    string             `json:"color" validate:"required" required:"true" description:"The CSS color applied to the text or background, per format, while the threshold is active. For example #F1575F matches the SigNoz red preset; CSS named colors such as red also work."`
 	Format   ThresholdFormat    `json:"format" description:"What the color is applied to: text (default) or background."`
+}
+
+type AxisThreshold struct {
+	ThresholdWithLabel
+	Axis string `json:"axis" description:"Id of the secondary axis the line is drawn on. Empty means the primary axis."`
 }
 
 type ScatterPlotThreshold struct {
@@ -1095,6 +1156,44 @@ func (as *AxisScale) UnmarshalJSON(data []byte) error {
 		return nil
 	default:
 		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid axis scale %q: must be `auto`, `linear`, `log`, or `symlog`", v)
+	}
+}
+
+// AxisSide is the plot edge a Y axis is drawn on.
+type AxisSide struct{ valuer.String }
+
+var (
+	AxisSideLeft  = AxisSide{valuer.NewString("left")} // default
+	AxisSideRight = AxisSide{valuer.NewString("right")}
+)
+
+func (AxisSide) Enum() []any {
+	return []any{AxisSideLeft, AxisSideRight}
+}
+
+func (as AxisSide) ValueOrDefault() string {
+	if as.IsZero() {
+		return AxisSideLeft.StringValue()
+	}
+	return as.StringValue()
+}
+
+func (as AxisSide) MarshalJSON() ([]byte, error) {
+	return json.Marshal(as.ValueOrDefault())
+}
+
+func (as *AxisSide) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "invalid axis side: must be a string, one of `left` or `right`")
+	}
+	val := AxisSide{valuer.NewString(v)}
+	switch val {
+	case AxisSideLeft, AxisSideRight:
+		*as = val
+		return nil
+	default:
+		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid axis side %q: must be `left` or `right`", v)
 	}
 }
 
