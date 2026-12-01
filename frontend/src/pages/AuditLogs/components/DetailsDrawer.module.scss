@@ -55,3 +55,10 @@
 	background: var(--drawer-background);
 	z-index: 10;
 }
+
+.dataViewer {
+	:global(.pretty-view__search-wrapper),
+	:global(.pretty-view__search-input) {
+		background: var(--drawer-background);
+	}
+}

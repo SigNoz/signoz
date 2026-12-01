@@ -139,7 +139,7 @@ export const DetailsDrawer = ({
 					</DetailsField>
 				</div>
 			) : null}
-			<div>
+			<div className={styles.dataViewer}>
 				<DataViewer
 					data={activeLog ? activeLog : {}}
 					drawerKey="audit-log-detail"
