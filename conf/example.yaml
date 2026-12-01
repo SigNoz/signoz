@@ -169,6 +169,7 @@ apiserver:
     # Gzip responses on the fly. Turn off when a proxy in front already compresses.
     # That proxy must then add "Vary: Accept-Encoding" (nginx: gzip_vary on), or a
     # shared cache can hand a gzip copy to a client that did not ask for one.
+    # Web files shipped with a .gz twin are served precompressed either way.
     enabled: true
 
 ##################### Querier #####################
