@@ -10,7 +10,7 @@ export function TimeCell({ date }: TimeCellProps): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 
 	return (
-		<TanStackTable.Text>
+		<TanStackTable.Text data-testid="audit-logs-time-cell">
 			{formatTimezoneAdjustedTimestamp(date, DATE_TIME_FORMATS.ISO_DATETIME_MS)}
 		</TanStackTable.Text>
 	);
