@@ -63,7 +63,6 @@ export const QuickFiltersSource = {
 	AUDIT_LOGS: QuickfiltertypesSourceDTO.audit,
 	/** No saved filter list: renders `config` as given. */
 	INFRA_MONITORING: 'infra-monitoring',
-	AUDIT_LOGS: QuickfiltertypesSourceDTO.audit,
 } as const;
 
 export type QuickFiltersSource =

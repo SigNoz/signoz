@@ -13504,7 +13504,6 @@ export enum SavedviewtypesSourceDTO {
 	logs = 'logs',
 	metrics = 'metrics',
 	meter = 'meter',
-	audit = 'audit',
 	ai_observability = 'ai_observability',
 	audit = 'audit',
 }
