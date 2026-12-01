@@ -4,7 +4,6 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import {
 	parseAsInteger,
-	parseAsString,
 	parseAsStringLiteral,
 	useQueryState,
 	type Options,
@@ -40,6 +39,3 @@ export const useSortOrder = (): UseQueryStateReturn<
 
 export const usePage = (): UseQueryStateReturn<number, number> =>
 	useQueryState('page', parseAsInteger.withDefault(1).withOptions(opts));
-
-export const useSearch = (): UseQueryStateReturn<string, string> =>
-	useQueryState('search', parseAsString.withDefault('').withOptions(opts));
