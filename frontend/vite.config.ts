@@ -6,6 +6,7 @@ import type { Plugin, TransformResult, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
+import { MONACO_STRIPPED_FEATURES } from './plugins/rules/shared/monaco-stripped-features.mjs';
 import type {
 	Appcues,
 	Posthog,
@@ -73,6 +74,10 @@ function rawMarkdownPlugin(): Plugin {
 		},
 	};
 }
+
+// Monaco contributions that need a provider SigNoz never registers. monaco-editor
+// declares no `sideEffects`, so its bare imports keep all of them.
+const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
 
 export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
@@ -181,6 +186,16 @@ export default defineConfig(({ mode }): UserConfig => {
 			outDir: 'build',
 			cssMinify: 'esbuild',
 			rolldownOptions: {
+				treeshake: {
+					moduleSideEffects: [
+						{
+							test: new RegExp(
+								`monaco-editor/esm/vs/editor/contrib/(${MONACO_STRIPPED_FEATURE_NAMES.join('|')})/`,
+							),
+							sideEffects: false,
+						},
+					],
+				},
 				output: {
 					// Without this group Rolldown splits the entry's static graph into ~300
 					// chunks, 324 requests on first load.
