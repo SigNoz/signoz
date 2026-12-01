@@ -28,7 +28,7 @@ import { stepClickTimeRange } from '../../utils/drilldown/chartClickTimeRange';
 import { enrichChartClick } from '../../utils/drilldown/enrichChartClick';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
-import { sortSeriesByMeanDesc } from '../../utils/sortSeriesByMean';
+import { sortSeriesByPlottedHeight } from '../../utils/axes/sortSeriesByPlottedHeight';
 
 import { buildBarChartConfig } from './utils/buildConfig';
 import { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
@@ -72,13 +72,15 @@ function BarPanelRenderer({
 
 	const flatSeries = useMemo(
 		() =>
-			sortSeriesByMeanDesc(
+			sortSeriesByPlottedHeight(
 				flattenTimeSeries(
 					getTimeSeriesResults(data.response),
 					data.legendMap ?? {},
 				),
+				builderQueries,
+				spec.axes,
 			),
-		[data.response, data.legendMap],
+		[data.response, data.legendMap, builderQueries, spec.axes],
 	);
 
 	const config = useMemo(
