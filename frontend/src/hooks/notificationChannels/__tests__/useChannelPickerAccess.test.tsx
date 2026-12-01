@@ -30,17 +30,17 @@ describe('useChannelPickerAccess', () => {
 		);
 		act(() => result.current.onPickerVisibleChange(true));
 
-		await waitFor(() =>
-			expect(result.current.options[1].reason).toContain(formatPermission(denied)),
-		);
+		await waitFor(() => expect(result.current.options[1].state).toBe('denied'));
 		const [open, locked] = result.current.options;
 		expect(open).toMatchObject({
 			value: 'ops-slack',
 			label: 'ops-slack',
-			disabled: false,
+			state: 'allowed',
 			testId: 'picker-option-c1',
 		});
-		expect(locked).toMatchObject({ disabled: true, denied: true });
-		expect(locked.reason).toContain(formatPermission(denied));
+		expect(locked).toMatchObject({
+			state: 'denied',
+			reason: expect.stringContaining(formatPermission(denied)),
+		});
 	});
 });

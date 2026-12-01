@@ -1,10 +1,4 @@
-import React, {
-	type ReactNode,
-	useCallback,
-	useEffect,
-	useMemo,
-	useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Info } from '@signozhq/icons';
 import {
 	DatePicker,
@@ -37,14 +31,8 @@ import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import { useNotifications } from 'hooks/useNotifications';
-import { formatDeniedMessage } from 'lib/authz/components/formatDeniedMessage';
-import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
-import { RuleListPermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
-import { useAppContext } from 'providers/App/App';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import AuthZSelect from 'lib/authz/components/AuthZSelect/AuthZSelect';
-import type { AuthZSelectOption } from 'lib/authz/components/AuthZSelect/types';
-import { deniedReason } from 'lib/authz/components/deniedTooltip';
 import { defaultTo, isEmpty } from 'lodash-es';
 import { useErrorModal } from 'providers/ErrorModalProvider';
 import APIError from 'types/api/error';
@@ -85,7 +73,6 @@ const TZ_OPTIONS: DefaultOptionType[] = ALL_TIME_ZONES.map(
 type AlertRuleScope = 'all' | 'specific';
 
 // Module-level so the useQueries identity stays stable across renders.
-const RULE_LIST_CHECKS = [RuleListPermission];
 
 interface PlannedDowntimeFormData {
 	name: string;
@@ -159,7 +146,9 @@ export function PlannedDowntimeForm(
 		isReadOnly,
 		readOnlyReason,
 		saveChecks,
-		getRuleAccess,
+		ruleOptions,
+		getRuleLockReason,
+		ruleListDenial,
 		onPickerVisibleChange,
 	} = usePlannedDowntimeFormPermissions({
 		initialValues,
@@ -168,36 +157,6 @@ export function PlannedDowntimeForm(
 		isAllRules: alertRuleScope === 'all',
 		selectedRules: selectedTags,
 	});
-
-	const { user } = useAppContext();
-	const ruleList = useAuthZ(RULE_LIST_CHECKS);
-	const isRuleListDenied =
-		!ruleList.isLoading &&
-		!ruleList.error &&
-		!ruleList.isGranted(RuleListPermission);
-
-	const gatedAlertOptions = useMemo(
-		() =>
-			alertOptions.map((option): AuthZSelectOption => ({
-				...getRuleAccess(String(option.value)),
-				value: String(option.value),
-				label:
-					typeof option.label === 'string' ? option.label : String(option.value),
-				testId: `downtime-rule-option-${option.value}`,
-			})),
-		[alertOptions, getRuleAccess],
-	);
-
-	const getRuleLockReason = useCallback(
-		(ruleId: string): ReactNode => {
-			const { disabled, reason, denied } = getRuleAccess(ruleId);
-			if (!disabled || !reason) {
-				return undefined;
-			}
-			return denied ? deniedReason(reason) : reason;
-		},
-		[getRuleAccess],
-	);
 
 	const requiredFieldRule = [{ required: true }];
 
@@ -600,14 +559,12 @@ export function PlannedDowntimeForm(
 									tagRender={noTagRenderer}
 									onChange={handleAlertRulesChange}
 									showSearch
-									options={gatedAlertOptions}
+									options={ruleOptions}
 									data-testid="downtime-alert-rules"
 									onDropdownVisibleChange={onPickerVisibleChange}
 									notFoundContent={
-										isRuleListDenied ? (
-											<span data-testid="downtime-rules-denied">
-												{formatDeniedMessage([RuleListPermission], user.id)}
-											</span>
+										ruleListDenial ? (
+											<span data-testid="downtime-rules-denied">{ruleListDenial}</span>
 										) : isLoading ? (
 											<span>
 												<Spin size="small" /> Loading...

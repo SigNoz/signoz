@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import type { DefaultOptionType } from 'antd/es/select';
 import type { AlertmanagertypesPlannedMaintenanceDTO } from 'api/generated/services/sigNoz.schemas';
 import {
@@ -9,13 +9,17 @@ import {
 import {
 	buildRuleAttachPermission,
 	buildRuleDetachPermission,
+	RuleListPermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
-import { deniedTooltip } from 'lib/authz/components/deniedTooltip';
+import type { AuthZSelectOption } from 'lib/authz/components/AuthZSelect/types';
+import {
+	deniedReason,
+	deniedTooltip,
+} from 'lib/authz/components/deniedTooltip';
+import { formatDeniedMessage } from 'lib/authz/components/formatDeniedMessage';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
-import type {
-	LinkAccess,
-	LinkPermissions,
-} from 'lib/authz/hooks/useLinkPickerAccess/types';
+import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
+import type { LinkPermissions } from 'lib/authz/hooks/useLinkPickerAccess/types';
 import { useLinkPickerAccess } from 'lib/authz/hooks/useLinkPickerAccess/useLinkPickerAccess';
 import { useAppContext } from 'providers/App/App';
 
@@ -35,11 +39,17 @@ export interface UsePlannedDowntimeFormPermissionsReturn {
 	/** The denial a read-only control shows; set whenever editing, so a control keeps its tooltip. */
 	readOnlyReason?: ReactNode;
 	saveChecks: BrandedPermission[];
-	/** Whether a rule can be added or, if the schedule already has it, removed. */
-	getRuleAccess: (ruleId: string) => LinkAccess;
+	/** The rule picker's options, each disabled with the reason when locked. */
+	ruleOptions: AuthZSelectOption[];
+	/** Why a selected rule's tag cannot be removed; undefined when it can. */
+	getRuleLockReason: (ruleId: string) => ReactNode;
+	/** The `rule:list` denial, shown in place of an empty picker. */
+	ruleListDenial?: string;
 	/** Starts the `attach` checks on unsilenced rules once the picker opens. */
 	onPickerVisibleChange: (open: boolean) => void;
 }
+
+const RULE_LIST_CHECKS = [RuleListPermission];
 
 const toIds = (options: DefaultOptionType[]): string[] =>
 	options
@@ -116,6 +126,37 @@ export function usePlannedDowntimeFormPermissions({
 		[scheduleId, storedIds, incomingIds],
 	);
 
+	const ruleOptions = useMemo(
+		() =>
+			alertOptions.map((option): AuthZSelectOption => ({
+				...getAccess(String(option.value)),
+				value: String(option.value),
+				label:
+					typeof option.label === 'string' ? option.label : String(option.value),
+				testId: `downtime-rule-option-${option.value}`,
+			})),
+		[alertOptions, getAccess],
+	);
+
+	const getRuleLockReason = useCallback(
+		(ruleId: string): ReactNode => {
+			const access = getAccess(ruleId);
+			if (access.state === 'allowed') {
+				return undefined;
+			}
+			return access.state === 'denied'
+				? deniedReason(access.reason)
+				: access.reason;
+		},
+		[getAccess],
+	);
+
+	const ruleList = useAuthZ(RULE_LIST_CHECKS);
+	const isRuleListDenied =
+		!ruleList.isLoading &&
+		!ruleList.error &&
+		!ruleList.isGranted(RuleListPermission);
+
 	const readOnlyReason = useMemo(
 		() => (update ? deniedTooltip([update], user.id) : undefined),
 		[update, user.id],
@@ -125,7 +166,11 @@ export function usePlannedDowntimeFormPermissions({
 		isReadOnly: !!update && isOwnerDenied(update),
 		readOnlyReason,
 		saveChecks,
-		getRuleAccess: getAccess,
+		ruleOptions,
+		getRuleLockReason,
+		ruleListDenial: isRuleListDenied
+			? formatDeniedMessage(RULE_LIST_CHECKS, user.id)
+			: undefined,
 		onPickerVisibleChange,
 	};
 }

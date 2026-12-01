@@ -13,12 +13,8 @@ import type {
 
 const NO_CHECKS: BrandedPermission[] = [];
 const NO_IDS: string[] = [];
-const ALLOWED: LinkAccess = { disabled: false, denied: false };
-const PENDING: LinkAccess = {
-	disabled: true,
-	reason: AUTHZ_LOADING_TOOLTIP,
-	denied: false,
-};
+const ALLOWED: LinkAccess = { state: 'allowed' };
+const PENDING: LinkAccess = { state: 'pending', reason: AUTHZ_LOADING_TOOLTIP };
 
 /**
  * Access to each option of a picker that links items to an owner, such as
@@ -78,6 +74,11 @@ export function useLinkPickerAccess({
 		enabled: hasPickerOpened && pickerChecks.length > 0,
 	});
 
+	const results = useMemo(
+		() => ({ ...upfront.permissions, ...picker.permissions }),
+		[upfront.permissions, picker.permissions],
+	);
+
 	const getAccess = useCallback(
 		(id: string): LinkAccess => {
 			if (exempt.has(id)) {
@@ -88,7 +89,6 @@ export function useLinkPickerAccess({
 				(permission) =>
 					!(upfrontSet.has(permission) ? upfront.error : picker.error),
 			);
-			const results = { ...upfront.permissions, ...picker.permissions };
 			// A check reports loading only once its fetch starts, a render after the
 			// picker opens; a missing result keeps the option from flashing enabled.
 			if (required.some((permission) => !results[permission])) {
@@ -99,11 +99,7 @@ export function useLinkPickerAccess({
 				(permission) => !results[permission].isGranted,
 			);
 			return denied.length > 0
-				? {
-						disabled: true,
-						reason: formatDeniedMessage(denied, user.id),
-						denied: true,
-					}
+				? { state: 'denied', reason: formatDeniedMessage(denied, user.id) }
 				: ALLOWED;
 		},
 		[
@@ -111,9 +107,8 @@ export function useLinkPickerAccess({
 			requiredFor,
 			upfrontSet,
 			upfront.error,
-			upfront.permissions,
 			picker.error,
-			picker.permissions,
+			results,
 			user.id,
 		],
 	);

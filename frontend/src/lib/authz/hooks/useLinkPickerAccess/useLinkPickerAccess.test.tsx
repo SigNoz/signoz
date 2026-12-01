@@ -100,9 +100,9 @@ describe('useLinkPickerAccess', () => {
 			upfront: [],
 			picker: [OWNER.attach, item('c').attach],
 		});
-		expect(result.current.getAccess('a').disabled).toBe(false);
-		expect(result.current.getAccess('b').disabled).toBe(false);
-		expect(result.current.getAccess('c').disabled).toBe(true);
+		expect(result.current.getAccess('a').state).toBe('allowed');
+		expect(result.current.getAccess('b').state).toBe('allowed');
+		expect(result.current.getAccess('c').state).toBe('denied');
 	});
 
 	it('tells a refused item from one still being checked', () => {
@@ -124,13 +124,7 @@ describe('useLinkPickerAccess', () => {
 			optionIds: ['a', 'b'],
 		});
 
-		expect(result.current.getAccess('a')).toMatchObject({
-			disabled: true,
-			denied: true,
-		});
-		expect(result.current.getAccess('b')).toMatchObject({
-			disabled: true,
-			denied: false,
-		});
+		expect(result.current.getAccess('a').state).toBe('denied');
+		expect(result.current.getAccess('b').state).toBe('pending');
 	});
 });
