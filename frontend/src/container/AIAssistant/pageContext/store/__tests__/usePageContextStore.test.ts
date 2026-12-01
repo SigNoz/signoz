@@ -112,6 +112,36 @@ describe('usePageContextStore', () => {
 		});
 	});
 
+	it('merges the fields owners add to the same view', () => {
+		register('query', () => ({
+			state: {
+				dataViews: [
+					{ key: 'log_explorer', shape: DataShapeDTO.table, signal: 'logs' },
+				],
+			},
+		}));
+		register('columns', () => ({
+			state: {
+				dataViews: [
+					{
+						key: 'log_explorer',
+						shape: DataShapeDTO.list,
+						visibleFields: [{ name: 'service.name' }],
+					},
+				],
+			},
+		}));
+
+		expect(snapshot().state?.dataViews).toStrictEqual([
+			{
+				key: 'log_explorer',
+				shape: DataShapeDTO.list,
+				signal: 'logs',
+				visibleFields: [{ name: 'service.name' }],
+			},
+		]);
+	});
+
 	it("marks only the focused owner's path, puts it first, and clears focus when that owner leaves", () => {
 		register('panel-a', () => ({ path: [panelNode('a')] }));
 		const leaveB = register('panel-b', () => ({ path: [panelNode('b')] }));
@@ -255,5 +285,23 @@ describe('usePageContextStore', () => {
 		expect(
 			page.activePaths?.map((path) => path.nodes[0].target.resourceId),
 		).toStrictEqual(['e', 'a', 'b', 'c']);
+	});
+
+	it('cuts long value lists and texts to the backend limits', () => {
+		register('variables', () => ({
+			state: {
+				variableValues: [
+					{ name: 'service', value: Array.from({ length: 40 }, (_, i) => `s${i}`) },
+					{ name: 'note', value: 'x'.repeat(2000) },
+				],
+				settings: [{ name: 'format', value: 'y'.repeat(300) }],
+			},
+		}));
+
+		const { variableValues, settings } = snapshot().state ?? {};
+
+		expect(variableValues?.[0].value).toHaveLength(32);
+		expect(variableValues?.[1].value).toHaveLength(1024);
+		expect(settings?.[0].value).toHaveLength(256);
 	});
 });
