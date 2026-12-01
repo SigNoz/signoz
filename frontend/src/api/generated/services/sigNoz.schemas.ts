@@ -14207,14 +14207,14 @@ export interface SpantypesTraceAISummaryDTO {
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of LLM calls: spans with gen_ai.request.model.
+	 * @description Spans with gen_ai.request.model.
 	 */
 	llmCallCount: number;
 	tokens: SpantypesTraceAITokensDTO;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of tool call spans: spans with gen_ai.tool.name.
+	 * @description Spans with gen_ai.tool.name.
 	 */
 	toolCallCount: number;
 	/**
@@ -14648,58 +14648,54 @@ export interface SpantypesSameNameSiblingStatsDTO {
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of spans in the group that are marked as errors.
 	 */
 	errorSpanCount: number;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Total own time of the group, in nanoseconds.
 	 */
 	ownTimeNano: number;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of spans in the group, this span included.
+	 * @description This span included.
 	 */
 	spanCount: number;
 }
 
 /**
- * Span attributes. A span read by ID has all of them; a span in a list has only the selected ones.
+ * All of them for a span read by ID; the selected ones in a list.
  */
 export type SpantypesSpanDTOAttributes = { [key: string]: unknown };
 
 /**
- * Resource attributes. Always includes service.name. A span read by ID has all of them; a span in a list also has the selected ones.
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
  */
 export type SpantypesSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesSpanDTO {
 	/**
 	 * @type object
-	 * @description Span attributes. A span read by ID has all of them; a span in a list has only the selected ones.
+	 * @description All of them for a span read by ID; the selected ones in a list.
 	 */
 	attributes: SpantypesSpanDTOAttributes;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Duration, in nanoseconds.
 	 */
 	duration_nano: number;
 	/**
 	 * @type array
-	 * @description Span events. A span read by ID has all of them; a span in a list has none.
+	 * @description All of them for a span read by ID; none in a list.
 	 */
 	events: SpantypesEventDTO[];
 	/**
 	 * @type boolean
-	 * @description Whether the span is marked as an error.
 	 */
 	has_error: boolean;
 	/**
 	 * @type string
-	 * @description Span kind, for example Server, Client or Internal.
+	 * @description For example Server, Client or Internal.
 	 */
 	kind_string: string;
 	/**
@@ -14708,22 +14704,22 @@ export interface SpantypesSpanDTO {
 	name: string;
 	/**
 	 * @type string
-	 * @description ID of the parent span. Empty for a root.
+	 * @description Empty for a root.
 	 */
 	parent_span_id: string;
 	/**
 	 * @type array
-	 * @description References to other spans: the parent as CHILD_OF, and each span link as FOLLOWS_FROM.
+	 * @description The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
 	 */
 	references: SpantypesOtelSpanRefDTO[];
 	/**
 	 * @type object
-	 * @description Resource attributes. Always includes service.name. A span read by ID has all of them; a span in a list also has the selected ones.
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
 	 */
 	resource: SpantypesSpanDTOResource;
 	/**
 	 * @type string
-	 * @description HTTP or gRPC status code of the response, for example 404. Empty when the span has none.
+	 * @description HTTP or gRPC status code, for example 404.
 	 */
 	response_status_code: string;
 	/**
@@ -14732,18 +14728,17 @@ export interface SpantypesSpanDTO {
 	span_id: string;
 	/**
 	 * @type string
-	 * @description OpenTelemetry status code of the span.
 	 */
 	status_code_string: string;
 	/**
 	 * @type string
-	 * @description Status message, usually the error text. Empty when the span has none.
+	 * @description Usually the error text.
 	 */
 	status_message: string;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Start time, in milliseconds since the Unix epoch.
+	 * @description Start time, in Unix milliseconds.
 	 */
 	time_unix: number;
 	/**
@@ -14755,12 +14750,12 @@ export interface SpantypesSpanDTO {
 export interface SpantypesSpanTextMatchDTO {
 	/**
 	 * @type string
-	 * @description Where the word was found: name, status_message, an attribute as attributes.<name> (for example attributes.http.route), a resource attribute as resource.<name> (for example resource.service.name), or an event by its position as events[<index>] (for example events[0]).
+	 * @description name, status_message, attributes.<name>, resource.<name> or events[<index>].
 	 */
 	field: string;
 	/**
 	 * @type string
-	 * @description The text around the word, about 40 characters on each side, for example: Worldpay declined the card.
+	 * @description About 40 characters on each side of the word.
 	 */
 	snippet: string;
 }
@@ -14769,35 +14764,34 @@ export interface SpantypesSpanTreeStatsDTO {
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of direct children.
 	 */
 	childCount: number;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of ancestors in a row, starting at the parent, that are marked as errors. On an error span it shows how far up the error spread.
+	 * @description Ancestors marked as errors in an unbroken run up from the parent: how far an error spread.
 	 */
 	errorAncestorCount: number;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Depth in the trace: 0 for a root, 1 for its children, and so on.
+	 * @description 0 for a root.
 	 */
 	level: number;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Time spent in the span itself, in nanoseconds: its duration minus the time its children cover.
+	 * @description Duration minus the time its children cover.
 	 */
 	ownTimeNano: number;
 	/**
-	 * @description Totals for the spans that share this span's name and parent, this span included. Omitted when no other span does.
+	 * @description Totals for the spans with this span's name and parent. Omitted when it has none.
 	 */
 	sameNameSiblings?: SpantypesSameNameSiblingStatsDTO;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of spans below this one, at any depth.
+	 * @description Spans below this one, at any depth.
 	 */
 	subtreeSpanCount: number;
 }
@@ -14811,16 +14805,13 @@ export enum SpantypesUnmarkedFailureKindDTO {
 export interface SpantypesSpanItemDTO {
 	/**
 	 * @type array
-	 * @description Where the words of the query were found, up to three places. A list does not return all attributes or any events, so this is how to see why a span matched. Omitted when the query has no words.
+	 * @description Where the query's words were found, up to three places. Omitted when the query has no words.
 	 */
 	matches?: SpantypesSpanTextMatchDTO[];
 	span: SpantypesSpanDTO;
-	/**
-	 * @description Numbers computed from the span's place in the trace.
-	 */
 	treeStats: SpantypesSpanTreeStatsDTO;
 	/**
-	 * @description Why the span is in the unmarked_failures list: a 4xx or 5xx response (http_4xx, http_5xx), a gRPC status other than OK (grpc_status), or an exception event (exception_event). Omitted for every other span.
+	 * @description Why the span is an unmarked failure. Omitted for other spans.
 	 */
 	unmarkedFailureKind?: SpantypesUnmarkedFailureKindDTO;
 }
@@ -14828,18 +14819,17 @@ export interface SpantypesSpanItemDTO {
 export interface SpantypesSpanListDTO {
 	/**
 	 * @type array
-	 * @description The spans of this page.
 	 */
 	items: SpantypesSpanItemDTO[];
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of spans that match the request, across all pages.
+	 * @description Matching spans across all pages.
 	 */
 	total: number;
 	/**
 	 * @type array
-	 * @description Reasons the result may be incomplete, for example a query key that is not known or a selected field that no returned span has. Omitted when there are none.
+	 * @description Why the result may be incomplete, for example an unknown query key or a selected field no returned span has.
 	 */
 	warnings?: string[];
 }
@@ -14855,13 +14845,12 @@ export interface SpantypesTraceServiceStatsDTO {
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of spans of the service that are marked as errors.
 	 */
 	errorSpanCount: number;
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Total own time of the service's spans, in nanoseconds.
+	 * @description Sum of the own time of the service's spans.
 	 */
 	ownTimeNano: number;
 	/**
@@ -14871,35 +14860,34 @@ export interface SpantypesTraceServiceStatsDTO {
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Number of spans of the service.
 	 */
 	spanCount: number;
 }
 
 export interface SpantypesTraceHighlightsDTO {
 	/**
-	 * @description The spans with the highest gen_ai cost or token usage. First page of the ai_usage view of the span list. Empty for a trace where no span carries that usage.
+	 * @description First page of the ai_usage view.
 	 */
 	aiUsage?: SpantypesSpanListDTO;
 	/**
-	 * @description The spans where an error started. First page of the error_origins view of the span list.
+	 * @description First page of the error_origins view.
 	 */
 	errorOrigins?: SpantypesSpanListDTO;
 	/**
-	 * @description Spans that link to other spans. First page of the links view of the span list.
+	 * @description First page of the links view.
 	 */
 	links?: SpantypesSpanListDTO;
 	/**
 	 * @type array
-	 * @description Totals for each service of the trace, highest own time first.
+	 * @description Highest own time first.
 	 */
 	services: SpantypesTraceServiceStatsDTO[];
 	/**
-	 * @description Where the time went, same-name siblings counted as one. First page of the time_spent view of the span list.
+	 * @description First page of the time_spent view.
 	 */
 	timeSpent?: SpantypesSpanListDTO;
 	/**
-	 * @description Spans that are not marked as errors but report a 4xx or 5xx response, a gRPC status other than OK, or an exception event. First page of the unmarked_failures view of the span list.
+	 * @description First page of the unmarked_failures view.
 	 */
 	unmarkedFailures?: SpantypesSpanListDTO;
 }
@@ -16375,12 +16363,12 @@ export type GetTraceHighlightsPathParameters = {
 export type GetTraceHighlightsParams = {
 	/**
 	 * @type array
-	 * @description The lists to return, each named by its view. Default: all of them.
+	 * @description The lists to return. Default: all.
 	 */
 	views?: SpantypesSpanListViewDTO[];
 	/**
 	 * @type integer
-	 * @description Number of spans in each list. Default: 10. Maximum: 1000.
+	 * @description Spans in each list. Default: 10. Maximum: 1000.
 	 */
 	limit?: number;
 };
@@ -16398,17 +16386,17 @@ export type ListTraceSpansPathParameters = {
 };
 export type ListTraceSpansParams = {
 	/**
-	 * @description A quick filter on the spans the route covers. Without it every span the route covers is returned, in the route's own order. With it only the spans of that kind are returned, in that kind's order. Whether a span is of a kind is decided on the whole trace, not only on the spans that matched query. error_origins: the spans where an error started, meaning error spans with no failing child, by start time. unmarked_failures: spans that are not marked as errors but report a 4xx or 5xx response, a gRPC status other than OK, or an exception event, by start time. time_spent: one span for each group of same-name siblings, by the group's total own time. ai_usage: the spans that carry gen_ai token or cost usage, by cost, or by tokens when none has a cost; each includes those attributes. links: the spans that link to other spans, by start time.
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
 	 */
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Returns only the spans that match. Takes words, a filter expression, or both, for example: worldpay AND has_error = true. Words are matched, ignoring case, against the span name, status message, attributes, resource attributes and events. A filter expression uses the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
+	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
 	 */
 	query?: string;
 	/**
 	 * @type array
-	 * @description Attributes and resource attributes to include on each span, for example http.route or resource.k8s.pod.name. Without it a span includes only service.name. A field that no returned span has is listed in warnings.
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
 	 */
 	selectFields?: string[];
 	/**
@@ -16449,17 +16437,17 @@ export type ListTraceSpanAncestorsPathParameters = {
 };
 export type ListTraceSpanAncestorsParams = {
 	/**
-	 * @description A quick filter on the spans the route covers. Without it every span the route covers is returned, in the route's own order. With it only the spans of that kind are returned, in that kind's order. Whether a span is of a kind is decided on the whole trace, not only on the spans that matched query. error_origins: the spans where an error started, meaning error spans with no failing child, by start time. unmarked_failures: spans that are not marked as errors but report a 4xx or 5xx response, a gRPC status other than OK, or an exception event, by start time. time_spent: one span for each group of same-name siblings, by the group's total own time. ai_usage: the spans that carry gen_ai token or cost usage, by cost, or by tokens when none has a cost; each includes those attributes. links: the spans that link to other spans, by start time.
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
 	 */
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Returns only the spans that match. Takes words, a filter expression, or both, for example: worldpay AND has_error = true. Words are matched, ignoring case, against the span name, status message, attributes, resource attributes and events. A filter expression uses the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
+	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
 	 */
 	query?: string;
 	/**
 	 * @type array
-	 * @description Attributes and resource attributes to include on each span, for example http.route or resource.k8s.pod.name. Without it a span includes only service.name. A field that no returned span has is listed in warnings.
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
 	 */
 	selectFields?: string[];
 	/**
@@ -16488,17 +16476,17 @@ export type ListTraceSpanChildrenPathParameters = {
 };
 export type ListTraceSpanChildrenParams = {
 	/**
-	 * @description A quick filter on the spans the route covers. Without it every span the route covers is returned, in the route's own order. With it only the spans of that kind are returned, in that kind's order. Whether a span is of a kind is decided on the whole trace, not only on the spans that matched query. error_origins: the spans where an error started, meaning error spans with no failing child, by start time. unmarked_failures: spans that are not marked as errors but report a 4xx or 5xx response, a gRPC status other than OK, or an exception event, by start time. time_spent: one span for each group of same-name siblings, by the group's total own time. ai_usage: the spans that carry gen_ai token or cost usage, by cost, or by tokens when none has a cost; each includes those attributes. links: the spans that link to other spans, by start time.
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
 	 */
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Returns only the spans that match. Takes words, a filter expression, or both, for example: worldpay AND has_error = true. Words are matched, ignoring case, against the span name, status message, attributes, resource attributes and events. A filter expression uses the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
+	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
 	 */
 	query?: string;
 	/**
 	 * @type array
-	 * @description Attributes and resource attributes to include on each span, for example http.route or resource.k8s.pod.name. Without it a span includes only service.name. A field that no returned span has is listed in warnings.
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
 	 */
 	selectFields?: string[];
 	/**
@@ -16527,17 +16515,17 @@ export type ListTraceSpanDescendantsPathParameters = {
 };
 export type ListTraceSpanDescendantsParams = {
 	/**
-	 * @description A quick filter on the spans the route covers. Without it every span the route covers is returned, in the route's own order. With it only the spans of that kind are returned, in that kind's order. Whether a span is of a kind is decided on the whole trace, not only on the spans that matched query. error_origins: the spans where an error started, meaning error spans with no failing child, by start time. unmarked_failures: spans that are not marked as errors but report a 4xx or 5xx response, a gRPC status other than OK, or an exception event, by start time. time_spent: one span for each group of same-name siblings, by the group's total own time. ai_usage: the spans that carry gen_ai token or cost usage, by cost, or by tokens when none has a cost; each includes those attributes. links: the spans that link to other spans, by start time.
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
 	 */
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Returns only the spans that match. Takes words, a filter expression, or both, for example: worldpay AND has_error = true. Words are matched, ignoring case, against the span name, status message, attributes, resource attributes and events. A filter expression uses the keys of a span, such as kind_string or has_error. When view is also given, query is applied first, and the view then keeps the spans of its kind among the ones that matched.
+	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
 	 */
 	query?: string;
 	/**
 	 * @type array
-	 * @description Attributes and resource attributes to include on each span, for example http.route or resource.k8s.pod.name. Without it a span includes only service.name. A field that no returned span has is listed in warnings.
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
 	 */
 	selectFields?: string[];
 	/**
