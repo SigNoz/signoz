@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { Link } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
@@ -10,6 +11,8 @@ interface CopyLinkButtonProps {
 export function CopyLinkButton({ logId }: CopyLinkButtonProps): JSX.Element {
 	const { onLogCopy } = useCopyLogLink(logId);
 
+	const handleClick = useCallback((): void => onLogCopy(), [onLogCopy]);
+
 	return (
 		<Tooltip title="Copy link to log" side="top">
 			<Button
@@ -18,7 +21,7 @@ export function CopyLinkButton({ logId }: CopyLinkButtonProps): JSX.Element {
 				color="secondary"
 				icon
 				aria-label="Copy link to log"
-				onClick={(): void => onLogCopy()}
+				onClick={handleClick}
 				testId="audit-log-detail-copy-link"
 			>
 				<Link size={14} />

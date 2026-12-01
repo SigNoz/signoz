@@ -5,13 +5,13 @@ import useUrlQuery from 'hooks/useUrlQuery';
 
 import { AuditLog } from '../AuditLogs.types';
 
-interface UseAuditLogDetailResult {
+interface UseAuditLogDetailReturn {
 	activeLog: AuditLog | null;
 	handleSetActiveLog: (log: AuditLog) => void;
 	handleCloseLogDetail: () => void;
 }
 
-export function useAuditLogDetail(): UseAuditLogDetailResult {
+export function useAuditLogDetail(): UseAuditLogDetailReturn {
 	const [activeLog, setActiveLog] = useState<AuditLog | null>(null);
 	const isTextSelected = useIsTextSelected();
 

@@ -12,9 +12,7 @@ import {
 const pageStory = storyMocks(auditLogsMocks, { layout: 'app' });
 
 /**
- * The audit log explorer: who changed what in the workspace. A query bar and
- * quick filters narrow the events, the list shows them as columns, entries or
- * the raw line, and a row opens the details drawer.
+ * The audit log explorer: query bar, quick filters, the event list and a details drawer.
  *
  * Route: `/audit-logs`.
  */
@@ -30,54 +28,60 @@ export default meta;
 
 type Story = StoryObj<AuditLogsArgs>;
 
-/**
- * A page of audit events in columns: the outcome bar, time, principal, event,
- * resource and body, with every fourth event failed and the quick filters beside
- * the list.
- */
+/** Events in the Column format. */
 export const Default: Story = {};
 
-/** A workspace with the auditor on but no event in the range. */
+/** No events in the range. */
 export const NoEvents: Story = {
 	args: { events: 0 },
 };
 
-/** Only failed changes, each row tinted red. */
+/** The first page still loading. */
+export const Loading: Story = {
+	args: { dataState: 'loading' },
+};
+
+/** The events request failed. */
+export const Error: Story = {
+	args: { dataState: 'error' },
+};
+
+/** Failed events only. */
 export const FailedChanges: Story = {
 	args: { outcomes: 'failure' },
 };
 
-/** More than a page of events, so scrolling to the end loads the next. */
+/** More than one page of events. */
 export const ManyEvents: Story = {
 	args: { events: 250 },
 };
 
-/** One entry per event: body, principal and resource as labelled fields. */
+/** Events in the Default format. */
 export const DefaultFormat: Story = {
 	args: { format: 'list' },
 };
 
-/** The raw line per event, wrapping up to the line limit. */
+/** Events in the Raw format. */
 export const RawFormat: Story = {
 	args: { format: 'raw', maxLines: 3 },
 };
 
-/** The list with the quick filters panel collapsed, offering to show it. */
+/** Quick filters panel collapsed. */
 export const FiltersCollapsed: Story = {
 	args: { filtersPanel: false },
 };
 
-/** The page opened from a copied link: the linked log is highlighted. */
+/** Opened from a copied link. */
 export const LinkedLog: Story = {
 	args: { linkedLog: true },
 };
 
-/** A row clicked open: the drawer with the event's summary and JSON. */
+/** A row open in the drawer. */
 export const DetailsDrawer: Story = {
 	play: openAuditLogDetails,
 };
 
-/** The drawer stepped to the next event with the arrow key. */
+/** The drawer stepped to the next event. */
 export const NextEvent: Story = {
 	play: stepToNextAuditLog,
 };

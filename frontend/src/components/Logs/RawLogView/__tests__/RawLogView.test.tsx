@@ -41,21 +41,21 @@ describe('RawLogView action buttons', () => {
 	});
 
 	it('hides the buttons off the Logs Explorer route', () => {
-		renderRow({}, '/audit-logs');
+		renderRow({}, ROUTES.AUDIT_LOGS);
 
 		expect(screen.queryByTestId('log-line-copy-link')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
 	});
 
 	it('shows only copy link off the Logs Explorer route when showActions is set', () => {
-		renderRow({ showActions: true }, '/audit-logs');
+		renderRow({ showActions: true }, ROUTES.AUDIT_LOGS);
 
 		expect(screen.getByTestId('log-line-copy-link')).toBeInTheDocument();
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
 	});
 
 	it('hides the buttons for a read-only row even with showActions', () => {
-		renderRow({ showActions: true, isReadOnly: true }, '/audit-logs');
+		renderRow({ showActions: true, isReadOnly: true }, ROUTES.AUDIT_LOGS);
 
 		expect(screen.queryByTestId('log-line-copy-link')).not.toBeInTheDocument();
 	});
@@ -72,15 +72,11 @@ describe('RawLogView content', () => {
 
 	it('reads selected fields from the log by default', () => {
 		renderRow({
-			data: buildLog({
-				attributes_string: {
-					'user.name': 'alice',
-				} as unknown as ILog['attributes_string'],
-			}),
-			selectedFields: [field('user.name'), field('body')],
+			data: buildLog({ severity_text: 'NOTICE' }),
+			selectedFields: [field('severity_text'), field('body')],
 		});
 
-		expect(screen.getByTestId('logs-raw-row-log-1')).toHaveTextContent('alice');
+		expect(screen.getByTestId('logs-raw-row-log-1')).toHaveTextContent('NOTICE');
 	});
 
 	it('reads selected fields through getFieldValue when it is given', () => {

@@ -57,28 +57,6 @@ export interface AuditLogData {
 	};
 }
 
-export interface AuditLogRow {
-	data: AuditLogData;
-	timestamp: string;
-}
-
-export interface AuditLogsQueryResult {
-	queryName: string;
-	nextCursor: string;
-	rows: AuditLogRow[];
-}
-
-export interface AuditLogsResponse {
-	type: 'raw';
-	meta: {
-		rowsScanned: number;
-		bytesScanned: number;
-		durationMs: number;
-		stepIntervals: Record<string, number>;
-	};
-	data: { results: AuditLogsQueryResult[] };
-}
-
 export type AuditLog = Omit<AuditLogData, 'body'> & {
 	body: string;
 	date: string;

@@ -1,3 +1,4 @@
+import { getBodyDisplay } from 'lib/logs/logBody';
 import { getRowBackgroundColor } from 'components/Logs/LogStateIndicator/getRowBackgroundColor';
 import { FontSize } from 'container/OptionsMenu/types';
 import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
@@ -44,7 +45,7 @@ export function truncateId(id: string, head = 4, tail = 4): string {
 }
 
 export function getBody(log: AuditLog): string {
-	return log.body || EMPTY_VALUE;
+	return getBodyDisplay(log.body) || EMPTY_VALUE;
 }
 
 export function getVerb(log: AuditLog): string {

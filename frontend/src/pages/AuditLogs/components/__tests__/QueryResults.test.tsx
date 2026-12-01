@@ -1,3 +1,4 @@
+import ROUTES from 'constants/routes';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import APIError from 'types/api/error';
 import { render, screen, userEvent, within } from 'tests/test-utils';
@@ -19,7 +20,10 @@ const logs = [
 
 type Props = Partial<Parameters<typeof QueryResults>[0]>;
 
-function renderResults(props: Props = {}, initialRoute = '/audit-logs'): void {
+function renderResults(
+	props: Props = {},
+	initialRoute = ROUTES.AUDIT_LOGS,
+): void {
 	render(
 		<VirtuosoMockContext.Provider value={{ viewportHeight: 800, itemHeight: 40 }}>
 			<QueryResults
@@ -39,14 +43,12 @@ function renderResults(props: Props = {}, initialRoute = '/audit-logs'): void {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function clickRow(
-	user: User,
-	rowId: string,
-	body: string,
-): Promise<void> {
+async function clickRow(user: User, rowId: string): Promise<void> {
 	const row = screen.getByTestId(rowId);
 	const isTableRow = rowId.startsWith('audit-logs-table-row');
-	await user.click(isTableRow ? within(row).getByText(body) : row);
+	await user.click(
+		isTableRow ? within(row).getByTestId('audit-logs-body-cell') : row,
+	);
 }
 
 beforeEach(() => {
@@ -115,6 +117,24 @@ describe('QueryResults', () => {
 			expect(screen.queryByTestId('audit-logs-table')).not.toBeInTheDocument();
 		});
 
+		it('shows the loading footer while the next page loads', () => {
+			useAuditLogsOptionsStore.setState({ format: 'raw' });
+
+			renderResults({ isFetching: true });
+
+			expect(screen.getByTestId('audit-logs-loading-footer')).toBeInTheDocument();
+		});
+
+		it('hides the loading footer when nothing is loading', () => {
+			useAuditLogsOptionsStore.setState({ format: 'raw' });
+
+			renderResults();
+
+			expect(
+				screen.queryByTestId('audit-logs-loading-footer'),
+			).not.toBeInTheDocument();
+		});
+
 		it('renders a list row per log in the Default format', () => {
 			useAuditLogsOptionsStore.setState({ format: 'list' });
 
@@ -158,7 +178,7 @@ describe('QueryResults', () => {
 				useAuditLogsOptionsStore.setState({ format });
 				renderResults();
 
-				await clickRow(user, rowId, 'second body');
+				await clickRow(user, rowId);
 
 				await expect(
 					screen.findByTestId('audit-log-detail-drawer'),
@@ -179,10 +199,10 @@ describe('QueryResults', () => {
 				const user = userEvent.setup();
 				useAuditLogsOptionsStore.setState({ format });
 				renderResults();
-				await clickRow(user, rowId, 'second body');
+				await clickRow(user, rowId);
 				await screen.findByTestId('audit-log-detail-drawer');
 
-				await clickRow(user, rowId, 'second body');
+				await clickRow(user, rowId);
 
 				expect(
 					screen.queryByTestId('audit-log-detail-drawer'),
@@ -193,10 +213,10 @@ describe('QueryResults', () => {
 		it('keeps the drawer open when another row is clicked', async () => {
 			const user = userEvent.setup();
 			renderResults();
-			await clickRow(user, 'audit-logs-table-row-log-1', 'first body');
+			await clickRow(user, 'audit-logs-table-row-log-1');
 			await screen.findByTestId('audit-log-detail-drawer');
 
-			await clickRow(user, 'audit-logs-table-row-log-2', 'second body');
+			await clickRow(user, 'audit-logs-table-row-log-2');
 
 			expect(screen.getByTestId('audit-log-detail-body')).toHaveTextContent(
 				'second body',

@@ -6,7 +6,9 @@ describe('EmailCell', () => {
 	it('shows the email', () => {
 		render(<EmailCell email="alice@acme.com" isBot={false} />);
 
-		expect(screen.getByText('alice@acme.com')).toBeInTheDocument();
+		expect(screen.getByTestId('audit-logs-email')).toHaveTextContent(
+			'alice@acme.com',
+		);
 	});
 
 	it('shows a bot badge for a service account', () => {

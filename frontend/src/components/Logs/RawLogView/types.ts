@@ -6,10 +6,10 @@ import { IField } from 'types/api/logs/fields';
 import { ILog } from 'types/api/logs/log';
 import { LogIndicatorData } from '../LogStateIndicator/utils';
 
-export type RawLogViewData = Pick<ILog, 'id' | 'timestamp' | 'body'> &
+export type LogRowData = Pick<ILog, 'id' | 'timestamp' | 'body'> &
 	LogIndicatorData;
 
-export interface RawLogViewProps<T extends RawLogViewData = ILog> {
+export interface RawLogViewProps<T extends LogRowData = ILog> {
 	isActiveLog?: boolean;
 	isReadOnly?: boolean;
 	isTextOverflowEllipsisDisabled?: boolean;

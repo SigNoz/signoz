@@ -21,7 +21,7 @@ import { coerceToString, isScalarFieldValue } from 'utils/stringUtils';
 // components
 import AddToQueryHOC, { AddToQueryHOCProps } from '../AddToQueryHOC';
 import LogLinesActionButtons from '../LogLinesActionButtons/LogLinesActionButtons';
-import { RawLogViewData } from '../RawLogView/types';
+import { LogRowData } from '../RawLogView/types';
 import LogStateIndicator from '../LogStateIndicator/LogStateIndicator';
 import { getLogIndicatorType } from '../LogStateIndicator/utils';
 // styles
@@ -127,7 +127,7 @@ function LogSelectedField({
 	);
 }
 
-type ListLogViewProps<T extends RawLogViewData> = {
+type ListLogViewProps<T extends LogRowData> = {
 	logData: T;
 	selectedFields: IField[];
 	onSetActiveLog: (
@@ -145,7 +145,7 @@ type ListLogViewProps<T extends RawLogViewData> = {
 	getFieldValue?: (log: T, fieldName: string) => unknown;
 };
 
-function ListLogView<T extends RawLogViewData>({
+function ListLogView<T extends LogRowData>({
 	logData,
 	selectedFields,
 	onSetActiveLog,

@@ -5,7 +5,10 @@ import { useAuditLogsOptionsStore } from './useAuditLogsOptionsStore';
 import { FontSize } from 'container/OptionsMenu/types';
 import { IField } from 'types/api/logs/fields';
 
-import { AUDIT_FIELD_KEYS } from '../AuditLogs.constants';
+import {
+	AUDIT_FIELD_KEYS,
+	COLUMN_STATIC_OPTIONS,
+} from '../AuditLogs.constants';
 import { AuditLog, AuditLogsColumnIds } from '../AuditLogs.types';
 import {
 	getBody,
@@ -29,13 +32,13 @@ const RAW_FIELDS: IField[] = AUDIT_FIELD_KEYS.map(({ name }) => ({
 	dataType: '',
 }));
 
-interface UseAuditLogColumnsResult {
+interface UseAuditLogColumnsReturn {
 	columns: TableColumnDef<AuditLog>[];
 	fontSize: FontSize;
 	rawFields: IField[];
 }
 
-export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
+export const useAuditLogColumns = (): UseAuditLogColumnsReturn => {
 	const fontSize = useAuditLogsOptionsStore((state) => state.fontSize);
 
 	const columns = useMemo(() => {
@@ -43,10 +46,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			id: AuditLogsColumnIds.OUTCOME_INDICATOR,
 			header: '',
 			pin: 'left',
-			enableMove: false,
-			enableResize: false,
-			enableRemove: false,
-			canBeHidden: false,
+			...COLUMN_STATIC_OPTIONS,
 			width: { fixed: 32 },
 			cell: ({ row }): ReactElement => (
 				<LogStateIndicator
@@ -60,10 +60,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 		const time: TableColumnDef<AuditLog> = {
 			id: AuditLogsColumnIds.TIME,
 			header: 'Time',
-			enableMove: false,
-			enableResize: false,
-			enableRemove: false,
-			canBeHidden: false,
+			...COLUMN_STATIC_OPTIONS,
 			width: { default: 90, max: 100, min: 80 },
 			accessorFn: (log): string => log.date,
 			cell: ({ row }): ReactElement => <TimeCell date={row.date} />,
@@ -73,10 +70,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			{
 				id: AuditLogsColumnIds.PRINCIPAL_EMAIL,
 				header: 'Principal email',
-				enableMove: false,
-				enableResize: false,
-				enableRemove: false,
-				canBeHidden: false,
+				...COLUMN_STATIC_OPTIONS,
 				width: { default: 260, max: 320, min: 220 },
 				accessorFn: getPrincipalEmail,
 				cell: ({ row }): ReactElement => (
@@ -86,10 +80,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			{
 				id: AuditLogsColumnIds.EVENT_NAME,
 				header: 'Event name',
-				enableMove: false,
-				enableResize: false,
-				enableRemove: false,
-				canBeHidden: false,
+				...COLUMN_STATIC_OPTIONS,
 				width: { default: 200, max: 240, min: 180 },
 				accessorFn: getEventName,
 				cell: ({ row }): ReactElement => (
@@ -99,10 +90,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			{
 				id: AuditLogsColumnIds.RESOURCE_NAME,
 				header: 'Resource name',
-				enableMove: false,
-				enableResize: false,
-				enableRemove: false,
-				canBeHidden: false,
+				...COLUMN_STATIC_OPTIONS,
 				width: { default: 170, max: 220, min: 140 },
 				accessorFn: getResourceName,
 				cell: ({ row }): ReactElement => (
@@ -112,10 +100,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			{
 				id: AuditLogsColumnIds.RESOURCE_ID,
 				header: 'Resource ID',
-				enableMove: false,
-				enableResize: false,
-				enableRemove: false,
-				canBeHidden: false,
+				...COLUMN_STATIC_OPTIONS,
 				width: { default: 140, max: 160, min: 120 },
 				accessorFn: getResourceId,
 				cell: ({ row }): ReactElement => (
@@ -129,10 +114,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			{
 				id: AuditLogsColumnIds.OUTCOME,
 				header: 'Outcome',
-				enableMove: false,
-				enableResize: false,
-				enableRemove: false,
-				canBeHidden: false,
+				...COLUMN_STATIC_OPTIONS,
 				width: { fixed: 120 },
 				accessorFn: getOutcome,
 				cell: ({ row }): ReactElement => <OutcomeCell outcome={getOutcome(row)} />,
@@ -140,13 +122,12 @@ export const useAuditLogColumns = (): UseAuditLogColumnsResult => {
 			{
 				id: AuditLogsColumnIds.BODY,
 				header: 'Body',
-				enableMove: false,
-				enableResize: false,
-				enableRemove: false,
-				canBeHidden: false,
+				...COLUMN_STATIC_OPTIONS,
 				width: { default: 1000, min: 300, max: 1000, ignoreLastColumnFill: true },
 				accessorFn: getBody,
-				cell: ({ row }): ReactElement => <TextCell value={getBody(row)} />,
+				cell: ({ row }): ReactElement => (
+					<TextCell value={getBody(row)} testId="audit-logs-body-cell" />
+				),
 			},
 		];
 

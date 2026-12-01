@@ -1,4 +1,7 @@
 import { TelemetryFieldKey } from 'api/v5/v5';
+import { TableColumnDef } from 'components/TanStackTableView';
+
+import { AuditLog } from './AuditLogs.types';
 
 const column = (
 	name: string,
@@ -20,3 +23,13 @@ export const AUDIT_FIELD_KEYS: TelemetryFieldKey[] = [
 	column('signoz.audit.outcome', 'attribute'),
 	column('body', 'log'),
 ];
+
+export const COLUMN_STATIC_OPTIONS: Pick<
+	TableColumnDef<AuditLog>,
+	'enableMove' | 'enableResize' | 'enableRemove' | 'canBeHidden'
+> = {
+	enableMove: false,
+	enableResize: false,
+	enableRemove: false,
+	canBeHidden: false,
+};

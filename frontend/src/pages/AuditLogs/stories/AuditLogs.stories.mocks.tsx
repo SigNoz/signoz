@@ -203,7 +203,7 @@ export const auditLogsMocks = defineStoryMocks({
 			format: format === 'raw' || format === 'list' ? format : 'table',
 			maxLines,
 			fontSize,
-			quickFilterCollapsed: !filtersPanel,
+			showQuickFilters: filtersPanel,
 		});
 	},
 });

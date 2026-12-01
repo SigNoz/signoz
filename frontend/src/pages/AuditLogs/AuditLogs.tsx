@@ -8,7 +8,7 @@ import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import RunQueryBtn from '@/container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
-import { useQueryClient } from 'react-query';
+import { QueryKey, useQueryClient } from 'react-query';
 import { useQueryBuilder } from '@/hooks/queryBuilder/useQueryBuilder';
 import DateTimeSelectionV2 from '@/container/TopNav/DateTimeSelectionV2';
 import DownloadOptionsMenu from '@/components/DownloadOptionsMenu/DownloadOptionsMenu';
@@ -25,10 +25,14 @@ import { useSignalFieldApis } from '@/components/QuickFilters/hooks/useSignalFie
 function AuditLogs(): JSX.Element {
 	const [isCancelled, setIsCancelled] = useState(false);
 
-	const { quickFilterCollapsed, setQuickFilterCollapsed } =
-		useAuditLogsOptionsStore();
+	const showQuickFilters = useAuditLogsOptionsStore(
+		(state) => state.showQuickFilters,
+	);
+	const setShowQuickFilters = useAuditLogsOptionsStore(
+		(state) => state.setShowQuickFilters,
+	);
 
-	const listAuditLogsKeyRef = useRef<any>();
+	const listAuditLogsKeyRef = useRef<QueryKey>();
 
 	const { handleRunQuery } = useQueryBuilder();
 
@@ -44,7 +48,7 @@ function AuditLogs(): JSX.Element {
 	const queryClient = useQueryClient();
 	const handleCancelQuery = useCallback(() => {
 		if (listAuditLogsKeyRef.current) {
-			queryClient.cancelQueries(listAuditLogsKeyRef.current);
+			void queryClient.cancelQueries(listAuditLogsKeyRef.current);
 		}
 		setIsCancelled(true);
 	}, [queryClient]);
@@ -54,14 +58,19 @@ function AuditLogs(): JSX.Element {
 		handleRunQuery();
 	}, [handleRunQuery]);
 
+	const handleToggleQuickFilters = useCallback(
+		() => setShowQuickFilters(!showQuickFilters),
+		[setShowQuickFilters, showQuickFilters],
+	);
+
 	const quickFilterFieldApis = useSignalFieldApis();
 
 	return (
 		<Sentry.ErrorBoundary fallback={<ErrorBoundaryFallback />}>
 			<div className={styles.auditLogsRoot} data-testid="audit-logs">
 				<QuickFiltersLayout
-					showFilters={!quickFilterCollapsed}
-					onToggleFilters={() => setQuickFilterCollapsed(!quickFilterCollapsed)}
+					showFilters={showQuickFilters}
+					onToggleFilters={handleToggleQuickFilters}
 					savedViewProps={{ source: SavedviewtypesSourceDTO.audit }}
 					quickFilterProps={{
 						quickFilterSource: QuickFiltersSource.AUDIT_LOGS,
@@ -71,10 +80,8 @@ function AuditLogs(): JSX.Element {
 					<div className={styles.auditLogsRightPane}>
 						<div className={styles.queryToolbar}>
 							<div className={styles.queryToolbarLeft}>
-								{quickFilterCollapsed && (
-									<FilterExpandButton
-										onClick={(): void => setQuickFilterCollapsed(!quickFilterCollapsed)}
-									/>
+								{!showQuickFilters && (
+									<FilterExpandButton onClick={handleToggleQuickFilters} />
 								)}
 							</div>
 							<div className={styles.queryToolbarRight}>

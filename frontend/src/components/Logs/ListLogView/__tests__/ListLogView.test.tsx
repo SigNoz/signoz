@@ -41,14 +41,14 @@ describe('ListLogView action buttons', () => {
 	});
 
 	it('hides the buttons off the Logs Explorer route', () => {
-		renderRow({}, '/audit-logs');
+		renderRow({}, ROUTES.AUDIT_LOGS);
 
 		expect(screen.queryByTestId('log-line-copy-link')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
 	});
 
 	it('shows only copy link off the Logs Explorer route when showActions is set', () => {
-		renderRow({ showActions: true }, '/audit-logs');
+		renderRow({ showActions: true }, ROUTES.AUDIT_LOGS);
 
 		expect(screen.getByTestId('log-line-copy-link')).toBeInTheDocument();
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
@@ -66,15 +66,11 @@ describe('ListLogView content', () => {
 
 	it('reads selected fields from the log by default', () => {
 		renderRow({
-			logData: buildLog({
-				attributes_string: {
-					'user.name': 'alice',
-				} as unknown as ILog['attributes_string'],
-			}),
-			selectedFields: [field('user.name')],
+			logData: buildLog({ severity_text: 'NOTICE' }),
+			selectedFields: [field('severity_text')],
 		});
 
-		expect(screen.getByTestId('logs-list-row-log-1')).toHaveTextContent('alice');
+		expect(screen.getByTestId('logs-list-row-log-1')).toHaveTextContent('NOTICE');
 	});
 
 	it('reads selected fields through getFieldValue when it is given', () => {

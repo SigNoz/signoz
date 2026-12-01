@@ -1,9 +1,11 @@
 import { MutableRefObject } from 'react';
+import { QueryKey } from 'react-query';
 import { act, AllTheProviders, renderHook } from 'tests/test-utils';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
+import { UseCopyLogLink } from 'hooks/logs/types';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
@@ -19,7 +21,9 @@ type ExplorerQueryRangeResult = ReturnType<typeof useGetExplorerQueryRange>;
 
 const stagedQuery: Query = { ...initialQueriesMap.logs, id: 'query-a' };
 
-const keyRef: MutableRefObject<unknown> = { current: 'audit-key' };
+const keyRef: MutableRefObject<QueryKey | undefined> = {
+	current: ['audit-key'],
+};
 
 let pageRows: Record<number, number> = {};
 let isFetching = false;
@@ -61,7 +65,17 @@ function buildPage(count: number, offset: number): ExplorerQueryRangeResult {
 		isFetching,
 		isError: false,
 		error: null,
-	} as unknown as ExplorerQueryRangeResult;
+	} as ExplorerQueryRangeResult;
+}
+
+function buildCopyLogLink(activeLogId: string | null): UseCopyLogLink {
+	return {
+		isHighlighted: false,
+		isLogsExplorerPage: false,
+		activeLogId,
+		onLogCopy: jest.fn(),
+		onClearActiveLog: jest.fn(),
+	};
 }
 
 function lastRequest(): Query | null {
@@ -73,12 +87,10 @@ beforeEach(() => {
 	pageCache.clear();
 	isFetching = false;
 	requests.length = 0;
-	jest.mocked(useCopyLogLink).mockReturnValue({
-		activeLogId: null,
-	} as unknown as ReturnType<typeof useCopyLogLink>);
+	jest.mocked(useCopyLogLink).mockReturnValue(buildCopyLogLink(null));
 	jest.mocked(useQueryBuilder).mockReturnValue({
 		stagedQuery,
-	} as unknown as ReturnType<typeof useQueryBuilder>);
+	} as ReturnType<typeof useQueryBuilder>);
 	jest.mocked(useGetExplorerQueryRange).mockImplementation((requestData) => {
 		requests.push(requestData);
 		const offset = requestData?.builder.queryData[0].offset ?? 0;
@@ -196,9 +208,7 @@ describe('useAuditLogsQuery', () => {
 	});
 
 	it('adds the linked log id to the filter and the request', () => {
-		jest.mocked(useCopyLogLink).mockReturnValue({
-			activeLogId: 'log-42',
-		} as unknown as ReturnType<typeof useCopyLogLink>);
+		jest.mocked(useCopyLogLink).mockReturnValue(buildCopyLogLink('log-42'));
 
 		renderHook(() => useAuditLogsQuery({ listAuditLogsKeyRef: keyRef }), {
 			wrapper: AllTheProviders,
@@ -225,7 +235,7 @@ describe('useAuditLogsQuery', () => {
 		pageCache.clear();
 		jest.mocked(useQueryBuilder).mockReturnValue({
 			stagedQuery: { ...stagedQuery, id: 'query-b' },
-		} as unknown as ReturnType<typeof useQueryBuilder>);
+		} as ReturnType<typeof useQueryBuilder>);
 
 		rerender();
 

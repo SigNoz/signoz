@@ -6,6 +6,7 @@ import { LogsLoading } from 'container/LogsLoading/LogsLoading';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import APIError from 'types/api/error';
 import TanStackTable, {
+	RowClickContext,
 	TanStackTableHandle,
 } from 'components/TanStackTableView';
 
@@ -36,7 +37,7 @@ interface QueryResultsProps {
 	isLoading: boolean;
 	isFetching: boolean;
 	isError: boolean;
-	error: Error | null;
+	error: APIError | null;
 	onEndReached: () => void;
 }
 
@@ -125,13 +126,54 @@ export function QueryResults({
 		],
 	);
 
+	const cardStyle = useMemo(
+		() => ({ width: '100%', marginTop: getListMarginTop(fontSize) }),
+		[fontSize],
+	);
+
+	const getRowKey = useCallback((log: AuditLog): string => log.id, []);
+
+	const getRowTestId = useCallback(
+		(log: AuditLog): string => `audit-logs-table-row-${log.id}`,
+		[],
+	);
+
+	const getRowStyle = useCallback(
+		(log: AuditLog): CSSProperties =>
+			({
+				'--row-active-bg': getRowHoverColor(isDarkMode, log),
+				'--row-hover-bg': getRowHoverColor(isDarkMode, log),
+			}) as CSSProperties,
+		[isDarkMode],
+	);
+
+	const isRowActive = useCallback(
+		(log: AuditLog): boolean => log.id === activeLog?.id,
+		[activeLog],
+	);
+
+	const getRowClassName = useCallback(
+		(log: AuditLog): string =>
+			log.id === deeplinkActiveLogId ? styles.linkedRow : '',
+		[deeplinkActiveLogId],
+	);
+
+	const onRowClick = useCallback(
+		(log: AuditLog, _itemKey: string, { isActive }: RowClickContext): void => {
+			if (isActive) {
+				handleCloseLogDetail();
+				return;
+			}
+			handleSetActiveLog(log);
+		},
+		[handleCloseLogDetail, handleSetActiveLog],
+	);
+
 	return (
 		<div className={styles.container}>
 			{showLoading && <LogsLoading />}
 
-			{showError && (
-				<ErrorInPlace error={error as APIError} data-testid="audit-logs-error" />
-			)}
+			{showError && <ErrorInPlace error={error} data-testid="audit-logs-error" />}
 
 			{showEmpty && (
 				<div className={styles.empty} data-testid="audit-logs-empty">
@@ -162,35 +204,19 @@ export function QueryResults({
 							columns={columns}
 							data={logs}
 							isLoading={isFetching}
-							getRowKey={(log): string => log.id}
-							getRowTestId={(log): string => `audit-logs-table-row-${log.id}`}
-							getRowStyle={(log): CSSProperties =>
-								({
-									'--row-active-bg': getRowHoverColor(isDarkMode, log),
-									'--row-hover-bg': getRowHoverColor(isDarkMode, log),
-								}) as CSSProperties
-							}
+							getRowKey={getRowKey}
+							getRowTestId={getRowTestId}
+							getRowStyle={getRowStyle}
 							onEndReached={onEndReached}
-							isRowActive={(log): boolean => log.id === activeLog?.id}
+							isRowActive={isRowActive}
 							activeRowIndex={deeplinkActiveLogIndex}
-							getRowClassName={(log): string =>
-								log.id === deeplinkActiveLogId ? styles.linkedRow : ''
-							}
+							getRowClassName={getRowClassName}
 							cellTypographySize={fontSize}
 							plainTextCellLineClamp={maxLines}
-							onRowClick={(log, _, { isActive }) => {
-								if (isActive) {
-									handleCloseLogDetail();
-									return;
-								}
-								handleSetActiveLog(log);
-							}}
+							onRowClick={onRowClick}
 						/>
 					) : (
-						<Card
-							style={{ width: '100%', marginTop: getListMarginTop(fontSize) }}
-							bodyStyle={CARD_BODY_STYLE}
-						>
+						<Card style={cardStyle} bodyStyle={CARD_BODY_STYLE}>
 							<OverlayScrollbar isVirtuoso>
 								<Virtuoso
 									data-testid="logs-list-virtuoso-scroller"
@@ -203,7 +229,7 @@ export function QueryResults({
 									endReached={onEndReached}
 									totalCount={logs.length}
 									itemContent={getItemContent}
-									components={isLoading ? { Footer: LoadingFooter } : {}}
+									components={isFetching ? { Footer: LoadingFooter } : {}}
 								/>
 							</OverlayScrollbar>
 						</Card>

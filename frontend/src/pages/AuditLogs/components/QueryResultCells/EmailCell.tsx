@@ -13,7 +13,9 @@ export function EmailCell({ email, isBot }: EmailCellProps): JSX.Element {
 	return (
 		<div className={styles.emailCell}>
 			<Tooltip title={email}>
-				<TanStackTable.Text className={styles.email}>{email}</TanStackTable.Text>
+				<TanStackTable.Text className={styles.email} data-testid="audit-logs-email">
+					{email}
+				</TanStackTable.Text>
 			</Tooltip>
 			{isBot && (
 				<span className={styles.badge} data-testid="audit-logs-bot-badge">

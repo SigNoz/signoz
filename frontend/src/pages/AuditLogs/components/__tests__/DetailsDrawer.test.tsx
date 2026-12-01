@@ -1,4 +1,4 @@
-import { render, screen, userEvent } from 'tests/test-utils';
+import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
 
 import { AuditOutcome, AuditPrincipalType } from '../../AuditLogs.types';
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
@@ -186,6 +186,15 @@ describe('DetailsDrawer', () => {
 		await user.keyboard('{ArrowUp}');
 
 		expect(handleSetActiveLog).toHaveBeenCalledWith(first);
+	});
+
+	it('leaves the arrow keys alone while closed', () => {
+		renderDrawer(null);
+
+		const notPrevented = fireEvent.keyDown(document, { key: 'ArrowDown' });
+
+		expect(notPrevented).toBe(true);
+		expect(handleSetActiveLog).not.toHaveBeenCalled();
 	});
 
 	it('closes on a click outside the drawer', async () => {

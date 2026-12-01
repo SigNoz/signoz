@@ -1,3 +1,4 @@
+import ROUTES from 'constants/routes';
 import { render, screen, userEvent } from 'tests/test-utils';
 
 import { CopyLinkButton } from '../CopyLinkButton';
@@ -17,7 +18,7 @@ describe('CopyLinkButton', () => {
 	it('copies a link that carries the log id', async () => {
 		const user = userEvent.setup();
 		render(<CopyLinkButton logId="log-1" />, undefined, {
-			initialRoute: '/audit-logs',
+			initialRoute: ROUTES.AUDIT_LOGS,
 		});
 
 		await user.click(screen.getByTestId('audit-log-detail-copy-link'));
@@ -25,7 +26,7 @@ describe('CopyLinkButton', () => {
 		expect(mockCopy).toHaveBeenCalledTimes(1);
 		const link = mockCopy.mock.calls[0][0] as string;
 		const params = new URL(link).searchParams;
-		expect(new URL(link).pathname).toBe('/audit-logs');
+		expect(new URL(link).pathname).toBe(ROUTES.AUDIT_LOGS);
 		expect(params.get('activeLogId')).toBe('"log-1"');
 	});
 

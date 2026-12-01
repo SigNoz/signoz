@@ -35,7 +35,7 @@
 }
 
 .mono {
-	font-family: 'Space Mono', monospace;
+	font-family: var(--code-base-400-font-family);
 }
 
 .accent {
@@ -44,5 +44,5 @@
 }
 
 .muted {
-	color: var(--text-neutral-dark-200);
+	color: var(--l2-foreground);
 }

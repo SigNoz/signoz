@@ -6,6 +6,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
+import { QueryKey } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { ENTITY_VERSION_V5 } from 'constants/app';
@@ -19,6 +20,7 @@ import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQuery
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { AppState } from 'store/reducers';
 import { Warning } from 'types/api';
+import APIError from 'types/api/error';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getListOrderBy } from 'utils/explorerUtils';
@@ -28,23 +30,23 @@ import { AuditLog } from '../AuditLogs.types';
 
 const PAGE_SIZE = DEFAULT_PER_PAGE_VALUE;
 
-interface UseAuditLogsQueryProps {
-	listAuditLogsKeyRef: MutableRefObject<unknown>;
+interface UseAuditLogsQueryArgs {
+	listAuditLogsKeyRef: MutableRefObject<QueryKey | undefined>;
 }
 
-interface UseAuditLogsQueryResult {
+interface UseAuditLogsQueryReturn {
 	logs: AuditLog[];
 	isLoading: boolean;
 	isFetching: boolean;
 	isError: boolean;
-	error: Error | null;
+	error: APIError | null;
 	warning?: Warning;
 	onEndReached: () => void;
 }
 
 export function useAuditLogsQuery({
 	listAuditLogsKeyRef,
-}: UseAuditLogsQueryProps): UseAuditLogsQueryResult {
+}: UseAuditLogsQueryArgs): UseAuditLogsQueryReturn {
 	const { stagedQuery } = useQueryBuilder();
 	const { activeLogId } = useCopyLogLink();
 
@@ -105,6 +107,23 @@ export function useAuditLogsQuery({
 			'custom',
 		);
 
+	const apiError = useMemo(() => {
+		if (!error) {
+			return null;
+		}
+		return error instanceof APIError
+			? error
+			: new APIError({
+					httpStatusCode: 500,
+					error: {
+						code: 'UNKNOWN_ERROR',
+						message: error.message,
+						url: '',
+						errors: [],
+					},
+				});
+	}, [error]);
+
 	useEffect(() => {
 		const result = data?.payload?.data?.newResult?.data?.result ?? [];
 		const list = result[0]?.list;
@@ -142,7 +161,7 @@ export function useAuditLogsQuery({
 		isLoading,
 		isFetching,
 		isError,
-		error,
+		error: apiError,
 		warning: data?.warning,
 		onEndReached,
 	};

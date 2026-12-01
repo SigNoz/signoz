@@ -57,7 +57,7 @@ export const DetailsDrawer = ({
 	useCloseOnOutsideClick(activeLog !== null, handleCloseLogDetail);
 
 	useArrowKeyNavigation({
-		enabled: true,
+		enabled: activeLog !== null,
 		onNext: goToNext,
 		onPrev: goToPrev,
 	});
@@ -139,7 +139,7 @@ export const DetailsDrawer = ({
 					</DetailsField>
 				</div>
 			) : null}
-			<div className={styles.dataViewer}>
+			<div>
 				<DataViewer
 					data={activeLog ? activeLog : {}}
 					drawerKey="audit-log-detail"

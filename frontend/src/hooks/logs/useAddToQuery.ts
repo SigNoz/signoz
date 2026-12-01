@@ -5,12 +5,9 @@ import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { ScalarFieldValue } from 'utils/stringUtils';
 
-export const useAddToQuery = (): ((
-	fieldKey: string,
-	fieldValue: ScalarFieldValue,
-	operator: string,
-	dataType?: DataTypes,
-) => void) => {
+import { UseActiveLog } from './types';
+
+export const useAddToQuery = (): UseActiveLog['onAddToQuery'] => {
 	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
 
 	return useCallback(

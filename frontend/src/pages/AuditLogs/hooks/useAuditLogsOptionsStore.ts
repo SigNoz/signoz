@@ -8,8 +8,8 @@ interface AuditLogsOptionsState {
 	setFontSize: (fontSize: FontSize) => void;
 	format: LogViewMode;
 	setFormat: (format: LogViewMode) => void;
-	quickFilterCollapsed: boolean;
-	setQuickFilterCollapsed: (newState: boolean) => void;
+	showQuickFilters: boolean;
+	setShowQuickFilters: (newState: boolean) => void;
 	maxLines: number;
 	setMaxLines: (maxLines: number) => void;
 }
@@ -25,9 +25,9 @@ export const useAuditLogsOptionsStore = create<AuditLogsOptionsState>()(
 			setFormat: (format): void => {
 				set({ format });
 			},
-			quickFilterCollapsed: false,
-			setQuickFilterCollapsed: (quickFilterCollapsed: boolean): void => {
-				set({ quickFilterCollapsed });
+			showQuickFilters: true,
+			setShowQuickFilters: (showQuickFilters: boolean): void => {
+				set({ showQuickFilters });
 			},
 			maxLines: 1,
 			setMaxLines: (maxLines): void => {

@@ -7,7 +7,15 @@ import { useAddToQuery } from '../useAddToQuery';
 
 jest.mock('hooks/queryBuilder/useQueryBuilder');
 
-const redirectWithQueryBuilderData = jest.fn();
+type QueryBuilder = ReturnType<typeof useQueryBuilder>;
+
+const redirectWithQueryBuilderData = jest.fn() as jest.MockedFunction<
+	QueryBuilder['redirectWithQueryBuilderData']
+>;
+
+function mockQueryBuilder(builder: Partial<QueryBuilder>): void {
+	jest.mocked(useQueryBuilder).mockReturnValue(builder as QueryBuilder);
+}
 
 const currentQuery: Query = {
 	...initialQueriesMap.logs,
@@ -24,10 +32,7 @@ const currentQuery: Query = {
 
 beforeEach(() => {
 	jest.clearAllMocks();
-	jest.mocked(useQueryBuilder).mockReturnValue({
-		currentQuery,
-		redirectWithQueryBuilderData,
-	} as unknown as ReturnType<typeof useQueryBuilder>);
+	mockQueryBuilder({ currentQuery, redirectWithQueryBuilderData });
 });
 
 describe('useAddToQuery', () => {
@@ -72,10 +77,10 @@ describe('useAddToQuery', () => {
 				],
 			},
 		} as Query;
-		jest.mocked(useQueryBuilder).mockReturnValue({
+		mockQueryBuilder({
 			currentQuery: withFilter,
 			redirectWithQueryBuilderData,
-		} as unknown as ReturnType<typeof useQueryBuilder>);
+		});
 		const { result } = renderHook(() => useAddToQuery());
 
 		result.current('signoz.resource.kind', 'dashboard', OPERATORS['=']);

@@ -25,9 +25,9 @@ import LogStateIndicator from '../LogStateIndicator/LogStateIndicator';
 import { getLogIndicatorType } from '../LogStateIndicator/utils';
 // styles
 import { InfoIconWrapper, RawLogContent, RawLogViewContainer } from './styles';
-import { RawLogViewData, RawLogViewProps } from './types';
+import { LogRowData, RawLogViewProps } from './types';
 
-function RawLogView<T extends RawLogViewData>({
+function RawLogView<T extends LogRowData>({
 	isActiveLog = false,
 	isReadOnly = false,
 	data,

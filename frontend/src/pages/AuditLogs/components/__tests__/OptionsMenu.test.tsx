@@ -60,8 +60,8 @@ describe('OptionsMenu', () => {
 		const user = userEvent.setup();
 		await openMenu(user);
 
-		await user.click(screen.getByLabelText('More lines per row'));
-		await user.click(screen.getByLabelText('More lines per row'));
+		await user.click(screen.getByTestId('max-lines-more'));
+		await user.click(screen.getByTestId('max-lines-more'));
 
 		expect(useAuditLogsOptionsStore.getState().maxLines).toBe(3);
 	});
@@ -71,8 +71,8 @@ describe('OptionsMenu', () => {
 		useAuditLogsOptionsStore.setState({ maxLines: 2 });
 		await openMenu(user);
 
-		await user.click(screen.getByLabelText('Fewer lines per row'));
-		await user.click(screen.getByLabelText('Fewer lines per row'));
+		await user.click(screen.getByTestId('max-lines-fewer'));
+		await user.click(screen.getByTestId('max-lines-fewer'));
 
 		expect(useAuditLogsOptionsStore.getState().maxLines).toBe(1);
 	});
