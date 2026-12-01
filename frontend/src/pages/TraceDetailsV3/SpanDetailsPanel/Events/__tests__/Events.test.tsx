@@ -39,10 +39,13 @@ describe('Events', () => {
 	it('focuses the search without scrolling the panel', () => {
 		const focus = jest.spyOn(HTMLElement.prototype, 'focus');
 
-		render(<Events span={span} isSearchVisible />);
+		try {
+			render(<Events span={span} isSearchVisible />);
 
-		expect(screen.getByTestId('span-events-search-field')).toHaveFocus();
-		expect(focus).toHaveBeenCalledWith({ preventScroll: true });
-		focus.mockRestore();
+			expect(screen.getByTestId('span-events-search-field')).toHaveFocus();
+			expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+		} finally {
+			focus.mockRestore();
+		}
 	});
 });

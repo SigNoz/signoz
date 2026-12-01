@@ -8,6 +8,7 @@ import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import EventAttribute from './components/EventAttribute';
 import NoData from './NoData/NoData';
+import { focusWithoutScroll } from './utils';
 
 import styles from './Events.module.scss';
 
@@ -16,11 +17,6 @@ interface IEventsTableProps {
 	/** Trace start; the "since trace start" offset is hidden without it. */
 	startTime?: number;
 	isSearchVisible: boolean;
-}
-
-// autoFocus would scroll the panel to the search box.
-function focusWithoutScroll(input: HTMLInputElement | null): void {
-	input?.focus({ preventScroll: true });
 }
 
 function EventsTable(props: IEventsTableProps): JSX.Element {
