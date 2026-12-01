@@ -19637,9 +19637,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get aggregations for a trace
       tags:
       - tracedetail
@@ -19720,9 +19720,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get highlights of a trace
       tags:
       - tracedetail
@@ -19839,9 +19839,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: List spans of a trace
       tags:
       - tracedetail
@@ -19906,9 +19906,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get span of a trace
       tags:
       - tracedetail
@@ -20030,9 +20030,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: List ancestors of a span
       tags:
       - tracedetail
@@ -20153,9 +20153,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: List children of a span
       tags:
       - tracedetail
@@ -20276,9 +20276,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: List descendants of a span
       tags:
       - tracedetail
@@ -20338,9 +20338,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get summary for a trace
       tags:
       - tracedetail
@@ -20438,9 +20438,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get thread view for a trace
       tags:
       - tracedetail
@@ -33263,9 +33263,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get flamegraph view for a trace
       tags:
       - tracedetail
@@ -33696,9 +33696,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get waterfall view for a trace
       tags:
       - tracedetail
