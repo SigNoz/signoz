@@ -16,7 +16,7 @@ func (provider *provider) addRawDataExportRoutes(router *mux.Router) error {
 		ID:                  "HandleExportRawDataPOST",
 		Tags:                []string{"logs", "traces"},
 		Summary:             "Export raw data",
-		Description:         "This endpoints allows complex query exporting raw data for traces and logs",
+		Description:         "This endpoint allows exporting raw data for traces, logs, and audit logs (signal: logs, source: audit)",
 		Request:             new(v5.QueryRangeRequest),
 		RequestQuery:        new(exporttypes.ExportRawDataFormatQueryParam),
 		RequestContentType:  "application/json",
