@@ -28,6 +28,7 @@ import {
 import ListView from 'container/TracesExplorer/ListView';
 import { defaultSelectedColumns } from 'container/TracesExplorer/ListView/configs';
 import QuerySection from 'container/TracesExplorer/QuerySection';
+import { useCloseSpanDrawerOnQueryChange } from 'container/TracesExplorer/SpanDrawer/useCloseSpanDrawerOnQueryChange';
 import TableView from 'container/TracesExplorer/TableView';
 import TracesView from 'container/TracesExplorer/TracesView';
 import { useGetPanelTypesQueryParam } from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
@@ -114,6 +115,7 @@ function TracesExplorer(): JSX.Element {
 		() => getExplorerViewFromUrl(searchParams, panelTypesFromUrl),
 		[searchParams, panelTypesFromUrl],
 	);
+	useCloseSpanDrawerOnQueryChange(selectedView);
 
 	const [warning, setWarning] = useState<Warning | undefined>();
 	const [isOpen, setOpen] = useState<boolean>(true);

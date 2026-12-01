@@ -38,3 +38,14 @@ export const toSpanV3 = (row: TracesTableRow): SpanV3 => {
 		),
 	} as unknown as SpanV3;
 };
+
+/** Index of the row for this span; `hintIndex` wins when it is a copy of it. */
+export const findSpanRow = (
+	rows: TracesTableRow[],
+	{ traceId, spanId }: { traceId: string; spanId: string },
+	hintIndex = -1,
+): number => {
+	const isSpan = (row: TracesTableRow | undefined): boolean =>
+		row?.trace_id === traceId && row?.span_id === spanId;
+	return isSpan(rows[hintIndex]) ? hintIndex : rows.findIndex(isSpan);
+};

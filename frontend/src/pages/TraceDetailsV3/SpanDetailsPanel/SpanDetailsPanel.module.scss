@@ -9,6 +9,12 @@
 	}
 }
 
+.stale {
+	opacity: 0.5;
+	pointer-events: none;
+	transition: opacity 0.15s ease-in;
+}
+
 .panelBody {
 	padding: 12px;
 	display: flex;

@@ -20,6 +20,8 @@ type TraceV4Result = ReturnType<typeof useGetTraceV4>;
 export interface UseTraceWaterfallDataResult {
 	traceData: TraceV4Result['data'];
 	isFetchingTraceData: boolean;
+	/** `traceData` answers an earlier request for this trace; the current one hasn't returned. */
+	isPreviousData: boolean;
 	errorFetchingTraceData: TraceV4Result['error'];
 	allSpans: SpanV3[];
 	totalSpansCount: number;
@@ -34,8 +36,14 @@ export interface UseTraceWaterfallDataResult {
 	selectedSpanId: string | undefined;
 }
 
+type UseTraceWaterfallDataOptions = {
+	/** False skips the request; cached data for the trace is still returned. */
+	enabled?: boolean;
+};
+
 export function useTraceWaterfallData(
 	traceId: string,
+	{ enabled = true }: UseTraceWaterfallDataOptions = {},
 ): UseTraceWaterfallDataResult {
 	const [urlSpanId] = useSelectedSpanId();
 	const [interestedSpanId, setInterestedSpanId] = useState<IInterestedSpan>(
@@ -54,6 +62,24 @@ export function useTraceWaterfallData(
 
 	const allSpansRef = useRef<SpanV3[]>([]);
 	const deepLinkResolvedRef = useRef(false);
+	const fullDataLoadedRef = useRef(false);
+
+	// Hosts stay mounted across traces; each trace starts from scratch. The trace id is
+	// state, not a ref, so a render React throws away resets again on its retry.
+	const [resetTraceId, setResetTraceId] = useState(traceId);
+	if (resetTraceId !== traceId) {
+		setResetTraceId(traceId);
+		allSpansRef.current = [];
+		deepLinkResolvedRef.current = false;
+		fullDataLoadedRef.current = false;
+		setInterestedSpanId({
+			spanId: urlSpanId || '',
+			isUncollapsed: urlSpanId !== '',
+		});
+		setUncollapsedNodes([]);
+		setLocalUncollapsedNodes(new Set());
+		setSelectedSpan(undefined);
+	}
 
 	// Refetch only when the URL target isn't already loaded. Keeps row clicks
 	// and other in-window URL navigation from triggering a backend window slide.
@@ -71,7 +97,6 @@ export function useTraceWaterfallData(
 
 	// Once all spans are loaded (frontend mode), freeze query params so
 	// subsequent interestedSpanId changes don't trigger unnecessary refetches.
-	const fullDataLoadedRef = useRef(false);
 	const frozenParamsRef = useRef({
 		selectedSpanId: interestedSpanId.spanId,
 		isSelectedSpanIDUnCollapsed: interestedSpanId.isUncollapsed,
@@ -87,15 +112,26 @@ export function useTraceWaterfallData(
 			};
 
 	const {
-		data: traceData,
+		data,
+		isPreviousData,
 		isFetching: isFetchingTraceData,
 		error: errorFetchingTraceData,
-	} = useGetTraceV4({
-		traceId,
-		uncollapsedSpans: queryParams.uncollapsedSpans,
-		selectedSpanId: queryParams.selectedSpanId,
-		isSelectedSpanIDUnCollapsed: queryParams.isSelectedSpanIDUnCollapsed,
-	});
+	} = useGetTraceV4(
+		{
+			traceId,
+			uncollapsedSpans: queryParams.uncollapsedSpans,
+			selectedSpanId: queryParams.selectedSpanId,
+			isSelectedSpanIDUnCollapsed: queryParams.isSelectedSpanIDUnCollapsed,
+		},
+		{ enabled },
+	);
+
+	// keepPreviousData would otherwise hand the last trace's spans to the next one.
+	const dataTraceIdRef = useRef<string>();
+	if (data && !isPreviousData) {
+		dataTraceIdRef.current = traceId;
+	}
+	const traceData = dataTraceIdRef.current === traceId ? data : undefined;
 
 	const allSpans = traceData?.payload?.spans || [];
 	const totalSpansCount = traceData?.payload?.totalSpansCount || 0;
@@ -207,6 +243,7 @@ export function useTraceWaterfallData(
 	return {
 		traceData,
 		isFetchingTraceData,
+		isPreviousData,
 		errorFetchingTraceData,
 		allSpans,
 		totalSpansCount,

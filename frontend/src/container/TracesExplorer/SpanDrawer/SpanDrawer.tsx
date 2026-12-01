@@ -12,28 +12,47 @@ import {
 } from 'container/TracesExplorer/events';
 import { getTraceLink } from 'container/TracesExplorer/ListView/utils';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
+import NoData from 'pages/TraceDetailsV3/NoData/NoData';
 import { SpanDetailVariant } from 'pages/TraceDetailsV3/SpanDetailsPanel/constants';
 import SpanDetailsPanel from 'pages/TraceDetailsV3/SpanDetailsPanel/SpanDetailsPanel';
+import { noop } from 'lodash-es';
 import { openInNewTab } from 'utils/navigation';
 
 import { useArrowKeyNavigation } from './useArrowKeyNavigation';
-import { toSpanV3 } from './utils';
+import { useDrawerSpan } from './useDrawerSpan';
 
 export type SpanDrawerProps = {
+	traceId: string | null;
+	spanId: string | null;
+	/** The list row of the open span, when it is loaded. */
 	row: TracesTableRow | null;
 	onClose: () => void;
-	navigation: UseRowNavigationResult;
+	/** Null when no list row anchors ↑/↓. */
+	navigation: UseRowNavigationResult | null;
+	/** The list's first load; until it settles a missing `row` is not final. */
+	isListLoading: boolean;
 };
 
 function SpanDrawer({
+	traceId,
+	spanId,
 	row,
 	onClose,
 	navigation,
+	isListLoading,
 }: SpanDrawerProps): JSX.Element {
-	const { goToPrev, goToNext, isPrevDisabled, isNextDisabled } = navigation;
-	const isOpen = row !== null;
+	const isOpen = !!traceId && !!spanId;
+	const hasNavigation = navigation !== null;
+	const goToPrev = navigation?.goToPrev ?? noop;
+	const goToNext = navigation?.goToNext ?? noop;
+	const isPrevDisabled = navigation?.isPrevDisabled ?? true;
+	const isNextDisabled = navigation?.isNextDisabled ?? true;
 
-	useArrowKeyNavigation({ enabled: isOpen, onPrev: goToPrev, onNext: goToNext });
+	useArrowKeyNavigation({
+		enabled: isOpen && hasNavigation,
+		onPrev: goToPrev,
+		onNext: goToNext,
+	});
 
 	const panelState = useMemo(
 		() => ({ isOpen, open: (): void => {}, close: onClose }),
@@ -41,10 +60,10 @@ function SpanDrawer({
 	);
 
 	const headerActions = useMemo((): HeaderAction[] => {
-		if (!row) {
+		if (!traceId || !spanId) {
 			return [];
 		}
-		return [
+		const actions: HeaderAction[] = [
 			{
 				key: 'view-full-trace',
 				component: (
@@ -55,7 +74,7 @@ function SpanDrawer({
 						prefix={<CornerUpRight />}
 						onClick={(): void => {
 							logOpenTraceClicked(PANEL_TYPES.LIST, OpenTraceSource.SpanDrawer);
-							openInNewTab(getTraceLink(row));
+							openInNewTab(getTraceLink({ trace_id: traceId, span_id: spanId }));
 						}}
 						testId="span-drawer-view-full-trace"
 					>
@@ -63,6 +82,12 @@ function SpanDrawer({
 					</Button>
 				),
 			},
+		];
+		if (!hasNavigation) {
+			return actions;
+		}
+		return [
+			...actions,
 			{
 				key: 'nav',
 				component: (
@@ -93,14 +118,26 @@ function SpanDrawer({
 				),
 			},
 		];
-	}, [row, goToPrev, goToNext, isPrevDisabled, isNextDisabled]);
+	}, [
+		traceId,
+		spanId,
+		hasNavigation,
+		goToPrev,
+		goToNext,
+		isPrevDisabled,
+		isNextDisabled,
+	]);
 
-	const span = useMemo(() => (row ? toSpanV3(row) : undefined), [row]);
+	const { span, isStale, isTraceMissing } = useDrawerSpan({
+		traceId,
+		spanId,
+		row,
+		isListLoading,
+	});
 
-	const traceId = span?.trace_id ?? '';
 	const { data: traceSummary, isLoading: isTraceBoundsLoading } =
 		useGetTraceSummary(
-			{ traceID: traceId },
+			{ traceID: traceId ?? '' },
 			{ query: { enabled: !!traceId, retry: false } },
 		);
 
@@ -112,7 +149,10 @@ function SpanDrawer({
 			headerActions={headerActions}
 			traceStartTime={traceSummary?.data?.startTimestampMillis}
 			traceEndTime={traceSummary?.data?.endTimestampMillis}
-			isTraceBoundsLoading={isTraceBoundsLoading}
+			// The bounds are for the next span; hold the stale one's logs.
+			isTraceBoundsLoading={isTraceBoundsLoading || isStale}
+			isStale={isStale}
+			emptyState={isTraceMissing ? <NoData /> : undefined}
 		/>
 	);
 }

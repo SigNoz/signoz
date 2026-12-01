@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useMemo, useState } from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
 import { Bookmark, ChartColumnBig, List, ScrollText } from '@signozhq/icons';
@@ -66,6 +66,10 @@ interface SpanDetailsPanelProps {
 	traceEndTime?: number;
 	/** The trace bounds are still being fetched; logs wait for them. */
 	isTraceBoundsLoading?: boolean;
+	/** `selectedSpan` is the previous span, kept dimmed while the next one loads. */
+	isStale?: boolean;
+	/** Shown in place of the span when there is none to show. */
+	emptyState?: ReactNode;
 }
 
 // At/above this panel width the summary moves inside the Overview tab (bottom
@@ -436,6 +440,8 @@ function SpanDetailsPanel({
 	traceStartTime,
 	traceEndTime,
 	isTraceBoundsLoading,
+	isStale = false,
+	emptyState,
 }: SpanDetailsPanelProps): JSX.Element {
 	const headerActions = useMemo((): HeaderAction[] => {
 		const actions: HeaderAction[] = [
@@ -483,7 +489,9 @@ function SpanDetailsPanel({
 			traceEndTime={traceEndTime}
 			isTraceBoundsLoading={isTraceBoundsLoading}
 		/>
-	) : null;
+	) : (
+		emptyState
+	);
 
 	const content = (
 		<>
@@ -521,10 +529,16 @@ function SpanDetailsPanel({
 						<HeaderActions actions={headerActions} />
 					) : undefined
 				}
-				loading={!selectedSpan}
+				loading={!spanContent}
 				testId="span-details-drawer"
 			>
-				<div className={cx(styles.panel, styles.drawerPanel)}>{spanContent}</div>
+				<div
+					className={cx(styles.panel, styles.drawerPanel, {
+						[styles.stale]: isStale,
+					})}
+				>
+					{spanContent}
+				</div>
 			</DetailsPanelDrawer>
 		);
 	}
