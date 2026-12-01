@@ -13,6 +13,7 @@ import { isDefaultRuleListFilter, isSameRuleListFilter } from './utils';
 interface UseAlertRuleViewsArgs {
 	filter: RuleListFilter;
 	applyFilter: (next: RuleListFilter) => void;
+	enabled: boolean;
 }
 
 export interface UseAlertRuleViewsResult extends UseListViewsResult<RuleListFilter> {
@@ -20,13 +21,14 @@ export interface UseAlertRuleViewsResult extends UseListViewsResult<RuleListFilt
 }
 
 // A link carrying only `view=<custom id>` gets that view's filter applied once
-// the views load; a link carrying its own filter params keeps them. Clearing a
-// custom view's filter writes an empty `query=` so a reload keeps it cleared.
+// the views load; a link carrying its own filter params keeps them. A held
+// query reports no loading, so the link also waits for `enabled`.
 export function useAlertRuleViews({
 	filter,
 	applyFilter,
+	enabled,
 }: UseAlertRuleViewsArgs): UseAlertRuleViewsResult {
-	const api = useRuleViews();
+	const api = useRuleViews({ enabled });
 
 	const ctx = useRuleViewCtx();
 
@@ -42,23 +44,14 @@ export function useAlertRuleViews({
 	});
 
 	const { activeView } = views;
-	const [rawQuery, setRawQuery] = useQueryState(ALERT_RULES_PARAMS.QUERY);
+	const [rawQuery] = useQueryState(ALERT_RULES_PARAMS.QUERY);
 	const startedFromViewLink = useRef(
 		isDefaultRuleListFilter(filter) && rawQuery === null,
 	);
 	const hasResolvedLinkedView = useRef(false);
 
-	// Declared before the restore so it skips the render that applies a linked view.
-	const clearedCustomView =
-		!!activeView && rawQuery === null && isDefaultRuleListFilter(filter);
 	useEffect(() => {
-		if (hasResolvedLinkedView.current && clearedCustomView) {
-			void setRawQuery('', { clearOnDefault: false, history: 'replace' });
-		}
-	}, [clearedCustomView, setRawQuery]);
-
-	useEffect(() => {
-		if (hasResolvedLinkedView.current || api.isLoading) {
+		if (hasResolvedLinkedView.current || !enabled || api.isLoading) {
 			return;
 		}
 		hasResolvedLinkedView.current = true;
@@ -69,7 +62,7 @@ export function useAlertRuleViews({
 		) {
 			applyFilter(activeView.filter);
 		}
-	}, [api.isLoading, activeView, applyFilter, filter]);
+	}, [enabled, api.isLoading, activeView, applyFilter, filter]);
 
 	return { ...views, customViewsLoading: api.isLoading };
 }
