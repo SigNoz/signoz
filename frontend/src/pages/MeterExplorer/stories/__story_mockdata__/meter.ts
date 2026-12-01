@@ -257,8 +257,15 @@ export const meterExplorerQuery = (volume: MeterVolume): Query => {
 			queryData: [
 				{
 					...initialQueryBuilderFormValuesMap.metrics,
-					// Empty, so the payload builder reads the legacy aggregation fields below.
-					aggregations: [],
+					aggregations: [
+						{
+							metricName,
+							temporality: '',
+							timeAggregation: 'increase',
+							spaceAggregation: 'sum',
+							reduceTo: ReduceOperators.SUM,
+						},
+					],
 					aggregateAttribute: {
 						dataType: DataTypes.Float64,
 						key: metricName,
