@@ -52,7 +52,15 @@ export function getExistingAxisSize({
 	return existingSize ?? 0;
 }
 
-export function buildYAxisSizeCalculator(gap: number): uPlot.Axis.Size {
+/**
+ * Sizes a value axis to its widest label. `outerMargin` is kept free beyond the labels,
+ * which uPlot draws on the plot side of the slot, so an axis stacked outside this one
+ * does not touch them.
+ */
+export function buildYAxisSizeCalculator(
+	gap: number,
+	outerMargin = 0,
+): uPlot.Axis.Size {
 	return (
 		self: uPlot,
 		values: string[] | undefined,
@@ -72,7 +80,7 @@ export function buildYAxisSizeCalculator(gap: number): uPlot.Axis.Size {
 			});
 		}
 
-		let axisSize = (axis.ticks?.size ?? 0) + gap;
+		let axisSize = (axis.ticks?.size ?? 0) + gap + outerMargin;
 		axisSize += calculateTextWidth(self, axis, values);
 
 		return Math.ceil(axisSize);
