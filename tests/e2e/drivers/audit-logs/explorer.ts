@@ -41,6 +41,8 @@ export interface AuditDrawer {
 
 export interface AuditLogs {
 	search: QuerySearch;
+	/** The query search of another tab, such as one opened from a link. */
+	searchOf(target: Page): QuerySearch;
 	drawer: AuditDrawer;
 	/** Open the page filtered to `email`, reloading until its newest event renders. */
 	gotoUntil(email: string): Promise<void>;
@@ -80,6 +82,7 @@ export function auditLogsDriver(page: Page): AuditLogs {
 
 	const audit: AuditLogs = {
 		search,
+		searchOf: (target) => querySearchDriver(target, { runTestId: RUN_QUERY }),
 		drawer,
 
 		gotoUntil: async (email) => {

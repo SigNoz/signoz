@@ -1,4 +1,9 @@
-import { eventBody, expect, test } from '../../drivers/audit-logs';
+import {
+	eventBody,
+	expect,
+	principalFilter,
+	test,
+} from '../../drivers/audit-logs';
 
 test.describe('Audit Logs — copy link', () => {
 	test('TC-08 a copied link opens the page on the linked event', async ({
@@ -26,11 +31,9 @@ test.describe('Audit Logs — copy link', () => {
 		const link = await audit.drawer.copyLink();
 
 		const tab = await audit.openInNewTab(link);
+		await audit.searchOf(tab).expectExpression(principalFilter(auditSeed.email));
 		await expect(
 			audit.rowByBody(eventBody(auditSeed.email, 0), tab),
 		).toBeVisible();
-		await expect(
-			audit.rows(tab).filter({ hasNotText: auditSeed.email }),
-		).toHaveCount(0);
 	});
 });
