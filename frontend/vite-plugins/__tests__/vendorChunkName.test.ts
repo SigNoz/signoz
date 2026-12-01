@@ -4,7 +4,7 @@ describe('vendorChunkName', () => {
 	it('names an unscoped package after its folder', () => {
 		expect(
 			vendorChunkName('/repo/node_modules/react-dom/cjs/react-dom.production.js'),
-		).toBe('v-react-dom');
+		).toBe('vendor-react-dom');
 	});
 
 	it('joins the scope and the name of a scoped package', () => {
@@ -12,7 +12,7 @@ describe('vendorChunkName', () => {
 			vendorChunkName(
 				'/repo/node_modules/@tanstack/react-table/build/lib/index.mjs',
 			),
-		).toBe('v--tanstack-react-table');
+		).toBe('vendor--tanstack-react-table');
 	});
 
 	it('uses the innermost node_modules of a pnpm path', () => {
@@ -20,7 +20,7 @@ describe('vendorChunkName', () => {
 			vendorChunkName(
 				'/repo/node_modules/.pnpm/antd@5.0.0_react@18/node_modules/antd/es/index.js',
 			),
-		).toBe('v-antd');
+		).toBe('vendor-antd');
 	});
 
 	it('returns null for app code and virtual modules', () => {
@@ -30,7 +30,7 @@ describe('vendorChunkName', () => {
 
 	it('replaces characters that are not safe in a file name', () => {
 		expect(vendorChunkName('/repo/node_modules/@scope/a+b/index.js')).toBe(
-			'v--scope-a-b',
+			'vendor--scope-a-b',
 		);
 	});
 });

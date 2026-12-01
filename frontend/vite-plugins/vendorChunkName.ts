@@ -9,5 +9,5 @@ export function vendorChunkName(moduleId: string): string | null {
 	const [first, second] = moduleId.slice(start + NODE_MODULES.length).split('/');
 	const packageName = first.startsWith('@') ? `${first}-${second}` : first;
 
-	return `v-${packageName.replace(/[^A-Za-z0-9_.-]/g, '-')}`;
+	return `vendor-${packageName.replace(/[^A-Za-z0-9_.-]/g, '-')}`;
 }

@@ -216,7 +216,7 @@ export default defineConfig(({ mode }): UserConfig => {
 								priority: 5,
 							},
 							{
-								name: 'v-misc',
+								name: 'vendor-misc',
 								test: 'node_modules',
 								tags: ['$initial'],
 								priority: 1,
