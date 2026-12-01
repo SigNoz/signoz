@@ -5,8 +5,10 @@ import {
 	SECTION_METADATA,
 	type SectionConfig,
 	SectionKind,
+	type SectionSpecMap,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import type { SeededPluginSpec } from 'pages/DashboardPage/DashboardContainer/Panels/utils/buildPluginSpec';
+import { getTableColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getTableColumnKeys';
 
 import type { SectionEditorContext } from '../sectionContext';
 import { getSectionDefault, resolveSectionEditor } from '../sectionRegistry';
@@ -131,8 +133,14 @@ function SectionSlot({
 	// Atomic sections carry no `controls`; controlled ones do.
 	const controls = 'controls' in config ? config.controls : undefined;
 	// Forwarded to editors that scope to the panel's unit (e.g. the thresholds unit picker).
-	const yAxisUnit = (spec.plugin.spec as { formatting?: PanelFormattingSlice })
-		.formatting?.unit;
+	const { formatting, axes, visualization, chartAppearance } = spec.plugin
+		.spec as {
+		formatting?: PanelFormattingSlice;
+		axes?: SectionSpecMap[SectionKind.Axes];
+		visualization?: SectionSpecMap[SectionKind.Visualization];
+		chartAppearance?: SectionSpecMap[SectionKind.ChartAppearance];
+	};
+	const yAxisUnit = formatting?.unit;
 
 	const headerSlot = SECTION_HEADER_SLOT[config.kind]?.(triggerHeaderAction);
 
@@ -144,6 +152,10 @@ function SectionSlot({
 		sizeColumnLabel: getSizeColumnLabel(spec, tableColumns),
 		axisColumnNames: getScatterAxisColumnNames(spec, tableColumns),
 		axisColumnUnits: getScatterAxisColumnUnits(spec, tableColumns),
+		valueColumnKeys: getTableColumnKeys(spec.queries ?? []),
+		secondaryAxes: axes?.secondary ?? undefined,
+		stackMode: visualization?.stack,
+		chartAppearance,
 		signal,
 		panelKind,
 		onChangePanelKind,
