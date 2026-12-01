@@ -2,6 +2,7 @@ import {
 	BellDot,
 	Bot,
 	Building,
+	CalendarClock,
 	Cable,
 	ChartLine,
 	DraftingCompass,
@@ -13,6 +14,7 @@ import {
 	LogIn,
 	Logs,
 	Receipt,
+	Route,
 	Shield,
 	TowerControl,
 } from '@signozhq/icons';
@@ -117,6 +119,14 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 			'Type notification channel ID, separate multiple with comma or space',
 		docsAnchor: 'notification-channel',
 	},
+	'planned-maintenance': {
+		label: 'Planned Downtime',
+		description: 'Schedules that silence alert rules during maintenance windows.',
+		icon: CalendarClock,
+		selectorPlaceholder:
+			'Type planned downtime ID, separate multiple with comma or space',
+		docsAnchor: 'planned-maintenance',
+	},
 	rule: {
 		label: 'Alert Rules',
 		description:
@@ -125,6 +135,15 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		selectorPlaceholder:
 			'Type alert rule ID, separate multiple with comma or space',
 		docsAnchor: 'rule',
+	},
+	'route-policy': {
+		label: 'Routing Policies',
+		description:
+			'Policies that send alerts matching an expression to notification channels.',
+		icon: Route,
+		selectorPlaceholder:
+			'Type routing policy ID, separate multiple with comma or space',
+		docsAnchor: 'route-policy',
 	},
 	logs: {
 		label: 'Logs',
