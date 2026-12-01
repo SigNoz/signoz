@@ -4,14 +4,16 @@ import (
 	"net/http"
 
 	"github.com/SigNoz/signoz/pkg/http/handler"
-	"github.com/SigNoz/signoz/pkg/types"
+	"github.com/SigNoz/signoz/pkg/querybuilder"
+	"github.com/SigNoz/signoz/pkg/types/authtypes"
+	"github.com/SigNoz/signoz/pkg/types/coretypes"
 	"github.com/SigNoz/signoz/pkg/types/spantypes"
 	"github.com/gorilla/mux"
 )
 
 func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 	if err := router.Handle("/api/v1/traces/{traceID}/summary", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.GetTraceSummary),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.GetTraceSummary, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetTraceSummary",
 			Tags:                []string{"tracedetail"},
@@ -21,14 +23,15 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v4/traces/{traceID}/waterfall", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.GetWaterfallV4),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.GetWaterfallV4, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetWaterfallV4",
 			Tags:                []string{"tracedetail"},
@@ -40,14 +43,15 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/traces/{traceID}/aggregations", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.GetTraceAggregations),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.GetTraceAggregations, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetTraceAggregations",
 			Tags:                []string{"tracedetail"},
@@ -59,14 +63,15 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v3/traces/{traceID}/flamegraph", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.GetFlamegraph),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.GetFlamegraph, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetFlamegraph",
 			Tags:                []string{"tracedetail"},
@@ -78,14 +83,15 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/traces/{traceID}/thread", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.GetThread),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.GetThread, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetTraceThread",
 			Tags:                []string{"tracedetail"},
@@ -96,14 +102,15 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/traces/{traceID}/highlights", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.GetTraceHighlights),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.GetTraceHighlights, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetTraceHighlights",
 			Tags:                []string{"tracedetail"},
@@ -114,15 +121,16 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/traces/{traceID}/spans", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.ListTraceSpans),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.ListTraceSpans, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListTraceSpans",
 			Tags:                []string{"tracedetail"},
@@ -133,15 +141,16 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/traces/{traceID}/spans/{spanID}", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.GetTraceSpan),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.GetTraceSpan, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetTraceSpan",
 			Tags:                []string{"tracedetail"},
@@ -151,15 +160,16 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/traces/{traceID}/spans/{spanID}/children", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.ListTraceSpanChildren),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.ListTraceSpanChildren, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListTraceSpanChildren",
 			Tags:                []string{"tracedetail"},
@@ -170,15 +180,16 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/traces/{traceID}/spans/{spanID}/descendants", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.ListTraceSpanDescendants),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.ListTraceSpanDescendants, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListTraceSpanDescendants",
 			Tags:                []string{"tracedetail"},
@@ -189,15 +200,16 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/traces/{traceID}/spans/{spanID}/ancestors", handler.New(
-		provider.authzMiddleware.ViewAccess(provider.traceDetailHandler.ListTraceSpanAncestors),
+		provider.authzMiddleware.CheckResources(provider.traceDetailHandler.ListTraceSpanAncestors, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListTraceSpanAncestors",
 			Tags:                []string{"tracedetail"},
@@ -208,12 +220,22 @@ func (provider *provider) addTraceDetailRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-			SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead)}),
 			Stability:           handler.StabilityDevelopment,
 		},
+		handler.WithResourceDefs(provider.traceReadResourceDef()),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	return nil
+}
+
+func (provider *provider) traceReadResourceDef() handler.TelemetryResourceDef {
+	return handler.TelemetryResourceDef{
+		Verb:      coretypes.VerbRead,
+		Category:  coretypes.ActionCategoryDataAccess,
+		Selector:  querybuilder.TelemetrySelector,
+		Resources: querybuilder.BuilderQueryWildcardResources(coretypes.ResourceTelemetryResourceTraces),
+	}
 }

@@ -33,8 +33,8 @@ type GettableTraceSummary struct {
 
 // TraceAISummary is present when any span carries a gen_ai gate key.
 type TraceAISummary struct {
-	LLMCallCount  uint64        `json:"llmCallCount" required:"true" description:"Number of LLM calls: spans with gen_ai.request.model."`
-	ToolCallCount uint64        `json:"toolCallCount" required:"true" description:"Number of tool call spans: spans with gen_ai.tool.name."`
+	LLMCallCount  uint64        `json:"llmCallCount" required:"true" description:"Spans with gen_ai.request.model."`
+	ToolCallCount uint64        `json:"toolCallCount" required:"true" description:"Spans with gen_ai.tool.name."`
 	Tokens        TraceAITokens `json:"tokens" required:"true"`
 	// TotalCost is omitted when no span carries a cost attribute.
 	TotalCost *float64 `json:"totalCost,omitempty" nullable:"false"`
