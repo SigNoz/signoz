@@ -58,7 +58,7 @@ export const useAuditLogColumns = (): UseAuditLogColumnsReturn => {
 			id: AuditLogsColumnIds.TIME,
 			header: 'Time',
 			...COLUMN_STATIC_OPTIONS,
-			width: { default: 90, max: 100, min: 80 },
+			width: { default: 170, min: 170 },
 			accessorFn: (log): string => log.date,
 			cell: ({ row }): ReactElement => <TimeCell date={row.date} />,
 		};
