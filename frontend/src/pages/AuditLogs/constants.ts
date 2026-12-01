@@ -1,7 +1,7 @@
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { TableColumnDef } from 'components/TanStackTableView';
 
-import { AuditLog } from './AuditLogs.types';
+import { AuditLog } from './types';
 
 const column = (
 	name: string,

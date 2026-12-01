@@ -11,8 +11,8 @@ import TanStackTable, {
 	TanStackTableHandle,
 } from 'components/TanStackTableView';
 
-import { AuditLog } from '../AuditLogs.types';
-import { getAuditFieldValue, getRowHoverColor } from '../AuditLogs.utils';
+import { AuditLog } from '../types';
+import { getAuditFieldValue, getRowHoverColor } from '../utils';
 
 import styles from './QueryResults.module.scss';
 import { useAuditLogColumns } from '../hooks/useAuditLogColumns';
@@ -21,7 +21,7 @@ import { DetailsDrawer } from './DetailsDrawer';
 import { LogsLoadingFooter } from '@/components/Logs/LogsLoadingFooter/LogsLoadingFooter';
 import useScrollToLog from '@/hooks/logs/useScrollToLog';
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
-import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
+import { useAuditLogsOptionsStore } from '../store/useAuditLogsOptionsStore';
 import OverlayScrollbar from '@/components/OverlayScrollbar/OverlayScrollbar';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
 import RawLogView from '@/components/Logs/RawLogView';

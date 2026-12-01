@@ -1,6 +1,6 @@
 import { Badge } from '@signozhq/ui/badge';
 
-import { AuditOutcome } from '../../AuditLogs.types';
+import { AuditOutcome } from '../../types';
 
 interface OutcomeCellProps {
 	outcome: AuditOutcome;

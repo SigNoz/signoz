@@ -27,7 +27,7 @@ import {
 	respondWith,
 } from '@/storybook/runtime/responseState';
 
-import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
+import { useAuditLogsOptionsStore } from '../store/useAuditLogsOptionsStore';
 import {
 	AUDIT_PAGE_SIZE,
 	auditFieldKeysResponse,

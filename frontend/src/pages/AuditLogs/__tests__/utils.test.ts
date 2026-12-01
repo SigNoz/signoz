@@ -1,6 +1,6 @@
 import { Color } from '@signozhq/design-tokens';
 
-import { AuditOutcome, AuditPrincipalType } from '../AuditLogs.types';
+import { AuditOutcome, AuditPrincipalType } from '../types';
 import {
 	EMPTY_VALUE,
 	getAuditFieldValue,
@@ -14,10 +14,10 @@ import {
 	getVerb,
 	isServiceAccount,
 	truncateId,
-} from '../AuditLogs.utils';
+} from '../utils';
 import { buildAuditLog } from './auditLogFixture';
 
-describe('AuditLogs.utils', () => {
+describe('utils', () => {
 	describe('field getters', () => {
 		it('read the values off the log', () => {
 			const log = buildAuditLog();

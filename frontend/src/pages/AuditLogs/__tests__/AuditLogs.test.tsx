@@ -1,7 +1,7 @@
 import { useAuditLogsQuery } from '../hooks/useAuditLogsQuery';
 import { render, screen, userEvent } from 'tests/test-utils';
 
-import AuditLogs from '../AuditLogs';
+import AuditLogs from '..';
 
 jest.mock('../hooks/useAuditLogsQuery');
 jest.mock('components/QuickFilters/hooks/useSignalFieldApis');

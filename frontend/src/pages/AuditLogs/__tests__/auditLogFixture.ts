@@ -1,4 +1,4 @@
-import { AuditLog, AuditOutcome, AuditPrincipalType } from '../AuditLogs.types';
+import { AuditLog, AuditOutcome, AuditPrincipalType } from '../types';
 
 export function buildAuditLog(overrides: Partial<AuditLog> = {}): AuditLog {
 	return {

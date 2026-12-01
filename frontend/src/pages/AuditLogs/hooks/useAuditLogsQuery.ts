@@ -26,7 +26,7 @@ import { GlobalReducer } from 'types/reducer/globalTime';
 import { getListOrderBy } from 'utils/explorerUtils';
 
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
-import { AuditLog } from '../AuditLogs.types';
+import { AuditLog } from '../types';
 
 const PAGE_SIZE = DEFAULT_PER_PAGE_VALUE;
 

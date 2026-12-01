@@ -9,7 +9,7 @@ import { DataViewer } from 'periscope/components/DataViewer';
 import { DATE_TIME_FORMATS } from '@/constants/dateTimeFormats';
 import { useTimezone } from '@/providers/Timezone';
 
-import { AuditLog } from '../AuditLogs.types';
+import { AuditLog } from '../types';
 import {
 	getBody,
 	getOutcome,
@@ -18,7 +18,7 @@ import {
 	getResourceName,
 	getVerb,
 	isServiceAccount,
-} from '../AuditLogs.utils';
+} from '../utils';
 
 import { CopyLinkButton } from './CopyLinkButton';
 import { DetailsField } from './DetailsField';

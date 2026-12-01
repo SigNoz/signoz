@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
-import AuditLogs from '../AuditLogs';
+import AuditLogs from '..';
 import { type AuditLogsArgs, auditLogsMocks } from './AuditLogs.stories.mocks';
 import { openAuditLogDetails } from './__story_mockdata__/auditLogs.play';
 

@@ -26,7 +26,7 @@ import type { MetricRangePayloadV5 } from 'types/api/v5/queryRange';
 import { quickFiltersResponse } from '@/storybook/msw/__story_mockdata__/quickFilters';
 import { queryRangeV5RawResponse } from '@/storybook/msw/__story_mockdata__/queryRange';
 
-import { AuditOutcome, AuditPrincipalType } from '../../AuditLogs.types';
+import { AuditOutcome, AuditPrincipalType } from '../../types';
 
 export const RELATIVE_TIME: Time = '30m';
 

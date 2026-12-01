@@ -1,6 +1,6 @@
 import { render, screen } from 'tests/test-utils';
 
-import { AuditOutcome } from '../../../AuditLogs.types';
+import { AuditOutcome } from '../../../types';
 import { OutcomeCell } from '../OutcomeCell';
 
 describe('OutcomeCell', () => {

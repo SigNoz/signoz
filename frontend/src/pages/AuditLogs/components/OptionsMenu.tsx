@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import LogsFormatOptionsMenu from 'components/LogsFormatOptionsMenu/LogsFormatOptionsMenu';
 import { OptionsMenuConfig } from 'container/OptionsMenu/types';
 
-import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
+import { useAuditLogsOptionsStore } from '../store/useAuditLogsOptionsStore';
 
 const FORMAT_ITEMS = [
 	{ key: 'raw', label: 'Raw' },

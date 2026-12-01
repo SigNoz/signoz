@@ -4,7 +4,7 @@ import APIError from 'types/api/error';
 import { render, screen, userEvent, within } from 'tests/test-utils';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
-import { useAuditLogsOptionsStore } from '../../hooks/useAuditLogsOptionsStore';
+import { useAuditLogsOptionsStore } from '../../store/useAuditLogsOptionsStore';
 import { QueryResults } from '../QueryResults';
 
 jest.mock('react-use', () => ({

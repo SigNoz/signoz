@@ -1,6 +1,6 @@
 import { render, screen, userEvent } from 'tests/test-utils';
 
-import { useAuditLogsOptionsStore } from '../../hooks/useAuditLogsOptionsStore';
+import { useAuditLogsOptionsStore } from '../../store/useAuditLogsOptionsStore';
 import { OptionsMenu } from '../OptionsMenu';
 
 async function openMenu(

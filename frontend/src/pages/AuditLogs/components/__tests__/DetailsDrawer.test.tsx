@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
 
-import { AuditOutcome, AuditPrincipalType } from '../../AuditLogs.types';
+import { AuditOutcome, AuditPrincipalType } from '../../types';
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
 import { DetailsDrawer } from '../DetailsDrawer';
 

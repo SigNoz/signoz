@@ -3,7 +3,7 @@ import { useActiveLog } from 'hooks/logs/useActiveLog';
 import { UseActiveLog } from 'hooks/logs/types';
 import { useIsTextSelected } from 'hooks/useIsTextSelected';
 
-import { AuditLog } from '../AuditLogs.types';
+import { AuditLog } from '../types';
 
 interface UseAuditLogDetailReturn {
 	activeLog: AuditLog | null;

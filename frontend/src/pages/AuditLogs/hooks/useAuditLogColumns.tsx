@@ -1,15 +1,12 @@
 import { ReactElement, useMemo } from 'react';
 import LogStateIndicator from 'components/Logs/LogStateIndicator/LogStateIndicator';
 import { TableColumnDef } from 'components/TanStackTableView';
-import { useAuditLogsOptionsStore } from './useAuditLogsOptionsStore';
+import { useAuditLogsOptionsStore } from '../store/useAuditLogsOptionsStore';
 import { FontSize } from 'container/OptionsMenu/types';
 import { IField } from 'types/api/logs/fields';
 
-import {
-	AUDIT_FIELD_KEYS,
-	COLUMN_STATIC_OPTIONS,
-} from '../AuditLogs.constants';
-import { AuditLog, AuditLogsColumnIds } from '../AuditLogs.types';
+import { AUDIT_FIELD_KEYS, COLUMN_STATIC_OPTIONS } from '../constants';
+import { AuditLog, AuditLogsColumnIds } from '../types';
 import {
 	getBody,
 	getEventName,
@@ -19,7 +16,7 @@ import {
 	getResourceName,
 	isServiceAccount,
 	truncateId,
-} from '../AuditLogs.utils';
+} from '../utils';
 import { EmailCell } from '../components/QueryResultCells/EmailCell';
 import { MonospaceCell } from '../components/QueryResultCells/MonospaceCell';
 import { OutcomeCell } from '../components/QueryResultCells/OutcomeCell';

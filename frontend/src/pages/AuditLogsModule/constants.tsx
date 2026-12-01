@@ -4,7 +4,7 @@ import ROUTES from 'constants/routes';
 
 import styles from './AuditLogsModule.module.scss';
 
-const AuditLogsExplorer = Loadable(() => import('pages/AuditLogs/AuditLogs'));
+const AuditLogsExplorer = Loadable(() => import('pages/AuditLogs'));
 
 export const auditLogsExplorer: TabRoutes = {
 	Component: AuditLogsExplorer,

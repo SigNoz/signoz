@@ -2,7 +2,7 @@ import { getBodyDisplay } from 'lib/logs/logBody';
 import { getRowBackgroundColor } from 'components/Logs/LogStateIndicator/getRowBackgroundColor';
 import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 
-import { AuditLog, AuditOutcome, AuditPrincipalType } from './AuditLogs.types';
+import { AuditLog, AuditOutcome, AuditPrincipalType } from './types';
 
 export const EMPTY_VALUE = '—';
 
