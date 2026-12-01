@@ -1,4 +1,4 @@
-import { MutableRefObject, useCallback, useMemo, useRef } from 'react';
+import { MutableRefObject, useCallback, useMemo } from 'react';
 import { QueryKey, useInfiniteQuery } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
@@ -54,12 +54,9 @@ export function useAuditLogsQuery({
 	const listQuery = useMemo(() => getListQuery(stagedQuery), [stagedQuery]);
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
-	const activeLogIdRef = useRef(activeLogId);
-	activeLogIdRef.current = activeLogId;
-
 	const queryKey = useMemo(
-		() => ['audit-logs', stagedQuery, minTime, maxTime],
-		[stagedQuery, minTime, maxTime],
+		() => ['audit-logs', stagedQuery, minTime, maxTime, activeLogId],
+		[stagedQuery, minTime, maxTime, activeLogId],
 	);
 	// eslint-disable-next-line no-param-reassign
 	listAuditLogsKeyRef.current = queryKey;
@@ -85,7 +82,7 @@ export function useAuditLogsQuery({
 							filters: listQuery?.filters || initialFilters,
 							filter: listQuery?.filter || { expression: '' },
 							orderBy,
-							activeLogId: activeLogIdRef.current,
+							activeLogId,
 						}) ?? initialQueriesMap.logs,
 					graphType: PANEL_TYPES.LIST,
 					selectedTime: 'GLOBAL_TIME',

@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
+import {
+	fireEvent,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import { AuditOutcome, AuditPrincipalType } from '../../types';
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
@@ -149,7 +155,7 @@ describe('DetailsDrawer', () => {
 	});
 
 	it('moves to the next log and scrolls to it', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderDrawer(first);
 
 		await user.click(await screen.findByTestId('log-details-header-next'));
@@ -159,7 +165,7 @@ describe('DetailsDrawer', () => {
 	});
 
 	it('moves to the previous log and scrolls to it', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderDrawer(second);
 
 		await user.click(await screen.findByTestId('log-details-header-prev'));
@@ -169,7 +175,7 @@ describe('DetailsDrawer', () => {
 	});
 
 	it('moves to the next log on the down arrow', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderDrawer(first);
 		await screen.findByTestId('audit-log-detail-drawer');
 
@@ -179,7 +185,7 @@ describe('DetailsDrawer', () => {
 	});
 
 	it('moves to the previous log on the up arrow', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderDrawer(second);
 		await screen.findByTestId('audit-log-detail-drawer');
 
@@ -198,7 +204,7 @@ describe('DetailsDrawer', () => {
 	});
 
 	it('closes on a click outside the drawer', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderDrawer(first);
 		await screen.findByTestId('audit-log-detail-drawer');
 

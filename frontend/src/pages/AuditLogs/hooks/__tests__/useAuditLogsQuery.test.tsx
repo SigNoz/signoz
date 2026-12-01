@@ -219,6 +219,23 @@ describe('useAuditLogsQuery', () => {
 		]);
 	});
 
+	it('starts over from the first page when the linked log changes', async () => {
+		jest.mocked(useCopyLogLink).mockReturnValue(buildCopyLogLink('log-1'));
+		const { result, rerender } = renderQuery();
+		await waitFor(() => expect(result.current.logs).toHaveLength(PAGE_SIZE));
+		act(() => result.current.onEndReached());
+		await waitFor(() => expect(result.current.logs).toHaveLength(140));
+		pageRows = { 0: 5 };
+		jest.mocked(useCopyLogLink).mockReturnValue(buildCopyLogLink('log-2'));
+
+		rerender();
+
+		await waitFor(() => expect(result.current.logs).toHaveLength(5));
+		const [queryData] = lastRequest().builder.queryData;
+		expect(queryData.offset).toBe(0);
+		expect(queryData.filter?.expression).toBe("id <= 'log-2'");
+	});
+
 	it('starts over from the first page when the staged query changes', async () => {
 		const { result, rerender } = renderQuery();
 		await waitFor(() => expect(result.current.logs).toHaveLength(PAGE_SIZE));

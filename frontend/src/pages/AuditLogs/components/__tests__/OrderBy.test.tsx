@@ -1,6 +1,11 @@
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { initialQueriesMap } from 'constants/queryBuilder';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { OrderBy } from '../OrderBy';
@@ -83,7 +88,7 @@ describe('OrderBy', () => {
 	});
 
 	it('writes a chosen order to the query', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		mockQueryBuilder(withOrder('timestamp', 'desc'));
 		render(<OrderBy />);
 

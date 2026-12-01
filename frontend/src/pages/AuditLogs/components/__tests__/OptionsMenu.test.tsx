@@ -1,4 +1,9 @@
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import { useAuditLogsOptionsStore } from '../../store/useAuditLogsOptionsStore';
 import { OptionsMenu } from '../OptionsMenu';
@@ -17,7 +22,7 @@ beforeEach(() => {
 
 describe('OptionsMenu', () => {
 	it('offers the Raw, Default and Column formats', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		await openMenu(user);
 
@@ -27,7 +32,7 @@ describe('OptionsMenu', () => {
 	});
 
 	it('marks the stored format as selected', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		useAuditLogsOptionsStore.setState({ format: 'raw' });
 
 		await openMenu(user);
@@ -44,7 +49,7 @@ describe('OptionsMenu', () => {
 	] as const)(
 		'stores the %s format when it is chosen',
 		async (key, expected) => {
-			const user = userEvent.setup();
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
 			useAuditLogsOptionsStore.setState({
 				format: key === 'table' ? 'raw' : 'table',
 			});
@@ -57,7 +62,7 @@ describe('OptionsMenu', () => {
 	);
 
 	it('raises the max lines per row', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		await openMenu(user);
 
 		await user.click(screen.getByTestId('max-lines-more'));
@@ -67,7 +72,7 @@ describe('OptionsMenu', () => {
 	});
 
 	it('lowers the max lines per row but not below one', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		useAuditLogsOptionsStore.setState({ maxLines: 2 });
 		await openMenu(user);
 
@@ -78,7 +83,7 @@ describe('OptionsMenu', () => {
 	});
 
 	it('does not offer to edit columns', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		await openMenu(user);
 

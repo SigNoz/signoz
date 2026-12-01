@@ -123,12 +123,12 @@ export const DetailsDrawer = ({
 						<OutcomeCell outcome={getOutcome(activeLog)} />
 					</DetailsField>
 					<DetailsField label="Event" testId="audit-log-detail-event">
-						<span className={cx(styles.mono, styles.accent)}>
+						<span className={cx(styles.mono, styles.emphasis)}>
 							{getVerb(activeLog)}
 						</span>
 					</DetailsField>
 					<DetailsField label="Resource" testId="audit-log-detail-resource">
-						<span className={cx(styles.mono, styles.accent)}>
+						<span className={cx(styles.mono, styles.emphasis)}>
 							{getResourceName(activeLog)}
 						</span>
 					</DetailsField>

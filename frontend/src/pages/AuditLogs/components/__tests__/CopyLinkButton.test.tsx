@@ -1,5 +1,10 @@
 import ROUTES from 'constants/routes';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import { CopyLinkButton } from '../CopyLinkButton';
 
@@ -16,7 +21,7 @@ beforeEach(() => {
 
 describe('CopyLinkButton', () => {
 	it('copies a link to the log on click', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<CopyLinkButton logId="log-1" />, undefined, {
 			initialRoute: ROUTES.AUDIT_LOGS,
 		});

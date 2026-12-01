@@ -1,4 +1,9 @@
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import { useCloseOnOutsideClick } from '../useCloseOnOutsideClick';
 
@@ -37,7 +42,7 @@ function Harness({
 
 describe('useCloseOnOutsideClick', () => {
 	it('closes on a click outside', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onClose = jest.fn();
 		render(<Harness enabled onClose={onClose} />);
 
@@ -49,7 +54,7 @@ describe('useCloseOnOutsideClick', () => {
 	it.each(['ignored-list', 'ignored-popover', 'ignored-portal'])(
 		'does not close on a click inside %s',
 		async (testId) => {
-			const user = userEvent.setup();
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
 			const onClose = jest.fn();
 			render(<Harness enabled onClose={onClose} />);
 
@@ -60,7 +65,7 @@ describe('useCloseOnOutsideClick', () => {
 	);
 
 	it('does nothing while disabled', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onClose = jest.fn();
 		render(<Harness enabled={false} onClose={onClose} />);
 
@@ -70,7 +75,7 @@ describe('useCloseOnOutsideClick', () => {
 	});
 
 	it('stops listening after it is disabled', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onClose = jest.fn();
 		const { rerender } = render(<Harness enabled onClose={onClose} />);
 		rerender(<Harness enabled={false} onClose={onClose} />);

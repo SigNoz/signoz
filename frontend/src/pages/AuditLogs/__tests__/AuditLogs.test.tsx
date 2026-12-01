@@ -1,5 +1,10 @@
 import { useAuditLogsQuery } from '../hooks/useAuditLogsQuery';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import AuditLogs from '..';
 
@@ -66,7 +71,7 @@ beforeEach(() => {
 
 describe('AuditLogs cancelling a query', () => {
 	it('cancels the running request and shows the cancelled placeholder', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		mockQuery(true);
 		render(<AuditLogs />);
 
@@ -78,7 +83,7 @@ describe('AuditLogs cancelling a query', () => {
 	});
 
 	it('shows the results again when a new fetch starts', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		mockQuery(true);
 		const { rerender } = render(<AuditLogs />);
 		await user.click(screen.getByTestId('audit-logs-run-query-btn-cancel'));

@@ -1,7 +1,13 @@
 import ROUTES from 'constants/routes';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import APIError from 'types/api/error';
-import { render, screen, userEvent, within } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	within,
+} from 'tests/test-utils';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
 import { useAuditLogsOptionsStore } from '../../store/useAuditLogsOptionsStore';
@@ -172,7 +178,7 @@ describe('QueryResults', () => {
 		] as const)(
 			'opens the details drawer on a %s row click',
 			async (format, rowId) => {
-				const user = userEvent.setup();
+				const user = userEvent.setup(NO_DELAY_USER_EVENT);
 				useAuditLogsOptionsStore.setState({ format });
 				renderResults();
 
@@ -194,7 +200,7 @@ describe('QueryResults', () => {
 		] as const)(
 			'closes the drawer when the open %s row is clicked again',
 			async (format, rowId) => {
-				const user = userEvent.setup();
+				const user = userEvent.setup(NO_DELAY_USER_EVENT);
 				useAuditLogsOptionsStore.setState({ format });
 				renderResults();
 				await clickRow(user, rowId);
@@ -209,7 +215,7 @@ describe('QueryResults', () => {
 		);
 
 		it('keeps the drawer open when another row is clicked', async () => {
-			const user = userEvent.setup();
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
 			renderResults();
 			await clickRow(user, 'audit-logs-table-row-log-1');
 			await screen.findByTestId('audit-log-detail-drawer');

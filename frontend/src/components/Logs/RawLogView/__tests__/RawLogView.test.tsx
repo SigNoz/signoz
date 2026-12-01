@@ -1,6 +1,11 @@
 import ROUTES from 'constants/routes';
 import { FontSize } from 'container/OptionsMenu/types';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import { IField } from 'types/api/logs/fields';
 import { ILog } from 'types/api/logs/log';
 
@@ -104,7 +109,7 @@ describe('RawLogView content', () => {
 
 describe('RawLogView row click', () => {
 	it('opens the log on click', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onSetActiveLog = jest.fn();
 		const data = buildLog();
 		renderRow({ data, onSetActiveLog });
@@ -115,7 +120,7 @@ describe('RawLogView row click', () => {
 	});
 
 	it('clears the active log when the active row is clicked', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onClearActiveLog = jest.fn();
 		const onSetActiveLog = jest.fn();
 		renderRow({ isActiveLog: true, onClearActiveLog, onSetActiveLog });
