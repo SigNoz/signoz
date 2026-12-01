@@ -46,3 +46,12 @@
 .muted {
 	color: var(--l2-foreground);
 }
+
+.hint {
+	position: sticky;
+	bottom: 0;
+	padding: var(--spacing-4) 0;
+	color: var(--l3-foreground);
+	background: var(--drawer-background);
+	z-index: 10;
+}

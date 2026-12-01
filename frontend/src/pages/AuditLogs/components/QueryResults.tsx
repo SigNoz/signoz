@@ -21,10 +21,9 @@ import styles from './QueryResults.module.scss';
 import { useAuditLogColumns } from '../hooks/useAuditLogColumns';
 import { useAuditLogDetail } from '../hooks/useAuditLogDetail';
 import { DetailsDrawer } from './DetailsDrawer';
-import { LoadingFooter } from './LoadingFooter';
+import { LogsLoadingFooter } from '@/components/Logs/LogsLoadingFooter/LogsLoadingFooter';
 import useScrollToLog from '@/hooks/logs/useScrollToLog';
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
-import { useAddToQuery } from '@/hooks/logs/useAddToQuery';
 import { CARD_BODY_STYLE } from 'constants/card';
 import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
 import OverlayScrollbar from '@/components/OverlayScrollbar/OverlayScrollbar';
@@ -56,12 +55,10 @@ export function QueryResults({
 
 	const ref = useRef<TanStackTableHandle | VirtuosoHandle>(null);
 
-	const { activeLog, handleSetActiveLog, handleCloseLogDetail } =
+	const { activeLog, handleSetActiveLog, handleCloseLogDetail, onAddToQuery } =
 		useAuditLogDetail();
 
 	const { activeLogId: deeplinkActiveLogId } = useCopyLogLink();
-
-	const onAddToQuery = useAddToQuery();
 
 	const deeplinkActiveLogIndex = useMemo(
 		() => logs.findIndex(({ id }) => id === deeplinkActiveLogId),
@@ -229,7 +226,7 @@ export function QueryResults({
 									endReached={onEndReached}
 									totalCount={logs.length}
 									itemContent={getItemContent}
-									components={isFetching ? { Footer: LoadingFooter } : {}}
+									components={isFetching ? { Footer: LogsLoadingFooter } : {}}
 								/>
 							</OverlayScrollbar>
 						</Card>

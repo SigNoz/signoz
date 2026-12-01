@@ -6,8 +6,10 @@ import { ILog } from 'types/api/logs/log';
 import { UseActiveLog } from './types';
 import { useAddToQuery } from './useAddToQuery';
 
-export const useActiveLog = (): UseActiveLog => {
-	const [activeLog, setActiveLog] = useState<ILog | null>(null);
+export const useActiveLog = <
+	T extends { id: string } = ILog,
+>(): UseActiveLog<T> => {
+	const [activeLog, setActiveLog] = useState<T | null>(null);
 
 	// Close drawer/clear active log when query in URL changes
 	const urlQuery = useUrlQuery();
@@ -23,7 +25,7 @@ export const useActiveLog = (): UseActiveLog => {
 		prevQueryRef.current = compositeQuery;
 	}, [compositeQuery]);
 
-	const onSetActiveLog = useCallback((nextActiveLog: ILog): void => {
+	const onSetActiveLog = useCallback((nextActiveLog: T): void => {
 		setActiveLog(nextActiveLog);
 	}, []);
 

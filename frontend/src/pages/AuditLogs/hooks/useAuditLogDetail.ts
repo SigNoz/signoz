@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { QueryParams } from 'constants/query';
+import { useCallback } from 'react';
+import { useActiveLog } from 'hooks/logs/useActiveLog';
+import { UseActiveLog } from 'hooks/logs/types';
 import { useIsTextSelected } from 'hooks/useIsTextSelected';
-import useUrlQuery from 'hooks/useUrlQuery';
 
 import { AuditLog } from '../AuditLogs.types';
 
@@ -9,35 +9,32 @@ interface UseAuditLogDetailReturn {
 	activeLog: AuditLog | null;
 	handleSetActiveLog: (log: AuditLog) => void;
 	handleCloseLogDetail: () => void;
+	onAddToQuery: UseActiveLog['onAddToQuery'];
 }
 
 export function useAuditLogDetail(): UseAuditLogDetailReturn {
-	const [activeLog, setActiveLog] = useState<AuditLog | null>(null);
+	const { activeLog, onSetActiveLog, onClearActiveLog, onAddToQuery } =
+		useActiveLog<AuditLog>();
 	const isTextSelected = useIsTextSelected();
-
-	const compositeQuery = useUrlQuery().get(QueryParams.compositeQuery) ?? '';
-	const prevQueryRef = useRef<string | null>(null);
-	useEffect(() => {
-		if (
-			prevQueryRef.current !== null &&
-			prevQueryRef.current !== compositeQuery
-		) {
-			setActiveLog(null);
-		}
-		prevQueryRef.current = compositeQuery;
-	}, [compositeQuery]);
 
 	const handleSetActiveLog = useCallback(
 		(log: AuditLog): void => {
 			if (isTextSelected()) {
 				return;
 			}
-			setActiveLog((current) => (current?.id === log.id ? null : log));
+			if (activeLog?.id === log.id) {
+				onClearActiveLog();
+				return;
+			}
+			onSetActiveLog(log);
 		},
-		[isTextSelected],
+		[activeLog, isTextSelected, onClearActiveLog, onSetActiveLog],
 	);
 
-	const handleCloseLogDetail = useCallback((): void => setActiveLog(null), []);
-
-	return { activeLog, handleSetActiveLog, handleCloseLogDetail };
+	return {
+		activeLog,
+		handleSetActiveLog,
+		handleCloseLogDetail: onClearActiveLog,
+		onAddToQuery,
+	};
 }

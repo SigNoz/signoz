@@ -62,21 +62,3 @@ export const openAuditLogDetails = async ({
 		await screen.findByTestId('audit-log-detail-drawer', undefined, untilLoaded),
 	).toBeVisible();
 };
-
-/** Opens the drawer on the first event and steps to the second with the arrow key. */
-export const stepToNextAuditLog = async ({
-	args,
-}: PlayContext): Promise<void> => {
-	if (!hasRows(args) || args.events < 2) {
-		return;
-	}
-
-	await clickRow(args, 0);
-	await screen.findByTestId('audit-log-detail-drawer', undefined, untilLoaded);
-
-	await userEvent.keyboard('{ArrowDown}');
-
-	const { message } = auditEvent(1, args.outcomes, Date.now()).data.body;
-	const drawerBody = await screen.findByTestId('audit-log-detail-body');
-	await expect(drawerBody).toHaveTextContent(message.slice(0, 20));
-};

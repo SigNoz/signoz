@@ -285,14 +285,9 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		const shouldShowIntegrationsValue =
 			(isCloudUser || isEnterpriseSelfHostedUser) && (isAdmin || isEditor);
 
-		const shouldShowAuditLogs = isCloudUser || isEnterpriseSelfHostedUser;
-
 		const isEnabledForItem = (item: SidebarItem): boolean | undefined => {
 			if (item.key === ROUTES.INTEGRATIONS) {
 				return shouldShowIntegrationsValue;
-			}
-			if (item.key === ROUTES.AUDIT_LOGS) {
-				return shouldShowAuditLogs;
 			}
 			return item.isEnabled;
 		};
@@ -964,7 +959,8 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		onSelect: handleSettingsMenuItemClick,
 	});
 
-	const isAuditLogsEnabled = isCloudUser || isEnterpriseSelfHostedUser;
+	const isAuditLogsEnabled =
+		(isCloudUser || isEnterpriseSelfHostedUser) && isAdmin;
 
 	return (
 		<div className={cx('sidenav-container', isPinned && 'pinned')}>

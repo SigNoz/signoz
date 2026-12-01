@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { Button, Skeleton } from 'antd';
-import {
-	QuickfiltertypesSourceDTO,
-	TelemetrytypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import { QuickfiltertypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { FieldKeysConfig } from 'api/querySuggestions/types';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
-import { QUICK_FILTER_SOURCE_TO_SIGNAL } from 'components/QuickFilters/constants';
+import {
+	QUICK_FILTER_SOURCE_TO_SIGNAL,
+	QUICK_FILTER_SOURCE_TO_SOURCE,
+} from 'components/QuickFilters/constants';
 import { buildCompositeKey } from 'container/OptionsMenu/utils';
 import { useFieldKeysSuggestion } from 'hooks/querySuggestions/useFieldKeysSuggestion';
 import {
@@ -43,10 +43,6 @@ function OtherFilters({
 	addedFilters: TelemetryFieldKey[];
 	setAddedFilters: React.Dispatch<React.SetStateAction<TelemetryFieldKey[]>>;
 }): JSX.Element {
-	const isMeterDataSource =
-		savedFiltersSource === QuickfiltertypesSourceDTO.meter;
-	const isAuditDataSource =
-		savedFiltersSource === QuickfiltertypesSourceDTO.audit;
 	const isAIObservability =
 		savedFiltersSource === QuickfiltertypesSourceDTO.ai_observability;
 
@@ -54,22 +50,12 @@ function OtherFilters({
 		? 'builder_ai_query'
 		: undefined;
 
-	const source = useMemo(() => {
-		if (isMeterDataSource) {
-			return TelemetrytypesSourceDTO.meter;
-		}
-		if (isAuditDataSource) {
-			return TelemetrytypesSourceDTO.audit;
-		}
-		return undefined;
-	}, [isMeterDataSource, isAuditDataSource]);
-
 	const fieldKeysConfig: FieldKeysConfig = isAIObservability
 		? { searchText: inputValue }
 		: {
 				searchText: inputValue,
 				signal: QUICK_FILTER_SOURCE_TO_SIGNAL[savedFiltersSource],
-				source,
+				source: QUICK_FILTER_SOURCE_TO_SOURCE[savedFiltersSource],
 			};
 
 	const { data: fetchedKeys, isFetching } = useFieldKeysSuggestion(

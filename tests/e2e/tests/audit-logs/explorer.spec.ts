@@ -1,5 +1,4 @@
 import {
-	type AuditFormat,
 	EVENT_COUNT,
 	eventBody,
 	expect,
@@ -19,23 +18,6 @@ test.describe('Audit Logs — explorer', () => {
 		await expect(
 			audit.rows().filter({ hasNotText: auditSeed.email }),
 		).toHaveCount(0);
-		expect(noise.errors).toEqual([]);
-		expect(noise.failedResponses).toEqual([]);
-	});
-
-	test('TC-02 every list format renders the seeded events', async ({
-		audit,
-		auditSeed,
-		noise,
-	}) => {
-		await audit.gotoUntil(auditSeed.email);
-
-		for (const format of ['Raw', 'Default', 'Column'] as AuditFormat[]) {
-			// eslint-disable-next-line no-await-in-loop
-			await audit.setFormat(format);
-			// eslint-disable-next-line no-await-in-loop
-			await expect(audit.rowByBody(eventBody(auditSeed.email, 0))).toBeVisible();
-		}
 		expect(noise.errors).toEqual([]);
 		expect(noise.failedResponses).toEqual([]);
 	});

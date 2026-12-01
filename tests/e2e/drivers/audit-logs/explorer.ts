@@ -15,12 +15,12 @@ const FORMAT_OPTIONS = 'periscope-btn-format-options';
 const DRAWER = 'audit-log-detail-drawer';
 const RELOAD_BUDGET_MS = 60_000;
 
-export type AuditFormat = 'Raw' | 'Default' | 'Column';
+type AuditFormat = 'Raw' | 'Default' | 'Column';
 
-const FORMATS: Record<AuditFormat, { option: string; rowPrefix: string }> = {
-	Raw: { option: 'raw', rowPrefix: 'logs-raw-row-' },
-	Default: { option: 'list', rowPrefix: 'logs-list-row-' },
-	Column: { option: 'table', rowPrefix: 'audit-logs-table-row-' },
+const FORMATS: Record<AuditFormat, { rowPrefix: string }> = {
+	Raw: { rowPrefix: 'logs-raw-row-' },
+	Default: { rowPrefix: 'logs-list-row-' },
+	Column: { rowPrefix: 'audit-logs-table-row-' },
 };
 
 const ANY_ROW = Object.values(FORMATS)
@@ -46,7 +46,6 @@ export interface AuditLogs {
 	gotoUntil(email: string): Promise<void>;
 	/** Narrow the list to one principal, through the query bar. */
 	filterTo(expression: string): Promise<void>;
-	setFormat(format: AuditFormat): Promise<void>;
 	rows(target?: Page): Locator;
 	rowByBody(text: string, target?: Page): Locator;
 	/** A row by log id, in any format. */
@@ -103,19 +102,6 @@ export function auditLogsDriver(page: Page): AuditLogs {
 
 		filterTo: async (email) => {
 			await search.apply(`signoz.principal.email = '${email}'`);
-		},
-
-		setFormat: async (format) => {
-			const { option, rowPrefix } = FORMATS[format];
-			const trigger = page.getByTestId(FORMAT_OPTIONS);
-			const item = page.getByTestId(`format-option-${option}`);
-			await trigger.click();
-			await item.click();
-			await trigger.click();
-			await expect(item).toBeHidden();
-			await expect(
-				page.locator(`[data-testid^="${rowPrefix}"]`).first(),
-			).toBeVisible({ timeout: SEEDED_DATA_TIMEOUT });
 		},
 
 		rows,

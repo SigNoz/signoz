@@ -14,7 +14,6 @@ export {
 	AUDIT_LOGS_PATH,
 	auditLogsDriver,
 	type AuditDrawer,
-	type AuditFormat,
 	type AuditLogs,
 } from './explorer';
 export {

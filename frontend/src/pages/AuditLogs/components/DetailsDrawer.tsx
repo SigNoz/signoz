@@ -22,14 +22,14 @@ import {
 
 import { CopyLinkButton } from './CopyLinkButton';
 import { DetailsField } from './DetailsField';
-import { NavigationHint } from './NavigationHint';
 import { OutcomeCell } from './QueryResultCells/OutcomeCell';
 
 import styles from './DetailsDrawer.module.scss';
 import { useLogNavigation } from '@/components/LogDetail/LogDetailsHeader/useLogNavigation';
 import LogNavigation from '@/components/LogDetail/LogDetailsHeader/LogNavigation';
+import { LogNavigationHint } from '@/components/LogDetail/LogNavigationHint/LogNavigationHint';
 import { useArrowKeyNavigation } from '@/container/TracesExplorer/SpanDrawer/useArrowKeyNavigation';
-import { useCloseOnOutsideClick } from '../hooks/useCloseOnOutsideClick';
+import { useCloseOnOutsideClick } from '@/hooks/logs/useCloseOnOutsideClick';
 
 export const DetailsDrawer = ({
 	logs,
@@ -147,7 +147,11 @@ export const DetailsDrawer = ({
 					jsonString={JSON.stringify(activeLog ?? {}, null, 2)}
 				/>
 			</div>
-			{activeLog ? <NavigationHint /> : null}
+			{activeLog ? (
+				<div className={styles.hint} data-testid="audit-log-detail-navigation-hint">
+					<LogNavigationHint />
+				</div>
+			) : null}
 		</Drawer>
 	);
 };

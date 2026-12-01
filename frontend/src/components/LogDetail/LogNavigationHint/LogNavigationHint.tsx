@@ -1,11 +1,11 @@
 import { ArrowDown, ArrowUp } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
 
-import styles from './NavigationHint.module.scss';
+import styles from './LogNavigationHint.module.scss';
 
-export function NavigationHint(): JSX.Element {
+export function LogNavigationHint(): JSX.Element {
 	return (
-		<div className={styles.hint} data-testid="audit-log-detail-navigation-hint">
+		<div className={styles.content}>
 			<Typography
 				variant="paragraph"
 				size="base"

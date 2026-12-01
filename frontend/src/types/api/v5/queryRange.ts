@@ -247,7 +247,12 @@ export interface TraceBuilderQuery extends BaseBuilderQuery {
 
 export interface LogBuilderQuery extends BaseBuilderQuery {
 	signal: 'logs';
-	source?: 'audit';
+	aggregations?: LogAggregation[];
+}
+
+export interface AuditBuilderQuery extends BaseBuilderQuery {
+	signal: 'logs';
+	source: 'audit';
 	aggregations?: LogAggregation[];
 }
 
@@ -265,6 +270,7 @@ export interface MeterBuilderQuery extends BaseBuilderQuery {
 export type BuilderQuery =
 	| TraceBuilderQuery
 	| LogBuilderQuery
+	| AuditBuilderQuery
 	| MetricBuilderQuery
 	| MeterBuilderQuery;
 

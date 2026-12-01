@@ -122,7 +122,7 @@ describe('QueryResults', () => {
 
 			renderResults({ isFetching: true });
 
-			expect(screen.getByTestId('audit-logs-loading-footer')).toBeInTheDocument();
+			expect(screen.getByTestId('logs-loading-footer')).toBeInTheDocument();
 		});
 
 		it('hides the loading footer when nothing is loading', () => {
@@ -130,9 +130,7 @@ describe('QueryResults', () => {
 
 			renderResults();
 
-			expect(
-				screen.queryByTestId('audit-logs-loading-footer'),
-			).not.toBeInTheDocument();
+			expect(screen.queryByTestId('logs-loading-footer')).not.toBeInTheDocument();
 		});
 
 		it('renders a list row per log in the Default format', () => {

@@ -50,10 +50,10 @@ export function useAuditLogsQuery({
 	const { stagedQuery } = useQueryBuilder();
 	const { activeLogId } = useCopyLogLink();
 
-	const { minTime } = useSelector<AppState, GlobalReducer>(
+	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);
-	const currentMinTimeRef = useRef<number>(minTime);
+	const currentTimeRangeRef = useRef({ minTime, maxTime });
 
 	const [page, setPage] = useState<number>(1);
 	const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -81,15 +81,16 @@ export function useAuditLogsQuery({
 	useEffect(() => {
 		if (
 			requestData?.id !== stagedQuery?.id ||
-			currentMinTimeRef.current !== minTime
+			currentTimeRangeRef.current.minTime !== minTime ||
+			currentTimeRangeRef.current.maxTime !== maxTime
 		) {
 			setLogs([]);
 			setPage(1);
 			setHasMore(true);
 			setRequestData(getRequestData(1));
-			currentMinTimeRef.current = minTime;
+			currentTimeRangeRef.current = { minTime, maxTime };
 		}
-	}, [stagedQuery, requestData, getRequestData, minTime]);
+	}, [stagedQuery, requestData, getRequestData, minTime, maxTime]);
 
 	const { data, isLoading, isFetching, isError, error } =
 		useGetExplorerQueryRange(

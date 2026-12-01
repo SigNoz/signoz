@@ -1,5 +1,8 @@
-import { MutableRefObject } from 'react';
+import { MutableRefObject, ReactNode } from 'react';
 import { QueryKey } from 'react-query';
+// eslint-disable-next-line no-restricted-imports
+import { Provider } from 'react-redux';
+import configureStore from 'redux-mock-store';
 import { act, AllTheProviders, renderHook } from 'tests/test-utils';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
@@ -18,6 +21,18 @@ jest.mock('hooks/logs/useCopyLogLink');
 const PAGE_SIZE = 100;
 
 type ExplorerQueryRangeResult = ReturnType<typeof useGetExplorerQueryRange>;
+
+let timeRange = { minTime: 1_000, maxTime: 2_000 };
+
+function TimeRangeWrapper({ children }: { children: ReactNode }): JSX.Element {
+	return (
+		<AllTheProviders>
+			<Provider store={configureStore()({ globalTime: timeRange })}>
+				{children}
+			</Provider>
+		</AllTheProviders>
+	);
+}
 
 const stagedQuery: Query = { ...initialQueriesMap.logs, id: 'query-a' };
 
@@ -83,6 +98,7 @@ function lastRequest(): Query | null {
 }
 
 beforeEach(() => {
+	timeRange = { minTime: 1_000, maxTime: 2_000 };
 	pageRows = { 0: PAGE_SIZE, 100: 40 };
 	pageCache.clear();
 	isFetching = false;
@@ -248,4 +264,26 @@ describe('useAuditLogsQuery', () => {
 			'log-4',
 		]);
 	});
+	it.each([
+		['start', { minTime: 1_500, maxTime: 2_000 }],
+		['end', { minTime: 1_000, maxTime: 2_500 }],
+	])(
+		'starts over from the first page when the %s time changes',
+		(_, nextRange) => {
+			const { result, rerender } = renderHook(
+				() => useAuditLogsQuery({ listAuditLogsKeyRef: keyRef }),
+				{ wrapper: TimeRangeWrapper },
+			);
+			act(() => result.current.onEndReached());
+			expect(lastRequest()?.builder.queryData[0].offset).toBe(PAGE_SIZE);
+			pageRows = { 0: 5 };
+			pageCache.clear();
+			timeRange = nextRange;
+
+			rerender();
+
+			expect(lastRequest()?.builder.queryData[0].offset).toBe(0);
+			expect(result.current.logs).toHaveLength(5);
+		},
+	);
 });

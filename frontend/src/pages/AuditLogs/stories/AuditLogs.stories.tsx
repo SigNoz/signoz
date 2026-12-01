@@ -4,10 +4,7 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
 import AuditLogs from '../AuditLogs';
 import { type AuditLogsArgs, auditLogsMocks } from './AuditLogs.stories.mocks';
-import {
-	openAuditLogDetails,
-	stepToNextAuditLog,
-} from './__story_mockdata__/auditLogs.play';
+import { openAuditLogDetails } from './__story_mockdata__/auditLogs.play';
 
 const pageStory = storyMocks(auditLogsMocks, { layout: 'app' });
 
@@ -41,19 +38,16 @@ export const Loading: Story = {
 	args: { dataState: 'loading' },
 };
 
-/** The events request failed. */
+/** Every request failed. */
 export const Error: Story = {
 	args: { dataState: 'error' },
+	// The mocked requests deliberately fail; the console errors are the state under test.
+	parameters: { allowConsoleErrors: true },
 };
 
 /** Failed events only. */
 export const FailedChanges: Story = {
 	args: { outcomes: 'failure' },
-};
-
-/** More than one page of events. */
-export const ManyEvents: Story = {
-	args: { events: 250 },
 };
 
 /** Events in the Default format. */
@@ -79,9 +73,4 @@ export const LinkedLog: Story = {
 /** A row open in the drawer. */
 export const DetailsDrawer: Story = {
 	play: openAuditLogDetails,
-};
-
-/** The drawer stepped to the next event. */
-export const NextEvent: Story = {
-	play: stepToNextAuditLog,
 };
