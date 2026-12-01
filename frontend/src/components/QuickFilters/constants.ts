@@ -1,4 +1,7 @@
-import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 
 import { QuickFiltersSource } from './types';
 
@@ -14,4 +17,11 @@ export const QUICK_FILTER_SOURCE_TO_SIGNAL: Record<
 	[QuickFiltersSource.METER_EXPLORER]: TelemetrytypesSignalDTO.metrics,
 	[QuickFiltersSource.INFRA_MONITORING]: TelemetrytypesSignalDTO.metrics,
 	[QuickFiltersSource.AUDIT_LOGS]: TelemetrytypesSignalDTO.logs,
+};
+
+export const QUICK_FILTER_SOURCE_TO_SOURCE: Partial<
+	Record<QuickFiltersSource, TelemetrytypesSourceDTO>
+> = {
+	[QuickFiltersSource.METER_EXPLORER]: TelemetrytypesSourceDTO.meter,
+	[QuickFiltersSource.AUDIT_LOGS]: TelemetrytypesSourceDTO.audit,
 };
