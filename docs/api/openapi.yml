@@ -11469,6 +11469,7 @@ components:
       - exceptions
       - meter
       - ai_observability
+      - audit
       type: string
     QuickfiltertypesSourceFilters:
       properties:
