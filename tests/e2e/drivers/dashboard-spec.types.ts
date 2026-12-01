@@ -49,9 +49,25 @@ export interface Query {
 
 // ─── Panel plugin specs ──────────────────────────────────────────────────
 
+export interface SecondaryAxis {
+	id: string;
+	unit?: string;
+	side?: 'left' | 'right';
+	softMin?: number | null;
+	softMax?: number | null;
+	isLogScale?: boolean;
+	series?: string[] | null;
+	chartAppearance?: {
+		lineStyle?: 'solid' | 'dashed';
+		lineInterpolation?: 'linear' | 'spline' | 'step_before' | 'step_after';
+	};
+}
+
 export interface Threshold {
 	value: number;
 	color: string;
+	/** Scatter's `x`/`y`, or a secondary axis id on the time charts; empty is primary. */
+	axis?: string;
 	operator?:
 		| 'above'
 		| 'aboveOrEqual'
@@ -119,6 +135,9 @@ export interface PanelPluginSpec {
 		softMin?: number | null;
 		softMax?: number | null;
 		isLogScale?: boolean;
+		/** Time Series, Bar and Area: the primary axis edge and the further axes. */
+		side?: 'left' | 'right';
+		secondary?: SecondaryAxis[];
 		/** Heatmap only, and its only axis key. */
 		y?: { scale: 'auto' | 'linear' | 'log' | 'symlog' };
 	};
