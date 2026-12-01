@@ -41,7 +41,7 @@ export const PANELS: PanelRegistry = {
 
 export type PanelOption = Pick<
 	PanelDefinition,
-	'kind' | 'displayName' | 'icon'
+	'kind' | 'displayName' | 'icon' | 'isRetired'
 >;
 
 // Backs both the new-panel picker and the editor's kind switcher; derived from PANELS

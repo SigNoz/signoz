@@ -16,6 +16,7 @@ export const definition: PanelDefinition<'signoz/HistogramPanel'> = {
 	displayName: 'Histogram',
 	mode: 'query',
 	icon: BarChart,
+	isRetired: true,
 	Renderer,
 	EditorPane: HistogramEditorPane,
 	sections,

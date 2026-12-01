@@ -80,6 +80,8 @@ export interface PanelDefinitionBase<K extends PanelKind = PanelKind> {
 	kind: K;
 	displayName: string;
 	icon: PanelIcon;
+	/** Still renders saved panels, but is offered only to a panel already of this kind. */
+	isRetired?: boolean;
 	sections: SectionConfig[];
 	actions: PanelActionCapabilities;
 }
