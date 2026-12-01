@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import type { DashboardtypesAxisThresholdDTO } from 'api/generated/services/sigNoz.schemas';
+import { ThresholdAxisPicker } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import type { AnyThreshold } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
 
 import ThresholdsSection from '../ThresholdsSection';
 
@@ -184,7 +185,7 @@ describe('ThresholdsSection with an axis picker', () => {
 		return (
 			<ThresholdsSection
 				value={value}
-				controls={{ axis: true }}
+				controls={{ axis: ThresholdAxisPicker.SCATTER }}
 				axisColumnUnits={{ x: 'reqps', y: 'ms' }}
 				onChange={(next): void => {
 					setValue(next);
@@ -216,6 +217,60 @@ describe('ThresholdsSection with an axis picker', () => {
 	it('hides the axis picker without the control', async () => {
 		const user = userEvent.setup();
 		render(<Harness />);
+
+		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
+
+		expect(screen.queryByTestId('threshold-axis-0')).not.toBeInTheDocument();
+	});
+
+	it('lists the primary and secondary axes and saves the picked id', async () => {
+		const user = userEvent.setup();
+		const onChange = jest.fn();
+		function SecondaryHarness(): JSX.Element {
+			const [value, setValue] = useState<AnyThreshold[]>([]);
+			return (
+				<ThresholdsSection
+					value={value}
+					controls={{ axis: ThresholdAxisPicker.SECONDARY }}
+					yAxisUnit="reqps"
+					secondaryAxes={[{ id: 'lat', unit: 'ms' }]}
+					onChange={(next): void => {
+						setValue(next);
+						onChange(next);
+					}}
+				/>
+			);
+		}
+		render(<SecondaryHarness />);
+
+		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
+		expect(onChange).toHaveBeenLastCalledWith([
+			expect.not.objectContaining({ axis: expect.anything() }),
+		]);
+
+		await user.click(
+			within(screen.getByTestId('threshold-axis-0')).getByRole('combobox'),
+		);
+		await user.click(
+			await screen.findByRole('option', { name: 'Secondary axis 1 · ms' }),
+		);
+		await user.click(screen.getByTestId('threshold-save-0'));
+
+		expect(onChange).toHaveBeenLastCalledWith([
+			expect.objectContaining({ axis: 'lat' }),
+		]);
+	});
+
+	it('hides the secondary axis picker while the panel has one axis', async () => {
+		const user = userEvent.setup();
+		render(
+			<ThresholdsSection
+				value={[]}
+				controls={{ axis: ThresholdAxisPicker.SECONDARY }}
+				secondaryAxes={[]}
+				onChange={jest.fn()}
+			/>,
+		);
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
 

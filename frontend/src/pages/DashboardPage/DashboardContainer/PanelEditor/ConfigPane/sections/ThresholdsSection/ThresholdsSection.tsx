@@ -13,6 +13,7 @@ import {
 	AnyThreshold,
 	SECTION_METADATA,
 	SectionKind,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { ThresholdColor } from 'pages/DashboardPage/DashboardContainer/Panels/types/threshold';
@@ -22,6 +23,7 @@ import type { SectionEditorContext } from '../../sectionContext';
 import { resolveColorColumn } from './colorColumn';
 import ComparisonThresholdRow from './rows/ComparisonThresholdRow';
 import LabelThresholdRow from './rows/LabelThresholdRow';
+import type { ThresholdAxisOption } from './rows/shared/ThresholdAxisSelect';
 import TableThresholdRow from './rows/TableThresholdRow';
 
 import styles from './ThresholdsSection.module.scss';
@@ -46,6 +48,23 @@ const ADD_TESTID: Record<ThresholdVariant, string> = {
 	table: 'panel-editor-v2-add-table-threshold',
 	color: 'panel-editor-v2-add-color-threshold',
 };
+
+/** The primary axis first, then each secondary axis named by its unit. */
+function secondaryAxisOptions(
+	yAxisUnit: string | undefined,
+	secondaryAxes: SectionEditorContext['secondaryAxes'],
+): ThresholdAxisOption[] {
+	const named = (name: string, unit: string | undefined): string =>
+		unit ? `${name} · ${unit}` : name;
+	return [
+		{ value: '', label: named('Primary', yAxisUnit), unit: yAxisUnit },
+		...(secondaryAxes ?? []).map((axis, index) => ({
+			value: axis.id,
+			label: named(`Secondary axis ${index + 1}`, axis.unit),
+			unit: axis.unit || undefined,
+		})),
+	];
+}
 
 // Seed for a freshly-added row, in the shape the variant's editor + spec expect.
 function defaultThreshold(
@@ -88,13 +107,14 @@ function defaultThreshold(
 type ThresholdsSectionProps = {
 	value: AnyThreshold[] | undefined;
 	/** `variant` picks the row editor + element shape; defaults to `label`. */
-	controls?: { variant?: ThresholdVariant; axis?: boolean };
+	controls?: { variant?: ThresholdVariant; axis?: ThresholdAxisPicker };
 	onChange: (next: AnyThreshold[]) => void;
 } & Pick<
 	SectionEditorContext,
 	| 'yAxisUnit'
 	| 'tableColumns'
 	| 'axisColumnUnits'
+	| 'secondaryAxes'
 	| 'registerHeaderAction'
 	| 'geoMapPlacement'
 >;
@@ -112,6 +132,7 @@ function ThresholdsSection({
 	yAxisUnit,
 	tableColumns = [],
 	axisColumnUnits,
+	secondaryAxes,
 	registerHeaderAction,
 	geoMapPlacement,
 }: ThresholdsSectionProps): JSX.Element {
@@ -120,7 +141,12 @@ function ThresholdsSection({
 		variant === ThresholdVariant.COLOR
 			? resolveColorColumn(geoMapPlacement, tableColumns)
 			: undefined;
-	const withAxis = !!controls?.axis;
+	const withAxis = controls?.axis === ThresholdAxisPicker.SCATTER;
+	// Offered only once there is an axis to pick besides the primary.
+	const axisOptions =
+		controls?.axis === ThresholdAxisPicker.SECONDARY && secondaryAxes?.length
+			? secondaryAxisOptions(yAxisUnit, secondaryAxes)
+			: undefined;
 	const thresholds = value ?? [];
 	// Which row is being edited, and whether it was just added (so Discard removes it).
 	const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -237,6 +263,7 @@ function ThresholdsSection({
 				threshold={threshold as DashboardtypesScatterPlotThresholdDTO}
 				showAxis={withAxis}
 				axisUnits={axisColumnUnits}
+				axisOptions={axisOptions}
 				{...common}
 			/>
 		);
