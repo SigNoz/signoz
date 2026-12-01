@@ -54,6 +54,8 @@ export default function DistributionFieldSelect({
 				value={selectedField || undefined}
 				onChange={(field): void => onChange?.(field ?? '')}
 				allowClear
+				// Log keys are discovered from ingested data, so a field may not be listed yet.
+				allowCreate={(field): string => `Use "${field}"`}
 				placeholder={getDistributionFieldPlaceholder(queryData.dataSource)}
 				searchInputProps={{
 					placeholder: 'Search numeric fields',
