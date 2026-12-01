@@ -290,11 +290,13 @@ func buildAlertData(a *types.Alert, receiver string) alertmanagertypes.AlertData
 			IsRecovering:  status == ruletypes.StateRecovering.StringValue(),
 			IsTest:        labels[ruletypes.LabelTestAlert] == "true",
 		},
+
 		Rule:      buildRuleInfo(labels, annotations),
-		Log:       alertmanagertypes.LinkInfo{URL: annotations[ruletypes.AnnotationRelatedLogs]},
-		Trace:     alertmanagertypes.LinkInfo{URL: annotations[ruletypes.AnnotationRelatedTraces]},
+		Log:       alertmanagertypes.LinkInfo{URL: annotations[alertmanagertypes.AnnotationRelatedLogs]},
+		Trace:     alertmanagertypes.LinkInfo{URL: annotations[alertmanagertypes.AnnotationRelatedTraces]},
 		Exception: alertmanagertypes.LinkInfo{URL: annotations[ruletypes.AnnotationRelatedExceptions]},
 		Labels:    labels,
+
 		// Strip private annotations once the structured fields above have
 		// been populated from the raw map.
 		Annotations: alertmanagertypes.FilterPublicAnnotations(annotations),
