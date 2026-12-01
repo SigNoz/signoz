@@ -25,22 +25,24 @@ import LogStateIndicator from '../LogStateIndicator/LogStateIndicator';
 import { getLogIndicatorType } from '../LogStateIndicator/utils';
 // styles
 import { InfoIconWrapper, RawLogContent, RawLogViewContainer } from './styles';
-import { RawLogViewProps } from './types';
+import { LogRowData, RawLogViewProps } from './types';
 
-function RawLogView({
-	isActiveLog,
-	isReadOnly,
+function RawLogView<T extends LogRowData>({
+	isActiveLog = false,
+	isReadOnly = false,
 	data,
 	linesPerRow,
-	isTextOverflowEllipsisDisabled,
-	isHighlighted,
+	isTextOverflowEllipsisDisabled = false,
+	isHighlighted = false,
 	helpTooltip,
+	showActions = false,
 	selectedFields = [],
+	getFieldValue,
 	fontSize,
 	onLogClick,
 	onSetActiveLog,
 	onClearActiveLog,
-}: RawLogViewProps): JSX.Element {
+}: RawLogViewProps<T>): JSX.Element {
 	const {
 		isHighlighted: isUrlHighlighted,
 		isLogsExplorerPage,
@@ -49,7 +51,7 @@ function RawLogView({
 	const isBodyJsonEnabled = useIsBodyJsonEnabled();
 
 	const isDarkMode = useIsDarkMode();
-	const isReadOnlyLog = !isLogsExplorerPage || isReadOnly;
+	const showActionButtons = !isReadOnly && (isLogsExplorerPage || showActions);
 
 	const logType = getLogIndicatorType(data);
 
@@ -60,7 +62,11 @@ function RawLogView({
 
 	const attributesValues = updatedSelecedFields
 		.filter((field) => !['timestamp', 'body'].includes(field.name))
-		.map((field) => getLogFieldValue(data, field.name, isBodyJsonEnabled))
+		.map((field) =>
+			getFieldValue
+				? getFieldValue(data, field.name)
+				: getLogFieldValue(data, field.name, isBodyJsonEnabled),
+		)
 		.filter((attribute) => {
 			// loadash isEmpty doesnot work with numbers
 			if (isNumber(attribute) || isBoolean(attribute)) {
@@ -196,20 +202,13 @@ function RawLogView({
 				dangerouslySetInnerHTML={html}
 			/>
 
-			{!isReadOnlyLog && (
+			{showActionButtons && (
 				<LogLinesActionButtons
-					handleShowContext={handleShowContext}
+					handleShowContext={isLogsExplorerPage ? handleShowContext : undefined}
 					onLogCopy={onLogCopy}
 				/>
 			)}
 		</RawLogViewContainer>
 	);
 }
-RawLogView.defaultProps = {
-	isActiveLog: false,
-	isReadOnly: false,
-	isTextOverflowEllipsisDisabled: false,
-	isHighlighted: false,
-};
-
-export default memo(RawLogView);
+export default memo(RawLogView) as typeof RawLogView;
