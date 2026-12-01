@@ -1,6 +1,5 @@
 import { getBodyDisplay } from 'lib/logs/logBody';
 import { getRowBackgroundColor } from 'components/Logs/LogStateIndicator/getRowBackgroundColor';
-import { FontSize } from 'container/OptionsMenu/types';
 import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 
 import { AuditLog, AuditOutcome, AuditPrincipalType } from './AuditLogs.types';
@@ -69,16 +68,5 @@ export function getAuditFieldValue(
 			return log.attributes['signoz.audit.outcome'];
 		default:
 			return undefined;
-	}
-}
-
-export function getListMarginTop(fontSize: FontSize): string {
-	switch (fontSize) {
-		case FontSize.SMALL:
-			return '10px';
-		case FontSize.MEDIUM:
-			return '12px';
-		default:
-			return '15px';
 	}
 }

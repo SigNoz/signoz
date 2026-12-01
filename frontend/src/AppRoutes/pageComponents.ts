@@ -295,5 +295,7 @@ export const LLMObservabilityPage = Loadable(
 
 export const AuditLogsPage = Loadable(
 	() =>
-		import(/* webpackChunkName: "Audit Logs Page" */ 'pages/AuditLogsModule'),
+		import(
+			/* webpackChunkName: "Audit Logs Page" */ 'pages/AuditLogsModule/AuditLogsModule'
+		),
 );

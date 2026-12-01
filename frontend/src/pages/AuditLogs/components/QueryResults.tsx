@@ -1,8 +1,9 @@
 import React, { CSSProperties, useCallback, useMemo, useRef } from 'react';
-import { Card } from 'antd';
+import cx from 'classnames';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import { LogsLoading } from 'container/LogsLoading/LogsLoading';
+import { FontSize } from 'container/OptionsMenu/types';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import APIError from 'types/api/error';
 import TanStackTable, {
@@ -11,11 +12,7 @@ import TanStackTable, {
 } from 'components/TanStackTableView';
 
 import { AuditLog } from '../AuditLogs.types';
-import {
-	getAuditFieldValue,
-	getListMarginTop,
-	getRowHoverColor,
-} from '../AuditLogs.utils';
+import { getAuditFieldValue, getRowHoverColor } from '../AuditLogs.utils';
 
 import styles from './QueryResults.module.scss';
 import { useAuditLogColumns } from '../hooks/useAuditLogColumns';
@@ -24,7 +21,6 @@ import { DetailsDrawer } from './DetailsDrawer';
 import { LogsLoadingFooter } from '@/components/Logs/LogsLoadingFooter/LogsLoadingFooter';
 import useScrollToLog from '@/hooks/logs/useScrollToLog';
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
-import { CARD_BODY_STYLE } from 'constants/card';
 import { useAuditLogsOptionsStore } from '../hooks/useAuditLogsOptionsStore';
 import OverlayScrollbar from '@/components/OverlayScrollbar/OverlayScrollbar';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
@@ -123,11 +119,6 @@ export function QueryResults({
 		],
 	);
 
-	const cardStyle = useMemo(
-		() => ({ width: '100%', marginTop: getListMarginTop(fontSize) }),
-		[fontSize],
-	);
-
 	const getRowKey = useCallback((log: AuditLog): string => log.id, []);
 
 	const getRowTestId = useCallback(
@@ -213,7 +204,13 @@ export function QueryResults({
 							onRowClick={onRowClick}
 						/>
 					) : (
-						<Card style={cardStyle} bodyStyle={CARD_BODY_STYLE}>
+						<div
+							className={cx(styles.list, {
+								[styles.small]: fontSize === FontSize.SMALL,
+								[styles.medium]: fontSize === FontSize.MEDIUM,
+								[styles.large]: fontSize === FontSize.LARGE,
+							})}
+						>
 							<OverlayScrollbar isVirtuoso>
 								<Virtuoso
 									data-testid="logs-list-virtuoso-scroller"
@@ -229,7 +226,7 @@ export function QueryResults({
 									components={isFetching ? { Footer: LogsLoadingFooter } : {}}
 								/>
 							</OverlayScrollbar>
-						</Card>
+						</div>
 					)}
 				</div>
 			)}

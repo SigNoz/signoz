@@ -1,5 +1,4 @@
 import { Color } from '@signozhq/design-tokens';
-import { FontSize } from 'container/OptionsMenu/types';
 
 import { AuditOutcome, AuditPrincipalType } from '../AuditLogs.types';
 import {
@@ -7,7 +6,6 @@ import {
 	getAuditFieldValue,
 	getBody,
 	getEventName,
-	getListMarginTop,
 	getOutcome,
 	getPrincipalEmail,
 	getResourceId,
@@ -141,16 +139,6 @@ describe('AuditLogs.utils', () => {
 
 		it('colors an error row red in light mode', () => {
 			expect(getRowHoverColor(false, failure)).toBe(Color.BG_CHERRY_100);
-		});
-	});
-
-	describe('getListMarginTop', () => {
-		it.each([
-			[FontSize.SMALL, '10px'],
-			[FontSize.MEDIUM, '12px'],
-			[FontSize.LARGE, '15px'],
-		])('returns the margin for %s', (fontSize, expected) => {
-			expect(getListMarginTop(fontSize)).toBe(expected);
 		});
 	});
 });

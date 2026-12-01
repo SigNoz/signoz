@@ -4,12 +4,14 @@ import { AuditOutcome } from '../../../AuditLogs.types';
 import { OutcomeCell } from '../OutcomeCell';
 
 describe('OutcomeCell', () => {
-	it.each([AuditOutcome.SUCCESS, AuditOutcome.FAILURE])(
-		'shows the %s outcome',
-		(outcome) => {
-			render(<OutcomeCell outcome={outcome} />);
+	it.each([
+		[AuditOutcome.SUCCESS, 'success'],
+		[AuditOutcome.FAILURE, 'danger'],
+	])('shows the %s outcome as a %s badge', (outcome, color) => {
+		render(<OutcomeCell outcome={outcome} />);
 
-			expect(screen.getByTestId('audit-logs-outcome')).toHaveTextContent(outcome);
-		},
-	);
+		const badge = screen.getByTestId('audit-logs-outcome');
+		expect(badge).toHaveTextContent(outcome);
+		expect(badge).toHaveAttribute('data-color', color);
+	});
 });

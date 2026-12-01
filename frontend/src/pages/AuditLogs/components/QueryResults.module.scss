@@ -23,10 +23,29 @@
 	background-color: var(--row-active-bg) !important;
 }
 
-.results :global(.ant-card) {
+.list {
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	background-color: var(--l1-background);
+}
+
+.list :global(.ant-card) {
 	border: none !important;
 }
 
-.results :global(.ant-card-body) {
+.list :global(.ant-card-body) {
 	background-color: var(--l1-background);
+}
+
+.small {
+	margin-top: 10px;
+}
+
+.medium {
+	margin-top: 12px;
+}
+
+.large {
+	margin-top: 15px;
 }
