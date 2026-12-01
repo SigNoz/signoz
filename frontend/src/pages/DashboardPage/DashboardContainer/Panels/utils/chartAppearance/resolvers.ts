@@ -6,13 +6,20 @@ import {
 	DashboardtypesPrecisionOptionDTO,
 	Querybuildertypesv5BucketOptionsLinearDTOKind,
 	type DashboardtypesHeatmapColorsDTO,
+	type DashboardtypesLineInterpolationDTO,
+	type DashboardtypesLineStyleDTO,
 	type DashboardtypesSpanGapsDTO,
 	type DashboardtypesStackModeDTO,
 	type Querybuildertypesv5BucketOptionsDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
-import { FillMode, StackMode } from 'lib/uPlotV2/config/types';
+import {
+	FillMode,
+	LineInterpolation,
+	LineStyle,
+	StackMode,
+} from 'lib/uPlotV2/config/types';
 import { clampColorSteps } from 'lib/visualization/colorRamp/colorScale';
 import { HeatmapAxisScale } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import type { ColorRampOptions } from 'lib/visualization/colorRamp/types';
@@ -24,6 +31,8 @@ import {
 	HEATMAP_PALETTE_MAP,
 	HEATMAP_Y_SCALE_MAP,
 	LEGEND_POSITION_MAP,
+	LINE_INTERPOLATION_MAP,
+	LINE_STYLE_MAP,
 	STACK_MODE_MAP,
 } from './enumMaps';
 
@@ -148,4 +157,18 @@ export function resolveHeatmapColors(
 		...(colors.maxCount !== undefined && { max: colors.maxCount }),
 		...(colors.fill !== undefined && { fill: colors.fill }),
 	};
+}
+
+export function resolveLineStyle(
+	lineStyle: DashboardtypesLineStyleDTO | undefined,
+): LineStyle {
+	return lineStyle ? LINE_STYLE_MAP[lineStyle] : LineStyle.Solid;
+}
+
+export function resolveLineInterpolation(
+	lineInterpolation: DashboardtypesLineInterpolationDTO | undefined,
+): LineInterpolation {
+	return lineInterpolation
+		? LINE_INTERPOLATION_MAP[lineInterpolation]
+		: LineInterpolation.Spline;
 }
