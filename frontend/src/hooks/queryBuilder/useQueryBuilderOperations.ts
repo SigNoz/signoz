@@ -6,7 +6,7 @@ import {
 	removeKeyFromPreviousQuery,
 	saveAsPreviousQuery,
 } from 'components/QueryBuilderV2/QueryV2/previousQuery.utils';
-import { ENTITY_VERSION_V4, ENTITY_VERSION_V5 } from 'constants/app';
+import { getActiveBuilder } from 'lib/query/builderSlot';
 import { LEGEND } from 'constants/global';
 import {
 	ATTRIBUTE_TYPES,
@@ -28,6 +28,11 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getMetricsOperatorsByAttributeType } from 'lib/newQueryBuilder/getMetricsOperatorsByAttributeType';
 import { getOperatorsBySourceAndPanelType } from 'lib/newQueryBuilder/getOperatorsBySourceAndPanelType';
 import { findDataTypeOfOperator } from 'lib/query/findDataTypeOfOperator';
+import {
+	aggregatesDistributionField,
+	setDistributionField,
+	toDistributionAggregation,
+} from 'lib/query/distributionField';
 import { isEmpty, isEqual } from 'lodash-es';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import {
@@ -60,7 +65,6 @@ export const useQueryOperations: UseQueryOperations = ({
 	index,
 	formula,
 	isRawQuery = false,
-	entityVersion,
 	isForTraceOperator = false,
 	savePreviousQuery = false,
 }) => {
@@ -214,48 +218,7 @@ export const useQueryOperations: UseQueryOperations = ({
 				aggregateAttribute: value,
 			};
 
-			if (
-				newQuery.dataSource === DataSource.METRICS &&
-				entityVersion === ENTITY_VERSION_V4
-			) {
-				if (newQuery.aggregateAttribute) {
-					handleMetricAggregateAtributeTypes(newQuery.aggregateAttribute);
-				}
-
-				if (!isEditMode) {
-					if (newQuery.aggregateAttribute?.type === ATTRIBUTE_TYPES.SUM) {
-						newQuery.aggregateOperator = MetricAggregateOperator.RATE;
-						newQuery.timeAggregation = MetricAggregateOperator.RATE;
-					} else if (newQuery.aggregateAttribute?.type === ATTRIBUTE_TYPES.GAUGE) {
-						newQuery.aggregateOperator = MetricAggregateOperator.AVG;
-						newQuery.timeAggregation = MetricAggregateOperator.AVG;
-					} else {
-						newQuery.timeAggregation = '';
-					}
-
-					newQuery.spaceAggregation = '';
-
-					// Handled query with unknown metric to avoid 400 and 500 errors
-					// With metric value typed and not available then - time - 'avg', space - 'avg'
-					// If not typed - time - 'rate', space - 'sum', op - 'count'
-					if (isEmpty(newQuery.aggregateAttribute?.type)) {
-						if (!isEmpty(newQuery.aggregateAttribute?.key)) {
-							newQuery.aggregateOperator = MetricAggregateOperator.AVG;
-							newQuery.timeAggregation = MetricAggregateOperator.AVG;
-							newQuery.spaceAggregation = MetricAggregateOperator.AVG;
-						} else {
-							newQuery.aggregateOperator = MetricAggregateOperator.COUNT;
-							newQuery.timeAggregation = MetricAggregateOperator.RATE;
-							newQuery.spaceAggregation = MetricAggregateOperator.SUM;
-						}
-					}
-				}
-			}
-
-			if (
-				newQuery.dataSource === DataSource.METRICS &&
-				entityVersion === ENTITY_VERSION_V5
-			) {
+			if (newQuery.dataSource === DataSource.METRICS) {
 				if (newQuery.aggregateAttribute) {
 					handleMetricAggregateAtributeTypes(newQuery.aggregateAttribute);
 				}
@@ -396,7 +359,6 @@ export const useQueryOperations: UseQueryOperations = ({
 		},
 		[
 			query,
-			entityVersion,
 			handleSetQueryData,
 			index,
 			handleMetricAggregateAtributeTypes,
@@ -475,7 +437,12 @@ export const useQueryOperations: UseQueryOperations = ({
 			newQueryData = newQueryData ? newQueryData : newQuery;
 
 			setOperators(newOperators);
-			handleSetQueryData(index, newQueryData);
+			handleSetQueryData(
+				index,
+				aggregatesDistributionField(panelType, newQueryData.dataSource)
+					? toDistributionAggregation(newQueryData)
+					: newQueryData,
+			);
 		},
 		[
 			isRawQuery,
@@ -488,13 +455,15 @@ export const useQueryOperations: UseQueryOperations = ({
 		],
 	);
 
+	const activeQueryCount = getActiveBuilder(currentQuery).queryData.length;
+
 	const handleDeleteQuery = useCallback(() => {
-		if (currentQuery.builder.queryData.length > 1) {
+		if (activeQueryCount > 1) {
 			removeQueryBuilderEntityByIndex('queryData', index);
 		}
 		setLastUsedQuery(0);
 	}, [
-		currentQuery.builder.queryData.length,
+		activeQueryCount,
 		setLastUsedQuery,
 		removeQueryBuilderEntityByIndex,
 		index,
@@ -503,13 +472,18 @@ export const useQueryOperations: UseQueryOperations = ({
 	const handleChangeQueryData: HandleChangeQueryData | HandleChangeQueryDataV5 =
 		useCallback(
 			(key: string, value: any) => {
-				const newQuery = {
-					...query,
-					[key]:
-						key === LEGEND && typeof value === 'string'
-							? getFormatedLegend(value)
-							: value,
-				};
+				// A heatmap's sort names its field, so it follows a field change.
+				const newQuery =
+					key === 'aggregations' &&
+					aggregatesDistributionField(panelType, query.dataSource)
+						? setDistributionField(query, value?.[0]?.expression ?? '')
+						: {
+								...query,
+								[key]:
+									key === LEGEND && typeof value === 'string'
+										? getFormatedLegend(value)
+										: value,
+							};
 
 				if (isForTraceOperator) {
 					handleSetTraceOperatorData(index, newQuery);
@@ -520,6 +494,7 @@ export const useQueryOperations: UseQueryOperations = ({
 			[
 				query,
 				index,
+				panelType,
 				handleSetQueryData,
 				handleSetTraceOperatorData,
 				isForTraceOperator,
@@ -566,12 +541,7 @@ export const useQueryOperations: UseQueryOperations = ({
 			return;
 		}
 
-		if (
-			dataSource === DataSource.METRICS &&
-			query &&
-			query.aggregateAttribute &&
-			entityVersion === ENTITY_VERSION_V4
-		) {
+		if (dataSource === DataSource.METRICS && query && query.aggregateAttribute) {
 			handleMetricAggregateAtributeTypes(query.aggregateAttribute);
 		} else {
 			const initialOperators = getOperatorsBySourceAndPanelType({
@@ -592,7 +562,6 @@ export const useQueryOperations: UseQueryOperations = ({
 		dataSource,
 		initialDataSource,
 		panelType,
-		entityVersion,
 		query,
 		handleMetricAggregateAtributeTypes,
 	]);

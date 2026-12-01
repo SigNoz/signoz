@@ -8,8 +8,8 @@ const srcPath = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
 /**
  * Modules replaced for every story. Same idea as `moduleNameMapper` in
  * `jest.config.ts`: the app keeps importing its own paths, Storybook resolves
- * them to a mock. Regexes so only exact specifiers match: `lib/history` must
- * not catch `lib/historyUtils`.
+ * them to a mock. Regexes so only exact specifiers match: `store` must not
+ * catch `store/actions`.
  *
  * Each replacement is typed as the module it stands in for, so drift is a
  * compile error rather than a story that fails at render. The `jest` note on
@@ -17,11 +17,6 @@ const srcPath = resolve(dirname(fileURLToPath(import.meta.url)), '../src');
  * only diverge where the runner needs them to.
  */
 const mockAliases = [
-	{
-		// jest: not replaced, jsdom drives a real browser history.
-		find: /^(?:src\/)?lib\/history$/,
-		replacement: `${srcPath}/storybook/navigation/history.alias.ts`,
-	},
 	{
 		// jest: src/__tests__/logEventMock.ts
 		find: /^(?:src\/)?api\/common\/logEvent$/,
@@ -45,8 +40,8 @@ const mockAliases = [
 	},
 	{
 		// jest: not replaced, a test asserts on the toast it fires.
-		find: /^@signozhq\/ui\/sonner$/,
-		replacement: `${srcPath}/storybook/mocks/sonner.mock.tsx`,
+		find: /^@signozhq\/ui\/toast$/,
+		replacement: `${srcPath}/storybook/mocks/toast.mock.tsx`,
 	},
 ];
 
@@ -58,7 +53,6 @@ const EXCLUDED_PLUGINS = [
 	'vite-plugin-checker',
 	'dev-base-path',
 	'dev-boot-data',
-	'vite-plugin-image-optimizer',
 	'vite-plugin-compression',
 ];
 
@@ -95,7 +89,7 @@ const config: StorybookConfig = {
 			build: {
 				...viteConfig.build,
 				// `vite.config.ts` sets this for the app; Storybook's builder replaces
-				// `build` wholesale, which leaves rolldown-vite on its default
+				// `build` wholesale, which leaves Vite on its default
 				// lightningcss. That one rejects `:global()` in a plain stylesheet, which
 				// the app has, and the static build dies in CSS minification.
 				cssMinify: 'esbuild',

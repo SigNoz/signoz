@@ -4,7 +4,8 @@
  */
 
 import { rest, type ResponseComposition, type RestContext } from 'msw';
-import { screen, userEvent, within } from 'storybook/test';
+import type { RuletypesListableRuleDTO } from 'api/generated/services/sigNoz.schemas';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	choiceControl,
@@ -12,10 +13,22 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import {
+	RuleCreatePermission,
+	RuleListPermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
+
+import { grantsAll } from '@/storybook/access/access';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
+import type { RuleAction, RuleViewCtx } from 'container/ListAlertRules/types';
 import { useAlertRuleViewsStore } from 'container/ListAlertRules/useAlertRuleViewsStore';
-import { DEFAULT_RULE_LIST_FILTER } from 'container/ListAlertRules/utils';
+import {
+	DEFAULT_RULE_LIST_FILTER,
+	getRuleActionChecks,
+} from 'container/ListAlertRules/utils';
 import {
 	DEFAULT_RULE_VIEW,
+	findRuleBuiltinView,
 	RULE_BUILTIN_VIEWS,
 	type RuleViewId,
 } from 'container/ListAlertRules/list.config';
@@ -53,10 +66,20 @@ type ActionState = (typeof ACTION_STATES)[number];
 const VIEW_CHOICES = [
 	'all',
 	'mine',
+	'recent',
 	'firing',
+	'enabled',
 	'disabled',
 	'saved',
 ] as const satisfies readonly (RuleViewId | 'saved')[];
+
+/** Rules the browser remembers opening, most recent first. */
+const STORY_RECENT_RULE_IDS = ['rule-3', 'rule-1', 'rule-6'];
+
+const storyViewCtx = (recentRules: number): RuleViewCtx => ({
+	userEmail: STORY_USER_EMAIL,
+	recent: STORY_RECENT_RULE_IDS.slice(0, recentRules),
+});
 type ViewChoice = (typeof VIEW_CHOICES)[number];
 
 /**
@@ -75,14 +98,16 @@ const listRoute = (view: ViewChoice): string => {
 			? { query: saved.data.query ?? '', states: saved.data.states ?? [] }
 			: RULE_BUILTIN_VIEWS.find((v) => v.id === view)?.filter(
 					DEFAULT_RULE_LIST_FILTER,
-					{ userEmail: STORY_USER_EMAIL },
+					storyViewCtx(STORY_RECENT_RULE_IDS.length),
 				);
 
 	params.set('view', view === 'saved' ? saved.id : view);
 	if (filter?.query) {
 		params.set('query', filter.query);
 	}
-	filter?.states.forEach((state) => params.append('states', state));
+	if (filter?.states.length) {
+		params.set('states', filter.states.join(','));
+	}
 
 	return `/alerts?${params.toString()}`;
 };
@@ -121,7 +146,7 @@ export const alertRulesMocks = defineStoryMocks({
 		ruleSeverity: choiceControl<SeverityChoice>('Severity', {
 			group: LIST,
 			description:
-				'The severity label every rule carries. `mixed` leaves each rule with its own.',
+				'The one threshold every rule fires at, shown in the Severity column. `mixed` leaves each rule with its own, some with two.',
 			options: SEVERITY_CHOICES,
 			value: 'mixed',
 		}),
@@ -135,16 +160,23 @@ export const alertRulesMocks = defineStoryMocks({
 		invalidQuery: choiceControl<InvalidQueryChoice>('Invalid query', {
 			group: LIST,
 			description:
-				'The 400 code any request carrying a `query` answers with. Both show the server message under the search box.',
+				'The 400 code any request carrying a `query` answers with. Both replace the list with the Invalid query state and the server message.',
 			options: INVALID_QUERY_CHOICES,
 			value: 'off',
 		}),
 		view: choiceControl<ViewChoice>('Active view', {
 			group: VIEWS,
 			description:
-				'The rail entry the page opens on. `saved` is the first saved view; the built-ins apply a query or a state set.',
+				'The rail entry the page opens on. `saved` is the first saved view; the built-ins apply a query or a state set, and `recent` narrows one large page to the rules the browser remembers opening.',
 			options: VIEW_CHOICES,
 			value: DEFAULT_RULE_VIEW,
+		}),
+		recentRules: countControl('Recently viewed', {
+			group: VIEWS,
+			description:
+				'How many rules the browser remembers opening. At 0 the Recently viewed view shows its own empty state.',
+			value: STORY_RECENT_RULE_IDS.length,
+			max: STORY_RECENT_RULE_IDS.length,
 		}),
 		railCollapsed: toggleControl('Rail collapsed', {
 			group: VIEWS,
@@ -261,7 +293,10 @@ export const alertRulesMocks = defineStoryMocks({
 	],
 	config: (values) => ({ route: listRoute(values.view) }),
 	effect: (values) => {
-		useAlertRuleViewsStore.setState({ railCollapsed: values.railCollapsed });
+		useAlertRuleViewsStore.setState({
+			railCollapsed: values.railCollapsed,
+			recent: storyViewCtx(values.recentRules).recent,
+		});
 	},
 });
 
@@ -270,7 +305,7 @@ export const untilLoaded = { timeout: 15_000 };
 
 export const runRowAction = async (
 	canvasElement: HTMLElement,
-	name: RegExp,
+	action: RuleAction,
 ): Promise<void> => {
 	const [actions] = await within(canvasElement).findAllByTestId(
 		'alert-actions',
@@ -279,5 +314,77 @@ export const runRowAction = async (
 	);
 
 	await userEvent.click(actions);
-	await userEvent.click(await screen.findByRole('menuitem', { name }));
+	const item = await screen.findByTestId(
+		`alert-actions-item-${action}`,
+		undefined,
+		untilLoaded,
+	);
+	// A gated row stays inert until its permission check answers.
+	await waitFor(
+		() =>
+			expect(
+				item.hasAttribute('data-loading') || item.hasAttribute('data-disabled'),
+			).toBe(false),
+		untilLoaded,
+	);
+	await userEvent.click(item);
 };
+
+export type AlertRulesArgs = PageStoryArgs<typeof alertRulesMocks>;
+
+export const listedRules = (
+	args: AlertRulesArgs,
+): RuletypesListableRuleDTO[] => {
+	const params = new URL(listRoute(args.view), 'http://localhost').searchParams;
+	// The URL joins states with commas; the request repeats the key.
+	const states = params.get('states');
+	if (states) {
+		params.delete('states');
+		states.split(',').forEach((state) => params.append('states', state));
+	}
+	if (
+		args.dataState !== 'loaded' ||
+		(args.invalidQuery !== 'off' && params.get('query'))
+	) {
+		return [];
+	}
+
+	const { rules } = alertRulesPage(
+		args.rules,
+		{ severity: args.ruleSeverity, state: args.ruleState },
+		params,
+	).data;
+	const clientFilter = findRuleBuiltinView(args.view)?.clientFilter;
+	return clientFilter
+		? clientFilter(rules, storyViewCtx(args.recentRules))
+		: rules;
+};
+
+/** Whether the first row's `action` is enabled: granted, or the check failed open. */
+export const canRunRowAction = (
+	args: AlertRulesArgs,
+	action: RuleAction,
+): boolean => {
+	const [first] = listedRules(args);
+	return (
+		!!first &&
+		(args.authzState === 'error' ||
+			grantsAll(args, ...getRuleActionChecks(first.id)[action]))
+	);
+};
+
+/** Whether New Alert, in the header or on the empty page, is open: granted, or the check failed open. */
+export const canCreateRule = (args: AlertRulesArgs): boolean =>
+	args.authzState === 'error' || grantsAll(args, RuleCreatePermission);
+
+export const showsNoRulesPage = (args: AlertRulesArgs): boolean =>
+	args.view === DEFAULT_RULE_VIEW &&
+	args.dataState === 'loaded' &&
+	args.rules === 0;
+
+/** Views load once the list check answers, and also when it fails. */
+export const listsSavedViews = (args: AlertRulesArgs): boolean =>
+	args.authzState !== 'loading' &&
+	(args.authzState === 'error' || grantsAll(args, RuleListPermission)) &&
+	args.ruleViews > 0 &&
+	args.ruleViewsState === 'success';

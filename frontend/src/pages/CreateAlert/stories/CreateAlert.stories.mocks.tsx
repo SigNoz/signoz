@@ -3,15 +3,26 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
-import { AlertDetectionTypes } from 'container/FormAlertRules';
+import { getCreateAlertLink } from 'container/ExplorerActions/utils';
+import { DEFAULT_PANEL_TYPE } from 'container/LLMObservability/Explorer/constants';
+import { getAlertQuery } from 'container/LLMObservability/Explorer/explorerUtils';
 import { rest } from 'msw';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 
+import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
+import {
+	buildNotificationChannelAttachPermission,
+	NotificationChannelCreatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/notification-channel.permissions';
+
+import { grantsAll } from '@/storybook/access/access';
 import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	alertFieldKeysResponse,
@@ -24,21 +35,22 @@ import {
 	notificationChannelsResponse,
 	CHANNEL_MAX,
 } from '../../AlertList/stories/__story_mockdata__/alerts';
+import { aiExplorerQuery } from '../../LLMObservability/Explorer/stories/__story_mockdata__/explorer';
 
 /**
  * Which alert the page is building. The page reads this off the URL, so the
- * control is a route rather than a response: with no type at all it stays on
- * the picker, `classic-form` opts back into the classic form, and everything else
- * opens the current one.
+ * control is a route rather than a response: with neither a type nor a query it
+ * stays on the picker and everything else opens the form.
  */
 const ALERT_MODES = [
 	'select-type',
 	'metrics',
 	'logs',
 	'traces',
+	'ai-traces',
+	'ai-traces-explorer',
 	'exceptions',
 	'anomaly',
-	'classic-form',
 ] as const;
 
 type AlertMode = (typeof ALERT_MODES)[number];
@@ -47,12 +59,20 @@ const ALERT_TYPE_BY_MODE: Partial<Record<AlertMode, AlertTypes>> = {
 	metrics: AlertTypes.METRICS_BASED_ALERT,
 	logs: AlertTypes.LOGS_BASED_ALERT,
 	traces: AlertTypes.TRACES_BASED_ALERT,
+	'ai-traces': AlertTypes.AI_TRACES_BASED_ALERT,
 	exceptions: AlertTypes.EXCEPTIONS_BASED_ALERT,
 	anomaly: AlertTypes.METRICS_BASED_ALERT,
-	'classic-form': AlertTypes.METRICS_BASED_ALERT,
 };
 
 const routeFor = (mode: AlertMode): string => {
+	// The AI explorer's Create an alert sends only the query; the page reads the type off it.
+	if (mode === 'ai-traces-explorer') {
+		return getCreateAlertLink({
+			query: getAlertQuery(aiExplorerQuery(), DEFAULT_PANEL_TYPE),
+			panelType: DEFAULT_PANEL_TYPE,
+		});
+	}
+
 	const alertType = ALERT_TYPE_BY_MODE[mode];
 
 	if (!alertType) {
@@ -63,14 +83,10 @@ const routeFor = (mode: AlertMode): string => {
 		[QueryParams.alertType]: alertType,
 		[QueryParams.ruleType]:
 			mode === 'anomaly'
-				? AlertDetectionTypes.ANOMALY_DETECTION_ALERT
-				: AlertDetectionTypes.THRESHOLD_ALERT,
+				? RuletypesRuleTypeDTO.anomaly_rule
+				: RuletypesRuleTypeDTO.threshold_rule,
 		[QueryParams.relativeTime]: '6h',
 	});
-
-	if (mode === 'classic-form') {
-		params.set(QueryParams.showClassicCreateAlertsPage, 'true');
-	}
 
 	return `${ROUTES.ALERTS_NEW}?${params.toString()}`;
 };
@@ -172,13 +188,44 @@ export const createAlertMocks = defineStoryMocks({
 
 const untilLoaded = { timeout: 15_000 };
 
+type CreateAlertArgs = PageStoryArgs<typeof createAlertMocks>;
+
+/** `ops-slack`, the channel `fillValidAlert` picks: the first one listed. */
+export const STORY_CHANNEL_ID = '1';
+
+/**
+ * Whether a rule notifying the story channel can be saved and tested: the
+ * channel is listed, and the checks pass or failed open.
+ */
+export const canWriteRule = (args: CreateAlertArgs): boolean =>
+	args.channels > 0 &&
+	(args.authzState === 'error' ||
+		grantsAll(args, ...getRuleCreateChecks([STORY_CHANNEL_ID])));
+
+/** Whether the picker takes the story channel: it needs `attach` on the channel. */
+export const canPickStoryChannel = (args: CreateAlertArgs): boolean =>
+	args.channels > 0 &&
+	(args.authzState === 'error' ||
+		grantsAll(args, buildNotificationChannelAttachPermission(STORY_CHANNEL_ID)));
+
+/** The checks Save and Test notification name when a rule with the story channel is refused. */
+export const deniedWriteChecks = (args: CreateAlertArgs): string =>
+	getRuleCreateChecks([STORY_CHANNEL_ID])
+		.filter((check) => !grantsAll(args, check))
+		.join(',');
+
+/** Whether an empty picker offers to create a channel. */
+export const offersChannelCreate = (args: CreateAlertArgs): boolean =>
+	args.authzState === 'error' ||
+	grantsAll(args, NotificationChannelCreatePermission);
+
 export const fillValidAlert = async (
 	canvasElement: HTMLElement,
 ): Promise<void> => {
 	const canvas = within(canvasElement);
 
 	await userEvent.type(
-		await canvas.findByTestId('alert-name-input', undefined, untilLoaded),
+		await canvas.findByTestId('alert-name-input-field', undefined, untilLoaded),
 		'Toast alert',
 	);
 	const channels = await canvas.findByTestId(
@@ -198,9 +245,9 @@ export const clickFooterButton = async (
 ): Promise<void> => {
 	const button = await within(canvasElement).findByTestId(testId);
 
-	await waitFor(() => {
-		expect(button).toBeEnabled();
-		expect(button).not.toHaveAttribute('aria-disabled', 'true');
-	});
+	// Disabled until its permission check answers.
+	await waitFor(async () => {
+		await expect(button).toHaveAttribute('aria-disabled', 'false');
+	}, untilLoaded);
 	await userEvent.click(button);
 };

@@ -4,20 +4,29 @@
  */
 
 import { rest } from 'msw';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { userEvent, waitFor, within } from 'storybook/test';
 
+import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
+import { getRuleActionChecks } from 'container/ListAlertRules/utils';
+import { buildNotificationChannelDetachPermission } from 'lib/authz/hooks/useAuthZ/permissions/notification-channel.permissions';
+import {
+	buildRuleDetachPermission,
+	buildRuleReadPermission,
+	buildRuleUpdatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
+
+import { grantsAll } from '@/storybook/access/access';
 import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	alertRuleByIdResponse,
-	ALERT_SCHEMAS,
 	notificationChannelsResponse,
 	CHANNEL_MAX,
 	RULE_KINDS,
 	RULE_STATE_CHOICES,
 	SEVERITY_CHOICES,
-	type AlertSchema,
 	type RuleKind,
 	type RuleStateChoice,
 	type SeverityChoice,
@@ -41,13 +50,6 @@ type TestNotification = (typeof TEST_NOTIFICATIONS)[number];
 
 export const alertOverviewMocks = defineStoryMocks({
 	controls: {
-		alertSchema: choiceControl<AlertSchema>('Alert schema', {
-			group: RULE,
-			description:
-				'`v2` opens the stepper the new alert form uses; `classic` is the single-form page rules written before it still open in.',
-			options: ALERT_SCHEMAS,
-			value: 'v2',
-		}),
 		ruleKind: choiceControl<RuleKind>('Rule kind', {
 			group: RULE,
 			description:
@@ -94,7 +96,6 @@ export const alertOverviewMocks = defineStoryMocks({
 				alertRuleByIdResponse(String(req.params.id), {
 					severity: values.ruleSeverity,
 					state: values.ruleState,
-					schema: values.alertSchema,
 					kind: values.ruleKind,
 				}),
 			),
@@ -171,18 +172,74 @@ export const alertOverviewMocks = defineStoryMocks({
 	}),
 });
 
+type AlertOverviewArgs = PageStoryArgs<typeof alertOverviewMocks>;
+
+/** `ops-slack`, the channel the story rule notifies: the first one listed. */
+export const SAVED_CHANNEL_ID = '1';
+
+const RULE_ACTIONS = getRuleActionChecks(STORY_RULE_ID);
+
+const passes = (
+	args: AlertOverviewArgs,
+	...checks: Parameters<typeof grantsAll>[1][]
+): boolean => args.authzState === 'error' || grantsAll(args, ...checks);
+
+/** Whether the rule loads and the form shows: the page gates on `read`. */
+export const showsRuleForm = (args: AlertOverviewArgs): boolean =>
+	args.dataState === 'loaded' &&
+	passes(args, buildRuleReadPermission(STORY_RULE_ID));
+
+/** The rule loads, but the page refuses it for want of `read`. */
+export const deniesRuleRead = (args: AlertOverviewArgs): boolean =>
+	args.dataState === 'loaded' &&
+	!passes(args, buildRuleReadPermission(STORY_RULE_ID));
+
+export const canToggleRule = (args: AlertOverviewArgs): boolean =>
+	showsRuleForm(args) && passes(args, ...RULE_ACTIONS.toggle);
+
+export const canCloneRule = (args: AlertOverviewArgs): boolean =>
+	showsRuleForm(args) && passes(args, ...RULE_ACTIONS.clone);
+
+export const canDeleteRule = (args: AlertOverviewArgs): boolean =>
+	showsRuleForm(args) && passes(args, ...RULE_ACTIONS.delete);
+
+/** Whether the saved channel can be taken off the rule; it must be listed to be checked. */
+export const canDetachSavedChannel = (args: AlertOverviewArgs): boolean =>
+	showsRuleForm(args) &&
+	args.channels > 0 &&
+	passes(
+		args,
+		buildRuleDetachPermission(STORY_RULE_ID),
+		buildNotificationChannelDetachPermission(SAVED_CHANNEL_ID),
+	);
+
+/** Saving the rule unchanged needs `update` alone. */
+export const canSaveRule = (args: AlertOverviewArgs): boolean =>
+	showsRuleForm(args) && passes(args, buildRuleUpdatePermission(STORY_RULE_ID));
+
+/**
+ * Testing it is checked as creating it, with its channel when the list names
+ * it; an unlisted channel is skipped, as the backend skips it.
+ */
+export const canTestRule = (args: AlertOverviewArgs): boolean =>
+	showsRuleForm(args) &&
+	passes(
+		args,
+		...getRuleCreateChecks(args.channels > 0 ? [SAVED_CHANNEL_ID] : []),
+	);
+
 export const clickFooterButton = async (
 	canvasElement: HTMLElement,
 	testId: string,
 ): Promise<void> => {
-	// The footer stays disabled, and remounts, until the rule has loaded.
+	// The footer stays disabled, and remounts, until the rule has loaded and its
+	// permission check has answered.
 	const button = await waitFor(
 		() => {
 			const element = within(canvasElement).getByTestId(testId);
-
-			expect(element).toBeEnabled();
-			expect(element).not.toHaveAttribute('aria-disabled', 'true');
-
+			if (element.getAttribute('aria-disabled') !== 'false') {
+				throw new Error(`${testId} is still disabled`);
+			}
 			return element;
 		},
 		{ timeout: 15_000 },
