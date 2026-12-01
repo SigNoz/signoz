@@ -13,6 +13,7 @@ function createConfig(stack: StackMode): {
 } {
 	const hooks: Hooks = {};
 	const config = {
+		series: [],
 		getStackMode: (): StackMode => stack,
 		addHook: jest.fn((type: string, hook: (...args: unknown[]) => void) => {
 			hooks[type] = hook;
@@ -51,6 +52,17 @@ describe('useChartStacking', () => {
 		const { result } = renderHook(() => useChartStacking({ data, config }));
 
 		expect(result.current).toStrictEqual([[1], [100], [25]]);
+	});
+
+	it('leaves series off the primary scale raw under `percent`', () => {
+		const { config } = createConfig(StackMode.Percent);
+		(config as { series: unknown[] }).series = [
+			{ props: { scaleKey: 'y' } },
+			{ props: { scaleKey: 'y:lat' } },
+		];
+		const { result } = renderHook(() => useChartStacking({ data, config }));
+
+		expect(result.current).toStrictEqual([[1], [100], [10]]);
 	});
 
 	it('registers the uPlot hooks that re-stack on data and visibility changes', () => {

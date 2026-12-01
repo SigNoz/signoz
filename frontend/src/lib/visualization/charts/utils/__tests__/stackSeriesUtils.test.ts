@@ -164,4 +164,41 @@ describe('stackSeries', () => {
 			stackSeries(data, includeAll, StackMode.Normal).data,
 		);
 	});
+
+	describe('groups', () => {
+		// Series 1–2 share one axis, 3–4 another; each axis keeps its own total.
+		const groupOf = (seriesIndex: number): string =>
+			seriesIndex <= 2 ? 'y' : 'y:lat';
+
+		it('accumulates and bands only within a group', () => {
+			const data: AlignedData = [[1], [10], [10], [30], [10]];
+
+			const { data: stacked, bands } = stackSeries(
+				data,
+				includeAll,
+				StackMode.Normal,
+				groupOf,
+			);
+
+			expect(stacked).toStrictEqual([[1], [20], [10], [40], [10]]);
+			expect(bands).toStrictEqual([{ series: [1, 2] }, { series: [3, 4] }]);
+		});
+
+		it('normalises percent against the group total', () => {
+			const data: AlignedData = [[1], [10], [10], [30], [10]];
+
+			expect(
+				stackSeries(data, includeAll, StackMode.Percent, groupOf).data,
+			).toStrictEqual([[1], [100], [50], [100], [25]]);
+		});
+
+		it('skips a hidden series without bridging the band to the other group', () => {
+			const data: AlignedData = [[1], [10], [10], [30], [10]];
+			const hideSecond = (seriesIndex: number): boolean => seriesIndex === 2;
+
+			const { bands } = stackSeries(data, hideSecond, StackMode.Normal, groupOf);
+
+			expect(bands).toStrictEqual([{ series: [3, 4] }]);
+		});
+	});
 });
