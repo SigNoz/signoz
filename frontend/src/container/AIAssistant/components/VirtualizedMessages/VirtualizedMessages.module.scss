@@ -9,7 +9,7 @@
 
 // Room around the thread lives in its rows: Virtuoso measures only rows, so padding outside them leaves its scrolls short.
 .row.first {
-	padding-top: var(--spacing-8);
+	padding-top: var(--spacing-12);
 }
 
 // Keeps the last bubble off the disclaimer and input bar.

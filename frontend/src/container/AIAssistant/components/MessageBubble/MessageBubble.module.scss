@@ -1,6 +1,7 @@
 .message {
 	display: flex;
-	padding: 8px 16px;
+	// Each message ends in its 28px hover row; the 4px under it makes 32px between messages.
+	padding: 0 var(--spacing-8) var(--spacing-2);
 	// CSS variable consumed by MessageFeedback to fade in on hover.
 	--feedback-opacity: 0;
 
@@ -9,16 +10,12 @@
 	}
 
 	&.compact {
-		padding: 6px;
+		padding: 0 var(--spacing-3) var(--spacing-2);
 	}
 
-	// With the user's 28px hover actions, puts the reply 32px under the bubble.
-	&.user {
-		padding-bottom: var(--spacing-2);
-	}
-
-	&.assistant {
-		padding-top: 0;
+	// An error reply has no hover row, so it holds the 32px itself.
+	&.noActions {
+		padding-bottom: var(--spacing-16);
 	}
 }
 
@@ -84,7 +81,7 @@
 	}
 
 	.assistant &:not(.error) {
-		padding-top: 0;
+		padding-block: 0;
 	}
 
 	// The full page sets replies flush on the pane; errors keep their callout.
@@ -127,7 +124,7 @@
 }
 
 .retryButton {
-	margin-top: 6px;
+	margin-top: var(--spacing-2);
 	align-self: flex-start;
 }
 
