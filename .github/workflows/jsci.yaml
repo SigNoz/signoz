@@ -62,7 +62,7 @@ jobs:
         run: |
           cd frontend
           # Changes to these reach every test without any test importing them.
-          RUN_ALL='^(\.github/workflows/jsci\.yaml|frontend/(jest\.(config\.ts|setup\.ts|environment\.cjs)|package\.json|pnpm-lock\.yaml|tsconfig[^/]*\.json|babel\.config\.cjs|__mocks__/|src/mocks-server/))'
+          RUN_ALL='^(\.github/workflows/jsci\.yaml|frontend/(jest\.(config\.ts|setup\.ts|environment\.cjs)|package\.json|pnpm-lock\.yaml|tsconfig[^/]*\.json|babel\.config\.cjs|__mocks__/|src/mocks-server/|src/tests/userEventWithDefaults\.ts))'
           if [ -n "$BASE_SHA" ] && git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null &&
             ! git diff --name-only "$BASE_SHA...HEAD" | grep -qE "$RUN_ALL"; then
             pnpm test --changedSince="$BASE_SHA" --passWithNoTests
