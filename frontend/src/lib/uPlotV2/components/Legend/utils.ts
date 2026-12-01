@@ -42,3 +42,8 @@ export function getVisibleSeriesState(
 		areAllSeriesVisible: visible.length === items.length,
 	};
 }
+
+/** The unit suffix a legend row shows after its label; the layout measures the same text. */
+export function legendUnitSuffix(unit: string | undefined): string {
+	return unit ? ` · ${unit}` : '';
+}
