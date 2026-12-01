@@ -1,4 +1,5 @@
 import type { BaseOptionType, DefaultOptionType } from 'antd/es/select';
+import { LinkAccessState } from 'lib/authz/hooks/useLinkPickerAccess/types';
 
 import AuthZSelectLabel from './AuthZSelectLabel';
 import type { AuthZSelectOption } from './types';
@@ -15,8 +16,9 @@ export const toSelectOption = (
 	option: AuthZSelectOption,
 	maxTagTextLength?: number,
 ): DefaultOptionType => {
-	const reason = option.state === 'allowed' ? undefined : option.reason;
-	const denied = option.state === 'denied';
+	const reason =
+		option.state === LinkAccessState.Allowed ? undefined : option.reason;
+	const denied = option.state === LinkAccessState.Denied;
 
 	return {
 		value: option.value,

@@ -7,7 +7,11 @@ import { buildPermission } from 'lib/authz/hooks/useAuthZ/utils';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { mockUseAuthZGrantAll } from 'lib/authz/utils/authz-test-utils';
 
-import type { LinkPermissions, UseLinkPickerAccessArgs } from './types';
+import {
+	type LinkPermissions,
+	LinkAccessState,
+	type UseLinkPickerAccessArgs,
+} from './types';
 import { useLinkPickerAccess } from './useLinkPickerAccess';
 
 jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
@@ -100,9 +104,9 @@ describe('useLinkPickerAccess', () => {
 			upfront: [],
 			picker: [OWNER.attach, item('c').attach],
 		});
-		expect(result.current.getAccess('a').state).toBe('allowed');
-		expect(result.current.getAccess('b').state).toBe('allowed');
-		expect(result.current.getAccess('c').state).toBe('denied');
+		expect(result.current.getAccess('a').state).toBe(LinkAccessState.Allowed);
+		expect(result.current.getAccess('b').state).toBe(LinkAccessState.Allowed);
+		expect(result.current.getAccess('c').state).toBe(LinkAccessState.Denied);
 	});
 
 	it('tells a refused item from one still being checked', () => {
@@ -124,7 +128,7 @@ describe('useLinkPickerAccess', () => {
 			optionIds: ['a', 'b'],
 		});
 
-		expect(result.current.getAccess('a').state).toBe('denied');
-		expect(result.current.getAccess('b').state).toBe('pending');
+		expect(result.current.getAccess('a').state).toBe(LinkAccessState.Denied);
+		expect(result.current.getAccess('b').state).toBe(LinkAccessState.Pending);
 	});
 });

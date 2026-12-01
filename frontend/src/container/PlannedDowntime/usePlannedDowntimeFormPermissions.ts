@@ -9,6 +9,7 @@ import {
 import {
 	buildRuleAttachPermission,
 	buildRuleDetachPermission,
+	RuleListChecks,
 	RuleListPermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import type { AuthZSelectOption } from 'lib/authz/components/AuthZSelect/types';
@@ -19,7 +20,10 @@ import {
 import { formatDeniedMessage } from 'lib/authz/components/formatDeniedMessage';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
-import type { LinkPermissions } from 'lib/authz/hooks/useLinkPickerAccess/types';
+import {
+	type LinkPermissions,
+	LinkAccessState,
+} from 'lib/authz/hooks/useLinkPickerAccess/types';
 import { useLinkPickerAccess } from 'lib/authz/hooks/useLinkPickerAccess/useLinkPickerAccess';
 import { useAppContext } from 'providers/App/App';
 
@@ -48,8 +52,6 @@ export interface UsePlannedDowntimeFormPermissionsReturn {
 	/** Starts the `attach` checks on unsilenced rules once the picker opens. */
 	onPickerVisibleChange: (open: boolean) => void;
 }
-
-const RULE_LIST_CHECKS = [RuleListPermission];
 
 const toIds = (options: DefaultOptionType[]): string[] =>
 	options
@@ -141,17 +143,17 @@ export function usePlannedDowntimeFormPermissions({
 	const getRuleLockReason = useCallback(
 		(ruleId: string): ReactNode => {
 			const access = getAccess(ruleId);
-			if (access.state === 'allowed') {
+			if (access.state === LinkAccessState.Allowed) {
 				return undefined;
 			}
-			return access.state === 'denied'
+			return access.state === LinkAccessState.Denied
 				? deniedReason(access.reason)
 				: access.reason;
 		},
 		[getAccess],
 	);
 
-	const ruleList = useAuthZ(RULE_LIST_CHECKS);
+	const ruleList = useAuthZ(RuleListChecks);
 	const isRuleListDenied =
 		!ruleList.isLoading &&
 		!ruleList.error &&
@@ -169,7 +171,7 @@ export function usePlannedDowntimeFormPermissions({
 		ruleOptions,
 		getRuleLockReason,
 		ruleListDenial: isRuleListDenied
-			? formatDeniedMessage(RULE_LIST_CHECKS, user.id)
+			? formatDeniedMessage(RuleListChecks, user.id)
 			: undefined,
 		onPickerVisibleChange,
 	};

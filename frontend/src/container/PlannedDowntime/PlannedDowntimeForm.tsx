@@ -72,8 +72,6 @@ const TZ_OPTIONS: DefaultOptionType[] = ALL_TIME_ZONES.map(
 
 type AlertRuleScope = 'all' | 'specific';
 
-// Module-level so the useQueries identity stays stable across renders.
-
 interface PlannedDowntimeFormData {
 	name: string;
 	startTime: dayjs.Dayjs | null;

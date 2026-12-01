@@ -15,7 +15,7 @@ import { isModifierKeyPressed } from 'utils/app';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import {
 	RuleCreatePermission,
-	RuleListPermission,
+	RuleListChecks,
 } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { withAuthZContent } from 'lib/authz/components/withAuthZ/withAuthZContent';
 
@@ -26,7 +26,6 @@ import AlertRulesDenied from './AlertRulesDenied';
 import AlertRulesLoading from './AlertRulesLoading';
 import { useHomeAlertRules } from './useHomeAlertRules';
 
-const LIST_CHECKS = [RuleListPermission];
 const CREATE_CHECKS = [RuleCreatePermission];
 
 function AlertRules({
@@ -224,7 +223,7 @@ function AlertRules({
 }
 
 export default withAuthZContent(AlertRules, {
-	checks: LIST_CHECKS,
+	checks: RuleListChecks,
 	preloadChecks: CREATE_CHECKS,
 	fallback: ({ deniedPermissions }) => (
 		<AlertRulesDenied deniedPermissions={deniedPermissions} />

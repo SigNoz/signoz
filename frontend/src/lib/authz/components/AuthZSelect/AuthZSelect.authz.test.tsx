@@ -2,7 +2,10 @@ import { TooltipProvider } from '@signozhq/ui/tooltip';
 import { render, screen, userEvent, within } from 'tests/test-utils';
 
 import AuthZSelect from './AuthZSelect';
-import type { LinkAccess } from 'lib/authz/hooks/useLinkPickerAccess/types';
+import {
+	type LinkAccess,
+	LinkAccessState,
+} from 'lib/authz/hooks/useLinkPickerAccess/types';
 
 import type { AuthZSelectOption } from './types';
 
@@ -15,7 +18,7 @@ const option = (
 		access?: LinkAccess;
 	} = {},
 ): AuthZSelectOption => ({
-	...(overrides.access ?? { state: 'allowed' }),
+	...(overrides.access ?? { state: LinkAccessState.Allowed }),
 	value,
 	label: overrides.label ?? value,
 	testId: `option-${value}`,
@@ -25,9 +28,11 @@ const OPTIONS = [
 	option('open'),
 	option('c-9', { label: 'PagerDuty' }),
 	option('pending', {
-		access: { state: 'pending', reason: 'Checking permissions' },
+		access: { state: LinkAccessState.Pending, reason: 'Checking permissions' },
 	}),
-	option('locked-channel', { access: { state: 'denied', reason: DENIAL } }),
+	option('locked-channel', {
+		access: { state: LinkAccessState.Denied, reason: DENIAL },
+	}),
 ];
 
 const renderSelect = (value: string[] = []): void => {

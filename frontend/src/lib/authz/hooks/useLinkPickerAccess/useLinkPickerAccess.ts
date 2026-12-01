@@ -5,16 +5,20 @@ import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { useAppContext } from 'providers/App/App';
 
-import type {
-	LinkAccess,
-	UseLinkPickerAccessArgs,
-	UseLinkPickerAccessReturn,
+import {
+	type LinkAccess,
+	LinkAccessState,
+	type UseLinkPickerAccessArgs,
+	type UseLinkPickerAccessReturn,
 } from './types';
 
 const NO_CHECKS: BrandedPermission[] = [];
 const NO_IDS: string[] = [];
-const ALLOWED: LinkAccess = { state: 'allowed' };
-const PENDING: LinkAccess = { state: 'pending', reason: AUTHZ_LOADING_TOOLTIP };
+const ALLOWED: LinkAccess = { state: LinkAccessState.Allowed };
+const PENDING: LinkAccess = {
+	state: LinkAccessState.Pending,
+	reason: AUTHZ_LOADING_TOOLTIP,
+};
 
 /**
  * Access to each option of a picker that links items to an owner, such as
@@ -99,7 +103,10 @@ export function useLinkPickerAccess({
 				(permission) => !results[permission].isGranted,
 			);
 			return denied.length > 0
-				? { state: 'denied', reason: formatDeniedMessage(denied, user.id) }
+				? {
+						state: LinkAccessState.Denied,
+						reason: formatDeniedMessage(denied, user.id),
+					}
 				: ALLOWED;
 		},
 		[

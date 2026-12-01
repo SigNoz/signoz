@@ -1,10 +1,16 @@
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 
+export enum LinkAccessState {
+	Allowed = 'allowed',
+	Pending = 'pending',
+	Denied = 'denied',
+}
+
 export type LinkAccess =
-	| { state: 'allowed' }
+	| { state: LinkAccessState.Allowed }
 	/** `reason` says the check is still running. */
-	| { state: 'pending'; reason: string }
-	| { state: 'denied'; reason: string };
+	| { state: LinkAccessState.Pending; reason: string }
+	| { state: LinkAccessState.Denied; reason: string };
 
 export interface LinkPermissions {
 	attach: BrandedPermission;
