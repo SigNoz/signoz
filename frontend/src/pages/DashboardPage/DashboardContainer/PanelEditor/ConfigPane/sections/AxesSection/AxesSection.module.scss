@@ -3,3 +3,19 @@
 	flex-direction: column;
 	gap: 14px;
 }
+
+.axisList {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+// The antd Select inside the unit selector sizes to its content; the other
+// sections' unit pickers stretch it the same way.
+.unitSelector {
+	width: 100%;
+
+	:global(.ant-select) {
+		width: 100%;
+	}
+}

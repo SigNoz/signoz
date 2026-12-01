@@ -67,3 +67,17 @@ export const RANGE_HELP =
 	'The axis always shows at least this range. Data outside it still stretches the axis.';
 
 export const RANGE_INVERTED_ERROR = "Min can't be greater than Max.";
+
+/** Past this many axes the plot has little room left. */
+export const MAX_READABLE_AXES = 4;
+
+export const TOO_MANY_AXES_HINT = `More than ${MAX_READABLE_AXES} axes squeeze the plot.`;
+
+export const PERCENT_STACK_HINT =
+	'A percent stack normalises only the primary axis; series on other axes keep their own values.';
+
+export const NO_SERIES_HINT =
+	'Pick the series to draw on this axis. Until then it shows only if a threshold uses it.';
+
+export const NO_SERIES_KEYS_HINT =
+	'Series keys are known once the query runs; a ClickHouse SQL or PromQL query cannot list them here.';

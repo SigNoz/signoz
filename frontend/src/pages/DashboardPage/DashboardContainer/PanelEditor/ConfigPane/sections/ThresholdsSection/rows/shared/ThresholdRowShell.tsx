@@ -9,6 +9,8 @@ interface ThresholdRowShellProps {
 	index: number;
 	/** testId prefix per variant: `threshold` | `comparison-threshold` | `table-threshold`. */
 	testIdPrefix: string;
+	/** What a row is, in the headings and button labels. */
+	noun?: string;
 	marker: ReactNode;
 	isEditing: boolean;
 	isNew: boolean;
@@ -23,13 +25,15 @@ interface ThresholdRowShellProps {
 }
 
 /**
- * Shared chrome for a threshold row's V1-style view/edit modes: the view summary with
+ * Shared chrome for a list row's V1-style view/edit modes: the view summary with
  * Edit/Delete, and the edit form's Discard/Save actions. Each variant supplies its own
  * `summary` and field `children`; everything else (layout, buttons, testIds) is shared.
+ * Secondary axes reuse it with their own `noun`.
  */
 function ThresholdRowShell({
 	index,
 	testIdPrefix,
+	noun = 'threshold',
 	marker,
 	isEditing,
 	isNew,
@@ -58,7 +62,7 @@ function ThresholdRowShell({
 					color="secondary"
 					size="sm"
 					icon
-					aria-label={`Edit threshold ${index + 1}`}
+					aria-label={`Edit ${noun} ${index + 1}`}
 					testId={`${testIdPrefix}-edit-${index}`}
 					onClick={onEdit}
 				>
@@ -70,7 +74,7 @@ function ThresholdRowShell({
 					color="danger"
 					size="sm"
 					icon
-					aria-label={`Remove threshold ${index + 1}`}
+					aria-label={`Remove ${noun} ${index + 1}`}
 					testId={`${testIdPrefix}-remove-${index}`}
 					onClick={onRemove}
 				>
@@ -90,7 +94,7 @@ function ThresholdRowShell({
 				as="span"
 				textOverflow="wrap"
 			>
-				{isNew ? 'New threshold' : 'Edit threshold'}
+				{`${isNew ? 'New' : 'Edit'} ${noun}`}
 			</Typography>
 			{children}
 
