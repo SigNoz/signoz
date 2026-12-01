@@ -166,6 +166,9 @@ apiserver:
       - /api/v1/version
       - /
       - /assets/
+  compression:
+    # Gzip responses on the fly. Turn off when a proxy in front already compresses.
+    enabled: true
 
 ##################### Querier #####################
 querier:
