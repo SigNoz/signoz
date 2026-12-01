@@ -13032,15 +13032,13 @@ components:
     SpantypesSameNameSiblingStats:
       properties:
         errorSpanCount:
-          description: Number of spans in the group that are marked as errors.
           minimum: 0
           type: integer
         ownTimeNano:
-          description: Total own time of the group, in nanoseconds.
           minimum: 0
           type: integer
         spanCount:
-          description: Number of spans in the group, this span included.
+          description: This span included.
           minimum: 0
           type: integer
       required:
@@ -13062,97 +13060,84 @@ components:
       properties:
         attributes:
           additionalProperties: {}
-          description: Span attributes. A span read by ID has all of them; a span
-            in a list has only the selected ones.
+          description: All of them for a span read by ID; the selected ones in a list.
           type: object
         db_name:
-          description: Database name. Left out when the span has none, and in a list
-            unless selected.
+          description: Omitted when empty, and in a list unless selected.
           type: string
         db_operation:
-          description: Database operation. Left out when the span has none, and in
-            a list unless selected.
+          description: Omitted when empty, and in a list unless selected.
           type: string
         duration_nano:
-          description: Duration, in nanoseconds.
           minimum: 0
           type: integer
         events:
-          description: Span events. A span read by ID has all of them; a span in a
-            list has none.
+          description: All of them for a span read by ID; none in a list.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
           type: array
         external_http_method:
-          description: HTTP request method of an outgoing call. Left out when the
-            span has none, and in a list unless selected.
-          type: string
-        external_http_url:
-          description: Host of the URL of an outgoing call. Left out when the span
-            has none, and in a list unless selected.
-          type: string
-        has_error:
-          description: Whether the span is marked as an error.
-          type: boolean
-        http_host:
-          description: HTTP host or server address. Left out when the span has none,
-            and in a list unless selected.
-          type: string
-        http_method:
-          description: HTTP request method. Left out when the span has none, and in
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
             a list unless selected.
           type: string
-        http_url:
-          description: HTTP request URL. Left out when the span has none, and in a
+        external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
             list unless selected.
           type: string
+        has_error:
+          type: boolean
+        http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
+          type: string
+        http_method:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        http_url:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         kind_string:
-          description: Span kind, for example Server, Client or Internal.
+          description: For example Server, Client or Internal.
           type: string
         name:
           type: string
         parent_span_id:
-          description: ID of the parent span. Empty for a root.
+          description: Empty for a root.
           type: string
         references:
-          description: 'References to other spans: the parent as CHILD_OF, and each
-            span link as FOLLOWS_FROM.'
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
-          description: Resource attributes. Always includes service.name. A span read
-            by ID has all of them; a span in a list also has the selected ones.
+          description: Always has service.name. All of them for a span read by ID;
+            the selected ones in a list.
           type: object
         response_status_code:
-          description: HTTP or gRPC status code of the response, for example 404.
-            Empty when the span has none.
+          description: HTTP or gRPC status code, for example 404.
           type: string
         scope:
           allOf:
           - $ref: '#/components/schemas/SpantypesScope'
-          description: Instrumentation scope. Left out when the span has none, and
-            in a list unless selected.
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
         span_id:
           type: string
         status_code_string:
-          description: OpenTelemetry status code of the span.
           type: string
         status_message:
-          description: Status message, usually the error text. Empty when the span
-            has none.
+          description: Usually the error text.
           type: string
         time_unix:
-          description: Start time, in milliseconds since the Unix epoch.
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
           type: string
         trace_state:
-          description: W3C trace state. Left out when the span has none, and in a
-            list unless selected.
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
           type: string
       required:
       - span_id
@@ -13207,25 +13192,19 @@ components:
     SpantypesSpanItem:
       properties:
         matches:
-          description: Where the text of the query's search() calls was found, up
-            to three places. A list does not return all attributes or any events,
-            so this is how to see why a span matched. Omitted when the query has no
-            search().
+          description: Where the query's search() text was found, up to three places.
+            Omitted when the query has no search().
           items:
             $ref: '#/components/schemas/SpantypesSpanTextMatch'
           type: array
         span:
           $ref: '#/components/schemas/SpantypesSpan'
         treeStats:
-          allOf:
-          - $ref: '#/components/schemas/SpantypesSpanTreeStats'
-          description: Numbers computed from the span's place in the trace.
+          $ref: '#/components/schemas/SpantypesSpanTreeStats'
         unmarkedFailureKind:
           allOf:
           - $ref: '#/components/schemas/SpantypesUnmarkedFailureKind'
-          description: 'Why the span is in the unmarked_failures list: a 4xx or 5xx
-            response (http_4xx, http_5xx), a gRPC status other than OK (grpc_status),
-            or an exception event (exception_event). Omitted for every other span.'
+          description: Why the span is an unmarked failure. Omitted for other spans.
       required:
       - span
       - treeStats
@@ -13233,18 +13212,16 @@ components:
     SpantypesSpanList:
       properties:
         items:
-          description: The spans of this page.
           items:
             $ref: '#/components/schemas/SpantypesSpanItem'
           type: array
         total:
-          description: Number of spans that match the request, across all pages.
+          description: Matching spans across all pages.
           minimum: 0
           type: integer
         warnings:
-          description: Reasons the result may be incomplete, for example a query key
-            that is not known or a selected field that no returned span has. Omitted
-            when there are none.
+          description: Why the result may be incomplete, for example an unknown query
+            key or a selected field no returned span has.
           items:
             type: string
           type: array
@@ -13414,14 +13391,11 @@ components:
     SpantypesSpanTextMatch:
       properties:
         field:
-          description: 'Where the word was found: name, status_message, an attribute
-            as attributes.<name> (for example attributes.http.route), a resource attribute
-            as resource.<name> (for example resource.service.name), or an event by
-            its position as events[<index>] (for example events[0]).'
+          description: name, status_message, attributes.<name>, resource.<name> or
+            events[<index>].
           type: string
         snippet:
-          description: 'The text around the word, about 40 characters on each side,
-            for example: Worldpay declined the card.'
+          description: About 40 characters on each side of the word.
           type: string
       required:
       - field
@@ -13430,31 +13404,28 @@ components:
     SpantypesSpanTreeStats:
       properties:
         childCount:
-          description: Number of direct children.
           minimum: 0
           type: integer
         errorAncestorCount:
-          description: Number of ancestors in a row, starting at the parent, that
-            are marked as errors. On an error span it shows how far up the error spread.
+          description: 'Ancestors marked as errors in an unbroken run up from the
+            parent: how far an error spread.'
           minimum: 0
           type: integer
         level:
-          description: 'Depth in the trace: 0 for a root, 1 for its children, and
-            so on.'
+          description: 0 for a root.
           minimum: 0
           type: integer
         ownTimeNano:
-          description: 'Time spent in the span itself, in nanoseconds: its duration
-            minus the time its children cover.'
+          description: Duration minus the time its children cover.
           minimum: 0
           type: integer
         sameNameSiblings:
           allOf:
           - $ref: '#/components/schemas/SpantypesSameNameSiblingStats'
-          description: Totals for the spans that share this span's name and parent,
-            this span included. Omitted when no other span does.
+          description: Totals for the spans with this span's name and parent. Omitted
+            when it has none.
         subtreeSpanCount:
-          description: Number of spans below this one, at any depth.
+          description: Spans below this one, at any depth.
           minimum: 0
           type: integer
       required:
@@ -13533,13 +13504,13 @@ components:
     SpantypesTraceAISummary:
       properties:
         llmCallCount:
-          description: 'Number of LLM calls: spans with gen_ai.request.model.'
+          description: Spans with gen_ai.request.model.
           minimum: 0
           type: integer
         tokens:
           $ref: '#/components/schemas/SpantypesTraceAITokens'
         toolCallCount:
-          description: 'Number of tool call spans: spans with gen_ai.tool.name.'
+          description: Spans with gen_ai.tool.name.
           minimum: 0
           type: integer
         totalCost:
@@ -13578,52 +13549,43 @@ components:
         aiUsage:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanList'
-          description: The spans with the highest gen_ai cost or token usage. First
-            page of the ai_usage view of the span list. Empty for a trace where no
-            span carries that usage.
+          description: First page of the ai_usage view.
         errorOrigins:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanList'
-          description: The spans where an error started. First page of the error_origins
-            view of the span list.
+          description: First page of the error_origins view.
         links:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanList'
-          description: Spans that link to other spans. First page of the links view
-            of the span list.
+          description: First page of the links view.
         services:
-          description: Totals for each service of the trace, highest own time first.
+          description: Highest own time first.
           items:
             $ref: '#/components/schemas/SpantypesTraceServiceStats'
           type: array
         timeSpent:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanList'
-          description: Where the time went, same-name siblings counted as one. First
-            page of the time_spent view of the span list.
+          description: First page of the time_spent view.
         unmarkedFailures:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanList'
-          description: Spans that are not marked as errors but report a 4xx or 5xx
-            response, a gRPC status other than OK, or an exception event. First page
-            of the unmarked_failures view of the span list.
+          description: First page of the unmarked_failures view.
       required:
       - services
       type: object
     SpantypesTraceServiceStats:
       properties:
         errorSpanCount:
-          description: Number of spans of the service that are marked as errors.
           minimum: 0
           type: integer
         ownTimeNano:
-          description: Total own time of the service's spans, in nanoseconds.
+          description: Sum of the own time of the service's spans.
           minimum: 0
           type: integer
         serviceName:
           type: string
         spanCount:
-          description: Number of spans of the service.
           minimum: 0
           type: integer
       required:
@@ -19707,9 +19669,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get aggregations for a trace
       tags:
       - tracedetail
@@ -19724,21 +19686,19 @@ paths:
         come from the trace summary.'
       operationId: GetTraceHighlights
       parameters:
-      - description: 'The lists to return, each named by its view. Default: all of
-          them.'
+      - description: 'The lists to return. Default: all.'
         in: query
         name: views
         schema:
-          description: 'The lists to return, each named by its view. Default: all
-            of them.'
+          description: 'The lists to return. Default: all.'
           items:
             $ref: '#/components/schemas/SpantypesSpanListView'
           type: array
-      - description: 'Number of spans in each list. Default: 10. Maximum: 1000.'
+      - description: 'Spans in each list. Default: 10. Maximum: 1000.'
         in: query
         name: limit
         schema:
-          description: 'Number of spans in each list. Default: 10. Maximum: 1000.'
+          description: 'Spans in each list. Default: 10. Maximum: 1000.'
           type: integer
       - in: path
         name: traceID
@@ -19792,9 +19752,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get highlights of a trace
       tags:
       - tracedetail
@@ -19808,64 +19768,44 @@ paths:
         Values are returned whole.'
       operationId: ListTraceSpans
       parameters:
-      - description: 'A quick filter on the spans the route covers. Without it every
-          span the route covers is returned, in the route''s own order. With it only
-          the spans of that kind are returned, in that kind''s order. Whether a span
-          is of a kind is decided on the whole trace, not only on the spans that matched
-          query. error_origins: the spans where an error started, meaning error spans
-          with no failing child, by start time. unmarked_failures: spans that are
-          not marked as errors but report a 4xx or 5xx response, a gRPC status other
-          than OK, or an exception event, by start time. time_spent: one span for
-          each group of same-name siblings, by the group''s total own time. ai_usage:
-          the spans that carry gen_ai token or cost usage, by cost, or by tokens when
-          none has a cost; each includes those attributes. links: the spans that link
-          to other spans, by start time.'
+      - description: 'Keeps only the spans of one kind, judged on the whole trace,
+          by start time unless stated. error_origins: error spans with no failing
+          child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response,
+          a non-OK gRPC status or an exception event. time_spent: one span per same-name
+          sibling group, by the group''s own time. ai_usage: spans with gen_ai token
+          or cost usage, with those attributes, by cost, else tokens. links: spans
+          that link to other spans.'
         in: query
         name: view
         schema:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanListView'
-          description: 'A quick filter on the spans the route covers. Without it every
-            span the route covers is returned, in the route''s own order. With it
-            only the spans of that kind are returned, in that kind''s order. Whether
-            a span is of a kind is decided on the whole trace, not only on the spans
-            that matched query. error_origins: the spans where an error started, meaning
-            error spans with no failing child, by start time. unmarked_failures: spans
-            that are not marked as errors but report a 4xx or 5xx response, a gRPC
-            status other than OK, or an exception event, by start time. time_spent:
-            one span for each group of same-name siblings, by the group''s total own
-            time. ai_usage: the spans that carry gen_ai token or cost usage, by cost,
-            or by tokens when none has a cost; each includes those attributes. links:
-            the spans that link to other spans, by start time.'
-      - description: 'Returns only the spans that match a filter expression, for example:
-          search(''worldpay'') AND has_error = true. search() matches text, ignoring
-          case, against the span name, status message, attributes, resource attributes
-          and events; a second argument limits it to span, attribute, resource or
-          event, for example: search(''worldpay'', attribute). Other terms use the
-          keys of a span, such as kind_string or has_error. When view is also given,
-          query is applied first, and the view then keeps the spans of its kind among
-          the ones that matched.'
+          description: 'Keeps only the spans of one kind, judged on the whole trace,
+            by start time unless stated. error_origins: error spans with no failing
+            child. unmarked_failures: spans not marked as errors with a 4xx or 5xx
+            response, a non-OK gRPC status or an exception event. time_spent: one
+            span per same-name sibling group, by the group''s own time. ai_usage:
+            spans with gen_ai token or cost usage, with those attributes, by cost,
+            else tokens. links: spans that link to other spans.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Returns only the spans that match a filter expression, for
-            example: search(''worldpay'') AND has_error = true. search() matches text,
-            ignoring case, against the span name, status message, attributes, resource
-            attributes and events; a second argument limits it to span, attribute,
-            resource or event, for example: search(''worldpay'', attribute). Other
-            terms use the keys of a span, such as kind_string or has_error. When view
-            is also given, query is applied first, and the view then keeps the spans
-            of its kind among the ones that matched.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
-      - description: Attributes and resource attributes to include on each span, for
-          example http.route or resource.k8s.pod.name. Without it a span includes
-          only service.name. A field that no returned span has is listed in warnings.
+      - description: 'Attributes or resource attributes to add to each span, for example
+          http.route or resource.k8s.pod.name. Default: service.name only.'
         in: query
         name: selectFields
         schema:
-          description: Attributes and resource attributes to include on each span,
-            for example http.route or resource.k8s.pod.name. Without it a span includes
-            only service.name. A field that no returned span has is listed in warnings.
+          description: 'Attributes or resource attributes to add to each span, for
+            example http.route or resource.k8s.pod.name. Default: service.name only.'
           items:
             type: string
           type: array
@@ -19933,9 +19873,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: List spans of a trace
       tags:
       - tracedetail
@@ -20000,9 +19940,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get span of a trace
       tags:
       - tracedetail
@@ -20016,64 +19956,44 @@ paths:
         list. The list is empty for a root, and stops where a parent was never received.'
       operationId: ListTraceSpanAncestors
       parameters:
-      - description: 'A quick filter on the spans the route covers. Without it every
-          span the route covers is returned, in the route''s own order. With it only
-          the spans of that kind are returned, in that kind''s order. Whether a span
-          is of a kind is decided on the whole trace, not only on the spans that matched
-          query. error_origins: the spans where an error started, meaning error spans
-          with no failing child, by start time. unmarked_failures: spans that are
-          not marked as errors but report a 4xx or 5xx response, a gRPC status other
-          than OK, or an exception event, by start time. time_spent: one span for
-          each group of same-name siblings, by the group''s total own time. ai_usage:
-          the spans that carry gen_ai token or cost usage, by cost, or by tokens when
-          none has a cost; each includes those attributes. links: the spans that link
-          to other spans, by start time.'
+      - description: 'Keeps only the spans of one kind, judged on the whole trace,
+          by start time unless stated. error_origins: error spans with no failing
+          child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response,
+          a non-OK gRPC status or an exception event. time_spent: one span per same-name
+          sibling group, by the group''s own time. ai_usage: spans with gen_ai token
+          or cost usage, with those attributes, by cost, else tokens. links: spans
+          that link to other spans.'
         in: query
         name: view
         schema:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanListView'
-          description: 'A quick filter on the spans the route covers. Without it every
-            span the route covers is returned, in the route''s own order. With it
-            only the spans of that kind are returned, in that kind''s order. Whether
-            a span is of a kind is decided on the whole trace, not only on the spans
-            that matched query. error_origins: the spans where an error started, meaning
-            error spans with no failing child, by start time. unmarked_failures: spans
-            that are not marked as errors but report a 4xx or 5xx response, a gRPC
-            status other than OK, or an exception event, by start time. time_spent:
-            one span for each group of same-name siblings, by the group''s total own
-            time. ai_usage: the spans that carry gen_ai token or cost usage, by cost,
-            or by tokens when none has a cost; each includes those attributes. links:
-            the spans that link to other spans, by start time.'
-      - description: 'Returns only the spans that match a filter expression, for example:
-          search(''worldpay'') AND has_error = true. search() matches text, ignoring
-          case, against the span name, status message, attributes, resource attributes
-          and events; a second argument limits it to span, attribute, resource or
-          event, for example: search(''worldpay'', attribute). Other terms use the
-          keys of a span, such as kind_string or has_error. When view is also given,
-          query is applied first, and the view then keeps the spans of its kind among
-          the ones that matched.'
+          description: 'Keeps only the spans of one kind, judged on the whole trace,
+            by start time unless stated. error_origins: error spans with no failing
+            child. unmarked_failures: spans not marked as errors with a 4xx or 5xx
+            response, a non-OK gRPC status or an exception event. time_spent: one
+            span per same-name sibling group, by the group''s own time. ai_usage:
+            spans with gen_ai token or cost usage, with those attributes, by cost,
+            else tokens. links: spans that link to other spans.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Returns only the spans that match a filter expression, for
-            example: search(''worldpay'') AND has_error = true. search() matches text,
-            ignoring case, against the span name, status message, attributes, resource
-            attributes and events; a second argument limits it to span, attribute,
-            resource or event, for example: search(''worldpay'', attribute). Other
-            terms use the keys of a span, such as kind_string or has_error. When view
-            is also given, query is applied first, and the view then keeps the spans
-            of its kind among the ones that matched.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
-      - description: Attributes and resource attributes to include on each span, for
-          example http.route or resource.k8s.pod.name. Without it a span includes
-          only service.name. A field that no returned span has is listed in warnings.
+      - description: 'Attributes or resource attributes to add to each span, for example
+          http.route or resource.k8s.pod.name. Default: service.name only.'
         in: query
         name: selectFields
         schema:
-          description: Attributes and resource attributes to include on each span,
-            for example http.route or resource.k8s.pod.name. Without it a span includes
-            only service.name. A field that no returned span has is listed in warnings.
+          description: 'Attributes or resource attributes to add to each span, for
+            example http.route or resource.k8s.pod.name. Default: service.name only.'
           items:
             type: string
           type: array
@@ -20146,9 +20066,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: List ancestors of a span
       tags:
       - tracedetail
@@ -20161,64 +20081,44 @@ paths:
         span list. The list is empty for a span without children.
       operationId: ListTraceSpanChildren
       parameters:
-      - description: 'A quick filter on the spans the route covers. Without it every
-          span the route covers is returned, in the route''s own order. With it only
-          the spans of that kind are returned, in that kind''s order. Whether a span
-          is of a kind is decided on the whole trace, not only on the spans that matched
-          query. error_origins: the spans where an error started, meaning error spans
-          with no failing child, by start time. unmarked_failures: spans that are
-          not marked as errors but report a 4xx or 5xx response, a gRPC status other
-          than OK, or an exception event, by start time. time_spent: one span for
-          each group of same-name siblings, by the group''s total own time. ai_usage:
-          the spans that carry gen_ai token or cost usage, by cost, or by tokens when
-          none has a cost; each includes those attributes. links: the spans that link
-          to other spans, by start time.'
+      - description: 'Keeps only the spans of one kind, judged on the whole trace,
+          by start time unless stated. error_origins: error spans with no failing
+          child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response,
+          a non-OK gRPC status or an exception event. time_spent: one span per same-name
+          sibling group, by the group''s own time. ai_usage: spans with gen_ai token
+          or cost usage, with those attributes, by cost, else tokens. links: spans
+          that link to other spans.'
         in: query
         name: view
         schema:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanListView'
-          description: 'A quick filter on the spans the route covers. Without it every
-            span the route covers is returned, in the route''s own order. With it
-            only the spans of that kind are returned, in that kind''s order. Whether
-            a span is of a kind is decided on the whole trace, not only on the spans
-            that matched query. error_origins: the spans where an error started, meaning
-            error spans with no failing child, by start time. unmarked_failures: spans
-            that are not marked as errors but report a 4xx or 5xx response, a gRPC
-            status other than OK, or an exception event, by start time. time_spent:
-            one span for each group of same-name siblings, by the group''s total own
-            time. ai_usage: the spans that carry gen_ai token or cost usage, by cost,
-            or by tokens when none has a cost; each includes those attributes. links:
-            the spans that link to other spans, by start time.'
-      - description: 'Returns only the spans that match a filter expression, for example:
-          search(''worldpay'') AND has_error = true. search() matches text, ignoring
-          case, against the span name, status message, attributes, resource attributes
-          and events; a second argument limits it to span, attribute, resource or
-          event, for example: search(''worldpay'', attribute). Other terms use the
-          keys of a span, such as kind_string or has_error. When view is also given,
-          query is applied first, and the view then keeps the spans of its kind among
-          the ones that matched.'
+          description: 'Keeps only the spans of one kind, judged on the whole trace,
+            by start time unless stated. error_origins: error spans with no failing
+            child. unmarked_failures: spans not marked as errors with a 4xx or 5xx
+            response, a non-OK gRPC status or an exception event. time_spent: one
+            span per same-name sibling group, by the group''s own time. ai_usage:
+            spans with gen_ai token or cost usage, with those attributes, by cost,
+            else tokens. links: spans that link to other spans.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Returns only the spans that match a filter expression, for
-            example: search(''worldpay'') AND has_error = true. search() matches text,
-            ignoring case, against the span name, status message, attributes, resource
-            attributes and events; a second argument limits it to span, attribute,
-            resource or event, for example: search(''worldpay'', attribute). Other
-            terms use the keys of a span, such as kind_string or has_error. When view
-            is also given, query is applied first, and the view then keeps the spans
-            of its kind among the ones that matched.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
-      - description: Attributes and resource attributes to include on each span, for
-          example http.route or resource.k8s.pod.name. Without it a span includes
-          only service.name. A field that no returned span has is listed in warnings.
+      - description: 'Attributes or resource attributes to add to each span, for example
+          http.route or resource.k8s.pod.name. Default: service.name only.'
         in: query
         name: selectFields
         schema:
-          description: Attributes and resource attributes to include on each span,
-            for example http.route or resource.k8s.pod.name. Without it a span includes
-            only service.name. A field that no returned span has is listed in warnings.
+          description: 'Attributes or resource attributes to add to each span, for
+            example http.route or resource.k8s.pod.name. Default: service.name only.'
           items:
             type: string
           type: array
@@ -20291,9 +20191,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: List children of a span
       tags:
       - tracedetail
@@ -20306,64 +20206,44 @@ paths:
         returns the errors that started below the span.
       operationId: ListTraceSpanDescendants
       parameters:
-      - description: 'A quick filter on the spans the route covers. Without it every
-          span the route covers is returned, in the route''s own order. With it only
-          the spans of that kind are returned, in that kind''s order. Whether a span
-          is of a kind is decided on the whole trace, not only on the spans that matched
-          query. error_origins: the spans where an error started, meaning error spans
-          with no failing child, by start time. unmarked_failures: spans that are
-          not marked as errors but report a 4xx or 5xx response, a gRPC status other
-          than OK, or an exception event, by start time. time_spent: one span for
-          each group of same-name siblings, by the group''s total own time. ai_usage:
-          the spans that carry gen_ai token or cost usage, by cost, or by tokens when
-          none has a cost; each includes those attributes. links: the spans that link
-          to other spans, by start time.'
+      - description: 'Keeps only the spans of one kind, judged on the whole trace,
+          by start time unless stated. error_origins: error spans with no failing
+          child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response,
+          a non-OK gRPC status or an exception event. time_spent: one span per same-name
+          sibling group, by the group''s own time. ai_usage: spans with gen_ai token
+          or cost usage, with those attributes, by cost, else tokens. links: spans
+          that link to other spans.'
         in: query
         name: view
         schema:
           allOf:
           - $ref: '#/components/schemas/SpantypesSpanListView'
-          description: 'A quick filter on the spans the route covers. Without it every
-            span the route covers is returned, in the route''s own order. With it
-            only the spans of that kind are returned, in that kind''s order. Whether
-            a span is of a kind is decided on the whole trace, not only on the spans
-            that matched query. error_origins: the spans where an error started, meaning
-            error spans with no failing child, by start time. unmarked_failures: spans
-            that are not marked as errors but report a 4xx or 5xx response, a gRPC
-            status other than OK, or an exception event, by start time. time_spent:
-            one span for each group of same-name siblings, by the group''s total own
-            time. ai_usage: the spans that carry gen_ai token or cost usage, by cost,
-            or by tokens when none has a cost; each includes those attributes. links:
-            the spans that link to other spans, by start time.'
-      - description: 'Returns only the spans that match a filter expression, for example:
-          search(''worldpay'') AND has_error = true. search() matches text, ignoring
-          case, against the span name, status message, attributes, resource attributes
-          and events; a second argument limits it to span, attribute, resource or
-          event, for example: search(''worldpay'', attribute). Other terms use the
-          keys of a span, such as kind_string or has_error. When view is also given,
-          query is applied first, and the view then keeps the spans of its kind among
-          the ones that matched.'
+          description: 'Keeps only the spans of one kind, judged on the whole trace,
+            by start time unless stated. error_origins: error spans with no failing
+            child. unmarked_failures: spans not marked as errors with a 4xx or 5xx
+            response, a non-OK gRPC status or an exception event. time_spent: one
+            span per same-name sibling group, by the group''s own time. ai_usage:
+            spans with gen_ai token or cost usage, with those attributes, by cost,
+            else tokens. links: spans that link to other spans.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Returns only the spans that match a filter expression, for
-            example: search(''worldpay'') AND has_error = true. search() matches text,
-            ignoring case, against the span name, status message, attributes, resource
-            attributes and events; a second argument limits it to span, attribute,
-            resource or event, for example: search(''worldpay'', attribute). Other
-            terms use the keys of a span, such as kind_string or has_error. When view
-            is also given, query is applied first, and the view then keeps the spans
-            of its kind among the ones that matched.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
-      - description: Attributes and resource attributes to include on each span, for
-          example http.route or resource.k8s.pod.name. Without it a span includes
-          only service.name. A field that no returned span has is listed in warnings.
+      - description: 'Attributes or resource attributes to add to each span, for example
+          http.route or resource.k8s.pod.name. Default: service.name only.'
         in: query
         name: selectFields
         schema:
-          description: Attributes and resource attributes to include on each span,
-            for example http.route or resource.k8s.pod.name. Without it a span includes
-            only service.name. A field that no returned span has is listed in warnings.
+          description: 'Attributes or resource attributes to add to each span, for
+            example http.route or resource.k8s.pod.name. Default: service.name only.'
           items:
             type: string
           type: array
@@ -20436,9 +20316,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: List descendants of a span
       tags:
       - tracedetail
@@ -20498,9 +20378,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get summary for a trace
       tags:
       - tracedetail
@@ -20598,9 +20478,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get thread view for a trace
       tags:
       - tracedetail
@@ -33423,9 +33303,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get flamegraph view for a trace
       tags:
       - tracedetail
@@ -33856,9 +33736,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get waterfall view for a trace
       tags:
       - tracedetail
