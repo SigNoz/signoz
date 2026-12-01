@@ -92,6 +92,8 @@ export interface BaseTooltipProps {
 	showTooltipHeader?: boolean;
 	canPinTooltip?: boolean;
 	yAxisUnit?: string;
+	/** Unit per value scale key; a series formats in its own axis unit. */
+	scaleUnits?: Record<string, string>;
 	decimalPrecision?: PrecisionOption;
 	content?: TooltipContentItem[];
 	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => ReactNode;

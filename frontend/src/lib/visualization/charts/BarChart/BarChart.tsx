@@ -35,6 +35,7 @@ export default function BarChart(props: BarChartProps): JSX.Element {
 				id: config.getId(),
 				timezone: rest.timezone,
 				yAxisUnit: rest.yAxisUnit,
+				scaleUnits: config.getScaleUnits(),
 				decimalPrecision: rest.decimalPrecision,
 				canPinTooltip: rest.canPinTooltip,
 				renderTooltipFooter: rest.renderTooltipFooter,
@@ -43,6 +44,7 @@ export default function BarChart(props: BarChartProps): JSX.Element {
 		},
 		[
 			customTooltip,
+			config,
 			rest.timezone,
 			rest.yAxisUnit,
 			rest.decimalPrecision,

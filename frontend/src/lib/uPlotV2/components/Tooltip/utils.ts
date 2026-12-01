@@ -62,6 +62,32 @@ export function getTooltipBaseValue({
 	return baseValue;
 }
 
+/** A synced receiver row for a series with nothing at the cursor. */
+function noDataItem(
+	seriesItem: Series,
+	uPlotInstance: uPlot,
+	seriesIndex: number,
+	isHighlighted: boolean,
+): TooltipContentItem {
+	return {
+		label: String(seriesItem.label ?? ''),
+		value: 0,
+		tooltipValue: 'No Data',
+		color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
+		isActive: false,
+		isHighlighted,
+	};
+}
+
+/** A series formats in its own scale's unit, falling back to the panel unit. */
+function unitForSeries(
+	seriesItem: Series,
+	scaleUnits: Record<string, string> | undefined,
+	yAxisUnit: string,
+): string {
+	return scaleUnits?.[seriesItem.scale ?? ''] ?? yAxisUnit;
+}
+
 export function buildTooltipContent({
 	data,
 	unstackedData,
@@ -70,6 +96,7 @@ export function buildTooltipContent({
 	activeSeriesIndex,
 	uPlotInstance,
 	yAxisUnit,
+	scaleUnits,
 	decimalPrecision,
 	isStackedBarChart,
 	syncedSeriesIndexes,
@@ -81,7 +108,10 @@ export function buildTooltipContent({
 	dataIndexes: Array<number | null>;
 	activeSeriesIndex: number | null;
 	uPlotInstance: uPlot;
+	/** Fallback for a series whose scale has no entry in `scaleUnits`. */
 	yAxisUnit: string;
+	/** Unit per value scale key (`UPlotConfigBuilder.getScaleUnits`). */
+	scaleUnits?: Record<string, string>;
 	decimalPrecision?: PrecisionOption;
 	isStackedBarChart?: boolean;
 	syncedSeriesIndexes?: number[] | null;
@@ -111,14 +141,9 @@ export function buildTooltipContent({
 
 		if (dataIndex === null) {
 			if (isSync) {
-				items.push({
-					label: String(seriesItem.label ?? ''),
-					value: 0,
-					tooltipValue: 'No Data',
-					color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
-					isActive: false,
-					isHighlighted,
-				});
+				items.push(
+					noDataItem(seriesItem, uPlotInstance, seriesIndex, isHighlighted),
+				);
 			}
 			continue;
 		}
@@ -136,20 +161,19 @@ export function buildTooltipContent({
 			items.push({
 				label: String(seriesItem.label ?? ''),
 				value: baseValue,
-				tooltipValue: getToolTipValue(baseValue, yAxisUnit, decimalPrecision),
+				tooltipValue: getToolTipValue(
+					baseValue,
+					unitForSeries(seriesItem, scaleUnits, yAxisUnit),
+					decimalPrecision,
+				),
 				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
 				isActive: seriesIndex === activeSeriesIndex,
 				isHighlighted,
 			});
 		} else if (isSync) {
-			items.push({
-				label: String(seriesItem.label ?? ''),
-				value: 0,
-				tooltipValue: 'No Data',
-				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
-				isActive: false,
-				isHighlighted,
-			});
+			items.push(
+				noDataItem(seriesItem, uPlotInstance, seriesIndex, isHighlighted),
+			);
 		}
 	}
 
