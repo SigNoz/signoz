@@ -117,11 +117,17 @@ export function resolveControls(
 	input: DashboardControlsInput | undefined,
 	readOnly: boolean,
 ): DashboardControls {
+	const title = resolveGroup('title', input, readOnly);
+	const dashboardActions = resolveGroup('dashboardActions', input, readOnly);
 	return {
 		header: resolveGroup('header', input, readOnly),
-		title: resolveGroup('title', input, readOnly),
+		title,
 		toolbar: resolveGroup('toolbar', input, readOnly),
-		dashboardActions: resolveGroup('dashboardActions', input, readOnly),
+		// Rename edits the title in place, so it needs the title shown.
+		dashboardActions: {
+			...dashboardActions,
+			rename: dashboardActions.rename && title.name,
+		},
 		sectionActions: resolveGroup('sectionActions', input, readOnly),
 		panelActions: resolveGroup('panelActions', input, readOnly),
 		viewModal: resolveGroup('viewModal', input, readOnly),
