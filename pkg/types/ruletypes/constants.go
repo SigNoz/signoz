@@ -33,8 +33,6 @@ const (
 const (
 	AnnotationTitleTemplate     = "_title_template"
 	AnnotationBodyTemplate      = "_body_template"
-	AnnotationRelatedLogs       = "related_logs"
-	AnnotationRelatedTraces     = "related_traces"
 	AnnotationRelatedExceptions = "_related_exceptions"
 	AnnotationValue             = "_value"
 	AnnotationIsRecovering      = "_is_recovering"
