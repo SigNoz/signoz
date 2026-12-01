@@ -375,7 +375,12 @@ export const hoverEventStacktrace = async (
 ): Promise<void> => {
 	const { args } = context;
 
-	if (!showsSpanPanel(args) || focusSpanEventCount(traceOf(args)) === 0) {
+	// The dialog panel renders outside the canvas, where the Events tab lookup misses it.
+	if (
+		!showsSpanPanel(args) ||
+		args.panelPosition === SpanDetailVariant.DIALOG ||
+		focusSpanEventCount(traceOf(args)) === 0
+	) {
 		return;
 	}
 
@@ -397,7 +402,12 @@ export const expandEventStacktrace = async (
 ): Promise<void> => {
 	const { args } = context;
 
-	if (!showsSpanPanel(args) || focusSpanEventCount(traceOf(args)) === 0) {
+	// The dialog panel renders outside the canvas, where the Events tab lookup misses it.
+	if (
+		!showsSpanPanel(args) ||
+		args.panelPosition === SpanDetailVariant.DIALOG ||
+		focusSpanEventCount(traceOf(args)) === 0
+	) {
 		return;
 	}
 
