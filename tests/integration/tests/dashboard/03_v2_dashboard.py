@@ -2255,3 +2255,238 @@ def test_dashboard_v2_rejects_explicit_empty_enum(
         )
         assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
         assert response.json()["error"]["code"] == "dashboard_invalid_input", response.text
+
+
+# ─── secondary y axes ────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    "plugin_spec, message",
+    [
+        ({"axes": {"side": ""}}, 'invalid axis side "": must be `left` or `right`'),
+        ({"axes": {"secondary": [{"id": "a", "side": ""}]}}, 'invalid secondary axis side "": must be `right` or `left`'),
+        (
+            {"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineStyle": ""}}]}},
+            'invalid line style "": must be `solid` or `dashed`',
+        ),
+        (
+            {"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineInterpolation": ""}}]}},
+            'invalid line interpolation "": must be `linear`, `spline`, `step_after`, or `step_before`',
+        ),
+    ],
+    ids=["primary_side", "secondary_side", "secondary_line_style", "secondary_line_interpolation"],
+)
+def test_dashboard_v2_rejects_explicit_empty_axis_enum(
+    signoz: SigNoz,
+    create_user_admin: Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    plugin_spec: dict,
+    message: str,
+):
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+
+    response = requests.post(
+        signoz.self.host_configs["8080"].get(BASE_URL),
+        json={
+            "schemaVersion": "v6",
+            "name": f"axes-{uuid.uuid4().hex[:8]}",
+            "tags": [],
+            "spec": {
+                "variables": [],
+                "layouts": [],
+                "display": {"name": "Axes"},
+                "links": [],
+                "panels": {
+                    "ts": {
+                        "kind": "Panel",
+                        "spec": {
+                            "display": {"name": "ts"},
+                            "links": [],
+                            "plugin": {"kind": "signoz/TimeSeriesPanel", "spec": plugin_spec},
+                            "queries": [
+                                {
+                                    "kind": "time_series",
+                                    "spec": {
+                                        "plugin": {
+                                            "kind": "signoz/BuilderQuery",
+                                            "spec": {"name": "A", "signal": "logs", "aggregations": [{"expression": "count()"}]},
+                                        }
+                                    },
+                                }
+                            ],
+                        },
+                    }
+                },
+            },
+        },
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
+    assert response.json()["error"]["code"] == "dashboard_invalid_input", response.text
+    assert message in response.json()["error"]["message"], response.text
+
+
+def test_dashboard_v2_secondary_axes_round_trip(
+    signoz: SigNoz,
+    create_user_admin: Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+):
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    query = {
+        "kind": "time_series",
+        "spec": {
+            "plugin": {
+                "kind": "signoz/BuilderQuery",
+                "spec": {"name": "A", "signal": "logs", "aggregations": [{"expression": "count()"}]},
+            }
+        },
+    }
+    response = requests.post(
+        signoz.self.host_configs["8080"].get(BASE_URL),
+        json={
+            "schemaVersion": "v6",
+            "name": f"axes-{uuid.uuid4().hex[:8]}",
+            "tags": [],
+            "spec": {
+                "variables": [],
+                "layouts": [],
+                "display": {"name": "Axes"},
+                "links": [],
+                "panels": {
+                    "ts": {
+                        "kind": "Panel",
+                        "spec": {
+                            "display": {"name": "ts"},
+                            "links": [],
+                            "plugin": {
+                                "kind": "signoz/TimeSeriesPanel",
+                                "spec": {
+                                    "axes": {
+                                        "softMin": 0,
+                                        "secondary": [
+                                            {
+                                                "id": "lat",
+                                                "unit": "ms",
+                                                "softMax": 1000,
+                                                "series": ["B", "C.p99(duration_ms)"],
+                                                "chartAppearance": {"lineStyle": "dashed"},
+                                            },
+                                            {
+                                                "id": "pct",
+                                                "unit": "",
+                                                "side": "left",
+                                                "softMin": None,
+                                                "isLogScale": True,
+                                                "series": [],
+                                                "chartAppearance": {},
+                                            },
+                                            {"id": "bare"},
+                                        ],
+                                    },
+                                    "thresholds": [
+                                        {"value": 500, "color": "#F1575F", "label": "p99 SLO", "axis": "lat"},
+                                        {"value": 1000, "unit": "", "color": "#25E192", "label": "", "axis": ""},
+                                        {"value": 2000, "color": "#25E192"},
+                                    ],
+                                },
+                            },
+                            "queries": [query],
+                        },
+                    },
+                    "bar": {
+                        "kind": "Panel",
+                        "spec": {
+                            "display": {"name": "bar"},
+                            "links": [],
+                            "plugin": {"kind": "signoz/BarChartPanel", "spec": {"axes": {"side": "right", "secondary": []}}},
+                            "queries": [query],
+                        },
+                    },
+                    "area": {
+                        "kind": "Panel",
+                        "spec": {
+                            "display": {"name": "area"},
+                            "links": [],
+                            "plugin": {"kind": "signoz/AreaChartPanel", "spec": {}},
+                            "queries": [query],
+                        },
+                    },
+                },
+            },
+        },
+        headers=headers,
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.CREATED, response.text
+    dashboard_id = response.json()["data"]["id"]
+
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"{BASE_URL}/{dashboard_id}"),
+        headers=headers,
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    panels = response.json()["data"]["spec"]["panels"]
+    ts = panels["ts"]["spec"]["plugin"]["spec"]
+
+    assert ts["axes"] == {
+        "softMin": 0,
+        "softMax": None,
+        "isLogScale": False,
+        "side": "left",
+        "secondary": [
+            {
+                "id": "lat",
+                "unit": "ms",
+                "side": "right",
+                "softMin": None,
+                "softMax": 1000,
+                "isLogScale": False,
+                "series": ["B", "C.p99(duration_ms)"],
+                "chartAppearance": {"lineStyle": "dashed"},
+            },
+            {
+                "id": "pct",
+                "unit": "",
+                "side": "left",
+                "softMin": None,
+                "softMax": None,
+                "isLogScale": True,
+                "series": [],
+                "chartAppearance": {},
+            },
+            {
+                "id": "bare",
+                "unit": "",
+                "side": "right",
+                "softMin": None,
+                "softMax": None,
+                "isLogScale": False,
+                "series": None,
+                "chartAppearance": None,
+            },
+        ],
+    }
+    assert ts["thresholds"] == [
+        {"value": 500, "unit": "", "color": "#F1575F", "label": "p99 SLO", "axis": "lat"},
+        {"value": 1000, "unit": "", "color": "#25E192", "label": "", "axis": ""},
+        {"value": 2000, "unit": "", "color": "#25E192", "label": "", "axis": ""},
+    ]
+    assert panels["bar"]["spec"]["plugin"]["spec"]["axes"] == {
+        "softMin": None,
+        "softMax": None,
+        "isLogScale": False,
+        "side": "right",
+        "secondary": [],
+    }
+    assert panels["area"]["spec"]["plugin"]["spec"]["axes"] == {
+        "softMin": None,
+        "softMax": None,
+        "isLogScale": False,
+        "side": "left",
+        "secondary": None,
+    }

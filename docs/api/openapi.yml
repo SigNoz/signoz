@@ -4279,11 +4279,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesLineInterpolation'
           description: 'How points are joined: linear, spline, step_after or step_before.
-            Null inherits the panel.'
+            Omit to inherit the panel.'
         lineStyle:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesLineStyle'
-          description: 'The line stroke: solid or dashed. Null inherits the panel.'
+          description: 'The line stroke: solid or dashed. Omit to inherit the panel.'
       type: object
     DashboardtypesAxisScale:
       enum:
@@ -6324,8 +6324,8 @@ components:
           type: array
         side:
           allOf:
-          - $ref: '#/components/schemas/DashboardtypesAxisSide'
-          description: 'The plot edge the axis is drawn on: left (default) or right.'
+          - $ref: '#/components/schemas/DashboardtypesSecondaryAxisSide'
+          description: 'The plot edge the axis is drawn on: right (default) or left.'
         softMax:
           description: The highest value the axis always shows; data above it still
             extends the axis. Null fits the data.
@@ -6343,6 +6343,11 @@ components:
       required:
       - id
       type: object
+    DashboardtypesSecondaryAxisSide:
+      enum:
+      - right
+      - left
+      type: string
     DashboardtypesSource:
       enum:
       - user

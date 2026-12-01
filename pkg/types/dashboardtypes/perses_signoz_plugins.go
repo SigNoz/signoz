@@ -708,7 +708,7 @@ type Axes struct {
 type SecondaryAxis struct {
 	ID              string               `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axis refers to it."`
 	Unit            string               `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
-	Side            AxisSide             `json:"side" description:"The plot edge the axis is drawn on: left (default) or right."`
+	Side            SecondaryAxisSide    `json:"side" description:"The plot edge the axis is drawn on: right (default) or left."`
 	SoftMin         *float64             `json:"softMin" description:"The lowest value the axis always shows; data below it still extends the axis. Null fits the data."`
 	SoftMax         *float64             `json:"softMax" description:"The highest value the axis always shows; data above it still extends the axis. Null fits the data."`
 	IsLogScale      bool                 `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
@@ -717,8 +717,8 @@ type SecondaryAxis struct {
 }
 
 type AxisChartAppearance struct {
-	LineInterpolation *LineInterpolation `json:"lineInterpolation,omitempty" description:"How points are joined: linear, spline, step_after or step_before. Null inherits the panel."`
-	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Null inherits the panel."`
+	LineInterpolation *LineInterpolation `json:"lineInterpolation,omitempty" description:"How points are joined: linear, spline, step_after or step_before. Omit to inherit the panel."`
+	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Omit to inherit the panel."`
 }
 
 func validateAxes(axes Axes, thresholds []AxisThreshold) error {
@@ -1194,6 +1194,45 @@ func (as *AxisSide) UnmarshalJSON(data []byte) error {
 		return nil
 	default:
 		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid axis side %q: must be `left` or `right`", v)
+	}
+}
+
+// SecondaryAxisSide repeats AxisSide with the opposite default: a secondary
+// axis sits across the plot from the primary one unless moved.
+type SecondaryAxisSide struct{ valuer.String }
+
+var (
+	SecondaryAxisSideRight = SecondaryAxisSide{valuer.NewString("right")} // default
+	SecondaryAxisSideLeft  = SecondaryAxisSide{valuer.NewString("left")}
+)
+
+func (SecondaryAxisSide) Enum() []any {
+	return []any{SecondaryAxisSideRight, SecondaryAxisSideLeft}
+}
+
+func (ss SecondaryAxisSide) ValueOrDefault() string {
+	if ss.IsZero() {
+		return SecondaryAxisSideRight.StringValue()
+	}
+	return ss.StringValue()
+}
+
+func (ss SecondaryAxisSide) MarshalJSON() ([]byte, error) {
+	return json.Marshal(ss.ValueOrDefault())
+}
+
+func (ss *SecondaryAxisSide) UnmarshalJSON(data []byte) error {
+	var v string
+	if err := json.Unmarshal(data, &v); err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "invalid secondary axis side: must be a string, one of `right` or `left`")
+	}
+	val := SecondaryAxisSide{valuer.NewString(v)}
+	switch val {
+	case SecondaryAxisSideRight, SecondaryAxisSideLeft:
+		*ss = val
+		return nil
+	default:
+		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid secondary axis side %q: must be `right` or `left`", v)
 	}
 }
 

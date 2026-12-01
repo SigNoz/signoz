@@ -3257,10 +3257,11 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 		SoftMin: &softMin,
 		Side:    AxisSideLeft,
 		Secondary: []SecondaryAxis{
-			{ID: "lat", Unit: "ms", Side: AxisSideRight, SoftMin: &softMin, SoftMax: &softMax, Series: []string{"B", "C.p99(duration_ms)"}, ChartAppearance: &AxisChartAppearance{LineInterpolation: &stepAfter}},
+			{ID: "lat", Unit: "ms", Side: SecondaryAxisSideRight, SoftMin: &softMin, SoftMax: &softMax, Series: []string{"B", "C.p99(duration_ms)"}, ChartAppearance: &AxisChartAppearance{LineInterpolation: &stepAfter}},
 			{ID: "pct", Unit: "percent", IsLogScale: true, Series: []string{"F1"}, ChartAppearance: &AxisChartAppearance{LineStyle: &dashed}},
 		},
 	}, spec.Axes)
+	assert.Equal(t, "right", spec.Axes.Secondary[1].Side.ValueOrDefault(), "expected secondary axis side default right")
 	assert.Equal(t, []AxisThreshold{
 		{ThresholdWithLabel: ThresholdWithLabel{Value: 1000, Color: "#25E192", Label: "Capacity"}},
 		{ThresholdWithLabel: ThresholdWithLabel{Value: 500, Color: "#F1575F", Label: "p99 SLO"}, Axis: "lat"},
@@ -3277,8 +3278,8 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 	assert.JSONEq(t, string(stored), string(restored))
 }
 
-// A spec written before secondary axes existed reads as one left axis with nothing else.
-func TestMultipleYAxesLegacySpecUnchanged(t *testing.T) {
+// Without side or secondary the axes read as one left axis; a threshold without axis sits on it.
+func TestMultipleYAxesDefaults(t *testing.T) {
 	for _, kind := range []string{"signoz/TimeSeriesPanel", "signoz/AreaChartPanel", "signoz/BarChartPanel"} {
 		t.Run(kind, func(t *testing.T) {
 			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(kind, `{"axes": {"softMin": 0, "isLogScale": true}, "thresholds": [{"value": 1, "color": "red"}]}`))
@@ -3329,6 +3330,24 @@ func TestInvalidateMultipleYAxesValues(t *testing.T) {
 			panelKind:              "signoz/TimeSeriesPanel",
 			panelSpec:              `{"axes": {"side": "top"}}`,
 			expectedErrorSubstring: "invalid axis side \"top\": must be `left` or `right`",
+		},
+		{
+			name:                   "AxisSide_ExplicitEmpty",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"side": ""}}`,
+			expectedErrorSubstring: "invalid axis side \"\": must be `left` or `right`",
+		},
+		{
+			name:                   "SecondaryAxisSide_Unknown",
+			panelKind:              "signoz/AreaChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "side": "top"}]}}`,
+			expectedErrorSubstring: "invalid secondary axis side \"top\": must be `right` or `left`",
+		},
+		{
+			name:                   "SecondaryAppearance_ExplicitEmptyLineStyle",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineStyle": ""}}]}}`,
+			expectedErrorSubstring: "invalid line style \"\": must be `solid` or `dashed`",
 		},
 		{
 			name:                   "SecondaryAppearance_UnknownField",
