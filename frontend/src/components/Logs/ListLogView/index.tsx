@@ -16,12 +16,12 @@ import { getBodyDisplay } from 'lib/logs/logBody';
 import { useTimezone } from 'providers/Timezone';
 // interfaces
 import { IField } from 'types/api/logs/fields';
-import { ILog } from 'types/api/logs/log';
 import { coerceToString, isScalarFieldValue } from 'utils/stringUtils';
 
 // components
 import AddToQueryHOC, { AddToQueryHOCProps } from '../AddToQueryHOC';
 import LogLinesActionButtons from '../LogLinesActionButtons/LogLinesActionButtons';
+import { LogRowData } from '../RawLogView/types';
 import LogStateIndicator from '../LogStateIndicator/LogStateIndicator';
 import { getLogIndicatorType } from '../LogStateIndicator/utils';
 // styles
@@ -127,40 +127,44 @@ function LogSelectedField({
 	);
 }
 
-type ListLogViewProps = {
-	logData: ILog;
+type ListLogViewProps<T extends LogRowData> = {
+	logData: T;
 	selectedFields: IField[];
 	onSetActiveLog: (
-		log: ILog,
+		log: T,
 		selectedTab?: (typeof VIEW_TYPES)[keyof typeof VIEW_TYPES],
 	) => void;
-	onAddToQuery: AddToQueryHOCProps['onAddToQuery'];
-	activeLog?: ILog | null;
+	onAddToQuery?: AddToQueryHOCProps['onAddToQuery'];
+	activeLog?: T | null;
 	linesPerRow: number;
 	fontSize: FontSize;
 	handleChangeSelectedView?: ChangeViewFunctionType;
 	isActiveLog?: boolean;
 	onClearActiveLog?: () => void;
+	showActions?: boolean;
+	getFieldValue?: (log: T, fieldName: string) => unknown;
 };
 
-function ListLogView({
+function ListLogView<T extends LogRowData>({
 	logData,
 	selectedFields,
 	onSetActiveLog,
 	onAddToQuery,
-	activeLog,
+	activeLog = null,
 	linesPerRow,
 	fontSize,
 	isActiveLog,
 	onClearActiveLog,
-}: ListLogViewProps): JSX.Element {
+	showActions = false,
+	getFieldValue,
+}: ListLogViewProps<T>): JSX.Element {
 	const flattenLogData = useMemo(() => FlatLogData(logData), [logData]);
 	const isBodyJsonEnabled = useIsBodyJsonEnabled();
 
 	const { isHighlighted, isLogsExplorerPage, onLogCopy } = useCopyLogLink(
 		logData.id,
 	);
-	const isReadOnlyLog = !isLogsExplorerPage;
+	const showActionButtons = isLogsExplorerPage || showActions;
 
 	const isDarkMode = useIsDarkMode();
 
@@ -249,7 +253,9 @@ function ListLogView({
 							{updatedSelecedFields
 								.filter((field) => !['timestamp', 'body'].includes(field.name))
 								.map((field) => {
-									const value = getLogFieldValue(logData, field.name, isBodyJsonEnabled);
+									const value = getFieldValue
+										? getFieldValue(logData, field.name)
+										: getLogFieldValue(logData, field.name, isBodyJsonEnabled);
 									if (value == null) {
 										return null;
 									}
@@ -268,9 +274,9 @@ function ListLogView({
 					</div>
 				</div>
 
-				{!isReadOnlyLog && (
+				{showActionButtons && (
 					<LogLinesActionButtons
-						handleShowContext={handleShowContext}
+						handleShowContext={isLogsExplorerPage ? handleShowContext : undefined}
 						onLogCopy={onLogCopy}
 					/>
 				)}
@@ -279,13 +285,8 @@ function ListLogView({
 	);
 }
 
-ListLogView.defaultProps = {
-	activeLog: null,
-	handleChangeSelectedView: undefined,
-};
-
 LogGeneralField.defaultProps = {
 	linesPerRow: 1,
 };
 
-export default memo(ListLogView);
+export default memo(ListLogView) as typeof ListLogView;
