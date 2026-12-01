@@ -21,6 +21,7 @@ from fixtures.traces import TraceIdGenerator, Traces, TracesEvent, TracesKind, T
         pytest.param("search('worldpay', event)", {"notify"}, id="scope_event"),
         pytest.param("search('worldpay', attribute, resource)", {"post-payment", "edge-proxy"}, id="scopes_union"),
         pytest.param("search('payment.provider')", {"post-payment"}, id="attribute_name"),
+        pytest.param("search('{', attribute)", set(), id="json_punctuation"),
         pytest.param("NOT search('worldpay')", {"render-receipt"}, id="negated"),
         pytest.param("search('worldpay') AND has_error = true", {"charge-card"}, id="and_field_filter"),
     ],

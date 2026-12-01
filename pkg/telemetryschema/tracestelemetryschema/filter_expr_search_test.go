@@ -27,22 +27,22 @@ func TestFilterExprSearch(t *testing.T) {
 
 	// name and status_message
 	spanSQL := "positionCaseInsensitiveUTF8(name, ?) > 0 OR positionCaseInsensitiveUTF8(status_message, ?) > 0"
-	// attribute paths and the JSON text when the JSON column is filled, else every key and value of the three maps
+	// attribute paths and the decoded strings and scalars of the JSON text when the JSON column is filled, else every key and value of the three maps
 	attributeSQL := "if(notEmpty(attributes), " +
-		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, JSONAllPaths(attributes)) OR positionCaseInsensitiveUTF8(toJSONString(attributes), ?) > 0, " +
+		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, JSONAllPaths(attributes)) OR (positionCaseInsensitiveUTF8(toJSONString(attributes), ?) > 0 AND arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, arrayMap(t -> if(startsWith(t, '\"'), JSONExtractString(t), t), extractAll(toJSONString(attributes), ?)))), " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(attributes_string)) OR arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapValues(attributes_string)) OR " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(attributes_number)) OR arrayExists(x -> positionCaseInsensitiveUTF8(toString(x), ?) > 0, mapValues(attributes_number)) OR " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(attributes_bool)) OR arrayExists(x -> positionCaseInsensitiveUTF8(toString(x), ?) > 0, mapValues(attributes_bool)))"
 	// the same for the resource column and its map
 	resourceSQL := "if(notEmpty(resource), " +
-		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, JSONAllPaths(resource)) OR positionCaseInsensitiveUTF8(toJSONString(resource), ?) > 0, " +
+		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, JSONAllPaths(resource)) OR (positionCaseInsensitiveUTF8(toJSONString(resource), ?) > 0 AND arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, arrayMap(t -> if(startsWith(t, '\"'), JSONExtractString(t), t), extractAll(toJSONString(resource), ?)))), " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(resources_string)) OR arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapValues(resources_string)))"
 	// each event's name and attribute keys and values
 	eventSQL := "arrayExists(e -> positionCaseInsensitiveUTF8(JSONExtractString(e, 'name'), ?) > 0 OR " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x.1, ?) > 0 OR positionCaseInsensitiveUTF8(x.2, ?) > 0, JSONExtractKeysAndValues(e, 'attributeMap', 'String')), events)"
-	// attributeArgs fills attributeSQL: the term for the paths, the term escaped as JSON text, then the term for each of the six map checks.
+	// attributeArgs fills attributeSQL: the term for the paths, the term escaped as JSON text, the term and the token pattern for the decoded values, then the term for each of the six map checks.
 	attributeArgs := func(term, escaped string) []any {
-		return []any{term, escaped, term, term, term, term, term, term}
+		return []any{term, escaped, term, jsonTokenPattern, term, term, term, term, term, term}
 	}
 
 	testCases := []struct {
@@ -60,7 +60,7 @@ func TestFilterExprSearch(t *testing.T) {
 			expectedArgs: slices.Concat(
 				[]any{"worldpay", "worldpay"},
 				attributeArgs("worldpay", "worldpay"),
-				[]any{"worldpay", "worldpay", "worldpay", "worldpay"},
+				[]any{"worldpay", "worldpay", "worldpay", jsonTokenPattern, "worldpay", "worldpay"},
 				[]any{"worldpay", "worldpay", "worldpay"},
 			),
 			expectedTerms: []string{"worldpay"},
@@ -83,7 +83,7 @@ func TestFilterExprSearch(t *testing.T) {
 			name:          "ScopedToResource",
 			query:         "search('checkout', 'resource')",
 			expectedQuery: "WHERE (" + resourceSQL + ")",
-			expectedArgs:  []any{"checkout", "checkout", "checkout", "checkout"},
+			expectedArgs:  []any{"checkout", "checkout", "checkout", jsonTokenPattern, "checkout", "checkout"},
 			expectedTerms: []string{"checkout"},
 		},
 		{
