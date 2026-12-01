@@ -30,6 +30,7 @@ import {
 	MAX_SERIES,
 	NUMBER_VALUE,
 	QUERY_NAME,
+	SECONDARY_AXES,
 	SERVICES,
 	TABLE_SECOND_COLUMN,
 } from './constants';
@@ -90,11 +91,27 @@ export const serviceIndex = (label: string): number =>
 		serviceAt(index),
 	).indexOf(label);
 
+/** The one series a secondary axis's query answers with, in that axis's magnitude. */
+export const secondaryAxisPoints = (
+	{ start, end }: PanelWindow,
+	axisIndex: number,
+): { timestamp: number; value: number }[] => {
+	const { base, amplitude } = SECONDARY_AXES[axisIndex];
+	return timeSeriesPoints({
+		start,
+		end,
+		base,
+		amplitude,
+		seed: 7 * (axisIndex + 1),
+	});
+};
+
 const latencySeries = (
 	window: PanelWindow,
 	count: number,
 	gaps: Gaps,
 	warning: Warning | undefined,
+	secondaryAxes: number,
 ): MetricRangePayloadV5 =>
 	queryRangeV5TimeSeriesResponse(
 		[
@@ -105,6 +122,10 @@ const latencySeries = (
 					values: latencyPoints(window, index, gaps),
 				})),
 			},
+			...SECONDARY_AXES.slice(0, secondaryAxes).map((axis, index) => ({
+				queryName: axis.query,
+				series: [{ labels: [], values: secondaryAxisPoints(window, index) }],
+			})),
 		],
 		{ warning },
 	);
@@ -237,6 +258,7 @@ export const panelQueryResponse = ({
 	listWideRows,
 	gaps,
 	pieSlices,
+	secondaryAxes,
 	window,
 	offset,
 	limit,
@@ -291,6 +313,6 @@ export const panelQueryResponse = ({
 				},
 			);
 		default:
-			return latencySeries(window, series, gaps, warning);
+			return latencySeries(window, series, gaps, warning, secondaryAxes);
 	}
 };

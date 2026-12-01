@@ -5,6 +5,7 @@
 
 import { Color } from '@signozhq/design-tokens';
 import {
+	DashboardtypesAxisSideDTO as AxisSide,
 	DashboardtypesHeatmapPaletteDTO as HeatmapPalette,
 	DashboardtypesHeatmapYScaleDTO as HeatmapYScale,
 	DashboardtypesLegendPositionDTO as LegendPosition,
@@ -77,6 +78,50 @@ export const TEXT_SAMPLES = ['runbook', 'note', 'blank'] as const;
 export const TEXT_ALIGNS = Object.values(TextAlign);
 
 export const Y_SCALES = ['linear', 'log'] as const;
+
+export const AXIS_SIDES = [AxisSide.left, AxisSide.right] as const;
+
+/**
+ * Each secondary axis binds one more query, drawn in its own unit and magnitude on
+ * the side listed, so the sides alternate as axes are added.
+ */
+export const SECONDARY_AXES = [
+	{
+		id: 'throughput',
+		query: 'B',
+		metricName: 'signoz_calls',
+		legend: 'Requests',
+		unit: 'reqps',
+		side: AxisSide.right,
+		base: 1200,
+		amplitude: 300,
+	},
+	{
+		id: 'errors',
+		query: 'C',
+		metricName: 'signoz_errors',
+		legend: 'Error %',
+		unit: 'percent',
+		side: AxisSide.left,
+		base: 4,
+		amplitude: 2,
+	},
+	{
+		id: 'egress',
+		query: 'D',
+		metricName: 'signoz_egress',
+		legend: 'Bytes out',
+		unit: 'bytes',
+		side: AxisSide.right,
+		base: 50000000,
+		amplitude: 10000000,
+	},
+] as const;
+
+export const MAX_SECONDARY_AXES = SECONDARY_AXES.length;
+
+/** Inside the first secondary axis's range, so its line crosses the series. */
+export const SECONDARY_THRESHOLD_VALUE = 1400;
 
 export const LINE_STYLES = Object.values(LineStyle);
 

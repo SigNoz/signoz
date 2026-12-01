@@ -4,6 +4,7 @@
  */
 
 import type {
+	DashboardtypesAxisSideDTO as AxisSide,
 	DashboardtypesHeatmapPaletteDTO as HeatmapPalette,
 	DashboardtypesHeatmapYScaleDTO as HeatmapYScale,
 	DashboardtypesLegendPositionDTO as LegendPosition,
@@ -69,6 +70,10 @@ export interface PanelArgs {
 	textAlign: TextAlign;
 	hideHeader: boolean;
 	yScale: YScale;
+	primarySide: AxisSide;
+	/** How many of `SECONDARY_AXES` the panel declares, each with its own query. */
+	secondaryAxes: number;
+	secondaryLog: boolean;
 	lineStyle: LineStyle;
 	showPoints: boolean;
 	spanGaps: SpanGaps;
@@ -94,4 +99,5 @@ export interface PanelResponseArgs extends PanelRequest {
 	listWideRows: boolean;
 	gaps: Gaps;
 	pieSlices: PieSlices;
+	secondaryAxes: number;
 }
