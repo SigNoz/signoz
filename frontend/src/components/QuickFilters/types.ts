@@ -60,6 +60,7 @@ export const QuickFiltersSource = {
 	API_MONITORING: QuickfiltertypesSourceDTO.api_monitoring,
 	METER_EXPLORER: QuickfiltertypesSourceDTO.meter,
 	AI_OBSERVABILITY: QuickfiltertypesSourceDTO.ai_observability,
+	AUDIT_LOGS: QuickfiltertypesSourceDTO.audit,
 	/** No saved filter list: renders `config` as given. */
 	INFRA_MONITORING: 'infra-monitoring',
 } as const;

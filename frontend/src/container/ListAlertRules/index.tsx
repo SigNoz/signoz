@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { type ReactElement, useCallback, useMemo } from 'react';
 import ErrorEmptyState from 'components/Alerts/ErrorEmptyState';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState';
 import InvalidQueryState from 'components/ListFilter/InvalidQueryState/InvalidQueryState';
@@ -6,11 +6,15 @@ import ListCommandHeader from 'components/ListViews/ListCommandHeader/ListComman
 import ListHeaderZone from 'components/ListViews/ListHeaderZone/ListHeaderZone';
 import ListStatusBar from 'components/ListViews/ListStatusBar/ListStatusBar';
 import ViewsRail from 'components/ListViews/ViewsRail/ViewsRail';
+import ViewsRailGuard from 'components/ListViews/ViewsRail/ViewsRailGuard';
 import TanStackTable from 'components/TanStackTableView';
 import { useCalculatedPageSize } from 'components/TanStackTableView/useCalculatedPageSize';
 import { useTableParams } from 'components/TanStackTableView/useTableParams';
-import useComponentPermission from 'hooks/useComponentPermission';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
+import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
+import PermissionDeniedCallout from 'lib/authz/components/PermissionDeniedCallout/PermissionDeniedCallout';
+import { RuleListPermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
+import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { useAppContext } from 'providers/App/App';
 import { useTimezone } from 'providers/Timezone';
 
@@ -47,15 +51,11 @@ const CLIENT_VIEW_LIMIT = 200;
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
+const RULE_LIST_CHECKS = [RuleListPermission];
 
 function ListAlertRules(): JSX.Element {
 	const { user } = useAppContext();
 	const { isCloudUser } = useGetTenantLicense();
-	const [addNewAlert, action] = useComponentPermission(
-		['add_new_alert', 'action'],
-		user.role,
-	);
-
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 
 	const { containerRef, calculatedPageSize } = useCalculatedPageSize({
@@ -76,13 +76,27 @@ function ListAlertRules(): JSX.Element {
 	const { filter, applyFilter, submitQuery, changeStates, changeSort } =
 		useAlertRulesListFilter({ orderBy, setOrderBy, setPage });
 
-	const ruleViews = useAlertRuleViews({ filter, applyFilter });
+	const listAccess = useAuthZ(RULE_LIST_CHECKS);
+	const ruleViews = useAlertRuleViews({
+		filter,
+		applyFilter,
+		// A failed check denies nothing, so the views still load.
+		enabled: !listAccess.isLoading && listAccess.deniedPermissions.length === 0,
+	});
 
 	const railCollapsed = useAlertRuleViewsStore((s) => s.railCollapsed);
 	const setRailCollapsed = useAlertRuleViewsStore((s) => s.setRailCollapsed);
 	const toggleRail = useCallback((): void => {
 		setRailCollapsed(!railCollapsed);
 	}, [setRailCollapsed, railCollapsed]);
+	const guardViewsRail = useCallback(
+		(content: ReactElement): ReactElement => (
+			<ViewsRailGuard checks={RULE_LIST_CHECKS} shouldRenderUntilDenied>
+				{content}
+			</ViewsRailGuard>
+		),
+		[],
+	);
 
 	const viewCtx = useRuleViewCtx();
 	const clientFilter = findRuleBuiltinView(ruleViews.activeViewId)?.clientFilter;
@@ -150,10 +164,6 @@ function ListAlertRules(): JSX.Element {
 	});
 
 	const columnsWithActions = useMemo(() => {
-		if (!action) {
-			return columns;
-		}
-
 		return [
 			...columns,
 			{
@@ -174,7 +184,7 @@ function ListAlertRules(): JSX.Element {
 				),
 			},
 		];
-	}, [action, columns, handleEdit]);
+	}, [columns, handleEdit]);
 
 	const hasActiveFilters = filter.query.length > 0 || filter.states.length > 0;
 	const { isEmptyDueToFilters, isEmptyNoRules, noResults, onClear } =
@@ -192,6 +202,47 @@ function ListAlertRules(): JSX.Element {
 		ruleViews.activeView?.name ??
 		RULE_BUILTIN_VIEWS.find((v) => v.id === ruleViews.activeViewId)?.label ??
 		'Alert rules';
+
+	const listContent = isError ? (
+		<ErrorEmptyState title="Failed to load alert rules" onRefresh={refetch} />
+	) : isEmptyDueToFilters && queryError ? (
+		<InvalidQueryState
+			errorMessage={queryError}
+			isCloudUser={!!isCloudUser}
+			testIdPrefix="alert-rules"
+		/>
+	) : isEmptyDueToFilters ? (
+		<NoResultsEmptyState
+			title={noResults.title}
+			subtitle={noResults.description}
+			onClear={onClear}
+			clearButtonText="Clear Search"
+		/>
+	) : isEmptyNoRules ? (
+		<AlertsEmptyState onRefresh={refetch} />
+	) : (
+		<TanStackTable<AlertRule>
+			data={rules}
+			columns={columnsWithActions}
+			isLoading={isFetching}
+			getRowKey={(row): string => row.id}
+			getRowTestId={(row): string => `alert-row-${row.id}`}
+			getItemKey={(row): string => row.id}
+			columnStorageKey="alert-rules-columns"
+			enableQueryParams={QUERY_PARAMS_CONFIG}
+			onSort={changeSort}
+			onRowClick={handleRowClick}
+			onRowClickNewTab={handleRowClickNewTab}
+			pagination={{
+				total,
+				calculatedPageSize,
+				onLimitChange: setLimit,
+				showTotalCount: true,
+			}}
+			paginationClassname={styles.paginationContainer}
+			plainTextCellLineClamp={2}
+		/>
+	);
 
 	return (
 		<div className={styles.layout}>
@@ -214,6 +265,7 @@ function ListAlertRules(): JSX.Element {
 				renameTestIdPrefix="rename-alert-rule-view"
 				viewNamePlaceholder="e.g. Prod alerts"
 				deleteDescription="Views are shared across your organization, so this removes it for everyone. Alert rules are not affected."
+				guard={guardViewsRail}
 			/>
 			<div className={styles.main}>
 				<ListHeaderZone testId="alert-rules-header-zone">
@@ -226,7 +278,7 @@ function ListAlertRules(): JSX.Element {
 						action={
 							<AlertRulesHeaderActions
 								columns={columns}
-								canAddAlert={addNewAlert && !isEmptyNoRules}
+								showNewAlert={!isEmptyNoRules}
 								onNewAlert={handleNewAlert}
 							/>
 						}
@@ -242,45 +294,20 @@ function ListAlertRules(): JSX.Element {
 				</ListHeaderZone>
 
 				<div ref={containerRef} className={styles.tableContainer}>
-					{isError ? (
-						<ErrorEmptyState title="Failed to load alert rules" onRefresh={refetch} />
-					) : isEmptyDueToFilters && queryError ? (
-						<InvalidQueryState
-							errorMessage={queryError}
-							isCloudUser={!!isCloudUser}
-							testIdPrefix="alert-rules"
-						/>
-					) : isEmptyDueToFilters ? (
-						<NoResultsEmptyState
-							title={noResults.title}
-							subtitle={noResults.description}
-							onClear={onClear}
-							clearButtonText="Clear Search"
-						/>
-					) : isEmptyNoRules ? (
-						<AlertsEmptyState onRefresh={refetch} />
-					) : (
-						<TanStackTable<AlertRule>
-							data={rules}
-							columns={columnsWithActions}
-							isLoading={isFetching}
-							getRowKey={(row): string => row.id ?? ''}
-							getItemKey={(row): string => row.id ?? ''}
-							columnStorageKey="alert-rules-columns"
-							enableQueryParams={QUERY_PARAMS_CONFIG}
-							onSort={changeSort}
-							onRowClick={handleRowClick}
-							onRowClickNewTab={handleRowClickNewTab}
-							pagination={{
-								total,
-								calculatedPageSize,
-								onLimitChange: setLimit,
-								showTotalCount: true,
-							}}
-							paginationClassname={styles.paginationContainer}
-							plainTextCellLineClamp={2}
-						/>
-					)}
+					<AuthZGuardContent
+						checks={RULE_LIST_CHECKS}
+						fallback={({ deniedPermissions }): JSX.Element => (
+							<PermissionDeniedCallout
+								deniedPermissions={deniedPermissions}
+								className={styles.guardInset}
+							/>
+						)}
+						// The list renders while the check is pending, so the table mounts
+						// with the page and its URL state settles as before.
+						fallbackOnLoading={listContent}
+					>
+						{listContent}
+					</AuthZGuardContent>
 				</div>
 				<ListStatusBar
 					collapsed={railCollapsed}
