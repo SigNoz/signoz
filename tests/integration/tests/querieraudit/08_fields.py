@@ -313,3 +313,109 @@ def test_audit_fields_fixed_lookback_window(
     )
     assert response.status_code == HTTPStatus.OK, response.text
     assert response.json()["data"]["values"]["stringValues"] == ["dashboard"]
+
+
+def test_audit_fields_skip_complex_json_types(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_audit_logs: Callable[[list[AuditLog]], None],
+) -> None:
+    now = datetime.now(tz=UTC)
+    insert_audit_logs(
+        [
+            AuditLog(
+                timestamp=now - timedelta(seconds=2),
+                resources={"service.name": "signoz", "signoz.resource.kind": "dashboard"},
+                attributes={
+                    "signoz.audit.tags": ["admin", "billing"],
+                    "signoz.audit.nested": {"env": "prod"},
+                    "signoz.audit.mixed": ["x", "y"],
+                },
+                event_name="signoz.audit.create",
+            ),
+            AuditLog(
+                timestamp=now - timedelta(seconds=1),
+                resources={"service.name": "signoz", "signoz.resource.kind": "dashboard"},
+                attributes={
+                    "signoz.audit.mixed": "scalar-value",
+                },
+                event_name="signoz.audit.update",
+            ),
+        ]
+    )
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+
+    response = get_field_keys(signoz, token, {"signal": "logs", "source": "audit"})
+    assert response.status_code == HTTPStatus.OK, response.text
+    keys = response.json()["data"]["keys"]
+    assert "signoz.audit.tags" not in keys
+    assert "signoz.audit.nested" not in keys
+    assert any(k["fieldContext"] == "attribute" and k["fieldDataType"] == "string" for k in keys["signoz.audit.nested.env"])
+    assert any(k["fieldContext"] == "attribute" and k["fieldDataType"] == "string" for k in keys["signoz.audit.mixed"])
+
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "signoz.audit.tags"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    tags_values = response.json()["data"]["values"]
+    assert not tags_values.get("stringValues")
+    assert not tags_values.get("numberValues")
+    assert not tags_values.get("boolValues")
+
+    response = get_field_values(
+        signoz,
+        token,
+        {
+            "signal": "logs",
+            "source": "audit",
+            "name": "signoz.audit.tags",
+            "fieldContext": "attribute",
+            "fieldDataType": "string",
+        },
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert not response.json()["data"]["values"].get("stringValues")
+
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "signoz.audit.nested"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    nested_values = response.json()["data"]["values"]
+    assert not nested_values.get("stringValues")
+    assert not nested_values.get("numberValues")
+    assert not nested_values.get("boolValues")
+
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "signoz.audit.nested.env"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()["data"]["values"]["stringValues"] == ["prod"]
+
+    response = get_field_values(
+        signoz,
+        token,
+        {"signal": "logs", "source": "audit", "name": "signoz.audit.mixed"},
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()["data"]["values"]["stringValues"] == ["scalar-value"]
+
+    response = get_field_values(
+        signoz,
+        token,
+        {
+            "signal": "logs",
+            "source": "audit",
+            "name": "signoz.audit.mixed",
+            "fieldContext": "attribute",
+            "fieldDataType": "string",
+        },
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()["data"]["values"]["stringValues"] == ["scalar-value"]

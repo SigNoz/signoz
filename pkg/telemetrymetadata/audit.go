@@ -20,7 +20,11 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
-const auditLookbackWindow = 30 * 24 * time.Hour
+const (
+	auditLookbackWindow = 30 * 24 * time.Hour
+
+	auditScalarDynamicTypesSQL = "'String', 'Bool', 'Int8', 'Int16', 'Int32', 'Int64', 'UInt8', 'UInt16', 'UInt32', 'UInt64', 'Float32', 'Float64'"
+)
 
 func (t *telemetryMetaStore) getAuditKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
@@ -155,7 +159,10 @@ func (t *telemetryMetaStore) getAuditJSONPathKeys(ctx context.Context, queryAttr
 		for path, chTypes := range pathMaps[i] {
 			seenTypes := make(map[telemetrytypes.FieldDataType]struct{}, len(chTypes))
 			for _, chType := range chTypes {
-				dataType := clickhouseJSONTypeToFieldDataType(chType)
+				dataType, ok := clickhouseJSONTypeToFieldDataType(chType)
+				if !ok {
+					continue
+				}
 				if _, seen := seenTypes[dataType]; seen {
 					continue
 				}
@@ -240,7 +247,7 @@ func (t *telemetryMetaStore) getAuditResourceKeys(ctx context.Context, fieldKeyS
 	return keys, rowCount <= limit, nil
 }
 
-func clickhouseJSONTypeToFieldDataType(chType string) telemetrytypes.FieldDataType {
+func clickhouseJSONTypeToFieldDataType(chType string) (telemetrytypes.FieldDataType, bool) {
 	for {
 		switch {
 		case strings.HasPrefix(chType, "Nullable(") && strings.HasSuffix(chType, ")"):
@@ -250,15 +257,15 @@ func clickhouseJSONTypeToFieldDataType(chType string) telemetrytypes.FieldDataTy
 		default:
 			switch chType {
 			case "String":
-				return telemetrytypes.FieldDataTypeString
+				return telemetrytypes.FieldDataTypeString, true
 			case "Bool":
-				return telemetrytypes.FieldDataTypeBool
+				return telemetrytypes.FieldDataTypeBool, true
 			case "Int8", "Int16", "Int32", "Int64",
 				"UInt8", "UInt16", "UInt32", "UInt64",
 				"Float32", "Float64":
-				return telemetrytypes.FieldDataTypeNumber
+				return telemetrytypes.FieldDataTypeNumber, true
 			default:
-				return telemetrytypes.FieldDataTypeString
+				return telemetrytypes.FieldDataTypeUnspecified, false
 			}
 		}
 	}
@@ -390,7 +397,7 @@ func (t *telemetryMetaStore) getAuditScopeFieldValues(ctx context.Context, field
 	escapedExpr := sqlbuilder.Escape(expr)
 	sb := sqlbuilder.Select("DISTINCT " + escapedExpr).From(t.auditDBName + "." + t.auditLogsTblName)
 	if isDynamic {
-		sb.Where(sqlbuilder.Escape(rawPath) + " IS NOT NULL")
+		sb.Where(fmt.Sprintf("dynamicType(%s) = 'String'", sqlbuilder.Escape(rawPath)))
 	}
 	sb.Where(escapedExpr + " <> ''")
 	if fieldValueSelector.Value != "" {
@@ -447,7 +454,7 @@ func (t *telemetryMetaStore) getAuditStringAttributeFieldValues(ctx context.Cont
 	strExpr := escapedPath + "::String"
 
 	sb := sqlbuilder.Select("DISTINCT " + strExpr).From(t.auditDBName + "." + t.auditLogsTblName)
-	sb.Where(escapedPath+" IS NOT NULL", strExpr+" <> ''")
+	sb.Where(fmt.Sprintf("dynamicType(%s) = 'String'", escapedPath), strExpr+" <> ''")
 	if searchValue != "" {
 		sb.Where(sb.ILike(rawStrExpr, "%"+clickhousesql.LikePattern(searchValue)+"%"))
 	}
@@ -493,7 +500,7 @@ func (t *telemetryMetaStore) getAuditUnspecifiedAttributeFieldValues(ctx context
 
 	sb := sqlbuilder.Select(fmt.Sprintf("DISTINCT dynamicType(%s)", escapedPath), strExpr).
 		From(t.auditDBName + "." + t.auditLogsTblName)
-	sb.Where(escapedPath+" IS NOT NULL", strExpr+" <> ''")
+	sb.Where(fmt.Sprintf("dynamicType(%s) IN (%s)", escapedPath, auditScalarDynamicTypesSQL), strExpr+" <> ''")
 	if searchValue != "" {
 		sb.Where(sb.ILike(rawStrExpr, "%"+clickhousesql.LikePattern(searchValue)+"%"))
 	}
@@ -622,7 +629,11 @@ func (t *telemetryMetaStore) queryAuditDynamicValues(ctx context.Context, sb *sq
 		if strVal == "" {
 			continue
 		}
-		switch clickhouseJSONTypeToFieldDataType(dynamicType) {
+		dataType, ok := clickhouseJSONTypeToFieldDataType(dynamicType)
+		if !ok {
+			continue
+		}
+		switch dataType {
 		case telemetrytypes.FieldDataTypeBool:
 			if boolVal, err := strconv.ParseBool(strVal); err == nil {
 				if _, seen := seenBool[boolVal]; !seen {
@@ -637,7 +648,7 @@ func (t *telemetryMetaStore) queryAuditDynamicValues(ctx context.Context, sb *sq
 					values.NumberValues = append(values.NumberValues, numVal)
 				}
 			}
-		default:
+		case telemetrytypes.FieldDataTypeString:
 			if _, seen := seenStr[strVal]; !seen {
 				seenStr[strVal] = struct{}{}
 				values.StringValues = append(values.StringValues, strVal)
