@@ -3,7 +3,6 @@
 	flex-direction: column;
 	height: 100%;
 	width: 100%;
-	background: var(--l0-background);
 }
 
 .header {
@@ -31,13 +30,6 @@
 .brandLogo {
 	height: 24px;
 	width: 24px;
-}
-
-.title {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: var(--text-vanilla-400);
 }
 
 .headerRight {

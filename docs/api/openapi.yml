@@ -674,11 +674,11 @@ components:
           nullable: true
           type: boolean
         text:
-          description: Alertmanager template for the card body; defaults to the Alertmanager
-            Teams default.
+          description: Alertmanager template for the card body, rendered as Teams
+            markdown; defaults to the SigNoz Teams default.
           type: string
         title:
-          description: Alertmanager template for the card title; defaults to the Alertmanager
+          description: Alertmanager template for the card title; defaults to the SigNoz
             Teams default.
           type: string
         webhookUrl:
@@ -4152,7 +4152,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
           description: The data source within the signal. Set to meter for Cost Meter
-            metrics; leave empty for regular telemetry.
+            metrics or audit for audit logs; leave empty for regular telemetry.
         stepInterval:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Step'
@@ -10663,7 +10663,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
           description: The data source within the signal. Set to meter for Cost Meter
-            metrics; leave empty for regular telemetry.
+            metrics or audit for audit logs; leave empty for regular telemetry.
         stepInterval:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Step'
@@ -10784,7 +10784,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
           description: The data source within the signal. Set to meter for Cost Meter
-            metrics; leave empty for regular telemetry.
+            metrics or audit for audit logs; leave empty for regular telemetry.
         stepInterval:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Step'
@@ -10905,7 +10905,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
           description: The data source within the signal. Set to meter for Cost Meter
-            metrics; leave empty for regular telemetry.
+            metrics or audit for audit logs; leave empty for regular telemetry.
         stepInterval:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Step'
@@ -11469,6 +11469,7 @@ components:
       - exceptions
       - meter
       - ai_observability
+      - audit
       type: string
     QuickfiltertypesSourceFilters:
       properties:
@@ -12398,8 +12399,9 @@ components:
           allOf:
           - $ref: '#/components/schemas/SavedviewtypesSource'
           description: 'The explorer page the view belongs to: traces, logs, metrics,
-            meter or ai_observability. Builder queries inside spec must use the matching
-            signal; meter views use signal metrics with source meter.'
+            meter, ai_observability or audit. Builder queries inside spec must use
+            the matching signal; meter views use signal metrics with source meter,
+            and audit views use signal logs with source audit.'
         spec:
           allOf:
           - $ref: '#/components/schemas/SavedviewtypesSavedViewSpec'
@@ -12431,7 +12433,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/SavedviewtypesSource'
           description: 'The explorer page the view belongs to: traces, logs, metrics,
-            meter or ai_observability.'
+            meter, ai_observability or audit.'
         spec:
           allOf:
           - $ref: '#/components/schemas/SavedviewtypesSavedViewSpec'
@@ -12500,6 +12502,7 @@ components:
       - metrics
       - meter
       - ai_observability
+      - audit
       type: string
     SavedviewtypesUpdatableSavedView:
       properties:
@@ -12511,8 +12514,8 @@ components:
           allOf:
           - $ref: '#/components/schemas/SavedviewtypesSource'
           description: 'The explorer page the view belongs to: traces, logs, metrics,
-            meter or ai_observability. The machine name cannot be changed; it is identified
-            by the id in the path.'
+            meter, ai_observability or audit. The machine name cannot be changed;
+            it is identified by the id in the path.'
         spec:
           allOf:
           - $ref: '#/components/schemas/SavedviewtypesSavedViewSpec'
@@ -15960,8 +15963,8 @@ paths:
   /api/v1/export_raw_data:
     post:
       deprecated: false
-      description: This endpoints allows complex query exporting raw data for traces
-        and logs
+      description: 'This endpoint allows exporting raw data for traces, logs, and
+        audit logs (signal: logs, source: audit)'
       operationId: HandleExportRawDataPOST
       parameters:
       - description: The output format for the export.
@@ -16274,13 +16277,22 @@ paths:
             where it is case-sensitive and % and _ act as wildcards. For keys, a context
             prefix such as resource.service.name sets fieldContext when it is empty.'
           type: string
-      - description: The key whose values to return, such as service.name. A context
-          prefix such as resource.service.name sets fieldContext when it is empty.
+      - description: 'The key whose values to return, such as service.name. With fieldContext
+          set, it is the stored name as is. Otherwise a context prefix such as resource.service.name
+          sets the context and a type suffix such as service.name:string sets fieldDataType
+          when that is empty; as in filter expressions, a prefixed name also matches
+          a key stored under the full name, whose values come first: log.level returns
+          values of a key named log.level, then of the log field level.'
         in: query
         name: name
         schema:
-          description: The key whose values to return, such as service.name. A context
-            prefix such as resource.service.name sets fieldContext when it is empty.
+          description: 'The key whose values to return, such as service.name. With
+            fieldContext set, it is the stored name as is. Otherwise a context prefix
+            such as resource.service.name sets the context and a type suffix such
+            as service.name:string sets fieldDataType when that is empty; as in filter
+            expressions, a prefixed name also matches a key stored under the full
+            name, whose values come first: log.level returns values of a key named
+            log.level, then of the log field level.'
           type: string
       - description: Filter expression already applied in the explorer. When set,
           relatedValues lists the values seen on data matching it.
@@ -28927,13 +28939,22 @@ paths:
             where it is case-sensitive and % and _ act as wildcards. For keys, a context
             prefix such as resource.service.name sets fieldContext when it is empty.'
           type: string
-      - description: The key whose values to return, such as service.name. A context
-          prefix such as resource.service.name sets fieldContext when it is empty.
+      - description: 'The key whose values to return, such as service.name. With fieldContext
+          set, it is the stored name as is. Otherwise a context prefix such as resource.service.name
+          sets the context and a type suffix such as service.name:string sets fieldDataType
+          when that is empty; as in filter expressions, a prefixed name also matches
+          a key stored under the full name, whose values come first: log.level returns
+          values of a key named log.level, then of the log field level.'
         in: query
         name: name
         schema:
-          description: The key whose values to return, such as service.name. A context
-            prefix such as resource.service.name sets fieldContext when it is empty.
+          description: 'The key whose values to return, such as service.name. With
+            fieldContext set, it is the stored name as is. Otherwise a context prefix
+            such as resource.service.name sets the context and a type suffix such
+            as service.name:string sets fieldDataType when that is empty; as in filter
+            expressions, a prefixed name also matches a key stored under the full
+            name, whose values come first: log.level returns values of a key named
+            log.level, then of the log field level.'
           type: string
       - description: Filter expression already applied in the explorer. When set,
           relatedValues lists the values seen on data matching it.
@@ -30220,14 +30241,14 @@ paths:
       operationId: ListSavedViews
       parameters:
       - description: 'Returns only the views of this explorer page: traces, logs,
-          metrics, meter or ai_observability. Defaults to every source.'
+          metrics, meter, ai_observability or audit. Defaults to every source.'
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/SavedviewtypesSource'
           description: 'Returns only the views of this explorer page: traces, logs,
-            metrics, meter or ai_observability. Defaults to every source.'
+            metrics, meter, ai_observability or audit. Defaults to every source.'
       - description: Returns only the view with this exact machine name.
         in: query
         name: name
@@ -30294,6 +30315,44 @@ paths:
         content:
           application/json:
             examples:
+              audit_list:
+                description: A list panel over audit logs for dashboard mutations.
+                  Audit views are queried as logs with the builder spec source set
+                  to audit.
+                summary: Audit logs list view
+                value:
+                  name: dashboard-audit-events
+                  schemaVersion: v2
+                  source: audit
+                  spec:
+                    displayName: Dashboard audit events
+                    panelType: list
+                    queries:
+                    - spec:
+                        filter:
+                          expression: signoz.resource.kind = 'dashboard'
+                        limit: 100
+                        name: A
+                        order:
+                        - direction: desc
+                          key:
+                            name: timestamp
+                        - direction: desc
+                          key:
+                            name: id
+                        signal: logs
+                        source: audit
+                      type: builder_query
+                    requestType: raw
+                    selectedFields:
+                    - fieldContext: log
+                      fieldDataType: string
+                      name: event_name
+                      signal: logs
+                    - fieldContext: resource
+                      fieldDataType: string
+                      name: signoz.resource.kind
+                      signal: logs
               logs_list_generated_name:
                 description: A list panel over error logs of one service. generateName
                   lets the server derive the machine name from displayName; the display

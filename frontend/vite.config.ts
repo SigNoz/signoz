@@ -6,8 +6,7 @@ import type { Plugin, TransformResult, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
-import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
-import tsconfigPaths from 'vite-tsconfig-paths';
+import { MONACO_STRIPPED_FEATURES } from './plugins/rules/shared/monaco-stripped-features.mjs';
 import type {
 	Appcues,
 	Posthog,
@@ -76,13 +75,16 @@ function rawMarkdownPlugin(): Plugin {
 	};
 }
 
+// Monaco contributions that need a provider SigNoz never registers. monaco-editor
+// declares no `sideEffects`, so its bare imports keep all of them.
+const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
+
 export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
 	// Base path for serving the app (e.g., '/signoz/'). Defaults to '/'.
 	const basePath = env.VITE_BASE_PATH || '/';
 
 	const plugins = [
-		tsconfigPaths(),
 		rawMarkdownPlugin(),
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
@@ -130,18 +132,13 @@ export default defineConfig(({ mode }): UserConfig => {
 	}
 
 	if (mode === 'production') {
-		plugins.push(
-			ViteImageOptimizer({
-				jpeg: { quality: 80 },
-				jpg: { quality: 80 },
-			}),
-		);
 		plugins.push(viteCompression());
 	}
 
 	return {
 		plugins,
 		resolve: {
+			tsconfigPaths: true,
 			alias: {
 				// @grafana/data imports bare CJS `lodash`, whose UMD footer checks for an
 				// AMD loader before assigning module.exports. Any third-party script that
@@ -149,13 +146,13 @@ export default defineConfig(({ mode }): UserConfig => {
 				// every lodash method reached through it is undefined at runtime. lodash-es
 				// is the same version, real ESM, and tree-shakes.
 				lodash: 'lodash-es',
-				'@': resolve(__dirname, './src'),
-				utils: resolve(__dirname, './src/utils'),
-				types: resolve(__dirname, './src/types'),
-				constants: resolve(__dirname, './src/constants'),
-				parser: resolve(__dirname, './src/parser'),
-				providers: resolve(__dirname, './src/providers'),
-				lib: resolve(__dirname, './src/lib'),
+				'@': resolve(import.meta.dirname, './src'),
+				utils: resolve(import.meta.dirname, './src/utils'),
+				types: resolve(import.meta.dirname, './src/types'),
+				constants: resolve(import.meta.dirname, './src/constants'),
+				parser: resolve(import.meta.dirname, './src/parser'),
+				providers: resolve(import.meta.dirname, './src/providers'),
+				lib: resolve(import.meta.dirname, './src/lib'),
 			},
 		},
 		css: {
@@ -191,12 +188,33 @@ export default defineConfig(({ mode }): UserConfig => {
 			// The Go server caches /assets/ as immutable, so every file there must carry a content hash.
 			assetsDir: 'assets',
 			rolldownOptions: {
+				treeshake: {
+					moduleSideEffects: [
+						{
+							test: new RegExp(
+								`monaco-editor/esm/vs/editor/contrib/(${MONACO_STRIPPED_FEATURE_NAMES.join('|')})/`,
+							),
+							sideEffects: false,
+						},
+					],
+				},
 				output: {
 					entryFileNames: 'assets/[name]-[hash].js',
 					chunkFileNames: 'assets/[name]-[hash].js',
 					assetFileNames: 'assets/[name]-[hash].[ext]',
+					// Without this group Rolldown splits the entry's static graph into ~300
+					// chunks, 324 requests on first load.
+					codeSplitting: {
+						groups: [{ name: 'initial', tags: ['$initial'] }],
+					},
 				},
 			},
+		},
+		// An iife worker runs as a sloppy script, where a function declared in a
+		// block is hoisted as a `var` over the minifier's renamed outer names (the
+		// JSON worker's validation then throws on every non-empty array).
+		worker: {
+			format: 'es',
 		},
 		server: {
 			open: true,
