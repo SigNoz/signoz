@@ -45,8 +45,8 @@ func TestCache(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
 			req, err := http.NewRequest("GET", "http://"+listener.Addr().String(), nil)
 			require.NoError(t, err)
 
@@ -76,12 +76,12 @@ func TestCacheControl(t *testing.T) {
 		{name: "Immutable", cache: NewImmutableCache(365 * 24 * time.Hour), expected: "public,max-age=31536000,immutable"},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
 			rw := httptest.NewRecorder()
-			tc.cache.Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/", nil))
+			testCase.cache.Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/", nil))
 
-			assert.Equal(t, tc.expected, rw.Header().Get("Cache-Control"))
+			assert.Equal(t, testCase.expected, rw.Header().Get("Cache-Control"))
 		})
 	}
 }
