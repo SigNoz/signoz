@@ -1,27 +1,24 @@
-import {
-	MutableRefObject,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react';
-import { QueryKey } from 'react-query';
+import { MutableRefObject, useCallback, useMemo, useRef } from 'react';
+import { QueryKey, useInfiniteQuery } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { ENTITY_VERSION_V5 } from 'constants/app';
-import { initialFilters, PANEL_TYPES } from 'constants/queryBuilder';
+import {
+	initialFilters,
+	initialQueriesMap,
+	PANEL_TYPES,
+} from 'constants/queryBuilder';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import {
 	getListQuery,
 	getQueryByPanelType,
 } from 'container/LogsExplorerViews/explorerUtils';
-import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
 import { AppState } from 'store/reducers';
+import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Warning } from 'types/api';
 import APIError from 'types/api/error';
-import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getListOrderBy } from 'utils/explorerUtils';
 
@@ -47,66 +44,74 @@ interface UseAuditLogsQueryReturn {
 export function useAuditLogsQuery({
 	listAuditLogsKeyRef,
 }: UseAuditLogsQueryArgs): UseAuditLogsQueryReturn {
-	const { stagedQuery } = useQueryBuilder();
+	const { stagedQuery, isEnabledQuery } = useQueryBuilder();
 	const { activeLogId } = useCopyLogLink();
 
 	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);
-	const currentTimeRangeRef = useRef({ minTime, maxTime });
-
-	const [page, setPage] = useState<number>(1);
-	const [logs, setLogs] = useState<AuditLog[]>([]);
-	const [hasMore, setHasMore] = useState<boolean>(true);
-	const [requestData, setRequestData] = useState<Query | null>(null);
-
-	const isNextPageRequestedRef = useRef(false);
 
 	const listQuery = useMemo(() => getListQuery(stagedQuery), [stagedQuery]);
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
-	const getRequestData = useCallback(
-		(pageNumber: number): Query | null =>
-			getQueryByPanelType(stagedQuery, PANEL_TYPES.LIST, {
-				page: pageNumber,
-				pageSize: PAGE_SIZE,
-				filters: listQuery?.filters || initialFilters,
-				filter: listQuery?.filter || { expression: '' },
-				orderBy,
-				activeLogId,
-			}),
-		[stagedQuery, listQuery, orderBy, activeLogId],
+	const activeLogIdRef = useRef(activeLogId);
+	activeLogIdRef.current = activeLogId;
+
+	const queryKey = useMemo(
+		() => ['audit-logs', stagedQuery, minTime, maxTime],
+		[stagedQuery, minTime, maxTime],
 	);
+	// eslint-disable-next-line no-param-reassign
+	listAuditLogsKeyRef.current = queryKey;
 
-	useEffect(() => {
-		if (
-			requestData?.id !== stagedQuery?.id ||
-			currentTimeRangeRef.current.minTime !== minTime ||
-			currentTimeRangeRef.current.maxTime !== maxTime
-		) {
-			setLogs([]);
-			setPage(1);
-			setHasMore(true);
-			setRequestData(getRequestData(1));
-			currentTimeRangeRef.current = { minTime, maxTime };
-		}
-	}, [stagedQuery, requestData, getRequestData, minTime, maxTime]);
+	const {
+		data,
+		isLoading,
+		isFetching,
+		isError,
+		error,
+		hasNextPage,
+		fetchNextPage,
+		isFetchingNextPage,
+	} = useInfiniteQuery<MetricQueryRangeSuccessResponse, APIError | Error>({
+		queryKey,
+		queryFn: ({ pageParam = 1, signal }) =>
+			GetMetricQueryRange(
+				{
+					query:
+						getQueryByPanelType(stagedQuery, PANEL_TYPES.LIST, {
+							page: pageParam as number,
+							pageSize: PAGE_SIZE,
+							filters: listQuery?.filters || initialFilters,
+							filter: listQuery?.filter || { expression: '' },
+							orderBy,
+							activeLogId: activeLogIdRef.current,
+						}) ?? initialQueriesMap.logs,
+					graphType: PANEL_TYPES.LIST,
+					selectedTime: 'GLOBAL_TIME',
+					globalSelectedInterval: 'custom',
+				},
+				ENTITY_VERSION_V5,
+				undefined,
+				signal,
+			),
+		getNextPageParam: (lastPage, allPages) =>
+			(lastPage.payload.data.newResult.data.result[0]?.list?.length ?? 0) ===
+			PAGE_SIZE
+				? allPages.length + 1
+				: undefined,
+		enabled: !!stagedQuery && isEnabledQuery,
+	});
 
-	const { data, isLoading, isFetching, isError, error } =
-		useGetExplorerQueryRange(
-			requestData,
-			PANEL_TYPES.LIST,
-			ENTITY_VERSION_V5,
-			{
-				keepPreviousData: true,
-				enabled: !!requestData,
-			},
-			{},
-			undefined,
-			listAuditLogsKeyRef,
-			undefined,
-			'custom',
-		);
+	const logs = useMemo(
+		() =>
+			(data?.pages ?? []).flatMap((page) =>
+				(page.payload.data.newResult.data.result[0]?.list ?? []).map(
+					(item) => item.data as unknown as AuditLog,
+				),
+			),
+		[data?.pages],
+	);
 
 	const apiError = useMemo(() => {
 		if (!error) {
@@ -125,37 +130,11 @@ export function useAuditLogsQuery({
 				});
 	}, [error]);
 
-	useEffect(() => {
-		const result = data?.payload?.data?.newResult?.data?.result ?? [];
-		const list = result[0]?.list;
-
-		if (!list) {
-			return;
-		}
-
-		const pageLogs = list.map((item) => item.data as unknown as AuditLog);
-
-		setLogs((previous) => [...previous, ...pageLogs]);
-		setHasMore(pageLogs.length === PAGE_SIZE);
-	}, [data]);
-
-	useEffect(() => {
-		if (!isFetching) {
-			isNextPageRequestedRef.current = false;
-		}
-	}, [isFetching]);
-
 	const onEndReached = useCallback((): void => {
-		if (!stagedQuery || !hasMore || isNextPageRequestedRef.current) {
-			return;
+		if (hasNextPage && !isFetchingNextPage) {
+			void fetchNextPage({ cancelRefetch: false });
 		}
-
-		isNextPageRequestedRef.current = true;
-
-		const nextPage = page + 1;
-		setPage(nextPage);
-		setRequestData(getRequestData(nextPage));
-	}, [stagedQuery, hasMore, page, getRequestData]);
+	}, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
 	return {
 		logs,
@@ -163,7 +142,7 @@ export function useAuditLogsQuery({
 		isFetching,
 		isError,
 		error: apiError,
-		warning: data?.warning,
+		warning: data?.pages[data.pages.length - 1]?.warning,
 		onEndReached,
 	};
 }
