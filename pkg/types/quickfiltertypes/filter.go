@@ -4,12 +4,14 @@ import (
 	"encoding/json"
 	"time"
 
+	"github.com/SigNoz/signoz-semantic-conventions/gen/go/sigsemconv"
+	"github.com/uptrace/bun"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/aiobservabilitytypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/uptrace/bun"
 )
 
 type Source struct {
@@ -38,6 +40,7 @@ var (
 	SourceExceptions      = Source{valuer.NewString("exceptions")}
 	SourceMeter           = Source{valuer.NewString("meter")}
 	SourceAiObservability = Source{valuer.NewString("ai_observability")}
+	SourceAudit           = Source{valuer.NewString("audit")}
 )
 
 // unsupportedFilterNames are fields whose values are (near-)unique per span or
@@ -128,6 +131,7 @@ func (Source) Enum() []any {
 		SourceExceptions,
 		SourceMeter,
 		SourceAiObservability,
+		SourceAudit,
 	}
 }
 
@@ -146,6 +150,8 @@ func NewSource(s string) (Source, error) {
 		return SourceMeter, nil
 	case "ai_observability":
 		return SourceAiObservability, nil
+	case "audit":
+		return SourceAudit, nil
 	default:
 		return Source{}, errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "invalid source: %s", s)
 	}
@@ -313,6 +319,14 @@ func NewDefaultQuickFilter(orgID valuer.UUID) ([]*StorableQuickFilter, error) {
 		{Name: aiobservabilitytypes.GenAIAgentName, FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
 	}
 
+	auditFilters := []telemetrytypes.TelemetryFieldKey{
+		{Name: string(sigsemconv.SigNozAuditOutcomeKey), FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: string(sigsemconv.SigNozAuditVerbKey), FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: string(sigsemconv.SigNozResourceKindKey), FieldContext: telemetrytypes.FieldContextResource, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: string(sigsemconv.SigNozPrincipalEmailKey), FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
+		{Name: string(sigsemconv.SigNozPrincipalTypeKey), FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString},
+	}
+
 	defaults := []struct {
 		source  Source
 		filters []telemetrytypes.TelemetryFieldKey
@@ -323,6 +337,7 @@ func NewDefaultQuickFilter(orgID valuer.UUID) ([]*StorableQuickFilter, error) {
 		{SourceExceptions, exceptionsFilters},
 		{SourceMeter, meterFilters},
 		{SourceAiObservability, aiObservabilityFilters},
+		{SourceAudit, auditFilters},
 	}
 
 	storableQuickFilters := make([]*StorableQuickFilter, 0, len(defaults))
