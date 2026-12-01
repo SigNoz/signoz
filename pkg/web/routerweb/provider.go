@@ -9,6 +9,7 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
@@ -19,8 +20,8 @@ import (
 )
 
 const (
-	assetsPathPrefix      = "/assets/"
-	immutableCacheControl = "public, max-age=31536000, immutable"
+	assetsPathPrefix = "/assets/"
+	assetsMaxAge     = 365 * 24 * time.Hour
 )
 
 type provider struct {
@@ -71,8 +72,18 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 }
 
 func (provider *provider) AddToRouter(router *mux.Router) error {
+	assetsCache := middleware.NewImmutableCache(assetsMaxAge)
+	err := router.PathPrefix(assetsPathPrefix).
+		MatcherFunc(provider.matchAsset).
+		Handler(
+			assetsCache.Wrap(http.HandlerFunc(provider.ServeHTTP)),
+		).GetError()
+	if err != nil {
+		return errors.WrapInternalf(err, errors.CodeInternal, "unable to add web assets to router")
+	}
+
 	cache := middleware.NewCache(0)
-	err := router.PathPrefix("/").
+	err = router.PathPrefix("/").
 		Handler(
 			cache.Wrap(http.HandlerFunc(provider.ServeHTTP)),
 		).GetError()
@@ -108,14 +119,30 @@ func (provider *provider) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	// files under /assets/ are content-hashed, so their URL changes with their content.
-	// A non-canonical URL can name a file outside /assets/ or get a redirect.
-	if req.URL.Path == path.Clean(req.URL.Path) && strings.HasPrefix(req.URL.Path, assetsPathPrefix) {
-		rw.Header().Set("Cache-Control", immutableCacheControl)
-	}
-
 	// otherwise, use http.FileServer to serve the static file
 	provider.fileHandler.ServeHTTP(rw, req)
+}
+
+// matchAsset matches files under /assets/, which are content-hashed, so their URL changes with their content.
+func (provider *provider) matchAsset(req *http.Request, _ *mux.RouteMatch) bool {
+	// a non-canonical URL can name a file outside /assets/ or get a redirect
+	if req.URL.Path != path.Clean(req.URL.Path) {
+		return false
+	}
+
+	if !strings.HasPrefix(req.URL.Path, assetsPathPrefix) {
+		return false
+	}
+
+	filePath := filepath.Join(provider.config.Directory, req.URL.Path)
+
+	// a missing file or a directory serves index.html
+	fi, err := os.Stat(filePath)
+	if err != nil {
+		return false
+	}
+
+	return !fi.IsDir()
 }
 
 func (provider *provider) serveIndex(rw http.ResponseWriter) {
