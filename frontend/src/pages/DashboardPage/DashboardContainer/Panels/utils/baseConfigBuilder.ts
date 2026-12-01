@@ -1,6 +1,6 @@
 import type {
 	DashboardtypesPanelFormattingDTO,
-	DashboardtypesThresholdWithLabelDTO,
+	DashboardtypesAxisThresholdDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PanelMode } from 'lib/visualization/panels/types';
@@ -43,7 +43,7 @@ export interface BuildBaseConfigArgs {
 	formatting?: DashboardtypesPanelFormattingDTO;
 
 	/** From `spec.thresholds` — perses shape, mapped to the draw-hook shape internally. */
-	thresholds?: DashboardtypesThresholdWithLabelDTO[] | null;
+	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
 
 	/** Per-query step intervals from the response exec stats. */
 	stepIntervals?: Record<string, number>;
@@ -178,7 +178,7 @@ function makeTzDate(
  * panels feeding the same list elsewhere don't redo the mapping.
  */
 export function mapThresholds(
-	thresholds: DashboardtypesThresholdWithLabelDTO[] | null | undefined,
+	thresholds: DashboardtypesAxisThresholdDTO[] | null | undefined,
 ): ThresholdsDrawHookOptions['thresholds'] {
 	if (!thresholds || thresholds.length === 0) {
 		return [];

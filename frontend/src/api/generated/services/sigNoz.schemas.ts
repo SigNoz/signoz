@@ -5448,12 +5448,77 @@ export interface DashboardtypesAreaChartAppearanceDTO {
 	spanGaps?: DashboardtypesSpanGapsDTO;
 }
 
+export interface DashboardtypesAxisChartAppearanceDTO {
+	/**
+	 * @description How points are joined: linear, spline, step_after or step_before. Null inherits the panel.
+	 */
+	lineInterpolation?: DashboardtypesLineInterpolationDTO;
+	/**
+	 * @description The line stroke: solid or dashed. Null inherits the panel.
+	 */
+	lineStyle?: DashboardtypesLineStyleDTO;
+}
+
+export enum DashboardtypesAxisSideDTO {
+	left = 'left',
+	right = 'right',
+}
+export interface DashboardtypesSecondaryAxisDTO {
+	/**
+	 * @description Set fields override the panel's chartAppearance for every series on this axis. Bar ignores it.
+	 */
+	chartAppearance?: DashboardtypesAxisChartAppearanceDTO;
+	/**
+	 * @type string
+	 * @description Unique within the panel; thresholds[].axis refers to it.
+	 */
+	id: string;
+	/**
+	 * @type boolean
+	 * @description Whether the axis uses a logarithmic scale.
+	 */
+	isLogScale?: boolean;
+	/**
+	 * @type array,null
+	 * @description Column keys drawn on this axis: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored.
+	 */
+	series?: string[] | null;
+	/**
+	 * @description The plot edge the axis is drawn on: left (default) or right.
+	 */
+	side?: DashboardtypesAxisSideDTO;
+	/**
+	 * @type number,null
+	 * @description The highest value the axis always shows; data above it still extends the axis. Null fits the data.
+	 */
+	softMax?: number | null;
+	/**
+	 * @type number,null
+	 * @description The lowest value the axis always shows; data below it still extends the axis. Null fits the data.
+	 */
+	softMin?: number | null;
+	/**
+	 * @type string
+	 * @description The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted.
+	 */
+	unit?: string;
+}
+
 export interface DashboardtypesAxesDTO {
 	/**
 	 * @type boolean
 	 * @description Whether the Y axis uses a logarithmic scale.
 	 */
 	isLogScale?: boolean;
+	/**
+	 * @type array,null
+	 * @description Further Y axes. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines.
+	 */
+	secondary?: DashboardtypesSecondaryAxisDTO[] | null;
+	/**
+	 * @description The plot edge the primary Y axis is drawn on: left (default) or right.
+	 */
+	side?: DashboardtypesAxisSideDTO;
 	/**
 	 * @type number,null
 	 * @description The highest value the Y axis always shows; data above it still extends the axis. Null fits the data.
@@ -5522,7 +5587,12 @@ export interface DashboardtypesLegendDTO {
 	position?: DashboardtypesLegendPositionDTO;
 }
 
-export interface DashboardtypesThresholdWithLabelDTO {
+export interface DashboardtypesAxisThresholdDTO {
+	/**
+	 * @type string
+	 * @description Id of the secondary axis the line is drawn on. Empty means the primary axis.
+	 */
+	axis?: string;
 	/**
 	 * @type string
 	 * @description The CSS color of the line, for example #F1575F, which matches the SigNoz red preset; CSS named colors such as red also work.
@@ -5598,9 +5668,9 @@ export interface DashboardtypesAreaChartPanelSpecDTO {
 	legend?: DashboardtypesLegendDTO;
 	/**
 	 * @type array,null
-	 * @description Horizontal reference lines drawn at fixed values.
+	 * @description Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names.
 	 */
-	thresholds?: DashboardtypesThresholdWithLabelDTO[] | null;
+	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
 	/**
 	 * @description Time range, gap handling and stacking.
 	 */
@@ -5645,9 +5715,9 @@ export interface DashboardtypesBarChartPanelSpecDTO {
 	legend?: DashboardtypesLegendDTO;
 	/**
 	 * @type array,null
-	 * @description Horizontal reference lines drawn at fixed values.
+	 * @description Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names.
 	 */
-	thresholds?: DashboardtypesThresholdWithLabelDTO[] | null;
+	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
 	/**
 	 * @description Time range, gap handling and stacking.
 	 */
@@ -6255,9 +6325,9 @@ export interface DashboardtypesTimeSeriesPanelSpecDTO {
 	legend?: DashboardtypesLegendDTO;
 	/**
 	 * @type array,null
-	 * @description Horizontal reference lines drawn at fixed values.
+	 * @description Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names.
 	 */
-	thresholds?: DashboardtypesThresholdWithLabelDTO[] | null;
+	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
 	/**
 	 * @description Time range and gap handling.
 	 */
