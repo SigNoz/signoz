@@ -8,6 +8,7 @@ import {
 	userEvent,
 	waitFor,
 	within,
+	NO_DELAY_USER_EVENT,
 } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
 
@@ -99,33 +100,6 @@ describe('TopErrors', () => {
 				),
 			),
 		);
-
-		// Mock V4 API endpoint for dropdown data
-		server.use(
-			rest.post('*/api/v1/query_range', (_req, res, ctx) =>
-				res(
-					ctx.status(200),
-					ctx.json({
-						payload: {
-							data: {
-								result: [
-									{
-										table: {
-											rows: [
-												{
-													http_url: '/api/test',
-													A: 100,
-												},
-											],
-										},
-									},
-								],
-							},
-						},
-					}),
-				),
-			),
-		);
 	});
 
 	it('renders component correctly', async () => {
@@ -209,7 +183,7 @@ describe('TopErrors', () => {
 	});
 
 	it('scopes the query to the endpoint picked in the picker', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const expressions: string[] = [];
 		server.use(
 			rest.post(V5_QUERY_RANGE_API_PATH, async (req) => {
