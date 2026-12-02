@@ -1,6 +1,6 @@
 import { ReactNode, useMemo } from 'react';
 import { useAppParams } from 'lib/router/useAppParams';
-import { Space } from 'antd';
+import Space from 'periscope/components/Space/Space';
 import { Typography } from '@signozhq/ui/typography';
 import TextToolTip from 'components/TextToolTip';
 import {
@@ -8,7 +8,7 @@ import {
 	apDexToolTipUrl,
 	apDexToolTipUrlText,
 } from 'constants/apDex';
-import { ENTITY_VERSION_V4 } from 'constants/app';
+import { ENTITY_VERSION_V5 } from 'constants/app';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import Graph from 'container/WidgetCard/Card';
 import DisplayThreshold from 'container/WidgetCard/Header/DisplayThreshold';
@@ -24,7 +24,6 @@ import { v4 as uuid } from 'uuid';
 import { ApDexMetricsProps } from './types';
 
 function ApDexMetrics({
-	delta,
 	metricsBuckets,
 	thresholdValue,
 	onDragSelect,
@@ -44,16 +43,24 @@ function ApDexMetrics({
 						servicename,
 						tagFilterItems,
 						topLevelOperationsRoute,
-						threashold: thresholdValue || 0,
-						delta: delta || false,
-						metricsBuckets: metricsBuckets || [],
+						threshold: thresholdValue || 0,
+						metricsBuckets,
 					}),
 					clickhouse_sql: [],
 					id: uuid(),
 				},
 				title: (
 					<Space>
-						<Typography>{GraphTitle.APDEX}</Typography>
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							{GraphTitle.APDEX}
+						</Typography>
 						<TextToolTip
 							text={apDexToolTipText}
 							url={apDexToolTipUrl}
@@ -66,7 +73,6 @@ function ApDexMetrics({
 				id: SERVICE_CHART_ID.apdex,
 			}),
 		[
-			delta,
 			metricsBuckets,
 			servicename,
 			tagFilterItems,
@@ -83,10 +89,7 @@ function ApDexMetrics({
 	}, [thresholdValue]);
 
 	const isQueryEnabled =
-		topLevelOperationsRoute.length > 0 &&
-		!!metricsBuckets &&
-		metricsBuckets?.length > 0 &&
-		delta !== undefined;
+		topLevelOperationsRoute.length > 0 && metricsBuckets.length > 0;
 
 	return (
 		<Graph
@@ -95,15 +98,10 @@ function ApDexMetrics({
 			onClickHandler={handleGraphClick('ApDex')}
 			threshold={threshold}
 			isQueryEnabled={isQueryEnabled}
-			version={ENTITY_VERSION_V4}
+			version={ENTITY_VERSION_V5}
 			enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 		/>
 	);
 }
-
-ApDexMetrics.defaultProps = {
-	delta: undefined,
-	le: undefined,
-};
 
 export default ApDexMetrics;

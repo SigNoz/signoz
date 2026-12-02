@@ -33,6 +33,13 @@ func (q *querier) QueryRangePreview(
 		return nil, err
 	}
 
+	// read off the whole request: previewing a query alone would lose the
+	// formulas that read it
+	unreadQueries, err := req.UnreadQueryNames()
+	if err != nil {
+		return nil, err
+	}
+
 	results := make(map[string]qbtypes.QueryPreview, len(req.CompositeQuery.Queries))
 
 	prepared := make(map[string]qbtypes.QueryPreview, len(req.CompositeQuery.Queries))
@@ -78,7 +85,7 @@ func (q *querier) QueryRangePreview(
 			skip[name] = true
 		}
 	}
-	providers, buildErrs := q.buildPreviewProviders(orgID, req, dependencyQueries, missingMetricQuerySet, skip)
+	providers, buildErrs := q.buildPreviewProviders(orgID, req, dependencyQueries, unreadQueries, missingMetricQuerySet, skip)
 
 	// Render each executing query's statement and collect the ClickHouse-bound
 	// analysis work to run concurrently.
@@ -97,6 +104,13 @@ func (q *querier) QueryRangePreview(
 		}
 		if bErr := buildErrs[name]; bErr != nil {
 			ps.Error = bErr
+			results[name] = ps
+			continue
+		}
+
+		if unreadQueries[name] {
+			ps.Warnings = append(ps.Warnings, fmt.Sprintf(
+				"query %q is disabled and no enabled formula reads it, so it does not run", name))
 			results[name] = ps
 			continue
 		}
@@ -202,6 +216,7 @@ func (q *querier) buildPreviewProviders(
 	orgID valuer.UUID,
 	req *qbtypes.QueryRangeRequest,
 	dependencyQueries map[string]bool,
+	unreadQueries map[string]bool,
 	missingMetricQuerySet map[string]bool,
 	skip map[string]bool,
 ) (providers map[string]qbtypes.Query, errs map[string]error) {
@@ -238,7 +253,7 @@ func (q *querier) buildPreviewProviders(
 			sub.CompositeQuery = qbtypes.CompositeQuery{Queries: []qbtypes.QueryEnvelope{query}}
 		}
 
-		built, _, bErr := q.buildQueries(orgID, &sub, deps, missingMetricQuerySet, event)
+		built, _, bErr := q.buildQueries(orgID, &sub, deps, unreadQueries, missingMetricQuerySet, event)
 		if bErr != nil {
 			errs[name] = bErr
 			continue
