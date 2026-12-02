@@ -13,8 +13,8 @@ const logs: TestLog[] = [
 	{ id: 'c', label: 'third' },
 ];
 
-const onNavigateLog = jest.fn();
-const onScrollToLog = jest.fn();
+const onNavigateLog = jest.fn() as jest.MockedFunction<(log: TestLog) => void>;
+const onScrollToLog = jest.fn() as jest.MockedFunction<(id: string) => void>;
 
 function renderNavigation(
 	activeLogId: string,
