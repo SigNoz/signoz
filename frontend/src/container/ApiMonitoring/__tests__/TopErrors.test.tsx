@@ -8,6 +8,7 @@ import {
 	userEvent,
 	waitFor,
 	within,
+	NO_DELAY_USER_EVENT,
 } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
 
@@ -43,7 +44,6 @@ jest.mock('components/CeleryTask/useNavigateToExplorer', () => ({
 }));
 
 describe('TopErrors', () => {
-	const TABLE_BODY_SELECTOR = '.ant-table-tbody';
 	const V5_QUERY_RANGE_API_PATH = '*/api/v5/query_range';
 
 	const mockProps = {
@@ -55,20 +55,7 @@ describe('TopErrors', () => {
 		initialFilterExpression: '',
 	};
 
-	// Helper function to wait for table data to load
-	const waitForTableDataToLoad = async (
-		container: HTMLElement,
-	): Promise<void> => {
-		await waitFor(() => {
-			const tableBody = container.querySelector(TABLE_BODY_SELECTOR);
-			expect(tableBody).not.toBeNull();
-			if (tableBody) {
-				expect(
-					within(tableBody as HTMLElement).queryByText('/api/test'),
-				).toBeInTheDocument();
-			}
-		});
-	};
+	const ROW_TEST_ID = 'top-errors-row-/api/test-500';
 
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -113,53 +100,21 @@ describe('TopErrors', () => {
 				),
 			),
 		);
-
-		// Mock V4 API endpoint for dropdown data
-		server.use(
-			rest.post('*/api/v1/query_range', (_req, res, ctx) =>
-				res(
-					ctx.status(200),
-					ctx.json({
-						payload: {
-							data: {
-								result: [
-									{
-										table: {
-											rows: [
-												{
-													http_url: '/api/test',
-													A: 100,
-												},
-											],
-										},
-									},
-								],
-							},
-						},
-					}),
-				),
-			),
-		);
 	});
 
 	it('renders component correctly', async () => {
-		const { container } = render(<TopErrors {...mockProps} />);
+		render(<TopErrors {...mockProps} />);
 
 		// Check if the title and toggle are rendered
 		expect(screen.getByText('Errors with Status Message')).toBeInTheDocument();
 		expect(screen.getByText('Status Message Exists')).toBeInTheDocument();
 
 		// Wait for data to load
-		await waitForTableDataToLoad(container);
+		const row = await screen.findByTestId(ROW_TEST_ID);
 
-		// Find the table row and verify content
-		const tableBody = container.querySelector(TABLE_BODY_SELECTOR);
-		if (tableBody) {
-			const row = within(tableBody as HTMLElement).getByRole('row');
-			expect(within(row).getByText('/api/test')).toBeInTheDocument();
-			expect(within(row).getByText('500')).toBeInTheDocument();
-			expect(within(row).getByText('Internal Server Error')).toBeInTheDocument();
-		}
+		expect(within(row).getByText('/api/test')).toBeInTheDocument();
+		expect(within(row).getByText('500')).toBeInTheDocument();
+		expect(within(row).getByText('Internal Server Error')).toBeInTheDocument();
 	});
 
 	it('renders error state when API fails', async () => {
@@ -184,23 +139,17 @@ describe('TopErrors', () => {
 	});
 
 	it('handles row click correctly', async () => {
+		const user = userEvent.setup();
 		const navigateMock = jest.fn();
 		(useNavigateToExplorer as jest.Mock).mockReturnValue(navigateMock);
 
-		const { container } = render(<TopErrors {...mockProps} />);
+		render(<TopErrors {...mockProps} />);
 
 		// Wait for data to load
-		await waitForTableDataToLoad(container);
+		const row = await screen.findByTestId(ROW_TEST_ID);
 
 		// Find and click on the table cell containing the endpoint
-		const tableBody = container.querySelector(TABLE_BODY_SELECTOR);
-		expect(tableBody).not.toBeNull();
-
-		if (tableBody) {
-			const row = within(tableBody as HTMLElement).getByRole('row');
-			const cellWithEndpoint = within(row).getByText('/api/test');
-			fireEvent.click(cellWithEndpoint);
-		}
+		await user.click(within(row).getByText('/api/test'));
 
 		// Check if navigateToExplorer was called with correct params
 		expect(navigateMock).toHaveBeenCalledWith({
@@ -234,7 +183,7 @@ describe('TopErrors', () => {
 	});
 
 	it('scopes the query to the endpoint picked in the picker', async () => {
-		const user = userEvent.setup({ delay: null, pointerEventsCheck: 0 });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const expressions: string[] = [];
 		server.use(
 			rest.post(V5_QUERY_RANGE_API_PATH, async (req) => {
