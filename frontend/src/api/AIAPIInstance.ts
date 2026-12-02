@@ -9,7 +9,7 @@ import {
 import { getSigNozInstanceUrl } from 'utils/signozInstanceUrl';
 
 /** Path-only base for the AI Assistant API. */
-export const AI_API_PATH = '/api/v1/assistant';
+export const AI_API_PATH = '/api/v2/assistant';
 
 /** Header that tells the AI backend which SigNoz instance to query against. */
 export const SIGNOZ_URL_HEADER = 'X-SigNoz-URL';
