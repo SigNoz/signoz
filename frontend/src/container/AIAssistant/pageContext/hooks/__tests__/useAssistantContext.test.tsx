@@ -5,6 +5,7 @@ import {
 } from '@signozhq/noz-client';
 import { renderHook } from 'tests/test-utils';
 
+import { useAssistantPageStore } from '../../store/useAssistantPageStore';
 import { snapshotAssistantContext } from '../../store/usePageContextStore';
 import type { AssistantPartState } from '../../types';
 import { useAssistantContext } from '../useAssistantContext';
@@ -27,6 +28,14 @@ function focusedPanels(): (string | null | undefined)[] {
 		.filter((path) => path.focused)
 		.map((path) => path.nodes[0].target.resourceId);
 }
+
+function activeViewPath(): string[] {
+	return useAssistantPageStore.getState().activeViewPath;
+}
+
+afterEach(() => {
+	useAssistantPageStore.setState({ activeViewPath: [] });
+});
 
 describe('useAssistantContext', () => {
 	it('reads the latest state only on Send, and leaves the page on unmount', () => {
@@ -65,5 +74,28 @@ describe('useAssistantContext', () => {
 		rerender({ focused: true });
 		unmount();
 		expect(focusedPanels()).toStrictEqual([]);
+	});
+
+	it('publishes the tab while its owner is mounted, and follows a tab change', () => {
+		const { rerender, unmount } = renderHook(
+			({ tab }: { tab: string | null }) => useAssistantContext({ tab }),
+			{ initialProps: { tab: 'overview' } },
+		);
+		expect(activeViewPath()).toStrictEqual(['overview']);
+
+		rerender({ tab: 'db_calls' });
+		expect(activeViewPath()).toStrictEqual(['db_calls']);
+
+		unmount();
+		expect(activeViewPath()).toStrictEqual([]);
+	});
+
+	it("never clears the next owner's tab when an old owner leaves", () => {
+		const old = renderHook(() => useAssistantContext({ tab: 'history' }));
+		renderHook(() => useAssistantContext({ tab: 'overview' }));
+
+		old.unmount();
+
+		expect(activeViewPath()).toStrictEqual(['overview']);
 	});
 });

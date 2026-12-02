@@ -2,7 +2,11 @@ import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import type { ContextTargetRefDTO } from '@signozhq/noz-client';
 
 import type { AssistantContextPart, AssistantPartState } from '../types';
-import { setAssistantScreen } from '../store/useAssistantPageStore';
+import {
+	clearAssistantActiveView,
+	setAssistantActiveViewPath,
+	setAssistantScreen,
+} from '../store/useAssistantPageStore';
 import {
 	focusAssistantContext,
 	registerAssistantContext,
@@ -17,13 +21,15 @@ interface UseAssistantContextInput {
 	path?: () => AssistantContextPart['path'] | null;
 	/** The user is working in the path this adds, such as an open panel. */
 	focused?: boolean;
+	/** The open tab's backend key; one owner per page sets it. Read live, for the chips. */
+	tab?: string | null;
 	/** The logs explorer is streaming live logs; read live, for the surface. */
 	liveMode?: boolean;
 }
 
 /** Adds what this component shows to the page context while it is mounted. */
 export function useAssistantContext(input: UseAssistantContextInput): void {
-	const { focused = false, liveMode } = input;
+	const { focused = false, tab, liveMode } = input;
 	const id = useId();
 	const inputRef = useRef(input);
 
@@ -61,4 +67,12 @@ export function useAssistantContext(input: UseAssistantContextInput): void {
 		setAssistantScreen({ liveMode });
 		return (): void => setAssistantScreen({ liveMode: undefined });
 	}, [liveMode]);
+
+	useEffect(() => {
+		if (!tab) {
+			return undefined;
+		}
+		setAssistantActiveViewPath([tab]);
+		return (): void => clearAssistantActiveView(tab);
+	}, [tab]);
 }
