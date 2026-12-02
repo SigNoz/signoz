@@ -1,31 +1,29 @@
-import { fireEvent, render } from '@testing-library/react';
-import { MessageContext } from 'api/ai-assistant/chat';
+import type { ManualReferenceDTO, PageContextDTO } from '@signozhq/noz-client';
+import { registerAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
+import type { SendMessageOptions } from 'container/AIAssistant/types';
 import { VariantContext } from 'container/AIAssistant/VariantContext';
-import { TestRouter } from 'tests/router';
-import { screen } from 'tests/test-utils';
+import { fireEvent, render, screen } from 'tests/test-utils';
 
 const CHIP_ID = 'recent-errors';
 const CHIP_TEXT = 'Show me recent errors';
-
-// Auto-derived page context that a normal (typed) send would attach. The chip
-// send must forward the exact same array.
-const mockAutoContexts: MessageContext[] = [
-	{
-		source: 'auto',
-		type: 'dashboard',
+const DASHBOARD_PAGE: PageContextDTO = {
+	surface: 'dashboard.detail',
+	root: {
+		kind: 'dashboard',
 		resourceId: 'dashboard-123',
 		resourceName: 'Checkout dashboard',
 	},
-];
+};
+const MENTION: ManualReferenceDTO = {
+	kind: 'service',
+	resourceId: 'cart',
+	resourceName: 'cart',
+};
 
 jest.mock('api/common/logEvent', () => ({
 	__esModule: true,
 	default: jest.fn(),
-}));
-
-jest.mock('container/AIAssistant/getAutoContexts', () => ({
-	getAutoContexts: jest.fn(() => mockAutoContexts),
 }));
 
 jest.mock('container/AIAssistant/hooks/useAIAssistantAnalyticsContext', () => ({
@@ -33,9 +31,7 @@ jest.mock('container/AIAssistant/hooks/useAIAssistantAnalyticsContext', () => ({
 	useAIAssistantAnalyticsContext: (): unknown => ({ threadId: 'thread-1' }),
 }));
 
-// ChatInput is heavy and irrelevant here — the chip path lives entirely in the
-// empty state. Provide a lightweight stub plus the `autoContextKey` named export
-// ConversationView imports for its dismissed-context filter.
+// ChatInput is heavy; the stub sends one mention and dismisses the page on demand.
 jest.mock('container/AIAssistant/components/ChatInput', () => ({
 	__esModule: true,
 	default: ({
@@ -43,11 +39,19 @@ jest.mock('container/AIAssistant/components/ChatInput', () => ({
 		disabled,
 		placeholder,
 		focusRequest,
+		onSend,
+		onDismissPage,
 	}: {
 		streamStartedAt?: number | null;
 		disabled?: boolean;
 		placeholder?: string;
 		focusRequest?: number;
+		onSend: (
+			text: string,
+			attachments: undefined,
+			mentions: ManualReferenceDTO[],
+		) => void;
+		onDismissPage?: () => void;
 	}): JSX.Element => (
 		<div
 			data-testid="chat-input"
@@ -55,9 +59,25 @@ jest.mock('container/AIAssistant/components/ChatInput', () => ({
 			data-disabled={String(Boolean(disabled))}
 			data-placeholder={placeholder ?? ''}
 			data-focus-request={focusRequest ?? 0}
-		/>
+		>
+			<button
+				type="button"
+				data-testid="send-with-mention"
+				aria-label="Send with a mention"
+				onClick={(): void =>
+					onSend('Why is cart slow?', undefined, [
+						{ kind: 'service', resourceId: 'cart', resourceName: 'cart' },
+					])
+				}
+			/>
+			<button
+				type="button"
+				data-testid="dismiss-page"
+				aria-label="Dismiss the page"
+				onClick={(): void => onDismissPage?.()}
+			/>
+		</div>
 	),
-	autoContextKey: (): string => '',
 }));
 
 jest.mock('container/AIAssistant/components/ConversationSkeleton', () => ({
@@ -125,24 +145,34 @@ import ConversationView from '../ConversationView';
 
 const CONVERSATION_ID = 'conv-1';
 
-function renderView(variant: 'panel' | 'page' | 'modal'): {
+function renderView(
+	variant: 'panel' | 'page' | 'modal',
+	initialRoute = '/dashboard/dashboard-123',
+): {
 	getByTestId: (id: string) => HTMLElement;
 } {
 	return render(
-		<TestRouter initialRoute="/dashboard/dashboard-123">
-			<VariantContext.Provider value={variant}>
-				<ConversationView conversationId={CONVERSATION_ID} />
-			</VariantContext.Provider>
-		</TestRouter>,
+		<VariantContext.Provider value={variant}>
+			<ConversationView conversationId={CONVERSATION_ID} />
+		</VariantContext.Provider>,
+		undefined,
+		{ initialRoute },
 	);
 }
 
-describe('ConversationView — empty-state chip context', () => {
-	let sendMessage: jest.Mock;
+describe('ConversationView — sent context', () => {
+	const storeSend = useAIAssistantStore.getState().sendMessage;
+	let sendMessage: jest.MockedFunction<
+		(text: string, options: SendMessageOptions) => Promise<void>
+	>;
+	let leaveDashboard: () => void;
 
 	beforeEach(() => {
 		jest.clearAllMocks();
 		sendMessage = jest.fn();
+		leaveDashboard = registerAssistantContext('dashboard', () => ({
+			root: DASHBOARD_PAGE.root ?? undefined,
+		}));
 		useAIAssistantStore.setState({
 			conversations: {
 				[CONVERSATION_ID]: {
@@ -156,30 +186,44 @@ describe('ConversationView — empty-state chip context', () => {
 			activeConversationId: CONVERSATION_ID,
 			loadingThreadIds: [],
 			sendMessage,
-		} as unknown as Partial<ReturnType<typeof useAIAssistantStore.getState>>);
+		});
 	});
 
-	it('forwards the page auto-contexts when a chip is clicked (embedded variant)', () => {
+	afterEach(() => {
+		leaveDashboard();
+		useAIAssistantStore.setState({ sendMessage: storeSend });
+	});
+
+	it('sends the page with a chip, as a typed message would', () => {
 		const { getByTestId } = renderView('panel');
 
 		fireEvent.click(getByTestId(`empty-state-chip-${CHIP_ID}`));
 
-		// The chip send must carry the same auto-contexts a typed message would.
 		expect(sendMessage).toHaveBeenCalledTimes(1);
-		expect(sendMessage).toHaveBeenCalledWith(
-			CHIP_TEXT,
-			undefined,
-			mockAutoContexts,
-		);
+		expect(sendMessage.mock.calls[0][0]).toBe(CHIP_TEXT);
+		expect(sendMessage.mock.calls[0][1].context).toStrictEqual({
+			page: DASHBOARD_PAGE,
+		});
 	});
 
-	it('sends undefined contexts on the standalone page (no page context to attach)', () => {
-		const { getByTestId } = renderView('page');
+	it('sends no page from the Noz page, which has no surface', () => {
+		const { getByTestId } = renderView('page', '/ai-assistant/conv-1');
 
 		fireEvent.click(getByTestId(`empty-state-chip-${CHIP_ID}`));
 
 		expect(sendMessage).toHaveBeenCalledTimes(1);
-		expect(sendMessage).toHaveBeenCalledWith(CHIP_TEXT, undefined, undefined);
+		expect(sendMessage.mock.calls[0][1].context).toBeUndefined();
+	});
+
+	it('drops a dismissed page and keeps the mentions', () => {
+		const { getByTestId } = renderView('panel');
+
+		fireEvent.click(getByTestId('dismiss-page'));
+		fireEvent.click(getByTestId('send-with-mention'));
+
+		expect(sendMessage.mock.calls[0][1].context).toStrictEqual({
+			mentions: [MENTION],
+		});
 	});
 });
 

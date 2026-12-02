@@ -1,7 +1,7 @@
-import type { PageContextDTO } from '@signozhq/noz-client';
+import type { ContextTargetRefDTO, PageContextDTO } from '@signozhq/noz-client';
 import { create } from 'zustand';
 
-import { buildPageContext } from '../utils/buildPageContext';
+import { buildPageContext, pickRoot } from '../utils/buildPageContext';
 import type {
 	AssistantContextGetter,
 	AssistantPageInput,
@@ -53,15 +53,9 @@ export function focusAssistantContext(id: string): () => void {
 	};
 }
 
-/** The page Send carries: every registered getter, read now. */
-export function snapshotAssistantContext({
-	surface,
-	activeViewPath,
-}: AssistantPageInput): PageContextDTO | null {
-	if (!surface) {
-		return null;
-	}
-	const { getters, focusedId } = usePageContextStore.getState();
+function readParts(
+	getters: Map<string, AssistantContextGetter>,
+): RegisteredPart[] {
 	const parts: RegisteredPart[] = [];
 	getters.forEach((getter, id) => {
 		try {
@@ -73,5 +67,27 @@ export function snapshotAssistantContext({
 			// A broken getter leaves its part out; the message still sends.
 		}
 	});
-	return buildPageContext({ surface, activeViewPath, parts, focusedId });
+	return parts;
+}
+
+/** The root Send would carry now. */
+export function peekAssistantRoot(): ContextTargetRefDTO | null {
+	return pickRoot(readParts(usePageContextStore.getState().getters)) ?? null;
+}
+
+/** The page Send carries: every registered getter, read now. */
+export function snapshotAssistantContext({
+	surface,
+	activeViewPath,
+}: AssistantPageInput): PageContextDTO | null {
+	if (!surface) {
+		return null;
+	}
+	const { getters, focusedId } = usePageContextStore.getState();
+	return buildPageContext({
+		surface,
+		activeViewPath,
+		parts: readParts(getters),
+		focusedId,
+	});
 }

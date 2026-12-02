@@ -2,6 +2,7 @@ import type {
 	ActivePathDTO,
 	ContextNodeDTO,
 	ContextStateDTO,
+	ContextTargetRefDTO,
 	DataViewDTO,
 	NamedValueDTO,
 	PageContextDTO,
@@ -182,6 +183,14 @@ function buildPaths(
 		);
 }
 
+/** The latest owner with a root wins. */
+export function pickRoot(
+	parts: RegisteredPart[],
+): ContextTargetRefDTO | undefined {
+	const rootOwner = [...parts].reverse().find(({ part }) => part.root);
+	return rootOwner?.part.root ? compact(rootOwner.part.root) : undefined;
+}
+
 /** Merges every owner's part into one page, within the backend's list limits. */
 export function buildPageContext({
 	surface,
@@ -189,8 +198,7 @@ export function buildPageContext({
 	parts,
 	focusedId,
 }: BuildPageContextInput): PageContextDTO {
-	const rootOwner = [...parts].reverse().find(({ part }) => part.root);
-	const root = rootOwner?.part.root ? compact(rootOwner.part.root) : undefined;
+	const root = pickRoot(parts);
 	const state = cleanState(
 		mergeStates(
 			parts.map(({ part }) => part.state),
