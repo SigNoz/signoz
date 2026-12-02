@@ -132,6 +132,11 @@
 		align-items: center;
 		gap: 8px;
 		flex-grow: 1;
+		min-width: 0;
+
+		> svg {
+			flex-shrink: 0;
+		}
 	}
 
 	&.other-filters-item {
@@ -152,6 +157,7 @@
 
 	.remove-filter-btn,
 	.add-filter-btn {
+		flex-shrink: 0;
 		padding: 6px 12px;
 		opacity: 0;
 		transition: opacity 0.2s ease-in-out;
