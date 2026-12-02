@@ -21,6 +21,7 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
 import type { AppState } from 'store/reducers';
+import type { Warning } from 'types/api';
 import type { MetricRangePayloadV5 } from 'types/api/v5/queryRange';
 
 import { quickFiltersResponse } from '@/storybook/msw/__story_mockdata__/quickFilters';
@@ -196,21 +197,31 @@ export const auditEvent = (
 /** The page asks for 100 rows at a time and pages with `offset`. */
 export const AUDIT_PAGE_SIZE = 100;
 
+const AUDIT_WARNING: Warning = {
+	code: 'invalid_input',
+	message: 'The filter may match fewer events than expected.',
+	url: '',
+	warnings: [{ message: 'LIKE without a wildcard matches the exact value.' }],
+};
+
 export const auditLogsResponse = (
 	total: number,
 	mix: OutcomeMix,
 	{
+		warning,
 		endMilli,
 		offset,
 		limit,
-	}: { endMilli: number; offset: number; limit: number },
+	}: { warning: boolean; endMilli: number; offset: number; limit: number },
 ): MetricRangePayloadV5 => {
 	const count = Math.max(0, Math.min(limit, total - offset));
 	const rows = Array.from({ length: count }, (_unused, position) =>
 		auditEvent(offset + position, mix, endMilli),
 	);
 
-	return queryRangeV5RawResponse(rows);
+	return queryRangeV5RawResponse(rows, {
+		warning: warning ? AUDIT_WARNING : undefined,
+	});
 };
 
 const { attribute, resource } = TelemetrytypesFieldContextDTO;

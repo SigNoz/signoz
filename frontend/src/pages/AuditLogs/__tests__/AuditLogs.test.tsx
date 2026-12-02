@@ -6,6 +6,8 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
+import { Warning } from 'types/api';
+
 import AuditLogs from '..';
 
 jest.mock('../hooks/useAuditLogsQuery');
@@ -33,6 +35,14 @@ jest.mock('../components/OrderBy', () => ({ OrderBy: (): null => null }));
 jest.mock('../components/OptionsMenu', () => ({
 	OptionsMenu: (): null => null,
 }));
+jest.mock('components/QueryCancelledPlaceholder', () => ({
+	__esModule: true,
+	default: (): JSX.Element => <div data-testid="query-cancelled" />,
+}));
+jest.mock('components/WarningPopover/WarningPopover', () => ({
+	__esModule: true,
+	default: (): JSX.Element => <div data-testid="query-warning" />,
+}));
 jest.mock('../components/QueryResults', () => ({
 	QueryResults: (): JSX.Element => <div data-testid="results" />,
 }));
@@ -48,7 +58,7 @@ jest.mock('react-query', () => ({
 
 const KEY = ['audit-key'];
 
-function mockQuery(isFetching: boolean): void {
+function mockQuery(isFetching: boolean, warning?: Warning): void {
 	jest
 		.mocked(useAuditLogsQuery)
 		.mockImplementation(({ listAuditLogsKeyRef }) => {
@@ -60,6 +70,7 @@ function mockQuery(isFetching: boolean): void {
 				isFetching,
 				isError: false,
 				error: null,
+				warning,
 				onEndReached: jest.fn(),
 			};
 		});
@@ -78,7 +89,7 @@ describe('AuditLogs cancelling a query', () => {
 		await user.click(screen.getByTestId('audit-logs-run-query-btn-cancel'));
 
 		expect(mockCancelQueries).toHaveBeenCalledWith(KEY);
-		expect(screen.getByText(/query cancelled/i)).toBeInTheDocument();
+		expect(screen.getByTestId('query-cancelled')).toBeInTheDocument();
 		expect(screen.queryByTestId('results')).not.toBeInTheDocument();
 	});
 
@@ -90,10 +101,31 @@ describe('AuditLogs cancelling a query', () => {
 
 		mockQuery(false);
 		rerender(<AuditLogs />);
-		expect(screen.getByText(/query cancelled/i)).toBeInTheDocument();
+		expect(screen.getByTestId('query-cancelled')).toBeInTheDocument();
 		mockQuery(true);
 		rerender(<AuditLogs />);
 
 		expect(screen.getByTestId('results')).toBeInTheDocument();
+	});
+});
+
+describe('AuditLogs query warning', () => {
+	it('shows the warning the query returned', () => {
+		mockQuery(false, {
+			code: 'W1',
+			message: 'LIKE without a wildcard',
+			url: '',
+			warnings: [],
+		});
+		render(<AuditLogs />);
+
+		expect(screen.getByTestId('query-warning')).toBeInTheDocument();
+	});
+
+	it('shows no warning when the query returned none', () => {
+		mockQuery(false);
+		render(<AuditLogs />);
+
+		expect(screen.queryByTestId('query-warning')).not.toBeInTheDocument();
 	});
 });

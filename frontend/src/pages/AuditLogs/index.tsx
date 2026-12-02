@@ -5,6 +5,8 @@ import { OrderBy } from './components/OrderBy';
 import { QueryBar } from './components/QueryBar';
 import * as Sentry from '@sentry/react';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
+import WarningPopover from 'components/WarningPopover/WarningPopover';
+import { isEmpty } from 'lodash-es';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import RunQueryBtn from '@/container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
@@ -36,7 +38,7 @@ function AuditLogs(): JSX.Element {
 
 	const { handleRunQuery } = useQueryBuilder();
 
-	const { logs, isLoading, isFetching, isError, error, onEndReached } =
+	const { logs, isLoading, isFetching, isError, error, warning, onEndReached } =
 		useAuditLogsQuery({ listAuditLogsKeyRef });
 
 	useEffect(() => {
@@ -85,6 +87,7 @@ function AuditLogs(): JSX.Element {
 								)}
 							</div>
 							<div className={styles.queryToolbarRight}>
+								{!isEmpty(warning) && <WarningPopover warningData={warning} />}
 								<DateTimeSelectionV2 showAutoRefresh={false} hideShareModal />
 								<RunQueryBtn
 									isLoadingQueries={isFetching}
