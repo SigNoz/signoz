@@ -62,3 +62,18 @@ export const openAuditLogDetails = async ({
 		await screen.findByTestId('audit-log-detail-drawer', undefined, untilLoaded),
 	).toBeVisible();
 };
+
+export const expectReadDenied = async ({
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	const canvas = within(canvasElement);
+
+	await canvas.findByText(
+		'Uh-oh! You are not authorized',
+		undefined,
+		untilLoaded,
+	);
+	await expect(
+		canvas.queryByTestId('audit-logs-run-query-btn'),
+	).not.toBeInTheDocument();
+};

@@ -40,7 +40,7 @@ export const CollapsedSideNav: Story = {
 	args: { sidenav: 'collapsed' },
 };
 
-/** An enterprise self-hosted admin: the side nav shows the Audit Logs entry. */
+/** An enterprise self-hosted install: the side nav shows the Audit Logs entry. */
 export const EnterpriseSelfHosted: Story = {
 	args: { license: 'enterprise' },
 };
@@ -50,7 +50,7 @@ export const Community: Story = {
 	args: { license: 'community' },
 };
 
-/** A cloud editor: the side nav has no Audit Logs entry, which is admin only. */
+/** A cloud editor: the side nav shows the Audit Logs entry. */
 export const Editor: Story = {
 	args: { access: 'editor' },
 };

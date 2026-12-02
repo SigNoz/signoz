@@ -1,3 +1,5 @@
+import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
+import { server } from 'mocks-server/server';
 import { useAuditLogsQuery } from '../hooks/useAuditLogsQuery';
 import {
 	NO_DELAY_USER_EVENT,
@@ -78,6 +80,7 @@ function mockQuery(
 
 beforeEach(() => {
 	jest.clearAllMocks();
+	server.use(setupAuthzAdmin());
 });
 
 describe('AuditLogs cancelling a query', () => {
@@ -86,7 +89,9 @@ describe('AuditLogs cancelling a query', () => {
 		mockQuery(true);
 		render(<AuditLogs />);
 
-		await user.click(screen.getByTestId('audit-logs-run-query-btn-cancel'));
+		await user.click(
+			await screen.findByTestId('audit-logs-run-query-btn-cancel'),
+		);
 
 		expect(mockCancelQueries).toHaveBeenCalledWith(KEY);
 		expect(screen.getByTestId('query-cancelled')).toBeInTheDocument();
@@ -97,7 +102,9 @@ describe('AuditLogs cancelling a query', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		mockQuery(true);
 		const { rerender } = render(<AuditLogs />);
-		await user.click(screen.getByTestId('audit-logs-run-query-btn-cancel'));
+		await user.click(
+			await screen.findByTestId('audit-logs-run-query-btn-cancel'),
+		);
 
 		mockQuery(false);
 		rerender(<AuditLogs />);
@@ -109,7 +116,9 @@ describe('AuditLogs cancelling a query', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		mockQuery(true);
 		const { rerender } = render(<AuditLogs />);
-		await user.click(screen.getByTestId('audit-logs-run-query-btn-cancel'));
+		await user.click(
+			await screen.findByTestId('audit-logs-run-query-btn-cancel'),
+		);
 
 		mockQuery(true, undefined, ['next-audit-key']);
 		rerender(<AuditLogs />);
@@ -119,7 +128,7 @@ describe('AuditLogs cancelling a query', () => {
 });
 
 describe('AuditLogs query warning', () => {
-	it('shows the warning the query returned', () => {
+	it('shows the warning the query returned', async () => {
 		mockQuery(false, {
 			code: 'W1',
 			message: 'LIKE without a wildcard',
@@ -128,13 +137,16 @@ describe('AuditLogs query warning', () => {
 		});
 		render(<AuditLogs />);
 
-		expect(screen.getByTestId('query-warning')).toBeInTheDocument();
+		await expect(
+			screen.findByTestId('query-warning'),
+		).resolves.toBeInTheDocument();
 	});
 
-	it('shows no warning when the query returned none', () => {
+	it('shows no warning when the query returned none', async () => {
 		mockQuery(false);
 		render(<AuditLogs />);
 
+		await screen.findByTestId('results');
 		expect(screen.queryByTestId('query-warning')).not.toBeInTheDocument();
 	});
 });

@@ -23,6 +23,8 @@ import QuickFiltersLayout from '@/components/QuickFilters/QuickFiltersLayout/Qui
 import { QuickFiltersSource } from '@/components/QuickFilters/types';
 import { SavedviewtypesSourceDTO } from '@/api/generated/services/sigNoz.schemas';
 import { useSignalFieldApis } from '@/components/QuickFilters/hooks/useSignalFieldApis';
+import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
+import { AuditLogsReadPermission } from 'lib/authz/hooks/useAuthZ/permissions/audit-logs.permissions';
 
 function AuditLogs(): JSX.Element {
 	const [cancelledKey, setCancelledKey] = useState<QueryKey>();
@@ -125,4 +127,6 @@ function AuditLogs(): JSX.Element {
 	);
 }
 
-export default AuditLogs;
+export default withAuthZPage<Record<string, unknown>>(AuditLogs, {
+	checks: [AuditLogsReadPermission],
+});

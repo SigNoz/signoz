@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import type { ComponentType } from 'react';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
@@ -14,9 +15,11 @@ const pageStory = storyMocks(auditLogsMocks, { layout: 'app' });
  * Route: `/audit-logs`.
  */
 const meta = {
-	title: 'Pages/Audit Logs',
+	title: 'Pages/Audit Logs/Overview',
 	tags: ['play'],
-	component: AuditLogs,
+	// `withAuthZPage` types the page's props as an index signature; the story's
+	// args are what the controls resolve to.
+	component: AuditLogs as ComponentType<AuditLogsArgs>,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
 } satisfies Meta<AuditLogsArgs>;
