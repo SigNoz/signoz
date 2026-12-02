@@ -5,11 +5,11 @@ import { UseCopyLogLink } from 'hooks/logs/types';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
-import { AppState } from 'store/reducers';
 import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import APIError from 'types/api/error';
+import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { buildLog } from '../../__tests__/buildLog';
 import { useAuditLogsQuery } from '../useAuditLogsQuery';
@@ -24,6 +24,13 @@ type QueryBuilder = ReturnType<typeof useQueryBuilder>;
 
 const stagedQuery: Query = { ...initialQueriesMap.logs, id: 'query-a' };
 
+const GLOBAL_TIME_DEFAULTS = {
+	loading: false,
+	selectedTime: '15m',
+	isAutoRefreshDisabled: false,
+	selectedAutoRefreshInterval: '',
+} satisfies Omit<GlobalReducer, 'minTime' | 'maxTime'>;
+
 let timeRange = { minTime: 1_000, maxTime: 2_000 };
 let pageRows: Record<number, number> = {};
 let gate: Promise<void> | null = null;
@@ -31,7 +38,9 @@ const requests: Query[] = [];
 
 function Wrapper({ children }: { children: ReactNode }): JSX.Element {
 	return (
-		<AllTheProviders reduxState={{ globalTime: timeRange } as Partial<AppState>}>
+		<AllTheProviders
+			reduxState={{ globalTime: { ...GLOBAL_TIME_DEFAULTS, ...timeRange } }}
+		>
 			{children}
 		</AllTheProviders>
 	);
