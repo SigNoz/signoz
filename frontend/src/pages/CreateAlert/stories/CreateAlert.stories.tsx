@@ -19,13 +19,13 @@ const pageStory = storyMocks(createAlertMocks, { layout: 'app' });
 /**
  * The new rule builder: the query, the condition, the evaluation preview against
  * `query_range`, and the channels to notify. The mode control picks the alert
- * type.
+ * type. Gated on authz permissions.
  *
  * Route: `/alerts/new`.
  */
 const meta = {
-	title: 'Pages/Alerts/Create',
-	tags: ['play'],
+	title: 'Pages/Alerts/Create/Overview',
+	tags: ['authz', 'play'],
 	component: CreateAlertPage,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
@@ -49,6 +49,19 @@ export const SelectAlertType: Story = {
 /** A log-based alert, whose query section searches logs rather than metrics. */
 export const LogsAlert: Story = {
 	args: { alertMode: 'logs' },
+};
+
+/**
+ * An AI traces alert, whose query section has only the AI Query Builder tab,
+ * querying traces.
+ */
+export const AITracesAlert: Story = {
+	args: { alertMode: 'ai-traces' },
+};
+
+/** Create an alert from the AI explorer: an AI traces alert counting the explorer's query. */
+export const AITracesAlertFromExplorer: Story = {
+	args: { alertMode: 'ai-traces-explorer' },
 };
 
 /**

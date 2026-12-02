@@ -6,17 +6,17 @@ import logEvent from 'api/common/logEvent';
 import PromQLIcon from 'assets/Dashboard/PromQl';
 import { QueryBuilderV2 } from 'components/QueryBuilderV2/QueryBuilderV2';
 import { ALERTS_DATA_SOURCE_MAP } from 'constants/alerts';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { QBShortcuts } from 'constants/shortcuts/QBShortcuts';
 import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { isEmpty } from 'lodash-es';
-import { Atom, Terminal } from '@signozhq/icons';
+import { Atom, Brain, Terminal } from '@signozhq/icons';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EQueryType } from 'types/common/dashboard';
 
+import AIQuerySection from './AIQuerySection';
 import ChQuerySection from './ChQuerySection';
 import PromqlSection from './PromqlSection';
 
@@ -70,7 +70,6 @@ function QuerySection({
 			}}
 			showTraceOperator={alertType === AlertTypes.TRACES_BASED_ALERT}
 			showFunctions={alertType === AlertTypes.LOGS_BASED_ALERT}
-			version={ENTITY_VERSION_V5}
 			onSignalSourceChange={handleSignalSourceChange}
 			signalSourceChangeEnabled
 		/>
@@ -146,6 +145,29 @@ function QuerySection({
 			),
 			key: EQueryType.CLICKHOUSE,
 			disabled: isAnomalyDetection,
+		},
+	];
+
+	const aiTabs = [
+		{
+			label: (
+				<Tooltip title="AI Query Builder">
+					<Button className="nav-btns" data-testid="ai-query-builder-tab">
+						<Brain size={14} />
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							AI Query Builder
+						</Typography>
+					</Button>
+				</Tooltip>
+			),
+			key: EQueryType.AI_QUERY_BUILDER,
 		},
 	];
 
@@ -262,6 +284,7 @@ function QuerySection({
 			case AlertTypes.TRACES_BASED_ALERT:
 			case AlertTypes.LOGS_BASED_ALERT:
 			case AlertTypes.EXCEPTIONS_BASED_ALERT:
+			case AlertTypes.AI_TRACES_BASED_ALERT:
 				return (
 					<div className="alert-tabs">
 						<Tabs
@@ -287,7 +310,7 @@ function QuerySection({
 									/>
 								</span>
 							}
-							items={tabs}
+							items={typ === AlertTypes.AI_TRACES_BASED_ALERT ? aiTabs : tabs}
 						/>
 					</div>
 				);
@@ -325,6 +348,9 @@ function QuerySection({
 		}
 		if (c === EQueryType.QUERY_BUILDER) {
 			return renderMetricUI();
+		}
+		if (c === EQueryType.AI_QUERY_BUILDER) {
+			return <AIQuerySection panelType={panelType} />;
 		}
 		return null;
 	};
