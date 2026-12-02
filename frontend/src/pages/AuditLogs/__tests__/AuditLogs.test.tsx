@@ -6,6 +6,7 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
+import { QueryKey } from 'react-query';
 import { Warning } from 'types/api';
 
 import AuditLogs from '..';
@@ -58,22 +59,21 @@ jest.mock('react-query', () => ({
 
 const KEY = ['audit-key'];
 
-function mockQuery(isFetching: boolean, warning?: Warning): void {
-	jest
-		.mocked(useAuditLogsQuery)
-		.mockImplementation(({ listAuditLogsKeyRef }) => {
-			// eslint-disable-next-line no-param-reassign
-			listAuditLogsKeyRef.current = KEY;
-			return {
-				logs: [],
-				isLoading: false,
-				isFetching,
-				isError: false,
-				error: null,
-				warning,
-				onEndReached: jest.fn(),
-			};
-		});
+function mockQuery(
+	isFetching: boolean,
+	warning?: Warning,
+	queryKey: QueryKey = KEY,
+): void {
+	jest.mocked(useAuditLogsQuery).mockReturnValue({
+		logs: [],
+		isLoading: false,
+		isFetching,
+		isError: false,
+		error: null,
+		warning,
+		queryKey,
+		onEndReached: jest.fn(),
+	});
 }
 
 beforeEach(() => {
@@ -93,7 +93,7 @@ describe('AuditLogs cancelling a query', () => {
 		expect(screen.queryByTestId('results')).not.toBeInTheDocument();
 	});
 
-	it('shows the results again when a new fetch starts', async () => {
+	it('keeps the cancelled placeholder while the query key stays', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		mockQuery(true);
 		const { rerender } = render(<AuditLogs />);
@@ -101,8 +101,17 @@ describe('AuditLogs cancelling a query', () => {
 
 		mockQuery(false);
 		rerender(<AuditLogs />);
+
 		expect(screen.getByTestId('query-cancelled')).toBeInTheDocument();
+	});
+
+	it('shows the results again when the query key changes', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		mockQuery(true);
+		const { rerender } = render(<AuditLogs />);
+		await user.click(screen.getByTestId('audit-logs-run-query-btn-cancel'));
+
+		mockQuery(true, undefined, ['next-audit-key']);
 		rerender(<AuditLogs />);
 
 		expect(screen.getByTestId('results')).toBeInTheDocument();

@@ -12,6 +12,7 @@ import TanStackTable, {
 } from 'components/TanStackTableView';
 
 import { AuditLog } from '../types';
+import { RAW_FIELDS } from '../constants';
 import { getAuditFieldValue, getRowHoverColor } from '../utils';
 
 import styles from './QueryResults.module.scss';
@@ -44,12 +45,14 @@ export function QueryResults({
 	error,
 	onEndReached,
 }: QueryResultsProps): JSX.Element {
-	const { columns, fontSize, rawFields } = useAuditLogColumns();
+	const columns = useAuditLogColumns();
 	const isDarkMode = useIsDarkMode();
 	const format = useAuditLogsOptionsStore((state) => state.format);
 	const maxLines = useAuditLogsOptionsStore((state) => state.maxLines);
+	const fontSize = useAuditLogsOptionsStore((state) => state.fontSize);
 
-	const ref = useRef<TanStackTableHandle | VirtuosoHandle>(null);
+	const tableRef = useRef<TanStackTableHandle>(null);
+	const listRef = useRef<VirtuosoHandle>(null);
 
 	const { activeLog, handleSetActiveLog, handleCloseLogDetail, onAddToQuery } =
 		useAuditLogDetail();
@@ -65,7 +68,10 @@ export function QueryResults({
 	const showEmpty = !showLoading && !showError && logs.length === 0;
 	const showTable = !showLoading && !showError && logs.length > 0;
 
-	const handleScrollToLog = useScrollToLog({ logs, virtuosoRef: ref });
+	const handleScrollToLog = useScrollToLog({
+		logs,
+		virtuosoRef: format === 'table' ? tableRef : listRef,
+	});
 
 	const getItemContent = useCallback(
 		(_: number, log: AuditLog) => {
@@ -76,7 +82,7 @@ export function QueryResults({
 							data={log}
 							isActiveLog={activeLog?.id === log.id}
 							linesPerRow={maxLines}
-							selectedFields={rawFields}
+							selectedFields={RAW_FIELDS}
 							getFieldValue={getAuditFieldValue}
 							showCopyLink
 							fontSize={fontSize}
@@ -94,7 +100,7 @@ export function QueryResults({
 							isActiveLog={activeLog?.id === log.id}
 							activeLog={activeLog}
 							linesPerRow={maxLines}
-							selectedFields={rawFields}
+							selectedFields={RAW_FIELDS}
 							getFieldValue={getAuditFieldValue}
 							showCopyLink
 							fontSize={fontSize}
@@ -111,7 +117,6 @@ export function QueryResults({
 			format,
 			maxLines,
 			fontSize,
-			rawFields,
 			activeLog,
 			handleSetActiveLog,
 			handleCloseLogDetail,
@@ -187,7 +192,7 @@ export function QueryResults({
 				>
 					{format === 'table' ? (
 						<TanStackTable<AuditLog>
-							ref={ref as React.Ref<TanStackTableHandle>}
+							ref={tableRef}
 							testId="audit-logs-table"
 							columns={columns}
 							data={logs}
@@ -215,7 +220,7 @@ export function QueryResults({
 								<Virtuoso
 									data-testid="logs-list-virtuoso-scroller"
 									key={deeplinkActiveLogIndex || 'logs-virtuoso'}
-									ref={ref as React.Ref<VirtuosoHandle>}
+									ref={listRef}
 									initialTopMostItemIndex={
 										deeplinkActiveLogIndex !== -1 ? deeplinkActiveLogIndex : 0
 									}

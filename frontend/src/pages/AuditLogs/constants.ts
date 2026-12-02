@@ -1,5 +1,6 @@
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { TableColumnDef } from 'components/TanStackTableView';
+import { IField } from 'types/api/logs/fields';
 
 import { AuditLog } from './types';
 
@@ -33,3 +34,9 @@ export const COLUMN_STATIC_OPTIONS: Pick<
 	enableRemove: false,
 	canBeHidden: false,
 };
+
+export const RAW_FIELDS: IField[] = AUDIT_FIELD_KEYS.map(({ name }) => ({
+	name,
+	type: '',
+	dataType: '',
+}));
