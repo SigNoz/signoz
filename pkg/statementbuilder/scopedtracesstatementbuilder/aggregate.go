@@ -118,9 +118,9 @@ func CondCount(key *telemetrytypes.TelemetryFieldKey, op qbtypes.FilterOperator,
 
 // Reduce renders <fn>(<value>) over a resolved numeric attribute value.
 func Reduce(fn AggFunc, valueKey *telemetrytypes.TelemetryFieldKey) Aggregate {
-	return Aggregate{keys: []*telemetrytypes.TelemetryFieldKey{valueKey}, render: func(ctx context.Context, q qbtypes.QueryInfo, cols *columnResolver, _ *predicateResolver) (string, error) {
+	return Aggregate{keys: []*telemetrytypes.TelemetryFieldKey{valueKey}, render: func(ctx context.Context, q qbtypes.QueryInfo, cols *columnResolver, preds *predicateResolver) (string, error) {
 		v, err := cols.ValueFor(ctx, q, valueKey, telemetrytypes.FieldDataTypeFloat64)
-		return fmt.Sprintf("%s(%s)", fn, v), err
+		return fmt.Sprintf("%s(%s)", fn, preds.valueInScope(v)), err
 	}}
 }
 
@@ -184,14 +184,14 @@ func UniqCount(valueKey *telemetrytypes.TelemetryFieldKey, dt telemetrytypes.Fie
 // SumOfKeys renders coalesce(sum(<v1>), 0) + coalesce(sum(<v2>), 0) + …; coalesced
 // because a key absent from every span sums to NULL and NULL + n = NULL.
 func SumOfKeys(dt telemetrytypes.FieldDataType, valueKeys ...*telemetrytypes.TelemetryFieldKey) Aggregate {
-	return Aggregate{keys: valueKeys, render: func(ctx context.Context, q qbtypes.QueryInfo, cols *columnResolver, _ *predicateResolver) (string, error) {
+	return Aggregate{keys: valueKeys, render: func(ctx context.Context, q qbtypes.QueryInfo, cols *columnResolver, preds *predicateResolver) (string, error) {
 		parts := make([]string, 0, len(valueKeys))
 		for _, k := range valueKeys {
 			v, err := cols.ValueFor(ctx, q, k, dt)
 			if err != nil {
 				return "", err
 			}
-			parts = append(parts, fmt.Sprintf("coalesce(sum(%s), 0)", v))
+			parts = append(parts, fmt.Sprintf("coalesce(sum(%s), 0)", preds.valueInScope(v)))
 		}
 		return strings.Join(parts, " + "), nil
 	}}
