@@ -193,10 +193,10 @@ func TestNewSpanListPage_AIUsage_RanksByTokensWhenNoListedSpanHasACost(t *testin
 	//                  └─ fetch (100 tokens)
 	skeleton := buildSkeleton(
 		skeletonSpec{id: "agent"},
-		skeletonSpec{id: "plan", parent: "agent", usage: &AISpanUsage{Cost: value(0.5)}},
+		skeletonSpec{id: "plan", parent: "agent", usage: AISpanUsage{Cost: value(0.5)}},
 		skeletonSpec{id: "tools", parent: "agent"},
-		skeletonSpec{id: "search", parent: "tools", usage: &AISpanUsage{InputTokens: value(10)}},
-		skeletonSpec{id: "fetch", parent: "tools", usage: &AISpanUsage{InputTokens: value(100)}},
+		skeletonSpec{id: "search", parent: "tools", usage: AISpanUsage{InputTokens: value(10)}},
+		skeletonSpec{id: "fetch", parent: "tools", usage: AISpanUsage{InputTokens: value(100)}},
 	)
 
 	page, err := NewSpanListPage(skeleton, &SpanListQuery{Scope: SpanScopeChildren, ScopeSpanID: "tools", View: SpanListViewAIUsage, Limit: 50})
