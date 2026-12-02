@@ -14,14 +14,14 @@ import {
 	metricMetadataResponse,
 } from './__story_mockdata__/metrics';
 import {
-	autocompleteKeysResponse,
-	autocompleteValuesResponse,
+	attributeKeysFor,
+	attributeValuesFor,
 } from './__story_mockdata__/queryBuilderAutocomplete';
 import { QUERY_BUILDER_METRICS } from './__story_mockdata__/queryBuilderMetrics';
 
 /**
- * The v5 keys list, served from the per-signal fixture so the group-by and
- * order-by filters open on the product's keys. A context prefix in
+ * The v5 keys list, served from the shared per-signal fixture so the group-by
+ * and order-by filters open on the product's keys. A context prefix in
  * `searchText` narrows to that context the way the backend does.
  */
 const fieldKeysResponseForSignal = (
@@ -31,11 +31,9 @@ const fieldKeysResponseForSignal = (
 	const context = Object.values(TelemetrytypesFieldContextDTO).find(
 		(ctx) => ctx && searchText.toLowerCase().startsWith(`${ctx}.`),
 	);
-	const keys = (
-		autocompleteKeysResponse(
-			SIGNAL_TO_DATA_SOURCE[signal as TelemetrytypesSignalDTO] ?? DataSource.LOGS,
-			context ? searchText.slice(context.length + 1) : searchText,
-		).data.attributeKeys ?? []
+	const keys = attributeKeysFor(
+		SIGNAL_TO_DATA_SOURCE[signal as TelemetrytypesSignalDTO] ?? DataSource.LOGS,
+		context ? searchText.slice(context.length + 1) : searchText,
 	).map((attribute) => ({
 		name: attribute.key,
 		signal: signal as TelemetrytypesSignalDTO,
@@ -63,8 +61,9 @@ const fieldKeysResponseForSignal = (
 };
 
 /**
- * The query builder's keys, values and metrics, so every filter input opens on a
- * usable list. A page that wants its own still declares them and wins.
+ * The query builder's field keys and values, metrics list and metadata, so a
+ * page that reaches the query builder opens on usable lists. A page that wants
+ * its own data still declares it and wins.
  */
 export const queryBuilderHandlers = [
 	rest.get('http://localhost/api/v1/fields/keys', (req, res, ctx) =>
@@ -102,10 +101,10 @@ export const queryBuilderHandlers = [
 				ctx.status(200),
 				ctx.json(
 					fieldValuesResponse(
-						autocompleteValuesResponse(
+						attributeValuesFor(
 							req.url.searchParams.get('name'),
 							req.url.searchParams.get('searchText') ?? '',
-						).data.stringAttributeValues ?? [],
+						),
 					),
 				),
 			),
