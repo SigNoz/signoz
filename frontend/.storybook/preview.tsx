@@ -191,7 +191,6 @@ const preview: Preview = {
 						'Onboarding',
 						['Questionnaire', 'Add Data Source'],
 						'Audit Logs',
-						['Overview', 'Authz'],
 						'Settings',
 						[
 							'Workspace',
