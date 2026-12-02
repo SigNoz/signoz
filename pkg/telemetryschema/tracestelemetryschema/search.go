@@ -4,9 +4,10 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/huandu/go-sqlbuilder"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/huandu/go-sqlbuilder"
 )
 
 // jsonTokenPattern matches each quoted string and each bare number or boolean of a JSON text.
