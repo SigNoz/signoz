@@ -1,8 +1,5 @@
 import { useCallback, useMemo } from 'react';
-
-interface LogWithId {
-	id: string;
-}
+import { LogWithId } from 'hooks/logs/types';
 
 interface UseLogNavigationParams<T extends LogWithId> {
 	logs?: T[];
