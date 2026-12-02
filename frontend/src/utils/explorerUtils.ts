@@ -95,6 +95,7 @@ export const explorerViewToPanelType = {
 	[ExplorerViews.TIMESERIES]: PANEL_TYPES.TIME_SERIES,
 	[ExplorerViews.TRACE]: PANEL_TYPES.TRACE,
 	[ExplorerViews.TABLE]: PANEL_TYPES.TABLE,
+	[ExplorerViews.PATTERNS]: PANEL_TYPES.LIST,
 } as Record<ExplorerViews, PANEL_TYPES>;
 
 /**

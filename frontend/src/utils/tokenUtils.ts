@@ -78,6 +78,7 @@ export function isFunctionToken(tokenType: number): boolean {
 		FilterQueryLexer.HASALL,
 		FilterQueryLexer.HASTOKEN,
 		FilterQueryLexer.SEARCH,
+		FilterQueryLexer.PATTERN_CALL,
 	].includes(tokenType);
 }
 

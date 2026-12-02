@@ -50,6 +50,7 @@ export enum QueryParams {
 	tab = 'tab',
 	thresholds = 'thresholds',
 	selectedExplorerView = 'selectedExplorerView',
+	logsExplorerView = 'logsExplorerView',
 	variables = 'variables',
 	version = 'version',
 	source = 'source',
