@@ -467,5 +467,34 @@ describe('convertV5ResponseToLegacy', () => {
 			const data = (result.payload.data.result[0].list?.[0] as any)?.data ?? {};
 			expect('body' in data).toBe(false);
 		});
+
+		const getRowData = (
+			result: ReturnType<typeof convertV5ResponseToLegacy>,
+		): Record<string, unknown> =>
+			(result.payload.data.result[0].list?.[0] as any)?.data ?? {};
+
+		it('lifts resource.attributes onto resource', () => {
+			const result = makeRawResult([
+				{
+					timestamp: '2026-07-21T00:00:00Z',
+					data: {
+						resource: { attributes: { 'signoz.resource.kind': 'dashboard' } },
+					},
+				},
+			]);
+
+			expect(getRowData(result).resource).toStrictEqual({
+				'signoz.resource.kind': 'dashboard',
+			});
+		});
+
+		it('leaves a flat resource unchanged', () => {
+			const resource = { 'service.name': 'signoz' };
+			const result = makeRawResult([
+				{ timestamp: '2026-07-21T00:00:00Z', data: { resource } },
+			]);
+
+			expect(getRowData(result).resource).toStrictEqual(resource);
+		});
 	});
 });
