@@ -1085,6 +1085,15 @@ func (aH *APIHandler) getFeatureFlags(w http.ResponseWriter, r *http.Request) {
 		Route:      "",
 	})
 
+	useNotificationTemplate := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureUseNotificationTemplate, evalCtx)
+	featureSet = append(featureSet, &licensetypes.Feature{
+		Name:       valuer.NewString(flagger.FeatureUseNotificationTemplate.String()),
+		Active:     useNotificationTemplate,
+		Usage:      0,
+		UsageLimit: -1,
+		Route:      "",
+	})
+
 	aH.Respond(w, featureSet)
 }
 

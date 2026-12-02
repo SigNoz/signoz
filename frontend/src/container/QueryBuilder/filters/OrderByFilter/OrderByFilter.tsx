@@ -20,9 +20,9 @@ export function OrderByFilter({
 	query,
 	onChange,
 	isRawQuery = false,
-	entityVersion,
 	isNewQueryV2 = false,
 	placeholder,
+	panelType,
 }: OrderByFilterProps): JSX.Element {
 	const getPopupContainer = useSelectPopupContainer();
 	const {
@@ -33,7 +33,7 @@ export function OrderByFilter({
 		createOptions,
 		handleChange,
 		handleSearchKeys,
-	} = useOrderByFilter({ query, onChange, entityVersion });
+	} = useOrderByFilter({ query, onChange });
 
 	const builderQueryType = useBuilderQueryType(query);
 	const { data: fieldKeys, isFetching } = useFieldKeysSuggestion(
@@ -52,8 +52,9 @@ export function OrderByFilter({
 
 	// Get parsed aggregation options using createAggregation only for QueryV2
 	const parsedAggregationOptions = useMemo(
-		() => (isNewQueryV2 ? getParsedAggregationOptionsForOrderBy(query) : []),
-		[query, isNewQueryV2],
+		() =>
+			isNewQueryV2 ? getParsedAggregationOptionsForOrderBy(query, panelType) : [],
+		[query, isNewQueryV2, panelType],
 	);
 
 	const optionsData = useMemo(() => {
