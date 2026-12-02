@@ -269,22 +269,20 @@ func (skeleton *TraceSkeleton) treeStats(i int32) SpanTreeStats {
 
 // serviceStats totals the spans of each service, the service with the most own time first.
 func (skeleton *TraceSkeleton) serviceStats() []TraceServiceStats {
-	byService := make(map[uint32]*TraceServiceStats)
+	services := make([]TraceServiceStats, 0)
+	positionOf := make(map[uint32]int)
 	for i := range int32(skeleton.len()) {
-		service, ok := byService[skeleton.services[i]]
+		position, ok := positionOf[skeleton.services[i]]
 		if !ok {
-			service = &TraceServiceStats{ServiceName: skeleton.stringTable[skeleton.services[i]]}
-			byService[skeleton.services[i]] = service
+			position = len(services)
+			positionOf[skeleton.services[i]] = position
+			services = append(services, TraceServiceStats{ServiceName: skeleton.stringTable[skeleton.services[i]]})
 		}
-		service.SpanCount++
-		service.OwnTimeNano += skeleton.ownTime[i]
+		services[position].SpanCount++
+		services[position].OwnTimeNano += skeleton.ownTime[i]
 		if skeleton.hasError[i] {
-			service.ErrorSpanCount++
+			services[position].ErrorSpanCount++
 		}
-	}
-	services := make([]TraceServiceStats, 0, len(byService))
-	for _, service := range byService {
-		services = append(services, *service)
 	}
 	slices.SortFunc(services, func(a, b TraceServiceStats) int {
 		return cmp.Or(cmp.Compare(b.OwnTimeNano, a.OwnTimeNano), strings.Compare(a.ServiceName, b.ServiceName))
