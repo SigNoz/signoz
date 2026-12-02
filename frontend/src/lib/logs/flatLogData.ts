@@ -1,9 +1,7 @@
 import { defaultTo } from 'lodash-es';
 import { ILog, ILogBody } from 'types/api/logs/log';
 
-export function FlatLogData<T extends object>(
-	logData: T,
-): Record<string, string> {
+export function FlatLogData(logData: object): Record<string, string> {
 	const log = logData as Record<string, never>;
 	const flattenLogObject: Record<string, string> = {};
 

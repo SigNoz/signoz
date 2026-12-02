@@ -134,14 +134,14 @@ type ListLogViewProps<T extends LogRowData> = {
 		log: T,
 		selectedTab?: (typeof VIEW_TYPES)[keyof typeof VIEW_TYPES],
 	) => void;
-	onAddToQuery?: AddToQueryHOCProps['onAddToQuery'];
+	onAddToQuery: AddToQueryHOCProps['onAddToQuery'];
 	activeLog?: T | null;
 	linesPerRow: number;
 	fontSize: FontSize;
 	handleChangeSelectedView?: ChangeViewFunctionType;
 	isActiveLog?: boolean;
 	onClearActiveLog?: () => void;
-	showActions?: boolean;
+	showCopyLink?: boolean;
 	getFieldValue?: (log: T, fieldName: string) => unknown;
 };
 
@@ -155,7 +155,7 @@ function ListLogView<T extends LogRowData>({
 	fontSize,
 	isActiveLog,
 	onClearActiveLog,
-	showActions = false,
+	showCopyLink = false,
 	getFieldValue,
 }: ListLogViewProps<T>): JSX.Element {
 	const flattenLogData = useMemo(() => FlatLogData(logData), [logData]);
@@ -164,7 +164,7 @@ function ListLogView<T extends LogRowData>({
 	const { isHighlighted, isLogsExplorerPage, onLogCopy } = useCopyLogLink(
 		logData.id,
 	);
-	const showActionButtons = isLogsExplorerPage || showActions;
+	const shouldShowActions = isLogsExplorerPage || showCopyLink;
 
 	const isDarkMode = useIsDarkMode();
 
@@ -274,7 +274,7 @@ function ListLogView<T extends LogRowData>({
 					</div>
 				</div>
 
-				{showActionButtons && (
+				{shouldShowActions && (
 					<LogLinesActionButtons
 						handleShowContext={isLogsExplorerPage ? handleShowContext : undefined}
 						onLogCopy={onLogCopy}
