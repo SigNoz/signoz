@@ -169,7 +169,7 @@ function ListAlertRules(): JSX.Element {
 			{
 				id: 'actions',
 				header: (): JSX.Element => (
-					<span style={{ textAlign: 'right', display: 'block' }}>Actions</span>
+					<span className={styles.actionsColumn}>Actions</span>
 				),
 				accessorKey: 'id',
 				width: { fixed: '80px', ignoreLastColumnFill: true },
