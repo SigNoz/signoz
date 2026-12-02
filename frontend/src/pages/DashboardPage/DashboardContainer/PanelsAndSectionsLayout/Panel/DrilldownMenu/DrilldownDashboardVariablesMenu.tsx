@@ -1,4 +1,5 @@
 import { ArrowLeft, Plus, Settings, X } from '@signozhq/icons';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import {
 	type DrilldownVariableAction,
@@ -47,29 +48,36 @@ function DrilldownDashboardVariablesMenu({
 				options={{ overflow: { x: 'hidden' } }}
 			>
 				<>
-					{actions.map(({ fieldName, fieldValue, kind, onClick }) => (
-						<ContextMenu.Item
-							key={fieldName}
-							icon={ICON_BY_KIND[kind]}
-							onClick={onClick}
-						>
-							{kind === DrilldownVariableActionKind.Unset && (
-								<span data-testid="drilldown-var-unset">
-									Unset <strong>${fieldName}</strong>
-								</span>
-							)}
-							{kind === DrilldownVariableActionKind.Set && (
-								<span data-testid="drilldown-var-set">
-									Set <strong>${fieldName}</strong> to <strong>{fieldValue}</strong>
-								</span>
-							)}
-							{kind === DrilldownVariableActionKind.Create && (
-								<span data-testid="drilldown-var-create">
-									Create var <strong>${fieldName}</strong>:<strong>{fieldValue}</strong>
-								</span>
-							)}
-						</ContextMenu.Item>
-					))}
+					{actions.map(
+						({ fieldName, fieldValue, kind, onClick, disabledTooltip }) => (
+							<Tooltip key={fieldName} title={disabledTooltip} side="right">
+								<div>
+									<ContextMenu.Item
+										icon={ICON_BY_KIND[kind]}
+										onClick={onClick}
+										disabled={!!disabledTooltip}
+									>
+										{kind === DrilldownVariableActionKind.Unset && (
+											<span data-testid="drilldown-var-unset">
+												Unset <strong>${fieldName}</strong>
+											</span>
+										)}
+										{kind === DrilldownVariableActionKind.Set && (
+											<span data-testid="drilldown-var-set">
+												Set <strong>${fieldName}</strong> to <strong>{fieldValue}</strong>
+											</span>
+										)}
+										{kind === DrilldownVariableActionKind.Create && (
+											<span data-testid="drilldown-var-create">
+												Create var <strong>${fieldName}</strong>:
+												<strong>{fieldValue}</strong>
+											</span>
+										)}
+									</ContextMenu.Item>
+								</div>
+							</Tooltip>
+						),
+					)}
 				</>
 			</OverlayScrollbar>
 		</>

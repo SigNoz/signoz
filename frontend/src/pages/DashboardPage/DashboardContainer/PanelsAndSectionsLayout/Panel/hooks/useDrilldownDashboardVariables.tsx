@@ -42,6 +42,8 @@ export interface DrilldownVariableAction {
 	kind: DrilldownVariableActionKind;
 	/** Applies the action and closes the popover. */
 	onClick: () => void;
+	/** Why the action can't run; the entry renders disabled with it. */
+	disabledTooltip?: string;
 }
 
 export interface UseDrilldownDashboardVariablesApi {
@@ -74,7 +76,7 @@ export function useDrilldownDashboardVariables({
 	const setVariableValue = useDashboardStore((state) => state.setVariableValue);
 	const { patchAsync } = useOptimisticPatch();
 	// Create writes the dashboard spec; Set/Unset only change this view's selection.
-	const { isEditable } = useDashboardEditContext();
+	const { isEditable, editDisabledTooltip } = useDashboardEditContext();
 
 	const fieldVariables = useMemo<[string, string | number][]>(
 		() =>
@@ -142,57 +144,54 @@ export function useDrilldownDashboardVariables({
 
 	const actions = useMemo<DrilldownVariableAction[]>(
 		() =>
-			fieldVariables
-				.map(([fieldName, fieldValue]) => {
-					const existing = dynamicVariables.find(
-						(v) => v.dynamicAttribute === fieldName,
-					);
-					if (!existing) {
-						if (!isEditable) {
-							return null;
-						}
-						return {
-							fieldName,
-							fieldValue,
-							kind: DrilldownVariableActionKind.Create,
-							onClick: (): void => {
-								void handleCreate(fieldName, fieldValue);
-							},
-						};
-					}
-
-					const current = selection[existing.name]?.value;
-					const isSame = Array.isArray(current)
-						? current.length === 1 && current[0] === fieldValue
-						: current === fieldValue;
-
-					// Multi-select values must be arrays (a scalar renders as empty in the selector).
-					const cleared = existing.multiSelect ? [] : '';
-					const assigned = existing.multiSelect ? [fieldValue] : fieldValue;
-
+			fieldVariables.map(([fieldName, fieldValue]) => {
+				const existing = dynamicVariables.find(
+					(v) => v.dynamicAttribute === fieldName,
+				);
+				if (!existing) {
 					return {
 						fieldName,
 						fieldValue,
-						kind: isSame
-							? DrilldownVariableActionKind.Unset
-							: DrilldownVariableActionKind.Set,
+						kind: DrilldownVariableActionKind.Create,
 						onClick: (): void => {
-							void logEvent(DashboardDetailEvents.DrilldownAction, {
-								action: 'setVariable',
-								dashboardId,
-							});
-							setSelection(existing.name, {
-								value: isSame ? cleared : assigned,
-								allSelected: false,
-							});
-							onClose();
+							void handleCreate(fieldName, fieldValue);
 						},
+						disabledTooltip: isEditable ? undefined : editDisabledTooltip,
 					};
-				})
-				.filter((action): action is DrilldownVariableAction => action !== null),
+				}
+
+				const current = selection[existing.name]?.value;
+				const isSame = Array.isArray(current)
+					? current.length === 1 && current[0] === fieldValue
+					: current === fieldValue;
+
+				// Multi-select values must be arrays (a scalar renders as empty in the selector).
+				const cleared = existing.multiSelect ? [] : '';
+				const assigned = existing.multiSelect ? [fieldValue] : fieldValue;
+
+				return {
+					fieldName,
+					fieldValue,
+					kind: isSame
+						? DrilldownVariableActionKind.Unset
+						: DrilldownVariableActionKind.Set,
+					onClick: (): void => {
+						void logEvent(DashboardDetailEvents.DrilldownAction, {
+							action: 'setVariable',
+							dashboardId,
+						});
+						setSelection(existing.name, {
+							value: isSame ? cleared : assigned,
+							allSelected: false,
+						});
+						onClose();
+					},
+				};
+			}),
 		[
 			fieldVariables,
 			isEditable,
+			editDisabledTooltip,
 			dynamicVariables,
 			selection,
 			setSelection,
