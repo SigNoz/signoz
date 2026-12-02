@@ -14496,8 +14496,9 @@ paths:
       x-signoz-stability: alpha
   /api/v1/channels:
     get:
-      deprecated: false
-      description: This endpoint lists all notification channels for the organization
+      deprecated: true
+      description: 'Deprecated: use GET /api/v2/notification_channels instead. This
+        endpoint lists all notification channels for the organization'
       operationId: ListChannels
       responses:
         "200":
@@ -14544,8 +14545,9 @@ paths:
       - channels
       x-signoz-stability: alpha
     post:
-      deprecated: false
-      description: This endpoint creates a notification channel
+      deprecated: true
+      description: 'Deprecated: use POST /api/v2/notification_channels instead. This
+        endpoint creates a notification channel'
       operationId: CreateChannel
       requestBody:
         content:
@@ -14602,8 +14604,9 @@ paths:
       x-signoz-stability: alpha
   /api/v1/channels/{id}:
     delete:
-      deprecated: false
-      description: This endpoint deletes a notification channel by ID
+      deprecated: true
+      description: 'Deprecated: use DELETE /api/v2/notification_channels/{id} instead.
+        This endpoint deletes a notification channel by ID'
       operationId: DeleteChannelByID
       parameters:
       - in: path
@@ -14648,8 +14651,9 @@ paths:
       - channels
       x-signoz-stability: alpha
     get:
-      deprecated: false
-      description: This endpoint returns a notification channel by ID
+      deprecated: true
+      description: 'Deprecated: use GET /api/v2/notification_channels/{id} instead.
+        This endpoint returns a notification channel by ID'
       operationId: GetChannelByID
       parameters:
       - in: path
@@ -14706,8 +14710,9 @@ paths:
       - channels
       x-signoz-stability: alpha
     put:
-      deprecated: false
-      description: This endpoint updates a notification channel by ID
+      deprecated: true
+      description: 'Deprecated: use PUT /api/v2/notification_channels/{id} instead.
+        This endpoint updates a notification channel by ID'
       operationId: UpdateChannelByID
       parameters:
       - in: path
@@ -14764,8 +14769,9 @@ paths:
       x-signoz-stability: alpha
   /api/v1/channels/test:
     post:
-      deprecated: false
-      description: This endpoint tests a notification channel by sending a test notification
+      deprecated: true
+      description: 'Deprecated: use POST /api/v2/notification_channels/test instead.
+        This endpoint tests a notification channel by sending a test notification'
       operationId: TestChannel
       requestBody:
         content:
