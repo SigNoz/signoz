@@ -7,6 +7,8 @@ import RouteTab from 'components/RouteTab';
 import Spinner from 'components/Spinner';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
+import { useAssistantActiveView } from 'container/AIAssistant/pageContext/hooks/useAssistantActiveView';
+import { useAssistantState } from 'container/AIAssistant/pageContext/hooks/useAssistantState';
 import { CreateAlertProvider } from 'container/CreateAlert/context';
 import {
 	getAlertTypeFromAlertDef,
@@ -35,6 +37,21 @@ function AlertDetails(): JSX.Element {
 
 	const { isLoading, isError, ruleId, isValidRuleId, alertDetailsResponse } =
 		useGetAlertRuleDetails();
+
+	useAssistantState(() =>
+		ruleId
+			? {
+					root: {
+						kind: 'alert',
+						resourceId: ruleId,
+						resourceName: alertRuleName ?? alertDetailsResponse?.data?.alert,
+					},
+				}
+			: null,
+	);
+	useAssistantActiveView(
+		pathname === ROUTES.ALERT_HISTORY ? 'history' : 'overview',
+	);
 
 	const isTestAlert = useMemo(() => {
 		return params.get(QueryParams.isTestAlert) === 'true';

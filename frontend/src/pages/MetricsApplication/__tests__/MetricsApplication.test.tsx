@@ -1,5 +1,8 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
-import { getCurrentLocation } from 'lib/router/navigation';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
+import { back, getCurrentLocation } from 'lib/router/navigation';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
 import MetricsApplication from '../MetricsApplication';
@@ -45,5 +48,37 @@ describe('MetricsApplication', () => {
 			expect(pathname).toBe('/services/api%2Fworker');
 			expect(new URLSearchParams(search).get('tab')).toBe('DB_CALL_METRICS');
 		});
+	});
+
+	it('sends the service and the tab a deep link opens, and follows back navigation', async () => {
+		const user = userEvent.setup();
+		render(<MetricsApplication />, undefined, {
+			initialRoute: '/services/checkout?tab=DB_CALL_METRICS',
+			routePath: ROUTES.SERVICE_METRICS,
+		});
+
+		expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
+			'db_calls',
+		]);
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.servicedetail,
+				activeViewPath: [],
+			})?.root,
+		).toStrictEqual({ kind: 'service', resourceId: 'checkout' });
+
+		await user.click(screen.getByRole('tab', { name: 'External Metrics' }));
+		await waitFor(() =>
+			expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
+				'external_calls',
+			]),
+		);
+
+		back();
+		await waitFor(() =>
+			expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
+				'db_calls',
+			]),
+		);
 	});
 });
