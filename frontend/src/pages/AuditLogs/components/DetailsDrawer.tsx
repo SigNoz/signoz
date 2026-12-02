@@ -5,13 +5,13 @@ import cx from 'classnames';
 import LogStateIndicator from 'components/Logs/LogStateIndicator/LogStateIndicator';
 import { FontSize } from 'container/OptionsMenu/types';
 import { DataViewer } from 'periscope/components/DataViewer';
+import { getBodyMessage } from 'lib/logs/logBody';
 
 import { DATE_TIME_FORMATS } from '@/constants/dateTimeFormats';
 import { useTimezone } from '@/providers/Timezone';
 
 import { AuditLog } from '../types';
 import {
-	getBody,
 	getOutcome,
 	getPrincipalEmail,
 	getResourceId,
@@ -100,7 +100,7 @@ export const DetailsDrawer = ({
 							severityNumber={activeLog.severity_number}
 							flush
 						/>
-						<span className={styles.logText}>{getBody(activeLog)}</span>
+						<span className={styles.logText}>{getBodyMessage(activeLog.body)}</span>
 					</div>
 					<DetailsField label="Principal" testId="audit-log-detail-principal">
 						<Typography
