@@ -19,9 +19,16 @@ export const QUICK_FILTER_SOURCE_TO_SIGNAL: Record<
 	[QuickFiltersSource.AUDIT_LOGS]: TelemetrytypesSignalDTO.logs,
 };
 
-export const QUICK_FILTER_SOURCE_TO_SOURCE: Partial<
-	Record<QuickFiltersSource, TelemetrytypesSourceDTO>
+export const QUICK_FILTER_SOURCE_TO_SOURCE: Record<
+	QuickFiltersSource,
+	TelemetrytypesSourceDTO | undefined
 > = {
+	[QuickFiltersSource.LOGS_EXPLORER]: undefined,
+	[QuickFiltersSource.TRACES_EXPLORER]: undefined,
+	[QuickFiltersSource.EXCEPTIONS]: undefined,
+	[QuickFiltersSource.API_MONITORING]: undefined,
+	[QuickFiltersSource.AI_OBSERVABILITY]: undefined,
 	[QuickFiltersSource.METER_EXPLORER]: TelemetrytypesSourceDTO.meter,
+	[QuickFiltersSource.INFRA_MONITORING]: undefined,
 	[QuickFiltersSource.AUDIT_LOGS]: TelemetrytypesSourceDTO.audit,
 };
