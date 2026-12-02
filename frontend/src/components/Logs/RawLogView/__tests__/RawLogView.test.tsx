@@ -7,7 +7,6 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 import { IField } from 'types/api/logs/fields';
-import { ILog } from 'types/api/logs/log';
 
 import { buildLog } from '../../__tests__/buildLog';
 import RawLogView from '..';
@@ -21,7 +20,7 @@ const field = (name: string): IField => ({ name, type: '', dataType: '' });
 const bodyField = [field('body')];
 
 function renderRow(
-	props: Partial<React.ComponentProps<typeof RawLogView<ILog>>> = {},
+	props: Partial<React.ComponentProps<typeof RawLogView>> = {},
 	route: string = ROUTES.LOGS_EXPLORER,
 ): void {
 	render(
@@ -76,28 +75,6 @@ describe('RawLogView content', () => {
 		});
 
 		expect(screen.getByTestId('logs-raw-row-log-1')).toHaveTextContent('NOTICE');
-	});
-
-	it('reads selected fields through getFieldValue when it is given', () => {
-		renderRow({
-			selectedFields: [field('custom.field'), field('body')],
-			getFieldValue: (_, fieldName) => `resolved:${fieldName}`,
-		});
-
-		expect(screen.getByTestId('logs-raw-row-log-1')).toHaveTextContent(
-			'resolved:custom.field',
-		);
-	});
-
-	it('skips a field the resolver returns nothing for', () => {
-		renderRow({
-			selectedFields: [field('missing'), field('body')],
-			getFieldValue: () => undefined,
-		});
-
-		expect(screen.getByTestId('logs-raw-row-log-1')).toHaveTextContent(
-			/^a log body$/,
-		);
 	});
 });
 
