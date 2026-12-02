@@ -1,5 +1,4 @@
 import {
-	DataShapeDTO,
 	type DataViewDTO,
 	type FieldRefDTO,
 	type SavedViewRefDTO,
@@ -14,6 +13,8 @@ import { getListQuery } from 'container/LogsExplorerViews/explorerUtils';
 import { getListViewQuery as getTracesListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import { mapCompositeQueryFromQuery } from 'lib/newQueryBuilder/queryBuilderMappers/mapCompositeQueryFromQuery';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+
+import { toDataShape } from './dataShapes';
 
 interface ExplorerView {
 	key: string;
@@ -77,15 +78,6 @@ export const EXPLORER_VIEWS: Partial<
 	},
 };
 
-const PANEL_SHAPES: Partial<Record<PANEL_TYPES, DataShapeDTO>> = {
-	[PANEL_TYPES.LIST]: DataShapeDTO.list,
-	[PANEL_TYPES.TRACE]: DataShapeDTO.list,
-	[PANEL_TYPES.TABLE]: DataShapeDTO.table,
-	[PANEL_TYPES.TIME_SERIES]: DataShapeDTO.timeseries,
-	[PANEL_TYPES.BAR]: DataShapeDTO.timeseries,
-	[PANEL_TYPES.VALUE]: DataShapeDTO.value,
-};
-
 /** The explorer's view as the user sees it; the query is the one that ran, as the panel fetches it. */
 export function toExplorerDataView({
 	view,
@@ -103,7 +95,7 @@ export function toExplorerDataView({
 		: undefined;
 	return {
 		key: view.key,
-		shape: PANEL_SHAPES[panelType] ?? DataShapeDTO.table,
+		shape: toDataShape(panelType),
 		signal: view.signal,
 		focused: true,
 		query: queries?.length
