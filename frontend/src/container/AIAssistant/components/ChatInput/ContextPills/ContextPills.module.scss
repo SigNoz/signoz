@@ -1,0 +1,6 @@
+.pills {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	padding: var(--spacing-4) var(--spacing-5) 0;
+}
