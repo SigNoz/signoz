@@ -52,15 +52,15 @@ describe('RawLogView action buttons', () => {
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
 	});
 
-	it('shows only copy link off the Logs Explorer route when showActions is set', () => {
-		renderRow({ showActions: true }, ROUTES.AUDIT_LOGS);
+	it('shows only copy link off the Logs Explorer route when showCopyLink is set', () => {
+		renderRow({ showCopyLink: true }, ROUTES.AUDIT_LOGS);
 
 		expect(screen.getByTestId('log-line-copy-link')).toBeInTheDocument();
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
 	});
 
-	it('hides the buttons for a read-only row even with showActions', () => {
-		renderRow({ showActions: true, isReadOnly: true }, ROUTES.AUDIT_LOGS);
+	it('hides the buttons for a read-only row even with showCopyLink', () => {
+		renderRow({ showCopyLink: true, isReadOnly: true }, ROUTES.AUDIT_LOGS);
 
 		expect(screen.queryByTestId('log-line-copy-link')).not.toBeInTheDocument();
 	});

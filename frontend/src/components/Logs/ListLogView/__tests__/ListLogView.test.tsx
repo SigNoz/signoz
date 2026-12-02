@@ -30,6 +30,7 @@ function renderRow(
 			fontSize={FontSize.SMALL}
 			selectedFields={[field('body')]}
 			onSetActiveLog={jest.fn()}
+			onAddToQuery={jest.fn()}
 			{...props}
 		/>,
 		undefined,
@@ -52,8 +53,8 @@ describe('ListLogView action buttons', () => {
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
 	});
 
-	it('shows only copy link off the Logs Explorer route when showActions is set', () => {
-		renderRow({ showActions: true }, ROUTES.AUDIT_LOGS);
+	it('shows only copy link off the Logs Explorer route when showCopyLink is set', () => {
+		renderRow({ showCopyLink: true }, ROUTES.AUDIT_LOGS);
 
 		expect(screen.getByTestId('log-line-copy-link')).toBeInTheDocument();
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
@@ -98,16 +99,6 @@ describe('ListLogView content', () => {
 		expect(screen.getByTestId('logs-list-row-log-1')).not.toHaveTextContent(
 			'missing',
 		);
-	});
-
-	it('renders without an add to query handler', () => {
-		renderRow({
-			selectedFields: [field('custom.field')],
-			getFieldValue: () => 'value',
-			onAddToQuery: undefined,
-		});
-
-		expect(screen.getByTestId('logs-list-row-log-1')).toHaveTextContent('value');
 	});
 });
 

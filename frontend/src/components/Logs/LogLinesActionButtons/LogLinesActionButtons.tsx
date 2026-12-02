@@ -42,7 +42,6 @@ function LogLinesActionButtons({
 }
 
 LogLinesActionButtons.defaultProps = {
-	handleShowContext: undefined,
 	customClassName: '',
 };
 

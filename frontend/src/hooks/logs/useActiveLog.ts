@@ -3,12 +3,10 @@ import { QueryParams } from 'constants/query';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { ILog } from 'types/api/logs/log';
 
-import { UseActiveLog } from './types';
+import { LogWithId, UseActiveLog } from './types';
 import { useAddToQuery } from './useAddToQuery';
 
-export const useActiveLog = <
-	T extends { id: string } = ILog,
->(): UseActiveLog<T> => {
+export const useActiveLog = <T extends LogWithId = ILog>(): UseActiveLog<T> => {
 	const [activeLog, setActiveLog] = useState<T | null>(null);
 
 	// Close drawer/clear active log when query in URL changes
