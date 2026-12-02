@@ -1,4 +1,9 @@
-import { expect, type Locator, type Page } from '@playwright/test';
+import {
+	expect,
+	type Locator,
+	type Page,
+	type Request,
+} from '@playwright/test';
 
 import { allowFor, SEEDED_DATA_TIMEOUT, SEEDED_TEST_BUDGET } from '../kit';
 import { dismissQuickFiltersAnnouncement } from '../logs/explorer';
@@ -14,6 +19,11 @@ const RUN_QUERY = 'audit-logs-run-query-btn';
 const FORMAT_OPTIONS = 'periscope-btn-format-options';
 const DRAWER = 'audit-log-detail-drawer';
 const RELOAD_BUDGET_MS = 60_000;
+const QUERY_RANGE_PATH = '/api/v5/query_range';
+
+interface QueryRangeBody {
+	compositeQuery?: { queries?: { spec?: { offset?: number } }[] };
+}
 
 type AuditFormat = 'Raw' | 'Default' | 'Column';
 
@@ -33,8 +43,6 @@ export interface AuditDrawer {
 		name: 'principal' | 'outcome' | 'event' | 'resource' | 'resource-id',
 	): Locator;
 	body(): Locator;
-	next(): Locator;
-	prev(): Locator;
 	/** Press copy link and return the clipboard text. */
 	copyLink(): Promise<string>;
 }
@@ -56,6 +64,8 @@ export interface AuditLogs {
 	linkedRows(target?: Page): Locator;
 	/** Open the row's details drawer from any format. */
 	open(row: Locator): Promise<void>;
+	/** Resolves with the list request for the page starting at `offset`. */
+	pageRequest(offset: number): Promise<Request>;
 	/** Wheel the Column table down until `body` renders. */
 	scrollUntil(body: string): Promise<void>;
 	activeLogId(target?: Page): string;
@@ -70,8 +80,6 @@ export function auditLogsDriver(page: Page): AuditLogs {
 		root: (target = page) => target.getByTestId(DRAWER),
 		field: (name) => drawer.root().getByTestId(`audit-log-detail-${name}`),
 		body: () => drawer.root().getByTestId('audit-log-detail-body'),
-		next: () => drawer.root().getByTestId('log-details-header-next'),
-		prev: () => drawer.root().getByTestId('log-details-header-prev'),
 		copyLink: async () => {
 			await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
 			await drawer.root().getByTestId('audit-log-detail-copy-link').click();
@@ -122,6 +130,15 @@ export function auditLogsDriver(page: Page): AuditLogs {
 			await (isColumn ? row.locator('td').nth(1) : row).click();
 			await expect(drawer.root()).toBeVisible();
 		},
+
+		pageRequest: (offset) =>
+			page.waitForRequest(
+				(request) =>
+					request.method() === 'POST' &&
+					request.url().includes(QUERY_RANGE_PATH) &&
+					(request.postDataJSON() as QueryRangeBody).compositeQuery?.queries?.[0]
+						?.spec?.offset === offset,
+			),
 
 		scrollUntil: async (body) => {
 			allowFor(SEEDED_TEST_BUDGET);

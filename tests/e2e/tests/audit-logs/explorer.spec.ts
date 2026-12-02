@@ -28,11 +28,11 @@ test.describe('Audit Logs — explorer', () => {
 	}) => {
 		expect(EVENT_COUNT).toBeGreaterThan(PAGE_SIZE);
 		await audit.gotoUntil(auditSeed.email);
-		await expect(
-			audit.rowByBody(eventBody(auditSeed.email, EVENT_COUNT - 1)),
-		).toHaveCount(0);
+		const nextPage = audit.pageRequest(PAGE_SIZE);
 
 		await audit.scrollUntil(eventBody(auditSeed.email, EVENT_COUNT - 1));
+
+		await nextPage;
 
 		await expect(
 			audit.rowByBody(eventBody(auditSeed.email, EVENT_COUNT - 1)),

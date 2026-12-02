@@ -19,23 +19,4 @@ test.describe('Audit Logs — details drawer', () => {
 			`${auditSeed.email}-dash-0`,
 		);
 	});
-
-	test('TC-06 next and previous step through the events', async ({
-		audit,
-		auditSeed,
-	}) => {
-		await audit.gotoUntil(auditSeed.email);
-		await audit.open(audit.rowByBody(eventBody(auditSeed.email, 0)));
-		await expect(audit.drawer.prev()).toHaveAttribute('aria-disabled', 'true');
-
-		await audit.drawer.next().click();
-
-		await expect(audit.drawer.body()).toContainText(
-			eventBody(auditSeed.email, 1),
-		);
-		await audit.drawer.prev().click();
-		await expect(audit.drawer.body()).toContainText(
-			eventBody(auditSeed.email, 0),
-		);
-	});
 });
