@@ -90,10 +90,7 @@ const getLogType = (
 	return defaultType;
 };
 
-export type LogIndicatorData = Pick<ILog, 'severity_text' | 'severity_number'> &
-	Partial<Pick<ILog, 'attributes_string'>>;
-
-export const getLogIndicatorType = (logData: LogIndicatorData): string => {
+export const getLogIndicatorType = (logData: ILog): string => {
 	const defaultType = logData.attributes_string?.log_level || LogType.INFO;
 	// convert the severity_text to upper case for the comparison to support case insensitive values
 	return getLogType(
