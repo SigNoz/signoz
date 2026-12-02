@@ -38,11 +38,11 @@ export function getEventName(log: AuditLog): string {
 }
 
 export function getResourceName(log: AuditLog): string {
-	return log.resource.attributes['signoz.resource.kind'] || EMPTY_VALUE;
+	return log.resource['signoz.resource.kind'] || EMPTY_VALUE;
 }
 
 export function getResourceId(log: AuditLog): string {
-	return log.resource.attributes['signoz.resource.id'] || EMPTY_VALUE;
+	return log.resource['signoz.resource.id'] || EMPTY_VALUE;
 }
 
 export function truncateId(id: string, head = 4, tail = 4): string {
