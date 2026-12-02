@@ -3,6 +3,7 @@ package middleware
 import (
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 	"time"
@@ -44,8 +45,8 @@ func TestCache(t *testing.T) {
 		},
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
 			req, err := http.NewRequest("GET", "http://"+listener.Addr().String(), nil)
 			require.NoError(t, err)
 
@@ -59,6 +60,28 @@ func TestCache(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Contains(t, actual, "max-age="+strconv.Itoa(int(age.Seconds())))
+		})
+	}
+}
+
+func TestCacheControl(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		cache    *Cache
+		expected string
+	}{
+		{name: "NoCache", cache: NewCache(0), expected: "max-age=0,no-cache,private,must-revalidate"},
+		{name: "Immutable", cache: NewImmutableCache(365 * 24 * time.Hour), expected: "public,max-age=31536000,immutable"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			rw := httptest.NewRecorder()
+			testCase.cache.Wrap(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})).ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/", nil))
+
+			assert.Equal(t, testCase.expected, rw.Header().Get("Cache-Control"))
 		})
 	}
 }

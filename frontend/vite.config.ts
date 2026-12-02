@@ -185,6 +185,8 @@ export default defineConfig(({ mode }): UserConfig => {
 			sourcemap: true,
 			outDir: 'build',
 			cssMinify: 'esbuild',
+			// The Go server caches /assets/ as immutable, so every file there must carry a content hash.
+			assetsDir: 'assets',
 			rolldownOptions: {
 				treeshake: {
 					moduleSideEffects: [
@@ -197,6 +199,9 @@ export default defineConfig(({ mode }): UserConfig => {
 					],
 				},
 				output: {
+					entryFileNames: 'assets/[name]-[hash].js',
+					chunkFileNames: 'assets/[name]-[hash].js',
+					assetFileNames: 'assets/[name]-[hash].[ext]',
 					// Without this group Rolldown splits the entry's static graph into ~300
 					// chunks, 324 requests on first load.
 					codeSplitting: {
