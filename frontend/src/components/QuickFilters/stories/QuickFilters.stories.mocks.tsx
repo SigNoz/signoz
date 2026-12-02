@@ -90,6 +90,35 @@ export const handlers = [
 	fieldValuesHandler(['checkout', 'frontend', 'payments']),
 ];
 
+const LONG_FILTER_NAME =
+	'gen_ai.response.tool_calls.0.tool_call.function.arguments';
+
+/** One added and one other filter whose names are wider than the settings panel. */
+export const longFilterNameHandlers = [
+	rest.get('http://localhost/api/v2/quick_filters/logs', (_req, res, ctx) =>
+		res(
+			ctx.status(200),
+			ctx.json(
+				quickFiltersResponse(QuickfiltertypesSourceDTO.logs, [
+					...customFilters,
+					{
+						name: LONG_FILTER_NAME,
+						fieldDataType: TelemetrytypesFieldDataTypeDTO.string,
+						fieldContext: TelemetrytypesFieldContextDTO.attribute,
+					},
+				]),
+			),
+		),
+	),
+	rest.get('http://localhost/api/v1/fields/keys', (_req, res, ctx) =>
+		res(
+			ctx.status(200),
+			ctx.json(fieldKeysResponse([`${LONG_FILTER_NAME}.raw`])),
+		),
+	),
+	...handlers,
+];
+
 export const noSavedFiltersHandler = rest.get(
 	'http://localhost/api/v2/quick_filters/logs',
 	(_req, res, ctx) =>
