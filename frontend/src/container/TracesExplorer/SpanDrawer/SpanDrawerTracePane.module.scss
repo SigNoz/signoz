@@ -1,0 +1,32 @@
+// Fixed above the scrolling span details.
+.pane {
+	flex-shrink: 0;
+	border-bottom: 1px solid var(--l2-border);
+	background: var(--l2-background);
+}
+
+.toolbar {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+	height: 44px;
+	padding: 0 var(--spacing-4) 0 var(--spacing-6);
+	border-bottom: 1px solid var(--l2-border);
+}
+
+.views {
+	// The trace views paint their own surfaces in --l1-background; the drawer is --l2.
+	--l1-background: var(--l2-background);
+}
+
+.spacer {
+	flex: 1;
+}
+
+.viewLoader {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+	color: var(--l2-foreground);
+}

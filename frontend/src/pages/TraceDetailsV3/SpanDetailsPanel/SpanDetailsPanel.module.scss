@@ -9,6 +9,14 @@
 	}
 }
 
+.drawerContent {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+}
+
 .stale {
 	opacity: 0.5;
 	pointer-events: none;

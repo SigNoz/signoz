@@ -1,5 +1,6 @@
 import { ReactNode, useCallback, useMemo, useState } from 'react';
 import { Badge } from '@signozhq/ui/badge';
+import { Skeleton as DrawerSkeleton } from '@signozhq/ui/skeleton';
 import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
 import { Bookmark, ChartColumnBig, List, ScrollText } from '@signozhq/icons';
 import { Skeleton } from 'antd';
@@ -70,6 +71,8 @@ interface SpanDetailsPanelProps {
 	isStale?: boolean;
 	/** Shown in place of the span when there is none to show. */
 	emptyState?: ReactNode;
+	/** Drawer only: shown above the span details, which scroll on their own. */
+	tracePane?: ReactNode;
 }
 
 // At/above this panel width the summary moves inside the Overview tab (bottom
@@ -442,6 +445,7 @@ function SpanDetailsPanel({
 	isTraceBoundsLoading,
 	isStale = false,
 	emptyState,
+	tracePane,
 }: SpanDetailsPanelProps): JSX.Element {
 	const headerActions = useMemo((): HeaderAction[] => {
 		const actions: HeaderAction[] = [
@@ -529,15 +533,20 @@ function SpanDetailsPanel({
 						<HeaderActions actions={headerActions} />
 					) : undefined
 				}
-				loading={!spanContent}
+				// The trace pane loads on its own; only the span details wait.
+				loading={!spanContent && !tracePane}
 				testId="span-details-drawer"
+				width="entity"
 			>
-				<div
-					className={cx(styles.panel, styles.drawerPanel, {
-						[styles.stale]: isStale,
-					})}
-				>
-					{spanContent}
+				<div className={cx(styles.panel, styles.drawerPanel)}>
+					{tracePane}
+					<div className={cx(styles.drawerContent, { [styles.stale]: isStale })}>
+						{spanContent ?? (
+							<div className={styles.panelBody}>
+								<DrawerSkeleton testId="span-details-drawer-skeleton" />
+							</div>
+						)}
+					</div>
 				</div>
 			</DetailsPanelDrawer>
 		);

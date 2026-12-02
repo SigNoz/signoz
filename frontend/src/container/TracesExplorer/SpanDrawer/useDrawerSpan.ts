@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
+import { StatusCodes } from 'http-status-codes';
 import { useSelectedSpanId } from 'pages/TraceDetailsV3/hooks/useSelectedSpanId';
 import {
 	useTraceWaterfallData,
@@ -7,6 +8,7 @@ import {
 } from 'pages/TraceDetailsV3/hooks/useTraceWaterfallData';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
+import { useLastShownSpan } from './useLastShownSpan';
 import { toSpanV3 } from './utils';
 
 type UseDrawerSpanParams = {
@@ -16,6 +18,9 @@ type UseDrawerSpanParams = {
 	row: TracesTableRow | null;
 	/** The list's first load; until it settles a missing `row` is not final. */
 	isListLoading: boolean;
+	isWaterfallShown: boolean;
+	/** The trace views read the same summary, so they 404 too. */
+	isSummaryNotFound: boolean;
 };
 
 type UseDrawerSpanResult = {
@@ -23,7 +28,7 @@ type UseDrawerSpanResult = {
 	/** `span` is the previously shown one; the requested span is still loading. */
 	isStale: boolean;
 	isTraceMissing: boolean;
-	/** Fetched only for a span that is not a list row. */
+	/** Fetched while shown, or for a span that is not a list row. */
 	waterfall: UseTraceWaterfallDataResult;
 };
 
@@ -37,9 +42,13 @@ export function useDrawerSpan({
 	spanId,
 	row,
 	isListLoading,
+	isWaterfallShown,
+	isSummaryNotFound,
 }: UseDrawerSpanParams): UseDrawerSpanResult {
 	const isOpen = !!traceId && !!spanId;
-	const isWaterfallNeeded = isOpen && !row && !isListLoading;
+	const isOutsideList = !row && !isListLoading;
+	const isWaterfallNeeded =
+		isOpen && !isSummaryNotFound && (isWaterfallShown || isOutsideList);
 	const waterfall = useTraceWaterfallData(traceId ?? '', {
 		enabled: isWaterfallNeeded,
 	});
@@ -62,9 +71,12 @@ export function useDrawerSpan({
 	const currentSpan = loadedSpan ?? rowSpan;
 
 	const isSettled = isWaterfallNeeded && !isFetchingTraceData && !isPreviousData;
-	const isTraceMissing =
-		isSettled &&
-		(!!errorFetchingTraceData || (!!traceData && allSpans.length === 0));
+	// Other errors keep the pane, whose views show their own error state.
+	const isTraceMissing = isSummaryNotFound
+		? isOutsideList
+		: isSettled &&
+			(errorFetchingTraceData?.response?.status === StatusCodes.NOT_FOUND ||
+				(!!traceData && allSpans.length === 0));
 	// A windowed response centres on the span it was asked for, so it is final
 	// only once that request has returned.
 	const rootSpanId =
@@ -81,12 +93,7 @@ export function useDrawerSpan({
 		}
 	}, [rootSpanId, setSpanId]);
 
-	const [lastShownSpan, setLastShownSpan] = useState<SpanV3>();
-	if (currentSpan && currentSpan !== lastShownSpan) {
-		setLastShownSpan(currentSpan);
-	} else if (!isOpen && lastShownSpan) {
-		setLastShownSpan(undefined);
-	}
+	const lastShownSpan = useLastShownSpan(currentSpan, isOpen);
 
 	if (currentSpan) {
 		return {
@@ -96,16 +103,11 @@ export function useDrawerSpan({
 			waterfall,
 		};
 	}
-	if (isTraceMissing) {
-		return { span: undefined, isStale: false, isTraceMissing: true, waterfall };
-	}
-	if (isOpen && lastShownSpan) {
-		return {
-			span: lastShownSpan,
-			isStale: true,
-			isTraceMissing: false,
-			waterfall,
-		};
-	}
-	return { span: undefined, isStale: false, isTraceMissing: false, waterfall };
+	const isStale = !isTraceMissing && isOpen && !!lastShownSpan;
+	return {
+		span: isStale ? lastShownSpan : undefined,
+		isStale,
+		isTraceMissing,
+		waterfall,
+	};
 }

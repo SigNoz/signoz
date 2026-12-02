@@ -16,9 +16,13 @@ import {
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type {
+	GetFlamegraph200,
 	GetQuickFilters200,
 	GetTraceSummary200,
+	GetWaterfallV4200,
 	ListSavedViews200,
+	SpantypesFlamegraphSpanDTO,
+	SpantypesWaterfallSpanDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
@@ -231,18 +235,22 @@ export type TraceSummaryState = (typeof TRACE_SUMMARY_STATES)[number];
 
 const TRACE_PADDING_MS = 250;
 
-/** Null for a trace the list never showed. */
-export const traceSummaryResponse = ({
-	traceId,
-	count,
-	start,
-	end,
-}: Pick<SpanRowsOptions, 'count' | 'start' | 'end'> & {
+type TraceOptions = Pick<SpanRowsOptions, 'count' | 'start' | 'end'> & {
 	traceId: string;
-}): GetTraceSummary200 | null => {
-	const index = rowWindow({ count, offset: 0, limit: count }).find(
+};
+
+/** The row whose trace this is, if the list showed it. */
+const listedRowOf = ({ traceId, count }: TraceOptions): number | undefined =>
+	rowWindow({ count, offset: 0, limit: count }).find(
 		(i) => traceIdAt(i) === traceId,
 	);
+
+/** Null for a trace the list never showed. */
+export const traceSummaryResponse = (
+	options: TraceOptions & { totalSpansCount?: number },
+): GetTraceSummary200 | null => {
+	const { start, end, totalSpansCount = SPANS.length } = options;
+	const index = listedRowOf(options);
 	if (index === undefined) {
 		return null;
 	}
@@ -257,12 +265,187 @@ export const traceSummaryResponse = ({
 			rootServiceName: SPANS[0].service,
 			rootServiceEntryPoint: SPANS[0].operation,
 			rootSpanStatusCode: '200',
-			totalSpansCount: SPANS.length,
+			totalSpansCount,
 			totalErrorSpansCount: SPANS.filter(({ failing }) => failing).length,
 			hasMissingSpans: false,
 		},
 	};
 };
+
+/** The other spans of a row's trace, which the list never shows. */
+const otherSpanIdAt = (index: number, position: number): string =>
+	hex('b83d5f', index * SPANS.length + position);
+
+interface TraceSpan {
+	spanId: string;
+	parentSpanId: string;
+	shape: SpanShape;
+	level: number;
+	startMs: number;
+	durationMs: number;
+	hasError: boolean;
+}
+
+/**
+ * A row's trace: the row's span as the root, and one child per other span shape,
+ * all inside the window its summary reports.
+ */
+const traceSpansOf = (
+	index: number,
+	{ start, end, errors }: Pick<SpanRowsOptions, 'start' | 'end' | 'errors'>,
+): TraceSpan[] => {
+	const rowShape = index % SPANS.length;
+	const rootId = spanIdAt(index);
+	const rootStart = new Date(timestampAt(index, start, end)).getTime();
+	const rootDuration = SPANS[rowShape].durationMs;
+
+	return SPANS.map((shape, position) => {
+		const isRoot = position === rowShape;
+		const offset = isRoot ? 0 : (rootDuration * (position + 1)) / 20;
+
+		return {
+			spanId: isRoot ? rootId : otherSpanIdAt(index, position),
+			parentSpanId: isRoot ? '' : rootId,
+			shape,
+			level: isRoot ? 0 : 1,
+			startMs: rootStart + offset,
+			durationMs: isRoot ? rootDuration : (rootDuration - offset) / 2,
+			hasError: errors && shape.failing,
+		};
+	}).sort((a, b) => a.level - b.level);
+};
+
+/** A span of the orders row's trace that the list doesn't show. */
+export const ORDERS_CHILD_OPERATION = SPANS[0].operation;
+
+export const ordersTraceIds = (): { traceId: string; childSpanId: string } => ({
+	traceId: traceIdAt(ORDERS_SPAN_ROWS - 1),
+	childSpanId: otherSpanIdAt(ORDERS_SPAN_ROWS - 1, 0),
+});
+
+const ordersSpanId = (): string => spanIdAt(ORDERS_SPAN_ROWS - 1);
+
+const waterfallSpan = (
+	traceId: string,
+	span: TraceSpan,
+): SpantypesWaterfallSpanDTO => ({
+	span_id: span.spanId,
+	trace_id: traceId,
+	parent_span_id: span.parentSpanId,
+	time_unix: Math.round(span.startMs),
+	duration_nano: Math.round(span.durationMs * 1_000_000),
+	name: span.shape.operation,
+	has_error: span.hasError,
+	status_code_string: span.hasError ? 'Error' : 'Ok',
+	response_status_code: span.hasError ? '503' : '200',
+	has_children: span.level === 0,
+	sub_tree_node_count: span.level === 0 ? SPANS.length - 1 : 0,
+	level: span.level,
+	attributes: {},
+	resource: { 'service.name': span.shape.service },
+	events: [],
+	references: [],
+	http_method: span.shape.method,
+});
+
+/** Every span of the trace, which puts the waterfall in its all-loaded mode. Null for a trace the list never showed. */
+export const traceWaterfallResponse = (
+	options: TraceOptions & Pick<SpanRowsOptions, 'errors'>,
+): GetWaterfallV4200 | null => {
+	const index = listedRowOf(options);
+	if (index === undefined) {
+		return null;
+	}
+	const spans = traceSpansOf(index, options);
+	const [root] = spans;
+
+	return {
+		status: 'success',
+		data: {
+			spans: spans.map((span) => waterfallSpan(options.traceId, span)),
+			hasMissingSpans: false,
+			hasMore: false,
+			uncollapsedSpans: [root.spanId],
+			startTimestampMillis: Math.round(root.startMs),
+			endTimestampMillis: Math.round(root.startMs + root.durationMs),
+			totalSpansCount: spans.length,
+			totalErrorSpansCount: spans.filter(({ hasError }) => hasError).length,
+			rootServiceName: root.shape.service,
+			rootServiceEntryPoint: root.shape.operation,
+		},
+	};
+};
+
+const flamegraphSpan = (span: TraceSpan): SpantypesFlamegraphSpanDTO => ({
+	spanId: span.spanId,
+	parentSpanId: span.parentSpanId,
+	name: span.shape.operation,
+	timestamp: Math.round(span.startMs),
+	durationNano: Math.round(span.durationMs * 1_000_000),
+	hasError: span.hasError,
+	level: span.level,
+	attributes: {},
+	resource: { 'service.name': span.shape.service },
+	scope: {},
+	event: [],
+});
+
+/** The flamegraph asks for its spans grouped by level, one array per level. Null for a trace the list never showed. */
+export const traceFlamegraphResponse = (
+	options: TraceOptions & Pick<SpanRowsOptions, 'errors'>,
+): GetFlamegraph200 | null => {
+	const index = listedRowOf(options);
+	if (index === undefined) {
+		return null;
+	}
+	const spans = traceSpansOf(index, options);
+	const [root] = spans;
+
+	return {
+		status: 'success',
+		data: {
+			spans: [0, 1].map((level) =>
+				spans.filter((span) => span.level === level).map(flamegraphSpan),
+			),
+			hasMore: false,
+			startTimestampMillis: Math.round(root.startMs),
+			endTimestampMillis: Math.round(root.startMs + root.durationMs),
+		},
+	};
+};
+
+export const DRAWER_URL_STATES = [
+	'none',
+	'list row',
+	'outside the list',
+	'unknown span',
+	'unknown trace',
+] as const;
+
+export type DrawerUrlState = (typeof DRAWER_URL_STATES)[number];
+
+/** The `traceId`/`spanId` params that open the span drawer from the url. */
+export const drawerUrlParams = (
+	state: DrawerUrlState,
+): Record<string, string> => {
+	const { traceId, childSpanId } = ordersTraceIds();
+	switch (state) {
+		case 'list row':
+			return { traceId, spanId: ordersSpanId() };
+		case 'outside the list':
+			return { traceId, spanId: childSpanId };
+		case 'unknown span':
+			return { traceId, spanId: 'ffffffffffffffff' };
+		case 'unknown trace':
+			return { traceId: 'ffffffffffffffffffffffffffffffff', spanId: childSpanId };
+		default:
+			return {};
+	}
+};
+
+export const TRACE_SIZES = ['small', 'over the flame graph limit'] as const;
+
+export type TraceSize = (typeof TRACE_SIZES)[number];
 
 export const SPAN_LOGS_STATES = [
 	'span',

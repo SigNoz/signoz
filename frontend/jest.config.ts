@@ -18,6 +18,8 @@ const config: Config.InitialOptions = {
 		// The icon glob module uses `import.meta.glob` (Vite-only); jest can't parse
 		// it, so redirect any import of it to a stub.
 		'(^|/)iconAssets$': '<rootDir>/__mocks__/iconAssetsMock.ts',
+		// The flame graph's layout worker is built from `import.meta.url` (Vite-only).
+		'(^|/)createLayoutWorker$': '<rootDir>/__mocks__/createLayoutWorkerMock.ts',
 		'^@/(.*)$': '<rootDir>/src/$1',
 		'\\.(css|less|scss)$': '<rootDir>/__mocks__/cssMock.ts',
 		'\\.module\\.mjs$': '<rootDir>/__mocks__/cssMock.ts',

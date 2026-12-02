@@ -147,6 +147,9 @@ export function SpanHoverCard({
 			side="right"
 			align="start"
 			handle={handle}
+			// Inside a drawer a popover portals into the drawer's transformed panel, which
+			// offsets a card placed against a row; the body keeps it next to the row.
+			container={document.body}
 			// The card is a preview; the pointer and the keyboard stay where they were.
 			initialFocus={false}
 			finalFocus={false}

@@ -7,10 +7,16 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	drawerLogsOf,
+	drawerUrlSpanOf,
 	listsOrdersSpan,
 	type TracesArgs,
 } from '../TracesModulePage.stories.mocks';
-import { ORDERS_OPERATION, ORDERS_SPAN_ROWS, spanOperationAt } from './traces';
+import {
+	ORDERS_OPERATION,
+	ORDERS_SPAN_ROWS,
+	ordersTraceIds,
+	spanOperationAt,
+} from './traces';
 
 interface PlayContext {
 	args: TracesArgs;
@@ -22,6 +28,9 @@ interface MountContext extends PlayContext {
 
 /** The page fetches before it renders its rows, which outlasts the 1s default. */
 const untilLoaded = { timeout: 15_000 };
+
+/** The card's gap from its row is a few pixels; the panel's offset would push it far past this. */
+const MAX_CARD_GAP_PX = 60;
 
 // The quick filters list the same span name, so the row is found by its test
 // id; the table renders its rows a few at a time, so it waits for this one.
@@ -43,6 +52,14 @@ const openDrawer = async (): Promise<HTMLElement> => {
 
 	return screen.findByTestId('span-details-drawer');
 };
+
+/** The waterfall row of a span the list doesn't show. */
+const findChildRow = (drawer: HTMLElement): Promise<HTMLElement> =>
+	within(drawer).findByTestId(
+		`cell-0-${ordersTraceIds().childSpanId}`,
+		undefined,
+		untilLoaded,
+	);
 
 const openLogsTab = async (): Promise<HTMLElement> => {
 	const drawer = await openDrawer();
@@ -89,6 +106,17 @@ export const openSpanDetails = async ({
 }: MountContext): Promise<void> => {
 	await mount();
 	await showsSpanDetails({ args });
+
+	// The flame graph is the drawer's first view.
+	if (
+		listsOrdersSpan(args) &&
+		args.traceSummary === 'found' &&
+		args.traceSize === 'small'
+	) {
+		await expect(
+			await screen.findByTestId('flamegraph-canvas', undefined, untilLoaded),
+		).toBeVisible();
+	}
 };
 
 export const hoverOrdersRow = async ({
@@ -247,4 +275,103 @@ export const stepToNextSpan = async ({
 			untilLoaded,
 		),
 	).toBeVisible();
+};
+
+export const showsWaterfallTab = async ({
+	mount,
+	args,
+}: MountContext): Promise<void> => {
+	await mount();
+
+	// The tabs wait for the span count, and a trace without a summary has no pane.
+	if (!listsOrdersSpan(args) || args.traceSummary !== 'found') {
+		return;
+	}
+
+	const drawer = await openDrawer();
+
+	await userEvent.click(
+		await within(drawer).findByTestId(
+			'span-drawer-trace-view-button-waterfall',
+			undefined,
+			untilLoaded,
+		),
+	);
+	const childRow = await findChildRow(drawer);
+	await expect(childRow).toBeVisible();
+
+	// The card opens beside the row, not where the drawer's panel offsets it.
+	await userEvent.hover(childRow);
+	const card = await screen.findByTestId(
+		'span-hover-card-duration',
+		undefined,
+		untilLoaded,
+	);
+	const rowRight = childRow.getBoundingClientRect().right;
+	const cardLeft = card.getBoundingClientRect().left;
+	await expect(cardLeft).toBeGreaterThanOrEqual(rowRight);
+	await expect(cardLeft).toBeLessThan(rowRight + MAX_CARD_GAP_PX);
+};
+
+export const showsWaterfallOnly = async ({
+	mount,
+	args,
+}: MountContext): Promise<void> => {
+	await mount();
+
+	if (
+		!listsOrdersSpan(args) ||
+		args.traceSummary !== 'found' ||
+		args.traceSize === 'small'
+	) {
+		return;
+	}
+
+	const drawer = await openDrawer();
+
+	await expect(
+		await within(drawer).findByTestId(
+			'span-drawer-trace-view-button-flamegraph',
+			undefined,
+			untilLoaded,
+		),
+	).toHaveAttribute('aria-disabled', 'true');
+	await expect(await findChildRow(drawer)).toBeVisible();
+};
+
+/** No row click: the url opens the drawer. */
+export const showsUrlSpan = async ({
+	mount,
+	args,
+}: MountContext): Promise<void> => {
+	await mount();
+
+	const expected = drawerUrlSpanOf(args);
+	if (!expected) {
+		return;
+	}
+
+	const drawer = await screen.findByTestId(
+		'span-details-drawer',
+		undefined,
+		untilLoaded,
+	);
+
+	if (expected === 'not found') {
+		await expect(
+			await within(drawer).findByTestId('trace-no-data', undefined, untilLoaded),
+		).toBeVisible();
+		return;
+	}
+
+	await expect(
+		(await within(drawer).findAllByText(expected, undefined, untilLoaded))[0],
+	).toBeVisible();
+
+	// ↑/↓ step from a list row, so a span the list doesn't show has none.
+	if (args.drawerUrl === 'outside the list') {
+		await expect(
+			within(drawer).queryByTestId('span-drawer-nav'),
+		).not.toBeInTheDocument();
+	}
 };
