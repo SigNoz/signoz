@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { ScalarFieldValue } from 'utils/stringUtils';
 import { QueryParams } from 'constants/query';
+import { getFilterQueryData } from 'container/LogDetailedView/logAttributeActions.utils';
+import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { ILog } from 'types/api/logs/log';
+import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
+import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { LogWithId, UseActiveLog } from './types';
-import { useAddToQuery } from './useAddToQuery';
 
 export const useActiveLog = <T extends LogWithId = ILog>(): UseActiveLog<T> => {
+	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
+
 	const [activeLog, setActiveLog] = useState<T | null>(null);
 
 	// Close drawer/clear active log when query in URL changes
@@ -29,7 +35,27 @@ export const useActiveLog = <T extends LogWithId = ILog>(): UseActiveLog<T> => {
 
 	const onClearActiveLog = useCallback((): void => setActiveLog(null), []);
 
-	const onAddToQuery = useAddToQuery();
+	const onAddToQuery = useCallback(
+		(
+			fieldKey: string,
+			fieldValue: ScalarFieldValue,
+			operator: string,
+			dataType?: DataTypes,
+		): void => {
+			const nextQuery: Query = {
+				...currentQuery,
+				builder: {
+					...currentQuery.builder,
+					queryData: currentQuery.builder.queryData.map((item) =>
+						getFilterQueryData(item, { fieldKey, dataType }, fieldValue, operator),
+					),
+				},
+			};
+
+			redirectWithQueryBuilderData(nextQuery);
+		},
+		[currentQuery, redirectWithQueryBuilderData],
+	);
 
 	return {
 		activeLog,
