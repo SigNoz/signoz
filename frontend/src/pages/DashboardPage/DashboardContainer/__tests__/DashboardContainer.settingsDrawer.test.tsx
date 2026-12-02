@@ -1,12 +1,13 @@
 import { useQuery } from 'react-query';
-import { getGetDashboardV2QueryKey } from 'api/generated/services/dashboard';
+import type {
+	DashboardtypesGettableDashboardV2DTO,
+	GetDashboardV2200,
+} from 'api/generated/services/sigNoz.schemas';
 import { act, render, screen } from 'tests/test-utils';
 
-import {
-	dashboardResponse,
-	STORY_DASHBOARD_ID,
-} from '../../stories/__story_mockdata__/dashboard';
+import { dashboardResponse } from '../../stories/__story_mockdata__/dashboard';
 import DashboardContainer from '../index';
+import type { DashboardQuerySource } from '../store/slices/editContextSlice';
 import { useDashboardStore } from '../store/useDashboardStore';
 
 jest.mock('../DashboardSettings', () => ({
@@ -14,7 +15,11 @@ jest.mock('../DashboardSettings', () => ({
 	default: (): JSX.Element => <div data-testid="dashboard-settings" />,
 }));
 
-const QUERY_KEY = getGetDashboardV2QueryKey({ id: STORY_DASHBOARD_ID });
+const QUERY_KEY = ['settings-drawer-dashboard'];
+const select = (
+	response: GetDashboardV2200,
+): DashboardtypesGettableDashboardV2DTO => response.data;
+const SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select };
 
 function Host(): JSX.Element | null {
 	const { data } = useQuery(QUERY_KEY, () =>
@@ -32,6 +37,7 @@ function Host(): JSX.Element | null {
 		<DashboardContainer
 			dashboard={data.data}
 			refetch={jest.fn()}
+			querySource={SOURCE}
 			controls={{ dashboardActions: false }}
 		/>
 	);

@@ -9,11 +9,12 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 
 import { dashboardResponse } from '../../../stories/__story_mockdata__/dashboard';
+import type { DashboardQuerySource } from '../../store/slices/editContextSlice';
 import { useDashboardFetchRequired } from '../useDashboardFetchRequired';
 
 const QUERY_KEY = ['/api/v2/dashboards/dash-1'];
 const mockRefetch = jest.fn();
-let mockReadOnlyDashboard: DashboardtypesGettableDashboardV2DTO | null;
+let mockSource: DashboardQuerySource | null;
 
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/store/useDashboardStore',
@@ -21,13 +22,13 @@ jest.mock(
 		useDashboardStore: (
 			selector: (s: {
 				dashboardId: string;
-				readOnlyDashboard: DashboardtypesGettableDashboardV2DTO | null;
+				querySource: DashboardQuerySource | null;
 				refetch: () => void;
 			}) => unknown,
 		): unknown =>
 			selector({
 				dashboardId: 'dash-1',
-				readOnlyDashboard: mockReadOnlyDashboard,
+				querySource: mockSource,
 				refetch: mockRefetch,
 			}),
 	}),
@@ -59,7 +60,7 @@ function renderWithCache(
 > {
 	const queryClient = new QueryClient();
 	if (cached !== undefined) {
-		queryClient.setQueryData(QUERY_KEY, cached);
+		queryClient.setQueryData(mockSource?.queryKey ?? QUERY_KEY, cached);
 	}
 	return renderHook(() => useDashboardFetchRequired(), {
 		wrapper: ({ children }: { children: ReactNode }) => (
@@ -70,10 +71,10 @@ function renderWithCache(
 
 describe('useDashboardFetchRequired', () => {
 	beforeEach(() => {
-		mockReadOnlyDashboard = null;
+		mockSource = null;
 	});
 
-	it('reads the dashboards API entry on an editable mount', () => {
+	it('reads the dashboards API entry when the host sets no source', () => {
 		const variables = [textVariable('region'), textVariable('tier')];
 		const dashboard = dashboardWith(variables);
 
@@ -84,13 +85,24 @@ describe('useDashboardFetchRequired', () => {
 		expect(result.current.refetch).toBe(mockRefetch);
 	});
 
-	it("reads the host's dashboard on a read-only mount, never the cache", () => {
-		const hostDashboard = dashboardWith([textVariable('region')]);
-		mockReadOnlyDashboard = hostDashboard;
+	it("reads a host's own cache entry through its select", () => {
+		const systemDashboard = { name: 'ai-o11y-overview', spec: {} };
+		mockSource = {
+			queryKey: ['/api/v2/dashboards/system/ai-o11y-overview'],
+			select: (response: { data: typeof systemDashboard }) =>
+				({
+					...response.data,
+					id: 'system-id',
+				}) as DashboardtypesGettableDashboardV2DTO,
+		};
 
-		const { result } = renderWithCache();
+		const { result } = renderWithCache({ data: systemDashboard });
 
-		expect(result.current.dashboard).toBe(hostDashboard);
+		expect(result.current.dashboard).toStrictEqual({
+			name: 'ai-o11y-overview',
+			spec: {},
+			id: 'system-id',
+		});
 	});
 
 	it('normalizes variables to an empty array when the spec has none', () => {

@@ -1,14 +1,15 @@
-import { dashboardResponse } from '../../../../stories/__story_mockdata__/dashboard';
+import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
+
 import { useDashboardStore } from '../../useDashboardStore';
+import type { DashboardQuerySource } from '../editContextSlice';
 
 const refetch = (): void => undefined;
 
-const { data: hostDashboard } = dashboardResponse({
-	panels: 0,
-	sectioned: false,
-	variables: [],
-	locked: false,
-});
+const systemSource: DashboardQuerySource = {
+	queryKey: ['/api/v2/dashboards/system/ai-o11y-overview'],
+	select: (response: { data: DashboardtypesGettableDashboardV2DTO }) =>
+		response.data,
+};
 
 function store(): ReturnType<typeof useDashboardStore.getState> {
 	return useDashboardStore.getState();
@@ -22,43 +23,33 @@ describe('editContextSlice.setEditContext', () => {
 	it('defaults to the dashboards API entry and an editable mount', () => {
 		store().setEditContext({ dashboardId: 'dash-1', refetch });
 
-		expect(store().readOnlyDashboard).toBeNull();
+		expect(store().querySource).toBeNull();
 		expect(store().readOnly).toBe(false);
 	});
 
-	it("stores the host's dashboard on a read-only mount", () => {
+	it("stores a host's source and read-only flag", () => {
 		store().setEditContext({
 			dashboardId: 'system',
 			refetch,
-			dashboard: hostDashboard,
+			querySource: systemSource,
 			readOnly: true,
 		});
 
-		expect(store().readOnlyDashboard).toBe(hostDashboard);
+		expect(store().querySource).toBe(systemSource);
 		expect(store().readOnly).toBe(true);
-	});
-
-	it('ignores the dashboard on an editable mount, which reads the patched cache', () => {
-		store().setEditContext({
-			dashboardId: 'dash-1',
-			refetch,
-			dashboard: hostDashboard,
-		});
-
-		expect(store().readOnlyDashboard).toBeNull();
 	});
 
 	it('clears read-only when the next mount does not ask for it', () => {
 		store().setEditContext({
 			dashboardId: 'system',
 			refetch,
-			dashboard: hostDashboard,
+			querySource: systemSource,
 			readOnly: true,
 		});
 		store().setEditContext({ dashboardId: 'dash-1', refetch });
 
 		expect(store().readOnly).toBe(false);
-		expect(store().readOnlyDashboard).toBeNull();
+		expect(store().querySource).toBeNull();
 	});
 
 	// Called during render: a set on every call would re-render subscribers in a loop.
