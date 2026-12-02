@@ -7,7 +7,6 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 import { IField } from 'types/api/logs/fields';
-import { ILog } from 'types/api/logs/log';
 
 import { buildLog } from '../../__tests__/buildLog';
 import ListLogView from '..';
@@ -20,7 +19,7 @@ jest.mock('react-use', () => ({
 const field = (name: string): IField => ({ name, type: '', dataType: '' });
 
 function renderRow(
-	props: Partial<React.ComponentProps<typeof ListLogView<ILog>>> = {},
+	props: Partial<React.ComponentProps<typeof ListLogView>> = {},
 	route: string = ROUTES.LOGS_EXPLORER,
 ): void {
 	render(
@@ -70,28 +69,6 @@ describe('ListLogView content', () => {
 		});
 
 		expect(screen.getByTestId('logs-list-row-log-1')).toHaveTextContent('NOTICE');
-	});
-
-	it('reads selected fields through getFieldValue when it is given', () => {
-		renderRow({
-			selectedFields: [field('custom.field')],
-			getFieldValue: (_, fieldName) => `resolved:${fieldName}`,
-		});
-
-		expect(screen.getByTestId('logs-list-row-log-1')).toHaveTextContent(
-			'resolved:custom.field',
-		);
-	});
-
-	it('skips a field the resolver returns nothing for', () => {
-		renderRow({
-			selectedFields: [field('missing')],
-			getFieldValue: () => undefined,
-		});
-
-		expect(screen.getByTestId('logs-list-row-log-1')).not.toHaveTextContent(
-			'missing',
-		);
 	});
 });
 
