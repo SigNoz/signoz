@@ -11,7 +11,7 @@ import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import APIError from 'types/api/error';
 
-import { buildLog } from 'components/Logs/__tests__/buildLog';
+import { buildLog } from '../../__tests__/buildLog';
 import { useAuditLogsQuery } from '../useAuditLogsQuery';
 
 jest.mock('lib/dashboard/getQueryResults');
