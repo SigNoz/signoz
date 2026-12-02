@@ -1,5 +1,9 @@
 import { useMemo } from 'react';
-import { type TimeRangeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
+import {
+	type SeriesPointSelectionDTO,
+	type TimeRangeDTO,
+	KnownDataViewKeyDTO,
+} from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import type {
 	CustomTimeType,
@@ -18,6 +22,8 @@ interface ViewPanelAssistantPathInput {
 	draft: DashboardtypesPanelDTO;
 	interval: Time | CustomTimeType;
 	timeWindow: PanelQueryTimeOverride;
+	/** The pinned tooltip's point. */
+	point?: SeriesPointSelectionDTO;
 }
 
 /** Adds the panel open in View; its query and window only where they differ from the dashboard's. */
@@ -27,6 +33,7 @@ export function useViewPanelAssistantPath({
 	draft,
 	interval,
 	timeWindow,
+	point,
 }: ViewPanelAssistantPathInput): void {
 	const pageInterval = useGlobalTimeStore((state) => state.selectedTime);
 	const isQueryChanged = useMemo(
@@ -50,6 +57,7 @@ export function useViewPanelAssistantPath({
 			key: KnownDataViewKeyDTO.panel_chart,
 			withQuery: isQueryChanged,
 			time,
+			point,
 		},
 	});
 }
