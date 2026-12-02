@@ -299,6 +299,7 @@ func TestNewSpanList_SelectFields(t *testing.T) {
 		AttributesString: map[string]string{"http.route": "/checkout", "env": "span-env", "name": "an attribute", "resource.type": "db"},
 		ResourcesString:  map[string]string{"env": "resource-env"},
 		HTTPMethod:       "POST",
+		Scope:            scopeColumn("", "", map[string]any{"lib.lang": "go", "team": "payments"}),
 	}}
 
 	testCases := []struct {
@@ -307,6 +308,7 @@ func TestNewSpanList_SelectFields(t *testing.T) {
 		attributes map[string]any
 		resource   map[string]string
 		httpMethod string
+		scope      Scope
 		warnings   []string
 	}{
 		{name: "NoContext_BothSides", field: "env", attributes: map[string]any{"env": "span-env"}, resource: map[string]string{"service.name": "web", "env": "resource-env"}},
@@ -319,6 +321,8 @@ func TestNewSpanList_SelectFields(t *testing.T) {
 		{name: "SpanField_Selected", field: "http_method", attributes: map[string]any{}, resource: map[string]string{"service.name": "web"}, httpMethod: "POST"},
 		{name: "SpanField_EmptyOnTheSpan_Warns", field: "db_name", attributes: map[string]any{}, resource: map[string]string{"service.name": "web"}, warnings: []string{"field `db_name` was not found on any returned span"}},
 		{name: "ScopeField_EmptyOnTheSpan_Warns", field: "scope.name", attributes: map[string]any{}, resource: map[string]string{"service.name": "web"}, warnings: []string{"field `scope.name` was not found on any returned span"}},
+		{name: "ScopeAttribute_Selected", field: "scope.lib.lang", attributes: map[string]any{}, resource: map[string]string{"service.name": "web"}, scope: Scope{"attributes": map[string]any{"lib.lang": "go"}}},
+		{name: "ScopeAttribute_Missing_Warns", field: "scope.nope", attributes: map[string]any{}, resource: map[string]string{"service.name": "web"}, warnings: []string{"field `scope.nope` was not found on any returned span"}},
 		{name: "Unknown_Warns", field: "nope", attributes: map[string]any{}, resource: map[string]string{"service.name": "web"}, warnings: []string{"field `nope` was not found on any returned span"}},
 	}
 
@@ -332,7 +336,20 @@ func TestNewSpanList_SelectFields(t *testing.T) {
 			assert.Equal(t, testCase.attributes, list.Items[0].Span.Attributes)
 			assert.Equal(t, testCase.resource, list.Items[0].Span.Resource)
 			assert.Equal(t, testCase.httpMethod, list.Items[0].Span.HTTPMethod)
+			assert.Equal(t, testCase.scope, list.Items[0].Span.Scope)
 			assert.Equal(t, testCase.warnings, list.Warnings)
 		})
 	}
+}
+
+func TestNewSpanList_SelectScopeFields_KeepsEachAttribute(t *testing.T) {
+	skeleton := buildSkeleton(skeletonSpec{id: "root", name: "GET /cart", service: "cart"})
+	rows := []StorableSpan{{SpanID: "root", Scope: scopeColumn("io.opentelemetry.http", "1.2.0", map[string]any{"lib.lang": "go", "team": "payments"})}}
+	page := skeleton.page(skeleton.treeOrder, "", 0, 50)
+	page.selectFields = []telemetrytypes.TelemetryFieldKey{newSelectField("scope.lib.lang"), newSelectField("scope.name"), newSelectField("scope.team")}
+
+	list := NewSpanList(page, rows)
+	require.Len(t, list.Items, 1)
+	assert.Equal(t, Scope{"name": "io.opentelemetry.http", "attributes": map[string]any{"lib.lang": "go", "team": "payments"}}, list.Items[0].Span.Scope)
+	assert.Empty(t, list.Warnings)
 }

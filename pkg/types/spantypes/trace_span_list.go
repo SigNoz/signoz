@@ -194,7 +194,7 @@ func (span *Span) selectSpanField(row *StorableSpan, field *telemetrytypes.Telem
 	switch field.FieldContext {
 	case telemetrytypes.FieldContextUnspecified, telemetrytypes.FieldContextSpan:
 	case telemetrytypes.FieldContextScope:
-		name = "scope." + name
+		return span.selectScope(row, name), true
 	default:
 		return false, false
 	}
@@ -220,18 +220,32 @@ func (span *Span) selectSpanField(row *StorableSpan, field *telemetrytypes.Telem
 		return setString(&span.DBOperation, row.DBOperation), true
 	case "trace_state":
 		return setString(&span.TraceState, row.TraceState), true
-	case "scope.name", "scope.version":
-		selected := NewSelectedScope(row.Scope.Flatten(), []string{name})
-		if len(selected) == 0 {
-			return false, true
-		}
-		if span.Scope == nil {
-			span.Scope = Scope{}
-		}
-		maps.Copy(span.Scope, selected)
-		return true, true
 	}
 	return false, false
+}
+
+// selectScope copies the scope's name, version or, for any other name, a scope attribute from row,
+// keeping the scope attributes already selected.
+func (span *Span) selectScope(row *StorableSpan, name string) bool {
+	if name == scopeName || name == scopeVersion {
+		name = "scope." + name
+	}
+	selected := NewSelectedScope(row.Scope.Flatten(), []string{name})
+	if len(selected) == 0 {
+		return false
+	}
+	if span.Scope == nil {
+		span.Scope = Scope{}
+	}
+	for key, value := range selected {
+		attributes, isAttributes := value.(map[string]any)
+		if selectedAttributes, ok := span.Scope[key].(map[string]any); isAttributes && ok {
+			maps.Copy(selectedAttributes, attributes)
+			continue
+		}
+		span.Scope[key] = value
+	}
+	return true
 }
 
 // selectAttribute copies an attribute or a resource attribute from row, and reports whether row
