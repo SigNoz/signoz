@@ -15,6 +15,7 @@ import {
 	Logs,
 	Receipt,
 	Route,
+	ScrollText,
 	Shield,
 	TowerControl,
 } from '@signozhq/icons';
@@ -144,6 +145,15 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		selectorPlaceholder:
 			'Type routing policy ID, separate multiple with comma or space',
 		docsAnchor: 'route-policy',
+	},
+	'audit-logs': {
+		label: 'Audit Logs',
+		description: 'Audit log events recorded across the workspace.',
+		icon: ScrollText,
+		selectorPlaceholder:
+			'Enter selector as <query-type>/<key>/<value> or <query-type>/* or use wizard...',
+		docsAnchor: 'audit-logs',
+		selectorType: 'telemetryBuilder',
 	},
 	logs: {
 		label: 'Logs',
