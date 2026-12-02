@@ -6,7 +6,7 @@ import type { Plugin, TransformResult, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
-import { ViteImageOptimizer } from 'vite-plugin-image-optimizer';
+import { MONACO_STRIPPED_FEATURES } from './plugins/rules/shared/monaco-stripped-features.mjs';
 import type {
 	Appcues,
 	Posthog,
@@ -77,6 +77,10 @@ function rawMarkdownPlugin(): Plugin {
 	};
 }
 
+// Monaco contributions that need a provider SigNoz never registers. monaco-editor
+// declares no `sideEffects`, so its bare imports keep all of them.
+const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
+
 export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
 	// Base path for serving the app (e.g., '/signoz/'). Defaults to '/'.
@@ -137,12 +141,6 @@ export default defineConfig(({ mode }): UserConfig => {
 	}
 
 	if (mode === 'production') {
-		plugins.push(
-			ViteImageOptimizer({
-				jpeg: { quality: 80 },
-				jpg: { quality: 80 },
-			}),
-		);
 		plugins.push(viteCompression());
 	}
 
@@ -198,6 +196,16 @@ export default defineConfig(({ mode }): UserConfig => {
 			cssMinify: 'esbuild',
 			chunkImportMap: true,
 			rolldownOptions: {
+				treeshake: {
+					moduleSideEffects: [
+						{
+							test: new RegExp(
+								`monaco-editor/esm/vs/editor/contrib/(${MONACO_STRIPPED_FEATURE_NAMES.join('|')})/`,
+							),
+							sideEffects: false,
+						},
+					],
+				},
 				output: {
 					// Export aliases are renumbered whenever a chunk's exports change, which
 					// re-hashes every importer.
