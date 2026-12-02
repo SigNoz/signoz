@@ -1,7 +1,7 @@
 import { eventBody, expect, test } from '../../drivers/audit-logs';
 
 test.describe('Audit Logs — details drawer', () => {
-	test('TC-04 a row opens the drawer with the event summary', async ({
+	test('TC-01 a row opens the drawer with the event summary', async ({
 		audit,
 		auditSeed,
 	}) => {

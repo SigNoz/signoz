@@ -6,7 +6,7 @@ import {
 } from '../../drivers/audit-logs';
 
 test.describe('Audit Logs — copy link', () => {
-	test('TC-08 a copied link opens the page on the linked event with its query', async ({
+	test('TC-01 a copied link opens the page on the linked event with its query', async ({
 		audit,
 		auditSeed,
 		browserName,

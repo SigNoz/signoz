@@ -22,7 +22,7 @@ test.describe('Audit Logs — explorer', () => {
 		expect(noise.failedResponses).toEqual([]);
 	});
 
-	test('TC-03 scrolling to the end loads the next page', async ({
+	test('TC-02 scrolling to the end loads the next page', async ({
 		audit,
 		auditSeed,
 	}) => {
