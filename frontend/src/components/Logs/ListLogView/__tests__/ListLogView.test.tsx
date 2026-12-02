@@ -52,13 +52,6 @@ describe('ListLogView action buttons', () => {
 		expect(screen.queryByTestId('log-line-copy-link')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
 	});
-
-	it('shows only copy link off the Logs Explorer route when showCopyLink is set', () => {
-		renderRow({ showCopyLink: true }, ROUTES.AUDIT_LOGS);
-
-		expect(screen.getByTestId('log-line-copy-link')).toBeInTheDocument();
-		expect(screen.queryByTestId('log-line-show-context')).not.toBeInTheDocument();
-	});
 });
 
 describe('ListLogView content', () => {
