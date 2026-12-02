@@ -4,7 +4,10 @@ import { DashboardtypesDynamicVariableSignalDTO } from 'api/generated/services/s
 import type { FilterData } from 'container/QueryTable/Drilldown/drilldownUtils';
 
 import DrilldownDashboardVariablesMenu from '../DrilldownMenu/DrilldownDashboardVariablesMenu';
-import { useDrilldownDashboardVariables } from '../hooks/useDrilldownDashboardVariables';
+import {
+	DrilldownVariableActionKind,
+	useDrilldownDashboardVariables,
+} from '../hooks/useDrilldownDashboardVariables';
 
 // Fake dashboard variables + runtime selection, mutated per test. `dtoToFormModel` is mocked to
 // derive `type` from the plugin kind (like the real adapter), so these DTOs carry the plugin
@@ -38,7 +41,10 @@ jest.mock(
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useDashboardEditContext',
 	() => ({
-		useDashboardEditContext: (): unknown => ({ isEditable: mockIsEditable }),
+		useDashboardEditContext: (): unknown => ({
+			isEditable: mockIsEditable,
+			editDisabledTooltip: 'no edit access',
+		}),
 	}),
 );
 jest.mock(
@@ -184,14 +190,19 @@ describe('useDrilldownDashboardVariables', () => {
 		});
 	});
 
-	it('offers nothing to create on a dashboard the viewer cannot edit', () => {
+	it('offers Create disabled with the reason on a dashboard the viewer cannot edit', () => {
 		mockVariables = [];
 		mockIsEditable = false;
 		const { result } = renderHook(() =>
 			useDrilldownDashboardVariables({ filters, onClose: jest.fn() }),
 		);
 
-		expect(result.current.actions).toStrictEqual([]);
+		expect(result.current.actions).toMatchObject([
+			{
+				kind: DrilldownVariableActionKind.Create,
+				disabledTooltip: 'no edit access',
+			},
+		]);
 	});
 
 	it('still offers Set on a dashboard the viewer cannot edit', async () => {
