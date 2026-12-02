@@ -26,13 +26,14 @@ import {
 	HEATMAP_BUCKETS,
 	HEATMAP_COLUMNS,
 	HOLE,
+	LONG_TAIL_SLICES,
 	MAX_SERIES,
 	NUMBER_VALUE,
 	QUERY_NAME,
 	SERVICES,
 	TABLE_SECOND_COLUMN,
 } from './constants';
-import type { Gaps, PanelRequest, PanelResponseArgs } from './types';
+import type { Gaps, PanelRequest, PanelResponseArgs, PieSlices } from './types';
 
 export const serviceAt = (index: number): string =>
 	index < SERVICES.length
@@ -41,6 +42,14 @@ export const serviceAt = (index: number): string =>
 
 export const TABLE_VALUES = (count: number): number[] =>
 	Array.from({ length: count }, (_unused, index) => 3800 - index * 480);
+
+/** The pie's slice values: `even` steps down per series, `long-tail` falls off like a power law. */
+export const PIE_VALUES = (slices: PieSlices, count: number): number[] =>
+	slices === 'even'
+		? TABLE_VALUES(count)
+		: Array.from({ length: LONG_TAIL_SLICES }, (_unused, index) =>
+				Math.round(42000 / (index + 1) ** 1.35),
+			);
 
 const TABLE_SECOND_VALUES = (count: number): number[] =>
 	Array.from({ length: count }, (_unused, index) => 2000 + index * 600);
@@ -107,21 +116,17 @@ const heatmapCounts = (column: number, group: number): number[] =>
 			1 + ((column * 7 + row * 3 + group * 5) % 17) * (row < 6 ? 3 : 1),
 	);
 
-/** The busiest cell once every group is summed into it, as the grid does. */
-export const heatmapMaxCount = (groups: number): number => {
-	let max = 0;
-	for (let column = 0; column < HEATMAP_COLUMNS; column++) {
-		for (let row = 0; row <= HEATMAP_BUCKETS.length; row++) {
+/** Every cell's count once every group is summed into it, as the grid does. */
+export const heatmapCellCounts = (groups: number): number[][] =>
+	Array.from({ length: HEATMAP_COLUMNS }, (_unused, column) =>
+		Array.from({ length: HEATMAP_BUCKETS.length + 1 }, (_cell, row) => {
 			let sum = 0;
 			for (let group = 0; group < groups; group++) {
 				sum += heatmapCounts(column, group)[row];
 			}
-			max = Math.max(max, sum);
-		}
-	}
-
-	return max;
-};
+			return sum;
+		}),
+	);
 
 const heatmapResponse = (
 	{ start, end }: PanelWindow,
@@ -144,18 +149,68 @@ const heatmapResponse = (
 	});
 };
 
+/**
+ * On a `use_json_body` tenant every body is an object: a plain line arrives as
+ * `{ message }` alone, a structured one with its own keys beside it.
+ */
+const logBodyAt = (index: number, line: string): Record<string, unknown> =>
+	index % 3 === 2
+		? { message: line, service: serviceAt(index % MAX_SERIES), attempt: 1 }
+		: { message: line };
+
+/** Attribute keys a busy service stamps on every log, so the panel opens with a column each. */
+const WIDE_ATTRIBUTE_KEYS = [
+	'http.method',
+	'http.route',
+	'http.status_code',
+	'http.user_agent',
+	'net.peer.name',
+	'net.peer.port',
+	'user.id',
+	'session.id',
+	'tenant.id',
+	'region',
+	'zone',
+	'host.name',
+	'container.id',
+	'k8s.pod.name',
+	'k8s.namespace.name',
+	'k8s.node.name',
+	'code.function',
+	'code.filepath',
+	'thread.name',
+	'log.file.name',
+	'deployment.environment',
+	'service.version',
+	'feature.flag',
+	'request.id',
+];
+
+const wideAttributes = (index: number): Record<string, string> =>
+	Object.fromEntries(
+		WIDE_ATTRIBUTE_KEYS.map((key) => [
+			key,
+			`${key.split('.').pop()}-${index + 1}`,
+		]),
+	);
+
 /** Spaced by the window, newest first, as the `timestamp desc` order asks for. */
 const logRows = (
 	{ start, end }: PanelWindow,
 	total: number,
 	offset: number,
 	limit: number,
+	jsonBody: boolean,
+	wide: boolean,
 ): RawRow[] =>
 	Array.from(
 		{ length: Math.max(0, Math.min(limit, total - offset)) },
 		(_unused, position) => {
 			const index = offset + position;
 			const service = serviceAt(index % MAX_SERIES);
+			const line = `log line ${index + 1}: ${service} served the request in ${
+				8 + (index % 9) * 3
+			}ms`;
 
 			return {
 				timestamp: new Date(
@@ -163,11 +218,10 @@ const logRows = (
 				).toISOString(),
 				data: {
 					id: `storybook-log-${index + 1}`,
-					body: `log line ${index + 1}: ${service} served the request in ${
-						8 + (index % 9) * 3
-					}ms`,
+					body: jsonBody ? logBodyAt(index, line) : line,
 					severity_text: index % 5 === 0 ? 'ERROR' : 'INFO',
 					resources_string: { 'service.name': service },
+					...(wide ? { attributes_string: wideAttributes(index) } : {}),
 				},
 			};
 		},
@@ -179,7 +233,10 @@ export const panelQueryResponse = ({
 	result,
 	series,
 	listRows,
+	listJsonBody,
+	listWideRows,
 	gaps,
+	pieSlices,
 	window,
 	offset,
 	limit,
@@ -197,7 +254,10 @@ export const panelQueryResponse = ({
 			return queryRangeV5ScalarTableResponse({
 				groupBy: ['service.name'],
 				aggregations: [QUERY_NAME],
-				rows: TABLE_VALUES(series).map((value, index) => [serviceAt(index), value]),
+				rows: PIE_VALUES(pieSlices, series).map((value, index) => [
+					serviceAt(index),
+					value,
+				]),
 				warning,
 			});
 		case 'Table': {
@@ -214,12 +274,22 @@ export const panelQueryResponse = ({
 				warning,
 			});
 		}
+		case 'TopList':
+			return queryRangeV5ScalarTableResponse({
+				groupBy: ['service.name'],
+				aggregations: [QUERY_NAME],
+				rows: TABLE_VALUES(series).map((value, index) => [serviceAt(index), value]),
+				warning,
+			});
 		case 'Number':
 			return queryRangeV5ScalarResponse(NUMBER_VALUE, QUERY_NAME, { warning });
 		case 'List':
-			return queryRangeV5RawResponse(logRows(window, listRows, offset, limit), {
-				warning,
-			});
+			return queryRangeV5RawResponse(
+				logRows(window, listRows, offset, limit, listJsonBody, listWideRows),
+				{
+					warning,
+				},
+			);
 		default:
 			return latencySeries(window, series, gaps, warning);
 	}

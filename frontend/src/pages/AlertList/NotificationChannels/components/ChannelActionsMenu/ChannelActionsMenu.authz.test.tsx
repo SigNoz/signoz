@@ -6,7 +6,13 @@ import {
 } from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	render,
+	screen,
+	userEvent,
+	waitFor,
+	NO_DELAY_USER_EVENT,
+} from 'tests/test-utils';
 
 import ChannelActionsMenu from './ChannelActionsMenu';
 
@@ -59,17 +65,23 @@ describe('ChannelActionsMenu - AuthZ', () => {
 			/>,
 		);
 
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		await user.click(await screen.findByTestId('channel-actions-3', {}, FIND));
 
-		const deleteRow = await screen.findByText('Delete', {}, FIND);
+		await screen.findByTestId('channel-actions-3-delete', {}, FIND);
 		// a row still waiting on its check reads as loading, not denied
 		await waitFor(
-			() => expect(document.querySelector('[data-loading]')).toBeNull(),
+			() =>
+				expect(screen.getByTestId('channel-actions-3-delete')).not.toHaveAttribute(
+					'data-loading',
+				),
 			FIND,
 		);
 		await waitFor(
-			() => expect(deleteRow.closest('[data-disabled]')).not.toBeNull(),
+			() =>
+				expect(screen.getByTestId('channel-actions-3-delete')).toHaveAttribute(
+					'data-disabled',
+				),
 			FIND,
 		);
 	});
@@ -97,7 +109,7 @@ describe('ChannelActionsMenu - AuthZ', () => {
 		});
 		expect(selectors).toHaveLength(0);
 
-		await userEvent.setup({ delay: null }).click(trigger);
+		await userEvent.setup(NO_DELAY_USER_EVENT).click(trigger);
 
 		await waitFor(() => expect(selectors).toContain('3'), FIND);
 	});

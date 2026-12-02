@@ -10,24 +10,10 @@ import {
 	type DashboardtypesListedDashboardForUserV2DTO,
 	type ListDashboardViews200,
 	type ListDashboardsForUserV2200,
-	type ListUsers200,
 	type TagtypesGettableTagDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { createAppContextMock } from 'tests/fixtures/appContextMock';
-import { USER_ROLES } from 'types/roles';
 
-/**
- * "My dashboards" matches on the signed-in address, so the rows have to be
- * created by the same user the providers mount.
- */
-export const STORY_USER_EMAIL = createAppContextMock(USER_ROLES.ADMIN).user
-	.email;
-
-const TEAMMATE_EMAILS = [
-	'ada@signoz.io',
-	'grace@signoz.io',
-	'linus@signoz.io',
-] as const;
+import { STORY_USER_EMAIL, TEAMMATE_EMAILS } from './orgUsers';
 
 const HOUR = 60 * 60 * 1000;
 
@@ -42,6 +28,7 @@ const tag = (key: string, value: string): TagtypesGettableTagDTO => ({
 interface DashboardSeed {
 	name: string;
 	icon: string;
+	logo: string;
 	tags: TagtypesGettableTagDTO[];
 	locked?: boolean;
 }
@@ -50,66 +37,83 @@ const SEEDS: DashboardSeed[] = [
 	{
 		name: 'Kubernetes cluster health',
 		icon: 'circus-tent',
+		logo: 'kubernetes',
 		tags: [tag('env', 'prod'), tag('team', 'platform')],
 		locked: true,
 	},
 	{
 		name: 'API latency and errors',
 		icon: 'siren',
+		logo: 'api-gateway',
 		tags: [tag('env', 'prod'), tag('team', 'api')],
 	},
 	{
 		name: 'Checkout funnel',
 		icon: 'bagel',
+		logo: 'rails',
 		tags: [tag('team', 'growth')],
 	},
 	{
 		name: 'Postgres connections',
 		icon: 'cheese',
+		logo: 'postgresql',
 		tags: [tag('env', 'prod'), tag('component', 'database')],
 	},
 	{
 		name: 'Kafka consumer lag',
 		icon: 'drum',
+		logo: 'kafka',
 		tags: [tag('team', 'platform'), tag('component', 'kafka')],
 	},
 	{
 		name: 'Nginx ingress overview',
 		icon: 'crane',
+		logo: 'nginx',
 		tags: [tag('env', 'staging')],
 	},
 	{
 		name: 'Billing jobs',
 		icon: 'dartboard',
+		logo: 'celery',
 		tags: [tag('team', 'billing')],
 		locked: true,
 	},
 	{
 		name: 'Frontend web vitals',
 		icon: 'basketball',
+		logo: 'reactjs',
 		tags: [tag('team', 'frontend')],
 	},
 	{
 		name: 'Redis cache hit ratio',
 		icon: 'cookie',
+		logo: 'redis',
 		tags: [tag('component', 'redis')],
 	},
 	{
 		name: 'Collector pipeline throughput',
 		icon: 'motorcycle',
+		logo: 'opentelemetry',
 		tags: [tag('env', 'prod'), tag('component', 'otel')],
 	},
 	{
 		name: 'On-call triage board',
 		icon: 'police-car',
+		logo: 'prometheus',
 		tags: [tag('team', 'sre')],
 	},
 	{
 		name: 'Cost per service',
 		icon: 'orange',
+		logo: 'cloudwatch',
 		tags: [tag('team', 'finops')],
 	},
 ];
+
+/** Whether rows show a bundled icon or a bundled logo. */
+export const ROW_IMAGES = ['icons', 'logos'] as const;
+
+export type RowImages = (typeof ROW_IMAGES)[number];
 
 /** Row markers a story can put on the list, each landing on a slice of the rows. */
 export const ROW_MARKERS = ['pinned', 'locked', 'legacy'] as const;
@@ -155,6 +159,7 @@ interface ListArgs {
 	limit: number;
 	markers: readonly RowMarker[];
 	query: string;
+	images?: RowImages;
 }
 
 const seedAt = (index: number): DashboardSeed => SEEDS[index % SEEDS.length];
@@ -169,6 +174,7 @@ const nameAt = (index: number): string => {
 const dashboardAt = (
 	index: number,
 	markers: readonly RowMarker[],
+	images: RowImages,
 ): DashboardtypesListedDashboardForUserV2DTO => {
 	const seed = seedAt(index);
 	const name = nameAt(index);
@@ -179,7 +185,10 @@ const dashboardAt = (
 		orgId: 'storybook-org',
 		name,
 		spec: { display: { name } },
-		image: `/assets/Icons/${seed.icon}`,
+		image:
+			images === 'logos'
+				? `/assets/Logos/${seed.logo}`
+				: `/assets/Icons/${seed.icon}`,
 		schemaVersion: 'v2',
 		source: DashboardtypesSourceDTO.user,
 		pinned: pinned.has(dashboardIdAt(index)),
@@ -250,9 +259,10 @@ export const dashboardsListResponse = ({
 	limit,
 	markers,
 	query,
+	images = 'icons',
 }: ListArgs): ListDashboardsForUserV2200 => {
 	const all = Array.from({ length: count }, (_, index) =>
-		dashboardAt(index, markers),
+		dashboardAt(index, markers, images),
 	);
 	const matched = query ? all.filter((d) => matchesQuery(d, query)) : all;
 
@@ -324,21 +334,6 @@ export const dashboardViewsResponse = (
 });
 
 /** The org's users, which is where the Created-by dropdown gets its options. */
-export const orgUsersResponse = (): ListUsers200 => ({
-	status: 'success',
-	data: [
-		{
-			id: 'storybook-user-me',
-			email: STORY_USER_EMAIL,
-			displayName: 'John Doe',
-		},
-		...TEAMMATE_EMAILS.map((email, index) => ({
-			id: `storybook-user-${index + 1}`,
-			email,
-			displayName: email.split('@')[0].replace(/^./, (c) => c.toUpperCase()),
-		})),
-	],
-});
 
 /** Ids the Recently-viewed rail entry reads out of local state. */
 export const recentDashboardIds = (count: number): string[] =>

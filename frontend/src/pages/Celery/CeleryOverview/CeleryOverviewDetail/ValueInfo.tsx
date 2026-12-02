@@ -3,10 +3,11 @@ import { useQueries } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { FileSearch } from '@signozhq/icons';
-import { Button, Card, Col, Row } from 'antd';
+import { Button, Card } from 'antd';
+import Col from 'periscope/components/Col/Col';
+import Row from 'periscope/components/Row/Row';
 import logEvent from 'api/common/logEvent';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
-import { ENTITY_VERSION_V4 } from 'constants/app';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
 import { AppState } from 'store/reducers';
@@ -23,7 +24,10 @@ import {
 	celeryOverviewErrorRateWidgetData,
 	celeryOverviewRequestRateWidgetData,
 } from '../CeleryOverviewGraphUtils';
-import { getQueryPayloadFromWidgetsData } from '../CeleryOverviewUtils';
+import {
+	getQueryPayloadFromWidgetsData,
+	getValueFromScalarResponse,
+} from '../CeleryOverviewUtils';
 
 import './ValueInfo.styles.scss';
 
@@ -54,27 +58,15 @@ export default function ValueInfo({
 
 	const queries = useQueries(
 		queryPayloads.map((payload) => ({
-			queryKey: [
-				'overview-detail',
-				payload,
-				ENTITY_VERSION_V4,
-				'overview-right-panel',
-			],
+			queryKey: ['overview-detail', payload, 'overview-right-panel'],
 			queryFn: (): Promise<SuccessResponse<MetricRangePayloadProps>> =>
-				GetMetricQueryRange(payload, ENTITY_VERSION_V4),
+				GetMetricQueryRange(payload),
 			enabled: !!payload,
 		})),
 	);
 
 	const getValues = useCallback(
-		() =>
-			queries.map((query) => {
-				const value = parseFloat(
-					query.data?.payload?.data?.newResult?.data?.result?.[0]?.series?.[0]
-						?.values?.[0]?.value || 'NaN',
-				);
-				return Number.isNaN(value) ? 'NaN' : value.toFixed(2);
-			}),
+		() => queries.map((query) => getValueFromScalarResponse(query.data)),
 		[queries],
 	);
 

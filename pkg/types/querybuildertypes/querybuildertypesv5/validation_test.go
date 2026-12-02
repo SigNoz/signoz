@@ -1,9 +1,15 @@
 package querybuildertypesv5
 
 import (
+	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -522,6 +528,28 @@ func TestQueryRangeRequest_ValidateCompositeQuery(t *testing.T) {
 			errMsg:  "expression cannot be blank",
 		},
 		{
+			name: "Formula_NegativeLimit_Rejected",
+			request: QueryRangeRequest{
+				Start:       1640995200000,
+				End:         1640998800000,
+				RequestType: RequestTypeTimeSeries,
+				CompositeQuery: CompositeQuery{
+					Queries: []QueryEnvelope{
+						{
+							Type: QueryTypeFormula,
+							Spec: QueryBuilderFormula{
+								Name:       "F1",
+								Expression: "A * 2",
+								Limit:      -5,
+							},
+						},
+					},
+				},
+			},
+			wantErr: true,
+			errMsg:  "invalid formula 'F1': limit must be non-negative, got -5",
+		},
+		{
 			name: "promql with empty query should return error",
 			request: QueryRangeRequest{
 				Start:       1640995200000,
@@ -695,6 +723,31 @@ func TestQueryRangeRequest_ValidateCompositeQuery(t *testing.T) {
 			},
 			wantErr: true,
 			errMsg:  "raw request type is not supported for metric queries",
+		},
+		{
+			name: "Raw_EmptyOrderKey_Rejected",
+			request: QueryRangeRequest{
+				Start:       1640995200000,
+				End:         1640998800000,
+				RequestType: RequestTypeRaw,
+				CompositeQuery: CompositeQuery{
+					Queries: []QueryEnvelope{
+						{
+							Type: QueryTypeBuilder,
+							Spec: QueryBuilderQuery[LogAggregation]{
+								Name:   "B",
+								Signal: telemetrytypes.SignalLogs,
+								Order: []OrderBy{
+									{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "timestamp"}}, Direction: OrderDirectionDesc},
+									{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: ""}}, Direction: OrderDirectionAsc},
+								},
+							},
+						},
+					},
+				},
+			},
+			wantErr: true,
+			errMsg:  "invalid query 'B': invalid empty key name for order by clause #2 in query 'B'",
 		},
 		{
 			name: "timeseries request with group by timestamp should return error",
@@ -1407,6 +1460,44 @@ func TestRequestType_IsAggregation(t *testing.T) {
 	}
 }
 
+func TestQueryRangeRequest_ValidateRequestType(t *testing.T) {
+	validRequestTypes := []string{"valid request types are `scalar`, `time_series`, `raw`, `raw_stream`, `trace`, `heatmap`, `distribution`"}
+
+	testCases := []struct {
+		name        string
+		requestType string
+		message     string
+	}{
+		{
+			name:        "Missing_Required",
+			requestType: "",
+			message:     "requestType is required",
+		},
+		{
+			name:        "Timeseries_Unknown",
+			requestType: `"requestType": "timeseries",`,
+			message:     `unknown request type "timeseries"`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			body := fmt.Sprintf(`{"schemaVersion": "v1", "start": 1640995200000, "end": 1640998800000, %s "compositeQuery": {"queries": [{"type": "builder_query", "spec": {"name": "A", "signal": "logs"}}]}}`, testCase.requestType)
+
+			var request QueryRangeRequest
+			err := json.Unmarshal([]byte(body), &request)
+			if err == nil {
+				err = request.Validate()
+			}
+			require.Error(t, err)
+
+			got := errors.AsJSON(err)
+			assert.Equal(t, testCase.message, got.Message)
+			assert.Equal(t, validRequestTypes, got.Suggestions)
+		})
+	}
+}
+
 func TestNonAggregationFieldsSkipped(t *testing.T) {
 	// Fields that only apply to aggregation queries (groupBy, having, aggregations)
 	// should be silently skipped for non-aggregation request types.
@@ -1596,6 +1687,87 @@ func TestMetricAggregationValidateForTypeAndTemporality(t *testing.T) {
 			if !tc.wantErr && err != nil {
 				t.Errorf("expected no error, got: %v", err)
 			}
+		})
+	}
+}
+
+func TestValidateBucketCountingFormulaInputs(t *testing.T) {
+	logsQuery := func(name string, expression string, disabled bool) QueryEnvelope {
+		return QueryEnvelope{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{
+			Name:         name,
+			Signal:       telemetrytypes.SignalLogs,
+			Disabled:     disabled,
+			Aggregations: []LogAggregation{{Expression: expression}},
+		}}
+	}
+	metricsQuery := func(name string, metricName string) QueryEnvelope {
+		return QueryEnvelope{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[MetricAggregation]{
+			Name:     name,
+			Signal:   telemetrytypes.SignalMetrics,
+			Disabled: true,
+			Aggregations: []MetricAggregation{{
+				MetricName:       metricName,
+				Temporality:      metrictypes.Delta,
+				TimeAggregation:  metrictypes.TimeAggregationRate,
+				SpaceAggregation: metrictypes.SpaceAggregationSum,
+			}},
+		}}
+	}
+
+	testCases := []struct {
+		name            string
+		queries         []QueryEnvelope
+		expression      string
+		formulaDisabled bool
+		expectedErr     string
+	}{
+		{
+			name:       "MetricsInputs_Valid",
+			queries:    []QueryEnvelope{metricsQuery("A", "http_requests_total"), metricsQuery("B", "http_errors_total")},
+			expression: "B / A",
+		},
+		{
+			name:            "DisabledFormulaOverDrawnLogsQuery_Valid",
+			queries:         []QueryEnvelope{logsQuery("A", "attribute.quantity", false)},
+			expression:      "A * 2",
+			formulaDisabled: true,
+		},
+		{
+			name:        "LogsBareField_Rejected",
+			queries:     []QueryEnvelope{logsQuery("A", "attribute.quantity", true), logsQuery("B", "attribute.code.lineno", true)},
+			expression:  "A + B",
+			expectedErr: `formula "F1" reads logs or traces query "A", but logs and traces heatmaps do not support formulas`,
+		},
+		{
+			name:        "LogsAggregation_Rejected",
+			queries:     []QueryEnvelope{logsQuery("A", "avg(attribute.quantity)", true)},
+			expression:  "A * 2",
+			expectedErr: `formula "F1" reads logs or traces query "A"`,
+		},
+		{
+			name:        "LowercaseReferenceToLogs_Rejected",
+			queries:     []QueryEnvelope{metricsQuery("A", "http_requests_total"), logsQuery("B", "count()", true)},
+			expression:  "A / b",
+			expectedErr: `formula "F1" reads logs or traces query "B"`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			req := &QueryRangeRequest{
+				RequestType: RequestTypeDistribution,
+				CompositeQuery: CompositeQuery{Queries: append(testCase.queries,
+					QueryEnvelope{Type: QueryTypeFormula, Spec: QueryBuilderFormula{Name: "F1", Expression: testCase.expression, Disabled: testCase.formulaDisabled}},
+				)},
+			}
+
+			err := req.validateBucketCounting()
+			if testCase.expectedErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErr)
 		})
 	}
 }

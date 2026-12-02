@@ -2,7 +2,6 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
 import logEvent from 'api/common/logEvent';
-import { DEFAULT_ENTITY_VERSION, ENTITY_VERSION_V5 } from 'constants/app';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useScrollWidgetIntoView } from 'lib/visualization/hooks/useScrollWidgetIntoView';
@@ -12,11 +11,9 @@ import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { useIntersectionObserver } from 'hooks/useIntersectionObserver';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import getTimeString from 'lib/getTimeString';
-import { isEqual } from 'lodash-es';
 import isEmpty from 'lodash-es/isEmpty';
 import { UpdateTimeInterval } from 'store/actions';
 import { AppState } from 'store/reducers';
-import APIError from 'types/api/error';
 import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { getGraphType } from 'utils/getGraphType';
@@ -42,7 +39,6 @@ function GridCardGraph({
 	headerMenuList = [MenuItemKeys.View],
 	isQueryEnabled,
 	threshold,
-	version,
 	onClickHandler,
 	onDragSelect,
 	customOnDragSelect,
@@ -63,8 +59,6 @@ function GridCardGraph({
 }: GridCardGraphProps): JSX.Element {
 	const dispatch = useDispatch();
 	const [errorMessage, setErrorMessage] = useState<string>();
-	const [isInternalServerError, setIsInternalServerError] =
-		useState<boolean>(false);
 	const {
 		minTime,
 		maxTime,
@@ -149,28 +143,20 @@ function GridCardGraph({
 		};
 	});
 
-	useEffect(() => {
-		if (!isEqual(updatedQuery, requestData.query)) {
-			setRequestData((prev) => ({
-				...prev,
-				query: updatedQuery,
-			}));
-		}
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [updatedQuery]);
-
 	const isLogsQuery = useMemo(
 		() =>
-			requestData?.query?.builder?.queryData?.length > 0 &&
-			requestData?.query?.builder?.queryData?.every(
+			updatedQuery?.builder?.queryData?.length > 0 &&
+			updatedQuery?.builder?.queryData?.every(
 				(query) => query?.dataSource === DataSource.LOGS,
 			),
-		[requestData.query],
+		[updatedQuery],
 	);
 
 	const queryResponse = useGetQueryRange(
 		{
 			...requestData,
+			// List panels change only `tableParams`; the query always comes from the widget.
+			query: updatedQuery,
 			selectedTime: widget.timePreferance || 'GLOBAL_TIME',
 			globalSelectedInterval:
 				widget?.panelTypes === PANEL_TYPES.LIST && isLogsQuery
@@ -180,7 +166,6 @@ function GridCardGraph({
 			end: customTimeRange?.endTime || end,
 			originalGraphType: widget?.panelTypes,
 		},
-		version || DEFAULT_ENTITY_VERSION,
 		{
 			queryKey: [
 				REACT_QUERY_KEY.DASHBOARD_GRID_CARD_QUERY_RANGE,
@@ -197,16 +182,7 @@ function GridCardGraph({
 					? [customTimeRange.startTime, customTimeRange.endTime]
 					: []),
 			],
-			retry(failureCount, error): boolean {
-				if (
-					String(error).includes('status: error') &&
-					String(error).includes('i/o timeout')
-				) {
-					return false;
-				}
-
-				return failureCount < 2;
-			},
+			retry: 2,
 			keepPreviousData: true,
 			cacheTime: isAutoRefreshDisabled
 				? DASHBOARD_CACHE_TIME
@@ -214,21 +190,11 @@ function GridCardGraph({
 			enabled: queryEnabledCondition,
 			refetchOnMount: false,
 			onError: (error) => {
-				const errorMessage =
-					version === ENTITY_VERSION_V5
-						? errorDetails(error as APIError)
-						: error.message;
-
-				setErrorMessage(errorMessage);
-				if (customErrorMessage) {
-					setIsInternalServerError(
-						String(error.message).includes('API responded with 500'),
-					);
-					if (analyticsEvent) {
-						logEvent(analyticsEvent, {
-							error: error.message,
-						});
-					}
+				setErrorMessage(errorDetails(error));
+				if (customErrorMessage && analyticsEvent) {
+					void logEvent(analyticsEvent, {
+						error: error.message,
+					});
 				}
 			},
 			onSettled: (data) => {
@@ -271,7 +237,6 @@ function GridCardGraph({
 					queryResponse={queryResponse}
 					errorMessage={errorMessage}
 					isWarning={!isEmpty(queryResponse.data?.warning)}
-					version={version}
 					threshold={threshold}
 					headerMenuList={menuList}
 					isFetchingResponse={queryResponse.isFetching}
@@ -283,7 +248,6 @@ function GridCardGraph({
 					openTracesButton={openTracesButton}
 					onOpenTraceBtnClick={onOpenTraceBtnClick}
 					customSeries={customSeries}
-					customErrorMessage={isInternalServerError ? customErrorMessage : undefined}
 					customOnRowClick={customOnRowClick}
 					customTimeRangeWindowForCoRelation={customTimeRangeWindowForCoRelation}
 					enableDrillDown={enableDrillDown}
@@ -299,7 +263,6 @@ GridCardGraph.defaultProps = {
 	isQueryEnabled: true,
 	threshold: undefined,
 	headerMenuList: [MenuItemKeys.View],
-	version: 'v3',
 	analyticsEvent: undefined,
 	customTimeRangeWindowForCoRelation: undefined,
 	enableDrillDown: false,

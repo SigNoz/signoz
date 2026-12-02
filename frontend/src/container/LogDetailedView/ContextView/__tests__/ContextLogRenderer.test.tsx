@@ -33,6 +33,10 @@ import {
 // Mock the useContextLogData hook
 const mockHandleRunQuery = jest.fn();
 
+jest.mock('hooks/logs/useIsBodyJsonEnabled', () => ({
+	useIsBodyJsonEnabled: (): boolean => false,
+}));
+
 jest.mock('container/OptionsMenu', () => ({
 	useOptionsMenu: (): any => ({
 		options: {
@@ -109,15 +113,6 @@ describe('ContextLogRenderer', () => {
 		server.use(
 			rest.get(`${ENVIRONMENT.baseURL}/api/v1/logs`, (req, res, ctx) =>
 				res(ctx.status(200), ctx.json({ logs: [mockLog] })),
-			),
-		);
-		server.use(
-			rest.post(
-				`${ENVIRONMENT.baseURL}/api/v3/query_range`,
-				async (req, res, ctx) => {
-					capturedQueryRangePayload = await req.json();
-					return res(ctx.status(200), ctx.json(mockQueryRangeResponse));
-				},
 			),
 		);
 		server.use(

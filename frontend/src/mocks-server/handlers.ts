@@ -6,7 +6,11 @@ import {
 	notificationChannelsV2,
 	notificationChannelV2,
 } from './__mockdata__/alerts';
-import { alertRulesFixture } from './__mockdata__/alert_rules';
+import {
+	alertRulesFixture,
+	listRulesV3Response,
+	ruleViewsFixture,
+} from './__mockdata__/alert_rules';
 import { triggeredAlertsFixture } from './__mockdata__/triggered_alerts';
 import { billingSuccessResponse } from './__mockdata__/billing';
 import {
@@ -14,20 +18,11 @@ import {
 	getDashboardById,
 } from './__mockdata__/dashboards';
 import { licensesSuccessResponse } from './__mockdata__/licenses';
-import { queryRangeSuccessResponse } from './__mockdata__/query_range';
 import { serviceSuccessResponse } from './__mockdata__/services';
 import { topLevelOperationSuccessResponse } from './__mockdata__/top_level_operations';
 import { traceDetailResponse } from './__mockdata__/tracedetail';
 
 export const handlers = [
-	rest.post('http://localhost/api/v3/query_range', (req, res, ctx) =>
-		res(ctx.status(200), ctx.json(queryRangeSuccessResponse)),
-	),
-
-	rest.post('http://localhost/api/v4/query_range', (req, res, ctx) =>
-		res(ctx.status(200), ctx.json(queryRangeSuccessResponse)),
-	),
-
 	rest.post('http://localhost/api/v2/services', (req, res, ctx) =>
 		res(
 			ctx.status(200),
@@ -41,102 +36,6 @@ export const handlers = [
 			res(ctx.status(200), ctx.json(topLevelOperationSuccessResponse)),
 	),
 
-	rest.get(
-		'http://localhost/api/v3/autocomplete/attribute_keys',
-		(req, res, ctx) => {
-			const metricName = req.url.searchParams.get('metricName');
-			const match = req.url.searchParams.get('match');
-
-			if (metricName === 'signoz_calls_total' && match === 'resource_') {
-				return res(
-					ctx.status(200),
-					ctx.json({ status: 'success', data: ['resource_signoz_collector_id'] }),
-				);
-			}
-
-			return res(ctx.status(500));
-		},
-	),
-
-	rest.get(
-		'http://localhost/api/v3/autocomplete/attribute_values',
-		(req, res, ctx) => {
-			// ?metricName=signoz_calls_total&tagKey=resource_signoz_collector_id
-			const metricName = req.url.searchParams.get('metricName');
-			const tagKey = req.url.searchParams.get('tagKey');
-
-			const attributeKey = req.url.searchParams.get('attributeKey');
-
-			if (attributeKey === 'serviceName') {
-				return res(
-					ctx.status(200),
-					ctx.json({
-						status: 'success',
-						data: {
-							stringAttributeValues: [
-								'customer',
-								'demo-app',
-								'driver',
-								'frontend',
-								'mysql',
-								'redis',
-								'route',
-								'go-grpc-otel-server',
-								'test',
-							],
-							numberAttributeValues: null,
-							boolAttributeValues: null,
-						},
-					}),
-				);
-			}
-
-			if (attributeKey === 'name') {
-				return res(
-					ctx.status(200),
-					ctx.json({
-						status: 'success',
-						data: {
-							stringAttributeValues: [
-								'HTTP GET',
-								'HTTP GET /customer',
-								'HTTP GET /dispatch',
-								'HTTP GET /route',
-							],
-							numberAttributeValues: null,
-							boolAttributeValues: null,
-						},
-					}),
-				);
-			}
-
-			if (
-				metricName === 'signoz_calls_total' &&
-				tagKey === 'resource_signoz_collector_id'
-			) {
-				return res(
-					ctx.status(200),
-					ctx.json({
-						status: 'success',
-						data: [
-							'f38916c2-daf2-4424-bd3e-4907a7e537b6',
-							'6d4af7f0-4884-4a37-abd4-6bdbee29fa04',
-							'523c44b9-5fe1-46f7-9163-4d2c57ece09b',
-							'aa52e8e8-6f88-4056-8fbd-b377394d022c',
-							'4d515ba2-065d-4856-b2d8-ddb957c44ddb',
-							'fd47a544-1410-4c76-a554-90ef6464da02',
-							'bb455f71-3fe1-4761-bbf5-efe2faee18a6',
-							'48563680-314e-4117-8a6d-1f0389c95e04',
-							'6e866423-7704-4d72-be8b-4695bc36f145',
-							'e4886c76-93f5-430f-9076-eef85524312f',
-						],
-					}),
-				);
-			}
-
-			return res(ctx.status(500));
-		},
-	),
 	rest.get('http://localhost/api/v2/licenses', (req, res, ctx) =>
 		res(ctx.status(200), ctx.json(licensesSuccessResponse)),
 	),
@@ -160,18 +59,6 @@ export const handlers = [
 				data: { id: 'user-123' },
 			}),
 		),
-	),
-
-	rest.get(
-		'http://localhost/api/v3/autocomplete/aggregate_attributes',
-		(req, res, ctx) =>
-			res(
-				ctx.status(200),
-				ctx.json({
-					status: 'success',
-					data: { attributeKeys: null },
-				}),
-			),
 	),
 
 	rest.post('http://localhost/api/v1/event', (req, res, ctx) =>
@@ -227,6 +114,47 @@ export const handlers = [
 			ctx.status(200),
 			ctx.json({ data: alertRulesFixture, status: 'success' }),
 		),
+	),
+	rest.get('http://localhost/api/v3/rules', (req, res, ctx) =>
+		res(
+			ctx.status(200),
+			ctx.json(listRulesV3Response(alertRulesFixture, req.url.searchParams)),
+		),
+	),
+	rest.get('http://localhost/api/v2/rule_views', (_, res, ctx) =>
+		res(
+			ctx.status(200),
+			ctx.json({ data: { views: ruleViewsFixture }, status: 'success' }),
+		),
+	),
+	rest.post('http://localhost/api/v2/rule_views', async (req, res, ctx) => {
+		const body = (await req.json()) as Pick<
+			(typeof ruleViewsFixture)[number],
+			'name' | 'data'
+		>;
+		return res(
+			ctx.status(201),
+			ctx.json({
+				data: { ...ruleViewsFixture[0], ...body, id: 'new-view-id' },
+				status: 'success',
+			}),
+		);
+	}),
+	rest.put('http://localhost/api/v2/rule_views/:id', async (req, res, ctx) => {
+		const body = (await req.json()) as Pick<
+			(typeof ruleViewsFixture)[number],
+			'name' | 'data'
+		>;
+		return res(
+			ctx.status(200),
+			ctx.json({
+				data: { ...ruleViewsFixture[0], ...body, id: req.params.id },
+				status: 'success',
+			}),
+		);
+	}),
+	rest.delete('http://localhost/api/v2/rule_views/:id', (_, res, ctx) =>
+		res(ctx.status(204)),
 	),
 	rest.post('http://localhost/api/v2/rules', async (req, res, ctx) => {
 		const body = (await req.json()) as { alert?: string };

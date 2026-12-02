@@ -4,23 +4,24 @@
  */
 
 import { rest } from 'msw';
-import remove from 'api/browser/localstorage/remove';
-import set from 'api/browser/localstorage/set';
-import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { USER_PREFERENCES } from 'constants/userPreferences';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 import { spanPercentilesResponse } from 'pages/TraceDetailsV3/stories/__story_mockdata__/traceDetails';
+import type { CreateFunnelPayload } from 'types/api/traceFunnels';
 import type { QueryRangeRequestV5 } from 'types/api/v5/queryRange';
+import { USER_ROLES } from 'types/roles';
 import { explorerViewToPanelType } from 'utils/explorerUtils';
 
+import { accessFor } from '@/storybook/access/access';
 import {
 	choiceControl,
 	countControl,
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { fieldValuesResponse } from '@/storybook/msw/__story_mockdata__/fields';
 import {
 	queryRangeV5RawResponse,
@@ -31,12 +32,12 @@ import {
 
 import {
 	exportDashboardsResponse,
+	ORDERS_SPAN_ROWS,
 	savedTraceViewsResponse,
 	SPAN_LOGS_STATES,
 	spanLogRows,
 	spanLogScopeOf,
 	type SpanLogsState,
-	traceAttributeValuesResponse,
 	traceFieldKeysResponse,
 	traceFieldValues,
 	traceFunnelsResponse,
@@ -109,21 +110,15 @@ export const tracesMocks = defineStoryMocks({
 		spans: countControl('Spans', {
 			group: LIST,
 			description:
-				'Spans the endpoint has, one root span per trace in the Trace view. The table asks for a page at a time, so a higher count paginates.',
+				'Spans the endpoint has, one root span per trace in the Trace view. The list loads 100 more as it scrolls to the end; the Trace view pages 20 at a time.',
 			value: 24,
-			max: 40,
+			max: 250,
 		}),
 		errors: toggleControl('Failing spans', {
 			group: LIST,
 			description:
 				'Answers 503 on the spans of the services that fail, which is what the status column and the error colouring read.',
 			value: true,
-		}),
-		spanDrawer: toggleControl('Span drawer', {
-			group: LIST,
-			description:
-				'The `TRACES_SPAN_DRAWER_ENABLED` localStorage flag the span drawer ships behind. Off, a row click opens the trace page.',
-			value: false,
 		}),
 		traceSummary: choiceControl<TraceSummaryState>('Trace summary', {
 			group: LIST,
@@ -185,13 +180,6 @@ export const tracesMocks = defineStoryMocks({
 		),
 
 		rest.get(
-			'http://localhost/api/v3/autocomplete/attribute_values',
-			response.json((req) =>
-				traceAttributeValuesResponse(req.url.searchParams.get('attributeKey')),
-			),
-		),
-
-		rest.get(
 			'http://localhost/api/v2/saved_views',
 			response.json(() => savedTraceViewsResponse(values.savedViews)),
 		),
@@ -199,6 +187,36 @@ export const tracesMocks = defineStoryMocks({
 		rest.get(
 			'http://localhost/api/v1/trace-funnels/list',
 			response.json(() => traceFunnelsResponse(values.funnels)),
+		),
+
+		// The backend wraps a taken name in a 400, which the dialog shows under the field.
+		rest.post(
+			'http://localhost/api/v1/trace-funnels/new',
+			async (req, res, ctx) => {
+				const { funnel_name: name } = (await req.json()) as CreateFunnelPayload;
+				const taken = traceFunnelsResponse(values.funnels).data.some(
+					({ funnel_name }) => funnel_name === name,
+				);
+
+				return taken
+					? res(
+							ctx.status(400),
+							ctx.json({
+								status: 'error',
+								error: {
+									code: 'invalid_input',
+									message: `failed to create funnel: a funnel with name '${name}' already exists in this organization`,
+								},
+							}),
+						)
+					: res(
+							ctx.status(200),
+							ctx.json({
+								status: 'success',
+								data: { funnel_id: 'storybook-funnel-new' },
+							}),
+						);
+			},
 		),
 
 		rest.get(
@@ -362,11 +380,53 @@ export const tracesMocks = defineStoryMocks({
 		),
 	],
 	config: (values) => ({ route: tracesRoute(values) }),
-	effect: (values) => {
-		if (values.spanDrawer) {
-			set(LOCALSTORAGE.TRACES_SPAN_DRAWER_ENABLED, 'true');
-		} else {
-			remove(LOCALSTORAGE.TRACES_SPAN_DRAWER_ENABLED);
-		}
-	},
 });
+
+export type TracesArgs = PageStoryArgs<typeof tracesMocks>;
+
+/** The span drawer opens from a row of the spans list, so no other view has one. */
+export const listsOrdersSpan = (args: TracesArgs): boolean =>
+	args.tab === 'explorer' &&
+	args.view === ExplorerViews.LIST &&
+	args.dataState === 'loaded' &&
+	args.spans >= ORDERS_SPAN_ROWS;
+
+/** What the drawer's Logs tab settles on, from the two controls that decide it. */
+export type DrawerLogs =
+	| 'waiting'
+	| 'error'
+	| 'logs'
+	| 'trace-only'
+	| 'none'
+	| 'span-empty';
+
+export const drawerLogsOf = ({
+	spanLogs,
+	traceSummary,
+}: Pick<TracesArgs, 'spanLogs' | 'traceSummary'>): DrawerLogs => {
+	if (traceSummary === 'loading' || spanLogs === 'loading') {
+		return 'waiting';
+	}
+
+	if (spanLogs === 'error') {
+		return 'error';
+	}
+
+	if (spanLogs === 'span') {
+		return 'logs';
+	}
+
+	// Without the trace bounds the drawer never checks the trace's own logs.
+	if (traceSummary === 'not found') {
+		return 'span-empty';
+	}
+
+	return spanLogs === 'trace only' ? 'trace-only' : 'none';
+};
+
+/** `hasEditPermission`, which every funnel action gates on. */
+export const canEditFunnels = (args: TracesArgs): boolean => {
+	const { legacyRole } = accessFor(args.access, args.permissions, args.revoked);
+
+	return legacyRole === USER_ROLES.ADMIN || legacyRole === USER_ROLES.EDITOR;
+};

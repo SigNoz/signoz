@@ -56,7 +56,6 @@
 	}
 
 	.alert-rules-container {
-		margin-top: 10px;
 		flex: 1;
 		min-height: 0;
 		display: flex;
@@ -94,7 +93,7 @@
 				color: var(--l2-foreground);
 				font-family: inherit;
 				font-size: 13px;
-				font-weight: var(--font-weight-normal, 400);
+				font-weight: var(--paragraph-base-400-font-weight);
 				line-height: 18px;
 				text-align: left;
 				cursor: pointer;
@@ -110,7 +109,6 @@
 				&.active {
 					background: var(--l1-background-hover);
 					color: var(--l1-foreground);
-					font-weight: var(--font-weight-medium, 500);
 				}
 
 				&:focus-visible {
@@ -134,10 +132,6 @@
 			display: flex;
 			flex-direction: column;
 			overflow: hidden;
-
-			> .alert-rules-container {
-				margin-top: 0;
-			}
 		}
 	}
 }

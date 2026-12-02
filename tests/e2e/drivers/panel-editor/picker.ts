@@ -6,6 +6,8 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import { PanelKind } from '../dashboard-spec';
 import { PATH } from '../dashboards';
+import { inputField } from '../input';
+import { wheelTo } from '../scroll';
 
 const NEW_PANEL_DRAWER = 'panel-type-drawer';
 
@@ -29,6 +31,7 @@ export interface NewPanelPicker {
 	newSection(title: string): Promise<void>;
 	/** An empty section's own New Panel CTA. Should move to drivers/dashboards.ts. */
 	sectionAddPanel(): Locator;
+	openFromSection(): Promise<void>;
 }
 
 export function newPanelDriver(page: Page): NewPanelPicker {
@@ -57,10 +60,14 @@ export function newPanelDriver(page: Page): NewPanelPicker {
 		async newSection(title) {
 			await root().getByRole('button', { name: 'Choose section' }).click();
 			await page.getByTestId('panel-section-create').click();
-			await root().getByTestId('panel-section-name').fill(title);
+			await inputField(root(), 'panel-section-name').fill(title);
 		},
 		sectionAddPanel: () =>
 			page.locator('[data-testid^="section-add-panel-"]').first(),
+		async openFromSection() {
+			await wheelTo(picker.sectionAddPanel());
+			await picker.sectionAddPanel().click();
+		},
 	};
 	return picker;
 }

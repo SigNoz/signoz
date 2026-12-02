@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Button, Skeleton } from 'antd';
+import { Typography } from '@signozhq/ui/typography';
 import {
 	QuickfiltertypesSourceDTO,
 	TelemetrytypesSourceDTO,
@@ -98,10 +99,21 @@ function OtherFilters({
 
 		return otherFilters.map((filter) => (
 			<div key={filter.key} className="qf-filter-item other-filters-item">
-				<div className="qf-filter-key">{filter.name}</div>
+				<Typography
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="inherit"
+					as="span"
+					display="block"
+					textOverflow="ellipsis"
+				>
+					{filter.name}
+				</Typography>
 				<Button
 					className="add-filter-btn periscope-btn"
 					size="small"
+					data-testid={`quick-filters-add-${filter.key}`}
 					onClick={(): void => handleAddFilter(filter)}
 				>
 					Add
@@ -111,7 +123,7 @@ function OtherFilters({
 	};
 
 	return (
-		<div className="qf-filters other-filters">
+		<div className="qf-filters other-filters" data-testid="quick-filters-other">
 			<div className="qf-filters-header">OTHER FILTERS</div>
 			<div className="qf-other-filters-list">
 				<OverlayScrollbar>

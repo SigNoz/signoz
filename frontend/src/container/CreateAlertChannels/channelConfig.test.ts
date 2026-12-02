@@ -2,7 +2,12 @@ import { AlertmanagertypesGettableNotificationChannelDTO } from 'api/generated/s
 
 import { toChannelConfig, toPostableChannel } from './channelConfig';
 import { toChannelFormState } from './channelFormValues';
-import { ChannelFormValues, ChannelKind, WebhookAuth } from './types';
+import {
+	ChannelFormValues,
+	ChannelKind,
+	JiraDeployment,
+	WebhookAuth,
+} from './types';
 
 const slackValues: ChannelFormValues = {
 	name: 'prod alerts',
@@ -145,19 +150,72 @@ describe('jira reopen duration', () => {
 	])('sends %s as %s, the only spelling the api accepts back', (typed, sent) => {
 		expect(
 			toChannelConfig(ChannelKind.jira, {
+				deployment: JiraDeployment.cloud,
 				site: 'https://acme.atlassian.net',
 				project: 'OPS',
 				issueType: 'Task',
-				email: 'a@b.c',
-				apiToken: 'tok',
+				auth: { email: 'a@b.c', apiToken: 'tok' },
 				reopenDuration: typed,
 			}).spec,
 		).toMatchObject({ reopenDuration: sent });
 	});
 
-	it('leaves a duration it cannot parse for the validator to reject', () => {
+	it.each(['tomorrow', '30m1h'])(
+		'leaves %s, which it cannot parse, for the validator to reject',
+		(typed) => {
+			expect(
+				toChannelConfig(ChannelKind.jira, { reopenDuration: typed }).spec,
+			).toMatchObject({ reopenDuration: typed });
+		},
+	);
+});
+
+describe('jira deployment', () => {
+	const base = {
+		site: 'https://jira.acme.com',
+		project: 'OPS',
+		issueType: 'Task',
+	};
+
+	it('sends cloud with email and api token under auth, never the pat', () => {
 		expect(
-			toChannelConfig(ChannelKind.jira, { reopenDuration: 'tomorrow' }).spec,
-		).toMatchObject({ reopenDuration: 'tomorrow' });
+			toChannelConfig(ChannelKind.jira, {
+				...base,
+				deployment: JiraDeployment.cloud,
+				auth: { email: 'a@b.c', apiToken: 'tok', pat: 'stale-pat' },
+			}).spec,
+		).toStrictEqual({
+			...base,
+			deployment: 'cloud',
+			auth: { email: 'a@b.c', apiToken: 'tok' },
+		});
+	});
+
+	it('sends selfhosted with the pat under auth, never email or api token', () => {
+		expect(
+			toChannelConfig(ChannelKind.jira, {
+				...base,
+				deployment: JiraDeployment.selfhosted,
+				auth: { email: 'stale@b.c', apiToken: 'stale', pat: 'pat-1' },
+			}).spec,
+		).toStrictEqual({
+			...base,
+			deployment: 'selfhosted',
+			auth: { pat: 'pat-1' },
+		});
+	});
+
+	it('drops blank credentials inside auth', () => {
+		expect(
+			toChannelConfig(ChannelKind.jira, {
+				...base,
+				deployment: JiraDeployment.cloud,
+				auth: { email: 'a@b.c', apiToken: '' },
+			}).spec,
+		).toStrictEqual({
+			...base,
+			deployment: 'cloud',
+			auth: { email: 'a@b.c' },
+		});
 	});
 });
