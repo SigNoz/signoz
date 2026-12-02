@@ -19,6 +19,7 @@ import { useEventSource } from 'providers/EventSource';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
 import { validateQuery } from 'utils/queryValidationUtils';
 
+import { LIVE_LOGS_FORMAT_ITEMS } from '../constants';
 import LiveLogsList from '../LiveLogsList';
 import { ILiveLogsLog } from '../LiveLogsList/types';
 import LiveLogsListChart from '../LiveLogsListChart';
@@ -60,27 +61,6 @@ function LiveLogsContainer({
 	});
 
 	const [isFieldsSelectorOpen, setIsFieldsSelectorOpen] = useState(false);
-
-	const formatItems = [
-		{
-			key: 'raw',
-			label: 'Raw',
-			data: {
-				title: 'max lines per row',
-			},
-		},
-		{
-			key: 'list',
-			label: 'Default',
-		},
-		{
-			key: 'table',
-			label: 'Column',
-			data: {
-				title: 'columns',
-			},
-		},
-	];
 
 	const {
 		handleStartOpenConnection,
@@ -250,7 +230,7 @@ function LiveLogsContainer({
 					</div>
 
 					<LogsFormatOptionsMenu
-						items={formatItems}
+						items={LIVE_LOGS_FORMAT_ITEMS}
 						selectedOptionFormat={options.format}
 						config={config}
 						onOpenColumns={(): void => setIsFieldsSelectorOpen(true)}
