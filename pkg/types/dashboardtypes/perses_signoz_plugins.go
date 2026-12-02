@@ -1271,8 +1271,9 @@ func (fm *AreaFillMode) UnmarshalJSON(data []byte) error {
 	}
 }
 
-// StackMode is area-only. Bar stacking stays on BarChartVisualization.StackedBarChart,
-// so `percent` is not reachable from a bar panel.
+// StackMode is area-only; DistributionStackMode repeats it with another default. Bar
+// stacking stays on BarChartVisualization.StackedBarChart, so `percent` is not reachable
+// from a bar panel.
 type StackMode struct{ valuer.String }
 
 var (
