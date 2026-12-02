@@ -44,7 +44,7 @@ function AlertDetails(): JSX.Element {
 					root: {
 						kind: 'alert',
 						resourceId: ruleId,
-						resourceName: alertRuleName ?? alertDetailsResponse?.data?.alert,
+						resourceName: alertDetailsResponse?.data?.alert,
 					},
 				}
 			: null,
