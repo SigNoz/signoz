@@ -14,7 +14,7 @@ import type {
 	Sentry,
 	WebSettings,
 } from 'types/generated/webSettings';
-import { inlineBootGuard } from './vite-plugins/inlineBootGuard';
+import { inlineBootGuardPlugin } from './vite-plugins/inlineBootGuardPlugin';
 import { vendorChunkName } from './vite-plugins/vendorChunkName';
 
 // In dev the Go backend is not involved, so replace the [[.BaseHref]] placeholder
@@ -86,7 +86,7 @@ export default defineConfig(({ mode }): UserConfig => {
 		rawMarkdownPlugin(),
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
-		inlineBootGuard(),
+		inlineBootGuardPlugin(),
 		react(),
 		vitePluginChecker({
 			typescript: true,

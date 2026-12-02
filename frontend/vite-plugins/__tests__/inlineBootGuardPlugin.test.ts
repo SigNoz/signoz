@@ -2,15 +2,15 @@ import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import type { HtmlTagDescriptor } from 'vite';
 
-import { inlineBootGuard } from '../inlineBootGuard';
+import { inlineBootGuardPlugin } from '../inlineBootGuardPlugin';
 
 function readBootGuardFile(name: string): string {
-	return readFileSync(resolve(__dirname, '../../boot-guard', name), 'utf8');
+	return readFileSync(resolve(__dirname, '../boot-guard', name), 'utf8');
 }
 
-describe('inlineBootGuard', () => {
+describe('inlineBootGuardPlugin', () => {
 	it('inlines the boot guard style and script into the head', () => {
-		const transform = inlineBootGuard()
+		const transform = inlineBootGuardPlugin()
 			.transformIndexHtml as () => HtmlTagDescriptor[];
 
 		expect(transform()).toStrictEqual([

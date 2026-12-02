@@ -3,7 +3,7 @@ import { resolve } from 'path';
 import { screen } from '@testing-library/react';
 
 const guard = readFileSync(
-	resolve(__dirname, '../../boot-guard/bootGuard.js'),
+	resolve(__dirname, '../boot-guard/bootGuard.js'),
 	'utf8',
 );
 

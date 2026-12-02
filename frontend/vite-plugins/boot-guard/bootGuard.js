@@ -1,4 +1,4 @@
-// Inlined into index.html by vite-plugins/inlineBootGuard.ts, not bundled or
+// Inlined into index.html by vite-plugins/inlineBootGuardPlugin.ts, not bundled or
 // transpiled. Keep to ES2015, so a browser too old for the app can still show
 // the message.
 (function () {
