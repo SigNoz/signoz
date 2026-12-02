@@ -51,7 +51,6 @@ export const definition: PanelDefinition<'signoz/DistributionPanel'> = {
 		[TelemetrytypesSignalDTO.traces]: {
 			[QueryBuilderField.Formula]: { state: 'hidden' },
 			[QueryBuilderField.AdditionalQueries]: { state: 'hidden' },
-			[QueryBuilderField.TraceOperator]: { state: 'hidden' },
 		},
 	},
 	// No width-derived step: there is no time axis, and a histogram's counts do not
