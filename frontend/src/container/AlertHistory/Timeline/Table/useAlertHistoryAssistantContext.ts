@@ -1,0 +1,38 @@
+import { DataShapeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
+import { RuletypesAlertStateDTO } from 'api/generated/services/sigNoz.schemas';
+import { useAssistantState } from 'container/AIAssistant/pageContext/hooks/useAssistantState';
+import { TIMELINE_TABLE_PAGE_SIZE } from 'container/AlertHistory/constants';
+import { TimelineFilter } from 'container/AlertHistory/types';
+import useUrlQuery from 'hooks/useUrlQuery';
+
+import { useTimelineTablePage } from './useTimelineTableCursor';
+
+const STATE_FILTERS = new Map<string | null, RuletypesAlertStateDTO>([
+	[TimelineFilter.FIRED, RuletypesAlertStateDTO.firing],
+	[TimelineFilter.RESOLVED, RuletypesAlertStateDTO.inactive],
+]);
+
+/** Adds the history table: the filter that ran, the Fired or Resolved tab, and the page. */
+export function useAlertHistoryAssistantContext(
+	filterExpression: string,
+): void {
+	const [page] = useTimelineTablePage();
+	const timelineFilter = useUrlQuery().get('timelineFilter');
+	const stateFilter = STATE_FILTERS.get(timelineFilter);
+
+	useAssistantState(() => ({
+		state: {
+			dataViews: [
+				{
+					key: KnownDataViewKeyDTO.alert_history,
+					shape: DataShapeDTO.table,
+					filter: filterExpression ? { expression: filterExpression } : undefined,
+					pagination: { page, pageSize: TIMELINE_TABLE_PAGE_SIZE },
+					settings: stateFilter
+						? [{ name: 'state', value: stateFilter }]
+						: undefined,
+				},
+			],
+		},
+	}));
+}
