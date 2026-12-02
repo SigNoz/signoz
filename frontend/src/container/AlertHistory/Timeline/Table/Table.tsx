@@ -23,6 +23,7 @@ import { useTimezone } from 'providers/Timezone';
 import { AlertRuleTimelineTableResponse } from 'types/api/alerts/def';
 import { DataSource } from 'types/common/queryBuilder';
 
+import { useAlertHistoryAssistantContext } from './useAlertHistoryAssistantContext';
 import { useAlertHistoryFilterSuggestions } from './useAlertHistoryFilterSuggestions';
 import { timelineTableColumns } from './useTimelineTable';
 
@@ -32,6 +33,7 @@ export const ALERT_HISTORY_EXPRESSION_KEY = 'alertHistoryExpression';
 
 function TimelineTableContent(): JSX.Element {
 	const expression = useExpression();
+	useAlertHistoryAssistantContext(expression);
 	const inputExpression = useInputExpression();
 	const querySearchOnChange = useQuerySearchOnChange();
 	const querySearchOnRun = useQuerySearchOnRun();

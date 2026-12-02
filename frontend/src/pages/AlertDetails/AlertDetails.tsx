@@ -42,7 +42,7 @@ function AlertDetails(): JSX.Element {
 			? {
 					kind: 'alert',
 					resourceId: ruleId,
-					resourceName: alertRuleName ?? alertDetailsResponse?.data?.alert,
+					resourceName: alertDetailsResponse?.data?.alert,
 				}
 			: null,
 		tab: pathname === ROUTES.ALERT_HISTORY ? 'history' : 'overview',

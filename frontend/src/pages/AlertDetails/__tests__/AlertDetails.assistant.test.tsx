@@ -1,14 +1,37 @@
 import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
+import { defaultPostableAlertRuleV2 } from 'container/CreateAlert/constants';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import { render, screen } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import AlertDetailsPage from '..';
 
 const RULE_ID = 'rule-1';
+
+jest.mock('pages/EditRules', () => ({
+	__esModule: true,
+	default: (): null => null,
+}));
+jest.mock('container/AlertHistory', () => ({
+	__esModule: true,
+	default: (): null => null,
+}));
+
+function alertRoot(): unknown {
+	return snapshotAssistantContext({
+		surface: KnownAssistantSurfaceDTO.alertruledetail,
+		activeViewPath: [],
+	})?.root;
+}
 
 async function renderDetails(route: string): Promise<void> {
 	render(<AlertDetailsPage />, undefined, {
@@ -45,6 +68,36 @@ describe('AlertDetails assistant context', () => {
 		expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
 			'overview',
 		]);
+	});
+
+	it('names the root by the saved rule while a rename is unsaved', async () => {
+		server.use(
+			rest.get(`http://localhost/api/v2/rules/${RULE_ID}`, (_req, res, ctx) =>
+				res(
+					ctx.status(200),
+					ctx.json({
+						status: 'success',
+						data: { ...defaultPostableAlertRuleV2, id: RULE_ID, alert: 'Saved name' },
+					}),
+				),
+			),
+		);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<AlertDetailsPage />, undefined, {
+			initialRoute: `/alerts/history?ruleId=${RULE_ID}`,
+		});
+
+		const nameInput = await screen.findByTestId('alert-name-input-field');
+		await waitFor(() => expect(nameInput).toBeEnabled());
+		await user.clear(nameInput);
+		await user.type(nameInput, 'Renamed');
+
+		expect(nameInput).toHaveValue('Renamed');
+		expect(alertRoot()).toStrictEqual({
+			kind: 'alert',
+			resourceId: RULE_ID,
+			resourceName: 'Saved name',
+		});
 	});
 
 	it('sends history as the tab on the history route', async () => {
