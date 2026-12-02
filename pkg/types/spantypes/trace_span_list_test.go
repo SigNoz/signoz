@@ -13,7 +13,7 @@ import (
 
 // checkoutSkeleton is one request with a failing payment call, a group of same-name queries and
 // an orphan. usage sets the gen_ai usage of the named spans.
-func checkoutSkeleton(usage map[string]*AISpanUsage) *TraceSkeleton {
+func checkoutSkeleton(usage map[string]AISpanUsage) *TraceSkeleton {
 	return buildSkeleton(
 		skeletonSpec{id: "root", name: "POST /checkout", service: "web", startMs: 0, durationMs: 100, hasError: true},
 		skeletonSpec{id: "pay", parent: "root", name: "charge", service: "payment", startMs: 0, durationMs: 40, hasError: true, hasLink: true},
@@ -32,7 +32,7 @@ func TestTraceSkeletonPage_Ranking(t *testing.T) {
 	testCases := []struct {
 		name     string
 		view     SpanListView
-		usage    map[string]*AISpanUsage
+		usage    map[string]AISpanUsage
 		expected []string
 	}{
 		{
@@ -45,14 +45,14 @@ func TestTraceSkeletonPage_Ranking(t *testing.T) {
 			// grpc has tokens and no cost, so it ranks last.
 			name:     "AIUsage_ByCost",
 			view:     SpanListViewAIUsage,
-			usage:    map[string]*AISpanUsage{"q1": {Cost: value(0.01)}, "auth": {Cost: value(0.5)}, "grpc": {InputTokens: value(900)}},
+			usage:    map[string]AISpanUsage{"q1": {Cost: value(0.01)}, "auth": {Cost: value(0.5)}, "grpc": {InputTokens: value(900)}},
 			expected: []string{"auth", "q1", "grpc"},
 		},
 		{
 			// auth carries no token or cost value, so it is not listed.
 			name:     "AIUsage_ByTokensWhenNoSpanHasACost",
 			view:     SpanListViewAIUsage,
-			usage:    map[string]*AISpanUsage{"q1": {InputTokens: value(10), OutputTokens: value(5)}, "q2": {InputTokens: value(100)}, "auth": {}},
+			usage:    map[string]AISpanUsage{"q1": {InputTokens: value(10), OutputTokens: value(5)}, "q2": {InputTokens: value(100)}, "auth": {}},
 			expected: []string{"q2", "q1"},
 		},
 	}
@@ -78,7 +78,7 @@ func TestTraceSkeletonPage_CutsTheViewOfTheGivenSpans(t *testing.T) {
 
 func TestNewSpanList_OnlyAIUsageCarriesUsageAttributes(t *testing.T) {
 	value := func(v float64) *float64 { return &v }
-	skeleton := checkoutSkeleton(map[string]*AISpanUsage{"q1": {InputTokens: value(120), OutputTokens: value(30), Cost: value(0.02)}})
+	skeleton := checkoutSkeleton(map[string]AISpanUsage{"q1": {InputTokens: value(120), OutputTokens: value(30), Cost: value(0.02)}})
 
 	usage := NewSpanList(skeleton.page(skeleton.treeOrder, SpanListViewAIUsage, 0, 50), nil)
 	require.Len(t, usage.Items, 1)
