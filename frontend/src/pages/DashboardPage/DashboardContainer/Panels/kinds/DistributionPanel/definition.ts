@@ -42,6 +42,18 @@ export const definition: PanelDefinition<'signoz/DistributionPanel'> = {
 		// The request takes one builder query and has no case for a trace operator.
 		[QueryBuilderField.TraceOperator]: { state: 'hidden' },
 	},
+	// Logs and traces bucket the one field the query names; a formula has none.
+	queryBuilderFieldsBySignal: {
+		[TelemetrytypesSignalDTO.logs]: {
+			[QueryBuilderField.Formula]: { state: 'hidden' },
+			[QueryBuilderField.AdditionalQueries]: { state: 'hidden' },
+		},
+		[TelemetrytypesSignalDTO.traces]: {
+			[QueryBuilderField.Formula]: { state: 'hidden' },
+			[QueryBuilderField.AdditionalQueries]: { state: 'hidden' },
+			[QueryBuilderField.TraceOperator]: { state: 'hidden' },
+		},
+	},
 	// No width-derived step: there is no time axis, and a histogram's counts do not
 	// depend on the step.
 	queryCapabilities: {

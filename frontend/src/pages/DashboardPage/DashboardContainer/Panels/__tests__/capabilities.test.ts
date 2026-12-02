@@ -8,7 +8,10 @@ import { EQueryType } from 'types/common/dashboard';
 
 import { UNSUPPORTED_PANEL } from '../kinds/UnsupportedPanel/definition';
 import { getPanelDefinition, isPanelKindSupported } from '../registry';
-import type { PanelQueryCapabilities } from '../types/panelCapabilities';
+import {
+	getQueryBuilderFields,
+	type PanelQueryCapabilities,
+} from '../types/panelCapabilities';
 import { NO_PANEL_ACTIONS } from '../types/panelDefinition';
 import {
 	getQueryPanelDefinition,
@@ -226,6 +229,24 @@ describe('panel capabilities guard', () => {
 					getQueryPanelDefinition(kind)?.queryBuilderFields,
 				).hidden,
 			).toBe(HIDES_TRACE_OPERATOR.includes(kind));
+		});
+	});
+
+	describe('formula', () => {
+		it.each([
+			[TelemetrytypesSignalDTO.metrics, false],
+			[TelemetrytypesSignalDTO.logs, true],
+			[TelemetrytypesSignalDTO.traces, true],
+		])('a %s distribution hides it: %s', (signal, hidden) => {
+			expect(
+				resolveQueryBuilderField(
+					QueryBuilderField.Formula,
+					getQueryBuilderFields(
+						requireQueryPanelDefinition('signoz/DistributionPanel'),
+						signal,
+					),
+				).hidden,
+			).toBe(hidden);
 		});
 	});
 

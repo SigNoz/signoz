@@ -13,6 +13,7 @@ import type { PanelKind } from './panelKind';
 import type { SyncedQueryBuilderField } from 'components/QueryBuilderV2/queryBuilderFields.types';
 import type {
 	PanelQueryCapabilities,
+	QueryBuilderFieldsBySignal,
 	QueryBuilderFieldsConfig,
 	SupportedQueryTypesKindMap,
 } from './panelCapabilities';
@@ -130,6 +131,7 @@ export interface QueryPanelDefinition<
 	/** Authoring modes (Query Builder / ClickHouse / PromQL / AI) and the signals each accepts. */
 	supportedQueryTypesKindMap: SupportedQueryTypesKindMap;
 	queryBuilderFields: QueryBuilderFieldsConfig;
+	queryBuilderFieldsBySignal?: QueryBuilderFieldsBySignal;
 	/** How this kind's query-range request is shaped (request type, paging, result formatting). */
 	queryCapabilities: PanelQueryCapabilities;
 	/** Builder fields kept equal across queries: an edit to one query copies to the rest. */
