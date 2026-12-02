@@ -35,7 +35,6 @@ function RawLogView<T extends LogRowData>({
 	isTextOverflowEllipsisDisabled = false,
 	isHighlighted = false,
 	helpTooltip,
-	showCopyLink = false,
 	selectedFields = [],
 	getFieldValue,
 	fontSize,
@@ -51,7 +50,7 @@ function RawLogView<T extends LogRowData>({
 	const isBodyJsonEnabled = useIsBodyJsonEnabled();
 
 	const isDarkMode = useIsDarkMode();
-	const shouldShowActions = !isReadOnly && (isLogsExplorerPage || showCopyLink);
+	const shouldShowActions = !isReadOnly && isLogsExplorerPage;
 
 	const logType = getLogIndicatorType(data);
 
