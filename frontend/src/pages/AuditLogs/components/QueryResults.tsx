@@ -78,7 +78,7 @@ export function QueryResults({
 							linesPerRow={maxLines}
 							selectedFields={rawFields}
 							getFieldValue={getAuditFieldValue}
-							showActions
+							showCopyLink
 							fontSize={fontSize}
 							onSetActiveLog={handleSetActiveLog}
 							onClearActiveLog={handleCloseLogDetail}
@@ -96,7 +96,7 @@ export function QueryResults({
 							linesPerRow={maxLines}
 							selectedFields={rawFields}
 							getFieldValue={getAuditFieldValue}
-							showActions
+							showCopyLink
 							fontSize={fontSize}
 							onAddToQuery={onAddToQuery}
 							onSetActiveLog={handleSetActiveLog}
