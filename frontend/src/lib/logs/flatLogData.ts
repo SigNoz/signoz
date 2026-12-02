@@ -1,4 +1,4 @@
-import { defaultTo, get, isPlainObject } from 'lodash-es';
+import { defaultTo } from 'lodash-es';
 import { ILog, ILogBody } from 'types/api/logs/log';
 
 export function FlatLogData(log: ILog): Record<string, string> {
@@ -16,13 +16,6 @@ export function FlatLogData(log: ILog): Record<string, string> {
 	return flattenLogObject;
 }
 
-function liftResourceAttributes(log: ILog): ILog {
-	const attributes = get(log, ['resource', 'attributes']);
-	return isPlainObject(attributes)
-		? Object.assign({}, log, { resource: attributes })
-		: log;
-}
-
 function getBodyFieldValue(body: ILogBody, key: string): unknown {
 	return key.split('.').reduce<unknown>((acc, segment) => {
 		if (acc && typeof acc === 'object' && !Array.isArray(acc)) {
@@ -34,14 +27,12 @@ function getBodyFieldValue(body: ILogBody, key: string): unknown {
 
 // Resolve one field for a log list format. A JSON body is checked first (use_json_body
 // only), splitting the key on `.`; otherwise fall back to FlatLogData
-// (attributes/resources/scope/top-level). Rows that nest `attributes` under `resource`
-// (audit logs) are lifted first so those keys resolve too.
+// (attributes/resources/scope/top-level).
 export function getLogFieldValue(
-	rawLog: ILog,
+	log: ILog,
 	fieldName: string,
 	isBodyJsonEnabled: boolean,
 ): unknown {
-	const log = liftResourceAttributes(rawLog);
 	if (isBodyJsonEnabled && log.body && typeof log.body === 'object') {
 		const bodyValue = getBodyFieldValue(log.body, fieldName);
 		if (bodyValue !== undefined) {
