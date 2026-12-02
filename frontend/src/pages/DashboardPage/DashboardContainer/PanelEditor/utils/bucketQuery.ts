@@ -63,8 +63,8 @@ export function withSingleBucketQuery(
 }
 
 /**
- * The PromQL and ClickHouse tabs take one enabled query on a bucket panel too: the first
- * enabled one (the first when none is), enabled. The per-kind cache restores the rest.
+ * A bucket panel takes one enabled query on every tab: the first enabled one (the first
+ * when none is), enabled. The per-kind cache restores the rest.
  */
 export function withSingleEnabledQuery<T extends { disabled: boolean }>(
 	queries: T[],

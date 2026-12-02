@@ -7,7 +7,7 @@ import type { DrilldownClickPayload } from '../../types/drilldown';
 import { getGroupByFilters } from './getGroupByFilters';
 import { resolveDrilldownSignal } from './signal';
 
-interface EnrichDistributionClickArgs {
+interface PrepareDistributionClickDataArgs {
 	click: DistributionBarClick;
 	queryName: string;
 	builderQueries: BuilderQuery[];
@@ -24,7 +24,7 @@ export function prepareDistributionClickData({
 	queryName,
 	builderQueries,
 	timeRange,
-}: EnrichDistributionClickArgs): DrilldownClickPayload | null {
+}: PrepareDistributionClickDataArgs): DrilldownClickPayload | null {
 	if (!isValidQueryName(queryName)) {
 		return null;
 	}
