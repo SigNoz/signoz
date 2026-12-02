@@ -26,8 +26,8 @@ export const COST_METER_DASHBOARD_ID = 'signoz-app:cost-meter-breakdown';
 const BYTES = UniversalYAxisUnit.BYTES_IEC;
 const COUNT = UniversalYAxisUnit.MISC_SHORT;
 
-const TOTAL_PANEL = { width: 4, height: 3 };
-const HOURLY_PANEL = { width: 6, height: 6 };
+const TOTAL_PANEL_SIZE = { width: 4, height: 3 };
+const HOURLY_PANEL_SIZE = { width: 6, height: 6 };
 
 interface MeterPanel {
 	id: string;
@@ -179,7 +179,7 @@ const buildGridLayout = ({
 	isTotal,
 	panels,
 }: MeterSection): DashboardtypesLayoutDTO => {
-	const { width, height } = isTotal ? TOTAL_PANEL : HOURLY_PANEL;
+	const { width, height } = isTotal ? TOTAL_PANEL_SIZE : HOURLY_PANEL_SIZE;
 	const perRow = GRID_COLS / width;
 
 	return {
