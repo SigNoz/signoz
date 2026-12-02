@@ -5,6 +5,7 @@ import { ChevronDown, ChevronUp, CornerUpRight } from '@signozhq/icons';
 import { useGetTraceSummary } from 'api/generated/services/tracedetail';
 import { HeaderAction } from 'components/DetailsPanel';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { StatusCodes } from 'http-status-codes';
 import type { UseRowNavigationResult } from 'components/TanStackTableView/useRowNavigation';
 import {
 	logOpenTraceClicked,
@@ -19,8 +20,10 @@ import SpanDetailsPanel from 'pages/TraceDetailsV3/SpanDetailsPanel/SpanDetailsP
 import { noop } from 'lodash-es';
 import { openInNewTab } from 'utils/navigation';
 
+import SpanDrawerTracePane from './SpanDrawerTracePane';
 import { useArrowKeyNavigation } from './useArrowKeyNavigation';
 import { useDrawerSpan } from './useDrawerSpan';
+import { useDrawerTraceView } from './useDrawerTraceView';
 
 export type SpanDrawerProps = {
 	traceId: string | null;
@@ -60,12 +63,33 @@ function SpanDrawer({
 		[isOpen, onClose],
 	);
 
-	const { span, isStale, isTraceMissing, traceError } = useDrawerSpan({
+	const {
+		data: traceSummary,
+		isLoading: isTraceBoundsLoading,
+		error: summaryError,
+	} = useGetTraceSummary(
+		{ traceID: traceId ?? '' },
+		{ query: { enabled: !!traceId, retry: false } },
+	);
+	const isSummaryNotFound =
+		summaryError?.response?.status === StatusCodes.NOT_FOUND;
+	const totalSpansCount = traceSummary?.data?.totalSpansCount;
+	const traceView = useDrawerTraceView({
 		traceId,
-		spanId,
-		row,
-		isListLoading,
+		totalSpansCount,
+		isSummaryLoading: isTraceBoundsLoading,
 	});
+
+	const { span, isStale, isTraceMissing, traceError, waterfall } = useDrawerSpan(
+		{
+			traceId,
+			spanId,
+			row,
+			isListLoading,
+			isWaterfallShown: traceView.isWaterfallShown,
+			isSummaryNotFound,
+		},
+	);
 
 	const headerActions = useMemo((): HeaderAction[] => {
 		if (!traceId || !spanId) {
@@ -140,12 +164,6 @@ function SpanDrawer({
 		isNextDisabled,
 	]);
 
-	const { data: traceSummary, isLoading: isTraceBoundsLoading } =
-		useGetTraceSummary(
-			{ traceID: traceId ?? '' },
-			{ query: { enabled: !!traceId, retry: false } },
-		);
-
 	return (
 		<SpanDetailsPanel
 			panelState={panelState}
@@ -163,6 +181,17 @@ function SpanDrawer({
 				) : (
 					traceError && <TraceError error={traceError} />
 				)
+			}
+			tracePane={
+				traceId && !isTraceMissing && !isSummaryNotFound ? (
+					<SpanDrawerTracePane
+						traceId={traceId}
+						traceView={traceView}
+						waterfall={waterfall}
+						totalSpansCount={totalSpansCount}
+						totalErrorSpansCount={traceSummary?.data?.totalErrorSpansCount}
+					/>
+				) : null
 			}
 		/>
 	);

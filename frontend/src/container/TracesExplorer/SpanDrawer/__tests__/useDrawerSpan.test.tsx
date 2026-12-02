@@ -47,6 +47,9 @@ beforeEach(() => {
 			const body: SpantypesPostableWaterfallDTO = await req.json();
 			requestedTraceIds.push(traceId);
 			requestedSpanIds.push(body.selectedSpanId ?? '');
+			if (traceId === 'failing-trace') {
+				return res(ctx.status(500), ctx.json({ status: 'error' }));
+			}
 			if (traceId !== 'trace-1') {
 				return res(ctx.status(404), ctx.json({ status: 'error' }));
 			}
@@ -72,6 +75,8 @@ type HarnessProps = {
 	traceId: string;
 	row: TracesTableRow | null;
 	isListLoading?: boolean;
+	isWaterfallShown?: boolean;
+	isSummaryNotFound?: boolean;
 };
 
 const urlSpanId = (): string | null =>
@@ -85,11 +90,24 @@ const settle = async (): Promise<void> => {
 
 const renderDrawerSpan = (initialProps: HarnessProps, spanId: string) =>
 	renderHook(
-		({ traceId, row, isListLoading = false }: HarnessProps) => {
+		({
+			traceId,
+			row,
+			isListLoading = false,
+			isWaterfallShown = false,
+			isSummaryNotFound = false,
+		}: HarnessProps) => {
 			const [urlSpanId, setSpanId] = useSelectedSpanId();
 			return {
 				setSpanId,
-				...useDrawerSpan({ traceId, spanId: urlSpanId, row, isListLoading }),
+				...useDrawerSpan({
+					traceId,
+					spanId: urlSpanId,
+					row,
+					isListLoading,
+					isWaterfallShown,
+					isSummaryNotFound,
+				}),
 			};
 		},
 		{
@@ -129,6 +147,19 @@ describe('useDrawerSpan', () => {
 		await waitFor(() => expect(requestedTraceIds).toStrictEqual(['trace-1']));
 	});
 
+	it('fetches the trace for a list row while the waterfall shows', async () => {
+		const { result } = renderDrawerSpan(
+			{ traceId: 'trace-1', row: listRow, isWaterfallShown: true },
+			'span-a',
+		);
+
+		await waitFor(() =>
+			expect(result.current.waterfall.allSpans).toHaveLength(2),
+		);
+		expect(requestedTraceIds).toStrictEqual(['trace-1']);
+		expect(result.current.span?.span_id).toBe('span-a');
+	});
+
 	it('shows a span outside the list from the trace', async () => {
 		const { result } = renderDrawerSpan(
 			{ traceId: 'trace-1', row: null },
@@ -161,6 +192,20 @@ describe('useDrawerSpan', () => {
 		rerender({ traceId: 'trace-1', row: null, isListLoading: true });
 
 		expect(result.current.span?.span_id).toBe('span-a');
+		expect(result.current.isStale).toBe(false);
+	});
+
+	it('keeps the open span when its row drops and the trace has no summary', async () => {
+		const { result, rerender } = renderDrawerSpan(
+			{ traceId: 'trace-1', row: listRow, isSummaryNotFound: true },
+			'span-a',
+		);
+
+		rerender({ traceId: 'trace-1', row: null, isSummaryNotFound: true });
+		await settle();
+
+		expect(result.current.span?.span_id).toBe('span-a');
+		expect(result.current.isTraceMissing).toBe(false);
 		expect(result.current.isStale).toBe(false);
 	});
 
@@ -221,5 +266,38 @@ describe('useDrawerSpan', () => {
 
 		await waitFor(() => expect(result.current.isTraceMissing).toBe(true));
 		expect(result.current.span).toBeUndefined();
+	});
+
+	it('keeps a trace whose request fails for another reason', async () => {
+		const { result } = renderDrawerSpan(
+			{ traceId: 'failing-trace', row: null },
+			'span-a',
+		);
+
+		await waitFor(() =>
+			expect(result.current.traceError?.response?.status).toBe(500),
+		);
+		expect(result.current.isTraceMissing).toBe(false);
+	});
+
+	it('reports a trace without a summary as missing once the list settles, without fetching it', async () => {
+		const { result, rerender } = renderDrawerSpan(
+			{
+				traceId: 'trace-1',
+				row: null,
+				isListLoading: true,
+				isSummaryNotFound: true,
+			},
+			'span-a',
+		);
+		expect(result.current.isTraceMissing).toBe(false);
+
+		rerender({ traceId: 'trace-1', row: null, isSummaryNotFound: true });
+
+		expect(result.current.isTraceMissing).toBe(true);
+		await waitFor(() =>
+			expect(result.current.waterfall.isFetchingTraceData).toBe(false),
+		);
+		expect(requestedTraceIds).toStrictEqual([]);
 	});
 });

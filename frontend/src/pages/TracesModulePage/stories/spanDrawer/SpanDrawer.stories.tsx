@@ -12,6 +12,8 @@ import {
 	showsTraceOnlyLogs,
 	showsTraceSummaryLoading,
 	showsUrlSpan,
+	showsWaterfallOnly,
+	showsWaterfallTab,
 	showsWithoutTraceSummary,
 	stepToNextSpan,
 } from '../__story_mockdata__/spanDrawer.play';
@@ -23,9 +25,10 @@ type TracesArgs = PageStoryArgs<typeof tracesMocks>;
 const pageStory = storyMocks(tracesMocks, { layout: 'app' });
 
 /**
- * The span details drawer the explorer list opens on a row or from the url, one
- * story per state of the url, its trace summary and its Logs tab. The Span in
- * the url, Trace summary and Span logs controls pick what the drawer gets.
+ * The span details drawer the explorer list opens on a row, with the span's trace
+ * as a flame graph or a waterfall above its details. One story per state of the
+ * trace views, the url, the trace summary and the Logs tab; the controls pick
+ * what the drawer gets.
  *
  * Route: `/traces-explorer`.
  */
@@ -60,6 +63,17 @@ export const OpenTraceIcon: Story = {
 /** ArrowDown with the drawer open, which moves it to the next span in the list. */
 export const ArrowKeyNext: Story = {
 	play: stepToNextSpan,
+};
+
+/** The Waterfall tab, which lists the trace's other spans under the open one. */
+export const WaterfallTab: Story = {
+	play: showsWaterfallTab,
+};
+
+/** A trace over the flame graph's span limit: only the waterfall is offered. */
+export const OverFlamegraphLimit: Story = {
+	args: { traceSize: 'over the flame graph limit' },
+	play: showsWaterfallOnly,
 };
 
 /** A refresh or a shared link: the url opens the drawer on a list row, with ↑/↓ from it. */
@@ -109,8 +123,9 @@ export const NoLogs: Story = {
 };
 
 /**
- * The trace summary 404s, so the drawer speaks only for the span: no % exec
- * time, logs over the span's own window and no trace-wide logs check.
+ * The trace summary 404s, so the drawer speaks only for the span: no trace
+ * views, no % exec time, logs over the span's own window and no trace-wide
+ * logs check.
  */
 export const WithoutTraceSummary: Story = {
 	args: { traceSummary: 'not found', spanLogs: 'none' },

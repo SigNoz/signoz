@@ -12,6 +12,11 @@ export type DrawerSpan = {
 	traceError: TraceError;
 };
 
+export type UseDrawerSpanResult = DrawerSpan & {
+	/** Fetched while shown, or for a span that is not a list row. */
+	waterfall: UseTraceWaterfallDataResult;
+};
+
 /**
  * The highlighted row that ↑/↓ step from: the last row opened from the list. The
  * index tells duplicate rows apart.
