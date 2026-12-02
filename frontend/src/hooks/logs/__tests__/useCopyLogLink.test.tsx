@@ -4,11 +4,11 @@ import { act, AllTheProviders, renderHook } from 'tests/test-utils';
 
 import { useCopyLogLink } from '../useCopyLogLink';
 
-const mockCopy = jest.fn();
+const mockCopy = jest.fn() as jest.MockedFunction<(text: string) => void>;
 
 jest.mock('react-use', () => ({
 	...jest.requireActual('react-use'),
-	useCopyToClipboard: (): [unknown, jest.Mock] => [null, mockCopy],
+	useCopyToClipboard: (): [unknown, typeof mockCopy] => [null, mockCopy],
 }));
 
 function wrapperAt(initialRoute: string) {
@@ -20,7 +20,7 @@ function wrapperAt(initialRoute: string) {
 }
 
 function copiedLink(): URL {
-	return new URL(mockCopy.mock.calls[0][0] as string);
+	return new URL(mockCopy.mock.calls[0][0]);
 }
 
 beforeEach(() => {

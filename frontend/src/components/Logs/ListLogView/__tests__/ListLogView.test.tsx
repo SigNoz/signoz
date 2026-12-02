@@ -75,7 +75,9 @@ describe('ListLogView content', () => {
 describe('ListLogView row click', () => {
 	it('opens the log on click', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onSetActiveLog = jest.fn();
+		const onSetActiveLog = jest.fn() as jest.MockedFunction<
+			NonNullable<React.ComponentProps<typeof ListLogView>['onSetActiveLog']>
+		>;
 		const logData = buildLog();
 		renderRow({ logData, onSetActiveLog });
 
@@ -86,8 +88,10 @@ describe('ListLogView row click', () => {
 
 	it('clears the active log when the active row is clicked', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onClearActiveLog = jest.fn();
-		const onSetActiveLog = jest.fn();
+		const onClearActiveLog = jest.fn() as jest.MockedFunction<() => void>;
+		const onSetActiveLog = jest.fn() as jest.MockedFunction<
+			NonNullable<React.ComponentProps<typeof ListLogView>['onSetActiveLog']>
+		>;
 		renderRow({ isActiveLog: true, onClearActiveLog, onSetActiveLog });
 
 		await user.click(screen.getByTestId('logs-list-row-log-1'));

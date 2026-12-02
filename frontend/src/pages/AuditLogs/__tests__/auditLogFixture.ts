@@ -22,11 +22,9 @@ export function buildAuditLog(overrides: Partial<AuditLog> = {}): AuditLog {
 			'signoz.principal.email': 'alice@acme.com',
 		},
 		resource: {
-			attributes: {
-				'service.name': 'signoz',
-				'signoz.resource.kind': 'dashboard',
-				'signoz.resource.id': 'dash-001-abcdef-123456',
-			},
+			'service.name': 'signoz',
+			'signoz.resource.kind': 'dashboard',
+			'signoz.resource.id': 'dash-001-abcdef-123456',
 		},
 		scope: { name: 'signoz.audit', version: '1', attributes: {} },
 		...overrides,
