@@ -18,8 +18,8 @@ var jsonTextEscaper = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "/", `\/`, "\n",
 
 // searchCondition matches text, ignoring case, in the part of a span that scope names: span (name
 // and status message), attribute, resource or event, or all of them when scope is unspecified.
-// Attributes and resource attributes are read from their JSON column when it is filled, the legacy
-// maps otherwise.
+// Attributes are read from their JSON column when it is filled, the legacy maps otherwise; resource
+// attributes from their JSON column only.
 func searchCondition(sb *sqlbuilder.SelectBuilder, scope telemetrytypes.FieldContext, text string) (string, error) {
 	needle := sb.Var(text)
 	in := func(haystack string) string {
@@ -31,23 +31,21 @@ func searchCondition(sb *sqlbuilder.SelectBuilder, scope telemetrytypes.FieldCon
 	// A JSON column nests a dotted name, so names are matched as paths and values in the decoded
 	// strings and scalars of its text. The escaped term in the whole text finds the candidate rows
 	// cheaply; only those are decoded.
-	jsonOrMaps := func(column string, maps ...string) string {
+	inJSON := func(column string) string {
 		inText := fmt.Sprintf("positionCaseInsensitiveUTF8(toJSONString(%s), %s) > 0", column, sb.Var(jsonTextEscaper.Replace(text)))
 		values := fmt.Sprintf(`arrayMap(t -> if(startsWith(t, '"'), JSONExtractString(t), t), extractAll(toJSONString(%s), %s))`, column, sb.Var(jsonTokenPattern))
-		return fmt.Sprintf("if(notEmpty(%s), %s OR (%s AND %s), %s)", column, anyOf("JSONAllPaths("+column+")", "x"), inText, anyOf(values, "x"), strings.Join(maps, " OR "))
+		return fmt.Sprintf("%s OR (%s AND %s)", anyOf("JSONAllPaths("+column+")", "x"), inText, anyOf(values, "x"))
 	}
 	span := func() []string { return []string{in("name"), in("status_message")} }
 	attribute := func() string {
-		return jsonOrMaps(
-			"attributes",
+		maps := []string{
 			anyOf("mapKeys(attributes_string)", "x"), anyOf("mapValues(attributes_string)", "x"),
 			anyOf("mapKeys(attributes_number)", "x"), anyOf("mapValues(attributes_number)", "toString(x)"),
 			anyOf("mapKeys(attributes_bool)", "x"), anyOf("mapValues(attributes_bool)", "toString(x)"),
-		)
+		}
+		return fmt.Sprintf("if(notEmpty(attributes), %s, %s)", inJSON("attributes"), strings.Join(maps, " OR "))
 	}
-	resource := func() string {
-		return jsonOrMaps("resource", anyOf("mapKeys(resources_string)", "x"), anyOf("mapValues(resources_string)", "x"))
-	}
+	resource := func() string { return inJSON("resource") }
 	// An event is a JSON string: only its name and attributes are matched, not its timestamp.
 	event := func() string {
 		return fmt.Sprintf(

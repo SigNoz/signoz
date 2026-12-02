@@ -33,10 +33,8 @@ func TestFilterExprSearch(t *testing.T) {
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(attributes_string)) OR arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapValues(attributes_string)) OR " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(attributes_number)) OR arrayExists(x -> positionCaseInsensitiveUTF8(toString(x), ?) > 0, mapValues(attributes_number)) OR " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(attributes_bool)) OR arrayExists(x -> positionCaseInsensitiveUTF8(toString(x), ?) > 0, mapValues(attributes_bool)))"
-	// the same for the resource column and its map
-	resourceSQL := "if(notEmpty(resource), " +
-		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, JSONAllPaths(resource)) OR (positionCaseInsensitiveUTF8(toJSONString(resource), ?) > 0 AND arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, arrayMap(t -> if(startsWith(t, '\"'), JSONExtractString(t), t), extractAll(toJSONString(resource), ?)))), " +
-		"arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapKeys(resources_string)) OR arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, mapValues(resources_string)))"
+	// resource paths and the decoded strings and scalars of the resource JSON text
+	resourceSQL := "arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, JSONAllPaths(resource)) OR (positionCaseInsensitiveUTF8(toJSONString(resource), ?) > 0 AND arrayExists(x -> positionCaseInsensitiveUTF8(x, ?) > 0, arrayMap(t -> if(startsWith(t, '\"'), JSONExtractString(t), t), extractAll(toJSONString(resource), ?))))"
 	// each event's name and attribute keys and values
 	eventSQL := "arrayExists(e -> positionCaseInsensitiveUTF8(JSONExtractString(e, 'name'), ?) > 0 OR " +
 		"arrayExists(x -> positionCaseInsensitiveUTF8(x.1, ?) > 0 OR positionCaseInsensitiveUTF8(x.2, ?) > 0, JSONExtractKeysAndValues(e, 'attributeMap', 'String')), events)"
@@ -60,7 +58,7 @@ func TestFilterExprSearch(t *testing.T) {
 			expectedArgs: slices.Concat(
 				[]any{"worldpay", "worldpay"},
 				attributeArgs("worldpay", "worldpay"),
-				[]any{"worldpay", "worldpay", "worldpay", jsonTokenPattern, "worldpay", "worldpay"},
+				[]any{"worldpay", "worldpay", "worldpay", jsonTokenPattern},
 				[]any{"worldpay", "worldpay", "worldpay"},
 			),
 			expectedTerms: []querybuilder.SearchTerm{{Text: "worldpay"}},
@@ -83,7 +81,7 @@ func TestFilterExprSearch(t *testing.T) {
 			name:          "ScopedToResource",
 			query:         "search('checkout', 'resource')",
 			expectedQuery: "WHERE (" + resourceSQL + ")",
-			expectedArgs:  []any{"checkout", "checkout", "checkout", jsonTokenPattern, "checkout", "checkout"},
+			expectedArgs:  []any{"checkout", "checkout", "checkout", jsonTokenPattern},
 			expectedTerms: []querybuilder.SearchTerm{{Text: "checkout", Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextResource}}},
 		},
 		{
