@@ -5,6 +5,7 @@ import {
 	SetStateAction,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -582,10 +583,20 @@ function Success(props: ISuccessProps): JSX.Element {
 			if (hoverDelayTimerRef.current) {
 				clearTimeout(hoverDelayTimerRef.current);
 			}
-			hoverDelayTimerRef.current = setTimeout(
-				() => hoverCard.showAt(row, span),
-				SPAN_HOVER_CARD_DELAY_MS,
-			);
+			hoverDelayTimerRef.current = setTimeout(() => {
+				// A deep tree is wider than its scrolled column, so the row runs on under the
+				// timeline; the card goes beside the part of the row on screen.
+				const rect = row.getBoundingClientRect();
+				const columnRight = row
+					.closest(`.${styles.sidebar}`)
+					?.getBoundingClientRect().right;
+				hoverCard.showAt(
+					columnRight !== undefined && rect.right > columnRight
+						? new DOMRect(rect.left, rect.top, columnRight - rect.left, rect.height)
+						: row,
+					span,
+				);
+			}, SPAN_HOVER_CARD_DELAY_MS);
 		},
 		[applyHoverClass, hoverCard],
 	);
@@ -608,6 +619,12 @@ function Success(props: ISuccessProps): JSX.Element {
 		},
 		[],
 	);
+
+	// New spans (an expand, a collapse or a window fetch) replace the rows, and a card left on a
+	// removed row is placed at 0,0. Closed before paint so that frame never shows.
+	useLayoutEffect(() => {
+		handleRowMouseLeave();
+	}, [spans, handleRowMouseLeave]);
 
 	const handleCollapseUncollapse = useCallback(
 		(spanId: string, collapse: boolean) => {
