@@ -124,7 +124,7 @@ function isDeprecatedField(fieldName: string): boolean {
 	);
 }
 
-function getFilter(queryData: IBuilderQuery): Filter {
+export function getFilter(queryData: IBuilderQuery): Filter {
 	const { filter } = queryData;
 	if (filter?.expression) {
 		return {

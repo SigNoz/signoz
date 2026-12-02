@@ -22,6 +22,7 @@ export enum ExplorerViews {
 	TRACE = 'trace',
 	TABLE = 'table',
 	CLICKHOUSE = 'clickhouse',
+	PATTERNS = 'patterns',
 }
 
 export const LogsQuickFiltersConfig: IQuickFiltersConfig[] = [

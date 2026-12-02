@@ -34,7 +34,10 @@ function LogExplorerQuerySection({
 			isRawQuery={panelTypes === PANEL_TYPES.LIST}
 			config={{ initialDataSource: DataSource.LOGS, queryVariant: 'static' }}
 			panelType={panelTypes}
-			showOnlyWhereClause={selectedView === ExplorerViews.LIST}
+			showOnlyWhereClause={
+				selectedView === ExplorerViews.LIST ||
+				selectedView === ExplorerViews.PATTERNS
+			}
 		/>
 	);
 }

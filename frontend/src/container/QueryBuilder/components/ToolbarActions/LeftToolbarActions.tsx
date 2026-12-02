@@ -5,6 +5,7 @@ import {
 	SquareMousePointer,
 	Terminal,
 	Binoculars,
+	Layers,
 } from '@signozhq/icons';
 import { Button, Tooltip } from 'antd';
 import cx from 'classnames';
@@ -29,7 +30,7 @@ export default function LeftToolbarActions({
 	showFilter,
 	handleFilterVisibilityChange,
 }: LeftToolbarActionsProps): JSX.Element {
-	const { clickhouse, list, timeseries, table, trace } = items;
+	const { clickhouse, list, timeseries, table, trace, patterns } = items;
 
 	return (
 		<div className="left-toolbar">
@@ -131,6 +132,25 @@ export default function LeftToolbarActions({
 						>
 							<Binoculars size={14} data-testid="query-builder-view-v2" />
 							Table
+						</Button>
+					</Tooltip>
+				)}
+
+				{patterns?.show && (
+					<Tooltip title="Patterns">
+						<Button
+							disabled={patterns.disabled}
+							className={cx(
+								'patterns-view-tab',
+								'explorer-view-option',
+								selectedView === patterns.key ? activeTab : '',
+							)}
+							onClick={(): void => onChangeSelectedView(patterns.key)}
+							data-testid="explorer-view-patterns"
+							aria-pressed={selectedView === patterns.key}
+						>
+							<Layers size={14} />
+							Patterns
 						</Button>
 					</Tooltip>
 				)}

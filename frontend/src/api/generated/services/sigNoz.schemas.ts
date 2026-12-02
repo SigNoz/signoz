@@ -7270,6 +7270,7 @@ export enum Querybuildertypesv5RequestTypeDTO {
 	raw_stream = 'raw_stream',
 	trace = 'trace',
 	heatmap = 'heatmap',
+	pattern = 'pattern',
 	distribution = 'distribution',
 }
 /**
@@ -12190,6 +12191,76 @@ export interface Querybuildertypesv5FormatOptionsDTO {
 	formatTableResultForUI?: boolean;
 }
 
+export interface Querybuildertypesv5PatternTrendPointDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description The number of logs of the pattern in the step, scaled up by sampleRate.
+	 */
+	count: number;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The Unix time in milliseconds the step starts at.
+	 */
+	timestamp: number;
+}
+
+export interface Querybuildertypesv5PatternDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description The number of logs of the pattern in the time range, scaled up by sampleRate.
+	 */
+	count: number;
+	/**
+	 * @type string
+	 * @description The pattern's ID: the decimal 64-bit FNV-1a hash of its template.
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The pattern's template: the log message with the values that change replaced by <*>. Empty when the template is not known yet.
+	 */
+	pattern: string;
+	/**
+	 * @type number
+	 * @format double
+	 * @description The pattern's count as a percentage of total.
+	 */
+	percent: number;
+	/**
+	 * @type array,null
+	 * @description The number of logs of the pattern in each step of the time range, oldest first. Steps without a log are left out.
+	 */
+	trend: Querybuildertypesv5PatternTrendPointDTO[] | null;
+}
+
+export interface Querybuildertypesv5PatternsDataDTO {
+	/**
+	 * @type array,null
+	 * @description The patterns, most logs first.
+	 */
+	patterns: Querybuildertypesv5PatternDTO[] | null;
+	/**
+	 * @type string
+	 * @description The name of the query that produced this result.
+	 */
+	queryName: string;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description One in sampleRate of the matching logs was read and every count is scaled up by it. 1 means every log was read and the counts are exact.
+	 */
+	sampleRate: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description The number of matching logs that have a pattern, over every pattern.
+	 */
+	total: number;
+}
+
 export interface TelemetrystoretypesIndexStepDTO {
 	/**
 	 * @type string
@@ -12396,28 +12467,35 @@ export type Querybuildertypesv5QueryDataDTO =
 	| (Querybuildertypesv5TimeSeriesDataDTO & {
 			/**
 			 * @type array,null
-			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw and DistributionData for distribution requests.
+			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw, DistributionData for distribution and PatternsData for pattern requests.
 			 */
 			results?: unknown[] | null;
 	  })
 	| (Querybuildertypesv5ScalarDataDTO & {
 			/**
 			 * @type array,null
-			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw and DistributionData for distribution requests.
+			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw, DistributionData for distribution and PatternsData for pattern requests.
 			 */
 			results?: unknown[] | null;
 	  })
 	| (Querybuildertypesv5RawDataDTO & {
 			/**
 			 * @type array,null
-			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw and DistributionData for distribution requests.
+			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw, DistributionData for distribution and PatternsData for pattern requests.
 			 */
 			results?: unknown[] | null;
 	  })
 	| (Querybuildertypesv5DistributionDataDTO & {
 			/**
 			 * @type array,null
-			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw and DistributionData for distribution requests.
+			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw, DistributionData for distribution and PatternsData for pattern requests.
+			 */
+			results?: unknown[] | null;
+	  })
+	| (Querybuildertypesv5PatternsDataDTO & {
+			/**
+			 * @type array,null
+			 * @description One result per enabled query, typed by the request type: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw, DistributionData for distribution and PatternsData for pattern requests.
 			 */
 			results?: unknown[] | null;
 	  });
@@ -12551,7 +12629,7 @@ export interface Querybuildertypesv5QueryRangeRequestDTO {
 }
 
 /**
- * Response from the v5 query range endpoint. The data.results array contains typed results depending on the requestType: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw, or DistributionData for distribution requests.
+ * Response from the v5 query range endpoint. The data.results array contains typed results depending on the requestType: TimeSeriesData for time_series and heatmap, ScalarData for scalar, RawData for raw, DistributionData for distribution, or PatternsData for pattern requests.
  */
 export interface Querybuildertypesv5QueryRangeResponseDTO {
 	/**
