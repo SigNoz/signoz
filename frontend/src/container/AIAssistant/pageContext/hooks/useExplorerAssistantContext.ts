@@ -5,12 +5,22 @@ import { useActiveSavedView } from 'container/SavedViews/hooks/useActiveSavedVie
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { isPreferenceSourcePage } from 'providers/preferences/utils';
 
-import { EXPLORER_VIEWS, toExplorerDataView } from '../utils/explorerViews';
+import {
+	EXPLORER_VIEWS,
+	toExplorerDataView,
+	toVisibleFields,
+} from '../utils/explorerViews';
 import { useAssistantContext } from './useAssistantContext';
+
+interface UseExplorerAssistantContextOptions {
+	/** Off while another view, such as live logs, replaces the explorer. */
+	enabled?: boolean;
+}
 
 /** Adds the explorer's view: the query that ran, the columns shown and the applied saved view. */
 export function useExplorerAssistantContext(
 	source: SavedviewtypesSourceDTO,
+	{ enabled = true }: UseExplorerAssistantContextOptions = {},
 ): void {
 	const { stagedQuery, panelType } = useQueryBuilder();
 	const { view, hasUnsavedChanges } = useActiveSavedView(source);
@@ -23,7 +33,7 @@ export function useExplorerAssistantContext(
 	useAssistantContext({
 		state: () => {
 			const explorerView = EXPLORER_VIEWS[source];
-			if (!explorerView) {
+			if (!explorerView || !enabled) {
 				return null;
 			}
 			const showsColumns = !!explorerView.columnPanels?.includes(viewPanelType);
@@ -34,9 +44,7 @@ export function useExplorerAssistantContext(
 						panelType: viewPanelType,
 						stagedQuery,
 						visibleFields: showsColumns
-							? options.selectColumns.map(({ name, fieldContext }) =>
-									fieldContext ? { name, fieldContext } : { name },
-								)
+							? toVisibleFields(options.selectColumns)
 							: undefined,
 						savedView: view
 							? {

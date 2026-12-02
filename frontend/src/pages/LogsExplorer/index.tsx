@@ -12,6 +12,7 @@ import { QuickFiltersSource } from 'components/QuickFilters/types';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { usePageActions } from 'container/AIAssistant/pageActions/usePageActions';
 import LogExplorerQuerySection from 'container/LogExplorerQuerySection';
 import LogsExplorerViewsContainer from 'container/LogsExplorerViews';
@@ -47,6 +48,7 @@ import './LogsExplorer.styles.scss';
 
 function LogsExplorer(): JSX.Element {
 	const [showLiveLogs, setShowLiveLogs] = useState<boolean>(false);
+	useAssistantContext({ liveMode: showLiveLogs });
 
 	// Get panel type from URL
 	const panelTypesFromUrl = useGetPanelTypesQueryParam(PANEL_TYPES.LIST);
@@ -76,7 +78,9 @@ function LogsExplorer(): JSX.Element {
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
-	useExplorerAssistantContext(SavedviewtypesSourceDTO.logs);
+	useExplorerAssistantContext(SavedviewtypesSourceDTO.logs, {
+		enabled: !showLiveLogs,
+	});
 
 	const { handleExplorerTabChange } = useHandleExplorerTabChange();
 

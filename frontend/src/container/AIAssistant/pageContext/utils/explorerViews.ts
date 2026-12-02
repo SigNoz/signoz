@@ -7,6 +7,7 @@ import {
 } from '@signozhq/noz-client';
 import { mapPanelTypeToRequestType } from 'api/v5/queryRange/prepareQueryRangePayloadV5';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import type { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { getListViewQuery as getAIListViewQuery } from 'container/LLMObservability/Explorer/explorerUtils';
 import { getListQuery } from 'container/LogsExplorerViews/explorerUtils';
@@ -107,4 +108,10 @@ export function toExplorerDataView({
 		visibleFields,
 		savedView,
 	};
+}
+
+export function toVisibleFields(columns: TelemetryFieldKey[]): FieldRefDTO[] {
+	return columns.map(({ name, fieldContext }) =>
+		fieldContext ? { name, fieldContext } : { name },
+	);
 }
