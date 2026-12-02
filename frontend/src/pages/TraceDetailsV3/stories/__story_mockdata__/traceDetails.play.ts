@@ -76,15 +76,10 @@ const openPanelTab = async (
 	);
 };
 
-const openSpanPercentile = async (
-	canvasElement: HTMLElement,
-): Promise<void> => {
+// The dialog panel renders under document.body, outside the canvas.
+const openSpanPercentile = async (): Promise<void> => {
 	await userEvent.click(
-		await within(canvasElement).findByRole(
-			'button',
-			{ name: /^p\d+/ },
-			untilLoaded,
-		),
+		await screen.findByRole('button', { name: /^p\d+/ }, untilLoaded),
 	);
 	await screen.findByText(/This span duration is/);
 };
@@ -267,26 +262,22 @@ export const switchDockMode = async ({
 	}, untilLoaded);
 };
 
-export const openPercentile = async ({
-	canvasElement,
-	args,
-}: PageContext): Promise<void> => {
+export const openPercentile = async ({ args }: PageContext): Promise<void> => {
 	if (!showsSpanPanel(args)) {
 		return;
 	}
 
-	await openSpanPercentile(canvasElement);
+	await openSpanPercentile();
 };
 
 export const openPercentileResourceSelector = async ({
-	canvasElement,
 	args,
 }: PageContext): Promise<void> => {
 	if (!showsSpanPanel(args)) {
 		return;
 	}
 
-	await openSpanPercentile(canvasElement);
+	await openSpanPercentile();
 	await userEvent.click(
 		screen.getByRole('button', { name: 'Toggle resource attributes' }),
 	);
@@ -294,14 +285,13 @@ export const openPercentileResourceSelector = async ({
 };
 
 export const openPercentileTimeRange = async ({
-	canvasElement,
 	args,
 }: PageContext): Promise<void> => {
 	if (!showsSpanPanel(args)) {
 		return;
 	}
 
-	await openSpanPercentile(canvasElement);
+	await openSpanPercentile();
 	await userEvent.click(
 		await screen.findByTitle(/^\d+h : /, undefined, untilLoaded),
 	);
