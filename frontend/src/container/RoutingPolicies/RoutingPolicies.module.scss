@@ -62,6 +62,10 @@
 	justify-content: flex-end;
 }
 
+.guardInset {
+	margin-inline: var(--spacing-8);
+}
+
 .tableContainer {
 	flex: 1;
 	min-height: 0;
@@ -119,20 +123,6 @@
 
 .emptyIcon {
 	color: var(--l2-foreground);
-}
-
-.emptyTitle {
-	color: var(--l1-foreground);
-	font-size: 16px;
-	font-weight: 500;
-	line-height: 24px;
-}
-
-.emptySubtitle {
-	color: var(--l2-foreground);
-	font-size: 14px;
-	line-height: 20px;
-	max-width: 420px;
 }
 
 .docsLink {

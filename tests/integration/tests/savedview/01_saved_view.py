@@ -652,6 +652,126 @@ def test_ai_observability_view_with_builder_ai_query_roundtrip(
         )
 
 
+def test_audit_view_roundtrip(
+    signoz: SigNoz,
+    create_user_admin: Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+):
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    headers = {"Authorization": f"Bearer {token}"}
+
+    response = requests.post(
+        signoz.self.host_configs["8080"].get(BASE_URL),
+        json={
+            "name": "audit-dashboard-events",
+            "generateName": False,
+            "source": "audit",
+            "schemaVersion": "v2",
+            "spec": {
+                "displayName": "Audit dashboard events",
+                "requestType": "raw",
+                "queries": [
+                    {
+                        "type": "builder_query",
+                        "spec": {
+                            "name": "A",
+                            "signal": "logs",
+                            "source": "audit",
+                            "filter": {"expression": "signoz.resource.kind = 'dashboard'"},
+                            "order": [
+                                {"key": {"name": "timestamp"}, "direction": "desc"},
+                                {"key": {"name": "id"}, "direction": "desc"},
+                            ],
+                            "limit": 100,
+                        },
+                    }
+                ],
+                "selectedFields": [
+                    {
+                        "name": "event_name",
+                        "signal": "logs",
+                        "fieldContext": "log",
+                        "fieldDataType": "string",
+                    }
+                ],
+                "panelType": "list",
+                "display": {"maxLines": 2, "fontSize": "small", "format": "list", "color": ""},
+            },
+        },
+        headers=headers,
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.CREATED, response.text
+    view_id = response.json()["data"]["id"]
+
+    try:
+        response = requests.get(
+            signoz.self.host_configs["8080"].get(f"{BASE_URL}/{view_id}"),
+            headers=headers,
+            timeout=5,
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        got = response.json()["data"]
+        assert got["source"] == "audit"
+        assert got["spec"]["queries"][0]["spec"]["signal"] == "logs"
+        assert got["spec"]["queries"][0]["spec"]["source"] == "audit"
+
+        response = requests.get(
+            signoz.self.host_configs["8080"].get(BASE_URL),
+            params={"source": "audit"},
+            headers=headers,
+            timeout=5,
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        assert {v["name"] for v in response.json()["data"]} == {"audit-dashboard-events"}
+
+        response = requests.put(
+            signoz.self.host_configs["8080"].get(f"{BASE_URL}/{view_id}"),
+            json={
+                "source": "audit",
+                "schemaVersion": "v2",
+                "spec": {
+                    "displayName": "Audit dashboard events updated",
+                    "requestType": "time_series",
+                    "queries": [
+                        {
+                            "type": "builder_query",
+                            "spec": {
+                                "name": "A",
+                                "signal": "logs",
+                                "source": "audit",
+                                "aggregations": [{"expression": "count()"}],
+                            },
+                        }
+                    ],
+                    "selectedFields": [],
+                    "panelType": "graph",
+                    "display": {"maxLines": 0, "fontSize": "", "format": "", "color": ""},
+                },
+            },
+            headers=headers,
+            timeout=5,
+        )
+        assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+
+        response = requests.get(
+            signoz.self.host_configs["8080"].get(f"{BASE_URL}/{view_id}"),
+            headers=headers,
+            timeout=5,
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        updated = response.json()["data"]
+        assert updated["source"] == "audit"
+        assert updated["spec"]["displayName"] == "Audit dashboard events updated"
+        assert updated["spec"]["queries"][0]["spec"]["source"] == "audit"
+    finally:
+        requests.delete(
+            signoz.self.host_configs["8080"].get(f"{BASE_URL}/{view_id}"),
+            headers=headers,
+            timeout=5,
+        )
+
+
 def test_empty_name_derives_a_slug_from_display_name(
     signoz: SigNoz,
     create_user_admin: Operation,  # pylint: disable=unused-argument

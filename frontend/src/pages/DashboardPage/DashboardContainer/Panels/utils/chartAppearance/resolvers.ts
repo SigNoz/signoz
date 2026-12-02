@@ -2,6 +2,7 @@ import { rangeUtil } from '@grafana/data';
 import {
 	type DashboardtypesAreaFillModeDTO,
 	type DashboardtypesDistributionPercentilesDTO,
+	type DashboardtypesDistributionStackModeDTO,
 	type DashboardtypesDistributionYScaleDTO,
 	DashboardtypesHeatmapYScaleDTO,
 	DashboardtypesLegendPositionDTO,
@@ -100,7 +101,10 @@ export function resolveAreaFillMode(
 
 /** Missing/unknown falls back to `None` — series drawn independently. */
 export function resolveStackMode(
-	stack: DashboardtypesStackModeDTO | undefined,
+	stack:
+		| DashboardtypesStackModeDTO
+		| DashboardtypesDistributionStackModeDTO
+		| undefined,
 ): StackMode {
 	if (stack && stack in STACK_MODE_MAP) {
 		return STACK_MODE_MAP[stack];
