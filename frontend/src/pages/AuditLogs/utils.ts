@@ -2,16 +2,25 @@ import { getBodyDisplay } from 'lib/logs/logBody';
 import { getRowBackgroundColor } from 'components/Logs/LogStateIndicator/getRowBackgroundColor';
 import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 
+import { ILog } from 'types/api/logs/log';
+
 import { AuditLog, AuditOutcome, AuditPrincipalType } from './types';
 
 export const EMPTY_VALUE = '—';
+
+// ILog will converge on the audit row shape, which removes this cast. Until then audit
+// rows lack its camelCase and *_string fields; the row views read only id, timestamp,
+// body, severity and the selected fields.
+export function asLogRow(log: AuditLog): ILog {
+	return log as unknown as ILog;
+}
 
 export function getOutcome(log: AuditLog): AuditOutcome {
 	return log.attributes['signoz.audit.outcome'];
 }
 
 export function getRowHoverColor(isDarkMode: boolean, log: AuditLog): string {
-	return getRowBackgroundColor(isDarkMode, getLogIndicatorType(log));
+	return getRowBackgroundColor(isDarkMode, getLogIndicatorType(asLogRow(log)));
 }
 
 export function getPrincipalEmail(log: AuditLog): string {
@@ -49,24 +58,4 @@ export function getBody(log: AuditLog): string {
 
 export function getVerb(log: AuditLog): string {
 	return log.attributes['signoz.audit.verb'] || EMPTY_VALUE;
-}
-
-export function getAuditFieldValue(
-	log: AuditLog,
-	fieldName: string,
-): string | undefined {
-	switch (fieldName) {
-		case 'signoz.principal.email':
-			return log.attributes['signoz.principal.email'];
-		case 'event_name':
-			return log.event_name;
-		case 'signoz.resource.kind':
-			return log.resource.attributes['signoz.resource.kind'];
-		case 'signoz.resource.id':
-			return log.resource.attributes['signoz.resource.id'];
-		case 'signoz.audit.outcome':
-			return log.attributes['signoz.audit.outcome'];
-		default:
-			return undefined;
-	}
 }

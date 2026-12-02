@@ -1,9 +1,10 @@
 import { Color } from '@signozhq/design-tokens';
+import { getLogFieldValue } from 'lib/logs/flatLogData';
 
 import { AuditOutcome, AuditPrincipalType } from '../types';
 import {
+	asLogRow,
 	EMPTY_VALUE,
-	getAuditFieldValue,
 	getBody,
 	getEventName,
 	getOutcome,
@@ -93,7 +94,7 @@ describe('utils', () => {
 		});
 	});
 
-	describe('getAuditFieldValue', () => {
+	describe('asLogRow with getLogFieldValue', () => {
 		it.each([
 			['signoz.principal.email', 'alice@acme.com'],
 			['event_name', 'signoz.audit.create'],
@@ -101,11 +102,9 @@ describe('utils', () => {
 			['signoz.resource.id', 'dash-001-abcdef-123456'],
 			['signoz.audit.outcome', AuditOutcome.SUCCESS],
 		])('resolves %s', (fieldName, expected) => {
-			expect(getAuditFieldValue(buildAuditLog(), fieldName)).toBe(expected);
-		});
-
-		it('returns undefined for a field it does not map', () => {
-			expect(getAuditFieldValue(buildAuditLog(), 'service.name')).toBeUndefined();
+			expect(getLogFieldValue(asLogRow(buildAuditLog()), fieldName, false)).toBe(
+				expected,
+			);
 		});
 
 		it('returns undefined when the log does not carry the value', () => {
@@ -113,7 +112,9 @@ describe('utils', () => {
 				resource: { attributes: { 'service.name': 'signoz' } },
 			});
 
-			expect(getAuditFieldValue(log, 'signoz.resource.id')).toBeUndefined();
+			expect(
+				getLogFieldValue(asLogRow(log), 'signoz.resource.id', false),
+			).toBeUndefined();
 		});
 	});
 
