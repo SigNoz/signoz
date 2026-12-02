@@ -1,12 +1,11 @@
 import {
 	ErrorCodeDTO,
-	MessageContextDTOSource,
-	MessageContextDTOType,
+	type MessageContextV2DTO,
 	MessageRoleDTO,
+	type MessageTimeContextDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
 import type {
-	MessageContext,
 	SSEEvent,
 	ThreadDetailResponse,
 	ThreadSummary,
@@ -41,6 +40,11 @@ const chat = jest.requireMock('api/ai-assistant/chat') as Record<
 	string,
 	jest.Mock
 >;
+
+const TIME: MessageTimeContextDTO = {
+	capturedAtMs: 1795948200000,
+	timeZone: 'Asia/Kolkata',
+};
 
 // Builds a single-use async stream from a fixed list of SSE events.
 async function* eventStream(events: SSEEvent[]): AsyncGenerator<SSEEvent> {
@@ -91,7 +95,9 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		);
 
 		useAIAssistantStore.getState().startNewConversation();
-		await useAIAssistantStore.getState().sendMessage('hello');
+		await useAIAssistantStore
+			.getState()
+			.sendMessage('hello', { timeContext: TIME });
 
 		const conv = useAIAssistantStore.getState().conversations['thread-1'];
 		expect(conv.messages).toHaveLength(2);
@@ -118,7 +124,9 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		);
 
 		useAIAssistantStore.getState().startNewConversation();
-		await useAIAssistantStore.getState().sendMessage('hello');
+		await useAIAssistantStore
+			.getState()
+			.sendMessage('hello', { timeContext: TIME });
 
 		// The retry succeeds this time.
 		chat.streamEvents.mockReturnValueOnce(
@@ -147,6 +155,10 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		// Thread already existed on retry; the user message was never re-sent as new.
 		expect(chat.createThread).toHaveBeenCalledTimes(1);
 		expect(chat.sendMessage).toHaveBeenCalledTimes(2);
+		expect(chat.sendMessage.mock.calls[1]).toStrictEqual([
+			'thread-1',
+			{ content: 'hello', timeContext: TIME },
+		]);
 	});
 
 	it('silently retries auto-flagged errors, then downgrades to manual once spent', async () => {
@@ -161,7 +173,9 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		);
 
 		useAIAssistantStore.getState().startNewConversation();
-		const sending = useAIAssistantStore.getState().sendMessage('hi');
+		const sending = useAIAssistantStore
+			.getState()
+			.sendMessage('hi', { timeContext: TIME });
 		await jest.runAllTimersAsync();
 		await sending;
 
@@ -184,7 +198,7 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		);
 
 		useAIAssistantStore.getState().startNewConversation();
-		await useAIAssistantStore.getState().sendMessage('hi');
+		await useAIAssistantStore.getState().sendMessage('hi', { timeContext: TIME });
 
 		expect(lastMessage('thread-3')).toMatchObject({
 			isError: true,
@@ -224,7 +238,9 @@ describe('useAIAssistantStore — streaming error handling', () => {
 			);
 
 		useAIAssistantStore.getState().startNewConversation();
-		const sending = useAIAssistantStore.getState().sendMessage('hi');
+		const sending = useAIAssistantStore
+			.getState()
+			.sendMessage('hi', { timeContext: TIME });
 		await jest.runAllTimersAsync();
 		await sending;
 
@@ -333,12 +349,16 @@ describe('useAIAssistantStore — resumed replies', () => {
 	});
 });
 
-describe('useAIAssistantStore — message contexts', () => {
-	const pickedDashboard: MessageContext = {
-		source: 'mention',
-		type: 'dashboard',
-		resourceId: 'dash-1',
-		resourceName: 'Checkout latency',
+describe('useAIAssistantStore — message context', () => {
+	const context: MessageContextV2DTO = {
+		page: { surface: 'service.detail' },
+		mentions: [
+			{
+				kind: 'dashboard',
+				resourceId: 'dash-1',
+				resourceName: 'Checkout latency',
+			},
+		],
 	};
 
 	beforeEach(() => {
@@ -350,7 +370,7 @@ describe('useAIAssistantStore — message contexts', () => {
 		});
 	});
 
-	it('keeps the contexts a question was sent with', async () => {
+	it('sends the V2 body and keeps the context a question was sent with', async () => {
 		chat.createThread.mockResolvedValue('thread-1');
 		chat.sendMessage.mockResolvedValue('exec-1');
 		chat.streamEvents.mockReturnValueOnce(eventStream([]));
@@ -358,13 +378,18 @@ describe('useAIAssistantStore — message contexts', () => {
 		useAIAssistantStore.getState().startNewConversation();
 		await useAIAssistantStore
 			.getState()
-			.sendMessage('Why is checkout slow?', undefined, [pickedDashboard]);
+			.sendMessage('Why is checkout slow?', { timeContext: TIME, context });
 
+		expect(chat.sendMessage).toHaveBeenCalledWith('thread-1', {
+			content: 'Why is checkout slow?',
+			timeContext: TIME,
+			context,
+		});
 		const conv = useAIAssistantStore.getState().conversations['thread-1'];
-		expect(conv.messages[0].contexts).toStrictEqual([pickedDashboard]);
+		expect(conv.messages[0].context).toStrictEqual(context);
 	});
 
-	it('reopens a chat with the contexts its questions were sent with', async () => {
+	it('reopens a chat with the context its questions were sent with', async () => {
 		const detail: ThreadDetailResponse = {
 			threadId: 'thread-1',
 			createdAt: '2026-11-17T00:00:00Z',
@@ -374,14 +399,8 @@ describe('useAIAssistantStore — message contexts', () => {
 					messageId: 'q-1',
 					role: MessageRoleDTO.user,
 					content: 'Why is checkout slow?',
-					contexts: [
-						{
-							source: MessageContextDTOSource.mention,
-							type: MessageContextDTOType.dashboard,
-							resourceId: 'dash-1',
-							resourceName: 'Checkout latency',
-						},
-					],
+					context,
+					timeContext: TIME,
 					createdAt: '2026-11-17T00:00:00Z',
 					updatedAt: '2026-11-17T00:00:00Z',
 				},
@@ -391,7 +410,7 @@ describe('useAIAssistantStore — message contexts', () => {
 
 		await useAIAssistantStore.getState().loadThread('thread-1');
 
-		expect(lastMessage('thread-1').contexts).toStrictEqual([pickedDashboard]);
+		expect(lastMessage('thread-1').context).toStrictEqual(context);
 	});
 });
 
@@ -431,7 +450,7 @@ describe('useAIAssistantStore — unread replies', () => {
 		);
 
 		useAIAssistantStore.getState().startNewConversation();
-		await useAIAssistantStore.getState().sendMessage('hi');
+		await useAIAssistantStore.getState().sendMessage('hi', { timeContext: TIME });
 
 		expect(useAIAssistantStore.getState().unreadReplyIds).toStrictEqual([
 			'thread-reply',
