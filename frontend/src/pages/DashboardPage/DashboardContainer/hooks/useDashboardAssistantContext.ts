@@ -10,7 +10,8 @@ const ALL_VALUES = '__all__';
 
 interface DashboardAssistantContext {
 	dashboardId: string;
-	title: string;
+	/** Absent while the dashboard loads. */
+	title?: string;
 	/** A built-in dashboard has no id the assistant can fetch; its page sends its own root. */
 	isSystem: boolean;
 }

@@ -31,6 +31,7 @@ import { useLegendSeries } from './hooks/useLegendSeries';
 import type { PanelEditorDraftApi } from './types';
 import { useGeoMapPlacement } from './hooks/useGeoMapPlacement';
 import { useGroupColumns } from './hooks/useGroupColumns';
+import { usePanelEditorAssistantPath } from './hooks/usePanelEditorAssistantPath';
 import { usePanelEditSession } from './hooks/usePanelEditSession';
 import { usePanelEditorSave } from './hooks/usePanelEditorSave';
 import { useSeedMetricUnit } from './hooks/useSeedMetricUnit';
@@ -167,6 +168,13 @@ function QueryEditorBody({
 		() => isSpecDirty || isQueryDirty || (isNew && panel.spec.queries.length > 0),
 		[isSpecDirty, isQueryDirty, isNew, panel.spec.queries.length],
 	);
+	usePanelEditorAssistantPath({
+		panelId,
+		isNew,
+		isDirty,
+		spec: draft.spec,
+		hasPreview: true,
+	});
 
 	const isListPanel = panelKind === 'signoz/ListPanel';
 	// The builder-query `signal` literal matches the TelemetrytypesSignalDTO enum
