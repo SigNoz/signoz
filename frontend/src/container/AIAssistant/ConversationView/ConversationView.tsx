@@ -1,27 +1,24 @@
-import {
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useState,
-} from 'react';
+import { useCallback, useLayoutEffect, useState } from 'react';
 import cx from 'classnames';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import type {
+	ManualReferenceDTO,
+	MessageContextV2DTO,
+} from '@signozhq/noz-client';
 
 import logEvent from 'api/common/logEvent';
 
-import ChatInput, { autoContextKey } from '../components/ChatInput';
+import ChatInput from '../components/ChatInput';
 import ConversationSkeleton from '../components/ConversationSkeleton';
 import VirtualizedMessages from '../components/VirtualizedMessages';
 import { AIAssistantEvents } from '../events';
-import { getAutoContexts } from '../getAutoContexts';
 import { useAIAssistantAnalyticsContext } from '../hooks/useAIAssistantAnalyticsContext';
+import { useSendMessage } from '../hooks/useSendMessage';
 import { useAIAssistantStore } from '../store/useAIAssistantStore';
 import { MessageAttachment } from '../types';
-import { MessageContext } from '../../../api/ai-assistant/chat';
 import { useVariant } from '../VariantContext';
 
 import styles from './ConversationView.module.scss';
+import { usePageContext } from './usePageContext';
 
 const SNAKE_PLACEHOLDER = 'Playing Snake · Esc to quit';
 
@@ -35,7 +32,6 @@ export default function ConversationView({
 	const variant = useVariant();
 	const isCompact = variant === 'panel';
 	const isFullPage = variant === 'page';
-	const location = useAppLocation();
 
 	const [isPlayingSnake, setIsPlayingSnake] = useState(false);
 	const [inputFocusRequest, setInputFocusRequest] = useState(0);
@@ -61,7 +57,7 @@ export default function ConversationView({
 	const pendingClarificationHere = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.pendingClarification ?? null,
 	);
-	const sendMessage = useAIAssistantStore((s) => s.sendMessage);
+	const sendMessage = useSendMessage();
 	const cancelStream = useAIAssistantStore((s) => s.cancelStream);
 	const analyticsCtx = useAIAssistantAnalyticsContext(conversationId);
 
@@ -76,50 +72,17 @@ export default function ConversationView({
 		}
 	}, [hasUnreadReply, conversationId, markReplyRead]);
 
-	// Auto-derived contexts come from the route the user is currently looking
-	// at (dashboard detail, service metrics, an explorer, …). Skip when the
-	// user is on the standalone AI Assistant page — there's no "underlying"
-	// page context to attach. ChatInput renders these as chips and merges
-	// them with the user's `@`-mention picks before invoking onSend.
-	const allAutoContexts = useMemo(
-		() =>
-			variant === 'page'
-				? []
-				: getAutoContexts(location.pathname, location.search),
-		[variant, location.pathname, location.search],
-	);
-
-	// User-dismissed auto-context entries. Reset whenever the URL changes —
-	// dismissals are scoped to "this page", not the whole conversation.
-	const [dismissedAutoKeys, setDismissedAutoKeys] = useState<Set<string>>(
-		() => new Set(),
-	);
-	useEffect(() => {
-		setDismissedAutoKeys(new Set());
-	}, [location.pathname, location.search]);
-
-	const autoContexts = useMemo(
-		() =>
-			allAutoContexts.filter((ctx) => !dismissedAutoKeys.has(autoContextKey(ctx))),
-		[allAutoContexts, dismissedAutoKeys],
-	);
-
-	const handleDismissAutoContext = useCallback((key: string): void => {
-		setDismissedAutoKeys((prev) => {
-			const next = new Set(prev);
-			next.add(key);
-			return next;
-		});
-	}, []);
+	const { page, dismiss, refresh, snapshotPage } = usePageContext();
 
 	const handleSend = useCallback(
 		(
 			text: string,
 			attachments?: MessageAttachment[],
-			contexts?: MessageContext[],
+			mentions?: ManualReferenceDTO[],
 		) => {
-			const hasAuto = contexts?.some((c) => c.source === 'auto') ?? false;
-			const hasManual = contexts?.some((c) => c.source === 'mention') ?? false;
+			const pageContext = snapshotPage();
+			const hasAuto = pageContext !== null;
+			const hasManual = Boolean(mentions?.length);
 			let contextType: 'manual' | 'auto' | 'both' | undefined;
 			if (hasAuto && hasManual) {
 				contextType = 'both';
@@ -135,9 +98,16 @@ export default function ConversationView({
 				contextType,
 				respondingToClarification: Boolean(pendingClarificationHere),
 			});
-			void sendMessage(text, attachments, contexts);
+			const context: MessageContextV2DTO = {
+				...(pageContext ? { page: pageContext } : {}),
+				...(hasManual ? { mentions } : {}),
+			};
+			void sendMessage(text, {
+				attachments,
+				context: hasAuto || hasManual ? context : undefined,
+			});
 		},
-		[sendMessage, analyticsCtx, pendingClarificationHere],
+		[sendMessage, snapshotPage, analyticsCtx, pendingClarificationHere],
 	);
 
 	// When the current reply began, kept with the stream so a reopened view carries on from it.
@@ -204,8 +174,8 @@ export default function ConversationView({
 						onSend={handleSend}
 						disabled
 						disabledTooltip="Wait for the conversation to load"
-						autoContexts={autoContexts}
-						onDismissAutoContext={handleDismissAutoContext}
+						page={page}
+						onDismissPage={dismiss}
 					/>
 				</div>
 			</div>
@@ -220,13 +190,7 @@ export default function ConversationView({
 				messages={messages}
 				isStreaming={isStreamingHere}
 				onSnakeGameChange={handleSnakeGameChange}
-				onSendSuggestedPrompt={(text): void => {
-					handleSend(
-						text,
-						undefined,
-						autoContexts.length > 0 ? autoContexts : undefined,
-					);
-				}}
+				onSendSuggestedPrompt={(text): void => handleSend(text)}
 			/>
 			{showDisclaimer && (
 				<div className={disclaimerClass} role="note" aria-live="polite">
@@ -246,8 +210,9 @@ export default function ConversationView({
 					isStreaming={isStreamingHere}
 					streamStartedAt={streamStartedAt}
 					showNozPeek={messages.length === 0 && !isStreamingHere}
-					autoContexts={autoContexts}
-					onDismissAutoContext={handleDismissAutoContext}
+					page={page}
+					onDismissPage={dismiss}
+					onFocus={refresh}
 				/>
 			</div>
 		</div>

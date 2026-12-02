@@ -6,7 +6,7 @@ import { immer } from 'zustand/middleware/immer';
 
 import type {
 	MessageActionDTO,
-	MessageSummaryDTOBlocksAnyOfItem,
+	MessageSummaryV2DTOBlocksAnyOfItem,
 } from '@signozhq/noz-client';
 import { RetryActionDTO } from '@signozhq/noz-client';
 
@@ -17,7 +17,6 @@ import {
 	createThread,
 	getThreadDetail,
 	listThreads,
-	MessageContext,
 	MessageSummary,
 	regenerateMessage,
 	rejectExecution,
@@ -32,9 +31,9 @@ import {
 	ConversationStreamState,
 	FeedbackRating,
 	Message,
-	MessageAttachment,
 	MessageBlock,
 	MessageRole,
+	SendMessageOptions,
 } from '../types';
 import {
 	resolveAssistantError,
@@ -686,11 +685,7 @@ export interface AIAssistantStore {
 	restoreConversation: (id: string) => void;
 	renameConversation: (id: string, title: string) => Promise<void>;
 	markBlockAnswered: (messageId: string, answer: string) => void;
-	sendMessage: (
-		text: string,
-		attachments?: MessageAttachment[],
-		contexts?: MessageContext[],
-	) => Promise<void>;
+	sendMessage: (text: string, options: SendMessageOptions) => Promise<void>;
 	approveAction: (conversationId: string, approvalId: string) => Promise<void>;
 	rejectAction: (conversationId: string, approvalId: string) => Promise<void>;
 	submitClarification: (
@@ -722,7 +717,7 @@ export interface AIAssistantStore {
  * the UI renders against.
  */
 function toBlocks(
-	raw: MessageSummaryDTOBlocksAnyOfItem[] | null | undefined,
+	raw: MessageSummaryV2DTOBlocksAnyOfItem[] | null | undefined,
 ): MessageBlock[] | undefined {
 	if (!raw || raw.length === 0) {
 		return undefined;
@@ -789,7 +784,7 @@ function toMessage(m: MessageSummary): Message {
 		id: m.messageId,
 		role: m.role as MessageRole,
 		content,
-		contexts: m.contexts ?? undefined,
+		context: m.context ?? undefined,
 		blocks: toBlocks(m.blocks),
 		actions: m.actions ?? undefined,
 		feedbackRating: m.feedbackRating ?? undefined,
@@ -1234,8 +1229,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			// eslint-disable-next-line sonarjs/cognitive-complexity
 			sendMessage: async (
 				text: string,
-				attachments?: MessageAttachment[],
-				contexts?: MessageContext[],
+				{ timeContext, attachments, context }: SendMessageOptions,
 			): Promise<void> => {
 				const convId = get().activeConversationId;
 				if (!convId || !get().conversations[convId]) {
@@ -1266,7 +1260,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 					role: 'user',
 					content: text,
 					attachments,
-					contexts,
+					context,
 					createdAt: Date.now(),
 				};
 
@@ -1316,7 +1310,12 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 						const tid = threadId;
 						await streamWithRetry(
 							targetConvId,
-							() => sendMessageToThread(tid, text, contexts),
+							() =>
+								sendMessageToThread(tid, {
+									content: text,
+									timeContext,
+									...(context ? { context } : {}),
+								}),
 							set,
 						);
 
