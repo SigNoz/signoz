@@ -13,7 +13,7 @@ import TanStackTable, {
 
 import { AuditLog } from '../types';
 import { RAW_FIELDS } from '../constants';
-import { getAuditFieldValue, getRowHoverColor } from '../utils';
+import { asLogRow, getRowHoverColor } from '../utils';
 
 import styles from './QueryResults.module.scss';
 import { useAuditLogColumns } from '../hooks/useAuditLogColumns';
@@ -78,14 +78,13 @@ export function QueryResults({
 			if (format === 'raw') {
 				return (
 					<div key={log.id}>
-						<RawLogView<AuditLog>
-							data={log}
+						<RawLogView
+							data={asLogRow(log)}
 							isActiveLog={activeLog?.id === log.id}
 							linesPerRow={maxLines}
 							selectedFields={RAW_FIELDS}
-							getFieldValue={getAuditFieldValue}
 							fontSize={fontSize}
-							onSetActiveLog={handleSetActiveLog}
+							onSetActiveLog={(): void => handleSetActiveLog(log)}
 							onClearActiveLog={handleCloseLogDetail}
 						/>
 					</div>
@@ -94,16 +93,15 @@ export function QueryResults({
 			if (format === 'list') {
 				return (
 					<div key={log.id}>
-						<ListLogView<AuditLog>
-							logData={log}
+						<ListLogView
+							logData={asLogRow(log)}
 							isActiveLog={activeLog?.id === log.id}
-							activeLog={activeLog}
+							activeLog={activeLog ? asLogRow(activeLog) : null}
 							linesPerRow={maxLines}
 							selectedFields={RAW_FIELDS}
-							getFieldValue={getAuditFieldValue}
 							fontSize={fontSize}
 							onAddToQuery={onAddToQuery}
-							onSetActiveLog={handleSetActiveLog}
+							onSetActiveLog={(): void => handleSetActiveLog(log)}
 							onClearActiveLog={handleCloseLogDetail}
 						/>
 					</div>

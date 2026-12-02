@@ -4,26 +4,21 @@ import { ChangeViewFunctionType } from 'hooks/useHandleExplorerTabChange';
 import { FontSize } from 'container/OptionsMenu/types';
 import { IField } from 'types/api/logs/fields';
 import { ILog } from 'types/api/logs/log';
-import { LogIndicatorData } from '../LogStateIndicator/utils';
 
-export type LogRowData = Pick<ILog, 'id' | 'timestamp' | 'body'> &
-	LogIndicatorData;
-
-export interface RawLogViewProps<T extends LogRowData = ILog> {
+export interface RawLogViewProps {
 	isActiveLog?: boolean;
 	isReadOnly?: boolean;
 	isTextOverflowEllipsisDisabled?: boolean;
 	isHighlighted?: boolean;
 	helpTooltip?: string;
-	data: T;
+	data: ILog;
 	linesPerRow: number;
 	fontSize: FontSize;
 	selectedFields?: IField[];
-	getFieldValue?: (log: T, fieldName: string) => unknown;
-	onLogClick?: (log: T, event: MouseEvent) => void;
+	onLogClick?: (log: ILog, event: MouseEvent) => void;
 	handleChangeSelectedView?: ChangeViewFunctionType;
 	onSetActiveLog?: (
-		log: T,
+		log: ILog,
 		selectedTab?: (typeof VIEW_TYPES)[keyof typeof VIEW_TYPES],
 	) => void;
 	onClearActiveLog?: () => void;
