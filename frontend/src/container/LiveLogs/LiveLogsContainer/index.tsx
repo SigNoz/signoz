@@ -25,6 +25,8 @@ import { ILiveLogsLog } from '../LiveLogsList/types';
 import LiveLogsListChart from '../LiveLogsListChart';
 import { QueryHistoryState } from '../types';
 
+import { useLiveLogsAssistantContext } from './useLiveLogsAssistantContext';
+
 import './LiveLogsContainer.styles.scss';
 
 interface LiveLogsContainerProps {
@@ -66,10 +68,17 @@ function LiveLogsContainer({
 		handleStartOpenConnection,
 		handleCloseConnection,
 		initialLoading,
+		isConnectionOpen,
 		isConnectionLoading,
 		isConnectionError,
 		reconnectDueToError,
 	} = useEventSource();
+
+	useLiveLogsAssistantContext({
+		filterExpression: currentQuery?.builder.queryData[0]?.filter?.expression,
+		isPlaying: isConnectionOpen || isConnectionLoading || initialLoading,
+		options,
+	});
 
 	const compositeQuery = useGetCompositeQueryParam();
 
