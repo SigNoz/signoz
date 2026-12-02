@@ -98,7 +98,6 @@ export const DetailsDrawer = ({
 							fontSize={FontSize.MEDIUM}
 							severityText={activeLog.severity_text}
 							severityNumber={activeLog.severity_number}
-							flush
 						/>
 						<span className={styles.logText}>{getBodyMessage(activeLog.body)}</span>
 					</div>
