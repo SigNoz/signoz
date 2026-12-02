@@ -185,6 +185,7 @@ function SpanDrawer({
 						waterfall={waterfall}
 						totalSpansCount={totalSpansCount}
 						totalErrorSpansCount={traceSummary?.totalErrorSpansCount}
+						hasMissingSpans={!!traceSummary?.hasMissingSpans}
 					/>
 				) : null
 			}

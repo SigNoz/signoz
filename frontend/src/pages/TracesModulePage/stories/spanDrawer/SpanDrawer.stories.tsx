@@ -7,6 +7,7 @@ import {
 	hoverOrdersRow,
 	openSpanDetails,
 	showsLogsError,
+	showsMissingSpansBanner,
 	showsNoLogs,
 	showsSpanLogs,
 	showsTraceOnlyLogs,
@@ -74,6 +75,12 @@ export const WaterfallTab: Story = {
 export const OverFlamegraphLimit: Story = {
 	args: { traceSize: 'over the flame graph limit' },
 	play: showsWaterfallOnly,
+};
+
+/** A trace still ingesting: the summary reports missing spans, so a banner sits above the trace views. */
+export const MissingSpans: Story = {
+	args: { missingSpans: true },
+	play: showsMissingSpansBanner,
 };
 
 /** A refresh or a shared link: the url opens the drawer on a list row, with ↑/↓ from it. */
