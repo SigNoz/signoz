@@ -741,6 +741,7 @@ def build_heatmap_query(
     filter_expression: str | None = None,
     bucket_options: dict | None = None,
     step_interval: int = DEFAULT_STEP_INTERVAL,
+    disabled: bool = False,
 ) -> dict:
     """Omitting bucket_options leaves the server's default log axis."""
     spec: dict[str, Any] = {
@@ -748,6 +749,7 @@ def build_heatmap_query(
         "signal": signal,
         "stepInterval": step_interval,
         "aggregations": [{"expression": expression}],
+        "disabled": disabled,
     }
 
     if source:
