@@ -50,7 +50,7 @@ func TestFilterExprSearch(t *testing.T) {
 		query         string
 		expectedQuery string
 		expectedArgs  []any
-		expectedTerms []string
+		expectedTerms []querybuilder.SearchTerm
 		expectedError string
 	}{
 		{
@@ -63,49 +63,49 @@ func TestFilterExprSearch(t *testing.T) {
 				[]any{"worldpay", "worldpay", "worldpay", jsonTokenPattern, "worldpay", "worldpay"},
 				[]any{"worldpay", "worldpay", "worldpay"},
 			),
-			expectedTerms: []string{"worldpay"},
+			expectedTerms: []querybuilder.SearchTerm{{Text: "worldpay"}},
 		},
 		{
 			name:          "ScopedToSpan",
 			query:         "search('declined', span)",
 			expectedQuery: "WHERE (positionCaseInsensitiveUTF8(name, ?) > 0 OR positionCaseInsensitiveUTF8(status_message, ?) > 0)",
 			expectedArgs:  []any{"declined", "declined"},
-			expectedTerms: []string{"declined"},
+			expectedTerms: []querybuilder.SearchTerm{{Text: "declined", Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextSpan}}},
 		},
 		{
 			name:          "ScopedToAttribute",
 			query:         "search('visa', attribute)",
 			expectedQuery: "WHERE (" + attributeSQL + ")",
 			expectedArgs:  attributeArgs("visa", "visa"),
-			expectedTerms: []string{"visa"},
+			expectedTerms: []querybuilder.SearchTerm{{Text: "visa", Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextAttribute}}},
 		},
 		{
 			name:          "ScopedToResource",
 			query:         "search('checkout', 'resource')",
 			expectedQuery: "WHERE (" + resourceSQL + ")",
 			expectedArgs:  []any{"checkout", "checkout", "checkout", jsonTokenPattern, "checkout", "checkout"},
-			expectedTerms: []string{"checkout"},
+			expectedTerms: []querybuilder.SearchTerm{{Text: "checkout", Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextResource}}},
 		},
 		{
 			name:          "ScopedToEvent",
 			query:         "search('timeout', event)",
 			expectedQuery: "WHERE (" + eventSQL + ")",
 			expectedArgs:  []any{"timeout", "timeout", "timeout"},
-			expectedTerms: []string{"timeout"},
+			expectedTerms: []querybuilder.SearchTerm{{Text: "timeout", Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextEvent}}},
 		},
 		{
 			name:          "SlashAndQuote_EscapedForJSONText",
 			query:         `search('api/v1 "x"', attribute)`,
 			expectedQuery: "WHERE (" + attributeSQL + ")",
 			expectedArgs:  attributeArgs(`api/v1 "x"`, `api\/v1 \"x\"`),
-			expectedTerms: []string{`api/v1 "x"`},
+			expectedTerms: []querybuilder.SearchTerm{{Text: `api/v1 "x"`, Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextAttribute}}},
 		},
 		{
 			name:          "TwoCalls_ReportBothTerms",
 			query:         "search('worldpay', span) OR search('stripe', span)",
 			expectedQuery: "WHERE ((" + spanSQL + ") OR (" + spanSQL + "))",
 			expectedArgs:  []any{"worldpay", "worldpay", "stripe", "stripe"},
-			expectedTerms: []string{"worldpay", "stripe"},
+			expectedTerms: []querybuilder.SearchTerm{{Text: "worldpay", Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextSpan}}, {Text: "stripe", Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextSpan}}},
 		},
 		{
 			name:          "BodyScope_Rejected",

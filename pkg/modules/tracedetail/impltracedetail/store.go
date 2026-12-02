@@ -656,7 +656,9 @@ func (store *traceStore) SearchTraceSpans(ctx context.Context, orgID valuer.UUID
 	if !prepared.IsEmpty() {
 		sb.AddWhereClause(prepared.WhereClause)
 	}
-	search.Words = prepared.SearchTerms
+	for _, term := range prepared.SearchTerms {
+		search.Words = append(search.Words, spantypes.SearchWord{Text: term.Text, Contexts: term.Contexts})
+	}
 	search.Warnings = prepared.Warnings
 	stmt, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 

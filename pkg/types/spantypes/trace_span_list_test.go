@@ -230,13 +230,13 @@ func TestFindWords(t *testing.T) {
 
 	testCases := []struct {
 		name     string
-		words    []string
+		words    []SearchWord
 		expected []SpanTextMatch
 	}{
 		{
 			// a long text is cut 40 bytes on each side of the word; the cut lands inside an é and widens to its start.
 			name:  "IgnoresCase_CutsLongText",
-			words: []string{"WORLDPAY"},
+			words: []SearchWord{{Text: "WORLDPAY"}},
 			expected: []SpanTextMatch{
 				{Field: "status_message", Snippet: "…" + strings.Repeat("é", 20) + "aWorldpay" + strings.Repeat("b", 40) + "…"},
 				{Field: "attributes.payment.provider", Snippet: "worldpay"},
@@ -245,19 +245,25 @@ func TestFindWords(t *testing.T) {
 		},
 		{
 			name:     "AttributeName_ResourceValue",
-			words:    []string{"route", "payments"},
+			words:    []SearchWord{{Text: "route"}, {Text: "payments"}},
 			expected: []SpanTextMatch{{Field: "attributes.http.route", Snippet: "http.route"}, {Field: "resource.service.name", Snippet: "payments"}},
 		},
 		{
 			name:     "Number_PlainDigits_Bool",
-			words:    []string{"1234567", "true"},
+			words:    []SearchWord{{Text: "1234567"}, {Text: "true"}},
 			expected: []SpanTextMatch{{Field: "attributes.order.id", Snippet: "1234567"}, {Field: "attributes.payment.retried", Snippet: "true"}},
 		},
 		{
 			// the labels and the timestamp of a stored event are not part of what it says.
 			name:     "EventEnvelope_NotMatched",
-			words:    []string{"17954", "isError", "attributeMap"},
+			words:    []SearchWord{{Text: "17954"}, {Text: "isError"}, {Text: "attributeMap"}},
 			expected: []SpanTextMatch{},
+		},
+		{
+			// the status message and an attribute also hold the word, but the call searches only events.
+			name:     "ScopedWord_OnlyItsParts",
+			words:    []SearchWord{{Text: "worldpay", Contexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextEvent}}},
+			expected: []SpanTextMatch{{Field: "events[0]", Snippet: "worldpay timeout"}},
 		},
 		{
 			name:     "NoWord",

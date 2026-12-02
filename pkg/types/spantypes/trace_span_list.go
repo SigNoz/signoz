@@ -61,16 +61,23 @@ type SpanListPage struct {
 	total        uint64
 	positions    []int32
 	selectFields []telemetrytypes.TelemetryFieldKey
-	// words holds the text of the query's search() calls; warnings holds what the query could not use.
-	words    []string
+	// words holds the query's search() calls; warnings holds what the query could not use.
+	words    []SearchWord
 	warnings []string
 }
 
 type SpanSearch struct {
 	SpanIDs []string
-	// Words holds the text of the query's search() calls.
-	Words    []string
+	// Words holds the query's search() calls.
+	Words    []SearchWord
 	Warnings []string
+}
+
+// SearchWord is the text of a search() call and the parts of a span it searches: span, attribute,
+// resource or event. No contexts means every part.
+type SearchWord struct {
+	Text     string
+	Contexts []telemetrytypes.FieldContext
 }
 
 func NewSpanListQuery(params *ListTraceSpansParams, scope SpanScope, scopeSpanID string) (*SpanListQuery, error) {
@@ -278,17 +285,21 @@ func setString(target *string, value string) bool {
 	return value != ""
 }
 
-// findWords returns up to three places in the span where one of the words occurs, ignoring case.
-func findWords(row *StorableSpan, words []string) []SpanTextMatch {
+// findWords returns up to three places in the span where one of the words occurs, ignoring case,
+// each word only in the parts its search() call searches.
+func findWords(row *StorableSpan, words []SearchWord) []SpanTextMatch {
 	if row == nil || len(words) == 0 {
 		return nil
 	}
 	found := make([]SpanTextMatch, 0)
 	// check notes the first of texts that holds a word, and reports whether enough places were found.
-	check := func(field string, texts ...string) bool {
+	check := func(context telemetrytypes.FieldContext, field string, texts ...string) bool {
 		for _, text := range texts {
 			for _, word := range words {
-				if snippet, ok := snippetAround(text, word); ok {
+				if len(word.Contexts) > 0 && !slices.Contains(word.Contexts, context) {
+					continue
+				}
+				if snippet, ok := snippetAround(text, word.Text); ok {
 					found = append(found, SpanTextMatch{Field: field, Snippet: snippet})
 					return len(found) == spanMatchLimit
 				}
@@ -297,17 +308,17 @@ func findWords(row *StorableSpan, words []string) []SpanTextMatch {
 		return false
 	}
 
-	if check("name", row.Name) || check("status_message", row.StatusMessage) {
+	if check(telemetrytypes.FieldContextSpan, "name", row.Name) || check(telemetrytypes.FieldContextSpan, "status_message", row.StatusMessage) {
 		return found
 	}
 	attributes := row.Attributes()
 	for _, key := range slices.Sorted(maps.Keys(attributes)) {
-		if check("attributes."+key, attributeText(attributes[key]), key) {
+		if check(telemetrytypes.FieldContextAttribute, "attributes."+key, attributeText(attributes[key]), key) {
 			return found
 		}
 	}
 	for _, key := range slices.Sorted(maps.Keys(row.ResourcesString)) {
-		if check("resource."+key, row.ResourcesString[key], key) {
+		if check(telemetrytypes.FieldContextResource, "resource."+key, row.ResourcesString[key], key) {
 			return found
 		}
 	}
@@ -316,7 +327,7 @@ func findWords(row *StorableSpan, words []string) []SpanTextMatch {
 		for _, key := range slices.Sorted(maps.Keys(event.AttributeMap)) {
 			texts = append(texts, attributeText(event.AttributeMap[key]), key)
 		}
-		if check(fmt.Sprintf("events[%d]", index), texts...) {
+		if check(telemetrytypes.FieldContextEvent, fmt.Sprintf("events[%d]", index), texts...) {
 			return found
 		}
 	}

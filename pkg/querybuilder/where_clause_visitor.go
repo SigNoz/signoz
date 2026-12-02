@@ -42,7 +42,7 @@ type filterExpressionVisitor struct {
 	keysWithWarnings map[string]bool
 
 	requiresCostGuard bool
-	searchTerms       []string
+	searchTerms       []SearchTerm
 }
 
 type FilterExprVisitorOpts struct {
@@ -84,8 +84,14 @@ type PreparedWhereClause struct {
 	Warnings          []string
 	WarningsDocURL    string
 	RequiresCostGuard bool
-	// SearchTerms holds the term of every search() call, in the order they appear.
-	SearchTerms []string
+	// SearchTerms holds every search() call, in the order they appear.
+	SearchTerms []SearchTerm
+}
+
+// SearchTerm is the text of a search() call and the contexts it names; none means every part.
+type SearchTerm struct {
+	Text     string
+	Contexts []telemetrytypes.FieldContext
 }
 
 func (p PreparedWhereClause) IsEmpty() bool {
@@ -806,7 +812,6 @@ func (v *filterExpressionVisitor) VisitSearchCall(ctx *grammar.SearchCallContext
 		v.errors = append(v.errors, "function `search` expects a search term as its first argument, e.g. search('error')")
 		return ErrorConditionLiteral
 	}
-	v.searchTerms = append(v.searchTerms, searchText)
 
 	var fieldContexts []telemetrytypes.FieldContext
 	if len(params) == 1 {
@@ -826,6 +831,11 @@ func (v *filterExpressionVisitor) VisitSearchCall(ctx *grammar.SearchCallContext
 			fieldContexts = append(fieldContexts, fc)
 		}
 	}
+	term := SearchTerm{Text: searchText}
+	if len(params) > 1 {
+		term.Contexts = fieldContexts
+	}
+	v.searchTerms = append(v.searchTerms, term)
 
 	var conds []string
 	for _, fieldContext := range fieldContexts {
