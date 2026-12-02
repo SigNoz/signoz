@@ -305,6 +305,7 @@ function convertRawData(
 				data.body = extractOnlyMessageBody(row.data.body);
 			}
 
+			// Audit rows nest resource keys under resource.attributes; lift them so resource is flat and FlatLogData flattens it.
 			const resourceAttributes = get(row.data, ['resource', 'attributes']);
 			if (isPlainObject(resourceAttributes)) {
 				data.resource = resourceAttributes;
