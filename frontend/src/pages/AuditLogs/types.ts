@@ -1,3 +1,5 @@
+import { ILogBody } from 'types/api/logs/log';
+
 export enum AuditOutcome {
 	SUCCESS = 'success',
 	FAILURE = 'failure',
@@ -58,7 +60,7 @@ export interface AuditLogData {
 }
 
 export type AuditLog = Omit<AuditLogData, 'body'> & {
-	body: string;
+	body: string | ILogBody;
 	date: string;
 };
 

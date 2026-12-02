@@ -141,7 +141,6 @@ type ListLogViewProps<T extends LogRowData> = {
 	handleChangeSelectedView?: ChangeViewFunctionType;
 	isActiveLog?: boolean;
 	onClearActiveLog?: () => void;
-	showCopyLink?: boolean;
 	getFieldValue?: (log: T, fieldName: string) => unknown;
 };
 
@@ -155,7 +154,6 @@ function ListLogView<T extends LogRowData>({
 	fontSize,
 	isActiveLog,
 	onClearActiveLog,
-	showCopyLink = false,
 	getFieldValue,
 }: ListLogViewProps<T>): JSX.Element {
 	const flattenLogData = useMemo(() => FlatLogData(logData), [logData]);
@@ -164,7 +162,7 @@ function ListLogView<T extends LogRowData>({
 	const { isHighlighted, isLogsExplorerPage, onLogCopy } = useCopyLogLink(
 		logData.id,
 	);
-	const shouldShowActions = isLogsExplorerPage || showCopyLink;
+	const shouldShowActions = isLogsExplorerPage;
 
 	const isDarkMode = useIsDarkMode();
 
