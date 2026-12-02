@@ -339,6 +339,38 @@ export const showsWaterfallOnly = async ({
 	await expect(await findChildRow(drawer)).toBeVisible();
 };
 
+export const showsMissingSpansBanner = async ({
+	mount,
+	args,
+}: MountContext): Promise<void> => {
+	await mount();
+
+	if (!listsOrdersSpan(args) || args.traceSummary !== 'found') {
+		return;
+	}
+
+	const pane = await within(await openDrawer()).findByTestId(
+		'span-drawer-trace-pane',
+		undefined,
+		untilLoaded,
+	);
+
+	if (!args.missingSpans) {
+		// The counts come from the same summary, so the banner would be up by now.
+		await within(pane).findByTestId('trace-counts', undefined, untilLoaded);
+		await expect(within(pane).queryByTestId('missing-spans-banner')).toBeNull();
+		return;
+	}
+
+	await expect(
+		await within(pane).findByTestId(
+			'missing-spans-banner',
+			undefined,
+			untilLoaded,
+		),
+	).toBeVisible();
+};
+
 /** No row click: the url opens the drawer. */
 export const showsUrlSpan = async ({
 	mount,

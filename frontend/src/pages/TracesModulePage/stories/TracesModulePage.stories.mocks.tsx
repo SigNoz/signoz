@@ -153,6 +153,12 @@ export const tracesMocks = defineStoryMocks({
 			options: TRACE_SIZES,
 			value: 'small',
 		}),
+		missingSpans: toggleControl('Missing spans', {
+			group: LIST,
+			description:
+				"Sets hasMissingSpans on the trace summary, which shows the missing spans banner above the span drawer's trace views.",
+			value: false,
+		}),
 		spanLogs: choiceControl<SpanLogsState>('Span logs', {
 			group: LIST,
 			description:
@@ -271,6 +277,7 @@ export const tracesMocks = defineStoryMocks({
 								...listWindow,
 								totalSpansCount:
 									values.traceSize === 'small' ? undefined : FLAMEGRAPH_SPAN_LIMIT + 1,
+								hasMissingSpans: values.missingSpans,
 							})
 						: null;
 

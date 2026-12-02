@@ -247,9 +247,17 @@ const listedRowOf = ({ traceId, count }: TraceOptions): number | undefined =>
 
 /** Null for a trace the list never showed. */
 export const traceSummaryResponse = (
-	options: TraceOptions & { totalSpansCount?: number },
+	options: TraceOptions & {
+		totalSpansCount?: number;
+		hasMissingSpans?: boolean;
+	},
 ): GetTraceSummary200 | null => {
-	const { start, end, totalSpansCount = SPANS.length } = options;
+	const {
+		start,
+		end,
+		totalSpansCount = SPANS.length,
+		hasMissingSpans = false,
+	} = options;
 	const index = listedRowOf(options);
 	if (index === undefined) {
 		return null;
@@ -267,7 +275,7 @@ export const traceSummaryResponse = (
 			rootSpanStatusCode: '200',
 			totalSpansCount,
 			totalErrorSpansCount: SPANS.filter(({ failing }) => failing).length,
-			hasMissingSpans: false,
+			hasMissingSpans,
 		},
 	};
 };
