@@ -51,7 +51,7 @@ export interface AuditLogData {
 	span_id: string;
 	trace_flags: number;
 	attributes: AuditLogAttributes;
-	resource: { attributes: AuditLogResourceAttributes };
+	resource: AuditLogResourceAttributes;
 	scope: {
 		name: string;
 		version: string;

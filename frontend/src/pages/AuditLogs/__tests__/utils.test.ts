@@ -43,7 +43,7 @@ describe('utils', () => {
 					'signoz.principal.email': undefined,
 					'signoz.audit.verb': '',
 				},
-				resource: { attributes: { 'service.name': 'signoz' } },
+				resource: { 'service.name': 'signoz' },
 			});
 
 			expect(getPrincipalEmail(log)).toBe(EMPTY_VALUE);
@@ -109,7 +109,7 @@ describe('utils', () => {
 
 		it('returns undefined when the log does not carry the value', () => {
 			const log = buildAuditLog({
-				resource: { attributes: { 'service.name': 'signoz' } },
+				resource: { 'service.name': 'signoz' },
 			});
 
 			expect(
