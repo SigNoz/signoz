@@ -13,7 +13,7 @@ type skeletonSpec struct {
 	startMs, durationMs       int64
 	hasError, hasException    bool
 	hasLink                   bool
-	usage                     *AISpanUsage
+	usage                     AISpanUsage
 	statusCode                string
 	references                string
 }
@@ -37,9 +37,7 @@ func buildSkeleton(specs ...skeletonSpec) *TraceSkeleton {
 			HasExceptionEvent: spec.hasException,
 			HasLink:           spec.hasLink,
 			OtherReferences:   spec.references,
-		}
-		if spec.usage != nil {
-			span.AIUsage = *spec.usage
+			AIUsage:           spec.usage,
 		}
 		builder.Add(span)
 	}
