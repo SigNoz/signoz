@@ -210,7 +210,7 @@ func TestNewSpanList_SelectFields(t *testing.T) {
 	rows := []StorableSpan{{
 		SpanID:           "root",
 		AttributesString: map[string]string{"http.route": "/checkout", "env": "span-env", "name": "an attribute", "resource.type": "db"},
-		ResourcesString:  map[string]string{"env": "resource-env"},
+		ResourceJSON:     jsonAttrs(map[string]any{"env": "resource-env"}),
 		HTTPMethod:       "POST",
 		Scope:            scopeColumn("", "", map[string]any{"lib.lang": "go", "team": "payments"}),
 	}}

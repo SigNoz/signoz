@@ -146,11 +146,11 @@ func (span *Span) selectFields(row *StorableSpan, fields []telemetrytypes.Teleme
 	if row == nil || len(fields) == 0 {
 		return
 	}
-	attributes := row.Attributes()
+	resource, attributes := row.Resource(), row.Attributes()
 	for k, field := range fields {
 		onRow, isSpanField := span.selectSpanField(row, &field)
 		if !isSpanField {
-			onRow = span.selectAttribute(row, attributes, &field)
+			onRow = span.selectAttribute(resource, attributes, &field)
 		}
 		found[k] = found[k] || onRow
 	}
@@ -217,13 +217,13 @@ func (span *Span) selectScope(row *StorableSpan, name string) bool {
 	return true
 }
 
-// selectAttribute copies an attribute or a resource attribute from row, and reports whether row
-// has it. A name without a context is looked up in both.
-func (span *Span) selectAttribute(row *StorableSpan, attributes map[string]any, field *telemetrytypes.TelemetryFieldKey) bool {
+// selectAttribute copies an attribute or a resource attribute, and reports whether the span has it.
+// A name without a context is looked up in both.
+func (span *Span) selectAttribute(resource map[string]string, attributes map[string]any, field *telemetrytypes.TelemetryFieldKey) bool {
 	found := false
 	switch field.FieldContext {
 	case telemetrytypes.FieldContextUnspecified, telemetrytypes.FieldContextResource:
-		if value, ok := row.ResourcesString[field.Name]; ok {
+		if value, ok := resource[field.Name]; ok {
 			span.Resource[field.Name], found = value, true
 		}
 	}

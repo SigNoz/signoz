@@ -108,7 +108,7 @@ func NewSpan(traceID string, row *StorableSpan) *Span {
 		TraceState:         row.TraceState,
 		Scope:              NewScope(row.Scope.Flatten()),
 	}
-	maps.Copy(span.Resource, row.ResourcesString)
+	maps.Copy(span.Resource, row.Resource())
 	return span
 }
 
