@@ -64,6 +64,32 @@ export const dirtySettings = async (context: PlayContext): Promise<void> => {
 	await screen.findByRole('button', { name: 'Save changes' });
 };
 
+/** Every Add and Remove sits inside its list: a long name is cut, not scrolled. */
+export const showsLongFilterNames = async (
+	context: PlayContext,
+): Promise<void> => {
+	if (!canManageQuickFilters(context.args)) {
+		return;
+	}
+
+	await openSettings(context);
+	await Promise.all(
+		['quick-filters-added', 'quick-filters-other'].map(async (testId) => {
+			const list = await screen.findByTestId(testId);
+			const actions = await within(list).findAllByRole(
+				'button',
+				{ name: /^(Add|Remove)$/ },
+				UNTIL_LOADED,
+			);
+			const listRight = list.getBoundingClientRect().right;
+
+			actions.forEach((action) => {
+				expect(action.getBoundingClientRect().right).toBeLessThanOrEqual(listRight);
+			});
+		}),
+	);
+};
+
 export const hoverTruncatedTitle = async ({
 	canvasElement,
 	args,
