@@ -8,6 +8,7 @@ import cx from 'classnames';
 import SectionActionsMenu from '../SectionActionsMenu/SectionActionsMenu';
 
 import styles from './SectionHeader.module.scss';
+import type { DashboardControls } from '../../../controls/types';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 
 export interface SectionDragHandle {
@@ -16,13 +17,12 @@ export interface SectionDragHandle {
 	setActivatorNodeRef: (element: HTMLElement | null) => void;
 }
 
-/** Section actions; an absent one isn't offered. */
-export interface SectionHeaderActions {
-	onRename?: () => void;
-	onAddPanel?: () => void;
-	onCloneSection?: () => void;
-	onDeleteSection?: () => void;
-}
+/** One handler per `sectionActions` control; an absent one isn't offered. */
+export type SectionHeaderActions = {
+	[
+		K in keyof DashboardControls['sectionActions'] as `on${Capitalize<K>}`
+	]?: () => void;
+};
 
 interface SectionHeaderProps {
 	sectionId: string;
@@ -131,8 +131,8 @@ function SectionHeader({
 					disabledTooltip={disabledTooltip}
 					onAddPanel={actions.onAddPanel}
 					onRename={actions.onRename}
-					onCloneSection={actions.onCloneSection}
-					onDeleteSection={actions.onDeleteSection}
+					onClone={actions.onClone}
+					onDelete={actions.onDelete}
 				/>
 			) : null}
 		</div>

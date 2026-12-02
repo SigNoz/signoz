@@ -1,12 +1,20 @@
 import { useQuery } from 'react-query';
-import type { GetDashboardV2200 } from 'api/generated/services/sigNoz.schemas';
+import type {
+	DashboardtypesGettableDashboardV2DTO,
+	GetDashboardV2200,
+} from 'api/generated/services/sigNoz.schemas';
 import { render, waitFor } from 'tests/test-utils';
 
 import { dashboardResponse } from '../../stories/__story_mockdata__/dashboard';
 import DashboardContainer from '../index';
+import type { DashboardQuerySource } from '../store/slices/editContextSlice';
 import { useDashboardStore } from '../store/useDashboardStore';
 
 const QUERY_KEY = ['variable-seed-dashboard'];
+const select = (
+	response: GetDashboardV2200,
+): DashboardtypesGettableDashboardV2DTO => response.data;
+const SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select };
 
 function withOperationsVariable(): GetDashboardV2200 {
 	const response = dashboardResponse({
@@ -40,7 +48,12 @@ function Host(): JSX.Element | null {
 		return null;
 	}
 	return (
-		<DashboardContainer dashboard={data.data} refetch={jest.fn()} readOnly />
+		<DashboardContainer
+			dashboard={data.data}
+			refetch={jest.fn()}
+			querySource={SOURCE}
+			readOnly
+		/>
 	);
 }
 

@@ -35,7 +35,7 @@ describe('SectionActionsMenu', () => {
 				disabledChecks={[updatePermission]}
 				disabledTooltip="This dashboard is locked"
 				onRename={jest.fn()}
-				onDeleteSection={jest.fn()}
+				onDelete={jest.fn()}
 			/>,
 		);
 		await openMenu();

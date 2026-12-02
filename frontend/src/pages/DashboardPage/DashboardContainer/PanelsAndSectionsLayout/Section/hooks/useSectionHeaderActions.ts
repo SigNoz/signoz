@@ -28,10 +28,10 @@ export function useSectionHeaderActions({
 			onAddPanel: sectionControls.addPanel
 				? (): void => openPicker(section.layoutIndex)
 				: undefined,
-			onCloneSection: sectionControls.clone
+			onClone: sectionControls.clone
 				? (): void => void cloneSection(section)
 				: undefined,
-			onDeleteSection: sectionControls.delete ? openDelete : undefined,
+			onDelete: sectionControls.delete ? openDelete : undefined,
 		}),
 		[sectionControls, openRename, openPicker, section, cloneSection, openDelete],
 	);

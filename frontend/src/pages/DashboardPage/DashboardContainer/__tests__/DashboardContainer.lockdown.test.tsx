@@ -1,16 +1,26 @@
 import { useQuery } from 'react-query';
+import type {
+	DashboardtypesGettableDashboardV2DTO,
+	GetDashboardV2200,
+} from 'api/generated/services/sigNoz.schemas';
 import { render, screen } from 'tests/test-utils';
 
 import { dashboardResponse } from '../../stories/__story_mockdata__/dashboard';
 import { DEFAULT_CONTROLS } from '../controls/dashboardControls';
 import type { DashboardControlsInput } from '../controls/types';
 import DashboardContainer from '../index';
+import type { DashboardQuerySource } from '../store/slices/editContextSlice';
 
 const QUERY_KEY = ['lockdown-dashboard'];
 
 const ALL_CONTROLS_OFF = Object.fromEntries(
 	Object.keys(DEFAULT_CONTROLS).map((group) => [group, false]),
 ) as DashboardControlsInput;
+
+const select = (
+	response: GetDashboardV2200,
+): DashboardtypesGettableDashboardV2DTO => response.data;
+const SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select };
 
 /**
  * Interactive elements a host can't turn off: they read, never write, and the
@@ -40,6 +50,7 @@ function LockdownHost({ panels }: { panels: number }): JSX.Element | null {
 		<DashboardContainer
 			dashboard={data.data}
 			refetch={jest.fn()}
+			querySource={SOURCE}
 			readOnly
 			controls={ALL_CONTROLS_OFF}
 		/>

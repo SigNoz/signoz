@@ -13,8 +13,8 @@ interface SectionActionsMenuProps {
 	disabledTooltip?: string;
 	onAddPanel?: () => void;
 	onRename?: () => void;
-	onCloneSection?: () => void;
-	onDeleteSection?: () => void;
+	onClone?: () => void;
+	onDelete?: () => void;
 }
 
 function SectionActionsMenu({
@@ -23,8 +23,8 @@ function SectionActionsMenu({
 	disabledTooltip = '',
 	onAddPanel,
 	onRename,
-	onCloneSection,
-	onDeleteSection,
+	onClone,
+	onDelete,
 }: SectionActionsMenuProps): JSX.Element | null {
 	const items = useMemo<AuthZDropdownItemType[]>(() => {
 		const gate = { checks: disabledChecks, ...blockedBy(disabledTooltip) };
@@ -49,17 +49,17 @@ function SectionActionsMenu({
 				onClick: onRename,
 			});
 		}
-		if (onCloneSection) {
+		if (onClone) {
 			result.push({
 				type: 'item',
 				value: 'clone-section',
 				label: 'Clone section',
 				prefix: <Copy size={14} />,
 				...gate,
-				onClick: onCloneSection,
+				onClick: onClone,
 			});
 		}
-		if (onDeleteSection) {
+		if (onDelete) {
 			result.push(
 				{ type: 'separator', value: 'before-delete-section' },
 				{
@@ -69,19 +69,12 @@ function SectionActionsMenu({
 					prefix: <Trash2 size={14} />,
 					danger: true,
 					...gate,
-					onClick: onDeleteSection,
+					onClick: onDelete,
 				},
 			);
 		}
 		return result;
-	}, [
-		disabledChecks,
-		disabledTooltip,
-		onAddPanel,
-		onRename,
-		onCloneSection,
-		onDeleteSection,
-	]);
+	}, [disabledChecks, disabledTooltip, onAddPanel, onRename, onClone, onDelete]);
 
 	if (items.length === 0) {
 		return null;
