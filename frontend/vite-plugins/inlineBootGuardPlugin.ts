@@ -11,6 +11,7 @@ function readBootGuardFile(name: string): string {
 export function inlineBootGuardPlugin(): Plugin {
 	return {
 		name: 'signoz:inline-boot-guard',
+		apply: 'build',
 		transformIndexHtml(): HtmlTagDescriptor[] {
 			return [
 				{

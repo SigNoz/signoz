@@ -26,4 +26,8 @@ describe('inlineBootGuardPlugin', () => {
 			},
 		]);
 	});
+
+	it('runs only in the build, so the dev error overlay stays visible', () => {
+		expect(inlineBootGuardPlugin().apply).toBe('build');
+	});
 });
