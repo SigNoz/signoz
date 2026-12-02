@@ -224,7 +224,7 @@ func TestFindWords(t *testing.T) {
 		AttributesString: map[string]string{"payment.provider": "worldpay", "http.route": "/pay"},
 		AttributesNumber: map[string]float64{"order.id": 1234567},
 		AttributesBool:   map[string]bool{"payment.retried": true},
-		ResourcesString:  map[string]string{"service.name": "payments"},
+		ResourceJSON:     jsonAttrs(map[string]any{"service.name": "payments"}),
 		Events:           []string{`{"name":"retry","timeUnixNano":1795447774760897000,"attributeMap":{"reason":"worldpay timeout"},"isError":true}`},
 	}
 
@@ -303,7 +303,7 @@ func TestNewSpanList_SelectFields(t *testing.T) {
 	rows := []StorableSpan{{
 		SpanID:           "root",
 		AttributesString: map[string]string{"http.route": "/checkout", "env": "span-env", "name": "an attribute", "resource.type": "db"},
-		ResourcesString:  map[string]string{"env": "resource-env"},
+		ResourceJSON:     jsonAttrs(map[string]any{"env": "resource-env"}),
 		HTTPMethod:       "POST",
 		Scope:            scopeColumn("", "", map[string]any{"lib.lang": "go", "team": "payments"}),
 	}}
