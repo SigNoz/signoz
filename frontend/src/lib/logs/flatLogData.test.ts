@@ -52,4 +52,40 @@ describe('getLogFieldValue', () => {
 		const log = asLog({ body: { a: { b: 'leaf' } } });
 		expect(getLogFieldValue(log, 'a.b.c', true)).toBeUndefined();
 	});
+
+	describe('nested attributes', () => {
+		const auditLog = asLog({
+			id: 'a1',
+			body: 'created dashboard',
+			attributes: { 'signoz.principal.email': 'alice@acme.com' },
+			resource: {
+				attributes: {
+					'service.name': 'signoz',
+					'signoz.resource.kind': 'dashboard',
+				},
+			},
+		} as Partial<ILog>);
+
+		it('resolves a key under resource.attributes', () => {
+			expect(getLogFieldValue(auditLog, 'signoz.resource.kind', false)).toBe(
+				'dashboard',
+			);
+			expect(getLogFieldValue(auditLog, 'service.name', false)).toBe('signoz');
+		});
+
+		it('still resolves top-level attributes', () => {
+			expect(getLogFieldValue(auditLog, 'signoz.principal.email', false)).toBe(
+				'alice@acme.com',
+			);
+		});
+
+		it('returns undefined for a key that is nowhere', () => {
+			expect(getLogFieldValue(auditLog, 'http.route', false)).toBeUndefined();
+		});
+
+		it('leaves a log without resource.attributes unchanged', () => {
+			const log = asLog({ resources_string: { 'host.name': 'node-1' } as never });
+			expect(getLogFieldValue(log, 'host.name', false)).toBe('node-1');
+		});
+	});
 });

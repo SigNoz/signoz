@@ -5,7 +5,7 @@ import { Button, Tooltip } from 'antd';
 import './LogLinesActionButtons.styles.scss';
 
 export interface LogLinesActionButtonsProps {
-	handleShowContext?: MouseEventHandler<HTMLElement>;
+	handleShowContext: MouseEventHandler<HTMLElement>;
 	onLogCopy: MouseEventHandler<HTMLElement>;
 	customClassName?: string;
 }
@@ -17,17 +17,15 @@ function LogLinesActionButtons({
 }: LogLinesActionButtonsProps): JSX.Element {
 	return (
 		<div className={`log-line-action-buttons ${customClassName}`}>
-			{handleShowContext && (
-				<Tooltip title="Show in Context">
-					<Button
-						size="small"
-						icon={<TextSelect size={14} />}
-						className="show-context-btn"
-						onClick={handleShowContext}
-						data-testid="log-line-show-context"
-					/>
-				</Tooltip>
-			)}
+			<Tooltip title="Show in Context">
+				<Button
+					size="small"
+					icon={<TextSelect size={14} />}
+					className="show-context-btn"
+					onClick={handleShowContext}
+					data-testid="log-line-show-context"
+				/>
+			</Tooltip>
 			<Tooltip title="Copy Link">
 				<Button
 					size="small"
