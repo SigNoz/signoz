@@ -80,6 +80,7 @@
 		"./jest.config.ts",
 		"./jest.setup.ts",
 		"./vite.config.ts",
+		"./vite-plugins",
 		"./commitlint.config.ts"
 	]
 }

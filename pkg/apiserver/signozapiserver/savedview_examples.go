@@ -133,6 +133,41 @@ func postableSavedViewExamples() []handler.OpenAPIExample {
 				},
 			},
 		},
+		{
+			Name:        "audit_list",
+			Summary:     "Audit logs list view",
+			Description: "A list panel over audit logs for dashboard mutations. Audit views are queried as logs with the builder spec source set to audit.",
+			Value: map[string]any{
+				"name":          "dashboard-audit-events",
+				"source":        "audit",
+				"schemaVersion": "v2",
+				"spec": map[string]any{
+					"displayName": "Dashboard audit events",
+					"panelType":   "list",
+					"requestType": "raw",
+					"queries": []any{
+						map[string]any{
+							"type": "builder_query",
+							"spec": map[string]any{
+								"name":   "A",
+								"signal": "logs",
+								"source": "audit",
+								"filter": map[string]any{"expression": "signoz.resource.kind = 'dashboard'"},
+								"order": []any{
+									map[string]any{"key": map[string]any{"name": "timestamp"}, "direction": "desc"},
+									map[string]any{"key": map[string]any{"name": "id"}, "direction": "desc"},
+								},
+								"limit": 100,
+							},
+						},
+					},
+					"selectedFields": []any{
+						map[string]any{"name": "event_name", "signal": "logs", "fieldContext": "log", "fieldDataType": "string"},
+						map[string]any{"name": "signoz.resource.kind", "signal": "logs", "fieldContext": "resource", "fieldDataType": "string"},
+					},
+				},
+			},
+		},
 	}
 }
 

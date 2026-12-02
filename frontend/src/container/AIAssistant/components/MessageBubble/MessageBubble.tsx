@@ -142,6 +142,7 @@ export default function MessageBubble({
 		isUser ? styles.user : styles.assistant,
 		{
 			[styles.compact]: isCompact,
+			[styles.noActions]: isError && !showRetry,
 		},
 	);
 	const bodyClass = cx(styles.body, {

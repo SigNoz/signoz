@@ -162,6 +162,16 @@ describe('SENTRY_IGNORE_ERRORS', () => {
 			),
 		).toBe(true);
 	});
+
+	it('ignores Safari loading a stale chunk served as index.html', () => {
+		expect(
+			SENTRY_IGNORE_ERRORS.some((pattern) =>
+				pattern.test(
+					"TypeError: 'text/html' is not a valid JavaScript MIME type for module script 'https://example.us.signoz.cloud/assets/AIAssistantModal-cna5ncpr.js'.",
+				),
+			),
+		).toBe(true);
+	});
 });
 
 describe('isExpectedRequestFailure', () => {
