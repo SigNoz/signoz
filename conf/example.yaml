@@ -168,6 +168,7 @@ apiserver:
       - /assets/
   compression:
     # Gzip responses on the fly. Turn off when a proxy in front already compresses.
+    # Web files shipped with a .gz twin are served precompressed either way.
     enabled: true
 
 ##################### Querier #####################
