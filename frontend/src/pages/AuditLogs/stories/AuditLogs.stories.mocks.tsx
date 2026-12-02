@@ -108,6 +108,12 @@ export const auditLogsMocks = defineStoryMocks({
 				'The page opened from a "copy link to log" link: the list loads up to that log and highlights it.',
 			value: false,
 		}),
+		warning: toggleControl('Query warning', {
+			group: EVENTS,
+			description:
+				'The query returns a warning, such as a LIKE without a wildcard, and the toolbar shows it.',
+			value: false,
+		}),
 		format: choiceControl<LogViewMode>('Line format', {
 			group: LIST,
 			description: 'Columns, one entry per log, or the raw line.',
@@ -160,6 +166,7 @@ export const auditLogsMocks = defineStoryMocks({
 					| undefined;
 
 				return auditLogsResponse(values.events, values.outcomes, {
+					warning: values.warning,
 					endMilli: body.end,
 					offset: spec?.offset ?? 0,
 					limit: spec?.limit ?? AUDIT_PAGE_SIZE,

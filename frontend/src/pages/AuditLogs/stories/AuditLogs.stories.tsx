@@ -45,6 +45,11 @@ export const Error: Story = {
 	parameters: { allowConsoleErrors: true },
 };
 
+/** The query returned a warning, shown in the toolbar. */
+export const QueryWarning: Story = {
+	args: { warning: true },
+};
+
 /** Failed events only. */
 export const FailedChanges: Story = {
 	args: { outcomes: 'failure' },

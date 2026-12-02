@@ -2,10 +2,8 @@ import { ReactElement, useMemo } from 'react';
 import LogStateIndicator from 'components/Logs/LogStateIndicator/LogStateIndicator';
 import { TableColumnDef } from 'components/TanStackTableView';
 import { useAuditLogsOptionsStore } from '../store/useAuditLogsOptionsStore';
-import { FontSize } from 'container/OptionsMenu/types';
-import { IField } from 'types/api/logs/fields';
 
-import { AUDIT_FIELD_KEYS, COLUMN_STATIC_OPTIONS } from '../constants';
+import { COLUMN_STATIC_OPTIONS } from '../constants';
 import { AuditLog, AuditLogsColumnIds } from '../types';
 import {
 	getBody,
@@ -23,22 +21,10 @@ import { OutcomeCell } from '../components/QueryResultCells/OutcomeCell';
 import { TextCell } from '../components/QueryResultCells/TextCell';
 import { TimeCell } from '../components/QueryResultCells/TimeCell';
 
-const RAW_FIELDS: IField[] = AUDIT_FIELD_KEYS.map(({ name }) => ({
-	name,
-	type: '',
-	dataType: '',
-}));
-
-interface UseAuditLogColumnsReturn {
-	columns: TableColumnDef<AuditLog>[];
-	fontSize: FontSize;
-	rawFields: IField[];
-}
-
-export const useAuditLogColumns = (): UseAuditLogColumnsReturn => {
+export const useAuditLogColumns = (): TableColumnDef<AuditLog>[] => {
 	const fontSize = useAuditLogsOptionsStore((state) => state.fontSize);
 
-	const columns = useMemo(() => {
+	return useMemo(() => {
 		const outcomeIndicator: TableColumnDef<AuditLog> = {
 			id: AuditLogsColumnIds.OUTCOME_INDICATOR,
 			header: '',
@@ -130,6 +116,4 @@ export const useAuditLogColumns = (): UseAuditLogColumnsReturn => {
 
 		return [outcomeIndicator, time, ...fields];
 	}, [fontSize]);
-
-	return { columns, fontSize, rawFields: RAW_FIELDS };
 };

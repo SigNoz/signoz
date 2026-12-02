@@ -1,5 +1,4 @@
 import {
-	fireEvent,
 	NO_DELAY_USER_EVENT,
 	render,
 	screen,
@@ -194,12 +193,16 @@ describe('DetailsDrawer', () => {
 		expect(handleSetActiveLog).toHaveBeenCalledWith(first);
 	});
 
-	it('leaves the arrow keys alone while closed', () => {
+	it('leaves the arrow keys alone while closed', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onKeyDown = jest.fn();
+		document.addEventListener('keydown', onKeyDown);
 		renderDrawer(null);
 
-		const notPrevented = fireEvent.keyDown(document, { key: 'ArrowDown' });
+		await user.keyboard('{ArrowDown}');
 
-		expect(notPrevented).toBe(true);
+		document.removeEventListener('keydown', onKeyDown);
+		expect(onKeyDown.mock.calls[0][0].defaultPrevented).toBe(false);
 		expect(handleSetActiveLog).not.toHaveBeenCalled();
 	});
 

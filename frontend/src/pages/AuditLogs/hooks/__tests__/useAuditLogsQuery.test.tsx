@@ -1,13 +1,11 @@
-import { MutableRefObject, ReactNode } from 'react';
-import { QueryClient, QueryClientProvider, QueryKey } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { Provider } from 'react-redux';
-import configureStore from 'redux-mock-store';
+import { ReactNode } from 'react';
 import { initialQueriesMap } from 'constants/queryBuilder';
+import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { UseCopyLogLink } from 'hooks/logs/types';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
+import { AppState } from 'store/reducers';
 import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -26,21 +24,15 @@ type QueryBuilder = ReturnType<typeof useQueryBuilder>;
 
 const stagedQuery: Query = { ...initialQueriesMap.logs, id: 'query-a' };
 
-let queryClient: QueryClient;
 let timeRange = { minTime: 1_000, maxTime: 2_000 };
 let pageRows: Record<number, number> = {};
 let gate: Promise<void> | null = null;
 const requests: Query[] = [];
-let keyRef: MutableRefObject<QueryKey | undefined>;
 
 function Wrapper({ children }: { children: ReactNode }): JSX.Element {
 	return (
-		<AllTheProviders>
-			<QueryClientProvider client={queryClient}>
-				<Provider store={configureStore()({ globalTime: timeRange })}>
-					{children}
-				</Provider>
-			</QueryClientProvider>
+		<AllTheProviders reduxState={{ globalTime: timeRange } as Partial<AppState>}>
+			{children}
 		</AllTheProviders>
 	);
 }
@@ -94,7 +86,7 @@ function mockQueryBuilder(builder: Partial<QueryBuilder>): void {
 function renderQuery(): ReturnType<
 	typeof renderHook<ReturnType<typeof useAuditLogsQuery>, unknown>
 > {
-	return renderHook(() => useAuditLogsQuery({ listAuditLogsKeyRef: keyRef }), {
+	return renderHook(() => useAuditLogsQuery(), {
 		wrapper: Wrapper,
 	});
 }
@@ -108,14 +100,10 @@ function offsetOf(query: Query): number {
 }
 
 beforeEach(() => {
-	queryClient = new QueryClient({
-		defaultOptions: { queries: { retry: false } },
-	});
 	timeRange = { minTime: 1_000, maxTime: 2_000 };
 	pageRows = { 0: PAGE_SIZE, 100: 40 };
 	gate = null;
 	requests.length = 0;
-	keyRef = { current: undefined };
 	jest.mocked(useCopyLogLink).mockReturnValue(buildCopyLogLink(null));
 	mockQueryBuilder({ stagedQuery, isEnabledQuery: true });
 	jest.mocked(GetMetricQueryRange).mockImplementation(async ({ query }) => {
@@ -281,22 +269,30 @@ describe('useAuditLogsQuery', () => {
 		expect(requests).toHaveLength(0);
 	});
 
-	it('gives the page a key to cancel the running request', async () => {
-		renderQuery();
+	it('returns the key of the running request', async () => {
+		const { result } = renderQuery();
 
 		await waitFor(() => expect(requests).toHaveLength(1));
-		expect(keyRef.current).toStrictEqual(
-			expect.arrayContaining(['audit-logs', stagedQuery]),
+		expect(result.current.queryKey).toStrictEqual(
+			expect.arrayContaining([REACT_QUERY_KEY.GET_AUDIT_LOGS, stagedQuery]),
 		);
 	});
 
 	it('returns a failed request as an API error', async () => {
-		jest.mocked(GetMetricQueryRange).mockRejectedValue(new Error('boom'));
+		const failure = new APIError({
+			httpStatusCode: 500,
+			error: {
+				code: 'UPSTREAM_UNAVAILABLE',
+				message: 'boom',
+				url: '',
+				errors: [],
+			},
+		});
+		jest.mocked(GetMetricQueryRange).mockRejectedValue(failure);
 
 		const { result } = renderQuery();
 
 		await waitFor(() => expect(result.current.isError).toBe(true));
-		expect(result.current.error).toBeInstanceOf(APIError);
-		expect(result.current.error?.getErrorMessage()).toBe('boom');
+		expect(result.current.error).toBe(failure);
 	});
 });

@@ -1,4 +1,4 @@
-import { MutableRefObject, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { QueryKey, useInfiniteQuery } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
@@ -8,6 +8,7 @@ import {
 	initialQueriesMap,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
+import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import {
 	getListQuery,
@@ -27,10 +28,6 @@ import { AuditLog } from '../types';
 
 const PAGE_SIZE = DEFAULT_PER_PAGE_VALUE;
 
-interface UseAuditLogsQueryArgs {
-	listAuditLogsKeyRef: MutableRefObject<QueryKey | undefined>;
-}
-
 interface UseAuditLogsQueryReturn {
 	logs: AuditLog[];
 	isLoading: boolean;
@@ -38,12 +35,11 @@ interface UseAuditLogsQueryReturn {
 	isError: boolean;
 	error: APIError | null;
 	warning?: Warning;
+	queryKey: QueryKey;
 	onEndReached: () => void;
 }
 
-export function useAuditLogsQuery({
-	listAuditLogsKeyRef,
-}: UseAuditLogsQueryArgs): UseAuditLogsQueryReturn {
+export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 	const { stagedQuery, isEnabledQuery } = useQueryBuilder();
 	const { activeLogId } = useCopyLogLink();
 
@@ -55,11 +51,15 @@ export function useAuditLogsQuery({
 	const orderBy = useMemo(() => getListOrderBy(stagedQuery), [stagedQuery]);
 
 	const queryKey = useMemo(
-		() => ['audit-logs', stagedQuery, minTime, maxTime, activeLogId],
+		() => [
+			REACT_QUERY_KEY.GET_AUDIT_LOGS,
+			stagedQuery,
+			minTime,
+			maxTime,
+			activeLogId,
+		],
 		[stagedQuery, minTime, maxTime, activeLogId],
 	);
-	// eslint-disable-next-line no-param-reassign
-	listAuditLogsKeyRef.current = queryKey;
 
 	const {
 		data,
@@ -70,7 +70,7 @@ export function useAuditLogsQuery({
 		hasNextPage,
 		fetchNextPage,
 		isFetchingNextPage,
-	} = useInfiniteQuery<MetricQueryRangeSuccessResponse, APIError | Error>({
+	} = useInfiniteQuery<MetricQueryRangeSuccessResponse, APIError>({
 		queryKey,
 		queryFn: ({ pageParam = 1, signal }) =>
 			GetMetricQueryRange(
@@ -110,23 +110,6 @@ export function useAuditLogsQuery({
 		[data?.pages],
 	);
 
-	const apiError = useMemo(() => {
-		if (!error) {
-			return null;
-		}
-		return error instanceof APIError
-			? error
-			: new APIError({
-					httpStatusCode: 500,
-					error: {
-						code: 'UNKNOWN_ERROR',
-						message: error.message,
-						url: '',
-						errors: [],
-					},
-				});
-	}, [error]);
-
 	const onEndReached = useCallback((): void => {
 		if (hasNextPage && !isFetchingNextPage) {
 			void fetchNextPage({ cancelRefetch: false });
@@ -138,8 +121,9 @@ export function useAuditLogsQuery({
 		isLoading,
 		isFetching,
 		isError,
-		error: apiError,
+		error,
 		warning: data?.pages[data.pages.length - 1]?.warning,
+		queryKey,
 		onEndReached,
 	};
 }

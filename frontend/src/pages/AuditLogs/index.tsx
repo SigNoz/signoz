@@ -5,8 +5,10 @@ import { OrderBy } from './components/OrderBy';
 import { QueryBar } from './components/QueryBar';
 import * as Sentry from '@sentry/react';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
+import WarningPopover from 'components/WarningPopover/WarningPopover';
+import { isEmpty } from 'lodash-es';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useState } from 'react';
 import RunQueryBtn from '@/container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
 import { QueryKey, useQueryClient } from 'react-query';
 import { useQueryBuilder } from '@/hooks/queryBuilder/useQueryBuilder';
@@ -23,7 +25,7 @@ import { SavedviewtypesSourceDTO } from '@/api/generated/services/sigNoz.schemas
 import { useSignalFieldApis } from '@/components/QuickFilters/hooks/useSignalFieldApis';
 
 function AuditLogs(): JSX.Element {
-	const [isCancelled, setIsCancelled] = useState(false);
+	const [cancelledKey, setCancelledKey] = useState<QueryKey>();
 
 	const showQuickFilters = useAuditLogsOptionsStore(
 		(state) => state.showQuickFilters,
@@ -32,29 +34,29 @@ function AuditLogs(): JSX.Element {
 		(state) => state.setShowQuickFilters,
 	);
 
-	const listAuditLogsKeyRef = useRef<QueryKey>();
-
 	const { handleRunQuery } = useQueryBuilder();
 
-	const { logs, isLoading, isFetching, isError, error, onEndReached } =
-		useAuditLogsQuery({ listAuditLogsKeyRef });
+	const {
+		logs,
+		isLoading,
+		isFetching,
+		isError,
+		error,
+		warning,
+		queryKey,
+		onEndReached,
+	} = useAuditLogsQuery();
 
-	useEffect(() => {
-		if (isFetching) {
-			setIsCancelled(false);
-		}
-	}, [isFetching]);
+	const isCancelled = cancelledKey === queryKey;
 
 	const queryClient = useQueryClient();
 	const handleCancelQuery = useCallback(() => {
-		if (listAuditLogsKeyRef.current) {
-			void queryClient.cancelQueries(listAuditLogsKeyRef.current);
-		}
-		setIsCancelled(true);
-	}, [queryClient]);
+		void queryClient.cancelQueries(queryKey);
+		setCancelledKey(queryKey);
+	}, [queryClient, queryKey]);
 
 	const onStageRunQuery = useCallback(() => {
-		setIsCancelled(false);
+		setCancelledKey(undefined);
 		handleRunQuery();
 	}, [handleRunQuery]);
 
@@ -85,6 +87,7 @@ function AuditLogs(): JSX.Element {
 								)}
 							</div>
 							<div className={styles.queryToolbarRight}>
+								{!isEmpty(warning) && <WarningPopover warningData={warning} />}
 								<DateTimeSelectionV2 showAutoRefresh={false} hideShareModal />
 								<RunQueryBtn
 									isLoadingQueries={isFetching}
