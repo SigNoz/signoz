@@ -262,23 +262,20 @@
     // React Hooks rules - Enforces Rules of Hooks (only call at top level)
     "react-hooks/exhaustive-deps": "warn",
     // Warns about missing dependencies in useEffect/useMemo/useCallback
-    // NOTE: The following react-hooks rules are not supported right know, follow the progress at https://github.com/oxc-project/oxc/issues/1022
-    // Most of them are for React Compiler, which we don't have enabled right know
-    // "react-hooks/config": "error",
-    // "react-hooks/error-boundaries": "error",
-    // "react-hooks/component-hook-factories": "error",
-    // "react-hooks/gating": "error",
-    // "react-hooks/globals": "error",
-    // "react-hooks/immutability": "error",
-    // "react-hooks/preserve-manual-memoization": "error",
-    // "react-hooks/purity": "error",
-    // "react-hooks/refs": "error",
-    // "react-hooks/set-state-in-effect": "error",
-    // "react-hooks/set-state-in-render": "error",
-    // "react-hooks/static-components": "error",
-    // "react-hooks/unsupported-syntax": "warn",
-    // "react-hooks/use-memo": "error",
-    // "react-hooks/incompatible-library": "warn",
+    // React Compiler rules, off because we don't have React Compiler enabled
+    "react/error-boundaries": "off",
+    "react/globals": "off",
+    "react/immutability": "off",
+    "react/incompatible-library": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off",
+    "react/set-state-in-render": "off",
+    "react/static-components": "off",
+    "react/unsupported-syntax": "off",
+    "react/use-memo": "off",
+    "react/void-use-memo": "off",
     "signoz/no-unsupported-asset-pattern": "error",
     // Prevents the wrong usage of assets to break custom base path installations
     "signoz/no-zustand-getstate-in-hooks": "error",
@@ -297,6 +294,12 @@
     // Forces useDashboardFetchRequired() outside the root V2 pages (allowlisted in overrides below)
     "signoz/no-msw-in-story-file": "error",
     // Bans msw imports in *.stories.tsx; handlers/mock data belong in the sibling .stories.mocks.tsx
+    "signoz/no-direct-react-router-import": "error",
+    // Steers call sites to the src/lib/router facade (allowlisted in overrides below)
+    "signoz/no-builder-ai-query-access": "error",
+    // Steers AI slot access to lib/query/builderSlot (allowlisted in overrides below)
+    "signoz/no-monaco-stripped-features": "error",
+    // Bans Monaco features the production build strips, and monaco-editor value imports outside src/lib/monaco/setup.ts (allowlisted in overrides below)
     "no-restricted-globals": [
       "error",
       {
@@ -316,6 +319,11 @@
           {
             "name": "redux",
             "message": "[State mgmt] redux is deprecated. Migrate to Zustand, nuqs, or react-query."
+          },
+          {
+            "name": "@signozhq/design-tokens",
+            "importNames": ["Style"],
+            "message": "[bundle] Style is a large object of CSS variable strings and is not tree-shaken. Write the CSS variable directly, for example 'var(--l3-foreground)'."
           },
           {
             "name": "react-redux",
@@ -338,6 +346,11 @@
             "name": "api/generated/services/dashboard",
             "importNames": ["patchDashboardV2", "usePatchDashboardV2"],
             "message": "[dashboard-v2] Don't call patchDashboardV2/usePatchDashboardV2 directly — use useOptimisticPatch().patchAsync so spec edits update the react-query cache optimistically and reconcile on settle."
+          },
+          {
+            "name": "antd/lib",
+            "allowTypeImports": true,
+            "message": "[bundle] antd/lib is the CommonJS root and bundles every antd component. Import from 'antd' instead."
           },
           {
             "name": "motion/react-client",
@@ -498,7 +511,11 @@
     // Requires final else in if-else-if chains (was disabled)
     "signoz/no-conditional-text-nodes-with-siblings": "warn",
     // Vendored from eslint-plugin-react-google-translate
-    "signoz/no-return-text-nodes": "warn"
+    "signoz/no-return-text-nodes": "warn",
+    "signoz/no-text-css": "warn",
+    // Font and text CSS in style props, CSSProperties objects and styled-components; text style goes through Typography props
+    "signoz/require-disable-reason": "error"
+    // A disable of signoz/no-text-css must say why Typography cannot render the text
   },
   "ignorePatterns": [
     "src/parser/*.ts",
@@ -549,6 +566,7 @@
       ],
       "rules": {
         "import/first": "off",
+        "signoz/no-dom-node-access": "error",
         // Should ignore due to mocks
         "signoz/no-navigator-clipboard": "off",
         // Tests can use navigator.clipboard directly,
@@ -556,6 +574,8 @@
         "no-restricted-globals": "off",
         // Tests need raw localStorage/sessionStorage to seed DOM state for isolation
         "signoz/no-zustand-getstate-in-hooks": "off",
+        "signoz/no-builder-ai-query-access": "off",
+        // Fixtures build and assert on the raw AI slot
         "@typescript-eslint/no-explicit-any": "off", // Tests often need any for mocks/stubs
         "@typescript-eslint/explicit-module-boundary-types": "off", // Return types not required in tests
         "@typescript-eslint/explicit-function-return-type": "off" // Same as above rule, don't need to care about return type
@@ -581,6 +601,57 @@
       ],
       "rules": {
         "signoz/no-dashboard-fetch-outside-root": "off"
+      }
+    },
+    {
+      // TypeScript reports real redeclarations; this rule also flags `const X` + `type X` pairs.
+      "files": [
+        "**/*.ts",
+        "**/*.tsx"
+      ],
+      "rules": {
+        "no-redeclare": "off"
+      }
+    },
+    {
+      // The react-router allowlist: the facade itself, the route table, the router mount,
+      // `useSafeNavigate` and the test and story router mounts. Test files are
+      // deliberately absent: they render at a route or use tests/router-mocks.
+      "files": [
+        "src/lib/router/**",
+        "src/AppRoutes/**",
+        "src/app/AppRouterProvider.tsx",
+        "src/app/createAppRouter.ts",
+        "src/hooks/useSafeNavigate.ts",
+        "src/tests/router.tsx",
+        "src/tests/router-utils.ts",
+        "src/storybook/navigation/containment.ts",
+        "src/storybook/navigation/pageScope.ts",
+        "src/storybook/renderAtRoute.tsx"
+      ],
+      "rules": {
+        "signoz/no-direct-react-router-import": "off"
+      }
+    },
+    {
+      // builderSlot owns the AI slot; the rest normalise its wire shape or test whether it exists, which the helpers hide
+      "files": [
+        "src/lib/query/builderSlot.ts",
+        "src/hooks/queryBuilder/normalizeCompositeQuery.ts",
+        "src/hooks/queryBuilder/useGetCompositeQueryParam.ts",
+        "src/providers/QueryBuilder.tsx",
+        "src/pages/DashboardPage/DashboardContainer/PanelEditor/hooks/usePanelKindChange.ts",
+        "src/pages/DashboardPage/DashboardContainer/Panels/utils/seedBuilderForMode.ts"
+      ],
+      "rules": {
+        "signoz/no-builder-ai-query-access": "off"
+      }
+    },
+    {
+      // setup.ts owns the monaco-editor imports that pick the languages and workers
+      "files": ["src/lib/monaco/setup.ts"],
+      "rules": {
+        "signoz/no-monaco-stripped-features": "off"
       }
     }
   ]

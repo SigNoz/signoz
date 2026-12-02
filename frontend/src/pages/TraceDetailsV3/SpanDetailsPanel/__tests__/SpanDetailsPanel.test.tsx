@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import ROUTES from 'constants/routes';
-import { render } from 'tests/test-utils';
+import { render, NO_DELAY_USER_EVENT } from 'tests/test-utils';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import { SpanDetailVariant } from '../constants';
@@ -107,12 +107,15 @@ const createMockSpan = (): SpanV3 => ({
 
 const panelState = { isOpen: true, open: jest.fn(), close: jest.fn() };
 
-function renderPanel(width: number): ReturnType<typeof render> {
+function renderPanel(
+	width: number,
+	span: SpanV3 = createMockSpan(),
+): ReturnType<typeof render> {
 	mockWidth = width;
 	return render(
 		<SpanDetailsPanel
 			panelState={panelState}
-			selectedSpan={createMockSpan()}
+			selectedSpan={span}
 			variant={SpanDetailVariant.DOCKED}
 			traceStartTime={1}
 			traceEndTime={101}
@@ -151,7 +154,7 @@ describe('SpanDetailsPanel – span summary', () => {
 
 describe('SpanDetailsPanel – tabs', () => {
 	it('shows Overview by default and switches content on tab change', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPanel(400);
 
 		// Overview active by default.
@@ -166,6 +169,32 @@ describe('SpanDetailsPanel – tabs', () => {
 	});
 });
 
+describe('SpanDetailsPanel – Events count badge', () => {
+	const makeEvent = (name: string): SpanV3['events'][number] => ({
+		name,
+		timeUnixNano: 1_700_000_000_000_000_000,
+		attributeMap: {},
+		isError: false,
+	});
+
+	it('shows the number of span events on the Events tab', () => {
+		renderPanel(400, {
+			...createMockSpan(),
+			events: [makeEvent('a'), makeEvent('b')],
+		});
+
+		const eventsTab = screen.getByRole('tab', { name: /events/i });
+		expect(within(eventsTab).getByText('2')).toBeInTheDocument();
+	});
+
+	it('shows no count when the span has no events', () => {
+		renderPanel(400);
+
+		const eventsTab = screen.getByRole('tab', { name: /events/i });
+		expect(eventsTab).toHaveTextContent(/^Events$/);
+	});
+});
+
 // The footer lives on the panel body (not inside the tab content) so it stays
 // pinned to the panel's visible bottom edge; it should track the active tab.
 describe('SpanDetailsPanel – Open in Logs Explorer footer', () => {
@@ -174,7 +203,7 @@ describe('SpanDetailsPanel – Open in Logs Explorer footer', () => {
 	});
 
 	it('appears only while the Logs tab is active', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPanel(400);
 
 		expect(
@@ -191,7 +220,7 @@ describe('SpanDetailsPanel – Open in Logs Explorer footer', () => {
 	});
 
 	it('opens Logs Explorer in a new tab filtered to the span trace when clicked', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPanel(400);
 
 		await user.click(screen.getByRole('tab', { name: /logs/i }));

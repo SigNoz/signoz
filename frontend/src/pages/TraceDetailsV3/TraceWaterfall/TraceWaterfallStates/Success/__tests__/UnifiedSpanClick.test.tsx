@@ -1,6 +1,10 @@
 import React from 'react';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
+import {
+	__resetSearchParamsGetter,
+	__setSearchParamsGetterForTest,
+} from 'utils/getUnstableCurrentSearchParams';
 
 // Local identity-proxy mock for this module so `styles.foo` resolves to
 // `'foo'` in test assertions. The global `__mocks__/cssMock.ts` stays as
@@ -214,22 +218,25 @@ function TestComponent(): JSX.Element {
 }
 
 describe('Span Click User Flows', () => {
-	const FIRST_SPAN_TEST_ID = 'cell-0-span-1';
-	const FIRST_SPAN_DURATION_TEST_ID = 'cell-1-span-1';
-	const SECOND_SPAN_TEST_ID = 'cell-0-span-2';
-	const SECOND_SPAN_DURATION_TEST_ID = 'cell-1-span-2';
-	const SPAN_OVERVIEW_CLASS = `.${successStyles.spanOverview}`;
-	const SPAN_DURATION_CLASS = `.${successStyles.spanDuration}`;
+	const FIRST_SPAN_TEST_ID = 'span-overview-span-1';
+	const FIRST_SPAN_DURATION_TEST_ID = 'span-duration-span-1';
+	const SECOND_SPAN_TEST_ID = 'span-overview-span-2';
+	const SECOND_SPAN_DURATION_TEST_ID = 'span-duration-span-2';
 	const INTERESTED_SPAN_CLASS = successStyles.isInterested;
 
 	beforeEach(() => {
 		jest.clearAllMocks();
 		// Clear all URL parameters
 		Array.from(mockUrlQuery.keys()).forEach((key) => mockUrlQuery.delete(key));
+		__setSearchParamsGetterForTest(() => new URLSearchParams(mockUrlQuery));
+	});
+
+	afterEach(() => {
+		__resetSearchParamsGetter();
 	});
 
 	it('clicking span updates URL with spanId parameter', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 
 		renderWithTraceProvider(
 			<Success
@@ -254,13 +261,9 @@ describe('Span Click User Flows', () => {
 		expect(mockUrlQuery.get('spanId')).toBeNull();
 
 		// Click on the actual span element (not the wrapper)
-		const spanOverview = screen.getByTestId(FIRST_SPAN_TEST_ID);
-		const spanElement = spanOverview.querySelector(
-			SPAN_OVERVIEW_CLASS,
-		) as HTMLElement;
+		const spanElement = screen.getByTestId(FIRST_SPAN_TEST_ID);
 		await user.click(spanElement);
 
-		expect(mockUrlQuery.get('spanId')).toBe('span-1');
 		expect(mockSafeNavigate).toHaveBeenCalledWith(
 			{
 				search: expect.stringContaining('spanId=span-1'),
@@ -270,35 +273,25 @@ describe('Span Click User Flows', () => {
 	});
 
 	it('clicking span duration visually selects the span', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 
 		renderWithTraceProvider(<TestComponent />, undefined, {
 			initialRoute: '/trace',
 		});
 
 		await waitFor(() => {
-			const spanDuration = screen.getByTestId(FIRST_SPAN_DURATION_TEST_ID);
-			const spanDurationElement = spanDuration.querySelector(
-				SPAN_DURATION_CLASS,
-			) as HTMLElement;
+			const spanDurationElement = screen.getByTestId(FIRST_SPAN_DURATION_TEST_ID);
 			expect(spanDurationElement).toHaveClass(INTERESTED_SPAN_CLASS);
 		});
 
-		const span2Duration = screen.getByTestId(SECOND_SPAN_DURATION_TEST_ID);
-		const span2DurationElement = span2Duration.querySelector(
-			SPAN_DURATION_CLASS,
-		) as HTMLElement;
+		const span2DurationElement = screen.getByTestId(SECOND_SPAN_DURATION_TEST_ID);
 		await user.click(span2DurationElement);
 
 		await waitFor(() => {
-			const spanDuration = screen.getByTestId(FIRST_SPAN_DURATION_TEST_ID);
-			const spanDurationElement = spanDuration.querySelector(
-				SPAN_DURATION_CLASS,
-			) as HTMLElement;
-			const span2Duration = screen.getByTestId(SECOND_SPAN_DURATION_TEST_ID);
-			const span2DurationElement = span2Duration.querySelector(
-				SPAN_DURATION_CLASS,
-			) as HTMLElement;
+			const spanDurationElement = screen.getByTestId(FIRST_SPAN_DURATION_TEST_ID);
+			const span2DurationElement = screen.getByTestId(
+				SECOND_SPAN_DURATION_TEST_ID,
+			);
 
 			expect(spanDurationElement).not.toHaveClass(INTERESTED_SPAN_CLASS);
 			expect(span2DurationElement).toHaveClass(INTERESTED_SPAN_CLASS);
@@ -306,53 +299,34 @@ describe('Span Click User Flows', () => {
 	});
 
 	it('both click areas produce the same visual result', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 
 		renderWithTraceProvider(<TestComponent />, undefined, {
 			initialRoute: '/trace',
 		});
 
 		await waitFor(() => {
-			const spanOverview = screen.getByTestId(FIRST_SPAN_TEST_ID);
-			const spanDuration = screen.getByTestId(FIRST_SPAN_DURATION_TEST_ID);
-			const spanOverviewElement = spanOverview.querySelector(
-				SPAN_OVERVIEW_CLASS,
-			) as HTMLElement;
-			const spanDurationElement = spanDuration.querySelector(
-				SPAN_DURATION_CLASS,
-			) as HTMLElement;
+			const spanOverviewElement = screen.getByTestId(FIRST_SPAN_TEST_ID);
+			const spanDurationElement = screen.getByTestId(FIRST_SPAN_DURATION_TEST_ID);
 
 			expect(spanOverviewElement).toHaveClass(INTERESTED_SPAN_CLASS);
 			expect(spanDurationElement).toHaveClass(INTERESTED_SPAN_CLASS);
 		});
 
-		const span2Overview = screen.getByTestId(SECOND_SPAN_TEST_ID);
-		const span2Element = span2Overview.querySelector(
-			SPAN_OVERVIEW_CLASS,
-		) as HTMLElement;
+		const span2Element = screen.getByTestId(SECOND_SPAN_TEST_ID);
 		await user.click(span2Element);
 
 		await waitFor(() => {
-			const spanOverview = screen.getByTestId(FIRST_SPAN_TEST_ID);
-			const spanDuration = screen.getByTestId(FIRST_SPAN_DURATION_TEST_ID);
-			const spanOverviewElement = spanOverview.querySelector(
-				SPAN_OVERVIEW_CLASS,
-			) as HTMLElement;
-			const spanDurationElement = spanDuration.querySelector(
-				SPAN_DURATION_CLASS,
-			) as HTMLElement;
+			const spanOverviewElement = screen.getByTestId(FIRST_SPAN_TEST_ID);
+			const spanDurationElement = screen.getByTestId(FIRST_SPAN_DURATION_TEST_ID);
 
 			expect(spanOverviewElement).not.toHaveClass(INTERESTED_SPAN_CLASS);
 			expect(spanDurationElement).not.toHaveClass(INTERESTED_SPAN_CLASS);
 
-			const span2OverviewSub = screen.getByTestId(SECOND_SPAN_TEST_ID);
-			const span2DurationSub = screen.getByTestId(SECOND_SPAN_DURATION_TEST_ID);
-			const span2OverviewElement = span2OverviewSub.querySelector(
-				SPAN_OVERVIEW_CLASS,
-			) as HTMLElement;
-			const span2DurationElement = span2DurationSub.querySelector(
-				SPAN_DURATION_CLASS,
-			) as HTMLElement;
+			const span2OverviewElement = screen.getByTestId(SECOND_SPAN_TEST_ID);
+			const span2DurationElement = screen.getByTestId(
+				SECOND_SPAN_DURATION_TEST_ID,
+			);
 
 			expect(span2OverviewElement).toHaveClass(INTERESTED_SPAN_CLASS);
 			expect(span2DurationElement).toHaveClass(INTERESTED_SPAN_CLASS);
@@ -360,35 +334,23 @@ describe('Span Click User Flows', () => {
 	});
 
 	it('clicking different spans updates selection correctly', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 
 		renderWithTraceProvider(<TestComponent />, undefined, {
 			initialRoute: '/trace',
 		});
 
 		await waitFor(() => {
-			const span1Overview = screen.getByTestId(FIRST_SPAN_TEST_ID);
-			const span1Element = span1Overview.querySelector(
-				SPAN_OVERVIEW_CLASS,
-			) as HTMLElement;
+			const span1Element = screen.getByTestId(FIRST_SPAN_TEST_ID);
 			expect(span1Element).toHaveClass(INTERESTED_SPAN_CLASS);
 		});
 
-		const span2Overview = screen.getByTestId(SECOND_SPAN_TEST_ID);
-		const span2Element = span2Overview.querySelector(
-			SPAN_OVERVIEW_CLASS,
-		) as HTMLElement;
+		const span2Element = screen.getByTestId(SECOND_SPAN_TEST_ID);
 		await user.click(span2Element);
 
 		await waitFor(() => {
-			const span1Overview = screen.getByTestId(FIRST_SPAN_TEST_ID);
-			const span1Element = span1Overview.querySelector(
-				SPAN_OVERVIEW_CLASS,
-			) as HTMLElement;
-			const span2OverviewSub = screen.getByTestId(SECOND_SPAN_TEST_ID);
-			const span2ElementSub = span2OverviewSub.querySelector(
-				SPAN_OVERVIEW_CLASS,
-			) as HTMLElement;
+			const span1Element = screen.getByTestId(FIRST_SPAN_TEST_ID);
+			const span2ElementSub = screen.getByTestId(SECOND_SPAN_TEST_ID);
 
 			expect(span1Element).not.toHaveClass(INTERESTED_SPAN_CLASS);
 			expect(span2ElementSub).toHaveClass(INTERESTED_SPAN_CLASS);
@@ -396,7 +358,7 @@ describe('Span Click User Flows', () => {
 	});
 
 	it('preserves existing URL parameters when selecting spans', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 
 		// Pre-populate URL with existing parameters
 		mockUrlQuery.set('existingParam', 'existingValue');
@@ -421,23 +383,50 @@ describe('Span Click User Flows', () => {
 			{ initialRoute: '/trace' },
 		);
 
-		const spanOverview = screen.getByTestId(FIRST_SPAN_TEST_ID);
-		const spanElement = spanOverview.querySelector(
-			SPAN_OVERVIEW_CLASS,
-		) as HTMLElement;
+		const spanElement = screen.getByTestId(FIRST_SPAN_TEST_ID);
 		await user.click(spanElement);
 
 		// Verify existing parameters are preserved and spanId is added
-		expect(mockUrlQuery.get('existingParam')).toBe('existingValue');
-		expect(mockUrlQuery.get('anotherParam')).toBe('anotherValue');
-		expect(mockUrlQuery.get('spanId')).toBe('span-1');
-
 		expect(mockSafeNavigate).toHaveBeenCalledWith(
 			{
 				search: expect.stringMatching(
 					/existingParam=existingValue.*anotherParam=anotherValue.*spanId=span-1/,
 				),
 			},
+			{ replace: true },
+		);
+	});
+
+	it('keeps a tab param the router has not seen when selecting spans', async () => {
+		const user = userEvent.setup();
+
+		// nuqs wrote ?tab=thread to the real URL; react-router's copy is stale.
+		__setSearchParamsGetterForTest(() => new URLSearchParams('tab=thread'));
+
+		renderWithTraceProvider(
+			<Success
+				spans={mockSpans}
+				traceMetadata={mockTraceMetadata}
+				interestedSpanId={{ spanId: '', isUncollapsed: false }}
+				uncollapsedNodes={mockSpans.map((s) => s.span_id)}
+				isFullDataLoaded={false}
+				localUncollapsedNodes={new Set()}
+				setLocalUncollapsedNodes={jest.fn()}
+				setInterestedSpanId={jest.fn()}
+				selectedSpan={undefined}
+				setSelectedSpan={jest.fn()}
+				filteredSpanIds={[]}
+				isFilterActive={false}
+			/>,
+			undefined,
+			{ initialRoute: '/trace' },
+		);
+
+		const spanElement = screen.getByTestId(FIRST_SPAN_TEST_ID);
+		await user.click(spanElement);
+
+		expect(mockSafeNavigate).toHaveBeenCalledWith(
+			{ search: expect.stringMatching(/tab=thread.*spanId=span-1/) },
 			{ replace: true },
 		);
 	});

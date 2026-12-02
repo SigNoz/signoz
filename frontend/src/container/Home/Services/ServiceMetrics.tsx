@@ -2,10 +2,8 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { QueryKey } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
-import { Link } from 'react-router-dom';
 import { Button, Select, Skeleton, Table } from 'antd';
 import logEvent from 'api/common/logEvent';
-import { ENTITY_VERSION_V4 } from 'constants/app';
 import ROUTES from 'constants/routes';
 import {
 	getQueryRangeRequestData,
@@ -16,7 +14,8 @@ import useGetTopLevelOperations from 'hooks/useGetTopLevelOperations';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import { convertRawQueriesToTraceSelectedTags } from 'hooks/useResourceAttribute/utils';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import history from 'lib/history';
+import { AppLink } from 'lib/router/AppLink';
+import { navigate } from 'lib/router/navigation';
 import { ArrowRight, ArrowUpRight } from '@signozhq/icons';
 import Card from 'periscope/components/Card/Card';
 import { useAppContext } from 'providers/App/App';
@@ -36,9 +35,11 @@ import { openInNewTab } from 'utils/navigation';
 import triangleRulerUrl from '@/assets/Icons/triangle-ruler.svg';
 
 import { DOCS_LINKS } from '../constants';
-import { columns, TIME_PICKER_OPTIONS } from './constants';
+import { getColumns, TIME_PICKER_OPTIONS } from './constants';
 
 const homeInterval = 30 * 60 * 1000;
+
+const columns = getColumns(true);
 
 // Extracted EmptyState component
 const EmptyState = memo(
@@ -69,7 +70,7 @@ const EmptyState = memo(
 							type="default"
 							className="periscope-btn secondary"
 							onClick={(): void => {
-								logEvent('Homepage: Get Started clicked', {
+								void logEvent('Homepage: Get Started clicked', {
 									source: 'Service Metrics',
 								});
 
@@ -77,7 +78,7 @@ const EmptyState = memo(
 									activeLicenseV3 &&
 									activeLicenseV3.platform === LicensePlatform.CLOUD
 								) {
-									history.push(ROUTES.GET_STARTED_WITH_CLOUD);
+									navigate(ROUTES.GET_STARTED_WITH_CLOUD);
 								} else {
 									openInNewTab(DOCS_LINKS.ADD_DATA_SOURCE);
 								}
@@ -90,7 +91,7 @@ const EmptyState = memo(
 							type="link"
 							className="learn-more-link"
 							onClick={(): void => {
-								logEvent('Homepage: Learn more clicked', {
+								void logEvent('Homepage: Learn more clicked', {
 									source: 'Service Metrics',
 								});
 								window.open(
@@ -118,7 +119,10 @@ const ServicesListTable = memo(
 		services: ServicesList[];
 		onRowClick: (record: ServicesList, event: React.MouseEvent) => void;
 	}): JSX.Element => (
-		<div className="services-list-container home-data-item-container metrics-services-list">
+		<div
+			className="services-list-container home-data-item-container metrics-services-list"
+			data-testid="home-services-table"
+		>
 			<div className="services-list">
 				<Table<ServicesList>
 					columns={columns}
@@ -126,6 +130,7 @@ const ServicesListTable = memo(
 					pagination={false}
 					className="services-table"
 					onRow={(record: ServicesList): Record<string, unknown> => ({
+						'data-testid': `home-services-row-${record.serviceName}`,
 						onClick: (event: React.MouseEvent): void => onRowClick(record, event),
 					})}
 				/>
@@ -197,7 +202,7 @@ function ServiceMetrics({
 			(option) => option.value === value,
 		);
 
-		logEvent('Homepage: Services time interval updated', {
+		void logEvent('Homepage: Services time interval updated', {
 			updatedTimeInterval: timeInterval?.label,
 		});
 
@@ -220,27 +225,23 @@ function ServiceMetrics({
 		[globalSelectedInterval, topLevelOperations],
 	);
 
-	const dataQueries = useGetQueriesRange(
-		queryRangeRequestData,
-		ENTITY_VERSION_V4,
-		{
-			queryKey: useMemo(
-				() => [
-					`GetMetricsQueryRange-home-${globalSelectedInterval}`,
-					timeRange.endTime,
-					timeRange.startTime,
-					globalSelectedInterval,
-				],
-				[globalSelectedInterval, timeRange.endTime, timeRange.startTime],
-			),
-			keepPreviousData: true,
-			enabled: true,
-			refetchOnMount: false,
-			onError: () => {
-				setIsError(true);
-			},
+	const dataQueries = useGetQueriesRange(queryRangeRequestData, {
+		queryKey: useMemo(
+			() => [
+				`GetMetricsQueryRange-home-${globalSelectedInterval}`,
+				timeRange.endTime,
+				timeRange.startTime,
+				globalSelectedInterval,
+			],
+			[globalSelectedInterval, timeRange.endTime, timeRange.startTime],
+		),
+		keepPreviousData: true,
+		enabled: true,
+		refetchOnMount: false,
+		onError: () => {
+			setIsError(true);
 		},
-	);
+	});
 
 	const isLoading = useMemo(
 		() => dataQueries.some((query) => query.isLoading),
@@ -258,12 +259,7 @@ function ServiceMetrics({
 	);
 
 	const sortedServices = useMemo(
-		() =>
-			services?.sort((a, b) => {
-				const aUpdateAt = new Date(a.p99).getTime();
-				const bUpdateAt = new Date(b.p99).getTime();
-				return bUpdateAt - aUpdateAt;
-			}) || [],
+		() => [...services].sort((a, b) => b.p99 - a.p99),
 		[services],
 	);
 
@@ -281,7 +277,7 @@ function ServiceMetrics({
 
 	const handleRowClick = useCallback(
 		(record: ServicesList, event: React.MouseEvent) => {
-			logEvent('Homepage: Service clicked', {
+			void logEvent('Homepage: Service clicked', {
 				serviceName: record.serviceName,
 			});
 			safeNavigate(`${ROUTES.APPLICATION}/${record.serviceName}`, {
@@ -315,7 +311,10 @@ function ServiceMetrics({
 		<Card className="services-list-card home-data-card">
 			{servicesExist && (
 				<Card.Header>
-					<div className="services-header home-data-card-header">
+					<div
+						className="services-header home-data-card-header"
+						data-testid="home-section-services"
+					>
 						{' '}
 						Services
 						<div className="services-header-actions">
@@ -340,17 +339,17 @@ function ServiceMetrics({
 			{servicesExist && (
 				<Card.Footer>
 					<div className="services-footer home-data-card-footer">
-						<Link to="/services">
+						<AppLink to="/services">
 							<Button
 								type="link"
 								className="periscope-btn link learn-more-link"
 								onClick={(): void => {
-									logEvent('Homepage: All Services clicked', {});
+									void logEvent('Homepage: All Services clicked', {});
 								}}
 							>
 								All Services <ArrowRight size={12} />
 							</Button>
-						</Link>
+						</AppLink>
 					</div>
 				</Card.Footer>
 			)}

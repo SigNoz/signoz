@@ -8,12 +8,14 @@ import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import EventAttribute from './components/EventAttribute';
 import NoData from './NoData/NoData';
+import { focusWithoutScroll } from './utils';
 
 import styles from './Events.module.scss';
 
 interface IEventsTableProps {
 	span: SpanV3;
-	startTime: number;
+	/** Trace start; the "since trace start" offset is hidden without it. */
+	startTime?: number;
 	isSearchVisible: boolean;
 }
 
@@ -45,7 +47,8 @@ function EventsTable(props: IEventsTableProps): JSX.Element {
 			<div className={styles.eventsContainer}>
 				{isSearchVisible && events.length > 0 && (
 					<Input
-						autoFocus
+						ref={focusWithoutScroll}
+						testId="span-events-search"
 						placeholder="Search for events..."
 						value={fieldSearchInput}
 						onChange={(e): void => setFieldSearchInput(e.target.value)}
@@ -71,36 +74,86 @@ function EventsTable(props: IEventsTableProps): JSX.Element {
 											label: (
 												<div className={styles.collapseTitle}>
 													<Diamond size={14} className={styles.diamond} />
-													<Typography.Text>{name}</Typography.Text>
+													<Typography
+														variant="paragraph"
+														size="base"
+														weight="regular"
+														color="inherit"
+														as="span"
+														textOverflow="wrap"
+													>
+														{name}
+													</Typography>
 												</div>
 											),
 											children: (
 												<div className={styles.eventDetails}>
 													<div className={styles.attributeContainer} key="timeUnixNano">
-														<Typography.Text className={styles.attributeKey}>
+														<Typography
+															variant="paragraph"
+															size="base"
+															weight="regular"
+															color="secondary"
+															as="span"
+															textOverflow="wrap"
+														>
 															Start Time
-														</Typography.Text>
+														</Typography>
+														{startTime !== undefined && (
+															<div className={styles.timestampContainer}>
+																<div className={styles.attributeValue}>
+																	<Typography
+																		variant="paragraph"
+																		size="base"
+																		weight="regular"
+																		color="main"
+																		as="p"
+																		textOverflow="wrap"
+																	>
+																		{getYAxisFormattedValue(
+																			`${(timeUnixNano || 0) / 1e6 - startTime}`,
+																			'ms',
+																		)}
+																	</Typography>
+																</div>
+																<Typography
+																	variant="paragraph"
+																	size="base"
+																	weight="regular"
+																	color="secondary"
+																	as="span"
+																	textOverflow="wrap"
+																>
+																	since trace start
+																</Typography>
+															</div>
+														)}
 														<div className={styles.timestampContainer}>
-															<Typography.Text className={styles.attributeValue}>
-																{getYAxisFormattedValue(
-																	`${(timeUnixNano || 0) / 1e6 - startTime}`,
-																	'ms',
-																)}
-															</Typography.Text>
-															<Typography.Text className={styles.timestampText}>
-																since trace start
-															</Typography.Text>
-														</div>
-														<div className={styles.timestampContainer}>
-															<Typography.Text className={styles.attributeValue}>
-																{getYAxisFormattedValue(
-																	`${(timeUnixNano || 0) / 1e6 - span.timestamp}`,
-																	'ms',
-																)}
-															</Typography.Text>
-															<Typography.Text className={styles.timestampText}>
+															<div className={styles.attributeValue}>
+																<Typography
+																	variant="paragraph"
+																	size="base"
+																	weight="regular"
+																	color="main"
+																	as="p"
+																	textOverflow="wrap"
+																>
+																	{getYAxisFormattedValue(
+																		`${(timeUnixNano || 0) / 1e6 - span.timestamp}`,
+																		'ms',
+																	)}
+																</Typography>
+															</div>
+															<Typography
+																variant="paragraph"
+																size="base"
+																weight="regular"
+																color="secondary"
+																as="span"
+																textOverflow="wrap"
+															>
 																since span start
-															</Typography.Text>
+															</Typography>
 														</div>
 													</div>
 													{attributeMap &&

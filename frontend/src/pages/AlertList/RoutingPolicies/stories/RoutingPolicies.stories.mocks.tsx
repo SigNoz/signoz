@@ -4,12 +4,13 @@
  */
 
 import { rest } from 'msw';
-import { screen, userEvent, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 
 import {
+	FIRST_POLICY_NAME,
 	ROUTING_POLICY_MAX,
 	routingPoliciesResponse,
 } from './__story_mockdata__/routingPolicies';
@@ -17,7 +18,7 @@ import {
 import {
 	CHANNEL_MAX,
 	channelNames,
-	channelsResponse,
+	notificationChannelsResponse,
 } from '../../stories/__story_mockdata__/alerts';
 import { AlertListSubTabs, AlertListTabs } from '../../types';
 
@@ -118,10 +119,10 @@ export const routingPoliciesMocks = defineStoryMocks({
 				: res(ctx.status(200), ctx.json({ status: 'success', data: null })),
 		),
 
-		rest.get('http://localhost/api/v1/channels', (_req, res, ctx) =>
+		rest.get('http://localhost/api/v2/notification_channels', (_req, res, ctx) =>
 			values.channelsState === 'error'
 				? res(ctx.status(500), ctx.json({ status: 'error' }))
-				: res(ctx.json(channelsResponse(values.channels))),
+				: res(ctx.json(notificationChannelsResponse(values.channels))),
 		),
 	],
 	config: () => ({
@@ -132,6 +133,16 @@ export const routingPoliciesMocks = defineStoryMocks({
 /** The page fetches before it renders a row, which outlasts the 1s default. */
 export const untilLoaded = { timeout: 15_000 };
 
+/** Save stays disabled until its permission check answers. */
+const clickSave = async (): Promise<void> => {
+	const save = await screen.findByTestId('routing-policy-save');
+	await waitFor(
+		() => expect(save).not.toHaveAttribute('aria-disabled', 'true'),
+		untilLoaded,
+	);
+	await userEvent.click(save);
+};
+
 export const fillNewPolicy = async (): Promise<void> => {
 	await userEvent.type(
 		await screen.findByPlaceholderText('e.g. Base routing policy...'),
@@ -141,27 +152,24 @@ export const fillNewPolicy = async (): Promise<void> => {
 		await screen.findByPlaceholderText(/e\.g\. service\.name/),
 		'severity = "critical"',
 	);
-	await userEvent.click(await screen.findByRole('combobox'));
-	await userEvent.click(await screen.findByTitle('ops-slack'));
+	const dialog = await screen.findByRole('dialog');
+
+	await userEvent.click(await within(dialog).findByRole('combobox'));
+	const options = await screen.findAllByTitle('ops-slack');
+	await userEvent.click(options[options.length - 1]);
 	await userEvent.keyboard('{Escape}');
-	await userEvent.click(
-		await screen.findByRole('button', { name: 'Save Routing Policy' }),
-	);
+	await clickSave();
 };
 
 export const openEditPolicy = async (
 	canvasElement: HTMLElement,
 ): Promise<void> => {
 	await userEvent.click(
-		(
-			await within(canvasElement).findAllByTestId(
-				'edit-routing-policy',
-				undefined,
-				untilLoaded,
-			)
-		)[0],
+		await within(canvasElement).findByText(
+			FIRST_POLICY_NAME,
+			undefined,
+			untilLoaded,
+		),
 	);
-	await userEvent.click(
-		await screen.findByRole('button', { name: 'Save Routing Policy' }),
-	);
+	await clickSave();
 };

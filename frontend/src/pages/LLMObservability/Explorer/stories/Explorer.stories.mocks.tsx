@@ -16,6 +16,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { fieldValuesResponse } from '@/storybook/msw/__story_mockdata__/fields';
 import {
 	queryRangeV5RawResponse,
@@ -28,8 +29,6 @@ import {
 // same endpoints for the same shapes and answers from the traces builders.
 import {
 	exportDashboardsResponse,
-	savedTraceViewsResponse,
-	traceAttributeValuesResponse,
 	traceFieldKeysResponse,
 	traceFieldValues,
 	traceQuickFiltersResponse,
@@ -41,7 +40,6 @@ import {
 const VIEW = 'Explorer · view';
 const LIST = 'Explorer · list';
 const FILTERS = 'Explorer · filters';
-const SAVED = 'Explorer · saved';
 
 const explorerRoute = (view: ExplorerViews): string => {
 	const params = new URLSearchParams({
@@ -97,12 +95,6 @@ export const llmExplorerMocks = defineStoryMocks({
 			value: 6,
 			max: 8,
 		}),
-		savedViews: countControl('Saved views', {
-			group: SAVED,
-			description: 'Fills the views dropdown the explorer options offer.',
-			value: 4,
-			max: 8,
-		}),
 	},
 	handlers: (values, response) => [
 		rest.get(
@@ -136,18 +128,6 @@ export const llmExplorerMocks = defineStoryMocks({
 			response.json((req) =>
 				fieldValuesResponse(traceFieldValues(req.url.searchParams.get('name'))),
 			),
-		),
-
-		rest.get(
-			'http://localhost/api/v3/autocomplete/attribute_values',
-			response.json((req) =>
-				traceAttributeValuesResponse(req.url.searchParams.get('attributeKey')),
-			),
-		),
-
-		rest.get(
-			'http://localhost/api/v1/explorer/views',
-			response.json(() => savedTraceViewsResponse(values.savedViews)),
 		),
 
 		rest.get(
@@ -219,3 +199,5 @@ export const llmExplorerMocks = defineStoryMocks({
 	],
 	config: (values) => ({ route: explorerRoute(values.view) }),
 });
+
+export type LLMExplorerArgs = PageStoryArgs<typeof llmExplorerMocks>;

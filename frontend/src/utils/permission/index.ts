@@ -2,15 +2,11 @@ import ROUTES from 'constants/routes';
 import { ROLES } from 'types/roles';
 
 export type ComponentTypes =
-	| 'current_org_settings'
-	| 'invite_members'
 	| 'create_new_dashboards'
 	| 'import_dashboard'
 	| 'export_dashboard'
-	| 'add_new_alert'
 	| 'add_new_channel'
 	| 'set_retention_period'
-	| 'action'
 	| 'save_layout'
 	| 'edit_dashboard'
 	| 'delete_widget'
@@ -29,15 +25,11 @@ export type ComponentTypes =
  * If not, you can keep adding to this record.
  */
 export const componentPermission: Record<ComponentTypes, ROLES[]> = {
-	current_org_settings: ['ADMIN'],
-	invite_members: ['ADMIN'],
 	create_new_dashboards: ['ADMIN', 'EDITOR'],
 	import_dashboard: ['ADMIN', 'EDITOR'],
 	export_dashboard: ['ADMIN', 'EDITOR', 'VIEWER'],
-	add_new_alert: ['ADMIN', 'EDITOR'],
 	add_new_channel: ['ADMIN'],
 	set_retention_period: ['ADMIN'],
-	action: ['ADMIN', 'EDITOR'],
 	save_layout: ['ADMIN', 'EDITOR', 'AUTHOR'],
 	edit_dashboard: ['ADMIN', 'EDITOR', 'AUTHOR'],
 	delete_widget: ['ADMIN', 'EDITOR', 'AUTHOR'],
@@ -112,8 +104,6 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
 	BILLING: ['ADMIN', 'EDITOR', 'VIEWER'],
 	SUPPORT: ['ADMIN', 'EDITOR', 'VIEWER', 'ANONYMOUS'],
 	SOMETHING_WENT_WRONG: ['ADMIN', 'EDITOR', 'VIEWER'],
-	LOGS_SAVE_VIEWS: ['ADMIN', 'EDITOR', 'VIEWER'],
-	TRACES_SAVE_VIEWS: ['ADMIN', 'EDITOR', 'VIEWER'],
 	TRACES_FUNNELS: ['ADMIN', 'EDITOR', 'VIEWER'],
 	TRACES_FUNNELS_DETAIL: ['ADMIN', 'EDITOR', 'VIEWER'],
 	LOGS_BASE: ['ADMIN', 'EDITOR', 'VIEWER'],
@@ -128,7 +118,6 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
 	MESSAGING_QUEUES_OVERVIEW: ['ADMIN', 'EDITOR', 'VIEWER'],
 	METRICS_EXPLORER: ['ADMIN', 'EDITOR', 'VIEWER'],
 	METRICS_EXPLORER_EXPLORER: ['ADMIN', 'EDITOR', 'VIEWER'],
-	METRICS_EXPLORER_VIEWS: ['ADMIN', 'EDITOR', 'VIEWER'],
 	METRICS_EXPLORER_VOLUME_CONTROL: ['ADMIN', 'EDITOR', 'VIEWER'],
 	API_MONITORING: ['ADMIN', 'EDITOR', 'VIEWER'],
 	WORKSPACE_ACCESS_RESTRICTED: ['ADMIN', 'EDITOR', 'VIEWER'],
@@ -138,7 +127,6 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
 	MESSAGING_QUEUES_BASE: ['ADMIN', 'EDITOR', 'VIEWER'],
 	METER_EXPLORER: ['ADMIN', 'EDITOR', 'VIEWER'],
 	METER: ['ADMIN', 'EDITOR', 'VIEWER'],
-	METER_EXPLORER_VIEWS: ['ADMIN', 'EDITOR', 'VIEWER'],
 	PUBLIC_DASHBOARD: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_ASSISTANT: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_ASSISTANT_ICON_PREVIEW: ['ADMIN', 'EDITOR', 'VIEWER'],
@@ -159,10 +147,17 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
  * This prevents us from adding `ANONYMOUS` on the `routePermission`
  */
 export const routeWithInitialAuthZSupport = {
+	LIST_ALL_ALERT: true,
+	ALERTS_NEW: true,
+	ALERT_OVERVIEW: true,
+	ALERT_HISTORY: true,
+	CHANNELS_NEW: true,
+	CHANNELS_EDIT: true,
 	ALL_DASHBOARD: true,
 	DASHBOARD: true,
 	DASHBOARD_PANEL_EDITOR: true,
 	MY_SETTINGS: true,
+	ORG_SETTINGS: true,
 	SETTINGS: true,
 	TRACES_EXPLORER: true,
 	TRACE_DETAIL: true,

@@ -1,10 +1,5 @@
 import { ILog } from '../logs/log';
 
-export interface PayloadProps {
-	status: 'success' | 'error';
-	result: QueryData[];
-}
-
 export type ListItem = {
 	timestamp: string;
 	data: Omit<ILog, 'timestamp' | 'span_id'>;
@@ -21,6 +16,8 @@ export interface QueryData {
 	queryName: string;
 	legend?: string;
 	values: [number, string][];
+	/** Epoch-second x values (as in `values`) of buckets that don't cover a full step. */
+	partialTimestamps?: number[];
 	quantity?: number[];
 	unit?: string;
 	table?: {
@@ -45,7 +42,7 @@ export interface SeriesItem {
 		[key: string]: string;
 	};
 	labelsArray: { [key: string]: string }[];
-	values: { timestamp: number; value: string }[];
+	values: { timestamp: number; value: string; partial?: boolean }[];
 	metaData?: {
 		alias: string;
 		index: number;
@@ -82,11 +79,4 @@ export interface QueryDataV3 {
 		}[];
 		columns: Column[];
 	};
-}
-
-export interface Props {
-	query: string;
-	step: string;
-	start: string;
-	end: string;
 }

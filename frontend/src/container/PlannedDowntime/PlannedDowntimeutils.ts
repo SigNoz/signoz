@@ -1,6 +1,5 @@
 import { UseMutateAsyncFunction } from 'react-query';
 import type { NotificationInstance } from 'antd/es/notification/interface';
-import type { DefaultOptionType } from 'antd/es/select';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import type {
 	DeleteDowntimeScheduleByIDPathParameters,
@@ -13,6 +12,8 @@ import { AxiosError } from 'axios';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs, { Dayjs } from 'dayjs';
 import { isEmpty } from 'lodash-es';
+
+import type { DowntimeAlertOption } from './types';
 import APIError from 'types/api/error';
 
 type DateTimeString = string | null | undefined;
@@ -54,40 +55,33 @@ export const formatDateTime = (
 	return dt.format(DATE_TIME_FORMATS.MONTH_DATETIME);
 };
 
+/**
+ * With `shouldKeepUnknownIds`, an id the options lack stays selected under its own
+ * id, so a form opened without the rule list saves the rules it was given. A
+ * loaded list lacking an id means the rule is gone, so it is dropped.
+ */
 export const getAlertOptionsFromIds = (
 	alertIds: string[],
-	alertOptions: DefaultOptionType[],
-): DefaultOptionType[] =>
-	alertOptions.filter(
+	alertOptions: DowntimeAlertOption[],
+	shouldKeepUnknownIds = false,
+): DowntimeAlertOption[] => {
+	const known = alertOptions.filter(
 		(alert) =>
 			alert !== undefined &&
 			alert.value &&
 			alertIds?.includes(alert.value as string),
 	);
-
-export const recurrenceInfo = (
-	schedule?: AlertmanagertypesScheduleDTO | null,
-): string => {
-	if (!schedule) {
-		return 'No';
-	}
-	const { startTime, endTime, timezone, recurrence } = schedule;
-	if (!recurrence) {
-		return 'No';
+	if (!shouldKeepUnknownIds) {
+		return known;
 	}
 
-	const { duration, repeatOn, repeatType } = recurrence;
-
-	const formattedStartTime = startTime
-		? formatDateTime(startTime, timezone)
-		: '';
-	const formattedEndTime = endTime
-		? `to ${formatDateTime(endTime, timezone)}`
-		: '';
-	const weeklyRepeatString = repeatOn ? `on ${repeatOn.join(', ')}` : '';
-	const durationString = duration ? `- Duration: ${duration}` : '';
-
-	return `Repeats - ${repeatType} ${weeklyRepeatString} from ${formattedStartTime} ${formattedEndTime} ${durationString}`;
+	const knownIds = new Set(known.map((alert) => alert.value));
+	return [
+		...known,
+		...alertIds
+			.filter((id) => !knownIds.has(id))
+			.map((id) => ({ label: id, value: id })),
+	];
 };
 
 export const defaultInitialValues: Partial<AlertmanagertypesPlannedMaintenanceDTO> =
@@ -132,7 +126,7 @@ export const deleteDowntimeHandler = ({
 		console.error('Unable to delete, please provide correct deleteId');
 		notifications.error({ message: 'Something went wrong' });
 	} else {
-		deleteDowntimeScheduleAsync(
+		void deleteDowntimeScheduleAsync(
 			{ pathParams: { id: String(deleteId) } },
 			{
 				onSuccess: () => {
@@ -221,3 +215,48 @@ export const recurrenceOptionWithSubmenu: Option[] = [
 export const isScheduleRecurring = (
 	schedule?: AlertmanagertypesPlannedMaintenanceDTO['schedule'] | null,
 ): boolean => (schedule ? !isEmpty(schedule?.recurrence) : false);
+
+const REPEAT_TYPE_LABEL: Record<string, string> = {
+	daily: 'Daily',
+	weekly: 'Weekly',
+	monthly: 'Monthly',
+};
+
+export const formatRepeats = (
+	schedule: AlertmanagertypesScheduleDTO,
+): string => {
+	const recurrence = schedule.recurrence;
+	if (!recurrence) {
+		return 'Does not repeat';
+	}
+
+	const label =
+		REPEAT_TYPE_LABEL[recurrence.repeatType] ?? recurrence.repeatType;
+	const days = recurrence.repeatOn?.length
+		? ` on ${recurrence.repeatOn
+				.map((day) => day.charAt(0).toUpperCase() + day.slice(1, 3))
+				.join(', ')}`
+		: '';
+	const duration = recurrence.duration ? ` · ${recurrence.duration}` : '';
+	return `${label}${days}${duration}`;
+};
+
+export const formatWindow = (
+	schedule: AlertmanagertypesScheduleDTO,
+): string => {
+	if (!schedule.startTime) {
+		return '-';
+	}
+	const start = formatDateTime(schedule.startTime, schedule.timezone);
+	const timezone = schedule.timezone ? ` (${schedule.timezone})` : '';
+	if (!schedule.endTime) {
+		return `From ${start}${timezone}`;
+	}
+	return `${start} ⎯ ${formatDateTime(schedule.endTime, schedule.timezone)}${timezone}`;
+};
+
+export const formatScheduleDuration = (
+	schedule: AlertmanagertypesScheduleDTO,
+): string =>
+	schedule.recurrence?.duration ||
+	getDuration(schedule.startTime, schedule.endTime);

@@ -1,0 +1,46 @@
+#signoz-boot-error {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 2147483647;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	padding: 24px;
+	box-sizing: border-box;
+	text-align: center;
+	font:
+		16px/1.5 system-ui,
+		sans-serif;
+	background: #0b0c0e;
+	color: #e6e6e6;
+}
+
+body.lightMode #signoz-boot-error {
+	background: #fff;
+	color: #1a1a1a;
+}
+
+#signoz-boot-error h1 {
+	margin: 0 0 8px;
+	font-size: 20px;
+	font-weight: 600;
+}
+
+#signoz-boot-error p {
+	margin: 0 0 16px;
+	max-width: 520px;
+}
+
+#signoz-boot-error button {
+	padding: 8px 20px;
+	font: inherit;
+	cursor: pointer;
+	border: 1px solid currentColor;
+	border-radius: 4px;
+	background: transparent;
+	color: inherit;
+}

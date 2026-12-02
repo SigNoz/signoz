@@ -1,75 +1,62 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useCallback, useEffect } from 'react';
 import { Button, Skeleton } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
 import logEvent from 'api/common/logEvent';
-import { useListRules } from 'api/generated/services/rules';
-import type { RuletypesRuleDTO } from 'api/generated/services/sigNoz.schemas';
+import type { RuletypesListableRuleDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
-import history from 'lib/history';
-import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
+import { useSafeNavigate } from 'hooks/useSafeNavigate';
+import { AppLink } from 'lib/router/AppLink';
+import { navigate } from 'lib/router/navigation';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { ArrowRight, ArrowUpRight, Plus } from '@signozhq/icons';
 import Card from 'periscope/components/Card/Card';
-import { useAppContext } from 'providers/App/App';
-import { toCompositeMetricQuery } from 'types/api/alerts/convert';
-import { USER_ROLES } from 'types/roles';
+import { isModifierKeyPressed } from 'utils/app';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import {
+	RuleCreatePermission,
+	RuleListPermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
+import { withAuthZContent } from 'lib/authz/components/withAuthZ/withAuthZContent';
 
 import beaconUrl from '@/assets/Icons/beacon.svg';
 
 import { getItemIcon } from '../constants';
+import AlertRulesDenied from './AlertRulesDenied';
+import AlertRulesLoading from './AlertRulesLoading';
+import { useHomeAlertRules } from './useHomeAlertRules';
 
-export default function AlertRules({
+const LIST_CHECKS = [RuleListPermission];
+const CREATE_CHECKS = [RuleCreatePermission];
+
+function AlertRules({
 	onUpdateChecklistDoneItem,
 	loadingUserPreferences,
 }: {
 	onUpdateChecklistDoneItem: (itemKey: string) => void;
 	loadingUserPreferences: boolean;
 }): JSX.Element {
-	const { user } = useAppContext();
-	const [rulesExist, setRulesExist] = useState(false);
-
-	const [sortedAlertRules, setSortedAlertRules] = useState<RuletypesRuleDTO[]>(
-		[],
-	);
-
-	const location = useLocation();
+	const location = useAppLocation();
 	const params = new URLSearchParams(location.search);
 
 	// Fetch Alerts
-	const {
-		data: alerts,
-		isError,
-		isLoading,
-	} = useListRules({
-		query: { cacheTime: 0 },
-	});
+	const { rules: alertRules, isError, isLoading } = useHomeAlertRules();
+	const rulesExist = alertRules.length > 0;
+
+	const { safeNavigate } = useSafeNavigate();
+	const handleCreateAlertRule = useCallback(
+		(e: React.MouseEvent): void => {
+			void logEvent('Homepage: Create alert rule clicked', {});
+			safeNavigate(ROUTES.ALERTS_NEW, { newTab: isModifierKeyPressed(e) });
+		},
+		[safeNavigate],
+	);
 
 	useEffect(() => {
-		const rules = alerts?.data ?? [];
-		setRulesExist(rules.length > 0);
-
-		const sortedRules = [...rules].sort((a, b) => {
-			// First, prioritize firing alerts
-			if (a.state === 'firing' && b.state !== 'firing') {
-				return -1;
-			}
-			if (a.state !== 'firing' && b.state === 'firing') {
-				return 1;
-			}
-
-			// Then sort by updatedAt timestamp
-			return (
-				new Date(b.updatedAt ?? 0).getTime() - new Date(a.updatedAt ?? 0).getTime()
-			);
-		});
-
-		if (sortedRules.length > 0 && !loadingUserPreferences) {
+		if (rulesExist && !loadingUserPreferences) {
 			onUpdateChecklistDoneItem('SETUP_ALERTS');
 		}
-
-		setSortedAlertRules(sortedRules.slice(0, 5));
-	}, [alerts, onUpdateChecklistDoneItem, loadingUserPreferences]);
+	}, [rulesExist, onUpdateChecklistDoneItem, loadingUserPreferences]);
 
 	const emptyStateCard = (): JSX.Element => (
 		<div className="empty-state-container">
@@ -79,84 +66,67 @@ export default function AlertRules({
 
 					<div className="empty-title">No Alert rules yet.</div>
 
-					{user?.role !== USER_ROLES.VIEWER && (
-						<div className="empty-description">
-							Create an Alert Rule to get started
-						</div>
-					)}
+					<div className="empty-description">
+						Create an Alert Rule to get started
+					</div>
 				</div>
 
-				{user?.role !== USER_ROLES.VIEWER && (
-					<div className="empty-actions-container">
-						<Link to={ROUTES.ALERTS_NEW}>
-							<Button
-								type="default"
-								className="periscope-btn secondary"
-								icon={<Plus size={16} />}
-								onClick={(): void => {
-									logEvent('Homepage: Create alert rule clicked', {});
-								}}
-							>
-								Create Alert Rule
-							</Button>
-						</Link>
+				<div className="empty-actions-container">
+					<AuthZButton
+						checks={CREATE_CHECKS}
+						size="md"
+						variant="solid"
+						color="secondary"
+						prefix={<Plus size={16} />}
+						testId="home-create-alert-rule"
+						onClick={handleCreateAlertRule}
+					>
+						Create Alert Rule
+					</AuthZButton>
 
-						<Button
-							type="link"
-							className="learn-more-link"
-							onClick={(): void => {
-								logEvent('Homepage: Learn more clicked', {
-									source: 'Alert Rules',
-								});
+					<Button
+						type="link"
+						className="learn-more-link"
+						onClick={(): void => {
+							void logEvent('Homepage: Learn more clicked', {
+								source: 'Alert Rules',
+							});
 
-								window.open(
-									'https://signoz.io/docs/alerts/',
-									'_blank',
-									'noreferrer noopener',
-								);
-							}}
-						>
-							Learn more <ArrowUpRight size={12} />
-						</Button>
-					</div>
-				)}
+							window.open(
+								'https://signoz.io/docs/alerts/',
+								'_blank',
+								'noreferrer noopener',
+							);
+						}}
+					>
+						Learn more <ArrowUpRight size={12} />
+					</Button>
+				</div>
 			</div>
 		</div>
 	);
 
-	const onEditHandler = (record: RuletypesRuleDTO) => (): void => {
-		logEvent('Homepage: Alert clicked', {
+	const onEditHandler = (record: RuletypesListableRuleDTO) => (): void => {
+		void logEvent('Homepage: Alert clicked', {
 			ruleId: record.id,
 			ruleName: record.alert,
 			ruleState: record.state,
 		});
 
-		const compositeQuery = mapQueryDataFromApi(
-			toCompositeMetricQuery(record.condition.compositeQuery),
-		);
-		params.set(
-			QueryParams.compositeQuery,
-			encodeURIComponent(JSON.stringify(compositeQuery)),
-		);
-
-		const panelType = record.condition.compositeQuery.panelType;
-		if (panelType) {
-			params.set(QueryParams.panelTypes, panelType);
-		}
-
 		params.set(QueryParams.ruleId, record.id);
 
-		history.push(`${ROUTES.ALERT_OVERVIEW}?${params.toString()}`);
+		navigate(`${ROUTES.ALERT_OVERVIEW}?${params.toString()}`);
 	};
 
 	const renderAlertRules = (): JSX.Element => (
 		<div className="alert-rules-container home-data-item-container">
 			<div className="alert-rules-list">
-				{sortedAlertRules.map((rule) => (
+				{alertRules.map((rule) => (
 					<div
 						role="button"
 						tabIndex={0}
 						className="alert-rule-item home-data-item"
+						data-testid={`home-alert-rule-${rule.id}`}
 						key={rule.id}
 						onClick={onEditHandler(rule)}
 						onKeyDown={(e): void => {
@@ -178,12 +148,20 @@ export default function AlertRules({
 						</div>
 
 						<div className="alert-rule-item-description home-data-item-tag">
-							<Badge textTransform="uppercase" color="archive" variant="outlined">
-								{rule?.labels?.severity}
-							</Badge>
+							{rule.thresholds.map((threshold) => (
+								<Badge
+									key={threshold}
+									textTransform="none"
+									color="archive"
+									variant="outlined"
+									testId={`home-alert-threshold-${rule.id}-${threshold}`}
+								>
+									{threshold}
+								</Badge>
+							))}
 
 							{rule.state === 'firing' && (
-								<Badge color="danger" variant="outlined" textTransform="uppercase">
+								<Badge color="danger" variant="outlined">
 									{rule.state}
 								</Badge>
 							)}
@@ -195,13 +173,7 @@ export default function AlertRules({
 	);
 
 	if (isLoading) {
-		return (
-			<Card className="dashboards-list-card home-data-card loading-card">
-				<Card.Content>
-					<Skeleton active />
-				</Card.Content>
-			</Card>
-		);
+		return <AlertRulesLoading />;
 	}
 
 	if (isError) {
@@ -218,7 +190,12 @@ export default function AlertRules({
 		<Card className="alert-rules-card home-data-card">
 			{rulesExist && (
 				<Card.Header>
-					<div className="alert-rules-header home-data-card-header">Alerts</div>
+					<div
+						className="alert-rules-header home-data-card-header"
+						data-testid="home-section-alerts"
+					>
+						Alerts
+					</div>
 				</Card.Header>
 			)}
 			<Card.Content>
@@ -228,20 +205,29 @@ export default function AlertRules({
 			{rulesExist && (
 				<Card.Footer>
 					<div className="alert-rules-footer home-data-card-footer">
-						<Link to={ROUTES.LIST_ALL_ALERT}>
+						<AppLink to={ROUTES.LIST_ALL_ALERT}>
 							<Button
 								type="link"
 								className="periscope-btn link learn-more-link"
 								onClick={(): void => {
-									logEvent('Homepage: All alert rules clicked', {});
+									void logEvent('Homepage: All alert rules clicked', {});
 								}}
 							>
 								All Alert Rules <ArrowRight size={12} />
 							</Button>
-						</Link>
+						</AppLink>
 					</div>
 				</Card.Footer>
 			)}
 		</Card>
 	);
 }
+
+export default withAuthZContent(AlertRules, {
+	checks: LIST_CHECKS,
+	preloadChecks: CREATE_CHECKS,
+	fallback: ({ deniedPermissions }) => (
+		<AlertRulesDenied deniedPermissions={deniedPermissions} />
+	),
+	fallbackOnLoading: <AlertRulesLoading />,
+});

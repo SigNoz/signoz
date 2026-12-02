@@ -1,39 +1,28 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import * as appHooks from 'providers/App/App';
+import { fireEvent, render, screen, waitFor } from 'tests/test-utils';
+import { server } from 'mocks-server/server';
+import { rest } from 'msw';
+import {
+	AUTHZ_CHECK_URL,
+	setupAuthzAdmin,
+	setupAuthzAllow,
+	setupAuthzDenyAll,
+} from 'lib/authz/utils/authz-test-utils';
+import {
+	RoutePolicyAttachPermission,
+	RoutePolicyCreatePermission,
+	RoutePolicyListPermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/route-policy.permissions';
 
 import RoutingPolicies from '../RoutingPolicies';
 import * as routingPoliciesHooks from '../useRoutingPolicies';
 import {
-	getAppContextMockState,
 	getUseRoutingPoliciesMockData,
 	MOCK_ROUTING_POLICY_1,
-	mockLocation,
-	mockQueryParams,
 } from './testUtils';
 
 const ROUTING_POLICY_DETAILS_TEST_ID = 'routing-policy-details';
-const SEARCH_PLACEHOLDER = 'Search for a routing policy...';
-
-jest.spyOn(appHooks, 'useAppContext').mockReturnValue(getAppContextMockState());
-
-jest.mock('hooks/useUrlQuery', () => ({
-	__esModule: true,
-	default: (): URLSearchParams => mockQueryParams({}),
-}));
-
-const mockHistoryReplace = jest.fn();
-jest.mock('react-router-dom', () => ({
-	...jest.requireActual('react-router-dom'),
-	useHistory: (): any => ({
-		replace: mockHistoryReplace,
-	}),
-	useLocation: (): any => ({
-		pathname: '/alerts',
-		search: '',
-		hash: '',
-		state: null,
-	}),
-}));
+const SEARCH_TEST_ID = 'routing-policies-search-field';
+const CREATE_TEST_ID = 'routing-policies-create';
 
 jest.mock('../RoutingPolicyList', () => ({
 	__esModule: true,
@@ -66,60 +55,96 @@ jest.spyOn(routingPoliciesHooks, 'default').mockReturnValue(
 describe('RoutingPolicies', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		mockQueryParams({});
-		mockLocation('/alerts');
+		server.use(setupAuthzAdmin());
 	});
 
-	it('should render components properly', () => {
+	afterEach(() => {
+		server.resetHandlers();
+	});
+
+	async function waitForCreateEnabled(): Promise<void> {
+		await waitFor(() =>
+			expect(screen.getByTestId(CREATE_TEST_ID)).toHaveAttribute(
+				'aria-disabled',
+				'false',
+			),
+		);
+	}
+
+	it('should render components properly', async () => {
 		render(<RoutingPolicies />);
-		expect(screen.getByText('Routing Policies')).toBeInTheDocument();
-		expect(
-			screen.getByText('Create and manage routing policies.'),
-		).toBeInTheDocument();
-		expect(screen.getByPlaceholderText(SEARCH_PLACEHOLDER)).toBeInTheDocument();
-		expect(
-			screen.getByRole('button', { name: /New routing policy/ }),
-		).toBeInTheDocument();
-		expect(screen.getByTestId('routing-policy-list')).toBeInTheDocument();
+		await expect(
+			screen.findByTestId('routing-policy-list'),
+		).resolves.toBeInTheDocument();
+		expect(screen.getByText('All routing policies')).toBeInTheDocument();
+		expect(screen.getByTestId(SEARCH_TEST_ID)).toBeInTheDocument();
+		expect(screen.getByTestId(CREATE_TEST_ID)).toBeInTheDocument();
 		expect(
 			screen.queryByTestId(ROUTING_POLICY_DETAILS_TEST_ID),
 		).not.toBeInTheDocument();
 		expect(screen.queryByTestId('delete-routing-policy')).not.toBeInTheDocument();
 	});
 
-	it('should enable the "New routing policy" button for users with ADMIN role', () => {
+	it('enables "New Routing Policy" with create and attach', async () => {
 		render(<RoutingPolicies />);
-		expect(
-			screen.getByRole('button', { name: /New routing policy/ }),
-		).toBeEnabled();
+		await waitForCreateEnabled();
+		expect(screen.getByTestId(CREATE_TEST_ID)).not.toHaveAttribute(
+			'data-denied-permissions',
+		);
 	});
 
-	it('should disable the "New routing policy" button for users with VIEWER role', () => {
-		jest
-			.spyOn(appHooks, 'useAppContext')
-			.mockReturnValueOnce(getAppContextMockState({ role: 'VIEWER' }));
+	it('disables "New Routing Policy" without attach and names it', async () => {
+		server.use(
+			setupAuthzAllow(RoutePolicyListPermission, RoutePolicyCreatePermission),
+		);
 		render(<RoutingPolicies />);
-		expect(
-			screen.getByRole('button', { name: /New routing policy/ }),
-		).toBeDisabled();
+
+		await waitFor(() =>
+			expect(screen.getByTestId(CREATE_TEST_ID)).toHaveAttribute(
+				'data-denied-permissions',
+				RoutePolicyAttachPermission,
+			),
+		);
+		expect(screen.getByTestId(CREATE_TEST_ID)).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
 	});
 
-	it('filters routing policies by search term', () => {
+	it('shows a permission callout instead of the list without list', async () => {
+		server.use(setupAuthzDenyAll());
 		render(<RoutingPolicies />);
-		const searchInput = screen.getByPlaceholderText(SEARCH_PLACEHOLDER);
-		fireEvent.change(searchInput, {
+
+		await expect(
+			screen.findByText('list:route-policy:*'),
+		).resolves.toBeInTheDocument();
+		expect(screen.queryByTestId('routing-policy-list')).not.toBeInTheDocument();
+		expect(screen.getByTestId(SEARCH_TEST_ID)).toBeDisabled();
+	});
+
+	it('keeps search usable when the permission check fails', async () => {
+		server.use(
+			rest.post(AUTHZ_CHECK_URL, (_req, res, ctx) => res(ctx.status(500))),
+		);
+		render(<RoutingPolicies />);
+
+		await waitFor(() => expect(screen.getByTestId(SEARCH_TEST_ID)).toBeEnabled());
+	});
+
+	it('filters routing policies by search term', async () => {
+		render(<RoutingPolicies />);
+		await waitFor(() => expect(screen.getByTestId(SEARCH_TEST_ID)).toBeEnabled());
+		fireEvent.change(screen.getByTestId(SEARCH_TEST_ID), {
 			target: { value: MOCK_ROUTING_POLICY_1.name },
 		});
 
 		expect(mockHandleSearch).toHaveBeenCalledWith(MOCK_ROUTING_POLICY_1.name);
 	});
 
-	it('clicking on the "New routing policy" button opens the policy details modal', () => {
+	it('clicking on the "New routing policy" button opens the policy details modal', async () => {
 		render(<RoutingPolicies />);
-		const newRoutingPolicyButton = screen.getByRole('button', {
-			name: /New routing policy/,
-		});
-		fireEvent.click(newRoutingPolicyButton);
+		await waitForCreateEnabled();
+		fireEvent.click(screen.getByTestId(CREATE_TEST_ID));
 		expect(mockHandlePolicyDetailsModalOpen).toHaveBeenCalledWith('create', null);
 	});
 
@@ -148,9 +173,8 @@ describe('RoutingPolicies', () => {
 		expect(screen.getByTestId('delete-routing-policy')).toBeInTheDocument();
 	});
 
-	it('should load with search term from URL query params', () => {
+	it('should show the current search term', () => {
 		const searchTerm = 'existing search';
-		mockQueryParams({ search: searchTerm });
 		jest.spyOn(routingPoliciesHooks, 'default').mockReturnValue(
 			getUseRoutingPoliciesMockData({
 				searchTerm,
@@ -159,14 +183,11 @@ describe('RoutingPolicies', () => {
 
 		render(<RoutingPolicies />);
 
-		const searchInput = screen.getByPlaceholderText(
-			SEARCH_PLACEHOLDER,
-		) as HTMLInputElement;
+		const searchInput = screen.getByTestId(SEARCH_TEST_ID) as HTMLInputElement;
 		expect(searchInput.value).toBe(searchTerm);
 	});
 
-	it('should initialize with empty search when no search param is in URL', () => {
-		mockQueryParams({});
+	it('should show an empty search when there is no search term', () => {
 		jest.spyOn(routingPoliciesHooks, 'default').mockReturnValue(
 			getUseRoutingPoliciesMockData({
 				searchTerm: '',
@@ -175,9 +196,7 @@ describe('RoutingPolicies', () => {
 
 		render(<RoutingPolicies />);
 
-		const searchInput = screen.getByPlaceholderText(
-			SEARCH_PLACEHOLDER,
-		) as HTMLInputElement;
+		const searchInput = screen.getByTestId(SEARCH_TEST_ID) as HTMLInputElement;
 		expect(searchInput.value).toBe('');
 	});
 });

@@ -1,16 +1,21 @@
-import { useLocation } from 'react-router-dom';
+import Loadable from 'components/Loadable';
 import RouteTab from 'components/RouteTab';
 import { TabRoutes } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
-import history from 'lib/history';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import { ListMinus, Rows3 } from '@signozhq/icons';
-import CeleryOverview from 'pages/Celery/CeleryOverview/CeleryOverview';
-
-import CeleryTask from '../Celery/CeleryTask/CeleryTask';
-import MessagingQueues from './MessagingQueues';
-import MQDetailPage from './MQDetailPage/MQDetailPage';
 
 import './MessagingQueuesMainPage.styles.scss';
+
+const MessagingQueues = Loadable(() => import('./MessagingQueues'));
+
+const MQDetailPage = Loadable(() => import('./MQDetailPage/MQDetailPage'));
+
+const CeleryTask = Loadable(() => import('../Celery/CeleryTask/CeleryTask'));
+
+const CeleryOverview = Loadable(
+	() => import('pages/Celery/CeleryOverview/CeleryOverview'),
+);
 
 export const Kafka: TabRoutes = {
 	Component: MessagingQueues,
@@ -57,7 +62,7 @@ export const Overview: TabRoutes = {
 };
 
 export default function MessagingQueuesMainPage(): JSX.Element {
-	const { pathname } = useLocation();
+	const { pathname } = useAppLocation();
 
 	const isKafkaDetail = pathname === ROUTES.MESSAGING_QUEUES_KAFKA_DETAIL;
 
@@ -72,7 +77,6 @@ export default function MessagingQueuesMainPage(): JSX.Element {
 			className="messaging-queues-module-container"
 			routes={routes}
 			activeKey={pathname}
-			history={history}
 		/>
 	);
 }

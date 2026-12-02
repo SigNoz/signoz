@@ -10,7 +10,7 @@ import {
 import { useMutation } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
-import { useLocation } from 'react-router-dom';
+import { useAppLocation } from 'lib/router/useAppLocation';
 import {
 	closestCenter,
 	DndContext,
@@ -37,11 +37,10 @@ import { GlobalShortcuts } from 'constants/shortcuts/globalShortcuts';
 import { USER_PREFERENCES } from 'constants/userPreferences';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
-import useComponentPermission from 'hooks/useComponentPermission';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useNotifications } from 'hooks/useNotifications';
-import history from 'lib/history';
+import { navigate } from 'lib/router/navigation';
 import { isArray } from 'lodash-es';
 import {
 	ArrowUpRight,
@@ -65,8 +64,7 @@ import { useAppContext } from 'providers/App/App';
 import { AppState } from 'store/reducers';
 import AppReducer from 'types/reducer/app';
 import { USER_ROLES } from 'types/roles';
-import { checkVersionState } from 'utils/app';
-import { isModifierKeyPressed } from 'utils/app';
+import { checkVersionState, isModifierKeyPressed } from 'utils/app';
 import { showErrorNotification } from 'utils/error';
 import { openInNewTab } from 'utils/navigation';
 
@@ -111,6 +109,7 @@ function SortableFilter({ item }: { item: SidebarItem }): JSX.Element {
 				{...listeners}
 				className="reorder-shortcut-nav-item drag-handle"
 				key={item.key}
+				data-testid={`reorder-item-${item.itemKey}`}
 			>
 				<div className="reorder-shortcut-nav-item-grab-icon">
 					<GripVertical size={16} />
@@ -127,7 +126,7 @@ function SortableFilter({ item }: { item: SidebarItem }): JSX.Element {
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 	const { openCmdK } = useCmdK();
-	const { pathname, search } = useLocation();
+	const { pathname, search } = useAppLocation();
 	const { currentVersion, latestVersion, isCurrentVersionError } = useSelector<
 		AppState,
 		AppReducer
@@ -473,7 +472,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		if (isModifierKeyPressed(event)) {
 			openInNewTab(ROUTES.GET_STARTED_WITH_CLOUD);
 		} else {
-			history.push(ROUTES.GET_STARTED_WITH_CLOUD);
+			navigate(ROUTES.GET_STARTED_WITH_CLOUD);
 		}
 	};
 
@@ -489,8 +488,8 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				if (event && isModifierKeyPressed(event)) {
 					openInNewTab(url);
 				} else {
-					history.push(url, {
-						from: pathname,
+					navigate(url, {
+						state: { from: pathname },
 					});
 				}
 			}
@@ -526,14 +525,6 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 	]);
 
 	useEffect(() => {
-		if (!isAdmin) {
-			setHelpSupportDropdownMenuItems((prevState) =>
-				prevState.filter(
-					(item) => !('key' in item) || item.key !== 'invite-collaborators',
-				),
-			);
-		}
-
 		const showAddCreditCardModal =
 			!isPremiumSupportEnabled && !trialInfo?.trialConvertedToSubscription;
 
@@ -616,7 +607,6 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
-		isAdmin,
 		isChatSupportEnabled,
 		isPremiumSupportEnabled,
 		isCloudUser,
@@ -624,21 +614,14 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		changelog,
 	]);
 
-	const [isCurrentOrgSettings] = useComponentPermission(
-		['current_org_settings'],
-		user.role,
-	);
-
-	const settingsRoute = isCurrentOrgSettings
-		? ROUTES.ORG_SETTINGS
-		: ROUTES.SETTINGS;
+	const settingsRoute = ROUTES.ORG_SETTINGS;
 
 	const handleMenuItemClick = (event: MouseEvent, item: SidebarItem): void => {
 		if (item.key === ROUTES.SETTINGS) {
 			if (isModifierKeyPressed(event)) {
 				openInNewTab(settingsRoute);
 			} else {
-				history.push(settingsRoute);
+				navigate(settingsRoute);
 			}
 		} else if (item.key === 'quick-search') {
 			openCmdK();
@@ -656,7 +639,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 			if (isModifierKeyPressed(event)) {
 				openInNewTab(aiPath);
 			} else {
-				history.push(aiPath);
+				navigate(aiPath);
 			}
 		} else if (item) {
 			onClickHandler(item?.key as string, event);
@@ -714,7 +697,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		registerShortcut(GlobalShortcuts.NavigateToSettingsBilling, () =>
 			onClickHandler(ROUTES.BILLING, null),
 		);
-		registerShortcut(GlobalShortcuts.NavigateToSettingsNotificationChannels, () =>
+		registerShortcut(GlobalShortcuts.NavigateToNotificationChannels, () =>
 			onClickHandler(ROUTES.ALL_CHANNELS, null),
 		);
 		registerShortcut(GlobalShortcuts.NavigateToSettingsServiceAccounts, () =>
@@ -744,7 +727,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 			deregisterShortcut(GlobalShortcuts.NavigateToSettings);
 			deregisterShortcut(GlobalShortcuts.NavigateToSettingsIngestion);
 			deregisterShortcut(GlobalShortcuts.NavigateToSettingsBilling);
-			deregisterShortcut(GlobalShortcuts.NavigateToSettingsNotificationChannels);
+			deregisterShortcut(GlobalShortcuts.NavigateToNotificationChannels);
 			deregisterShortcut(GlobalShortcuts.NavigateToSettingsServiceAccounts);
 			deregisterShortcut(GlobalShortcuts.NavigateToSettingsRoles);
 			deregisterShortcut(GlobalShortcuts.NavigateToSettingsMembers);
@@ -807,6 +790,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 						handleMenuItemClick(event, item);
 					}}
 					isPinned={isPinnedItem(item)}
+					dataTestId={item.itemKey ? `nav-item-${item.itemKey}` : undefined}
 				/>
 			))}
 		</>
@@ -849,14 +833,14 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 					if (event && isModifierKeyPressed(event)) {
 						openInNewTab(ROUTES.SHORTCUTS);
 					} else {
-						history.push(ROUTES.SHORTCUTS);
+						navigate(ROUTES.SHORTCUTS);
 					}
 					break;
 				case 'invite-collaborators':
 					if (event && isModifierKeyPressed(event)) {
 						openInNewTab(`${ROUTES.MEMBERS_SETTINGS}?invite=true`);
 					} else {
-						history.push(`${ROUTES.MEMBERS_SETTINGS}?invite=true`);
+						navigate(`${ROUTES.MEMBERS_SETTINGS}?invite=true`);
 					}
 					break;
 				case 'chat-support':
@@ -889,28 +873,28 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				if (isModifierKeyPressed(event)) {
 					openInNewTab(ROUTES.MY_SETTINGS);
 				} else {
-					history.push(ROUTES.MY_SETTINGS);
+					navigate(ROUTES.MY_SETTINGS);
 				}
 				break;
 			case 'workspace':
 				if (isModifierKeyPressed(event)) {
 					openInNewTab(ROUTES.SETTINGS);
 				} else {
-					history.push(ROUTES.SETTINGS);
+					navigate(ROUTES.SETTINGS);
 				}
 				break;
 			case 'license':
 				if (isModifierKeyPressed(event)) {
 					openInNewTab(ROUTES.LIST_LICENSES);
 				} else {
-					history.push(ROUTES.LIST_LICENSES);
+					navigate(ROUTES.LIST_LICENSES);
 				}
 				break;
 			case 'keyboard-shortcuts':
 				if (isModifierKeyPressed(event)) {
 					openInNewTab(ROUTES.SHORTCUTS);
 				} else {
-					history.push(ROUTES.SHORTCUTS);
+					navigate(ROUTES.SHORTCUTS);
 				}
 				break;
 			case 'logout':
@@ -953,6 +937,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				type: 'item',
 				value: String(item.key),
 				label: item.label ?? '',
+				testId: item.itemKey ? `help-menu-${item.itemKey}` : undefined,
 				prefix: isValidElement(item.icon) ? item.icon : undefined,
 				onClick: (event: MouseEvent): void => {
 					handleHelpSupportMenuItemClick({
@@ -985,6 +970,8 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				)}
 				onMouseEnter={handleMouseEnter}
 				onMouseLeave={handleMouseLeave}
+				data-testid="sidenav"
+				data-collapsed={isCollapsed}
 			>
 				<div className="brand-container">
 					<div className="brand">
@@ -1041,6 +1028,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 												<span
 													className={cx('version', changelog && 'version-clickable')}
 													onClick={onClickVersionHandler}
+													data-testid="sidenav-version"
 												>
 													{currentVersion}
 												</span>
@@ -1090,6 +1078,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 						{(pinnedMenuItems.length > 0 || !isCollapsed) && (
 							<div
 								className={cx('shortcut-nav-items', isCollapsed && 'sidebar-collapsed')}
+								data-testid="sidenav-shortcuts"
 							>
 								{!isCollapsed && (
 									<div className="nav-title-section">
@@ -1104,6 +1093,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 												<Tooltip title="Manage shortcuts" placement="right">
 													<div
 														className="nav-section-title-icon reorder"
+														data-testid="manage-shortcuts-btn"
 														onClick={(): void => {
 															void logEvent('Sidebar V2: Manage shortcuts clicked', {});
 															setIsReorderShortcutNavItemsModalOpen(true);
@@ -1141,11 +1131,14 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 									isMoreMenuCollapsed ? 'collapsed' : 'expanded',
 									isCollapsed && 'sidebar-collapsed',
 								)}
+								data-testid="sidenav-more"
 							>
 								{!isCollapsed && (
 									<div className="nav-title-section">
 										<div
 											className="nav-section-title"
+											data-testid="more-nav-toggle"
+											aria-expanded={!isMoreMenuCollapsed}
 											onClick={(): void => {
 												// Only allow toggling when sidebar is open (pinned, hovered, or dropdown open)
 												if (isCollapsed) {

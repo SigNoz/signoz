@@ -1,36 +1,18 @@
-// Invisible 1 px anchor mounted inside the scrollable waterfall body. Its
-// `top` is updated by the parent to track the hovered row's Y; its `left`
-// is the sidebar/timeline boundary so the popover always opens at the same
-// X regardless of which row is hovered.
-.anchor {
-	position: absolute;
-	width: 1px;
-	pointer-events: none;
-}
-
 .content {
-	font-size: 12px;
-	color: var(--l1-foreground);
+	composes: tooltipBody from '../shared.module.scss';
+	min-width: 223px;
+	max-width: 360px;
+	// The popover shell carries no padding of its own, so the card owns it. Same values the
+	// tooltip used to supply, so the card reads exactly as it did before.
+	padding: var(--spacing-1) var(--spacing-4);
 }
 
-.name {
-	font-weight: 600;
-	margin-bottom: 4px;
+.title {
+	composes: tooltipTitle from '../shared.module.scss';
 }
 
-.row {
-	line-height: 1.5;
-	color: var(--l2-foreground);
-}
-
-.preview {
-	// container for additional preview rows
-}
-
-.previewKey {
-	color: var(--l2-foreground);
-}
-
-.previewValue {
-	color: var(--l1-foreground);
+.header {
+	display: flex;
+	flex-direction: column;
+	padding-bottom: var(--spacing-2);
 }

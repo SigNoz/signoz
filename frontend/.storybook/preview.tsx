@@ -21,7 +21,8 @@ import i18n from '../src/ReactI18';
 // `src/index.tsx` does this at boot: without it `@monaco-editor/react` falls back
 // to its loader default and pulls Monaco from cdn.jsdelivr.net, which msw does
 // not report because the requests look like static assets.
-import '../src/lib/monaco/setup';
+import '../src/lib/monaco/loader';
+import '../src/lib/uPlotStylesheet';
 
 import '../src/styles.scss';
 
@@ -111,15 +112,21 @@ const preview: Preview = {
 						'Alerts',
 						[
 							'Rules',
+							['Overview', 'Authz'],
 							'Triggered',
 							'Overview',
+							['Overview', 'Authz'],
 							'History',
+							['Overview', 'Authz'],
 							'Create',
+							['Overview', 'Authz'],
 							'Edit',
 							'Planned Downtime',
+							['Overview', 'Authz'],
 							'Routing Policies',
+							['Overview', 'Authz'],
 							'Channels',
-							['List', 'New', 'Edit'],
+							['List', 'List Authz', 'New', 'New Authz', 'Edit', 'Edit Authz'],
 						],
 						'Dashboards',
 						[
@@ -127,6 +134,7 @@ const preview: Preview = {
 							'Detail',
 							[
 								'Overview',
+								'Panels',
 								'Settings',
 								'Variables',
 								'New Variable',
@@ -140,9 +148,15 @@ const preview: Preview = {
 						'Services',
 						['List', 'Detail', 'Top Level Operations', 'Service Map'],
 						'Logs',
-						['Explorer', 'Live Tail', 'Saved Views', 'Pipelines', 'Settings'],
+						['Explorer', 'Live Tail', 'Pipelines', 'Settings'],
 						'Traces',
-						['Explorer', 'Trace Details', 'Funnel Details'],
+						[
+							'Explorer',
+							['Overview', 'Span Drawer'],
+							'Trace Details',
+							['Overview', 'Thread'],
+							'Funnel Details',
+						],
 						'Metrics',
 						['Explorer'],
 						'Infrastructure',
@@ -169,6 +183,7 @@ const preview: Preview = {
 						'AI Observability',
 						['Overview', 'Explorer', 'Model Pricing', 'Attribute Mapping'],
 						'Noz',
+						['Overview', 'Modal', 'Panel'],
 						'Metering',
 						['Cost Meter', 'Usage Explorer'],
 						'Messaging Queues',
@@ -186,9 +201,12 @@ const preview: Preview = {
 							'Role Details',
 							'Role Editor',
 							'Members',
+							['Overview', 'Authz'],
 							'Service Accounts',
 							'Ingestion',
+							['Overview', 'Authz'],
 							'Single Sign-on',
+							['Overview', 'Authz'],
 							'Keyboard Shortcuts',
 						],
 						'Auth',

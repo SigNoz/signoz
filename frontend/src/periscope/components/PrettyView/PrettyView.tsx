@@ -4,7 +4,7 @@ import { useCopyToClipboard } from 'react-use';
 import { Copy, Ellipsis, Pin, PinOff } from '@signozhq/icons';
 import { Dropdown, type DropdownActionItemType } from '@signozhq/ui/dropdown';
 import { Input } from '@signozhq/ui/input';
-import { toast } from '@signozhq/ui/sonner';
+import { toast } from '@signozhq/ui/toast';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 
 import { darkTheme, lightTheme, themeExtension } from './constants';
@@ -230,24 +230,32 @@ function PrettyView({
 					<span>{content}</span>
 					{/* The menu is portalled, but its clicks still bubble through the React
 					tree to react-json-tree's expand toggle around getItemString. */}
-					<span
-						role="presentation"
-						className="pretty-view__actions-boundary"
-						onClick={(e): void => {
-							e.stopPropagation();
-						}}
-					>
-						<Dropdown
-							items={menuItems}
-							nativeButton={false}
-							align="start"
-							side="bottom"
+					{menuItems.length > 0 && (
+						<span
+							role="presentation"
+							className="pretty-view__actions-boundary"
+							onClick={(e): void => {
+								e.stopPropagation();
+							}}
 						>
-							<span className="pretty-view__actions" role="button" tabIndex={0}>
-								<Ellipsis size={12} />
-							</span>
-						</Dropdown>
-					</span>
+							<Dropdown
+								items={menuItems}
+								nativeButton={false}
+								align="start"
+								side="bottom"
+							>
+								<span
+									className="pretty-view__actions"
+									role="button"
+									tabIndex={0}
+									aria-label={`Actions for ${fieldKey}`}
+									data-testid={`pretty-view-actions-${fieldKey}`}
+								>
+									<Ellipsis size={12} />
+								</span>
+							</Dropdown>
+						</span>
+					)}
 				</span>
 			);
 		},
@@ -324,13 +332,15 @@ function PrettyView({
 		<div className="pretty-view">
 			{searchable && (
 				<div className="pretty-view__search-wrapper">
-					<Input
-						className="pretty-view__search-input"
-						type="text"
-						placeholder="Search for a field..."
-						value={searchQuery}
-						onChange={(e): void => setSearchQuery(e.target.value)}
-					/>
+					<div className="pretty-view__search-input">
+						<Input
+							variant="unstyled"
+							type="text"
+							placeholder="Search for a field..."
+							value={searchQuery}
+							onChange={(e): void => setSearchQuery(e.target.value)}
+						/>
+					</div>
 				</div>
 			)}
 

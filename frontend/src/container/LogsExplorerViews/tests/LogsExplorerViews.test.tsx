@@ -3,12 +3,17 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
-import { logsQueryRangeSuccessResponse } from 'mocks-server/__mockdata__/logs_query_range';
-import { server } from 'mocks-server/server';
-import { rest } from 'msw';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import { QueryBuilderContext } from 'providers/QueryBuilder';
-import { fireEvent, render, RenderResult, waitFor } from 'tests/test-utils';
+import { mockAppLocation } from 'tests/router-mocks';
+import {
+	fireEvent,
+	render,
+	RenderResult,
+	screen,
+	waitFor,
+	within,
+} from 'tests/test-utils';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { LogsAggregatorOperator } from 'types/common/queryBuilder';
 
@@ -18,21 +23,8 @@ import {
 	mockQueryBuilderContextValue,
 } from './mock';
 
-const queryRangeURL = 'http://localhost/api/v3/query_range';
 const ACTIVE_LOG_ID = 'test-log-id';
-jest.mock('react-router-dom', () => ({
-	...jest.requireActual('react-router-dom'),
-	useLocation: (): { pathname: string } => ({
-		pathname: `${ROUTES.LOGS_EXPLORER}`,
-	}),
-}));
-
-const lodsQueryServerRequest = (): void =>
-	server.use(
-		rest.post(queryRangeURL, (req, res, ctx) =>
-			res(ctx.status(200), ctx.json(logsQueryRangeSuccessResponse)),
-		),
-	);
+mockAppLocation({ pathname: ROUTES.LOGS_EXPLORER });
 
 // mocking the graph components in this test as this should be handled separately
 jest.mock(
@@ -123,7 +115,6 @@ const renderer = (): RenderResult =>
 
 describe('LogsExplorerViews -', () => {
 	it('render correctly with props - list and table', async () => {
-		lodsQueryServerRequest();
 		const { queryByTestId } = renderer();
 
 		const periscopeDownloadButtonTestId = 'periscope-btn-download-logs';
@@ -136,11 +127,11 @@ describe('LogsExplorerViews -', () => {
 		// Test that the menu opens when clicked
 		fireEvent.click(queryByTestId(periscopeDownloadButtonTestId) as HTMLElement);
 		fireEvent.click(queryByTestId(periscopeFormatButtonTestId) as HTMLElement);
-		expect(document.querySelector('.menu-container')).toBeInTheDocument();
+		const formatMenu = screen.getByTestId('format-options-menu');
 
 		// Test that the menu items are present
 		const expectedMenuItemsCount = 3;
-		const menuItems = document.querySelectorAll('.menu-items .item');
+		const menuItems = within(formatMenu).getAllByTestId(/^format-option-/);
 		expect(menuItems).toHaveLength(expectedMenuItemsCount);
 
 		// Test that the component renders without crashing
@@ -149,7 +140,6 @@ describe('LogsExplorerViews -', () => {
 	});
 
 	it('check isLoading state', async () => {
-		lodsQueryServerRequest();
 		(useGetExplorerQueryRange as jest.Mock).mockReturnValue({
 			data: { payload: logsQueryRangeSuccessNewFormatResponse },
 			isLoading: true,
@@ -171,7 +161,6 @@ describe('LogsExplorerViews -', () => {
 			mockQueryBuilderContextValue.currentQuery.builder.queryData[0].filters?.items
 				.length || 0;
 
-		lodsQueryServerRequest();
 		render(
 			<QueryBuilderContext.Provider value={mockQueryBuilderContextValue}>
 				<PreferenceContextProvider>
@@ -246,8 +235,6 @@ describe('LogsExplorerViews -', () => {
 				},
 			},
 		};
-
-		lodsQueryServerRequest();
 
 		render(
 			<QueryBuilderContext.Provider value={customContext as any}>
