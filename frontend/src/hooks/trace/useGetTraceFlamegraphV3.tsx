@@ -7,6 +7,8 @@ import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { useQuery, UseQueryResult } from 'react-query';
 import { TelemetryFieldKey } from 'types/api/v5/queryRange';
 
+import { useTraceQueryStaleTime } from './useTraceQueryStaleTime';
+
 export interface GetTraceFlamegraphV3Props {
 	traceId: string;
 	selectedSpanId?: string;
@@ -16,9 +18,10 @@ export interface GetTraceFlamegraphV3Props {
 
 const useGetTraceFlamegraphV3 = (
 	props: GetTraceFlamegraphV3Props,
-): UseQueryResult<SpantypesGettableFlamegraphTraceDTO, unknown> =>
-	useQuery({
-		queryFn: () =>
+): UseQueryResult<SpantypesGettableFlamegraphTraceDTO, unknown> => {
+	const staleTime = useTraceQueryStaleTime(props.traceId);
+	return useQuery({
+		queryFn: ({ signal }) =>
 			getFlamegraph(
 				{ traceID: props.traceId },
 				{
@@ -27,6 +30,7 @@ const useGetTraceFlamegraphV3 = (
 					// the literal-union vs enum nominal types differ
 					selectFields: props.selectFields as TelemetrytypesTelemetryFieldKeyDTO[],
 				},
+				signal,
 			).then((res) => res.data),
 		queryKey: [
 			REACT_QUERY_KEY.GET_TRACE_V3_FLAMEGRAPH,
@@ -37,6 +41,8 @@ const useGetTraceFlamegraphV3 = (
 		enabled: props.enabled,
 		keepPreviousData: true,
 		refetchOnWindowFocus: false,
+		staleTime,
 	});
+};
 
 export default useGetTraceFlamegraphV3;
