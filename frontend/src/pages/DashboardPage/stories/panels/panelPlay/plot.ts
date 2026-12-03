@@ -47,9 +47,10 @@ export const lineCoverage = (
 	plot: uPlot,
 	value: number,
 	color: string,
+	scaleKey = 'y',
 ): number => {
 	const [r, g, b] = toRgb(color);
-	const y = Math.round(plot.valToPos(value, 'y', true));
+	const y = Math.round(plot.valToPos(value, scaleKey, true));
 	const x = Math.round(plot.bbox.left);
 	const width = Math.round(plot.bbox.width);
 	const { data } = plot.ctx.getImageData(x, y - 1, width, 3);

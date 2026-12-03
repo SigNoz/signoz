@@ -1,7 +1,3 @@
-import type {
-	DashboardtypesPanelFormattingDTO,
-	DashboardtypesThresholdWithLabelDTO,
-} from 'api/generated/services/sigNoz.schemas';
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PanelMode } from 'lib/visualization/panels/types';
 import onClickPlugin, {
@@ -9,10 +5,12 @@ import onClickPlugin, {
 } from 'lib/uPlotLib/plugins/onClickPlugin';
 import { DistributionType } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
+import { axisBaselineDrawHook } from 'lib/uPlotV2/hooks/axisBaselineDrawHook';
 import { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import uPlot from 'uplot';
 
+import type { ResolvedAxis } from './axes/resolveAxes';
 import {
 	resolveSelectionPreferencesSource,
 	shouldSaveSelectionPreference,
@@ -34,16 +32,11 @@ export interface BuildBaseConfigArgs {
 	timezone: Timezone;
 	panelMode: PanelMode;
 
-	/** From `spec.axes` — drives the Y scale and (when log) both scales' base. */
-	isLogScale?: boolean;
-	softMin?: number;
-	softMax?: number;
-
-	/** From `spec.formatting.unit` — drives Y axis tick formatting + threshold formatting. */
-	formatting?: DashboardtypesPanelFormattingDTO;
-
-	/** From `spec.thresholds` — perses shape, mapped to the draw-hook shape internally. */
-	thresholds?: DashboardtypesThresholdWithLabelDTO[] | null;
+	/**
+	 * Y axes, primary first (`resolveAxes`). Each gets a scale, an axis and its own
+	 * threshold hook; only the primary draws gridlines.
+	 */
+	axes: ResolvedAxis[];
 
 	/** Per-query step intervals from the response exec stats. */
 	stepIntervals?: Record<string, number>;
@@ -71,6 +64,9 @@ export type TimeAxisChromeArgs = PanelChromeArgs &
 		'stepIntervals' | 'minTimeScale' | 'maxTimeScale' | 'onDragSelect' | 'onClick'
 	>;
 
+/** Breathing room between two value axes drawn on the same side. */
+const STACKED_AXIS_MARGIN = 12;
+
 /**
  * Builds the panel-agnostic scaffolding of a uPlot chart (scales, thresholds,
  * axes, drag-to-zoom, click plugin). Callers then `addSeries`/`addPlugin` on the
@@ -82,11 +78,7 @@ export function buildBaseConfig({
 	isDarkMode,
 	timezone,
 	panelMode,
-	isLogScale,
-	softMin,
-	softMax,
-	formatting,
-	thresholds,
+	axes,
 	stepIntervals,
 	clickPayload,
 	minTimeScale,
@@ -94,7 +86,7 @@ export function buildBaseConfig({
 	onDragSelect,
 	onClick,
 }: BuildBaseConfigArgs): UPlotConfigBuilder {
-	const yAxisUnit = formatting?.unit;
+	const isLogScale = axes[0]?.isLogScale ?? false;
 
 	const builder = new UPlotConfigBuilder({
 		id: panelId,
@@ -104,14 +96,6 @@ export function buildBaseConfig({
 		selectionPreferencesSource: resolveSelectionPreferencesSource(panelMode),
 		stepInterval: stepIntervals ? minStepInterval(stepIntervals) : undefined,
 	});
-
-	const thresholdOptions: ThresholdsDrawHookOptions = {
-		scaleKey: 'y',
-		thresholds: mapThresholds(thresholds),
-		yAxisUnit,
-	};
-
-	builder.addThresholds(thresholdOptions);
 
 	builder.addScale({
 		scaleKey: 'x',
@@ -124,18 +108,26 @@ export function buildBaseConfig({
 			: DistributionType.Linear,
 	});
 
-	builder.addScale({
-		scaleKey: 'y',
-		time: false,
-		min: undefined,
-		max: undefined,
-		softMin,
-		softMax,
-		thresholds: thresholdOptions,
-		logBase: isLogScale ? 10 : undefined,
-		distribution: isLogScale
-			? DistributionType.Logarithmic
-			: DistributionType.Linear,
+	axes.forEach((axis) => {
+		const thresholdOptions: ThresholdsDrawHookOptions = {
+			scaleKey: axis.scaleKey,
+			thresholds: axis.thresholds,
+			yAxisUnit: axis.unit,
+		};
+		builder.addThresholds(thresholdOptions);
+		builder.addScale({
+			scaleKey: axis.scaleKey,
+			time: false,
+			min: undefined,
+			max: undefined,
+			softMin: axis.softMin,
+			softMax: axis.softMax,
+			thresholds: thresholdOptions,
+			logBase: axis.isLogScale ? 10 : undefined,
+			distribution: axis.isLogScale
+				? DistributionType.Logarithmic
+				: DistributionType.Linear,
+		});
 	});
 
 	if (typeof onClick === 'function') {
@@ -151,13 +143,35 @@ export function buildBaseConfig({
 		isTimeAxis,
 	});
 
-	builder.addAxis({
-		scaleKey: 'y',
-		show: true,
-		side: 3,
-		isDarkMode,
-		isLogScale,
-		yAxisUnit,
+	// Only one value axis draws gridlines: the primary, or the first drawn one once the
+	// primary carries nothing.
+	const drawnAxes = axes.filter((axis) => axis.show);
+	const gridScaleKey = drawnAxes[0]?.scaleKey;
+	// uPlot stacks same-side axes outward in order, so every drawn axis but the last on
+	// its side has another one outside it.
+	const outermostBySide = new Map(
+		drawnAxes.map((axis) => [axis.side, axis.scaleKey]),
+	);
+	if (drawnAxes.length > 1) {
+		builder.addHook('draw', axisBaselineDrawHook);
+	}
+	axes.forEach((axis) => {
+		builder.addAxis({
+			scaleKey: axis.scaleKey,
+			show: axis.show,
+			side: axis.side,
+			isDarkMode,
+			isLogScale: axis.isLogScale,
+			yAxisUnit: axis.unit,
+			...(axis.show &&
+				outermostBySide.get(axis.side) !== axis.scaleKey && {
+					outerMargin: STACKED_AXIS_MARGIN,
+				}),
+			...(axis.scaleKey !== gridScaleKey && {
+				grid: { show: false },
+				showBorder: true,
+			}),
+		});
 	});
 
 	return builder;
@@ -171,24 +185,6 @@ function makeTzDate(
 	}
 	return (timestamp: number): Date =>
 		uPlot.tzDate(new Date(timestamp * 1e3), timezone.value);
-}
-
-/**
- * Perses-shape thresholds → the draw-hook shape uPlotV2 consumes. Exported so
- * panels feeding the same list elsewhere don't redo the mapping.
- */
-export function mapThresholds(
-	thresholds: DashboardtypesThresholdWithLabelDTO[] | null | undefined,
-): ThresholdsDrawHookOptions['thresholds'] {
-	if (!thresholds || thresholds.length === 0) {
-		return [];
-	}
-	return thresholds.map((t) => ({
-		thresholdValue: t.value,
-		thresholdColor: t.color,
-		thresholdUnit: t.unit,
-		thresholdLabel: t.label,
-	}));
 }
 
 /**

@@ -18,7 +18,7 @@ import {
 	type DashboardtypesComparisonThresholdDTO,
 	type DashboardtypesQueryDTO,
 	type DashboardtypesTableThresholdDTO,
-	type DashboardtypesThresholdWithLabelDTO,
+	type DashboardtypesAxisThresholdDTO,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTO as LogBuilderQuery,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTO as MetricBuilderQuery,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTO as TraceBuilderQuery,
@@ -27,6 +27,8 @@ import {
 import {
 	CHART_THRESHOLD_VALUE,
 	HEATMAP_FIELDS,
+	SECONDARY_AXES,
+	SECONDARY_THRESHOLD_VALUE,
 	NUMBER_THRESHOLD_VALUE,
 	QUERY_NAME,
 	TABLE_THRESHOLD_VALUE,
@@ -37,9 +39,24 @@ import type { HeatmapSource, TextSample } from './types';
 
 export const labelThresholds = (
 	on: boolean,
-): DashboardtypesThresholdWithLabelDTO[] =>
+): DashboardtypesAxisThresholdDTO[] =>
 	on
 		? [{ value: CHART_THRESHOLD_VALUE, color: THRESHOLD_COLOR, label: 'SLO' }]
+		: [];
+
+/** A line on the first secondary axis, in its own unit. */
+export const secondaryAxisThresholds = (
+	on: boolean,
+): DashboardtypesAxisThresholdDTO[] =>
+	on
+		? [
+				{
+					value: SECONDARY_THRESHOLD_VALUE,
+					color: THRESHOLD_COLOR,
+					label: 'Capacity',
+					axis: SECONDARY_AXES[0].id,
+				},
+			]
 		: [];
 
 export const comparisonThresholds = (
@@ -96,6 +113,7 @@ interface MetricQueryOptions {
 	name?: string;
 	metricName?: string;
 	spaceAggregation?: SpaceAggregation;
+	legend?: string;
 }
 
 export const metricQuery = (
@@ -106,6 +124,7 @@ export const metricQuery = (
 		name = QUERY_NAME,
 		metricName = 'signoz_latency',
 		spaceAggregation = SpaceAggregation.p99,
+		legend,
 	}: MetricQueryOptions,
 ): DashboardtypesQueryDTO => {
 	const spec: MetricBuilderQuery = {
@@ -120,9 +139,10 @@ export const metricQuery = (
 		],
 		groupBy: grouped ? [{ name: 'service.name' }] : undefined,
 		legend:
-			grouped && requestType !== RequestType.scalar
+			legend ??
+			(grouped && requestType !== RequestType.scalar
 				? '{{service.name}}'
-				: undefined,
+				: undefined),
 		bucketOptions: heatmap
 			? { kind: LinearBuckets.linear, spec: { maxValue: 1000, numBuckets: 10 } }
 			: undefined,
