@@ -15,7 +15,7 @@ async function renderDetails(route: string): Promise<void> {
 		initialRoute: `${route}?ruleId=${RULE_ID}`,
 	});
 	await expect(
-		screen.findByText("Uh-oh! We couldn't find the given alert rule."),
+		screen.findByTestId('alert-not-found'),
 	).resolves.toBeInTheDocument();
 }
 

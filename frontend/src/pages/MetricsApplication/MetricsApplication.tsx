@@ -38,17 +38,29 @@ function MetricsApplication(): JSX.Element {
 
 	const items: TabsProps['items'] = [
 		{
-			label: TAB_KEY_VS_LABEL[MetricsApplicationTab.OVER_METRICS],
+			label: (
+				<span data-testid="metrics-application-tab-overview">
+					{TAB_KEY_VS_LABEL[MetricsApplicationTab.OVER_METRICS]}
+				</span>
+			),
 			key: MetricsApplicationTab.OVER_METRICS,
 			children: <Overview />,
 		},
 		{
-			label: TAB_KEY_VS_LABEL[MetricsApplicationTab.DB_CALL_METRICS],
+			label: (
+				<span data-testid="metrics-application-tab-db-calls">
+					{TAB_KEY_VS_LABEL[MetricsApplicationTab.DB_CALL_METRICS]}
+				</span>
+			),
 			key: MetricsApplicationTab.DB_CALL_METRICS,
 			children: <DBCall />,
 		},
 		{
-			label: TAB_KEY_VS_LABEL[MetricsApplicationTab.EXTERNAL_METRICS],
+			label: (
+				<span data-testid="metrics-application-tab-external">
+					{TAB_KEY_VS_LABEL[MetricsApplicationTab.EXTERNAL_METRICS]}
+				</span>
+			),
 			key: MetricsApplicationTab.EXTERNAL_METRICS,
 			children: <External />,
 		},
