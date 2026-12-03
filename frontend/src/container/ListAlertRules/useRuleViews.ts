@@ -70,7 +70,7 @@ export function useRuleViews({
 	enabled,
 }: UseRuleViewsArgs): SavedListViewsApi<RuleListFilter> {
 	const queryClient = useQueryClient();
-	const { data, isLoading } = useListRuleViews({ query: { enabled } });
+	const { data, isLoading, isIdle } = useListRuleViews({ query: { enabled } });
 
 	const views = useMemo<RuleView[]>(
 		() => (data?.data?.views ?? []).map(toRuleView),
@@ -147,5 +147,11 @@ export function useRuleViews({
 		[deleteMutation],
 	);
 
-	return { views, isLoading, createView, updateView, deleteView };
+	return {
+		views,
+		isLoading: isLoading || isIdle,
+		createView,
+		updateView,
+		deleteView,
+	};
 }

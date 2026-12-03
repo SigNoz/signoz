@@ -16,6 +16,7 @@ import {
 	startCompletion,
 } from '@codemirror/autocomplete';
 import { javascript } from '@codemirror/lang-javascript';
+import * as Sentry from '@sentry/react';
 import { Color } from '@signozhq/design-tokens';
 import { copilot } from '@uiw/codemirror-theme-copilot';
 import { githubLight } from '@uiw/codemirror-theme-github';
@@ -361,9 +362,12 @@ function QuerySearch({
 					metricNamespace,
 				},
 				builderQueryType,
-			);
+			).catch((error: unknown) => {
+				Sentry.captureException(error);
+				return null;
+			});
 
-			if (response.data.keys) {
+			if (response?.data.keys) {
 				const { keys } = response.data;
 				const options = generateOptions(keys);
 				// Deduplicate by full variant identity (name + context + data type), NOT by
