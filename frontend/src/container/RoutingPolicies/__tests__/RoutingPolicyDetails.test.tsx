@@ -169,8 +169,6 @@ describe('RoutingPolicyDetails', () => {
 		await waitFor(() => expect(option).toHaveAttribute('aria-disabled', 'false'));
 		await user.click(option);
 
-		await user.click(screen.getByTestId(SAVE_BUTTON));
-
 		await waitForSaveEnabled();
 		await user.click(screen.getByTestId(SAVE_BUTTON));
 
