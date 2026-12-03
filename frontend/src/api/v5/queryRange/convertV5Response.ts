@@ -1,5 +1,5 @@
 import { extractOnlyMessageBody } from 'lib/logs/logBody';
-import { cloneDeep, isEmpty } from 'lodash-es';
+import { cloneDeep, get, isEmpty, isPlainObject } from 'lodash-es';
 import { SuccessResponse, Warning } from 'types/api';
 import { MetricRangePayloadV3 } from 'types/api/metrics/getQueryRange';
 import {
@@ -303,6 +303,12 @@ function convertRawData(
 
 			if ('body' in row.data) {
 				data.body = extractOnlyMessageBody(row.data.body);
+			}
+
+			// Audit rows nest resource keys under resource.attributes; lift them so resource is flat and FlatLogData flattens it.
+			const resourceAttributes = get(row.data, ['resource', 'attributes']);
+			if (isPlainObject(resourceAttributes)) {
+				data.resource = resourceAttributes;
 			}
 
 			return {

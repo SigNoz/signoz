@@ -1,4 +1,6 @@
 import { Drawer } from '@signozhq/ui/drawer';
+import type { HeaderAction } from 'components/DetailsPanel/DetailsHeader/DetailsHeader';
+import HeaderActions from 'components/DetailsPanel/DetailsHeader/HeaderActions';
 
 import { LogDetailProps } from './LogDetail.interfaces';
 import LogDetailBody from './LogDetailBody';
@@ -34,6 +36,34 @@ function LogDetail({
 
 	const title = useLogTimestamp(shownLog);
 
+	const headerActions: HeaderAction[] = [
+		...(shownLog
+			? [
+					{
+						key: 'log-actions',
+						component: (
+							<LogActions
+								log={shownLog}
+								showOpenInExplorer={!!handleOpenInExplorer}
+								onOpenInExplorer={handleOpenInExplorer}
+							/>
+						),
+					},
+				]
+			: []),
+		{
+			key: 'navigation',
+			component: (
+				<LogNavigation
+					onNavigatePrev={goToPrev}
+					onNavigateNext={goToNext}
+					isPrevDisabled={isPrevDisabled}
+					isNextDisabled={isNextDisabled}
+				/>
+			),
+		},
+	];
+
 	return (
 		<Drawer
 			type="inspector"
@@ -43,23 +73,7 @@ function LogDetail({
 			title={title}
 			width="extra-wide"
 			closePosition="start"
-			headerSuffix={
-				<>
-					{shownLog && (
-						<LogActions
-							log={shownLog}
-							showOpenInExplorer={!!handleOpenInExplorer}
-							onOpenInExplorer={handleOpenInExplorer}
-						/>
-					)}
-					<LogNavigation
-						onNavigatePrev={goToPrev}
-						onNavigateNext={goToNext}
-						isPrevDisabled={isPrevDisabled}
-						isNextDisabled={isNextDisabled}
-					/>
-				</>
-			}
+			headerSuffix={<HeaderActions actions={headerActions} />}
 			testId="log-detail-drawer"
 		>
 			{shownLog && (
