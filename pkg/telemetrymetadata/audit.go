@@ -26,7 +26,15 @@ const (
 	auditScalarDynamicTypesSQL = "'String', 'Bool', 'Int8', 'Int16', 'Int32', 'Int64', 'UInt8', 'UInt16', 'UInt32', 'UInt64', 'Float32', 'Float64'"
 )
 
-func (t *telemetryMetaStore) getAuditKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
+type auditTimeBounds struct {
+	startNs     uint64
+	startBucket uint64
+	endNs       uint64
+	endBucket   uint64
+	hasEnd      bool
+}
+
+func (t *telemetryMetaStore) getAuditKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector, useSelectorBounds bool) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
 		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalLogs.StringValue(),
 		instrumentationtypes.CodeNamespace:    "metadata",
@@ -58,7 +66,9 @@ func (t *telemetryMetaStore) getAuditKeys(ctx context.Context, fieldKeySelectors
 		limit = 1000
 	}
 
-	jsonKeys, err := t.getAuditJSONPathKeys(ctx, queryAttributes, queryScope)
+	bounds := t.auditKeyBounds(fieldKeySelectors, useSelectorBounds)
+
+	jsonKeys, err := t.getAuditJSONPathKeys(ctx, queryAttributes, queryScope, bounds)
 	if err != nil {
 		return nil, false, err
 	}
@@ -66,7 +76,7 @@ func (t *telemetryMetaStore) getAuditKeys(ctx context.Context, fieldKeySelectors
 	var resourceKeys []*telemetrytypes.TelemetryFieldKey
 	resourceComplete := true
 	if queryResource {
-		resourceKeys, resourceComplete, err = t.getAuditResourceKeys(ctx, fieldKeySelectors, limit)
+		resourceKeys, resourceComplete, err = t.getAuditResourceKeys(ctx, fieldKeySelectors, limit, bounds)
 		if err != nil {
 			return nil, false, err
 		}
@@ -109,7 +119,7 @@ func (t *telemetryMetaStore) getAuditKeys(ctx context.Context, fieldKeySelectors
 	return appendStaticAuditKeys(discovered, kept, fieldKeySelectors), complete, nil
 }
 
-func (t *telemetryMetaStore) getAuditJSONPathKeys(ctx context.Context, queryAttributes, queryScope bool) ([]*telemetrytypes.TelemetryFieldKey, error) {
+func (t *telemetryMetaStore) getAuditJSONPathKeys(ctx context.Context, queryAttributes, queryScope bool, bounds auditTimeBounds) ([]*telemetrytypes.TelemetryFieldKey, error) {
 	if !queryAttributes && !queryScope {
 		return nil, nil
 	}
@@ -126,7 +136,7 @@ func (t *telemetryMetaStore) getAuditJSONPathKeys(ctx context.Context, queryAttr
 	}
 
 	sb := sqlbuilder.Select(selectExprs...).From(t.auditDBName + "." + t.auditLogsTblName)
-	t.applyAuditLogLookback(sb)
+	bounds.applyToLogs(sb)
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	rows, err := t.telemetrystore.ClickhouseDB().Query(ctx, query, args...)
@@ -180,7 +190,7 @@ func (t *telemetryMetaStore) getAuditJSONPathKeys(ctx context.Context, queryAttr
 	return keys, nil
 }
 
-func (t *telemetryMetaStore) getAuditResourceKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector, limit int) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
+func (t *telemetryMetaStore) getAuditResourceKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector, limit int, bounds auditTimeBounds) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
 	sb := sqlbuilder.Select("DISTINCT arrayJoin(JSONExtractKeys(labels)) AS tag_key").
 		From(t.auditDBName + "." + t.auditLogsResourceTblName)
 
@@ -209,7 +219,7 @@ func (t *telemetryMetaStore) getAuditResourceKeys(ctx context.Context, fieldKeyS
 	if !matchAll && len(conds) > 0 {
 		sb.Where(sb.Or(conds...))
 	}
-	t.applyAuditResourceLookback(sb)
+	bounds.applyToResource(sb)
 	sb.Limit(limit + 1)
 
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
@@ -662,31 +672,86 @@ func (t *telemetryMetaStore) queryAuditDynamicValues(ctx context.Context, sb *sq
 	return values, rowCount <= limit, nil
 }
 
-func (t *telemetryMetaStore) auditLookbackBounds() (startNs uint64, startBucket uint64) {
+func (t *telemetryMetaStore) auditLookbackBounds() auditTimeBounds {
 	nowFn := t.now
 	if nowFn == nil {
 		nowFn = time.Now
 	}
 	cutoff := nowFn().Add(-auditLookbackWindow)
-	startNs = uint64(cutoff.UnixNano())
-	startSec := uint64(cutoff.Unix())
-	if startSec > querybuilder.BucketAdjustment {
-		startBucket = startSec - querybuilder.BucketAdjustment
+	return auditTimeBoundsFromCutoffs(cutoff.UnixMilli(), 0)
+}
+
+func (t *telemetryMetaStore) auditKeyBounds(fieldKeySelectors []*telemetrytypes.FieldKeySelector, useSelectorBounds bool) auditTimeBounds {
+	if !useSelectorBounds {
+		return t.auditLookbackBounds()
 	}
-	return startNs, startBucket
+
+	var minStart, maxEnd int64
+	for _, sel := range fieldKeySelectors {
+		if sel.StartUnixMilli > 0 && (minStart == 0 || sel.StartUnixMilli < minStart) {
+			minStart = sel.StartUnixMilli
+		}
+		if sel.EndUnixMilli > maxEnd {
+			maxEnd = sel.EndUnixMilli
+		}
+	}
+
+	if minStart == 0 && maxEnd == 0 {
+		return t.auditLookbackBounds()
+	}
+	if minStart == 0 {
+		cutoff := time.UnixMilli(maxEnd).Add(-auditLookbackWindow).UnixMilli()
+		if cutoff > 0 {
+			minStart = cutoff
+		}
+	}
+
+	return auditTimeBoundsFromCutoffs(minStart, maxEnd)
+}
+
+func auditTimeBoundsFromCutoffs(startUnixMilli, endUnixMilli int64) auditTimeBounds {
+	var bounds auditTimeBounds
+	if startUnixMilli > 0 {
+		bounds.startNs = uint64(startUnixMilli) * uint64(time.Millisecond)
+		startSec := uint64(startUnixMilli) / 1000
+		if startSec > querybuilder.BucketAdjustment {
+			bounds.startBucket = startSec - querybuilder.BucketAdjustment
+		}
+	}
+	if endUnixMilli > 0 {
+		bounds.hasEnd = true
+		bounds.endNs = uint64(endUnixMilli) * uint64(time.Millisecond)
+		bounds.endBucket = uint64(endUnixMilli) / 1000
+	}
+	return bounds
+}
+
+func (bounds auditTimeBounds) applyToLogs(sb *sqlbuilder.SelectBuilder) {
+	sb.Where(
+		sb.GE(audittelemetryschema.TimestampColumn, bounds.startNs),
+		sb.GE(audittelemetryschema.TimestampBucketStartColumn, bounds.startBucket),
+	)
+	if bounds.hasEnd {
+		sb.Where(
+			sb.LE(audittelemetryschema.TimestampColumn, bounds.endNs),
+			sb.LE(audittelemetryschema.TimestampBucketStartColumn, bounds.endBucket),
+		)
+	}
+}
+
+func (bounds auditTimeBounds) applyToResource(sb *sqlbuilder.SelectBuilder) {
+	sb.Where(sb.GE("seen_at_ts_bucket_start", bounds.startBucket))
+	if bounds.hasEnd {
+		sb.Where(sb.LE("seen_at_ts_bucket_start", bounds.endBucket))
+	}
 }
 
 func (t *telemetryMetaStore) applyAuditLogLookback(sb *sqlbuilder.SelectBuilder) {
-	startNs, startBucket := t.auditLookbackBounds()
-	sb.Where(
-		sb.GE(audittelemetryschema.TimestampColumn, startNs),
-		sb.GE(audittelemetryschema.TimestampBucketStartColumn, startBucket),
-	)
+	t.auditLookbackBounds().applyToLogs(sb)
 }
 
 func (t *telemetryMetaStore) applyAuditResourceLookback(sb *sqlbuilder.SelectBuilder) {
-	_, startBucket := t.auditLookbackBounds()
-	sb.Where(sb.GE("seen_at_ts_bucket_start", startBucket))
+	t.auditLookbackBounds().applyToResource(sb)
 }
 
 func isAuditNumericFieldDataType(dataType telemetrytypes.FieldDataType) bool {

@@ -487,3 +487,87 @@ func TestStatementBuilderHeatmap(t *testing.T) {
 		})
 	}
 }
+
+type recordingAuditMetadataStore struct {
+	*telemetrytypestest.MockMetadataStore
+	calls [][]*telemetrytypes.FieldKeySelector
+}
+
+func (store *recordingAuditMetadataStore) GetKeysMulti(ctx context.Context, orgID valuer.UUID, selectors []*telemetrytypes.FieldKeySelector) (map[string][]*telemetrytypes.TelemetryFieldKey, bool, error) {
+	recorded := make([]*telemetrytypes.FieldKeySelector, len(selectors))
+	for i, sel := range selectors {
+		recorded[i] = sel.Copy()
+	}
+	store.calls = append(store.calls, recorded)
+	return store.MockMetadataStore.GetKeysMulti(ctx, orgID, selectors)
+}
+
+func TestStatementBuilder_PassesQueryTimeBoundsToGetKeysMulti(t *testing.T) {
+	testCases := []struct {
+		name           string
+		start          uint64
+		end            uint64
+		wantStartMilli int64
+		wantEndMilli   int64
+	}{
+		{
+			name:           "MillisecondInputs_ForwardedDirectly",
+			start:          1720000000000,
+			end:            1720086400000,
+			wantStartMilli: 1720000000000,
+			wantEndMilli:   1720086400000,
+		},
+		{
+			name:           "SubMillisecondEnd_RoundedUp",
+			start:          1720000000000500000,
+			end:            1720086400000250000,
+			wantStartMilli: 1720000000000,
+			wantEndMilli:   1720086400001,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			fl := flaggertest.New(t)
+			mockStore := telemetrytypestest.NewMockMetadataStore()
+			mockStore.KeysMap = auditFieldKeyMap()
+			recorder := &recordingAuditMetadataStore{MockMetadataStore: mockStore}
+
+			storage := audittelemetryschema.NewStorage()
+			aggExprRewriter := querybuilder.NewAggExprRewriter(instrumentationtest.New().ToProviderSettings(), nil, storage, fl, telemetrytypes.SignalLogs)
+			builder := NewAuditQueryStatementBuilder(
+				instrumentationtest.New().ToProviderSettings(),
+				recorder,
+				storage,
+				aggExprRewriter,
+				audittelemetryschema.DefaultFullTextColumn,
+				fl,
+			)
+
+			_, err := builder.Build(
+				context.Background(),
+				valuer.UUID{},
+				testCase.start,
+				testCase.end,
+				qbtypes.RequestTypeRaw,
+				qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+					Signal: telemetrytypes.SignalLogs,
+					Source: telemetrytypes.SourceAudit,
+					Filter: &qbtypes.Filter{Expression: "signoz.resource.kind = 'dashboard'"},
+					Limit:  10,
+				},
+				nil,
+			)
+			require.NoError(t, err)
+			require.Len(t, recorder.calls, 2)
+			for _, selectors := range recorder.calls {
+				require.NotEmpty(t, selectors)
+				for _, sel := range selectors {
+					assert.Equal(t, telemetrytypes.SourceAudit, sel.Source)
+					assert.Equal(t, testCase.wantStartMilli, sel.StartUnixMilli)
+					assert.Equal(t, testCase.wantEndMilli, sel.EndUnixMilli)
+				}
+			}
+		})
+	}
+}
