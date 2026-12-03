@@ -13,6 +13,7 @@ import {
 } from 'storybook/test';
 
 import { getToastText } from '@/storybook/play/toastText';
+import { hoverTruncatableText } from '@/storybook/play/truncatedText';
 
 import { SpanDetailVariant } from '../../SpanDetailsPanel/constants';
 import {
@@ -27,6 +28,7 @@ import {
 	focusSpanAttributes,
 	focusSpanEventCount,
 	focusSpanIndex,
+	LONG_EVENT_ATTRIBUTES,
 	spanIdAt,
 	spanMatchRows,
 	traceHasEvents,
@@ -62,6 +64,9 @@ const highlightErrors = async (canvasElement: HTMLElement): Promise<void> => {
 	await userEvent.click(within(toggle).getByRole('switch'));
 };
 
+// Past the 300ms open delay of a `Typography` tooltip.
+const PAST_TOOLTIP_DELAY_MS = 600;
+
 const openPanelTab = async (
 	canvasElement: HTMLElement,
 	name: RegExp,
@@ -71,15 +76,10 @@ const openPanelTab = async (
 	);
 };
 
-const openSpanPercentile = async (
-	canvasElement: HTMLElement,
-): Promise<void> => {
+// The dialog panel renders under document.body, outside the canvas.
+const openSpanPercentile = async (): Promise<void> => {
 	await userEvent.click(
-		await within(canvasElement).findByRole(
-			'button',
-			{ name: /^p\d+/ },
-			untilLoaded,
-		),
+		await screen.findByRole('button', { name: /^p\d+/ }, untilLoaded),
 	);
 	await screen.findByText(/This span duration is/);
 };
@@ -262,30 +262,43 @@ export const switchDockMode = async ({
 	}, untilLoaded);
 };
 
-export const openPercentile = async ({
-	canvasElement,
-	args,
-}: PageContext): Promise<void> => {
+export const openPercentile = async ({ args }: PageContext): Promise<void> => {
 	if (!showsSpanPanel(args)) {
 		return;
 	}
 
-	await openSpanPercentile(canvasElement);
+	await openSpanPercentile();
 };
 
 export const openPercentileResourceSelector = async ({
-	canvasElement,
 	args,
 }: PageContext): Promise<void> => {
 	if (!showsSpanPanel(args)) {
 		return;
 	}
 
-	await openSpanPercentile(canvasElement);
+	await openSpanPercentile();
 	await userEvent.click(
 		screen.getByRole('button', { name: 'Toggle resource attributes' }),
 	);
 	await screen.findByPlaceholderText('Search resource attributes');
+};
+
+export const openPercentileTimeRange = async ({
+	args,
+}: PageContext): Promise<void> => {
+	if (!showsSpanPanel(args)) {
+		return;
+	}
+
+	await openSpanPercentile();
+	await userEvent.click(
+		await screen.findByTitle(/^\d+h : /, undefined, untilLoaded),
+	);
+	await waitFor(
+		async () => expect(screen.getByTitle('24h')).toBeVisible(),
+		untilLoaded,
+	);
 };
 
 export const showsTraceOnlyLogs = async ({
@@ -328,15 +341,11 @@ export const openSpanEvents = async ({
 	);
 };
 
-/** `exception.stacktrace` is an expandable key, so its value sits behind a popover with Expand. */
-export const hoverEventStacktrace = async (
-	context: PageContext,
-): Promise<void> => {
-	const { canvasElement, args } = context;
+const expandButton = (): HTMLElement =>
+	screen.getByRole('button', { name: 'Expand' });
 
-	if (!showsSpanPanel(args) || focusSpanEventCount(traceOf(args)) === 0) {
-		return;
-	}
+const showStacktracePreview = async (context: PageContext): Promise<void> => {
+	const { canvasElement } = context;
 
 	await openSpanEvents(context);
 
@@ -347,10 +356,93 @@ export const hoverEventStacktrace = async (
 
 	await expect(value).toBeTruthy();
 	await userEvent.hover(value as HTMLElement);
-	await waitFor(
-		() => expect(screen.getByRole('button', { name: 'Expand' })).toBeVisible(),
-		untilLoaded,
-	);
+	await waitFor(() => expect(expandButton()).toBeVisible(), untilLoaded);
+};
+
+/** `exception.stacktrace` is an expandable key, so its value sits behind a popover with Expand. */
+export const hoverEventStacktrace = async (
+	context: PageContext,
+): Promise<void> => {
+	const { args } = context;
+
+	// The dialog panel renders outside the canvas, where the Events tab lookup misses it.
+	if (
+		!showsSpanPanel(args) ||
+		args.panelPosition === SpanDetailVariant.DIALOG ||
+		focusSpanEventCount(traceOf(args)) === 0
+	) {
+		return;
+	}
+
+	await showStacktracePreview(context);
+
+	// Held-open tooltips elsewhere on the page would fail the check below.
+	if (args.tooltipsOpen) {
+		return;
+	}
+
+	await new Promise((resolve) => {
+		setTimeout(resolve, PAST_TOOLTIP_DELAY_MS);
+	});
+	await expect(screen.queryAllByRole('tooltip')).toHaveLength(0);
+};
+
+export const expandEventStacktrace = async (
+	context: PageContext,
+): Promise<void> => {
+	const { args } = context;
+
+	// The dialog panel renders outside the canvas, where the Events tab lookup misses it.
+	if (
+		!showsSpanPanel(args) ||
+		args.panelPosition === SpanDetailVariant.DIALOG ||
+		focusSpanEventCount(traceOf(args)) === 0
+	) {
+		return;
+	}
+
+	await showStacktracePreview(context);
+	await userEvent.click(expandButton());
+
+	await waitFor(async () => {
+		await expect(
+			screen.getByRole('dialog', { name: 'exception.stacktrace' }),
+		).toBeVisible();
+		await expect(
+			screen.queryByRole('button', { name: 'Expand' }),
+		).not.toBeInTheDocument();
+	}, untilLoaded);
+};
+
+export const hoverLongEventAttributes = async (
+	context: PageContext,
+): Promise<void> => {
+	const { canvasElement, args } = context;
+
+	// The dialog panel renders outside the canvas, where the Events tab lookup misses it.
+	if (
+		!showsSpanPanel(args) ||
+		args.panelPosition === SpanDetailVariant.DIALOG ||
+		focusSpanEventCount(traceOf(args)) === 0
+	) {
+		return;
+	}
+
+	await openSpanEvents(context);
+
+	// The long texts are sized to be cut in the right-docked panel; other docks measure.
+	const longCut =
+		args.panelPosition === SpanDetailVariant.DOCKED_RIGHT || undefined;
+	const texts: [string, boolean | undefined][] = [
+		['exception.type', false],
+		[LONG_EVENT_ATTRIBUTES.endpointKey, longCut],
+		[LONG_EVENT_ATTRIBUTES.endpoint, longCut],
+		[LONG_EVENT_ATTRIBUTES.responseKey, longCut],
+	];
+	for (const [text, cut] of texts) {
+		const [label] = await within(canvasElement).findAllByText(text);
+		await hoverTruncatableText(label, text, { cut });
+	}
 };
 
 export const copyTraceId = async ({

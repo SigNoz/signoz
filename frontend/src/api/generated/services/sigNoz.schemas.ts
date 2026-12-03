@@ -751,12 +751,12 @@ export interface AlertmanagertypesChannelMSTeamsConfigDTO {
 	sendResolved?: boolean | null;
 	/**
 	 * @type string
-	 * @description Alertmanager template for the card body; defaults to the Alertmanager Teams default.
+	 * @description Alertmanager template for the card body, rendered as Teams markdown; defaults to the SigNoz Teams default.
 	 */
 	text?: string;
 	/**
 	 * @type string
-	 * @description Alertmanager template for the card title; defaults to the Alertmanager Teams default.
+	 * @description Alertmanager template for the card title; defaults to the SigNoz Teams default.
 	 */
 	title?: string;
 	/**
@@ -5372,7 +5372,7 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	 */
 	signal: DashboardtypesAIBuilderQuerySpecDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -5771,7 +5771,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -5951,7 +5951,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -6050,7 +6050,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -12587,6 +12587,7 @@ export enum QuickfiltertypesSourceDTO {
 	exceptions = 'exceptions',
 	meter = 'meter',
 	ai_observability = 'ai_observability',
+	audit = 'audit',
 }
 export interface QuickfiltertypesSourceFiltersDTO {
 	/**
@@ -13504,6 +13505,7 @@ export enum SavedviewtypesSourceDTO {
 	metrics = 'metrics',
 	meter = 'meter',
 	ai_observability = 'ai_observability',
+	audit = 'audit',
 }
 export interface SavedviewtypesSavedViewSpecDTO {
 	/**
@@ -13551,7 +13553,7 @@ export interface SavedviewtypesPostableSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability. Builder queries inside spec must use the matching signal; meter views use signal metrics with source meter.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit. Builder queries inside spec must use the matching signal; meter views use signal metrics with source meter, and audit views use signal logs with source audit.
 	 */
 	source: SavedviewtypesSourceDTO;
 	/**
@@ -13584,7 +13586,7 @@ export interface SavedviewtypesSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit.
 	 */
 	source?: SavedviewtypesSourceDTO;
 	/**
@@ -13608,7 +13610,7 @@ export interface SavedviewtypesUpdatableSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability. The machine name cannot be changed; it is identified by the id in the path.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit. The machine name cannot be changed; it is identified by the id in the path.
 	 */
 	source: SavedviewtypesSourceDTO;
 	/**
@@ -14204,7 +14206,19 @@ export interface SpantypesTraceAITokensDTO {
 }
 
 export interface SpantypesTraceAISummaryDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Spans with gen_ai.request.model.
+	 */
+	llmCallCount: number;
 	tokens: SpantypesTraceAITokensDTO;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Spans with gen_ai.tool.name.
+	 */
+	toolCallCount: number;
 	/**
 	 * @type number
 	 */
@@ -14630,6 +14644,298 @@ export interface SpantypesPostableWaterfallDTO {
 	 * @type array,null
 	 */
 	uncollapsedSpans?: string[] | null;
+}
+
+export interface SpantypesSameNameSiblingStatsDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	errorSpanCount: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	ownTimeNano: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description This span included.
+	 */
+	spanCount: number;
+}
+
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
+export type SpantypesSpanDTOAttributes = { [key: string]: unknown };
+
+/**
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
+ */
+export type SpantypesSpanDTOResource = { [key: string]: string };
+
+export interface SpantypesSpanDTO {
+	/**
+	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
+	 */
+	attributes: SpantypesSpanDTOAttributes;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_name?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_operation?: string;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	duration_nano: number;
+	/**
+	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
+	 */
+	events: SpantypesEventDTO[];
+	/**
+	 * @type string
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_method?: string;
+	/**
+	 * @type string
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_url?: string;
+	/**
+	 * @type boolean
+	 */
+	has_error: boolean;
+	/**
+	 * @type string
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
+	 */
+	http_host?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_method?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_url?: string;
+	/**
+	 * @type string
+	 * @description For example Server, Client or Internal.
+	 */
+	kind_string: string;
+	/**
+	 * @type string
+	 */
+	name: string;
+	/**
+	 * @type string
+	 * @description Empty for a root.
+	 */
+	parent_span_id: string;
+	/**
+	 * @type array
+	 * @description The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
+	 */
+	references: SpantypesOtelSpanRefDTO[];
+	/**
+	 * @type object
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
+	 */
+	resource: SpantypesSpanDTOResource;
+	/**
+	 * @type string
+	 * @description HTTP or gRPC status code, for example 404.
+	 */
+	response_status_code: string;
+	/**
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
+	 */
+	scope?: SpantypesScopeDTO;
+	/**
+	 * @type string
+	 */
+	span_id: string;
+	/**
+	 * @type string
+	 */
+	status_code_string: string;
+	/**
+	 * @type string
+	 * @description Usually the error text.
+	 */
+	status_message: string;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Start time, in Unix milliseconds.
+	 */
+	time_unix: number;
+	/**
+	 * @type string
+	 */
+	trace_id: string;
+	/**
+	 * @type string
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
+	 */
+	trace_state?: string;
+}
+
+export interface SpantypesSpanTextMatchDTO {
+	/**
+	 * @type string
+	 * @description name, status_message, attributes.<name>, resource.<name> or events[<index>].
+	 */
+	field: string;
+	/**
+	 * @type string
+	 * @description About 40 characters on each side of the word.
+	 */
+	snippet: string;
+}
+
+export interface SpantypesSpanTreeStatsDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	childCount: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Ancestors marked as errors in an unbroken run up from the parent: how far an error spread.
+	 */
+	errorAncestorCount: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description 0 for a root.
+	 */
+	level: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Duration minus the time its children cover.
+	 */
+	ownTimeNano: number;
+	/**
+	 * @description Totals for the spans with this span's name and parent. Omitted when it has none.
+	 */
+	sameNameSiblings?: SpantypesSameNameSiblingStatsDTO;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Spans below this one, at any depth.
+	 */
+	subtreeSpanCount: number;
+}
+
+export enum SpantypesUnmarkedFailureKindDTO {
+	http_4xx = 'http_4xx',
+	http_5xx = 'http_5xx',
+	grpc_status = 'grpc_status',
+	exception_event = 'exception_event',
+}
+export interface SpantypesSpanItemDTO {
+	/**
+	 * @type array
+	 * @description Where the query's words were found, up to three places. Omitted when the query has no words.
+	 */
+	matches?: SpantypesSpanTextMatchDTO[];
+	span: SpantypesSpanDTO;
+	treeStats: SpantypesSpanTreeStatsDTO;
+	/**
+	 * @description Why the span is an unmarked failure. Omitted for other spans.
+	 */
+	unmarkedFailureKind?: SpantypesUnmarkedFailureKindDTO;
+}
+
+export interface SpantypesSpanListDTO {
+	/**
+	 * @type array
+	 */
+	items: SpantypesSpanItemDTO[];
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Matching spans across all pages.
+	 */
+	total: number;
+	/**
+	 * @type array
+	 * @description Why the result may be incomplete, for example an unknown query key or a selected field no returned span has.
+	 */
+	warnings?: string[];
+}
+
+export enum SpantypesSpanListViewDTO {
+	error_origins = 'error_origins',
+	unmarked_failures = 'unmarked_failures',
+	time_spent = 'time_spent',
+	ai_usage = 'ai_usage',
+	links = 'links',
+}
+export interface SpantypesTraceServiceStatsDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	errorSpanCount: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Sum of the own time of the service's spans.
+	 */
+	ownTimeNano: number;
+	/**
+	 * @type string
+	 */
+	serviceName: string;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	spanCount: number;
+}
+
+export interface SpantypesTraceHighlightsDTO {
+	/**
+	 * @description First page of the ai_usage view.
+	 */
+	aiUsage?: SpantypesSpanListDTO;
+	/**
+	 * @description First page of the error_origins view.
+	 */
+	errorOrigins?: SpantypesSpanListDTO;
+	/**
+	 * @description First page of the links view.
+	 */
+	links?: SpantypesSpanListDTO;
+	/**
+	 * @type array
+	 * @description Highest own time first.
+	 */
+	services: SpantypesTraceServiceStatsDTO[];
+	/**
+	 * @description First page of the time_spent view.
+	 */
+	timeSpent?: SpantypesSpanListDTO;
+	/**
+	 * @description First page of the unmarked_failures view.
+	 */
+	unmarkedFailures?: SpantypesSpanListDTO;
 }
 
 export interface SpantypesUpdatableSpanMapperDTO {
@@ -15619,7 +15925,7 @@ export type GetFieldsValuesParams = {
 	searchText?: string;
 	/**
 	 * @type string
-	 * @description The key whose values to return, such as service.name. A context prefix such as resource.service.name sets fieldContext when it is empty.
+	 * @description The key whose values to return, such as service.name. With fieldContext set, it is the stored name as is. Otherwise a context prefix such as resource.service.name sets the context and a type suffix such as service.name:string sets fieldDataType when that is empty; as in filter expressions, a prefixed name also matches a key stored under the full name, whose values come first: log.level returns values of a key named log.level, then of the log field level.
 	 */
 	name?: string;
 	/**
@@ -16091,6 +16397,197 @@ export type GetTraceAggregationsPathParameters = {
 };
 export type GetTraceAggregations200 = {
 	data: SpantypesGettableTraceAggregationsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type GetTraceHighlightsPathParameters = {
+	traceID: string;
+};
+export type GetTraceHighlightsParams = {
+	/**
+	 * @type array
+	 * @description The lists to return. Default: all.
+	 */
+	views?: SpantypesSpanListViewDTO[];
+	/**
+	 * @type integer
+	 * @description Spans in each list. Default: 10. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type GetTraceHighlights200 = {
+	data: SpantypesTraceHighlightsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListTraceSpansPathParameters = {
+	traceID: string;
+};
+export type ListTraceSpansParams = {
+	/**
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
+	 */
+	view?: SpantypesSpanListViewDTO;
+	/**
+	 * @type string
+	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 */
+	query?: string;
+	/**
+	 * @type array
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
+	 */
+	selectFields?: string[];
+	/**
+	 * @type integer
+	 * @description Number of spans to skip. Default: 0.
+	 */
+	offset?: number;
+	/**
+	 * @type integer
+	 * @description Number of spans to return. Default: 50. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type ListTraceSpans200 = {
+	data: SpantypesSpanListDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type GetTraceSpanPathParameters = {
+	traceID: string;
+	spanID: string;
+};
+export type GetTraceSpan200 = {
+	data: SpantypesSpanDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListTraceSpanAncestorsPathParameters = {
+	traceID: string;
+	spanID: string;
+};
+export type ListTraceSpanAncestorsParams = {
+	/**
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
+	 */
+	view?: SpantypesSpanListViewDTO;
+	/**
+	 * @type string
+	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 */
+	query?: string;
+	/**
+	 * @type array
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
+	 */
+	selectFields?: string[];
+	/**
+	 * @type integer
+	 * @description Number of spans to skip. Default: 0.
+	 */
+	offset?: number;
+	/**
+	 * @type integer
+	 * @description Number of spans to return. Default: 50. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type ListTraceSpanAncestors200 = {
+	data: SpantypesSpanListDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListTraceSpanChildrenPathParameters = {
+	traceID: string;
+	spanID: string;
+};
+export type ListTraceSpanChildrenParams = {
+	/**
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
+	 */
+	view?: SpantypesSpanListViewDTO;
+	/**
+	 * @type string
+	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 */
+	query?: string;
+	/**
+	 * @type array
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
+	 */
+	selectFields?: string[];
+	/**
+	 * @type integer
+	 * @description Number of spans to skip. Default: 0.
+	 */
+	offset?: number;
+	/**
+	 * @type integer
+	 * @description Number of spans to return. Default: 50. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type ListTraceSpanChildren200 = {
+	data: SpantypesSpanListDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListTraceSpanDescendantsPathParameters = {
+	traceID: string;
+	spanID: string;
+};
+export type ListTraceSpanDescendantsParams = {
+	/**
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
+	 */
+	view?: SpantypesSpanListViewDTO;
+	/**
+	 * @type string
+	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 */
+	query?: string;
+	/**
+	 * @type array
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
+	 */
+	selectFields?: string[];
+	/**
+	 * @type integer
+	 * @description Number of spans to skip. Default: 0.
+	 */
+	offset?: number;
+	/**
+	 * @type integer
+	 * @description Number of spans to return. Default: 50. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type ListTraceSpanDescendants200 = {
+	data: SpantypesSpanListDTO;
 	/**
 	 * @type string
 	 */
@@ -17236,7 +17733,7 @@ export type GetRuleHistoryFilterValuesParams = {
 	searchText?: string;
 	/**
 	 * @type string
-	 * @description The key whose values to return, such as service.name. A context prefix such as resource.service.name sets fieldContext when it is empty.
+	 * @description The key whose values to return, such as service.name. With fieldContext set, it is the stored name as is. Otherwise a context prefix such as resource.service.name sets the context and a type suffix such as service.name:string sets fieldDataType when that is empty; as in filter expressions, a prefixed name also matches a key stored under the full name, whose values come first: log.level returns values of a key named log.level, then of the log field level.
 	 */
 	name?: string;
 	/**
@@ -17398,7 +17895,7 @@ export type TestRule200 = {
 
 export type ListSavedViewsParams = {
 	/**
-	 * @description Returns only the views of this explorer page: traces, logs, metrics, meter or ai_observability. Defaults to every source.
+	 * @description Returns only the views of this explorer page: traces, logs, metrics, meter, ai_observability or audit. Defaults to every source.
 	 */
 	source?: SavedviewtypesSourceDTO;
 	/**

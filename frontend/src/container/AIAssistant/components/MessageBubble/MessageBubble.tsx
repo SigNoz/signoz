@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 import { Button } from '@signozhq/ui/button';
 import { RotateCw, TriangleAlert } from '@signozhq/icons';
 
-import { RetryActionDTO } from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+import { RetryActionDTO } from '@signozhq/noz-client';
 
 // Side-effect: registers all built-in block types into the BlockRegistry
 import '../blocks';
@@ -142,6 +142,7 @@ export default function MessageBubble({
 		isUser ? styles.user : styles.assistant,
 		{
 			[styles.compact]: isCompact,
+			[styles.noActions]: isError && !showRetry,
 		},
 	);
 	const bodyClass = cx(styles.body, {

@@ -53,7 +53,6 @@ import './QueryAddOns.styles.scss';
 
 function QueryAddOns({
 	query,
-	version,
 	isRawQuery,
 	showReduceTo,
 	panelType,
@@ -62,7 +61,6 @@ function QueryAddOns({
 	isForTraceOperator = false,
 }: {
 	query: IBuilderQuery;
-	version: string;
 	isRawQuery: boolean;
 	showReduceTo: boolean;
 	panelType: PANEL_TYPES | null;
@@ -78,7 +76,6 @@ function QueryAddOns({
 	const { handleChangeQueryData } = useQueryOperations({
 		index,
 		query,
-		entityVersion: '',
 		isForTraceOperator,
 	});
 
@@ -106,8 +103,10 @@ function QueryAddOns({
 
 		if (
 			panelType === PANEL_TYPES.HEATMAP &&
-			query.dataSource === DataSource.METRICS &&
-			!HISTOGRAM_ATTRIBUTE_TYPES.has(query.aggregateAttribute?.type ?? '')
+			!(
+				query.dataSource === DataSource.METRICS &&
+				HISTOGRAM_ATTRIBUTE_TYPES.has(query.aggregateAttribute?.type ?? '')
+			)
 		) {
 			addOns = [...addOns, BUCKET_OPTIONS];
 		}
@@ -431,11 +430,10 @@ function QueryAddOns({
 									</Tooltip>
 									<div className="input">
 										<OrderByFilter
-											entityVersion={version}
 											query={query}
 											onChange={handleChangeOrderByKeys}
 											isRawQuery={isRawQuery}
-											isNewQueryV2
+											panelType={panelType ?? undefined}
 											placeholder={placeholderOf(QueryBuilderField.OrderBy)}
 										/>
 									</div>
