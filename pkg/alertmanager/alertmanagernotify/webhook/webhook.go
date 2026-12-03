@@ -13,6 +13,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagertemplate"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	commoncfg "github.com/prometheus/common/config"
@@ -59,10 +60,20 @@ func New(conf *config.WebhookConfig, t *template.Template, l *slog.Logger, templ
 type Message struct {
 	*template.Data
 
+	// Alerts shadows Data.Alerts in the JSON to add each alert's body.
+	Alerts []Alert `json:"alerts"`
+
 	// The protocol version.
 	Version         string `json:"version"`
 	GroupKey        string `json:"groupKey"`
 	TruncatedAlerts uint64 `json:"truncatedAlerts"`
+	Title           string `json:"title,omitempty"`
+}
+
+// Alert is an upstream alert with its rendered markdown body.
+type Alert struct {
+	template.Alert
+	Body string `json:"body,omitempty"`
 }
 
 func truncateAlerts(maxAlerts uint64, alerts []*types.Alert) ([]*types.Alert, uint64) {
@@ -77,6 +88,7 @@ func truncateAlerts(maxAlerts uint64, alerts []*types.Alert) ([]*types.Alert, ui
 func (n *Notifier) Notify(ctx context.Context, alerts ...*types.Alert) (bool, error) {
 	alerts, numTruncated := truncateAlerts(n.conf.MaxAlerts, alerts)
 	data := notify.GetTemplateData(ctx, n.tmpl, alerts, n.logger)
+	alertmanagertypes.FilterPublicTemplateData(data)
 
 	groupKey, err := notify.ExtractGroupKey(ctx)
 	if err != nil {
@@ -86,11 +98,27 @@ func (n *Notifier) Notify(ctx context.Context, alerts ...*types.Alert) (bool, er
 	logger := n.logger.With(slog.Any("group_key", groupKey))
 	logger.DebugContext(ctx, "extracted group key")
 
+	customTitle, customBody := alertmanagertemplate.ExtractTemplatesFromAnnotations(alerts)
+	result, err := n.templater.Expand(ctx, alertmanagertypes.ExpandRequest{TitleTemplate: customTitle, BodyTemplate: customBody}, alerts)
+	if err != nil {
+		return false, err
+	}
+
+	msgAlerts := make([]Alert, len(data.Alerts))
+	for i, alert := range data.Alerts {
+		msgAlerts[i] = Alert{Alert: alert}
+		if !result.IsDefaultBody {
+			msgAlerts[i].Body = result.Body[i]
+		}
+	}
+
 	msg := &Message{
 		Version:         "4",
 		Data:            data,
+		Alerts:          msgAlerts,
 		GroupKey:        groupKey.String(),
 		TruncatedAlerts: numTruncated,
+		Title:           result.Title,
 	}
 
 	var buf bytes.Buffer

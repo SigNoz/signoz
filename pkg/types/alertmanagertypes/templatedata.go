@@ -35,6 +35,15 @@ func FilterPublicAnnotations(kv template.KV) template.KV {
 	return out
 }
 
+// FilterPublicTemplateData strips private annotations from upstream template
+// data, for notifiers that send it without going through the Templater.
+func FilterPublicTemplateData(data *template.Data) {
+	data.CommonAnnotations = FilterPublicAnnotations(data.CommonAnnotations)
+	for i := range data.Alerts {
+		data.Alerts[i].Annotations = FilterPublicAnnotations(data.Alerts[i].Annotations)
+	}
+}
+
 // ExpandRequest carries the title/body templates and their defaults handed to
 // Templater.Expand. Default templates are used when the custom templates
 // expand to empty strings.
