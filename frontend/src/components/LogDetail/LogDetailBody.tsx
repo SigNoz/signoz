@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
-import { Typography } from '@signozhq/ui/typography';
 import { Tooltip } from 'antd';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import LogStateIndicator from 'components/Logs/LogStateIndicator/LogStateIndicator';
@@ -20,22 +19,17 @@ import useInitialQuery from 'container/LogsExplorerContext/useInitialQuery';
 import { useOptionsMenu } from 'container/OptionsMenu';
 import { FontSize } from 'container/OptionsMenu/types';
 import { useArrowKeyNavigation } from 'container/TracesExplorer/SpanDrawer/useArrowKeyNavigation';
+import { useCloseOnOutsideClick } from 'hooks/logs/useCloseOnOutsideClick';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getBodyMessage } from 'lib/logs/logBody';
 import { cloneDeep } from 'lodash-es';
-import {
-	ArrowDown,
-	ArrowUp,
-	Filter,
-	Histogram,
-	Table,
-	TextSelect,
-} from '@signozhq/icons';
+import { Filter, Histogram, Table, TextSelect } from '@signozhq/icons';
 import { Query, TagFilter } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
 
 import { RESOURCE_KEYS, VIEW_TYPES, VIEWS } from './constants';
 import { LogDetailBodyProps } from './LogDetail.interfaces';
+import { LogNavigationHint } from './LogNavigationHint/LogNavigationHint';
 import LogHighlights from './LogHighlights/LogHighlights';
 
 /* eslint-disable-next-line sonarjs/cognitive-complexity */
@@ -61,32 +55,7 @@ function LogDetailBody({
 	const [isEdit, setIsEdit] = useState<boolean>(false);
 	const { stagedQuery } = useQueryBuilder();
 
-	// Handle clicks outside to close drawer, except on explicitly ignored regions
-	useEffect(() => {
-		const handleClickOutside = (e: MouseEvent): void => {
-			const target = e.target as HTMLElement;
-
-			// Don't close if clicking on drawer content, overlays, or portal elements
-			if (
-				target.closest('[data-log-detail-ignore="true"]') ||
-				target.closest('.cm-tooltip-autocomplete') ||
-				target.closest('.drawer-popover') ||
-				target.closest('.query-status-popover') ||
-				target.closest('[data-base-ui-portal]')
-			) {
-				return;
-			}
-
-			// Close the drawer for any other outside click
-			onClose();
-		};
-
-		document.addEventListener('mousedown', handleClickOutside);
-
-		return (): void => {
-			document.removeEventListener('mousedown', handleClickOutside);
-		};
-	}, [onClose]);
+	useCloseOnOutsideClick(true, onClose);
 
 	// Only listen in the OVERVIEW tab so we don't hijack arrow keys from the
 	// JSON editor / context view.
@@ -328,31 +297,7 @@ function LogDetailBody({
 
 				{selectedView === VIEW_TYPES.OVERVIEW && (
 					<div className="log-detail-drawer__footer-hint">
-						<div className="log-detail-drawer__footer-hint-content">
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="secondary"
-								as="span"
-								textOverflow="wrap"
-							>
-								Use
-							</Typography>
-							<ArrowUp size={14} className="log-detail-drawer__footer-hint-icon" />
-							<span>/</span>
-							<ArrowDown size={14} className="log-detail-drawer__footer-hint-icon" />
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="secondary"
-								as="span"
-								textOverflow="wrap"
-							>
-								to view previous/next log
-							</Typography>
-						</div>
+						<LogNavigationHint />
 					</div>
 				)}
 			</div>
