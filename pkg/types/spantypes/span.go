@@ -1,5 +1,11 @@
 package spantypes
 
+import (
+	"maps"
+
+	"github.com/SigNoz/signoz/pkg/errors"
+)
+
 const (
 	SpanListViewErrorOrigins     SpanListView = "error_origins"
 	SpanListViewUnmarkedFailures SpanListView = "unmarked_failures"
@@ -14,6 +20,8 @@ const (
 	UnmarkedFailureGRPCStatus     UnmarkedFailureKind = "grpc_status"
 	UnmarkedFailureExceptionEvent UnmarkedFailureKind = "exception_event"
 )
+
+var ErrCodeTraceSpanNotFound = errors.MustNewCode("trace_span_not_found")
 
 // SpanListView keeps the spans of one kind out of the spans a route covers, in that kind's order.
 // It is a plain string so that a list of views binds from a repeated query parameter.
@@ -56,10 +64,52 @@ type Span struct {
 	StatusCodeString   string            `json:"status_code_string" required:"true"`
 	StatusMessage      string            `json:"status_message" required:"true" description:"Usually the error text."`
 	ResponseStatusCode string            `json:"response_status_code" required:"true" description:"HTTP or gRPC status code, for example 404."`
+	HTTPMethod         string            `json:"http_method,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	HTTPURL            string            `json:"http_url,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	HTTPHost           string            `json:"http_host,omitempty" description:"Host or server address. Omitted when empty, and in a list unless selected."`
+	ExternalHTTPMethod string            `json:"external_http_method,omitempty" description:"Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
+	ExternalHTTPURL    string            `json:"external_http_url,omitempty" description:"Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
+	DBName             string            `json:"db_name,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	DBOperation        string            `json:"db_operation,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	TraceState         string            `json:"trace_state,omitempty" description:"W3C trace state. Omitted when empty, and in a list unless selected."`
+	Scope              Scope             `json:"scope,omitempty" description:"Instrumentation scope. Omitted when empty, and in a list unless selected."`
 	Resource           map[string]string `json:"resource" required:"true" nullable:"false" description:"Always has service.name. All of them for a span read by ID; the selected ones in a list."`
 	Attributes         map[string]any    `json:"attributes" required:"true" nullable:"false" description:"All of them for a span read by ID; the selected ones in a list."`
 	Events             []Event           `json:"events" required:"true" nullable:"false" description:"All of them for a span read by ID; none in a list."`
 	References         []OtelSpanRef     `json:"references" required:"true" nullable:"false" description:"The parent as CHILD_OF, and each span link as FOLLOWS_FROM."`
+}
+
+// NewSpan returns the span with everything row stores on it: all attributes, resource attributes
+// and events.
+func NewSpan(traceID string, row *StorableSpan) *Span {
+	span := &Span{
+		SpanID:             row.SpanID,
+		TraceID:            traceID,
+		ParentSpanID:       row.ParentSpanID,
+		Name:               row.Name,
+		KindString:         row.SpanKind,
+		TimeUnix:           uint64(row.StartTime.UnixMilli()),
+		DurationNano:       row.DurationNano,
+		HasError:           row.HasError,
+		StatusCodeString:   row.StatusCodeString,
+		StatusMessage:      row.StatusMessage,
+		ResponseStatusCode: row.ResponseStatusCode,
+		Resource:           map[string]string{"service.name": row.ServiceName},
+		Attributes:         row.Attributes(),
+		Events:             row.UnmarshalledEvents(),
+		References:         row.UnmarshalledRefs(),
+		HTTPMethod:         row.HTTPMethod,
+		HTTPURL:            row.HTTPURL,
+		HTTPHost:           row.HTTPHost,
+		ExternalHTTPMethod: row.ExternalHTTPMethod,
+		ExternalHTTPURL:    row.ExternalHTTPURL,
+		DBName:             row.DBName,
+		DBOperation:        row.DBOperation,
+		TraceState:         row.TraceState,
+		Scope:              NewScope(row.Scope.Flatten()),
+	}
+	maps.Copy(span.Resource, row.Resource())
+	return span
 }
 
 type SameNameSiblingStats struct {
