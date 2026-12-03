@@ -12,6 +12,9 @@ export const MAX_DATA_VIEWS = 8;
 export const MAX_SELECTIONS = 4;
 export const MAX_VARIABLES = 32;
 export const MAX_SETTINGS = 16;
+export const MAX_VALUE_LIST = 32;
+export const MAX_VARIABLE_TEXT = 1024;
+export const MAX_SETTING_TEXT = 256;
 
 // Maps, not objects: a `?tab=constructor` must not resolve to Object.prototype.
 export const ALERT_TAB_SURFACES = new Map<string | null, Surface>([
