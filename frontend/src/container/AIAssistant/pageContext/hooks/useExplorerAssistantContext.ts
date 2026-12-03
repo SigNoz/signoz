@@ -26,7 +26,7 @@ export function useExplorerAssistantContext(
 			if (!explorerView) {
 				return null;
 			}
-			const showsColumns = hasColumns && viewPanelType === PANEL_TYPES.LIST;
+			const showsColumns = !!explorerView.columnPanels?.includes(viewPanelType);
 			return {
 				dataViews: [
 					toExplorerDataView({

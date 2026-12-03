@@ -9,6 +9,7 @@ import {
 	initialQueryAIWithType,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
+import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { EXPLORER_VIEWS, toExplorerDataView } from '../explorerViews';
@@ -89,6 +90,37 @@ describe('explorerViews', () => {
 					],
 				},
 			},
+		});
+	});
+
+	it('sends a list without the grouping a chart left in the query', () => {
+		const grouped: Query = {
+			...initialQueriesMap.traces,
+			builder: {
+				...initialQueriesMap.traces.builder,
+				queryData: initialQueriesMap.traces.builder.queryData.map((data) => ({
+					...data,
+					groupBy: [
+						{ key: 'service.name', dataType: DataTypes.String, type: 'resource' },
+					],
+					having: { expression: 'count() > 5' },
+				})),
+			},
+		};
+
+		const view = toExplorerDataView({
+			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.traces] ?? { key: '' },
+			panelType: PANEL_TYPES.LIST,
+			stagedQuery: grouped,
+		});
+
+		expect(view.query?.compositeQuery).toMatchObject({
+			queries: [
+				{
+					type: 'builder_query',
+					spec: { name: 'A', groupBy: undefined, having: undefined },
+				},
+			],
 		});
 	});
 

@@ -4,10 +4,15 @@ import {
 	KnownAssistantSurfaceDTO,
 } from '@signozhq/noz-client';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
-import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
+import {
+	initialQueriesMap,
+	initialQueryAIWithType,
+	PANEL_TYPES,
+} from 'constants/queryBuilder';
 import { makeView } from 'container/SavedViews/__tests__/savedViewsTestUtils';
 import { useActiveSavedView } from 'container/SavedViews/hooks/useActiveSavedView';
 import { AllTheProviders, renderHook } from 'tests/test-utils';
+import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
 
 import { snapshotAssistantContext } from '../../store/usePageContextStore';
@@ -25,12 +30,14 @@ function explorerView(): DataViewDTO | undefined {
 	})?.state?.dataViews?.[0];
 }
 
-function renderExplorer(panelType: PANEL_TYPES): void {
-	renderHook(() => useExplorerAssistantContext(SavedviewtypesSourceDTO.logs), {
+function renderExplorer(
+	panelType: PANEL_TYPES,
+	source: SavedviewtypesSourceDTO = SavedviewtypesSourceDTO.logs,
+	stagedQuery: Query = initialQueriesMap.logs,
+): void {
+	renderHook(() => useExplorerAssistantContext(source), {
 		wrapper: ({ children }): JSX.Element => (
-			<AllTheProviders
-				queryBuilderOverrides={{ stagedQuery: initialQueriesMap.logs, panelType }}
-			>
+			<AllTheProviders queryBuilderOverrides={{ stagedQuery, panelType }}>
 				{children}
 			</AllTheProviders>
 		),
@@ -76,5 +83,19 @@ describe('useExplorerAssistantContext', () => {
 
 		expect(explorerView()).toMatchObject({ shape: DataShapeDTO.timeseries });
 		expect(explorerView()?.visibleFields).toBeUndefined();
+	});
+
+	it("sends the AI explorer's Trace view columns", () => {
+		renderExplorer(
+			PANEL_TYPES.TRACE,
+			SavedviewtypesSourceDTO.ai_observability,
+			initialQueryAIWithType,
+		);
+
+		expect(explorerView()?.visibleFields?.slice(0, 3)).toStrictEqual([
+			{ name: 'trace_id' },
+			{ name: 'service.name', fieldContext: 'resource' },
+			{ name: 'root_span_name' },
+		]);
 	});
 });

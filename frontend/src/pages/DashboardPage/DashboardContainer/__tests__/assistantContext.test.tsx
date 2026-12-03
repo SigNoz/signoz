@@ -6,6 +6,7 @@ import {
 import {
 	type DashboardtypesGettableDashboardV2DTO,
 	DashboardtypesSourceDTO,
+	DashboardtypesVariableEnvelopeGithubComSigNozSignozPkgTypesDashboardtypesTextVariableSpecDTOKind as TextVariableKind,
 } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { render } from 'tests/test-utils';
@@ -76,7 +77,12 @@ function dashboard(
 			duration: '1h',
 			layouts: [],
 			panels: {},
-			variables: [],
+			variables: [
+				{
+					kind: TextVariableKind.TextVariable,
+					spec: { name: 'env', value: '', display: { name: 'env' } },
+				},
+			],
 		},
 	};
 }

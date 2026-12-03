@@ -76,6 +76,7 @@ function DashboardContainer({
 		dashboardId: dashboard.id,
 		title: name,
 		isSystem: dashboard.source === DashboardtypesSourceDTO.system,
+		variables: dashboard.spec?.variables,
 	});
 
 	const staleCheck = useDashboardStaleCheck(dashboard, refetch);
