@@ -17,7 +17,8 @@
 	width: 100%;
 	display: flex;
 	justify-content: space-between;
-	padding: 0 var(--spacing-4);
+	align-items: center;
+	padding: var(--spacing-4);
 }
 
 .queryToolbarLeft {
@@ -28,7 +29,6 @@
 	display: flex;
 	align-items: center;
 	gap: var(--spacing-4);
-	margin: var(--spacing-4) 0;
 }
 
 .actionsRow {
