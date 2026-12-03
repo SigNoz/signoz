@@ -1,13 +1,16 @@
-import { useMemo } from 'react';
-import { type TimeRangeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
+import { KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
-import { usePanelAssistantPath } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelAssistantPath';
 import type { PanelQueryTimeOverride } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
-import { hasPanelQueryChanged } from 'pages/DashboardPage/DashboardContainer/utils/panelAssistantNode';
+import {
+	hasPanelQueryChanged,
+	toPanelNode,
+	toViewTimeRange,
+} from 'pages/DashboardPage/DashboardContainer/utils/panelAssistantNode';
 import { useGlobalTimeStore } from 'store/globalTime';
 
 interface ViewPanelAssistantPathInput {
@@ -28,28 +31,20 @@ export function useViewPanelAssistantPath({
 	interval,
 	timeWindow,
 }: ViewPanelAssistantPathInput): void {
-	const pageInterval = useGlobalTimeStore((state) => state.selectedTime);
-	const isQueryChanged = useMemo(
-		() => hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
-		[panel.spec.queries, draft.spec.queries],
-	);
-	const time: TimeRangeDTO | undefined =
-		interval === pageInterval
-			? undefined
-			: {
-					mode: 'range',
-					startMs: timeWindow.startMs,
-					endMs: timeWindow.endMs,
-					...(interval === 'custom' ? {} : { preset: interval }),
-				};
+	const pageTime = useGlobalTimeStore((state) => state.selectedTime);
 
-	usePanelAssistantPath({
-		panelId,
-		spec: draft.spec,
-		view: {
-			key: KnownDataViewKeyDTO.panel_chart,
-			withQuery: isQueryChanged,
-			time,
-		},
+	useAssistantContext({
+		path: () => [
+			toPanelNode({
+				panelId,
+				spec: draft.spec,
+				view: {
+					key: KnownDataViewKeyDTO.panel_chart,
+					withQuery: hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
+					time: toViewTimeRange(interval, timeWindow, pageTime),
+				},
+			}),
+		],
+		focused: true,
 	});
 }

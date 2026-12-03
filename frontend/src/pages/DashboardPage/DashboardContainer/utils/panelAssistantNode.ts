@@ -10,14 +10,20 @@ import type {
 	DashboardtypesQueryDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { toDataShape } from 'container/AIAssistant/pageContext/utils/dataShapes';
+import type {
+	CustomTimeType,
+	Time,
+} from 'container/TopNav/DateTimeSelectionV2/types';
 import { isEqual } from 'lodash-es';
+import { NANO_SECOND_MULTIPLIER, parseCustomTimeRange } from 'store/globalTime';
 
 import { getBuilderQueries } from '../Panels/utils/getBuilderQueries';
 import { toPanelType } from '../Panels/types/panelKind';
+import type { PanelQueryTimeOverride } from '../hooks/usePanelQuery';
 import { toQueryEnvelopes } from '../queryV5/buildQueryRangeRequest';
 import { panelTypeToRequestType } from '../queryV5/persesQueryAdapters';
 
-interface PanelViewInput {
+export interface PanelViewInput {
 	key: KnownDataViewKeyDTO.panel_chart | KnownDataViewKeyDTO.panel_preview;
 	/** Send the query the panel ran; the model reads a saved panel's query from the dashboard. */
 	withQuery: boolean;
@@ -97,4 +103,23 @@ export function hasPanelQueryChanged(
 	shown: DashboardtypesQueryDTO[],
 ): boolean {
 	return !isEqual(toQueryEnvelopes(saved), toQueryEnvelopes(shown));
+}
+
+/** A view's own window, absent when it shows the page's; a custom page range is `<minNs>||_||<maxNs>`. */
+export function toViewTimeRange(
+	interval: Time | CustomTimeType,
+	{ startMs, endMs }: PanelQueryTimeOverride,
+	pageTime: string,
+): TimeRangeDTO | undefined {
+	if (interval !== 'custom') {
+		return interval === pageTime
+			? undefined
+			: { mode: 'range', startMs, endMs, preset: interval };
+	}
+	const page = parseCustomTimeRange(pageTime);
+	const isPageWindow =
+		!!page &&
+		Math.floor(page.minTime / NANO_SECOND_MULTIPLIER) === startMs &&
+		Math.floor(page.maxTime / NANO_SECOND_MULTIPLIER) === endMs;
+	return isPageWindow ? undefined : { mode: 'range', startMs, endMs };
 }

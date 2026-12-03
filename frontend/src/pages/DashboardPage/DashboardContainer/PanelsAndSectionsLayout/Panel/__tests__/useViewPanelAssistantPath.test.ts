@@ -16,6 +16,10 @@ import type {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
+import {
+	createCustomTimeRange,
+	NANO_SECOND_MULTIPLIER,
+} from 'store/globalTime';
 import { defaultGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import { renderHook } from 'tests/test-utils';
 
@@ -111,6 +115,19 @@ describe('useViewPanelAssistantPath', () => {
 				},
 			},
 		});
+	});
+
+	it("sends no window while the modal shows the page's custom range", () => {
+		defaultGlobalTimeStore.setState({
+			selectedTime: createCustomTimeRange(
+				WINDOW.startMs * NANO_SECOND_MULTIPLIER,
+				WINDOW.endMs * NANO_SECOND_MULTIPLIER,
+			),
+		});
+
+		renderView(SAVED_PANEL, 'custom');
+
+		expect(chartView()).toStrictEqual(CHART);
 	});
 
 	it.each([
