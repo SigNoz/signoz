@@ -8,8 +8,10 @@ import type { GlobalMockArgs } from '@/storybook/globals';
 import QuickFilters from '../QuickFilters';
 import {
 	dirtySettings,
+	hoverTruncatedTitle,
 	openQueryPicker,
 	openSettings,
+	showsLongFilterNames,
 } from './__story_mockdata__/quickFilters.play';
 import {
 	checkboxConfig,
@@ -18,6 +20,8 @@ import {
 	handlers,
 	LONG_FILTER_VALUES,
 	loadingFiltersHandlers,
+	longFilterNameHandlers,
+	longTitleConfig,
 	MANY_FILTER_VALUES,
 	queryBuilder,
 	selectedServiceQueryBuilder,
@@ -61,6 +65,12 @@ type GlobalArgsStory = StoryObj<
 /** Interaction: the settings panel is opened through the admin settings control. */
 export const SettingsOpen: GlobalArgsStory = {
 	play: openSettings,
+};
+
+/** Settings with filter names wider than the panel: each name is cut with an ellipsis and its action stays in view. */
+export const SettingsLongFilterNames: GlobalArgsStory = {
+	parameters: { msw: { handlers: longFilterNameHandlers } },
+	play: showsLongFilterNames,
 };
 
 /** Mutation: changing the settings list reveals the fixed save and discard footer. */
@@ -157,6 +167,15 @@ export const Tooltips: GlobalArgsStory = {
 			],
 		},
 	},
+};
+
+/** A section title too long for the rail: hovering it shows the full title once. */
+export const TruncatedTitle: GlobalArgsStory = {
+	args: { config: longTitleConfig },
+	parameters: {
+		msw: { handlers: [noSavedFiltersHandler, ...handlers] },
+	},
+	play: hoverTruncatedTitle,
 };
 
 const [firstQuery] = queryBuilder.currentQuery.builder.queryData;

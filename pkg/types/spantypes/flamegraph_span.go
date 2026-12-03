@@ -73,11 +73,12 @@ func NewFlamegraphSpanFromStorable(s *StorableSpan, level int64, selectFields []
 		return span
 	}
 	var attributes map[string]any
+	resource := s.Resource()
 	var scopeFields []string
 	for _, field := range selectFields {
 		switch field.FieldContext {
 		case telemetrytypes.FieldContextResource:
-			if v, ok := s.ResourcesString[field.Name]; ok && v != "" {
+			if v, ok := resource[field.Name]; ok && v != "" {
 				span.Resource[field.Name] = v
 			}
 		case telemetrytypes.FieldContextAttribute:

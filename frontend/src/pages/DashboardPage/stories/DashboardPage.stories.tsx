@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import * as monaco from 'monaco-editor';
+import { monaco } from 'lib/monaco/setup';
 import ROUTES from 'constants/routes';
 import { renderAtRoute } from '@/storybook/renderAtRoute';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
@@ -118,6 +118,11 @@ export const PanelQueryError: Story = {
  */
 export const DefaultTimeRange: Story = {
 	args: { duration: '6h' },
+};
+
+/** A dashboard whose image is a bundled logo, beside its name in the header. */
+export const Logo: Story = {
+	args: { image: '/assets/Logos/kubernetes' },
 };
 
 /** The panels mid-fetch, with the header, variable bar and grid already laid out. */

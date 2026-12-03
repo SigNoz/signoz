@@ -310,6 +310,3 @@ export type SectionEditorProps<K extends SectionKind> = {
 } & (K extends ControlledSectionKind
 	? { controls: SectionControls[K] }
 	: unknown);
-
-export type SectionControlsOf<K extends SectionKind> =
-	K extends ControlledSectionKind ? SectionControls[K] : undefined;

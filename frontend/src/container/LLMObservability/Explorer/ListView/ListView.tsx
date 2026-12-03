@@ -14,7 +14,6 @@ import logEvent from 'api/common/logEvent';
 import ListViewOrderBy from 'components/OrderBy/ListViewOrderBy';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import { initialQueryAIWithType, PANEL_TYPES } from 'constants/queryBuilder';
@@ -38,6 +37,7 @@ import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 
+import AIExplorerActions from '../AIExplorerActions/AIExplorerActions';
 import TraceExplorerControls from '../Controls';
 import { getListViewQuery } from '../explorerUtils';
 import { PER_PAGE_OPTIONS, TIMESTAMP_FIELD } from './configs';
@@ -144,7 +144,6 @@ function ListView({
 				selectColumns,
 			},
 		},
-		ENTITY_VERSION_V5,
 		{
 			queryKey,
 			enabled:
@@ -213,6 +212,10 @@ function ListView({
 	return (
 		<div className={styles.container}>
 			<div className="trace-explorer-controls">
+				<AIExplorerActions
+					panelType={PANEL_TYPES.LIST}
+					selectColumns={selectColumns}
+				/>
 				<div className="order-by-container">
 					<div className="order-by-label">
 						Order by <Minus size={14} /> <ArrowUp10 size={14} />
