@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
 import { Bookmark, ChartColumnBig, List, ScrollText } from '@signozhq/icons';
@@ -6,6 +6,7 @@ import { Skeleton } from 'antd';
 import cx from 'classnames';
 import { DetailsHeader, DetailsPanelDrawer } from 'components/DetailsPanel';
 import { HeaderAction } from 'components/DetailsPanel/DetailsHeader/DetailsHeader';
+import HeaderActions from 'components/DetailsPanel/DetailsHeader/HeaderActions';
 import { DetailsPanelState } from 'components/DetailsPanel/types';
 import { QueryParams } from 'constants/query';
 import {
@@ -516,11 +517,9 @@ function SpanDetailsPanel({
 				onClose={panelState.close}
 				title="Span details"
 				headerSuffix={
-					headerActions.length > 0
-						? headerActions.map((action) => (
-								<Fragment key={action.key}>{action.component}</Fragment>
-							))
-						: undefined
+					headerActions.length > 0 ? (
+						<HeaderActions actions={headerActions} />
+					) : undefined
 				}
 				loading={!selectedSpan}
 				testId="span-details-drawer"

@@ -370,9 +370,15 @@ func TestStatementBuilder_WithoutMetadata(t *testing.T) {
 }
 
 func TestStatementBuilder_KnownResourceFields(t *testing.T) {
-	keysMap := map[string][]*telemetrytypes.TelemetryFieldKey{}
-	for name, field := range audittelemetryschema.ResourceFields {
-		keysMap[name] = []*telemetrytypes.TelemetryFieldKey{&field}
+	keysMap := map[string][]*telemetrytypes.TelemetryFieldKey{
+		"signoz.resource.kind": {
+			{
+				Name:          "signoz.resource.kind",
+				Signal:        telemetrytypes.SignalLogs,
+				FieldContext:  telemetrytypes.FieldContextResource,
+				FieldDataType: telemetrytypes.FieldDataTypeString,
+			},
+		},
 	}
 	statementBuilder := newTestAuditStatementBuilder(t, keysMap)
 	ctx := context.Background()

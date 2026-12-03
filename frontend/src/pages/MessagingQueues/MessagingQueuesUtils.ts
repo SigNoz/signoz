@@ -162,9 +162,6 @@ export function getWidgetQuery({
 	};
 }
 
-export const convertToNanoseconds = (timestamp: number): bigint =>
-	BigInt((timestamp * 1e9).toFixed(0));
-
 export const getCustomTimeRangeWindowSweepInMS = (
 	customTimeRangeWindowForCoRelation: string | undefined,
 ): number => {
