@@ -1,6 +1,7 @@
-import { EditorModeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
+import { EditorModeDTO } from '@signozhq/noz-client';
 import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import { usePanelAssistantPath } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelAssistantPath';
+import type { PanelViewInput } from 'pages/DashboardPage/DashboardContainer/utils/panelAssistantNode';
 
 interface PanelEditorAssistantPathInput {
 	panelId: string;
@@ -8,8 +9,8 @@ interface PanelEditorAssistantPathInput {
 	isDirty: boolean;
 	/** The draft; its queries are the ones the preview ran. */
 	spec: DashboardtypesPanelSpecDTO;
-	/** A text panel has no preview query. */
-	hasPreview: boolean;
+	/** Absent for a text panel, which has no preview query. */
+	view?: PanelViewInput;
 }
 
 /** Adds the panel being edited; a new panel has no id yet and always counts as unsaved. */
@@ -18,14 +19,12 @@ export function usePanelEditorAssistantPath({
 	isNew,
 	isDirty,
 	spec,
-	hasPreview,
+	view,
 }: PanelEditorAssistantPathInput): void {
 	usePanelAssistantPath({
 		panelId: isNew ? undefined : panelId,
 		spec,
-		view: hasPreview
-			? { key: KnownDataViewKeyDTO.panel_preview, withQuery: true }
-			: undefined,
+		view,
 		editor: {
 			mode: isNew ? EditorModeDTO.create : EditorModeDTO.edit,
 			dirty: isNew || isDirty,
