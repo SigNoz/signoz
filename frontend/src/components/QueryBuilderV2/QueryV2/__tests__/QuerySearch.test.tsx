@@ -227,7 +227,8 @@ describe('QuerySearch (Integration with Real CodeMirror)', () => {
 	});
 
 	it('leaves no unhandled rejection when the key suggestions request fails', async () => {
-		const unhandled = jest.fn();
+		const unhandled =
+			jest.fn() as jest.MockedFunction<NodeJS.UnhandledRejectionListener>;
 		process.on('unhandledRejection', unhandled);
 		const mockedGetKeys = jest.mocked(getFieldKeySuggestions);
 		mockedGetKeys.mockClear();
