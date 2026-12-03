@@ -1,8 +1,18 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import * as panelTypesQueryParamHooks from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { getSurface } from 'container/AIAssistant/pageContext/utils/routeSurfaces';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
-import { fireEvent, render, screen } from 'tests/test-utils';
+import {
+	fireEvent,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import LogsExplorer from '../index';
 
@@ -75,6 +85,20 @@ jest.mock('providers/preferences/sync/usePreferenceSync', () => ({
 	}),
 }));
 
+function assistantSurface(): KnownAssistantSurfaceDTO | null {
+	return getSurface(
+		{ pathname: ROUTES.LOGS_EXPLORER, search: '' },
+		useAssistantPageStore.getState().screen,
+	);
+}
+
+function explorerViewKeys(): string[] | undefined {
+	return snapshotAssistantContext({
+		surface: KnownAssistantSurfaceDTO.logexplorer,
+		activeViewPath: [],
+	})?.state?.dataViews?.map(({ key }) => key);
+}
+
 function page(): JSX.Element {
 	return (
 		<PreferenceContextProvider>
@@ -108,6 +132,19 @@ describe('Logs Explorer live mode', () => {
 		rerender(page());
 
 		expect(screen.getByTestId('live-state')).toHaveTextContent('not-live');
+	});
+
+	it('puts the assistant on live logs, without the explorer view, while live mode is on', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		panelTypeSpy.mockReturnValue(PANEL_TYPES.LIST);
+		render(page(), undefined, { initialRoute: ROUTES.LOGS_EXPLORER });
+		expect(assistantSurface()).toBe(KnownAssistantSurfaceDTO.logexplorer);
+		expect(explorerViewKeys()).toStrictEqual(['log_explorer']);
+
+		await user.click(screen.getByTestId('go-live'));
+
+		expect(assistantSurface()).toBe(KnownAssistantSurfaceDTO.loglive);
+		expect(explorerViewKeys()).toBeUndefined();
 	});
 
 	it('stays on while the url keeps the list tab', () => {

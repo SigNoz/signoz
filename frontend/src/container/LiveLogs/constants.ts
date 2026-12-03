@@ -50,3 +50,24 @@ export const idObject: BaseAutocompleteData = {
 	type: '',
 	dataType: DataTypes.String,
 };
+
+export const LIVE_LOGS_FORMAT_ITEMS = [
+	{
+		key: 'raw',
+		label: 'Raw',
+		data: {
+			title: 'max lines per row',
+		},
+	},
+	{
+		key: 'list',
+		label: 'Default',
+	},
+	{
+		key: 'table',
+		label: 'Column',
+		data: {
+			title: 'columns',
+		},
+	},
+];
