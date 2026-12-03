@@ -12,7 +12,7 @@ import { toDistributionFieldOptions } from './distributionFieldOptions';
 
 import Styles from './DistributionFieldSelect.module.scss';
 
-/** A logs or traces heatmap's aggregation: the one numeric field it buckets. */
+/** A logs or traces heatmap or distribution's aggregation: the one numeric field it buckets. */
 export default function DistributionFieldSelect({
 	queryData,
 	onChange,
@@ -54,6 +54,8 @@ export default function DistributionFieldSelect({
 				value={selectedField || undefined}
 				onChange={(field): void => onChange?.(field ?? '')}
 				allowClear
+				// Log keys are discovered from ingested data, so a field may not be listed yet.
+				allowCreate={(field): string => `Use "${field}"`}
 				placeholder={getDistributionFieldPlaceholder(queryData.dataSource)}
 				searchInputProps={{
 					placeholder: 'Search numeric fields',

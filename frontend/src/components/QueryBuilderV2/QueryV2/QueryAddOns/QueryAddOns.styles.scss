@@ -292,6 +292,11 @@
 
 		box-sizing: border-box;
 		position: relative;
+
+		&.full-row {
+			grid-column: 1 / -1;
+		}
+
 		.cm-placeholder {
 			font-size: 12px !important;
 		}

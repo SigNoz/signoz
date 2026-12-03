@@ -4,7 +4,32 @@ import {
 	type TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
-export type { QueryBuilderFieldsConfig } from 'components/QueryBuilderV2/queryBuilderFields.types';
+import type { QueryBuilderFieldsConfig } from 'components/QueryBuilderV2/queryBuilderFields.types';
+import { mergeQueryBuilderFieldsConfig } from 'components/QueryBuilderV2/queryBuilderFields.utils';
+
+export type { QueryBuilderFieldsConfig };
+
+/** Narrowing applied over a kind's `queryBuilderFields` while the builder points at that signal. */
+export type QueryBuilderFieldsBySignal = Partial<
+	Record<TelemetrytypesSignalDTO, QueryBuilderFieldsConfig>
+>;
+
+/** A kind's builder narrowing with its `signal` overrides on top. */
+export function getQueryBuilderFields(
+	{
+		queryBuilderFields,
+		queryBuilderFieldsBySignal,
+	}: {
+		queryBuilderFields: QueryBuilderFieldsConfig;
+		queryBuilderFieldsBySignal?: QueryBuilderFieldsBySignal;
+	},
+	signal?: TelemetrytypesSignalDTO,
+): QueryBuilderFieldsConfig | undefined {
+	return mergeQueryBuilderFieldsConfig(
+		queryBuilderFields,
+		signal ? queryBuilderFieldsBySignal?.[signal] : undefined,
+	);
+}
 
 /**
  * How a kind's query-range request is shaped. Declared per-kind in
