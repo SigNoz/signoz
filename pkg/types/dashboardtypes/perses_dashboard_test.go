@@ -3212,3 +3212,156 @@ func TestNewDashboardV2RejectsReservedName(t *testing.T) {
 		})
 	}
 }
+
+func wrapTimeSeriesPanelSpec(kind, panelSpec string) []byte {
+	return []byte(`{
+		"variables": [],
+		"panels": {
+			"p1": {
+				"kind": "Panel",
+				"spec": {
+					"links": [],
+					"plugin": {"kind": "` + kind + `", "spec": ` + panelSpec + `},
+					"queries": [{"kind": "time_series", "spec": {"plugin": {"kind": "signoz/PromQLQuery", "spec": {"name": "A", "query": "up"}}}}]
+				}
+			}
+		},
+		"links": [],
+		"layouts": []
+	}`)
+}
+
+func TestMultipleYAxesPanelSpec(t *testing.T) {
+	d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec("signoz/TimeSeriesPanel", `{
+		"formatting": {"unit": "reqps"},
+		"axes": {
+			"softMin": 0,
+			"side": "left",
+			"secondary": [
+				{"id": "lat", "unit": "ms", "side": "right", "softMin": 0, "softMax": 1000, "series": ["B", "C.p99(duration_ms)"], "chartAppearance": {"lineInterpolation": "step_after"}},
+				{"id": "pct", "unit": "percent", "isLogScale": true, "series": ["F1"], "chartAppearance": {"lineStyle": "dashed"}}
+			]
+		},
+		"thresholds": [
+			{"value": 1000, "color": "#25E192", "label": "Capacity"},
+			{"value": 500, "color": "#F1575F", "label": "p99 SLO", "axis": "lat"},
+			{"value": 0.8, "unit": "s", "color": "#F1575F", "axis": "lat"}
+		]
+	}`))
+	require.NoError(t, err)
+
+	spec := d.Panels["p1"].Spec.Plugin.Spec.(*TimeSeriesPanelSpec)
+	softMin, softMax := float64(0), float64(1000)
+	stepAfter, dashed := LineInterpolationStepAfter, LineStyleDashed
+	assert.Equal(t, Axes{
+		SoftMin: &softMin,
+		Side:    AxisSideLeft,
+		Secondary: []SecondaryAxis{
+			{ID: "lat", Unit: "ms", Side: SecondaryAxisSideRight, SoftMin: &softMin, SoftMax: &softMax, Series: []string{"B", "C.p99(duration_ms)"}, ChartAppearance: &AxisChartAppearance{LineInterpolation: &stepAfter}},
+			{ID: "pct", Unit: "percent", IsLogScale: true, Series: []string{"F1"}, ChartAppearance: &AxisChartAppearance{LineStyle: &dashed}},
+		},
+	}, spec.Axes)
+	assert.Equal(t, "right", spec.Axes.Secondary[1].Side.ValueOrDefault(), "expected secondary axis side default right")
+	assert.Equal(t, []AxisThreshold{
+		{ThresholdWithLabel: ThresholdWithLabel{Value: 1000, Color: "#25E192", Label: "Capacity"}},
+		{ThresholdWithLabel: ThresholdWithLabel{Value: 500, Color: "#F1575F", Label: "p99 SLO"}, Axis: "lat"},
+		{ThresholdWithLabel: ThresholdWithLabel{Value: 0.8, Unit: "s", Color: "#F1575F"}, Axis: "lat"},
+	}, spec.Thresholds)
+
+	// Enum zero values marshal as their defaults, so the round trip is compared as JSON.
+	stored, err := json.Marshal(d)
+	require.NoError(t, err)
+	reread, err := unmarshalDashboard(stored)
+	require.NoError(t, err)
+	restored, err := json.Marshal(reread)
+	require.NoError(t, err)
+	assert.JSONEq(t, string(stored), string(restored))
+}
+
+// Without side or secondary the axes read as one left axis; a threshold without axis sits on it.
+func TestMultipleYAxesDefaults(t *testing.T) {
+	for _, kind := range []string{"signoz/TimeSeriesPanel", "signoz/AreaChartPanel", "signoz/BarChartPanel"} {
+		t.Run(kind, func(t *testing.T) {
+			d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(kind, `{"axes": {"softMin": 0, "isLogScale": true}, "thresholds": [{"value": 1, "color": "red"}]}`))
+			require.NoError(t, err)
+
+			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
+			require.NoError(t, err)
+			assert.Contains(t, string(stored), `"side":"left"`)
+			assert.Contains(t, string(stored), `"secondary":null`)
+			assert.Contains(t, string(stored), `"axis":""`)
+		})
+	}
+}
+
+func TestInvalidateMultipleYAxesValues(t *testing.T) {
+	testCases := []struct {
+		name                   string
+		panelKind              string
+		panelSpec              string
+		expectedErrorSubstring string
+	}{
+		{
+			name:                   "SecondaryID_Missing",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"unit": "ms"}]}}`,
+			expectedErrorSubstring: "Field validation for 'ID' failed on the 'required' tag",
+		},
+		{
+			name:                   "SecondaryID_Duplicate",
+			panelKind:              "signoz/AreaChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a"}, {"id": "a"}]}}`,
+			expectedErrorSubstring: `axes.secondary[1].id "a" is already used by another axis`,
+		},
+		{
+			name:                   "SeriesKey_OnTwoAxes",
+			panelKind:              "signoz/BarChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "series": ["B"]}, {"id": "b", "series": ["C", "B"]}]}}`,
+			expectedErrorSubstring: `axes.secondary[1].series: "B" is already on axis "a"`,
+		},
+		{
+			name:                   "ThresholdAxis_Unknown",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a"}]}, "thresholds": [{"value": 1, "color": "red", "axis": "b"}]}`,
+			expectedErrorSubstring: `thresholds[0].axis "b" matches no axes.secondary id`,
+		},
+		{
+			name:                   "AxisSide_Unknown",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"side": "top"}}`,
+			expectedErrorSubstring: "invalid axis side \"top\": must be `left` or `right`",
+		},
+		{
+			name:                   "AxisSide_ExplicitEmpty",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"side": ""}}`,
+			expectedErrorSubstring: "invalid axis side \"\": must be `left` or `right`",
+		},
+		{
+			name:                   "SecondaryAxisSide_Unknown",
+			panelKind:              "signoz/AreaChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "side": "top"}]}}`,
+			expectedErrorSubstring: "invalid secondary axis side \"top\": must be `right` or `left`",
+		},
+		{
+			name:                   "SecondaryAppearance_ExplicitEmptyLineStyle",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "chartAppearance": {"lineStyle": ""}}]}}`,
+			expectedErrorSubstring: "invalid line style \"\": must be `solid` or `dashed`",
+		},
+		{
+			name:                   "SecondaryAppearance_UnknownField",
+			panelKind:              "signoz/TimeSeriesPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "chartAppearance": {"showPoints": true}}]}}`,
+			expectedErrorSubstring: "unknown field",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := unmarshalDashboard(wrapTimeSeriesPanelSpec(testCase.panelKind, testCase.panelSpec))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErrorSubstring, "unexpected error message: %s", err.Error())
+		})
+	}
+}

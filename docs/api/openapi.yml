@@ -4209,9 +4209,10 @@ components:
           - $ref: '#/components/schemas/DashboardtypesLegend'
           description: Legend placement and series colors.
         thresholds:
-          description: Horizontal reference lines drawn at fixed values.
+          description: Horizontal reference lines drawn at fixed values, each on the
+            primary axis or a secondary axis it names.
           items:
-            $ref: '#/components/schemas/DashboardtypesThresholdWithLabel'
+            $ref: '#/components/schemas/DashboardtypesAxisThreshold'
           nullable: true
           type: array
         visualization:
@@ -4248,6 +4249,19 @@ components:
         isLogScale:
           description: Whether the Y axis uses a logarithmic scale.
           type: boolean
+        secondary:
+          description: Further Y axes. Series on none of them use the primary axis.
+            Axes on one side stack outward in array order; only the primary axis draws
+            gridlines.
+          items:
+            $ref: '#/components/schemas/DashboardtypesSecondaryAxis'
+          nullable: true
+          type: array
+        side:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesAxisSide'
+          description: 'The plot edge the primary Y axis is drawn on: left (default)
+            or right.'
         softMax:
           description: The highest value the Y axis always shows; data above it still
             extends the axis. Null fits the data.
@@ -4259,6 +4273,18 @@ components:
           nullable: true
           type: number
       type: object
+    DashboardtypesAxisChartAppearance:
+      properties:
+        lineInterpolation:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineInterpolation'
+          description: 'How points are joined: linear, spline, step_after or step_before.
+            Omit to inherit the panel.'
+        lineStyle:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLineStyle'
+          description: 'The line stroke: solid or dashed. Omit to inherit the panel.'
+      type: object
     DashboardtypesAxisScale:
       enum:
       - auto
@@ -4266,6 +4292,38 @@ components:
       - log
       - symlog
       type: string
+    DashboardtypesAxisSide:
+      enum:
+      - left
+      - right
+      type: string
+    DashboardtypesAxisThreshold:
+      properties:
+        axis:
+          description: Id of the secondary axis the line is drawn on. Empty means
+            the primary axis.
+          type: string
+        color:
+          description: 'The CSS color of the line, for example #F1575F, which matches
+            the SigNoz red preset; CSS named colors such as red also work.'
+          type: string
+        label:
+          description: The caption shown on the line.
+          type: string
+        unit:
+          description: The unit id of value, such as ms or percent. Empty means the
+            panel's unit, or the column's unit for a table threshold. Prefer the panel's
+            unit; a different unit works only when it converts to it, such as s against
+            a panel in ms.
+          type: string
+        value:
+          description: The value the line is drawn at, in unit.
+          format: double
+          type: number
+      required:
+      - value
+      - color
+      type: object
     DashboardtypesBarChartPanelSpec:
       properties:
         axes:
@@ -4281,9 +4339,10 @@ components:
           - $ref: '#/components/schemas/DashboardtypesLegend'
           description: Legend placement and series colors.
         thresholds:
-          description: Horizontal reference lines drawn at fixed values.
+          description: Horizontal reference lines drawn at fixed values, each on the
+            primary axis or a secondary axis it names.
           items:
-            $ref: '#/components/schemas/DashboardtypesThresholdWithLabel'
+            $ref: '#/components/schemas/DashboardtypesAxisThreshold'
           nullable: true
           type: array
         visualization:
@@ -6240,6 +6299,55 @@ components:
       - value
       - color
       type: object
+    DashboardtypesSecondaryAxis:
+      properties:
+        chartAppearance:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesAxisChartAppearance'
+          description: Set fields override the panel's chartAppearance for every series
+            on this axis. Bar ignores it.
+        id:
+          description: Unique within the panel; thresholds[].axis refers to it.
+          type: string
+        isLogScale:
+          description: Whether the axis uses a logarithmic scale.
+          type: boolean
+        series:
+          description: 'Column keys drawn on this axis: the query name for a builder
+            query with one aggregation (A), the query name dotted with the aggregation
+            expression for several (A.p99(duration_nano)), or a formula name (F1).
+            A key may appear on one axis only; a key the query no longer produces
+            is ignored.'
+          items:
+            type: string
+          nullable: true
+          type: array
+        side:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesSecondaryAxisSide'
+          description: 'The plot edge the axis is drawn on: right (default) or left.'
+        softMax:
+          description: The highest value the axis always shows; data above it still
+            extends the axis. Null fits the data.
+          nullable: true
+          type: number
+        softMin:
+          description: The lowest value the axis always shows; data below it still
+            extends the axis. Null fits the data.
+          nullable: true
+          type: number
+        unit:
+          description: The unit id of the axis and of every series on it, such as
+            ms or percent. Values are labelled in it, not converted.
+          type: string
+      required:
+      - id
+      type: object
+    DashboardtypesSecondaryAxisSide:
+      enum:
+      - right
+      - left
+      type: string
     DashboardtypesSource:
       enum:
       - user
@@ -6416,29 +6524,6 @@ components:
       - text
       - background
       type: string
-    DashboardtypesThresholdWithLabel:
-      properties:
-        color:
-          description: 'The CSS color of the line, for example #F1575F, which matches
-            the SigNoz red preset; CSS named colors such as red also work.'
-          type: string
-        label:
-          description: The caption shown on the line.
-          type: string
-        unit:
-          description: The unit id of value, such as ms or percent. Empty means the
-            panel's unit, or the column's unit for a table threshold. Prefer the panel's
-            unit; a different unit works only when it converts to it, such as s against
-            a panel in ms.
-          type: string
-        value:
-          description: The value the line is drawn at, in unit.
-          format: double
-          type: number
-      required:
-      - value
-      - color
-      type: object
     DashboardtypesTimePreference:
       enum:
       - global_time
@@ -6494,9 +6579,10 @@ components:
           - $ref: '#/components/schemas/DashboardtypesLegend'
           description: Legend placement and series colors.
         thresholds:
-          description: Horizontal reference lines drawn at fixed values.
+          description: Horizontal reference lines drawn at fixed values, each on the
+            primary axis or a secondary axis it names.
           items:
-            $ref: '#/components/schemas/DashboardtypesThresholdWithLabel'
+            $ref: '#/components/schemas/DashboardtypesAxisThreshold'
           nullable: true
           type: array
         visualization:
