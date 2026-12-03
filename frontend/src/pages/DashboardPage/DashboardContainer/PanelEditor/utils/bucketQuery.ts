@@ -43,7 +43,42 @@ const BUCKET_HISTOGRAM_SPACE_AGGREGATION = 'count';
 export function withSingleBucketQuery(
 	builder: Query['builder'],
 ): Query['builder'] {
-	const queryData = builder.queryData.map((query) => ({
+	const { queryData, queryFormulas } = builder;
+	if (!queryData.length) {
+		return builder;
+	}
+
+	if (isLogsOrTraces(queryData[0].dataSource)) {
+		return {
+			...builder,
+			queryData: withSingleEnabledQuery(queryData).map(withBucketCount),
+			queryFormulas: [],
+		};
+	}
+
+	const outputs = [...queryData, ...queryFormulas];
+	const keptIndex = Math.max(
+		0,
+		outputs.findIndex((output) => !output.disabled),
+	);
+	// Only the drawn query takes its axis from `le`; a disabled formula input still
+	// runs as a time series, where its percentile means what it says.
+	return {
+		...builder,
+		queryData: queryData.map((query, index) =>
+			index === keptIndex
+				? withBucketCount({ ...query, disabled: false })
+				: { ...query, disabled: true },
+		),
+		queryFormulas: queryFormulas.map((formula, index) => ({
+			...formula,
+			disabled: queryData.length + index !== keptIndex,
+		})),
+	};
+}
+
+function withBucketCount(query: IBuilderQuery): IBuilderQuery {
+	return {
 		...query,
 		spaceAggregation: withoutPercentile(query.spaceAggregation),
 		aggregations: query.aggregations?.map((aggregation) => ({
@@ -52,34 +87,6 @@ export function withSingleBucketQuery(
 				(aggregation as MetricAggregation).spaceAggregation,
 			),
 		})) as IBuilderQuery['aggregations'],
-	}));
-	if (!queryData.length) {
-		return builder;
-	}
-
-	if (isLogsOrTraces(queryData[0].dataSource)) {
-		return {
-			...builder,
-			queryData: withSingleEnabledQuery(queryData),
-			queryFormulas: [],
-		};
-	}
-
-	const outputs = [...queryData, ...builder.queryFormulas];
-	const keptIndex = Math.max(
-		0,
-		outputs.findIndex((output) => !output.disabled),
-	);
-	return {
-		...builder,
-		queryData: queryData.map((query, index) => ({
-			...query,
-			disabled: index !== keptIndex,
-		})),
-		queryFormulas: builder.queryFormulas.map((formula, index) => ({
-			...formula,
-			disabled: queryData.length + index !== keptIndex,
-		})),
 	};
 }
 

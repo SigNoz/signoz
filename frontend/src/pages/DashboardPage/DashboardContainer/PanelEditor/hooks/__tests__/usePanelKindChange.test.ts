@@ -10,7 +10,11 @@ import {
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { rebuildBuilderForPanelType } from 'lib/query/panelQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+import type {
+	IBuilderQuery,
+	Query,
+} from 'types/api/queryBuilder/queryBuilderData';
+import type { MetricAggregation } from 'types/api/v5/queryRange';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource } from 'types/common/queryBuilder';
 import { act, renderHook } from 'tests/test-utils';
@@ -84,7 +88,7 @@ const tracesBuilder = (expression: string): Query['builder'] => ({
 });
 
 const builderWithQueries = (
-	queries: { queryName: string; disabled: boolean }[],
+	queries: (Partial<IBuilderQuery> & { queryName: string; disabled: boolean })[],
 	formulas: { queryName: string; disabled: boolean }[] = [],
 ): Query['builder'] => ({
 	...initialQueriesMap.metrics.builder,
@@ -594,6 +598,46 @@ describe('usePanelKindChange', () => {
 			metricName: 'signoz_latency',
 			spaceAggregation: 'count',
 		});
+	});
+
+	it('keeps the percentile of a disabled formula input when switching to a Heatmap panel', () => {
+		const setSpec = jest.fn();
+		mockUseQueryBuilder.mockReturnValue(
+			builderState(fakeQuery('ts-current', 'builder')),
+		);
+		const p90Latency: MetricAggregation = {
+			metricName: 'signoz_latency',
+			temporality: '',
+			timeAggregation: 'avg',
+			spaceAggregation: 'p90',
+		};
+		mockRebuildBuilder.mockReturnValue(
+			builderWithQueries(
+				[
+					{
+						queryName: 'A',
+						disabled: true,
+						spaceAggregation: 'p90',
+						aggregations: [p90Latency],
+					},
+				],
+				[{ queryName: 'F1', disabled: false }],
+			),
+		);
+
+		const { result } = renderHook(() =>
+			usePanelKindChange({
+				spec: makeSpec('signoz/TimeSeriesPanel', {}, TABLE_QUERIES),
+				panelType: PANEL_TYPES.TIME_SERIES,
+				setSpec,
+			}),
+		);
+		act(() => result.current.onChangePanelKind('signoz/HeatmapPanel'));
+
+		const [persisted] = mockToPerses.mock.calls[0] as [Query];
+		const [queryData] = persisted.builder.queryData;
+		expect(queryData.spaceAggregation).toBe('p90');
+		expect(queryData.aggregations?.[0]).toStrictEqual(p90Latency);
 	});
 
 	it('swaps count back for a percentile when a histogram leaves a Heatmap panel', () => {

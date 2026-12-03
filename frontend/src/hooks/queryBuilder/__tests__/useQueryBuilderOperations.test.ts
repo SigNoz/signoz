@@ -532,7 +532,7 @@ describe('useQueryBuilderOperations - Empty Aggregate Attribute Type', () => {
 			setupMockQueryBuilder('distribution');
 
 			const result = renderHookWithProps({
-				query: { ...defaultMockQuery, disabled: true },
+				query: { ...defaultMockQuery, queryName: 'B', disabled: true },
 				index: 1,
 			});
 			act(() => {
@@ -545,6 +545,7 @@ describe('useQueryBuilderOperations - Empty Aggregate Attribute Type', () => {
 			expect(next.builder.queryData).toHaveLength(1);
 			expect(next.builder.queryData[0]).toEqual(
 				expect.objectContaining({
+					queryName: 'B',
 					dataSource: DataSource.TRACES,
 					disabled: false,
 				}),
