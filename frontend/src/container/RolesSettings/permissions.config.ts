@@ -7,6 +7,7 @@ import {
 	ChartLine,
 	DraftingCompass,
 	FileKey,
+	FileLock,
 	Gauge,
 	Grid3X3,
 	Key,
@@ -15,7 +16,6 @@ import {
 	Logs,
 	Receipt,
 	Route,
-	ScrollText,
 	Shield,
 	TowerControl,
 } from '@signozhq/icons';
@@ -149,7 +149,7 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 	'audit-logs': {
 		label: 'Audit Logs',
 		description: 'Audit log events recorded across the workspace.',
-		icon: ScrollText,
+		icon: FileLock,
 		selectorPlaceholder:
 			'Enter selector as <query-type>/<key>/<value> or <query-type>/* or use wizard...',
 		docsAnchor: 'audit-logs',

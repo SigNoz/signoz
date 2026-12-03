@@ -6,6 +6,7 @@ import { LogsLoading } from 'container/LogsLoading/LogsLoading';
 import { FontSize } from 'container/OptionsMenu/types';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import APIError from 'types/api/error';
+import { ILog } from 'types/api/logs/log';
 import TanStackTable, {
 	RowClickContext,
 	TanStackTableHandle,
@@ -13,7 +14,7 @@ import TanStackTable, {
 
 import { AuditLog } from '../types';
 import { RAW_FIELDS } from '../constants';
-import { asLogRow, getRowHoverColor } from '../utils';
+import { asAuditLog, asLogRow, getRowHoverColor } from '../utils';
 
 import styles from './QueryResults.module.scss';
 import { useAuditLogColumns } from '../hooks/useAuditLogColumns';
@@ -73,6 +74,11 @@ export function QueryResults({
 		virtuosoRef: format === 'table' ? tableRef : listRef,
 	});
 
+	const onSetActiveLog = useCallback(
+		(row: ILog): void => handleSetActiveLog(asAuditLog(row)),
+		[handleSetActiveLog],
+	);
+
 	const getItemContent = useCallback(
 		(_: number, log: AuditLog) => {
 			if (format === 'raw') {
@@ -84,7 +90,7 @@ export function QueryResults({
 							linesPerRow={maxLines}
 							selectedFields={RAW_FIELDS}
 							fontSize={fontSize}
-							onSetActiveLog={(): void => handleSetActiveLog(log)}
+							onSetActiveLog={onSetActiveLog}
 							onClearActiveLog={handleCloseLogDetail}
 						/>
 					</div>
@@ -101,7 +107,7 @@ export function QueryResults({
 							selectedFields={RAW_FIELDS}
 							fontSize={fontSize}
 							onAddToQuery={onAddToQuery}
-							onSetActiveLog={(): void => handleSetActiveLog(log)}
+							onSetActiveLog={onSetActiveLog}
 							onClearActiveLog={handleCloseLogDetail}
 						/>
 					</div>
@@ -114,7 +120,7 @@ export function QueryResults({
 			maxLines,
 			fontSize,
 			activeLog,
-			handleSetActiveLog,
+			onSetActiveLog,
 			handleCloseLogDetail,
 			onAddToQuery,
 		],
