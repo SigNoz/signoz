@@ -6,11 +6,16 @@
 import {
 	Querybuildertypesv5QueryEnvelopeBuilderDTOType,
 	Querybuildertypesv5RequestTypeDTO,
+	type QueryRangeV5200,
+	type Querybuildertypesv5QueryEnvelopeDTO,
 	type Querybuildertypesv5QueryRangeRequestDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { MetricRangePayloadV5 } from 'types/api/v5/queryRange';
 
-import { queryRangeV5ScalarResponse } from '@/storybook/msw/__story_mockdata__/queryRange';
+import {
+	queryRangeV5ScalarResponse,
+	queryRangeV5ScalarResultsResponse,
+} from '@/storybook/msw/__story_mockdata__/queryRange';
 
 import {
 	KAFKA_SERVICES,
@@ -121,48 +126,78 @@ const errorPercentage = (index: number, failing: boolean): number => {
 	return index % 3 === 0 ? seeded(index, 60, 40) : seeded(index, 5, 45);
 };
 
-/**
- * `QueueOverviewResponse` declares each entry's `data` as an array of column
- * objects, but `getTableData` indexes it as a single object and casts the key to
- * get past the compiler, so the builder follows what the page reads.
- */
-export interface QueueOverviewEntry {
-	timestamp: string;
-	data: {
-		service_name: string;
-		span_name: string;
-		messaging_system: string;
-		destination: string;
-		kind_string: string;
-		error_percentage: number;
-		p95_latency: number;
-		throughput: number;
-	};
-}
+const NS_PER_MS = 1e6;
 
+type BuilderSpec = Extract<
+	Querybuildertypesv5QueryEnvelopeDTO,
+	{ type: typeof Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query }
+>['spec'];
+
+const builderSpec = (
+	body: Querybuildertypesv5QueryRangeRequestDTO,
+): BuilderSpec | undefined => {
+	const query = body.compositeQuery?.queries?.find(
+		(envelope) =>
+			envelope.type ===
+			Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query,
+	);
+	return query?.type ===
+		Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query
+		? query.spec
+		: undefined;
+};
+
+/** The table's request is the only one grouped by `messaging.destination`. */
+export const isQueueOverviewRequest = (
+	body: Querybuildertypesv5QueryRangeRequestDTO,
+): boolean =>
+	(builderSpec(body)?.groupBy ?? []).some(
+		({ name }) => name === 'messaging.destination',
+	);
+
+/**
+ * Celery spans carry no `messaging.system` and name their queue on
+ * `messaging.destination`; kafka spans set the system and the topic on
+ * `messaging.destination.name`. The page derives the system and destination
+ * columns from those raw groups.
+ */
 export const queueOverviewResponse = (
 	count: number,
 	system: MessagingSystemFilter,
 	failing: boolean,
-	timestamp: number,
-): QueueOverviewEntry[] =>
-	Array.from({ length: count }, (_unused, index) => {
-		const row = rowFor(index, system);
+): QueryRangeV5200 =>
+	queryRangeV5ScalarResultsResponse([
+		{
+			queryName: 'A',
+			groupBy: [
+				'service.name',
+				'name',
+				'messaging.system',
+				'messaging.destination.name',
+				'messaging.destination',
+				'kind_string',
+			],
+			aggregations: 4,
+			rows: Array.from({ length: count }, (_unused, index) => {
+				const row = rowFor(index, system);
+				const isCelery = row.system === 'celery';
+				const total = Math.round(seeded(index, 400, 6000));
 
-		return {
-			timestamp: new Date(timestamp).toISOString(),
-			data: {
-				service_name: row.service,
-				span_name: row.span,
-				messaging_system: row.system,
-				destination: row.destination,
-				kind_string: row.kind,
-				error_percentage: errorPercentage(index, failing),
-				p95_latency: seeded(index, 80, 900),
-				throughput: seeded(index, 5, 120),
-			},
-		};
-	});
+				return [
+					row.service,
+					row.span,
+					isCelery ? null : row.system,
+					isCelery ? null : row.destination,
+					isCelery ? row.destination : null,
+					row.kind,
+					seeded(index, 80, 900) * NS_PER_MS,
+					total,
+					Math.round((total * errorPercentage(index, failing)) / 100),
+					seeded(index, 5, 120),
+				];
+			}),
+		},
+	]);
 
 /**
  * The three tiles at the top of the detail panel are three `VALUE` requests that
@@ -178,15 +213,7 @@ export const overviewValueResponse = (
 		return null;
 	}
 
-	const query = body.compositeQuery?.queries?.find(
-		(envelope) =>
-			envelope.type ===
-			Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query,
-	);
-	const spec =
-		query?.type === Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query
-			? query.spec
-			: undefined;
+	const spec = builderSpec(body);
 
 	const isError = (spec?.filter?.expression ?? '').includes('has_error');
 	const isLatency = (spec?.aggregations ?? []).some(

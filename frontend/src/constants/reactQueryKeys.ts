@@ -112,6 +112,9 @@ export const REACT_QUERY_KEY = {
 	// Celery Query Keys
 	GET_CELERY_WORKER_COUNT: 'GET_CELERY_WORKER_COUNT',
 
+	// Messaging Queues Query Keys
+	GET_QUEUE_OVERVIEW: 'GET_QUEUE_OVERVIEW',
+
 	// AI Assistant Query Keys
 	AI_ASSISTANT_EMPTY_STATE_CHIPS: 'AI_ASSISTANT_EMPTY_STATE_CHIPS',
 } as const;

@@ -17,6 +17,7 @@ import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import { DataSource, ReduceOperators } from 'types/common/queryBuilder';
+import { isScalarFieldValue } from 'utils/stringUtils';
 import { v4 as uuid } from 'uuid';
 
 export const KAFKA_SETUP_DOC_LINK =
@@ -28,6 +29,12 @@ export function convertToTitleCase(text: string): string {
 		.map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
 		.join(' ');
 }
+
+export const NS_PER_MS = 1e6;
+
+/** A scalar group cell as text; a missing group value is blank. */
+export const toGroupText = (value: unknown): string =>
+	isScalarFieldValue(value) ? String(value) : '';
 
 export type RowData = {
 	key: string | number;

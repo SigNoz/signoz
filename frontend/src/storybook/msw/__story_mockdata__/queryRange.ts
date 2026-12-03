@@ -122,6 +122,47 @@ export const queryRangeV5ScalarTableResponse = ({
 	};
 };
 
+export interface ScalarQueryResult {
+	queryName: string;
+	/** Group-by columns, in the order each row carries their values. */
+	groupBy?: string[];
+	/** Aggregation columns after the group columns, in the query's order. */
+	aggregations: number;
+	rows: unknown[][];
+}
+
+/**
+ * A scalar answer with one result per query, each keyed by its `queryName`, the
+ * way the backend answers a request that holds several queries.
+ */
+export const queryRangeV5ScalarResultsResponse = (
+	results: ScalarQueryResult[],
+): QueryRangeV5200 => ({
+	status: 'success',
+	data: {
+		type: Querybuildertypesv5RequestTypeDTO.scalar,
+		data: {
+			results: results.map(({ queryName, groupBy = [], aggregations, rows }) => ({
+				queryName,
+				columns: [
+					...groupBy.map((name) => ({
+						name,
+						queryName,
+						columnType: Querybuildertypesv5ColumnTypeDTO.group,
+					})),
+					...Array.from({ length: aggregations }, (_unused, aggregationIndex) => ({
+						name: `__result_${aggregationIndex}`,
+						queryName,
+						aggregationIndex,
+						columnType: Querybuildertypesv5ColumnTypeDTO.aggregation,
+					})),
+				],
+				data: rows,
+			})),
+		},
+	},
+});
+
 export const queryRangeV5EmptyResponse = (
 	queryName = 'A',
 ): MetricRangePayloadV5 => ({
