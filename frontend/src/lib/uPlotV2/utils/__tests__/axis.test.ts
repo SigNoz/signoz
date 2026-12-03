@@ -182,6 +182,24 @@ describe('axis utils', () => {
 			expect(result).toBe(expected);
 		});
 
+		it('keeps the outer margin free beyond the labels', () => {
+			const sizeCalculator = buildYAxisSizeCalculator(5, 8);
+			const axis: Axis = {
+				ticks: { size: 10 },
+				font: ['12px sans-serif'] as unknown as string,
+			};
+			const self = {
+				axes: [axis],
+				ctx: { font: '', measureText: jest.fn(() => ({ width: 0 })) },
+			} as unknown as uPlot;
+
+			if (typeof sizeCalculator === 'number') {
+				throw new Error('Size calculator is a number');
+			}
+
+			expect(sizeCalculator(self, ['1'], 0, 0)).toBe(23);
+		});
+
 		it('uses 0 ticks size when ticks are not defined', () => {
 			const gap = 4;
 			const sizeCalculator = buildYAxisSizeCalculator(gap);

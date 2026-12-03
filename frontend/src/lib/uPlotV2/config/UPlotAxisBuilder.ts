@@ -39,11 +39,12 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		};
 	}
 
-	/** Styled like the grid. */
+	/** Styled like the grid. Follows the grid's visibility unless `showBorder` says otherwise. */
 	private buildBorderConfig(
 		grid: uPlot.Axis.Grid | undefined,
 	): uPlot.Axis.Border | undefined {
-		if (this.props.showBorder === false || !grid || grid.show === false) {
+		const { showBorder } = this.props;
+		if (showBorder === false || !grid || (grid.show === false && !showBorder)) {
 			return undefined;
 		}
 		return { show: true, stroke: grid.stroke, width: grid.width };
@@ -123,12 +124,10 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			return values;
 		}
 
-		// Route to appropriate formatter based on scale key
+		// Every scale but x is a value scale.
 		return scaleKey === 'x'
 			? this.buildXAxisValuesFormatter()
-			: scaleKey === 'y'
-				? this.buildValueAxisFormatter()
-				: undefined;
+			: this.buildValueAxisFormatter();
 	}
 
 	/**
@@ -142,9 +141,9 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			return size;
 		}
 
-		// Y-axis needs dynamic sizing based on text width
-		if (scaleKey === 'y') {
-			return buildYAxisSizeCalculator(this.props.gap ?? 5);
+		// Value axes size to their widest label.
+		if (scaleKey !== 'x') {
+			return buildYAxisSizeCalculator(this.props.gap ?? 5, this.props.outerMargin);
 		}
 
 		return undefined;
