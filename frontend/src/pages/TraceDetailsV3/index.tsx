@@ -1,5 +1,9 @@
 import { useCallback, useRef, useState } from 'react';
 
+import { useAssistantActiveView } from 'container/AIAssistant/pageContext/hooks/useAssistantActiveView';
+import { useAssistantState } from 'container/AIAssistant/pageContext/hooks/useAssistantState';
+import { useAppParams } from 'lib/router/useAppParams';
+
 import { TraceDetailsTab } from './constants';
 import { useTraceDetailsTab } from './hooks/useTraceDetailsTab';
 import TraceDetailsHeader from './TraceDetailsHeader/TraceDetailsHeader';
@@ -9,6 +13,9 @@ import TraceDetailsWrapper from './TraceDetailsWrapper/TraceDetailsWrapper';
 
 function TraceDetailsV3(): JSX.Element {
 	const [tab] = useTraceDetailsTab();
+	const { id: traceId } = useAppParams<'id'>();
+	useAssistantState(() => ({ root: { kind: 'trace', resourceId: traceId } }));
+	useAssistantActiveView(tab);
 	const isOverview = tab === TraceDetailsTab.Overview;
 	const [filteredSpanIds, setFilteredSpanIds] = useState<string[]>([]);
 	const [isFilterActive, setIsFilterActive] = useState(false);
