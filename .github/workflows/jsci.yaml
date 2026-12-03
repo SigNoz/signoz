@@ -35,7 +35,7 @@ jobs:
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
       JS_TEST_SHARDS: "[1, 2, 3]"
-      JS_TEST_RUN_ALL: '^(\.github/workflows/jsci\.yaml|frontend/(jest\.(config\.ts|setup\.ts|environment\.cjs)|package\.json|pnpm-lock\.yaml|tsconfig[^/]*\.json|babel\.config\.cjs|__mocks__/|src/mocks-server/|src/tests/userEventWithDefaults\.ts))'
+      JS_TEST_RUN_ALL: '^(\.github/workflows/jsci\.yaml|frontend/(jest\.(config\.ts|setup\.ts|environment\.cjs)|package\.json|pnpm-lock\.yaml|tsconfig[^/]*\.json|babel\.config\.cjs|__mocks__/|src/mocks-server/|src/tests/userEventWithDefaults\.ts|vite-plugins/boot-guard/))'
   fmt:
     if: |
       github.event_name == 'merge_group' ||
