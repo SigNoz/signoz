@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import {
 	type DashboardtypesPanelDTO,
 	Querybuildertypesv5RequestTypeDTO,
+	type QueryRangeV5200,
 } from 'api/generated/services/sigNoz.schemas';
 import type { PanelQueryCapabilities } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelCapabilities';
 import {
@@ -11,6 +12,7 @@ import {
 	DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 } from 'constants/queryCacheTime';
 
+import type { QueryRunner } from '../../store/slices/editContextSlice';
 import { useDashboardStore } from '../../store/useDashboardStore';
 import { usePanelQuery } from '../usePanelQuery';
 import { useGetQueryRangeV5 } from '../useGetQueryRangeV5';
@@ -601,10 +603,9 @@ describe('usePanelQuery', () => {
 	});
 
 	describe('with a host query runner', () => {
-		const runner = {
-			key: 'public:abc',
-			run: jest.fn().mockResolvedValue({ status: 'success', data: {} }),
-		};
+		const run: jest.MockedFunction<QueryRunner['run']> = jest.fn();
+		run.mockResolvedValue({ status: 'success', data: {} } as QueryRangeV5200);
+		const runner: QueryRunner = { key: 'public:abc', run };
 
 		beforeEach(() => {
 			useDashboardStore.getState().setEditContext({
