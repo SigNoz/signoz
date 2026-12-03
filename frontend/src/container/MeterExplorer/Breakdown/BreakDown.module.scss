@@ -6,8 +6,8 @@
 .notices {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
-	padding: 16px 20px 0;
+	gap: var(--spacing-6);
+	padding: var(--spacing-8) var(--spacing-10) 0;
 
 	&:empty {
 		display: none;
