@@ -1,8 +1,13 @@
-import type { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
+import type {
+	DashboardtypesSecondaryAxisDTO,
+	DashboardtypesStackModeDTO,
+	TelemetrytypesSignalDTO,
+} from 'api/generated/services/sigNoz.schemas';
 
 import type { GeoMapPlacement } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/types';
 
 import type { PanelKind } from '../../Panels/types/panelKind';
+import type { PanelChartAppearanceSlice } from '../../Panels/types/sections';
 import type { LegendSeries } from 'pages/DashboardPage/DashboardContainer/Panels/utils/legendSeries';
 import type { TableColumnOption } from '../hooks/useTableColumns';
 import { EQueryType } from 'types/common/dashboard';
@@ -23,6 +28,14 @@ export interface SectionEditorContext {
 	axisColumnNames?: { x?: string; y?: string };
 	/** Unit of the column each Scatter Plot axis plots. */
 	axisColumnUnits?: { x?: string; y?: string };
+	/** Value column keys the panel's queries produce; empty when only a run can tell. */
+	valueColumnKeys?: string[];
+	/** The panel's `axes.secondary`, for the threshold axis picker. */
+	secondaryAxes?: DashboardtypesSecondaryAxisDTO[];
+	/** Area's stack mode; `percent` keeps every series on the primary axis. */
+	stackMode?: DashboardtypesStackModeDTO;
+	/** The panel's own line settings, which a secondary axis overrides or inherits. */
+	chartAppearance?: PanelChartAppearanceSlice;
 	/** Geo Map's rows as the preview places them, for the location status and circle size. */
 	geoMapPlacement?: GeoMapPlacement;
 	signal?: TelemetrytypesSignalDTO;

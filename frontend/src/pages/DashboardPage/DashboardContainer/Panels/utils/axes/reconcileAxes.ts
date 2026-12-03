@@ -1,0 +1,52 @@
+import type {
+	DashboardtypesAxesDTO,
+	DashboardtypesAxisThresholdDTO,
+	DashboardtypesPanelSpecDTO,
+} from 'api/generated/services/sigNoz.schemas';
+
+import { getQueryColumnKeys } from '../getQueryColumnKeys';
+
+/** A threshold naming an axis that no longer exists moves to the primary axis. */
+export function dropDanglingThresholdAxes(
+	thresholds: DashboardtypesAxisThresholdDTO[] | null | undefined,
+	axes: DashboardtypesAxesDTO | undefined,
+): DashboardtypesAxisThresholdDTO[] | null | undefined {
+	if (!thresholds?.length) {
+		return thresholds;
+	}
+	const ids = new Set((axes?.secondary ?? []).map((axis) => axis.id));
+	return thresholds.map((threshold) =>
+		threshold.axis && !ids.has(threshold.axis)
+			? { ...threshold, axis: '' }
+			: threshold,
+	);
+}
+
+/**
+ * Drops series keys the queries no longer produce from every secondary axis. Keys are
+ * left alone when a ClickHouse SQL or PromQL query makes them unknowable before a run.
+ */
+export function pruneSecondaryAxisSeries(
+	spec: DashboardtypesPanelSpecDTO,
+): DashboardtypesPanelSpecDTO {
+	const pluginSpec = spec.plugin.spec as { axes?: DashboardtypesAxesDTO };
+	const secondary = pluginSpec.axes?.secondary;
+	if (!secondary?.length) {
+		return spec;
+	}
+	const columnKeys = getQueryColumnKeys(spec.queries ?? []);
+	if (!columnKeys) {
+		return spec;
+	}
+	const pruned = secondary.map((axis) => ({
+		...axis,
+		series: (axis.series ?? []).filter((key) => columnKeys.valueKeys.has(key)),
+	}));
+	return {
+		...spec,
+		plugin: {
+			...spec.plugin,
+			spec: { ...pluginSpec, axes: { ...pluginSpec.axes, secondary: pruned } },
+		} as DashboardtypesPanelSpecDTO['plugin'],
+	};
+}

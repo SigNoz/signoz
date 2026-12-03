@@ -99,6 +99,14 @@ export enum ThresholdVariant {
 	COLOR = 'color',
 }
 
+/** Which axes a `label` threshold can be placed on. */
+export enum ThresholdAxisPicker {
+	/** Scatter Plot's x or y. */
+	SCATTER = 'scatter',
+	/** The primary axis or one of `axes.secondary[]`, by id. */
+	SECONDARY = 'secondary',
+}
+
 /** Union of every threshold element shape stored under `plugin.spec.thresholds`. */
 export type AnyThreshold =
 	| DashboardtypesAxisThresholdDTO
@@ -187,10 +195,15 @@ export interface SectionControls {
 	};
 	// minMax → softMin/softMax; y → the heatmap's bucket-axis scale, whose domain
 	// comes from the response and so takes no soft bounds.
+	// side → the primary axis's edge; secondary → the `axes.secondary[]` list, whose
+	// line style and interpolation fields show only with `secondaryAppearance`.
 	[SectionKind.Axes]: {
 		minMax?: boolean;
 		logScale?: boolean;
 		y?: boolean;
+		side?: boolean;
+		secondary?: boolean;
+		secondaryAppearance?: boolean;
 	};
 	[SectionKind.Legend]: {
 		position?: boolean;
@@ -236,8 +249,11 @@ export interface SectionControls {
 		fillSpans?: boolean;
 	};
 	// Editor discriminator (not a spec field): which threshold variant a kind edits.
-	// axis → a `label` threshold picks the axis it marks (Scatter Plot).
-	[SectionKind.Thresholds]: { variant?: ThresholdVariant; axis?: boolean };
+	// axis → a `label` threshold picks the axis it marks.
+	[SectionKind.Thresholds]: {
+		variant?: ThresholdVariant;
+		axis?: ThresholdAxisPicker;
+	};
 	[SectionKind.Appearance]: {
 		showRank?: boolean;
 		showShare?: boolean;

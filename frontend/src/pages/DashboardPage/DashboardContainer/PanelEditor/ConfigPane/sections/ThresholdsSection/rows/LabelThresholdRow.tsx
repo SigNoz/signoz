@@ -9,6 +9,9 @@ import { formatPanelValue } from 'pages/DashboardPage/DashboardContainer/Panels/
 
 import ThresholdAmountField from './shared/ThresholdAmountField';
 import ThresholdAxisField from './shared/ThresholdAxisField';
+import ThresholdAxisSelect, {
+	type ThresholdAxisOption,
+} from './shared/ThresholdAxisSelect';
 import ThresholdColorField from './shared/ThresholdColorField';
 import ThresholdMarker from './shared/ThresholdMarker';
 import ThresholdRowShell from './shared/ThresholdRowShell';
@@ -16,17 +19,21 @@ import { useThresholdDraft } from './shared/useThresholdDraft';
 
 import styles from '../ThresholdsSection.module.scss';
 
-/** `axis` is set only where the row picks one (Scatter Plot). */
-type LabelThreshold = DashboardtypesScatterPlotThresholdDTO;
+/** `axis` is Scatter Plot's x/y, or a secondary axis id on the time charts. */
+type LabelThreshold = Omit<DashboardtypesScatterPlotThresholdDTO, 'axis'> & {
+	axis?: string;
+};
 
 interface LabelThresholdRowProps {
 	index: number;
 	threshold: LabelThreshold;
 	/** Panel formatting unit — scopes the unit picker to its category (V1 parity). */
 	yAxisUnit?: string;
-	/** Shows the axis picker; the unit picker then scopes to the picked axis's unit. */
+	/** Shows the x/y picker; the unit picker then scopes to the picked axis's unit. */
 	showAxis?: boolean;
 	axisUnits?: { x?: string; y?: string };
+	/** The primary and secondary axes to pick from; set only when there is a choice. */
+	axisOptions?: ThresholdAxisOption[];
 	isEditing: boolean;
 	isNew: boolean;
 	onEdit: () => void;
@@ -43,6 +50,7 @@ function LabelThresholdRow({
 	yAxisUnit,
 	showAxis,
 	axisUnits,
+	axisOptions,
 	isEditing,
 	isNew,
 	onEdit,
@@ -63,15 +71,20 @@ function LabelThresholdRow({
 	}, [onSave, draft]);
 
 	const draftAxis = draft.axis ?? DashboardtypesThresholdAxisDTO.y;
-	const scopeUnit = showAxis ? axisUnits?.[draftAxis] : yAxisUnit;
-	const subtitle = showAxis
-		? [
-				`${(threshold.axis ?? DashboardtypesThresholdAxisDTO.y).toUpperCase()} axis`,
-				threshold.label,
-			]
-				.filter(Boolean)
-				.join(' · ')
-		: threshold.label;
+	const draftAxisOption = axisOptions?.find(
+		(option) => option.value === (draft.axis ?? ''),
+	);
+	const scopeUnit = axisOptions
+		? draftAxisOption?.unit
+		: showAxis
+			? axisUnits?.[draftAxis as DashboardtypesThresholdAxisDTO]
+			: yAxisUnit;
+	const axisName = axisOptions
+		? axisOptions.find((option) => option.value === (threshold.axis ?? ''))?.label
+		: showAxis
+			? `${(threshold.axis ?? DashboardtypesThresholdAxisDTO.y).toUpperCase()} axis`
+			: undefined;
+	const subtitle = [axisName, threshold.label].filter(Boolean).join(' · ');
 
 	return (
 		<ThresholdRowShell
@@ -90,8 +103,18 @@ function LabelThresholdRow({
 			{showAxis && (
 				<ThresholdAxisField
 					testId={`threshold-axis-${index}`}
-					value={draftAxis}
+					value={draftAxis as DashboardtypesThresholdAxisDTO}
 					onChange={(axis): void => setDraft((d) => ({ ...d, axis }))}
+				/>
+			)}
+			{axisOptions && (
+				<ThresholdAxisSelect
+					testId={`threshold-axis-${index}`}
+					value={draft.axis ?? ''}
+					options={axisOptions}
+					onChange={(axis): void =>
+						setDraft((d) => (axis ? { ...d, axis } : { ...d, axis: undefined }))
+					}
 				/>
 			)}
 			<ThresholdAmountField
@@ -102,7 +125,9 @@ function LabelThresholdRow({
 				onValueChange={setValue}
 				unit={draft.unit}
 				scopeUnit={scopeUnit}
-				scopeLabel={`${showAxis ? draftAxis : 'y'}-axis unit`}
+				scopeLabel={
+					axisOptions ? 'axis unit' : `${showAxis ? draftAxis : 'y'}-axis unit`
+				}
 				onUnitChange={(unit): void => setDraft((d) => ({ ...d, unit }))}
 			/>
 			<ThresholdColorField
