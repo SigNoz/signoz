@@ -5,19 +5,19 @@ import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { useAppContext } from 'providers/App/App';
 
-import type {
-	LinkAccess,
-	UseLinkPickerAccessArgs,
-	UseLinkPickerAccessReturn,
+import {
+	type LinkAccess,
+	LinkAccessState,
+	type UseLinkPickerAccessArgs,
+	type UseLinkPickerAccessReturn,
 } from './types';
 
 const NO_CHECKS: BrandedPermission[] = [];
 const NO_IDS: string[] = [];
-const ALLOWED: LinkAccess = { disabled: false, denied: false };
+const ALLOWED: LinkAccess = { state: LinkAccessState.Allowed };
 const PENDING: LinkAccess = {
-	disabled: true,
+	state: LinkAccessState.Pending,
 	reason: AUTHZ_LOADING_TOOLTIP,
-	denied: false,
 };
 
 /**
@@ -78,6 +78,11 @@ export function useLinkPickerAccess({
 		enabled: hasPickerOpened && pickerChecks.length > 0,
 	});
 
+	const results = useMemo(
+		() => ({ ...upfront.permissions, ...picker.permissions }),
+		[upfront.permissions, picker.permissions],
+	);
+
 	const getAccess = useCallback(
 		(id: string): LinkAccess => {
 			if (exempt.has(id)) {
@@ -88,7 +93,6 @@ export function useLinkPickerAccess({
 				(permission) =>
 					!(upfrontSet.has(permission) ? upfront.error : picker.error),
 			);
-			const results = { ...upfront.permissions, ...picker.permissions };
 			// A check reports loading only once its fetch starts, a render after the
 			// picker opens; a missing result keeps the option from flashing enabled.
 			if (required.some((permission) => !results[permission])) {
@@ -100,9 +104,8 @@ export function useLinkPickerAccess({
 			);
 			return denied.length > 0
 				? {
-						disabled: true,
+						state: LinkAccessState.Denied,
 						reason: formatDeniedMessage(denied, user.id),
-						denied: true,
 					}
 				: ALLOWED;
 		},
@@ -111,9 +114,8 @@ export function useLinkPickerAccess({
 			requiredFor,
 			upfrontSet,
 			upfront.error,
-			upfront.permissions,
 			picker.error,
-			picker.permissions,
+			results,
 			user.id,
 		],
 	);
