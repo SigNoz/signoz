@@ -14851,7 +14851,7 @@ export enum SpantypesUnmarkedFailureKindDTO {
 export interface SpantypesSpanItemDTO {
 	/**
 	 * @type array
-	 * @description Where the query's words were found, up to three places. Omitted when the query has no words.
+	 * @description Where the query's search() text was found, up to three places. Omitted when the query has no search().
 	 */
 	matches?: SpantypesSpanTextMatchDTO[];
 	span: SpantypesSpanDTO;
@@ -16437,7 +16437,7 @@ export type ListTraceSpansParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
 	 */
 	query?: string;
 	/**
@@ -16488,7 +16488,7 @@ export type ListTraceSpanAncestorsParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
 	 */
 	query?: string;
 	/**
@@ -16527,7 +16527,7 @@ export type ListTraceSpanChildrenParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
 	 */
 	query?: string;
 	/**
@@ -16566,7 +16566,7 @@ export type ListTraceSpanDescendantsParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
 	 */
 	query?: string;
 	/**

@@ -213,7 +213,7 @@ func NewFunctionUnsupportedError(operator qbtypes.FilterOperator) error {
 	case qbtypes.FilterOperatorHas, qbtypes.FilterOperatorHasAny, qbtypes.FilterOperatorHasAll:
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "function `%s` supports only body JSON search", operator.FunctionName()).WithUrl(functionBodyJSONSearchDocURL)
 	case qbtypes.FilterOperatorSearch:
-		return errors.NewInvalidInputf(errors.CodeInvalidInput, "function `search` is only supported for logs")
+		return errors.NewInvalidInputf(errors.CodeInvalidInput, "function `search` is only supported for logs and traces")
 	default:
 		return nil
 	}

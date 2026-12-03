@@ -13195,8 +13195,8 @@ components:
     SpantypesSpanItem:
       properties:
         matches:
-          description: Where the query's words were found, up to three places. Omitted
-            when the query has no words.
+          description: Where the query's search() text was found, up to three places.
+            Omitted when the query has no search().
           items:
             $ref: '#/components/schemas/SpantypesSpanTextMatch'
           type: array
@@ -19813,15 +19813,17 @@ paths:
             span per same-name sibling group, by the group''s own time. ai_usage:
             spans with gen_ai token or cost usage, with those attributes, by cost,
             else tokens. links: spans that link to other spans.'
-      - description: 'Words, a filter expression, or both, for example: worldpay AND
-          has_error = true. Words match the name, status message, attributes, resource
-          attributes and events, ignoring case. Applied before view.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Words, a filter expression, or both, for example: worldpay
-            AND has_error = true. Words match the name, status message, attributes,
-            resource attributes and events, ignoring case. Applied before view.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
       - description: 'Attributes or resource attributes to add to each span, for example
           http.route or resource.k8s.pod.name. Default: service.name only.'
@@ -19999,15 +20001,17 @@ paths:
             span per same-name sibling group, by the group''s own time. ai_usage:
             spans with gen_ai token or cost usage, with those attributes, by cost,
             else tokens. links: spans that link to other spans.'
-      - description: 'Words, a filter expression, or both, for example: worldpay AND
-          has_error = true. Words match the name, status message, attributes, resource
-          attributes and events, ignoring case. Applied before view.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Words, a filter expression, or both, for example: worldpay
-            AND has_error = true. Words match the name, status message, attributes,
-            resource attributes and events, ignoring case. Applied before view.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
       - description: 'Attributes or resource attributes to add to each span, for example
           http.route or resource.k8s.pod.name. Default: service.name only.'
@@ -20122,15 +20126,17 @@ paths:
             span per same-name sibling group, by the group''s own time. ai_usage:
             spans with gen_ai token or cost usage, with those attributes, by cost,
             else tokens. links: spans that link to other spans.'
-      - description: 'Words, a filter expression, or both, for example: worldpay AND
-          has_error = true. Words match the name, status message, attributes, resource
-          attributes and events, ignoring case. Applied before view.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Words, a filter expression, or both, for example: worldpay
-            AND has_error = true. Words match the name, status message, attributes,
-            resource attributes and events, ignoring case. Applied before view.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
       - description: 'Attributes or resource attributes to add to each span, for example
           http.route or resource.k8s.pod.name. Default: service.name only.'
@@ -20245,15 +20251,17 @@ paths:
             span per same-name sibling group, by the group''s own time. ai_usage:
             spans with gen_ai token or cost usage, with those attributes, by cost,
             else tokens. links: spans that link to other spans.'
-      - description: 'Words, a filter expression, or both, for example: worldpay AND
-          has_error = true. Words match the name, status message, attributes, resource
-          attributes and events, ignoring case. Applied before view.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Words, a filter expression, or both, for example: worldpay
-            AND has_error = true. Words match the name, status message, attributes,
-            resource attributes and events, ignoring case. Applied before view.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
       - description: 'Attributes or resource attributes to add to each span, for example
           http.route or resource.k8s.pod.name. Default: service.name only.'
