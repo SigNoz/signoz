@@ -3,7 +3,6 @@ package spantypes
 import (
 	"encoding/base64"
 	"encoding/json"
-	"maps"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/aiobservabilitytypes"
@@ -174,8 +173,7 @@ func (s *ThreadSpan) cursor() ThreadCursor {
 }
 
 func newThreadSpan(traceID string, storable *StorableSpan) *ThreadSpan {
-	resources := make(map[string]string, len(storable.ResourcesString))
-	maps.Copy(resources, storable.ResourcesString)
+	resources := storable.Resource()
 	timeUnixNano := uint64(storable.StartTime.UnixNano())
 	attributes := storable.Attributes()
 	// Spans from before the JSON rollout have an empty document and format to nothing.
