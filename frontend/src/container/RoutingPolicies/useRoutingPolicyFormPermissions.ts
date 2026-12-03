@@ -36,7 +36,7 @@ export function useRoutingPolicyFormPermissions(
 ): UseRoutingPolicyFormPermissionsReturn {
 	const policyId = mode === 'edit' ? routingPolicy?.id : undefined;
 
-	const update = useMemo(
+	const updatePermission = useMemo(
 		() => (policyId ? buildRoutePolicyUpdatePermission(policyId) : undefined),
 		[policyId],
 	);
@@ -50,7 +50,10 @@ export function useRoutingPolicyFormPermissions(
 				: undefined,
 		[policyId],
 	);
-	const ownerChecks = useMemo(() => (update ? [update] : []), [update]);
+	const ownerChecks = useMemo(
+		() => (updatePermission ? [updatePermission] : []),
+		[updatePermission],
+	);
 
 	const {
 		options: channelOptions,
@@ -67,12 +70,12 @@ export function useRoutingPolicyFormPermissions(
 	});
 
 	const saveChecks = useMemo(
-		() => (update ? [update] : RoutePolicyCreateChecks),
-		[update],
+		() => (updatePermission ? [updatePermission] : RoutePolicyCreateChecks),
+		[updatePermission],
 	);
 
 	return {
-		isReadOnly: !!update && isOwnerDenied(update),
+		isReadOnly: !!updatePermission && isOwnerDenied(updatePermission),
 		saveChecks,
 		channelOptions,
 		onPickerVisibleChange,
