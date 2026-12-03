@@ -89,15 +89,16 @@ describe('MessageBubble — added contexts', () => {
 					id: 'q-1',
 					role: 'user',
 					content: 'Why is checkout slow?',
-					contexts: [
-						{
-							source: 'mention',
-							type: 'dashboard',
-							resourceId: 'dash-1',
-							resourceName: 'Checkout latency',
-						},
-						{ source: 'auto', type: 'logs_explorer' },
-					],
+					context: {
+						page: { surface: 'log.explorer' },
+						mentions: [
+							{
+								kind: 'dashboard',
+								resourceId: 'dash-1',
+								resourceName: 'Checkout latency',
+							},
+						],
+					},
 					createdAt: 0,
 				}}
 			/>,

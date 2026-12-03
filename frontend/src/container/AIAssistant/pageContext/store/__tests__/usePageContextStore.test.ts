@@ -11,6 +11,7 @@ import {
 import type { AssistantContextGetter } from '../../types';
 import {
 	focusAssistantContext,
+	peekAssistantRoot,
 	registerAssistantContext,
 	snapshotAssistantContext,
 } from '../usePageContextStore';
@@ -303,5 +304,27 @@ describe('usePageContextStore', () => {
 		expect(variableValues?.[0].value).toHaveLength(32);
 		expect(variableValues?.[1].value).toHaveLength(1024);
 		expect(settings?.[0].value).toHaveLength(256);
+	});
+
+	it('peeks the latest root, falling back as owners leave', () => {
+		expect(peekAssistantRoot()).toBeNull();
+		register('dashboard', () => ({
+			root: { kind: 'dashboard', resourceId: 'd1', resourceName: null },
+		}));
+		const leaveAlert = register('alert', () => ({
+			root: { kind: 'alert', resourceId: 'a1', resourceName: 'High CPU' },
+		}));
+		register('time', () => ({ state: {} }));
+
+		expect(peekAssistantRoot()).toStrictEqual({
+			kind: 'alert',
+			resourceId: 'a1',
+			resourceName: 'High CPU',
+		});
+		leaveAlert();
+		expect(peekAssistantRoot()).toStrictEqual({
+			kind: 'dashboard',
+			resourceId: 'd1',
+		});
 	});
 });

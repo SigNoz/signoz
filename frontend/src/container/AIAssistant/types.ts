@@ -18,9 +18,10 @@ import type {
 	FeedbackRatingDTO,
 	MessageActionDTO,
 	MessageActionKindDTO,
+	MessageContextV2DTO,
+	MessageTimeContextDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
-import type { MessageContext } from 'api/ai-assistant/chat';
 
 /** Client-only file attachment — no API equivalent (uploads happen via data URLs). */
 export interface MessageAttachment {
@@ -30,7 +31,14 @@ export interface MessageAttachment {
 	dataUrl: string;
 }
 
-/** Narrowed from DTO `MessageSummaryDTO.role: string`. The UI only cares about user/assistant. */
+export interface SendMessageOptions {
+	/** When the user pressed Send, in their SigNoz timezone; retries reuse it. */
+	timeContext: MessageTimeContextDTO;
+	attachments?: MessageAttachment[];
+	context?: MessageContextV2DTO;
+}
+
+/** Narrowed from DTO `MessageSummaryV2DTO.role: string`. The UI only cares about user/assistant. */
 export type MessageRole = 'user' | 'assistant';
 
 /** String-literal view of `MessageActionKindDTO` for ergonomic comparisons in switch statements. */
@@ -71,7 +79,7 @@ export interface ToolCallBlock {
 export type MessageBlock = TextBlock | ThinkingBlock | ToolCallBlock;
 
 /**
- * UI shape for an assistant or user message. Differs from `MessageSummaryDTO`:
+ * UI shape for an assistant or user message. Differs from `MessageSummaryV2DTO`:
  *   • `id` instead of `messageId`
  *   • `createdAt` is a millisecond epoch instead of ISO string
  *   • `blocks` is the typed discriminated union above
@@ -83,7 +91,7 @@ export interface Message {
 	content: string;
 	attachments?: MessageAttachment[];
 	/** What a user message was sent with: its @-picked resources and the page it came from. */
-	contexts?: MessageContext[];
+	context?: MessageContextV2DTO;
 	/** Ordered content blocks for structured rendering of assistant replies. */
 	blocks?: MessageBlock[];
 	/** Suggested follow-up actions returned by the assistant (final message only). */
@@ -111,7 +119,7 @@ export interface Message {
 }
 
 /**
- * UI shape for a conversation. Differs from `ThreadDetailResponseDTO`:
+ * UI shape for a conversation. Differs from `ThreadDetailResponseV2DTO`:
  *   • UI-minted `id` (assigned before the server returns a `threadId`)
  *   • `createdAt`/`updatedAt` are ms epochs
  *   • `messages` is the typed `Message[]` above
