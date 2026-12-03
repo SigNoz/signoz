@@ -5,7 +5,6 @@ const IGNORED_TARGETS = [
 	'.cm-tooltip-autocomplete',
 	'.drawer-popover',
 	'.query-status-popover',
-	'[data-radix-popper-content-wrapper]',
 	'[data-base-ui-portal]',
 ].join(',');
 
