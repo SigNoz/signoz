@@ -447,7 +447,12 @@ export const useQueryOperations: UseQueryOperations = ({
 			// A logs/traces distribution shows one query and no formula (its definition
 			// hides the rest); the request would still carry them, so only the switched
 			// query stays.
-			if (panelType === PANEL_TYPES.DISTRIBUTION && isLogsOrTraces(nextSource)) {
+			const { queryData, queryFormulas } = currentQuery.builder;
+			if (
+				panelType === PANEL_TYPES.DISTRIBUTION &&
+				isLogsOrTraces(nextSource) &&
+				(queryData.length > 1 || queryFormulas.length > 0)
+			) {
 				redirectWithQueryBuilderData({
 					...currentQuery,
 					builder: {
