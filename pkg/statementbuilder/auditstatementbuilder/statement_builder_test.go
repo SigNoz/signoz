@@ -487,3 +487,47 @@ func TestStatementBuilderHeatmap(t *testing.T) {
 		})
 	}
 }
+
+func TestGetKeySelectors_SetsSourceAndTimeBounds(t *testing.T) {
+	testCases := []struct {
+		name           string
+		start          uint64
+		end            uint64
+		wantStartMilli int64
+		wantEndMilli   int64
+	}{
+		{
+			name:           "WholeMilliseconds_Unchanged",
+			start:          1720000000000000000,
+			end:            1720086400000000000,
+			wantStartMilli: 1720000000000,
+			wantEndMilli:   1720086400000,
+		},
+		{
+			name:           "SubMillisecondBounds_StartFloored_EndRoundedUp",
+			start:          1720000000000500000,
+			end:            1720086400000250000,
+			wantStartMilli: 1720000000000,
+			wantEndMilli:   1720086400001,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+				Signal: telemetrytypes.SignalLogs,
+				Source: telemetrytypes.SourceAudit,
+				Filter: &qbtypes.Filter{Expression: "signoz.resource.kind = 'dashboard'"},
+				Limit:  10,
+			}
+
+			selectors := getKeySelectors(query, testCase.start, testCase.end)
+			require.NotEmpty(t, selectors)
+			for _, selector := range selectors {
+				assert.Equal(t, telemetrytypes.SourceAudit, selector.Source)
+				assert.Equal(t, testCase.wantStartMilli, selector.StartUnixMilli)
+				assert.Equal(t, testCase.wantEndMilli, selector.EndUnixMilli)
+			}
+		})
+	}
+}
