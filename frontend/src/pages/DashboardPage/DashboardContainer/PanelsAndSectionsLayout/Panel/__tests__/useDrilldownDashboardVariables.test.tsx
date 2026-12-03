@@ -4,7 +4,10 @@ import { DashboardtypesDynamicVariableSignalDTO } from 'api/generated/services/s
 import type { FilterData } from 'container/QueryTable/Drilldown/drilldownUtils';
 
 import DrilldownDashboardVariablesMenu from '../DrilldownMenu/DrilldownDashboardVariablesMenu';
-import { useDrilldownDashboardVariables } from '../hooks/useDrilldownDashboardVariables';
+import {
+	DrilldownVariableActionKind,
+	useDrilldownDashboardVariables,
+} from '../hooks/useDrilldownDashboardVariables';
 
 // Fake dashboard variables + runtime selection, mutated per test. `dtoToFormModel` is mocked to
 // derive `type` from the plugin kind (like the real adapter), so these DTOs carry the plugin
@@ -18,6 +21,7 @@ let mockVariables: Array<{
 let mockSelectionMap: Record<string, { value: unknown; allSelected: boolean }> =
 	{};
 
+let mockIsEditable = true;
 const mockSetVariableValue = jest.fn();
 const mockPatchAsync = jest.fn().mockResolvedValue(undefined);
 
@@ -29,6 +33,15 @@ jest.mock('api/generated/services/dashboard', () => ({
 		data: { data: { spec: { variables: mockVariables } } },
 	}),
 }));
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/hooks/useDashboardEditContext',
+	() => ({
+		useDashboardEditContext: (): unknown => ({
+			isEditable: mockIsEditable,
+			editDisabledTooltip: 'no edit access',
+		}),
+	}),
+);
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useOptimisticPatch',
 	() => ({
@@ -97,21 +110,22 @@ function renderItems(): void {
 
 describe('useDrilldownDashboardVariables', () => {
 	beforeEach(() => {
+		mockIsEditable = true;
 		jest.clearAllMocks();
 		mockVariables = [];
 		mockSelectionMap = {};
 	});
 
-	it('hasFieldVariables reflects the clicked point group-by fields', () => {
+	it('offers an action per clicked point group-by field', () => {
 		const withFields = renderHook(() =>
 			useDrilldownDashboardVariables({ filters, onClose: jest.fn() }),
 		);
-		expect(withFields.result.current.hasFieldVariables).toBe(true);
+		expect(withFields.result.current.actions).toHaveLength(1);
 
 		const noFields = renderHook(() =>
 			useDrilldownDashboardVariables({ filters: [], onClose: jest.fn() }),
 		);
-		expect(noFields.result.current.hasFieldVariables).toBe(false);
+		expect(noFields.result.current.actions).toStrictEqual([]);
 	});
 
 	it('offers Set — writing an array for a multi-select var so the selector shows it', async () => {
@@ -167,6 +181,41 @@ describe('useDrilldownDashboardVariables', () => {
 		await userEvent.click(screen.getByTestId('drilldown-var-unset'));
 		expect(mockSetVariableValue).toHaveBeenCalledWith('d1', 'svc', {
 			value: [],
+			allSelected: false,
+		});
+	});
+
+	it('offers Create disabled with the reason on a dashboard the viewer cannot edit', () => {
+		mockVariables = [];
+		mockIsEditable = false;
+		const { result } = renderHook(() =>
+			useDrilldownDashboardVariables({ filters, onClose: jest.fn() }),
+		);
+
+		expect(result.current.actions).toMatchObject([
+			{
+				kind: DrilldownVariableActionKind.Create,
+				disabledTooltip: 'no edit access',
+			},
+		]);
+	});
+
+	it('still offers Set on a dashboard the viewer cannot edit', async () => {
+		mockVariables = [
+			{
+				name: 'svc',
+				dynamicAttribute: 'service.name',
+				multiSelect: true,
+				spec: { plugin: { kind: DYNAMIC_KIND } },
+			},
+		];
+		mockSelectionMap = { svc: { value: ['backend'], allSelected: false } };
+		mockIsEditable = false;
+		renderItems();
+
+		await userEvent.click(screen.getByTestId('drilldown-var-set'));
+		expect(mockSetVariableValue).toHaveBeenCalledWith('d1', 'svc', {
+			value: ['frontend'],
 			allSelected: false,
 		});
 	});
