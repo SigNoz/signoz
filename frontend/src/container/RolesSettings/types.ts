@@ -29,13 +29,3 @@ export interface RolePermissionsData {
 	roleDescription: string;
 	resources: ResourcePermissions[];
 }
-
-export interface SelectableItem {
-	id: string;
-	label: string;
-}
-
-export interface ResourceItemsResult {
-	items: SelectableItem[];
-	isLoading: boolean;
-}
