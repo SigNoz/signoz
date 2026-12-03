@@ -1,17 +1,9 @@
-import {
-	getConsumerLagDetails,
-	MessagingQueueServicePayload,
-	MessagingQueuesPayloadProps,
-} from 'api/messagingQueues/getConsumerLagDetails';
-import { getPartitionLatencyDetails } from 'api/messagingQueues/getPartitionLatencyDetails';
-import { getTopicThroughputDetails } from 'api/messagingQueues/getTopicThroughputDetails';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetWidgetQueryBuilderProps } from 'container/MetricsApplication/types';
 import { navigate } from 'lib/router/navigation';
 import type { AppLocation } from 'lib/router/types';
 import { isEmpty } from 'lodash-es';
-import { ErrorResponse, SuccessResponse } from 'types/api';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
@@ -262,9 +254,7 @@ export const MessagingQueuesViewType = {
 export function setConfigDetail(
 	urlQuery: URLSearchParams,
 	location: AppLocation,
-	paramsToSet?: {
-		[key: string]: string;
-	},
+	paramsToSet?: Record<string, string | number>,
 ): void {
 	// remove "key" and its value from the paramsToSet object
 	const { key: _key, ...restParamsToSet } = paramsToSet || {};
@@ -288,72 +278,6 @@ export enum ProducerLatencyOptions {
 	Producers = 'Producers',
 	Consumers = 'Consumers',
 }
-
-interface MetaDataAndAPI {
-	tableApiPayload: MessagingQueueServicePayload;
-	tableApi: (
-		props: MessagingQueueServicePayload,
-	) => Promise<
-		SuccessResponse<MessagingQueuesPayloadProps['payload']> | ErrorResponse
-	>;
-}
-interface MetaDataAndAPIPerView {
-	detailType: MessagingQueueServiceDetailType;
-	selectedTimelineQuery: SelectedTimelineQuery;
-	configDetails?: {
-		[key: string]: string;
-	};
-	minTime: number;
-	maxTime: number;
-}
-
-export const getMetaDataAndAPIPerView = (
-	metaDataProps: MetaDataAndAPIPerView,
-): Record<string, MetaDataAndAPI> => {
-	const { detailType, minTime, maxTime, selectedTimelineQuery, configDetails } =
-		metaDataProps;
-	return {
-		[MessagingQueuesViewType.consumerLag.value]: {
-			tableApiPayload: {
-				start: (selectedTimelineQuery?.start || 0) * 1e6,
-				end: (selectedTimelineQuery?.end || 0) * 1e6,
-				variables: {
-					partition: selectedTimelineQuery?.partition,
-					topic: selectedTimelineQuery?.topic,
-					consumer_group: selectedTimelineQuery?.group,
-				},
-				detailType,
-			},
-			tableApi: getConsumerLagDetails,
-		},
-		[MessagingQueuesViewType.partitionLatency.value]: {
-			tableApiPayload: {
-				start: minTime,
-				end: maxTime,
-				variables: {
-					partition: configDetails?.partition,
-					topic: configDetails?.topic,
-					consumer_group: configDetails?.group,
-				},
-				detailType,
-			},
-			tableApi: getPartitionLatencyDetails,
-		},
-		[MessagingQueuesViewType.producerLatency.value]: {
-			tableApiPayload: {
-				start: minTime,
-				end: maxTime,
-				variables: {
-					partition: configDetails?.partition,
-					topic: configDetails?.topic,
-					service_name: configDetails?.service_name,
-				},
-				detailType,
-			},
-			tableApi: getTopicThroughputDetails,
-		},
-	};
-};
 
 export enum MessagingQueueHealthCheckService {
 	Consumers = 'consumers',

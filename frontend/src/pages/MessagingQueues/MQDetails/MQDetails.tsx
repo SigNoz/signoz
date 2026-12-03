@@ -10,13 +10,14 @@ import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	ConsumerLagDetailTitle,
-	getMetaDataAndAPIPerView,
 	MessagingQueueServiceDetailType,
 	MessagingQueuesViewType,
 	MessagingQueuesViewTypeOptions,
+	NS_PER_MS,
 	ProducerLatencyOptions,
 	SelectedTimelineQuery,
 } from '../MessagingQueuesUtils';
+import { getDetailTableSpec } from './MQTables/kafkaTableSpecs';
 import MessagingQueuesTable from './MQTables/MQTables';
 
 import './MQDetails.style.scss';
@@ -164,17 +165,19 @@ function MessagingQueuesDetails({
 		(state) => state.globalTime,
 	);
 
-	const serviceConfigDetails = useMemo(
+	const spec = useMemo(
 		() =>
-			getMetaDataAndAPIPerView({
+			getDetailTableSpec({
+				selectedView,
 				detailType: currentTab,
-				minTime,
-				maxTime,
-				selectedTimelineQuery: timelineQueryData,
+				timelineQuery: timelineQueryData,
 				configDetails: configDetailQueryData,
 			}),
-		[configDetailQueryData, currentTab, maxTime, minTime, timelineQueryData],
+		[selectedView, currentTab, timelineQueryData, configDetailQueryData],
 	);
+
+	const isConsumerLag =
+		selectedView === MessagingQueuesViewType.consumerLag.value;
 
 	return (
 		<div className="mq-details">
@@ -187,14 +190,17 @@ function MessagingQueuesDetails({
 			<MessagingQueuesTable
 				currentTab={currentTab}
 				selectedView={selectedView}
-				tableApi={serviceConfigDetails[selectedView]?.tableApi}
+				spec={spec}
+				startMs={
+					isConsumerLag ? (timelineQueryData.start ?? 0) : minTime / NS_PER_MS
+				}
+				endMs={isConsumerLag ? (timelineQueryData.end ?? 0) : maxTime / NS_PER_MS}
 				validConfigPresent={checkValidityOfDetailConfigs(
 					timelineQueryData,
 					selectedView,
 					currentTab,
 					configDetailQueryData,
 				)}
-				tableApiPayload={serviceConfigDetails[selectedView]?.tableApiPayload}
 			/>
 		</div>
 	);

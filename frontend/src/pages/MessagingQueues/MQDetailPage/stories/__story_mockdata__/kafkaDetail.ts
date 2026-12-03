@@ -3,18 +3,24 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import type { MessagingQueuesPayloadProps } from 'api/messagingQueues/getConsumerLagDetails';
+import {
+	Querybuildertypesv5QueryEnvelopeBuilderDTOType,
+	Querybuildertypesv5RequestTypeDTO,
+	type QueryRangeV5200,
+	type Querybuildertypesv5QueryRangeRequestDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
+import { MessagingQueuesViewTypeOptions } from 'pages/MessagingQueues/MessagingQueuesUtils';
+
 import {
-	MessagingQueueServiceDetailType,
-	MessagingQueuesViewTypeOptions,
-} from 'pages/MessagingQueues/MessagingQueuesUtils';
+	queryRangeV5ScalarResultsResponse,
+	type ScalarQueryResult,
+} from '@/storybook/msw/__story_mockdata__/queryRange';
 
 import {
 	CONSUMER_GROUPS,
 	KAFKA_SERVICES,
-	kafkaTableResponse,
 	PARTITIONS,
 	RELATIVE_TIME,
 	seeded,
@@ -90,149 +96,134 @@ export const kafkaDetailRoute = (
 	return `${ROUTES.MESSAGING_QUEUES_KAFKA_DETAIL}?${params.toString()}`;
 };
 
-type KafkaTable = {
-	status: string;
-	data: MessagingQueuesPayloadProps['payload'];
+const CLIENT_IDS = CONSUMER_GROUPS.map((group) => `${group}-client`);
+
+const INSTANCES = KAFKA_SERVICES.map((service) => `${service}-0`);
+
+/**
+ * Each pool is one thing a row can be grouped by. A span key and the metric
+ * label that joins to it (`messaging.client_id` and `client-id`) share a pool,
+ * so a metric row lines up with the span row the page joins it to.
+ */
+const POOLS: Record<string, { family: string; values: string[] }> = {
+	'messaging.destination.name': { family: 'a-topic', values: TOPICS },
+	topic: { family: 'a-topic', values: TOPICS },
+	'messaging.destination.partition.id': {
+		family: 'b-partition',
+		values: PARTITIONS,
+	},
+	'messaging.kafka.consumer.group': {
+		family: 'c-group',
+		values: CONSUMER_GROUPS,
+	},
+	'service.name': { family: 'd-service', values: KAFKA_SERVICES },
+	'messaging.client_id': { family: 'e-client', values: CLIENT_IDS },
+	'client-id': { family: 'e-client', values: CLIENT_IDS },
+	'service.instance.id': { family: 'f-instance', values: INSTANCES },
 };
 
-const rowsOf = (
-	count: number,
-	build: (index: number) => Record<string, string>,
-): Array<Record<string, string>> =>
-	Array.from({ length: count }, (_u, i) => build(i));
+/**
+ * The row-th combination of the keys' pools. Keys are walked in family order,
+ * not the order the query lists them, so two queries grouping by the same
+ * families under different names and orders produce the same combination.
+ */
+const groupValues = (keys: string[], row: number): string[] => {
+	const ordered = [...keys].sort((a, b) =>
+		(POOLS[a]?.family ?? a).localeCompare(POOLS[b]?.family ?? b),
+	);
+	const combination: Record<string, string> = {};
+	let rest = row;
+	[...ordered].reverse().forEach((key) => {
+		const values = POOLS[key]?.values ?? [`${key}-${row + 1}`];
+		combination[key] = values[rest % values.length];
+		rest = Math.floor(rest / values.length);
+	});
+	return keys.map((key) => combination[key]);
+};
 
-const metric = (index: number, base: number, spread: number): string =>
-	String(seeded(index, base, spread));
+const NS_PER_MS = 1e6;
 
-const serviceRows = (
-	count: number,
-	offset = 0,
-): Array<Record<string, string>> =>
-	rowsOf(count, (index) => ({
-		service_name: KAFKA_SERVICES[(index + offset) % KAFKA_SERVICES.length],
-		p99: metric(index, 120, 400),
-		error_rate: metric(index, 0, 12),
-		throughput: metric(index, 30, 250),
-	}));
+/** What each aggregation the tables ask for answers, in its own unit. */
+const aggregationValue = (aggregation: string, row: number): number => {
+	const total = Math.round(seeded(row, 800, 4000));
 
-/** The three tabs under the consumer lag graph, each on its own detail type. */
-export const consumerLagDetails = (
-	detailType: string,
-	count: number,
-): KafkaTable => {
-	if (detailType === MessagingQueueServiceDetailType.NetworkLatency) {
-		return kafkaTableResponse(
-			[
-				'consumer_service',
-				'service_instance_id',
-				'client_id',
-				'p99',
-				'throughput',
-			],
-			rowsOf(count, (index) => ({
-				consumer_service: KAFKA_SERVICES[index % KAFKA_SERVICES.length],
-				service_instance_id: `instance-${index % 4}`,
-				client_id: `${CONSUMER_GROUPS[index % CONSUMER_GROUPS.length]}-${index % 3}`,
-				p99: metric(index, 90, 320),
-				throughput: metric(index, 20, 180),
-			})),
-			['p99', 'throughput'],
-		);
+	if (aggregation.startsWith('p99(') || aggregation.startsWith('p95(')) {
+		return seeded(row, 20, 380) * NS_PER_MS;
 	}
-
-	const isConsumer =
-		detailType === MessagingQueueServiceDetailType.ConsumerDetails;
-
-	return kafkaTableResponse(
-		isConsumer
-			? ['service_name', 'p99', 'error_rate', 'throughput', 'avg_msg_size']
-			: ['service_name', 'p99', 'error_rate', 'throughput'],
-		serviceRows(count, isConsumer ? 1 : 0).map((row, index) =>
-			isConsumer ? { ...row, avg_msg_size: metric(index, 400, 2400) } : row,
-		),
-		['p99', 'error_rate', 'throughput', 'avg_msg_size'],
-	);
+	if (aggregation === 'count()') {
+		return total;
+	}
+	if (aggregation.startsWith('countIf(')) {
+		return Math.round((total * seeded(row, 0, 8)) / 100);
+	}
+	if (aggregation === 'rate()') {
+		return seeded(row, 0.5, 6);
+	}
+	if (aggregation.startsWith('avg(')) {
+		return seeded(row, 300, 2400);
+	}
+	if (aggregation === 'kafka.consumer.fetch_latency_avg') {
+		return seeded(row, 10, 60);
+	}
+	return seeded(row, 1200, 8600);
 };
 
-/** The partition latency overview, whose rows carry the topic and partition
- * the details tables below it need. */
-export const partitionLatencyOverview = (count: number): KafkaTable =>
-	kafkaTableResponse(
-		['topic', 'partition', 'p99', 'error_rate', 'throughput'],
-		rowsOf(count, (index) => ({
-			topic: TOPICS[index % TOPICS.length],
-			partition: PARTITIONS[index % PARTITIONS.length],
-			p99: metric(index, 150, 380),
-			error_rate: metric(index, 0, 9),
-			throughput: metric(index, 40, 300),
-		})),
-		['p99', 'error_rate', 'throughput'],
-	);
+/** Metric rows the joined column finds no match for, so it shows its fallback. */
+const hasMetricRow = (row: number): boolean => row % 5 !== 4;
 
-export const partitionLatencyDetails = (count: number): KafkaTable =>
-	kafkaTableResponse(
-		['service_name', 'p99', 'error_rate', 'throughput'],
-		serviceRows(count),
-		['p99', 'error_rate', 'throughput'],
+export const isKafkaTableRequest = (
+	body: Querybuildertypesv5QueryRangeRequestDTO,
+): boolean =>
+	body.requestType === Querybuildertypesv5RequestTypeDTO.scalar &&
+	(body.compositeQuery?.queries ?? []).some(
+		(envelope) =>
+			envelope.type ===
+				Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query &&
+			envelope.spec?.signal === 'traces',
 	);
 
 /**
- * The producer side of the topic throughput overview answers two tables: the
- * page merges `byte_rate` from the second onto the first, keyed by
- * `service_name--topic`, and renders it as a column the first table never had.
+ * The tables under every view are one span query, plus a metric query the
+ * page joins on for byte rate and network latency. Rows are built from what the
+ * request groups by and aggregates, so each table gets the columns it asked for.
  */
-export const topicThroughputOverview = (
-	detailType: string,
+export const kafkaTableResponse = (
+	body: Querybuildertypesv5QueryRangeRequestDTO,
 	count: number,
-): KafkaTable => {
-	const rows = rowsOf(count, (index) => ({
-		service_name: KAFKA_SERVICES[index % KAFKA_SERVICES.length],
-		topic: TOPICS[index % TOPICS.length],
-		p99: metric(index, 110, 360),
-		error_rate: metric(index, 0, 7),
-		throughput: metric(index, 25, 210),
-		ingestion_rate: metric(index, 500, 4200),
-	}));
+): QueryRangeV5200 =>
+	queryRangeV5ScalarResultsResponse(
+		(body.compositeQuery?.queries ?? []).flatMap(
+			(envelope): ScalarQueryResult[] => {
+				if (
+					envelope.type !==
+					Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query
+				) {
+					return [];
+				}
+				const { spec } = envelope;
+				const groupBy = (spec?.groupBy ?? []).map(({ name }) => name);
+				const aggregations = (spec?.aggregations ?? []).map(
+					(aggregation) =>
+						('metricName' in aggregation && aggregation.metricName) ||
+						('expression' in aggregation && aggregation.expression) ||
+						'',
+				);
+				const isMetric = spec?.signal === 'metrics';
+				const rows = Array.from({ length: count }, (_unused, row) => row)
+					.filter((row) => !isMetric || hasMetricRow(row))
+					.map((row) => [
+						...groupValues(groupBy, row),
+						...aggregations.map((aggregation) => aggregationValue(aggregation, row)),
+					]);
 
-	const overview = kafkaTableResponse(
-		[
-			'service_name',
-			'topic',
-			'p99',
-			'error_rate',
-			'throughput',
-			'ingestion_rate',
-		],
-		rows,
-		['p99', 'error_rate', 'throughput', 'ingestion_rate'],
-	);
-
-	if (detailType !== 'producer') {
-		return overview;
-	}
-
-	const byteRate = kafkaTableResponse(
-		['service_name', 'topic', 'byte_rate'],
-		rows.map((row, index) => ({
-			service_name: row.service_name,
-			topic: row.topic,
-			byte_rate: metric(index, 1200, 8600),
-		})),
-		['byte_rate'],
-	);
-
-	return {
-		status: 'success',
-		data: {
-			resultType: 'table',
-			result: [...overview.data.result, ...byteRate.data.result],
-		},
-	};
-};
-
-export const topicThroughputDetails = (count: number): KafkaTable =>
-	kafkaTableResponse(
-		['service_name', 'p99', 'error_rate', 'throughput'],
-		serviceRows(count, 2),
-		['p99', 'error_rate', 'throughput'],
+				return [
+					{
+						queryName: spec?.name ?? '',
+						groupBy,
+						aggregations: aggregations.length,
+						rows,
+					},
+				];
+			},
+		),
 	);
