@@ -10,6 +10,7 @@ from ksuid import KsuidMs
 
 from fixtures import types
 from fixtures.fingerprint import LogsOrTracesFingerprint
+from fixtures.time import parse_timestamp
 
 ALICE_CREATED_DASHBOARD = "alice@acme.com (user-001) created dashboard (dash-001)"
 ALICE_UPDATED_DASHBOARD = "alice@acme.com (user-001) updated dashboard (dash-001)"
@@ -114,6 +115,17 @@ class AuditLog(ABC):
             )
         ]
 
+    @classmethod
+    def from_dict(cls, data: dict) -> "AuditLog":
+        return cls(
+            timestamp=parse_timestamp(data["timestamp"]),
+            resources=data.get("resources", {}),
+            attributes=data.get("attributes", {}),
+            body=data["body"],
+            event_name=data.get("event_name", ""),
+            severity_text=data.get("severity_text", "INFO"),
+        )
+
     def np_arr(self) -> np.array:
         return np.array(
             [
@@ -137,55 +149,65 @@ class AuditLog(ABC):
         )
 
 
+def insert_audit_logs_to_clickhouse(conn, logs: list[AuditLog]) -> None:
+    resources: list[AuditResource] = []
+    for log in logs:
+        resources.extend(log.resource)
+
+    if len(resources) > 0:
+        conn.insert(
+            database="signoz_audit",
+            table="distributed_logs_resource",
+            data=[resource.np_arr() for resource in resources],
+            column_names=[
+                "labels",
+                "fingerprint",
+                "seen_at_ts_bucket_start",
+            ],
+        )
+
+    conn.insert(
+        database="signoz_audit",
+        table="distributed_logs",
+        data=[log.np_arr() for log in logs],
+        column_names=[
+            "ts_bucket_start",
+            "resource_fingerprint",
+            "timestamp",
+            "observed_timestamp",
+            "id",
+            "trace_id",
+            "span_id",
+            "trace_flags",
+            "severity_text",
+            "severity_number",
+            "body",
+            "scope",
+            "attributes",
+            "resource",
+            "event_name",
+        ],
+    )
+
+
+def truncate_audit_tables(conn, cluster: str) -> None:
+    for table in ["logs", "logs_resource"]:
+        conn.query(f"TRUNCATE TABLE signoz_audit.{table} ON CLUSTER '{cluster}' SYNC")
+
+
 @pytest.fixture(name="insert_audit_logs", scope="function")
 def insert_audit_logs(
     clickhouse: types.TestContainerClickhouse,
 ) -> Generator[Callable[[list[AuditLog]], None], Any]:
     def _insert_audit_logs(logs: list[AuditLog]) -> None:
-        resources: list[AuditResource] = []
-        for log in logs:
-            resources.extend(log.resource)
-
-        if len(resources) > 0:
-            clickhouse.conn.insert(
-                database="signoz_audit",
-                table="distributed_logs_resource",
-                data=[resource.np_arr() for resource in resources],
-                column_names=[
-                    "labels",
-                    "fingerprint",
-                    "seen_at_ts_bucket_start",
-                ],
-            )
-
-        clickhouse.conn.insert(
-            database="signoz_audit",
-            table="distributed_logs",
-            data=[log.np_arr() for log in logs],
-            column_names=[
-                "ts_bucket_start",
-                "resource_fingerprint",
-                "timestamp",
-                "observed_timestamp",
-                "id",
-                "trace_id",
-                "span_id",
-                "trace_flags",
-                "severity_text",
-                "severity_number",
-                "body",
-                "scope",
-                "attributes",
-                "resource",
-                "event_name",
-            ],
-        )
+        insert_audit_logs_to_clickhouse(clickhouse.conn, logs)
 
     yield _insert_audit_logs
 
-    cluster = clickhouse.env["SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_CLUSTER"]
-    for table in ["logs", "logs_resource"]:
-        clickhouse.conn.query(f"TRUNCATE TABLE signoz_audit.{table} ON CLUSTER '{cluster}' SYNC")
+    truncate_audit_tables(
+        clickhouse.conn,
+        clickhouse.env["SIGNOZ_TELEMETRYSTORE_CLICKHOUSE_CLUSTER"],
+    )
 
 
 def sample_audit_logs(now: datetime.datetime) -> list[AuditLog]:

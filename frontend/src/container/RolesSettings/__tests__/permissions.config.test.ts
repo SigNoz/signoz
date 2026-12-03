@@ -34,3 +34,11 @@ describe('ingestion permissions in the roles editor', () => {
 		]);
 	});
 });
+
+describe('audit-logs permissions in the roles editor', () => {
+	it('lists audit-logs with read-only verb', () => {
+		expect(RESOURCE_ORDER).toContain('audit-logs');
+		expect(getResourcePanel('audit-logs').label).toBe('Audit Logs');
+		expect([...getResourceVerbs('audit-logs')]).toStrictEqual(['read']);
+	});
+});

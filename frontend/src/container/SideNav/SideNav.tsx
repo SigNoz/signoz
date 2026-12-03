@@ -959,8 +959,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		onSelect: handleSettingsMenuItemClick,
 	});
 
-	const isAuditLogsEnabled =
-		(isCloudUser || isEnterpriseSelfHostedUser) && isAdmin;
+	const isAuditLogsEnabled = isCloudUser || isEnterpriseSelfHostedUser;
 
 	return (
 		<div className={cx('sidenav-container', isPinned && 'pinned')}>

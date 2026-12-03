@@ -17,11 +17,12 @@
 	width: 100%;
 	display: flex;
 	justify-content: space-between;
+	align-items: center;
+	padding: var(--spacing-4);
 }
 
 .queryToolbarLeft {
 	display: flex;
-	padding-left: var(--spacing-4);
 }
 
 .queryToolbarRight {
