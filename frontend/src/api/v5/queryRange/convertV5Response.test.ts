@@ -396,16 +396,20 @@ describe('convertV5ResponseToLegacy', () => {
 				meta: { rowsScanned: 0, bytesScanned: 0, durationMs: 0, stepIntervals: {} },
 			} as unknown as QueryRangeResponseV5;
 
+			const baseSpec = {
+				name: 'A',
+				stepInterval: 60,
+				disabled: false,
+				aggregations: [],
+			};
+
 			const params = makeBaseParams(type as RequestType, [
 				{
 					type: 'builder_query',
-					spec: {
-						name: 'A',
-						signal: type === 'trace' ? 'traces' : 'logs',
-						stepInterval: 60,
-						disabled: false,
-						aggregations: [],
-					},
+					spec:
+						type === 'trace'
+							? { ...baseSpec, signal: 'traces' }
+							: { ...baseSpec, signal: 'logs' },
 				},
 			]);
 
