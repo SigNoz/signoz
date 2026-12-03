@@ -2,7 +2,6 @@ import { useCallback, useMemo } from 'react';
 import { QueryKey, useInfiniteQuery } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import {
 	initialFilters,
 	initialQueriesMap,
@@ -88,7 +87,6 @@ export function useAuditLogsQuery(): UseAuditLogsQueryReturn {
 					selectedTime: 'GLOBAL_TIME',
 					globalSelectedInterval: 'custom',
 				},
-				ENTITY_VERSION_V5,
 				undefined,
 				signal,
 			),
