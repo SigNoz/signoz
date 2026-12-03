@@ -30,6 +30,7 @@ import { getOperatorsBySourceAndPanelType } from 'lib/newQueryBuilder/getOperato
 import { findDataTypeOfOperator } from 'lib/query/findDataTypeOfOperator';
 import {
 	aggregatesDistributionField,
+	isLogsOrTraces,
 	setDistributionField,
 	toDistributionAggregation,
 } from 'lib/query/distributionField';
@@ -436,17 +437,34 @@ export const useQueryOperations: UseQueryOperations = ({
 			newQueryData = newQueryData ? newQueryData : newQuery;
 
 			setOperators(newOperators);
-			handleSetQueryData(
-				index,
-				aggregatesDistributionField(panelType, newQueryData.dataSource)
-					? toDistributionAggregation(newQueryData)
-					: newQueryData,
-			);
+			const nextQuery = aggregatesDistributionField(
+				panelType,
+				newQueryData.dataSource,
+			)
+				? toDistributionAggregation(newQueryData)
+				: newQueryData;
+
+			// A logs/traces distribution shows one query and no formula (its definition
+			// hides the rest); the request would still carry them, so only the switched
+			// query stays.
+			if (panelType === PANEL_TYPES.DISTRIBUTION && isLogsOrTraces(nextSource)) {
+				redirectWithQueryBuilderData({
+					...currentQuery,
+					builder: {
+						...currentQuery.builder,
+						queryData: [{ ...nextQuery, disabled: false }],
+						queryFormulas: [],
+					},
+				});
+				return;
+			}
+			handleSetQueryData(index, nextQuery);
 		},
 		[
 			isRawQuery,
 			panelType,
 			query,
+			currentQuery,
 			handleSetQueryData,
 			index,
 			redirectWithQueryBuilderData,

@@ -31,7 +31,7 @@ const fieldAggregations = (query: IBuilderQuery): FieldAggregation[] =>
 		(aggregation): aggregation is FieldAggregation => 'expression' in aggregation,
 	);
 
-function isLogsOrTraces(
+export function isLogsOrTraces(
 	dataSource: DataSource,
 ): dataSource is DataSource.LOGS | DataSource.TRACES {
 	return dataSource === DataSource.LOGS || dataSource === DataSource.TRACES;
