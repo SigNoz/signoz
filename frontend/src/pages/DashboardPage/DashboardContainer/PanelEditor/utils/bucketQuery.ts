@@ -1,5 +1,8 @@
 import { ATTRIBUTE_TYPES } from 'constants/queryBuilder';
-import { DEFAULT_PERCENTILE } from 'lib/query/distributionField';
+import {
+	DEFAULT_PERCENTILE,
+	isLogsOrTraces,
+} from 'lib/query/distributionField';
 import type {
 	IBuilderQuery,
 	Query,
@@ -27,10 +30,11 @@ const BUCKET_HISTOGRAM_SPACE_AGGREGATION = 'count';
 
 /**
  * A bucket panel (heatmap, distribution) draws against one bucket axis, so the request
- * takes exactly one enabled query and refuses a formula over the buckets. It keeps the
- * first enabled query (the first when none is) and enables it, since a dropped formula
- * may have been the only output. The per-kind cache restores whatever is dropped here
- * if the panel switches back.
+ * takes exactly one enabled output. Metrics keep their queries and formulas, since a
+ * formula over disabled metric queries is a valid output; the first enabled one stays
+ * enabled (the first query when none is). Logs and traces take no formula and one
+ * query, so only the first enabled query survives there. The per-kind cache restores
+ * whatever is dropped here if the panel switches back.
  *
  * Percentiles go the same way: a histogram bucket panel takes its axis from the `le`
  * labels, so a percentile draws what a count already draws, and the statement builder
@@ -39,26 +43,43 @@ const BUCKET_HISTOGRAM_SPACE_AGGREGATION = 'count';
 export function withSingleBucketQuery(
 	builder: Query['builder'],
 ): Query['builder'] {
-	const [kept] = withSingleEnabledQuery(builder.queryData);
-	if (!kept) {
+	const queryData = builder.queryData.map((query) => ({
+		...query,
+		spaceAggregation: withoutPercentile(query.spaceAggregation),
+		aggregations: query.aggregations?.map((aggregation) => ({
+			...aggregation,
+			spaceAggregation: withoutPercentile(
+				(aggregation as MetricAggregation).spaceAggregation,
+			),
+		})) as IBuilderQuery['aggregations'],
+	}));
+	if (!queryData.length) {
 		return builder;
 	}
 
+	if (isLogsOrTraces(queryData[0].dataSource)) {
+		return {
+			...builder,
+			queryData: withSingleEnabledQuery(queryData),
+			queryFormulas: [],
+		};
+	}
+
+	const outputs = [...queryData, ...builder.queryFormulas];
+	const keptIndex = Math.max(
+		0,
+		outputs.findIndex((output) => !output.disabled),
+	);
 	return {
 		...builder,
-		queryData: [
-			{
-				...kept,
-				spaceAggregation: withoutPercentile(kept.spaceAggregation),
-				aggregations: kept.aggregations?.map((aggregation) => ({
-					...aggregation,
-					spaceAggregation: withoutPercentile(
-						(aggregation as MetricAggregation).spaceAggregation,
-					),
-				})) as IBuilderQuery['aggregations'],
-			},
-		],
-		queryFormulas: [],
+		queryData: queryData.map((query, index) => ({
+			...query,
+			disabled: index !== keptIndex,
+		})),
+		queryFormulas: builder.queryFormulas.map((formula, index) => ({
+			...formula,
+			disabled: queryData.length + index !== keptIndex,
+		})),
 	};
 }
 

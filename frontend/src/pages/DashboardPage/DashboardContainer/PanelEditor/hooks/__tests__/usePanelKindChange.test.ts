@@ -64,6 +64,7 @@ const LIST_QUERIES = [{ id: 'list-q' }] as unknown as NonNullable<
 	DashboardtypesPanelSpecDTO['queries']
 >;
 const TRANSFORMED = {
+	queryFormulas: [],
 	queryData: [{ orderBy: [] }],
 } as unknown as Query['builder'];
 const CONVERTED = [{ id: 'converted' }] as unknown as NonNullable<
@@ -299,15 +300,62 @@ describe('usePanelKindChange', () => {
 		expect(persisted.builder.queryTraceOperator).toStrictEqual([]);
 	});
 
-	it('keeps one query and drops the formulas when switching to a Heatmap panel', () => {
+	it('keeps the metric queries and formulas, one enabled, when switching to a Heatmap panel', () => {
 		const setSpec = jest.fn();
 		mockUseQueryBuilder.mockReturnValue(
 			builderState(fakeQuery('ts-current', 'builder')),
 		);
+		mockRebuildBuilder.mockReturnValue(
+			builderWithQueries(
+				[
+					{ queryName: 'A', disabled: false },
+					{ queryName: 'B', disabled: false },
+				],
+				[{ queryName: 'F1', disabled: false }],
+			),
+		);
+
+		const { result } = renderHook(() =>
+			usePanelKindChange({
+				spec: makeSpec('signoz/TimeSeriesPanel', {}, TABLE_QUERIES),
+				panelType: PANEL_TYPES.TIME_SERIES,
+				setSpec,
+			}),
+		);
+		act(() => result.current.onChangePanelKind('signoz/HeatmapPanel'));
+
+		const [persisted] = mockToPerses.mock.calls[0] as [Query];
+		expect(
+			persisted.builder.queryData.map(({ queryName, disabled }) => ({
+				queryName,
+				disabled,
+			})),
+		).toStrictEqual([
+			{ queryName: 'A', disabled: false },
+			{ queryName: 'B', disabled: true },
+		]);
+		expect(
+			persisted.builder.queryFormulas.map(({ queryName, disabled }) => ({
+				queryName,
+				disabled,
+			})),
+		).toStrictEqual([{ queryName: 'F1', disabled: true }]);
+	});
+
+	it('keeps one traces query and drops the formulas when switching to a Heatmap panel', () => {
+		const setSpec = jest.fn();
+		mockUseQueryBuilder.mockReturnValue(
+			builderState(fakeQuery('ts-current', 'builder')),
+		);
+		const traces = tracesBuilder('count()');
 		mockRebuildBuilder.mockReturnValue({
-			queryData: [{ queryName: 'A' }, { queryName: 'B' }],
-			queryFormulas: [{ queryName: 'F1' }],
-		} as unknown as Query['builder']);
+			...traces,
+			queryData: [
+				{ ...traces.queryData[0], queryName: 'A', disabled: true },
+				{ ...traces.queryData[0], queryName: 'B', disabled: false },
+			],
+			queryFormulas: [{ ...initialFormulaBuilderFormValues, queryName: 'F1' }],
+		});
 
 		const { result } = renderHook(() =>
 			usePanelKindChange({
@@ -320,13 +368,13 @@ describe('usePanelKindChange', () => {
 
 		const [persisted] = mockToPerses.mock.calls[0] as [Query];
 		expect(persisted.builder.queryData.map((qd) => qd.queryName)).toStrictEqual([
-			'A',
+			'B',
 		]);
 		expect(persisted.builder.queryFormulas).toStrictEqual([]);
 	});
 
 	it.each(['signoz/HeatmapPanel', 'signoz/DistributionPanel'] as const)(
-		'keeps the first enabled query, enabled, when switching to %s',
+		'keeps an enabled metric formula as the one output when switching to %s',
 		(kind) => {
 			const setSpec = jest.fn();
 			mockUseQueryBuilder.mockReturnValue(
@@ -357,7 +405,16 @@ describe('usePanelKindChange', () => {
 					queryName,
 					disabled,
 				})),
-			).toStrictEqual([{ queryName: 'A', disabled: false }]);
+			).toStrictEqual([
+				{ queryName: 'A', disabled: true },
+				{ queryName: 'B', disabled: true },
+			]);
+			expect(
+				persisted.builder.queryFormulas.map(({ queryName, disabled }) => ({
+					queryName,
+					disabled,
+				})),
+			).toStrictEqual([{ queryName: 'F1', disabled: false }]);
 		},
 	);
 
@@ -425,7 +482,7 @@ describe('usePanelKindChange', () => {
 		expect(persisted.promql).toStrictEqual(promql);
 	});
 
-	it('prefers an enabled query over a disabled one ahead of it', () => {
+	it('keeps an enabled query enabled ahead of a disabled one', () => {
 		const setSpec = jest.fn();
 		mockUseQueryBuilder.mockReturnValue(
 			builderState(fakeQuery('ts-current', 'builder')),
@@ -447,8 +504,14 @@ describe('usePanelKindChange', () => {
 		act(() => result.current.onChangePanelKind('signoz/DistributionPanel'));
 
 		const [persisted] = mockToPerses.mock.calls[0] as [Query];
-		expect(persisted.builder.queryData.map((qd) => qd.queryName)).toStrictEqual([
-			'B',
+		expect(
+			persisted.builder.queryData.map(({ queryName, disabled }) => ({
+				queryName,
+				disabled,
+			})),
+		).toStrictEqual([
+			{ queryName: 'A', disabled: true },
+			{ queryName: 'B', disabled: false },
 		]);
 	});
 
