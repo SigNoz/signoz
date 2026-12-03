@@ -370,7 +370,7 @@ func (t *telemetryMetaStore) getAuditIntrinsicFieldValues(ctx context.Context, f
 		if fieldValueSelector.Value != "" {
 			sb.Where(sb.ILike(fmt.Sprintf("toString(%s)", colExpr), "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
 		}
-		t.applyAuditLogLookback(sb)
+		t.auditLookbackBounds().applyToLogs(sb)
 		sb.Limit(limit + 1)
 		return t.queryAuditNumberValues(ctx, sb, limit)
 	}
@@ -381,7 +381,7 @@ func (t *telemetryMetaStore) getAuditIntrinsicFieldValues(ctx context.Context, f
 	if fieldValueSelector.Value != "" {
 		sb.Where(sb.ILike(colExpr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
 	}
-	t.applyAuditLogLookback(sb)
+	t.auditLookbackBounds().applyToLogs(sb)
 	sb.Limit(limit + 1)
 	return t.queryAuditStringValues(ctx, sb, limit)
 }
@@ -413,7 +413,7 @@ func (t *telemetryMetaStore) getAuditScopeFieldValues(ctx context.Context, field
 	if fieldValueSelector.Value != "" {
 		sb.Where(sb.ILike(expr, "%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%"))
 	}
-	t.applyAuditLogLookback(sb)
+	t.auditLookbackBounds().applyToLogs(sb)
 	sb.Limit(limit + 1)
 
 	return t.queryAuditStringValues(ctx, sb, limit)
@@ -435,7 +435,7 @@ func (t *telemetryMetaStore) getAuditResourceFieldValues(ctx context.Context, fi
 	if fieldValueSelector.Value != "" {
 		sb.Where(fmt.Sprintf("LOWER(%s) LIKE LOWER(%s)", extractExpr(), sb.Var("%"+clickhousesql.LikePattern(fieldValueSelector.Value)+"%")))
 	}
-	t.applyAuditResourceLookback(sb)
+	t.auditLookbackBounds().applyToResource(sb)
 	sb.Limit(limit + 1)
 
 	return t.queryAuditStringValues(ctx, sb, limit)
@@ -468,7 +468,7 @@ func (t *telemetryMetaStore) getAuditStringAttributeFieldValues(ctx context.Cont
 	if searchValue != "" {
 		sb.Where(sb.ILike(rawStrExpr, "%"+clickhousesql.LikePattern(searchValue)+"%"))
 	}
-	t.applyAuditLogLookback(sb)
+	t.auditLookbackBounds().applyToLogs(sb)
 	sb.Limit(limit + 1)
 
 	return t.queryAuditStringValues(ctx, sb, limit)
@@ -483,7 +483,7 @@ func (t *telemetryMetaStore) getAuditNumberAttributeFieldValues(ctx context.Cont
 	if searchValue != "" {
 		sb.Where(sb.ILike(fmt.Sprintf("toString(%s)", rawNumExpr), "%"+clickhousesql.LikePattern(searchValue)+"%"))
 	}
-	t.applyAuditLogLookback(sb)
+	t.auditLookbackBounds().applyToLogs(sb)
 	sb.Limit(limit + 1)
 
 	return t.queryAuditNumberValues(ctx, sb, limit)
@@ -498,7 +498,7 @@ func (t *telemetryMetaStore) getAuditBoolAttributeFieldValues(ctx context.Contex
 	if searchValue != "" {
 		sb.Where(sb.ILike(rawStrExpr, "%"+clickhousesql.LikePattern(searchValue)+"%"))
 	}
-	t.applyAuditLogLookback(sb)
+	t.auditLookbackBounds().applyToLogs(sb)
 	sb.Limit(limit + 1)
 
 	return t.queryAuditBoolValues(ctx, sb, limit)
@@ -514,7 +514,7 @@ func (t *telemetryMetaStore) getAuditUnspecifiedAttributeFieldValues(ctx context
 	if searchValue != "" {
 		sb.Where(sb.ILike(rawStrExpr, "%"+clickhousesql.LikePattern(searchValue)+"%"))
 	}
-	t.applyAuditLogLookback(sb)
+	t.auditLookbackBounds().applyToLogs(sb)
 	sb.Limit(limit + 1)
 
 	return t.queryAuditDynamicValues(ctx, sb, limit)
@@ -744,14 +744,6 @@ func (bounds auditTimeBounds) applyToResource(sb *sqlbuilder.SelectBuilder) {
 	if bounds.hasEnd {
 		sb.Where(sb.LE("seen_at_ts_bucket_start", bounds.endBucket))
 	}
-}
-
-func (t *telemetryMetaStore) applyAuditLogLookback(sb *sqlbuilder.SelectBuilder) {
-	t.auditLookbackBounds().applyToLogs(sb)
-}
-
-func (t *telemetryMetaStore) applyAuditResourceLookback(sb *sqlbuilder.SelectBuilder) {
-	t.auditLookbackBounds().applyToResource(sb)
 }
 
 func isAuditNumericFieldDataType(dataType telemetrytypes.FieldDataType) bool {
