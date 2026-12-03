@@ -1,0 +1,77 @@
+import type { PageContextDTO } from '@signozhq/noz-client';
+import { create } from 'zustand';
+
+import { buildPageContext } from '../utils/buildPageContext';
+import type {
+	AssistantContextGetter,
+	AssistantPageInput,
+	RegisteredPart,
+} from '../types';
+
+interface AssistantContextState {
+	/** The mounted owners' getters, in the order they registered; read only on Send. */
+	getters: Map<string, AssistantContextGetter>;
+	/** The owner whose path the user is working in. */
+	focusedId: string | null;
+}
+
+export const usePageContextStore = create<AssistantContextState>()(() => ({
+	getters: new Map(),
+	focusedId: null,
+}));
+
+/** Returns the cleanup; it removes only this getter, never a later one under the same id. */
+export function registerAssistantContext(
+	id: string,
+	getter: AssistantContextGetter,
+): () => void {
+	usePageContextStore.setState((state) => ({
+		getters: new Map(state.getters).set(id, getter),
+	}));
+	return (): void => {
+		usePageContextStore.setState((state) => {
+			if (state.getters.get(id) !== getter) {
+				return state;
+			}
+			const getters = new Map(state.getters);
+			getters.delete(id);
+			return {
+				getters,
+				focusedId: state.focusedId === id ? null : state.focusedId,
+			};
+		});
+	};
+}
+
+/** Marks the path `id` adds as the one the user is working in; the cleanup clears it only while `id` holds it. */
+export function focusAssistantContext(id: string): () => void {
+	usePageContextStore.setState({ focusedId: id });
+	return (): void => {
+		usePageContextStore.setState((state) =>
+			state.focusedId === id ? { focusedId: null } : state,
+		);
+	};
+}
+
+/** The page Send carries: every registered getter, read now. */
+export function snapshotAssistantContext({
+	surface,
+	activeViewPath,
+}: AssistantPageInput): PageContextDTO | null {
+	if (!surface) {
+		return null;
+	}
+	const { getters, focusedId } = usePageContextStore.getState();
+	const parts: RegisteredPart[] = [];
+	getters.forEach((getter, id) => {
+		try {
+			const part = getter();
+			if (part) {
+				parts.push({ id, part });
+			}
+		} catch {
+			// A broken getter leaves its part out; the message still sends.
+		}
+	});
+	return buildPageContext({ surface, activeViewPath, parts, focusedId });
+}
