@@ -15,6 +15,12 @@ export function asLogRow(log: AuditLog): ILog {
 	return log as unknown as ILog;
 }
 
+// Undoes asLogRow. Only for rows the log row views hand back, which are the same
+// objects asLogRow was given. ILog will converge to AuditLog, can be removed then
+export function asAuditLog(row: ILog): AuditLog {
+	return row as object as AuditLog;
+}
+
 export function getOutcome(log: AuditLog): AuditOutcome {
 	return log.attributes['signoz.audit.outcome'];
 }

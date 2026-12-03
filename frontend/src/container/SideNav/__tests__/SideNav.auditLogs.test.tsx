@@ -35,7 +35,7 @@ describe('SideNav audit logs entry', () => {
 			'enterprise self-hosted',
 			{ ...NO_LICENSE, isEnterpriseSelfHostedUser: true },
 		],
-	])('shows the entry to an admin on %s', (_, license) => {
+	])('shows the entry on %s', (_, license) => {
 		jest.mocked(useGetTenantLicense).mockReturnValue(license);
 
 		render(<SideNav isPinned />, undefined, { role: USER_ROLES.ADMIN });
@@ -44,7 +44,7 @@ describe('SideNav audit logs entry', () => {
 	});
 
 	it.each([USER_ROLES.EDITOR, USER_ROLES.VIEWER])(
-		'hides the entry from a %s',
+		'shows the entry to a %s',
 		(role) => {
 			jest
 				.mocked(useGetTenantLicense)
@@ -52,7 +52,7 @@ describe('SideNav audit logs entry', () => {
 
 			render(<SideNav isPinned />, undefined, { role });
 
-			expect(screen.queryByTestId(AUDIT_LOGS_NAV_ITEM)).not.toBeInTheDocument();
+			expect(screen.getByTestId(AUDIT_LOGS_NAV_ITEM)).toBeInTheDocument();
 		},
 	);
 
