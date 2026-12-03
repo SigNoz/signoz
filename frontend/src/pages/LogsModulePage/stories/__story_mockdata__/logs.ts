@@ -24,7 +24,6 @@ import { quickFiltersListResponse } from 'mocks-server/__mockdata__/customQuickF
 import type { AppState } from 'store/reducers';
 import type { Warning } from 'types/api';
 import type { ILogBody } from 'types/api/logs/log';
-import type { IAttributeValuesResponse } from 'types/api/queryBuilder/getAttributesValues';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type {
 	Query,
@@ -445,6 +444,10 @@ export const logFieldKeysResponse = (
 	};
 };
 
+/** A route longer than the query builder's suggestion list is wide. */
+export const LONG_HTTP_ROUTE =
+	'/api/v1/checkout/orders/{order_id}/payments/{payment_id}/authorisations/{authorisation_id}/retries/{retry_id}/events/{event_id}/acknowledgements/{acknowledgement_id}';
+
 /** Keyed by the fields the quick filters and the query builder ask about. */
 const STRING_VALUES: Record<string, string[]> = {
 	severity_text: [...LOG_SEVERITIES],
@@ -459,7 +462,12 @@ const STRING_VALUES: Record<string, string[]> = {
 	'host.name': ['ip-10-0-1-14', 'ip-10-0-2-31'],
 	'os.description': ['Linux 6.8.0 x86_64', 'Darwin 23.5.0 arm64'],
 	'process.owner': ['root', 'app'],
-	'http.route': ['/api/v1/checkout', '/api/v1/cart', '/api/v1/auth/token'],
+	'http.route': [
+		'/api/v1/checkout',
+		'/api/v1/cart',
+		'/api/v1/auth/token',
+		LONG_HTTP_ROUTE,
+	],
 	'body.level': LOG_SEVERITIES.map((severity) => severity.toLowerCase()),
 	'body.service': SERVICES,
 	'body.http.method': ['POST', 'GET', 'DELETE'],
@@ -492,28 +500,6 @@ export const logFieldValuesResponse = (
 			numberValues: matching(NUMBER_VALUES[name] ?? [], searchText),
 			relatedValues: [],
 		},
-	},
-});
-
-/**
- * The quick filters read values off the v3 autocomplete endpoint rather than
- * `/fields/values`, and it answers numbers as strings.
- */
-export const attributeValuesResponse = (
-	attributeKey: string,
-	searchText: string,
-): { status: string; data: IAttributeValuesResponse } => ({
-	status: 'success',
-	data: {
-		stringAttributeValues: matching(
-			STRING_VALUES[attributeKey] ?? [],
-			searchText,
-		),
-		numberAttributeValues: matching(
-			NUMBER_VALUES[attributeKey] ?? [],
-			searchText,
-		).map(String),
-		boolAttributeValues: null,
 	},
 });
 

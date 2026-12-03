@@ -16,11 +16,11 @@ import classNames from 'classnames';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
 import YAxisUnitSelector from 'components/YAxisUnitSelector';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { MAX_QUERY_RETRIES } from 'constants/reactQuery';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import ExplorerActions from 'container/ExplorerActions/ExplorerActions';
+import { ExplorerActionsSource } from 'container/ExplorerActions/utils';
 import TimeSeriesView from 'container/TimeSeriesView/TimeSeriesView';
 import { convertDataValueToMs } from 'container/TimeSeriesView/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
@@ -101,7 +101,6 @@ function TimeSeries({
 			queryKey: [
 				REACT_QUERY_KEY.GET_QUERY_RANGE,
 				payload,
-				ENTITY_VERSION_V5,
 				globalSelectedTime,
 				maxTime,
 				minTime,
@@ -122,8 +121,6 @@ function TimeSeries({
 							dataSource: DataSource.METRICS,
 						},
 					},
-					// ENTITY_VERSION_V4,
-					ENTITY_VERSION_V5,
 					undefined,
 					signal,
 				),
@@ -347,7 +344,7 @@ function TimeSeries({
 									headerActions={
 										<ExplorerActions
 											query={stagedQuery ? exportQuery : null}
-											sourcepage={DataSource.METRICS}
+											sourcePage={ExplorerActionsSource.METRICS_EXPLORER}
 											panelType={PANEL_TYPES.TIME_SERIES}
 											isOneChartPerQuery={changeLayoutForOneChartPerQuery}
 										/>
