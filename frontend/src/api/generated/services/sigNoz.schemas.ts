@@ -14682,6 +14682,16 @@ export interface SpantypesSpanDTO {
 	 */
 	attributes: SpantypesSpanDTOAttributes;
 	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_name?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_operation?: string;
+	/**
 	 * @type integer
 	 * @minimum 0
 	 */
@@ -14692,9 +14702,34 @@ export interface SpantypesSpanDTO {
 	 */
 	events: SpantypesEventDTO[];
 	/**
+	 * @type string
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_method?: string;
+	/**
+	 * @type string
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_url?: string;
+	/**
 	 * @type boolean
 	 */
 	has_error: boolean;
+	/**
+	 * @type string
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
+	 */
+	http_host?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_method?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_url?: string;
 	/**
 	 * @type string
 	 * @description For example Server, Client or Internal.
@@ -14725,6 +14760,10 @@ export interface SpantypesSpanDTO {
 	 */
 	response_status_code: string;
 	/**
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
+	 */
+	scope?: SpantypesScopeDTO;
+	/**
 	 * @type string
 	 */
 	span_id: string;
@@ -14747,6 +14786,11 @@ export interface SpantypesSpanDTO {
 	 * @type string
 	 */
 	trace_id: string;
+	/**
+	 * @type string
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
+	 */
+	trace_state?: string;
 }
 
 export interface SpantypesSpanTextMatchDTO {
