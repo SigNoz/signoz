@@ -82,21 +82,23 @@ describe('getQueueOverviewRequest', () => {
 });
 
 describe('getQueueOverviewRows', () => {
+	const RESULT_COLUMNS: Querybuildertypesv5ScalarDataDTO['columns'] = [
+		{ name: 'service.name', columnType: group },
+		{ name: 'name', columnType: group },
+		{ name: 'messaging.system', columnType: group },
+		{ name: 'messaging.destination.name', columnType: group },
+		{ name: 'messaging.destination', columnType: group },
+		{ name: 'kind_string', columnType: group },
+		{ name: '__result_0', columnType: aggregation, aggregationIndex: 0 },
+		{ name: '__result_1', columnType: aggregation, aggregationIndex: 1 },
+		{ name: '__result_2', columnType: aggregation, aggregationIndex: 2 },
+		{ name: '__result_3', columnType: aggregation, aggregationIndex: 3 },
+	];
+
 	it('names spans without a messaging system celery and falls back to messaging.destination', () => {
 		const result: Querybuildertypesv5ScalarDataDTO = {
 			queryName: 'A',
-			columns: [
-				{ name: 'service.name', columnType: group },
-				{ name: 'name', columnType: group },
-				{ name: 'messaging.system', columnType: group },
-				{ name: 'messaging.destination.name', columnType: group },
-				{ name: 'messaging.destination', columnType: group },
-				{ name: 'kind_string', columnType: group },
-				{ name: '__result_0', columnType: aggregation, aggregationIndex: 0 },
-				{ name: '__result_1', columnType: aggregation, aggregationIndex: 1 },
-				{ name: '__result_2', columnType: aggregation, aggregationIndex: 2 },
-				{ name: '__result_3', columnType: aggregation, aggregationIndex: 3 },
-			],
+			columns: RESULT_COLUMNS,
 			data: [
 				[
 					'billing-worker',
@@ -124,6 +126,45 @@ describe('getQueueOverviewRows', () => {
 				error_percentage: 2.5,
 				p95_latency: 148,
 				throughput: 0.4,
+			},
+		]);
+	});
+
+	it('merges groups that show the same queue, keeping the highest p95', () => {
+		const queue = ['celery-worker', 'analytics.tasks.rollup_hourly'];
+		const result: Querybuildertypesv5ScalarDataDTO = {
+			queryName: 'A',
+			columns: RESULT_COLUMNS,
+			data: [
+				[...queue, 'celery', 'default', 'default', 'Consumer', 7700e6, 73, 0, 0.1],
+				[...queue, null, 'default', 'default', 'Consumer', 9000e6, 2, 1, 0.2],
+				[...queue, 'celery', 'default', null, 'Consumer', 5000e6, 3, 0, 0.004],
+				[...queue, 'celery', 'reports', null, 'Consumer', 6000e6, 4, 0, 0.5],
+			],
+		};
+
+		expect(getQueueOverviewRows(result)).toStrictEqual([
+			{
+				key: 0,
+				service_name: 'celery-worker',
+				span_name: 'analytics.tasks.rollup_hourly',
+				messaging_system: 'celery',
+				destination: 'default',
+				kind_string: 'Consumer',
+				error_percentage: 1.2820512820512822,
+				p95_latency: 9000,
+				throughput: 0.304,
+			},
+			{
+				key: 1,
+				service_name: 'celery-worker',
+				span_name: 'analytics.tasks.rollup_hourly',
+				messaging_system: 'celery',
+				destination: 'reports',
+				kind_string: 'Consumer',
+				error_percentage: 0,
+				p95_latency: 6000,
+				throughput: 0.5,
 			},
 		]);
 	});

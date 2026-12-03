@@ -112,6 +112,17 @@ export const getQueueOverviewRequest = (
 	},
 });
 
+/** Service, span name, messaging system, destination and kind, as displayed. */
+type QueueValues = [string, string, string, string, string];
+
+interface QueueTotals {
+	values: QueueValues;
+	count: number;
+	errors: number;
+	rate: number;
+	p95: number;
+}
+
 export const getQueueOverviewRows = (
 	result: Querybuildertypesv5ScalarDataDTO | undefined,
 ): RowData[] => {
@@ -128,24 +139,55 @@ export const getQueueOverviewRows = (
 				column.columnType === Querybuildertypesv5ColumnTypeDTO.aggregation &&
 				column.aggregationIndex === index,
 		);
-	const [p95, count, errors, rate] = AGGREGATIONS.map((_, index) =>
-		aggregationIndex(index),
+	const [p95Index, countIndex, errorsIndex, rateIndex] = AGGREGATIONS.map(
+		(_, index) => aggregationIndex(index),
 	);
 
-	return (result?.data ?? []).map((row, index): RowData => {
+	/**
+	 * v5 groups by the raw keys, so spans that differ only in which keys they
+	 * carry come back as separate groups. Groups showing the same values are one
+	 * queue. A p95 can't be combined, so a merged row keeps the highest.
+	 */
+	const queues = new Map<string, QueueTotals>();
+	(result?.data ?? []).forEach((row) => {
 		const text = (name: string): string => toGroupText(row[groupIndex(name)]);
-		const total = toFiniteNumber(row[count]);
-
-		return {
-			key: index,
-			service_name: text(SERVICE_NAME),
-			span_name: text(SPAN_NAME),
-			messaging_system: text(MESSAGING_SYSTEM) || CELERY,
-			destination: text(DESTINATION_NAME) || text(DESTINATION),
-			kind_string: text(KIND),
-			error_percentage: total ? (toFiniteNumber(row[errors]) * 100) / total : 0,
-			p95_latency: toFiniteNumber(row[p95]) / NS_PER_MS,
-			throughput: toFiniteNumber(row[rate]),
+		const values: QueueValues = [
+			text(SERVICE_NAME),
+			text(SPAN_NAME),
+			text(MESSAGING_SYSTEM) || CELERY,
+			text(DESTINATION_NAME) || text(DESTINATION),
+			text(KIND),
+		];
+		const key = JSON.stringify(values);
+		const queue = queues.get(key) ?? {
+			values,
+			count: 0,
+			errors: 0,
+			rate: 0,
+			p95: 0,
 		};
+		queue.count += toFiniteNumber(row[countIndex]);
+		queue.errors += toFiniteNumber(row[errorsIndex]);
+		queue.rate += toFiniteNumber(row[rateIndex]);
+		queue.p95 = Math.max(queue.p95, toFiniteNumber(row[p95Index]));
+		queues.set(key, queue);
 	});
+
+	return [...queues.values()].map(
+		({ values, count, errors, rate, p95 }, index): RowData => {
+			const [service, span, system, destination, kind] = values;
+			return {
+				key: index,
+				service_name: service,
+				span_name: span,
+				messaging_system: system,
+				destination,
+				kind_string: kind,
+				error_percentage: count ? (errors * 100) / count : 0,
+				p95_latency: p95 / NS_PER_MS,
+				// Drops the float noise a sum of rounded rates picks up.
+				throughput: Number(rate.toPrecision(12)),
+			};
+		},
+	);
 };
