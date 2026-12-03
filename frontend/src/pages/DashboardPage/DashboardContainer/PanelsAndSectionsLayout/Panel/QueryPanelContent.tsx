@@ -3,6 +3,7 @@ import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schem
 import ContextMenu from 'periscope/components/ContextMenu';
 import { isPanelKindSupported } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
 import type { RenderableQueryPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelDefinition';
+import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
 import {
 	getPanelTimePreference,
 	panelTimePreferenceLabel,
@@ -14,6 +15,7 @@ import { useDrilldown } from './hooks/useDrilldown';
 import { usePanelInteractions } from './hooks/usePanelInteractions';
 import PanelBody from './PanelBody/PanelBody';
 import PanelHeader from './PanelHeader/PanelHeader';
+import PinnedPanelAssistantPath from './PinnedPanelAssistantPath';
 
 interface QueryPanelContentProps {
 	panel: DashboardtypesPanelDTO;
@@ -46,6 +48,7 @@ function QueryPanelContent({
 	// here and threaded to both the header (input) and renderer (filter).
 	const searchable = panelDefinition.actions.search;
 	const [searchTerm, setSearchTerm] = useState('');
+	const [pin, setPin] = useState<PanelPin | null>(null);
 
 	// Only an explicit false defers the fetch: `isVisible` is undefined wherever no
 	// observer reports visibility (the View modal, the editor preview), and those panels
@@ -97,7 +100,15 @@ function QueryPanelContent({
 				pagination={pagination}
 				onClick={drilldown.onPanelClick}
 				enableDrillDown={drilldown.enableDrillDown}
+				onPinChange={setPin}
 			/>
+			{pin && (
+				<PinnedPanelAssistantPath
+					panelId={panelId}
+					spec={panel.spec}
+					point={pin.point}
+				/>
+			)}
 			<ContextMenu {...drilldown.contextMenuProps} />
 		</>
 	);

@@ -3,6 +3,7 @@ import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
 
 import AlertCondition from './AlertCondition';
+import { AlertEditorAssistantContext } from './AlertEditorAssistantContext';
 import { CreateAlertProvider } from './context';
 import { buildInitialAlertDef } from './context/utils';
 import CreateAlertHeader from './CreateAlertHeader';
@@ -24,6 +25,7 @@ function CreateAlert({ alertType }: CreateAlertProps): JSX.Element {
 
 	return (
 		<CreateAlertProvider initialAlertType={alertType}>
+			<AlertEditorAssistantContext />
 			<Spinner />
 			<div className="create-alert-v2-container">
 				<CreateAlertHeader />

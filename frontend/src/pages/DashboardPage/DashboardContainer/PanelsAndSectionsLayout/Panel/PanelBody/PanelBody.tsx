@@ -47,6 +47,7 @@ interface PanelBodyProps {
 	onClick?: AnyPanelInteractionProps['onClick'];
 	/** Gate for the drill-down menu — kind supported and the panel has a builder query. */
 	enableDrillDown?: boolean;
+	onPinChange?: BaseRendererProps['onPinChange'];
 }
 
 /**
@@ -71,6 +72,7 @@ function PanelBody({
 	onCloseStandaloneView,
 	onClick,
 	enableDrillDown = false,
+	onPinChange,
 }: PanelBodyProps): JSX.Element {
 	// A retained response (keepPreviousData) counts as data only if its type matches the current
 	// request — else a prior panel kind's response (time_series → raw) flashes NoData on switch.
@@ -135,6 +137,7 @@ function PanelBody({
 				searchTerm={searchTerm}
 				pagination={pagination}
 				onCloseStandaloneView={onCloseStandaloneView}
+				onPinChange={onPinChange}
 			/>
 		</div>
 	);
