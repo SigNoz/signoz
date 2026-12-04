@@ -1,19 +1,14 @@
-import { memo } from 'react';
-import { Select } from 'antd';
+import { memo, useCallback } from 'react';
+import { Select } from '@signozhq/ui/select';
 import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
-import { SelectOption } from 'types/common/select';
 
-const LOGS = 'logs';
-const AUDIT = 'audit';
+import { AUDIT_SOURCE, LOGS_SOURCE, LOGS_SOURCE_OPTIONS } from './constants';
 
-export const LOGS_SOURCE_OPTIONS: SelectOption<string, string>[] = [
-	{ value: LOGS, label: 'Logs' },
-	{ value: AUDIT, label: 'Audit' },
-];
+import styles from './LogsSourceSelect.module.scss';
 
 export const LogsSourceSelect = memo(function LogsSourceSelect({
 	query,
@@ -25,30 +20,40 @@ export const LogsSourceSelect = memo(function LogsSourceSelect({
 	const { updateAllQueriesOperators, handleSetQueryData, panelType } =
 		useQueryBuilder();
 
-	const handleSourceChange = (value: string): void => {
-		const source = value === AUDIT ? TelemetrytypesSourceDTO.audit : '';
-		const defaultQuery = updateAllQueriesOperators(
-			initialQueriesMap.logs,
-			panelType ?? PANEL_TYPES.TIME_SERIES,
-			DataSource.LOGS,
-			source,
-		);
-		handleSetQueryData(index, {
-			...defaultQuery.builder.queryData[0],
-			source,
-			queryName: query.queryName,
-		});
-	};
+	const handleSourceChange = useCallback(
+		(value: string): void => {
+			const source = value === AUDIT_SOURCE ? TelemetrytypesSourceDTO.audit : '';
+			const defaultQuery = updateAllQueriesOperators(
+				initialQueriesMap.logs,
+				panelType ?? PANEL_TYPES.TIME_SERIES,
+				DataSource.LOGS,
+				source,
+			);
+			handleSetQueryData(index, {
+				...defaultQuery.builder.queryData[0],
+				queryName: query.queryName,
+			});
+		},
+		[
+			updateAllQueriesOperators,
+			panelType,
+			handleSetQueryData,
+			index,
+			query.queryName,
+		],
+	);
 
 	return (
-		<div className="metrics-source-select-container">
+		<div className={styles.logsSourceSelect}>
 			<Select
-				className="source-selector"
-				popupClassName="qb-select-popover"
-				options={LOGS_SOURCE_OPTIONS}
-				value={query.source === TelemetrytypesSourceDTO.audit ? AUDIT : LOGS}
-				data-testid={`logs-source-selector-${index}`}
+				items={LOGS_SOURCE_OPTIONS}
+				placeholder="Source"
+				width={120}
+				value={
+					query.source === TelemetrytypesSourceDTO.audit ? AUDIT_SOURCE : LOGS_SOURCE
+				}
 				onChange={handleSourceChange}
+				testId={`logs-source-selector-${index}`}
 			/>
 		</div>
 	);
