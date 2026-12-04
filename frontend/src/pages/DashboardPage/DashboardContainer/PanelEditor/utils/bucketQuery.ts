@@ -1,4 +1,5 @@
 import { ATTRIBUTE_TYPES } from 'constants/queryBuilder';
+import { extractQueryNamesFromExpression } from 'container/WidgetCard/utils';
 import {
 	DEFAULT_PERCENTILE,
 	isLogsOrTraces,
@@ -30,11 +31,11 @@ const BUCKET_HISTOGRAM_SPACE_AGGREGATION = 'count';
 
 /**
  * A bucket panel (heatmap, distribution) draws against one bucket axis, so the request
- * takes exactly one enabled output. Metrics keep their queries and formulas, since a
- * formula over disabled metric queries is a valid output; the first enabled one stays
- * enabled (the first query when none is). Logs and traces take no formula and one
- * query, so only the first enabled query survives there. The per-kind cache restores
- * whatever is dropped here if the panel switches back.
+ * takes exactly one enabled output. A builder of logs or traces queries keeps its first
+ * enabled query alone: those take no formula. Otherwise every query and formula stays
+ * and the first enabled one the request can draw stays enabled (the first query when
+ * none is); a formula reading a logs or traces query is refused, so it never draws.
+ * The per-kind cache restores whatever is dropped here if the panel switches back.
  *
  * Percentiles go the same way: a histogram bucket panel takes its axis from the `le`
  * labels, so a percentile draws what a count already draws, and the statement builder
@@ -48,8 +49,12 @@ export function withSingleBucketQuery(
 		return builder;
 	}
 
-	// Any logs or traces query rules formulas out: a formula could read it.
-	if (queryData.some((query) => isLogsOrTraces(query.dataSource))) {
+	const eventQueryNames = new Set(
+		queryData
+			.filter((query) => isLogsOrTraces(query.dataSource))
+			.map((query) => query.queryName),
+	);
+	if (eventQueryNames.size === queryData.length) {
 		return {
 			...builder,
 			queryData: withSingleEnabledQuery(queryData).map(withBucketCount),
@@ -57,10 +62,18 @@ export function withSingleBucketQuery(
 		};
 	}
 
-	const outputs = [...queryData, ...queryFormulas];
+	const outputs = [
+		...queryData.map((query) => ({ disabled: query.disabled, isDrawable: true })),
+		...queryFormulas.map((formula) => ({
+			disabled: formula.disabled,
+			isDrawable: !extractQueryNamesFromExpression(formula.expression).some(
+				(name) => eventQueryNames.has(name),
+			),
+		})),
+	];
 	const keptIndex = Math.max(
 		0,
-		outputs.findIndex((output) => !output.disabled),
+		outputs.findIndex((output) => output.isDrawable && !output.disabled),
 	);
 	// Only the drawn query takes its axis from `le`; a disabled formula input still
 	// runs as a time series, where its percentile means what it says.
