@@ -76,6 +76,27 @@ func labelValue(val any) string {
 	return fmt.Sprint(val)
 }
 
+// groupLabelsKey builds a deterministic key for a set of named group-by
+// labels. Sorting and joining only the values lets distinct groups collapse
+// into one series: (x="a,b", y="c") and (x="a", y="b,c") both join to
+// "a,b,c", and (x="left", y="right") / (x="right", y="left") share the same
+// sorted values. Length-prefixing each name and value makes delimiters inside
+// a value harmless, and sorting the encoded pairs keeps the key independent
+// of column order.
+func groupLabelsKey(labels []*qbtypes.Label) string {
+	parts := make([]string, 0, len(labels))
+	for _, label := range labels {
+		if label == nil {
+			continue
+		}
+		value := fmt.Sprint(label.Value)
+		parts = append(parts, fmt.Sprintf("%d:%s=%d:%s",
+			len(label.Key.Name), label.Key.Name, len(value), value))
+	}
+	sort.Strings(parts)
+	return strings.Join(parts, "|")
+}
+
 // consume reads every row and shapes it into the payload expected for the
 // given request type.
 //
@@ -236,8 +257,7 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 			continue // nothing useful
 		}
 
-		sort.Strings(lblVals)
-		labelsKey := strings.Join(lblVals, ",")
+		labelsKey := groupLabelsKey(lblObjs)
 
 		// one point per aggregation in this row
 		for aggIdx, val := range aggValues {
@@ -380,8 +400,7 @@ func readAsHeatmap(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbtype
 		if ts == 0 || !isValidBucketBounds(bounds) || math.IsNaN(count) || math.IsInf(count, 0) {
 			continue
 		}
-		sort.Strings(lblVals)
-		labelsKey := strings.Join(lblVals, ",")
+		labelsKey := groupLabelsKey(lblObjs)
 
 		if err := accumulator.addCell(labelsKey, lblObjs, ts, bounds, count); err != nil {
 			return nil, err
