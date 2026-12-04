@@ -48,7 +48,8 @@ export function withSingleBucketQuery(
 		return builder;
 	}
 
-	if (isLogsOrTraces(queryData[0].dataSource)) {
+	// Any logs or traces query rules formulas out: a formula could read it.
+	if (queryData.some((query) => isLogsOrTraces(query.dataSource))) {
 		return {
 			...builder,
 			queryData: withSingleEnabledQuery(queryData).map(withBucketCount),

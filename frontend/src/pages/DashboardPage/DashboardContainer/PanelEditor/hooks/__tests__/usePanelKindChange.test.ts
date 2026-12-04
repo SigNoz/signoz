@@ -640,6 +640,46 @@ describe('usePanelKindChange', () => {
 		expect(queryData.aggregations?.[0]).toStrictEqual(p90Latency);
 	});
 
+	it('drops a formula over a traces query beside a metrics one when switching to a Distribution panel', () => {
+		const setSpec = jest.fn();
+		mockUseQueryBuilder.mockReturnValue(
+			builderState(fakeQuery('ts-current', 'builder')),
+		);
+		const metrics = builderWithQueries(
+			[{ queryName: 'A', disabled: true }],
+			[{ queryName: 'F1', disabled: false }],
+		);
+		mockRebuildBuilder.mockReturnValue({
+			...metrics,
+			queryData: [
+				...metrics.queryData,
+				{
+					...tracesBuilder('count()').queryData[0],
+					queryName: 'B',
+					disabled: true,
+				},
+			],
+		});
+
+		const { result } = renderHook(() =>
+			usePanelKindChange({
+				spec: makeSpec('signoz/HeatmapPanel', {}, TABLE_QUERIES),
+				panelType: PANEL_TYPES.HEATMAP,
+				setSpec,
+			}),
+		);
+		act(() => result.current.onChangePanelKind('signoz/DistributionPanel'));
+
+		const [persisted] = mockToPerses.mock.calls[0] as [Query];
+		expect(
+			persisted.builder.queryData.map(({ queryName, disabled }) => ({
+				queryName,
+				disabled,
+			})),
+		).toStrictEqual([{ queryName: 'A', disabled: false }]);
+		expect(persisted.builder.queryFormulas).toStrictEqual([]);
+	});
+
 	it('swaps count back for a percentile when a histogram leaves a Heatmap panel', () => {
 		const setSpec = jest.fn();
 		mockUseQueryBuilder.mockReturnValue(
