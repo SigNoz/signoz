@@ -175,11 +175,14 @@ func TestPostProcessMetricQuery_LimitRanksByReducedValue(t *testing.T) {
 			}}},
 		}}
 	}
-	orderByValue := func(direction qbtypes.OrderDirection) []qbtypes.OrderBy {
+	orderBy := func(key string, direction qbtypes.OrderDirection) []qbtypes.OrderBy {
 		return []qbtypes.OrderBy{{
-			Key:       qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: qbtypes.DefaultOrderByKey}},
+			Key:       qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: key}},
 			Direction: direction,
 		}}
+	}
+	orderByValue := func(direction qbtypes.OrderDirection) []qbtypes.OrderBy {
+		return orderBy(qbtypes.DefaultOrderByKey, direction)
 	}
 
 	testCases := []struct {
@@ -205,6 +208,18 @@ func TestPostProcessMetricQuery_LimitRanksByReducedValue(t *testing.T) {
 			name:     "Min_Asc_KeepsLowestMinimums",
 			reduceTo: qbtypes.ReduceToMin,
 			order:    orderByValue(qbtypes.OrderDirectionAsc),
+			expected: [][]any{{"auth", 0.0}, {"payment", 1.0}},
+		},
+		{
+			name:     "Min_Asc_ResultColumn_OrdersByValue",
+			reduceTo: qbtypes.ReduceToMin,
+			order:    orderBy("__result_0", qbtypes.OrderDirectionAsc),
+			expected: [][]any{{"auth", 0.0}, {"payment", 1.0}},
+		},
+		{
+			name:     "Min_Asc_AggregationIndex_OrdersByValue",
+			reduceTo: qbtypes.ReduceToMin,
+			order:    orderBy("0", qbtypes.OrderDirectionAsc),
 			expected: [][]any{{"auth", 0.0}, {"payment", 1.0}},
 		},
 		{

@@ -244,6 +244,44 @@ def test_ai_timeseries_top_n_groups(
     assert [v["value"] for v in bottom["values"]] == [pytest.approx(50)]
 
 
+@pytest.mark.parametrize("order_key", ["__result_0", "__result"], ids=["result_column", "bare_result"])
+def test_ai_timeseries_top_n_groups_ordered_by_result_column(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+    order_key: str,
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-agg-topn-result-column"
+    insert_traces(ai_trace(now=now, service=service, in_tokens=10, out_tokens=300, model="gpt-4o") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=50, model="gpt-4o-mini"))
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+    resp = make_query_request(
+        signoz,
+        token,
+        start_ms,
+        end_ms,
+        [
+            ai_aggregation_query(
+                service,
+                "sum(trace.output_tokens)",
+                group_by=[TelemetryFieldKey(name="gen_ai.request.model")],
+                order=[OrderBy(key=TelemetryFieldKey(name=order_key), direction="asc")],
+                limit=1,
+                step_interval=60,
+            )
+        ],
+        request_type=RequestType.TIME_SERIES,
+    )
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    series = get_all_series(resp.json(), "A")
+    assert len(series) == 1, f"limit=1 must keep exactly one group, got {len(series)} series"
+    assert series[0]["labels"][0]["value"] == "gpt-4o-mini", series[0]["labels"]
+    assert [v["value"] for v in series[0]["values"]] == [pytest.approx(50)]
+
+
 def test_ai_scalar_group_order_limit(
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument

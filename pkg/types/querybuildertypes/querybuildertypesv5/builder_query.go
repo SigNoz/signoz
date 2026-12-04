@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
@@ -193,6 +194,27 @@ func (q *QueryBuilderQuery[T]) Normalize() {
 		}
 	}
 
+}
+
+// AggregationIndex returns the index of the aggregation an order key names: its alias,
+// expression, index or result column (__result_N, or __result when there is one).
+func (q *QueryBuilderQuery[T]) AggregationIndex(key string) (int, bool) {
+	for i, agg := range q.Aggregations {
+		var alias, expression string
+		switch v := any(agg).(type) {
+		case TraceAggregation:
+			alias, expression = v.Alias, v.Expression
+		case LogAggregation:
+			alias, expression = v.Alias, v.Expression
+		}
+		if key == alias || key == expression || key == strconv.Itoa(i) || key == fmt.Sprintf("__result_%d", i) {
+			return i, true
+		}
+	}
+	if key == "__result" && len(q.Aggregations) == 1 {
+		return 0, true
+	}
+	return 0, false
 }
 
 // Fast‑path (no fingerprint grouping)

@@ -519,12 +519,17 @@ func (q *QueryBuilderQuery[T]) validateOrderBy(cfg validationConfig) error {
 // 1. Group by keys
 // 2. Aggregation expressions or aliases
 // 3. Aggregation index (0, 1, 2, etc.)
+// 4. Result column names (__result_0, __result_1, etc.; __result with one aggregation)
 func (q *QueryBuilderQuery[T]) validateOrderByForAggregation() error {
 
 	validOrderKeys := make(map[string]bool)
 
 	for _, gb := range q.GroupBy {
 		validOrderKeys[gb.Name] = true
+	}
+
+	if len(q.Aggregations) == 1 {
+		validOrderKeys["__result"] = true
 	}
 
 	for i, agg := range q.Aggregations {
@@ -536,14 +541,18 @@ func (q *QueryBuilderQuery[T]) validateOrderByForAggregation() error {
 				validOrderKeys[v.Alias] = true
 			}
 			validOrderKeys[v.Expression] = true
+			validOrderKeys[fmt.Sprintf("__result_%d", i)] = true
 		case LogAggregation:
 			if v.Alias != "" {
 				validOrderKeys[v.Alias] = true
 			}
 			validOrderKeys[v.Expression] = true
+			validOrderKeys[fmt.Sprintf("__result_%d", i)] = true
 		case MetricAggregation:
 			// Also allow the generic __result pattern
 			validOrderKeys["__result"] = true
+			// only the first metric aggregation is queried
+			validOrderKeys["__result_0"] = true
 
 			validOrderKeys[fmt.Sprintf("%s(%s)", v.SpaceAggregation.StringValue(), v.MetricName)] = true
 			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified {
@@ -584,7 +593,7 @@ func (q *QueryBuilderQuery[T]) validateOrderByForAggregation() error {
 				orderKey,
 				orderId,
 			).WithAdditional(
-				fmt.Sprintf("For aggregation queries, order by can only reference group by keys, aggregation aliases/expressions, or aggregation indices. Valid keys are: %s", strings.Join(validKeys, ", ")),
+				fmt.Sprintf("For aggregation queries, order by can only reference group by keys, aggregation aliases/expressions, aggregation indices, or result columns. Valid keys are: %s", strings.Join(validKeys, ", ")),
 			).WithSuggestions(errors.NewSuggestionsOnLevenshteinDistance(orderKey, errors.NounKeys, validKeys)...)
 		}
 	}
