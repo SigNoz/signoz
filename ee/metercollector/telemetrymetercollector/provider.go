@@ -169,11 +169,17 @@ func buildQuery(meterName string, segment *retentiontypes.RetentionPolicySegment
 		"toInt64(ifNull(sum(value), 0)) AS value",
 	}
 
+	metricNames := []string{meterName}
+	if meterName == zeustypes.MeterDatapointCount.String() {
+		// the data points reduction rules condense into one are indexed too
+		metricNames = append(metricNames, metertelemetryschema.CondensedDatapointCountName)
+	}
+
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select(selects...)
-	sb.From(metertelemetryschema.DBName + "." + metertelemetryschema.SamplesTableName)
+	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, segment.StartMs, segment.EndMs, metricNames...))
 	sb.Where(
-		sb.Equal("metric_name", meterName),
+		sb.In("metric_name", sqlbuilder.Flatten(metricNames)...),
 		sb.GTE("unix_milli", segment.StartMs),
 		sb.LT("unix_milli", segment.EndMs),
 	)
