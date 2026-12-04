@@ -2,7 +2,7 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
-import type { Plugin, TransformResult, UserConfig } from 'vite';
+import type { Plugin, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
@@ -62,21 +62,6 @@ function devBootDataPlugin(env: ImportMetaEnv): Plugin {
 	};
 }
 
-function rawMarkdownPlugin(): Plugin {
-	return {
-		name: 'raw-markdown',
-		transform(code, id): TransformResult | undefined {
-			if (!id.endsWith('.md')) {
-				return undefined;
-			}
-			return {
-				code: `export default ${JSON.stringify(code)};`,
-				map: null,
-			};
-		},
-	};
-}
-
 // Monaco contributions that need a provider SigNoz never registers. monaco-editor
 // declares no `sideEffects`, so its bare imports keep all of them.
 const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
@@ -87,7 +72,6 @@ export default defineConfig(({ mode }): UserConfig => {
 	const basePath = env.VITE_BASE_PATH || '/';
 
 	const plugins = [
-		rawMarkdownPlugin(),
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
 		inlineBootGuardPlugin(),
