@@ -72,6 +72,7 @@ function QuerySection({
 			showFunctions={alertType === AlertTypes.LOGS_BASED_ALERT}
 			onSignalSourceChange={handleSignalSourceChange}
 			signalSourceChangeEnabled
+			logsSourceChangeEnabled
 		/>
 	);
 
