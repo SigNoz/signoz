@@ -572,8 +572,6 @@ export type {
 	GlobalTimeSelectedTime,
 	GlobalTimeState,
 	GlobalTimeStore,
-	IGlobalTimeStoreActions,
-	IGlobalTimeStoreState,
 	ParsedTimeRange,
 } from './types';
 
