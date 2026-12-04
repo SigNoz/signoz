@@ -746,3 +746,32 @@ func TestQueryBuilderQuery_StepInterval_MarshalRoundTrip(t *testing.T) {
 		})
 	}
 }
+
+func TestQueryBuilderQuery_AggregationIndex(t *testing.T) {
+	two := []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "avg_duration"}}
+	testCases := []struct {
+		name         string
+		aggregations []TraceAggregation
+		key          string
+		wantIndex    int
+		wantOK       bool
+	}{
+		{"Expression", two, "avg(duration_nano)", 1, true},
+		{"Alias", two, "avg_duration", 1, true},
+		{"Index", two, "1", 1, true},
+		{"ResultColumn", two, "__result_1", 1, true},
+		{"ResultColumn_OutOfRange", two, "__result_2", 0, false},
+		{"BareResult_OneAggregation", two[:1], "__result", 0, true},
+		{"BareResult_TwoAggregations", two, "__result", 0, false},
+		{"AliasNamedLikeResultColumn_WinsOverPosition", []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "__result_0"}}, "__result_0", 1, true},
+		{"UnknownKey", two, "service.name", 0, false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := QueryBuilderQuery[TraceAggregation]{Aggregations: testCase.aggregations}
+			index, ok := query.AggregationIndex(testCase.key)
+			assert.Equal(t, testCase.wantOK, ok)
+			assert.Equal(t, testCase.wantIndex, index)
+		})
+	}
+}

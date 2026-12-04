@@ -207,7 +207,13 @@ func (q *QueryBuilderQuery[T]) AggregationIndex(key string) (int, bool) {
 		case LogAggregation:
 			alias, expression = v.Alias, v.Expression
 		}
-		if key == alias || key == expression || key == strconv.Itoa(i) || key == fmt.Sprintf("__result_%d", i) {
+		if key == alias || key == expression || key == strconv.Itoa(i) {
+			return i, true
+		}
+	}
+	// result column names come second so an alias such as __result_0 keeps its meaning
+	for i := range q.Aggregations {
+		if key == fmt.Sprintf("__result_%d", i) {
 			return i, true
 		}
 	}

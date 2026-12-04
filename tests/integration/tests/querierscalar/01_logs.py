@@ -264,7 +264,19 @@ def test_logs_scalar_group_by_multiple_aggs_order_by_result_column_asc(
     insert_logs: Callable[[list[Logs]], None],
 ) -> None:
     now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
-    insert_logs(generate_logs_with_counts(now, log_or_trace_service_counts))
+    # max(size) ranks services in reverse of count(), so the two columns sort differently
+    insert_logs(
+        [
+            Logs(
+                timestamp=now - timedelta(seconds=i + 1),
+                resources={"service.name": service},
+                attributes={"size": 10 - count},
+                body=f"{service} log {i}",
+            )
+            for service, count in log_or_trace_service_counts.items()
+            for i in range(count)
+        ]
+    )
 
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     response = make_scalar_query_request(
@@ -274,7 +286,7 @@ def test_logs_scalar_group_by_multiple_aggs_order_by_result_column_asc(
         [
             build_logs_query(
                 group_by=["service.name"],
-                aggregations=["count()", "count_distinct(body)"],
+                aggregations=["count()", "max(size)"],
                 order_by=[("__result_1", "asc")],
             )
         ],
@@ -284,7 +296,7 @@ def test_logs_scalar_group_by_multiple_aggs_order_by_result_column_asc(
     assert response.json()["status"] == "success"
 
     data = querier.get_scalar_table_data(response.json())
-    querier.assert_scalar_column_order(data, 0, ["service-d", "service-b", "service-a", "service-c"], "First column")
+    querier.assert_scalar_column_order(data, 0, ["service-c", "service-a", "service-b", "service-d"], "First column")
 
 
 def test_logs_scalar_group_by_single_agg_order_by_result_asc(

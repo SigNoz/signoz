@@ -239,7 +239,23 @@ def test_traces_scalar_group_by_multiple_aggs_order_by_result_column_asc(
     insert_traces: Callable[[list[Traces]], None],
 ) -> None:
     now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
-    insert_traces(generate_traces_with_counts(now, log_or_trace_service_counts))
+    # max(duration_nano) ranks services in reverse of count(), so the two columns sort differently
+    insert_traces(
+        [
+            Traces(
+                timestamp=now - timedelta(seconds=i + 1),
+                duration=timedelta(seconds=10 - count),
+                kind=TracesKind.SPAN_KIND_SERVER,
+                status_code=TracesStatusCode.STATUS_CODE_OK,
+                trace_id=TraceIdGenerator.trace_id(),
+                span_id=TraceIdGenerator.span_id(),
+                resources={"service.name": service},
+                name=f"{service} span {i}",
+            )
+            for service, count in log_or_trace_service_counts.items()
+            for i in range(count)
+        ]
+    )
 
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     response = make_scalar_query_request(
@@ -249,7 +265,7 @@ def test_traces_scalar_group_by_multiple_aggs_order_by_result_column_asc(
         [
             build_traces_query(
                 group_by=["service.name"],
-                aggregations=["count()", "count_distinct(trace_id)"],
+                aggregations=["count()", "max(duration_nano)"],
                 order_by=[("__result_1", "asc")],
             )
         ],
@@ -259,7 +275,7 @@ def test_traces_scalar_group_by_multiple_aggs_order_by_result_column_asc(
     assert response.json()["status"] == "success"
 
     data = querier.get_scalar_table_data(response.json())
-    querier.assert_scalar_column_order(data, 0, ["service-d", "service-b", "service-a", "service-c"], "First column")
+    querier.assert_scalar_column_order(data, 0, ["service-c", "service-a", "service-b", "service-d"], "First column")
 
 
 def test_traces_scalar_group_by_single_agg_order_by_agg_asc_limit_2(
