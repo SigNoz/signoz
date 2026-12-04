@@ -568,3 +568,38 @@ func TestExpandTemplateFunctions(t *testing.T) {
 		assert.Regexp(t, `^1h 0m \d+s$`, result.Body[0])
 	})
 }
+
+func TestExpandDefaultTemplatesStripPrivateAnnotations(t *testing.T) {
+	testCases := []struct {
+		name     string
+		request  alertmanagertypes.ExpandRequest
+		expected func(result *alertmanagertypes.ExpandResult) string
+	}{
+		{
+			name:     "DefaultTitle_CommonAnnotations",
+			request:  alertmanagertypes.ExpandRequest{DefaultTitleTemplate: `{{ range .CommonAnnotations.SortedPairs }}{{ .Name }};{{ end }}`},
+			expected: func(result *alertmanagertypes.ExpandResult) string { return result.Title },
+		},
+		{
+			name:     "DefaultBody_AlertAnnotations",
+			request:  alertmanagertypes.ExpandRequest{DefaultBodyTemplate: `{{ range .Alerts }}{{ range .Annotations.SortedPairs }}{{ .Name }};{{ end }}{{ end }}`},
+			expected: func(result *alertmanagertypes.ExpandResult) string { return result.Body[0] },
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			templater, ctx := testSetup(t)
+			alerts := []*types.Alert{{Alert: model.Alert{
+				Labels:      model.LabelSet{"alertname": "TestAlert"},
+				Annotations: model.LabelSet{"summary": "s", ruletypes.AnnotationValue: "612", ruletypes.AnnotationThresholdValue: "500"},
+				StartsAt:    time.Now(),
+				EndsAt:      time.Now().Add(time.Hour),
+			}}}
+
+			result, err := templater.Expand(ctx, testCase.request, alerts)
+			require.NoError(t, err)
+			assert.Equal(t, "summary;", testCase.expected(result))
+		})
+	}
+}
