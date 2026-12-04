@@ -50,69 +50,68 @@
   </style>
 </head>
 
-<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;line-height:1.6;color:#333;background:#fff">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#fff">
+<body style="margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;line-height:1.5;color:#1D212D;background:#F4F5F7">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:#F4F5F7">
     <tr>
-      <td align="center" style="padding:0">
-        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%;border:1px solid #e2e2e2;border-radius:12px;overflow:hidden">
+      <td align="center" style="padding:24px 12px">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;width:100%">
 
           <tr>
-            <td align="center" style="padding:20px 20px 12px">
-              <h2 style="margin:0 0 8px;font-size:20px;color:#333">{{.Title}}</h2>
-              <p style="margin:0;font-size:14px;color:#666">
-                Status: <strong>{{.Alert.Status}}</strong>
-                {{if .Alert.TotalFiring}} | Firing: <strong style="color:#e53e3e">{{.Alert.TotalFiring}}</strong>{{end}}
-                {{if .Alert.TotalRecovering}} | Recovering: <strong style="color:#dd6b20">{{.Alert.TotalRecovering}}</strong>{{end}}
-                {{if .Alert.TotalResolved}} | Resolved: <strong style="color:#38a169">{{.Alert.TotalResolved}}</strong>{{end}}
+            <td style="padding:0 4px 16px;font-size:22px;font-weight:700;color:#F25733">SigNoz</td>
+          </tr>
+
+          <tr>
+            <td style="padding:24px;background:#FFFFFF;border:1px solid #E4E7EC;border-radius:10px">
+              <h1 style="margin:0 0 6px;font-size:20px;line-height:1.3;color:#1D212D">{{.Title}}</h1>
+              <p style="margin:0 0 20px;font-size:13px;color:#555B6B">
+                {{- if .Alert.TotalFiring }}<strong style="color:#E5484D">{{ .Alert.TotalFiring }} firing</strong>{{ end }}
+                {{- if .Alert.TotalRecovering }}{{ if .Alert.TotalFiring }} · {{ end }}<strong style="color:#D97706">{{ .Alert.TotalRecovering }} recovering</strong>{{ end }}
+                {{- if .Alert.TotalResolved }}{{ if or .Alert.TotalFiring .Alert.TotalRecovering }} · {{ end }}<strong style="color:#30A46C">{{ .Alert.TotalResolved }} resolved</strong>{{ end -}}
               </p>
-            </td>
-          </tr>
 
-          <tr>
-            <td style="padding:0 20px">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-                <tr><td style="border-top:1px solid #e2e2e2;font-size:0;line-height:0" height="1">&nbsp;</td></tr>
-              </table>
-            </td>
-          </tr>
-
-          {{range .Bodies}}
-          <tr>
-            <td style="padding:8px 20px">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              {{ range .Cards }}
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:0 0 12px">
                 <tr>
-                  <td style="padding:16px;background:#fafafa;border:1px solid #e8e8e8;border-radius:6px">
-                    {{.}}
+                  <td style="padding:14px 16px;border:1px solid #E8EAED;border-left:4px solid {{ if eq .Status "firing" }}#E5484D{{ else if eq .Status "recovering" }}#D97706{{ else }}#30A46C{{ end }};border-radius:6px">
+                    <p style="margin:0 0 8px;font-size:12px;color:#8A8F9C">
+                      <strong style="color:{{ if eq .Status "firing" }}#E5484D{{ else if eq .Status "recovering" }}#D97706{{ else }}#30A46C{{ end }}">{{ .Status | toUpper }}</strong> · since {{ .Since }}{{ with .ResolvedAt }} · resolved {{ . }}{{ end }}
+                    </p>
+                    <div style="font-size:14px;color:#1D212D">{{ .Body }}</div>
+                    {{- if .Links }}
+                    <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:12px">
+                      <tr>
+                        {{- range .Links }}
+                        <td style="padding-right:8px">
+                          <a href="{{ .URL }}" target="_blank" style="display:inline-block;padding:7px 14px;font-size:13px;font-weight:600;color:#4E74F8;background:#FFFFFF;border:1px solid #C9D3FB;border-radius:6px;text-decoration:none">{{ .Label }}</a>
+                        </td>
+                        {{- end }}
+                      </tr>
+                    </table>
+                    {{- end }}
                   </td>
                 </tr>
               </table>
-            </td>
-          </tr>
-          {{end}}
+              {{ end }}
 
-          {{if .NotificationTemplateData.ExternalURL}}
-          <tr>
-            <td style="padding:16px 20px">
-              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+              {{- if or .HistoryURL .OverviewURL }}
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:8px">
                 <tr>
-                  <td align="center">
-                    <a href="{{.NotificationTemplateData.ExternalURL}}" target="_blank" style="display:inline-block;padding:12px 32px;font-size:14px;font-weight:600;color:#fff;background:#4E74F8;text-decoration:none;border-radius:4px">
-                      View in SigNoz
-                    </a>
+                  {{- with .HistoryURL }}
+                  <td style="padding-right:8px">
+                    <a href="{{ . }}" target="_blank" style="display:inline-block;padding:10px 20px;font-size:14px;font-weight:600;color:#FFFFFF;background:#4E74F8;border:1px solid #4E74F8;border-radius:6px;text-decoration:none">View History</a>
                   </td>
+                  {{- end }}
+                  {{- with .OverviewURL }}
+                  <td>
+                    <a href="{{ . }}" target="_blank" style="display:inline-block;padding:10px 20px;font-size:14px;font-weight:600;color:#1D212D;background:#FFFFFF;border:1px solid #D0D5DD;border-radius:6px;text-decoration:none">Open Alert</a>
+                  </td>
+                  {{- end }}
                 </tr>
               </table>
+              {{- end }}
             </td>
           </tr>
-          {{end}}
 
-          <tr>
-            <td align="center" style="padding:8px 16px 16px">
-              <p style="margin:0;font-size:12px;color:#999;line-height:1.5">
-                Sent by SigNoz AlertManager
-              </p>
-            </td>
-          </tr>
         </table>
       </td>
     </tr>

@@ -18,6 +18,7 @@ import (
 	"net/mail"
 	"net/smtp"
 	"net/textproto"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -40,6 +41,9 @@ import (
 const (
 	Integration = "email"
 
+	// emailTimeLayout formats alert start and resolve times, always in UTC.
+	emailTimeLayout = "Jan 2, 15:04 UTC"
+
 	// alertEmailLayoutTemplate is the name of the HTML layout template that
 	// wraps the rendered alert bodies. It is loaded into the notification
 	// template (n.tmpl) from the alertmanager templates config and lives at
@@ -60,11 +64,24 @@ type Email struct {
 // template. It embeds NotificationTemplateData so templates can reference
 // `.Alert.Status`, `.Alert.TotalFiring`, `.Alert.TotalRecovering`, `.Alert.TotalResolved`,
 // `.NotificationTemplateData.ExternalURL`, etc. alongside the rendered
-// Title and per-alert Bodies.
+// Title, one Card per alert with a body, and the rule's links. Empty URLs
+// hide their buttons.
 type layoutData struct {
 	alertmanagertypes.NotificationTemplateData
-	Title  string
-	Bodies []htmltemplate.HTML
+	Title       string
+	Cards       []layoutCard
+	HistoryURL  string
+	OverviewURL string
+}
+
+// layoutCard is one alert in the email layout. Status is firing, recovering
+// or resolved; ResolvedAt is empty unless the alert is resolved.
+type layoutCard struct {
+	Status     string
+	Since      string
+	ResolvedAt string
+	Body       htmltemplate.HTML
+	Links      []alertmanagertypes.RelatedLink
 }
 
 var errNoAuthUsernameConfigured = errors.NewInternalf(errors.CodeInternal, "no auth username configured")
@@ -446,10 +463,10 @@ func (n *Email) prepareContent(ctx context.Context, alerts []*types.Alert) (stri
 			}
 			result.Body[i] = rendered
 		}
-		appendRelatedLinkButtons(alerts, result.Body)
 		html, err := n.renderLayout(result)
 		if err != nil {
 			n.logger.WarnContext(ctx, "custom email template rendering failed, falling back to plain <div> wrap", errors.Attr(err))
+			appendRelatedLinkButtons(alerts, result.Body)
 			return subject, wrapBodiesAsDivs(result.Body), nil
 		}
 		return subject, html, nil
@@ -463,19 +480,59 @@ func (n *Email) prepareContent(ctx context.Context, alerts []*types.Alert) (stri
 // layout template is not defined (e.g. in tests where no templates are loaded)
 // so prepareContent can fall back to plain <div> wrapping.
 func (n *Email) renderLayout(result *alertmanagertypes.ExpandResult) (string, error) {
-	bodies := make([]htmltemplate.HTML, 0, len(result.Body))
-	for _, b := range result.Body {
-		bodies = append(bodies, htmltemplate.HTML(b))
-	}
-	data := layoutData{Title: result.Title, Bodies: bodies}
+	data := layoutData{Title: result.Title}
 	if result.NotificationData != nil {
 		data.NotificationTemplateData = *result.NotificationData
+		data.Cards = newLayoutCards(result.NotificationData.Alerts, result.Body)
+		data.OverviewURL = result.NotificationData.Rule.URL
+		data.HistoryURL = ruleHistoryURL(result.NotificationData.Rule.URL)
 	}
 	html, err := n.tmpl.ExecuteHTMLString(`{{ template "`+alertEmailLayoutTemplate+`" . }}`, data)
 	if err != nil {
 		return "", errors.WrapInternalf(err, errors.CodeInternal, "failed to render email layout")
 	}
 	return html, nil
+}
+
+// newLayoutCards builds a card for every alert whose body is not empty. bodies
+// is HTML aligned with alerts.
+func newLayoutCards(alerts []alertmanagertypes.AlertData, bodies []string) []layoutCard {
+	cards := make([]layoutCard, 0, len(alerts))
+	for i, alert := range alerts {
+		if i >= len(bodies) || bodies[i] == "" {
+			continue
+		}
+		card := layoutCard{
+			Status: alert.Alert.Status,
+			Since:  alert.Alert.StartsAt.UTC().Format(emailTimeLayout),
+			Body:   htmltemplate.HTML(bodies[i]),
+		}
+		if alert.Alert.IsResolved {
+			card.ResolvedAt = alert.Alert.EndsAt.UTC().Format(emailTimeLayout)
+		}
+		for _, link := range []alertmanagertypes.RelatedLink{
+			{Label: "View Logs", URL: alert.Log.URL},
+			{Label: "View Traces", URL: alert.Trace.URL},
+			{Label: "View Exceptions", URL: alert.Exception.URL},
+		} {
+			if link.URL != "" {
+				card.Links = append(card.Links, link)
+			}
+		}
+		cards = append(cards, card)
+	}
+	return cards
+}
+
+// ruleHistoryURL derives the rule's history page from its overview page,
+// the ruleSource label. Returns empty for any other URL.
+func ruleHistoryURL(overviewURL string) string {
+	u, err := url.Parse(overviewURL)
+	if err != nil || !strings.HasSuffix(u.Path, "/alerts/overview") {
+		return ""
+	}
+	u.Path = strings.TrimSuffix(u.Path, "overview") + "history"
+	return u.String()
 }
 
 // appendRelatedLinkButtons appends "View Related Logs/Traces" buttons to each
