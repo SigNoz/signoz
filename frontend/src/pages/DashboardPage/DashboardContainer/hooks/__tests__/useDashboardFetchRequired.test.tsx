@@ -14,7 +14,7 @@ import { useDashboardFetchRequired } from '../useDashboardFetchRequired';
 
 const QUERY_KEY = ['/api/v2/dashboards/dash-1'];
 const mockRefetch = jest.fn();
-let mockSource: DashboardQuerySource | null;
+let mockQuerySource: DashboardQuerySource | null;
 
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/store/useDashboardStore',
@@ -28,7 +28,7 @@ jest.mock(
 		): unknown =>
 			selector({
 				dashboardId: 'dash-1',
-				querySource: mockSource,
+				querySource: mockQuerySource,
 				refetch: mockRefetch,
 			}),
 	}),
@@ -60,7 +60,7 @@ function renderWithCache(
 > {
 	const queryClient = new QueryClient();
 	if (cached !== undefined) {
-		queryClient.setQueryData(mockSource?.queryKey ?? QUERY_KEY, cached);
+		queryClient.setQueryData(mockQuerySource?.queryKey ?? QUERY_KEY, cached);
 	}
 	return renderHook(() => useDashboardFetchRequired(), {
 		wrapper: ({ children }: { children: ReactNode }) => (
@@ -71,7 +71,7 @@ function renderWithCache(
 
 describe('useDashboardFetchRequired', () => {
 	beforeEach(() => {
-		mockSource = null;
+		mockQuerySource = null;
 	});
 
 	it('reads the dashboards API entry when the host sets no source', () => {
@@ -86,21 +86,19 @@ describe('useDashboardFetchRequired', () => {
 	});
 
 	it("reads a host's own cache entry through its select", () => {
-		const systemDashboard = { name: 'ai-o11y-overview', spec: {} };
-		mockSource = {
+		const systemDashboard = omit(dashboardWith([]), 'id');
+		mockQuerySource = {
 			queryKey: ['/api/v2/dashboards/system/ai-o11y-overview'],
-			select: (response: { data: typeof systemDashboard }) =>
-				({
-					...response.data,
-					id: 'system-id',
-				}) as DashboardtypesGettableDashboardV2DTO,
+			select: (response: { data: typeof systemDashboard }) => ({
+				...response.data,
+				id: 'system-id',
+			}),
 		};
 
 		const { result } = renderWithCache({ data: systemDashboard });
 
 		expect(result.current.dashboard).toStrictEqual({
-			name: 'ai-o11y-overview',
-			spec: {},
+			...systemDashboard,
 			id: 'system-id',
 		});
 	});

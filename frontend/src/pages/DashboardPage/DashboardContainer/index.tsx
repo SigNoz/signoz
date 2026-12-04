@@ -25,18 +25,26 @@ import { useDashboardStaleCheck } from './hooks/useDashboardStaleCheck';
 import { useDashboardDefaultTime } from './hooks/useDashboardDefaultTime';
 import { resolveDashboardImage } from 'pages/DashboardPage/DashboardContainer/dashboardIcons';
 
-interface DashboardContainerProps {
+interface DashboardContainerBaseProps {
 	dashboard: DashboardtypesGettableDashboardV2DTO;
 	refetch: () => void;
-	/** Where the host cached `dashboard`; defaults to the dashboards API entry. */
-	querySource?: DashboardQuerySource;
-	/** View-only mount: no edit affordance, no write, no server freshness probe. */
-	readOnly?: boolean;
 	/** What renders; omitted controls are shown. Writing controls are off when read-only. */
 	controls?: DashboardControlsInput;
 	/** Runs panel queries; omitted runs them on `query_range`. */
 	queryRunner?: QueryRunner;
 }
+
+// Patches write the dashboards API entry, so a host's own entry is only read.
+type DashboardContainerProps = DashboardContainerBaseProps &
+	(
+		| {
+				/** View-only mount: no edit affordance, no write, no server freshness probe. */
+				readOnly: true;
+				/** Where the host cached `dashboard`; defaults to the dashboards API entry. */
+				querySource?: DashboardQuerySource;
+		  }
+		| { readOnly?: false; querySource?: undefined }
+	);
 
 function DashboardContainer({
 	dashboard,

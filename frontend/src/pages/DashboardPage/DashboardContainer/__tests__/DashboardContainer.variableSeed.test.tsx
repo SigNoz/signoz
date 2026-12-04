@@ -14,7 +14,7 @@ const QUERY_KEY = ['variable-seed-dashboard'];
 const select = (
 	response: GetDashboardV2200,
 ): DashboardtypesGettableDashboardV2DTO => response.data;
-const SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select };
+const QUERY_SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select };
 
 function withOperationsVariable(): GetDashboardV2200 {
 	const response = dashboardResponse({
@@ -51,7 +51,7 @@ function Host(): JSX.Element | null {
 		<DashboardContainer
 			dashboard={data.data}
 			refetch={jest.fn()}
-			querySource={SOURCE}
+			querySource={QUERY_SOURCE}
 			readOnly
 		/>
 	);

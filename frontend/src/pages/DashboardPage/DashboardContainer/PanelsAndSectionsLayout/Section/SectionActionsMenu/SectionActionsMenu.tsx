@@ -6,15 +6,13 @@ import type { AuthZDropdownItemType } from 'lib/authz/components/AuthZDropdown/t
 import { blockedBy } from 'lib/authz/components/AuthZDropdown/utils';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 
-interface SectionActionsMenuProps {
+import type { SectionHeaderActions } from '../SectionHeader/types';
+
+interface SectionActionsMenuProps extends SectionHeaderActions {
 	sectionId: string;
 	/** Present when edits are unavailable — items render disabled with its reason. */
 	disabledChecks?: BrandedPermission[];
 	disabledTooltip?: string;
-	onAddPanel?: () => void;
-	onRename?: () => void;
-	onClone?: () => void;
-	onDelete?: () => void;
 }
 
 function SectionActionsMenu({
