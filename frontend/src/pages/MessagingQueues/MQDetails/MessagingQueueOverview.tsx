@@ -4,13 +4,13 @@ import { useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	MessagingQueuesViewType,
 	MessagingQueuesViewTypeOptions,
-	NS_PER_MS,
 	ProducerLatencyOptions,
 	setConfigDetail,
 } from '../MessagingQueuesUtils';
@@ -87,8 +87,8 @@ function MessagingQueueOverview({
 			<MessagingQueuesTable
 				selectedView={selectedView}
 				spec={spec}
-				startMs={minTime / NS_PER_MS}
-				endMs={maxTime / NS_PER_MS}
+				startMs={minTime / NANO_SECOND_MULTIPLIER}
+				endMs={maxTime / NANO_SECOND_MULTIPLIER}
 				validConfigPresent
 				type="Overview"
 				option={option}

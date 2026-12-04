@@ -1,3 +1,10 @@
+import {
+	Querybuildertypesv5ColumnTypeDTO,
+	type Querybuildertypesv5ColumnDescriptorDTO,
+	type Querybuildertypesv5QueryEnvelopeDTO,
+	type Querybuildertypesv5QueryRangeRequestDTO,
+	Querybuildertypesv5RequestTypeDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetWidgetQueryBuilderProps } from 'container/MetricsApplication/types';
@@ -21,7 +28,40 @@ export function convertToTitleCase(text: string): string {
 		.join(' ');
 }
 
-export const NS_PER_MS = 1e6;
+export const getScalarRequest = (
+	startMs: number,
+	endMs: number,
+	queries: Querybuildertypesv5QueryEnvelopeDTO[],
+): Querybuildertypesv5QueryRangeRequestDTO => ({
+	schemaVersion: 'v1',
+	start: Math.floor(startMs),
+	end: Math.floor(endMs),
+	requestType: Querybuildertypesv5RequestTypeDTO.scalar,
+	compositeQuery: { queries },
+});
+
+export const getGroupColumnIndex = (
+	columns: Querybuildertypesv5ColumnDescriptorDTO[],
+	name: string,
+): number =>
+	columns.findIndex(
+		(column) =>
+			column.columnType === Querybuildertypesv5ColumnTypeDTO.group &&
+			column.name === name,
+	);
+
+export const getAggregationColumnIndex = (
+	columns: Querybuildertypesv5ColumnDescriptorDTO[],
+	aggregationIndex: number,
+): number =>
+	columns.findIndex(
+		(column) =>
+			column.columnType === Querybuildertypesv5ColumnTypeDTO.aggregation &&
+			column.aggregationIndex === aggregationIndex,
+	);
+
+export const getErrorPercentage = (count: number, errors: number): number =>
+	count ? (errors * 100) / count : 0;
 
 /** A scalar group cell as text; a missing group value is blank. */
 export const toGroupText = (value: unknown): string =>

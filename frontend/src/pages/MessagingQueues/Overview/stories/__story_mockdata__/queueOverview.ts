@@ -10,6 +10,7 @@ import {
 	type Querybuildertypesv5QueryEnvelopeDTO,
 	type Querybuildertypesv5QueryRangeRequestDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import type { MetricRangePayloadV5 } from 'types/api/v5/queryRange';
 
 import {
@@ -126,8 +127,6 @@ const errorPercentage = (index: number, failing: boolean): number => {
 	return index % 3 === 0 ? seeded(index, 60, 40) : seeded(index, 5, 45);
 };
 
-const NS_PER_MS = 1e6;
-
 type BuilderSpec = Extract<
 	Querybuildertypesv5QueryEnvelopeDTO,
 	{ type: typeof Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query }
@@ -190,7 +189,7 @@ export const queueOverviewResponse = (
 					isCelery ? null : row.destination,
 					isCelery ? row.destination : null,
 					row.kind,
-					seeded(index, 80, 900) * NS_PER_MS,
+					seeded(index, 80, 900) * NANO_SECOND_MULTIPLIER,
 					total,
 					Math.round((total * errorPercentage(index, failing)) / 100),
 					seeded(index, 5, 120),

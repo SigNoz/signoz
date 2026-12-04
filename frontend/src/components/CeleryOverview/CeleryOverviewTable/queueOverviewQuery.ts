@@ -1,18 +1,20 @@
 import {
-	Querybuildertypesv5ColumnTypeDTO,
 	Querybuildertypesv5OrderDirectionDTO,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTOSignal as TraceSignal,
 	Querybuildertypesv5QueryEnvelopeBuilderDTOType,
 	type Querybuildertypesv5QueryRangeRequestDTO,
-	Querybuildertypesv5RequestTypeDTO,
 	type Querybuildertypesv5ScalarDataDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { formatValueForExpression } from 'components/QueryBuilderV2/utils';
 import { QueryParams } from 'constants/query';
 import {
-	NS_PER_MS,
+	getAggregationColumnIndex,
+	getErrorPercentage,
+	getGroupColumnIndex,
+	getScalarRequest,
 	toGroupText,
 } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { toFiniteNumber } from 'utils/numericUtils';
 
 import type { RowData } from './CeleryOverviewTable';
@@ -91,30 +93,23 @@ export const getQueueOverviewRequest = (
 	startMs: number,
 	endMs: number,
 	filterExpression: string,
-): Querybuildertypesv5QueryRangeRequestDTO => ({
-	schemaVersion: 'v1',
-	start: Math.floor(startMs),
-	end: Math.floor(endMs),
-	requestType: Querybuildertypesv5RequestTypeDTO.scalar,
-	compositeQuery: {
-		queries: [
-			{
-				type: Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query,
-				spec: {
-					name: 'A',
-					signal: TraceSignal.traces,
-					filter: { expression: filterExpression },
-					groupBy: GROUP_BY.map((name) => ({ name })),
-					aggregations: AGGREGATIONS.map((expression) => ({ expression })),
-					order: [SERVICE_NAME, SPAN_NAME].map((name) => ({
-						key: { name },
-						direction: Querybuildertypesv5OrderDirectionDTO.asc,
-					})),
-				},
+): Querybuildertypesv5QueryRangeRequestDTO =>
+	getScalarRequest(startMs, endMs, [
+		{
+			type: Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query,
+			spec: {
+				name: 'A',
+				signal: TraceSignal.traces,
+				filter: { expression: filterExpression },
+				groupBy: GROUP_BY.map((name) => ({ name })),
+				aggregations: AGGREGATIONS.map((expression) => ({ expression })),
+				order: [SERVICE_NAME, SPAN_NAME].map((name) => ({
+					key: { name },
+					direction: Querybuildertypesv5OrderDirectionDTO.asc,
+				})),
 			},
-		],
-	},
-});
+		},
+	]);
 
 /** Service, span name, messaging system, destination and kind, as displayed. */
 type QueueValues = [string, string, string, string, string];
@@ -131,20 +126,8 @@ export const getQueueOverviewRows = (
 	result: Querybuildertypesv5ScalarDataDTO | undefined,
 ): RowData[] => {
 	const columns = result?.columns ?? [];
-	const groupIndex = (name: string): number =>
-		columns.findIndex(
-			(column) =>
-				column.columnType === Querybuildertypesv5ColumnTypeDTO.group &&
-				column.name === name,
-		);
-	const aggregationIndex = (index: number): number =>
-		columns.findIndex(
-			(column) =>
-				column.columnType === Querybuildertypesv5ColumnTypeDTO.aggregation &&
-				column.aggregationIndex === index,
-		);
 	const [p95Index, countIndex, errorsIndex, rateIndex] = AGGREGATIONS.map(
-		(_, index) => aggregationIndex(index),
+		(_, index) => getAggregationColumnIndex(columns, index),
 	);
 
 	/**
@@ -154,7 +137,8 @@ export const getQueueOverviewRows = (
 	 */
 	const queues = new Map<string, QueueTotals>();
 	(result?.data ?? []).forEach((row) => {
-		const text = (name: string): string => toGroupText(row[groupIndex(name)]);
+		const text = (name: string): string =>
+			toGroupText(row[getGroupColumnIndex(columns, name)]);
 		const values: QueueValues = [
 			text(SERVICE_NAME),
 			text(SPAN_NAME),
@@ -187,8 +171,8 @@ export const getQueueOverviewRows = (
 				messaging_system: system,
 				destination,
 				kind_string: kind,
-				error_percentage: count ? (errors * 100) / count : 0,
-				p95_latency: p95 / NS_PER_MS,
+				error_percentage: getErrorPercentage(count, errors),
+				p95_latency: p95 / NANO_SECOND_MULTIPLIER,
 				// Drops the float noise a sum of rounded rates picks up.
 				throughput: Number(rate.toPrecision(12)),
 			};

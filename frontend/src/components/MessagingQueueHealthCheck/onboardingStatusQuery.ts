@@ -7,10 +7,12 @@ import {
 	type Querybuildertypesv5QueryEnvelopeDTO,
 	type Querybuildertypesv5QueryRangeRequestDTO,
 	Querybuildertypesv5ReduceToDTO,
-	Querybuildertypesv5RequestTypeDTO,
 	type Querybuildertypesv5ScalarDataDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { MessagingQueueHealthCheckService } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import {
+	getScalarRequest,
+	MessagingQueueHealthCheckService,
+} from 'pages/MessagingQueues/MessagingQueuesUtils';
 import { toFiniteNumber } from 'utils/numericUtils';
 
 export interface OnboardingCheck {
@@ -153,18 +155,14 @@ export const getOnboardingStatusRequest = (
 	service: MessagingQueueHealthCheckService,
 	startMs: number,
 	endMs: number,
-): Querybuildertypesv5QueryRangeRequestDTO => ({
-	schemaVersion: 'v1',
-	start: Math.floor(startMs),
-	end: Math.floor(endMs),
-	requestType: Querybuildertypesv5RequestTypeDTO.scalar,
-	compositeQuery: {
-		queries:
-			service === MessagingQueueHealthCheckService.Kafka
-				? getMetricQueries()
-				: getSpanQueries(service),
-	},
-});
+): Querybuildertypesv5QueryRangeRequestDTO =>
+	getScalarRequest(
+		startMs,
+		endMs,
+		service === MessagingQueueHealthCheckService.Kafka
+			? getMetricQueries()
+			: getSpanQueries(service),
+	);
 
 const getCounts = (
 	results: Querybuildertypesv5ScalarDataDTO[],

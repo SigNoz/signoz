@@ -11,7 +11,7 @@ import type { ErrorType } from 'api/generatedAPIInstance';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { getScalarResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
-import { NS_PER_MS } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
@@ -35,8 +35,8 @@ export function useQueueOverview(): UseQueryResult<
 	const request = useMemo(
 		() =>
 			getQueueOverviewRequest(
-				minTime / NS_PER_MS,
-				maxTime / NS_PER_MS,
+				minTime / NANO_SECOND_MULTIPLIER,
+				maxTime / NANO_SECOND_MULTIPLIER,
 				filterExpression,
 			),
 		[minTime, maxTime, filterExpression],

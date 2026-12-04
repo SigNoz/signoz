@@ -5,6 +5,7 @@ import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { QueryParams } from 'constants/query';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { isEmpty } from 'lodash-es';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
@@ -13,7 +14,6 @@ import {
 	MessagingQueueServiceDetailType,
 	MessagingQueuesViewType,
 	MessagingQueuesViewTypeOptions,
-	NS_PER_MS,
 	ProducerLatencyOptions,
 	SelectedTimelineQuery,
 } from '../MessagingQueuesUtils';
@@ -192,9 +192,15 @@ function MessagingQueuesDetails({
 				selectedView={selectedView}
 				spec={spec}
 				startMs={
-					isConsumerLag ? (timelineQueryData.start ?? 0) : minTime / NS_PER_MS
+					isConsumerLag
+						? (timelineQueryData.start ?? 0)
+						: minTime / NANO_SECOND_MULTIPLIER
 				}
-				endMs={isConsumerLag ? (timelineQueryData.end ?? 0) : maxTime / NS_PER_MS}
+				endMs={
+					isConsumerLag
+						? (timelineQueryData.end ?? 0)
+						: maxTime / NANO_SECOND_MULTIPLIER
+				}
 				validConfigPresent={checkValidityOfDetailConfigs(
 					timelineQueryData,
 					selectedView,

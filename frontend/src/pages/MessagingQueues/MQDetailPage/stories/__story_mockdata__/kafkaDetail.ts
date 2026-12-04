@@ -12,6 +12,7 @@ import {
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { MessagingQueuesViewTypeOptions } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 
 import {
 	queryRangeV5ScalarResultsResponse,
@@ -141,14 +142,12 @@ const groupValues = (keys: string[], row: number): string[] => {
 	return keys.map((key) => combination[key]);
 };
 
-const NS_PER_MS = 1e6;
-
 /** What each aggregation the tables ask for answers, in its own unit. */
 const aggregationValue = (aggregation: string, row: number): number => {
 	const total = Math.round(seeded(row, 800, 4000));
 
 	if (aggregation.startsWith('p99(') || aggregation.startsWith('p95(')) {
-		return seeded(row, 20, 380) * NS_PER_MS;
+		return seeded(row, 20, 380) * NANO_SECOND_MULTIPLIER;
 	}
 	if (aggregation === 'count()') {
 		return total;

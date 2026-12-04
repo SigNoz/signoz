@@ -1,22 +1,24 @@
 import {
 	MetrictypesSpaceAggregationDTO,
 	MetrictypesTimeAggregationDTO,
-	Querybuildertypesv5ColumnTypeDTO,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTOSignal as TraceSignal,
 	Querybuildertypesv5QueryEnvelopeBuilderDTOType,
 	type Querybuildertypesv5QueryEnvelopeDTO,
 	type Querybuildertypesv5QueryRangeRequestDTO,
 	Querybuildertypesv5ReduceToDTO,
-	Querybuildertypesv5RequestTypeDTO,
 	type Querybuildertypesv5ScalarDataDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { formatValueForExpression } from 'components/QueryBuilderV2/utils';
 import {
-	NS_PER_MS,
+	getAggregationColumnIndex,
+	getErrorPercentage,
+	getGroupColumnIndex,
+	getScalarRequest,
 	RowData,
 	toGroupText,
 } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { toFiniteNumber } from 'utils/numericUtils';
 
 import {
@@ -49,10 +51,8 @@ const SPAN_AGGREGATION_EXPRESSIONS: Record<SpanAggregation, string> = {
 	bodySizeRate: 'rate_sum(messaging.message.body.size)',
 };
 
-const getErrorPercentage = (readAggregation: ReadAggregation): number => {
-	const count = readAggregation('count');
-	return count ? (readAggregation('errors') * 100) / count : 0;
-};
+const readErrorPercentage = (readAggregation: ReadAggregation): number =>
+	getErrorPercentage(readAggregation('count'), readAggregation('errors'));
 
 const VALUE_COLUMNS: Record<
 	KafkaValueColumn,
@@ -63,12 +63,12 @@ const VALUE_COLUMNS: Record<
 > = {
 	p99: {
 		aggregations: ['p99'],
-		read: (readAggregation) => readAggregation('p99') / NS_PER_MS,
+		read: (readAggregation) => readAggregation('p99') / NANO_SECOND_MULTIPLIER,
 	},
-	error_rate: { aggregations: ['count', 'errors'], read: getErrorPercentage },
+	error_rate: { aggregations: ['count', 'errors'], read: readErrorPercentage },
 	error_percentage: {
 		aggregations: ['count', 'errors'],
-		read: getErrorPercentage,
+		read: readErrorPercentage,
 	},
 	throughput: {
 		aggregations: ['rate'],
@@ -163,13 +163,7 @@ export const getKafkaTableRequest = (
 		queries.push(getMetricQuery(metricJoin));
 	}
 
-	return {
-		schemaVersion: 'v1',
-		start: Math.floor(startMs),
-		end: Math.floor(endMs),
-		requestType: Querybuildertypesv5RequestTypeDTO.scalar,
-		compositeQuery: { queries },
-	};
+	return getScalarRequest(startMs, endMs, queries);
 };
 
 const getJoinKey = (values: string[]): string => JSON.stringify(values);
@@ -180,16 +174,9 @@ const getMetricValues = (
 ): Map<string, number> => {
 	const columns = result?.columns ?? [];
 	const labelIndexes = Object.values(join.labels).map((label) =>
-		columns.findIndex(
-			(column) =>
-				column.columnType === Querybuildertypesv5ColumnTypeDTO.group &&
-				column.name === label,
-		),
+		getGroupColumnIndex(columns, label),
 	);
-	const valueIndex = columns.findIndex(
-		(column) =>
-			column.columnType === Querybuildertypesv5ColumnTypeDTO.aggregation,
-	);
+	const valueIndex = getAggregationColumnIndex(columns, 0);
 
 	return new Map(
 		(result?.data ?? []).map((row) => [
@@ -214,19 +201,11 @@ export const getKafkaTableRows = (
 			results.find((result) => result.queryName === METRIC_QUERY),
 		);
 
-	const groupIndexes = spec.groupBy.map((groupColumn) =>
-		columns.findIndex(
-			(column) =>
-				column.columnType === Querybuildertypesv5ColumnTypeDTO.group &&
-				column.name === GROUP_COLUMN_KEYS[groupColumn],
-		),
+	const groupIndexes = spec.groupBy.map((column) =>
+		getGroupColumnIndex(columns, GROUP_COLUMN_KEYS[column]),
 	);
 	const aggregationIndexes = aggregations.map((_aggregation, index) =>
-		columns.findIndex(
-			(column) =>
-				column.columnType === Querybuildertypesv5ColumnTypeDTO.aggregation &&
-				column.aggregationIndex === index,
-		),
+		getAggregationColumnIndex(columns, index),
 	);
 
 	return (spanResult?.data ?? []).map((row, rowIndex): RowData => {
