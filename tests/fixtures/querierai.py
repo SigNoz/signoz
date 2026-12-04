@@ -151,6 +151,38 @@ def ai_trace_mixed_spans(*, now: datetime, service: str, user: str) -> list[Trac
     ]
 
 
+def ai_trace_split_services(*, now: datetime, agent_service: str, llm_service: str) -> list[Traces]:
+    """Root, agent and tool spans in agent_service; two LLM spans (100 input and 20
+    output tokens each) in llm_service, as behind an LLM gateway."""
+    trace_id = TraceIdGenerator.trace_id()
+    root_id = TraceIdGenerator.span_id()
+    agent_resources = {"service.name": agent_service}
+    llm_resources = {"service.name": llm_service}
+
+    def child(name: str, kind: TracesKind, resources: dict[str, str], attributes: dict, offset_s: float) -> Traces:
+        return Traces(
+            timestamp=now - timedelta(seconds=offset_s),
+            duration=timedelta(seconds=0.5),
+            trace_id=trace_id,
+            span_id=TraceIdGenerator.span_id(),
+            parent_span_id=root_id,
+            name=name,
+            kind=kind,
+            status_code=TracesStatusCode.STATUS_CODE_OK,
+            resources=resources,
+            attributes=attributes,
+        )
+
+    llm_attributes = {"gen_ai.request.model": "gpt-4o-mini", "gen_ai.usage.input_tokens": 100, "gen_ai.usage.output_tokens": 20}
+    return [
+        root_span(now=now, trace_id=trace_id, span_id=root_id, resources=agent_resources, duration_s=4),
+        child("agent.step", TracesKind.SPAN_KIND_INTERNAL, agent_resources, {"gen_ai.agent.name": "chat-agent"}, 3.5),
+        child("execute_tool", TracesKind.SPAN_KIND_INTERNAL, agent_resources, {"gen_ai.tool.name": "get_weather", "gen_ai.tool.type": "function"}, 3),
+        child("chat gpt-4o-mini", TracesKind.SPAN_KIND_CLIENT, llm_resources, llm_attributes, 2.5),
+        child("chat gpt-4o-mini", TracesKind.SPAN_KIND_CLIENT, llm_resources, llm_attributes, 2),
+    ]
+
+
 def ai_aggregation_query(
     service: str,
     expression: str,

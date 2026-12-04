@@ -18,7 +18,7 @@ from fixtures.querier import (
     get_series_values,
     make_query_request,
 )
-from fixtures.querierai import ai_aggregation_query, ai_trace, query_window, scalar_value, tool_only_trace
+from fixtures.querierai import ai_aggregation_query, ai_trace, ai_trace_mixed_spans, ai_trace_split_services, query_window, scalar_value, tool_only_trace
 from fixtures.traces import TraceIdGenerator, Traces, TracesKind, TracesStatusCode
 
 
@@ -102,6 +102,165 @@ def test_ai_scalar_trace_level_filter_qualifies_traces(
     )
     assert resp.status_code == HTTPStatus.OK, resp.text
     assert [v["value"] for v in get_series_values(resp.json(), "A")] == [pytest.approx(300)]
+
+
+def test_ai_scalar_span_filter_selects_traces(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    """A span-level condition selects traces as the trace list does; trace.* then covers
+    every gen_ai span of each selected trace, not only the spans the condition matched."""
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-agg-span-select"
+    insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice") + ai_trace_mixed_spans(now=now, service=service, user="bob") + tool_only_trace(now=now, service=service))
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    # the tool and agent spans carry no LLM call or tokens; their traces do
+    assert scalar_value(signoz, token, start_ms, end_ms, service, "sum(trace.llm_call_count)", filter_extra="gen_ai.tool.name = 'get_weather'") == 2
+    assert scalar_value(signoz, token, start_ms, end_ms, service, "sum(trace.input_tokens)", filter_extra="gen_ai.agent.name = 'chat-agent'") == pytest.approx(200)
+    # a non-gen_ai span (the root) selects its trace too
+    assert scalar_value(signoz, token, start_ms, end_ms, service, "count(trace.trace_id)", filter_extra="name = 'POST /api/chat'") == 3
+    # a trace-level condition narrows the selection: the tool-only trace has no LLM call
+    assert scalar_value(signoz, token, start_ms, end_ms, service, "count(trace.trace_id)", filter_extra="gen_ai.tool.name = 'get_weather' AND trace.llm_call_count > 0") == 2
+    # span-level aggregations still count the spans the condition matches
+    assert scalar_value(signoz, token, start_ms, end_ms, service, "count()", filter_extra="gen_ai.tool.name = 'get_weather'") == 3
+
+    for filter_extra in ("gen_ai.tool.name = 'get_weather'", "name = 'POST /api/chat'", "gen_ai.user.id = 'alice'"):
+        trace_list = BuilderQuery(
+            signal="traces",
+            query_type="builder_ai_query",
+            name="A",
+            filter_expression=f"service.name = '{service}' AND {filter_extra}",
+            limit=10,
+        )
+        resp = make_query_request(signoz, token, start_ms, end_ms, [trace_list.to_dict()], request_type="trace")
+        assert resp.status_code == HTTPStatus.OK, resp.text
+        rows = [row["data"] for row in resp.json()["data"]["data"]["results"][0]["rows"]]
+        assert scalar_value(signoz, token, start_ms, end_ms, service, "count(trace.trace_id)", filter_extra=filter_extra) == len(rows), filter_extra
+        assert scalar_value(signoz, token, start_ms, end_ms, service, "sum(trace.tool_call_count)", filter_extra=filter_extra) == sum(row["tool_call_count"] for row in rows), filter_extra
+
+
+def test_ai_span_filter_selects_traces_grouped_and_timeseries(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    """Grouped and time-series aggregations select traces by a span condition too: the
+    tool span selects the trace, its LLM span carries the model and the tokens."""
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-agg-span-select-grouped"
+    insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice") + ai_trace_mixed_spans(now=now, service=service, user="bob") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=50, model="gpt-4o"))
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+    tool_filter = "gen_ai.tool.name = 'get_weather'"
+    by_model = [TelemetryFieldKey(name="gen_ai.request.model")]
+
+    resp = make_query_request(signoz, token, start_ms, end_ms, [ai_aggregation_query(service, "sum(trace.input_tokens)", filter_extra=tool_filter, group_by=by_model)], request_type=RequestType.SCALAR)
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    tokens = {row[0]: row[-1] for row in get_scalar_table_data(resp.json())}
+    assert tokens["gpt-4o-mini"] == pytest.approx(200), tokens
+    assert "gpt-4o" not in tokens, tokens  # its trace has no tool span
+
+    # without a limit, and with one (the ranking scan selects the same traces)
+    for limit in (None, 1):
+        resp = make_query_request(
+            signoz,
+            token,
+            start_ms,
+            end_ms,
+            [ai_aggregation_query(service, "sum(trace.input_tokens)", filter_extra=tool_filter, group_by=by_model, limit=limit, step_interval=60)],
+            request_type=RequestType.TIME_SERIES,
+        )
+        assert resp.status_code == HTTPStatus.OK, resp.text
+        series = {s["labels"][0]["value"]: [v["value"] for v in s["values"]] for s in get_all_series(resp.json(), "A")}
+        assert series.get("gpt-4o-mini") == [pytest.approx(200)], (limit, series)
+        assert "gpt-4o" not in series, (limit, series)
+
+
+def test_ai_scalar_span_filter_reads_gen_ai_values_only(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    """A non-gen_ai span the filter matches selects its trace but adds none of its own
+    tokens, in the single-scan (ungrouped) and the select-first (grouped) query alike."""
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-agg-span-select-values"
+    trace = ai_trace(now=now, service=service, in_tokens=100, out_tokens=20)
+    proxy = Traces(
+        timestamp=now - timedelta(seconds=3),
+        duration=timedelta(seconds=0.5),
+        trace_id=trace[0].trace_id,
+        span_id=TraceIdGenerator.span_id(),
+        parent_span_id=trace[0].span_id,
+        name="llm-proxy",
+        kind=TracesKind.SPAN_KIND_CLIENT,
+        status_code=TracesStatusCode.STATUS_CODE_OK,
+        resources={"service.name": service},
+        attributes={"gen_ai.usage.input_tokens": 999},  # tokens without any gen_ai gate key
+    )
+    insert_traces([*trace, proxy])
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    assert scalar_value(signoz, token, start_ms, end_ms, service, "sum(trace.input_tokens)", filter_extra="name = 'llm-proxy'") == pytest.approx(100)
+
+    resp = make_query_request(
+        signoz,
+        token,
+        start_ms,
+        end_ms,
+        [ai_aggregation_query(service, "sum(trace.input_tokens)", filter_extra="name = 'llm-proxy'", group_by=[TelemetryFieldKey(name="gen_ai.request.model")])],
+        request_type=RequestType.SCALAR,
+    )
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    assert {row[0]: row[-1] for row in get_scalar_table_data(resp.json())} == {"gpt-4o-mini": pytest.approx(100)}
+
+
+def test_ai_scalar_resource_filter_selects_traces_across_services(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    """A resource condition selects traces; trace.* then covers their gen_ai spans in
+    every service, as when LLM calls go through a gateway service."""
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    agent_service, llm_service = "ai-it-agg-split-agent", "ai-it-agg-split-gateway"
+    insert_traces(ai_trace_split_services(now=now, agent_service=agent_service, llm_service=llm_service))
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    def rows(service: str, expression: str, group_by: list[TelemetryFieldKey] | None = None) -> list[list]:
+        query = BuilderQuery(
+            signal="traces",
+            query_type="builder_ai_query",
+            name="A",
+            filter_expression=f"service.name = '{service}'",
+            aggregations=[Aggregation(expression=expression)],
+            group_by=group_by,
+        )
+        resp = make_query_request(signoz, token, start_ms, end_ms, [query.to_dict()], request_type=RequestType.SCALAR)
+        assert resp.status_code == HTTPStatus.OK, resp.text
+        return get_scalar_table_data(resp.json())
+
+    # the agent's service selects the trace; its LLM calls and tokens live in the gateway
+    assert rows(agent_service, "sum(trace.input_tokens)") == [[pytest.approx(200)]]
+    assert rows(agent_service, "sum(trace.llm_call_count)") == [[2]]
+    # the gateway's service selects the same trace, with the agent's tool call
+    assert rows(llm_service, "sum(trace.tool_call_count)") == [[1]]
+    # grouping by service still attributes the tokens to the service that spent them
+    by_service = {row[0]: row[-1] for row in rows(agent_service, "sum(trace.input_tokens)", group_by=[TelemetryFieldKey(name="service.name")])}
+    assert by_service[llm_service] == pytest.approx(200), by_service
 
 
 def test_ai_scalar_group_by_model(
