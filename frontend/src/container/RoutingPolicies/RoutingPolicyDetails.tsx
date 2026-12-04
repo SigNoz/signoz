@@ -186,7 +186,6 @@ function RoutingPolicyDetails({
 						>
 							<AuthZSelect
 								options={channelOptions}
-								popupMatchSelectWidth={false}
 								onDropdownVisibleChange={onPickerVisibleChange}
 								placeholder="Select notification channels"
 								aria-label="Notification Channels"

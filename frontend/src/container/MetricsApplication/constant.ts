@@ -36,8 +36,6 @@ export enum FORMULA {
 	APDEX = '((B + C)/2)/A',
 }
 
-export const TOP_LEVEL_OPERATIONS = ['{{.top_level_operations}}'];
-
 export enum GraphTitle {
 	APDEX = 'Apdex',
 	LATENCY = 'Latency',
