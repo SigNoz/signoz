@@ -6,15 +6,13 @@ import type { AuthZDropdownItemType } from 'lib/authz/components/AuthZDropdown/t
 import { blockedBy } from 'lib/authz/components/AuthZDropdown/utils';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 
-interface SectionActionsMenuProps {
+import type { SectionHeaderActions } from '../SectionHeader/types';
+
+interface SectionActionsMenuProps extends SectionHeaderActions {
 	sectionId: string;
 	/** Present when edits are unavailable — items render disabled with its reason. */
 	disabledChecks?: BrandedPermission[];
 	disabledTooltip?: string;
-	onAddPanel?: () => void;
-	onRename?: () => void;
-	onCloneSection?: () => void;
-	onDeleteSection?: () => void;
 }
 
 function SectionActionsMenu({
@@ -23,9 +21,9 @@ function SectionActionsMenu({
 	disabledTooltip = '',
 	onAddPanel,
 	onRename,
-	onCloneSection,
-	onDeleteSection,
-}: SectionActionsMenuProps): JSX.Element {
+	onClone,
+	onDelete,
+}: SectionActionsMenuProps): JSX.Element | null {
 	const items = useMemo<AuthZDropdownItemType[]>(() => {
 		const gate = { checks: disabledChecks, ...blockedBy(disabledTooltip) };
 		const result: AuthZDropdownItemType[] = [];
@@ -49,17 +47,17 @@ function SectionActionsMenu({
 				onClick: onRename,
 			});
 		}
-		if (onCloneSection) {
+		if (onClone) {
 			result.push({
 				type: 'item',
 				value: 'clone-section',
 				label: 'Clone section',
 				prefix: <Copy size={14} />,
 				...gate,
-				onClick: onCloneSection,
+				onClick: onClone,
 			});
 		}
-		if (onDeleteSection) {
+		if (onDelete) {
 			result.push(
 				{ type: 'separator', value: 'before-delete-section' },
 				{
@@ -69,19 +67,16 @@ function SectionActionsMenu({
 					prefix: <Trash2 size={14} />,
 					danger: true,
 					...gate,
-					onClick: onDeleteSection,
+					onClick: onDelete,
 				},
 			);
 		}
 		return result;
-	}, [
-		disabledChecks,
-		disabledTooltip,
-		onAddPanel,
-		onRename,
-		onCloneSection,
-		onDeleteSection,
-	]);
+	}, [disabledChecks, disabledTooltip, onAddPanel, onRename, onClone, onDelete]);
+
+	if (items.length === 0) {
+		return null;
+	}
 
 	return (
 		<AuthZDropdown

@@ -9,41 +9,55 @@ import PanelsAndSectionsLayout from './PanelsAndSectionsLayout';
 import { useResolvedVariables } from './hooks/useResolvedVariables';
 import { useSyncVariablesForSuggestions } from './hooks/useSyncVariablesForSuggestions';
 import { useDashboardStore } from './store/useDashboardStore';
+import type {
+	DashboardQuerySource,
+	QueryRunner,
+} from './store/slices/editContextSlice';
+import type { DashboardControlsInput } from './controls/types';
+import { hasVisibleControl } from './controls/dashboardControls';
+import { useDashboardControlGroup } from './controls/useDashboardControlGroup';
 import styles from './DashboardContainer.module.scss';
 import DashboardPageHeader from './components/DashboardPageHeader/DashboardPageHeader';
 import LockedIndicator from './components/LockedIndicator/LockedIndicator';
 import DashboardChangedDialog from './components/DashboardChangedDialog/DashboardChangedDialog';
+import DashboardSettingsDrawer from './components/DashboardSettingsDrawer/DashboardSettingsDrawer';
 import { useDashboardStaleCheck } from './hooks/useDashboardStaleCheck';
 import { useDashboardDefaultTime } from './hooks/useDashboardDefaultTime';
 import { resolveDashboardImage } from 'pages/DashboardPage/DashboardContainer/dashboardIcons';
 
-interface DashboardContainerProps {
+interface DashboardContainerBaseProps {
 	dashboard: DashboardtypesGettableDashboardV2DTO;
 	refetch: () => void;
-	/**
-	 * @deprecated
-	 * `canEditDashboardOverride` is a temporary solution to allow the dashboard to be view only.
-	 * This is only used for LLM Observability.
-	 * It will be removed in the future.
-	 *  TODO: @Ashwin / @Abhi — remove when the final solution is implemented.
-	 */
-	canEditDashboardOverride?: boolean;
+	/** What renders; omitted controls are shown. Writing controls are off when read-only. */
+	controls?: DashboardControlsInput;
+	/** Runs panel queries; omitted runs them on `query_range`. */
+	queryRunner?: QueryRunner;
 }
+
+// Patches write the dashboards API entry, so a host's own entry is only read.
+type DashboardContainerProps = DashboardContainerBaseProps &
+	(
+		| {
+				/** View-only mount: no edit affordance, no write, no server freshness probe. */
+				readOnly: true;
+				/** Where the host cached `dashboard`; defaults to the dashboards API entry. */
+				querySource?: DashboardQuerySource;
+		  }
+		| { readOnly?: false; querySource?: undefined }
+	);
 
 function DashboardContainer({
 	dashboard,
 	refetch,
-	canEditDashboardOverride,
+	querySource,
+	readOnly = false,
+	controls,
+	queryRunner,
 }: DashboardContainerProps): JSX.Element | null {
 	const spec = dashboard.spec;
 	const isTimeInitialized = useDashboardDefaultTime(dashboard.id, spec.duration);
 	const image = resolveDashboardImage(dashboard.image);
 	const name = spec.display.name;
-
-	useEffect(() => {
-		document.title = name;
-	}, [name]);
-
 	// Store is app-level and outlives the page: clear transient variable fetch state on
 	// unmount so the next visit doesn't inherit stale states / climbing cycle ids.
 	const resetVariableFetch = useDashboardStore((s) => s.resetVariableFetch);
@@ -57,7 +71,10 @@ function DashboardContainer({
 	setEditContext({
 		dashboardId: dashboard.id,
 		refetch,
-		canEditDashboardOverride,
+		querySource,
+		readOnly,
+		controls,
+		queryRunner,
 	});
 
 	// Resolve the variable selection into the V5 query payload and publish it to
@@ -68,7 +85,10 @@ function DashboardContainer({
 	// suggests them ($variable) in the panel editor and dashboards-page builder.
 	useSyncVariablesForSuggestions(dashboard);
 
-	const staleCheck = useDashboardStaleCheck(dashboard, refetch);
+	const staleCheck = useDashboardStaleCheck(dashboard, refetch, {
+		enabled: !readOnly,
+	});
+	const hasHeader = hasVisibleControl(useDashboardControlGroup('header'));
 
 	if (!isTimeInitialized) {
 		return null;
@@ -84,12 +104,13 @@ function DashboardContainer({
 					<AutoRefreshTicker />
 				) : (
 					<>
-						<DashboardPageHeader title={name} image={image} />
+						{hasHeader && <DashboardPageHeader title={name} image={image} />}
 						<DashboardPageToolbar dashboard={dashboard} handle={fullScreenHandle} />
 					</>
 				)}
 				<PanelsAndSectionsLayout layouts={spec.layouts} panels={spec.panels} />
-				{!!dashboard.locked && <LockedIndicator />}
+				{!!dashboard.locked && !readOnly && <LockedIndicator />}
+				{!readOnly && <DashboardSettingsDrawer dashboard={dashboard} />}
 				<DashboardChangedDialog
 					open={staleCheck.showPrompt}
 					onReload={staleCheck.reload}
