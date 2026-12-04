@@ -16,6 +16,9 @@ export const SENTRY_IGNORE_ERRORS = [
 	// Thrown by the bundled posthog-js when its recorder script fails to load, so
 	// its frames point at our own bundle and the URL check below misses it.
 	/Called on script loaded before session recording is available/,
+	// Thrown inside rrweb's StyleSheetMirror, bundled in posthog-js's recorder, so
+	// its frames point at our own bundle too.
+	/reading 'styleIDMap'/,
 ];
 
 // Not UI bugs: 401/403 come from the session or role, ERR_NETWORK from a
