@@ -17,7 +17,6 @@ import type {
 	ErrorCodeDTO,
 	FeedbackRatingDTO,
 	MessageActionDTO,
-	MessageActionKindDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
 import type { MessageContext } from 'api/ai-assistant/chat';
@@ -32,9 +31,6 @@ export interface MessageAttachment {
 
 /** Narrowed from DTO `MessageSummaryDTO.role: string`. The UI only cares about user/assistant. */
 export type MessageRole = 'user' | 'assistant';
-
-/** String-literal view of `MessageActionKindDTO` for ergonomic comparisons in switch statements. */
-export type ActionKind = `${MessageActionKindDTO}`;
 
 /** String-literal view of `FeedbackRatingDTO` so call-sites can pass `'positive'`/`'negative'` directly. */
 export type FeedbackRating = `${FeedbackRatingDTO}`;
