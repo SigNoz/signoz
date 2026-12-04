@@ -30,8 +30,8 @@ import { getOperatorsBySourceAndPanelType } from 'lib/newQueryBuilder/getOperato
 import { findDataTypeOfOperator } from 'lib/query/findDataTypeOfOperator';
 import {
 	aggregatesDistributionField,
-	isLogsOrTraces,
 	setDistributionField,
+	takesSingleBuilderQuery,
 	toDistributionAggregation,
 } from 'lib/query/distributionField';
 import { isEmpty, isEqual } from 'lodash-es';
@@ -444,15 +444,11 @@ export const useQueryOperations: UseQueryOperations = ({
 				? toDistributionAggregation(newQueryData)
 				: newQueryData;
 
-			// A logs/traces distribution shows one query and no formula (its definition
-			// hides the rest); the request would still carry them, so only the switched
-			// query stays.
+			// The request would still carry the queries the builder hides, so only the
+			// switched query stays.
 			const { queryData, queryFormulas } = currentQuery.builder;
-			if (
-				panelType === PANEL_TYPES.DISTRIBUTION &&
-				isLogsOrTraces(nextSource) &&
-				(queryData.length > 1 || queryFormulas.length > 0)
-			) {
+			const hasOtherQueries = queryData.length > 1 || queryFormulas.length > 0;
+			if (takesSingleBuilderQuery(panelType, nextSource) && hasOtherQueries) {
 				redirectWithQueryBuilderData({
 					...currentQuery,
 					builder: {
