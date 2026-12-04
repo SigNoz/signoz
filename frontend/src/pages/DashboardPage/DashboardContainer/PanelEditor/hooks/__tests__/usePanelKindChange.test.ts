@@ -644,6 +644,42 @@ describe('usePanelKindChange', () => {
 		expect(queryData.aggregations?.[0]).toStrictEqual(p90Latency);
 	});
 
+	it('draws a traces query over an enabled constant formula when switching to a Heatmap panel', () => {
+		const setSpec = jest.fn();
+		mockUseQueryBuilder.mockReturnValue(
+			builderState(fakeQuery('ts-current', 'builder')),
+		);
+		const traces = tracesBuilder('count()');
+		mockRebuildBuilder.mockReturnValue({
+			...traces,
+			queryData: [
+				{ ...traces.queryData[0], queryName: 'A', disabled: true },
+				{ ...traces.queryData[0], queryName: 'B', disabled: true },
+			],
+			queryFormulas: [
+				{ ...initialFormulaBuilderFormValues, queryName: 'F1', expression: '42' },
+			],
+		});
+
+		const { result } = renderHook(() =>
+			usePanelKindChange({
+				spec: makeSpec('signoz/TimeSeriesPanel', {}, TABLE_QUERIES),
+				panelType: PANEL_TYPES.TIME_SERIES,
+				setSpec,
+			}),
+		);
+		act(() => result.current.onChangePanelKind('signoz/HeatmapPanel'));
+
+		const [persisted] = mockToPerses.mock.calls[0] as [Query];
+		expect(
+			persisted.builder.queryData.map(({ queryName, disabled }) => [
+				queryName,
+				disabled,
+			]),
+		).toStrictEqual([['A', false]]);
+		expect(persisted.builder.queryFormulas).toStrictEqual([]);
+	});
+
 	it.each([
 		{
 			name: 'a formula reading the traces query',

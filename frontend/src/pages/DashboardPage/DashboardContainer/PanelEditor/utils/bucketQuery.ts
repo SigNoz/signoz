@@ -61,11 +61,13 @@ export function withSingleBucketQuery(
 		extractQueryNamesFromExpression(formula.expression).some((name) =>
 			eventQueryNames.has(name),
 		);
+	// With no metric query a formula has nothing to draw over, so a query is drawn.
+	const hasMetricQuery = eventQueryNames.size < queryData.length;
 	const outputs = [
 		...queryData.map((query) => ({ disabled: query.disabled, isDrawable: true })),
 		...queryFormulas.map((formula) => ({
 			disabled: formula.disabled,
-			isDrawable: !readsEventQuery(formula),
+			isDrawable: hasMetricQuery && !readsEventQuery(formula),
 		})),
 	];
 	const keptIndex = Math.max(
