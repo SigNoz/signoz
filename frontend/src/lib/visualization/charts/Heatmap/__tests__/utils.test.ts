@@ -170,6 +170,16 @@ describe('prepareHeatmapChartData', () => {
 });
 
 describe('buildHeatmapConfig', () => {
+	it('ranges the x scale over the live window once one is set', () => {
+		const config = buildConfig({ minTimeScale: 100, maxTimeScale: 200 });
+		expect(readRange(config.getConfig().scales?.x)).toStrictEqual([100, 200]);
+
+		config.updateLiveState({ timeRange: { min: 130, max: 230 } });
+
+		expect(readRange(config.getConfig().scales?.x)).toStrictEqual([130, 230]);
+		expect(config.getLiveTimeRange()).toStrictEqual([130, 230]);
+	});
+
 	it('registers one series per bucket row, plus uPlot"s timestamp series', () => {
 		const config = buildHeatmapConfig({
 			id: 'panel-1',

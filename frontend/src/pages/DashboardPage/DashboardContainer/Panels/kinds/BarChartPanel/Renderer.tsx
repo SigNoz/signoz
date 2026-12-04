@@ -6,6 +6,10 @@ import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { PanelMode } from 'lib/visualization/panels/types';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
+import {
+	useStableCallback,
+	useStableChartConfig,
+} from 'lib/uPlotV2/hooks/useStableChartConfig';
 import { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
 import { StackMode } from 'lib/uPlotV2/config/types';
 import {
@@ -18,6 +22,10 @@ import { useTimezone } from 'providers/Timezone';
 
 import NoData from '../../components/NoData/NoData';
 import { useGroupByPerQuery } from '../../hooks/useGroupByPerQuery';
+import {
+	seriesStructure,
+	useTimeAxisLiveState,
+} from '../../hooks/useTimeAxisChartState';
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import {
@@ -81,38 +89,49 @@ function BarPanelRenderer({
 		[data.response, data.legendMap],
 	);
 
-	const config = useMemo(
+	const stepIntervals = getExecStats(data.response)?.stepIntervals;
+	const stableDragSelect = useStableCallback(onDragSelect);
+
+	// One builder per chart structure: a refresh with the same series updates the live
+	// plot (setData + new x window) instead of rebuilding it. The window and the
+	// partial-bucket markers reach the kept builder through useTimeAxisLiveState.
+	const config = useStableChartConfig(
 		() =>
 			buildBarChartConfig({
 				panelId,
 				spec,
 				builderQueries,
 				series: flatSeries,
-				stepIntervals: getExecStats(data.response)?.stepIntervals,
+				stepIntervals,
 				isDarkMode,
 				timezone,
 				panelMode,
 				minTimeScale,
 				maxTimeScale,
-				onDragSelect,
+				onDragSelect: stableDragSelect,
 			}),
-		[
+		{
 			panelId,
 			spec,
 			builderQueries,
-			flatSeries,
-			data.response,
+			series: seriesStructure(flatSeries),
+			// Bar widths, hover proximity and the spanGaps floor follow the step, which
+			// only changes with the window length, not on a refresh of the same range.
+			stepIntervals,
 			isDarkMode,
 			timezone,
 			panelMode,
-			minTimeScale,
-			maxTimeScale,
-			onDragSelect,
+			hasDragSelect: !!stableDragSelect,
 			// TooltipPlugin mutates `config` for cursor sync; rebuild on syncMode change
 			// so a fresh instance doesn't inherit stale sync settings (e.g. "No Sync").
-			dashboardPreference?.syncMode,
-		],
+			syncMode: dashboardPreference?.syncMode,
+		},
 	);
+	useTimeAxisLiveState(config, {
+		series: flatSeries,
+		minTimeScale,
+		maxTimeScale,
+	});
 
 	const chartData = useMemo(() => prepareAlignedData(flatSeries), [flatSeries]);
 

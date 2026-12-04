@@ -33,6 +33,9 @@ export function createInitialControllerState(): TooltipControllerState {
 		windowWidth: window.innerWidth - WINDOW_OFFSET,
 		windowHeight: window.innerHeight - WINDOW_OFFSET,
 		pendingPinnedUpdate: false,
+		pinnedXValue: null,
+		pinnedSeriesIndex: null,
+		pinnedBins: null,
 	};
 }
 

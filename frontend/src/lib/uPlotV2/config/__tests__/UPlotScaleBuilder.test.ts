@@ -17,6 +17,11 @@ const createScaleProps = (overrides: Partial<ScaleProps> = {}): ScaleProps => ({
 	...overrides,
 });
 
+/** A time scale's `range` is a function reading the builder's current limits. */
+function readTimeRange(scale: { range?: unknown }): [number, number] {
+	return (scale.range as () => [number, number])();
+}
+
 describe('UPlotScaleBuilder', () => {
 	const getFallbackMinMaxSpy = jest.spyOn(
 		scaleUtils,
@@ -62,7 +67,7 @@ describe('UPlotScaleBuilder', () => {
 
 		expect(xScale.time).toBe(true);
 		expect(xScale.auto).toBe(false);
-		expect(xScale.range).toStrictEqual([min, max]);
+		expect(readTimeRange(xScale)).toStrictEqual([min, max]);
 	});
 
 	it('keeps short time windows intact', () => {
@@ -80,7 +85,7 @@ describe('UPlotScaleBuilder', () => {
 
 		const config = builder.getConfig();
 
-		expect(config.x.range).toStrictEqual([min, max]);
+		expect(readTimeRange(config.x)).toStrictEqual([min, max]);
 	});
 
 	it('falls back to getFallbackMinMaxTimeStamp when time scale has no min/max', () => {
@@ -99,7 +104,7 @@ describe('UPlotScaleBuilder', () => {
 		);
 
 		const config = builder.getConfig();
-		const [resolvedMin, resolvedMax] = config.x.range as [number, number];
+		const [resolvedMin, resolvedMax] = readTimeRange(config.x);
 
 		expect(getFallbackMinMaxSpy).toHaveBeenCalled();
 		expect(resolvedMin).toBe(100);
