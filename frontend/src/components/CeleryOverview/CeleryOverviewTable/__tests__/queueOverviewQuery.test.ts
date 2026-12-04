@@ -33,8 +33,8 @@ describe('getQueueOverviewFilterExpression', () => {
 			[
 				QUEUE_SPANS,
 				"service.name IN ['billing-worker']",
-				"(messaging.system IN ['kafka', 'celery'] OR (messaging.system NOT EXISTS AND (celery.action EXISTS OR celery.task_name EXISTS)))",
-				"(messaging.destination.name IN ['orders'] OR (messaging.destination.name NOT EXISTS AND messaging.destination IN ['orders']))",
+				"(messaging.system IN ['kafka', 'celery'] OR ((messaging.system NOT EXISTS OR messaging.system = '') AND (celery.action EXISTS OR celery.task_name EXISTS)))",
+				"(messaging.destination.name IN ['orders'] OR ((messaging.destination.name NOT EXISTS OR messaging.destination.name = '') AND messaging.destination IN ['orders']))",
 			].join(' AND '),
 		);
 	});

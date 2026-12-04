@@ -42,7 +42,10 @@ const AGGREGATIONS = [
 	'rate()',
 ];
 
-const CELERY_SPANS = `(${MESSAGING_SYSTEM} NOT EXISTS AND (celery.action EXISTS OR celery.task_name EXISTS))`;
+/** Missing or empty, as the table treats both when it falls back. */
+const isBlank = (key: string): string => `(${key} NOT EXISTS OR ${key} = '')`;
+
+const CELERY_SPANS = `(${isBlank(MESSAGING_SYSTEM)} AND (celery.action EXISTS OR celery.task_name EXISTS))`;
 const QUEUE_SPANS = `(${MESSAGING_SYSTEM} = 'kafka' OR celery.action EXISTS OR celery.task_name EXISTS)`;
 
 const inList = (key: string, values: string[]): string =>
@@ -55,7 +58,7 @@ const getUrlValues = (
 
 /** A span's destination is `messaging.destination.name`, else `messaging.destination`. */
 const getDestinationFilter = (values: string[]): string =>
-	`(${inList(DESTINATION_NAME, values)} OR (${DESTINATION_NAME} NOT EXISTS AND ${inList(DESTINATION, values)}))`;
+	`(${inList(DESTINATION_NAME, values)} OR (${isBlank(DESTINATION_NAME)} AND ${inList(DESTINATION, values)}))`;
 
 /** Spans without `messaging.system` but with celery attributes count as `celery`. */
 const getMessagingSystemFilter = (values: string[]): string =>
