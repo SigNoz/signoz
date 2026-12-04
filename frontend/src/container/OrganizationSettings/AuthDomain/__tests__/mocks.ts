@@ -203,19 +203,7 @@ export const mockDomainsListResponse = {
 	data: [mockGoogleAuthDomain, mockSamlAuthDomain, mockOidcAuthDomain],
 };
 
-// Mock single domain list response
-export const mockSingleDomainResponse = {
-	status: 'success',
-	data: [mockGoogleAuthDomain],
-};
-
-// Mock success responses. CreateAuthDomain returns just an Identifiable
-// (the new domain ID); clients re-Read to get the full domain.
-export const mockCreateSuccessResponse = {
-	status: 'success',
-	data: { id: mockGoogleAuthDomain.id },
-};
-
+// Mock success responses.
 export const mockUpdateSuccessResponse = {
 	status: 'success',
 	data: {
@@ -234,14 +222,6 @@ export const mockErrorResponse = {
 	error: {
 		code: 'internal_error',
 		message: 'Failed to perform operation',
-		url: '',
-	},
-};
-
-export const mockValidationErrorResponse = {
-	error: {
-		code: 'invalid_input',
-		message: 'Domain name is required',
 		url: '',
 	},
 };
