@@ -14,8 +14,8 @@ import Card from 'periscope/components/Card/Card';
 import { isModifierKeyPressed } from 'utils/app';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import {
-	RuleCreatePermission,
-	RuleListPermission,
+	RuleCreateChecks,
+	RuleListChecks,
 } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { withAuthZContent } from 'lib/authz/components/withAuthZ/withAuthZContent';
 
@@ -25,9 +25,6 @@ import { getItemIcon } from '../constants';
 import AlertRulesDenied from './AlertRulesDenied';
 import AlertRulesLoading from './AlertRulesLoading';
 import { useHomeAlertRules } from './useHomeAlertRules';
-
-const LIST_CHECKS = [RuleListPermission];
-const CREATE_CHECKS = [RuleCreatePermission];
 
 function AlertRules({
 	onUpdateChecklistDoneItem,
@@ -73,7 +70,7 @@ function AlertRules({
 
 				<div className="empty-actions-container">
 					<AuthZButton
-						checks={CREATE_CHECKS}
+						checks={RuleCreateChecks}
 						size="md"
 						variant="solid"
 						color="secondary"
@@ -224,8 +221,8 @@ function AlertRules({
 }
 
 export default withAuthZContent(AlertRules, {
-	checks: LIST_CHECKS,
-	preloadChecks: CREATE_CHECKS,
+	checks: RuleListChecks,
+	preloadChecks: RuleCreateChecks,
 	fallback: ({ deniedPermissions }) => (
 		<AlertRulesDenied deniedPermissions={deniedPermissions} />
 	),

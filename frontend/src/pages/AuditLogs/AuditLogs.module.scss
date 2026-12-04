@@ -1,0 +1,41 @@
+.auditLogsRoot {
+	height: 100%;
+	width: 100%;
+	display: flex;
+	overflow: hidden;
+}
+
+.auditLogsRightPane {
+	height: 100%;
+	width: 100%;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.queryToolbar {
+	width: 100%;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: var(--spacing-4);
+}
+
+.queryToolbarLeft {
+	display: flex;
+}
+
+.queryToolbarRight {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+}
+
+.actionsRow {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--spacing-4);
+	padding: var(--spacing-4) var(--spacing-8);
+}

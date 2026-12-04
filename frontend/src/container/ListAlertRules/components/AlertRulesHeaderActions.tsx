@@ -4,13 +4,11 @@ import { ColumnSelector } from 'components/TanStackTableView';
 import type { TableColumnDef } from 'components/TanStackTableView';
 import TextToolTip from 'components/TextToolTip';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
-import { RuleCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
+import { RuleCreateChecks } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 
 import type { AlertRule } from '../types';
 
 import styles from './AlertRulesHeaderActions.module.scss';
-
-const CREATE_CHECKS = [RuleCreatePermission];
 
 interface Props {
 	columns: TableColumnDef<AlertRule>[];
@@ -33,7 +31,7 @@ function AlertRulesHeaderActions({
 			/>
 			{showNewAlert && (
 				<AuthZButton
-					checks={CREATE_CHECKS}
+					checks={RuleCreateChecks}
 					variant="solid"
 					size="sm"
 					prefix={<Plus size={14} />}
