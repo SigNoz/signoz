@@ -862,9 +862,6 @@ func (v *filterExpressionVisitor) VisitPatternCall(ctx *grammar.PatternCallConte
 		v.errors = append(v.errors, "function `pattern` is supported only for logs")
 		return ErrorConditionLiteral
 	}
-	// the pattern of every log in the time range is computed
-	v.requiresCostGuard = true
-
 	var patterns []string
 	if valueList := ctx.ValueList(); valueList != nil {
 		for _, param := range valueList.AllValue() {
