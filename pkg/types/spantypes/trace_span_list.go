@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -532,29 +531,22 @@ func (skeleton *TraceSkeleton) aiUsageSpans(scope []int32) []int32 {
 
 // span returns span i with service.name as its only resource attribute.
 func (skeleton *TraceSkeleton) span(i int32) Span {
-	serviceName := skeleton.stringTable[skeleton.services[i]]
 	return Span{
-		MinimalSpan: MinimalSpan{
-			SpanID:       skeleton.spanID(i),
-			ParentSpanID: skeleton.parentSpanID(i),
-			StartTime:    time.Unix(0, skeleton.startNano[i]),
-			DurationNano: skeleton.durationNano[i],
-			HasError:     skeleton.hasError[i],
-			ServiceName:  serviceName,
-		},
-		SpanDetails: SpanDetails{
-			Name:               skeleton.stringTable[skeleton.names[i]],
-			KindString:         skeleton.stringTable[skeleton.kinds[i]],
-			StatusCodeString:   skeleton.stringTable[skeleton.statusCodeStrings[i]],
-			StatusMessage:      skeleton.stringTable[skeleton.statusMessages[i]],
-			ResponseStatusCode: skeleton.stringTable[skeleton.responseStatusCodes[i]],
-		},
-		TraceID:    skeleton.traceID,
-		TimeUnix:   uint64(skeleton.startNano[i] / 1_000_000),
-		Resource:   map[string]string{"service.name": serviceName},
-		Attributes: map[string]any{},
-		Events:     []Event{},
-		References: skeleton.spanReferences(i),
+		SpanID:             skeleton.spanID(i),
+		TraceID:            skeleton.traceID,
+		ParentSpanID:       skeleton.parentSpanID(i),
+		Name:               skeleton.stringTable[skeleton.names[i]],
+		KindString:         skeleton.stringTable[skeleton.kinds[i]],
+		TimeUnix:           uint64(skeleton.startNano[i] / 1_000_000),
+		DurationNano:       skeleton.durationNano[i],
+		HasError:           skeleton.hasError[i],
+		StatusCodeString:   skeleton.stringTable[skeleton.statusCodeStrings[i]],
+		StatusMessage:      skeleton.stringTable[skeleton.statusMessages[i]],
+		ResponseStatusCode: skeleton.stringTable[skeleton.responseStatusCodes[i]],
+		Resource:           map[string]string{"service.name": skeleton.stringTable[skeleton.services[i]]},
+		Attributes:         map[string]any{},
+		Events:             []Event{},
+		References:         skeleton.spanReferences(i),
 	}
 }
 

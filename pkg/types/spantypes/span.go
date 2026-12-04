@@ -49,49 +49,48 @@ type ListTraceSpansParams struct {
 // a key a query filter accepts. Attributes, Resource and Events hold everything when one span is
 // read, and only the selected fields in a list.
 type Span struct {
-	MinimalSpan
-	SpanDetails
-	TraceID    string            `json:"trace_id" required:"true"`
-	TimeUnix   uint64            `json:"time_unix" required:"true" description:"Start time, in Unix milliseconds."`
-	Scope      Scope             `json:"scope,omitempty" description:"Instrumentation scope. Omitted when empty, and in a list unless selected."`
-	Resource   map[string]string `json:"resource" required:"true" nullable:"false" description:"Always has service.name. All of them for a span read by ID; the selected ones in a list."`
-	Attributes map[string]any    `json:"attributes" required:"true" nullable:"false" description:"All of them for a span read by ID; the selected ones in a list."`
-	Events     []Event           `json:"events" required:"true" nullable:"false" description:"All of them for a span read by ID; none in a list."`
-	References []OtelSpanRef     `json:"references" required:"true" nullable:"false" description:"The parent as CHILD_OF, and each span link as FOLLOWS_FROM."`
+	SpanID             string            `ch:"span_id" json:"span_id" required:"true"`
+	TraceID            string            `json:"trace_id" required:"true"`
+	ParentSpanID       string            `ch:"parent_span_id" json:"parent_span_id" required:"true" description:"Empty for a root."`
+	Name               string            `ch:"name" json:"name" required:"true"`
+	KindString         string            `ch:"kind_string" json:"kind_string" required:"true" description:"For example Server, Client or Internal."`
+	TimeUnix           uint64            `json:"time_unix" required:"true" description:"Start time, in Unix milliseconds."`
+	DurationNano       uint64            `ch:"duration_nano" json:"duration_nano" required:"true"`
+	HasError           bool              `ch:"has_error" json:"has_error" required:"true"`
+	StatusCodeString   string            `ch:"status_code_string" json:"status_code_string" required:"true"`
+	StatusMessage      string            `ch:"status_message" json:"status_message" required:"true" description:"Usually the error text."`
+	ResponseStatusCode string            `ch:"response_status_code" json:"response_status_code" required:"true" description:"HTTP or gRPC status code, for example 404."`
+	HTTPMethod         string            `ch:"http_method" json:"http_method,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	HTTPURL            string            `ch:"http_url" json:"http_url,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	HTTPHost           string            `ch:"http_host" json:"http_host,omitempty" description:"Host or server address. Omitted when empty, and in a list unless selected."`
+	ExternalHTTPMethod string            `ch:"external_http_method" json:"external_http_method,omitempty" description:"Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
+	ExternalHTTPURL    string            `ch:"external_http_url" json:"external_http_url,omitempty" description:"Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
+	DBName             string            `ch:"db_name" json:"db_name,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	DBOperation        string            `ch:"db_operation" json:"db_operation,omitempty" description:"Omitted when empty, and in a list unless selected."`
+	TraceState         string            `ch:"trace_state" json:"trace_state,omitempty" description:"W3C trace state. Omitted when empty, and in a list unless selected."`
+	Scope              Scope             `json:"scope,omitempty" description:"Instrumentation scope. Omitted when empty, and in a list unless selected."`
+	Resource           map[string]string `json:"resource" required:"true" nullable:"false" description:"Always has service.name. All of them for a span read by ID; the selected ones in a list."`
+	Attributes         map[string]any    `json:"attributes" required:"true" nullable:"false" description:"All of them for a span read by ID; the selected ones in a list."`
+	Events             []Event           `json:"events" required:"true" nullable:"false" description:"All of them for a span read by ID; none in a list."`
+	References         []OtelSpanRef     `json:"references" required:"true" nullable:"false" description:"The parent as CHILD_OF, and each span link as FOLLOWS_FROM."`
 }
 
 // MinimalSpan with only the fields needed to build the parent-child tree.
 type MinimalSpan struct {
-	SpanID       string `ch:"span_id" json:"span_id" required:"true"`
-	ParentSpanID string `ch:"parent_span_id" json:"parent_span_id" required:"true" description:"Empty for a root."`
-	// StartTime keeps the nanoseconds spans are ordered by; TimeUnix is in milliseconds.
-	StartTime    time.Time `ch:"timestamp" json:"-"`
-	DurationNano uint64    `ch:"duration_nano" json:"duration_nano" required:"true"`
-	HasError     bool      `ch:"has_error" json:"has_error" required:"true"`
-	ServiceName  string    `ch:"resource_string_service$$name" json:"-"`
+	SpanID       string    `ch:"span_id"`
+	ParentSpanID string    `ch:"parent_span_id"`
+	StartTime    time.Time `ch:"timestamp"`
+	DurationNano uint64    `ch:"duration_nano"`
+	HasError     bool      `ch:"has_error"`
+	ServiceName  string    `ch:"resource_string_service$$name"`
 }
 
-// SpanDetails are the columns a span is sent with as they are stored.
-type SpanDetails struct {
-	Name               string `ch:"name" json:"name" required:"true"`
-	KindString         string `ch:"kind_string" json:"kind_string" required:"true" description:"For example Server, Client or Internal."`
-	StatusCodeString   string `ch:"status_code_string" json:"status_code_string" required:"true"`
-	StatusMessage      string `ch:"status_message" json:"status_message" required:"true" description:"Usually the error text."`
-	ResponseStatusCode string `ch:"response_status_code" json:"response_status_code" required:"true" description:"HTTP or gRPC status code, for example 404."`
-	HTTPMethod         string `ch:"http_method" json:"http_method,omitempty" description:"Omitted when empty, and in a list unless selected."`
-	HTTPURL            string `ch:"http_url" json:"http_url,omitempty" description:"Omitted when empty, and in a list unless selected."`
-	HTTPHost           string `ch:"http_host" json:"http_host,omitempty" description:"Host or server address. Omitted when empty, and in a list unless selected."`
-	ExternalHTTPMethod string `ch:"external_http_method" json:"external_http_method,omitempty" description:"Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
-	ExternalHTTPURL    string `ch:"external_http_url" json:"external_http_url,omitempty" description:"Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected."`
-	DBName             string `ch:"db_name" json:"db_name,omitempty" description:"Omitted when empty, and in a list unless selected."`
-	DBOperation        string `ch:"db_operation" json:"db_operation,omitempty" description:"Omitted when empty, and in a list unless selected."`
-	TraceState         string `ch:"trace_state" json:"trace_state,omitempty" description:"W3C trace state. Omitted when empty, and in a list unless selected."`
-}
-
-// StorableSpan is the ClickHouse row every trace detail route reads a span from.
+// StorableSpan is the ClickHouse row every trace detail route reads a span from. The columns Span
+// sends as stored scan into it; Scope, Events and References hide Span's decoded fields of that name.
 type StorableSpan struct {
-	MinimalSpan
-	SpanDetails
+	Span
+	StartTime        time.Time                     `ch:"timestamp"`
+	ServiceName      string                        `ch:"resource_string_service$$name"`
 	AttributesString map[string]string             `ch:"attributes_string"`
 	AttributesNumber map[string]float64            `ch:"attributes_number"`
 	AttributesBool   map[string]bool               `ch:"attributes_bool"`
@@ -143,18 +142,15 @@ type SpanList struct {
 // NewSpan returns the span with everything row stores on it: all attributes, resource attributes
 // and events.
 func NewSpan(traceID string, row *StorableSpan) Span {
-	span := Span{
-		MinimalSpan: row.MinimalSpan,
-		SpanDetails: row.SpanDetails,
-		TraceID:     traceID,
-		TimeUnix:    uint64(row.StartTime.UnixMilli()),
-		Scope:       NewScope(row.Scope.Flatten()),
-		Resource:    map[string]string{"service.name": row.ServiceName},
-		Attributes:  row.Attributes(),
-		Events:      row.UnmarshalledEvents(),
-		References:  row.UnmarshalledRefs(),
-	}
+	span := row.Span
+	span.TraceID = traceID
+	span.TimeUnix = uint64(row.StartTime.UnixMilli())
+	span.Scope = NewScope(row.Scope.Flatten())
+	span.Resource = map[string]string{"service.name": row.ServiceName}
 	maps.Copy(span.Resource, row.Resource())
+	span.Attributes = row.Attributes()
+	span.Events = row.UnmarshalledEvents()
+	span.References = row.UnmarshalledRefs()
 	return span
 }
 

@@ -57,6 +57,10 @@ type WaterfallSpan struct {
 	FormattedOutput   aiobservabilitytypes.OutputMessages `json:"formattedOutput,omitempty"`
 	FormatterWarnings []string                            `json:"formatterWarnings,omitempty"`
 
+	// StartTime keeps the nanoseconds spans are ordered by; TimeUnix is in milliseconds.
+	StartTime   time.Time `json:"-"`
+	ServiceName string    `json:"-"`
+
 	// Internal tree structure fields
 	Children         []*WaterfallSpan `json:"-"`
 	SubTreeNodeCount uint64           `json:"sub_tree_node_count" required:"true"`
@@ -67,15 +71,20 @@ type WaterfallSpan struct {
 func NewWaterfallSpanFromMinimal(traceID string, span MinimalSpan) *WaterfallSpan {
 	return &WaterfallSpan{
 		Span: Span{
-			MinimalSpan: span,
-			TraceID:     traceID,
-			TimeUnix:    uint64(span.StartTime.UnixMilli()),
-			Resource:    map[string]string{"service.name": span.ServiceName},
-			Attributes:  make(map[string]any),
-			Events:      make([]Event, 0),
-			References:  make([]OtelSpanRef, 0),
+			SpanID:       span.SpanID,
+			TraceID:      traceID,
+			ParentSpanID: span.ParentSpanID,
+			TimeUnix:     uint64(span.StartTime.UnixMilli()),
+			DurationNano: span.DurationNano,
+			HasError:     span.HasError,
+			Resource:     map[string]string{"service.name": span.ServiceName},
+			Attributes:   make(map[string]any),
+			Events:       make([]Event, 0),
+			References:   make([]OtelSpanRef, 0),
 		},
-		Children: make([]*WaterfallSpan, 0),
+		StartTime:   span.StartTime,
+		ServiceName: span.ServiceName,
+		Children:    make([]*WaterfallSpan, 0),
 	}
 }
 
@@ -83,6 +92,8 @@ func NewWaterfallSpanFromStorable(traceID string, row *StorableSpan) *WaterfallS
 	formatted := aiobservabilitytypes.FormatMessages(row.AttributesJSON.Nest())
 	return &WaterfallSpan{
 		Span:              NewSpan(traceID, row),
+		StartTime:         row.StartTime,
+		ServiceName:       row.ServiceName,
 		Flags:             row.Flags,
 		IsRemote:          row.IsRemote,
 		StatusCode:        row.StatusCode,
@@ -97,16 +108,18 @@ func NewWaterfallSpanFromStorable(traceID string, row *StorableSpan) *WaterfallS
 func NewMissingWaterfallSpan(spanID, traceID string, startTime time.Time, durationNano uint64) *WaterfallSpan {
 	return &WaterfallSpan{
 		Span: Span{
-			MinimalSpan: MinimalSpan{SpanID: spanID, StartTime: startTime, DurationNano: durationNano},
-			SpanDetails: SpanDetails{Name: "Missing Span"},
-			TraceID:     traceID,
-			TimeUnix:    uint64(startTime.UnixMilli()),
-			Events:      make([]Event, 0),
-			Attributes:  make(map[string]any),
-			Resource:    make(map[string]string),
-			References:  make([]OtelSpanRef, 0),
+			SpanID:       spanID,
+			TraceID:      traceID,
+			Name:         "Missing Span",
+			TimeUnix:     uint64(startTime.UnixMilli()),
+			DurationNano: durationNano,
+			Events:       make([]Event, 0),
+			Attributes:   make(map[string]any),
+			Resource:     make(map[string]string),
+			References:   make([]OtelSpanRef, 0),
 		},
-		Children: make([]*WaterfallSpan, 0),
+		StartTime: startTime,
+		Children:  make([]*WaterfallSpan, 0),
 	}
 }
 

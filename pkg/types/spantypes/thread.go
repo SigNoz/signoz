@@ -68,6 +68,8 @@ type ThreadSpan struct {
 	FormattedInput    aiobservabilitytypes.InputMessages  `json:"formattedInput" required:"true" nullable:"false"`
 	FormattedOutput   aiobservabilitytypes.OutputMessages `json:"formattedOutput" required:"true" nullable:"false"`
 	FormatterWarnings []string                            `json:"formatterWarnings" required:"true" nullable:"false"`
+
+	timeUnixNano uint64
 }
 
 func NewThreadQuery(params *GetTraceThreadParams) (*ThreadQuery, error) {
@@ -154,7 +156,7 @@ func NewGettableTraceThread(traceID string, query *ThreadQuery, before, after []
 }
 
 func (span *ThreadSpan) cursor() ThreadCursor {
-	return ThreadCursor{TimeUnixNano: uint64(span.StartTime.UnixNano()), SpanID: span.SpanID}
+	return ThreadCursor{TimeUnixNano: span.timeUnixNano, SpanID: span.SpanID}
 }
 
 func newThreadSpan(traceID string, storable *StorableSpan) *ThreadSpan {
@@ -165,5 +167,6 @@ func newThreadSpan(traceID string, storable *StorableSpan) *ThreadSpan {
 		FormattedInput:    formatted.Input,
 		FormattedOutput:   formatted.Output,
 		FormatterWarnings: formatted.Warnings,
+		timeUnixNano:      uint64(storable.StartTime.UnixNano()),
 	}
 }

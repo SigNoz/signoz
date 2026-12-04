@@ -62,7 +62,7 @@ func NewWaterfallTrace(
 	}
 }
 
-// NewWaterfallTraceFromSpans reads only the MinimalSpan fields of nodes.
+// NewWaterfallTraceFromSpans reads only the fields NewWaterfallSpanFromMinimal sets.
 func NewWaterfallTraceFromSpans(nodes []*WaterfallSpan) *WaterfallTrace {
 	var (
 		startTime, endTime, totalErrorSpans uint64
