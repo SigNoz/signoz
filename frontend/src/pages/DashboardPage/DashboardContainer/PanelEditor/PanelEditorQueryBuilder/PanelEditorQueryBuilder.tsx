@@ -20,7 +20,7 @@ import PromQLQueryContainer from 'container/QueryBuilder/rawQueryEditors/PromQL'
 import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
+import { useIsAuditLogsAvailable } from 'hooks/auditLogs/useIsAuditLogsAvailable';
 import { useSyncQueryBuilderFields } from 'components/QueryBuilderV2/useSyncQueryBuilderFields';
 import { DATA_SOURCE_TO_SIGNAL, DataSource } from 'types/common/queryBuilder';
 
@@ -90,8 +90,7 @@ function PanelEditorQueryBuilder({
 		[panelDefinition, signal],
 	);
 	const isDarkMode = useIsDarkMode();
-	const { isCloudUser, isEnterpriseSelfHostedUser } = useGetTenantLicense();
-	const isAuditLogsEnabled = isCloudUser || isEnterpriseSelfHostedUser;
+	const isAuditLogsEnabled = useIsAuditLogsAvailable();
 	useSyncQueryBuilderFields(panelDefinition.syncedQueryBuilderFields);
 
 	// Cleared here, not in QueryBuilderV2: builder panes unmount on every tab switch.
