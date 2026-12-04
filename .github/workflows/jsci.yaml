@@ -28,12 +28,14 @@ jobs:
       github.event_name == 'merge_group' ||
       (github.event_name == 'pull_request' && ! github.event.pull_request.head.repo.fork && github.event.pull_request.user.login != 'dependabot[bot]' && ! contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||
       (github.event_name == 'pull_request_target' && contains(github.event.pull_request.labels.*.name, 'safe-to-test'))
-    uses: signoz/primus.workflows/.github/workflows/js-test.yaml@main
+    uses: signoz/primus.workflows/.github/workflows/js-test.yaml@feat/js-test-shards
     secrets: inherit
     with:
-      PRIMUS_REF: main
+      PRIMUS_REF: feat/js-test-shards
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
+      JS_TEST_SHARDS: ${{ github.event_name == 'merge_group' && '[1, 2, 3]' || '[1]' }}
+      JS_TEST_RUN_ALL: '^(\.github/workflows/jsci\.yaml|frontend/(jest\.(config\.ts|setup\.ts|environment\.cjs)|package\.json|pnpm-lock\.yaml|tsconfig[^/]*\.json|babel\.config\.cjs|__mocks__/|src/mocks-server/|src/tests/userEventWithDefaults\.ts|vite-plugins/boot-guard/))'
   fmt:
     if: |
       github.event_name == 'merge_group' ||
