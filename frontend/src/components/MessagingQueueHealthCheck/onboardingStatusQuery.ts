@@ -15,11 +15,9 @@ import {
 } from 'pages/MessagingQueues/MessagingQueuesUtils';
 import { toFiniteNumber } from 'utils/numericUtils';
 
-export interface OnboardingCheck {
-	attribute: string;
-	passed: boolean;
-	errorMessage?: string;
-}
+export type OnboardingCheck =
+	| { attribute: string; passed: true }
+	| { attribute: string; passed: false; errorMessage: string };
 
 interface SpanCheck {
 	attribute: string;
@@ -182,6 +180,11 @@ const toCheck = (
 		? { attribute, passed: true }
 		: { attribute, passed: false, errorMessage };
 
+const INGESTION_CHECK: OnboardingCheck = {
+	attribute: TELEMETRY_INGESTION,
+	passed: true,
+};
+
 const NO_DATA_CHECK: OnboardingCheck = {
 	attribute: TELEMETRY_INGESTION,
 	passed: false,
@@ -199,7 +202,7 @@ const getSpanOnboardingChecks = (
 	const [kafkaSpans = 0] = getCounts(results, KAFKA_SPANS_QUERY);
 
 	return [
-		{ attribute: TELEMETRY_INGESTION, passed: true },
+		INGESTION_CHECK,
 		toCheck(
 			KAFKA_SPANS_CHECK.attribute,
 			kafkaSpans,

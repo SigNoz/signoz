@@ -171,7 +171,7 @@ function generateTreeDataNodes(
 			? treeTitleAndKey({ title: item.attribute, isLeaf: true })
 			: ErrorTitleAndKey({
 					title: item.attribute,
-					errorMsg: item.errorMessage || '',
+					errorMsg: item.errorMessage,
 					parentTitle,
 					isCloudUserVal,
 				}),

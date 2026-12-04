@@ -209,12 +209,8 @@ export const getKafkaTableRows = (
 	);
 
 	return (spanResult?.data ?? []).map((row, rowIndex): RowData => {
-		const groupValues = Object.fromEntries(
-			spec.groupBy.map((column, index) => [
-				column,
-				toGroupText(row[groupIndexes[index]]),
-			]),
-		) as Record<KafkaGroupColumn, string>;
+		const groupValue = (column: KafkaGroupColumn): string =>
+			toGroupText(row[groupIndexes[spec.groupBy.indexOf(column)]]);
 		const readAggregation: ReadAggregation = (aggregation) =>
 			toFiniteNumber(row[aggregationIndexes[aggregations.indexOf(aggregation)]]);
 		const values = Object.fromEntries(
@@ -227,15 +223,17 @@ export const getKafkaTableRows = (
 			metricJoin &&
 			metricValues?.get(
 				getJoinKey(
-					(Object.keys(metricJoin.labels) as KafkaGroupColumn[]).map(
-						(column) => groupValues[column] ?? '',
+					(Object.keys(metricJoin.labels) as KafkaGroupColumn[]).map((column) =>
+						groupValue(column),
 					),
 				),
 			);
 
 		return {
 			key: rowIndex,
-			...groupValues,
+			...Object.fromEntries(
+				spec.groupBy.map((column) => [column, groupValue(column)]),
+			),
 			...values,
 			...(metricJoin && {
 				[metricJoin.column]: joined ?? metricJoin.missingValue,
