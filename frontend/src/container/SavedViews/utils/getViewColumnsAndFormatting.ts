@@ -5,7 +5,9 @@ import {
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import {
+	defaultAuditLogsSelectedColumns,
 	defaultLogsSelectedColumns,
+	ensureAuditLogsRequiredColumns,
 	defaultTraceSelectedColumns,
 	ensureLogsRequiredColumns,
 } from 'container/OptionsMenu/constants';
@@ -52,6 +54,19 @@ export function getViewColumnsAndFormatting(
 	}
 	if (sourcePage === SavedviewtypesSourceDTO.traces) {
 		return { columns: selectedFields || defaultTraceSelectedColumns };
+	}
+	if (sourcePage === SavedviewtypesSourceDTO.audit) {
+		return {
+			columns: ensureAuditLogsRequiredColumns(
+				withColumnNames(selectedFields) || defaultAuditLogsSelectedColumns,
+			),
+			formatting: {
+				maxLines: spec?.display?.maxLines || 1,
+				format: (spec?.display?.format as LogViewMode) || 'table',
+				fontSize: (spec?.display?.fontSize as FontSize) || FontSize.SMALL,
+				version: 1,
+			},
+		};
 	}
 	if (sourcePage === SavedviewtypesSourceDTO.ai_observability) {
 		const panelType =

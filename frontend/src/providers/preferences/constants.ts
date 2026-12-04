@@ -6,6 +6,7 @@ export const PREFERENCE_SOURCE_PAGES = [
 	SavedviewtypesSourceDTO.logs,
 	SavedviewtypesSourceDTO.traces,
 	SavedviewtypesSourceDTO.ai_observability,
+	SavedviewtypesSourceDTO.audit,
 ] as const;
 
 // The AI observability panels that keep their own columns.

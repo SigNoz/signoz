@@ -10,6 +10,7 @@ import { OptionsQuery } from 'container/OptionsMenu/types';
 import useUrlQueryData from 'hooks/useUrlQueryData';
 
 import getAiObservabilityUpdaterConfig from '../configs/aiObservabilityUpdaterConfig';
+import getAuditLogsUpdaterConfig from '../configs/auditLogsUpdaterConfig';
 import getLogsUpdaterConfig from '../configs/logsUpdaterConfig';
 import getTracesUpdaterConfig from '../configs/tracesUpdaterConfig';
 import { FormattingOptions, Preferences, PreferenceSourcePage } from '../types';
@@ -36,6 +37,11 @@ const getUpdaterConfig = (
 		setSavedViewPreferences,
 	),
 	[SavedviewtypesSourceDTO.traces]: getTracesUpdaterConfig(
+		redirectWithOptionsData,
+		setSavedViewPreferences,
+	),
+	[SavedviewtypesSourceDTO.audit]: getAuditLogsUpdaterConfig(
+		preferences,
 		redirectWithOptionsData,
 		setSavedViewPreferences,
 	),

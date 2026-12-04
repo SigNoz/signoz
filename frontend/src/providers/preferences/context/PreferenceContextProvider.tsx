@@ -48,6 +48,12 @@ export function PreferenceContextProvider({
 		sourcePage: SavedviewtypesSourceDTO.traces,
 	});
 
+	const auditLogsSlice = usePreferenceSync({
+		mode: savedViewId ? PreferenceMode.SAVED_VIEW : PreferenceMode.DIRECT,
+		savedViewId: savedViewId || undefined,
+		sourcePage: SavedviewtypesSourceDTO.audit,
+	});
+
 	const aiObservabilitySlice = useAiObservabilityPreferenceSync({
 		mode: savedViewId ? PreferenceMode.SAVED_VIEW : PreferenceMode.DIRECT,
 		savedViewId: savedViewId || undefined,
@@ -58,8 +64,9 @@ export function PreferenceContextProvider({
 			[SavedviewtypesSourceDTO.logs]: logsSlice,
 			[SavedviewtypesSourceDTO.traces]: tracesSlice,
 			[SavedviewtypesSourceDTO.ai_observability]: aiObservabilitySlice,
+			[SavedviewtypesSourceDTO.audit]: auditLogsSlice,
 		}),
-		[logsSlice, tracesSlice, aiObservabilitySlice],
+		[logsSlice, tracesSlice, aiObservabilitySlice, auditLogsSlice],
 	);
 
 	return (
