@@ -32,7 +32,7 @@ func (s *storage) PatternCondition(_ context.Context, q qbtypes.QueryInfo, patte
 		ids[i] = strconv.FormatUint(PatternID(pattern), 10)
 	}
 
-	changes := fmt.Sprintf("(SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)", DBName, PatternChangesTableName)
+	changes := fmt.Sprintf("(SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)", DBName, LogPatternEvolutionsTableName)
 	current := fmt.Sprintf(
 		"SELECT ifNull(nullIf(c.to_id, 0), p.id) FROM (SELECT arrayJoin([%s]) AS id) AS p LEFT JOIN %s AS c ON c.from_id = p.id",
 		strings.Join(ids, ", "), changes)
@@ -44,12 +44,12 @@ func (s *storage) PatternCondition(_ context.Context, q qbtypes.QueryInfo, patte
 		start := time.Unix(0, int64(q.StartNs))
 		conditions = append(conditions,
 			sb.GE("ts_bucket_start", uint64(start.Unix())/PatternBucketSeconds*PatternBucketSeconds),
-			sb.GE("log_id", LogIDBound(start, false)))
+			sb.GE("timestamp", q.StartNs))
 	}
 	if q.EndNs != 0 {
 		end := time.Unix(0, int64(q.EndNs))
-		conditions = append(conditions, sb.LE("ts_bucket_start", uint64(end.Unix())), sb.LE("log_id", LogIDBound(end, true)))
+		conditions = append(conditions, sb.LE("ts_bucket_start", uint64(end.Unix())), sb.LE("timestamp", q.EndNs))
 	}
 	return fmt.Sprintf("%s IN (SELECT log_id FROM %s.%s WHERE %s)",
-		LogsV2IDColumn, DBName, LogPatternMapTableName, strings.Join(conditions, " AND ")), nil
+		LogsV2IDColumn, DBName, LogPatternMappingsTableName, strings.Join(conditions, " AND ")), nil
 }

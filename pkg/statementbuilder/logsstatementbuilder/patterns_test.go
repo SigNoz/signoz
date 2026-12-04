@@ -27,30 +27,32 @@ func TestStatementBuilderPatterns(t *testing.T) {
 		wantErr     string
 	}{
 		{
-			name:  "NoFilter_ReadsMapOnly",
+			name:  "NoFilter_ReadsMappingsOnly",
 			query: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Limit: 20},
 			contains: []string{
-				"__pattern_changes AS (SELECT from_id, argMax(to_id, window_id) AS to_id FROM signoz_logs.pattern_changes GROUP BY from_id)",
-				"FROM signoz_logs.log_pattern_map AS m LEFT JOIN __pattern_changes AS c ON c.from_id = m.pattern_id",
-				"m.log_id BETWEEN ? AND ?",
+				"__pattern_changes AS (SELECT from_id, argMax(to_id, window_id) AS to_id FROM signoz_logs.log_pattern_evolutions GROUP BY from_id)",
+				"FROM signoz_logs.distributed_log_pattern_mappings AS m LEFT JOIN __pattern_changes AS c ON c.from_id = m.pattern_id",
+				"m.timestamp >= ? AND m.timestamp < ?",
+				"intDiv(m.timestamp - 1747947419000000000,",
 				"xxHash64(m.log_id) % (SELECT rate FROM __pattern_rate) = 0",
 				"toString(ifNull(nullIf(c.to_id, 0), m.pattern_id)) AS __pattern_id",
-				"FROM signoz_logs.log_patterns WHERE ts_bucket_start BETWEEN ? AND ? GROUP BY pattern_id",
+				"FROM signoz_logs.log_pattern_templates WHERE ts_bucket_start BETWEEN ? AND ? GROUP BY pattern_id",
 			},
-			notContains: []string{"__pattern_logs"},
+			notContains: []string{"__pattern_logs", "__resource_filter"},
 		},
 		{
-			name: "Filter_KeepsMatchingLogsOnSameSample",
+			name: "Filter_KeepsMatchingLogsOnSameShardAndSample",
 			query: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
 				Signal: telemetrytypes.SignalLogs,
 				Filter: &qbtypes.Filter{Expression: "service.name = 'cartservice'"},
 			},
 			contains: []string{
-				"__pattern_logs AS (SELECT id FROM signoz_logs.distributed_logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)",
+				"__pattern_logs AS (SELECT id FROM signoz_logs.logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)",
 				"xxHash64(id) % (SELECT rate FROM __pattern_rate) = 0",
+				"m.resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)",
 				"m.log_id IN (SELECT id FROM __pattern_logs)",
 			},
-			notContains: []string{"m.resource_fingerprint", "FROM signoz_logs.log_pattern_map AS m WHERE resource_fingerprint"},
+			notContains: []string{"GLOBAL IN (SELECT id FROM __pattern_logs)"},
 		},
 		{
 			name:    "LimitAboveMax_Rejected",

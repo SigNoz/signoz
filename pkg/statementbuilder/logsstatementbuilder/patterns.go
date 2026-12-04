@@ -29,8 +29,8 @@ const (
 )
 
 // buildPatternsQuery counts the logs of the query by the pattern the template
-// miner mapped them to. A log's map row is found by its ID, and IDs sort by
-// log time, so the time range is an ID range. Patterns that widened since
+// miner mapped them to. Mappings are sharded like the logs, so each shard
+// matches its own logs against its own mappings. Patterns that widened since
 // are counted under their current ID. Above patternsSampleTarget matching
 // logs, both sides keep the same hash sample of IDs.
 func (b *logQueryStatementBuilder) buildPatternsQuery(
@@ -63,10 +63,9 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 		cteFragments = append(cteFragments, frag)
 		cteArgs = append(cteArgs, args)
 	}
-	logsTable := fmt.Sprintf("%s.%s", logstelemetryschema.DBName, logstelemetryschema.LogsV2TableName)
-	filteredLogs := func(selectExpr string) (*sqlbuilder.SelectBuilder, querybuilder.PreparedWhereClause, error) {
+	filteredLogs := func(table, selectExpr string) (*sqlbuilder.SelectBuilder, querybuilder.PreparedWhereClause, error) {
 		logsSB := sqlbuilder.NewSelectBuilder()
-		logsSB.Select(selectExpr).From(logsTable)
+		logsSB.Select(selectExpr).From(fmt.Sprintf("%s.%s", logstelemetryschema.DBName, table))
 		if frag != "" {
 			logsSB.Where("resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
 		}
@@ -74,7 +73,7 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 		return logsSB, where, err
 	}
 
-	rateSB, preparedWhereClause, err := filteredLogs(fmt.Sprintf("greatest(toUInt64(1), toUInt64(ceil(count() / %d))) AS rate", patternsSampleTarget))
+	rateSB, preparedWhereClause, err := filteredLogs(logstelemetryschema.LogsV2TableName, fmt.Sprintf("greatest(toUInt64(1), toUInt64(ceil(count() / %d))) AS rate", patternsSampleTarget))
 	if err != nil {
 		return nil, err
 	}
@@ -85,7 +84,8 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 
 	hasFilter := query.Filter != nil && strings.TrimSpace(query.Filter.Expression) != ""
 	if hasFilter {
-		logsSB, _, err := filteredLogs(logstelemetryschema.LogsV2IDColumn)
+		// read on each shard against that shard's mappings
+		logsSB, _, err := filteredLogs(logstelemetryschema.LogsV2LocalTableName, logstelemetryschema.LogsV2IDColumn)
 		if err != nil {
 			return nil, err
 		}
@@ -97,7 +97,7 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 
 	cteFragments = append(cteFragments, fmt.Sprintf(
 		"%s AS (SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)",
-		patternsChangesCTE, logstelemetryschema.DBName, logstelemetryschema.PatternChangesTableName))
+		patternsChangesCTE, logstelemetryschema.DBName, logstelemetryschema.LogPatternEvolutionsTableName))
 	cteArgs = append(cteArgs, nil)
 
 	startTime, endTime := time.Unix(0, int64(start)), time.Unix(0, int64(end))
@@ -111,12 +111,7 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 	if steps := (end - start) / stepNs; steps > patternsMaxSteps {
 		stepNs = (end - start + patternsMaxSteps - 1) / patternsMaxSteps
 	}
-	// log IDs use only [0-9A-Za-z], so the step bounds are safe to inline
-	stepBounds := []string{}
-	for at := start + stepNs; at < end; at += stepNs {
-		stepBounds = append(stepBounds, "'"+logstelemetryschema.LogIDBound(time.Unix(0, int64(at)), false)+"'")
-	}
-	stepExpr := fmt.Sprintf("toInt64(%d + arrayCount(x -> x <= m.log_id, [%s]) * %d)", start, strings.Join(stepBounds, ","), stepNs)
+	stepExpr := fmt.Sprintf("toInt64(%[1]d + intDiv(m.timestamp - %[1]d, %[2]d) * %[2]d)", start, stepNs)
 
 	sb.Select(
 		fmt.Sprintf("toString(ifNull(nullIf(c.to_id, 0), m.pattern_id)) AS %s", qbtypes.PatternsColumnID),
@@ -126,13 +121,17 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 		fmt.Sprintf("tupleElement(sumMap([%s], [toInt64(1)]) AS __trend, 1) AS %s", stepExpr, qbtypes.PatternsColumnTrendTs),
 		fmt.Sprintf("tupleElement(__trend, 2) AS %s", qbtypes.PatternsColumnTrendCounts),
 	)
-	sb.From(fmt.Sprintf("%s.%s AS m", logstelemetryschema.DBName, logstelemetryschema.LogPatternMapTableName))
+	sb.From(fmt.Sprintf("%s.%s AS m", logstelemetryschema.DBName, logstelemetryschema.DistributedLogPatternMappingsTableName))
 	sb.JoinWithOption(sqlbuilder.LeftJoin, fmt.Sprintf("%s AS c", patternsChangesCTE), "c.from_id = m.pattern_id")
 	sb.Where(
 		sb.Between("m.ts_bucket_start", bucketStart, bucketEnd),
-		sb.Between("m.log_id", logstelemetryschema.LogIDBound(startTime, false), logstelemetryschema.LogIDBound(endTime, true)),
+		sb.GE("m.timestamp", start),
+		sb.LT("m.timestamp", end),
 		fmt.Sprintf("xxHash64(m.log_id) %% %s = 0", rate),
 	)
+	if frag != "" {
+		sb.Where("m.resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
+	}
 	if hasFilter {
 		sb.Where(fmt.Sprintf("m.log_id IN (SELECT %s FROM %s)", logstelemetryschema.LogsV2IDColumn, patternsLogsCTE))
 	}
@@ -144,10 +143,11 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 	}
 	countsSQL, countsArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
+	// templates are written by processing time, so late logs need the next bucket
 	templatesSB := sqlbuilder.NewSelectBuilder()
 	templatesSB.Select("toString(pattern_id) AS id", "any(template) AS template").
-		From(fmt.Sprintf("%s.%s", logstelemetryschema.DBName, logstelemetryschema.LogPatternsTableName)).
-		Where(templatesSB.Between("ts_bucket_start", bucketStart, bucketEnd)).
+		From(fmt.Sprintf("%s.%s", logstelemetryschema.DBName, logstelemetryschema.LogPatternTemplatesTableName)).
+		Where(templatesSB.Between("ts_bucket_start", bucketStart, bucketEnd+logstelemetryschema.PatternBucketSeconds)).
 		GroupBy("pattern_id")
 	templatesSQL, templatesArgs := templatesSB.BuildWithFlavor(sqlbuilder.ClickHouse)
 
