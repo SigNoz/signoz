@@ -2,6 +2,11 @@ import { TooltipProvider } from '@signozhq/ui/tooltip';
 import { render, screen, userEvent, within } from 'tests/test-utils';
 
 import AuthZSelect from './AuthZSelect';
+import {
+	type LinkAccess,
+	LinkAccessState,
+} from 'lib/authz/hooks/useLinkPickerAccess/types';
+
 import type { AuthZSelectOption } from './types';
 
 const DENIAL =
@@ -9,21 +14,25 @@ const DENIAL =
 
 const option = (
 	value: string,
-	access: Partial<AuthZSelectOption> = {},
+	overrides: Partial<Pick<AuthZSelectOption, 'label'>> & {
+		access?: LinkAccess;
+	} = {},
 ): AuthZSelectOption => ({
+	...(overrides.access ?? { state: LinkAccessState.Allowed }),
 	value,
-	label: value,
-	disabled: false,
-	denied: false,
+	label: overrides.label ?? value,
 	testId: `option-${value}`,
-	...access,
 });
 
 const OPTIONS = [
 	option('open'),
 	option('c-9', { label: 'PagerDuty' }),
-	option('pending', { disabled: true, reason: 'Checking permissions' }),
-	option('locked-channel', { disabled: true, reason: DENIAL, denied: true }),
+	option('pending', {
+		access: { state: LinkAccessState.Pending, reason: 'Checking permissions' },
+	}),
+	option('locked-channel', {
+		access: { state: LinkAccessState.Denied, reason: DENIAL },
+	}),
 ];
 
 const renderSelect = (value: string[] = []): void => {

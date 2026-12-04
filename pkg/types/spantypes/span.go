@@ -43,7 +43,7 @@ func (UnmarkedFailureKind) Enum() []any {
 // which spans it covers, and these narrow and page them.
 type ListTraceSpansParams struct {
 	View         SpanListView `query:"view" description:"Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans."`
-	Query        string       `query:"query" description:"Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view."`
+	Query        string       `query:"query" description:"A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view."`
 	SelectFields []string     `query:"selectFields" description:"Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only."`
 	Offset       int          `query:"offset" description:"Number of spans to skip. Default: 0."`
 	Limit        int          `query:"limit" description:"Number of spans to return. Default: 50. Maximum: 1000."`
@@ -138,7 +138,7 @@ type SpanItem struct {
 	Span                Span                `json:"span" required:"true"`
 	TreeStats           SpanTreeStats       `json:"treeStats" required:"true"`
 	UnmarkedFailureKind UnmarkedFailureKind `json:"unmarkedFailureKind,omitempty" description:"Why the span is an unmarked failure. Omitted for other spans."`
-	Matches             []SpanTextMatch     `json:"matches,omitempty" nullable:"false" description:"Where the query's words were found, up to three places. Omitted when the query has no words."`
+	Matches             []SpanTextMatch     `json:"matches,omitempty" nullable:"false" description:"Where the query's search() text was found, up to three places. Omitted when the query has no search()."`
 }
 
 type SpanList struct {
