@@ -223,7 +223,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 								<div className="qb-search-filter-container">
 									<div className="query-search-container">
 										<QuerySearch
-											key={`query-search-${query.queryName}-${query.dataSource}`}
+											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}`}
 											onChange={handleSearchChange}
 											queryData={query}
 											dataSource={dataSource}
@@ -281,7 +281,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 								<div className="qb-search-filter-container">
 									<div className="query-search-container">
 										<QuerySearch
-											key={`query-search-${query.queryName}-${query.dataSource}`}
+											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}`}
 											onChange={handleSearchChange}
 											queryData={query}
 											dataSource={dataSource}
