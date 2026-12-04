@@ -55,6 +55,17 @@ func NewGettableFlamegraphTrace(spans [][]*FlamegraphSpan, start, end time.Time,
 	}
 }
 
+func NewFlamegraphSpanFromMinimal(span MinimalSpan) *FlamegraphSpan {
+	return &FlamegraphSpan{
+		SpanID:       span.SpanID,
+		ParentSpanID: span.ParentSpanID,
+		Timestamp:    uint64(span.StartTime.UnixNano()),
+		DurationNano: span.DurationNano,
+		HasError:     span.HasError,
+		Children:     make([]*FlamegraphSpan, 0),
+	}
+}
+
 func NewFlamegraphSpanFromStorable(s *StorableSpan, level int64, selectFields []telemetrytypes.TelemetryFieldKey) *FlamegraphSpan {
 	span := &FlamegraphSpan{
 		SpanID:       s.SpanID,
