@@ -8,7 +8,10 @@ import { EQueryType } from 'types/common/dashboard';
 
 import { UNSUPPORTED_PANEL } from '../kinds/UnsupportedPanel/definition';
 import { getPanelDefinition, isPanelKindSupported } from '../registry';
-import type { PanelQueryCapabilities } from '../types/panelCapabilities';
+import {
+	getQueryBuilderFields,
+	type PanelQueryCapabilities,
+} from '../types/panelCapabilities';
 import { NO_PANEL_ACTIONS } from '../types/panelDefinition';
 import {
 	getQueryPanelDefinition,
@@ -24,7 +27,8 @@ import type { PanelKind } from '../types/panelKind';
 
 const { QUERY_BUILDER, CLICKHOUSE, PROM } = EQueryType;
 const { logs, traces, metrics } = TelemetrytypesSignalDTO;
-const { time_series, scalar, raw, heatmap } = Querybuildertypesv5RequestTypeDTO;
+const { time_series, scalar, raw, heatmap, distribution } =
+	Querybuildertypesv5RequestTypeDTO;
 
 const EXPECTED_QUERY_TYPES: Record<PanelKind, EQueryType[]> = {
 	'signoz/TimeSeriesPanel': [
@@ -58,6 +62,7 @@ const EXPECTED_QUERY_TYPES: Record<PanelKind, EQueryType[]> = {
 		EQueryType.AI_QUERY_BUILDER,
 	],
 	'signoz/HeatmapPanel': [QUERY_BUILDER, CLICKHOUSE, PROM],
+	'signoz/DistributionPanel': [QUERY_BUILDER, CLICKHOUSE, PROM],
 	'signoz/PieChartPanel': [
 		QUERY_BUILDER,
 		CLICKHOUSE,
@@ -78,6 +83,7 @@ const EXPECTED_SIGNALS: Record<PanelKind, TelemetrytypesSignalDTO[]> = {
 	'signoz/NumberPanel': [metrics, logs, traces],
 	'signoz/HistogramPanel': [metrics, logs, traces],
 	'signoz/HeatmapPanel': [metrics, logs, traces],
+	'signoz/DistributionPanel': [metrics, logs, traces],
 	'signoz/PieChartPanel': [metrics, logs, traces],
 	'signoz/GeoMapPanel': [metrics, logs, traces],
 	'signoz/TopListPanel': [metrics, logs, traces],
@@ -130,6 +136,13 @@ const EXPECTED_QUERY_CAPABILITIES: Partial<
 		requestType: heatmap,
 		formatTableResultForUI: false,
 		bucketedStepInterval: true,
+		orderTiebreaker: false,
+		serverPaginated: false,
+	},
+	'signoz/DistributionPanel': {
+		requestType: distribution,
+		formatTableResultForUI: false,
+		bucketedStepInterval: false,
 		orderTiebreaker: false,
 		serverPaginated: false,
 	},
@@ -196,6 +209,7 @@ const HIDES_TRACE_OPERATOR: PanelKind[] = [
 	'signoz/ScatterPlotPanel',
 	'signoz/GeoMapPanel',
 	'signoz/HeatmapPanel',
+	'signoz/DistributionPanel',
 ];
 
 describe('panel capabilities guard', () => {
@@ -215,6 +229,24 @@ describe('panel capabilities guard', () => {
 					getQueryPanelDefinition(kind)?.queryBuilderFields,
 				).hidden,
 			).toBe(HIDES_TRACE_OPERATOR.includes(kind));
+		});
+	});
+
+	describe('formula', () => {
+		it.each([
+			[TelemetrytypesSignalDTO.metrics, false],
+			[TelemetrytypesSignalDTO.logs, true],
+			[TelemetrytypesSignalDTO.traces, true],
+		])('a %s distribution hides it: %s', (signal, hidden) => {
+			expect(
+				resolveQueryBuilderField(
+					QueryBuilderField.Formula,
+					getQueryBuilderFields(
+						requireQueryPanelDefinition('signoz/DistributionPanel'),
+						signal,
+					),
+				).hidden,
+			).toBe(hidden);
 		});
 	});
 

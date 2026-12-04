@@ -11,9 +11,11 @@ export type UseCopyLogLink = {
 	onClearActiveLog: () => void;
 };
 
-export type UseActiveLog = {
-	activeLog: ILog | null;
-	onSetActiveLog: (log: ILog) => void;
+export type LogWithId = { id: string };
+
+export type UseActiveLog<T extends LogWithId = ILog> = {
+	activeLog: T | null;
+	onSetActiveLog: (log: T) => void;
 	onClearActiveLog: () => void;
 	onAddToQuery: (
 		fieldKey: string,

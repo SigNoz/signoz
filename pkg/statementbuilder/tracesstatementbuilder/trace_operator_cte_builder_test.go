@@ -13,6 +13,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -738,4 +739,20 @@ func TestTraceOperatorStatementBuilderDeduplicatesKeys(t *testing.T) {
 
 	require.Contains(t, q.Query,
 		"SELECT toString(multiIf(mapContains(attributes_string, 'http.method'), attributes_string['http.method'], NULL)) AS `http.method`, count() AS __result_0 FROM A GROUP BY `http.method` ORDER BY __result_0 DESC")
+}
+
+func TestTraceOperatorStatementBuilderRejectsSearch(t *testing.T) {
+	operator := qbtypes.QueryBuilderTraceOperator{Expression: "A => B", Limit: 10}
+	require.NoError(t, operator.ParseExpression())
+	query := func(name, filter string) qbtypes.QueryEnvelope {
+		return qbtypes.QueryEnvelope{Type: qbtypes.QueryTypeBuilder, Spec: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Name: name, Signal: telemetrytypes.SignalTraces, Filter: &qbtypes.Filter{Expression: filter},
+		}}
+	}
+	compositeQuery := &qbtypes.CompositeQuery{Queries: []qbtypes.QueryEnvelope{query("A", "search('worldpay')"), query("B", "service.name = 'backend'")}}
+
+	_, err := newTestTraceOperatorStatementBuilder(t).Build(context.Background(), valuer.UUID{}, 1747947419000, 1747983448000, qbtypes.RequestTypeRaw, operator, compositeQuery)
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "function `search` is not supported in trace operator queries")
 }
