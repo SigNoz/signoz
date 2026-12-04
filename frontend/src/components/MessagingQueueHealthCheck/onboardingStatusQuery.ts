@@ -57,17 +57,21 @@ const CONSUMER_CHECKS: SpanCheck[] = [
 		condition: "kind_string = 'Consumer'",
 		errorMessage: 'check if your consumer spans has kind=5 as attribute',
 	},
-	{
-		attribute: 'service_name',
-		condition: 'service.name EXISTS',
-		errorMessage: 'service_name attribute is not present in your spans',
-	},
 	...DESTINATION_CHECKS,
 	notPresent('messaging.kafka.consumer.group'),
 	notPresent('messaging.message.body.size'),
 	notPresent('messaging.client_id'),
 	notPresent('service.instance.id'),
 ];
+
+/**
+ * Every span carries `service.name`, so this check passes with any span, as the
+ * old count did. `countIf(service.name EXISTS)` fails on the materialized column.
+ */
+const SERVICE_NAME_CHECK: Omit<SpanCheck, 'condition'> = {
+	attribute: 'service_name',
+	errorMessage: 'service_name attribute is not present in your spans',
+};
 
 /**
  * `countIf(messaging.system = 'kafka')` fails on the materialized column,
@@ -203,6 +207,15 @@ const getSpanOnboardingChecks = (
 			kafkaSpans,
 			KAFKA_SPANS_CHECK.errorMessage,
 		),
+		...(service === MessagingQueueHealthCheckService.Consumers
+			? [
+					toCheck(
+						SERVICE_NAME_CHECK.attribute,
+						total,
+						SERVICE_NAME_CHECK.errorMessage,
+					),
+				]
+			: []),
 		...getSpanChecks(service).map(({ attribute, errorMessage }, index) =>
 			toCheck(attribute, checkCounts[index] ?? 0, errorMessage),
 		),

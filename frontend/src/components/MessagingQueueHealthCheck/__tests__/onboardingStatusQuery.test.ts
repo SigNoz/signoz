@@ -66,7 +66,7 @@ describe('getOnboardingChecks', () => {
 	it('pairs each consumer count with its own check', () => {
 		expect(
 			getOnboardingChecks(MessagingQueueHealthCheckService.Consumers, [
-				counts('A', [50, 50, 50, 50, 50, 0, 50, 50, 50]),
+				counts('A', [50, 50, 50, 50, 0, 50, 50, 50]),
 				counts('B', [50]),
 			]),
 		).toStrictEqual([
@@ -131,7 +131,6 @@ describe('getOnboardingStatusRequest', () => {
 					aggregations: [
 						{ expression: 'count()' },
 						{ expression: "countIf(kind_string = 'Consumer')" },
-						{ expression: 'countIf(service.name EXISTS)' },
 						{ expression: 'countIf(messaging.destination.name EXISTS)' },
 						{ expression: 'countIf(messaging.destination.partition.id EXISTS)' },
 						{ expression: 'countIf(messaging.kafka.consumer.group EXISTS)' },
