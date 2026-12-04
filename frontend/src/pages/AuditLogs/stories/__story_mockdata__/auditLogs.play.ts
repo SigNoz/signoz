@@ -62,3 +62,23 @@ export const openAuditLogDetails = async ({
 		await screen.findByTestId('audit-log-detail-drawer', undefined, untilLoaded),
 	).toBeVisible();
 };
+
+/** Opens the Edit columns drawer from the format options menu. */
+export const openEditColumns = async ({ args }: PlayContext): Promise<void> => {
+	if (args.format === 'list' || args.format === 'raw') {
+		return;
+	}
+
+	await userEvent.click(
+		await screen.findByTestId(
+			'periscope-btn-format-options',
+			undefined,
+			untilLoaded,
+		),
+	);
+	await screen.findByTestId('format-options-menu');
+	await userEvent.click(await screen.findByTestId('periscope-btn-edit-columns'));
+
+	const drawer = await screen.findByRole('dialog');
+	await expect(await within(drawer).findByText('Edit columns')).toBeVisible();
+};
