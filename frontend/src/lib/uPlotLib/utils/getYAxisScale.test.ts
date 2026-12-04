@@ -232,13 +232,13 @@ describe('getYAxisScaleForAnomalyDetection', () => {
 		});
 	});
 
-	it('ignores NaN values', () => {
+	it('ignores gaps', () => {
 		const result = getYAxisScaleForAnomalyDetection({
 			seriesData: {},
 			selectedSeries: null,
 			initialData: [
 				[0, 1, 2],
-				[10, undefined, 20],
+				[10, null, 20],
 			],
 		});
 

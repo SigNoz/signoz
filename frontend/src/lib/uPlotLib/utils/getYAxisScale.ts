@@ -4,6 +4,8 @@ import { isFinite } from 'lodash-es';
 import { QueryDataV3 } from 'types/api/widgets/getQuery';
 import uPlot from 'uplot';
 
+import { normalizePlotValue } from './dataUtils';
+
 function findMinMaxValues(data: QueryDataV3[]): [number, number] {
 	let min = Number.MAX_SAFE_INTEGER;
 	let max = Number.MIN_SAFE_INTEGER;
@@ -284,15 +286,13 @@ function getMinMax(data: unknown[][]): { minValue: number; maxValue: number } {
 	// Exclude the first array
 	const arrays = data.slice(1);
 
-	// Flatten the array and convert all elements to float
-	const flattened = arrays.flat().map(Number);
-
 	// Get min and max, with fallback of 0 for both.
 	// A loop, not Math.min(...values): spreading many series overflows the call stack.
 	let minValue = Infinity;
 	let maxValue = -Infinity;
-	flattened.forEach((value: number) => {
-		if (Number.isNaN(value)) {
+	arrays.flat().forEach((rawValue) => {
+		const value = normalizePlotValue(rawValue);
+		if (value === null) {
 			return;
 		}
 		if (value < minValue) {
