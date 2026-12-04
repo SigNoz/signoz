@@ -79,6 +79,10 @@ export const openEditColumns = async ({ args }: PlayContext): Promise<void> => {
 	await screen.findByTestId('format-options-menu');
 	await userEvent.click(await screen.findByTestId('periscope-btn-edit-columns'));
 
-	const drawer = await screen.findByRole('dialog');
-	await expect(await within(drawer).findByText('Edit columns')).toBeVisible();
+	const panel = await screen.findByTestId(
+		'floating-panel',
+		undefined,
+		untilLoaded,
+	);
+	await expect(await within(panel).findByText('Edit columns')).toBeVisible();
 };
