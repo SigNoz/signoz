@@ -2,8 +2,6 @@ package spantypes
 
 import (
 	"fmt"
-	"maps"
-	"slices"
 	"sort"
 	"time"
 
@@ -147,34 +145,6 @@ func (span *WaterfallSpan) SortChildren() {
 	}
 }
 
-// GetWithoutChildren copies the span without its children, at level. SubTreeNodeCount is preserved
-// (must be pre-computed via GetSubtreeNodeCount).
-func (span *WaterfallSpan) GetWithoutChildren(level uint64) *WaterfallSpan {
-	return &WaterfallSpan{
-		Span: Span{
-			MinimalSpan: span.MinimalSpan,
-			SpanDetails: span.SpanDetails,
-			TraceID:     span.TraceID,
-			TimeUnix:    span.TimeUnix,
-			Scope:       maps.Clone(span.Scope),
-			Resource:    maps.Clone(span.Resource),
-			Attributes:  maps.Clone(span.Attributes),
-			Events:      slices.Clone(span.Events),
-			References:  slices.Clone(span.References),
-		},
-		Flags:             span.Flags,
-		IsRemote:          span.IsRemote,
-		StatusCode:        span.StatusCode,
-		FormattedInput:    slices.Clone(span.FormattedInput),
-		FormattedOutput:   slices.Clone(span.FormattedOutput),
-		FormatterWarnings: slices.Clone(span.FormatterWarnings),
-		Children:          make([]*WaterfallSpan, 0),
-		SubTreeNodeCount:  span.SubTreeNodeCount,
-		HasChildren:       len(span.Children) > 0,
-		Level:             level,
-	}
-}
-
 // GetSubtreeNodeCount recursively sets SubTreeNodeCount on every span in the subtree.
 func (span *WaterfallSpan) GetSubtreeNodeCount() uint64 {
 	count := uint64(1)
@@ -202,8 +172,12 @@ func (span *WaterfallSpan) FieldValue(field telemetrytypes.TelemetryFieldKey) (s
 	return "", false
 }
 
+// getPreOrderedSpans sets Level and HasChildren on the tree's own nodes, which is safe because every
+// request builds its own tree.
 func (span *WaterfallSpan) getPreOrderedSpans(uncollapsedSpanIDs map[string]struct{}, selectAll bool, level uint64) []*WaterfallSpan {
-	result := []*WaterfallSpan{span.GetWithoutChildren(level)}
+	span.Level = level
+	span.HasChildren = len(span.Children) > 0
+	result := []*WaterfallSpan{span}
 	_, isUncollapsed := uncollapsedSpanIDs[span.SpanID]
 	if selectAll || isUncollapsed {
 		for _, child := range span.Children {
