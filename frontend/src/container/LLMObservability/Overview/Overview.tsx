@@ -6,7 +6,7 @@ import DashboardContainer from 'pages/DashboardPage/DashboardContainer';
 import { EMBEDDED } from 'pages/DashboardPage/DashboardContainer/controls/presets';
 
 import {
-	SYSTEM_DASHBOARD_SOURCE,
+	SYSTEM_DASHBOARD_QUERY_SOURCE,
 	useSystemDashboard,
 } from './hooks/useSystemDashboard';
 import styles from './Overview.module.scss';
@@ -55,7 +55,7 @@ function Overview(): JSX.Element {
 			<DashboardContainer
 				dashboard={dashboard}
 				refetch={refetch}
-				querySource={SYSTEM_DASHBOARD_SOURCE}
+				querySource={SYSTEM_DASHBOARD_QUERY_SOURCE}
 				readOnly
 				controls={EMBEDDED}
 			/>

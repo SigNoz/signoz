@@ -20,7 +20,7 @@ const ALL_CONTROLS_OFF = Object.fromEntries(
 const select = (
 	response: GetDashboardV2200,
 ): DashboardtypesGettableDashboardV2DTO => response.data;
-const SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select };
+const QUERY_SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select };
 
 /**
  * Interactive elements a host can't turn off: they read, never write, and the
@@ -50,7 +50,7 @@ function LockdownHost({ panels }: { panels: number }): JSX.Element | null {
 		<DashboardContainer
 			dashboard={data.data}
 			refetch={jest.fn()}
-			querySource={SOURCE}
+			querySource={QUERY_SOURCE}
 			readOnly
 			controls={ALL_CONTROLS_OFF}
 		/>

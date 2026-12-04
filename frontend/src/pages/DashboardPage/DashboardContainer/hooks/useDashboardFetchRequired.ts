@@ -8,12 +8,14 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { useDashboardStore } from 'pages/DashboardPage/DashboardContainer/store/useDashboardStore';
 
+import type { EditContextSlice } from '../store/slices/editContextSlice';
+
 export interface UseDashboardFetchRequiredResult {
 	/** Guaranteed present — the hook throws otherwise. */
 	dashboard: DashboardtypesGettableDashboardV2DTO;
 	/** Always an array, so callers skip `?? []` guards. */
 	variables: DashboardtypesVariableDTO[];
-	refetch: () => void;
+	refetch: EditContextSlice['refetch'];
 }
 
 const selectDashboardV2 = (
@@ -32,10 +34,10 @@ const selectDashboardV2 = (
  */
 export function useDashboardFetchRequired(): UseDashboardFetchRequiredResult {
 	const dashboardId = useDashboardStore((s) => s.dashboardId);
-	const source = useDashboardStore((s) => s.querySource);
+	const querySource = useDashboardStore((s) => s.querySource);
 	const queryKey =
-		source?.queryKey ?? getGetDashboardV2QueryKey({ id: dashboardId });
-	const select = source?.select ?? selectDashboardV2;
+		querySource?.queryKey ?? getGetDashboardV2QueryKey({ id: dashboardId });
+	const select = querySource?.select ?? selectDashboardV2;
 	const refetch = useDashboardStore((s) => s.refetch);
 	// Observe only: the root owns the request, so this never fetches.
 	const { data: dashboard } = useQuery<

@@ -24,7 +24,7 @@ const selectDashboard = (
 		id: DASHBOARD_ID,
 	}) as DashboardtypesGettableDashboardV2DTO;
 
-export const SYSTEM_DASHBOARD_SOURCE: DashboardQuerySource = {
+export const SYSTEM_DASHBOARD_QUERY_SOURCE: DashboardQuerySource = {
 	queryKey: getGetSystemDashboardQueryKey({ name: SYSTEM_DASHBOARD_NAME }),
 	select: selectDashboard,
 };

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 
 import { useDashboardControlGroup } from '../../../controls/useDashboardControlGroup';
 import type { DashboardSection } from '../../../utils';
-import type { SectionHeaderActions } from '../SectionHeader/SectionHeader';
+import type { SectionHeaderActions } from '../SectionHeader/types';
 import { useCloneSection } from './useCloneSection';
 
 interface UseSectionHeaderActionsArgs {

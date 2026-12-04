@@ -5,7 +5,7 @@ import type { DashboardQuerySource } from '../editContextSlice';
 
 const refetch = (): void => undefined;
 
-const systemSource: DashboardQuerySource = {
+const systemQuerySource: DashboardQuerySource = {
 	queryKey: ['/api/v2/dashboards/system/ai-o11y-overview'],
 	select: (response: { data: DashboardtypesGettableDashboardV2DTO }) =>
 		response.data,
@@ -31,11 +31,11 @@ describe('editContextSlice.setEditContext', () => {
 		store().setEditContext({
 			dashboardId: 'system',
 			refetch,
-			querySource: systemSource,
+			querySource: systemQuerySource,
 			readOnly: true,
 		});
 
-		expect(store().querySource).toBe(systemSource);
+		expect(store().querySource).toBe(systemQuerySource);
 		expect(store().readOnly).toBe(true);
 	});
 
@@ -43,7 +43,7 @@ describe('editContextSlice.setEditContext', () => {
 		store().setEditContext({
 			dashboardId: 'system',
 			refetch,
-			querySource: systemSource,
+			querySource: systemQuerySource,
 			readOnly: true,
 		});
 		store().setEditContext({ dashboardId: 'dash-1', refetch });
