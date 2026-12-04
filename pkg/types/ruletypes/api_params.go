@@ -14,6 +14,7 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/http/binding"
+	"github.com/SigNoz/signoz/pkg/parser/filterquery"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
@@ -398,6 +399,13 @@ func (r *PostableRule) Validate() error {
 			if err := cq.Validate(qbtypes.GetValidationOptions(qbtypes.RequestTypeTimeSeries)...); err != nil {
 				errs = append(errs, err)
 			}
+			for _, query := range r.RuleCondition.CompositeQuery.Queries {
+				if filter := query.GetFilter(); filter != nil && filterquery.CallsSearch(filter.Expression) {
+					errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput,
+						"condition.compositeQuery.queries: query %q uses search(), which alert rules do not support; filter on a specific field instead, e.g. body CONTAINS 'error'",
+						query.GetQueryName()))
+				}
+			}
 		}
 	}
 
@@ -509,6 +517,15 @@ func (r *PostableRule) validateV2Alpha1() []error {
 	}
 
 	return errs
+}
+
+func IsDisablePatch(patched *PostableRule, patch []byte) bool {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(patch, &fields); err != nil {
+		return false
+	}
+	_, ok := fields["disabled"]
+	return ok && patched.Disabled
 }
 
 // validateDurationText rejects a bare number, which decodes as nanoseconds.

@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func errorContains(err error, substr string) bool {
@@ -1488,4 +1490,60 @@ func TestValidate_AlertOnAbsent(t *testing.T) {
 			t.Errorf("unexpected error: %v", err)
 		}
 	})
+}
+
+func TestValidate_SearchInFilter(t *testing.T) {
+	testCases := []struct {
+		name       string
+		expression string
+		wantErr    bool
+	}{
+		{name: "Search_Rejected", expression: "search('timeout')", wantErr: true},
+		{name: "ScopedSearch_InGroup_Rejected", expression: "service.name = 'api' AND (search('panic', body))", wantErr: true},
+		{name: "QuotedSearchText_Allowed", expression: "body CONTAINS 'search('", wantErr: false},
+		{name: "FieldPredicate_Allowed", expression: "host.name = 'node-1'", wantErr: false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			filter, err := json.Marshal(map[string]string{"expression": testCase.expression})
+			require.NoError(t, err)
+			ruleJSON := strings.Replace(validV2Alpha1Builder(), `"stepInterval": "5m"`, `"stepInterval": "5m", "filter": `+string(filter), 1)
+			require.NotEqual(t, validV2Alpha1Builder(), ruleJSON)
+
+			unmarshalErr, validateErr := unmarshalAndValidate(ruleJSON)
+			require.NoError(t, unmarshalErr)
+			if testCase.wantErr {
+				require.Error(t, validateErr)
+				assert.True(t, errorContains(validateErr, `query "A" uses search()`))
+				return
+			}
+			assert.NoError(t, validateErr)
+		})
+	}
+}
+
+func TestIsDisablePatch(t *testing.T) {
+	testCases := []struct {
+		name          string
+		patch         string
+		patchedRuleOn bool
+		want          bool
+	}{
+		{name: "Disable", patch: `{"disabled": true}`, want: true},
+		{name: "Enable", patch: `{"disabled": false}`, patchedRuleOn: true, want: false},
+		{name: "DuplicateKey_EndsEnabled", patch: `{"disabled": false, "disabled": null}`, patchedRuleOn: true, want: false},
+		{name: "DisableWithRename", patch: `{"disabled": true, "alert": "renamed"}`, want: true},
+		{name: "DisableWithCondition", patch: `{"disabled": true, "condition": {}}`, want: true},
+		{name: "Rename", patch: `{"alert": "renamed"}`, patchedRuleOn: true, want: false},
+		{name: "RenameWhileDisabled", patch: `{"alert": "renamed"}`, want: false},
+		{name: "InvalidJSON", patch: `{`, want: false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			patched := &PostableRule{Disabled: !testCase.patchedRuleOn}
+			assert.Equal(t, testCase.want, IsDisablePatch(patched, []byte(testCase.patch)))
+		})
+	}
 }
