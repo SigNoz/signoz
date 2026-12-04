@@ -157,6 +157,7 @@ function PanelEditorQueryBuilder({
 							showTraceOperator={!isRawQuery}
 							isRawQuery={isRawQuery}
 							signalSourceChangeEnabled
+							logsSourceChangeEnabled
 							savePreviousQuery
 						/>
 					</div>
