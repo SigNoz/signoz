@@ -21,7 +21,8 @@ Either way the container reads the dashboard back from react-query, never from p
 Before deleting anything, list what depends on it:
 
 ```bash
-grep -rn "<PageDir>/" src tests/e2e --include=*.ts --include=*.tsx -l
+# From the repo root: the page lives under frontend/, the e2e suite at the root.
+grep -rn "<PageDir>/" frontend/src tests/e2e --include=*.ts --include=*.tsx -l
 ```
 
 Expect: widget config files (`graphs.ts`, `*.config.ts`), styles, unit tests, story mock data that imports the widget configs, and e2e drivers that locate sections or panels by the page's own test ids. Each one is a step below.
@@ -29,14 +30,14 @@ Expect: widget config files (`graphs.ts`, `*.config.ts`), styles, unit tests, st
 ## 3. Build the DTO (frontend-built source)
 
 - Describe the page as data first: sections → panels (`{ id, name, metric, unit }`), then map that to the DTO with small builders (`buildQuery`, `buildPanel`, `buildGridLayout`). Readers compare the table, not the JSON.
-- `id` is namespaced (`signoz-app:<page>`): the store keys persisted per-dashboard state on it, so it must never collide with a server id. `source: system`, `locked: true`, `schemaVersion: 'v6'`.
+- `id` is the page slug (`cost-meter-breakdown`), the same shape an API-served page stamps (`llm-observability-overview`): the store keys persisted per-dashboard state on it, and server ids are UUIDs, so a slug never collides. `source: system`, `locked: true`, `schemaVersion: 'v6'`.
 - Panel ids are stable slugs (`total-log-size`); layouts reference them with `content: { $ref: '#/spec/panels/<id>' }`. Section test ids derive from the first panel id, which e2e drivers rely on (step 7).
 - Grid math uses `GRID_COLS` from `DashboardContainer/patchOps`; name the panel sizes (`TOTAL_PANEL_SIZE`), don't inline 4/6/12.
 - Units come from `UniversalYAxisUnit` (`components/YAxisUnitSelector/types`), enums from `api/generated/services/sigNoz.schemas` (alias the long names at the import).
 - Put the constant in the cache so the container can observe it:
 
 ```ts
-const QUERY_KEY = ['<page>-dashboard'];
+const QUERY_KEY = [PAGE_DASHBOARD_ID];
 const QUERY_SOURCE: DashboardQuerySource = { queryKey: QUERY_KEY, select: identity };
 useQuery(QUERY_KEY, () => PAGE_DASHBOARD, { initialData: PAGE_DASHBOARD, staleTime: Infinity });
 ```

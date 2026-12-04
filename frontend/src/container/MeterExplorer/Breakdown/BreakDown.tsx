@@ -17,7 +17,7 @@ import { useQuery } from 'react-query';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
-import { COST_METER_DASHBOARD } from './dashboard';
+import { COST_METER_DASHBOARD, COST_METER_DASHBOARD_ID } from './dashboard';
 
 import styles from './BreakDown.module.scss';
 
@@ -26,7 +26,7 @@ const CONTROLS = withControls(CHARTS_ONLY, {
 });
 
 // Built in the frontend, never fetched: the container reads it back from this cache entry.
-const QUERY_KEY = ['cost-meter-breakdown-dashboard'];
+const QUERY_KEY = [COST_METER_DASHBOARD_ID];
 const QUERY_SOURCE: DashboardQuerySource = {
 	queryKey: QUERY_KEY,
 	select: identity,
