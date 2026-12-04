@@ -17,17 +17,18 @@ import (
 // given range and filter; the traces explorer writes its time params in
 // nanoseconds. queryType is builder_ai_query for the AI observability explorer.
 func PrepareParamsForTracesV5(start, end time.Time, whereClause string, queryType qbtypes.QueryType) url.Values {
-	return prepareExplorerParams("traces", queryType, start.UnixNano(), end.UnixNano(), whereClause)
+	return prepareExplorerParams("traces", telemetrytypes.SourceUnspecified, queryType, start.UnixNano(), end.UnixNano(), whereClause)
 }
 
 // PrepareParamsForLogsV5 returns the logs explorer query params for the given
 // range and filter; the logs explorer writes its time params in milliseconds.
-func PrepareParamsForLogsV5(start, end time.Time, whereClause string) url.Values {
-	return prepareExplorerParams("logs", qbtypes.QueryTypeBuilder, start.UnixMilli(), end.UnixMilli(), whereClause)
+// source is "audit" for the audit logs explorer and empty for regular logs.
+func PrepareParamsForLogsV5(start, end time.Time, whereClause string, source telemetrytypes.Source) url.Values {
+	return prepareExplorerParams("logs", source, qbtypes.QueryTypeBuilder, start.UnixMilli(), end.UnixMilli(), whereClause)
 }
 
 // The end link is double encoded because otherwise a filter expression with `%` somewhere in it breaks.
-func prepareExplorerParams(dataSource string, queryType qbtypes.QueryType, start, end int64, whereClause string) url.Values {
+func prepareExplorerParams(dataSource string, source telemetrytypes.Source, queryType qbtypes.QueryType, start, end int64, whereClause string) url.Values {
 	// builder_query is the explorer default, so it is left out to keep existing links unchanged
 	builderQueryType := ""
 	if queryType != qbtypes.QueryTypeBuilder {
@@ -39,6 +40,7 @@ func prepareExplorerParams(dataSource string, queryType qbtypes.QueryType, start
 		Builder: URLShareableBuilderQuery{
 			QueryData: []LinkQuery{{
 				DataSource:       dataSource,
+				Source:           source.StringValue(),
 				BuilderQueryType: builderQueryType,
 				Filter:           &FilterExpression{Expression: whereClause},
 			}},
@@ -55,33 +57,34 @@ func prepareExplorerParams(dataSource string, queryType qbtypes.QueryType, start
 	return params
 }
 
-func PrepareRuleFilterExpression(condition *ruletypes.RuleCondition, signal telemetrytypes.Signal, labels map[string]string) (string, bool, error) {
+func PrepareRuleFilterExpression(condition *ruletypes.RuleCondition, signal telemetrytypes.Signal, labels map[string]string) (string, telemetrytypes.Source, bool, error) {
 	var expressions []string
+	var source telemetrytypes.Source
 	if condition != nil && condition.CompositeQuery != nil {
 		names, err := resolveSelectedQueryNames(condition)
 		if err != nil {
-			return "", false, err
+			return "", telemetrytypes.SourceUnspecified, false, err
 		}
 		switch signal {
 		case telemetrytypes.SignalLogs:
-			expressions = prepareFilterExpressions[qbtypes.LogAggregation](condition.CompositeQuery.Queries, names, signal, labels)
+			expressions, source = prepareFilterExpressions[qbtypes.LogAggregation](condition.CompositeQuery.Queries, names, signal, labels)
 		case telemetrytypes.SignalTraces:
-			expressions = prepareFilterExpressions[qbtypes.TraceAggregation](condition.CompositeQuery.Queries, names, signal, labels)
+			expressions, source = prepareFilterExpressions[qbtypes.TraceAggregation](condition.CompositeQuery.Queries, names, signal, labels)
 		}
 	}
 
 	switch {
 	case len(expressions) == 0:
 		// a ClickHouse SQL alert has no builder query; its link filters on the labels alone
-		return PrepareFilterExpression(labels, "", nil), false, nil
+		return PrepareFilterExpression(labels, "", nil), telemetrytypes.SourceUnspecified, false, nil
 	case len(expressions) == 1:
-		return expressions[0], true, nil
+		return expressions[0], source, true, nil
 	case slices.Contains(expressions, ""):
 		// an unfiltered formula input matches everything, so the merged filter does too
-		return "", true, nil
+		return "", source, true, nil
 	}
 	// the explorer list views render one query only, so a formula's inputs merge into one filter
-	return "(" + strings.Join(expressions, ") OR (") + ")", true, nil
+	return "(" + strings.Join(expressions, ") OR (") + ")", source, true, nil
 }
 
 func resolveSelectedQueryNames(condition *ruletypes.RuleCondition) ([]string, error) {
@@ -98,8 +101,9 @@ func resolveSelectedQueryNames(condition *ruletypes.RuleCondition) ([]string, er
 	return nil, nil
 }
 
-func prepareFilterExpressions[T any](queries []qbtypes.QueryEnvelope, names []string, signal telemetrytypes.Signal, labels map[string]string) []string {
+func prepareFilterExpressions[T any](queries []qbtypes.QueryEnvelope, names []string, signal telemetrytypes.Signal, labels map[string]string) ([]string, telemetrytypes.Source) {
 	var expressions []string
+	var source telemetrytypes.Source
 	for _, query := range queries {
 		if query.Type != qbtypes.QueryTypeBuilder && query.Type != qbtypes.QueryTypeBuilderAI {
 			continue
@@ -110,11 +114,14 @@ func prepareFilterExpressions[T any](queries []qbtypes.QueryEnvelope, names []st
 		if !ok || spec.Signal != signal || !slices.Contains(names, spec.Name) {
 			continue
 		}
+		if len(expressions) == 0 {
+			source = spec.Source
+		}
 		filterExpr := ""
 		if spec.Filter != nil {
 			filterExpr = spec.Filter.Expression
 		}
 		expressions = append(expressions, PrepareFilterExpression(labels, filterExpr, spec.GroupBy))
 	}
-	return expressions
+	return expressions, source
 }

@@ -12779,6 +12779,10 @@ export interface RulestatehistorytypesGettableRuleStateHistoryDTO {
 	/**
 	 * @type string
 	 */
+	relatedAuditLogsLink?: string;
+	/**
+	 * @type string
+	 */
 	relatedLogsLink?: string;
 	/**
 	 * @type string
@@ -12828,6 +12832,10 @@ export interface RulestatehistorytypesGettableRuleStateHistoryContributorDTO {
 	 * @type string
 	 */
 	relatedAITracesLink?: string;
+	/**
+	 * @type string
+	 */
+	relatedAuditLogsLink?: string;
 	/**
 	 * @type string
 	 */
