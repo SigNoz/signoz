@@ -190,6 +190,7 @@ const preview: Preview = {
 						['Overview', 'Kafka', 'Kafka Detail', 'Celery'],
 						'Onboarding',
 						['Questionnaire', 'Add Data Source'],
+						'Audit Logs',
 						'Settings',
 						[
 							'Workspace',

@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
-import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { FieldValuesConfig } from 'api/querySuggestions/types';
-import { QUICK_FILTER_SOURCE_TO_SIGNAL } from 'components/QuickFilters/constants';
+import {
+	QUICK_FILTER_SOURCE_TO_SIGNAL,
+	QUICK_FILTER_SOURCE_TO_SOURCE,
+} from 'components/QuickFilters/constants';
 import {
 	IQuickFiltersConfig,
 	QuickFiltersSource,
@@ -26,12 +28,6 @@ interface UseFieldValuesReturn {
 	isLoading: boolean;
 	isFetching: boolean;
 }
-
-const QUICK_FILTERS_SOURCE_TO_SOURCE: Partial<
-	Record<QuickFiltersSource, TelemetrytypesSourceDTO>
-> = {
-	[QuickFiltersSource.METER_EXPLORER]: TelemetrytypesSourceDTO.meter,
-};
 
 export function useFieldValues({
 	filter,
@@ -65,7 +61,7 @@ export function useFieldValues({
 				searchText,
 				existingQuery,
 				metricNamespace,
-				source: QUICK_FILTERS_SOURCE_TO_SOURCE[quickFilterSource],
+				source: QUICK_FILTER_SOURCE_TO_SOURCE[quickFilterSource],
 				startUnixMilli,
 				// This field does not affect the backend but I wanted to keep it here
 				// in case we add the support in the future
