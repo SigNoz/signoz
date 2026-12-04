@@ -53,7 +53,7 @@ func TestNewThreadQuery_Cursor(t *testing.T) {
 
 func TestNewThreadSpan_FormatsJSONMessages(t *testing.T) {
 	storable := StorableSpan{
-		SpanID:         "f1fa1bc863e94dd0",
+		MinimalSpan:    MinimalSpan{SpanID: "f1fa1bc863e94dd0"},
 		AttributesJSON: jsonAttrs(map[string]any{"gen_ai.input.messages": `[{"role":"user","content":"hi"}]`}),
 	}
 

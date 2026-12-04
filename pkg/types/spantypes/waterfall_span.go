@@ -1,14 +1,14 @@
 package spantypes
 
 import (
-	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"sort"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/aiobservabilitytypes"
-	"github.com/SigNoz/signoz/pkg/types/telemetrystoretypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
@@ -26,10 +26,6 @@ var ErrTraceNotFound = errors.NewNotFoundf(errors.CodeNotFound, "trace not found
 type PostableWaterfall struct {
 	SelectedSpanID   string   `json:"selectedSpanId"`
 	UncollapsedSpans []string `json:"uncollapsedSpans"`
-}
-
-func (p *PostableWaterfall) Validate() error {
-	return nil
 }
 
 // Event represents a span event.
@@ -68,253 +64,51 @@ type WaterfallSpan struct {
 	SubTreeNodeCount uint64           `json:"sub_tree_node_count" required:"true"`
 	HasChildren      bool             `json:"has_children" required:"true"`
 	Level            uint64           `json:"level" required:"true"`
-
-	// TimeUnix is in milliseconds, too coarse to order spans by.
-	timeUnixNano uint64
 }
 
-// StorableSpan is the ClickHouse scan struct for the v3 waterfall query.
-type StorableSpan struct {
-	StartTime          time.Time                     `ch:"timestamp"`
-	DurationNano       uint64                        `ch:"duration_nano"`
-	SpanID             string                        `ch:"span_id"`
-	HasError           bool                          `ch:"has_error"`
-	ServiceName        string                        `ch:"resource_string_service$$name"`
-	Name               string                        `ch:"name"`
-	AttributesString   map[string]string             `ch:"attributes_string"`
-	AttributesNumber   map[string]float64            `ch:"attributes_number"`
-	AttributesBool     map[string]bool               `ch:"attributes_bool"`
-	AttributesJSON     telemetrystoretypes.JSONValue `ch:"attributes"`
-	ResourceJSON       telemetrystoretypes.JSONValue `ch:"resource"`
-	Scope              telemetrystoretypes.JSONValue `ch:"scope"`
-	Events             []string                      `ch:"events"`
-	StatusMessage      string                        `ch:"status_message"`
-	StatusCodeString   string                        `ch:"status_code_string"`
-	SpanKind           string                        `ch:"kind_string"`
-	ParentSpanID       string                        `ch:"parent_span_id"`
-	Flags              uint32                        `ch:"flags"`
-	IsRemote           string                        `ch:"is_remote"`
-	TraceState         string                        `ch:"trace_state"`
-	StatusCode         int16                         `ch:"status_code"`
-	DBName             string                        `ch:"db_name"`
-	DBOperation        string                        `ch:"db_operation"`
-	HTTPMethod         string                        `ch:"http_method"`
-	HTTPURL            string                        `ch:"http_url"`
-	HTTPHost           string                        `ch:"http_host"`
-	ExternalHTTPMethod string                        `ch:"external_http_method"`
-	ExternalHTTPURL    string                        `ch:"external_http_url"`
-	ResponseStatusCode string                        `ch:"response_status_code"`
-	References         string                        `ch:"references"`
-}
-
-// MinimalSpan with only the fields needed to build the parent-child tree.
-type MinimalSpan struct {
-	SpanID       string    `ch:"span_id"`
-	ParentSpanID string    `ch:"parent_span_id"`
-	StartTime    time.Time `ch:"timestamp"`
-	DurationNano uint64    `ch:"duration_nano"`
-	HasError     bool      `ch:"has_error"`
-	ServiceName  string    `ch:"resource_string_service$$name"`
-}
-
-func (item *MinimalSpan) ToWaterfallSpan(traceID string) *WaterfallSpan {
+func NewWaterfallSpanFromMinimal(traceID string, span MinimalSpan) *WaterfallSpan {
 	return &WaterfallSpan{
 		Span: Span{
-			SpanID:       item.SpanID,
-			TraceID:      traceID,
-			ParentSpanID: item.ParentSpanID,
-			TimeUnix:     uint64(item.StartTime.UnixMilli()),
-			DurationNano: item.DurationNano,
-			HasError:     item.HasError,
-			Resource:     map[string]string{"service.name": item.ServiceName},
-			Attributes:   make(map[string]any),
-			Events:       make([]Event, 0),
-			References:   make([]OtelSpanRef, 0),
+			MinimalSpan: span,
+			TraceID:     traceID,
+			TimeUnix:    uint64(span.StartTime.UnixMilli()),
+			Resource:    map[string]string{"service.name": span.ServiceName},
+			Attributes:  make(map[string]any),
+			Events:      make([]Event, 0),
+			References:  make([]OtelSpanRef, 0),
 		},
-		Children:     make([]*WaterfallSpan, 0),
-		timeUnixNano: uint64(item.StartTime.UnixNano()),
+		Children: make([]*WaterfallSpan, 0),
 	}
 }
 
-func (item *MinimalSpan) ToFlamegraphSpan() *FlamegraphSpan {
-	return &FlamegraphSpan{
-		SpanID:       item.SpanID,
-		ParentSpanID: item.ParentSpanID,
-		Timestamp:    uint64(item.StartTime.UnixNano()),
-		DurationNano: item.DurationNano,
-		HasError:     item.HasError,
-		Children:     make([]*FlamegraphSpan, 0),
-	}
-}
-
-// NewMissingWaterfallSpan creates a synthetic placeholder span for a parent that has no recorded data.
-func NewMissingWaterfallSpan(spanID, traceID string, timeUnixNano, durationNano uint64) *WaterfallSpan {
+func NewWaterfallSpanFromStorable(traceID string, row *StorableSpan) *WaterfallSpan {
+	formatted := aiobservabilitytypes.FormatMessages(row.AttributesJSON.Nest())
 	return &WaterfallSpan{
-		Span: Span{
-			SpanID:       spanID,
-			TraceID:      traceID,
-			Name:         "Missing Span",
-			TimeUnix:     timeUnixNano / 1_000_000,
-			DurationNano: durationNano,
-			Events:       make([]Event, 0),
-			Attributes:   make(map[string]any),
-			Resource:     make(map[string]string),
-			References:   make([]OtelSpanRef, 0),
-		},
-		Children:     make([]*WaterfallSpan, 0),
-		timeUnixNano: timeUnixNano,
-	}
-}
-
-// SortChildren recursively sorts children of each span by TimeUnixNano then Name.
-func (ws *WaterfallSpan) SortChildren() {
-	sort.Slice(ws.Children, func(i, j int) bool {
-		if ws.Children[i].timeUnixNano == ws.Children[j].timeUnixNano {
-			return ws.Children[i].Name < ws.Children[j].Name
-		}
-		return ws.Children[i].timeUnixNano < ws.Children[j].timeUnixNano
-	})
-	for _, child := range ws.Children {
-		child.SortChildren()
-	}
-}
-
-// GetWithoutChildren creates a shallow copy and resets tree-structure fields.
-// SubTreeNodeCount is preserved (must be pre-computed via computeSubTreeNodeCount).
-func (ws *WaterfallSpan) GetWithoutChildren(level uint64) *WaterfallSpan {
-	cp := *ws
-	cp.Level = level
-	cp.HasChildren = len(ws.Children) > 0
-	cp.Children = make([]*WaterfallSpan, 0)
-	return &cp
-}
-
-// GetSubtreeNodeCount recursively sets SubTreeNodeCount on every span in the subtree.
-func (ws *WaterfallSpan) GetSubtreeNodeCount() uint64 {
-	count := uint64(1)
-	for _, child := range ws.Children {
-		count += child.GetSubtreeNodeCount()
-	}
-	ws.SubTreeNodeCount = count
-	return count
-}
-
-// FieldValue returns the string representation of field's value on this span for grouping.
-// The bool reports whether the field was present with a non-empty value.
-func (ws *WaterfallSpan) FieldValue(field telemetrytypes.TelemetryFieldKey) (string, bool) {
-	switch field.FieldContext {
-	case telemetrytypes.FieldContextResource:
-		v, ok := ws.Resource[field.Name]
-		return v, ok
-	case telemetrytypes.FieldContextAttribute:
-		v, ok := ws.Attributes[field.Name]
-		if !ok {
-			return "", false
-		}
-		return fmt.Sprintf("%v", v), true
-	}
-	return "", false
-}
-
-func (ws *WaterfallSpan) getPreOrderedSpans(uncollapsedSpanIDs map[string]struct{}, selectAll bool, level uint64) []*WaterfallSpan {
-	result := []*WaterfallSpan{ws.GetWithoutChildren(level)}
-	_, isUncollapsed := uncollapsedSpanIDs[ws.SpanID]
-	if selectAll || isUncollapsed {
-		for _, child := range ws.Children {
-			result = append(result, child.getPreOrderedSpans(uncollapsedSpanIDs, selectAll, level+1)...)
-		}
-	}
-	return result
-}
-
-// autoExpandDescendants marks spans within depth levels below span as uncollapsed.
-func (ws *WaterfallSpan) autoExpandDescendants(remainingDepth int, uncollapsedMap map[string]struct{}) {
-	if remainingDepth <= 0 || len(ws.Children) == 0 { // leaves have nothing to expand
-		return
-	}
-	uncollapsedMap[ws.SpanID] = struct{}{}
-	for _, child := range ws.Children {
-		child.autoExpandDescendants(remainingDepth-1, uncollapsedMap)
-	}
-}
-
-func (ws *WaterfallSpan) getPathToSelectedSpanID(selectedSpanID string) ([]string, bool) {
-	path := []string{ws.SpanID}
-	if ws.SpanID == selectedSpanID {
-		return path, true
-	}
-
-	for _, child := range ws.Children {
-		childPath, found := child.getPathToSelectedSpanID(selectedSpanID)
-		if found {
-			path = append(path, childPath...)
-			return path, true
-		}
-	}
-	return nil, false
-}
-
-// Attributes flattens the JSON column into dotted keys, as the querier does for list responses, and
-// falls back to the legacy maps for spans written before the JSON rollout.
-func (item *StorableSpan) Attributes() map[string]any {
-	if attributes := item.AttributesJSON.Flatten(); len(attributes) > 0 {
-		return attributes
-	}
-	attributes := make(map[string]any, len(item.AttributesString)+len(item.AttributesNumber)+len(item.AttributesBool))
-	for k, v := range item.AttributesString {
-		attributes[k] = v
-	}
-	for k, v := range item.AttributesNumber {
-		attributes[k] = v
-	}
-	for k, v := range item.AttributesBool {
-		attributes[k] = v
-	}
-	return attributes
-}
-
-// Resource flattens the JSON column into dotted keys, rendering non-string values as text.
-func (item *StorableSpan) Resource() map[string]string {
-	flat := item.ResourceJSON.Flatten()
-	resource := make(map[string]string, len(flat))
-	for key, value := range flat {
-		resource[key] = fmt.Sprint(value)
-	}
-	return resource
-}
-
-func (item *StorableSpan) UnmarshalledEvents() []Event {
-	events := make([]Event, 0, len(item.Events))
-	for _, eventStr := range item.Events {
-		var event Event
-		if err := json.Unmarshal([]byte(eventStr), &event); err != nil {
-			continue // skipping malformed events
-		}
-		events = append(events, event)
-	}
-	return events
-}
-
-func (item *StorableSpan) UnmarshalledRefs() []OtelSpanRef {
-	refs := []OtelSpanRef{}
-	if err := json.Unmarshal([]byte(item.References), &refs); err != nil {
-		return []OtelSpanRef{} // skip malformed values
-	}
-	return refs
-}
-
-func (item *StorableSpan) ToWaterfallSpan(traceID string) *WaterfallSpan {
-	formatted := aiobservabilitytypes.FormatMessages(item.AttributesJSON.Nest())
-	return &WaterfallSpan{
-		Span:              *NewSpan(traceID, item),
-		Flags:             item.Flags,
-		IsRemote:          item.IsRemote,
-		StatusCode:        item.StatusCode,
+		Span:              NewSpan(traceID, row),
+		Flags:             row.Flags,
+		IsRemote:          row.IsRemote,
+		StatusCode:        row.StatusCode,
 		Children:          make([]*WaterfallSpan, 0),
 		FormattedInput:    formatted.Input,
 		FormattedOutput:   formatted.Output,
 		FormatterWarnings: formatted.Warnings,
-		timeUnixNano:      uint64(item.StartTime.UnixNano()),
+	}
+}
+
+// NewMissingWaterfallSpan creates a synthetic placeholder span for a parent that has no recorded data.
+func NewMissingWaterfallSpan(spanID, traceID string, startTime time.Time, durationNano uint64) *WaterfallSpan {
+	return &WaterfallSpan{
+		Span: Span{
+			MinimalSpan: MinimalSpan{SpanID: spanID, StartTime: startTime, DurationNano: durationNano},
+			SpanDetails: SpanDetails{Name: "Missing Span"},
+			TraceID:     traceID,
+			TimeUnix:    uint64(startTime.UnixMilli()),
+			Events:      make([]Event, 0),
+			Attributes:  make(map[string]any),
+			Resource:    make(map[string]string),
+			References:  make([]OtelSpanRef, 0),
+		},
+		Children: make([]*WaterfallSpan, 0),
 	}
 }
 
@@ -323,17 +117,127 @@ func EnrichSelectedSpans(window []*WaterfallSpan, fullSpans []StorableSpan) {
 	for i := range fullSpans {
 		fullByID[fullSpans[i].SpanID] = &fullSpans[i]
 	}
-	for i, ws := range window {
-		full, ok := fullByID[ws.SpanID]
+	for i, span := range window {
+		full, ok := fullByID[span.SpanID]
 		if !ok {
 			continue // synthesized MissingSpan — keep empty shell
 		}
-		newWS := full.ToWaterfallSpan(ws.TraceID)
-		newWS.Level = ws.Level
-		newWS.HasChildren = ws.HasChildren
-		newWS.SubTreeNodeCount = ws.SubTreeNodeCount
-		window[i] = newWS
+		enriched := NewWaterfallSpanFromStorable(span.TraceID, full)
+		enriched.Level = span.Level
+		enriched.HasChildren = span.HasChildren
+		enriched.SubTreeNodeCount = span.SubTreeNodeCount
+		window[i] = enriched
 	}
+}
+
+func (postable *PostableWaterfall) Validate() error {
+	return nil
+}
+
+// SortChildren recursively sorts children of each span by StartTime then Name.
+func (span *WaterfallSpan) SortChildren() {
+	sort.Slice(span.Children, func(i, j int) bool {
+		if span.Children[i].StartTime.Equal(span.Children[j].StartTime) {
+			return span.Children[i].Name < span.Children[j].Name
+		}
+		return span.Children[i].StartTime.Before(span.Children[j].StartTime)
+	})
+	for _, child := range span.Children {
+		child.SortChildren()
+	}
+}
+
+// GetWithoutChildren copies the span without its children, at level. SubTreeNodeCount is preserved
+// (must be pre-computed via GetSubtreeNodeCount).
+func (span *WaterfallSpan) GetWithoutChildren(level uint64) *WaterfallSpan {
+	return &WaterfallSpan{
+		Span: Span{
+			MinimalSpan: span.MinimalSpan,
+			SpanDetails: span.SpanDetails,
+			TraceID:     span.TraceID,
+			TimeUnix:    span.TimeUnix,
+			Scope:       maps.Clone(span.Scope),
+			Resource:    maps.Clone(span.Resource),
+			Attributes:  maps.Clone(span.Attributes),
+			Events:      slices.Clone(span.Events),
+			References:  slices.Clone(span.References),
+		},
+		Flags:             span.Flags,
+		IsRemote:          span.IsRemote,
+		StatusCode:        span.StatusCode,
+		FormattedInput:    slices.Clone(span.FormattedInput),
+		FormattedOutput:   slices.Clone(span.FormattedOutput),
+		FormatterWarnings: slices.Clone(span.FormatterWarnings),
+		Children:          make([]*WaterfallSpan, 0),
+		SubTreeNodeCount:  span.SubTreeNodeCount,
+		HasChildren:       len(span.Children) > 0,
+		Level:             level,
+	}
+}
+
+// GetSubtreeNodeCount recursively sets SubTreeNodeCount on every span in the subtree.
+func (span *WaterfallSpan) GetSubtreeNodeCount() uint64 {
+	count := uint64(1)
+	for _, child := range span.Children {
+		count += child.GetSubtreeNodeCount()
+	}
+	span.SubTreeNodeCount = count
+	return count
+}
+
+// FieldValue returns the string representation of field's value on this span for grouping.
+// The bool reports whether the field was present with a non-empty value.
+func (span *WaterfallSpan) FieldValue(field telemetrytypes.TelemetryFieldKey) (string, bool) {
+	switch field.FieldContext {
+	case telemetrytypes.FieldContextResource:
+		v, ok := span.Resource[field.Name]
+		return v, ok
+	case telemetrytypes.FieldContextAttribute:
+		v, ok := span.Attributes[field.Name]
+		if !ok {
+			return "", false
+		}
+		return fmt.Sprintf("%v", v), true
+	}
+	return "", false
+}
+
+func (span *WaterfallSpan) getPreOrderedSpans(uncollapsedSpanIDs map[string]struct{}, selectAll bool, level uint64) []*WaterfallSpan {
+	result := []*WaterfallSpan{span.GetWithoutChildren(level)}
+	_, isUncollapsed := uncollapsedSpanIDs[span.SpanID]
+	if selectAll || isUncollapsed {
+		for _, child := range span.Children {
+			result = append(result, child.getPreOrderedSpans(uncollapsedSpanIDs, selectAll, level+1)...)
+		}
+	}
+	return result
+}
+
+// autoExpandDescendants marks spans within depth levels below span as uncollapsed.
+func (span *WaterfallSpan) autoExpandDescendants(remainingDepth int, uncollapsedMap map[string]struct{}) {
+	if remainingDepth <= 0 || len(span.Children) == 0 { // leaves have nothing to expand
+		return
+	}
+	uncollapsedMap[span.SpanID] = struct{}{}
+	for _, child := range span.Children {
+		child.autoExpandDescendants(remainingDepth-1, uncollapsedMap)
+	}
+}
+
+func (span *WaterfallSpan) getPathToSelectedSpanID(selectedSpanID string) ([]string, bool) {
+	path := []string{span.SpanID}
+	if span.SpanID == selectedSpanID {
+		return path, true
+	}
+
+	for _, child := range span.Children {
+		childPath, found := child.getPathToSelectedSpanID(selectedSpanID)
+		if found {
+			path = append(path, childPath...)
+			return path, true
+		}
+	}
+	return nil, false
 }
 
 // getSpanIndex returns the index of matched span and -1 for no match.

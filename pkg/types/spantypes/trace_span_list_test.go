@@ -219,8 +219,7 @@ func TestSnippetAround_CaseFoldingThatChangesByteLength(t *testing.T) {
 func TestFindWords(t *testing.T) {
 	long := strings.Repeat("é", 30) + "aWorldpay" + strings.Repeat("b", 60)
 	row := &StorableSpan{
-		Name:             "charge_card",
-		StatusMessage:    long,
+		SpanDetails:      SpanDetails{Name: "charge_card", StatusMessage: long},
 		AttributesString: map[string]string{"payment.provider": "worldpay", "http.route": "/pay"},
 		AttributesNumber: map[string]float64{"order.id": 1234567},
 		AttributesBool:   map[string]bool{"payment.retried": true},
@@ -301,10 +300,10 @@ func TestNewSpanListPage_AIUsage_RanksByTokensWhenNoListedSpanHasACost(t *testin
 func TestNewSpanList_SelectFields(t *testing.T) {
 	skeleton := buildSkeleton(skeletonSpec{id: "root", name: "POST /checkout", service: "web"})
 	rows := []StorableSpan{{
-		SpanID:           "root",
+		MinimalSpan:      MinimalSpan{SpanID: "root"},
+		SpanDetails:      SpanDetails{HTTPMethod: "POST"},
 		AttributesString: map[string]string{"http.route": "/checkout", "env": "span-env", "name": "an attribute", "resource.type": "db"},
 		ResourceJSON:     jsonAttrs(map[string]any{"env": "resource-env"}),
-		HTTPMethod:       "POST",
 		Scope:            scopeColumn("", "", map[string]any{"lib.lang": "go", "team": "payments"}),
 	}}
 
@@ -350,7 +349,7 @@ func TestNewSpanList_SelectFields(t *testing.T) {
 
 func TestNewSpanList_SelectScopeFields_KeepsEachAttribute(t *testing.T) {
 	skeleton := buildSkeleton(skeletonSpec{id: "root", name: "GET /cart", service: "cart"})
-	rows := []StorableSpan{{SpanID: "root", Scope: scopeColumn("io.opentelemetry.http", "1.2.0", map[string]any{"lib.lang": "go", "team": "payments"})}}
+	rows := []StorableSpan{{MinimalSpan: MinimalSpan{SpanID: "root"}, Scope: scopeColumn("io.opentelemetry.http", "1.2.0", map[string]any{"lib.lang": "go", "team": "payments"})}}
 	page := skeleton.page(skeleton.treeOrder, "", 0, 50)
 	page.selectFields = []telemetrytypes.TelemetryFieldKey{newSelectField("scope.lib.lang"), newSelectField("scope.name"), newSelectField("scope.team")}
 

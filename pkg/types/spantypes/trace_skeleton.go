@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 )
 
 const (
@@ -18,9 +17,6 @@ const (
 // SkeletonSpan is one row of the query a TraceSkeleton is built from.
 type SkeletonSpan struct {
 	Span
-	// StartTime keeps the nanoseconds own time is computed from; TimeUnix is in milliseconds.
-	StartTime         time.Time
-	ServiceName       string
 	HasExceptionEvent bool
 	HasLink           bool
 	// OtherReferences is empty for a span whose only reference is the one to its parent.

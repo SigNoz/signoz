@@ -62,8 +62,7 @@ func NewWaterfallTrace(
 	}
 }
 
-// NewWaterfallTraceFromSpans requires WaterfallSpan nodes with only below fields:
-// SpanID, ParentSpanID, timeUnixNano, DurationNano, HasError, and the service.name resource.
+// NewWaterfallTraceFromSpans reads only the MinimalSpan fields of nodes.
 func NewWaterfallTraceFromSpans(nodes []*WaterfallSpan) *WaterfallTrace {
 	var (
 		startTime, endTime, totalErrorSpans uint64
@@ -73,10 +72,11 @@ func NewWaterfallTraceFromSpans(nodes []*WaterfallSpan) *WaterfallTrace {
 	)
 
 	for _, span := range nodes {
-		if startTime == 0 || span.timeUnixNano < startTime {
-			startTime = span.timeUnixNano
+		spanStart := uint64(span.StartTime.UnixNano())
+		if startTime == 0 || spanStart < startTime {
+			startTime = spanStart
 		}
-		endTime = max(endTime, span.timeUnixNano+span.DurationNano)
+		endTime = max(endTime, spanStart+span.DurationNano)
 		if span.HasError {
 			totalErrorSpans++
 		}
@@ -88,7 +88,7 @@ func NewWaterfallTraceFromSpans(nodes []*WaterfallSpan) *WaterfallTrace {
 			if parentNode, exists := spanIDToSpanNodeMap[spanNode.ParentSpanID]; exists {
 				parentNode.Children = append(parentNode.Children, spanNode)
 			} else {
-				missingSpan := NewMissingWaterfallSpan(spanNode.ParentSpanID, spanNode.TraceID, spanNode.timeUnixNano, spanNode.DurationNano)
+				missingSpan := NewMissingWaterfallSpan(spanNode.ParentSpanID, spanNode.TraceID, spanNode.StartTime, spanNode.DurationNano)
 				missingSpan.Children = append(missingSpan.Children, spanNode)
 				spanIDToSpanNodeMap[missingSpan.SpanID] = missingSpan
 				traceRoots = append(traceRoots, missingSpan)
@@ -105,10 +105,10 @@ func NewWaterfallTraceFromSpans(nodes []*WaterfallSpan) *WaterfallTrace {
 	}
 
 	sort.Slice(traceRoots, func(i, j int) bool {
-		if traceRoots[i].timeUnixNano == traceRoots[j].timeUnixNano {
+		if traceRoots[i].StartTime.Equal(traceRoots[j].StartTime) {
 			return traceRoots[i].Name < traceRoots[j].Name
 		}
-		return traceRoots[i].timeUnixNano < traceRoots[j].timeUnixNano
+		return traceRoots[i].StartTime.Before(traceRoots[j].StartTime)
 	})
 
 	return NewWaterfallTrace(
@@ -223,7 +223,7 @@ func NewGettableWaterfallTrace(
 ) *GettableWaterfallTrace {
 	var rootServiceName, rootServiceEntryPoint string
 	if len(traceData.TraceRoots) > 0 {
-		rootServiceName = traceData.TraceRoots[0].Resource["service.name"]
+		rootServiceName = traceData.TraceRoots[0].ServiceName
 		rootServiceEntryPoint = traceData.TraceRoots[0].Name
 	}
 

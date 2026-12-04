@@ -24,16 +24,16 @@ func buildSkeleton(specs ...skeletonSpec) *TraceSkeleton {
 	for _, spec := range specs {
 		span := &SkeletonSpan{
 			Span: Span{
-				SpanID:             spec.id,
-				ParentSpanID:       spec.parent,
-				DurationNano:       uint64(spec.durationMs) * uint64(time.Millisecond),
-				HasError:           spec.hasError,
-				Name:               spec.name,
-				KindString:         "Internal",
-				ResponseStatusCode: spec.statusCode,
+				MinimalSpan: MinimalSpan{
+					SpanID:       spec.id,
+					ParentSpanID: spec.parent,
+					StartTime:    time.Unix(100, 0).Add(time.Duration(spec.startMs) * time.Millisecond),
+					DurationNano: uint64(spec.durationMs) * uint64(time.Millisecond),
+					HasError:     spec.hasError,
+					ServiceName:  spec.service,
+				},
+				SpanDetails: SpanDetails{Name: spec.name, KindString: "Internal", ResponseStatusCode: spec.statusCode},
 			},
-			StartTime:         time.Unix(100, 0).Add(time.Duration(spec.startMs) * time.Millisecond),
-			ServiceName:       spec.service,
 			HasExceptionEvent: spec.hasException,
 			HasLink:           spec.hasLink,
 			OtherReferences:   spec.references,

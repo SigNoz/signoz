@@ -68,8 +68,6 @@ type ThreadSpan struct {
 	FormattedInput    aiobservabilitytypes.InputMessages  `json:"formattedInput" required:"true" nullable:"false"`
 	FormattedOutput   aiobservabilitytypes.OutputMessages `json:"formattedOutput" required:"true" nullable:"false"`
 	FormatterWarnings []string                            `json:"formatterWarnings" required:"true" nullable:"false"`
-
-	timeUnixNano uint64
 }
 
 func NewThreadQuery(params *GetTraceThreadParams) (*ThreadQuery, error) {
@@ -120,8 +118,8 @@ func NewThreadQuery(params *GetTraceThreadParams) (*ThreadQuery, error) {
 	return query, nil
 }
 
-func (c ThreadCursor) Encode() string {
-	data, _ := json.Marshal(c)
+func (cursor ThreadCursor) Encode() string {
+	data, _ := json.Marshal(cursor)
 	return base64.RawURLEncoding.EncodeToString(data)
 }
 
@@ -155,18 +153,17 @@ func NewGettableTraceThread(traceID string, query *ThreadQuery, before, after []
 	return thread
 }
 
-func (s *ThreadSpan) cursor() ThreadCursor {
-	return ThreadCursor{TimeUnixNano: s.timeUnixNano, SpanID: s.SpanID}
+func (span *ThreadSpan) cursor() ThreadCursor {
+	return ThreadCursor{TimeUnixNano: uint64(span.StartTime.UnixNano()), SpanID: span.SpanID}
 }
 
 func newThreadSpan(traceID string, storable *StorableSpan) *ThreadSpan {
 	// Spans from before the JSON rollout have an empty document and format to nothing.
 	formatted := aiobservabilitytypes.FormatMessages(storable.AttributesJSON.Nest())
 	return &ThreadSpan{
-		Span:              *NewSpan(traceID, storable),
+		Span:              NewSpan(traceID, storable),
 		FormattedInput:    formatted.Input,
 		FormattedOutput:   formatted.Output,
 		FormatterWarnings: formatted.Warnings,
-		timeUnixNano:      uint64(storable.StartTime.UnixNano()),
 	}
 }
