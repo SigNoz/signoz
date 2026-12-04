@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import GridLayout, { WidthProvider, type Layout } from 'react-grid-layout';
 import cx from 'classnames';
 
-import { newPanelSlot } from '../../../patchOps';
+import { GRID_COLS, newPanelSlot } from '../../../patchOps';
 import type { PanelKind } from '../../../Panels/types/panelKind';
 import type { DashboardSection } from '../../../utils';
 import { usePersistLayout } from '../hooks/usePersistLayout';
@@ -53,7 +53,7 @@ function SectionGrid({
 	return (
 		<ResponsiveGridLayout
 			className={cx(styles.grid, { [styles.instantHeight]: !!placeholderKind })}
-			cols={12}
+			cols={GRID_COLS}
 			rowHeight={GRID_ROW_HEIGHT}
 			autoSize
 			useCSSTransforms
