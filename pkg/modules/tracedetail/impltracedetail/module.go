@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/modules/tracedetail"
 	"github.com/SigNoz/signoz/pkg/types/spantypes"
@@ -291,4 +292,64 @@ func (m *module) getWindowedFlamegraph(ctx context.Context, traceID, selectedSpa
 
 	enrichedSpans := flamegraphTrace.EnrichSelectedSpans(selectedSpans, fullSpans, selectFields)
 	return spantypes.NewGettableFlamegraphTrace(enrichedSpans, start, end, true), nil
+}
+
+func (m *module) GetTraceHighlights(ctx context.Context, orgID valuer.UUID, traceID string, query *spantypes.TraceHighlightsQuery) (*spantypes.TraceHighlights, error) {
+	bounds, err := m.store.GetTraceBounds(ctx, traceID)
+	if err != nil {
+		return nil, err
+	}
+	skeleton, err := m.store.GetTraceSkeleton(ctx, orgID, traceID, bounds)
+	if err != nil {
+		return nil, err
+	}
+	return spantypes.NewTraceHighlights(skeleton, query), nil
+}
+
+func (m *module) GetTraceSpan(ctx context.Context, traceID string, spanID string) (*spantypes.Span, error) {
+	bounds, err := m.store.GetTraceBounds(ctx, traceID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := m.store.GetTraceSpansByIDs(ctx, traceID, bounds.Start, bounds.End, []string{spanID})
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, errors.NewNotFoundf(spantypes.ErrCodeTraceSpanNotFound, "span %s not found in trace %s", spanID, traceID)
+	}
+	return spantypes.NewSpan(traceID, &rows[0]), nil
+}
+
+func (m *module) ListTraceSpans(ctx context.Context, orgID valuer.UUID, traceID string, query *spantypes.SpanListQuery) (*spantypes.SpanList, error) {
+	bounds, err := m.store.GetTraceBounds(ctx, traceID)
+	if err != nil {
+		return nil, err
+	}
+	// The search runs before the tree is loaded, so that a query that cannot be parsed fails early.
+	var search *spantypes.SpanSearch
+	if query.Query != "" {
+		search, err = m.store.SearchTraceSpans(ctx, orgID, traceID, bounds, query.Query)
+		if err != nil {
+			return nil, err
+		}
+	}
+	skeleton, err := m.store.GetTraceSkeleton(ctx, orgID, traceID, bounds)
+	if err != nil {
+		return nil, err
+	}
+	page, err := spantypes.NewSpanListPage(skeleton, query, search)
+	if err != nil {
+		return nil, err
+	}
+
+	// The full rows of the page's spans are read only for selected fields and for search() snippets.
+	var rows []spantypes.StorableSpan
+	if page.ReadsAttributes() {
+		rows, err = m.store.GetTraceSpansByIDs(ctx, traceID, bounds.Start, bounds.End, page.SpanIDs())
+		if err != nil {
+			return nil, err
+		}
+	}
+	return spantypes.NewSpanList(page, rows), nil
 }

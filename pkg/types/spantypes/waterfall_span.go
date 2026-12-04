@@ -3,7 +3,6 @@ package spantypes
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 	"sort"
 	"time"
 
@@ -113,7 +112,7 @@ type StorableSpan struct {
 	AttributesNumber   map[string]float64            `ch:"attributes_number"`
 	AttributesBool     map[string]bool               `ch:"attributes_bool"`
 	AttributesJSON     telemetrystoretypes.JSONValue `ch:"attributes"`
-	ResourcesString    map[string]string             `ch:"resources_string"`
+	ResourceJSON       telemetrystoretypes.JSONValue `ch:"resource"`
 	Scope              telemetrystoretypes.JSONValue `ch:"scope"`
 	Events             []string                      `ch:"events"`
 	StatusMessage      string                        `ch:"status_message"`
@@ -296,6 +295,16 @@ func (item *StorableSpan) Attributes() map[string]any {
 	return attributes
 }
 
+// Resource flattens the JSON column into dotted keys, rendering non-string values as text.
+func (item *StorableSpan) Resource() map[string]string {
+	flat := item.ResourceJSON.Flatten()
+	resource := make(map[string]string, len(flat))
+	for key, value := range flat {
+		resource[key] = fmt.Sprint(value)
+	}
+	return resource
+}
+
 func (item *StorableSpan) UnmarshalledEvents() []Event {
 	events := make([]Event, 0, len(item.Events))
 	for _, eventStr := range item.Events {
@@ -317,9 +326,6 @@ func (item *StorableSpan) UnmarshalledRefs() []OtelSpanRef {
 }
 
 func (item *StorableSpan) ToWaterfallSpan(traceID string) *WaterfallSpan {
-	resources := make(map[string]string)
-	maps.Copy(resources, item.ResourcesString)
-
 	formatted := aiobservabilitytypes.FormatMessages(item.AttributesJSON.Nest())
 	return &WaterfallSpan{
 		Attributes:         item.Attributes(),
@@ -339,7 +345,7 @@ func (item *StorableSpan) ToWaterfallSpan(traceID string) *WaterfallSpan {
 		KindString:         item.SpanKind,
 		Name:               item.Name,
 		ParentSpanID:       item.ParentSpanID,
-		Resource:           resources,
+		Resource:           item.Resource(),
 		Scope:              NewScope(item.Scope.Flatten()),
 		ResponseStatusCode: item.ResponseStatusCode,
 		SpanID:             item.SpanID,
