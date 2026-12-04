@@ -5,6 +5,7 @@ import {
 	isLogsOrTraces,
 } from 'lib/query/distributionField';
 import type {
+	IBuilderFormula,
 	IBuilderQuery,
 	Query,
 } from 'types/api/queryBuilder/queryBuilderData';
@@ -31,11 +32,13 @@ const BUCKET_HISTOGRAM_SPACE_AGGREGATION = 'count';
 
 /**
  * A bucket panel (heatmap, distribution) draws against one bucket axis, so the request
- * takes exactly one enabled output. A builder of logs or traces queries keeps its first
- * enabled query alone: those take no formula. Otherwise every query and formula stays
- * and the first enabled one the request can draw stays enabled (the first query when
- * none is); a formula reading a logs or traces query is refused, so it never draws.
- * The per-kind cache restores whatever is dropped here if the panel switches back.
+ * takes exactly one enabled output: the first enabled one it can draw (the first query
+ * when none is). A formula reading a logs or traces query is refused, so it never
+ * draws. The result keeps one signal, since the editor reads its controls off the
+ * first query: a drawn logs or traces query stays alone, with no formula; a drawn
+ * metric query or formula keeps the metric queries and formulas, the rest disabled,
+ * and drops the logs and traces queries with the formulas that read them. The
+ * per-kind cache restores whatever is dropped here if the panel switches back.
  *
  * Percentiles go the same way: a histogram bucket panel takes its axis from the `le`
  * labels, so a percentile draws what a count already draws, and the statement builder
@@ -54,40 +57,46 @@ export function withSingleBucketQuery(
 			.filter((query) => isLogsOrTraces(query.dataSource))
 			.map((query) => query.queryName),
 	);
-	if (eventQueryNames.size === queryData.length) {
-		return {
-			...builder,
-			queryData: withSingleEnabledQuery(queryData).map(withBucketCount),
-			queryFormulas: [],
-		};
-	}
-
+	const readsEventQuery = (formula: IBuilderFormula): boolean =>
+		extractQueryNamesFromExpression(formula.expression).some((name) =>
+			eventQueryNames.has(name),
+		);
 	const outputs = [
 		...queryData.map((query) => ({ disabled: query.disabled, isDrawable: true })),
 		...queryFormulas.map((formula) => ({
 			disabled: formula.disabled,
-			isDrawable: !extractQueryNamesFromExpression(formula.expression).some(
-				(name) => eventQueryNames.has(name),
-			),
+			isDrawable: !readsEventQuery(formula),
 		})),
 	];
 	const keptIndex = Math.max(
 		0,
 		outputs.findIndex((output) => output.isDrawable && !output.disabled),
 	);
+	const keptQuery = queryData[keptIndex];
+	const keptFormula = queryFormulas[keptIndex - queryData.length];
+
+	if (keptQuery && isLogsOrTraces(keptQuery.dataSource)) {
+		return {
+			...builder,
+			queryData: [withBucketCount({ ...keptQuery, disabled: false })],
+			queryFormulas: [],
+		};
+	}
+
 	// Only the drawn query takes its axis from `le`; a disabled formula input still
 	// runs as a time series, where its percentile means what it says.
 	return {
 		...builder,
-		queryData: queryData.map((query, index) =>
-			index === keptIndex
-				? withBucketCount({ ...query, disabled: false })
-				: { ...query, disabled: true },
-		),
-		queryFormulas: queryFormulas.map((formula, index) => ({
-			...formula,
-			disabled: queryData.length + index !== keptIndex,
-		})),
+		queryData: queryData
+			.filter((query) => !isLogsOrTraces(query.dataSource))
+			.map((query) =>
+				query === keptQuery
+					? withBucketCount({ ...query, disabled: false })
+					: { ...query, disabled: true },
+			),
+		queryFormulas: queryFormulas
+			.filter((formula) => !readsEventQuery(formula))
+			.map((formula) => ({ ...formula, disabled: formula !== keptFormula })),
 	};
 }
 

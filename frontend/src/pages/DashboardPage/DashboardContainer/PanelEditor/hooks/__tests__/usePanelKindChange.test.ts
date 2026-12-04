@@ -645,29 +645,49 @@ describe('usePanelKindChange', () => {
 	});
 
 	it.each([
-		['B', [false, true], true],
-		['A * 2', [true, true], false],
+		{
+			name: 'a formula reading the traces query',
+			formula: { expression: 'B', disabled: false },
+			expected: { queries: [['A', false]], formulas: [] },
+		},
+		{
+			name: 'a formula reading the metric query',
+			formula: { expression: 'A * 2', disabled: false },
+			expected: { queries: [['A', true]], formulas: [['F1', false]] },
+		},
+		{
+			name: 'the enabled traces query',
+			queries: { A: true, B: false },
+			expected: { queries: [['B', false]], formulas: [] },
+		},
+		{
+			name: 'the enabled metric query behind a disabled traces one',
+			queries: { A: false, B: true },
+			first: 'B',
+			expected: { queries: [['A', false]], formulas: [] },
+		},
 	])(
-		'keeps a metric formula beside a traces query only when it reads no traces query (%s)',
-		(expression, queriesDisabled, formulaDisabled) => {
+		'keeps one signal when switching a mixed builder to a Distribution panel: $name',
+		({ formula, queries = { A: true, B: true }, first = 'A', expected }) => {
 			const setSpec = jest.fn();
 			mockUseQueryBuilder.mockReturnValue(
 				builderState(fakeQuery('ts-current', 'builder')),
 			);
 			const metrics = builderWithQueries(
-				[{ queryName: 'A', disabled: true }],
-				[{ queryName: 'F1', disabled: false, expression }],
+				[{ queryName: 'A', disabled: queries.A }],
+				formula ? [{ queryName: 'F1', ...formula }] : [],
 			);
+			const traces = {
+				...tracesBuilder('count()').queryData[0],
+				queryName: 'B',
+				disabled: queries.B,
+			};
 			mockRebuildBuilder.mockReturnValue({
 				...metrics,
-				queryData: [
-					...metrics.queryData,
-					{
-						...tracesBuilder('count()').queryData[0],
-						queryName: 'B',
-						disabled: true,
-					},
-				],
+				queryData:
+					first === 'A'
+						? [...metrics.queryData, traces]
+						: [traces, ...metrics.queryData],
 			});
 
 			const { result } = renderHook(() =>
@@ -681,11 +701,17 @@ describe('usePanelKindChange', () => {
 
 			const [persisted] = mockToPerses.mock.calls[0] as [Query];
 			expect(
-				persisted.builder.queryData.map(({ disabled }) => disabled),
-			).toStrictEqual(queriesDisabled);
+				persisted.builder.queryData.map(({ queryName, disabled }) => [
+					queryName,
+					disabled,
+				]),
+			).toStrictEqual(expected.queries);
 			expect(
-				persisted.builder.queryFormulas.map(({ disabled }) => disabled),
-			).toStrictEqual([formulaDisabled]);
+				persisted.builder.queryFormulas.map(({ queryName, disabled }) => [
+					queryName,
+					disabled,
+				]),
+			).toStrictEqual(expected.formulas);
 		},
 	);
 
