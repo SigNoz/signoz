@@ -44,6 +44,19 @@ func FilterPublicTemplateData(data *template.Data) {
 	}
 }
 
+// NewRenderedAlerts pairs each alert with its body. bodies is either nil, when
+// the rule has no custom body, or aligned with alerts.
+func NewRenderedAlerts(alerts template.Alerts, bodies []string) []RenderedAlert {
+	rendered := make([]RenderedAlert, len(alerts))
+	for i, alert := range alerts {
+		rendered[i] = RenderedAlert{Alert: alert}
+		if bodies != nil {
+			rendered[i].Body = bodies[i]
+		}
+	}
+	return rendered
+}
+
 // ExpandRequest carries the title/body templates and their defaults handed to
 // Templater.Expand. Default templates are used when the custom templates
 // expand to empty strings.
@@ -72,6 +85,13 @@ type ExpandResult struct {
 	// exposed so callers can reuse it when rendering a channel-specific layout
 	// (e.g. the email HTML shell) without rebuilding it from the alerts.
 	NotificationData *NotificationTemplateData
+}
+
+// RenderedAlert is an upstream alert with its rendered body, for payloads that
+// send alerts as JSON.
+type RenderedAlert struct {
+	template.Alert
+	Body string `json:"body,omitempty"`
 }
 
 // AlertData holds per-alert data used when expanding body templates.

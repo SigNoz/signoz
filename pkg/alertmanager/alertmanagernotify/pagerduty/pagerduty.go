@@ -17,6 +17,7 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagertemplate"
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/templating/markdownrenderer"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/alecthomas/units"
 	commoncfg "github.com/prometheus/common/config"
@@ -299,20 +300,31 @@ func (n *Notifier) notifyV2(
 	return retry, err
 }
 
-// prepareTitle expands the notification title. PagerDuty has no body surface
-// we care about — the description/summary field is what users see as the
-// incident headline, so we feed the configured Description as the default
-// title template and ignore any custom body_template entirely.
-func (n *Notifier) prepareTitle(ctx context.Context, alerts []*types.Alert) (string, error) {
-	customTitle, _ := alertmanagertemplate.ExtractTemplatesFromAnnotations(alerts)
+// prepareContent expands the incident title and the per-alert bodies. The
+// configured Description is the default title. Bodies are nil when the rule
+// has no custom body, otherwise plain text aligned with alerts, since
+// PagerDuty shows custom details verbatim.
+func (n *Notifier) prepareContent(ctx context.Context, alerts []*types.Alert) (string, []string, error) {
+	customTitle, customBody := alertmanagertemplate.ExtractTemplatesFromAnnotations(alerts)
 	result, err := n.templater.Expand(ctx, alertmanagertypes.ExpandRequest{
 		TitleTemplate:        customTitle,
+		BodyTemplate:         customBody,
 		DefaultTitleTemplate: n.conf.Description,
 	}, alerts)
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
-	return result.Title, nil
+	if result.IsDefaultBody {
+		return result.Title, nil, nil
+	}
+
+	bodies := make([]string, len(result.Body))
+	for i, body := range result.Body {
+		if bodies[i], err = markdownrenderer.RenderPlainText(body); err != nil {
+			return "", nil, err
+		}
+	}
+	return result.Title, bodies, nil
 }
 
 // Notify implements the Notifier interface.
@@ -323,7 +335,7 @@ func (n *Notifier) Notify(ctx context.Context, as ...*types.Alert) (bool, error)
 	}
 	logger := n.logger.With(slog.Any("group_key", key))
 
-	title, err := n.prepareTitle(ctx, as)
+	title, bodies, err := n.prepareContent(ctx, as)
 	if err != nil {
 		n.logger.ErrorContext(ctx, "failed to prepare notification content", errors.Attr(err))
 		return false, err
@@ -334,6 +346,7 @@ func (n *Notifier) Notify(ctx context.Context, as ...*types.Alert) (bool, error)
 		data      = notify.GetTemplateData(ctx, n.tmpl, as, logger)
 		eventType = pagerDutyEventTrigger
 	)
+	alertmanagertypes.FilterPublicTemplateData(data)
 
 	if alerts.Status() == model.AlertResolved {
 		eventType = pagerDutyEventResolve
@@ -341,10 +354,7 @@ func (n *Notifier) Notify(ctx context.Context, as ...*types.Alert) (bool, error)
 
 	logger.DebugContext(ctx, "extracted group key", slog.String("event_type", eventType))
 
-	details, err := n.renderDetails(data)
-	if err != nil {
-		return false, errors.WrapInternalf(err, errors.CodeInternal, "failed to render details: %v", err)
-	}
+	details := buildDetails(data, bodies)
 
 	if n.conf.Timeout > 0 {
 		nfCtx, cancel := context.WithTimeoutCause(ctx, n.conf.Timeout, errors.NewInternalf(errors.CodeTimeout, "configured pagerduty timeout reached (%s)", n.conf.Timeout))
@@ -383,23 +393,22 @@ func errDetails(status int, body io.Reader) string {
 	return fmt.Sprintf("%s: %s", pgr.Message, strings.Join(pgr.Errors, ","))
 }
 
-func (n *Notifier) renderDetails(
-	data *template.Data,
-) (map[string]any, error) {
-	var (
-		tmplTextErr  error
-		tmplText     = notify.TmplText(n.tmpl, data, &tmplTextErr)
-		tmplTextFunc = func(tmpl string) (string, error) {
-			return tmplText(tmpl), tmplTextErr
-		}
-	)
-	var err error
-	rendered := make(map[string]any, len(n.conf.Details))
-	for k, v := range n.conf.Details {
-		rendered[k], err = template.DeepCopyWithTemplate(v, tmplTextFunc)
-		if err != nil {
-			return nil, err
+// buildDetails builds the custom details SigNoz sends for every channel; the
+// channel's configured Details are ignored.
+func buildDetails(data *template.Data, bodies []string) map[string]any {
+	firing := make([]alertmanagertypes.RenderedAlert, 0, len(data.Alerts))
+	resolved := make([]alertmanagertypes.RenderedAlert, 0, len(data.Alerts))
+	for _, alert := range alertmanagertypes.NewRenderedAlerts(data.Alerts, bodies) {
+		if alert.Status == string(model.AlertFiring) {
+			firing = append(firing, alert)
+		} else {
+			resolved = append(resolved, alert)
 		}
 	}
-	return rendered, nil
+	return map[string]any{
+		"firing":       firing,
+		"resolved":     resolved,
+		"num_firing":   len(firing),
+		"num_resolved": len(resolved),
+	}
 }

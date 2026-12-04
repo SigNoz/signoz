@@ -61,19 +61,13 @@ type Message struct {
 	*template.Data
 
 	// Alerts shadows Data.Alerts in the JSON to add each alert's body.
-	Alerts []Alert `json:"alerts"`
+	Alerts []alertmanagertypes.RenderedAlert `json:"alerts"`
 
 	// The protocol version.
 	Version         string `json:"version"`
 	GroupKey        string `json:"groupKey"`
 	TruncatedAlerts uint64 `json:"truncatedAlerts"`
 	Title           string `json:"title,omitempty"`
-}
-
-// Alert is an upstream alert with its rendered markdown body.
-type Alert struct {
-	template.Alert
-	Body string `json:"body,omitempty"`
 }
 
 func truncateAlerts(maxAlerts uint64, alerts []*types.Alert) ([]*types.Alert, uint64) {
@@ -104,18 +98,15 @@ func (n *Notifier) Notify(ctx context.Context, alerts ...*types.Alert) (bool, er
 		return false, err
 	}
 
-	msgAlerts := make([]Alert, len(data.Alerts))
-	for i, alert := range data.Alerts {
-		msgAlerts[i] = Alert{Alert: alert}
-		if !result.IsDefaultBody {
-			msgAlerts[i].Body = result.Body[i]
-		}
+	var bodies []string
+	if !result.IsDefaultBody {
+		bodies = result.Body
 	}
 
 	msg := &Message{
 		Version:         "4",
 		Data:            data,
-		Alerts:          msgAlerts,
+		Alerts:          alertmanagertypes.NewRenderedAlerts(data.Alerts, bodies),
 		GroupKey:        groupKey.String(),
 		TruncatedAlerts: numTruncated,
 		Title:           result.Title,

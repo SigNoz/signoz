@@ -33,6 +33,8 @@ func (c *ChannelPagerdutyConfig) UnmarshalJSON(data []byte) error {
 	c.ClientURL.SetIfUnset(config.DefaultPagerdutyConfig.ClientURL)
 	c.Source.SetIfUnset(c.Client.StringValue())
 
+	// TODO: remove once notification templates stabilize. The notifier builds
+	// custom details itself and ignores Details.
 	if c.Details == nil {
 		c.Details = make(map[string]string, len(config.DefaultPagerdutyDetails))
 		for key, value := range config.DefaultPagerdutyDetails {
