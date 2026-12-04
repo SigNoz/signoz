@@ -163,14 +163,14 @@ describe('SENTRY_IGNORE_ERRORS', () => {
 		).toBe(true);
 	});
 
-	it('ignores the bundled rrweb stylesheet mirror crash', () => {
-		expect(
-			SENTRY_IGNORE_ERRORS.some((pattern) =>
-				pattern.test(
-					"TypeError: Cannot read properties of undefined (reading 'styleIDMap')",
-				),
-			),
-		).toBe(true);
+	it.each([
+		"TypeError: Cannot read properties of undefined (reading 'styleIDMap')",
+		'TypeError: can\'t access property "styleIDMap", e is undefined',
+		"TypeError: undefined is not an object (evaluating 'e.styleIDMap')",
+	])('ignores the bundled rrweb stylesheet mirror crash: %s', (message) => {
+		expect(SENTRY_IGNORE_ERRORS.some((pattern) => pattern.test(message))).toBe(
+			true,
+		);
 	});
 
 	it('ignores Safari loading a stale chunk served as index.html', () => {
