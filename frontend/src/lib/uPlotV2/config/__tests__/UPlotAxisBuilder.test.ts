@@ -306,12 +306,12 @@ describe('UPlotAxisBuilder', () => {
 		expect(config.values).toBe(customValues);
 	});
 
-	it('returns undefined values for scaleKey neither x nor y', () => {
+	it('formats a custom scale key as a value axis', () => {
 		const builder = new UPlotAxisBuilder(createAxisProps({ scaleKey: 'custom' }));
 
 		const config = builder.getConfig();
 
-		expect(config.values).toBeUndefined();
+		expect(typeof config.values).toBe('function');
 	});
 
 	it('includes space in config when provided', () => {
@@ -457,5 +457,30 @@ describe('UPlotAxisBuilder out-of-range splits', () => {
 		);
 
 		expect(values).toStrictEqual(['', '0 ms', '500 ms', '']);
+	});
+
+	it('formats and sizes any non-x scale as a value axis', () => {
+		const config = new UPlotAxisBuilder(
+			createAxisProps({ scaleKey: 'y:lat', yAxisUnit: 'ms' }),
+		).getConfig();
+		const scales = {
+			'y:lat': { min: 0, max: 100 },
+		} as unknown as uPlot['scales'];
+
+		(config.values as (u: uPlot, t: number[]) => string[])(
+			{ scales } as unknown as uPlot,
+			[50],
+		);
+
+		expect(getToolTipValue).toHaveBeenCalledWith('50', 'ms', undefined);
+		expect(typeof config.size).toBe('function');
+	});
+
+	it('keeps the axis line on a hidden grid when showBorder is set', () => {
+		const config = new UPlotAxisBuilder(
+			createAxisProps({ grid: { show: false }, showBorder: true }),
+		).getConfig();
+
+		expect(config.border).toMatchObject({ show: true });
 	});
 });

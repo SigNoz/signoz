@@ -252,6 +252,35 @@ describe('Tooltip utils', () => {
 			});
 		});
 
+		it('formats each series in its own scale unit, falling back to the panel unit', () => {
+			const data: AlignedData = [[0], [10], [20], [30]];
+			const series = createSeriesConfig();
+			series[2] = { ...series[2], scale: 'y:lat' } as Series;
+			const u = createUPlotInstance();
+
+			buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: u,
+				yAxisUnit,
+				scaleUnits: { 'y:lat': 'percent' },
+				decimalPrecision,
+			});
+
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(
+				20,
+				'percent',
+				decimalPrecision,
+			);
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(
+				10,
+				yAxisUnit,
+				decimalPrecision,
+			);
+		});
+
 		it('skips series with null data index or non-finite values', () => {
 			const data: AlignedData = [[0], [42], [Infinity]];
 			const series: Series[] = [

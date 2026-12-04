@@ -27,6 +27,7 @@ export default function TimeSeries(props: TimeSeriesChartProps): JSX.Element {
 				id: rest.config.getId(),
 				timezone: rest.timezone,
 				yAxisUnit: rest.yAxisUnit,
+				scaleUnits: rest.config.getScaleUnits(),
 				decimalPrecision: rest.decimalPrecision,
 				canPinTooltip: rest.canPinTooltip,
 				renderTooltipFooter: rest.renderTooltipFooter,
@@ -35,6 +36,7 @@ export default function TimeSeries(props: TimeSeriesChartProps): JSX.Element {
 		},
 		[
 			customTooltip,
+			rest.config,
 			rest.timezone,
 			rest.yAxisUnit,
 			rest.decimalPrecision,

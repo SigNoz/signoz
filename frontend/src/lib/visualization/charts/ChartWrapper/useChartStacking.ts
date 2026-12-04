@@ -12,9 +12,26 @@ import uPlot from 'uplot';
 
 import { stackSeries } from 'lib/visualization/charts/utils/stackSeriesUtils';
 
+/** The scale the percent stack and its axis special cases apply to. */
+const PRIMARY_SCALE_KEY = 'y';
+
 /** Returns true if the series at the given index is hidden (e.g. via legend toggle). */
 function isSeriesHidden(plot: uPlot, seriesIndex: number): boolean {
 	return !plot.series[seriesIndex]?.show;
+}
+
+/**
+ * Hidden series never stack. A percent stack normalises the primary axis only:
+ * a share of another axis's total would be drawn against the wrong 0–100.
+ */
+function omitFromStack(
+	stack: StackMode,
+	groupOf: (seriesIndex: number) => string,
+	isHidden: (seriesIndex: number) => boolean,
+): (seriesIndex: number) => boolean {
+	return (seriesIndex: number): boolean =>
+		isHidden(seriesIndex) ||
+		(stack === StackMode.Percent && groupOf(seriesIndex) !== PRIMARY_SCALE_KEY);
 }
 
 function canApplyStacking(
@@ -85,13 +102,24 @@ export function useChartStacking({
 	// Guards the re-entrant setData below, which would otherwise re-trigger our own hook.
 	const isUpdatingChartRef = useRef(false);
 
+	// Series stack only with series on their own Y axis.
+	const groupOf = useCallback(
+		(seriesIndex: number): string =>
+			config?.series[seriesIndex - 1]?.props.scaleKey ?? PRIMARY_SCALE_KEY,
+		[config],
+	);
+
 	const chartData = useMemo((): uPlot.AlignedData => {
 		if (stack === StackMode.None || !data || data.length < 2) {
 			return data;
 		}
-		const noSeriesHidden = (): boolean => false; // include all series in initial stack
-		return stackSeries(data, noSeriesHidden, stack).data;
-	}, [data, stack]);
+		return stackSeries(
+			data,
+			omitFromStack(stack, groupOf, () => false),
+			stack,
+			groupOf,
+		).data;
+	}, [data, stack, groupOf]);
 
 	const updateStacksInChart = useCallback(
 		(plot: uPlot): void => {
@@ -103,12 +131,11 @@ export function useChartStacking({
 				return;
 			}
 
-			const shouldExcludeSeries = (idx: number): boolean =>
-				isSeriesHidden(plot, idx);
 			const { data: stacked, bands } = stackSeries(
 				unstacked,
-				shouldExcludeSeries,
+				omitFromStack(stack, groupOf, (idx) => isSeriesHidden(plot, idx)),
 				stack,
+				groupOf,
 			);
 
 			plot.delBand(null);
@@ -118,7 +145,7 @@ export function useChartStacking({
 			plot.setData(stacked);
 			isUpdatingChartRef.current = false;
 		},
-		[stack],
+		[stack, groupOf],
 	);
 
 	useLayoutEffect(() => {

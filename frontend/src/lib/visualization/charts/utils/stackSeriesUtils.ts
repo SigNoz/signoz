@@ -1,15 +1,20 @@
 import { StackMode } from 'lib/uPlotV2/config/types';
 import uPlot, { AlignedData } from 'uplot';
 
+const SINGLE_GROUP = (): string => '';
+
 /**
  * Stack data cumulatively (top-down: first series = top, last = bottom).
  * When `omit(seriesIndex)` returns true, that series keeps its raw values and
- * contributes nothing to the total. `None` is a no-op.
+ * contributes nothing to the total. `None` is a no-op. Series stack only with
+ * series `groupOf` puts in the same group (one group per Y axis); the default
+ * is one group.
  */
 export function stackSeries(
 	data: AlignedData,
 	omit: (seriesIndex: number) => boolean,
 	mode: StackMode = StackMode.Normal,
+	groupOf: (seriesIndex: number) => string = SINGLE_GROUP,
 ): { data: AlignedData; bands: uPlot.Band[] } {
 	if (mode === StackMode.None) {
 		return { data, bands: [] };
@@ -25,8 +30,9 @@ export function stackSeries(
 		pointCount,
 		omit,
 		mode,
+		groupOf,
 	});
-	const bands = buildFillBands(valueSeriesCount + 1, omit); // +1 for 1-based series indices
+	const bands = buildFillBands(valueSeriesCount + 1, omit, groupOf); // +1 for 1-based series indices
 
 	return {
 		data: [timeAxis, ...stackedSeries] as AlignedData,
@@ -40,6 +46,7 @@ interface BuildStackedSeriesParams {
 	pointCount: number;
 	omit: (seriesIndex: number) => boolean;
 	mode: StackMode;
+	groupOf: (seriesIndex: number) => string;
 }
 
 /** A column whose participating series sum to 0 has no share to divide, so every slice is 0. */
@@ -57,9 +64,19 @@ function buildStackedSeries({
 	pointCount,
 	omit,
 	mode,
+	groupOf,
 }: BuildStackedSeriesParams): (number | null)[][] {
 	const stackedSeries: (number | null)[][] = Array(valueSeriesCount);
-	const columnTotals = Array(pointCount).fill(0) as number[];
+	const groupTotals = new Map<string, number[]>();
+	const totalsOf = (seriesIndex: number): number[] => {
+		const group = groupOf(seriesIndex);
+		let totals = groupTotals.get(group);
+		if (!totals) {
+			totals = Array(pointCount).fill(0) as number[];
+			groupTotals.set(group, totals);
+		}
+		return totals;
+	};
 
 	for (let seriesIndex = valueSeriesCount; seriesIndex >= 1; seriesIndex--) {
 		const rawValues = data[seriesIndex] as (number | null)[];
@@ -67,6 +84,7 @@ function buildStackedSeries({
 		if (omit(seriesIndex)) {
 			stackedSeries[seriesIndex - 1] = rawValues;
 		} else {
+			const columnTotals = totalsOf(seriesIndex);
 			stackedSeries[seriesIndex - 1] = rawValues.map((rawValue, pointIndex) => {
 				const numericValue = rawValue == null ? 0 : Number(rawValue);
 				return (columnTotals[pointIndex] += numericValue);
@@ -85,6 +103,7 @@ function buildStackedSeries({
 		if (omit(seriesIndex)) {
 			continue;
 		}
+		const columnTotals = totalsOf(seriesIndex);
 		stackedSeries[seriesIndex - 1] = stackedSeries[seriesIndex - 1].map(
 			(value, pointIndex) => toPercent(value as number, columnTotals[pointIndex]),
 		);
@@ -94,12 +113,13 @@ function buildStackedSeries({
 }
 
 /**
- * Bands define fill between consecutive visible series for stacked appearance.
+ * Bands define fill between consecutive visible series of a group for stacked appearance.
  * uPlot format: [upperSeriesIdx, lowerSeriesIdx].
  */
 function buildFillBands(
 	seriesLength: number,
 	omit: (seriesIndex: number) => boolean,
+	groupOf: (seriesIndex: number) => string,
 ): uPlot.Band[] {
 	const bands: uPlot.Band[] = [];
 
@@ -110,7 +130,8 @@ function buildFillBands(
 		const nextVisibleSeriesIndex = findNextVisibleSeriesIndex(
 			seriesLength,
 			seriesIndex,
-			omit,
+			(candidate) =>
+				omit(candidate) || groupOf(candidate) !== groupOf(seriesIndex),
 		);
 		if (nextVisibleSeriesIndex !== -1) {
 			bands.push({ series: [seriesIndex, nextVisibleSeriesIndex] });

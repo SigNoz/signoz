@@ -261,7 +261,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 		});
 	}
 
-	/** Explicit bands win; otherwise a stack fills between consecutive series. */
+	/** Explicit bands win; otherwise a stack fills between consecutive series on the same scale. */
 	private resolveBands(): uPlot.Band[] | undefined {
 		if (this.bands.length > 0) {
 			return this.bands;
@@ -269,11 +269,37 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 		if (this.stackMode === StackMode.None || this.series.length < 2) {
 			return undefined;
 		}
-		return (
-			this.series
-				.slice(0, -1)
+		const bands: uPlot.Band[] = [];
+		this.series.forEach((series, index) => {
+			const nextIndex = this.series.findIndex(
+				(candidate, candidateIndex) =>
+					candidateIndex > index &&
+					candidate.props.scaleKey === series.props.scaleKey,
+			);
+			if (nextIndex !== -1) {
 				// uPlot series are 1-based (index 0 is the timestamp axis).
-				.map((_, index) => ({ series: [index + 1, index + 2] as [number, number] }))
+				bands.push({ series: [index + 1, nextIndex + 1] });
+			}
+		});
+		return bands.length > 0 ? bands : undefined;
+	}
+
+	/** Unit of each value scale, keyed by scale key; the source of truth for tooltips and legends. */
+	getScaleUnits(): Record<string, string> {
+		const units: Record<string, string> = {};
+		Object.values(this.axes).forEach(({ props }) => {
+			if (props.scaleKey !== 'x' && props.yAxisUnit) {
+				units[props.scaleKey] = props.yAxisUnit;
+			}
+		});
+		return units;
+	}
+
+	private hasMultipleValueAxes(): boolean {
+		return (
+			Object.values(this.axes).filter(
+				({ props }) => props.scaleKey !== 'x' && props.show !== false,
+			).length > 1
 		);
 	}
 
@@ -421,11 +447,13 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	getLegendItems(): Record<number, LegendItem> {
 		const { visibleStoredLabels, hiddenStoredLabels, hasActivePreference } =
 			this.getVisibilityResolutionState();
+		const scaleUnits = this.hasMultipleValueAxes() ? this.getScaleUnits() : {};
 
 		return this.series.reduce(
 			(acc, s: UPlotSeriesBuilder, index: number) => {
 				const seriesConfig = s.getConfig();
 				const label = seriesConfig.label ?? '';
+				const unit = scaleUnits[seriesConfig.scale ?? ''];
 				// +1 because uPlot series 0 is x-axis/time; data series are at 1, 2, ... (also matches stored visibility[0]=time, visibility[1]=first data, ...)
 				const seriesIndex = index + 1;
 				const show = resolveSeriesVisibility({
@@ -441,6 +469,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 					color: seriesConfig.stroke,
 					label,
 					show,
+					...(unit && { unit }),
 				};
 
 				return acc;
