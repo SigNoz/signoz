@@ -415,7 +415,7 @@ function QuerySearch({
 		setKeySuggestions([]);
 		debouncedFetchKeySuggestions();
 		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [dataSource, debouncedMetricName]);
+	}, [dataSource, debouncedMetricName, signalSource]);
 
 	// Add a state for tracking editing mode
 	const [editingMode, setEditingMode] = useState<
