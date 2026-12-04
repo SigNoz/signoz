@@ -7,7 +7,6 @@ import {
 	render,
 	screen,
 	userEvent,
-	within,
 } from 'tests/test-utils';
 
 import { LogsSourceSelect } from '../LogsSourceSelect/LogsSourceSelect';
@@ -39,12 +38,11 @@ function SourceSelectProbe(): JSX.Element {
 
 type User = ReturnType<typeof userEvent.setup>;
 
-async function pickSource(user: User, label: string): Promise<void> {
+async function pickSource(user: User, value: string): Promise<void> {
+	await user.click(screen.getByTestId('logs-source-selector-0'));
 	await user.click(
-		within(screen.getByTestId('logs-source-selector-0')).getByRole('combobox'),
+		await screen.findByTestId(`logs-source-selector-0-item-${value}`),
 	);
-	const options = await screen.findAllByText(label);
-	await user.click(options[options.length - 1]);
 }
 
 describe('LogsSourceSelect', () => {
@@ -55,7 +53,7 @@ describe('LogsSourceSelect', () => {
 			FILTER,
 		);
 
-		await pickSource(user, 'Audit');
+		await pickSource(user, 'audit');
 
 		expect(screen.getByTestId('query-source')).toHaveTextContent(
 			TelemetrytypesSourceDTO.audit,
@@ -70,9 +68,9 @@ describe('LogsSourceSelect', () => {
 	it('switches back to the logs source', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<SourceSelectProbe />);
-		await pickSource(user, 'Audit');
+		await pickSource(user, 'audit');
 
-		await pickSource(user, 'Logs');
+		await pickSource(user, 'logs');
 
 		expect(screen.getByTestId('query-source')).toBeEmptyDOMElement();
 		expect(screen.getByTestId('logs-source-selector-0')).toHaveTextContent(
