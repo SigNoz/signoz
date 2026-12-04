@@ -14399,26 +14399,30 @@ export interface SpantypesOtelSpanRefDTO {
 	traceId?: string;
 }
 
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
 export type SpantypesThreadSpanDTOAttributes = { [key: string]: unknown };
 
 /**
- * Always has service.name.
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
  */
 export type SpantypesThreadSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesThreadSpanDTO {
 	/**
 	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
 	 */
 	attributes: SpantypesThreadSpanDTOAttributes;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_name?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_operation?: string;
 	/**
@@ -14428,16 +14432,17 @@ export interface SpantypesThreadSpanDTO {
 	duration_nano: number;
 	/**
 	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
 	 */
 	events: SpantypesEventDTO[];
 	/**
 	 * @type string
-	 * @description Method of an outgoing HTTP call. Omitted when empty.
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_method?: string;
 	/**
 	 * @type string
-	 * @description Host of an outgoing HTTP call. Omitted when empty.
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_url?: string;
 	formattedInput: AiobservabilitytypesInputMessagesDTO;
@@ -14452,17 +14457,17 @@ export interface SpantypesThreadSpanDTO {
 	has_error: boolean;
 	/**
 	 * @type string
-	 * @description Host or server address. Omitted when empty.
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
 	 */
 	http_host?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_method?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_url?: string;
 	/**
@@ -14486,7 +14491,7 @@ export interface SpantypesThreadSpanDTO {
 	references: SpantypesOtelSpanRefDTO[];
 	/**
 	 * @type object
-	 * @description Always has service.name.
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
 	 */
 	resource: SpantypesThreadSpanDTOResource;
 	/**
@@ -14495,7 +14500,7 @@ export interface SpantypesThreadSpanDTO {
 	 */
 	response_status_code: string;
 	/**
-	 * @description Instrumentation scope. Omitted when empty.
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
 	 */
 	scope?: SpantypesScopeDTO;
 	/**
@@ -14523,7 +14528,7 @@ export interface SpantypesThreadSpanDTO {
 	trace_id: string;
 	/**
 	 * @type string
-	 * @description W3C trace state. Omitted when empty.
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
 	 */
 	trace_state?: string;
 }
@@ -14543,26 +14548,30 @@ export interface SpantypesGettableTraceThreadDTO {
 	spans: SpantypesThreadSpanDTO[];
 }
 
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
 export type SpantypesWaterfallSpanDTOAttributes = { [key: string]: unknown };
 
 /**
- * Always has service.name.
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
  */
 export type SpantypesWaterfallSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesWaterfallSpanDTO {
 	/**
 	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
 	 */
 	attributes: SpantypesWaterfallSpanDTOAttributes;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_name?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_operation?: string;
 	/**
@@ -14572,16 +14581,17 @@ export interface SpantypesWaterfallSpanDTO {
 	duration_nano: number;
 	/**
 	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
 	 */
 	events: SpantypesEventDTO[];
 	/**
 	 * @type string
-	 * @description Method of an outgoing HTTP call. Omitted when empty.
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_method?: string;
 	/**
 	 * @type string
-	 * @description Host of an outgoing HTTP call. Omitted when empty.
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_url?: string;
 	/**
@@ -14605,17 +14615,17 @@ export interface SpantypesWaterfallSpanDTO {
 	has_error: boolean;
 	/**
 	 * @type string
-	 * @description Host or server address. Omitted when empty.
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
 	 */
 	http_host?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_method?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_url?: string;
 	/**
@@ -14648,7 +14658,7 @@ export interface SpantypesWaterfallSpanDTO {
 	references: SpantypesOtelSpanRefDTO[];
 	/**
 	 * @type object
-	 * @description Always has service.name.
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
 	 */
 	resource: SpantypesWaterfallSpanDTOResource;
 	/**
@@ -14657,7 +14667,7 @@ export interface SpantypesWaterfallSpanDTO {
 	 */
 	response_status_code: string;
 	/**
-	 * @description Instrumentation scope. Omitted when empty.
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
 	 */
 	scope?: SpantypesScopeDTO;
 	/**
@@ -14694,7 +14704,7 @@ export interface SpantypesWaterfallSpanDTO {
 	trace_id: string;
 	/**
 	 * @type string
-	 * @description W3C trace state. Omitted when empty.
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
 	 */
 	trace_state?: string;
 }
@@ -14851,26 +14861,30 @@ export interface SpantypesSameNameSiblingStatsDTO {
 	spanCount: number;
 }
 
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
 export type SpantypesSpanDTOAttributes = { [key: string]: unknown };
 
 /**
- * Always has service.name.
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
  */
 export type SpantypesSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesSpanDTO {
 	/**
 	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
 	 */
 	attributes: SpantypesSpanDTOAttributes;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_name?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_operation?: string;
 	/**
@@ -14880,16 +14894,17 @@ export interface SpantypesSpanDTO {
 	duration_nano: number;
 	/**
 	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
 	 */
 	events: SpantypesEventDTO[];
 	/**
 	 * @type string
-	 * @description Method of an outgoing HTTP call. Omitted when empty.
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_method?: string;
 	/**
 	 * @type string
-	 * @description Host of an outgoing HTTP call. Omitted when empty.
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_url?: string;
 	/**
@@ -14898,17 +14913,17 @@ export interface SpantypesSpanDTO {
 	has_error: boolean;
 	/**
 	 * @type string
-	 * @description Host or server address. Omitted when empty.
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
 	 */
 	http_host?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_method?: string;
 	/**
 	 * @type string
-	 * @description Omitted when empty.
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_url?: string;
 	/**
@@ -14932,7 +14947,7 @@ export interface SpantypesSpanDTO {
 	references: SpantypesOtelSpanRefDTO[];
 	/**
 	 * @type object
-	 * @description Always has service.name.
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
 	 */
 	resource: SpantypesSpanDTOResource;
 	/**
@@ -14941,7 +14956,7 @@ export interface SpantypesSpanDTO {
 	 */
 	response_status_code: string;
 	/**
-	 * @description Instrumentation scope. Omitted when empty.
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
 	 */
 	scope?: SpantypesScopeDTO;
 	/**
@@ -14969,7 +14984,7 @@ export interface SpantypesSpanDTO {
 	trace_id: string;
 	/**
 	 * @type string
-	 * @description W3C trace state. Omitted when empty.
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
 	 */
 	trace_state?: string;
 }
@@ -15035,9 +15050,6 @@ export interface SpantypesSpanItemDTO {
 	 * @description Where the query's search() text was found, up to three places. Omitted when the query has no search().
 	 */
 	matches?: SpantypesSpanTextMatchDTO[];
-	/**
-	 * @description service.name and the selected resource attributes, the selected attributes, no events, and an optional key such as http_method only when selected.
-	 */
 	span: SpantypesSpanDTO;
 	treeStats: SpantypesSpanTreeStatsDTO;
 	/**
