@@ -39,6 +39,10 @@ jest.mock('container/TopNav/DateTimeSelectionV2', () => ({
 	__esModule: true,
 	default: (): JSX.Element => <div data-testid="time-selection" />,
 }));
+jest.mock('container/TopNav/AutoRefreshV2/AutoRefreshTicker', () => ({
+	__esModule: true,
+	default: (): JSX.Element => <div data-testid="auto-refresh-ticker" />,
+}));
 jest.mock(
 	'../../PanelsAndSectionsLayout/Panel/PanelTypeSelectionModal/PanelTypeSelectionModal',
 	() => ({ __esModule: true, default: (): null => null }),
@@ -140,6 +144,20 @@ describe('DashboardPageToolbar - controls', () => {
 
 		expect(screen.queryByTestId('time-selection')).not.toBeInTheDocument();
 		expect(screen.getByTestId('variables-bar')).not.toBeVisible();
+	});
+
+	it('keeps the auto-refresh timer when the host hides only the time range', () => {
+		renderToolbar({ controls: { toolbar: { timeRange: false } } });
+
+		expect(screen.getByTestId('auto-refresh-ticker')).toBeInTheDocument();
+	});
+
+	it('drops the auto-refresh timer when the host hides it with the time range', () => {
+		renderToolbar({
+			controls: { toolbar: { timeRange: false, autoRefresh: false } },
+		});
+
+		expect(screen.queryByTestId('auto-refresh-ticker')).not.toBeInTheDocument();
 	});
 
 	it('hides the whole toolbar when the host turns every row off', () => {

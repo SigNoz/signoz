@@ -7,6 +7,7 @@ import type {
 	DashboardtypesJSONPatchOperationDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { resolveDashboardImage } from 'pages/DashboardPage/DashboardContainer/dashboardIcons';
+import AutoRefreshTicker from 'container/TopNav/AutoRefreshV2/AutoRefreshTicker';
 import DateTimeSelectionV2 from 'container/TopNav/DateTimeSelectionV2';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 import { useDashboardLockPermission } from 'hooks/dashboards/useDashboardLockPermission';
@@ -218,13 +219,16 @@ function DashboardPageToolbar(props: DashboardPageToolbarProps): JSX.Element {
 			    variables bar's content wraps around it); the variables bar
 			    collapses to one line and, when expanded, wraps full-width under it. */}
 			<div className={styles.toolbarRow}>
-				{toolbarControls.timeRange && (
+				{toolbarControls.timeRange ? (
 					<div className={styles.timeCluster}>
 						<DateTimeSelectionV2
 							showAutoRefresh={toolbarControls.autoRefresh}
 							hideShareModal
 						/>
 					</div>
+				) : (
+					// The picker owns the auto-refresh timer; a host that hides the picker alone keeps it ticking.
+					toolbarControls.autoRefresh && <AutoRefreshTicker />
 				)}
 				{/* Mounted even when hidden: the selectors seed and auto-select the values panels query with. */}
 				<div hidden={!toolbarControls.variables}>
