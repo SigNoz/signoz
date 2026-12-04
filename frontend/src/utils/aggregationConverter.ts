@@ -81,8 +81,8 @@ export function convertAggregationsToBaseAutocompleteData(
 }
 
 /**
- * Enhanced function that uses createAggregation to parse aggregations first
- * then converts them to BaseAutocompleteData format for OrderByFilter
+ * Uses createAggregation to parse aggregations first, then converts them to
+ * BaseAutocompleteData format for OrderByFilter
  */
 export function getParsedAggregationOptionsForOrderBy(
 	query: {
