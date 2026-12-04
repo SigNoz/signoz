@@ -14,7 +14,7 @@ import {
 	getKafkaTableRequest,
 	getKafkaTableRows,
 } from '../kafkaTableQuery';
-import { KafkaSpanKind, KafkaTableSpec } from '../kafkaTableQuery.types';
+import { KafkaSpanKind, KafkaTableSpec } from '../types';
 import { getDetailTableSpec, getOverviewTableSpec } from '../kafkaTableSpecs';
 
 const { group, aggregation } = Querybuildertypesv5ColumnTypeDTO;

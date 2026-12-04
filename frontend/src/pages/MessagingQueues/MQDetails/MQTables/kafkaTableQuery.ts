@@ -24,7 +24,9 @@ import {
 	KafkaMetricJoin,
 	KafkaTableSpec,
 	KafkaValueColumn,
-} from './kafkaTableQuery.types';
+	ReadAggregation,
+	SpanAggregation,
+} from './types';
 
 const SPAN_QUERY = 'A';
 const METRIC_QUERY = 'B';
@@ -38,14 +40,6 @@ const GROUP_COLUMN_KEYS: Record<KafkaGroupColumn, string> = {
 	service_instance_id: 'service.instance.id',
 };
 
-type SpanAggregation =
-	| 'p99'
-	| 'count'
-	| 'errors'
-	| 'rate'
-	| 'avgBodySize'
-	| 'bodySizeRate';
-
 const SPAN_AGGREGATION_EXPRESSIONS: Record<SpanAggregation, string> = {
 	p99: 'p99(duration_nano)',
 	count: 'count()',
@@ -55,32 +49,42 @@ const SPAN_AGGREGATION_EXPRESSIONS: Record<SpanAggregation, string> = {
 	bodySizeRate: 'rate_sum(messaging.message.body.size)',
 };
 
-type ReadAggregation = (aggregation: SpanAggregation) => number;
-
-const getErrorPercentage = (read: ReadAggregation): number => {
-	const count = read('count');
-	return count ? (read('errors') * 100) / count : 0;
+const getErrorPercentage = (readAggregation: ReadAggregation): number => {
+	const count = readAggregation('count');
+	return count ? (readAggregation('errors') * 100) / count : 0;
 };
 
 const VALUE_COLUMNS: Record<
 	KafkaValueColumn,
-	{ aggregations: SpanAggregation[]; read: (read: ReadAggregation) => number }
+	{
+		aggregations: SpanAggregation[];
+		read: (readAggregation: ReadAggregation) => number;
+	}
 > = {
-	p99: { aggregations: ['p99'], read: (read) => read('p99') / NS_PER_MS },
+	p99: {
+		aggregations: ['p99'],
+		read: (readAggregation) => readAggregation('p99') / NS_PER_MS,
+	},
 	error_rate: { aggregations: ['count', 'errors'], read: getErrorPercentage },
 	error_percentage: {
 		aggregations: ['count', 'errors'],
 		read: getErrorPercentage,
 	},
-	throughput: { aggregations: ['rate'], read: (read) => read('rate') },
-	ingestion_rate: { aggregations: ['rate'], read: (read) => read('rate') },
+	throughput: {
+		aggregations: ['rate'],
+		read: (readAggregation) => readAggregation('rate'),
+	},
+	ingestion_rate: {
+		aggregations: ['rate'],
+		read: (readAggregation) => readAggregation('rate'),
+	},
 	avg_msg_size: {
 		aggregations: ['avgBodySize'],
-		read: (read) => read('avgBodySize'),
+		read: (readAggregation) => readAggregation('avgBodySize'),
 	},
 	byte_rate: {
 		aggregations: ['bodySizeRate'],
-		read: (read) => read('bodySizeRate'),
+		read: (readAggregation) => readAggregation('bodySizeRate'),
 	},
 };
 
@@ -232,10 +236,13 @@ export const getKafkaTableRows = (
 				toGroupText(row[groupIndexes[index]]),
 			]),
 		) as Record<KafkaGroupColumn, string>;
-		const read: ReadAggregation = (aggregation) =>
+		const readAggregation: ReadAggregation = (aggregation) =>
 			toFiniteNumber(row[aggregationIndexes[aggregations.indexOf(aggregation)]]);
 		const values = Object.fromEntries(
-			spec.values.map((column) => [column, VALUE_COLUMNS[column].read(read)]),
+			spec.values.map((column) => [
+				column,
+				VALUE_COLUMNS[column].read(readAggregation),
+			]),
 		);
 		const joined =
 			metricJoin &&

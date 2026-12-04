@@ -11,7 +11,7 @@ import { getScalarResults } from 'pages/DashboardPage/DashboardContainer/queryV5
 import { RowData } from 'pages/MessagingQueues/MessagingQueuesUtils';
 
 import { getKafkaTableRequest, getKafkaTableRows } from './kafkaTableQuery';
-import { KafkaTableSpec } from './kafkaTableQuery.types';
+import { KafkaTableSpec } from './types';
 
 interface UseKafkaTableRowsArgs {
 	spec: KafkaTableSpec;

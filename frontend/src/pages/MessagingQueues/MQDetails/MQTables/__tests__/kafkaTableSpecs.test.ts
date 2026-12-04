@@ -15,7 +15,7 @@ import {
 } from 'pages/MessagingQueues/MessagingQueuesUtils';
 
 import { getKafkaTableRequest } from '../kafkaTableQuery';
-import { KafkaTableSpec } from '../kafkaTableQuery.types';
+import { KafkaTableSpec } from '../types';
 import { getDetailTableSpec, getOverviewTableSpec } from '../kafkaTableSpecs';
 
 const { asc, desc } = Querybuildertypesv5OrderDirectionDTO;

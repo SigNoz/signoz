@@ -7,7 +7,7 @@ import {
 	SelectedTimelineQuery,
 } from 'pages/MessagingQueues/MessagingQueuesUtils';
 
-import { KafkaSpanKind, KafkaTableSpec } from './kafkaTableQuery.types';
+import { KafkaSpanKind, KafkaTableSpec } from './types';
 
 const { asc, desc } = Querybuildertypesv5OrderDirectionDTO;
 

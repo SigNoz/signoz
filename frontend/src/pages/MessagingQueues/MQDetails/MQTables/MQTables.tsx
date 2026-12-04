@@ -30,7 +30,7 @@ import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
 
 import { formatKafkaValueCell, getKafkaTableColumns } from './kafkaTableQuery';
-import { KafkaTableSpec } from './kafkaTableQuery.types';
+import { KafkaTableSpec } from './types';
 import { useKafkaTableRows } from './useKafkaTableRows';
 
 import './MQTables.styles.scss';

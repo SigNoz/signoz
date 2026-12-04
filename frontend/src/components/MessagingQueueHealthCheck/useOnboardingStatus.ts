@@ -5,14 +5,15 @@ import type {
 	RenderErrorResponseDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
+import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
+import { getScalarResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
+import { MessagingQueueHealthCheckService } from 'pages/MessagingQueues/MessagingQueuesUtils';
+
 import {
 	getOnboardingChecks,
 	getOnboardingStatusRequest,
 	OnboardingCheck,
-} from 'components/MessagingQueueHealthCheck/onboardingStatusQuery';
-import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { getScalarResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
-import { MessagingQueueHealthCheckService } from 'pages/MessagingQueues/MessagingQueuesUtils';
+} from './onboardingStatusQuery';
 
 const CHECK_WINDOW_MS = 15 * 60 * 1000;
 

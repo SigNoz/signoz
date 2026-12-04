@@ -31,15 +31,15 @@ const KAFKA_SPANS_QUERY = 'B';
 const TELEMETRY_INGESTION = 'telemetry ingestion';
 const NO_DATA_MESSAGE = 'No data available in the given time range';
 
-const notPresent = (attribute: string): SpanCheck => ({
+const getPresenceCheck = (attribute: string): SpanCheck => ({
 	attribute,
 	condition: `${attribute} EXISTS`,
 	errorMessage: `${attribute} attribute is not present in your spans`,
 });
 
 const DESTINATION_CHECKS = [
-	notPresent('messaging.destination.name'),
-	notPresent('messaging.destination.partition.id'),
+	getPresenceCheck('messaging.destination.name'),
+	getPresenceCheck('messaging.destination.partition.id'),
 ];
 
 const PRODUCER_CHECKS: SpanCheck[] = [
@@ -58,10 +58,10 @@ const CONSUMER_CHECKS: SpanCheck[] = [
 		errorMessage: 'check if your consumer spans has kind=5 as attribute',
 	},
 	...DESTINATION_CHECKS,
-	notPresent('messaging.kafka.consumer.group'),
-	notPresent('messaging.message.body.size'),
-	notPresent('messaging.client_id'),
-	notPresent('service.instance.id'),
+	getPresenceCheck('messaging.kafka.consumer.group'),
+	getPresenceCheck('messaging.message.body.size'),
+	getPresenceCheck('messaging.client_id'),
+	getPresenceCheck('service.instance.id'),
 ];
 
 /**

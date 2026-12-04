@@ -45,3 +45,13 @@ export interface KafkaTableSpec {
 	};
 	metricJoin?: KafkaMetricJoin;
 }
+
+export type SpanAggregation =
+	| 'p99'
+	| 'count'
+	| 'errors'
+	| 'rate'
+	| 'avgBodySize'
+	| 'bodySizeRate';
+
+export type ReadAggregation = (aggregation: SpanAggregation) => number;

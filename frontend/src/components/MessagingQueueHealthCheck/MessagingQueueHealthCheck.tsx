@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from 'antd';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import cx from 'classnames';
-import { useOnboardingStatus } from 'hooks/messagingQueue/useOnboardingStatus';
 import { Bolt, FolderTree } from '@signozhq/icons';
 import { MessagingQueueHealthCheckService } from 'pages/MessagingQueues/MessagingQueuesUtils';
 
 import AttributeCheckList from './AttributeCheckList';
+import { useOnboardingStatus } from './useOnboardingStatus';
 
 import './MessagingQueueHealthCheck.styles.scss';
 
