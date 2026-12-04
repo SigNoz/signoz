@@ -28,7 +28,7 @@ const PRODUCERS_OVERVIEW: KafkaTableSpec = {
 		metricName: 'kafka.producer.byte-rate',
 		column: 'byte_rate',
 		labels: { service_name: 'service.name', topic: 'topic' },
-		missingValue: 0,
+		missingValue: 'n/a',
 	},
 };
 
