@@ -1,5 +1,6 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 /* eslint-disable sonarjs/no-identical-functions */
+import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { convertFiltersToExpression } from 'components/QueryBuilderV2/utils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
@@ -287,7 +288,7 @@ export function createAggregation(
 		];
 	}
 
-	// A heatmap buckets the field the user names; count() would be rejected as one.
+	// A heatmap or distribution buckets the field the user names; count() would be rejected as one.
 	// Elsewhere a field is not an aggregation, so it falls back to count().
 	const isDistributionField = aggregatesDistributionField(
 		panelType,
@@ -342,6 +343,9 @@ export function convertBuilderQueriesToV5(
 					spec = {
 						name: queryName,
 						signal: 'logs' as const,
+						...(queryData.source === TelemetrytypesSourceDTO.audit && {
+							source: TelemetrytypesSourceDTO.audit,
+						}),
 						...baseSpec,
 						aggregations: aggregations as LogAggregation[],
 					};
