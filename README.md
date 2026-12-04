@@ -155,6 +155,10 @@ Run SigNoz in your own infrastructure with Foundry, Docker, Kubernetes, or Linux
 
 [**Foundry**](https://github.com/SigNoz/foundry) · [**Docker**](https://signoz.io/docs/install/docker/) · [**Kubernetes**](https://signoz.io/docs/install/kubernetes/) · [**Linux**](https://signoz.io/docs/install/linux/)
 
+You can also deploy it on your own server with Appdonia:
+
+[![Deploy on Appdonia](https://appdonia.com/images/badges/deploy-on-appdonia.svg)](https://appdonia.com/self-host/signoz)
+
 #### Send data
 
 Instrument applications and infrastructure with OpenTelemetry, Prometheus, language SDKs, and integrations.
