@@ -3,6 +3,8 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import setLocalStorageKey from 'api/browser/localstorage/set';
+import { LOCALSTORAGE } from 'constants/localStorage';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
@@ -206,12 +208,15 @@ export const auditLogsMocks = defineStoryMocks({
 		reduxState: timeRangeState(),
 	}),
 	effect: ({ format, maxLines, fontSize, filtersPanel }) => {
-		useAuditLogsOptionsStore.setState({
-			format: format === 'raw' || format === 'list' ? format : 'table',
-			maxLines,
-			fontSize,
-			showQuickFilters: filtersPanel,
-		});
+		useAuditLogsOptionsStore.setState({ showQuickFilters: filtersPanel });
+		setLocalStorageKey(
+			LOCALSTORAGE.AUDIT_LOGS_LIST_OPTIONS,
+			JSON.stringify({
+				format: format === 'raw' || format === 'list' ? format : 'table',
+				maxLines,
+				fontSize,
+			}),
+		);
 	},
 });
 

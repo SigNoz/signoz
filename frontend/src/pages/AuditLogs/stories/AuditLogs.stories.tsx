@@ -4,7 +4,10 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
 import AuditLogs from '..';
 import { type AuditLogsArgs, auditLogsMocks } from './AuditLogs.stories.mocks';
-import { openAuditLogDetails } from './__story_mockdata__/auditLogs.play';
+import {
+	openAuditLogDetails,
+	openEditColumns,
+} from './__story_mockdata__/auditLogs.play';
 
 const pageStory = storyMocks(auditLogsMocks, { layout: 'app' });
 
@@ -78,4 +81,9 @@ export const LinkedLog: Story = {
 /** A row open in the drawer. */
 export const DetailsDrawer: Story = {
 	play: openAuditLogDetails,
+};
+
+/** The Edit columns drawer open. */
+export const EditColumnsOpen: Story = {
+	play: openEditColumns,
 };

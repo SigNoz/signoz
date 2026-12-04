@@ -1,8 +1,12 @@
-import { getBodyDisplay } from 'lib/logs/logBody';
+import { upperFirst } from 'lodash-es';
+import { getLogFieldValue } from 'lib/logs/flatLogData';
 import { getRowBackgroundColor } from 'components/Logs/LogStateIndicator/getRowBackgroundColor';
 import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 
+import { TelemetryFieldKey } from 'api/v5/v5';
+import { IField } from 'types/api/logs/fields';
 import { ILog } from 'types/api/logs/log';
+import { coerceToString } from 'utils/stringUtils';
 
 import { AuditLog, AuditOutcome, AuditPrincipalType } from './types';
 
@@ -39,29 +43,21 @@ export function isServiceAccount(log: AuditLog): boolean {
 	);
 }
 
-export function getEventName(log: AuditLog): string {
-	return log.event_name || EMPTY_VALUE;
+export function getAuditFieldDisplay(
+	log: AuditLog,
+	name: string,
+	isBodyJsonEnabled: boolean,
+): string {
+	const value = getLogFieldValue(asLogRow(log), name, isBodyJsonEnabled);
+	return value === undefined || value === null
+		? EMPTY_VALUE
+		: coerceToString(value);
 }
 
-export function getResourceName(log: AuditLog): string {
-	return log.resource['signoz.resource.kind'] || EMPTY_VALUE;
+export function toRawFields(columns: TelemetryFieldKey[]): IField[] {
+	return columns.map(({ name }) => ({ name, type: '', dataType: '' }));
 }
 
-export function getResourceId(log: AuditLog): string {
-	return log.resource['signoz.resource.id'] || EMPTY_VALUE;
-}
-
-export function truncateId(id: string, head = 4, tail = 4): string {
-	if (id === EMPTY_VALUE || id.length <= head + tail + 1) {
-		return id;
-	}
-	return `${id.slice(0, head)}…${id.slice(-tail)}`;
-}
-
-export function getBody(log: AuditLog): string {
-	return getBodyDisplay(log.body) || EMPTY_VALUE;
-}
-
-export function getVerb(log: AuditLog): string {
-	return log.attributes['signoz.audit.verb'] || EMPTY_VALUE;
+export function getColumnHeader(fieldName: string): string {
+	return fieldName.split(/[._]/).filter(Boolean).map(upperFirst).join(' ');
 }

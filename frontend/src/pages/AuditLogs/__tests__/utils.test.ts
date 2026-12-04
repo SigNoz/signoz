@@ -5,16 +5,10 @@ import { AuditOutcome, AuditPrincipalType } from '../types';
 import {
 	asLogRow,
 	EMPTY_VALUE,
-	getBody,
-	getEventName,
 	getOutcome,
 	getPrincipalEmail,
-	getResourceId,
-	getResourceName,
 	getRowHoverColor,
-	getVerb,
 	isServiceAccount,
-	truncateId,
 } from '../utils';
 import { buildAuditLog } from './auditLogFixture';
 
@@ -25,33 +19,17 @@ describe('utils', () => {
 
 			expect(getOutcome(log)).toBe(AuditOutcome.SUCCESS);
 			expect(getPrincipalEmail(log)).toBe('alice@acme.com');
-			expect(getEventName(log)).toBe('signoz.audit.create');
-			expect(getResourceName(log)).toBe('dashboard');
-			expect(getResourceId(log)).toBe('dash-001-abcdef-123456');
-			expect(getVerb(log)).toBe('create');
-			expect(getBody(log)).toBe(
-				'alice@acme.com (user-001) created dashboard (dash-001)',
-			);
 		});
 
 		it('fall back to the empty marker when a value is missing', () => {
 			const log = buildAuditLog({
-				event_name: '',
-				body: '',
 				attributes: {
 					...buildAuditLog().attributes,
 					'signoz.principal.email': undefined,
-					'signoz.audit.verb': '',
 				},
-				resource: { 'service.name': 'signoz' },
 			});
 
 			expect(getPrincipalEmail(log)).toBe(EMPTY_VALUE);
-			expect(getEventName(log)).toBe(EMPTY_VALUE);
-			expect(getResourceName(log)).toBe(EMPTY_VALUE);
-			expect(getResourceId(log)).toBe(EMPTY_VALUE);
-			expect(getVerb(log)).toBe(EMPTY_VALUE);
-			expect(getBody(log)).toBe(EMPTY_VALUE);
 		});
 	});
 
@@ -69,28 +47,6 @@ describe('utils', () => {
 			});
 
 			expect(isServiceAccount(log)).toBe(expected);
-		});
-	});
-
-	describe('truncateId', () => {
-		it('keeps the first and last four characters of a long id', () => {
-			expect(truncateId('abcdefghijklmnop')).toBe('abcd…mnop');
-		});
-
-		it('leaves an id of head + tail + 1 characters untouched', () => {
-			expect(truncateId('123456789')).toBe('123456789');
-		});
-
-		it('truncates an id one character past that boundary', () => {
-			expect(truncateId('1234567890')).toBe('1234…7890');
-		});
-
-		it('leaves the empty marker untouched', () => {
-			expect(truncateId(EMPTY_VALUE)).toBe(EMPTY_VALUE);
-		});
-
-		it('honours custom head and tail lengths', () => {
-			expect(truncateId('abcdefghijklmnop', 2, 3)).toBe('ab…nop');
 		});
 	});
 

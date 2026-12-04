@@ -5,8 +5,35 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
-import { useAuditLogsOptionsStore } from '../../store/useAuditLogsOptionsStore';
+import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
+
+import { useAuditLogsFormatting } from '../../hooks/useAuditLogsFormatting';
 import { OptionsMenu } from '../OptionsMenu';
+
+const mockFormatting: {
+	format: LogViewMode;
+	maxLines: number;
+	fontSize: FontSize;
+} = { format: 'table', maxLines: 1, fontSize: FontSize.SMALL };
+type AuditLogsFormatting = ReturnType<typeof useAuditLogsFormatting>;
+const mockSetFormat = jest.fn() as jest.MockedFunction<
+	AuditLogsFormatting['setFormat']
+>;
+const mockSetMaxLines = jest.fn() as jest.MockedFunction<
+	AuditLogsFormatting['setMaxLines']
+>;
+const mockSetFontSize = jest.fn() as jest.MockedFunction<
+	AuditLogsFormatting['setFontSize']
+>;
+
+jest.mock('../../hooks/useAuditLogsFormatting', () => ({
+	useAuditLogsFormatting: (): AuditLogsFormatting => ({
+		...mockFormatting,
+		setFormat: mockSetFormat,
+		setMaxLines: mockSetMaxLines,
+		setFontSize: mockSetFontSize,
+	}),
+}));
 
 async function openMenu(
 	user: ReturnType<typeof userEvent.setup>,
@@ -17,7 +44,8 @@ async function openMenu(
 }
 
 beforeEach(() => {
-	useAuditLogsOptionsStore.setState({ format: 'table', maxLines: 1 });
+	jest.clearAllMocks();
+	Object.assign(mockFormatting, { format: 'table', maxLines: 1 });
 });
 
 describe('OptionsMenu', () => {
@@ -33,7 +61,7 @@ describe('OptionsMenu', () => {
 
 	it('marks the stored format as selected', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		useAuditLogsOptionsStore.setState({ format: 'raw' });
+		mockFormatting.format = 'raw';
 
 		await openMenu(user);
 
@@ -50,14 +78,12 @@ describe('OptionsMenu', () => {
 		'stores the %s format when it is chosen',
 		async (key, expected) => {
 			const user = userEvent.setup(NO_DELAY_USER_EVENT);
-			useAuditLogsOptionsStore.setState({
-				format: key === 'table' ? 'raw' : 'table',
-			});
+			mockFormatting.format = key === 'table' ? 'raw' : 'table';
 			await openMenu(user);
 
 			await user.click(screen.getByTestId(`format-option-${key}`));
 
-			expect(useAuditLogsOptionsStore.getState().format).toBe(expected);
+			expect(mockSetFormat).toHaveBeenCalledWith(expected);
 		},
 	);
 
@@ -68,27 +94,25 @@ describe('OptionsMenu', () => {
 		await user.click(screen.getByTestId('max-lines-more'));
 		await user.click(screen.getByTestId('max-lines-more'));
 
-		expect(useAuditLogsOptionsStore.getState().maxLines).toBe(3);
+		expect(mockSetMaxLines).toHaveBeenLastCalledWith(3);
 	});
 
 	it('lowers the max lines per row but not below one', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		useAuditLogsOptionsStore.setState({ maxLines: 2 });
+		mockFormatting.maxLines = 2;
 		await openMenu(user);
 
 		await user.click(screen.getByTestId('max-lines-fewer'));
 		await user.click(screen.getByTestId('max-lines-fewer'));
 
-		expect(useAuditLogsOptionsStore.getState().maxLines).toBe(1);
+		expect(mockSetMaxLines).toHaveBeenLastCalledWith(1);
 	});
 
-	it('does not offer to edit columns', async () => {
+	it('offers to edit columns in the Column format', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		await openMenu(user);
 
-		expect(
-			screen.queryByTestId('periscope-btn-edit-columns'),
-		).not.toBeInTheDocument();
+		expect(screen.getByTestId('periscope-btn-edit-columns')).toBeInTheDocument();
 	});
 });

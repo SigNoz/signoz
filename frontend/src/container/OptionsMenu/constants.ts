@@ -22,6 +22,7 @@ export const SOURCE_PAGE_SIGNAL: Record<
 	[SavedviewtypesSourceDTO.logs]: DataSource.LOGS,
 	[SavedviewtypesSourceDTO.traces]: DataSource.TRACES,
 	[SavedviewtypesSourceDTO.ai_observability]: DataSource.TRACES,
+	[SavedviewtypesSourceDTO.audit]: DataSource.LOGS,
 };
 
 export const EXCLUDED_COLUMNS: Record<DataSource, string[]> = {
@@ -47,6 +48,58 @@ export const defaultLogsSelectedColumns: TelemetryFieldKey[] = [
 	},
 ];
 
+export const defaultAuditLogsSelectedColumns: TelemetryFieldKey[] = [
+	{
+		name: 'timestamp',
+		signal: 'logs',
+		fieldContext: 'log',
+		fieldDataType: '',
+		isIndexed: false,
+	},
+	{
+		name: 'signoz.principal.email',
+		signal: 'logs',
+		fieldContext: 'attribute',
+		fieldDataType: 'string',
+		isIndexed: false,
+	},
+	{
+		name: 'event_name',
+		signal: 'logs',
+		fieldContext: 'log',
+		fieldDataType: 'string',
+		isIndexed: false,
+	},
+	{
+		name: 'signoz.resource.kind',
+		signal: 'logs',
+		fieldContext: 'resource',
+		fieldDataType: 'string',
+		isIndexed: false,
+	},
+	{
+		name: 'signoz.resource.id',
+		signal: 'logs',
+		fieldContext: 'resource',
+		fieldDataType: 'string',
+		isIndexed: false,
+	},
+	{
+		name: 'signoz.audit.outcome',
+		signal: 'logs',
+		fieldContext: 'attribute',
+		fieldDataType: 'string',
+		isIndexed: false,
+	},
+	{
+		name: 'body',
+		signal: 'logs',
+		fieldContext: 'log',
+		fieldDataType: 'string',
+		isIndexed: false,
+	},
+];
+
 // Names that must always be present in logs selectColumns (writer invariant).
 const LOGS_REQUIRED_COLUMN_NAMES = defaultLogsSelectedColumns.map(
 	(c) => c.name,
@@ -58,6 +111,16 @@ const LOGS_REQUIRED_COLUMN_NAMES = defaultLogsSelectedColumns.map(
 export const LOGS_REQUIRED_COLUMNS = defaultLogsSelectedColumns.map((c) =>
 	buildCompositeKey(c.name, c.fieldContext),
 );
+
+const AUDIT_LOGS_REQUIRED_COLUMN_NAMES = [
+	'timestamp',
+	'body',
+	'signoz.audit.outcome',
+];
+
+export const AUDIT_LOGS_REQUIRED_COLUMNS = defaultAuditLogsSelectedColumns
+	.filter((c) => AUDIT_LOGS_REQUIRED_COLUMN_NAMES.includes(c.name))
+	.map((c) => buildCompositeKey(c.name, c.fieldContext, c.fieldDataType));
 
 // Drop composite-key duplicates (never legitimate — they only come from
 // corrupted state). Returns the same array reference when nothing to dedupe.
@@ -80,23 +143,43 @@ export function dedupeColumnsByCompositeKey(
 
 // Logs selectColumns invariant: no composite-key duplicates, and body +
 // timestamp always present. Applied at loader + writer boundaries.
-export function ensureLogsRequiredColumns(
+function ensureRequiredColumns(
 	columns: TelemetryFieldKey[],
+	requiredNames: string[],
+	defaults: TelemetryFieldKey[],
 ): TelemetryFieldKey[] {
 	const deduped = dedupeColumnsByCompositeKey(columns);
-	const missing = LOGS_REQUIRED_COLUMN_NAMES.filter(
+	const missing = requiredNames.filter(
 		(name) => !deduped.some((c) => c.name === name),
 	);
 	if (missing.length === 0) {
 		return deduped;
 	}
-	const defaultsByName = new Map(
-		defaultLogsSelectedColumns.map((c) => [c.name, c]),
-	);
+	const defaultsByName = new Map(defaults.map((c) => [c.name, c]));
 	const prepended = missing
 		.map((name) => defaultsByName.get(name))
 		.filter((c): c is TelemetryFieldKey => c !== undefined);
 	return [...prepended, ...deduped];
+}
+
+export function ensureLogsRequiredColumns(
+	columns: TelemetryFieldKey[],
+): TelemetryFieldKey[] {
+	return ensureRequiredColumns(
+		columns,
+		LOGS_REQUIRED_COLUMN_NAMES,
+		defaultLogsSelectedColumns,
+	);
+}
+
+export function ensureAuditLogsRequiredColumns(
+	columns: TelemetryFieldKey[],
+): TelemetryFieldKey[] {
+	return ensureRequiredColumns(
+		columns,
+		AUDIT_LOGS_REQUIRED_COLUMN_NAMES,
+		defaultAuditLogsSelectedColumns,
+	);
 }
 
 export const defaultTraceSelectedColumns: TelemetryFieldKey[] = [
