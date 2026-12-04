@@ -13277,16 +13277,16 @@ components:
           type: string
       required:
       - span_id
+      - trace_id
       - parent_span_id
-      - duration_nano
-      - has_error
       - name
       - kind_string
+      - time_unix
+      - duration_nano
+      - has_error
       - status_code_string
       - status_message
       - response_status_code
-      - trace_id
-      - time_unix
       - resource
       - attributes
       - events
@@ -13664,16 +13664,16 @@ components:
           type: string
       required:
       - span_id
+      - trace_id
       - parent_span_id
-      - duration_nano
-      - has_error
       - name
       - kind_string
+      - time_unix
+      - duration_nano
+      - has_error
       - status_code_string
       - status_message
       - response_status_code
-      - trace_id
-      - time_unix
       - resource
       - attributes
       - events
@@ -13911,16 +13911,16 @@ components:
           type: string
       required:
       - span_id
+      - trace_id
       - parent_span_id
-      - duration_nano
-      - has_error
       - name
       - kind_string
+      - time_unix
+      - duration_nano
+      - has_error
       - status_code_string
       - status_message
       - response_status_code
-      - trace_id
-      - time_unix
       - resource
       - attributes
       - events
