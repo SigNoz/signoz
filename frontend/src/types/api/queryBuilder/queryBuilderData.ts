@@ -59,12 +59,6 @@ export type OrderByPayload = {
 	order: string;
 };
 
-export interface QueryFunctionProps {
-	name: string;
-	args: (string | number)[];
-	namedArgs?: Record<string, any>;
-}
-
 // Type for query builder
 export type IBuilderQuery = {
 	queryName: string;
