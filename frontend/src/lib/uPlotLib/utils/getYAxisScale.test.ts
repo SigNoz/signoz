@@ -2,7 +2,11 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ThresholdProps } from 'types/api/widgets/threshold';
 import { QueryDataV3 } from 'types/api/widgets/getQuery';
 
-import { GetYAxisScale, getYAxisScale } from './getYAxisScale';
+import {
+	GetYAxisScale,
+	getYAxisScale,
+	getYAxisScaleForAnomalyDetection,
+} from './getYAxisScale';
 
 describe('getYAxisScale', () => {
 	const mockThresholds: ThresholdProps[] = [
@@ -208,5 +212,49 @@ describe('getYAxisScale', () => {
 			auto: false,
 			range: [5, 30],
 		});
+	});
+});
+
+describe('getYAxisScaleForAnomalyDetection', () => {
+	it('handles more points than fit in a call stack', () => {
+		const values = Array.from({ length: 500_000 }, (_, i) => i % 100);
+		values[42] = 200;
+
+		const result = getYAxisScaleForAnomalyDetection({
+			seriesData: {},
+			selectedSeries: null,
+			initialData: [[0], values],
+		});
+
+		expect(result).toStrictEqual({
+			auto: false,
+			range: [expect.closeTo(-20), expect.closeTo(220)],
+		});
+	});
+
+	it('ignores NaN values', () => {
+		const result = getYAxisScaleForAnomalyDetection({
+			seriesData: {},
+			selectedSeries: null,
+			initialData: [
+				[0, 1, 2],
+				[10, undefined, 20],
+			],
+		});
+
+		expect(result).toStrictEqual({
+			auto: false,
+			range: [expect.closeTo(9), expect.closeTo(22)],
+		});
+	});
+
+	it('falls back to 0 for empty data', () => {
+		const result = getYAxisScaleForAnomalyDetection({
+			seriesData: {},
+			selectedSeries: null,
+			initialData: [[]],
+		});
+
+		expect(result.range).toStrictEqual([0, 0]);
 	});
 });

@@ -280,16 +280,32 @@ function adjustMinMax(
 	return { adjustedMin, adjustedMax };
 }
 
-function getMinMax(data: any): { minValue: number; maxValue: number } {
+function getMinMax(data: unknown[][]): { minValue: number; maxValue: number } {
 	// Exclude the first array
 	const arrays = data.slice(1);
 
 	// Flatten the array and convert all elements to float
 	const flattened = arrays.flat().map(Number);
 
-	// Get min and max, with fallback of 0 for min
-	const minValue = flattened.length ? Math.min(...flattened) : 0;
-	const maxValue = Math.max(...flattened);
+	// Get min and max, with fallback of 0 for both.
+	// A loop, not Math.min(...values): spreading many series overflows the call stack.
+	let minValue = Infinity;
+	let maxValue = -Infinity;
+	flattened.forEach((value: number) => {
+		if (Number.isNaN(value)) {
+			return;
+		}
+		if (value < minValue) {
+			minValue = value;
+		}
+		if (value > maxValue) {
+			maxValue = value;
+		}
+	});
+	if (minValue > maxValue) {
+		minValue = 0;
+		maxValue = 0;
+	}
 
 	const { adjustedMin, adjustedMax } = adjustMinMax(minValue, maxValue);
 
@@ -301,9 +317,9 @@ export const getYAxisScaleForAnomalyDetection = ({
 	selectedSeries,
 	initialData,
 }: {
-	seriesData: any;
+	seriesData: Record<string, { data: unknown[][] }>;
 	selectedSeries: string | null;
-	initialData: any;
+	initialData: unknown[][];
 	yAxisUnit?: string;
 }): { auto?: boolean; range?: uPlot.Scale.Range } => {
 	if (!selectedSeries && !initialData) {
