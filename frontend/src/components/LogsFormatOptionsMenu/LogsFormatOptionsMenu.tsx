@@ -191,6 +191,7 @@ function OptionsMenu({
 										type="button"
 										className="periscope-btn"
 										aria-label="Fewer lines per row"
+										data-testid="max-lines-fewer"
 										onClick={(): void => handleLinesPerRowChange(maxLinesPerRow - 1)}
 									>
 										<Minus size={12} />
@@ -211,6 +212,7 @@ function OptionsMenu({
 										type="button"
 										className="periscope-btn"
 										aria-label="More lines per row"
+										data-testid="max-lines-more"
 										onClick={(): void => handleLinesPerRowChange(maxLinesPerRow + 1)}
 									>
 										<Plus size={12} />
