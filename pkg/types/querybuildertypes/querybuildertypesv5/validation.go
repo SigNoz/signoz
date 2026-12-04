@@ -519,7 +519,7 @@ func (q *QueryBuilderQuery[T]) validateOrderBy(cfg validationConfig) error {
 // 1. Group by keys
 // 2. Aggregation expressions or aliases
 // 3. Aggregation index (0, 1, 2, etc.)
-// 4. Result column names (__result_0, __result_1, etc.; __result with one aggregation)
+// 4. Result column names (__result_0, __result_1, etc.; __result with one aggregation).
 func (q *QueryBuilderQuery[T]) validateOrderByForAggregation() error {
 
 	validOrderKeys := make(map[string]bool)
