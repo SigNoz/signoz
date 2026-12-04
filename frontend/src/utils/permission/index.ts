@@ -137,6 +137,7 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
 	AI_OBSERVABILITY_OVERVIEW: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_EXPLORER: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_CONFIGURATION: ['ADMIN', 'EDITOR', 'VIEWER'],
+	AUDIT_LOGS: ['ADMIN'],
 };
 
 /**
@@ -178,4 +179,5 @@ export const routeWithInitialAuthZSupport = {
 	WORKSPACE_SUSPENDED: true,
 	WORKSPACE_ACCESS_RESTRICTED: true,
 	BILLING: true,
+	AUDIT_LOGS: true,
 } as const satisfies Partial<Record<keyof typeof ROUTES, true>>;
