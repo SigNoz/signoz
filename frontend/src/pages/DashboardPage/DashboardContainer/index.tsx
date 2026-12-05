@@ -1,7 +1,10 @@
 import { useEffect } from 'react';
 import { FullScreen, useFullScreenHandle } from 'react-full-screen';
 
-import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	type DashboardtypesGettableDashboardV2DTO,
+	DashboardtypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import AutoRefreshTicker from 'container/TopNav/AutoRefreshV2/AutoRefreshTicker';
 
 import DashboardPageToolbar from './DashboardPageToolbar';
@@ -15,6 +18,7 @@ import LockedIndicator from './components/LockedIndicator/LockedIndicator';
 import DashboardChangedDialog from './components/DashboardChangedDialog/DashboardChangedDialog';
 import { useDashboardStaleCheck } from './hooks/useDashboardStaleCheck';
 import { useDashboardDefaultTime } from './hooks/useDashboardDefaultTime';
+import { useDashboardAssistantContext } from './hooks/useDashboardAssistantContext';
 import { resolveDashboardImage } from 'pages/DashboardPage/DashboardContainer/dashboardIcons';
 
 interface DashboardContainerProps {
@@ -67,6 +71,13 @@ function DashboardContainer({
 	// Publish variables to the shared store so the query builder autocomplete
 	// suggests them ($variable) in the panel editor and dashboards-page builder.
 	useSyncVariablesForSuggestions(dashboard);
+
+	useDashboardAssistantContext({
+		dashboardId: dashboard.id,
+		title: name,
+		isSystem: dashboard.source === DashboardtypesSourceDTO.system,
+		variables: dashboard.spec?.variables,
+	});
 
 	const staleCheck = useDashboardStaleCheck(dashboard, refetch);
 
