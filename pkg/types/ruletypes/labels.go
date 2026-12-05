@@ -43,9 +43,6 @@ var reservedLabelNames = map[string]struct{}{
 	LabelThresholdName: {},
 	LabelSeverityName:  {},
 	LabelLastSeen:      {},
-	// TODO: the template layer reads is_recovering but nothing writes it;
-	// set it from Alert.IsRecovering.
-	LabelIsRecovering: {},
 }
 
 // Label is a key/value pair of strings.
