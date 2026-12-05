@@ -5,7 +5,6 @@ import {
 } from 'api/messagingQueues/getConsumerLagDetails';
 import { getPartitionLatencyDetails } from 'api/messagingQueues/getPartitionLatencyDetails';
 import { getTopicThroughputDetails } from 'api/messagingQueues/getTopicThroughputDetails';
-import { OnboardingStatusResponse } from 'api/messagingQueues/onboarding/getOnboardingStatus';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { GetWidgetQueryBuilderProps } from 'container/MetricsApplication/types';
@@ -151,7 +150,7 @@ export function getWidgetQuery({
 						queryName: 'A',
 						reduceTo: ReduceOperators.AVG,
 						spaceAggregation: 'avg',
-						stepInterval: 60,
+						stepInterval: null,
 						timeAggregation: 'max',
 					},
 				],
@@ -163,9 +162,6 @@ export function getWidgetQuery({
 		},
 	};
 }
-
-export const convertToNanoseconds = (timestamp: number): bigint =>
-	BigInt((timestamp * 1e9).toFixed(0));
 
 export const getCustomTimeRangeWindowSweepInMS = (
 	customTimeRangeWindowForCoRelation: string | undefined,
@@ -231,7 +227,6 @@ export enum MessagingQueuesViewTypeOptions {
 	ConsumerLag = 'consumerLag',
 	PartitionLatency = 'partitionLatency',
 	ProducerLatency = 'producerLatency',
-	DropRate = 'dropRate',
 	MetricPage = 'metricPage',
 }
 
@@ -247,10 +242,6 @@ export const MessagingQueuesViewType = {
 	producerLatency: {
 		label: 'Producer Latency view',
 		value: MessagingQueuesViewTypeOptions.ProducerLatency,
-	},
-	dropRate: {
-		label: 'Drop Rate view',
-		value: MessagingQueuesViewTypeOptions.DropRate,
 	},
 	metricPage: {
 		label: 'Metric view',
@@ -351,42 +342,6 @@ export const getMetaDataAndAPIPerView = (
 			},
 			tableApi: getTopicThroughputDetails,
 		},
-	};
-};
-
-interface OnboardingStatusAttributeData {
-	overallStatus: string;
-	allAvailableAttributes: string[];
-	attributeDataWithError: { attributeName: string; errorMsg: string }[];
-}
-
-export const getAttributeDataFromOnboardingStatus = (
-	onboardingStatus?: OnboardingStatusResponse | null,
-): OnboardingStatusAttributeData => {
-	const allAvailableAttributes: string[] = [];
-	const attributeDataWithError: {
-		attributeName: string;
-		errorMsg: string;
-	}[] = [];
-
-	if (onboardingStatus?.data && !isEmpty(onboardingStatus?.data)) {
-		onboardingStatus.data.forEach((status) => {
-			if (status.attribute) {
-				allAvailableAttributes.push(status.attribute);
-				if (status.status === '0') {
-					attributeDataWithError.push({
-						attributeName: status.attribute,
-						errorMsg: status.error_message || '',
-					});
-				}
-			}
-		});
-	}
-
-	return {
-		overallStatus: attributeDataWithError.length ? 'error' : 'success',
-		allAvailableAttributes,
-		attributeDataWithError,
 	};
 };
 

@@ -1,22 +1,23 @@
 import React, { useEffect, useMemo } from 'react';
 import { Divider } from '@signozhq/ui/divider';
 import logEvent from 'api/common/logEvent';
-import classNames from 'classnames';
 import AlertBreadcrumb from 'components/AlertBreadcrumb';
 import { Filters } from 'components/AlertDetailsFilters/Filters';
 import RouteTab from 'components/RouteTab';
 import Spinner from 'components/Spinner';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
-import { CreateAlertProvider } from 'container/CreateAlertV2/context';
+import { CreateAlertProvider } from 'container/CreateAlert/context';
 import {
 	getAlertTypeFromAlertDef,
 	getCreateAlertLocalStateFromAlertDef,
-} from 'container/CreateAlertV2/utils';
+} from 'container/CreateAlert/utils';
+import { getRuleActionChecks } from 'container/ListAlertRules/utils';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
+import { buildRuleReadPermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAlertRule } from 'providers/Alert';
-import { NEW_ALERT_SCHEMA_VERSION } from 'types/api/alerts/alertTypesV2';
 import { fromRuleDTOToPostableRuleV2 } from 'types/api/alerts/convert';
 
 import AlertHeader from './AlertHeader/AlertHeader';
@@ -80,8 +81,6 @@ function AlertDetails(): JSX.Element {
 		}
 	};
 
-	const isV2Alert = alertRuleDetails?.schemaVersion === NEW_ALERT_SCHEMA_VERSION;
-
 	// Show spinner until we have alert data loaded
 	if (isLoading && !alertRuleDetails) {
 		return <Spinner />;
@@ -95,9 +94,9 @@ function AlertDetails(): JSX.Element {
 			initialAlertState={initialAlertState}
 		>
 			<div
-				className={classNames('alert-details', { 'alert-details-v2': isV2Alert })}
+				className="alert-details alert-details-v2"
 				data-testid="alert-details-root"
-				data-schema-version={isV2Alert ? NEW_ALERT_SCHEMA_VERSION : 'v1'}
+				data-schema-version={alertRuleDetails?.schemaVersion}
 			>
 				<AlertBreadcrumb
 					className="alert-details__breadcrumb"
@@ -108,7 +107,9 @@ function AlertDetails(): JSX.Element {
 				/>
 
 				{alertRuleDetails && <AlertHeader alertDetails={alertRuleDetails} />}
-				<Divider className="alert-details__divider" />
+				<div className="alert-details__divider">
+					<Divider />
+				</div>
 				<div className="tabs-and-filters">
 					<RouteTab
 						routes={routes}
@@ -122,4 +123,20 @@ function AlertDetails(): JSX.Element {
 	);
 }
 
-export default AlertDetails;
+/**
+ * Gates on `read`. The header's actions are warmed in the same request, so they
+ * do not flip from loading once the page shows.
+ */
+export default withAuthZPage(AlertDetails, {
+	checks: (_props, router) => {
+		const ruleId = router.searchParams.get(QueryParams.ruleId);
+		return ruleId ? [buildRuleReadPermission(ruleId)] : [];
+	},
+	preloadChecks: (_props, router) => {
+		const ruleId = router.searchParams.get(QueryParams.ruleId);
+		return ruleId
+			? [...new Set(Object.values(getRuleActionChecks(ruleId)).flat())]
+			: [];
+	},
+	fallbackOnLoading: <Spinner />,
+});

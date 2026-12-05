@@ -46,23 +46,8 @@
 	}
 
 	.title {
-		color: var(--l2-foreground);
-		font-family: 'Geist Mono';
-		font-size: 14px;
-		font-style: normal;
-		font-weight: 500;
-		line-height: 20px;
-		letter-spacing: -0.07px;
-	}
-
-	.radio-button {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		padding-top: var(--padding-1);
-		border: 1px solid var(--l1-border);
-		background: var(--l3-background);
-		box-shadow: 0px 0px 8px 0px rgba(0, 0, 0, 0.1);
+		// Typography's only monospace affordance is `code`, which also draws a chip.
+		font-family: var(--code-base-500-font-family);
 	}
 
 	.round-metric-tag {
@@ -92,26 +77,7 @@
 				margin-bottom: 8px;
 			}
 
-			.domain-details-metadata-label {
-				color: var(--l2-foreground);
-				font-family: Inter;
-				font-size: 11px;
-				font-style: normal;
-				font-weight: 500;
-				line-height: 18px;
-				letter-spacing: 0.44px;
-				text-transform: uppercase;
-			}
-
 			.domain-details-metadata-value {
-				color: var(--l2-foreground);
-				font-family: 'Geist Mono';
-				font-size: 12px;
-				font-style: normal;
-				font-weight: 500;
-				line-height: 20px;
-				letter-spacing: -0.07px;
-
 				width: 100%;
 				white-space: nowrap;
 				overflow: hidden;
@@ -121,6 +87,11 @@
 			.error-rate {
 				width: 100px;
 				padding-right: 8px;
+
+				// Progress sets its own value font; match the code values beside it.
+				--progress-value-font-family: var(--code-small-500-font-family);
+				--progress-value-font-size: var(--code-small-500-font-size);
+				--progress-value-font-weight: var(--code-small-500-font-weight);
 			}
 
 			.status-tag {
@@ -195,16 +166,6 @@
 			line-height: 18px;
 			letter-spacing: -0.07px;
 		}
-
-		.group-by-select {
-			width: 100%;
-			.ant-select-selector {
-				font-size: 14px;
-				border-radius: 2px 0px 0px 2px;
-				border: 1px solid var(--l1-border);
-				background: var(--l3-background);
-			}
-		}
 	}
 	// Add border-bottom to table cells when pagination is not present
 	.ant-spin-container:not(:has(.ant-pagination)) .ant-table-cell {
@@ -223,26 +184,19 @@
 			gap: 10px;
 			padding: 12px;
 			color: var(--l1-foreground);
-			font-family: Inter;
 			font-size: 14px;
-			font-style: normal;
-			font-weight: 400;
 			line-height: 18px; /* 128.571% */
 		}
 
 		.ant-table {
 			.ant-table-thead > tr > th {
 				padding: 12px;
-				font-weight: 500;
 				font-size: 12px;
 				line-height: 18px;
 				border-bottom: none;
 
 				color: var(--l2-foreground);
-				font-family: Inter;
 				font-size: 11px;
-				font-style: normal;
-				font-weight: 600;
 				line-height: 18px;
 				/* 163.636% */
 				letter-spacing: 0.44px;
@@ -260,7 +214,6 @@
 
 			.ant-table-cell {
 				padding: 12px;
-				font-size: 13px;
 				line-height: 20px;
 				color: var(--l1-foreground);
 				border-bottom: none;
@@ -365,16 +318,9 @@
 .top-errors-dropdown-container {
 	display: flex;
 	flex-direction: row;
+	justify-content: space-between;
 	gap: 10px;
 	align-items: center;
-
-	.endpoint-details-filters-container-dropdown {
-		width: 100%;
-	}
-
-	.endpoint-details-filters-container-search {
-		flex: 1;
-	}
 }
 
 .endpoint-details-container {
@@ -416,29 +362,8 @@
 
 	.endpoint-details-filters-container {
 		display: flex;
-		flex-direction: row;
-		align-items: center;
-		border: 1px solid var(--l1-border);
-		height: 36px;
-		box-sizing: content-box;
-		.ant-select-selector {
-			border: none !important;
-		}
-
-		.endpoint-details-filters-container-dropdown {
-			width: 120px;
-			border-right: 1px solid var(--l1-border);
-			height: 36px;
-			display: flex;
-			align-items: center;
-			.ant-select-single {
-				height: 32px;
-			}
-		}
-
-		.endpoint-details-filters-container-search {
-			flex: 1;
-		}
+		flex-direction: column;
+		gap: 8px;
 	}
 
 	.ant-select-item,
@@ -454,16 +379,12 @@
 		.ant-table {
 			.ant-table-thead > tr > th {
 				padding: 12px;
-				font-weight: 500;
 				font-size: 12px;
 				line-height: 18px;
 				border-bottom: none;
 
 				color: var(--l2-foreground);
-				font-family: Inter;
 				font-size: 11px;
-				font-style: normal;
-				font-weight: 600;
 				line-height: 18px;
 				/* 163.636% */
 				letter-spacing: 0.44px;
@@ -481,7 +402,6 @@
 
 			.ant-table-cell {
 				padding: 12px;
-				font-size: 13px;
 				line-height: 20px;
 				color: var(--l1-foreground);
 				border-bottom: none;
@@ -646,10 +566,7 @@
 		height: 100%;
 
 		color: var(--l2-foreground);
-		font-family: Inter;
 		font-size: 14px;
-		font-style: normal;
-		font-weight: 400;
 		line-height: 18px;
 	}
 
@@ -669,7 +586,6 @@
 .top-services-content {
 	display: flex;
 	flex-direction: column;
-	font-family: 'Geist Mono' !important;
 
 	border-radius: 3px;
 	border: 1px solid var(--l1-border);
@@ -682,11 +598,8 @@
 		background: color-mix(in srgb, var(--bg-robin-400) 8%, transparent);
 
 		color: var(--bg-robin-400);
-		font-family: Inter;
 		font-size: 14px;
-		font-style: normal;
 		font-weight: 400;
-		line-height: 18px;
 		letter-spacing: -0.07px;
 	}
 	.dependent-services-container {
@@ -696,16 +609,12 @@
 		.ant-table {
 			.ant-table-thead > tr > th {
 				padding: 12px;
-				font-weight: 500;
 				font-size: 12px;
 				line-height: 18px;
 				border-bottom: none;
 
 				color: var(--l2-foreground);
-				font-family: Inter;
 				font-size: 11px;
-				font-style: normal;
-				font-weight: 600;
 				line-height: 18px;
 				/* 163.636% */
 				letter-spacing: 0.44px;
@@ -723,7 +632,6 @@
 
 			.ant-table-cell {
 				padding: 0px;
-				font-size: 13px;
 				line-height: 20px;
 				color: var(--l1-foreground);
 				border-bottom: none;
@@ -857,8 +765,6 @@
 			color: var(--l2-foreground);
 			font-family: Inter;
 			font-size: 14px;
-			font-style: normal;
-			font-weight: 400;
 			line-height: 20px;
 			letter-spacing: -0.07px;
 
@@ -867,87 +773,5 @@
 			gap: 12px;
 			cursor: pointer;
 		}
-
-		.no-dependent-services-message-container {
-			height: 30vh;
-			display: flex;
-			flex-direction: column;
-			align-items: center;
-			justify-content: center;
-
-			.no-dependent-services-message-content {
-				display: flex;
-				flex-direction: column;
-				align-items: flex-start;
-				justify-content: center;
-
-				width: fit-content;
-				padding: 24px;
-			}
-
-			.no-dependent-services-message {
-				margin-top: 8px;
-			}
-		}
-	}
-}
-
-.end-point-details-zero-state-wrapper {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	justify-content: center;
-	gap: 4px;
-	height: 100%;
-
-	.end-point-details-zero-state-content {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		justify-content: center;
-		gap: 4px;
-		height: 100%;
-	}
-
-	.end-point-details-zero-state-content-wrapper {
-		display: flex;
-		flex-direction: column;
-		align-items: flex-start;
-		justify-content: flex-start;
-		gap: 12px;
-
-		.end-point-details-zero-state-text-content {
-			display: flex;
-			flex-direction: column;
-			align-items: flex-start;
-			justify-content: center;
-			gap: 8px;
-
-			font-family: Inter;
-			font-size: 14px;
-			font-style: normal;
-			font-weight: 400;
-			line-height: 20px;
-			letter-spacing: -0.07px;
-
-			.title {
-				color: var(--l1-foreground);
-			}
-
-			.description {
-				color: var(--l2-foreground);
-			}
-		}
-
-		.ant-select {
-			width: 100%;
-		}
-	}
-
-	.ant-select-item,
-	.ant-select-item-option-content {
-		flex: auto;
-		white-space: normal;
-		overflow-wrap: break-word;
 	}
 }

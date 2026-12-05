@@ -39,17 +39,12 @@
 
 	.row-panel {
 		border-radius: 4px;
-		background: color-mix(in srgb, var(--card) 40%, transparent);
+		background: color-mix(in srgb, var(--surface-2) 40%, transparent);
 		padding: 8px;
 		display: flex;
 		gap: 6px;
 		align-items: center;
 		height: 48px !important;
-
-		.ant-typography {
-			font-size: 14px;
-			font-weight: 500;
-		}
 
 		.row-panel-section {
 			display: flex;

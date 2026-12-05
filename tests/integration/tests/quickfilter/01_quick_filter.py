@@ -14,6 +14,7 @@ ALL_SOURCES = {
     "exceptions",
     "meter",
     "ai_observability",
+    "audit",
 }
 
 
@@ -266,6 +267,26 @@ def test_update_quick_filters_rejects_invalid_input(
             {"filters": [{"key": "service.name", "dataType": "string", "type": "resource"}]},
         ),
         ("invalid", {"filters": []}),
+        (
+            "traces",
+            {"filters": [{"name": "trace_id", "fieldContext": "span", "fieldDataType": "string"}]},
+        ),
+        (
+            "logs",
+            {"filters": [{"name": "span_id", "fieldContext": "log", "fieldDataType": "string"}]},
+        ),
+        (
+            "ai_observability",
+            {"filters": [{"name": "gen_ai.usage.input_tokens", "fieldContext": "attribute", "fieldDataType": "number"}]},
+        ),
+        (
+            "audit",
+            {"filters": [{"name": "body", "fieldContext": "log", "fieldDataType": "string"}]},
+        ),
+        (
+            "audit",
+            {"filters": [{"name": "trace_id", "fieldContext": "log", "fieldDataType": "string"}]},
+        ),
     ]:
         response = requests.put(
             signoz.self.host_configs["8080"].get(f"/api/v2/quick_filters/{source}"),
@@ -292,6 +313,7 @@ def test_default_traces_filters_are_served_as_the_fields_api_serves_them(
     filters = {field_key["name"]: field_key for field_key in response.json()["data"]["filters"]}
 
     assert "hasError" not in filters
+    assert "trace_id" not in filters
     assert (filters["has_error"]["fieldContext"], filters["has_error"]["fieldDataType"]) == ("span", "bool")
     assert (filters["name"]["fieldContext"], filters["name"]["fieldDataType"]) == ("span", "string")
     assert (filters["duration_nano"]["fieldContext"], filters["duration_nano"]["fieldDataType"]) == ("span", "number")
@@ -307,3 +329,65 @@ def test_default_traces_filters_are_served_as_the_fields_api_serves_them(
         assert response.status_code == HTTPStatus.OK, response.text
         served = response.json()["data"]["keys"][name]
         assert (filters[name]["fieldContext"], filters[name]["fieldDataType"]) in [(key["fieldContext"], key["fieldDataType"]) for key in served]
+
+
+def test_audit_quick_filters_defaults_and_round_trip(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+):
+    admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+
+    response = requests.get(
+        signoz.self.host_configs["8080"].get("/api/v2/quick_filters/audit"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+        timeout=2,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    filters = response.json()["data"]["filters"]
+    assert [(field_key["name"], field_key["fieldContext"], field_key["fieldDataType"]) for field_key in filters] == [
+        ("signoz.audit.outcome", "attribute", "string"),
+        ("signoz.audit.verb", "attribute", "string"),
+        ("signoz.resource.kind", "resource", "string"),
+        ("signoz.principal.email", "attribute", "string"),
+        ("signoz.principal.type", "attribute", "string"),
+    ]
+
+    response = requests.put(
+        signoz.self.host_configs["8080"].get("/api/v2/quick_filters/audit"),
+        json={
+            "filters": [
+                {
+                    "name": "signoz.audit.outcome",
+                    "fieldContext": "attribute",
+                    "fieldDataType": "string",
+                },
+                {
+                    "name": "signoz.audit.action_category",
+                    "fieldContext": "attribute",
+                    "fieldDataType": "string",
+                },
+                {
+                    "name": "signoz.resource.kind",
+                    "fieldContext": "resource",
+                    "fieldDataType": "string",
+                },
+            ],
+        },
+        headers={"Authorization": f"Bearer {admin_token}"},
+        timeout=2,
+    )
+    assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+
+    response = requests.get(
+        signoz.self.host_configs["8080"].get("/api/v2/quick_filters/audit"),
+        headers={"Authorization": f"Bearer {admin_token}"},
+        timeout=2,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    updated = response.json()["data"]["filters"]
+    assert [(field_key["name"], field_key["fieldContext"], field_key["fieldDataType"]) for field_key in updated] == [
+        ("signoz.audit.outcome", "attribute", "string"),
+        ("signoz.audit.action_category", "attribute", "string"),
+        ("signoz.resource.kind", "resource", "string"),
+    ]

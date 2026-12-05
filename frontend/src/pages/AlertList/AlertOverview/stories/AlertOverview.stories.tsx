@@ -1,13 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
-
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
+import { alertOverviewMocks } from './AlertOverview.stories.mocks';
 import {
-	alertOverviewMocks,
-	clickFooterButton,
-} from './AlertOverview.stories.mocks';
+	openActionsMenu,
+	saveRule,
+	selectForecastSeries,
+	sendTestNotification,
+} from './__story_mockdata__/alertOverview.play';
 
 import AlertList from '../../index';
 
@@ -17,13 +18,13 @@ const pageStory = storyMocks(alertOverviewMocks, { layout: 'app' });
 
 /**
  * One rule read only: its condition, the series it evaluates against, its state
- * and the channels it notifies.
+ * and the channels it notifies. Gated on authz permissions.
  *
  * Route: `/alerts/overview?ruleId=...`.
  */
 const meta = {
-	title: 'Pages/Alerts/Overview',
-	tags: ['play'],
+	title: 'Pages/Alerts/Overview/Overview',
+	tags: ['authz', 'play'],
 	component: AlertList,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
@@ -39,11 +40,6 @@ type Story = StoryObj<AlertOverviewArgs>;
  */
 export const Default: Story = {};
 
-/** A rule written before the current schema, which opens in the classic form. */
-export const ClassicSchema: Story = {
-	args: { alertSchema: 'classic' },
-};
-
 /**
  * An anomaly rule in the current schema: the condition reads in deviations from
  * the forecast, and the preview draws the band the rule compares against.
@@ -58,19 +54,7 @@ export const AnomalyRule: Story = {
  */
 export const AnomalyRuleForecastBand: Story = {
 	args: { ruleKind: 'anomaly' },
-	play: async ({ canvasElement }): Promise<void> => {
-		const [firstSeries] = await within(canvasElement).findAllByTestId(
-			'anomaly-series-option',
-			undefined,
-			{ timeout: 15_000 },
-		);
-		await userEvent.click(firstSeries);
-	},
-};
-
-/** An anomaly rule written before the current schema, still in the classic form. */
-export const ClassicAnomalyRule: Story = {
-	args: { ruleKind: 'anomaly', alertSchema: 'classic' },
+	play: selectForecastSeries,
 };
 
 /** A rule someone turned off: the toggle in the header is what turns it back on. */
@@ -96,44 +80,21 @@ export const RuleNotFound: Story = {
  * it, or delete it.
  */
 export const AlertActionsMenu: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByTestId(
-				'alert-actions-menu',
-				{},
-				{ timeout: 10000 },
-			),
-		);
-		await screen.findByRole('menu');
-	},
+	play: openActionsMenu,
 };
 
 /** The rule saved unchanged from the footer: the toast raised once the PUT answers. */
 export const AlertRuleUpdatedToast: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await clickFooterButton(canvasElement, 'save-alert-rule-button');
-		await waitFor(() =>
-			expect(screen.getByText(/alert rule updated successfully/i)).toBeVisible(),
-		);
-	},
+	play: saveRule,
 };
 
 /** Test Notification from the footer. */
 export const TestNotificationSentToast: Story = {
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await clickFooterButton(canvasElement, 'test-notification-button');
-		if (args.testNotification === 'sent') {
-			await waitFor(() =>
-				expect(
-					screen.getByText(/test notification sent successfully/i),
-				).toBeVisible(),
-			);
-		}
-	},
+	play: sendTestNotification,
 };
 
 /** Test Notification finding nothing to alert on: the error toast. */
 export const TestNotificationNoAlertsToast: Story = {
 	args: { testNotification: 'no-alerts' },
-	play: TestNotificationSentToast.play,
+	play: sendTestNotification,
 };

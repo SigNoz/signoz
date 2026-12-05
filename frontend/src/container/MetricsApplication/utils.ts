@@ -47,15 +47,10 @@ export const navigateToTrace = ({
 export const getNearestHighestBucketValue = (
 	value: number,
 	buckets: number[],
-): string => {
-	// sort the buckets
-	buckets.sort((a, b) => a - b);
-	const nearestBucket = buckets.find((bucket) => bucket >= value);
-	return nearestBucket?.toString() || '+Inf';
+): number | undefined => {
+	// buckets are cached query data; never mutate
+	return [...buckets].sort((a, b) => a - b).find((bucket) => bucket >= value);
 };
-
-export const convertMilSecToNanoSec = (value: number): number =>
-	value * 1000000000;
 
 export const convertedTracesToDownloadData = (
 	originalData: TopOperationList[],

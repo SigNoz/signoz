@@ -1,5 +1,5 @@
-import { Col, Input as InputComponent } from 'antd';
-import { Typography as TypographyComponent } from '@signozhq/ui/typography';
+import { Input as InputComponent } from 'antd';
+import Col from 'periscope/components/Col/Col';
 import styled from 'styled-components';
 
 export const RetentionContainer = styled(Col)`
@@ -10,29 +10,6 @@ export const Input = styled(InputComponent)`
 	&&& {
 		height: 2rem;
 		max-width: 150px;
-	}
-`;
-
-export const Typography = styled(TypographyComponent)`
-	&&& {
-		display: flex;
-		align-items: center;
-	}
-`;
-
-export const ButtonContainer = styled.div`
-	&&& {
-		display: flex;
-		justify-content: flex-end;
-		width: 50%;
-		align-items: center;
-		margin-top: 3rem;
-	}
-`;
-
-export const TextContainer = styled.div`
-	&&& {
-		min-width: 100px;
 	}
 `;
 
@@ -50,25 +27,20 @@ export const ErrorTextContainer = styled.div`
 	}
 `;
 
-export const ToolTipContainer = styled.div`
-	&&& {
-		margin-top: 2rem;
-		margin-bottom: 2rem;
-		display: flex;
-		align-items: center;
-		width: 50%;
-		justify-content: flex-end;
-	}
+export const ErrorText = styled.p`
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	font-weight: 400;
+	color: var(--warning-background);
+	font-style: italic;
 `;
 
-export const ErrorText = styled(TypographyComponent)`
-	&&& {
-		color: var(--warning-background);
-		font-style: italic;
-	}
-`;
-
-export const RetentionFieldLabel = styled(TypographyComponent)`
+export const RetentionFieldLabel = styled.p`
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.5;
+	font-weight: 400;
 	vertical-align: middle;
 	white-space: pre-wrap;
 `;
