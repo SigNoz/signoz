@@ -31,7 +31,7 @@ function AlertNotFound({ isTestAlert }: AlertNotFoundProps): JSX.Element {
 	};
 
 	return (
-		<div className="alert-not-found">
+		<div className="alert-not-found" data-testid="alert-not-found">
 			<section className="description">
 				<img src={noDataUrl} alt="no-data" className="not-found-img" />
 				<Typography
