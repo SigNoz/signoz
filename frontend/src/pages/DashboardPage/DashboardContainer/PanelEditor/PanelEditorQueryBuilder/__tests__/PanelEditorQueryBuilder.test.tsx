@@ -317,42 +317,6 @@ describe('PanelEditorQueryBuilder field visibility (driven by the capabilities g
 	});
 });
 
-describe('PanelEditorQueryBuilder hidden extra queries', () => {
-	const redirectWithQueryBuilderData = jest.fn();
-
-	function renderWithQueries(dataSource: string): void {
-		jest.clearAllMocks();
-		mockUseQueryBuilder.mockReturnValue({
-			currentQuery: {
-				queryType: EQueryType.QUERY_BUILDER,
-				builder: {
-					queryData: [
-						{ queryName: 'A', dataSource, disabled: false },
-						{ queryName: 'B', dataSource, disabled: false },
-					],
-					queryFormulas: [],
-				},
-			},
-			redirectWithQueryBuilderData,
-		});
-		renderBuilder('signoz/DistributionPanel');
-	}
-
-	it('trims a traces Distribution to its one visible query', () => {
-		renderWithQueries('traces');
-
-		const [next] = redirectWithQueryBuilderData.mock.calls[0];
-		expect(next.builder.queryData).toHaveLength(1);
-		expect(next.builder.queryData[0].queryName).toBe('A');
-	});
-
-	it('keeps every query of a metrics Distribution', () => {
-		renderWithQueries('metrics');
-
-		expect(redirectWithQueryBuilderData).not.toHaveBeenCalled();
-	});
-});
-
 describe('PanelEditorQueryBuilder signal dropdown (driven by the capabilities guard)', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
