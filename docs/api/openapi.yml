@@ -11663,6 +11663,8 @@ components:
           type: boolean
         relatedAITracesLink:
           type: string
+        relatedAuditLogsLink:
+          type: string
         relatedLogsLink:
           type: string
         relatedTracesLink:
@@ -11707,6 +11709,8 @@ components:
           nullable: true
           type: array
         relatedAITracesLink:
+          type: string
+        relatedAuditLogsLink:
           type: string
         relatedLogsLink:
           type: string
