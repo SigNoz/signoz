@@ -16,6 +16,7 @@ test.describe('Audit Logs — copy link', () => {
 			'clipboard-read is a Chromium-only permission',
 		);
 		await audit.gotoUntil(auditSeed.email);
+		await audit.setFormat('Column');
 		await audit.open(audit.rowByBody(eventBody(auditSeed.email, 2)));
 		const link = await audit.drawer.copyLink();
 
