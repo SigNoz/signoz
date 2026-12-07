@@ -50,7 +50,6 @@ const getAuditLogsUpdaterConfig = (
 				selectColumns: guardedColumns,
 			});
 
-			// Also update local storage
 			const local = JSON.parse(
 				getLocalStorageKey(LOCALSTORAGE.AUDIT_LOGS_LIST_OPTIONS) || '{}',
 			);
@@ -81,7 +80,6 @@ const getAuditLogsUpdaterConfig = (
 				...newFormatting,
 			});
 
-			// Also update local storage
 			const local = JSON.parse(
 				getLocalStorageKey(LOCALSTORAGE.AUDIT_LOGS_LIST_OPTIONS) || '{}',
 			);

@@ -1,7 +1,10 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries } from 'react-query';
-import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	SavedviewtypesSourceDTO,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { getKeySuggestions } from 'api/querySuggestions/getKeySuggestions';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { AxiosResponse } from 'axios';
@@ -73,7 +76,7 @@ const useOptionsMenu = ({
 			signal,
 			searchText: '',
 			...(sourcePage === SavedviewtypesSourceDTO.audit && {
-				signalSource: SavedviewtypesSourceDTO.audit,
+				signalSource: TelemetrytypesSourceDTO.audit,
 			}),
 		}),
 		[signal, sourcePage],

@@ -1,3 +1,4 @@
+import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
 import { ILogBody } from 'types/api/logs/log';
 
 export enum AuditOutcome {
@@ -66,4 +67,13 @@ export type AuditLog = Omit<AuditLogData, 'body'> & {
 
 export enum AuditLogsColumnIds {
 	OUTCOME_INDICATOR = 'outcome-indicator',
+}
+
+export interface UseAuditLogsFormattingReturn {
+	format: LogViewMode;
+	maxLines: number;
+	fontSize: FontSize;
+	setFormat: (format: LogViewMode) => void;
+	setMaxLines: (maxLines: number) => void;
+	setFontSize: (fontSize: FontSize) => void;
 }

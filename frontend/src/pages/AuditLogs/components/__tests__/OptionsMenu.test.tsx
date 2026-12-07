@@ -7,7 +7,7 @@ import {
 
 import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
 
-import { useAuditLogsFormatting } from '../../hooks/useAuditLogsFormatting';
+import type { UseAuditLogsFormattingReturn } from '../../types';
 import { OptionsMenu } from '../OptionsMenu';
 
 const mockFormatting: {
@@ -15,19 +15,18 @@ const mockFormatting: {
 	maxLines: number;
 	fontSize: FontSize;
 } = { format: 'table', maxLines: 1, fontSize: FontSize.SMALL };
-type AuditLogsFormatting = ReturnType<typeof useAuditLogsFormatting>;
 const mockSetFormat = jest.fn() as jest.MockedFunction<
-	AuditLogsFormatting['setFormat']
+	UseAuditLogsFormattingReturn['setFormat']
 >;
 const mockSetMaxLines = jest.fn() as jest.MockedFunction<
-	AuditLogsFormatting['setMaxLines']
+	UseAuditLogsFormattingReturn['setMaxLines']
 >;
 const mockSetFontSize = jest.fn() as jest.MockedFunction<
-	AuditLogsFormatting['setFontSize']
+	UseAuditLogsFormattingReturn['setFontSize']
 >;
 
 jest.mock('../../hooks/useAuditLogsFormatting', () => ({
-	useAuditLogsFormatting: (): AuditLogsFormatting => ({
+	useAuditLogsFormatting: (): UseAuditLogsFormattingReturn => ({
 		...mockFormatting,
 		setFormat: mockSetFormat,
 		setMaxLines: mockSetMaxLines,

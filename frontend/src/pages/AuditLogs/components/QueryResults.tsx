@@ -160,6 +160,7 @@ export function QueryResults({
 			format,
 			maxLines,
 			fontSize,
+			rawFields,
 			activeLog,
 			onSetActiveLog,
 			handleCloseLogDetail,

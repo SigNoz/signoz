@@ -1,3 +1,4 @@
+import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { TableColumnDef } from 'components/TanStackTableView';
 
 import { AuditLog } from './types';
@@ -19,3 +20,7 @@ export const AUDIT_FIELD = {
 	RESOURCE_KIND: 'signoz.resource.kind',
 	RESOURCE_ID: 'signoz.resource.id',
 } as const;
+
+export const AUDIT_FIELD_KEYS_CONFIG = {
+	source: TelemetrytypesSourceDTO.audit,
+};

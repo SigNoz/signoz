@@ -10,7 +10,7 @@ import { TextCell } from '../components/QueryResultCells/TextCell';
 import { COLUMN_STATIC_OPTIONS } from '../constants';
 import { AuditLog, AuditLogsColumnIds } from '../types';
 import { getAuditFieldDisplay, getColumnHeader } from '../utils';
-import { KNOWN_AUDIT_COLUMNS } from './knownAuditColumns';
+import { KNOWN_AUDIT_COLUMNS } from '../table.config';
 import { useAuditLogsFormatting } from './useAuditLogsFormatting';
 import { useAuditLogsSelectedColumns } from './useAuditLogsSelectedColumns';
 

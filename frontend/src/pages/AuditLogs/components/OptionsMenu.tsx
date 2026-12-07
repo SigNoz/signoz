@@ -1,8 +1,5 @@
 import { useMemo, useState } from 'react';
-import {
-	SavedviewtypesSourceDTO,
-	TelemetrytypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import FieldsSelector from 'components/FieldsSelector';
 import LogsFormatOptionsMenu from 'components/LogsFormatOptionsMenu/LogsFormatOptionsMenu';
 import { AUDIT_LOGS_REQUIRED_COLUMNS } from 'container/OptionsMenu/constants';
@@ -10,6 +7,7 @@ import { OptionsMenuConfig } from 'container/OptionsMenu/types';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 import { DataSource } from 'types/common/queryBuilder';
 
+import { AUDIT_FIELD_KEYS_CONFIG } from '../constants';
 import { useAuditLogsFormatting } from '../hooks/useAuditLogsFormatting';
 import { useAuditLogsSelectedColumns } from '../hooks/useAuditLogsSelectedColumns';
 
@@ -18,8 +16,6 @@ const FORMAT_ITEMS = [
 	{ key: 'list', label: 'Default' },
 	{ key: 'table', label: 'Column' },
 ];
-
-const FIELD_KEYS_CONFIG = { source: TelemetrytypesSourceDTO.audit };
 
 export function OptionsMenu(): JSX.Element {
 	const [isFieldsSelectorOpen, setIsFieldsSelectorOpen] = useState(false);
@@ -60,7 +56,7 @@ export function OptionsMenu(): JSX.Element {
 				onClose={(): void => setIsFieldsSelectorOpen(false)}
 				signal={DataSource.LOGS}
 				requiredFields={AUDIT_LOGS_REQUIRED_COLUMNS}
-				fieldKeysConfig={FIELD_KEYS_CONFIG}
+				fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
 				allowCustomFields
 			/>
 		</>

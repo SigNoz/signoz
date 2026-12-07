@@ -1,4 +1,3 @@
-/* eslint-disable no-empty */
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -34,6 +33,7 @@ const auditLogsLoaders = {
 		if (local) {
 			try {
 				return toPreferences(JSON.parse(local));
+				// eslint-disable-next-line no-empty
 			} catch {}
 		}
 		return { columns: [], formatting: undefined } as any;
@@ -42,6 +42,7 @@ const auditLogsLoaders = {
 		const urlParams = new URLSearchParams(window.location.search);
 		try {
 			return toPreferences(JSON.parse(urlParams.get('options') || '{}'));
+			// eslint-disable-next-line no-empty
 		} catch {}
 		return { columns: [], formatting: undefined } as any;
 	},

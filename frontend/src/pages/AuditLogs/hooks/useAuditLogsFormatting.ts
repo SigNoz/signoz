@@ -3,16 +3,9 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 
-interface AuditLogsFormatting {
-	format: LogViewMode;
-	maxLines: number;
-	fontSize: FontSize;
-	setFormat: (format: LogViewMode) => void;
-	setMaxLines: (maxLines: number) => void;
-	setFontSize: (fontSize: FontSize) => void;
-}
+import { UseAuditLogsFormattingReturn } from '../types';
 
-export function useAuditLogsFormatting(): AuditLogsFormatting {
+export function useAuditLogsFormatting(): UseAuditLogsFormattingReturn {
 	const { preferences, updateFormatting } =
 		usePreferenceContext()[SavedviewtypesSourceDTO.audit];
 

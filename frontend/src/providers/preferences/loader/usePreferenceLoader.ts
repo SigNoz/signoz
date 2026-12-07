@@ -66,7 +66,7 @@ function logsPreferencesLoader(): {
 	return { ...result, columns: ensureLogsRequiredColumns(result.columns) };
 }
 
-function auditLogsPreferenceLoader(): {
+function auditLogsPreferencesLoader(): {
 	columns: TelemetryFieldKey[];
 	formatting: FormattingOptions;
 } {
@@ -105,7 +105,7 @@ const PREFERENCE_LOADERS: Record<
 	[SavedviewtypesSourceDTO.logs]: logsPreferencesLoader,
 	[SavedviewtypesSourceDTO.traces]: tracesPreferencesLoader,
 	[SavedviewtypesSourceDTO.ai_observability]: aiObservabilityPreferencesLoader,
-	[SavedviewtypesSourceDTO.audit]: auditLogsPreferenceLoader,
+	[SavedviewtypesSourceDTO.audit]: auditLogsPreferencesLoader,
 };
 
 export function usePreferenceLoader({
