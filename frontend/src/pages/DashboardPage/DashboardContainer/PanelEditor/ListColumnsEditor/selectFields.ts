@@ -1,5 +1,6 @@
 import {
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 	type DashboardtypesListPanelSpecDTO,
 	type DashboardtypesPanelSpecDTO,
 	type TelemetrytypesTelemetryFieldKeyDTO,
@@ -8,6 +9,7 @@ import {
 	defaultLogsSelectedColumns,
 	defaultTraceSelectedColumns,
 } from 'container/OptionsMenu/constants';
+import { AUDIT_FIELD_KEYS } from 'pages/AuditLogs/constants';
 
 /**
  * Reduce each column to the field-key DTO shape: the suggestions API and default
@@ -35,10 +37,20 @@ export function sanitizeSelectFields(
 
 /**
  * logs/traces List-column defaults (V1 parity), sanitized to the field-key DTO.
+ * Audit logs take the Audit Logs page's columns.
  */
 export function defaultColumnsForSignal(
 	signal: TelemetrytypesSignalDTO,
+	source?: TelemetrytypesSourceDTO,
 ): TelemetrytypesTelemetryFieldKeyDTO[] {
+	if (
+		signal === TelemetrytypesSignalDTO.logs &&
+		source === TelemetrytypesSourceDTO.audit
+	) {
+		return sanitizeSelectFields(
+			AUDIT_FIELD_KEYS as TelemetrytypesTelemetryFieldKeyDTO[],
+		);
+	}
 	if (signal === TelemetrytypesSignalDTO.logs) {
 		return sanitizeSelectFields(
 			defaultLogsSelectedColumns as TelemetrytypesTelemetryFieldKeyDTO[],
