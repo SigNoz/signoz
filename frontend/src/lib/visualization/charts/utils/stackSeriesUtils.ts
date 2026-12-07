@@ -3,22 +3,28 @@ import uPlot, { AlignedData } from 'uplot';
 
 const SINGLE_GROUP = (): string => '';
 
+/** One mode for the whole chart, or one per series (every series of a group shares it). */
+export type StackModeOf = StackMode | ((seriesIndex: number) => StackMode);
+
 /**
  * Stack data cumulatively (top-down: first series = top, last = bottom).
- * When `omit(seriesIndex)` returns true, that series keeps its raw values and
- * contributes nothing to the total. `None` is a no-op. Series stack only with
+ * When `omit(seriesIndex)` returns true, or its mode is `None`, that series keeps
+ * its raw values and contributes nothing to the total. Series stack only with
  * series `groupOf` puts in the same group (one group per Y axis); the default
  * is one group.
  */
 export function stackSeries(
 	data: AlignedData,
 	omit: (seriesIndex: number) => boolean,
-	mode: StackMode = StackMode.Normal,
+	mode: StackModeOf = StackMode.Normal,
 	groupOf: (seriesIndex: number) => string = SINGLE_GROUP,
 ): { data: AlignedData; bands: uPlot.Band[] } {
 	if (mode === StackMode.None) {
 		return { data, bands: [] };
 	}
+	const modeOf = typeof mode === 'function' ? mode : (): StackMode => mode;
+	const skip = (seriesIndex: number): boolean =>
+		omit(seriesIndex) || modeOf(seriesIndex) === StackMode.None;
 
 	const timeAxis = data[0];
 	const pointCount = timeAxis.length;
@@ -28,11 +34,11 @@ export function stackSeries(
 		data,
 		valueSeriesCount,
 		pointCount,
-		omit,
-		mode,
+		omit: skip,
+		modeOf,
 		groupOf,
 	});
-	const bands = buildFillBands(valueSeriesCount + 1, omit, groupOf); // +1 for 1-based series indices
+	const bands = buildFillBands(valueSeriesCount + 1, skip, groupOf); // +1 for 1-based series indices
 
 	return {
 		data: [timeAxis, ...stackedSeries] as AlignedData,
@@ -45,7 +51,7 @@ interface BuildStackedSeriesParams {
 	valueSeriesCount: number;
 	pointCount: number;
 	omit: (seriesIndex: number) => boolean;
-	mode: StackMode;
+	modeOf: (seriesIndex: number) => StackMode;
 	groupOf: (seriesIndex: number) => string;
 }
 
@@ -63,7 +69,7 @@ function buildStackedSeries({
 	valueSeriesCount,
 	pointCount,
 	omit,
-	mode,
+	modeOf,
 	groupOf,
 }: BuildStackedSeriesParams): (number | null)[][] {
 	const stackedSeries: (number | null)[][] = Array(valueSeriesCount);
@@ -92,15 +98,11 @@ function buildStackedSeries({
 		}
 	}
 
-	if (mode !== StackMode.Percent) {
-		return stackedSeries;
-	}
-
 	// Scale the running totals once they are final rather than accumulating per-slice
 	// percentages: the topmost series then divides the total by itself and lands on
 	// exactly 100, where accumulated shares drift past it and stretch the y axis.
 	for (let seriesIndex = valueSeriesCount; seriesIndex >= 1; seriesIndex--) {
-		if (omit(seriesIndex)) {
+		if (omit(seriesIndex) || modeOf(seriesIndex) !== StackMode.Percent) {
 			continue;
 		}
 		const columnTotals = totalsOf(seriesIndex);

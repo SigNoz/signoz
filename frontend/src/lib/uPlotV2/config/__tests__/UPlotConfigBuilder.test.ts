@@ -611,6 +611,29 @@ describe('UPlotConfigBuilder stacking', () => {
 		expect(scaleSoftLimits(builder, 'y')).toStrictEqual({ min: 0, max: 100 });
 	});
 
+	it('pins only the scale stacked as percent, and bands only stacked scales', () => {
+		const builder = builderFor(undefined, 2);
+		builder.setStackMode(StackMode.Percent, 'y:lat');
+		builder.addAxis({ scaleKey: 'y:lat', show: true, side: 1, yAxisUnit: 'ms' });
+		builder.addScale({ scaleKey: 'y', softMin: 5, softMax: 500 });
+		builder.addScale({ scaleKey: 'y:lat', softMin: 5, softMax: 500 });
+		for (let i = 0; i < 2; i++) {
+			builder.addSeries({
+				scaleKey: 'y:lat',
+				label: `L${i}`,
+				drawStyle: DrawStyle.Bar,
+				colorMapping: {},
+				isDarkMode: false,
+			} as SeriesProps);
+		}
+
+		expect(scaleSoftLimits(builder, 'y')).toStrictEqual({ min: 5, max: 500 });
+		expect(scaleSoftLimits(builder, 'y:lat')).toStrictEqual({ min: 0, max: 100 });
+		expect(builder.getConfig().bands).toStrictEqual([{ series: [3, 4] }]);
+		expect(builder.hasStacking()).toBe(true);
+		expect(builder.getConfig().axes?.[1].values).toBeDefined();
+	});
+
 	it('leaves the panel limits alone when the stack is not percent', () => {
 		const builder = new UPlotConfigBuilder({ id: 'stack-scale' });
 		builder.setStackMode(StackMode.Normal);
@@ -724,10 +747,12 @@ describe('UPlotConfigBuilder plot mode', () => {
 			expect(oneAxis.getLegendItems()[1]).not.toHaveProperty('unit');
 		});
 
-		it('fills stack bands only between consecutive series on the same scale', () => {
+		it('fills stack bands only between consecutive series on a scale that stacks', () => {
 			const builder = createTwoAxisBuilder();
 			builder.setStackMode(StackMode.Normal);
+			expect(builder.getConfig().bands).toBeUndefined();
 
+			builder.setStackMode(StackMode.Normal, 'y:lat');
 			expect(builder.getConfig().bands).toStrictEqual([{ series: [2, 3] }]);
 		});
 	});

@@ -7,14 +7,15 @@ import { useChartStacking } from 'lib/visualization/charts/ChartWrapper/useChart
 
 type Hooks = Record<string, (...args: unknown[]) => void>;
 
-function createConfig(stack: StackMode): {
+function createConfig(stack: StackMode | Record<string, StackMode>): {
 	config: UPlotConfigBuilder;
 	hooks: Hooks;
 } {
 	const hooks: Hooks = {};
+	const stackModes = typeof stack === 'string' ? { y: stack } : stack;
 	const config = {
 		series: [],
-		getStackMode: (): StackMode => stack,
+		getStackModes: (): Record<string, StackMode> => stackModes,
 		addHook: jest.fn((type: string, hook: (...args: unknown[]) => void) => {
 			hooks[type] = hook;
 			return jest.fn();
@@ -54,7 +55,7 @@ describe('useChartStacking', () => {
 		expect(result.current).toStrictEqual([[1], [100], [25]]);
 	});
 
-	it('leaves series off the primary scale raw under `percent`', () => {
+	it('leaves series on a scale with no stack mode raw', () => {
 		const { config } = createConfig(StackMode.Percent);
 		(config as { series: unknown[] }).series = [
 			{ props: { scaleKey: 'y' } },
@@ -63,6 +64,23 @@ describe('useChartStacking', () => {
 		const { result } = renderHook(() => useChartStacking({ data, config }));
 
 		expect(result.current).toStrictEqual([[1], [100], [10]]);
+	});
+
+	it('stacks each scale in its own mode', () => {
+		const { config } = createConfig({
+			y: StackMode.Normal,
+			'y:lat': StackMode.Percent,
+		});
+		(config as { series: unknown[] }).series = [
+			{ props: { scaleKey: 'y' } },
+			{ props: { scaleKey: 'y' } },
+			{ props: { scaleKey: 'y:lat' } },
+			{ props: { scaleKey: 'y:lat' } },
+		];
+		const wide = [[1], [30], [10], [3], [1]] as unknown as uPlot.AlignedData;
+		const { result } = renderHook(() => useChartStacking({ data: wide, config }));
+
+		expect(result.current).toStrictEqual([[1], [40], [10], [100], [25]]);
 	});
 
 	it('registers the uPlot hooks that re-stack on data and visibility changes', () => {

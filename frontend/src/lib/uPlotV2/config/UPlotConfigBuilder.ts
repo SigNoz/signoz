@@ -22,6 +22,7 @@ import {
 	LegendItem,
 	PlotMode,
 	SelectionPreferencesSource,
+	ScaleFormat,
 	StackMode,
 } from './types';
 import { AxisProps, UPlotAxisBuilder } from './UPlotAxisBuilder';
@@ -65,7 +66,8 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 
 	private bands: uPlot.Band[] = [];
 
-	private stackMode: StackMode = StackMode.None;
+	/** Stack mode per value scale key; a scale with no entry does not stack. */
+	private stackModes: Record<string, StackMode> = {};
 
 	private mode: PlotMode = PlotMode.Aligned;
 
@@ -158,12 +160,20 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	}
 
 	/** Drives the fill bands, the percent axis unit and the percent range below. */
-	setStackMode(stackMode: StackMode): void {
-		this.stackMode = stackMode;
+	setStackMode(stackMode: StackMode, scaleKey = 'y'): void {
+		this.stackModes[scaleKey] = stackMode;
 	}
 
-	getStackMode(): StackMode {
-		return this.stackMode;
+	getStackMode(scaleKey = 'y'): StackMode {
+		return this.stackModes[scaleKey] ?? StackMode.None;
+	}
+
+	getStackModes(): Record<string, StackMode> {
+		return { ...this.stackModes };
+	}
+
+	hasStacking(): boolean {
+		return Object.values(this.stackModes).some((mode) => mode !== StackMode.None);
 	}
 
 	setMode(mode: PlotMode): void {
@@ -247,7 +257,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	 * normalised. Soft rather than hard, so mixed-sign shares outside 0–100 stay visible.
 	 */
 	private resolveScale(scale: UPlotScaleBuilder): UPlotScaleBuilder {
-		if (this.stackMode !== StackMode.Percent || scale.props.scaleKey !== 'y') {
+		if (this.getStackMode(scale.props.scaleKey) !== StackMode.Percent) {
 			return scale;
 		}
 		return new UPlotScaleBuilder({
@@ -266,11 +276,14 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 		if (this.bands.length > 0) {
 			return this.bands;
 		}
-		if (this.stackMode === StackMode.None || this.series.length < 2) {
+		if (!this.hasStacking() || this.series.length < 2) {
 			return undefined;
 		}
 		const bands: uPlot.Band[] = [];
 		this.series.forEach((series, index) => {
+			if (this.getStackMode(series.props.scaleKey) === StackMode.None) {
+				return;
+			}
 			const nextIndex = this.series.findIndex(
 				(candidate, candidateIndex) =>
 					candidateIndex > index &&
@@ -293,6 +306,21 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 			}
 		});
 		return units;
+	}
+
+	/** Unit and decimals of each value scale, in axis order; the source of truth for tooltips. */
+	getScaleFormats(): Record<string, ScaleFormat> {
+		const formats: Record<string, ScaleFormat> = {};
+		Object.values(this.axes).forEach(({ props }) => {
+			if (props.scaleKey !== 'x') {
+				formats[props.scaleKey] = {
+					label: props.label,
+					unit: props.yAxisUnit,
+					decimalPrecision: props.decimalPrecision,
+				};
+			}
+		});
+		return formats;
 	}
 
 	private hasMultipleValueAxes(): boolean {
@@ -540,7 +568,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 			}),
 		];
 		config.axes = Object.entries(this.axes).map(([scaleKey, axis]) => {
-			if (scaleKey !== 'y' || this.stackMode !== StackMode.Percent) {
+			if (this.getStackMode(scaleKey) !== StackMode.Percent) {
 				return axis.getConfig();
 			}
 			// Ticks read as percentages; the panel unit still applies to tooltips and

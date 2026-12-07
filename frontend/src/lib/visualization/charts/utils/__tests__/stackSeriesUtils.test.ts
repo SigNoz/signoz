@@ -192,6 +192,28 @@ describe('stackSeries', () => {
 			).toStrictEqual([[1], [100], [50], [100], [25]]);
 		});
 
+		it('stacks each group in its own mode and leaves a `none` group raw', () => {
+			const data: AlignedData = [[1], [10], [10], [30], [10], [5], [5]];
+			const groupOfThree = (seriesIndex: number): string =>
+				seriesIndex <= 2 ? 'y' : seriesIndex <= 4 ? 'y:lat' : 'y:err';
+			const modeOf = (seriesIndex: number): StackMode =>
+				seriesIndex <= 2
+					? StackMode.Normal
+					: seriesIndex <= 4
+						? StackMode.Percent
+						: StackMode.None;
+
+			const { data: stacked, bands } = stackSeries(
+				data,
+				includeAll,
+				modeOf,
+				groupOfThree,
+			);
+
+			expect(stacked).toStrictEqual([[1], [20], [10], [100], [25], [5], [5]]);
+			expect(bands).toStrictEqual([{ series: [1, 2] }, { series: [3, 4] }]);
+		});
+
 		it('skips a hidden series without bridging the band to the other group', () => {
 			const data: AlignedData = [[1], [10], [10], [30], [10]];
 			const hideSecond = (seriesIndex: number): boolean => seriesIndex === 2;

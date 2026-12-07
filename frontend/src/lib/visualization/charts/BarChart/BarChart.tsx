@@ -35,7 +35,7 @@ export default function BarChart(props: BarChartProps): JSX.Element {
 				id: config.getId(),
 				timezone: rest.timezone,
 				yAxisUnit: rest.yAxisUnit,
-				scaleUnits: config.getScaleUnits(),
+				scaleFormats: config.getScaleFormats(),
 				decimalPrecision: rest.decimalPrecision,
 				canPinTooltip: rest.canPinTooltip,
 				renderTooltipFooter: rest.renderTooltipFooter,

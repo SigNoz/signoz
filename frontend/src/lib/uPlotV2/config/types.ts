@@ -109,6 +109,13 @@ export interface AxisProps {
 	decimalPrecision?: PrecisionOption;
 }
 
+/** How a value scale reads: its axis title, and the unit and decimals its tooltip rows use. */
+export interface ScaleFormat {
+	label?: string;
+	unit?: string;
+	decimalPrecision?: PrecisionOption;
+}
+
 /**
  * Props for configuring a scale
  */
