@@ -86,24 +86,29 @@ func (r *ThresholdRule) prepareQueryRange(ctx context.Context, ts time.Time) (*q
 	return req, nil
 }
 
-func (r *ThresholdRule) prepareParamsForLogs(ctx context.Context, ts time.Time, resultLabels ruletypes.Labels) url.Values {
+func (r *ThresholdRule) prepareParamsForLogs(ctx context.Context, ts time.Time, resultLabels ruletypes.Labels) (string, url.Values) {
 	qr, err := r.prepareQueryRange(ctx, ts)
 	if err != nil {
-		return nil
+		return "", nil
 	}
 	start := time.UnixMilli(int64(qr.Start))
 	end := time.UnixMilli(int64(qr.End))
 
-	whereClause, found, err := contextlinks.PrepareRuleFilterExpression(r.ruleCondition, telemetrytypes.SignalLogs, resultLabels.Map())
+	whereClause, source, found, err := contextlinks.PrepareRuleFilterExpression(r.ruleCondition, telemetrytypes.SignalLogs, resultLabels.Map())
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to prepare the filter for the logs link", errors.Attr(err))
-		return nil
+		return "", nil
 	}
 	if !found {
-		return nil
+		return "", nil
 	}
 
-	return contextlinks.PrepareParamsForLogsV5(start, end, whereClause)
+	explorerPath := ruletypes.ExplorerPathLogs
+	if source == telemetrytypes.SourceAudit {
+		explorerPath = ruletypes.ExplorerPathAuditLogs
+	}
+
+	return explorerPath, contextlinks.PrepareParamsForLogsV5(start, end, whereClause, source)
 }
 
 func (r *ThresholdRule) prepareParamsForTraces(ctx context.Context, ts time.Time, resultLabels ruletypes.Labels) url.Values {
@@ -114,7 +119,7 @@ func (r *ThresholdRule) prepareParamsForTraces(ctx context.Context, ts time.Time
 	start := time.UnixMilli(int64(qr.Start))
 	end := time.UnixMilli(int64(qr.End))
 
-	whereClause, found, err := contextlinks.PrepareRuleFilterExpression(r.ruleCondition, telemetrytypes.SignalTraces, resultLabels.Map())
+	whereClause, _, found, err := contextlinks.PrepareRuleFilterExpression(r.ruleCondition, telemetrytypes.SignalTraces, resultLabels.Map())
 	if err != nil {
 		r.logger.ErrorContext(ctx, "failed to prepare the filter for the traces link", errors.Attr(err))
 		return nil
@@ -306,9 +311,9 @@ func (r *ThresholdRule) Eval(ctx context.Context, ts time.Time) (int, error) {
 				annotations = append(annotations, ruletypes.Label{Name: alertmanagertypes.AnnotationRelatedTraces, Value: link})
 			}
 		case ruletypes.AlertTypeLogs:
-			params := r.prepareParamsForLogs(ctx, ts, smpl.Metric)
+			explorerPath, params := r.prepareParamsForLogs(ctx, ts, smpl.Metric)
 			if len(params) > 0 {
-				link := r.ExternalURL("logs/logs-explorer", params)
+				link := r.ExternalURL(explorerPath, params)
 				r.logger.InfoContext(ctx, "adding logs link to annotations", slog.String("annotation.link", link))
 				annotations = append(annotations, ruletypes.Label{Name: alertmanagertypes.AnnotationRelatedLogs, Value: link})
 			}
