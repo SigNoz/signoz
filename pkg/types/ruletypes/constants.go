@@ -37,8 +37,3 @@ const (
 	AnnotationCompareOp      = "compare_op"
 	AnnotationMatchType      = "match_type"
 )
-
-const (
-	ExplorerPathLogs      = "logs/logs-explorer"
-	ExplorerPathAuditLogs = "audit-logs"
-)
