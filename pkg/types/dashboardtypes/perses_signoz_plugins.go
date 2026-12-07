@@ -227,7 +227,7 @@ type TimeSeriesPanelSpec struct {
 }
 
 func (s TimeSeriesPanelSpec) validate() error {
-	return validateAxes(s.Axes, s.Thresholds)
+	return validateAxes(s.Axes, s.Thresholds, true)
 }
 
 type TimeSeriesChartAppearance struct {
@@ -247,7 +247,7 @@ type BarChartPanelSpec struct {
 }
 
 func (s BarChartPanelSpec) validate() error {
-	return validateAxes(s.Axes, s.Thresholds)
+	return validateAxes(s.Axes, s.Thresholds, false)
 }
 
 type AreaChartPanelSpec struct {
@@ -260,7 +260,7 @@ type AreaChartPanelSpec struct {
 }
 
 func (s AreaChartPanelSpec) validate() error {
-	return validateAxes(s.Axes, s.Thresholds)
+	return validateAxes(s.Axes, s.Thresholds, true)
 }
 
 // AreaChartAppearance repeats the line-drawing fields rather than embedding
@@ -701,19 +701,23 @@ type Axes struct {
 	SoftMin    *float64        `json:"softMin" description:"The lowest value the Y axis always shows; data below it still extends the axis. Null fits the data."`
 	SoftMax    *float64        `json:"softMax" description:"The highest value the Y axis always shows; data above it still extends the axis. Null fits the data."`
 	IsLogScale bool            `json:"isLogScale" description:"Whether the Y axis uses a logarithmic scale."`
+	Label      string          `json:"label" description:"Title drawn beside the primary axis."`
 	Side       AxisSide        `json:"side" description:"The plot edge the primary Y axis is drawn on: left (default) or right."`
 	Secondary  []SecondaryAxis `json:"secondary" validate:"dive" description:"Further Y axes. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines."`
 }
 
 type SecondaryAxis struct {
-	ID              string               `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axis refers to it."`
-	Unit            string               `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
-	Side            SecondaryAxisSide    `json:"side" description:"The plot edge the axis is drawn on: right (default) or left."`
-	SoftMin         *float64             `json:"softMin" description:"The lowest value the axis always shows; data below it still extends the axis. Null fits the data."`
-	SoftMax         *float64             `json:"softMax" description:"The highest value the axis always shows; data above it still extends the axis. Null fits the data."`
-	IsLogScale      bool                 `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
-	Series          []string             `json:"series" description:"Column keys drawn on this axis: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
-	ChartAppearance *AxisChartAppearance `json:"chartAppearance" description:"Set fields override the panel's chartAppearance for every series on this axis. Bar ignores it."`
+	ID               string               `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axis refers to it."`
+	Label            string               `json:"label" description:"Title drawn beside the axis; tells apart two axes with the same unit."`
+	Unit             string               `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
+	Side             SecondaryAxisSide    `json:"side" description:"The plot edge the axis is drawn on: right (default) or left."`
+	SoftMin          *float64             `json:"softMin" description:"The lowest value the axis always shows; data below it still extends the axis. Null fits the data."`
+	SoftMax          *float64             `json:"softMax" description:"The highest value the axis always shows; data above it still extends the axis. Null fits the data."`
+	IsLogScale       bool                 `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
+	DecimalPrecision *PrecisionOption     `json:"decimalPrecision,omitempty" description:"Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Null inherits the panel's."`
+	Stack            StackMode            `json:"stack" description:"How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it."`
+	Series           []string             `json:"series" description:"Column keys drawn on this axis: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
+	ChartAppearance  *AxisChartAppearance `json:"chartAppearance" description:"Set fields override the panel's chartAppearance for every series on this axis. Bar ignores it."`
 }
 
 type AxisChartAppearance struct {
@@ -721,7 +725,8 @@ type AxisChartAppearance struct {
 	LineStyle         *LineStyle         `json:"lineStyle,omitempty" description:"The line stroke: solid or dashed. Omit to inherit the panel."`
 }
 
-func validateAxes(axes Axes, thresholds []AxisThreshold) error {
+// allowPercentStack is false for Bar, whose own stacking is a plain switch.
+func validateAxes(axes Axes, thresholds []AxisThreshold, allowPercentStack bool) error {
 	ids := make(map[string]struct{}, len(axes.Secondary))
 	seriesAxis := map[string]string{}
 	for i, axis := range axes.Secondary {
@@ -729,6 +734,9 @@ func validateAxes(axes Axes, thresholds []AxisThreshold) error {
 			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].id %q is already used by another axis", i, axis.ID)
 		}
 		ids[axis.ID] = struct{}{}
+		if !allowPercentStack && axis.Stack == StackModePercent {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].stack: percent is not available on a bar chart", i)
+		}
 		for _, key := range axis.Series {
 			if owner, dup := seriesAxis[key]; dup {
 				return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "axes.secondary[%d].series: %q is already on axis %q", i, key, owner)

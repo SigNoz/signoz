@@ -4249,6 +4249,9 @@ components:
         isLogScale:
           description: Whether the Y axis uses a logarithmic scale.
           type: boolean
+        label:
+          description: Title drawn beside the primary axis.
+          type: string
         secondary:
           description: Further Y axes. Series on none of them use the primary axis.
             Axes on one side stack outward in array order; only the primary axis draws
@@ -6306,12 +6309,21 @@ components:
           - $ref: '#/components/schemas/DashboardtypesAxisChartAppearance'
           description: Set fields override the panel's chartAppearance for every series
             on this axis. Bar ignores it.
+        decimalPrecision:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesPrecisionOption'
+          description: 'Decimal places for ticks, tooltip and legend values on this
+            axis: 0, 1, 2, 3, 4 or full. Null inherits the panel''s.'
         id:
           description: Unique within the panel; thresholds[].axis refers to it.
           type: string
         isLogScale:
           description: Whether the axis uses a logarithmic scale.
           type: boolean
+        label:
+          description: Title drawn beside the axis; tells apart two axes with the
+            same unit.
+          type: string
         series:
           description: 'Column keys drawn on this axis: the query name for a builder
             query with one aggregation (A), the query name dotted with the aggregation
@@ -6336,6 +6348,12 @@ components:
             extends the axis. Null fits the data.
           nullable: true
           type: number
+        stack:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesStackMode'
+          description: 'How the series on this axis combine: none (default) overlays
+            them, normal stacks the values, percent stacks them as shares of the axis
+            total. Bar allows none or normal; Time Series ignores it.'
         unit:
           description: The unit id of the axis and of every series on it, such as
             ms or percent. Values are labelled in it, not converted.

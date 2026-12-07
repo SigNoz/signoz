@@ -3238,7 +3238,7 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 			"softMin": 0,
 			"side": "left",
 			"secondary": [
-				{"id": "lat", "unit": "ms", "side": "right", "softMin": 0, "softMax": 1000, "series": ["B", "C.p99(duration_ms)"], "chartAppearance": {"lineInterpolation": "step_after"}},
+				{"id": "lat", "label": "Latency", "unit": "ms", "side": "right", "softMin": 0, "softMax": 1000, "decimalPrecision": "1", "stack": "normal", "series": ["B", "C.p99(duration_ms)"], "chartAppearance": {"lineInterpolation": "step_after"}},
 				{"id": "pct", "unit": "percent", "isLogScale": true, "series": ["F1"], "chartAppearance": {"lineStyle": "dashed"}}
 			]
 		},
@@ -3252,12 +3252,12 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 
 	spec := d.Panels["p1"].Spec.Plugin.Spec.(*TimeSeriesPanelSpec)
 	softMin, softMax := float64(0), float64(1000)
-	stepAfter, dashed := LineInterpolationStepAfter, LineStyleDashed
+	stepAfter, dashed, oneDecimal := LineInterpolationStepAfter, LineStyleDashed, PrecisionOption1
 	assert.Equal(t, Axes{
 		SoftMin: &softMin,
 		Side:    AxisSideLeft,
 		Secondary: []SecondaryAxis{
-			{ID: "lat", Unit: "ms", Side: SecondaryAxisSideRight, SoftMin: &softMin, SoftMax: &softMax, Series: []string{"B", "C.p99(duration_ms)"}, ChartAppearance: &AxisChartAppearance{LineInterpolation: &stepAfter}},
+			{ID: "lat", Label: "Latency", Unit: "ms", Side: SecondaryAxisSideRight, SoftMin: &softMin, SoftMax: &softMax, DecimalPrecision: &oneDecimal, Stack: StackModeNormal, Series: []string{"B", "C.p99(duration_ms)"}, ChartAppearance: &AxisChartAppearance{LineInterpolation: &stepAfter}},
 			{ID: "pct", Unit: "percent", IsLogScale: true, Series: []string{"F1"}, ChartAppearance: &AxisChartAppearance{LineStyle: &dashed}},
 		},
 	}, spec.Axes)
@@ -3324,6 +3324,12 @@ func TestInvalidateMultipleYAxesValues(t *testing.T) {
 			panelKind:              "signoz/TimeSeriesPanel",
 			panelSpec:              `{"axes": {"secondary": [{"id": "a"}]}, "thresholds": [{"value": 1, "color": "red", "axis": "b"}]}`,
 			expectedErrorSubstring: `thresholds[0].axis "b" matches no axes.secondary id`,
+		},
+		{
+			name:                   "SecondaryStack_PercentOnBar",
+			panelKind:              "signoz/BarChartPanel",
+			panelSpec:              `{"axes": {"secondary": [{"id": "a", "stack": "percent"}]}}`,
+			expectedErrorSubstring: "axes.secondary[0].stack: percent is not available on a bar chart",
 		},
 		{
 			name:                   "AxisSide_Unknown",
