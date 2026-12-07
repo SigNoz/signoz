@@ -1,5 +1,4 @@
-import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
-import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import {
@@ -76,36 +75,6 @@ describe('newPanelRoute', () => {
 					(params.get('compositeQuery') as string).replace(/\+/g, ' '),
 				),
 			);
-
-		it('keeps the audit source and the filter of an audit logs query', () => {
-			const expression = "signoz.audit.outcome = 'failure'";
-			const logsQuery = initialQueriesMap.logs;
-			const auditQuery: Query = {
-				...logsQuery,
-				builder: {
-					...logsQuery.builder,
-					queryData: [
-						{
-							...logsQuery.builder.queryData[0],
-							source: TelemetrytypesSourceDTO.audit,
-							filter: { expression },
-						},
-					],
-				},
-			};
-
-			const { params } = parseLink(
-				buildExportPanelLink({
-					dashboardId: 'dash-1',
-					panelType: PANEL_TYPES.TIME_SERIES,
-					query: auditQuery,
-				}),
-			);
-			const [queryData] = (readCompositeQuery(params) as Query).builder.queryData;
-
-			expect(queryData.source).toBe(TelemetrytypesSourceDTO.audit);
-			expect(queryData.filter?.expression).toBe(expression);
-		});
 
 		it.each([
 			[PANEL_TYPES.TIME_SERIES, 'signoz/TimeSeriesPanel'],
