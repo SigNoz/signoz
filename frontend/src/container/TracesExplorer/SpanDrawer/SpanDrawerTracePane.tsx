@@ -7,7 +7,11 @@ import TraceCounts from 'pages/TraceDetailsV3/TraceCounts/TraceCounts';
 import MissingSpansBanner from 'pages/TraceDetailsV3/TraceDetailsHeader/MissingSpansBanner';
 import { ResizableBox } from 'periscope/components/ResizableBox';
 
-import { FLAMEGRAPH_UNAVAILABLE_TOOLTIP, TRACE_PANE_HEIGHT } from './constants';
+import {
+	FLAMEGRAPH_UNAVAILABLE_TOOLTIP,
+	TRACE_PANE_HEIGHT,
+	TRACE_PANE_MAX_WINDOW_SHARE,
+} from './constants';
 import DrawerFlamegraph from './DrawerFlamegraph';
 import DrawerWaterfall from './DrawerWaterfall';
 import TraceViewLoader from './TraceViewLoader';
@@ -35,6 +39,13 @@ function SpanDrawerTracePane({
 }: SpanDrawerTracePaneProps): JSX.Element {
 	const { view, setView, isPending, areTabsShown, hasFlamegraph, mountedViews } =
 		traceView;
+	const maxHeight = Math.max(
+		TRACE_PANE_HEIGHT.min,
+		Math.min(
+			TRACE_PANE_HEIGHT.max,
+			Math.round(window.innerHeight * TRACE_PANE_MAX_WINDOW_SHARE),
+		),
+	);
 
 	// Keyed by trace: the views keep the last trace's data while the next loads.
 	let content = <TraceViewLoader />;
@@ -112,7 +123,7 @@ function SpanDrawerTracePane({
 					className={styles.views}
 					defaultHeight={TRACE_PANE_HEIGHT.default}
 					minHeight={TRACE_PANE_HEIGHT.min}
-					maxHeight={TRACE_PANE_HEIGHT.max}
+					maxHeight={maxHeight}
 				>
 					{content}
 				</ResizableBox>
