@@ -12907,7 +12907,7 @@ export enum RuletypesQueryTypeDTO {
 }
 export interface RuletypesAlertCompositeQueryDTO {
 	/**
-	 * @description The panel the UI renders the queries with: graph, table or value. Use graph for alerts.
+	 * @description The panel the rule evaluates as: graph compares the series of a time series result, table the rows of a scalar result and value its one cell. Must match condition.thresholds.kind.
 	 */
 	panelType: RuletypesPanelTypeDTO;
 	/**
@@ -13380,7 +13380,148 @@ export interface RuletypesThresholdBasicDTO {
 	spec: RuletypesThresholdBasicDTOSpec;
 }
 
-export type RuletypesRuleThresholdDataDTO = RuletypesThresholdBasicDTO;
+/**
+ * The kind of threshold.
+ */
+export enum RuletypesThresholdTableDTOKind {
+	table = 'table',
+}
+export enum RuletypesRowMatchDTO {
+	any = 'any',
+	all = 'all',
+}
+export interface RuletypesTableRuleThresholdDTO {
+	/**
+	 * @type array,null
+	 * @description The displayName of each notification channel alerts crossing this threshold are sent to. Ignored when notificationSettings.usePolicy is true.
+	 */
+	channels?: string[] | null;
+	/**
+	 * @type string
+	 * @description The threshold name, conventionally critical, error, warning or info. Alerts carry it as the threshold.name label and, lowercased, as the severity label; templates can read it as $threshold.name.
+	 */
+	name: string;
+	/**
+	 * @description How the value is compared with target. Accepted as above, below, equal, not_equal, above_or_equal, below_or_equal or outside_bounds, their symbols, or the legacy codes as strings, '1' to '7'.
+	 */
+	op: RuletypesCompareOperatorDTO;
+	/**
+	 * @type number,null
+	 * @format double
+	 * @description The value at which a firing alert resolves, in targetUnit. Keeps an alert firing between target and recoveryTarget to avoid flapping; null resolves at target.
+	 */
+	recoveryTarget?: number | null;
+	/**
+	 * @description Which rows must satisfy op: any fires one alert per breaching row, labelled with its group columns; all fires one alert once every row breaches and resolves once any row recovers.
+	 */
+	rows: RuletypesRowMatchDTO;
+	/**
+	 * @type number,null
+	 * @format double
+	 * @description The value the row is compared against, in targetUnit.
+	 */
+	target: number | null;
+	/**
+	 * @type string
+	 * @description The unit of target and recoveryTarget, such as percent or ms. Converted to the query unit before comparison when the two differ; empty means the query unit.
+	 */
+	targetUnit?: string;
+}
+
+/**
+ * @nullable
+ */
+export type RuletypesTableRuleThresholdsDTO =
+	| RuletypesTableRuleThresholdDTO[]
+	| null;
+
+/**
+ * The table threshold specification (array of thresholds).
+ */
+export type RuletypesThresholdTableDTOSpec = RuletypesTableRuleThresholdsDTO | null;
+
+export interface RuletypesThresholdTableDTO {
+	/**
+	 * @type string
+	 * @enum table
+	 * @description The kind of threshold.
+	 */
+	kind: RuletypesThresholdTableDTOKind;
+	/**
+	 * @description The table threshold specification (array of thresholds).
+	 */
+	spec: RuletypesThresholdTableDTOSpec;
+}
+
+/**
+ * The kind of threshold.
+ */
+export enum RuletypesThresholdValueDTOKind {
+	value = 'value',
+}
+export interface RuletypesValueRuleThresholdDTO {
+	/**
+	 * @type array,null
+	 * @description The displayName of each notification channel alerts crossing this threshold are sent to. Ignored when notificationSettings.usePolicy is true.
+	 */
+	channels?: string[] | null;
+	/**
+	 * @type string
+	 * @description The threshold name, conventionally critical, error, warning or info. Alerts carry it as the threshold.name label and, lowercased, as the severity label; templates can read it as $threshold.name.
+	 */
+	name: string;
+	/**
+	 * @description How the value is compared with target. Accepted as above, below, equal, not_equal, above_or_equal, below_or_equal or outside_bounds, their symbols, or the legacy codes as strings, '1' to '7'.
+	 */
+	op: RuletypesCompareOperatorDTO;
+	/**
+	 * @type number,null
+	 * @format double
+	 * @description The value at which a firing alert resolves, in targetUnit. Keeps an alert firing between target and recoveryTarget to avoid flapping; null resolves at target.
+	 */
+	recoveryTarget?: number | null;
+	/**
+	 * @type number,null
+	 * @format double
+	 * @description The value the row is compared against, in targetUnit.
+	 */
+	target: number | null;
+	/**
+	 * @type string
+	 * @description The unit of target and recoveryTarget, such as percent or ms. Converted to the query unit before comparison when the two differ; empty means the query unit.
+	 */
+	targetUnit?: string;
+}
+
+/**
+ * @nullable
+ */
+export type RuletypesValueRuleThresholdsDTO =
+	| RuletypesValueRuleThresholdDTO[]
+	| null;
+
+/**
+ * The value threshold specification (array of thresholds).
+ */
+export type RuletypesThresholdValueDTOSpec = RuletypesValueRuleThresholdsDTO | null;
+
+export interface RuletypesThresholdValueDTO {
+	/**
+	 * @type string
+	 * @enum value
+	 * @description The kind of threshold.
+	 */
+	kind: RuletypesThresholdValueDTOKind;
+	/**
+	 * @description The value threshold specification (array of thresholds).
+	 */
+	spec: RuletypesThresholdValueDTOSpec;
+}
+
+export type RuletypesRuleThresholdDataDTO =
+	| RuletypesThresholdBasicDTO
+	| RuletypesThresholdTableDTO
+	| RuletypesThresholdValueDTO;
 
 export interface RuletypesRuleConditionDTO {
 	/**
@@ -13400,7 +13541,7 @@ export interface RuletypesRuleConditionDTO {
 	compositeQuery: RuletypesAlertCompositeQueryDTO;
 	/**
 	 * @type boolean
-	 * @description Whether a series is skipped until it has at least requiredNumPoints points in the window. Defaults to false.
+	 * @description graph only: whether a series is skipped until it has at least requiredNumPoints points in the window. Defaults to false.
 	 */
 	requireMinPoints?: boolean;
 	/**
@@ -13414,9 +13555,14 @@ export interface RuletypesRuleConditionDTO {
 	seasonality?: RuletypesSeasonalityDTO;
 	/**
 	 * @type string
-	 * @description The name of the query whose result is evaluated, such as A or F1. Must match a query in compositeQuery.
+	 * @description table only: the column of the result table the thresholds compare, named as the query range API names it: a group-by key, an aggregation alias, __result_N for an unaliased aggregation, __result for a formula, or a ClickHouse column. Refused on graph and value.
 	 */
-	selectedQueryName: string;
+	selectedColumnName?: string;
+	/**
+	 * @type string
+	 * @description graph only: the name of the query whose result is evaluated, such as A or F1. Must match a query in compositeQuery. Refused on table and value, whose result is one table.
+	 */
+	selectedQueryName?: string;
 	/**
 	 * @description The thresholds to evaluate, as a kind and spec.
 	 */
@@ -13584,6 +13730,8 @@ export interface RuletypesRuleDTO {
 
 export enum RuletypesThresholdKindDTO {
 	basic = 'basic',
+	table = 'table',
+	value = 'value',
 }
 export interface SavedviewtypesDisplayDTO {
 	/**

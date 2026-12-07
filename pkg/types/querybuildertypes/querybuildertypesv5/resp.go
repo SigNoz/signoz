@@ -438,10 +438,56 @@ type ColumnDescriptor struct {
 	Type ColumnType `json:"columnType" description:"Whether the column is a group-by field (group) or an aggregated value (aggregation)."`
 }
 
+// MissingCell fills a table cell no query produced a value for.
+const MissingCell = "n/a"
+
 type ScalarData struct {
 	QueryName string              `json:"queryName" description:"The name of the query that produced this table."`
 	Columns   []*ColumnDescriptor `json:"columns" description:"The column definitions, in the same order as the values in each data row."`
 	Data      [][]any             `json:"data" description:"The rows, each a list of values aligned with columns."`
+}
+
+// FindColumnIndex refuses a name two columns share, as unaliased aggregations of merged queries do.
+func (s ScalarData) FindColumnIndex(name string) (int, error) {
+	index := -1
+	for i, column := range s.Columns {
+		if column.Name != name {
+			continue
+		}
+		if index >= 0 {
+			return 0, errors.NewInvalidInputf(errors.CodeInvalidInput, "column %q appears twice in the result", name)
+		}
+		index = i
+	}
+	if index < 0 {
+		return 0, errors.NewInvalidInputf(errors.CodeInvalidInput, "column %q is not in the result", name)
+	}
+	return index, nil
+}
+
+// ExtractRowLabels pairs the group columns with their cells in row.
+func (s ScalarData) ExtractRowLabels(row []any) []*Label {
+	labels := make([]*Label, 0, len(s.Columns))
+	for i, column := range s.Columns {
+		if i < len(row) && column.Type == ColumnTypeGroup {
+			labels = append(labels, &Label{Key: column.TelemetryFieldKey, Value: row[i]})
+		}
+	}
+	return labels
+}
+
+// HasValues reports whether a row carries a value, not a missing cell, in column; an absent column has none.
+func (s ScalarData) HasValues(column string) bool {
+	index, err := s.FindColumnIndex(column)
+	if err != nil {
+		return false
+	}
+	for _, row := range s.Data {
+		if index < len(row) && row[index] != MissingCell {
+			return true
+		}
+	}
+	return false
 }
 
 type RawData struct {

@@ -43,15 +43,29 @@ type storedRuleData struct {
 }
 
 func (data storedRuleData) extractThresholdNames() []string {
-	names := make([]string, 0)
+	var thresholdNames []string
 	if data.Condition.Thresholds != nil {
-		if basic, ok := data.Condition.Thresholds.Spec.(BasicRuleThresholds); ok {
-			for _, threshold := range basic {
-				name := strings.ToLower(threshold.Name)
-				if !slices.Contains(names, name) {
-					names = append(names, name)
-				}
+		switch thresholds := data.Condition.Thresholds.Spec.(type) {
+		case BasicRuleThresholds:
+			for _, threshold := range thresholds {
+				thresholdNames = append(thresholdNames, threshold.Name)
 			}
+		case TableRuleThresholds:
+			for _, threshold := range thresholds {
+				thresholdNames = append(thresholdNames, threshold.Name)
+			}
+		case ValueRuleThresholds:
+			for _, threshold := range thresholds {
+				thresholdNames = append(thresholdNames, threshold.Name)
+			}
+		}
+	}
+
+	names := make([]string, 0)
+	for _, thresholdName := range thresholdNames {
+		name := strings.ToLower(thresholdName)
+		if !slices.Contains(names, name) {
+			names = append(names, name)
 		}
 	}
 	slices.SortFunc(names, func(a, b string) int {

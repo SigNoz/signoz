@@ -2,11 +2,14 @@ package ruletypes
 
 import (
 	"encoding/json"
+	"fmt"
+	"slices"
 	"sort"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -87,6 +90,26 @@ func (p PanelType) Validate() error {
 	}
 }
 
+func (p PanelType) ToThresholdKind() ThresholdKind {
+	switch p {
+	case PanelTypeTable:
+		return TableThresholdKind
+	case PanelTypeValue:
+		return ValueThresholdKind
+	default:
+		return BasicThresholdKind
+	}
+}
+
+func (p PanelType) ToQBRequestType() qbtypes.RequestType {
+	switch p {
+	case PanelTypeTable, PanelTypeValue:
+		return qbtypes.RequestTypeScalar
+	default:
+		return qbtypes.RequestTypeTimeSeries
+	}
+}
+
 // Note: this is used to represent the state of the alert query
 // i.e the active tab which should be used to represent the selection
 
@@ -121,20 +144,62 @@ func (q QueryType) Validate() error {
 type AlertCompositeQuery struct {
 	Queries []qbtypes.QueryEnvelope `json:"queries" required:"true" description:"The queries to evaluate, at least one. Every envelope type must match queryType: builder_query and builder_formula for builder, promql for promql, clickhouse_sql for clickhouse_sql."`
 
-	PanelType PanelType `json:"panelType" required:"true" description:"The panel the UI renders the queries with: graph, table or value. Use graph for alerts."`
+	PanelType PanelType `json:"panelType" required:"true" description:"The panel the rule evaluates as: graph compares the series of a time series result, table the rows of a scalar result and value its one cell. Must match condition.thresholds.kind."`
 	QueryType QueryType `json:"queryType" required:"true" description:"The query language of every query: builder, promql or clickhouse_sql."`
 	Unit      string    `json:"unit,omitempty" description:"The unit of the query result, such as percent, ms or bytes. Used to format values in notifications and to convert thresholds given in a different targetUnit."`
 }
 
+// deriveResultColumns derives, from the enabled queries, the columns the merged
+// scalar result will carry, named as the query range API names them. A formula's
+// rows carry the group-by keys of its inputs, enabled or not.
+func (cq *AlertCompositeQuery) deriveResultColumns() []qbtypes.ColumnDescriptor {
+	var groups, aggregations []string
+	for _, query := range cq.Queries {
+		if query.IsDisabled() {
+			continue
+		}
+		if formula, ok := query.Spec.(qbtypes.QueryBuilderFormula); ok {
+			// an expression that does not parse is reported by the query validation
+			inputs, _ := formula.ExtractReferencedQueryNames()
+			for _, input := range cq.Queries {
+				if slices.Contains(inputs, input.GetQueryName()) {
+					groups = append(groups, input.GetGroupByKeyNames()...)
+				}
+			}
+			aggregations = append(aggregations, "__result")
+			continue
+		}
+		groups = append(groups, query.GetGroupByKeyNames()...)
+		for i, alias := range query.GetAggregationAliases() {
+			if alias == "" {
+				alias = fmt.Sprintf("__result_%d", i)
+			}
+			aggregations = append(aggregations, alias)
+		}
+	}
+
+	// group columns merge by name, as the table shows them
+	slices.Sort(groups)
+	columns := make([]qbtypes.ColumnDescriptor, 0, len(groups)+len(aggregations))
+	for _, name := range slices.Compact(groups) {
+		columns = append(columns, qbtypes.ColumnDescriptor{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: name}, Type: qbtypes.ColumnTypeGroup})
+	}
+	for _, name := range aggregations {
+		columns = append(columns, qbtypes.ColumnDescriptor{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: name}, Type: qbtypes.ColumnTypeAggregation})
+	}
+	return columns
+}
+
 type RuleCondition struct {
-	CompositeQuery    *AlertCompositeQuery `json:"compositeQuery" required:"true" description:"The queries whose result is compared against the thresholds."`
-	AlertOnAbsent     bool                 `json:"alertOnAbsent" description:"Whether to fire a nodata alert when the query returns no data. Defaults to false."`
-	AbsentFor         uint64               `json:"absentFor" description:"How many minutes without data pass before the nodata alert fires. Ignored unless alertOnAbsent is true."`
-	Seasonality       Seasonality          `json:"seasonality,omitzero" description:"anomaly_rule only: the seasonal period the history is compared against, hourly, daily or weekly."`
-	SelectedQuery     string               `json:"selectedQueryName" required:"true" description:"The name of the query whose result is evaluated, such as A or F1. Must match a query in compositeQuery."`
-	RequireMinPoints  bool                 `json:"requireMinPoints,omitempty" description:"Whether a series is skipped until it has at least requiredNumPoints points in the window. Defaults to false."`
-	RequiredNumPoints int                  `json:"requiredNumPoints,omitempty" description:"The minimum number of points a series needs before it is evaluated. Must be greater than 0 when requireMinPoints is true."`
-	Thresholds        *RuleThresholdData   `json:"thresholds" required:"true" description:"The thresholds to evaluate, as a kind and spec."`
+	CompositeQuery     *AlertCompositeQuery `json:"compositeQuery" required:"true" description:"The queries whose result is compared against the thresholds."`
+	AlertOnAbsent      bool                 `json:"alertOnAbsent" description:"Whether to fire a nodata alert when the query returns no data. Defaults to false."`
+	AbsentFor          uint64               `json:"absentFor" description:"How many minutes without data pass before the nodata alert fires. Ignored unless alertOnAbsent is true."`
+	Seasonality        Seasonality          `json:"seasonality,omitzero" description:"anomaly_rule only: the seasonal period the history is compared against, hourly, daily or weekly."`
+	SelectedQuery      string               `json:"selectedQueryName,omitempty" description:"graph only: the name of the query whose result is evaluated, such as A or F1. Must match a query in compositeQuery. Refused on table and value, whose result is one table."`
+	SelectedColumnName string               `json:"selectedColumnName,omitempty" description:"table only: the column of the result table the thresholds compare, named as the query range API names it: a group-by key, an aggregation alias, __result_N for an unaliased aggregation, __result for a formula, or a ClickHouse column. Refused on graph and value."`
+	RequireMinPoints   bool                 `json:"requireMinPoints,omitempty" description:"graph only: whether a series is skipped until it has at least requiredNumPoints points in the window. Defaults to false."`
+	RequiredNumPoints  int                  `json:"requiredNumPoints,omitempty" description:"The minimum number of points a series needs before it is evaluated. Must be greater than 0 when requireMinPoints is true."`
+	Thresholds         *RuleThresholdData   `json:"thresholds" required:"true" description:"The thresholds to evaluate, as a kind and spec."`
 }
 
 func (rc *RuleCondition) SelectedQueryName() string {

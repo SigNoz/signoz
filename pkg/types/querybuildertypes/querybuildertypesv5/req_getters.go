@@ -263,6 +263,34 @@ func (q *QueryEnvelope) GetAggregationExpressions() []string {
 	return nil
 }
 
+// GetAggregationAliases returns one entry per aggregation. A metric
+// aggregation has no alias, so it contributes an empty entry.
+func (q *QueryEnvelope) GetAggregationAliases() []string {
+	switch spec := q.Spec.(type) {
+	case QueryBuilderTraceOperator:
+		aliases := make([]string, len(spec.Aggregations))
+		for i, aggregation := range spec.Aggregations {
+			aliases[i] = aggregation.Alias
+		}
+		return aliases
+	case QueryBuilderQuery[TraceAggregation]:
+		aliases := make([]string, len(spec.Aggregations))
+		for i, aggregation := range spec.Aggregations {
+			aliases[i] = aggregation.Alias
+		}
+		return aliases
+	case QueryBuilderQuery[LogAggregation]:
+		aliases := make([]string, len(spec.Aggregations))
+		for i, aggregation := range spec.Aggregations {
+			aliases[i] = aggregation.Alias
+		}
+		return aliases
+	case QueryBuilderQuery[MetricAggregation]:
+		return make([]string, len(spec.Aggregations))
+	}
+	return nil
+}
+
 // GetFilter returns the filter.
 func (q *QueryEnvelope) GetFilter() *Filter {
 	switch spec := q.Spec.(type) {
