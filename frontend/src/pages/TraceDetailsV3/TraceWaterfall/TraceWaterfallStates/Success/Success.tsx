@@ -585,15 +585,15 @@ function Success(props: ISuccessProps): JSX.Element {
 			}
 			hoverDelayTimerRef.current = setTimeout(() => {
 				// A deep tree is wider than its scrolled column, so the row runs on under the
-				// timeline; the card goes beside the part of the row on screen.
+				// timeline; the card goes beside the part of the row on screen. A rect, not
+				// the row: a refetch remounts the rows, and a removed row measures at 0,0.
 				const rect = row.getBoundingClientRect();
-				const columnRight = row
-					.closest(`.${styles.sidebar}`)
-					?.getBoundingClientRect().right;
+				const columnRight =
+					row.closest(`.${styles.sidebar}`)?.getBoundingClientRect().right ??
+					rect.right;
+				const right = Math.min(rect.right, columnRight);
 				hoverCard.showAt(
-					columnRight !== undefined && rect.right > columnRight
-						? new DOMRect(rect.left, rect.top, columnRight - rect.left, rect.height)
-						: row,
+					new DOMRect(rect.left, rect.top, right - rect.left, rect.height),
 					span,
 				);
 			}, SPAN_HOVER_CARD_DELAY_MS);
