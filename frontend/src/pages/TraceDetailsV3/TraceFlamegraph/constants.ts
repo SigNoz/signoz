@@ -35,5 +35,6 @@ export const MIN_VISIBLE_SPAN_MS = 5;
 // Selected span style (dashed border)
 export const DASHED_BORDER_LINE_DASH = [4, 2];
 
-// Max spans fetched for flamegraph visualization
-export const FLAMEGRAPH_SPAN_LIMIT = 100002;
+// Max spans fetched for flamegraph visualization. Mirrors the backend's
+// `traces.flamegraph.select_all_spans_limit`; above it the backend samples.
+export const FLAMEGRAPH_SPAN_LIMIT = 100000;
