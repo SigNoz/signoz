@@ -69,12 +69,15 @@ export const RANGE_HELP =
 export const RANGE_INVERTED_ERROR = "Min can't be greater than Max.";
 
 /** Past this many axes the plot has little room left. */
-export const MAX_READABLE_AXES = 4;
+export const MAX_READABLE_AXES = 3;
 
 export const TOO_MANY_AXES_HINT = `More than ${MAX_READABLE_AXES} axes squeeze the plot.`;
 
-export const PERCENT_STACK_HINT =
-	'A percent stack normalises only the primary axis; series on other axes keep their own values.';
+export const SAME_UNIT_LABEL_HINT =
+	'Two axes share a unit; give each a label so the chart tells them apart.';
+
+/** Tile value for a secondary axis that formats with the panel's decimals. */
+export const INHERIT_DECIMALS = 'inherit';
 
 export const NO_SERIES_HINT =
 	'Pick the series to draw on this axis. Until then it shows only if a threshold uses it.';

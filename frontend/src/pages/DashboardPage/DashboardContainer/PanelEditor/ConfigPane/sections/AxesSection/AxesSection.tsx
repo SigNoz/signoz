@@ -1,4 +1,6 @@
+import { Input } from '@signozhq/ui/input';
 import {
+	DashboardtypesAxisSideDTO,
 	DashboardtypesHeatmapYScaleDTO,
 	DashboardtypesStackModeDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -8,9 +10,11 @@ import type {
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 
 import ConfigField from '../../controls/ConfigField/ConfigField';
+import ConfigInlineField from '../../controls/ConfigInlineField/ConfigInlineField';
 import ConfigTiles from '../../controls/ConfigTiles/ConfigTiles';
 import type { SectionEditorContext } from '../../sectionContext';
 import { createFieldResetter } from '../../utils/changes';
+import { STACK_MODE_OPTIONS } from '../VisualizationSection/options';
 import AxisFields from './AxisFields';
 import AxisRangeField from './AxisRangeField';
 import AxisScaleField from './AxisScaleField';
@@ -26,7 +30,7 @@ import {
 type AxesSectionProps = SectionEditorProps<SectionKind.Axes> &
 	Pick<
 		SectionEditorContext,
-		'valueColumnKeys' | 'stackMode' | 'metricUnit' | 'chartAppearance'
+		'valueColumnKeys' | 'metricUnit' | 'chartAppearance' | 'yAxisUnit'
 	>;
 
 /**
@@ -41,8 +45,8 @@ function AxesSection({
 	controls,
 	onChange,
 	valueColumnKeys = [],
-	stackMode,
 	metricUnit,
+	yAxisUnit,
 	chartAppearance,
 }: AxesSectionProps): JSX.Element {
 	const reset = createFieldResetter(value, savedValue, onChange);
@@ -72,13 +76,26 @@ function AxesSection({
 		<>
 			<ConfigField
 				label="Y axis"
-				{...reset('softMin', 'softMax', 'isLogScale', 'side')}
+				{...reset('softMin', 'softMax', 'isLogScale', 'side', 'label')}
 			>
 				<AxisFields>
+					{controls.secondary && (
+						<ConfigInlineField label="Label">
+							<Input
+								testId="panel-editor-v2-axis-label"
+								placeholder="Traffic"
+								value={value?.label ?? ''}
+								onChange={(event): void =>
+									onChange({ ...value, label: event.target.value || undefined })
+								}
+							/>
+						</ConfigInlineField>
+					)}
 					{controls.side && (
 						<AxisSideField
 							testId="panel-editor-v2-axis-side"
 							value={value?.side}
+							defaultSide={DashboardtypesAxisSideDTO.left}
 							onChange={(side): void => onChange({ ...value, side })}
 						/>
 					)}
@@ -111,7 +128,17 @@ function AxesSection({
 					panelAppearance={
 						controls.secondaryAppearance ? (chartAppearance ?? {}) : undefined
 					}
-					isPercentStacked={stackMode === DashboardtypesStackModeDTO.percent}
+					stackModes={
+						controls.secondaryStack
+							? controls.secondaryPercentStack
+								? STACK_MODE_OPTIONS
+								: STACK_MODE_OPTIONS.filter(
+										(item) => item.value !== DashboardtypesStackModeDTO.percent,
+									)
+							: undefined
+					}
+					primaryUnit={yAxisUnit}
+					primaryLabel={value?.label}
 					metricUnit={metricUnit}
 					{...reset('secondary')}
 					onChange={(secondary): void =>

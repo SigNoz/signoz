@@ -60,7 +60,7 @@ function secondaryAxisOptions(
 		{ value: '', label: named('Primary', yAxisUnit), unit: yAxisUnit },
 		...(secondaryAxes ?? []).map((axis, index) => ({
 			value: axis.id,
-			label: named(`Secondary axis ${index + 1}`, axis.unit),
+			label: named(axis.label || `Secondary axis ${index + 1}`, axis.unit),
 			unit: axis.unit || undefined,
 		})),
 	];

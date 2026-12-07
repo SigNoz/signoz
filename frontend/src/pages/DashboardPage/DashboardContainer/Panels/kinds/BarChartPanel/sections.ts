@@ -21,6 +21,7 @@ export const sections: SectionConfig[] = [
 			logScale: true,
 			side: true,
 			secondary: true,
+			secondaryStack: true,
 		},
 	},
 	{

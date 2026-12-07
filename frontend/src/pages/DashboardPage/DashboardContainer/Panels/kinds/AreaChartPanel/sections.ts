@@ -27,6 +27,8 @@ export const sections: SectionConfig[] = [
 			side: true,
 			secondary: true,
 			secondaryAppearance: true,
+			secondaryStack: true,
+			secondaryPercentStack: true,
 		},
 	},
 	{

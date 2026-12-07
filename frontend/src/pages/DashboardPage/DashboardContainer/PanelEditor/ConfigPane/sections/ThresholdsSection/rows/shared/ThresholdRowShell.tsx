@@ -13,14 +13,14 @@ interface ThresholdRowShellProps {
 	noun?: string;
 	marker: ReactNode;
 	isEditing: boolean;
-	isNew: boolean;
+	isNew?: boolean;
 	title: ReactNode;
 	subtitle?: ReactNode;
-	/** Edit-mode fields. */
-	children: ReactNode;
+	/** Edit-mode fields; a row that edits elsewhere (a dialog) has none. */
+	children?: ReactNode;
 	onEdit: () => void;
-	onSave: () => void;
-	onDiscard: () => void;
+	onSave?: () => void;
+	onDiscard?: () => void;
 	onRemove: () => void;
 }
 
@@ -36,7 +36,7 @@ function ThresholdRowShell({
 	noun = 'threshold',
 	marker,
 	isEditing,
-	isNew,
+	isNew = false,
 	title,
 	subtitle,
 	children,

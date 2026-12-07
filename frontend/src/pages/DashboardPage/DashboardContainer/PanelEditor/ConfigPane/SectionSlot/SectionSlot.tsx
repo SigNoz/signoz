@@ -133,11 +133,9 @@ function SectionSlot({
 	// Atomic sections carry no `controls`; controlled ones do.
 	const controls = 'controls' in config ? config.controls : undefined;
 	// Forwarded to editors that scope to the panel's unit (e.g. the thresholds unit picker).
-	const { formatting, axes, visualization, chartAppearance } = spec.plugin
-		.spec as {
+	const { formatting, axes, chartAppearance } = spec.plugin.spec as {
 		formatting?: PanelFormattingSlice;
 		axes?: SectionSpecMap[SectionKind.Axes];
-		visualization?: SectionSpecMap[SectionKind.Visualization];
 		chartAppearance?: SectionSpecMap[SectionKind.ChartAppearance];
 	};
 	const yAxisUnit = formatting?.unit;
@@ -154,7 +152,6 @@ function SectionSlot({
 		axisColumnUnits: getScatterAxisColumnUnits(spec, tableColumns),
 		valueColumnKeys: getTableColumnKeys(spec.queries ?? []),
 		secondaryAxes: axes?.secondary ?? undefined,
-		stackMode: visualization?.stack,
 		chartAppearance,
 		signal,
 		panelKind,

@@ -1,15 +1,17 @@
 import { useState } from 'react';
 import {
 	type DashboardtypesAxesDTO,
-	DashboardtypesAxisSideDTO,
 	DashboardtypesHeatmapYScaleDTO,
 	DashboardtypesLineStyleDTO,
+	DashboardtypesPrecisionOptionDTO,
 	type DashboardtypesSecondaryAxisDTO,
+	DashboardtypesSecondaryAxisSideDTO,
 	DashboardtypesStackModeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { render, screen, userEvent } from 'tests/test-utils';
 
 import AxesSection from '../AxesSection';
+import { SAME_UNIT_LABEL_HINT } from '../options';
 
 describe('AxesSection', () => {
 	it('renders soft bounds and the log-scale switch when both controls are enabled', () => {
@@ -221,7 +223,7 @@ describe('AxesSection', () => {
 		const onChange = jest.fn();
 		const saved: DashboardtypesSecondaryAxisDTO = {
 			id: 'a',
-			side: DashboardtypesAxisSideDTO.left,
+			side: DashboardtypesSecondaryAxisSideDTO.left,
 			series: [],
 		};
 		function Harness(): JSX.Element {
@@ -244,7 +246,7 @@ describe('AxesSection', () => {
 		await user.click(screen.getByTestId('secondary-axis-edit-0'));
 		await user.click(screen.getByTestId('secondary-axis-0-side-button-right'));
 		expect(onChange).toHaveBeenLastCalledWith({
-			secondary: [{ ...saved, side: DashboardtypesAxisSideDTO.right }],
+			secondary: [{ ...saved, side: DashboardtypesSecondaryAxisSideDTO.right }],
 		});
 
 		await user.click(screen.getByTestId('secondary-axis-discard-0'));
@@ -296,25 +298,94 @@ describe('AxesSection', () => {
 		);
 
 		expect(screen.getByTestId('secondary-axis-view-1')).toHaveTextContent(
-			'Left · no series',
+			'Right · no series',
 		);
 		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent('A');
 	});
 
-	it('disables adding axes under a percent stack', () => {
+	it('edits an axis in a dialog, writing its label, decimals and stack mode', async () => {
+		const user = userEvent.setup();
+		const onChange = jest.fn();
+		function Harness(): JSX.Element {
+			const [value, setValue] = useState<DashboardtypesAxesDTO>({
+				secondary: [{ id: 'a', series: [] }],
+			});
+			return (
+				<AxesSection
+					value={value}
+					controls={{
+						secondary: true,
+						secondaryStack: true,
+						secondaryPercentStack: true,
+					}}
+					onChange={(next): void => {
+						setValue(next);
+						onChange(next);
+					}}
+				/>
+			);
+		}
+		render(<Harness />);
+		expect(screen.queryByTestId('secondary-axis-dialog')).not.toBeInTheDocument();
+
+		await user.click(screen.getByTestId('secondary-axis-edit-0'));
+		expect(screen.getByTestId('secondary-axis-dialog')).toBeInTheDocument();
+
+		await user.type(
+			screen.getByTestId('secondary-axis-0-label-field'),
+			'Latency',
+		);
+		await user.click(screen.getByTestId('secondary-axis-0-decimals-3'));
+		await user.click(screen.getByTestId('secondary-axis-0-stack-percent'));
+		expect(onChange).toHaveBeenLastCalledWith({
+			secondary: [
+				{
+					id: 'a',
+					series: [],
+					label: 'Latency',
+					decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_3,
+					stack: DashboardtypesStackModeDTO.percent,
+				},
+			],
+		});
+
+		await user.click(screen.getByTestId('secondary-axis-save-0'));
+		expect(screen.queryByTestId('secondary-axis-dialog')).not.toBeInTheDocument();
+		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent(
+			'Latency',
+		);
+	});
+
+	it('offers no percent stack to a kind without one', async () => {
+		const user = userEvent.setup();
 		render(
 			<AxesSection
-				value={{}}
+				value={{ secondary: [{ id: 'a', series: [] }] }}
+				controls={{ secondary: true, secondaryStack: true }}
+				onChange={jest.fn()}
+			/>,
+		);
+		await user.click(screen.getByTestId('secondary-axis-edit-0'));
+
+		expect(
+			screen.getByTestId('secondary-axis-0-stack-normal'),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('secondary-axis-0-stack-percent'),
+		).not.toBeInTheDocument();
+	});
+
+	it('asks for labels when two axes share a unit', () => {
+		render(
+			<AxesSection
+				value={{ secondary: [{ id: 'a', unit: 'ms', series: [] }] }}
 				controls={{ secondary: true }}
-				stackMode={DashboardtypesStackModeDTO.percent}
+				yAxisUnit="ms"
 				onChange={jest.fn()}
 			/>,
 		);
 
-		expect(screen.getByTestId('panel-editor-v2-add-axis')).toHaveAttribute(
-			'aria-disabled',
-			'true',
-		);
+		expect(screen.getByText(SAME_UNIT_LABEL_HINT)).toBeInTheDocument();
 	});
 
 	it('writes a line override and drops it again when it matches the panel', async () => {

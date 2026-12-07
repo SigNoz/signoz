@@ -1,6 +1,5 @@
 import type {
 	DashboardtypesSecondaryAxisDTO,
-	DashboardtypesStackModeDTO,
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
@@ -32,8 +31,6 @@ export interface SectionEditorContext {
 	valueColumnKeys?: string[];
 	/** The panel's `axes.secondary`, for the threshold axis picker. */
 	secondaryAxes?: DashboardtypesSecondaryAxisDTO[];
-	/** Area's stack mode; `percent` keeps every series on the primary axis. */
-	stackMode?: DashboardtypesStackModeDTO;
 	/** The panel's own line settings, which a secondary axis overrides or inherits. */
 	chartAppearance?: PanelChartAppearanceSlice;
 	/** Geo Map's rows as the preview places them, for the location status and circle size. */

@@ -19,3 +19,37 @@
 		width: 100%;
 	}
 }
+
+.preview {
+	display: block;
+	width: 100%;
+	height: auto;
+	border: 1px solid var(--l2-border);
+	border-radius: 4px;
+	background: var(--l1-background);
+	font-family: var(--code-small-400-font-family);
+	font-size: 9px;
+}
+
+.previewPrimaryAxis {
+	stroke: var(--l3-foreground);
+	stroke-width: 1;
+	opacity: 0.35;
+}
+
+.previewAxis {
+	stroke: var(--l1-foreground);
+	stroke-width: 1;
+
+	text {
+		stroke: none;
+		fill: var(--l1-foreground);
+	}
+}
+
+.previewLabel {
+	fill: var(--l2-foreground);
+	font-size: 9px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}

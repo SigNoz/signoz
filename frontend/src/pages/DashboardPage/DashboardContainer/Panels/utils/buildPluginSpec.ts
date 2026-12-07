@@ -311,9 +311,18 @@ const SECTION_SEEDS: SectionSeeds = {
 					old.isLogScale !== undefined && { isLogScale: old.isLogScale }),
 				...(controls.side && old.side && { side: old.side }),
 				// The appearance override rides along even where the kind ignores it
-				// (Bar), so switching back restores it.
+				// (Bar), so switching back restores it; a percent stack the kind rejects
+				// becomes a normal one.
 				...(controls.secondary &&
-					old.secondary?.length && { secondary: old.secondary }),
+					old.secondary?.length && {
+						secondary: controls.secondaryPercentStack
+							? old.secondary
+							: old.secondary.map((axis) =>
+									axis.stack === DashboardtypesStackModeDTO.percent
+										? { ...axis, stack: DashboardtypesStackModeDTO.normal }
+										: axis,
+								),
+					}),
 				// Seeded so the control opens on the axis being drawn.
 				...(controls.y && {
 					y: { scale: old.y?.scale ?? DashboardtypesHeatmapYScaleDTO.auto },
