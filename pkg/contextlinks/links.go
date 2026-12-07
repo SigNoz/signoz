@@ -114,6 +114,7 @@ func prepareFilterExpressions[T any](queries []qbtypes.QueryEnvelope, names []st
 		if !ok || spec.Signal != signal || !slices.Contains(names, spec.Name) {
 			continue
 		}
+		// TODO: support multiple related links when an alert spans multiple signals or sources.
 		if len(expressions) == 0 {
 			source = spec.Source
 		}
