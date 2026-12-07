@@ -49,11 +49,7 @@
 
 				.subtitle {
 					color: var(--l2-foreground);
-					font-family: Inter;
 					font-size: 12px;
-					font-style: normal;
-					font-weight: 400;
-					line-height: 20px;
 				}
 			}
 		}
@@ -61,14 +57,5 @@
 
 	.ant-drawer-footer {
 		border-top: 1px solid var(--l1-border);
-
-		.footer-text {
-			color: var(--l2-foreground);
-			font-family: Inter;
-			font-size: 14px;
-			font-style: normal;
-			font-weight: 400;
-			line-height: 20px;
-		}
 	}
 }

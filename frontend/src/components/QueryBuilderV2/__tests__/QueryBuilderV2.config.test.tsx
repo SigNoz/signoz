@@ -1,8 +1,8 @@
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { render } from 'tests/test-utils';
-import { QueryMode } from 'types/api/queryBuilder/queryBuilderData';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+import { EQueryType } from 'types/common/dashboard';
 import { DataSource } from 'types/common/queryBuilder';
 
 import { QueryBuilderV2 } from '../QueryBuilderV2';
@@ -19,7 +19,7 @@ const aiQuery: Query = {
 		...initialQueriesMap.traces.builder,
 		queryData: initialQueriesMap.traces.builder.queryData.map((query) => ({
 			...query,
-			builderQueryType: QueryMode.AI_QUERY_BUILDER,
+			builderQueryType: EQueryType.AI_QUERY_BUILDER,
 		})),
 	},
 };
@@ -51,7 +51,7 @@ describe('QueryBuilderV2 provider config sync', () => {
 	it('leaves the data source unset for a bar panel without a static config', () => {
 		const handleSetConfig = mockContext({});
 
-		render(<QueryBuilderV2 panelType={PANEL_TYPES.BAR} version="v3" />);
+		render(<QueryBuilderV2 panelType={PANEL_TYPES.BAR} />);
 
 		expect(handleSetConfig).toHaveBeenCalledWith(PANEL_TYPES.BAR, null);
 	});
@@ -61,7 +61,6 @@ describe('QueryBuilderV2 provider config sync', () => {
 
 		render(
 			<QueryBuilderV2
-				version="v3"
 				panelType={PANEL_TYPES.BAR}
 				config={{ initialDataSource: DataSource.LOGS, queryVariant: 'static' }}
 			/>,
@@ -78,7 +77,6 @@ describe('QueryBuilderV2 provider config sync', () => {
 
 		render(
 			<QueryBuilderV2
-				version="v3"
 				panelType={PANEL_TYPES.BAR}
 				config={{ initialDataSource: DataSource.TRACES, queryVariant: 'static' }}
 			/>,
@@ -98,7 +96,6 @@ describe('QueryBuilderV2 provider config sync', () => {
 
 		render(
 			<QueryBuilderV2
-				version="v3"
 				panelType={PANEL_TYPES.TIME_SERIES}
 				config={{ initialDataSource: DataSource.TRACES, queryVariant: 'static' }}
 			/>,

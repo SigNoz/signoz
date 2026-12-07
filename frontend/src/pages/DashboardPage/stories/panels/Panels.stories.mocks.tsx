@@ -27,14 +27,17 @@ import { publicDashboardMeta } from '../__story_mockdata__/publicDashboard';
 
 import {
 	BUCKET_WIDTHS,
+	DISTRIBUTION_OVERFLOWS,
+	DISTRIBUTION_X_RANGES,
 	GAPS,
 	HEATMAP_COUNT_RANGES,
 	HEATMAP_FIXED_COUNTS,
 	HEATMAP_PALETTES,
+	BUCKET_SOURCES,
 	HEATMAP_Y_SCALES,
 	LEGEND_POSITIONS,
 	LINE_STYLES,
-	MAX_SERIES,
+	MAX_SERIES_CONTROL,
 	PANEL_KINDS,
 	PANEL_RESULTS,
 	PANELS_DASHBOARD_ID,
@@ -43,6 +46,7 @@ import {
 	STACK_MODES,
 	TEXT_ALIGNS,
 	TEXT_SAMPLES,
+	TOP_LIST_AGGREGATIONS,
 	UNITS,
 	Y_SCALES,
 } from './__story_mockdata__/constants';
@@ -58,8 +62,11 @@ import {
 } from './__story_mockdata__/panelResponses';
 import type {
 	BucketWidth,
+	DistributionOverflow,
+	DistributionXRange,
 	Gaps,
 	HeatmapCountRange,
+	BucketSource,
 	PanelArgs,
 	PanelKind,
 	PanelResult,
@@ -67,6 +74,7 @@ import type {
 	PieSlices,
 	SpanGaps,
 	TextSample,
+	TopListAggregation,
 	YScale,
 } from './__story_mockdata__/types';
 
@@ -98,7 +106,7 @@ export const panelsMocks = defineStoryMocks({
 		thresholds: toggleControl('Thresholds', {
 			group: PANEL,
 			description:
-				'A dashed labelled line on Time Series, Bar and Area; a background colour on Number when the value is above it; a filled `A` cell on Table rows above it, never a `B` cell. Other kinds have none.',
+				'A dashed labelled line on Time Series, Bar and Area; a background colour on Number when the value is above it; a filled `A` cell on Table rows above it, never a `B` cell; a recoloured bar on Top List rows above it. Other kinds have none.',
 			value: false,
 		}),
 		unit: choiceControl<PanelUnit>('Unit', {
@@ -111,7 +119,7 @@ export const panelsMocks = defineStoryMocks({
 		stack: choiceControl<StackMode>('Stack', {
 			group: PANEL,
 			description:
-				'Area stacks `normal` or to `percent`; Bar stacks on anything but `none`. No effect on other kinds.',
+				'Area and Distribution stack `normal` or to `percent`, and Distribution draws `none` side by side; Bar stacks on anything but `none`. No effect on other kinds.',
 			options: STACK_MODES,
 			value: StackMode.none,
 		}),
@@ -132,6 +140,29 @@ export const panelsMocks = defineStoryMocks({
 			description: `The colour bar's bounds: from 0 to the busiest cell, or fixed at ${HEATMAP_FIXED_COUNTS.min}–${HEATMAP_FIXED_COUNTS.max}.`,
 			options: HEATMAP_COUNT_RANGES,
 			value: 'auto',
+		}),
+		distributionXRange: choiceControl<DistributionXRange>(
+			'Distribution x range',
+			{
+				group: PANEL,
+				description:
+					'Bucket axis range: `all` shows every bucket, `clamped` hides those outside 10–1000.',
+				options: DISTRIBUTION_X_RANGES,
+				value: 'all',
+			},
+		),
+		percentiles: toggleControl('Distribution percentiles', {
+			group: PANEL,
+			description:
+				'Dashed p50, p90 and p99 markers across the Distribution panel.',
+			value: true,
+		}),
+		bucketSource: choiceControl<BucketSource>('Bucket source', {
+			group: PANEL,
+			description:
+				'The signal the Heatmap and Distribution panels bucket: a metric, a log field (`attribute.queue_depth`), a span field (`duration_nano`), or a traces query whose field was cleared, which the panel does not run.',
+			options: BUCKET_SOURCES,
+			value: 'metrics',
 		}),
 		bucketWidth: choiceControl<BucketWidth>('Histogram bucket width', {
 			group: PANEL,
@@ -160,7 +191,8 @@ export const panelsMocks = defineStoryMocks({
 		}),
 		yScale: choiceControl<YScale>('Y scale', {
 			group: PANEL,
-			description: 'The y axis of Time Series, Bar and Area.',
+			description:
+				'The y axis of Time Series, Bar and Area, and the count axis of Distribution.',
 			options: Y_SCALES,
 			value: 'linear',
 		}),
@@ -187,6 +219,26 @@ export const panelsMocks = defineStoryMocks({
 			description: 'Formats the Table value column in the Unit above.',
 			value: false,
 		}),
+		showRank: toggleControl('Top list rank', {
+			group: PANEL,
+			description: 'Numbers each Top List row by its position.',
+			value: false,
+		}),
+		showShare: toggleControl('Top list share', {
+			group: PANEL,
+			description: "Each Top List row's share of the listed total.",
+			value: false,
+		}),
+		topListAggregation: choiceControl<TopListAggregation>(
+			'Top list aggregation',
+			{
+				group: PANEL,
+				description:
+					'`sum` adds up across services; `p99` does not, so showing shares of it warns in the panel header.',
+				options: TOP_LIST_AGGREGATIONS,
+				value: 'sum',
+			},
+		),
 		result: choiceControl<PanelResult>('Query result', {
 			group: DATA,
 			description:
@@ -197,9 +249,9 @@ export const panelsMocks = defineStoryMocks({
 		series: countControl('Series', {
 			group: DATA,
 			description:
-				'Series on the charts, groups on the heatmap, slices on the pie, rows on the table.',
+				'Series on the charts, groups on the heatmap and distribution, slices on the pie, rows on the table and the top list. Side by side, a distribution draws at most 10 and sums the rest into Other.',
 			value: 4,
-			max: MAX_SERIES,
+			max: MAX_SERIES_CONTROL,
 		}),
 		pieSlices: choiceControl<PieSlices>('Pie slices', {
 			group: DATA,
@@ -215,6 +267,13 @@ export const panelsMocks = defineStoryMocks({
 			options: GAPS,
 			value: 'none',
 		}),
+		overflow: choiceControl<DistributionOverflow>('Distribution overflow', {
+			group: DATA,
+			description:
+				'Observations past the last bucket bound: `low` 2%, `high` 25%, which the panel header flags.',
+			options: DISTRIBUTION_OVERFLOWS,
+			value: 'low',
+		}),
 		listRows: countControl('List rows', {
 			group: DATA,
 			description:
@@ -226,6 +285,12 @@ export const panelsMocks = defineStoryMocks({
 			group: DATA,
 			description:
 				'`use_json_body`: the List panel’s log bodies arrive as objects, every third one with keys beside `message`.',
+			value: false,
+		}),
+		listWideRows: toggleControl('List wide rows', {
+			group: DATA,
+			description:
+				'Every log carries 24 attributes, so the List panel opens with a column each beside the body.',
 			value: false,
 		}),
 	},
@@ -275,8 +340,10 @@ export const panelsMocks = defineStoryMocks({
 						series: values.series,
 						listRows: values.listRows,
 						listJsonBody: values.listJsonBody,
+						listWideRows: values.listWideRows,
 						gaps: values.gaps,
 						pieSlices: values.pieSlices,
+						overflow: values.overflow,
 					});
 				}),
 			),

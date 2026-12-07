@@ -19,4 +19,7 @@ export type RuleView = SavedListView<RuleListFilter>;
 
 export interface RuleViewCtx {
 	userEmail: string;
+	recent: string[];
 }
+
+export type RuleAction = 'toggle' | 'edit' | 'clone' | 'delete';

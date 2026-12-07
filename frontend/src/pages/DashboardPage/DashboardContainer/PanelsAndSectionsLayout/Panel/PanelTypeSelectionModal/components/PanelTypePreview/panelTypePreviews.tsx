@@ -1,4 +1,5 @@
 import type { PanelKind } from '../../../../../Panels/types/panelKind';
+import { WORLD_DOTS } from './geoMapPreviewDots';
 import PreviewBars from './PreviewBars';
 import PreviewRows, { type PreviewCell } from './PreviewRows';
 
@@ -10,6 +11,8 @@ const AREA_FILL = { fill: 'var(--bg-robin-500)', fillOpacity: 0.22 };
 const RING_TRACK = { stroke: 'var(--l3-background)' };
 const RING_PRIMARY = { stroke: 'var(--bg-robin-500)' };
 const RING_SECONDARY = { stroke: 'var(--bg-robin-400)', strokeOpacity: 0.55 };
+const RING_TRACK_FILL = { fill: 'var(--l3-background)' };
+const BAR_FILL = { fill: 'var(--bg-robin-500)' };
 const DOT_FILL = { fill: 'var(--bg-robin-500)', fillOpacity: 0.55 };
 
 /** `[cx, cy, r]`: a loose up-and-right cloud with one large outlier. */
@@ -55,6 +58,25 @@ const HEATMAP_CELLS = [
 	[0.4, 0.85, 0.7, 0.2],
 	[0.3, 0.65, 0.9, 0.45],
 ];
+// `[lower, upper]` heights (0–44) of two stacked groups per bucket, skewed right.
+const DISTRIBUTION_STACKS = [
+	[6, 3],
+	[14, 6],
+	[26, 10],
+	[20, 12],
+	[12, 9],
+	[7, 6],
+	[4, 3],
+	[2, 2],
+];
+const DISTRIBUTION_UPPER = { fill: 'var(--bg-robin-400)', fillOpacity: 0.55 };
+const PERCENTILE_MARKER = {
+	stroke: 'var(--l1-foreground)',
+	strokeOpacity: 0.6,
+};
+
+// Bar lengths (% of the track) for the top-list sketch, longest first.
+const TOP_LIST_BARS = [100, 76, 54, 34];
 const TEXT_ROWS = [45, 100, 92, 64].map((width, i) => [
 	{ ...(i === 0 ? HEAD : CELL), width },
 ]);
@@ -88,6 +110,43 @@ export const PANEL_TYPE_PREVIEWS: Record<PanelKind, JSX.Element> = {
 	'signoz/BarChartPanel': (
 		<PreviewBars heights={[80, 58, 44, 30, 18]} fade className={styles.bars} />
 	),
+	'signoz/GeoMapPanel': (
+		<svg viewBox="0 0 36 14" className={styles.svg}>
+			{WORLD_DOTS.map(([cx, cy, intensity]) => (
+				<circle
+					key={`${cx}-${cy}`}
+					cx={cx}
+					cy={cy}
+					r={0.36}
+					style={{ fill: 'var(--bg-robin-500)', fillOpacity: intensity }}
+				/>
+			))}
+		</svg>
+	),
+	'signoz/TopListPanel': (
+		<svg viewBox="0 0 120 44" preserveAspectRatio="none" className={styles.svg}>
+			{TOP_LIST_BARS.map((width, row) => (
+				<g key={width}>
+					<rect
+						x={0}
+						y={row * 11 + 2}
+						width={120}
+						height={7}
+						rx={1.5}
+						style={RING_TRACK_FILL}
+					/>
+					<rect
+						x={0}
+						y={row * 11 + 2}
+						width={(width / 100) * 120}
+						height={7}
+						rx={1.5}
+						style={BAR_FILL}
+					/>
+				</g>
+			))}
+		</svg>
+	),
 	'signoz/HistogramPanel': (
 		<PreviewBars
 			heights={[14, 26, 52, 88, 100, 70, 40, 20, 10]}
@@ -111,6 +170,39 @@ export const PANEL_TYPE_PREVIEWS: Record<PanelKind, JSX.Element> = {
 					/>
 				)),
 			)}
+		</svg>
+	),
+	'signoz/DistributionPanel': (
+		<svg viewBox="0 0 120 44" preserveAspectRatio="none" className={styles.svg}>
+			{DISTRIBUTION_STACKS.map(([lower, upper], i) => (
+				// eslint-disable-next-line react/no-array-index-key
+				<g key={i}>
+					<rect
+						x={i * 15 + 1}
+						y={44 - lower}
+						width={13}
+						height={lower}
+						style={AREA_FILL}
+					/>
+					<rect
+						x={i * 15 + 1}
+						y={44 - lower - upper}
+						width={13}
+						height={upper}
+						style={DISTRIBUTION_UPPER}
+					/>
+				</g>
+			))}
+			<line
+				x1={88}
+				x2={88}
+				y1={2}
+				y2={44}
+				strokeWidth={1}
+				strokeDasharray="3 2"
+				vectorEffect="non-scaling-stroke"
+				style={PERCENTILE_MARKER}
+			/>
 		</svg>
 	),
 	'signoz/ScatterPlotPanel': (

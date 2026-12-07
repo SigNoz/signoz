@@ -500,6 +500,10 @@ func (b *scopedTraceStatementBuilder) resolveSpanPredicate(ctx context.Context, 
 	if err != nil {
 		return "", nil, "", err
 	}
+	// The scoped query has no scan budget to guard search() with.
+	if prepared.RequiresCostGuard {
+		return "", nil, "", errors.NewInvalidInputf(errors.CodeInvalidInput, "function `search` is not supported in trace-scoped queries").WithSuggestions("use `search` in a regular traces query")
+	}
 	if prepared.IsEmpty() {
 		return "", nil, "", nil
 	}

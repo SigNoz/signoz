@@ -48,12 +48,6 @@
 	color: var(--text-sienna-400);
 }
 
-.formatLabel {
-	font-size: 12px;
-	font-weight: 500;
-	color: var(--l1-foreground);
-}
-
 .toolbarDivider {
 	width: 1px;
 	height: 16px;
@@ -89,7 +83,7 @@
 }
 
 .variableName {
-	font-family: var(--font-family-sf-mono);
+	font-family: var(--code-base-400-font-family);
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -102,7 +96,7 @@
 	padding: 2px 6px;
 	border: 1px solid color-mix(in srgb, var(--text-amber-400) 40%, transparent);
 	border-radius: 4px;
-	font-family: var(--font-family-sf-mono);
+	font-family: var(--code-small-400-font-family);
 	font-size: 10px;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
@@ -117,8 +111,6 @@
 
 .codeMirror {
 	height: 100%;
-	font-family: var(--font-family-sf-mono);
-	font-size: 13px;
 
 	:global(.cm-editor) {
 		height: 100%;
@@ -156,15 +148,6 @@
 	border-top: 1px solid var(--l1-border);
 }
 
-.statusPosition {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	font-family: var(--font-family-sf-mono);
-	font-size: 11px;
-	color: var(--text-neutral-dark-200);
-}
-
 .statusSeparator {
 	color: var(--l1-border);
 }
@@ -178,14 +161,9 @@
 	font-weight: 600;
 }
 
-.statusHint {
-	font-size: 11px;
-	color: var(--text-neutral-dark-200);
-}
-
 .helpContent {
-	width: 280px;
-	max-height: 320px;
+	// The popover shell carries no padding of its own, so the content owns it.
+	padding: var(--spacing-8);
 	overflow-y: auto;
 	@include custom-scrollbar;
 }
@@ -217,7 +195,7 @@
 		margin: 0;
 
 		code {
-			font-family: var(--font-family-sf-mono);
+			font-family: var(--code-small-400-font-family);
 			font-size: 11px;
 			color: var(--text-forest-400);
 		}

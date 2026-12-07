@@ -8,9 +8,9 @@ import {
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { getCurrentNuqsSearchParams } from 'tests/nuqs-helpers';
-import { screen, waitFor } from 'tests/test-utils';
+import { screen, waitFor, NO_DELAY_USER_EVENT } from 'tests/test-utils';
 
-import { renderListAlertRules } from './_helpers';
+import { renderListAlertRules, waitForAuthZButton } from './_helpers';
 
 describe('ListAlertRules — empty states', () => {
 	beforeEach(() => {
@@ -18,7 +18,7 @@ describe('ListAlertRules — empty states', () => {
 	});
 
 	it('renders AlertsEmptyState when API returns no rules', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		server.use(
 			rest.get('http://localhost/api/v3/rules', (req, res, ctx) =>
@@ -35,9 +35,13 @@ describe('ListAlertRules — empty states', () => {
 		expect(
 			screen.getByText('Create an Alert Rule to get started'),
 		).toBeInTheDocument();
+		expect(screen.getByTestId('alert-rules-list-search')).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('list-alerts-new-alert-button'),
+		).not.toBeInTheDocument();
 
 		// New Alert Rule button is visible and triggers safeNavigate to ALERTS_NEW.
-		await user.click(screen.getByTestId('add-alert'));
+		await user.click(await waitForAuthZButton('add-alert'));
 		expect(safeNavigateMock).toHaveBeenCalledWith(
 			ROUTES.ALERTS_NEW,
 			expect.objectContaining({ newTab: false }),
@@ -45,7 +49,7 @@ describe('ListAlertRules — empty states', () => {
 	});
 
 	it('renders ErrorEmptyState when API returns 500; refresh triggers a refetch', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		let callCount = 0;
 		server.use(
@@ -72,7 +76,7 @@ describe('ListAlertRules — empty states', () => {
 	});
 
 	it('renders NoResultsEmptyState when the query matches nothing; Clear Search resets it', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		server.use(
 			rest.get('http://localhost/api/v3/rules', (req, res, ctx) =>
@@ -112,7 +116,7 @@ describe('ListAlertRules — empty states', () => {
 	});
 
 	it('renders NoResultsEmptyState when the states filter matches nothing; Clear Search resets it', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		renderListAlertRules({ initialRoute: '/?states=nodata' });
 
