@@ -1,6 +1,8 @@
 import {
 	DashboardtypesAxisSideDTO,
 	DashboardtypesLineStyleDTO,
+	DashboardtypesPrecisionOptionDTO,
+	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
@@ -15,7 +17,7 @@ const secondary = [
 	{
 		id: 'lat',
 		unit: 'ms',
-		side: DashboardtypesAxisSideDTO.right,
+		side: DashboardtypesSecondaryAxisSideDTO.right,
 		softMax: 1000,
 		series: ['B', 'C.p99(duration_ms)'],
 		chartAppearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
@@ -40,6 +42,28 @@ describe('resolveAxes', () => {
 			thresholds: [],
 			show: true,
 		});
+	});
+
+	it('carries each axis label and a secondary axis decimal precision', () => {
+		const [primary, lat, pct] = resolveAxes({
+			axes: {
+				label: 'Traffic',
+				secondary: [
+					{
+						id: 'lat',
+						label: 'Latency',
+						decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_1,
+						series: ['B'],
+					},
+					{ id: 'pct', label: '', series: ['F1'] },
+				],
+			},
+		});
+
+		expect(primary.label).toBe('Traffic');
+		expect(lat).toMatchObject({ label: 'Latency', decimalPrecision: 1 });
+		expect(pct).not.toHaveProperty('label');
+		expect(pct).not.toHaveProperty('decimalPrecision');
 	});
 
 	it('draws a secondary axis only when it carries series or a threshold', () => {
@@ -82,10 +106,11 @@ describe('resolveAxes', () => {
 			isLogScale: false,
 			appearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
 		});
+		// A secondary axis with no side sits across from the primary's default: on the right.
 		expect(pct).toMatchObject({
 			scaleKey: 'y:pct',
 			unit: 'percent',
-			side: 3,
+			side: 1,
 			isLogScale: true,
 		});
 		expect(pct).not.toHaveProperty('appearance');

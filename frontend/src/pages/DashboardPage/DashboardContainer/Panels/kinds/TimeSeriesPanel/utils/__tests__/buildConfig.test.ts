@@ -148,6 +148,38 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		expect(config.series[0].props.lineStyle).toBe(LineStyle.Solid);
 	});
 
+	it('titles each labelled axis, with the secondary decimals on its ticks', () => {
+		const build = (secondary: object[]): Partial<uPlot.Options> =>
+			buildTimeSeriesConfig({
+				panelId: 'p1',
+				spec: {
+					axes: { label: 'Traffic', secondary },
+				} as DashboardtypesTimeSeriesPanelSpecDTO,
+				builderQueries: [],
+				series: [series[0], { ...series[0], queryName: 'B', legend: 'B' }],
+				isDarkMode: false,
+				timezone: UTC_TIMEZONE,
+				panelMode: PanelMode.DASHBOARD_VIEW,
+			}).getConfig();
+
+		const alone = build([]);
+		expect(alone.axes?.[1].label).toBe('Traffic');
+
+		const paired = build([
+			{ id: 'lat', label: 'Latency', decimalPrecision: '3', series: ['B'] },
+		]);
+		expect(paired.axes?.map((axis) => axis.label)).toStrictEqual([
+			undefined,
+			'Traffic',
+			'Latency',
+		]);
+		const ticks = paired.axes?.[2].values as (
+			self: uPlot | null,
+			splits: number[],
+		) => string[];
+		expect(ticks(null, [1.23456])).toStrictEqual(['1.234']);
+	});
+
 	it('hands the gridlines to the secondary axis when every series sits on it', () => {
 		const spec = {
 			axes: { secondary: [{ id: 'lat', unit: 'ms', series: ['A'] }] },
@@ -171,11 +203,11 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		expect(plot.axes?.[2].grid?.show).toBe(true);
 	});
 
-	it('reserves a margin on every same-side axis that has another outside it', () => {
+	it('reserves a margin on every same-side axis that has another outside it, wider after a title', () => {
 		const spec = {
 			axes: {
 				secondary: [
-					{ id: 'lat', series: ['B'] },
+					{ id: 'lat', label: 'Latency', series: ['B'] },
 					{ id: 'pct', series: ['C'] },
 				],
 			},
@@ -208,6 +240,6 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 			);
 
 		expect(widths[0]).toBe((widths[2] ?? 0) + 12);
-		expect(widths[1]).toBe((widths[2] ?? 0) + 12);
+		expect(widths[1]).toBe((widths[2] ?? 0) + 28);
 	});
 });

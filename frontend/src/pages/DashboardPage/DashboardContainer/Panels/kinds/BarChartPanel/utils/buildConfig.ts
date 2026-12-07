@@ -3,11 +3,13 @@ import {
 	buildSeriesScaleKeys,
 	resolveAxes,
 	resolveSeriesScaleKey,
+	secondaryScaleKey,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
 import {
 	buildBaseConfig,
 	type TimeAxisChromeArgs,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
+import { resolveStackMode } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import {
@@ -64,6 +66,12 @@ export function buildBarChartConfig({
 		maxTimeScale,
 		onDragSelect,
 		onClick,
+	});
+	(spec.axes?.secondary ?? []).forEach((axis) => {
+		builder.setStackMode(
+			resolveStackMode(axis.stack),
+			secondaryScaleKey(axis.id),
+		);
 	});
 
 	addSeries({

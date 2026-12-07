@@ -25,6 +25,7 @@ import {
 	type DashboardtypesPanelPluginDTO,
 	type DashboardtypesQueryDTO,
 	type DashboardtypesSecondaryAxisDTO,
+	DashboardtypesPrecisionOptionDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
 import {
@@ -68,7 +69,7 @@ const timeSeriesQueries = (secondaryAxes = 0): DashboardtypesQueryDTO[] => [
 	),
 ];
 
-/** The first secondary axis carries the log toggle and a stepped line. */
+/** The first secondary axis carries the log toggle, a label, one decimal and a stepped line. */
 const secondaryAxes = (args: PanelArgs): DashboardtypesSecondaryAxisDTO[] =>
 	SECONDARY_AXES.slice(0, args.secondaryAxes).map((axis, index) => ({
 		id: axis.id,
@@ -77,6 +78,8 @@ const secondaryAxes = (args: PanelArgs): DashboardtypesSecondaryAxisDTO[] =>
 		isLogScale: index === 0 && args.secondaryLog,
 		series: [axis.query],
 		...(index === 0 && {
+			label: axis.legend,
+			decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_1,
 			chartAppearance: { lineInterpolation: LineInterpolation.step_after },
 		}),
 	}));

@@ -3,12 +3,15 @@ import {
 	type DashboardtypesAxisChartAppearanceDTO,
 	DashboardtypesAxisSideDTO,
 	type DashboardtypesAxisThresholdDTO,
+	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import type { PrecisionOption } from 'components/Graph/types';
 import type { Threshold } from 'lib/uPlotV2/hooks/types';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import { getAggregationColumnKey } from '../../../queryV5/prepareScalarTables';
 import type { PanelSeries } from '../../../queryV5/types';
+import { resolveDecimalPrecision } from '../chartAppearance/resolvers';
 
 /** The primary axis keeps uPlot's conventional key; secondary axes derive theirs from their id. */
 export const PRIMARY_SCALE_KEY = 'y';
@@ -17,8 +20,8 @@ export function secondaryScaleKey(id: string): string {
 	return `y:${id}`;
 }
 
-/** uPlot axis sides: 1 is right, 3 is left. */
-const AXIS_SIDE: Record<DashboardtypesAxisSideDTO, 1 | 3> = {
+/** uPlot axis sides: 1 is right, 3 is left. Keyed by the value both side enums share. */
+const AXIS_SIDE: Record<`${DashboardtypesAxisSideDTO}`, 1 | 3> = {
 	[DashboardtypesAxisSideDTO.left]: 3,
 	[DashboardtypesAxisSideDTO.right]: 1,
 };
@@ -30,6 +33,8 @@ const AXIS_SIDE: Record<DashboardtypesAxisSideDTO, 1 | 3> = {
  */
 export interface ResolvedAxis {
 	scaleKey: string;
+	/** Title drawn beside the axis when set. */
+	label?: string;
 	unit?: string;
 	side: 1 | 3;
 	softMin?: number;
@@ -43,6 +48,8 @@ export interface ResolvedAxis {
 	show: boolean;
 	/** Secondary axes only: set fields override the panel's chart appearance. */
 	appearance?: DashboardtypesAxisChartAppearanceDTO;
+	/** Secondary axes only: decimals for this axis's ticks and tooltip rows; unset inherits the panel's. */
+	decimalPrecision?: PrecisionOption;
 }
 
 export interface ResolveAxesArgs {
@@ -110,6 +117,7 @@ export function resolveAxes({
 	const primaryThresholds = mapThresholds(thresholdsByAxis.get(''));
 	const primary: ResolvedAxis = {
 		scaleKey: PRIMARY_SCALE_KEY,
+		...(axes?.label && { label: axes.label }),
 		unit,
 		side: AXIS_SIDE[axes?.side ?? DashboardtypesAxisSideDTO.left],
 		softMin: axes?.softMin ?? undefined,
@@ -125,10 +133,14 @@ export function resolveAxes({
 		primary,
 		...secondary.map((axis): ResolvedAxis => {
 			const thresholds = mapThresholds(thresholdsByAxis.get(axis.id));
+			const decimalPrecision = resolveDecimalPrecision(
+				axis.decimalPrecision ?? undefined,
+			);
 			return {
 				scaleKey: secondaryScaleKey(axis.id),
+				...(axis.label && { label: axis.label }),
 				unit: axis.unit || undefined,
-				side: AXIS_SIDE[axis.side ?? DashboardtypesAxisSideDTO.left],
+				side: AXIS_SIDE[axis.side ?? DashboardtypesSecondaryAxisSideDTO.right],
 				softMin: axis.softMin ?? undefined,
 				softMax: axis.softMax ?? undefined,
 				isLogScale: axis.isLogScale ?? false,
@@ -137,6 +149,7 @@ export function resolveAxes({
 					isUsed(secondaryScaleKey(axis.id), axis.series?.length ?? 0) ||
 					thresholds.length > 0,
 				...(axis.chartAppearance && { appearance: axis.chartAppearance }),
+				...(decimalPrecision !== undefined && { decimalPrecision }),
 			};
 		}),
 	];

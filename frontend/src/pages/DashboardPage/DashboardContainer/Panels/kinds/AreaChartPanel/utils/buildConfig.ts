@@ -9,12 +9,14 @@ import {
 	resolveAxes,
 	type ResolvedAxis,
 	resolveSeriesScaleKey,
+	secondaryScaleKey,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
 import {
 	resolveAreaFillMode,
 	resolveLineInterpolation,
 	resolveLineStyle,
 	resolveSpanGaps,
+	resolveStackMode,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
@@ -40,8 +42,8 @@ export interface BuildAreaChartConfigArgs extends TimeAxisChromeArgs {
 
 /**
  * Builds a `UPlotConfigBuilder` for an Area panel: shared scaffolding plus one filled
- * series per result. Stacking is declared on the chart component instead, which hands
- * it to the builder.
+ * series per result. The primary axis's stacking is declared on the chart component,
+ * which hands it to the builder; each secondary axis stacks in its own mode.
  */
 export function buildAreaChartConfig({
 	panelId,
@@ -80,6 +82,12 @@ export function buildAreaChartConfig({
 		maxTimeScale,
 		onDragSelect,
 		onClick,
+	});
+	(spec.axes?.secondary ?? []).forEach((axis) => {
+		builder.setStackMode(
+			resolveStackMode(axis.stack),
+			secondaryScaleKey(axis.id),
+		);
 	});
 
 	addSeries({

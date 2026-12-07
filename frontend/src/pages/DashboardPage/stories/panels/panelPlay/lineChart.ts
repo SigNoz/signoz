@@ -32,8 +32,8 @@ const isPercent = ({ kind, stack }: PanelArgs): boolean =>
 const hasLineAppearance = ({ kind }: PanelArgs): boolean =>
 	kind === 'TimeSeries' || kind === 'Area';
 
-/** uPlot axis sides: 1 is right, 3 is left. */
-const UPLOT_SIDE: Record<AxisSide, number> = {
+/** uPlot axis sides: 1 is right, 3 is left. Keyed by the value both side enums share. */
+const UPLOT_SIDE: Record<`${AxisSide}`, number> = {
 	[AxisSide.left]: 3,
 	[AxisSide.right]: 1,
 };
