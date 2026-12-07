@@ -1,5 +1,6 @@
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { ChartNoAxesGantt, Flame } from '@signozhq/icons';
+import cx from 'classnames';
 import type { UseTraceWaterfallDataResult } from 'pages/TraceDetailsV3/hooks/useTraceWaterfallData';
 import TraceStoreSync from 'pages/TraceDetailsV3/stores/TraceStoreSync';
 import TraceCounts from 'pages/TraceDetailsV3/TraceCounts/TraceCounts';
@@ -32,21 +33,34 @@ function SpanDrawerTracePane({
 	totalErrorSpansCount,
 	hasMissingSpans,
 }: SpanDrawerTracePaneProps): JSX.Element {
-	const { view, setView, isPending, areTabsShown, hasFlamegraph } = traceView;
+	const { view, setView, isPending, areTabsShown, hasFlamegraph, mountedViews } =
+		traceView;
 
 	// Keyed by trace: the views keep the last trace's data while the next loads.
 	let content = <TraceViewLoader />;
 	if (!isPending) {
-		content =
-			view === 'waterfall' ? (
-				<DrawerWaterfall key={traceId} traceId={traceId} waterfall={waterfall} />
-			) : (
-				<DrawerFlamegraph
-					key={traceId}
-					traceId={traceId}
-					totalSpansCount={totalSpansCount}
-				/>
-			);
+		content = (
+			<div className={styles.viewStack}>
+				{mountedViews.map((mountedView) => (
+					<div
+						key={mountedView}
+						className={cx(styles.view, {
+							[styles.hiddenView]: mountedView !== view,
+						})}
+					>
+						{mountedView === 'waterfall' ? (
+							<DrawerWaterfall key={traceId} traceId={traceId} waterfall={waterfall} />
+						) : (
+							<DrawerFlamegraph
+								key={traceId}
+								traceId={traceId}
+								totalSpansCount={totalSpansCount}
+							/>
+						)}
+					</div>
+				))}
+			</div>
+		);
 	}
 
 	return (
