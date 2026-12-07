@@ -1,15 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import FieldsSelector from 'components/FieldsSelector';
 import LogsFormatOptionsMenu from 'components/LogsFormatOptionsMenu/LogsFormatOptionsMenu';
 import { AUDIT_LOGS_REQUIRED_COLUMNS } from 'container/OptionsMenu/constants';
-import { OptionsMenuConfig } from 'container/OptionsMenu/types';
-import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
+import useOptionsMenu from 'container/OptionsMenu/useOptionsMenu';
 import { DataSource } from 'types/common/queryBuilder';
 
 import { AUDIT_FIELD_KEYS_CONFIG } from '../constants';
-import { useAuditLogsFormatting } from '../hooks/useAuditLogsFormatting';
-import { useAuditLogsSelectedColumns } from '../hooks/useAuditLogsSelectedColumns';
 
 const FORMAT_ITEMS = [
 	{ key: 'raw', label: 'Raw' },
@@ -19,46 +16,31 @@ const FORMAT_ITEMS = [
 
 export function OptionsMenu(): JSX.Element {
 	const [isFieldsSelectorOpen, setIsFieldsSelectorOpen] = useState(false);
-	const { updateColumns } =
-		usePreferenceContext()[SavedviewtypesSourceDTO.audit];
-	const selectedColumns = useAuditLogsSelectedColumns();
-	const { fontSize, setFontSize, format, setFormat, maxLines, setMaxLines } =
-		useAuditLogsFormatting();
-
-	const config: OptionsMenuConfig = useMemo(
-		() => ({
-			fontSize: { value: fontSize, onChange: setFontSize },
-			format: {
-				value: format,
-				onChange: setFormat,
-			},
-			maxLines: {
-				value: maxLines,
-				onChange: (value): void => setMaxLines(Number(value)),
-			},
-		}),
-		[fontSize, setFontSize, format, setFormat, maxLines, setMaxLines],
-	);
+	const { options, config } = useOptionsMenu({
+		sourcePage: SavedviewtypesSourceDTO.audit,
+	});
 
 	return (
 		<>
 			<LogsFormatOptionsMenu
 				items={FORMAT_ITEMS}
-				selectedOptionFormat={format}
+				selectedOptionFormat={options.format}
 				config={config}
 				onOpenColumns={(): void => setIsFieldsSelectorOpen(true)}
 			/>
-			<FieldsSelector
-				isOpen={isFieldsSelectorOpen}
-				title="Edit columns"
-				fields={selectedColumns}
-				onFieldsChange={(fields): void => updateColumns(fields)}
-				onClose={(): void => setIsFieldsSelectorOpen(false)}
-				signal={DataSource.LOGS}
-				requiredFields={AUDIT_LOGS_REQUIRED_COLUMNS}
-				fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
-				allowCustomFields
-			/>
+			{config.fieldsSelector && (
+				<FieldsSelector
+					isOpen={isFieldsSelectorOpen}
+					title="Edit columns"
+					fields={config.fieldsSelector.value}
+					onFieldsChange={config.fieldsSelector.onFieldsChange}
+					onClose={(): void => setIsFieldsSelectorOpen(false)}
+					signal={DataSource.LOGS}
+					requiredFields={AUDIT_LOGS_REQUIRED_COLUMNS}
+					fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
+					allowCustomFields
+				/>
+			)}
 		</>
 	);
 }

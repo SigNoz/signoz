@@ -1,4 +1,5 @@
-import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
+import { TelemetryFieldKey } from 'api/v5/v5';
+import { FontSize } from 'container/OptionsMenu/types';
 import { ILogBody } from 'types/api/logs/log';
 
 export enum AuditOutcome {
@@ -69,11 +70,7 @@ export enum AuditLogsColumnIds {
 	OUTCOME_INDICATOR = 'outcome-indicator',
 }
 
-export interface UseAuditLogsFormattingReturn {
-	format: LogViewMode;
-	maxLines: number;
+export interface UseAuditLogColumnsProps {
 	fontSize: FontSize;
-	setFormat: (format: LogViewMode) => void;
-	setMaxLines: (maxLines: number) => void;
-	setFontSize: (fontSize: FontSize) => void;
+	selectedColumns: TelemetryFieldKey[];
 }

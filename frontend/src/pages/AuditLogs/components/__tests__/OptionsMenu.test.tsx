@@ -5,6 +5,9 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
+import ROUTES from 'constants/routes';
+import { safeNavigateMock } from '__tests__/safeNavigateMock';
+
 import {
 	readAuditFormatting,
 	seedAuditFormatting,
@@ -13,8 +16,9 @@ import { OptionsMenu } from '../OptionsMenu';
 
 async function openMenu(
 	user: ReturnType<typeof userEvent.setup>,
+	initialRoute?: string,
 ): Promise<void> {
-	render(<OptionsMenu />);
+	render(<OptionsMenu />, undefined, { initialRoute });
 	await user.click(screen.getByTestId('periscope-btn-format-options'));
 	await screen.findByTestId('format-options-menu');
 }
@@ -90,5 +94,30 @@ describe('OptionsMenu', () => {
 		await openMenu(user);
 
 		expect(screen.getByTestId('periscope-btn-edit-columns')).toBeInTheDocument();
+	});
+
+	it('keeps the linked columns in the URL when the format changes', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		localStorage.clear();
+		const linkedColumn = {
+			name: 'http.route',
+			fieldContext: 'attribute',
+			fieldDataType: 'string',
+		};
+		const options = encodeURIComponent(
+			JSON.stringify({ selectColumns: [linkedColumn], format: 'table' }),
+		);
+		await openMenu(user, `${ROUTES.AUDIT_LOGS}?options=${options}`);
+
+		await user.click(screen.getByTestId('format-option-raw'));
+
+		const lastUrl = safeNavigateMock.mock.lastCall?.[0] as string;
+		const urlOptions = JSON.parse(
+			new URLSearchParams(lastUrl.split('?')[1]).get('options') || '{}',
+		);
+		expect(urlOptions.format).toBe('raw');
+		expect(urlOptions.selectColumns).toContainEqual(
+			expect.objectContaining({ name: 'http.route' }),
+		);
 	});
 });

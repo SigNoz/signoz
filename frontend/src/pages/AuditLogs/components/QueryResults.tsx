@@ -1,10 +1,8 @@
 import React, { CSSProperties, useCallback, useMemo, useRef } from 'react';
 import cx from 'classnames';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
-import { TelemetryFieldKey } from 'api/v5/v5';
 import { convertKeysToColumnFields } from 'container/LogsExplorerList/utils';
-import { buildCompositeKey } from 'container/OptionsMenu/utils';
-import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
+import useOptionsMenu from 'container/OptionsMenu/useOptionsMenu';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -29,8 +27,6 @@ import { DetailsDrawer } from './DetailsDrawer';
 import { LogsLoadingFooter } from '@/components/Logs/LogsLoadingFooter/LogsLoadingFooter';
 import useScrollToLog from '@/hooks/logs/useScrollToLog';
 import { useCopyLogLink } from '@/hooks/logs/useCopyLogLink';
-import { useAuditLogsFormatting } from '../hooks/useAuditLogsFormatting';
-import { useAuditLogsSelectedColumns } from '../hooks/useAuditLogsSelectedColumns';
 import OverlayScrollbar from '@/components/OverlayScrollbar/OverlayScrollbar';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
 import RawLogView from '@/components/Logs/RawLogView';
@@ -53,42 +49,19 @@ export function QueryResults({
 	error,
 	onEndReached,
 }: QueryResultsProps): JSX.Element {
-	const columns = useAuditLogColumns();
+	const { options, config } = useOptionsMenu({
+		sourcePage: SavedviewtypesSourceDTO.audit,
+	});
+	const { format, maxLines, fontSize, selectColumns: selectedColumns } = options;
+	const columns = useAuditLogColumns({ fontSize, selectedColumns });
 	const isDarkMode = useIsDarkMode();
-	const { format, maxLines, fontSize } = useAuditLogsFormatting();
-	const selectedColumns = useAuditLogsSelectedColumns();
-	const { updateColumns } =
-		usePreferenceContext()[SavedviewtypesSourceDTO.audit];
 
 	const handleColumnOrderChange = useCallback(
-		(orderedColumns: TableColumnDef<AuditLog>[]): void => {
-			const fieldsById = new Map(
-				selectedColumns.map((field) => [
-					buildCompositeKey(field.name, field.fieldContext, field.fieldDataType),
-					field,
-				]),
-			);
-			updateColumns(
-				orderedColumns
-					.map((column) => fieldsById.get(column.id))
-					.filter((field): field is TelemetryFieldKey => field !== undefined),
-			);
-		},
-		[selectedColumns, updateColumns],
+		(orderedColumns: TableColumnDef<AuditLog>[]): void =>
+			config.addColumn?.onReorder(orderedColumns.map((column) => column.id)),
+		[config.addColumn],
 	);
 
-	const handleColumnRemove = useCallback(
-		(columnId: string): void => {
-			updateColumns(
-				selectedColumns.filter(
-					(field) =>
-						buildCompositeKey(field.name, field.fieldContext, field.fieldDataType) !==
-						columnId,
-				),
-			);
-		},
-		[selectedColumns, updateColumns],
-	);
 	const rawFields = useMemo(
 		() => convertKeysToColumnFields(selectedColumns),
 		[selectedColumns],
@@ -249,7 +222,7 @@ export function QueryResults({
 							getRowStyle={getRowStyle}
 							onEndReached={onEndReached}
 							onColumnOrderChange={handleColumnOrderChange}
-							onColumnRemove={handleColumnRemove}
+							onColumnRemove={config.addColumn?.onRemove}
 							isRowActive={isRowActive}
 							activeRowIndex={deeplinkActiveLogIndex}
 							getRowClassName={getRowClassName}
