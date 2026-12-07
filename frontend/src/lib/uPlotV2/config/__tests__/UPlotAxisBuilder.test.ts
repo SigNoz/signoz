@@ -34,6 +34,7 @@ describe('UPlotAxisBuilder', () => {
 
 		expect(config.scale).toBe('x');
 		expect(config.label).toBe('Time');
+		expect(config.labelGap).toBe(8);
 		expect(config.show).toBe(true);
 		expect(config.side).toBe(2);
 		expect(config.gap).toBe(5);

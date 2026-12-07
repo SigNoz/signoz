@@ -11,6 +11,9 @@ import { AxisProps, ConfigBuilder } from './types';
  * Handles creation and merging of axis settings
  * Based on getAxes utility function patterns
  */
+/** Space between an axis title and its tick values; uPlot's default leaves none. */
+const AXIS_LABEL_GAP = 8;
+
 export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	/**
 	 * Build grid configuration based on theme and scale type.
@@ -194,6 +197,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		// Add properties conditionally
 		if (label) {
 			axisConfig.label = label;
+			axisConfig.labelGap = AXIS_LABEL_GAP;
 		}
 		if (stroke) {
 			axisConfig.stroke = stroke;
