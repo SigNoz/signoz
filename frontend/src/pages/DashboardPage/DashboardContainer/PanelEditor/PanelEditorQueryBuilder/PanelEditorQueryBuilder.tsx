@@ -90,7 +90,7 @@ function PanelEditorQueryBuilder({
 		[panelDefinition, signal],
 	);
 	const isDarkMode = useIsDarkMode();
-	const isAuditLogsEnabled = useIsAuditLogsAvailable();
+	const isAuditLogsAvailable = useIsAuditLogsAvailable();
 	useSyncQueryBuilderFields(panelDefinition.syncedQueryBuilderFields);
 
 	// Cleared here, not in QueryBuilderV2: builder panes unmount on every tab switch.
@@ -135,7 +135,7 @@ function PanelEditorQueryBuilder({
 							showTraceOperator={!isRawQuery}
 							isRawQuery={isRawQuery}
 							signalSourceChangeEnabled
-							logsSourceChangeEnabled={isAuditLogsEnabled}
+							logsSourceChangeEnabled={isAuditLogsAvailable}
 							savePreviousQuery
 						/>
 					</div>
@@ -210,7 +210,7 @@ function PanelEditorQueryBuilder({
 		panelType,
 		isDarkMode,
 		isRawQuery,
-		isAuditLogsEnabled,
+		isAuditLogsAvailable,
 	]);
 
 	return (
