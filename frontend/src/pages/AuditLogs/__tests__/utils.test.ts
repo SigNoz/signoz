@@ -5,6 +5,8 @@ import { AuditOutcome, AuditPrincipalType } from '../types';
 import {
 	asLogRow,
 	EMPTY_VALUE,
+	getAuditFieldDisplay,
+	getColumnHeader,
 	getOutcome,
 	getPrincipalEmail,
 	getRowHoverColor,
@@ -71,6 +73,57 @@ describe('utils', () => {
 			expect(
 				getLogFieldValue(asLogRow(log), 'signoz.resource.id', false),
 			).toBeUndefined();
+		});
+	});
+
+	describe('getAuditFieldDisplay', () => {
+		it.each([
+			['signoz.principal.email', 'alice@acme.com'],
+			['signoz.resource.kind', 'dashboard'],
+			['event_name', 'signoz.audit.create'],
+		])('shows %s', (fieldName, expected) => {
+			expect(getAuditFieldDisplay(buildAuditLog(), fieldName, false)).toBe(
+				expected,
+			);
+		});
+
+		it('stringifies a number', () => {
+			const log = buildAuditLog({
+				attributes: {
+					...buildAuditLog().attributes,
+					'http.response.status_code': 403,
+				},
+			});
+
+			expect(getAuditFieldDisplay(log, 'http.response.status_code', false)).toBe(
+				'403',
+			);
+		});
+
+		it('shows the empty marker for a field the log does not carry', () => {
+			expect(getAuditFieldDisplay(buildAuditLog(), 'missing.field', false)).toBe(
+				EMPTY_VALUE,
+			);
+		});
+
+		it('reads a nested body key only when the JSON body is enabled', () => {
+			const log = buildAuditLog({ body: { request: { method: 'POST' } } });
+
+			expect(getAuditFieldDisplay(log, 'request.method', true)).toBe('POST');
+			expect(getAuditFieldDisplay(log, 'request.method', false)).toBe(EMPTY_VALUE);
+		});
+	});
+
+	describe('getColumnHeader', () => {
+		it.each([
+			['timestamp', 'Timestamp'],
+			['event_name', 'Event Name'],
+			['signoz.principal.email', 'Signoz Principal Email'],
+			['signoz.audit.action_category', 'Signoz Audit Action Category'],
+			['http.response.status_code', 'Http Response Status Code'],
+			['a..b__c.', 'A B C'],
+		])('%s becomes %s', (fieldName, expected) => {
+			expect(getColumnHeader(fieldName)).toBe(expected);
 		});
 	});
 

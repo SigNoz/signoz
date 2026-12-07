@@ -17,7 +17,8 @@ import {
 } from 'container/LLMObservability/Explorer/constants';
 import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
 import getAiObservabilityLoaderConfig from 'providers/preferences/configs/aiObservabilityLoaderConfig';
-import { Preferences } from 'providers/preferences/types';
+import { DEFAULT_LOGS_FORMATTING } from 'providers/preferences/constants';
+import { FormattingOptions, Preferences } from 'providers/preferences/types';
 
 function withColumnNames(
 	columns: TelemetryFieldKey[] | undefined,
@@ -29,6 +30,19 @@ function withColumnNames(
 		...column,
 		name: column.name ?? column.key,
 	}));
+}
+
+function getViewFormatting(
+	spec: SavedviewtypesSavedViewSpecDTO | undefined,
+): FormattingOptions {
+	return {
+		maxLines: spec?.display?.maxLines || DEFAULT_LOGS_FORMATTING.maxLines,
+		format:
+			(spec?.display?.format as LogViewMode) || DEFAULT_LOGS_FORMATTING.format,
+		fontSize:
+			(spec?.display?.fontSize as FontSize) || DEFAULT_LOGS_FORMATTING.fontSize,
+		version: DEFAULT_LOGS_FORMATTING.version,
+	};
 }
 
 // The columns and formatting the explorer shows for a saved view, with the
@@ -44,12 +58,7 @@ export function getViewColumnsAndFormatting(
 			columns: ensureLogsRequiredColumns(
 				withColumnNames(selectedFields) || defaultLogsSelectedColumns,
 			),
-			formatting: {
-				maxLines: spec?.display?.maxLines || 1,
-				format: (spec?.display?.format as LogViewMode) || 'table',
-				fontSize: (spec?.display?.fontSize as FontSize) || FontSize.SMALL,
-				version: 1,
-			},
+			formatting: getViewFormatting(spec),
 		};
 	}
 	if (sourcePage === SavedviewtypesSourceDTO.traces) {
@@ -60,12 +69,7 @@ export function getViewColumnsAndFormatting(
 			columns: ensureAuditLogsRequiredColumns(
 				withColumnNames(selectedFields) || defaultAuditLogsSelectedColumns,
 			),
-			formatting: {
-				maxLines: spec?.display?.maxLines || 1,
-				format: (spec?.display?.format as LogViewMode) || 'table',
-				fontSize: (spec?.display?.fontSize as FontSize) || FontSize.SMALL,
-				version: 1,
-			},
+			formatting: getViewFormatting(spec),
 		};
 	}
 	if (sourcePage === SavedviewtypesSourceDTO.ai_observability) {

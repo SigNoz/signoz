@@ -7,8 +7,9 @@ import {
 	defaultOptionsQuery,
 	ensureAuditLogsRequiredColumns,
 } from 'container/OptionsMenu/constants';
-import { FontSize, OptionsQuery } from 'container/OptionsMenu/types';
+import { OptionsQuery } from 'container/OptionsMenu/types';
 
+import { DEFAULT_LOGS_FORMATTING } from '../constants';
 import { FormattingOptions, PreferenceMode, Preferences } from '../types';
 
 const getAuditLogsUpdaterConfig = (
@@ -26,12 +27,7 @@ const getAuditLogsUpdaterConfig = (
 				if (!prev) {
 					return {
 						columns: guardedColumns,
-						formatting: {
-							maxLines: 1,
-							format: 'table',
-							fontSize: 'small' as FontSize,
-							version: 1,
-						},
+						formatting: DEFAULT_LOGS_FORMATTING,
 					};
 				}
 

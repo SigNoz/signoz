@@ -2,14 +2,21 @@ import getLocalStorageKey from 'api/browser/localstorage/get';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { defaultAuditLogsSelectedColumns } from 'container/OptionsMenu/constants';
-import { FontSize } from 'container/OptionsMenu/types';
 
+import { DEFAULT_LOGS_FORMATTING } from '../constants';
 import { FormattingOptions } from '../types';
 
 type AuditLogsPreferences = {
 	columns: TelemetryFieldKey[];
 	formatting: FormattingOptions;
 };
+
+type PartialAuditLogsPreferences = {
+	columns: TelemetryFieldKey[];
+	formatting?: FormattingOptions;
+};
+
+const EMPTY_PREFERENCES: PartialAuditLogsPreferences = { columns: [] };
 
 const toPreferences = (options: {
 	selectColumns?: TelemetryFieldKey[];
@@ -20,15 +27,15 @@ const toPreferences = (options: {
 }): AuditLogsPreferences => ({
 	columns: options.selectColumns ?? [],
 	formatting: {
-		maxLines: options.maxLines ?? 1,
-		format: options.format ?? 'table',
-		fontSize: options.fontSize ?? FontSize.SMALL,
-		version: options.version ?? 1,
+		maxLines: options.maxLines ?? DEFAULT_LOGS_FORMATTING.maxLines,
+		format: options.format ?? DEFAULT_LOGS_FORMATTING.format,
+		fontSize: options.fontSize ?? DEFAULT_LOGS_FORMATTING.fontSize,
+		version: options.version ?? DEFAULT_LOGS_FORMATTING.version,
 	},
 });
 
 const auditLogsLoaders = {
-	local: (): AuditLogsPreferences => {
+	local: (): PartialAuditLogsPreferences => {
 		const local = getLocalStorageKey(LOCALSTORAGE.AUDIT_LOGS_LIST_OPTIONS);
 		if (local) {
 			try {
@@ -36,24 +43,19 @@ const auditLogsLoaders = {
 				// eslint-disable-next-line no-empty
 			} catch {}
 		}
-		return { columns: [], formatting: undefined } as any;
+		return EMPTY_PREFERENCES;
 	},
-	url: (): AuditLogsPreferences => {
+	url: (): PartialAuditLogsPreferences => {
 		const urlParams = new URLSearchParams(window.location.search);
 		try {
 			return toPreferences(JSON.parse(urlParams.get('options') || '{}'));
 			// eslint-disable-next-line no-empty
 		} catch {}
-		return { columns: [], formatting: undefined } as any;
+		return EMPTY_PREFERENCES;
 	},
 	default: (): AuditLogsPreferences => ({
 		columns: defaultAuditLogsSelectedColumns,
-		formatting: {
-			maxLines: 1,
-			format: 'table',
-			fontSize: FontSize.SMALL,
-			version: 1,
-		},
+		formatting: DEFAULT_LOGS_FORMATTING,
 	}),
 	priority: ['local', 'url', 'default'] as const,
 };

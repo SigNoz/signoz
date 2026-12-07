@@ -5,34 +5,11 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
-import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
-
-import type { UseAuditLogsFormattingReturn } from '../../types';
+import {
+	readAuditFormatting,
+	seedAuditFormatting,
+} from '../../__tests__/auditFormatting';
 import { OptionsMenu } from '../OptionsMenu';
-
-const mockFormatting: {
-	format: LogViewMode;
-	maxLines: number;
-	fontSize: FontSize;
-} = { format: 'table', maxLines: 1, fontSize: FontSize.SMALL };
-const mockSetFormat = jest.fn() as jest.MockedFunction<
-	UseAuditLogsFormattingReturn['setFormat']
->;
-const mockSetMaxLines = jest.fn() as jest.MockedFunction<
-	UseAuditLogsFormattingReturn['setMaxLines']
->;
-const mockSetFontSize = jest.fn() as jest.MockedFunction<
-	UseAuditLogsFormattingReturn['setFontSize']
->;
-
-jest.mock('../../hooks/useAuditLogsFormatting', () => ({
-	useAuditLogsFormatting: (): UseAuditLogsFormattingReturn => ({
-		...mockFormatting,
-		setFormat: mockSetFormat,
-		setMaxLines: mockSetMaxLines,
-		setFontSize: mockSetFontSize,
-	}),
-}));
 
 async function openMenu(
 	user: ReturnType<typeof userEvent.setup>,
@@ -43,8 +20,8 @@ async function openMenu(
 }
 
 beforeEach(() => {
-	jest.clearAllMocks();
-	Object.assign(mockFormatting, { format: 'table', maxLines: 1 });
+	localStorage.clear();
+	seedAuditFormatting({ format: 'table', maxLines: 1 });
 });
 
 describe('OptionsMenu', () => {
@@ -60,7 +37,7 @@ describe('OptionsMenu', () => {
 
 	it('marks the stored format as selected', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		mockFormatting.format = 'raw';
+		seedAuditFormatting({ format: 'raw' });
 
 		await openMenu(user);
 
@@ -77,12 +54,12 @@ describe('OptionsMenu', () => {
 		'stores the %s format when it is chosen',
 		async (key, expected) => {
 			const user = userEvent.setup(NO_DELAY_USER_EVENT);
-			mockFormatting.format = key === 'table' ? 'raw' : 'table';
+			seedAuditFormatting({ format: key === 'table' ? 'raw' : 'table' });
 			await openMenu(user);
 
 			await user.click(screen.getByTestId(`format-option-${key}`));
 
-			expect(mockSetFormat).toHaveBeenCalledWith(expected);
+			expect(readAuditFormatting().format).toBe(expected);
 		},
 	);
 
@@ -93,18 +70,18 @@ describe('OptionsMenu', () => {
 		await user.click(screen.getByTestId('max-lines-more'));
 		await user.click(screen.getByTestId('max-lines-more'));
 
-		expect(mockSetMaxLines).toHaveBeenLastCalledWith(3);
+		expect(readAuditFormatting().maxLines).toBe(3);
 	});
 
 	it('lowers the max lines per row but not below one', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		mockFormatting.maxLines = 2;
+		seedAuditFormatting({ format: 'table', maxLines: 2 });
 		await openMenu(user);
 
 		await user.click(screen.getByTestId('max-lines-fewer'));
 		await user.click(screen.getByTestId('max-lines-fewer'));
 
-		expect(mockSetMaxLines).toHaveBeenLastCalledWith(1);
+		expect(readAuditFormatting().maxLines).toBe(1);
 	});
 
 	it('offers to edit columns in the Column format', async () => {

@@ -1,5 +1,4 @@
 import ROUTES from 'constants/routes';
-import { FontSize, LogViewMode } from 'container/OptionsMenu/types';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import APIError from 'types/api/error';
 import {
@@ -11,32 +10,8 @@ import {
 } from 'tests/test-utils';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
-import type { UseAuditLogsFormattingReturn } from '../../types';
+import { seedAuditFormatting } from '../../__tests__/auditFormatting';
 import { QueryResults } from '../QueryResults';
-
-const mockFormatting: {
-	format: LogViewMode;
-	maxLines: number;
-	fontSize: FontSize;
-} = { format: 'table', maxLines: 1, fontSize: FontSize.SMALL };
-const mockSetFormat = jest.fn() as jest.MockedFunction<
-	UseAuditLogsFormattingReturn['setFormat']
->;
-const mockSetMaxLines = jest.fn() as jest.MockedFunction<
-	UseAuditLogsFormattingReturn['setMaxLines']
->;
-const mockSetFontSize = jest.fn() as jest.MockedFunction<
-	UseAuditLogsFormattingReturn['setFontSize']
->;
-
-jest.mock('../../hooks/useAuditLogsFormatting', () => ({
-	useAuditLogsFormatting: (): UseAuditLogsFormattingReturn => ({
-		...mockFormatting,
-		setFormat: mockSetFormat,
-		setMaxLines: mockSetMaxLines,
-		setFontSize: mockSetFontSize,
-	}),
-}));
 
 jest.mock('react-use', () => ({
 	...jest.requireActual('react-use'),
@@ -83,7 +58,8 @@ async function clickRow(user: User, rowId: string): Promise<void> {
 }
 
 beforeEach(() => {
-	Object.assign(mockFormatting, { format: 'table', maxLines: 1 });
+	localStorage.clear();
+	seedAuditFormatting({ format: 'table', maxLines: 1 });
 });
 
 describe('QueryResults', () => {
@@ -139,7 +115,7 @@ describe('QueryResults', () => {
 		});
 
 		it('renders a raw row per log in the Raw format', () => {
-			mockFormatting.format = 'raw';
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults();
 
@@ -149,7 +125,7 @@ describe('QueryResults', () => {
 		});
 
 		it('shows the loading footer while the next page loads', () => {
-			mockFormatting.format = 'raw';
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults({ isFetching: true });
 
@@ -157,7 +133,7 @@ describe('QueryResults', () => {
 		});
 
 		it('hides the loading footer when nothing is loading', () => {
-			mockFormatting.format = 'raw';
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults();
 
@@ -165,7 +141,7 @@ describe('QueryResults', () => {
 		});
 
 		it('renders a list row per log in the Default format', () => {
-			mockFormatting.format = 'list';
+			seedAuditFormatting({ format: 'list' });
 
 			renderResults();
 
@@ -175,7 +151,7 @@ describe('QueryResults', () => {
 		});
 
 		it('shows the resource fields in the Raw line', () => {
-			mockFormatting.format = 'raw';
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults();
 
@@ -185,7 +161,7 @@ describe('QueryResults', () => {
 		});
 
 		it('shows the principal email in the Default format', () => {
-			mockFormatting.format = 'list';
+			seedAuditFormatting({ format: 'list' });
 
 			renderResults();
 
@@ -204,7 +180,7 @@ describe('QueryResults', () => {
 			'opens the details drawer on a %s row click',
 			async (format, rowId) => {
 				const user = userEvent.setup(NO_DELAY_USER_EVENT);
-				mockFormatting.format = format;
+				seedAuditFormatting({ format: format });
 				renderResults();
 
 				await clickRow(user, rowId);
@@ -226,7 +202,7 @@ describe('QueryResults', () => {
 			'closes the drawer when the open %s row is clicked again',
 			async (format, rowId) => {
 				const user = userEvent.setup(NO_DELAY_USER_EVENT);
-				mockFormatting.format = format;
+				seedAuditFormatting({ format: format });
 				renderResults();
 				await clickRow(user, rowId);
 				await screen.findByTestId('audit-log-detail-drawer');

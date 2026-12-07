@@ -3,8 +3,6 @@ import { getLogFieldValue } from 'lib/logs/flatLogData';
 import { getRowBackgroundColor } from 'components/Logs/LogStateIndicator/getRowBackgroundColor';
 import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 
-import { TelemetryFieldKey } from 'api/v5/v5';
-import { IField } from 'types/api/logs/fields';
 import { ILog } from 'types/api/logs/log';
 import { coerceToString } from 'utils/stringUtils';
 
@@ -52,10 +50,6 @@ export function getAuditFieldDisplay(
 	return value === undefined || value === null
 		? EMPTY_VALUE
 		: coerceToString(value);
-}
-
-export function toRawFields(columns: TelemetryFieldKey[]): IField[] {
-	return columns.map(({ name }) => ({ name, type: '', dataType: '' }));
 }
 
 export function getColumnHeader(fieldName: string): string {

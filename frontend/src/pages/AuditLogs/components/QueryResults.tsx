@@ -2,6 +2,7 @@ import React, { CSSProperties, useCallback, useMemo, useRef } from 'react';
 import cx from 'classnames';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { TelemetryFieldKey } from 'api/v5/v5';
+import { convertKeysToColumnFields } from 'container/LogsExplorerList/utils';
 import { buildCompositeKey } from 'container/OptionsMenu/utils';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -19,7 +20,7 @@ import TanStackTable, {
 } from 'components/TanStackTableView';
 
 import { AuditLog } from '../types';
-import { asAuditLog, asLogRow, getRowHoverColor, toRawFields } from '../utils';
+import { asAuditLog, asLogRow, getRowHoverColor } from '../utils';
 
 import styles from './QueryResults.module.scss';
 import { useAuditLogColumns } from '../hooks/useAuditLogColumns';
@@ -89,7 +90,7 @@ export function QueryResults({
 		[selectedColumns, updateColumns],
 	);
 	const rawFields = useMemo(
-		() => toRawFields(selectedColumns),
+		() => convertKeysToColumnFields(selectedColumns),
 		[selectedColumns],
 	);
 
