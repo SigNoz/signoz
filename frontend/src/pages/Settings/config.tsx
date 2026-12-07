@@ -10,6 +10,7 @@ import {
 	Cpu,
 	CreditCard,
 	Keyboard,
+	Plug2,
 	Shield,
 	Sparkles,
 	User,
@@ -29,6 +30,9 @@ const MultiIngestionSettings = Loadable(
 );
 const MCPServerSettings = Loadable(
 	() => import('container/MCPServerSettings/MCPServerSettings'),
+);
+const NozConnectorsSettings = Loadable(
+	() => import('container/NozConnectorsSettings/NozConnectorsSettings'),
 );
 const MySettings = Loadable(() => import('container/MySettings'));
 const OrganizationSettings = Loadable(
@@ -231,5 +235,20 @@ export const mcpServerSettings = (t: TFunction): RouteTabProps['routes'] => [
 		),
 		route: ROUTES.MCP_SERVER,
 		key: ROUTES.MCP_SERVER,
+	},
+];
+
+export const nozConnectorsSettings = (
+	t: TFunction,
+): RouteTabProps['routes'] => [
+	{
+		Component: NozConnectorsSettings,
+		name: (
+			<div className="periscope-tab">
+				<Plug2 size={16} /> {t('routes:ai_connectors').toString()}
+			</div>
+		),
+		route: ROUTES.NOZ_CONNECTORS,
+		key: ROUTES.NOZ_CONNECTORS,
 	},
 ];

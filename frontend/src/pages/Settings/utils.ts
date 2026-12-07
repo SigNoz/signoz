@@ -11,6 +11,7 @@ import {
 	membersSettings,
 	multiIngestionSettings,
 	mySettings,
+	nozConnectorsSettings,
 	organizationSettings,
 	roleCreate,
 	roleDetails,
@@ -78,6 +79,7 @@ export const getRoutes = (
 		...mySettings(t),
 		...keyboardShortcuts(t),
 		...mcpServerSettings(t),
+		...nozConnectorsSettings(t),
 	);
 
 	return settings;

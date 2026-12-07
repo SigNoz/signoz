@@ -1,0 +1,84 @@
+.container {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-10);
+	padding: var(--padding-8) var(--padding-2) var(--padding-6) var(--padding-4);
+	max-width: 880px;
+	margin: 0 auto;
+	width: 100%;
+}
+
+.header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+}
+
+.title {
+	margin: 0;
+	font-size: var(--label-large-500-font-size);
+	font-weight: var(--label-large-500-font-weight);
+	color: var(--l1-foreground);
+	letter-spacing: -0.09px;
+	line-height: var(--line-height-normal);
+}
+
+.subtitle {
+	margin: 0;
+	font-size: var(--paragraph-base-400-font-size);
+	font-weight: var(--paragraph-base-400-font-weight);
+	color: var(--foreground);
+	letter-spacing: -0.07px;
+	line-height: var(--paragraph-base-400-line-height);
+}
+
+.skeletonStack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.sectionHeader {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+}
+
+.sectionTitle {
+	margin: 0;
+	font-size: var(--label-medium-500-font-size);
+	font-weight: var(--label-medium-500-font-weight);
+	color: var(--l1-foreground);
+}
+
+.sectionCount {
+	font-size: var(--font-size-xs);
+	color: var(--l3-foreground);
+}
+
+.emptyCard {
+	padding: var(--padding-5);
+	border: 1px dashed var(--l2-border);
+	border-radius: var(--radius-2);
+	background: var(--l2-background);
+	font-size: var(--paragraph-base-400-font-size);
+	color: var(--l2-foreground);
+}
+
+.connectionList {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.catalogGrid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+	gap: var(--spacing-4);
+}

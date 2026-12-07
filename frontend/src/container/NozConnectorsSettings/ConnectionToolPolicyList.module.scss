@@ -1,0 +1,117 @@
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.header {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+}
+
+.titleRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-3);
+}
+
+.heading {
+	margin: 0;
+	font-size: var(--label-medium-500-font-size);
+	font-weight: var(--label-medium-500-font-weight);
+	color: var(--l1-foreground);
+}
+
+.caption {
+	margin: 0;
+	font-size: var(--font-size-xs);
+	color: var(--l3-foreground);
+	line-height: var(--line-height-18);
+}
+
+.bulkBar {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	flex-wrap: wrap;
+}
+
+.filterBar {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+	flex-wrap: wrap;
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	border: 1px solid var(--l2-border);
+	border-radius: var(--radius-2);
+	overflow: hidden;
+}
+
+.toolRow {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+	padding: var(--padding-3);
+	background: var(--l1-background);
+	border-bottom: 1px solid var(--l2-border);
+
+	&:last-child {
+		border-bottom: none;
+	}
+}
+
+.toolInfo {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+	min-width: 0;
+	flex: 1;
+}
+
+.toolTitleRow {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	flex-wrap: wrap;
+}
+
+.toolName {
+	font-family: var(--font-mono, monospace);
+	font-size: var(--font-size-xs);
+	font-weight: var(--font-weight-medium);
+	color: var(--l1-foreground);
+	word-break: break-word;
+}
+
+.sourceLabel {
+	font-size: var(--font-size-xs);
+	color: var(--l3-foreground);
+}
+
+.toolDescription {
+	margin: 0;
+	font-size: var(--font-size-xs);
+	color: var(--l2-foreground);
+	line-height: var(--line-height-18);
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	overflow: hidden;
+}
+
+.empty {
+	margin: 0;
+	padding: var(--padding-4);
+	text-align: center;
+	font-size: var(--font-size-xs);
+	color: var(--l3-foreground);
+	border: 1px dashed var(--l2-border);
+	border-radius: var(--radius-2);
+}

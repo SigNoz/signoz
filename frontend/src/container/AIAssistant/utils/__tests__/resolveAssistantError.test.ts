@@ -1,5 +1,6 @@
 import { AxiosError } from 'axios';
 import { ErrorCodeDTO, RetryActionDTO } from '@signozhq/noz-client';
+import { ConnectorErrorCodeDTO } from 'api/ai-assistant/connectors.types';
 
 import { resolveAssistantError } from '../resolveAssistantError';
 
@@ -146,6 +147,62 @@ describe('resolveAssistantError', () => {
 			expect(resolveAssistantError(new Error('boom'), FALLBACK).retryAction).toBe(
 				RetryActionDTO.manual,
 			);
+		});
+	});
+
+	describe('external MCP connector errors', () => {
+		it('marks connectors_disabled as non-retryable with clear copy', () => {
+			const err = restError(
+				403,
+				ConnectorErrorCodeDTO.connectors_disabled,
+				'raw disabled msg',
+			);
+
+			expect(resolveAssistantError(err, FALLBACK)).toStrictEqual({
+				message: 'External MCP connectors are not enabled for this deployment.',
+				code: ConnectorErrorCodeDTO.connectors_disabled,
+				retryAction: RetryActionDTO.none,
+				isRateLimit: false,
+			});
+		});
+
+		it('marks connector_auth_invalid as non-retryable with credential guidance', () => {
+			const err = restError(
+				422,
+				ConnectorErrorCodeDTO.connector_auth_invalid,
+				'upstream 401',
+			);
+
+			const res = resolveAssistantError(err, FALLBACK);
+			expect(res.code).toBe(ConnectorErrorCodeDTO.connector_auth_invalid);
+			expect(res.retryAction).toBe(RetryActionDTO.none);
+			expect(res.message).toContain('rejected these credentials');
+		});
+
+		it('keeps connector_generation_conflict retryable manually after refresh', () => {
+			const err = restError(
+				409,
+				ConnectorErrorCodeDTO.connector_generation_conflict,
+				'stale etag',
+			);
+
+			const res = resolveAssistantError(err, FALLBACK);
+			expect(res.code).toBe(ConnectorErrorCodeDTO.connector_generation_conflict);
+			expect(res.retryAction).toBe(RetryActionDTO.manual);
+			expect(res.message).toContain('modified elsewhere');
+		});
+
+		it('keeps connector_unreachable retryable manually on 502', () => {
+			const err = restError(
+				502,
+				ConnectorErrorCodeDTO.connector_unreachable,
+				'connection timeout',
+			);
+
+			const res = resolveAssistantError(err, FALLBACK);
+			expect(res.code).toBe(ConnectorErrorCodeDTO.connector_unreachable);
+			expect(res.retryAction).toBe(RetryActionDTO.manual);
+			expect(res.message).toContain('Could not reach the external MCP server');
 		});
 	});
 });
