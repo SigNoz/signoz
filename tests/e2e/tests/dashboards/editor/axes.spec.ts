@@ -38,10 +38,13 @@ test.describe('Dashboards — editor axes', () => {
 		await config.axes.primarySide('right').click();
 		await config.axes.addButton().click();
 		const axis = config.axes.row(0);
-		await expect(axis.root()).toBeVisible();
+		await expect(axis.dialog()).toBeVisible();
+		await axis.label().fill('Latency');
 		await axis.softMax().fill('95');
 		await comboboxAt(page, axis.series()).pick('A');
 		await axis.save().click();
+		await expect(axis.dialog()).toBeHidden();
+		await expect(axis.view()).toContainText('Latency');
 		await expect(axis.view()).toContainText('Right · A');
 		await editor.save();
 		await page.waitForURL(PATH.onDashboard(id));
@@ -50,6 +53,7 @@ test.describe('Dashboards — editor axes', () => {
 		expect(plugin.axes).toMatchObject({ side: 'right' });
 		expect(plugin.axes?.secondary).toHaveLength(1);
 		expect(plugin.axes?.secondary?.[0]).toMatchObject({
+			label: 'Latency',
 			side: 'right',
 			softMax: 95,
 			series: ['A'],

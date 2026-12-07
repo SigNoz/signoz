@@ -15,12 +15,14 @@ import { test as editorTest } from './panel-editor';
 // secondary axes and context links.
 
 /**
- * One `axes.secondary` entry, by its position in the list. A new row opens in edit
- * mode; `save` collapses it to its view row, where `edit` and `remove` live.
+ * One `axes.secondary` entry, by its position in the list. A new axis opens its
+ * dialog; `save` closes it onto the view row, where `edit` and `remove` live.
  */
 export interface SecondaryAxisRow {
-	/** The edit-mode fields. */
+	/** The dialog's fields. */
 	root(): Locator;
+	dialog(): Locator;
+	label(): Locator;
 	view(): Locator;
 	/** A ToggleGroup button: `secondary-axis-<index>-side-button-<value>`. */
 	side(value: 'left' | 'right'): Locator;
@@ -101,6 +103,8 @@ function panelConfigDriver(page: Page): PanelConfig {
 				const prefix = `secondary-axis-${index}`;
 				return {
 					root: () => page.getByTestId(prefix),
+					dialog: () => page.getByTestId('secondary-axis-dialog'),
+					label: () => page.getByTestId(`${prefix}-label-field`),
 					side: (value) => page.getByTestId(`${prefix}-side-button-${value}`),
 					softMin: () => page.getByTestId(`${prefix}-soft-min`),
 					softMax: () => page.getByTestId(`${prefix}-soft-max`),
