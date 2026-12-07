@@ -47,9 +47,12 @@ func TestGetAuditKeys_UnspecifiedContextDiscoversAllAndMergesIntrinsics(t *testi
 					"signoz.audit.verb":         {"LowCardinality(String)"},
 					"http.response.status_code": {"Int64", "Float64"},
 					"signoz.audit.dry_run":      {"Nullable(Bool)"},
+					"signoz.audit.tags":         {"Array(Nullable(String))"},
+					"signoz.audit.payload":      {"JSON(max_dynamic_types=16, max_dynamic_paths=0)"},
 				},
 				map[string][]string{
 					"scope.custom": {"String"},
+					"scope.tags":   {"Array(Dynamic)"},
 				},
 			}},
 		))
@@ -95,6 +98,10 @@ func TestGetAuditKeys_UnspecifiedContextDiscoversAllAndMergesIntrinsics(t *testi
 
 	require.Len(t, keys["scope.name"], 1)
 	assert.Equal(t, telemetrytypes.FieldContextScope, keys["scope.name"][0].FieldContext)
+
+	assert.NotContains(t, keys, "signoz.audit.tags")
+	assert.NotContains(t, keys, "signoz.audit.payload")
+	assert.NotContains(t, keys, "scope.tags")
 
 	assert.NoError(t, mock.ExpectationsWereMet())
 }
@@ -354,7 +361,7 @@ func TestGetAuditFieldValues(t *testing.T) {
 	t.Run("AttributeUnspecifiedDynamicTypeRoutesAndDedupes", func(t *testing.T) {
 		metadata, mock, startNs, startBucket := newAuditTestMetaStore(t)
 
-		mock.ExpectQuery(`SELECT DISTINCT dynamicType\(attributes\.`+"`mixed.field`"+`\), attributes\.`+"`mixed.field`"+`::String FROM signoz_audit\.distributed_logs WHERE attributes\.`+"`mixed.field`"+` IS NOT NULL AND attributes\.`+"`mixed.field`"+`::String <> '' AND timestamp >= \? AND ts_bucket_start >= \? LIMIT \?`).
+		mock.ExpectQuery(`SELECT DISTINCT dynamicType\(attributes\.`+"`mixed.field`"+`\), attributes\.`+"`mixed.field`"+`::String FROM signoz_audit\.distributed_logs WHERE dynamicType\(attributes\.`+"`mixed.field`"+`\) IN \('String', 'Bool', 'Int8', 'Int16', 'Int32', 'Int64', 'UInt8', 'UInt16', 'UInt32', 'UInt64', 'Float32', 'Float64'\) AND attributes\.`+"`mixed.field`"+`::String <> '' AND timestamp >= \? AND ts_bucket_start >= \? LIMIT \?`).
 			WithArgs(startNs, startBucket, 51).
 			WillReturnRows(cmock.NewRows(
 				[]cmock.ColumnType{{Name: "dt", Type: "String"}, {Name: "val", Type: "String"}},
@@ -363,6 +370,10 @@ func TestGetAuditFieldValues(t *testing.T) {
 					{"Float64", "200"},
 					{"String", "ok"},
 					{"Bool", "true"},
+					{"Array(Nullable(String))", `["a","b"]`},
+					{"Array(Dynamic)", `[1,"x"]`},
+					{"JSON(max_dynamic_types=16, max_dynamic_paths=0)", `{"k":"v"}`},
+					{"Map(String, String)", `{'k':'v'}`},
 				},
 			))
 
@@ -440,7 +451,7 @@ func TestGetAuditFieldValues(t *testing.T) {
 				[]cmock.ColumnType{{Name: "val", Type: "String"}},
 				[][]any{{"dashboard"}},
 			))
-		mock.ExpectQuery(`SELECT DISTINCT dynamicType\(attributes\.`+"`signoz.resource.kind`"+`\), attributes\.`+"`signoz.resource.kind`"+`::String FROM signoz_audit\.distributed_logs WHERE attributes\.`+"`signoz.resource.kind`"+` IS NOT NULL AND attributes\.`+"`signoz.resource.kind`"+`::String <> '' AND timestamp >= \? AND ts_bucket_start >= \? LIMIT \?`).
+		mock.ExpectQuery(`SELECT DISTINCT dynamicType\(attributes\.`+"`signoz.resource.kind`"+`\), attributes\.`+"`signoz.resource.kind`"+`::String FROM signoz_audit\.distributed_logs WHERE dynamicType\(attributes\.`+"`signoz.resource.kind`"+`\) IN \('String', 'Bool', 'Int8', 'Int16', 'Int32', 'Int64', 'UInt8', 'UInt16', 'UInt32', 'UInt64', 'Float32', 'Float64'\) AND attributes\.`+"`signoz.resource.kind`"+`::String <> '' AND timestamp >= \? AND ts_bucket_start >= \? LIMIT \?`).
 			WithArgs(startNs, startBucket, 51).
 			WillReturnRows(cmock.NewRows(
 				[]cmock.ColumnType{{Name: "dt", Type: "String"}, {Name: "val", Type: "String"}},
@@ -464,7 +475,7 @@ func TestGetAuditFieldValues(t *testing.T) {
 	t.Run("AttributeAndScopeSearchPreservesDoubleDollarKey", func(t *testing.T) {
 		metadata, mock, startNs, startBucket := newAuditTestMetaStore(t)
 
-		mock.ExpectQuery(`SELECT DISTINCT attributes\.`+"`foo\\$\\$bar`"+`::String FROM signoz_audit\.distributed_logs WHERE attributes\.`+"`foo\\$\\$bar`"+` IS NOT NULL AND attributes\.`+"`foo\\$\\$bar`"+`::String <> '' AND LOWER\(attributes\.`+"`foo\\$\\$bar`"+`::String\) LIKE LOWER\(\?\) AND timestamp >= \? AND ts_bucket_start >= \? LIMIT \?`).
+		mock.ExpectQuery(`SELECT DISTINCT attributes\.`+"`foo\\$\\$bar`"+`::String FROM signoz_audit\.distributed_logs WHERE dynamicType\(attributes\.`+"`foo\\$\\$bar`"+`\) = 'String' AND attributes\.`+"`foo\\$\\$bar`"+`::String <> '' AND LOWER\(attributes\.`+"`foo\\$\\$bar`"+`::String\) LIKE LOWER\(\?\) AND timestamp >= \? AND ts_bucket_start >= \? LIMIT \?`).
 			WithArgs("%val%", startNs, startBucket, 51).
 			WillReturnRows(cmock.NewRows(
 				[]cmock.ColumnType{{Name: "val", Type: "String"}},
@@ -486,7 +497,7 @@ func TestGetAuditFieldValues(t *testing.T) {
 		assert.True(t, complete)
 		assert.Equal(t, []string{"val1"}, attrVals.StringValues)
 
-		mock.ExpectQuery(`SELECT DISTINCT scope\.attributes\.`+"`foo\\$\\$bar`"+`::String FROM signoz_audit\.distributed_logs WHERE scope\.attributes\.`+"`foo\\$\\$bar`"+` IS NOT NULL AND scope\.attributes\.`+"`foo\\$\\$bar`"+`::String <> '' AND LOWER\(scope\.attributes\.`+"`foo\\$\\$bar`"+`::String\) LIKE LOWER\(\?\) AND timestamp >= \? AND ts_bucket_start >= \? LIMIT \?`).
+		mock.ExpectQuery(`SELECT DISTINCT scope\.attributes\.`+"`foo\\$\\$bar`"+`::String FROM signoz_audit\.distributed_logs WHERE dynamicType\(scope\.attributes\.`+"`foo\\$\\$bar`"+`\) = 'String' AND scope\.attributes\.`+"`foo\\$\\$bar`"+`::String <> '' AND LOWER\(scope\.attributes\.`+"`foo\\$\\$bar`"+`::String\) LIKE LOWER\(\?\) AND timestamp >= \? AND ts_bucket_start >= \? LIMIT \?`).
 			WithArgs("%val%", startNs, startBucket, 51).
 			WillReturnRows(cmock.NewRows(
 				[]cmock.ColumnType{{Name: "val", Type: "String"}},
@@ -527,4 +538,135 @@ func TestGetRelatedValues_AuditShortCircuitsWithoutQuery(t *testing.T) {
 	assert.True(t, complete)
 	assert.Empty(t, values)
 	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestClickhouseJSONTypeToFieldDataType(t *testing.T) {
+	testCases := []struct {
+		name     string
+		chType   string
+		wantType telemetrytypes.FieldDataType
+		wantOK   bool
+	}{
+		{name: "String_ReturnsString", chType: "String", wantType: telemetrytypes.FieldDataTypeString, wantOK: true},
+		{name: "LowCardinalityNullableString_ReturnsString", chType: "LowCardinality(Nullable(String))", wantType: telemetrytypes.FieldDataTypeString, wantOK: true},
+		{name: "NullableBool_ReturnsBool", chType: "Nullable(Bool)", wantType: telemetrytypes.FieldDataTypeBool, wantOK: true},
+		{name: "Int64_ReturnsNumber", chType: "Int64", wantType: telemetrytypes.FieldDataTypeNumber, wantOK: true},
+		{name: "Float64_ReturnsNumber", chType: "Float64", wantType: telemetrytypes.FieldDataTypeNumber, wantOK: true},
+		{name: "ArrayString_Skipped", chType: "Array(Nullable(String))", wantType: telemetrytypes.FieldDataTypeUnspecified, wantOK: false},
+		{name: "ArrayDynamic_Skipped", chType: "Array(Dynamic)", wantType: telemetrytypes.FieldDataTypeUnspecified, wantOK: false},
+		{name: "ArrayJSON_Skipped", chType: "Array(JSON(max_dynamic_types=16, max_dynamic_paths=0))", wantType: telemetrytypes.FieldDataTypeUnspecified, wantOK: false},
+		{name: "JSONObject_Skipped", chType: "JSON(max_dynamic_types=16, max_dynamic_paths=0)", wantType: telemetrytypes.FieldDataTypeUnspecified, wantOK: false},
+		{name: "Map_Skipped", chType: "Map(String, String)", wantType: telemetrytypes.FieldDataTypeUnspecified, wantOK: false},
+		{name: "None_Skipped", chType: "None", wantType: telemetrytypes.FieldDataTypeUnspecified, wantOK: false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			gotType, gotOK := clickhouseJSONTypeToFieldDataType(testCase.chType)
+			assert.Equal(t, testCase.wantType, gotType)
+			assert.Equal(t, testCase.wantOK, gotOK)
+		})
+	}
+}
+
+func TestGetKeysMulti_AuditTimeBounds(t *testing.T) {
+	olderStartMilli := int64(1720000000000)
+	olderEndMilli := int64(1720086400000)
+	olderStartNs := uint64(olderStartMilli) * uint64(time.Millisecond)
+	olderStartBucket := uint64(olderStartMilli)/1000 - querybuilder.BucketAdjustment
+	olderEndNs := uint64(olderEndMilli) * uint64(time.Millisecond)
+	olderEndBucket := uint64(olderEndMilli) / 1000
+
+	endOnlyCutoff := time.UnixMilli(olderEndMilli).Add(-auditLookbackWindow)
+	endOnlyStartNs := uint64(endOnlyCutoff.UnixMilli()) * uint64(time.Millisecond)
+	endOnlyStartBucket := uint64(endOnlyCutoff.UnixMilli())/1000 - querybuilder.BucketAdjustment
+
+	testCases := []struct {
+		name               string
+		startUnixMilli     int64
+		endUnixMilli       int64
+		expectedLogQuery   string
+		expectedLogArgs    []any
+		expectedResQuery   string
+		expectedResArgs    []any
+		useDefaultLookback bool
+	}{
+		{
+			name:             "OlderRange_UsesSelectorStartAndEnd",
+			startUnixMilli:   olderStartMilli,
+			endUnixMilli:     olderEndMilli,
+			expectedLogQuery: `SELECT distinctJSONPathsAndTypes\(attributes\), distinctJSONPathsAndTypes\(scope\.attributes\) FROM signoz_audit\.distributed_logs WHERE timestamp >= \? AND ts_bucket_start >= \? AND timestamp <= \? AND ts_bucket_start <= \?$`,
+			expectedLogArgs:  []any{olderStartNs, olderStartBucket, olderEndNs, olderEndBucket},
+			expectedResQuery: `SELECT DISTINCT arrayJoin\(JSONExtractKeys\(labels\)\) AS tag_key FROM signoz_audit\.distributed_logs_resource WHERE \(tag_key = \?\) AND seen_at_ts_bucket_start >= \? AND seen_at_ts_bucket_start <= \? LIMIT \?`,
+			expectedResArgs:  []any{"signoz.resource.kind", olderStartBucket, olderEndBucket, 1001},
+		},
+		{
+			name:             "StartOnly_UsesSelectorLowerBound",
+			startUnixMilli:   olderStartMilli,
+			expectedLogQuery: `SELECT distinctJSONPathsAndTypes\(attributes\), distinctJSONPathsAndTypes\(scope\.attributes\) FROM signoz_audit\.distributed_logs WHERE timestamp >= \? AND ts_bucket_start >= \?$`,
+			expectedLogArgs:  []any{olderStartNs, olderStartBucket},
+			expectedResQuery: `SELECT DISTINCT arrayJoin\(JSONExtractKeys\(labels\)\) AS tag_key FROM signoz_audit\.distributed_logs_resource WHERE \(tag_key = \?\) AND seen_at_ts_bucket_start >= \? LIMIT \?`,
+			expectedResArgs:  []any{"signoz.resource.kind", olderStartBucket, 1001},
+		},
+		{
+			name:             "EndOnly_AnchorsLookbackAtEnd",
+			endUnixMilli:     olderEndMilli,
+			expectedLogQuery: `SELECT distinctJSONPathsAndTypes\(attributes\), distinctJSONPathsAndTypes\(scope\.attributes\) FROM signoz_audit\.distributed_logs WHERE timestamp >= \? AND ts_bucket_start >= \? AND timestamp <= \? AND ts_bucket_start <= \?$`,
+			expectedLogArgs:  []any{endOnlyStartNs, endOnlyStartBucket, olderEndNs, olderEndBucket},
+			expectedResQuery: `SELECT DISTINCT arrayJoin\(JSONExtractKeys\(labels\)\) AS tag_key FROM signoz_audit\.distributed_logs_resource WHERE \(tag_key = \?\) AND seen_at_ts_bucket_start >= \? AND seen_at_ts_bucket_start <= \? LIMIT \?`,
+			expectedResArgs:  []any{"signoz.resource.kind", endOnlyStartBucket, olderEndBucket, 1001},
+		},
+		{
+			name:               "UnsetBounds_FallsBackTo30DayLookback",
+			expectedLogQuery:   `SELECT distinctJSONPathsAndTypes\(attributes\), distinctJSONPathsAndTypes\(scope\.attributes\) FROM signoz_audit\.distributed_logs WHERE timestamp >= \? AND ts_bucket_start >= \?$`,
+			expectedResQuery:   `SELECT DISTINCT arrayJoin\(JSONExtractKeys\(labels\)\) AS tag_key FROM signoz_audit\.distributed_logs_resource WHERE \(tag_key = \?\) AND seen_at_ts_bucket_start >= \? LIMIT \?`,
+			useDefaultLookback: true,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			metadata, mock, defaultStartNs, defaultStartBucket := newAuditTestMetaStore(t)
+
+			logArgs := testCase.expectedLogArgs
+			resArgs := testCase.expectedResArgs
+			if testCase.useDefaultLookback {
+				logArgs = []any{defaultStartNs, defaultStartBucket}
+				resArgs = []any{"signoz.resource.kind", defaultStartBucket, 1001}
+			}
+
+			mock.ExpectQuery(testCase.expectedLogQuery).
+				WithArgs(logArgs...).
+				WillReturnRows(cmock.NewRows(
+					[]cmock.ColumnType{
+						{Name: "attr_paths", Type: "Map(String, Array(String))"},
+						{Name: "scope_paths", Type: "Map(String, Array(String))"},
+					},
+					[][]any{{map[string][]string{}, map[string][]string{}}},
+				))
+
+			mock.ExpectQuery(testCase.expectedResQuery).
+				WithArgs(resArgs...).
+				WillReturnRows(cmock.NewRows(
+					[]cmock.ColumnType{{Name: "tag_key", Type: "String"}},
+					[][]any{{"signoz.resource.kind"}},
+				))
+
+			keys, complete, err := metadata.GetKeysMulti(context.Background(), valuer.GenerateUUID(), []*telemetrytypes.FieldKeySelector{
+				{
+					Name:              "signoz.resource.kind",
+					Signal:            telemetrytypes.SignalLogs,
+					Source:            telemetrytypes.SourceAudit,
+					SelectorMatchType: telemetrytypes.FieldSelectorMatchTypeExact,
+					StartUnixMilli:    testCase.startUnixMilli,
+					EndUnixMilli:      testCase.endUnixMilli,
+				},
+			})
+			require.NoError(t, err)
+			assert.True(t, complete)
+			require.Len(t, keys["signoz.resource.kind"], 1)
+			assert.Equal(t, telemetrytypes.FieldContextResource, keys["signoz.resource.kind"][0].FieldContext)
+			assert.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
 }

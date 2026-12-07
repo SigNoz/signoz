@@ -50,7 +50,7 @@ const mockUseQueryBuilder = useQueryBuilder as unknown as jest.Mock;
 
 const BUILDER_QUERY = {
 	queryType: EQueryType.QUERY_BUILDER,
-	builder: { queryData: [{ dataSource: 'traces' }] },
+	builder: { queryData: [{ dataSource: 'traces' }], queryFormulas: [] },
 };
 const AI_QUERY = {
 	queryType: EQueryType.AI_QUERY_BUILDER,

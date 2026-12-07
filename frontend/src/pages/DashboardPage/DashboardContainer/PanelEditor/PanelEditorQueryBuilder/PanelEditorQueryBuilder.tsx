@@ -21,9 +21,10 @@ import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryB
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useSyncQueryBuilderFields } from 'components/QueryBuilderV2/useSyncQueryBuilderFields';
-import { DataSource } from 'types/common/queryBuilder';
+import { DATA_SOURCE_TO_SIGNAL, DataSource } from 'types/common/queryBuilder';
 
 import {
+	getQueryBuilderFields,
 	getQueryTypeSignals,
 	isRawRequest,
 } from '../../Panels/types/panelCapabilities';
@@ -44,6 +45,8 @@ interface PanelEditorQueryBuilderProps {
 	onStageRunQuery: () => void;
 	/** Abort the in-flight preview fetch (the button's cancel action). */
 	onCancelQuery: () => void;
+	/** Optional content above the tabs (e.g. Histogram's pointer to Distribution). */
+	banner?: ReactNode;
 	/** Optional content pinned below the builder (e.g. the List columns editor). */
 	footer?: ReactNode;
 	/** Pin the tabs + Run Query row to the top of the scroll area. Off in the View modal, which shares a scroll area with its own header. */
@@ -60,6 +63,7 @@ function PanelEditorQueryBuilder({
 	isLoadingQueries,
 	onStageRunQuery,
 	onCancelQuery,
+	banner,
 	footer,
 	stickyHeader = true,
 }: PanelEditorQueryBuilderProps): JSX.Element {
@@ -74,6 +78,16 @@ function PanelEditorQueryBuilder({
 	// operator that combines aggregated trace queries (V1 parity).
 	const isRawQuery = isRawRequest(panelDefinition.queryCapabilities);
 	const { currentQuery } = useQueryBuilder();
+	// Every query of a panel shares a signal, so the first one speaks for all.
+	const signal = currentQuery.builder.queryData[0]?.dataSource;
+	const queryBuilderFields = useMemo(
+		() =>
+			getQueryBuilderFields(
+				panelDefinition,
+				signal ? DATA_SOURCE_TO_SIGNAL[signal] : undefined,
+			),
+		[panelDefinition, signal],
+	);
 	const isDarkMode = useIsDarkMode();
 	useSyncQueryBuilderFields(panelDefinition.syncedQueryBuilderFields);
 
@@ -111,7 +125,7 @@ function PanelEditorQueryBuilder({
 					<div className="query-builder-v2-container">
 						<QueryBuilderV2
 							panelType={panelType}
-							fieldsConfig={panelDefinition.queryBuilderFields}
+							fieldsConfig={queryBuilderFields}
 							allowedDataSources={getQueryTypeSignals(
 								panelDefinition.supportedQueryTypesKindMap,
 								EQueryType.QUERY_BUILDER,
@@ -187,7 +201,7 @@ function PanelEditorQueryBuilder({
 			// QB wants a null data source and AI pins traces: both mounted, they overwrite each other's provider config in a loop.
 			destroyInactiveTabPane: isBuilderQueryType(queryType),
 		}));
-	}, [panelDefinition, panelType, isDarkMode, isRawQuery]);
+	}, [panelDefinition, queryBuilderFields, panelType, isDarkMode, isRawQuery]);
 
 	return (
 		<div
@@ -197,6 +211,7 @@ function PanelEditorQueryBuilder({
 			role="presentation"
 		>
 			<div className={styles.scrollArea}>
+				{banner}
 				<Tabs
 					type="card"
 					className={cx(styles.tabsContainer, {
