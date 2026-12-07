@@ -6,7 +6,7 @@ import { EmailCell } from './components/QueryResultCells/EmailCell';
 import { OutcomeCell } from './components/QueryResultCells/OutcomeCell';
 import { TextCell } from './components/QueryResultCells/TextCell';
 import { TimeCell } from './components/QueryResultCells/TimeCell';
-import { COLUMN_STATIC_OPTIONS } from './constants';
+import { COLUMN_MIN_WIDTH, COLUMN_STATIC_OPTIONS } from './constants';
 import { AuditLog } from './types';
 import {
 	EMPTY_VALUE,
@@ -43,7 +43,7 @@ export const KNOWN_AUDIT_COLUMNS: Record<
 	},
 	body: {
 		...COLUMN_STATIC_OPTIONS,
-		width: { min: 192 },
+		width: { min: COLUMN_MIN_WIDTH },
 		accessorFn: (log): string => getBodyDisplay(log.body) || EMPTY_VALUE,
 		cell: ({ value }): ReactElement => <TextCell value={value as string} />,
 	},

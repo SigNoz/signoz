@@ -7,19 +7,15 @@ import { useIsBodyJsonEnabled } from 'hooks/logs/useIsBodyJsonEnabled';
 import { coerceToString } from 'utils/stringUtils';
 
 import { TextCell } from '../components/QueryResultCells/TextCell';
-import { COLUMN_STATIC_OPTIONS } from '../constants';
-import {
-	AuditLog,
-	AuditLogsColumnIds,
-	UseAuditLogColumnsProps,
-} from '../types';
+import { COLUMN_MIN_WIDTH, COLUMN_STATIC_OPTIONS } from '../constants';
+import { AuditLog, AuditLogsColumnIds, UseAuditLogColumnsArgs } from '../types';
 import { getAuditFieldDisplay, getColumnHeader } from '../utils';
 import { KNOWN_AUDIT_COLUMNS } from '../table.config';
 
 export const useAuditLogColumns = ({
 	fontSize,
 	selectedColumns,
-}: UseAuditLogColumnsProps): TableColumnDef<AuditLog>[] => {
+}: UseAuditLogColumnsArgs): TableColumnDef<AuditLog>[] => {
 	const isBodyJsonEnabled = useIsBodyJsonEnabled();
 
 	return useMemo(() => {
@@ -56,7 +52,7 @@ export const useAuditLogColumns = ({
 				header,
 				...COLUMN_STATIC_OPTIONS,
 				enableRemove,
-				width: { min: 192 },
+				width: { min: COLUMN_MIN_WIDTH },
 				accessorFn: (log): string =>
 					getAuditFieldDisplay(log, field.name, isBodyJsonEnabled),
 				cell: ({ value }): ReactElement => (

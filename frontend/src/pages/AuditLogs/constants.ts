@@ -3,6 +3,8 @@ import { TableColumnDef } from 'components/TanStackTableView';
 
 import { AuditLog } from './types';
 
+export const COLUMN_MIN_WIDTH = 192;
+
 export const COLUMN_STATIC_OPTIONS: Pick<
 	TableColumnDef<AuditLog>,
 	'enableMove' | 'enableResize' | 'enableRemove' | 'canBeHidden'

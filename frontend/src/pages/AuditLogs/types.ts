@@ -70,7 +70,7 @@ export enum AuditLogsColumnIds {
 	OUTCOME_INDICATOR = 'outcome-indicator',
 }
 
-export interface UseAuditLogColumnsProps {
+export interface UseAuditLogColumnsArgs {
 	fontSize: FontSize;
 	selectedColumns: TelemetryFieldKey[];
 }

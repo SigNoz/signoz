@@ -28,19 +28,17 @@ export function OptionsMenu(): JSX.Element {
 				config={config}
 				onOpenColumns={(): void => setIsFieldsSelectorOpen(true)}
 			/>
-			{config.fieldsSelector && (
-				<FieldsSelector
-					isOpen={isFieldsSelectorOpen}
-					title="Edit columns"
-					fields={config.fieldsSelector.value}
-					onFieldsChange={config.fieldsSelector.onFieldsChange}
-					onClose={(): void => setIsFieldsSelectorOpen(false)}
-					signal={DataSource.LOGS}
-					requiredFields={AUDIT_LOGS_REQUIRED_COLUMNS}
-					fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
-					allowCustomFields
-				/>
-			)}
+			<FieldsSelector
+				isOpen={isFieldsSelectorOpen}
+				title="Edit columns"
+				fields={config.fieldsSelector.value}
+				onFieldsChange={config.fieldsSelector.onFieldsChange}
+				onClose={(): void => setIsFieldsSelectorOpen(false)}
+				signal={DataSource.LOGS}
+				requiredFields={AUDIT_LOGS_REQUIRED_COLUMNS}
+				fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
+				allowCustomFields
+			/>
 		</>
 	);
 }

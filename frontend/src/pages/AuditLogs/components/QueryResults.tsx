@@ -58,7 +58,7 @@ export function QueryResults({
 
 	const handleColumnOrderChange = useCallback(
 		(orderedColumns: TableColumnDef<AuditLog>[]): void =>
-			config.addColumn?.onReorder(orderedColumns.map((column) => column.id)),
+			config.addColumn.onReorder(orderedColumns.map((column) => column.id)),
 		[config.addColumn],
 	);
 
@@ -222,7 +222,7 @@ export function QueryResults({
 							getRowStyle={getRowStyle}
 							onEndReached={onEndReached}
 							onColumnOrderChange={handleColumnOrderChange}
-							onColumnRemove={config.addColumn?.onRemove}
+							onColumnRemove={config.addColumn.onRemove}
 							isRowActive={isRowActive}
 							activeRowIndex={deeplinkActiveLogIndex}
 							getRowClassName={getRowClassName}

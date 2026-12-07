@@ -53,7 +53,7 @@ interface UseOptionsMenuProps {
 
 interface UseOptionsMenu {
 	options: OptionsQuery;
-	config: OptionsMenuConfig;
+	config: Required<OptionsMenuConfig>;
 	handleOptionsChange: (newQueryData: OptionsQuery) => void;
 }
 

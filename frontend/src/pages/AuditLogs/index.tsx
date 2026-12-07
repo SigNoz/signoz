@@ -15,9 +15,9 @@ import { useQueryBuilder } from '@/hooks/queryBuilder/useQueryBuilder';
 import DateTimeSelectionV2 from '@/container/TopNav/DateTimeSelectionV2';
 import DownloadOptionsMenu from '@/components/DownloadOptionsMenu/DownloadOptionsMenu';
 import { DataSource } from '@/types/common/queryBuilder';
+import useOptionsMenu from '@/container/OptionsMenu/useOptionsMenu';
 import { QueryResults } from './components/QueryResults';
 import { useAuditLogsQuery } from './hooks/useAuditLogsQuery';
-import { useAuditLogsSelectedColumns } from './hooks/useAuditLogsSelectedColumns';
 import { useAuditLogsOptionsStore } from './store/useAuditLogsOptionsStore';
 import QuickFiltersLayout from '@/components/QuickFilters/QuickFiltersLayout/QuickFiltersLayout';
 import { QuickFiltersSource } from '@/components/QuickFilters/types';
@@ -34,7 +34,9 @@ function AuditLogs(): JSX.Element {
 		(state) => state.setShowQuickFilters,
 	);
 
-	const selectedColumns = useAuditLogsSelectedColumns();
+	const { options } = useOptionsMenu({
+		sourcePage: SavedviewtypesSourceDTO.audit,
+	});
 
 	const { handleRunQuery } = useQueryBuilder();
 
@@ -104,7 +106,7 @@ function AuditLogs(): JSX.Element {
 							<OrderBy />
 							<DownloadOptionsMenu
 								dataSource={DataSource.LOGS}
-								selectedColumns={selectedColumns}
+								selectedColumns={options.selectColumns}
 							/>
 							<OptionsMenu />
 						</div>
