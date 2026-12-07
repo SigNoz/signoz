@@ -81,6 +81,8 @@ describe('utils', () => {
 			['signoz.principal.email', 'alice@acme.com'],
 			['signoz.resource.kind', 'dashboard'],
 			['event_name', 'signoz.audit.create'],
+			['scope.name', 'signoz.audit'],
+			['scope.version', '1'],
 		])('shows %s', (fieldName, expected) => {
 			expect(getAuditFieldDisplay(buildAuditLog(), fieldName, false)).toBe(
 				expected,

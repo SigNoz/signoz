@@ -52,4 +52,23 @@ describe('getLogFieldValue', () => {
 		const log = asLog({ body: { a: { b: 'leaf' } } });
 		expect(getLogFieldValue(log, 'a.b.c', true)).toBeUndefined();
 	});
+
+	it('resolves a nested root field by dotted key when it is not flat', () => {
+		const log = asLog({ scope: { name: 'signoz.audit', version: '1' } } as never);
+		expect(getLogFieldValue(log, 'scope.name', false)).toBe('signoz.audit');
+		expect(getLogFieldValue(log, 'scope.version', false)).toBe('1');
+	});
+
+	it('prefers a flat key over the same dotted path from the root', () => {
+		const log = asLog({
+			attributes_string: { 'scope.name': 'flat' } as never,
+			scope: { name: 'nested' },
+		} as never);
+		expect(getLogFieldValue(log, 'scope.name', false)).toBe('flat');
+	});
+
+	it('resolves a body.<key> field from the root when use_json_body is on', () => {
+		const log = asLog({ body: { a: { b: 'deep' } } });
+		expect(getLogFieldValue(log, 'body.a.b', true)).toBe('deep');
+	});
 });
