@@ -9,7 +9,15 @@ import {
 
 import { useTraceSummary } from '../useTraceSummary';
 
-const summaryResponse = (hasMissingSpans: boolean): GetTraceSummary200 => ({
+type SummaryOptions = {
+	hasMissingSpans?: boolean;
+	endTimestampMillis?: number;
+};
+
+const summaryResponse = ({
+	hasMissingSpans = false,
+	endTimestampMillis = 0,
+}: SummaryOptions): GetTraceSummary200 => ({
 	status: 'success',
 	data: {
 		hasMissingSpans,
@@ -17,7 +25,7 @@ const summaryResponse = (hasMissingSpans: boolean): GetTraceSummary200 => ({
 		rootServiceEntryPoint: 'GET /',
 		rootSpanStatusCode: 'Unset',
 		startTimestampMillis: 0,
-		endTimestampMillis: 0,
+		endTimestampMillis,
 		totalSpansCount: 1,
 		totalErrorSpansCount: 0,
 	},
@@ -25,12 +33,12 @@ const summaryResponse = (hasMissingSpans: boolean): GetTraceSummary200 => ({
 
 type OnRequest = jest.MockedFunction<() => void>;
 
-const serveSummary = (hasMissingSpans: boolean): OnRequest => {
+const serveSummary = (options: SummaryOptions): OnRequest => {
 	const onRequest = jest.fn() as OnRequest;
 	server.use(
 		rest.get('*/api/v1/traces/:traceId/summary', (_req, res, ctx) => {
 			onRequest();
-			return res(ctx.status(200), ctx.json(summaryResponse(hasMissingSpans)));
+			return res(ctx.status(200), ctx.json(summaryResponse(options)));
 		}),
 	);
 	return onRequest;
@@ -46,7 +54,7 @@ const openAndReopen = async (): Promise<void> => {
 
 describe('useTraceSummary', () => {
 	it('serves a reopened trace from the cache', async () => {
-		const onRequest = serveSummary(false);
+		const onRequest = serveSummary({});
 
 		await openAndReopen();
 
@@ -55,7 +63,15 @@ describe('useTraceSummary', () => {
 	});
 
 	it('refetches a reopened trace that has missing spans', async () => {
-		const onRequest = serveSummary(true);
+		const onRequest = serveSummary({ hasMissingSpans: true });
+
+		await openAndReopen();
+
+		await waitFor(() => expect(onRequest).toHaveBeenCalledTimes(2));
+	});
+
+	it('refetches a reopened trace that ended in the last few minutes', async () => {
+		const onRequest = serveSummary({ endTimestampMillis: Date.now() - 60_000 });
 
 		await openAndReopen();
 
