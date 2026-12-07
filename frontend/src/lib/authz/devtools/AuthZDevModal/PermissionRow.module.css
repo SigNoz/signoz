@@ -43,16 +43,8 @@
 
 .relation {
 	flex: 0 0 auto;
+	/* Typography has no accent color variant. */
 	--typography-color: var(--accent-primary);
-}
-
-.separator {
-	flex: 0 0 auto;
-}
-
-.object {
-	flex: 0 1 auto;
-	min-width: 0;
 }
 
 .permissionMeta {

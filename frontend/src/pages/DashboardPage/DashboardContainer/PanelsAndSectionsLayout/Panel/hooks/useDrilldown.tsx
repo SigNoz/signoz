@@ -22,7 +22,11 @@ import { getPanelQueryType } from 'pages/DashboardPage/DashboardContainer/Panels
 import { fromPerses } from 'pages/DashboardPage/DashboardContainer/queryV5/persesQueryAdapters';
 import { dynamicSignalFromQuerySignal } from 'pages/DashboardPage/DashboardContainer/Panels/utils/drilldown/signal';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
-import { EQueryType } from 'types/common/dashboard';
+import {
+	isBuilderQueryType,
+	foldAISlot,
+	toSlotQuery,
+} from 'lib/query/builderSlot';
 
 import DrilldownAggregateMenu from '../DrilldownMenu/DrilldownAggregateMenu';
 import DrilldownBreakoutMenu from '../DrilldownMenu/DrilldownBreakoutMenu';
@@ -83,19 +87,23 @@ export function useDrilldown(
 	const queries = panel.spec.queries;
 
 	// Drilldown only for builder-authored panels with a query to drill into (PromQL /
-	// ClickHouse have no builder context to refine).
-	const enableDrillDown = useMemo(
-		() =>
+	// ClickHouse have no builder context to refine). A panel whose builder queries
+	// are all disabled draws only formulas, which have no series to drill into.
+	const enableDrillDown = useMemo(() => {
+		const queryType = getPanelQueryType(panel);
+		return (
 			getPanelDefinition(kind).actions.drilldown &&
-			getPanelQueryType(panel) === EQueryType.QUERY_BUILDER &&
-			getBuilderQueries(queries).length > 0,
-		[kind, panel, queries],
-	);
+			!!queryType &&
+			isBuilderQueryType(queryType) &&
+			getBuilderQueries(queries).some((query) => !query.disabled)
+		);
+	}, [kind, panel, queries]);
 
-	const v1Query = useMemo(
+	const slotQuery = useMemo(
 		() => fromPerses(queries, panelType),
 		[queries, panelType],
 	);
+	const v1Query = useMemo(() => foldAISlot(slotQuery), [slotQuery]);
 
 	const {
 		coordinates,
@@ -146,7 +154,13 @@ export function useDrilldown(
 
 	// Default handoff navigates to the View modal (grid); the modal overrides this to refine in place.
 	const { openViewWithQuery: navigateToView } = useViewPanel();
-	const openViewWithQuery = options?.openDrilldownView ?? navigateToView;
+	const openView = options?.openDrilldownView ?? navigateToView;
+	// Filter/breakout refine the request shape; the View edits the panel's own slots.
+	const openViewWithQuery = useCallback<OpenDrilldownView>(
+		(viewPanelId, query, viewPanelType) =>
+			openView(viewPanelId, toSlotQuery(query, slotQuery), viewPanelType),
+		[openView, slotQuery],
+	);
 
 	const breakout = useDrilldownBreakout({
 		panelId,
@@ -228,7 +242,7 @@ export function useDrilldown(
 				query={v1Query}
 				isResolving={isResolving}
 				links={panel.spec.links}
-				canSetDashboardVariables={dashboardVariables.hasFieldVariables}
+				canSetDashboardVariables={dashboardVariables.actions.length > 0}
 				onViewLogs={(): void => navigate('view_logs')}
 				onViewTraces={(): void => navigate('view_traces')}
 				onBreakout={openBreakout}
@@ -241,7 +255,6 @@ export function useDrilldown(
 		breakout.queryData,
 		breakout.onBreakout,
 		dashboardVariables.actions,
-		dashboardVariables.hasFieldVariables,
 		filter.isGroupColumnClick,
 		filter.onFilter,
 		context,

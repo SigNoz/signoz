@@ -1,0 +1,51 @@
+.container {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.empty {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+}
+
+.results {
+	flex: 1;
+	display: flex;
+	height: 100%;
+	min-height: 0;
+}
+
+.linkedRow td {
+	background-color: var(--row-active-bg) !important;
+}
+
+.list {
+	flex: 1;
+	min-width: 0;
+	height: 100%;
+	background-color: var(--l1-background);
+}
+
+.list :global(.ant-card) {
+	border: none !important;
+}
+
+.list :global(.ant-card-body) {
+	background-color: var(--l1-background);
+}
+
+.small {
+	margin-top: 10px;
+}
+
+.medium {
+	margin-top: 12px;
+}
+
+.large {
+	margin-top: 15px;
+}

@@ -7,8 +7,6 @@ import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 import { DataSource } from 'types/common/queryBuilder';
 
-import './LogsExplorerQuerySection.styles.scss';
-
 function LogExplorerQuerySection({
 	selectedView,
 }: {
@@ -35,7 +33,6 @@ function LogExplorerQuerySection({
 			config={{ initialDataSource: DataSource.LOGS, queryVariant: 'static' }}
 			panelType={panelTypes}
 			showOnlyWhereClause={selectedView === ExplorerViews.LIST}
-			version="v3" // setting this to v3 as we this is rendered in logs explorer
 		/>
 	);
 }

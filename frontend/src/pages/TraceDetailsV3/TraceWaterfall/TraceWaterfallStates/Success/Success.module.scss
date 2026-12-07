@@ -178,22 +178,6 @@
 	}
 }
 
-.sidebarResizeHandle {
-	width: 4px;
-	flex-shrink: 0;
-	cursor: col-resize;
-	user-select: none;
-	touch-action: none;
-	background: transparent;
-	transition: background 0.15s ease;
-	z-index: 1;
-
-	&:hover,
-	&:active {
-		background: rgba(35, 196, 248, 0.2);
-	}
-}
-
 .statusCol {
 	width: 50px;
 	flex-shrink: 0;
@@ -206,11 +190,6 @@
 	justify-content: flex-start;
 	cursor: pointer;
 	padding-left: var(--spacing-2);
-
-	--badge-border-radius: 2px;
-	--badge-padding: 3px 6px;
-	--badge-line-height: 12px;
-	--badge-border-width: 0px;
 
 	&.hoveredSpan {
 		// Middle segment of the row band — square so it butts up against the
@@ -372,13 +351,6 @@
 	display: inline-flex;
 	align-items: center;
 	flex-shrink: 0;
-
-	:global(.badge) {
-		font-size: 10px;
-		line-height: 14px;
-		padding: 0 4px;
-		height: 14px;
-	}
 }
 
 .treeIcon {
@@ -402,9 +374,6 @@
 
 .treeLabel {
 	color: var(--l1-foreground);
-	font-family: 'Inter';
-	font-size: 13px;
-	font-weight: 400;
 	line-height: 28px;
 	letter-spacing: 0.01em;
 	overflow: hidden;
@@ -417,7 +386,6 @@
 .treeServiceName {
 	margin-left: 18px;
 	color: var(--l3-foreground);
-	font-weight: 400;
 }
 
 .rowActions {

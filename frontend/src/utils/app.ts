@@ -1,5 +1,5 @@
 import getLocalStorage from 'api/browser/localstorage/get';
-import { FeatureKeys } from 'constants/features';
+import { SIGNOZ_ADMIN_EMAIL } from 'constants/app';
 import { SKIP_ONBOARDING } from 'constants/onboarding';
 import dayjs from 'dayjs';
 import { getCurrentLocation } from 'lib/router/navigation';
@@ -16,6 +16,9 @@ export function extractDomain(email: string): string {
 	return emailParts[1];
 }
 
+export const isSignozAdminEmail = (email?: string): boolean =>
+	email === SIGNOZ_ADMIN_EMAIL;
+
 const stripVersionPrefix = (version: string): string =>
 	version?.replace(/^v/i, '') ?? '';
 
@@ -30,9 +33,6 @@ export const checkVersionState = (
 // list of forbidden tags to remove in dompurify
 export const FORBID_DOM_PURIFY_TAGS = ['img', 'form', 'style'];
 export const FORBID_DOM_PURIFY_ATTR = ['style'];
-
-export const isFeatureKeys = (key: string): key is keyof typeof FeatureKeys =>
-	Object.keys(FeatureKeys).includes(key);
 
 export function isIngestionActive(data: any): boolean {
 	const table = get(data, 'data.newResult.data.result[0].table');
