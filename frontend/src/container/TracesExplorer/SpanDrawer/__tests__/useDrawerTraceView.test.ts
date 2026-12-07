@@ -31,7 +31,8 @@ describe('useDrawerTraceView', () => {
 		expect(result.current).toMatchObject({
 			view: 'flamegraph',
 			hasFlamegraph: true,
-			isWaterfallShown: false,
+			mountedViews: ['flamegraph'],
+			isWaterfallMounted: false,
 		});
 	});
 
@@ -41,7 +42,8 @@ describe('useDrawerTraceView', () => {
 		expect(result.current).toMatchObject({
 			view: 'waterfall',
 			hasFlamegraph: false,
-			isWaterfallShown: true,
+			mountedViews: ['waterfall'],
+			isWaterfallMounted: true,
 		});
 	});
 
@@ -89,7 +91,8 @@ describe('useDrawerTraceView', () => {
 		expect(result.current).toMatchObject({
 			isPending: true,
 			areTabsShown: false,
-			isWaterfallShown: false,
+			mountedViews: [],
+			isWaterfallMounted: false,
 		});
 	});
 
@@ -112,5 +115,31 @@ describe('useDrawerTraceView', () => {
 		rerender({ ...SMALL_TRACE, traceId: 'trace-3' });
 
 		expect(result.current.view).toBe('waterfall');
+	});
+
+	it('keeps a shown view mounted after switching away', () => {
+		const { result } = renderTraceView(SMALL_TRACE);
+
+		act(() => result.current.setView('waterfall'));
+		act(() => result.current.setView('flamegraph'));
+
+		expect(result.current).toMatchObject({
+			view: 'flamegraph',
+			mountedViews: ['flamegraph', 'waterfall'],
+			isWaterfallMounted: true,
+		});
+	});
+
+	it('mounts only the current view on the next trace', () => {
+		const { result, rerender } = renderTraceView(SMALL_TRACE);
+		act(() => result.current.setView('waterfall'));
+		act(() => result.current.setView('flamegraph'));
+
+		rerender({ ...SMALL_TRACE, traceId: 'trace-3' });
+
+		expect(result.current).toMatchObject({
+			mountedViews: ['flamegraph'],
+			isWaterfallMounted: false,
+		});
 	});
 });

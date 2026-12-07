@@ -19,6 +19,21 @@
 	--l1-background: var(--l2-background);
 }
 
+.viewStack {
+	position: relative;
+	height: 100%;
+}
+
+.view {
+	position: absolute;
+	inset: 0;
+}
+
+.hiddenView {
+	// Not `display: none`: the view keeps its size and scroll position.
+	visibility: hidden;
+}
+
 .banner {
 	padding-top: var(--spacing-6);
 }

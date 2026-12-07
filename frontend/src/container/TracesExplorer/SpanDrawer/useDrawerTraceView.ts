@@ -20,10 +20,15 @@ export type UseDrawerTraceViewResult = {
 	areTabsShown: boolean;
 	/** False above the flame graph limit. */
 	hasFlamegraph: boolean;
-	isWaterfallShown: boolean;
+	/** The views shown so far for the open trace; they stay mounted when hidden. */
+	mountedViews: TraceView[];
+	isWaterfallMounted: boolean;
 };
 
-/** The trace view the drawer shows: Flame Graph first, one view at a time. */
+/**
+ * The trace view the drawer shows: Flame Graph first. A view loads when first
+ * shown and stays mounted, so switching back neither remounts nor refetches it.
+ */
 export function useDrawerTraceView({
 	traceId,
 	totalSpansCount,
@@ -49,12 +54,25 @@ export function useDrawerTraceView({
 	const hasFlamegraph = tabsHasFlamegraph ?? true;
 	const view: TraceView = hasFlamegraph ? chosenView : 'waterfall';
 
+	const [mounted, setMounted] = useState<{
+		traceId: string | null;
+		views: TraceView[];
+	}>({ traceId, views: [] });
+	let mountedViews = mounted.traceId === traceId ? mounted.views : [];
+	if (!isPending && !mountedViews.includes(view)) {
+		mountedViews = [...mountedViews, view];
+	}
+	if (mounted.traceId !== traceId || mountedViews !== mounted.views) {
+		setMounted({ traceId, views: mountedViews });
+	}
+
 	return {
 		view,
 		setView,
 		isPending,
 		areTabsShown: tabsHasFlamegraph !== undefined,
 		hasFlamegraph,
-		isWaterfallShown: !isPending && view === 'waterfall',
+		mountedViews,
+		isWaterfallMounted: mountedViews.includes('waterfall'),
 	};
 }

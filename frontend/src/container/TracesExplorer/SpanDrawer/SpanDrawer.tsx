@@ -81,7 +81,7 @@ function SpanDrawer({
 			spanId,
 			row,
 			isListLoading,
-			isWaterfallShown: traceView.isWaterfallShown,
+			isWaterfallMounted: traceView.isWaterfallMounted,
 			isSummaryNotFound,
 		},
 	);

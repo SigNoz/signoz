@@ -75,7 +75,7 @@ type HarnessProps = {
 	traceId: string;
 	row: TracesTableRow | null;
 	isListLoading?: boolean;
-	isWaterfallShown?: boolean;
+	isWaterfallMounted?: boolean;
 	isSummaryNotFound?: boolean;
 };
 
@@ -94,7 +94,7 @@ const renderDrawerSpan = (initialProps: HarnessProps, spanId: string) =>
 			traceId,
 			row,
 			isListLoading = false,
-			isWaterfallShown = false,
+			isWaterfallMounted = false,
 			isSummaryNotFound = false,
 		}: HarnessProps) => {
 			const [urlSpanId, setSpanId] = useSelectedSpanId();
@@ -105,7 +105,7 @@ const renderDrawerSpan = (initialProps: HarnessProps, spanId: string) =>
 					spanId: urlSpanId,
 					row,
 					isListLoading,
-					isWaterfallShown,
+					isWaterfallMounted,
 					isSummaryNotFound,
 				}),
 			};
@@ -149,7 +149,7 @@ describe('useDrawerSpan', () => {
 
 	it('fetches the trace for a list row while the waterfall shows', async () => {
 		const { result } = renderDrawerSpan(
-			{ traceId: 'trace-1', row: listRow, isWaterfallShown: true },
+			{ traceId: 'trace-1', row: listRow, isWaterfallMounted: true },
 			'span-a',
 		);
 

@@ -15,7 +15,7 @@ type UseDrawerSpanParams = {
 	row: TracesTableRow | null;
 	/** The list has no rows for its query yet, so a missing `row` is not final. */
 	isListLoading: boolean;
-	isWaterfallShown: boolean;
+	isWaterfallMounted: boolean;
 	/** The trace views read the same summary, so they 404 too. */
 	isSummaryNotFound: boolean;
 };
@@ -30,13 +30,13 @@ export function useDrawerSpan({
 	spanId,
 	row,
 	isListLoading,
-	isWaterfallShown,
+	isWaterfallMounted,
 	isSummaryNotFound,
 }: UseDrawerSpanParams): UseDrawerSpanResult {
 	const isOpen = !!traceId && !!spanId;
 	const isOutsideList = !row && !isListLoading;
 	const isWaterfallNeeded =
-		isOpen && !isSummaryNotFound && (isWaterfallShown || isOutsideList);
+		isOpen && !isSummaryNotFound && (isWaterfallMounted || isOutsideList);
 	const waterfall = useTraceWaterfallData(traceId ?? '', {
 		enabled: isWaterfallNeeded,
 	});
