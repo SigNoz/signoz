@@ -1,5 +1,6 @@
 import { PrecisionOption } from 'components/Graph/types';
 import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import type { ScaleFormat } from 'lib/uPlotV2/config/types';
 import uPlot, { AlignedData, Series } from 'uplot';
 
 import { SyncTooltipFilterMode } from '../../plugins/TooltipPlugin/types';
@@ -79,13 +80,47 @@ function noDataItem(
 	};
 }
 
-/** A series formats in its own scale's unit, falling back to the panel unit. */
-function unitForSeries(
-	seriesItem: Series,
-	scaleUnits: Record<string, string> | undefined,
-	yAxisUnit: string,
+const PRIMARY_SCALE_KEY = 'y';
+
+/** What names an axis in a tooltip heading: its title, else its unit, else which axis it is. */
+function axisHeading(
+	scaleKey: string,
+	format: ScaleFormat | undefined,
 ): string {
-	return scaleUnits?.[seriesItem.scale ?? ''] ?? yAxisUnit;
+	return (
+		format?.label ||
+		format?.unit ||
+		(scaleKey === PRIMARY_SCALE_KEY ? 'Primary axis' : 'Secondary axis')
+	);
+}
+
+/** Heads the first row of each axis, once the rows are sorted, when more than one axis shows. */
+function headAxisGroups(
+	items: TooltipContentItem[],
+	scaleFormats: Record<string, ScaleFormat> | undefined,
+): void {
+	const scaleKeyOf = (item: TooltipContentItem): string =>
+		item.scaleKey ?? PRIMARY_SCALE_KEY;
+	if (new Set(items.map(scaleKeyOf)).size < 2) {
+		return;
+	}
+	items.forEach((item, index) => {
+		const scaleKey = scaleKeyOf(item);
+		if (index === 0 || scaleKeyOf(items[index - 1]) !== scaleKey) {
+			item.groupLabel = axisHeading(scaleKey, scaleFormats?.[scaleKey]);
+		}
+	});
+}
+
+/** Rows group by axis, in axis order, so values in different units never interleave. */
+function axisRankOf(
+	uPlotInstance: uPlot,
+): (item: TooltipContentItem) => number {
+	const scaleOrder = (uPlotInstance.axes ?? [])
+		.map((axis) => axis.scale)
+		.filter((scale): scale is string => scale !== undefined && scale !== 'x');
+	return (item): number =>
+		item.scaleKey === undefined ? -1 : scaleOrder.indexOf(item.scaleKey);
 }
 
 export function buildTooltipContent({
@@ -96,7 +131,7 @@ export function buildTooltipContent({
 	activeSeriesIndex,
 	uPlotInstance,
 	yAxisUnit,
-	scaleUnits,
+	scaleFormats,
 	decimalPrecision,
 	isStackedBarChart,
 	syncedSeriesIndexes,
@@ -108,10 +143,11 @@ export function buildTooltipContent({
 	dataIndexes: Array<number | null>;
 	activeSeriesIndex: number | null;
 	uPlotInstance: uPlot;
-	/** Fallback for a series whose scale has no entry in `scaleUnits`. */
+	/** Fallback for a series whose scale has no unit in `scaleFormats`. */
 	yAxisUnit: string;
-	/** Unit per value scale key (`UPlotConfigBuilder.getScaleUnits`). */
-	scaleUnits?: Record<string, string>;
+	/** Unit and decimals per value scale key (`UPlotConfigBuilder.getScaleFormats`). */
+	scaleFormats?: Record<string, ScaleFormat>;
+	/** Fallback for a series whose scale has no decimals in `scaleFormats`. */
 	decimalPrecision?: PrecisionOption;
 	isStackedBarChart?: boolean;
 	syncedSeriesIndexes?: number[] | null;
@@ -158,14 +194,16 @@ export function buildTooltipContent({
 		});
 
 		if (Number.isFinite(baseValue) && baseValue !== null) {
+			const format = scaleFormats?.[seriesItem.scale ?? ''];
 			items.push({
 				label: String(seriesItem.label ?? ''),
 				value: baseValue,
 				tooltipValue: getToolTipValue(
 					baseValue,
-					unitForSeries(seriesItem, scaleUnits, yAxisUnit),
-					decimalPrecision,
+					format?.unit ?? yAxisUnit,
+					format?.decimalPrecision ?? decimalPrecision,
 				),
+				scaleKey: seriesItem.scale,
 				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
 				isActive: seriesIndex === activeSeriesIndex,
 				isHighlighted,
@@ -177,7 +215,9 @@ export function buildTooltipContent({
 		}
 	}
 
-	items.sort((a, b) => b.value - a.value);
+	const rankOf = axisRankOf(uPlotInstance);
+	items.sort((a, b) => rankOf(a) - rankOf(b) || b.value - a.value);
+	headAxisGroups(items, scaleFormats);
 
 	return items;
 }

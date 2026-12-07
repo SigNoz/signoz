@@ -265,20 +265,56 @@ describe('Tooltip utils', () => {
 				activeSeriesIndex: null,
 				uPlotInstance: u,
 				yAxisUnit,
-				scaleUnits: { 'y:lat': 'percent' },
+				scaleFormats: { 'y:lat': { unit: 'percent', decimalPrecision: 3 } },
 				decimalPrecision,
 			});
 
-			expect(mockGetToolTipValue).toHaveBeenCalledWith(
-				20,
-				'percent',
-				decimalPrecision,
-			);
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(20, 'percent', 3);
 			expect(mockGetToolTipValue).toHaveBeenCalledWith(
 				10,
 				yAxisUnit,
 				decimalPrecision,
 			);
+		});
+
+		it('groups rows by axis in axis order before sorting them by value', () => {
+			const data: AlignedData = [[0], [10], [90], [30]];
+			const series = [
+				{ label: 'x', show: true },
+				{ label: 'A', show: true, scale: 'y' },
+				{ label: 'B', show: true, scale: 'y:lat' },
+				{ label: 'C', show: true, scale: 'y' },
+			] as Series[];
+			const uPlotInstance = {
+				data: [],
+				cursor: { idx: 0 },
+				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
+			} as unknown as uPlot;
+
+			const result = buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance,
+				yAxisUnit: '',
+				scaleFormats: {
+					y: { unit: 'reqps' },
+					'y:lat': { label: 'Latency', unit: 'ms' },
+				},
+			});
+
+			expect(result.map((item) => [item.label, item.value])).toStrictEqual([
+				['C', 30],
+				['A', 10],
+				['B', 90],
+			]);
+			// The first row of each axis carries its heading: the title, else the unit.
+			expect(result.map((item) => item.groupLabel)).toStrictEqual([
+				'reqps',
+				undefined,
+				'Latency',
+			]);
 		});
 
 		it('skips series with null data index or non-finite values', () => {
