@@ -20,7 +20,7 @@ import {
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 import { GRID_COLS } from 'pages/DashboardPage/DashboardContainer/patchOps';
 
-/** Namespaced: persisted per-dashboard state keys on it, so it must never match a server id. */
+/** Persisted per-dashboard state keys on it; server ids are UUIDs, so a slug never collides. */
 export const COST_METER_DASHBOARD_ID = 'cost-meter-breakdown';
 
 const BYTES = UniversalYAxisUnit.BYTES_IEC;

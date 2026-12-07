@@ -1,5 +1,5 @@
 ---
-name: migrate-page-to-dashboard
+name: migrate-page-to-dashboard-entity
 description: Replace a page that hand-assembles charts (its own widget configs, grid, panel components) with a dashboard entity mounted through DashboardContainer. Use when a page like the cost meter breakdown or an LLM/APM overview renders a fixed set of charts, when someone asks to "make X a dashboard", "turn this page into a system dashboard", or "embed a dashboard in this page", or when a page duplicates panel code that DashboardContainer already has.
 ---
 
