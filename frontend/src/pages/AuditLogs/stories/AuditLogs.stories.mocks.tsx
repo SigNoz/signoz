@@ -22,6 +22,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { dashboardsForUserResponse } from '@/storybook/msw/__story_mockdata__/dashboards';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	RESPONSE_STATES,
@@ -62,6 +63,8 @@ const FONT_SIZES = [FontSize.SMALL, FontSize.MEDIUM, FontSize.LARGE] as const;
 
 /** The log a link points at, which is on the first page. */
 const LINKED_LOG_INDEX = 2;
+
+const EXPORT_DASHBOARDS = ['Security review', 'Access changes'];
 
 const auditQuery: Query = {
 	...initialQueriesMap.logs,
@@ -201,6 +204,11 @@ export const auditLogsMocks = defineStoryMocks({
 		rest.get(
 			'http://localhost/api/v2/saved_views',
 			response.json(() => auditSavedViewsResponse(values.savedViews)),
+		),
+
+		rest.get(
+			'http://localhost/api/v2/users/me/dashboards',
+			response.json(() => dashboardsForUserResponse(EXPORT_DASHBOARDS)),
 		),
 	],
 	config: ({ linkedLog }) => ({

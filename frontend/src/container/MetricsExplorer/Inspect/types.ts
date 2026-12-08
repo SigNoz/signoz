@@ -185,12 +185,6 @@ export interface TableViewProps {
 	isInspectMetricsRefetching: boolean;
 }
 
-export interface TableViewDataItem {
-	title: JSX.Element;
-	values: JSX.Element;
-	key: number;
-}
-
 export interface TimeSeriesLabelProps {
 	timeSeries: InspectMetricsSeries | undefined;
 	textColor: string | undefined;

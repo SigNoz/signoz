@@ -35,7 +35,6 @@ import type {
 	ClarifyResponseDTO,
 	CreateMessageResponseDTO,
 	CreateThreadResponseDTO,
-	ExecutionStateDTO,
 	FeedbackRatingDTO,
 	ListThreadsApiV1AssistantThreadsGetArchived,
 	ListThreadsApiV1AssistantThreadsGetParams,
@@ -176,9 +175,6 @@ async function fetchSSEWithAuth(
 	}
 	return res;
 }
-
-/** String-literal view of `ExecutionStateDTO` for ergonomic comparisons. */
-export type ExecutionState = `${ExecutionStateDTO}`;
 
 // ---------------------------------------------------------------------------
 // Re-exported DTOs — the wire shape, used directly without remapping.

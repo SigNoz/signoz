@@ -52,6 +52,7 @@ export const timelineTableColumns = ({
 			if (
 				!record.relatedTracesLink &&
 				!record.relatedLogsLink &&
+				!record.relatedAuditLogsLink &&
 				!record.relatedAITracesLink
 			) {
 				return (
@@ -67,6 +68,7 @@ export const timelineTableColumns = ({
 				<ConditionalAlertPopover
 					relatedTracesLink={record.relatedTracesLink ?? ''}
 					relatedLogsLink={record.relatedLogsLink ?? ''}
+					relatedAuditLogsLink={record.relatedAuditLogsLink ?? ''}
 					relatedAITracesLink={record.relatedAITracesLink ?? ''}
 				>
 					<Button type="text" ghost data-testid="timeline-row-actions">

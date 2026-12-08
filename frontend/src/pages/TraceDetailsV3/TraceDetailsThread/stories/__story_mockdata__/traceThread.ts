@@ -92,6 +92,7 @@ const toSpan = (
 		has_error: false,
 		status_code_string: 'Unset',
 		status_message: '',
+		response_status_code: '',
 		resource: {
 			'service.name': 'travel-assistant',
 			'deployment.environment': 'production',

@@ -18,6 +18,7 @@ import { Typography } from '@signozhq/ui/typography';
 import type {
 	DashboardtypesPanelSpecDTO,
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
@@ -30,6 +31,7 @@ interface ListColumnsEditorProps {
 	spec: DashboardtypesPanelSpecDTO;
 	onChangeSpec: (next: DashboardtypesPanelSpecDTO) => void;
 	signal: TelemetrytypesSignalDTO;
+	source?: TelemetrytypesSourceDTO;
 }
 
 /**
@@ -42,6 +44,7 @@ function ListColumnsEditor({
 	spec,
 	onChangeSpec,
 	signal,
+	source,
 }: ListColumnsEditorProps): JSX.Element {
 	const fields = useMemo(() => readSelectFields(spec), [spec]);
 	const names = useMemo(() => fields.map((field) => field.name), [fields]);
@@ -114,6 +117,7 @@ function ListColumnsEditor({
 				</DndContext>
 				<AddColumnDropdown
 					signal={signal}
+					source={source}
 					selectedNames={selectedNames}
 					onToggle={handleToggle}
 				/>

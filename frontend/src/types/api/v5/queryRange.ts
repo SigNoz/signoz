@@ -39,14 +39,6 @@ export type JoinType = 'inner' | 'left' | 'right' | 'full' | 'cross';
 
 export type SignalType = 'traces' | 'logs' | 'metrics';
 
-export type DataType = 'string' | 'number' | 'boolean' | 'array';
-
-export type FieldType =
-	| 'resource'
-	| 'attribute'
-	| 'instrumentation_library'
-	| 'span';
-
 export type FieldContext =
 	| 'metric'
 	| 'log'
@@ -92,14 +84,6 @@ export type FunctionName =
 	| 'anomaly';
 
 export type Temporality = 'cumulative' | 'delta' | '';
-
-export type MetricType =
-	| 'gauge'
-	| 'sum'
-	| 'histogram'
-	| 'summary'
-	| 'exponential_histogram'
-	| '';
 
 export type TimeAggregation =
 	| 'latest'
