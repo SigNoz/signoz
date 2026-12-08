@@ -10,7 +10,7 @@ import {
 } from 'tests/test-utils';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
-import { useAuditLogsOptionsStore } from '../../store/useAuditLogsOptionsStore';
+import { seedAuditFormatting } from '../../__tests__/auditFormatting';
 import { QueryResults } from '../QueryResults';
 
 jest.mock('react-use', () => ({
@@ -53,12 +53,13 @@ async function clickRow(user: User, rowId: string): Promise<void> {
 	const row = screen.getByTestId(rowId);
 	const isTableRow = rowId.startsWith('audit-logs-table-row');
 	await user.click(
-		isTableRow ? within(row).getByTestId('audit-logs-body-cell') : row,
+		isTableRow ? within(row).getByTestId('audit-logs-time-cell') : row,
 	);
 }
 
 beforeEach(() => {
-	useAuditLogsOptionsStore.setState({ format: 'table', maxLines: 1 });
+	localStorage.clear();
+	seedAuditFormatting({ format: 'table', maxLines: 1 });
 });
 
 describe('QueryResults', () => {
@@ -114,7 +115,7 @@ describe('QueryResults', () => {
 		});
 
 		it('renders a raw row per log in the Raw format', () => {
-			useAuditLogsOptionsStore.setState({ format: 'raw' });
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults();
 
@@ -124,7 +125,7 @@ describe('QueryResults', () => {
 		});
 
 		it('shows the loading footer while the next page loads', () => {
-			useAuditLogsOptionsStore.setState({ format: 'raw' });
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults({ isFetching: true });
 
@@ -132,7 +133,7 @@ describe('QueryResults', () => {
 		});
 
 		it('hides the loading footer when nothing is loading', () => {
-			useAuditLogsOptionsStore.setState({ format: 'raw' });
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults();
 
@@ -140,7 +141,7 @@ describe('QueryResults', () => {
 		});
 
 		it('renders a list row per log in the Default format', () => {
-			useAuditLogsOptionsStore.setState({ format: 'list' });
+			seedAuditFormatting({ format: 'list' });
 
 			renderResults();
 
@@ -150,7 +151,7 @@ describe('QueryResults', () => {
 		});
 
 		it('shows the resource fields in the Raw line', () => {
-			useAuditLogsOptionsStore.setState({ format: 'raw' });
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults();
 
@@ -160,7 +161,7 @@ describe('QueryResults', () => {
 		});
 
 		it('shows the principal email in the Default format', () => {
-			useAuditLogsOptionsStore.setState({ format: 'list' });
+			seedAuditFormatting({ format: 'list' });
 
 			renderResults();
 
@@ -179,7 +180,7 @@ describe('QueryResults', () => {
 			'opens the details drawer on a %s row click',
 			async (format, rowId) => {
 				const user = userEvent.setup(NO_DELAY_USER_EVENT);
-				useAuditLogsOptionsStore.setState({ format });
+				seedAuditFormatting({ format: format });
 				renderResults();
 
 				await clickRow(user, rowId);
@@ -201,7 +202,7 @@ describe('QueryResults', () => {
 			'closes the drawer when the open %s row is clicked again',
 			async (format, rowId) => {
 				const user = userEvent.setup(NO_DELAY_USER_EVENT);
-				useAuditLogsOptionsStore.setState({ format });
+				seedAuditFormatting({ format: format });
 				renderResults();
 				await clickRow(user, rowId);
 				await screen.findByTestId('audit-log-detail-drawer');
