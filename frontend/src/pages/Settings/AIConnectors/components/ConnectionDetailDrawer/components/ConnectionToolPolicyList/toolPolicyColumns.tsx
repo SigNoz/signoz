@@ -8,7 +8,7 @@ import type { TableColumnDef } from 'components/TanStackTableView/types';
 
 import { isToolReadOnly } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionToolPolicyList.module.scss';
-import ToolPolicyToggle from './ToolPolicyToggle';
+import ToolPolicyToggle from './components/ToolPolicyToggle/ToolPolicyToggle';
 
 interface ToolPolicyColumnsOptions {
 	isAdmin: boolean;

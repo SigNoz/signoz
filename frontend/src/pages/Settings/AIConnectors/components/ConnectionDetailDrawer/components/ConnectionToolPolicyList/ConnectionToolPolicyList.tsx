@@ -9,7 +9,7 @@ import {
 	type ConnectorToolSummaryDTO,
 } from 'api/ai-assistant/connectors.types';
 
-import BulkPolicyMenu from './BulkPolicyMenu';
+import BulkPolicyMenu from './components/BulkPolicyMenu/BulkPolicyMenu';
 import { getToolPolicyColumns } from './toolPolicyColumns';
 import { TOOLS_PAGE_SIZE } from 'pages/Settings/AIConnectors/constants';
 import type { ToolPolicyFilter } from 'pages/Settings/AIConnectors/types';

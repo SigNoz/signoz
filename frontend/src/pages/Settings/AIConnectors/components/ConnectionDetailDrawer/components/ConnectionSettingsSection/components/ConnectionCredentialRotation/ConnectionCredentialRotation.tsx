@@ -6,7 +6,7 @@ import {
 	type CatalogEntryDTO,
 } from 'api/ai-assistant/connectors.types';
 
-import CredentialFieldsSection from './CredentialFieldsSection';
+import CredentialFieldsSection from 'pages/Settings/AIConnectors/components/CredentialFieldsSection/CredentialFieldsSection';
 import {
 	areRequiredCredentialsFilled,
 	collectTrimmedCredentials,

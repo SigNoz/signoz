@@ -19,7 +19,7 @@ import {
 	WrapText,
 	X,
 } from '@signozhq/icons';
-import ConnectorLogo from 'container/NozConnectorsSettings/ConnectorLogo';
+import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 
 import { useAIAssistantStore } from '../../store/useAIAssistantStore';
 

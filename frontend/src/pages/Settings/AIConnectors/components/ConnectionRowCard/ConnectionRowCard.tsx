@@ -13,7 +13,7 @@ import {
 	type ConnectionSummaryDTO,
 } from 'api/ai-assistant/connectors.types';
 
-import ConnectorLogo from './ConnectorLogo';
+import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 import {
 	formatLastChecked,
 	getSiteLabel,

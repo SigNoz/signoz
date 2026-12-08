@@ -6,26 +6,17 @@ import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Skeleton } from '@signozhq/ui/skeleton';
-import { toast } from '@signozhq/ui/toast';
 import {
 	BulkToolPolicyActionDTO,
-	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
 	ConnectorToolPolicyDTO,
 	type CatalogEntryDTO,
-	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 
-import ConnectionSettingsSection from './ConnectionSettingsSection';
-import ConnectionToolPolicyList from './ConnectionToolPolicyList';
-import {
-	useConnectorConnectionDetail,
-	useDeleteConnectorConnection,
-	useRefreshConnectorConnection,
-	useTestConnectorConnection,
-	useUpdateConnectorConnection,
-} from 'pages/Settings/AIConnectors/hooks/useConnectors';
+import ConnectionSettingsSection from './components/ConnectionSettingsSection/ConnectionSettingsSection';
+import ConnectionToolPolicyList from './components/ConnectionToolPolicyList/ConnectionToolPolicyList';
+import { useConnectionDetailActions } from './hooks/useConnectionDetailActions';
 import {
 	formatLastChecked,
 	getSiteLabel,
@@ -46,105 +37,24 @@ export default function ConnectionDetailDrawer({
 	isAdmin,
 	onClose,
 }: ConnectionDetailDrawerProps): JSX.Element {
-	const detailQuery = useConnectorConnectionDetail(connectionId);
-	const updateMutation = useUpdateConnectorConnection();
-	const deleteMutation = useDeleteConnectorConnection();
-	const testMutation = useTestConnectorConnection();
-	const refreshMutation = useRefreshConnectorConnection();
-
-	const detail = detailQuery.data;
+	const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+	const {
+		detailQuery,
+		detail,
+		isUpdating,
+		isTesting,
+		isRefreshing,
+		runUpdate,
+		handleTest,
+		handleRefresh,
+		handleDelete,
+	} = useConnectionDetailActions(connectionId, (): void => {
+		setIsDeleteOpen(false);
+		onClose();
+	});
 	const catalogEntry = detail
 		? catalogByKey.get(detail.connectorKey)
 		: undefined;
-	const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-
-	const runUpdate = async (
-		body: UpdateConnectionRequestDTO,
-		successMessage: string,
-	): Promise<boolean> => {
-		if (!detail) {
-			return false;
-		}
-		try {
-			await updateMutation.mutateAsync({
-				connectionId: detail.id,
-				body,
-				configGeneration: detail.configGeneration,
-			});
-			toast.success(successMessage);
-			return true;
-		} catch (err) {
-			const resolved = resolveAssistantError(err, 'Failed to update connector.');
-			toast.danger(resolved.message, { action: { label: 'Dismiss' } });
-			if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
-				void detailQuery.refetch();
-			}
-			return false;
-		}
-	};
-
-	const handleTest = async (): Promise<void> => {
-		if (!detail) {
-			return;
-		}
-		try {
-			const res = await testMutation.mutateAsync({ connectionId: detail.id });
-			if (res.ok) {
-				toast.success(
-					`Connection healthy (${res.toolCount} tools, ${res.resourceCount} resources)`,
-				);
-			} else {
-				toast.danger(res.message || 'Connection test failed.', {
-					action: { label: 'Dismiss' },
-				});
-			}
-		} catch (err) {
-			toast.danger(
-				resolveAssistantError(err, 'Failed to test connection.').message,
-				{ action: { label: 'Dismiss' } },
-			);
-		}
-	};
-
-	const handleRefresh = async (): Promise<void> => {
-		if (!detail) {
-			return;
-		}
-		try {
-			const res = await refreshMutation.mutateAsync(detail.id);
-			const demotedSuffix =
-				res.demotedTools.length > 0
-					? ` · ${res.demotedTools.length} modified tools demoted to Ask`
-					: '';
-			toast.success(`Catalog refreshed (${res.toolCount} tools${demotedSuffix})`);
-		} catch (err) {
-			toast.danger(
-				resolveAssistantError(err, 'Failed to refresh connector catalog.').message,
-				{ action: { label: 'Dismiss' } },
-			);
-		}
-	};
-
-	const handleDelete = async (): Promise<void> => {
-		if (!detail) {
-			return;
-		}
-		try {
-			await deleteMutation.mutateAsync({
-				connectionId: detail.id,
-				configGeneration: detail.configGeneration,
-			});
-			toast.success(`${detail.displayName} deleted`);
-			setIsDeleteOpen(false);
-			onClose();
-		} catch (err) {
-			const resolved = resolveAssistantError(err, 'Failed to delete connector.');
-			toast.danger(resolved.message, { action: { label: 'Dismiss' } });
-			if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
-				void detailQuery.refetch();
-			}
-		}
-	};
 
 	const statusBadge = detail ? getStatusBadgeConfig(detail.status) : null;
 
@@ -221,7 +131,7 @@ export default function ConnectionDetailDrawer({
 										size="sm"
 										variant="outlined"
 										color="secondary"
-										loading={testMutation.isLoading}
+										loading={isTesting}
 										testId="drawer-test-button"
 										onClick={(): void => {
 											void handleTest();
@@ -234,7 +144,7 @@ export default function ConnectionDetailDrawer({
 										variant="outlined"
 										color="secondary"
 										prefix={<RefreshCw size={13} />}
-										loading={refreshMutation.isLoading}
+										loading={isRefreshing}
 										testId="drawer-refresh-button"
 										onClick={(): void => {
 											void handleRefresh();
@@ -263,14 +173,14 @@ export default function ConnectionDetailDrawer({
 							detail={detail}
 							catalogEntry={catalogEntry}
 							isAdmin={isAdmin}
-							isUpdating={updateMutation.isLoading}
+							isUpdating={isUpdating}
 							onUpdate={runUpdate}
 						/>
 
 						<ConnectionToolPolicyList
 							tools={detail.tools}
 							isAdmin={isAdmin}
-							isUpdating={updateMutation.isLoading}
+							isUpdating={isUpdating}
 							onUpdateSinglePolicy={(
 								toolName: string,
 								policy: ConnectorToolPolicyDTO,

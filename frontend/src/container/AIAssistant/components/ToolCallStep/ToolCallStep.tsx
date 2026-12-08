@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import ConnectorLogo from 'container/NozConnectorsSettings/ConnectorLogo';
+import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 
 import { StreamingToolCall } from '../../types';
 import ActivityStep from '../ActivityStep/ActivityStep';

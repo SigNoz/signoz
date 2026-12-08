@@ -9,7 +9,7 @@ import type {
 	UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
 
-import ConnectionCredentialRotation from './ConnectionCredentialRotation';
+import ConnectionCredentialRotation from './components/ConnectionCredentialRotation/ConnectionCredentialRotation';
 import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 

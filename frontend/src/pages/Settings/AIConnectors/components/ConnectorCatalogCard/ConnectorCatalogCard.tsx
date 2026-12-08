@@ -3,7 +3,7 @@ import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import type { CatalogEntryDTO } from 'api/ai-assistant/connectors.types';
 
-import ConnectorLogo from './ConnectorLogo';
+import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 import styles from './ConnectorCatalogCard.module.scss';
 
 interface ConnectorCatalogCardProps {

@@ -13,10 +13,10 @@ import { useAppContext } from 'providers/App/App';
 import { USER_ROLES } from 'types/roles';
 
 import AIConnectorsHeader from './components/AIConnectorsHeader/AIConnectorsHeader';
-import ConnectConnectorDialog from 'container/NozConnectorsSettings/ConnectConnectorDialog';
-import ConnectionDetailDrawer from 'container/NozConnectorsSettings/ConnectionDetailDrawer';
-import ConnectionRowCard from 'container/NozConnectorsSettings/ConnectionRowCard';
-import ConnectorCatalogCard from 'container/NozConnectorsSettings/ConnectorCatalogCard';
+import ConnectConnectorDialog from './components/ConnectConnectorDialog/ConnectConnectorDialog';
+import ConnectionDetailDrawer from './components/ConnectionDetailDrawer/ConnectionDetailDrawer';
+import ConnectionRowCard from './components/ConnectionRowCard/ConnectionRowCard';
+import ConnectorCatalogCard from './components/ConnectorCatalogCard/ConnectorCatalogCard';
 import {
 	useConnectorCatalog,
 	useConnectorConnections,
