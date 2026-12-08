@@ -63,3 +63,94 @@ def test_waterfall_formats_messages_on_gen_ai_spans(
     assert "formattedInput" not in output_only
     assert output_only["formattedOutput"] == [{"role": "assistant", "parts": [{"type": "text", "content": "It is sunny in Bangalore."}]}]
     assert output_only["formatterWarnings"] == ["bare assistant text, role assumed"]
+
+
+def test_waterfall_span_keys_and_order(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    """The frontend reads the keys of a waterfall span by name, so the whole span is pinned."""
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    start = now - timedelta(seconds=10)
+    trace_id = TraceIdGenerator.trace_id()
+    root_id, early_id, late_id, orphan_id, gone_id = (TraceIdGenerator.span_id() for _ in range(5))
+    resources = {"service.name": "tracedetail-waterfall-keys"}
+
+    # GET /orders
+    # ├─ z-early      100 µs into a millisecond
+    # └─ a-late       900 µs into the same millisecond; its name sorts first
+    #
+    # Missing Span    stands in for the parent of flush, which was never received
+    # └─ flush
+    insert_traces(
+        [
+            Traces(timestamp=start, duration=timedelta(seconds=2), trace_id=trace_id, span_id=root_id, name="GET /orders", kind=TracesKind.SPAN_KIND_SERVER, resources=resources),
+            Traces(timestamp=start + timedelta(milliseconds=5, microseconds=900), trace_id=trace_id, span_id=late_id, parent_span_id=root_id, name="a-late", resources=resources),
+            Traces(timestamp=start + timedelta(milliseconds=5, microseconds=100), trace_id=trace_id, span_id=early_id, parent_span_id=root_id, name="z-early", resources=resources),
+            Traces(timestamp=start + timedelta(seconds=3), duration=timedelta(milliseconds=100), trace_id=trace_id, span_id=orphan_id, parent_span_id=gone_id, name="flush", resources=resources),
+        ]
+    )
+
+    response = requests.post(
+        signoz.self.host_configs["8080"].get(f"/api/v4/traces/{trace_id}/waterfall"),
+        json={"selectedSpanId": "", "uncollapsedSpans": []},
+        headers={"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"},
+        timeout=10,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    waterfall = response.json()["data"]
+
+    # siblings in one millisecond keep their start order; time_unix alone cannot tell them apart
+    assert [span["span_id"] for span in waterfall["spans"]] == [root_id, early_id, late_id, gone_id, orphan_id]
+    assert waterfall["startTimestampMillis"] == int(start.timestamp()) * 1_000
+    _, early, late, placeholder, _ = waterfall["spans"]
+    assert early["time_unix"] == late["time_unix"]
+
+    # a stored span: empty status fields are sent, an empty scope and trace state are left out
+    assert early == {
+        "span_id": early_id,
+        "trace_id": trace_id,
+        "parent_span_id": root_id,
+        "name": "z-early",
+        "kind_string": "Internal",
+        "time_unix": int(start.timestamp()) * 1_000 + 5,
+        "duration_nano": 1_000_000_000,
+        "has_error": False,
+        "status_code_string": "STATUS_CODE_UNSET",
+        "status_message": "",
+        "response_status_code": "",
+        "resource": resources,
+        "attributes": {},
+        "events": [],
+        "references": [{"traceId": trace_id, "spanId": root_id, "refType": "CHILD_OF"}],
+        "flags": 0,
+        "is_remote": "unknown",
+        "sub_tree_node_count": 1,
+        "has_children": False,
+        "level": 1,
+    }
+
+    assert placeholder == {
+        "span_id": gone_id,
+        "trace_id": trace_id,
+        "parent_span_id": "",
+        "name": "Missing Span",
+        "kind_string": "",
+        "time_unix": int(start.timestamp()) * 1_000 + 3_000,
+        "duration_nano": 100_000_000,
+        "has_error": False,
+        "status_code_string": "",
+        "status_message": "",
+        "response_status_code": "",
+        "resource": {},
+        "attributes": {},
+        "events": [],
+        "references": [],
+        "flags": 0,
+        "is_remote": "",
+        "sub_tree_node_count": 2,
+        "has_children": True,
+        "level": 0,
+    }
