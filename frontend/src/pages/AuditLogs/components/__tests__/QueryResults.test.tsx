@@ -1,3 +1,4 @@
+import { TelemetryFieldKey } from 'api/v5/v5';
 import ROUTES from 'constants/routes';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import APIError from 'types/api/error';
@@ -17,6 +18,16 @@ jest.mock('react-use', () => ({
 	...jest.requireActual('react-use'),
 	useCopyToClipboard: (): [unknown, jest.Mock] => [null, jest.fn()],
 }));
+
+const column = (
+	name: string,
+	fieldContext: TelemetryFieldKey['fieldContext'],
+): TelemetryFieldKey => ({
+	name,
+	signal: 'logs',
+	fieldContext,
+	fieldDataType: 'string',
+});
 
 const logs = [
 	buildAuditLog({ id: 'log-1', body: 'first body' }),
@@ -150,8 +161,14 @@ describe('QueryResults', () => {
 			expect(screen.queryByTestId('audit-logs-table')).not.toBeInTheDocument();
 		});
 
-		it('shows the resource fields in the Raw line', () => {
-			seedAuditFormatting({ format: 'raw' });
+		it('shows the selected resource fields in the Raw line', () => {
+			seedAuditFormatting({
+				format: 'raw',
+				selectColumns: [
+					column('signoz.resource.kind', 'resource'),
+					column('signoz.resource.id', 'resource'),
+				],
+			});
 
 			renderResults();
 
@@ -160,8 +177,11 @@ describe('QueryResults', () => {
 			);
 		});
 
-		it('shows the principal email in the Default format', () => {
-			seedAuditFormatting({ format: 'list' });
+		it('shows the selected principal email in the Default format', () => {
+			seedAuditFormatting({
+				format: 'list',
+				selectColumns: [column('signoz.principal.email', 'attribute')],
+			});
 
 			renderResults();
 
