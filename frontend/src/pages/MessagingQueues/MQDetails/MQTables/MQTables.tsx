@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation } from 'react-query';
 import { Skeleton, Table } from 'antd';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
-import {
-	MessagingQueueServicePayload,
-	MessagingQueuesPayloadProps,
-} from 'api/messagingQueues/getConsumerLagDetails';
-import axios from 'axios';
+import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
+import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
+import type { ErrorType } from 'api/generatedAPIInstance';
 import cx from 'classnames';
 import { ColumnTypeRender } from 'components/Logs/TableView/types';
 import { SOMETHING_WENT_WRONG } from 'constants/api';
@@ -29,54 +26,32 @@ import {
 	SelectedTimelineQuery,
 	setConfigDetail,
 } from 'pages/MessagingQueues/MessagingQueuesUtils';
-import { ErrorResponse, SuccessResponse } from 'types/api';
 import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
-import { formatNumericValue } from 'utils/numericUtils';
 
-import { getTableDataForProducerLatencyOverview } from './MQTableUtils';
+import { formatKafkaValueCell, getKafkaTableColumns } from './kafkaTableQuery';
+import { KafkaTableSpec } from './types';
+import { useKafkaTableRows } from './useKafkaTableRows';
 
 import './MQTables.styles.scss';
 
 const INITIAL_PAGE_SIZE = 10;
 
-// eslint-disable-next-line sonarjs/cognitive-complexity
-export function getColumns(
-	data: MessagingQueuesPayloadProps['payload'],
-	isProducerOverview?: boolean,
-): RowData[] {
-	if (data?.result?.length === 0) {
-		return [];
-	}
-
-	const mergedColumns = isProducerOverview
-		? [
-				...(data?.result?.[0]?.table?.columns || []),
-				{ name: 'byte_rate', queryName: 'byte_rate' },
-			]
-		: data?.result?.[0]?.table?.columns;
-
-	const columns: {
-		title: string;
-		dataIndex: string;
-		key: string;
-	}[] = mergedColumns.map((column) => ({
-		title: convertToTitleCase(column.name),
-		dataIndex: column.name,
-		key: column.name,
-		render: [
-			'p99',
-			'error_rate',
-			'throughput',
-			'avg_msg_size',
-			'error_percentage',
-			'ingestion_rate',
-			'byte_rate',
-		].includes(column.name)
-			? formatNumericValue
+function getColumns(spec: KafkaTableSpec): {
+	title: string;
+	dataIndex: string;
+	key: string;
+}[] {
+	const groupColumns = new Set<string>(spec.groupBy);
+	return getKafkaTableColumns(spec).map((name) => ({
+		title: convertToTitleCase(name),
+		dataIndex: name,
+		key: name,
+		render: !groupColumns.has(name)
+			? formatKafkaValueCell
 			: (text: string): ColumnTypeRender<Record<string, unknown>> => ({
 					children:
-						column.name === 'service_name' ? (
+						name === 'service_name' ? (
 							<Button
 								variant="link"
 								color="primary"
@@ -108,24 +83,6 @@ export function getColumns(
 						),
 				}),
 	}));
-
-	return columns;
-}
-
-export function getTableData(
-	data: MessagingQueuesPayloadProps['payload'],
-): RowData[] {
-	if (data?.result?.length === 0) {
-		return [];
-	}
-
-	const tableData: RowData[] =
-		data?.result?.[0]?.table?.rows?.map((row, index: number): RowData => ({
-			...row.data,
-			key: index,
-		})) || [];
-
-	return tableData;
 }
 
 const showPaginationItem = (total: number, range: number[]): JSX.Element => (
@@ -158,26 +115,22 @@ const showPaginationItem = (total: number, range: number[]): JSX.Element => (
 function MessagingQueuesTable({
 	currentTab,
 	selectedView,
-	tableApiPayload,
-	tableApi,
+	spec,
+	startMs,
+	endMs,
 	validConfigPresent = false,
 	type = 'Detail',
 	option = ProducerLatencyOptions.Producers,
 }: {
 	currentTab?: MessagingQueueServiceDetailType;
 	selectedView: MessagingQueuesViewTypeOptions;
-	tableApiPayload?: MessagingQueueServicePayload;
-	tableApi: (
-		props: MessagingQueueServicePayload,
-	) => Promise<
-		SuccessResponse<MessagingQueuesPayloadProps['payload']> | ErrorResponse
-	>;
+	spec: KafkaTableSpec;
+	startMs: number;
+	endMs: number;
 	validConfigPresent?: boolean;
 	type?: 'Detail' | 'Overview';
 	option?: ProducerLatencyOptions;
 }): JSX.Element {
-	const [columns, setColumns] = useState<any[]>([]);
-	const [tableData, setTableData] = useState<any[]>([]);
 	const { notifications } = useNotifications();
 	const urlQuery = useUrlQuery();
 	const timelineQuery = decodeURIComponent(
@@ -200,6 +153,25 @@ function MessagingQueuesTable({
 		[configDetails],
 	);
 
+	const handleConsumerDetailsOnError = (
+		error: ErrorType<RenderErrorResponseDTO>,
+	): void => {
+		notifications.error({
+			message: convertToApiError(error)?.getErrorMessage() || SOMETHING_WENT_WRONG,
+		});
+	};
+
+	const { data, isFetching, error, isError } = useKafkaTableRows({
+		spec,
+		startMs,
+		endMs,
+		enabled: validConfigPresent,
+		onError: handleConsumerDetailsOnError,
+	});
+
+	const tableData = useMemo(() => data ?? [], [data]);
+	const columns = useMemo(() => getColumns(spec), [spec]);
+
 	const paginationConfig = useMemo(
 		() =>
 			tableData?.length > INITIAL_PAGE_SIZE && {
@@ -211,61 +183,12 @@ function MessagingQueuesTable({
 		[tableData],
 	);
 
-	const handleConsumerDetailsOnError = (error: Error): void => {
-		notifications.error({
-			message: axios.isAxiosError(error) ? error?.message : SOMETHING_WENT_WRONG,
-		});
-	};
-
-	const isProducerOverview = useMemo(
-		() =>
-			type === 'Overview' &&
-			selectedView === MessagingQueuesViewType.producerLatency.value &&
-			tableApiPayload?.detailType === 'producer',
-		[type, selectedView, tableApiPayload],
-	);
-
-	const {
-		mutate: getViewDetails,
-		isLoading,
-		error,
-		isError,
-	} = useMutation(tableApi, {
-		onSuccess: (data) => {
-			if (data.payload) {
-				setColumns(getColumns(data?.payload, isProducerOverview));
-				setTableData(
-					isProducerOverview
-						? getTableDataForProducerLatencyOverview(data?.payload)
-						: getTableData(data?.payload),
-				);
-			}
-		},
-		onError: handleConsumerDetailsOnError,
-	});
-
-	useEffect(
-		() => {
-			if (validConfigPresent && tableApiPayload) {
-				getViewDetails(tableApiPayload);
-			}
-		},
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[currentTab, selectedView, tableApiPayload],
-	);
-
 	const [selectedRowKey, setSelectedRowKey] = useState<React.Key>();
 	const [, setSelectedRows] = useState<any>();
 	const location = useAppLocation();
 
-	const selectedRowKeyGenerator = (record: {
-		[key: string]: string;
-	}): React.Key => {
-		if (!isEmpty(tableApiPayload?.detailType)) {
-			return `${record.key}_${selectedView}_${tableApiPayload?.detailType}`;
-		}
-		return `${record.key}_${selectedView}`;
-	};
+	const selectedRowKeyGenerator = (record: RowData): React.Key =>
+		`${record.key}_${selectedView}_${spec.kind}`;
 
 	useEffect(() => {
 		if (isEmpty(configDetailQueryData)) {
@@ -274,7 +197,7 @@ function MessagingQueuesTable({
 		}
 	}, [configDetailQueryData]);
 
-	const onRowClick = (record: { [key: string]: string }): void => {
+	const onRowClick = (record: RowData): void => {
 		if (selectedRowKeyGenerator(record) === selectedRowKey) {
 			setSelectedRowKey(undefined);
 			setSelectedRows({});
@@ -363,7 +286,7 @@ function MessagingQueuesTable({
 						as="span"
 						textOverflow="wrap"
 					>
-						{error?.message || SOMETHING_WENT_WRONG}
+						{convertToApiError(error)?.getErrorMessage() || SOMETHING_WENT_WRONG}
 					</Typography>
 				</div>
 			) : (
@@ -385,7 +308,7 @@ function MessagingQueuesTable({
 						columns={columns}
 						dataSource={tableData}
 						bordered={false}
-						loading={isLoading}
+						loading={isFetching}
 						onRow={(record): any =>
 							type !== 'Detail'
 								? {

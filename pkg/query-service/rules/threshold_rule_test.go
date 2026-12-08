@@ -197,7 +197,7 @@ func TestPrepareParamsForLogs(t *testing.T) {
 	ts := time.UnixMilli(1705469040000)
 
 	explorerPath, params := rule.prepareParamsForLogs(context.Background(), ts, ruletypes.Labels{})
-	assert.Equal(t, ruletypes.ExplorerPathLogs, explorerPath)
+	assert.Equal(t, explorerPathLogs, explorerPath)
 	assert.Equal(t, "1705468620000", params.Get("startTime"))
 	assert.Equal(t, "1705468920000", params.Get("endTime"))
 
@@ -263,7 +263,7 @@ func TestPrepareParamsForLogsFilterExpression(t *testing.T) {
 	ts := time.UnixMilli(1753527163000)
 
 	explorerPath, params := rule.prepareParamsForLogs(context.Background(), ts, ruletypes.Labels{})
-	assert.Equal(t, ruletypes.ExplorerPathLogs, explorerPath)
+	assert.Equal(t, explorerPathLogs, explorerPath)
 	assert.Equal(t, "1753526700000", params.Get("startTime"))
 	assert.Equal(t, "1753527000000", params.Get("endTime"))
 
@@ -298,7 +298,7 @@ func TestPrepareParamsForAuditLogs(t *testing.T) {
 					Source:       telemetrytypes.SourceAudit,
 				},
 			}},
-			expectedPath:      ruletypes.ExplorerPathAuditLogs,
+			expectedPath:      explorerPathAuditLogs,
 			expectedComposite: `{"queryType":"builder","builder":{"queryData":[{"dataSource":"logs","source":"audit","filter":{"expression":"signoz.audit.outcome='failure'"}}],"queryFormulas":[]}}`,
 		},
 		{
@@ -331,7 +331,7 @@ func TestPrepareParamsForAuditLogs(t *testing.T) {
 					Spec: qbtypes.QueryBuilderFormula{Name: "F1", Expression: "A / B"},
 				},
 			},
-			expectedPath:      ruletypes.ExplorerPathAuditLogs,
+			expectedPath:      explorerPathAuditLogs,
 			expectedComposite: `{"queryType":"builder","builder":{"queryData":[{"dataSource":"logs","source":"audit","filter":{"expression":"(signoz.audit.outcome='failure') OR (severity_text='ERROR')"}}],"queryFormulas":[]}}`,
 		},
 	}
