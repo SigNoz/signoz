@@ -500,5 +500,48 @@ describe('convertV5ResponseToLegacy', () => {
 
 			expect(getRowData(result).resource).toStrictEqual(resource);
 		});
+
+		it('lifts scope.attributes onto scope, keeping name and version', () => {
+			const result = makeRawResult([
+				{
+					timestamp: '2026-07-21T00:00:00Z',
+					data: {
+						scope: {
+							name: 'signoz.audit',
+							version: '1',
+							attributes: { 'scope.tier': 'core' },
+						},
+					},
+				},
+			]);
+
+			expect(getRowData(result).scope).toStrictEqual({
+				name: 'signoz.audit',
+				version: '1',
+				'scope.tier': 'core',
+			});
+		});
+
+		it('keeps an own key over a lifted attribute of the same name', () => {
+			const result = makeRawResult([
+				{
+					timestamp: '2026-07-21T00:00:00Z',
+					data: {
+						scope: { name: 'signoz.audit', attributes: { name: 'shadowed' } },
+					},
+				},
+			]);
+
+			expect(getRowData(result).scope).toStrictEqual({ name: 'signoz.audit' });
+		});
+
+		it('leaves a flat scope unchanged', () => {
+			const scope = { name: 'signoz.audit', version: '1' };
+			const result = makeRawResult([
+				{ timestamp: '2026-07-21T00:00:00Z', data: { scope } },
+			]);
+
+			expect(getRowData(result).scope).toStrictEqual(scope);
+		});
 	});
 });
