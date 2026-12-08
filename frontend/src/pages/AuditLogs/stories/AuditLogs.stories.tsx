@@ -63,6 +63,11 @@ export const DefaultFormat: Story = {
 	args: { format: 'list' },
 };
 
+/** A saved custom column set, with fields the default columns leave out. */
+export const CustomColumns: Story = {
+	args: { columns: 'custom' },
+};
+
 /** Events in the Raw format. */
 export const RawFormat: Story = {
 	args: { format: 'raw', maxLines: 3 },
