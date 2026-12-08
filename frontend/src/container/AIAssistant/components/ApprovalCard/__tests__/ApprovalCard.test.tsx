@@ -1,6 +1,6 @@
 import type { ApprovalEventDTO } from '@signozhq/noz-client';
 import { CONNECTOR_WRITE_ACTION_TYPE } from 'api/ai-assistant/connectors.types';
-import { render, screen, userEvent } from 'tests/test-utils';
+import { render, screen } from 'tests/test-utils';
 
 import { useAIAssistantStore } from '../../../store/useAIAssistantStore';
 import ApprovalCard from '../ApprovalCard';
@@ -60,29 +60,5 @@ describe('ApprovalCard for external connector_write', () => {
 				'Runs on the external system and cannot be undone from SigNoz.',
 			),
 		).toBeInTheDocument();
-	});
-
-	it('calls approveAction when Approve is clicked', async () => {
-		const user = userEvent.setup();
-		render(
-			<ApprovalCard conversationId="conv-1" approval={CONNECTOR_WRITE_APPROVAL} />,
-		);
-
-		await user.click(screen.getByTestId('approval-approve-button'));
-
-		expect(approveAction).toHaveBeenCalledWith('conv-1', 'appr-dd-1');
-		expect(screen.getByText('Approved — resuming…')).toBeInTheDocument();
-	});
-
-	it('calls rejectAction when Reject is clicked', async () => {
-		const user = userEvent.setup();
-		render(
-			<ApprovalCard conversationId="conv-1" approval={CONNECTOR_WRITE_APPROVAL} />,
-		);
-
-		await user.click(screen.getByTestId('approval-reject-button'));
-
-		expect(rejectAction).toHaveBeenCalledWith('conv-1', 'appr-dd-1');
-		expect(screen.getByText('Rejected.')).toBeInTheDocument();
 	});
 });

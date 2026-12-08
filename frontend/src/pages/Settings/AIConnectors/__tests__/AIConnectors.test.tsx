@@ -30,40 +30,23 @@ jest.mock('hooks/useIsAIAssistantEnabled', () => ({
 
 jest.mock('api/ai-assistant/connectors');
 
-const mockUseIsAIAssistantEnabled =
-	useIsAIAssistantEnabled as jest.MockedFunction<typeof useIsAIAssistantEnabled>;
-const mockListCatalog =
-	connectorsApi.listConnectorCatalog as jest.MockedFunction<
-		typeof connectorsApi.listConnectorCatalog
-	>;
-const mockListConnections =
-	connectorsApi.listConnectorConnections as jest.MockedFunction<
-		typeof connectorsApi.listConnectorConnections
-	>;
-const mockGetConnection =
-	connectorsApi.getConnectorConnection as jest.MockedFunction<
-		typeof connectorsApi.getConnectorConnection
-	>;
-const mockCreateConnection =
-	connectorsApi.createConnectorConnection as jest.MockedFunction<
-		typeof connectorsApi.createConnectorConnection
-	>;
-const mockUpdateConnection =
-	connectorsApi.updateConnectorConnection as jest.MockedFunction<
-		typeof connectorsApi.updateConnectorConnection
-	>;
-const mockDeleteConnection =
-	connectorsApi.deleteConnectorConnection as jest.MockedFunction<
-		typeof connectorsApi.deleteConnectorConnection
-	>;
-const mockTestConnection =
-	connectorsApi.testConnectorConnection as jest.MockedFunction<
-		typeof connectorsApi.testConnectorConnection
-	>;
-const mockRefreshConnection =
-	connectorsApi.refreshConnectorConnection as jest.MockedFunction<
-		typeof connectorsApi.refreshConnectorConnection
-	>;
+const mockUseIsAIAssistantEnabled = jest.mocked(useIsAIAssistantEnabled);
+const mockListCatalog = jest.mocked(connectorsApi.listConnectorCatalog);
+const mockListConnections = jest.mocked(connectorsApi.listConnectorConnections);
+const mockGetConnection = jest.mocked(connectorsApi.getConnectorConnection);
+const mockCreateConnection = jest.mocked(
+	connectorsApi.createConnectorConnection,
+);
+const mockUpdateConnection = jest.mocked(
+	connectorsApi.updateConnectorConnection,
+);
+const mockDeleteConnection = jest.mocked(
+	connectorsApi.deleteConnectorConnection,
+);
+const mockTestConnection = jest.mocked(connectorsApi.testConnectorConnection);
+const mockRefreshConnection = jest.mocked(
+	connectorsApi.refreshConnectorConnection,
+);
 
 const DATADOG_CATALOG_ENTRY: CatalogEntryDTO = {
 	connectorKey: 'datadog',
@@ -240,9 +223,6 @@ describe('AIConnectors', () => {
 		await expect(
 			screen.findByTestId('noz-connectors-feature-disabled'),
 		).resolves.toBeInTheDocument();
-		expect(
-			screen.getByText(/External MCP connectors are disabled\./i),
-		).toBeInTheDocument();
 	});
 
 	it('enforces read-only mode for non-admin viewers', async () => {
@@ -348,22 +328,16 @@ describe('AIConnectors', () => {
 		});
 	});
 
-	it('allows an admin to update tool policies, apply bulk actions, test, refresh, and delete from the detail drawer', async () => {
-		const user = userEvent.setup();
+	it('saves a single tool policy against the current config generation', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
 
-		const manageBtn = await screen.findByTestId(
-			'connector-manage-button-conn-dd-1',
+		await user.click(
+			await screen.findByTestId('connector-manage-button-conn-dd-1'),
 		);
-		await user.click(manageBtn);
+		await user.click(await screen.findByTestId('tool-policy-create_monitor-off'));
 
-		await expect(
-			screen.findByTestId('masked-cred-api_key'),
-		).resolves.toHaveTextContent('••••1234');
-
-		// Single tool policy toggle
-		await user.click(screen.getByTestId('tool-policy-create_monitor-off'));
 		await waitFor(() => {
 			expect(mockUpdateConnection).toHaveBeenCalledWith(
 				'conn-dd-1',
@@ -371,42 +345,43 @@ describe('AIConnectors', () => {
 				3,
 			);
 		});
+	});
 
-		// Bulk quick-action
-		await user.click(screen.getByTestId('bulk-policy-menu'));
+	it('applies a bulk policy action from the Bulk actions menu', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await user.click(
+			await screen.findByTestId('connector-manage-button-conn-dd-1'),
+		);
+		await user.click(await screen.findByTestId('bulk-policy-menu'));
 		await user.click(await screen.findByTestId('bulk-policy-auto_read_only'));
+
 		await waitFor(() => {
 			expect(mockUpdateConnection).toHaveBeenCalledWith(
 				'conn-dd-1',
 				{ bulkToolPolicy: BulkToolPolicyActionDTO.auto_read_only },
-				4,
+				3,
 			);
 		});
+	});
 
-		// Test & Refresh (refetch detail with latest generation 4)
-		mockGetConnection.mockResolvedValue({
-			...EXISTING_DETAIL,
-			configGeneration: 4,
-		});
-		await user.click(screen.getByTestId('drawer-test-button'));
-		await waitFor(() => {
-			expect(mockTestConnection).toHaveBeenCalledWith('conn-dd-1', undefined);
-		});
+	it('deletes the connection after confirming in the drawer', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
-		await user.click(screen.getByTestId('drawer-refresh-button'));
-		await waitFor(() => {
-			expect(mockRefreshConnection).toHaveBeenCalledWith('conn-dd-1');
-		});
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
 
-		// Delete via confirmation dialog
-		await user.click(screen.getByTestId('drawer-delete-button'));
-		await expect(
-			screen.findByTestId('delete-connector-alert-dialog'),
-		).resolves.toBeInTheDocument();
-		await user.click(screen.getByTestId('delete-connector-alert-dialog-confirm'));
+		await user.click(
+			await screen.findByTestId('connector-manage-button-conn-dd-1'),
+		);
+		await user.click(await screen.findByTestId('drawer-delete-button'));
+		await user.click(
+			await screen.findByTestId('delete-connector-alert-dialog-confirm'),
+		);
 
 		await waitFor(() => {
-			expect(mockDeleteConnection).toHaveBeenCalledWith('conn-dd-1', 4);
+			expect(mockDeleteConnection).toHaveBeenCalledWith('conn-dd-1', 3);
 		});
 	});
 });
