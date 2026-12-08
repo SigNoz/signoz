@@ -71,4 +71,9 @@ describe('getLogFieldValue', () => {
 		const log = asLog({ body: { a: { b: 'deep' } } });
 		expect(getLogFieldValue(log, 'body.a.b', true)).toBe('deep');
 	});
+
+	it('resolves a body.<key> field of an object body from the root when use_json_body is off', () => {
+		const log = asLog({ body: { a: { b: 'deep' } } });
+		expect(getLogFieldValue(log, 'body.a.b', false)).toBe('deep');
+	});
 });
