@@ -1,3 +1,5 @@
+import { TelemetryFieldKey } from 'api/v5/v5';
+import { FontSize } from 'container/OptionsMenu/types';
 import { ILogBody } from 'types/api/logs/log';
 
 export enum AuditOutcome {
@@ -55,7 +57,7 @@ export interface AuditLogData {
 	scope: {
 		name: string;
 		version: string;
-		attributes: Record<string, string>;
+		[key: string]: string;
 	};
 }
 
@@ -66,11 +68,9 @@ export type AuditLog = Omit<AuditLogData, 'body'> & {
 
 export enum AuditLogsColumnIds {
 	OUTCOME_INDICATOR = 'outcome-indicator',
-	TIME = 'time',
-	PRINCIPAL_EMAIL = 'principal-email',
-	EVENT_NAME = 'event-name',
-	RESOURCE_NAME = 'resource-name',
-	RESOURCE_ID = 'resource-id',
-	OUTCOME = 'outcome',
-	BODY = 'body',
+}
+
+export interface UseAuditLogColumnsArgs {
+	fontSize: FontSize;
+	selectedColumns: TelemetryFieldKey[];
 }
