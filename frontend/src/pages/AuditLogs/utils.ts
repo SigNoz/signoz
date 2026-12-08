@@ -47,9 +47,7 @@ export function getAuditFieldDisplay(
 	isBodyJsonEnabled: boolean,
 ): string {
 	const value = getLogFieldValue(asLogRow(log), name, isBodyJsonEnabled);
-	return value === undefined || value === null
-		? EMPTY_VALUE
-		: coerceToString(value);
+	return coerceToString(value) || EMPTY_VALUE;
 }
 
 export function getColumnHeader(fieldName: string): string {

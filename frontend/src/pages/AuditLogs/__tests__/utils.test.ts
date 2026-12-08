@@ -108,6 +108,12 @@ describe('utils', () => {
 			);
 		});
 
+		it('shows the empty marker for an empty string', () => {
+			const log = buildAuditLog({ event_name: '' });
+
+			expect(getAuditFieldDisplay(log, 'event_name', false)).toBe(EMPTY_VALUE);
+		});
+
 		it('reads a nested body key only when the JSON body is enabled', () => {
 			const log = buildAuditLog({ body: { request: { method: 'POST' } } });
 
