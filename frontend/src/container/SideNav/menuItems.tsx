@@ -163,7 +163,6 @@ export const defaultMoreMenuItems: SidebarItem[] = [
 		key: ROUTES.AI_OBSERVABILITY_OVERVIEW,
 		label: 'AI Observability',
 		icon: <Brain size={16} />,
-		isBeta: true,
 		isEnabled: true,
 		itemKey: 'ai-observability',
 	},
