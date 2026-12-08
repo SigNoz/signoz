@@ -34,3 +34,7 @@ export function isAiObservabilityExplorerRoute(): boolean {
 		window.location.pathname === withBasePath(ROUTES.AI_OBSERVABILITY_EXPLORER)
 	);
 }
+
+export function isAuditLogsRoute(): boolean {
+	return window.location.pathname === withBasePath(ROUTES.AUDIT_LOGS);
+}

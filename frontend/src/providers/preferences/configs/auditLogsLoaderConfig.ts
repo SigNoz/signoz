@@ -5,6 +5,7 @@ import { defaultAuditLogsSelectedColumns } from 'container/OptionsMenu/constants
 
 import { DEFAULT_LOGS_FORMATTING } from '../constants';
 import { FormattingOptions } from '../types';
+import { isAuditLogsRoute } from '../utils';
 
 type AuditLogsPreferences = {
 	columns: TelemetryFieldKey[];
@@ -46,6 +47,9 @@ const auditLogsLoaders = {
 		return EMPTY_PREFERENCES;
 	},
 	url: (): PartialAuditLogsPreferences => {
+		if (!isAuditLogsRoute()) {
+			return EMPTY_PREFERENCES;
+		}
 		const urlParams = new URLSearchParams(window.location.search);
 		try {
 			return toPreferences(JSON.parse(urlParams.get('options') || '{}'));

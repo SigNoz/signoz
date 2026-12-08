@@ -1,7 +1,7 @@
 import { LOCALSTORAGE } from 'constants/localStorage';
-import { LogViewMode } from 'container/OptionsMenu/types';
+import ROUTES from 'constants/routes';
+import { LogViewMode, FontSize } from 'container/OptionsMenu/types';
 import { defaultLogsSelectedColumns } from 'container/OptionsMenu/constants';
-import { FontSize } from 'container/OptionsMenu/types';
 import { FormattingOptions } from 'providers/preferences/types';
 import {
 	BaseAutocompleteData,
@@ -145,6 +145,20 @@ describe('logsLoaderConfig', () => {
 	it('should handle invalid URL data gracefully', async () => {
 		// Set up invalid URL search params
 		mockedLocation.search = '?options=invalid-json';
+
+		const result = await logsLoaderConfig.url();
+
+		expect(result).toStrictEqual({
+			columns: [] as BaseAutocompleteData[],
+			formatting: undefined,
+		});
+	});
+
+	it('ignores the options of the audit logs page', async () => {
+		mockedLocation.pathname = ROUTES.AUDIT_LOGS;
+		mockedLocation.search = `?options=${encodeURIComponent(
+			JSON.stringify({ selectColumns: mockLogsColumns }),
+		)}`;
 
 		const result = await logsLoaderConfig.url();
 
