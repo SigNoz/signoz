@@ -1,8 +1,8 @@
 import { AppLink } from 'lib/router/AppLink';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
 import type { TableColumnsType as ColumnsType } from 'antd';
-import { Badge } from '@signozhq/ui/badge';
 import { Typography } from '@signozhq/ui/typography';
+import HttpFieldBadge from 'components/HttpFieldBadge/HttpFieldBadge';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import type { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
@@ -147,14 +147,7 @@ export const getListColumns = (
 					) {
 						return (
 							<BlockLink to={getTraceLink(item)} openInNewTab={false}>
-								<Badge
-									textTransform="none"
-									testId={name}
-									color="highlight-danger"
-									variant="outlined"
-								>
-									{value}
-								</Badge>
+								<HttpFieldBadge name={name} value={String(value)} />
 							</BlockLink>
 						);
 					}
