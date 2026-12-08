@@ -13579,14 +13579,30 @@ components:
       properties:
         attributes:
           additionalProperties: {}
+          description: All of them for a span read by ID; the selected ones in a list.
           type: object
+        db_name:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        db_operation:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         duration_nano:
           minimum: 0
           type: integer
         events:
+          description: All of them for a span read by ID; none in a list.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
           type: array
+        external_http_method:
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
+            a list unless selected.
+          type: string
+        external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
+            list unless selected.
+          type: string
         formattedInput:
           $ref: '#/components/schemas/AiobservabilitytypesInputMessages'
         formattedOutput:
@@ -13597,30 +13613,58 @@ components:
           type: array
         has_error:
           type: boolean
+        http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
+          type: string
+        http_method:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        http_url:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         kind_string:
+          description: For example Server, Client or Internal.
           type: string
         name:
           type: string
         parent_span_id:
+          description: Empty for a root.
           type: string
         references:
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
+          description: Always has service.name. All of them for a span read by ID;
+            the selected ones in a list.
           type: object
+        response_status_code:
+          description: HTTP or gRPC status code, for example 404.
+          type: string
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesScope'
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
         span_id:
           type: string
         status_code_string:
           type: string
         status_message:
+          description: Usually the error text.
           type: string
         time_unix:
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
+          type: string
+        trace_state:
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
           type: string
       required:
       - span_id
@@ -13633,6 +13677,7 @@ components:
       - has_error
       - status_code_string
       - status_message
+      - response_status_code
       - resource
       - attributes
       - events
@@ -13766,23 +13811,29 @@ components:
       properties:
         attributes:
           additionalProperties: {}
-          nullable: true
+          description: All of them for a span read by ID; the selected ones in a list.
           type: object
         db_name:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         db_operation:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         duration_nano:
           minimum: 0
           type: integer
         events:
+          description: All of them for a span read by ID; none in a list.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
-          nullable: true
           type: array
         external_http_method:
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
+            a list unless selected.
           type: string
         external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
+            list unless selected.
           type: string
         flags:
           minimum: 0
@@ -13800,14 +13851,19 @@ components:
         has_error:
           type: boolean
         http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
           type: string
         http_method:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         http_url:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         is_remote:
           type: string
         kind_string:
+          description: For example Server, Client or Internal.
           type: string
         level:
           minimum: 0
@@ -13815,20 +13871,27 @@ components:
         name:
           type: string
         parent_span_id:
+          description: Empty for a root.
           type: string
         references:
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
-          nullable: true
+          description: Always has service.name. All of them for a span read by ID;
+            the selected ones in a list.
           type: object
         response_status_code:
+          description: HTTP or gRPC status code, for example 404.
           type: string
         scope:
-          $ref: '#/components/schemas/SpantypesScope'
+          allOf:
+          - $ref: '#/components/schemas/SpantypesScope'
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
         span_id:
           type: string
         status_code:
@@ -13836,19 +13899,41 @@ components:
         status_code_string:
           type: string
         status_message:
+          description: Usually the error text.
           type: string
         sub_tree_node_count:
           minimum: 0
           type: integer
         time_unix:
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
           type: string
         trace_state:
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
           type: string
       required:
+      - span_id
+      - trace_id
+      - parent_span_id
+      - name
+      - kind_string
+      - time_unix
+      - duration_nano
+      - has_error
+      - status_code_string
+      - status_message
+      - response_status_code
+      - resource
+      - attributes
+      - events
       - references
+      - flags
+      - is_remote
+      - sub_tree_node_count
+      - has_children
+      - level
       type: object
     SubscriptiontypesGettableSubscription:
       properties:

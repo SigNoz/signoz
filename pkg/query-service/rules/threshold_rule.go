@@ -25,6 +25,11 @@ import (
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 )
 
+const (
+	explorerPathLogs      = "logs/logs-explorer"
+	explorerPathAuditLogs = "audit-logs"
+)
+
 type ThresholdRule struct {
 	*BaseRule
 
@@ -103,9 +108,9 @@ func (r *ThresholdRule) prepareParamsForLogs(ctx context.Context, ts time.Time, 
 		return "", nil
 	}
 
-	explorerPath := ruletypes.ExplorerPathLogs
+	explorerPath := explorerPathLogs
 	if source == telemetrytypes.SourceAudit {
-		explorerPath = ruletypes.ExplorerPathAuditLogs
+		explorerPath = explorerPathAuditLogs
 	}
 
 	return explorerPath, contextlinks.PrepareParamsForLogsV5(start, end, whereClause, source)

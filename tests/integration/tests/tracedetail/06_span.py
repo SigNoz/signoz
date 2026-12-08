@@ -1,5 +1,5 @@
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
 import pytest
@@ -109,3 +109,79 @@ def test_get_trace_span(
 
     unknown_trace = requests.get(signoz.self.host_configs["8080"].get(f"/api/v1/traces/{TraceIdGenerator.trace_id()}/spans/{target_id}"), headers=headers, timeout=10)
     assert unknown_trace.status_code == HTTPStatus.NOT_FOUND, unknown_trace.text
+
+
+def test_span_is_the_same_in_thread_and_waterfall(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    """The thread and the waterfall each read the span with their own query; a column one of them leaves out shows here."""
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    start = now - timedelta(seconds=10)
+    trace_id = TraceIdGenerator.trace_id()
+    other_trace_id = TraceIdGenerator.trace_id()
+    root_id, llm_id = TraceIdGenerator.span_id(), TraceIdGenerator.span_id()
+    resources = {"service.name": "td-span-routes", "k8s.pod.name": "chat-0"}
+    scope = {"name": "openai-instrumentation", "version": "0.4.1"}
+
+    insert_traces(
+        [
+            Traces(timestamp=start, duration=timedelta(seconds=2), trace_id=trace_id, span_id=root_id, name="POST /chat", kind=TracesKind.SPAN_KIND_SERVER, resources=resources),
+            Traces(
+                timestamp=start + timedelta(milliseconds=40),
+                duration=timedelta(milliseconds=700),
+                trace_id=trace_id,
+                span_id=llm_id,
+                parent_span_id=root_id,
+                name="chat gpt-4o",
+                kind=TracesKind.SPAN_KIND_CLIENT,
+                status_code=TracesStatusCode.STATUS_CODE_ERROR,
+                status_message="rate limited",
+                resources=resources,
+                attributes={
+                    "gen_ai.request.model": "gpt-4o",
+                    "gen_ai.input.messages": "hello",
+                    "http.request.method": "POST",
+                    "url.full": "https://api.openai.com/v1/chat/completions",
+                    "server.address": "api.openai.com",
+                    "http.response.status_code": 429,
+                    "db.namespace": "prompts",
+                    "db.operation.name": "lookup",
+                },
+                scope=scope,
+                trace_state="vendor=1",
+                events=[TracesEvent("retry", start, {"attempt": "2"})],
+                links=[TracesLink(trace_id=other_trace_id, span_id="cccccccccccccccc", ref_type=TracesRefType.REF_TYPE_FOLLOWS_FROM)],
+            ),
+        ]
+    )
+
+    headers = {"authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
+    trace_url = signoz.self.host_configs["8080"].get(f"/api/v1/traces/{trace_id}")
+    span = requests.get(f"{trace_url}/spans/{llm_id}", headers=headers, timeout=10).json()["data"]
+
+    # the span carries every optional key, so none can go missing on another route unnoticed
+    assert {key: span[key] for key in ("response_status_code", "http_method", "http_url", "http_host", "external_http_method", "external_http_url", "db_name", "db_operation", "trace_state", "scope")} == {
+        "response_status_code": "429",
+        "http_method": "POST",
+        "http_url": "https://api.openai.com/v1/chat/completions",
+        "http_host": "api.openai.com",
+        "external_http_method": "POST",
+        "external_http_url": "api.openai.com",
+        "db_name": "prompts",
+        "db_operation": "lookup",
+        "trace_state": "vendor=1",
+        "scope": scope,
+    }
+    assert span["resource"] == resources
+    assert len(span["events"]) == 1 and len(span["references"]) == 2
+
+    thread = requests.get(f"{trace_url}/thread", headers=headers, timeout=10).json()["data"]
+    assert [item["span_id"] for item in thread["spans"]] == [llm_id]
+    assert {key: value for key, value in thread["spans"][0].items() if key in span} == span
+
+    waterfall = requests.post(signoz.self.host_configs["8080"].get(f"/api/v4/traces/{trace_id}/waterfall"), json={"selectedSpanId": "", "uncollapsedSpans": []}, headers=headers, timeout=10).json()["data"]
+    assert [item["span_id"] for item in waterfall["spans"]] == [root_id, llm_id]
+    assert {key: value for key, value in waterfall["spans"][1].items() if key in span} == span
