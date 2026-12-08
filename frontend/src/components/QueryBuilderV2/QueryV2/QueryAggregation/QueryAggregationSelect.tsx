@@ -32,6 +32,7 @@ import { Info, TriangleAlert } from '@signozhq/icons';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import {
 	DATA_SOURCE_TO_SIGNAL,
+	QUERY_SOURCE_TO_FIELD_SOURCE,
 	TracesAggregatorOperator,
 } from 'types/common/queryBuilder';
 
@@ -324,6 +325,7 @@ function QueryAggregationSelect({
 	const { data: fieldKeys, isLoading: isLoadingFields } = useFieldKeysSuggestion(
 		{
 			signal: DATA_SOURCE_TO_SIGNAL[queryData.dataSource],
+			source: QUERY_SOURCE_TO_FIELD_SOURCE[queryData.source ?? ''],
 			searchText: '',
 			fieldDataType: numericKeysOnly
 				? TelemetrytypesFieldDataTypeDTO.number

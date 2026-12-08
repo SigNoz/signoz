@@ -68,6 +68,7 @@ function TimelineTableContent(): JSX.Element {
 					value: item.value,
 					labels: labelsArrayToObject(item.labels),
 					relatedLogsLink: item.relatedLogsLink,
+					relatedAuditLogsLink: item.relatedAuditLogsLink,
 					relatedTracesLink: item.relatedTracesLink,
 					relatedAITracesLink: item.relatedAITracesLink,
 				};

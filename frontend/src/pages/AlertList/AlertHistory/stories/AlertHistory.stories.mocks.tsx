@@ -84,7 +84,7 @@ export const alertHistoryMocks = defineStoryMocks({
 		relatedExplorer: choiceControl<RelatedExplorer>('Related explorer', {
 			group: TIMELINE,
 			description:
-				"Where a row's actions lead, for top contributors and timeline rows alike. The backend picks it from the rule's alert type; `none` is a metrics rule, whose actions are disabled.",
+				"Where a row's actions lead, for top contributors and timeline rows alike. The backend picks it from the rule's alert type, and a logs rule on the audit source gets `audit-logs`; `none` is a metrics rule, whose actions are disabled.",
 			options: RELATED_EXPLORERS,
 			value: 'traces',
 		}),
@@ -176,6 +176,7 @@ export const listsTimelineRows = (args: AlertHistoryArgs): boolean =>
 
 const POPOVER_LINK_TEST_IDS: Record<RelatedExplorer, string | null> = {
 	logs: 'alert-popover-view-logs',
+	'audit-logs': 'alert-popover-view-audit-logs',
 	traces: 'alert-popover-view-traces',
 	'ai-traces': 'alert-popover-view-ai-traces',
 	none: null,
