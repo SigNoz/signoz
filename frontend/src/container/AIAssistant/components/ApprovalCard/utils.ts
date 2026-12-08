@@ -8,6 +8,10 @@ export function isConnectorWriteApproval(approval: ApprovalEventDTO): boolean {
 	return String(approval.actionType) === CONNECTOR_WRITE_ACTION_TYPE;
 }
 
+const asString = (value: unknown): string | undefined =>
+	typeof value === 'string' ? value : undefined;
+
+// noz-client types `diff` as an untyped record, so the connector_write shape is checked at runtime.
 export function extractConnectorApprovalPayload(
 	diff: ApprovalEventDTO['diff'],
 ): ConnectorApprovalDiffPayload | null {
@@ -23,26 +27,11 @@ export function extractConnectorApprovalPayload(
 	const rawArgs = record.arguments;
 	return {
 		connector: {
-			connectionId:
-				typeof connectorRecord.connectionId === 'string'
-					? connectorRecord.connectionId
-					: undefined,
-			connectorKey:
-				typeof connectorRecord.connectorKey === 'string'
-					? connectorRecord.connectorKey
-					: undefined,
-			displayName:
-				typeof connectorRecord.displayName === 'string'
-					? connectorRecord.displayName
-					: undefined,
-			namespaceSlug:
-				typeof connectorRecord.namespaceSlug === 'string'
-					? connectorRecord.namespaceSlug
-					: undefined,
-			toolName:
-				typeof connectorRecord.toolName === 'string'
-					? connectorRecord.toolName
-					: undefined,
+			connectionId: asString(connectorRecord.connectionId),
+			connectorKey: asString(connectorRecord.connectorKey),
+			displayName: asString(connectorRecord.displayName),
+			namespaceSlug: asString(connectorRecord.namespaceSlug),
+			toolName: asString(connectorRecord.toolName),
 		},
 		arguments:
 			rawArgs && typeof rawArgs === 'object'
