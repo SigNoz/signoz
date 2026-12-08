@@ -3,7 +3,6 @@ import {
 	ConnectorAuthModeDTO,
 	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
-	ToolPolicySourceDTO,
 	type CatalogCredentialFieldDTO,
 	type CatalogEntryDTO,
 	type ConnectorToolSummaryDTO,
@@ -51,20 +50,6 @@ export function getStatusBadgeConfig(status: ConnectorStatusDTO): {
 		case ConnectorStatusDTO.pending:
 		default:
 			return { label: 'Pending', color: 'secondary' };
-	}
-}
-
-export function getPolicySourceLabel(source: ToolPolicySourceDTO): string {
-	switch (source) {
-		case ToolPolicySourceDTO.admin_override:
-			return 'Admin override';
-		case ToolPolicySourceDTO.catalog_default:
-			return 'Catalog default';
-		case ToolPolicySourceDTO.vendor_read_only_annotation:
-			return 'Vendor read-only';
-		case ToolPolicySourceDTO.default_ask:
-		default:
-			return 'Default ask';
 	}
 }
 

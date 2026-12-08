@@ -10,13 +10,6 @@
 	gap: var(--spacing-1);
 }
 
-.titleRow {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--spacing-3);
-}
-
 .heading {
 	margin: 0;
 	font-size: var(--label-medium-500-font-size);
@@ -31,13 +24,6 @@
 	line-height: var(--line-height-18);
 }
 
-.bulkBar {
-	display: flex;
-	align-items: center;
-	gap: var(--spacing-2);
-	flex-wrap: wrap;
-}
-
 .filterBar {
 	display: flex;
 	align-items: center;
@@ -45,19 +31,27 @@
 	flex-wrap: wrap;
 }
 
+.searchField {
+	flex: 1;
+	min-width: 200px;
+}
+
 .toolInfo {
 	display: flex;
 	flex-direction: column;
+	justify-content: center;
 	gap: var(--spacing-1);
 	min-width: 0;
-	padding-block: var(--padding-1);
+	height: var(--tool-row-height);
 }
 
-.toolTitleRow {
-	display: flex;
-	align-items: center;
-	gap: var(--spacing-2);
-	flex-wrap: wrap;
+// Ten rows (content + TanStackTable's 0.3rem cell padding) tall, so paging never moves the pager.
+.tableScroller {
+	--tool-row-height: 44px;
+	--tool-header-height: 36px;
+	min-height: calc(
+		var(--tool-header-height) + 10 * (var(--tool-row-height) + 0.6rem)
+	);
 }
 
 .toolName {
@@ -65,23 +59,11 @@
 	font-size: var(--font-size-xs);
 	font-weight: var(--font-weight-medium);
 	color: var(--l1-foreground);
-	word-break: break-word;
-}
-
-.sourceLabel {
-	font-size: var(--font-size-xs);
-	color: var(--l3-foreground);
 }
 
 .toolDescription {
-	margin: 0;
 	font-size: var(--font-size-xs);
 	color: var(--l2-foreground);
-	line-height: var(--line-height-18);
-	display: -webkit-box;
-	-webkit-line-clamp: 2;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
 }
 
 .empty {

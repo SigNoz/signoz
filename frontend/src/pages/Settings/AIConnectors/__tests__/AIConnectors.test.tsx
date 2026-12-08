@@ -301,6 +301,28 @@ describe('AIConnectors', () => {
 		expect(idempotencyKey).toMatch(/^conn-datadog-/);
 	});
 
+	it('disables every row policy toggle while a bulk action is saving', async () => {
+		const user = userEvent.setup();
+		mockUpdateConnection.mockReturnValue(new Promise(() => {}));
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await user.click(
+			await screen.findByTestId('connector-manage-button-conn-dd-1'),
+		);
+		const group = await screen.findByTestId('tool-policy-group-create_monitor');
+		expect(group).not.toHaveAttribute('data-disabled');
+
+		await user.click(screen.getByTestId('bulk-policy-menu'));
+		await user.click(await screen.findByTestId('bulk-policy-auto_read_only'));
+
+		await waitFor(() => {
+			expect(
+				screen.getByTestId('tool-policy-group-create_monitor'),
+			).toHaveAttribute('data-disabled');
+		});
+	});
+
 	it('allows an admin to update tool policies, apply bulk actions, test, refresh, and delete from the detail drawer', async () => {
 		const user = userEvent.setup();
 
@@ -326,7 +348,8 @@ describe('AIConnectors', () => {
 		});
 
 		// Bulk quick-action
-		await user.click(screen.getByTestId('bulk-policy-auto_read_only'));
+		await user.click(screen.getByTestId('bulk-policy-menu'));
+		await user.click(await screen.findByTestId('bulk-policy-auto_read_only'));
 		await waitFor(() => {
 			expect(mockUpdateConnection).toHaveBeenCalledWith(
 				'conn-dd-1',

@@ -17,7 +17,7 @@ import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssist
 import ConnectorLogo from './ConnectorLogo';
 import CredentialFieldsSection from './CredentialFieldsSection';
 import { useCreateConnectorConnection } from 'pages/Settings/AIConnectors/hooks/useConnectors';
-import { CONNECTOR_DOCS_URLS } from 'pages/Settings/AIConnectors/constants';
+import { CONNECTOR_CREDENTIAL_DOCS } from 'pages/Settings/AIConnectors/constants';
 import {
 	areRequiredCredentialsFilled,
 	buildIdempotencyKey,
@@ -165,10 +165,7 @@ export default function ConnectConnectorDialog({
 		</div>
 	);
 
-	const docsUrl = CONNECTOR_DOCS_URLS[entry.connectorKey];
-	const docsLink = docsUrl
-		? { url: docsUrl, label: `${entry.displayName} setup docs` }
-		: undefined;
+	const docsLink = CONNECTOR_CREDENTIAL_DOCS[entry.connectorKey]?.[authMode];
 
 	return (
 		<Dialog

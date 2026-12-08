@@ -1,17 +1,15 @@
 import { useMemo, useState } from 'react';
-import { Search, TriangleAlert } from '@signozhq/icons';
-import { Badge } from '@signozhq/ui/badge';
-import { Button } from '@signozhq/ui/button';
-import { Callout } from '@signozhq/ui/callout';
+import { Search } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import TanStackTable from 'components/TanStackTableView';
 import {
-	BulkToolPolicyActionDTO,
+	type BulkToolPolicyActionDTO,
 	ConnectorToolPolicyDTO,
 	type ConnectorToolSummaryDTO,
 } from 'api/ai-assistant/connectors.types';
 
+import BulkPolicyMenu from './BulkPolicyMenu';
 import { getToolPolicyColumns } from './toolPolicyColumns';
 import { TOOLS_PAGE_SIZE } from 'pages/Settings/AIConnectors/constants';
 import type { ToolPolicyFilter } from 'pages/Settings/AIConnectors/types';
@@ -20,8 +18,6 @@ import styles from './ConnectionToolPolicyList.module.scss';
 
 interface ConnectionToolPolicyListProps {
 	tools: ConnectorToolSummaryDTO[];
-	autoToolCount: number;
-	softAutoToolsWarning: boolean;
 	isAdmin: boolean;
 	isUpdating: boolean;
 	onUpdateSinglePolicy: (
@@ -31,17 +27,8 @@ interface ConnectionToolPolicyListProps {
 	onBulkAction: (action: BulkToolPolicyActionDTO) => void;
 }
 
-const BULK_ACTIONS: { action: BulkToolPolicyActionDTO; label: string }[] = [
-	{ action: BulkToolPolicyActionDTO.auto_read_only, label: 'Auto read-only' },
-	{ action: BulkToolPolicyActionDTO.ask_all, label: 'Ask all' },
-	{ action: BulkToolPolicyActionDTO.disable_all, label: 'Disable all' },
-	{ action: BulkToolPolicyActionDTO.reset_defaults, label: 'Reset defaults' },
-];
-
 export default function ConnectionToolPolicyList({
 	tools,
-	autoToolCount,
-	softAutoToolsWarning,
 	isAdmin,
 	isUpdating,
 	onUpdateSinglePolicy,
@@ -49,7 +36,6 @@ export default function ConnectionToolPolicyList({
 }: ConnectionToolPolicyListProps): JSX.Element {
 	const [search, setSearch] = useState('');
 	const [policyFilter, setPolicyFilter] = useState<ToolPolicyFilter>('all');
-
 	const [page, setPage] = useState(1);
 
 	const filteredTools = useMemo(
@@ -62,19 +48,14 @@ export default function ConnectionToolPolicyList({
 		[filteredTools, page],
 	);
 	const columns = useMemo(
-		() => getToolPolicyColumns({ isAdmin, isUpdating, onUpdateSinglePolicy }),
-		[isAdmin, isUpdating, onUpdateSinglePolicy],
+		() => getToolPolicyColumns({ isAdmin, onUpdateSinglePolicy }),
+		[isAdmin, onUpdateSinglePolicy],
 	);
 
 	return (
 		<section className={styles.section} data-testid="connector-tools-section">
 			<div className={styles.header}>
-				<div className={styles.titleRow}>
-					<h4 className={styles.heading}>Tool approval policies</h4>
-					<Badge color="secondary" variant="outlined">
-						{autoToolCount} auto / {tools.length} total
-					</Badge>
-				</div>
+				<h4 className={styles.heading}>Tool approval policies</h4>
 				<p className={styles.caption}>
 					<strong>Auto</strong> runs without prompting, <strong>Ask</strong> requires
 					human approval in Noz chat before executing, and <strong>Off</strong> hides
@@ -82,49 +63,19 @@ export default function ConnectionToolPolicyList({
 				</p>
 			</div>
 
-			{softAutoToolsWarning && (
-				<Callout
-					color="warning"
-					size="sm"
-					icon={<TriangleAlert />}
-					testId="connector-tools-soft-warning"
-				>
-					<strong>More than 16 auto tools enabled.</strong> Keeping a large number of
-					external tools set to Auto increases prompt token overhead. Consider
-					setting rarely used tools to Ask or Off.
-				</Callout>
-			)}
-
-			{isAdmin && (
-				<div className={styles.bulkBar}>
-					{BULK_ACTIONS.map(({ action, label }) => (
-						<Button
-							key={action}
-							size="sm"
-							variant="outlined"
-							color="secondary"
-							disabled={isUpdating}
-							disabledTooltip="Updating tool policies"
-							testId={`bulk-policy-${action}`}
-							onClick={(): void => onBulkAction(action)}
-						>
-							{label}
-						</Button>
-					))}
-				</div>
-			)}
-
 			<div className={styles.filterBar}>
-				<Input
-					value={search}
-					placeholder="Filter tools by name or description..."
-					prefix={<Search size={13} />}
-					testId="connector-tools-search"
-					onChange={(e): void => {
-						setSearch(e.target.value);
-						setPage(1);
-					}}
-				/>
+				<div className={styles.searchField}>
+					<Input
+						value={search}
+						placeholder="Filter tools by name or description..."
+						prefix={<Search size={13} />}
+						testId="connector-tools-search"
+						onChange={(e): void => {
+							setSearch(e.target.value);
+							setPage(1);
+						}}
+					/>
+				</div>
 				<ToggleGroup
 					type="single"
 					variant="outlined"
@@ -157,6 +108,9 @@ export default function ConnectionToolPolicyList({
 						}
 					}}
 				/>
+				{isAdmin && (
+					<BulkPolicyMenu isUpdating={isUpdating} onBulkAction={onBulkAction} />
+				)}
 			</div>
 
 			{filteredTools.length === 0 ? (
@@ -171,6 +125,7 @@ export default function ConnectionToolPolicyList({
 					getRowTestId={(tool): string => `connector-tool-row-${tool.toolName}`}
 					testId="connector-tools-list"
 					disableVirtualScroll
+					tableScrollerProps={{ className: styles.tableScroller }}
 					pagination={{
 						total: filteredTools.length,
 						defaultLimit: TOOLS_PAGE_SIZE,

@@ -36,6 +36,12 @@ export const CONNECTOR_QUERY_KEYS = {
 		['ai-assistant', 'connectors', 'detail', connectionId] as const,
 };
 
+export const CONNECTOR_UPDATE_MUTATION_KEY = [
+	'ai-assistant',
+	'connectors',
+	'update',
+] as const;
+
 export function useConnectorCatalog(
 	enabled: boolean,
 ): UseQueryResult<CatalogListResponseDTO> {
@@ -117,6 +123,7 @@ export function useUpdateConnectorConnection(): UseMutationResult<
 		({ connectionId, body, configGeneration }: UpdateConnectionVariables) =>
 			updateConnectorConnection(connectionId, body, configGeneration),
 		{
+			mutationKey: CONNECTOR_UPDATE_MUTATION_KEY,
 			onSuccess: (updated) => {
 				queryClient.setQueryData(CONNECTOR_QUERY_KEYS.detail(updated.id), updated);
 				void queryClient.invalidateQueries(CONNECTOR_QUERY_KEYS.connectionsRoot);

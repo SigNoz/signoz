@@ -148,6 +148,20 @@ export default function ConnectionDetailDrawer({
 
 	const statusBadge = detail ? getStatusBadgeConfig(detail.status) : null;
 
+	const footerDelete =
+		detail && isAdmin ? (
+			<Button
+				size="md"
+				variant="link"
+				color="danger"
+				prefix={<Trash2 size={12} />}
+				testId="drawer-delete-button"
+				onClick={(): void => setIsDeleteOpen(true)}
+			>
+				Delete Connection
+			</Button>
+		) : null;
+
 	return (
 		<>
 			<Drawer
@@ -164,7 +178,8 @@ export default function ConnectionDetailDrawer({
 							)}`
 						: undefined
 				}
-				width="wide"
+				width="extra-wide"
+				footerSuffix={footerDelete}
 				testId="connector-detail-drawer"
 			>
 				{detailQuery.isLoading && (
@@ -254,8 +269,6 @@ export default function ConnectionDetailDrawer({
 
 						<ConnectionToolPolicyList
 							tools={detail.tools}
-							autoToolCount={detail.autoToolCount}
-							softAutoToolsWarning={detail.softAutoToolsWarning}
 							isAdmin={isAdmin}
 							isUpdating={updateMutation.isLoading}
 							onUpdateSinglePolicy={(
@@ -274,28 +287,6 @@ export default function ConnectionDetailDrawer({
 								);
 							}}
 						/>
-
-						{isAdmin && (
-							<section className={styles.dangerZone}>
-								<div className={styles.dangerCopy}>
-									<span className={styles.dangerTitle}>Delete connection</span>
-									<span className={styles.metaText}>
-										Permanently shreds encrypted credentials and removes this connector
-										from Noz.
-									</span>
-								</div>
-								<Button
-									size="sm"
-									variant="solid"
-									color="danger"
-									prefix={<Trash2 size={13} />}
-									testId="drawer-delete-button"
-									onClick={(): void => setIsDeleteOpen(true)}
-								>
-									Delete
-								</Button>
-							</section>
-						)}
 					</div>
 				)}
 			</Drawer>

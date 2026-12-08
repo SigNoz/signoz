@@ -1,5 +1,53 @@
+import {
+	BulkToolPolicyActionDTO,
+	ConnectorAuthModeDTO,
+} from 'api/ai-assistant/connectors.types';
+
 export const TOOLS_PAGE_SIZE = 10;
 
-export const CONNECTOR_DOCS_URLS: Record<string, string> = {
-	datadog: 'https://docs.datadoghq.com/mcp_server/setup/',
+export const BULK_POLICY_ACTIONS: {
+	action: BulkToolPolicyActionDTO;
+	label: string;
+	confirm?: { title: string; body: string; confirmText: string };
+}[] = [
+	{
+		action: BulkToolPolicyActionDTO.auto_read_only,
+		label: 'Auto-approve read tools',
+	},
+	{ action: BulkToolPolicyActionDTO.ask_all, label: 'Ask for every tool' },
+	{
+		action: BulkToolPolicyActionDTO.disable_all,
+		label: 'Disable all tools',
+		confirm: {
+			title: 'Disable all tools?',
+			body:
+				'Noz loses access to every tool on this connector until you turn them back on.',
+			confirmText: 'Disable all',
+		},
+	},
+	{
+		action: BulkToolPolicyActionDTO.reset_defaults,
+		label: 'Reset to defaults',
+		confirm: {
+			title: 'Reset tool policies?',
+			body: 'Every policy you changed goes back to its catalog default.',
+			confirmText: 'Reset',
+		},
+	},
+];
+
+export const CONNECTOR_CREDENTIAL_DOCS: Record<
+	string,
+	Partial<Record<ConnectorAuthModeDTO, { url: string; label: string }>>
+> = {
+	datadog: {
+		[ConnectorAuthModeDTO.api_app_key]: {
+			url: 'https://docs.datadoghq.com/account_management/api-app-keys/',
+			label: 'How to get Datadog API and application keys',
+		},
+		[ConnectorAuthModeDTO.bearer_token]: {
+			url: 'https://docs.datadoghq.com/account_management/personal-access-tokens/',
+			label: 'How to get a Datadog access token',
+		},
+	},
 };
