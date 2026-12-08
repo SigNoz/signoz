@@ -1,5 +1,5 @@
 import { extractOnlyMessageBody } from 'lib/logs/logBody';
-import { cloneDeep, get, isEmpty, isPlainObject } from 'lodash-es';
+import { cloneDeep, isEmpty, isPlainObject } from 'lodash-es';
 import { SuccessResponse, Warning } from 'types/api';
 import { MetricRangePayloadV3 } from 'types/api/metrics/getQueryRange';
 import {
@@ -282,6 +282,17 @@ function convertScalarWithFormatForWeb(
 	});
 }
 
+// The object's own keys win over a same-named attribute, so scope keeps its name and version.
+function liftAttributes(value: unknown): unknown {
+	if (!isPlainObject(value)) {
+		return value;
+	}
+	const { attributes, ...rest } = value as Record<string, unknown>;
+	return isPlainObject(attributes)
+		? { ...(attributes as Record<string, unknown>), ...rest }
+		: value;
+}
+
 /**
  * Converts V5 RawData to legacy format
  */
@@ -305,10 +316,12 @@ function convertRawData(
 				data.body = extractOnlyMessageBody(row.data.body);
 			}
 
-			// Audit rows nest resource keys under resource.attributes; lift them so resource is flat and FlatLogData flattens it.
-			const resourceAttributes = get(row.data, ['resource', 'attributes']);
-			if (isPlainObject(resourceAttributes)) {
-				data.resource = resourceAttributes;
+			// Audit rows nest resource and scope keys under `attributes`; lift them one level so FlatLogData flattens them.
+			if ('resource' in row.data) {
+				data.resource = liftAttributes(row.data.resource);
+			}
+			if ('scope' in row.data) {
+				data.scope = liftAttributes(row.data.scope);
 			}
 
 			return {

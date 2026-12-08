@@ -6,10 +6,10 @@ import {
 	type TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
+	defaultAuditLogsSelectedColumns,
 	defaultLogsSelectedColumns,
 	defaultTraceSelectedColumns,
 } from 'container/OptionsMenu/constants';
-import { AUDIT_FIELD_KEYS } from 'pages/AuditLogs/constants';
 
 /**
  * Reduce each column to the field-key DTO shape: the suggestions API and default
@@ -48,7 +48,7 @@ export function defaultColumnsForSignal(
 		source === TelemetrytypesSourceDTO.audit
 	) {
 		return sanitizeSelectFields(
-			AUDIT_FIELD_KEYS as TelemetrytypesTelemetryFieldKeyDTO[],
+			defaultAuditLogsSelectedColumns as TelemetrytypesTelemetryFieldKeyDTO[],
 		);
 	}
 	if (signal === TelemetrytypesSignalDTO.logs) {
