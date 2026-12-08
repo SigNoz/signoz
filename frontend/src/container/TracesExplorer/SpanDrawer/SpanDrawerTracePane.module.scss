@@ -2,7 +2,8 @@
 .pane {
 	flex-shrink: 0;
 	border-bottom: 1px solid var(--l2-border);
-	background: var(--l2-background);
+	// The drawer's own surface; --l2-background matches it in dark mode only.
+	background: var(--drawer-background-color, var(--drawer-background));
 }
 
 .toolbar {
@@ -15,8 +16,8 @@
 }
 
 .views {
-	// The trace views paint their own surfaces in --l1-background; the drawer is --l2.
-	--l1-background: var(--l2-background);
+	// The trace views paint their own surfaces in --l1-background.
+	--l1-background: var(--drawer-background-color, var(--drawer-background));
 }
 
 .viewStack {
