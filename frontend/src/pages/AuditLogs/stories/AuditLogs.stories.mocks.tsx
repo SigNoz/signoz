@@ -3,6 +3,8 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import setLocalStorageKey from 'api/browser/localstorage/set';
+import { LOCALSTORAGE } from 'constants/localStorage';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
@@ -20,6 +22,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import { dashboardsForUserResponse } from '@/storybook/msw/__story_mockdata__/dashboards';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	RESPONSE_STATES,
@@ -36,6 +39,9 @@ import {
 	auditLogsResponse,
 	auditQuickFiltersResponse,
 	auditSavedViewsResponse,
+	COLUMN_SETS,
+	type ColumnSet,
+	CUSTOM_AUDIT_COLUMNS,
 	OUTCOME_MIXES,
 	type OutcomeMix,
 	QUICK_FILTER_MAX,
@@ -60,6 +66,8 @@ const FONT_SIZES = [FontSize.SMALL, FontSize.MEDIUM, FontSize.LARGE] as const;
 
 /** The log a link points at, which is on the first page. */
 const LINKED_LOG_INDEX = 2;
+
+const EXPORT_DASHBOARDS = ['Security review', 'Access changes'];
 
 const auditQuery: Query = {
 	...initialQueriesMap.logs,
@@ -131,6 +139,13 @@ export const auditLogsMocks = defineStoryMocks({
 			options: FONT_SIZES,
 			value: FontSize.SMALL,
 		}),
+		columns: choiceControl<ColumnSet>('Columns', {
+			group: LIST,
+			description:
+				'The default columns, or a saved custom set with fields the defaults leave out.',
+			options: COLUMN_SETS,
+			value: 'default',
+		}),
 		filtersPanel: toggleControl('Filters panel', {
 			group: FILTERS,
 			description: 'The quick filters panel down the left of the page.',
@@ -200,18 +215,27 @@ export const auditLogsMocks = defineStoryMocks({
 			'http://localhost/api/v2/saved_views',
 			response.json(() => auditSavedViewsResponse(values.savedViews)),
 		),
+
+		rest.get(
+			'http://localhost/api/v2/users/me/dashboards',
+			response.json(() => dashboardsForUserResponse(EXPORT_DASHBOARDS)),
+		),
 	],
 	config: ({ linkedLog }) => ({
 		route: auditRoute(linkedLog),
 		reduxState: timeRangeState(),
 	}),
-	effect: ({ format, maxLines, fontSize, filtersPanel }) => {
-		useAuditLogsOptionsStore.setState({
-			format: format === 'raw' || format === 'list' ? format : 'table',
-			maxLines,
-			fontSize,
-			showQuickFilters: filtersPanel,
-		});
+	effect: ({ format, maxLines, fontSize, columns, filtersPanel }) => {
+		useAuditLogsOptionsStore.setState({ showQuickFilters: filtersPanel });
+		setLocalStorageKey(
+			LOCALSTORAGE.AUDIT_LOGS_LIST_OPTIONS,
+			JSON.stringify({
+				format: format === 'raw' || format === 'list' ? format : 'table',
+				maxLines,
+				fontSize,
+				...(columns === 'custom' && { selectColumns: CUSTOM_AUDIT_COLUMNS }),
+			}),
+		);
 	},
 });
 

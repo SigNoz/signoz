@@ -1,15 +1,14 @@
 import { useCallback, useMemo } from 'react';
 import { ArrowUp10, Minus } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
-import { TelemetrytypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import ListViewOrderBy from 'components/OrderBy/ListViewOrderBy';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { DataSource } from 'types/common/queryBuilder';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 
-import styles from './OrderBy.module.scss';
+import { AUDIT_FIELD_KEYS_CONFIG } from '../constants';
 
-const FIELD_KEYS_CONFIG = { source: TelemetrytypesSourceDTO.audit };
+import styles from './OrderBy.module.scss';
 
 export function OrderBy(): JSX.Element {
 	const { stagedQuery, currentQuery, redirectWithQueryBuilderData } =
@@ -45,7 +44,7 @@ export function OrderBy(): JSX.Element {
 					value={orderBy}
 					onChange={handleOrderChange}
 					dataSource={DataSource.LOGS}
-					fieldKeysConfig={FIELD_KEYS_CONFIG}
+					fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
 				/>
 			</div>
 		</div>
