@@ -37,6 +37,7 @@ describe('logsLoaderConfig', () => {
 		// Setup a mocked location object
 		mockedLocation = {
 			...originalWindowLocation,
+			pathname: ROUTES.LOGS_EXPLORER,
 			search: '',
 		};
 
@@ -154,8 +155,12 @@ describe('logsLoaderConfig', () => {
 		});
 	});
 
-	it('ignores the options of the audit logs page', async () => {
-		mockedLocation.pathname = ROUTES.AUDIT_LOGS;
+	it.each([
+		ROUTES.AUDIT_LOGS,
+		ROUTES.AI_OBSERVABILITY_EXPLORER,
+		ROUTES.TRACES_EXPLORER,
+	])('ignores the options of another page (%s)', async (pathname) => {
+		mockedLocation.pathname = pathname;
 		mockedLocation.search = `?options=${encodeURIComponent(
 			JSON.stringify({ selectColumns: mockLogsColumns }),
 		)}`;
