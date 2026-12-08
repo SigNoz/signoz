@@ -289,6 +289,27 @@ describe('usePanelEditorQuerySync', () => {
 			});
 		});
 
+		it('commits the active query when a query source changes (logs → audit)', () => {
+			const state = builderState({ currentQuery: withSource('a', 'logs') });
+			mockUseQueryBuilder.mockImplementation(() => state);
+			mockGetIsQueryModified.mockReturnValue(true);
+
+			const { setSpec, rerender } = setup();
+			setSpec.mockClear();
+
+			state.currentQuery = {
+				id: 'b',
+				queryType: 'builder',
+				builder: { queryData: [{ dataSource: 'logs', source: 'audit' }] },
+			} as unknown as Query;
+			rerender();
+
+			expect(setSpec).toHaveBeenCalledWith({
+				...makeDraft().spec,
+				queries: CONVERTED_QUERIES,
+			});
+		});
+
 		it('does not commit when the datasource is unchanged', () => {
 			const state = builderState({ currentQuery: withSource('a', 'logs') });
 			mockUseQueryBuilder.mockImplementation(() => state);
