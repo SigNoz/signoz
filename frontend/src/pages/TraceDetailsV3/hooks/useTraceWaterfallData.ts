@@ -6,7 +6,11 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import useGetTraceV4 from 'hooks/trace/useGetTraceV4';
+import { useQueryClient } from 'react-query';
+import useGetTraceV4, {
+	findCompleteWaterfallParams,
+} from 'hooks/trace/useGetTraceV4';
+import { useTraceQueryStaleTime } from 'hooks/trace/useTraceQueryStaleTime';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import { setTraceStoreAvailableColorByFields } from '../stores/traceStore';
@@ -60,9 +64,30 @@ export function useTraceWaterfallData(
 
 	const selectedSpanId = urlSpanId || undefined;
 
+	// A complete waterfall answers every selected span, so a cached one is
+	// reused whichever span it was fetched for. Not for a trace that may still be
+	// ingesting: it refetches, and once grown past the limit it comes back windowed.
+	const queryClient = useQueryClient();
+	const isCacheReusable = useTraceQueryStaleTime(traceId) > 0;
+	const [cachedParamsOnMount] = useState(() =>
+		isCacheReusable
+			? findCompleteWaterfallParams(queryClient, traceId)
+			: undefined,
+	);
+
 	const allSpansRef = useRef<SpanV3[]>([]);
 	const deepLinkResolvedRef = useRef(false);
-	const fullDataLoadedRef = useRef(false);
+	const fullDataLoadedRef = useRef(!!cachedParamsOnMount);
+
+	// Once all spans are loaded (frontend mode) or found in the cache, freeze query
+	// params so subsequent interestedSpanId changes don't trigger unnecessary refetches.
+	const frozenParamsRef = useRef(
+		cachedParamsOnMount ?? {
+			selectedSpanId: interestedSpanId.spanId,
+			isSelectedSpanIDUnCollapsed: interestedSpanId.isUncollapsed,
+			uncollapsedSpans: uncollapsedNodes,
+		},
+	);
 
 	// Hosts stay mounted across traces; each trace starts from scratch. The trace id is
 	// state, not a ref, so a render React throws away resets again on its retry.
@@ -71,7 +96,13 @@ export function useTraceWaterfallData(
 		setResetTraceId(traceId);
 		allSpansRef.current = [];
 		deepLinkResolvedRef.current = false;
-		fullDataLoadedRef.current = false;
+		const cachedParams = isCacheReusable
+			? findCompleteWaterfallParams(queryClient, traceId)
+			: undefined;
+		fullDataLoadedRef.current = !!cachedParams;
+		if (cachedParams) {
+			frozenParamsRef.current = cachedParams;
+		}
 		setInterestedSpanId({
 			spanId: urlSpanId || '',
 			isUncollapsed: urlSpanId !== '',
@@ -94,14 +125,6 @@ export function useTraceWaterfallData(
 		}
 		setInterestedSpanId({ spanId: urlSpanId, isUncollapsed: true });
 	}, [urlSpanId]);
-
-	// Once all spans are loaded (frontend mode), freeze query params so
-	// subsequent interestedSpanId changes don't trigger unnecessary refetches.
-	const frozenParamsRef = useRef({
-		selectedSpanId: interestedSpanId.spanId,
-		isSelectedSpanIDUnCollapsed: interestedSpanId.isUncollapsed,
-		uncollapsedSpans: uncollapsedNodes,
-	});
 
 	const queryParams = fullDataLoadedRef.current
 		? frozenParamsRef.current
