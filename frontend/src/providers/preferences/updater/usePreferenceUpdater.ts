@@ -13,7 +13,12 @@ import getAiObservabilityUpdaterConfig from '../configs/aiObservabilityUpdaterCo
 import getAuditLogsUpdaterConfig from '../configs/auditLogsUpdaterConfig';
 import getLogsUpdaterConfig from '../configs/logsUpdaterConfig';
 import getTracesUpdaterConfig from '../configs/tracesUpdaterConfig';
-import { FormattingOptions, Preferences, PreferenceSourcePage } from '../types';
+import {
+	FormattingOptions,
+	PreferenceMode,
+	Preferences,
+	PreferenceSourcePage,
+} from '../types';
 
 const getUpdaterConfig = (
 	preferences: Preferences | null,
@@ -25,10 +30,13 @@ const getUpdaterConfig = (
 	{
 		updateColumns: (
 			newColumns: TelemetryFieldKey[],
-			mode: string,
+			mode: PreferenceMode,
 			panelType?: PANEL_TYPES,
 		) => void;
-		updateFormatting: (newFormatting: FormattingOptions, mode: string) => void;
+		updateFormatting: (
+			newFormatting: FormattingOptions,
+			mode: PreferenceMode,
+		) => void;
 	}
 > => ({
 	[SavedviewtypesSourceDTO.logs]: getLogsUpdaterConfig(
@@ -62,7 +70,7 @@ export function usePreferenceUpdater({
 }: {
 	sourcePage: PreferenceSourcePage;
 	panelType?: PANEL_TYPES;
-	mode: string;
+	mode: PreferenceMode;
 	preferences: Preferences | null;
 	setReSync: Dispatch<SetStateAction<boolean>>;
 	setSavedViewPreferences: Dispatch<SetStateAction<Preferences | null>>;

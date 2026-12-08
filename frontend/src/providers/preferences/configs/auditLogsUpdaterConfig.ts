@@ -17,10 +17,16 @@ const getAuditLogsUpdaterConfig = (
 	redirectWithOptionsData: (options: OptionsQuery) => void,
 	setSavedViewPreferences: Dispatch<SetStateAction<Preferences | null>>,
 ): {
-	updateColumns: (newColumns: TelemetryFieldKey[], mode: string) => void;
-	updateFormatting: (newFormatting: FormattingOptions, mode: string) => void;
+	updateColumns: (newColumns: TelemetryFieldKey[], mode: PreferenceMode) => void;
+	updateFormatting: (
+		newFormatting: FormattingOptions,
+		mode: PreferenceMode,
+	) => void;
 } => ({
-	updateColumns: (newColumns: TelemetryFieldKey[], mode: string): void => {
+	updateColumns: (
+		newColumns: TelemetryFieldKey[],
+		mode: PreferenceMode,
+	): void => {
 		const guardedColumns = ensureAuditLogsRequiredColumns(newColumns);
 		if (mode === PreferenceMode.SAVED_VIEW) {
 			setSavedViewPreferences((prev) => {
@@ -56,7 +62,10 @@ const getAuditLogsUpdaterConfig = (
 			);
 		}
 	},
-	updateFormatting: (newFormatting: FormattingOptions, mode: string): void => {
+	updateFormatting: (
+		newFormatting: FormattingOptions,
+		mode: PreferenceMode,
+	): void => {
 		if (mode === PreferenceMode.SAVED_VIEW) {
 			setSavedViewPreferences((prev) => {
 				if (!prev) {
