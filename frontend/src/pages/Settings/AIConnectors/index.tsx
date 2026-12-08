@@ -3,16 +3,17 @@ import { CircleAlert, Info } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import { toast } from '@signozhq/ui/toast';
+import { Typography } from '@signozhq/ui/typography';
 import type {
 	CatalogEntryDTO,
 	ConnectionDetailDTO,
 } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
-import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useAppContext } from 'providers/App/App';
 import { USER_ROLES } from 'types/roles';
 
 import AIConnectorsHeader from './components/AIConnectorsHeader/AIConnectorsHeader';
+import AIConnectorsSectionHeader from './components/AIConnectorsSectionHeader/AIConnectorsSectionHeader';
 import ConnectConnectorDialog from './components/ConnectConnectorDialog/ConnectConnectorDialog';
 import ConnectionDetailDrawer from './components/ConnectionDetailDrawer/ConnectionDetailDrawer';
 import ConnectionRowCard from './components/ConnectionRowCard/ConnectionRowCard';
@@ -24,23 +25,22 @@ import {
 	useRefreshConnectorConnection,
 	useTestConnectorConnection,
 } from './hooks/useConnectors';
+import { useSelectedConnection } from './hooks/useSelectedConnection';
 import { isConnectorsDisabledError } from './utils';
 import styles from './AIConnectors.module.scss';
 
 export default function AIConnectors(): JSX.Element {
 	const { user } = useAppContext();
 	const isAdmin = user.role === USER_ROLES.ADMIN;
-	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
-	const catalogQuery = useConnectorCatalog(isAIAssistantEnabled);
-	const connectionsQuery = useConnectorConnections(isAIAssistantEnabled);
+	const catalogQuery = useConnectorCatalog();
+	const connectionsQuery = useConnectorConnections();
 	const testMutation = useTestConnectorConnection();
 	const refreshMutation = useRefreshConnectorConnection();
 
 	const [connectEntry, setConnectEntry] = useState<CatalogEntryDTO | null>(null);
-	const [selectedConnectionId, setSelectedConnectionId] = useState<
-		string | null
-	>(null);
+	const { connectionId, openConnection, closeConnection } =
+		useSelectedConnection();
 	const [testingId, setTestingId] = useState<string | null>(null);
 	const [refreshingId, setRefreshingId] = useState<string | null>(null);
 
@@ -107,25 +107,8 @@ export default function AIConnectors(): JSX.Element {
 
 	const handleCreated = (created: ConnectionDetailDTO): void => {
 		setConnectEntry(null);
-		setSelectedConnectionId(created.id);
+		openConnection(created.id);
 	};
-
-	if (!isAIAssistantEnabled) {
-		return (
-			<div className={styles.container} data-testid="noz-connectors-settings">
-				<AIConnectorsHeader />
-				<Callout
-					color="info"
-					size="sm"
-					icon={<Info />}
-					testId="noz-connectors-assistant-disabled"
-				>
-					<strong>Noz AI Assistant is not enabled.</strong> Enable the SigNoz AI
-					Assistant for this workspace to manage external MCP connectors.
-				</Callout>
-			</div>
-		);
-	}
 
 	const connectorsDisabled =
 		isConnectorsDisabledError(catalogQuery.error) ||
@@ -133,17 +116,26 @@ export default function AIConnectors(): JSX.Element {
 
 	if (connectorsDisabled) {
 		return (
-			<div className={styles.container} data-testid="noz-connectors-settings">
+			<div className={styles.container} data-testid="ai-connectors-settings">
 				<AIConnectorsHeader />
 				<Callout
 					color="info"
 					size="sm"
 					icon={<Info />}
-					testId="noz-connectors-feature-disabled"
+					testId="ai-connectors-feature-disabled"
 				>
-					<strong>External MCP connectors are disabled.</strong> External connectors
-					are currently turned off for this workspace. Contact your workspace
-					administrator to enable them.
+					<Typography
+						as="span"
+						variant="paragraph"
+						size="base"
+						weight="bold"
+						color="inherit"
+						textOverflow="wrap"
+					>
+						External MCP connectors are disabled.
+					</Typography>{' '}
+					External connectors are currently turned off for this workspace. Contact
+					your workspace administrator to enable them.
 				</Callout>
 			</div>
 		);
@@ -153,7 +145,7 @@ export default function AIConnectors(): JSX.Element {
 	const loadError = catalogQuery.error ?? connectionsQuery.error;
 
 	return (
-		<div className={styles.container} data-testid="noz-connectors-settings">
+		<div className={styles.container} data-testid="ai-connectors-settings">
 			<AIConnectorsHeader />
 
 			{!isAdmin && (
@@ -161,11 +153,20 @@ export default function AIConnectors(): JSX.Element {
 					color="info"
 					size="sm"
 					icon={<Info />}
-					testId="noz-connectors-readonly-callout"
+					testId="ai-connectors-readonly-callout"
 				>
-					<strong>Read-only access.</strong> Only workspace admins can connect,
-					rotate credentials, or change tool approval policies for external
-					connectors.
+					<Typography
+						as="span"
+						variant="paragraph"
+						size="base"
+						weight="bold"
+						color="inherit"
+						textOverflow="wrap"
+					>
+						Read-only access.
+					</Typography>{' '}
+					Only workspace admins can connect, rotate credentials, or change tool
+					approval policies for external connectors.
 				</Callout>
 			)}
 
@@ -174,9 +175,18 @@ export default function AIConnectors(): JSX.Element {
 					color="danger"
 					size="sm"
 					icon={<CircleAlert />}
-					testId="noz-connectors-error-callout"
+					testId="ai-connectors-error-callout"
 				>
-					<strong>Unable to load connectors:</strong>{' '}
+					<Typography
+						as="span"
+						variant="paragraph"
+						size="base"
+						weight="bold"
+						color="inherit"
+						textOverflow="wrap"
+					>
+						Unable to load connectors:
+					</Typography>{' '}
 					{
 						resolveAssistantError(
 							loadError,
@@ -187,25 +197,31 @@ export default function AIConnectors(): JSX.Element {
 			)}
 
 			{isLoading ? (
-				<div className={styles.skeletonStack} data-testid="noz-connectors-loading">
+				<div className={styles.skeletonStack} data-testid="ai-connectors-loading">
 					<Skeleton active paragraph={{ rows: 3 }} />
 					<Skeleton active paragraph={{ rows: 3 }} />
 				</div>
 			) : (
 				<>
 					<section className={styles.section}>
-						<div className={styles.sectionHeader}>
-							<h2 className={styles.sectionTitle}>Connected</h2>
-							<span className={styles.sectionCount}>{connections.length}</span>
-						</div>
+						<AIConnectorsSectionHeader title="Connected" count={connections.length} />
 
 						{connections.length === 0 ? (
-							<div className={styles.emptyCard} data-testid="noz-connectors-empty">
-								{`No external MCP connectors are configured for this organisation yet. ${
-									isAdmin
-										? 'Select a provider below to connect one.'
-										: 'Ask a workspace admin to connect one.'
-								}`}
+							<div className={styles.emptyCard} data-testid="ai-connectors-empty">
+								<Typography
+									as="p"
+									variant="paragraph"
+									size="base"
+									weight="regular"
+									color="secondary"
+									textOverflow="wrap"
+								>
+									{`No external MCP connectors are configured for this organisation yet. ${
+										isAdmin
+											? 'Select a provider below to connect one.'
+											: 'Ask a workspace admin to connect one.'
+									}`}
+								</Typography>
 							</div>
 						) : (
 							<div className={styles.connectionList}>
@@ -217,7 +233,7 @@ export default function AIConnectors(): JSX.Element {
 										isAdmin={isAdmin}
 										isTesting={testingId === conn.id}
 										isRefreshing={refreshingId === conn.id}
-										onManage={setSelectedConnectionId}
+										onManage={openConnection}
 										onTest={(id): void => {
 											void handleTestRow(id);
 										}}
@@ -231,10 +247,10 @@ export default function AIConnectors(): JSX.Element {
 					</section>
 
 					<section className={styles.section}>
-						<div className={styles.sectionHeader}>
-							<h2 className={styles.sectionTitle}>Available connectors</h2>
-							<span className={styles.sectionCount}>{catalogItems.length}</span>
-						</div>
+						<AIConnectorsSectionHeader
+							title="Available connectors"
+							count={catalogItems.length}
+						/>
 
 						<div className={styles.catalogGrid}>
 							{catalogItems.map((entry) => (
@@ -252,17 +268,20 @@ export default function AIConnectors(): JSX.Element {
 				</>
 			)}
 
-			<ConnectConnectorDialog
-				entry={connectEntry}
-				onClose={(): void => setConnectEntry(null)}
-				onCreated={handleCreated}
-			/>
+			{connectEntry && (
+				<ConnectConnectorDialog
+					key={connectEntry.connectorKey}
+					entry={connectEntry}
+					onClose={(): void => setConnectEntry(null)}
+					onCreated={handleCreated}
+				/>
+			)}
 
 			<ConnectionDetailDrawer
-				connectionId={selectedConnectionId}
+				connectionId={connectionId}
 				catalogByKey={catalogByKey}
 				isAdmin={isAdmin}
-				onClose={(): void => setSelectedConnectionId(null)}
+				onClose={closeConnection}
 			/>
 		</div>
 	);

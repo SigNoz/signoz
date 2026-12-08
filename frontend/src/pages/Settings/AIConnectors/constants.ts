@@ -1,9 +1,24 @@
 import {
 	BulkToolPolicyActionDTO,
 	ConnectorAuthModeDTO,
+	ConnectorToolPolicyDTO,
 } from 'api/ai-assistant/connectors.types';
 
 export const TOOLS_PAGE_SIZE = 10;
+
+export const AI_CONNECTORS_PARAMS = {
+	CONNECTION: 'connection',
+	TOOL_SEARCH: 'toolSearch',
+	TOOL_POLICY: 'toolPolicy',
+	TOOL_PAGE: 'toolPage',
+} as const;
+
+export const TOOL_POLICY_FILTERS = [
+	'all',
+	ConnectorToolPolicyDTO.auto,
+	ConnectorToolPolicyDTO.ask,
+	ConnectorToolPolicyDTO.off,
+] as const;
 
 export const CONNECTOR_REQUEST_EVENT = 'AI Assistant: Connector requested';
 

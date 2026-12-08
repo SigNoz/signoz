@@ -200,7 +200,7 @@ function SettingsPage(): JSX.Element {
 			updatedItems = updatedItems.map((item) => ({
 				...item,
 				isEnabled:
-					item.key === ROUTES.NOZ_CONNECTORS ? isAIAssistantEnabled : item.isEnabled,
+					item.key === ROUTES.AI_CONNECTORS ? isAIAssistantEnabled : item.isEnabled,
 			}));
 
 			return updatedItems;

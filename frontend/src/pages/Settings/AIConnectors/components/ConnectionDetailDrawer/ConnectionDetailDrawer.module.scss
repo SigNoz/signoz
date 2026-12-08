@@ -29,16 +29,3 @@
 	align-items: center;
 	gap: var(--spacing-3);
 }
-
-.metaText {
-	margin: 0;
-	color: var(--l3-foreground);
-}
-
-.dialogFooter {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: var(--spacing-3);
-	width: 100%;
-}

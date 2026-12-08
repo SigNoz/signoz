@@ -1,6 +1,7 @@
 import { Plus } from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
+import { Typography } from '@signozhq/ui/typography';
 import type { CatalogEntryDTO } from 'api/ai-assistant/connectors.types';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
@@ -30,10 +31,26 @@ export default function ConnectorCatalogCard({
 						<ConnectorLogo iconKey={entry.iconKey} size={28} />
 					</div>
 					<div className={styles.titleBlock}>
-						<h3 className={styles.title}>{entry.displayName}</h3>
-						<span className={styles.slugHint}>
+						<Typography
+							as="h3"
+							variant="label"
+							size="medium"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
+							{entry.displayName}
+						</Typography>
+						<Typography
+							as="span"
+							variant="code"
+							size="base"
+							weight="regular"
+							color="tertiary"
+							textOverflow="visible"
+						>
 							mcp__{entry.defaultNamespaceSlug}__*
-						</span>
+						</Typography>
 					</div>
 				</div>
 				{connectedCount > 0 && (
@@ -43,7 +60,16 @@ export default function ConnectorCatalogCard({
 				)}
 			</div>
 
-			<p className={styles.description}>{entry.description}</p>
+			<Typography
+				as="p"
+				variant="paragraph"
+				size="base"
+				weight="regular"
+				color="secondary"
+				textOverflow="wrap"
+			>
+				{entry.description}
+			</Typography>
 
 			<div className={styles.footer}>
 				<div className={styles.meta}>

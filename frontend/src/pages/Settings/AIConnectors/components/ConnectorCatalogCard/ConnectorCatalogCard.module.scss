@@ -26,8 +26,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 48px;
-	height: 48px;
+	width: var(--spacing-24);
+	height: var(--spacing-24);
 	flex-shrink: 0;
 	border-radius: var(--radius-2);
 	border: 1px solid var(--l2-border);
@@ -39,25 +39,6 @@
 	flex-direction: column;
 	gap: var(--spacing-1);
 	min-width: 0;
-}
-
-.title {
-	margin: 0;
-	font-size: var(--label-medium-500-font-size);
-	font-weight: var(--label-medium-500-font-weight);
-	color: var(--l1-foreground);
-}
-
-.slugHint {
-	font-family: var(--code-base-400-font-family);
-	color: var(--l3-foreground);
-}
-
-.description {
-	margin: 0;
-	font-size: var(--paragraph-base-400-font-size);
-	color: var(--l2-foreground);
-	line-height: var(--paragraph-base-400-line-height);
 }
 
 .footer {

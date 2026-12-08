@@ -28,8 +28,8 @@
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	width: 34px;
-	height: 34px;
+	width: var(--spacing-16);
+	height: var(--spacing-16);
 	flex-shrink: 0;
 	border-radius: var(--radius-2);
 	border: 1px solid var(--l2-border);
@@ -50,28 +50,11 @@
 	flex-wrap: wrap;
 }
 
-.title {
-	margin: 0;
-	font-size: var(--label-medium-500-font-size);
-	font-weight: var(--label-medium-500-font-weight);
-	color: var(--l1-foreground);
-}
-
 .subLine {
 	display: flex;
 	align-items: center;
 	gap: var(--spacing-2);
 	flex-wrap: wrap;
-	color: var(--l3-foreground);
-}
-
-.namespace {
-	font-family: var(--code-base-400-font-family);
-	color: var(--l2-foreground);
-}
-
-.separator {
-	color: var(--l3-foreground);
 }
 
 .actions {

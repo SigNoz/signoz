@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Search } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
+import { Typography } from '@signozhq/ui/typography';
 import TanStackTable from 'components/TanStackTableView';
 import {
 	type BulkToolPolicyActionDTO,
@@ -10,8 +11,12 @@ import {
 } from 'api/ai-assistant/connectors.types';
 
 import BulkPolicyMenu from './components/BulkPolicyMenu/BulkPolicyMenu';
+import { useToolPolicyListParams } from './hooks/useToolPolicyListParams';
 import { getToolPolicyColumns } from './toolPolicyColumns';
-import { TOOLS_PAGE_SIZE } from 'pages/Settings/AIConnectors/constants';
+import {
+	AI_CONNECTORS_PARAMS,
+	TOOLS_PAGE_SIZE,
+} from 'pages/Settings/AIConnectors/constants';
 import type { ToolPolicyFilter } from 'pages/Settings/AIConnectors/types';
 import { filterConnectorTools } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionToolPolicyList.module.scss';
@@ -34,9 +39,8 @@ export default function ConnectionToolPolicyList({
 	onUpdateSinglePolicy,
 	onBulkAction,
 }: ConnectionToolPolicyListProps): JSX.Element {
-	const [search, setSearch] = useState('');
-	const [policyFilter, setPolicyFilter] = useState<ToolPolicyFilter>('all');
-	const [page, setPage] = useState(1);
+	const { search, policyFilter, page, setSearch, setPolicyFilter } =
+		useToolPolicyListParams();
 
 	const filteredTools = useMemo(
 		() => filterConnectorTools(tools, search, policyFilter),
@@ -55,12 +59,58 @@ export default function ConnectionToolPolicyList({
 	return (
 		<section className={styles.section} data-testid="connector-tools-section">
 			<div className={styles.header}>
-				<h4 className={styles.heading}>Tool approval policies</h4>
-				<p className={styles.caption}>
-					<strong>Auto</strong> runs without prompting, <strong>Ask</strong> requires
-					human approval in Noz chat before executing, and <strong>Off</strong> hides
-					the tool from Noz.
-				</p>
+				<Typography
+					as="h4"
+					variant="label"
+					size="medium"
+					weight="medium"
+					color="main"
+					textOverflow="wrap"
+				>
+					Tool approval policies
+				</Typography>
+				<Typography
+					as="p"
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="tertiary"
+					textOverflow="wrap"
+				>
+					<Typography
+						as="span"
+						variant="paragraph"
+						size="base"
+						weight="bold"
+						color="inherit"
+						textOverflow="wrap"
+					>
+						Auto
+					</Typography>{' '}
+					runs without prompting,{' '}
+					<Typography
+						as="span"
+						variant="paragraph"
+						size="base"
+						weight="bold"
+						color="inherit"
+						textOverflow="wrap"
+					>
+						Ask
+					</Typography>{' '}
+					requires human approval in Noz chat before executing, and{' '}
+					<Typography
+						as="span"
+						variant="paragraph"
+						size="base"
+						weight="bold"
+						color="inherit"
+						textOverflow="wrap"
+					>
+						Off
+					</Typography>{' '}
+					hides the tool from Noz.
+				</Typography>
 			</div>
 
 			<div className={styles.filterBar}>
@@ -70,10 +120,7 @@ export default function ConnectionToolPolicyList({
 						placeholder="Filter tools by name or description..."
 						prefix={<Search size={13} />}
 						testId="connector-tools-search"
-						onChange={(e): void => {
-							setSearch(e.target.value);
-							setPage(1);
-						}}
+						onChange={(e): void => setSearch(e.target.value)}
 					/>
 				</div>
 				<ToggleGroup
@@ -104,7 +151,6 @@ export default function ConnectionToolPolicyList({
 					onChange={(next): void => {
 						if (next) {
 							setPolicyFilter(next as ToolPolicyFilter);
-							setPage(1);
 						}
 					}}
 				/>
@@ -114,11 +160,21 @@ export default function ConnectionToolPolicyList({
 			</div>
 
 			{filteredTools.length === 0 ? (
-				<p className={styles.empty}>No tools match the current filter.</p>
+				<div className={styles.empty}>
+					<Typography
+						as="p"
+						align="center"
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="tertiary"
+						textOverflow="wrap"
+					>
+						No tools match the current filter.
+					</Typography>
+				</div>
 			) : (
 				<TanStackTable<ConnectorToolSummaryDTO>
-					// Remounting on a new filter takes the table back to its first page.
-					key={`${search}|${policyFilter}`}
 					data={pagedTools}
 					columns={columns}
 					getRowKey={(tool): string => tool.toolName}
@@ -126,13 +182,13 @@ export default function ConnectionToolPolicyList({
 					testId="connector-tools-list"
 					disableVirtualScroll
 					tableScrollerProps={{ className: styles.tableScroller }}
+					enableQueryParams={{ page: AI_CONNECTORS_PARAMS.TOOL_PAGE }}
 					pagination={{
 						total: filteredTools.length,
 						defaultLimit: TOOLS_PAGE_SIZE,
 						showPageSize: false,
 						showTotalCount: true,
 						totalCountLabel: 'tools',
-						onPageChange: setPage,
 					}}
 				/>
 			)}

@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { toast } from '@signozhq/ui/toast';
 import {
 	ConnectorErrorCodeDTO,
@@ -42,30 +43,35 @@ export function useConnectionDetailActions(
 
 	const detail = detailQuery.data;
 
-	const runUpdate = async (
-		body: UpdateConnectionRequestDTO,
-		successMessage: string,
-	): Promise<boolean> => {
-		if (!detail) {
-			return false;
-		}
-		try {
-			await updateMutation.mutateAsync({
-				connectionId: detail.id,
-				body,
-				configGeneration: detail.configGeneration,
-			});
-			toast.success(successMessage);
-			return true;
-		} catch (err) {
-			const resolved = resolveAssistantError(err, 'Failed to update connector.');
-			toast.danger(resolved.message, { action: { label: 'Dismiss' } });
-			if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
-				void detailQuery.refetch();
+	const { mutateAsync: updateConnection } = updateMutation;
+	const { refetch: refetchDetail } = detailQuery;
+	const runUpdate = useCallback(
+		async (
+			body: UpdateConnectionRequestDTO,
+			successMessage: string,
+		): Promise<boolean> => {
+			if (!detail) {
+				return false;
 			}
-			return false;
-		}
-	};
+			try {
+				await updateConnection({
+					connectionId: detail.id,
+					body,
+					configGeneration: detail.configGeneration,
+				});
+				toast.success(successMessage);
+				return true;
+			} catch (err) {
+				const resolved = resolveAssistantError(err, 'Failed to update connector.');
+				toast.danger(resolved.message, { action: { label: 'Dismiss' } });
+				if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
+					void refetchDetail();
+				}
+				return false;
+			}
+		},
+		[detail, updateConnection, refetchDetail],
+	);
 
 	const handleTest = async (): Promise<void> => {
 		if (!detail) {

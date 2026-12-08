@@ -21,18 +21,6 @@
 	gap: var(--spacing-3);
 }
 
-.cardTitle {
-	margin: 0;
-	font-size: var(--label-medium-500-font-size);
-	font-weight: var(--label-medium-500-font-weight);
-	color: var(--l1-foreground);
-}
-
-.metaText {
-	margin: 0;
-	color: var(--l3-foreground);
-}
-
 .credentialList {
 	display: flex;
 	flex-direction: column;
@@ -50,15 +38,6 @@
 	border: 1px solid var(--l2-border);
 }
 
-.credentialKey {
-	color: var(--l2-foreground);
-}
-
-.credentialValue {
-	font-family: var(--code-base-400-font-family);
-	color: var(--l1-foreground);
-}
-
 .switchRow {
 	display: flex;
 	align-items: center;
@@ -70,10 +49,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-1);
-}
-
-.switchLabel {
-	color: var(--l1-foreground);
 }
 
 .noteRow {

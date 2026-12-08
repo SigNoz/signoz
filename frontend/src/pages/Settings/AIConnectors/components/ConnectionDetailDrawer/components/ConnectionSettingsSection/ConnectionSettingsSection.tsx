@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Switch } from '@signozhq/ui/switch';
+import { Typography } from '@signozhq/ui/typography';
 import type {
 	CatalogEntryDTO,
 	ConnectionDetailDTO,
@@ -35,21 +36,33 @@ export default function ConnectionSettingsSection({
 		detail.routingNote ?? '',
 	);
 
-	useEffect(() => {
-		setRoutingNoteDraft(detail.routingNote ?? '');
-	}, [detail.id, detail.routingNote]);
-
 	const routingNoteDirty = routingNoteDraft !== (detail.routingNote ?? '');
-	const maskedEntries = Object.entries(detail.maskedCredentials ?? {});
+	const maskedEntries = Object.entries(detail.maskedCredentials);
 
 	return (
 		<div className={styles.stack}>
 			<section className={styles.card}>
 				<div className={styles.cardHeader}>
-					<h4 className={styles.cardTitle}>Credentials</h4>
-					<span className={styles.metaText}>
+					<Typography
+						as="h4"
+						variant="label"
+						size="medium"
+						weight="medium"
+						color="main"
+						textOverflow="wrap"
+					>
+						Credentials
+					</Typography>
+					<Typography
+						as="span"
+						variant="label"
+						size="base"
+						weight="regular"
+						color="tertiary"
+						textOverflow="visible"
+					>
 						{getAuthModeLabel(detail.authMode)}
-					</span>
+					</Typography>
 				</div>
 
 				{maskedEntries.length > 0 && (
@@ -60,8 +73,26 @@ export default function ConnectionSettingsSection({
 								className={styles.credentialRow}
 								data-testid={`masked-cred-${key}`}
 							>
-								<span className={styles.credentialKey}>{key}</span>
-								<code className={styles.credentialValue}>{maskedValue}</code>
+								<Typography
+									as="span"
+									variant="label"
+									size="base"
+									weight="regular"
+									color="secondary"
+									textOverflow="visible"
+								>
+									{key}
+								</Typography>
+								<Typography
+									as="code"
+									variant="code"
+									size="base"
+									weight="regular"
+									color="main"
+									textOverflow="visible"
+								>
+									{maskedValue}
+								</Typography>
 							</div>
 						))}
 					</div>
@@ -83,14 +114,39 @@ export default function ConnectionSettingsSection({
 			</section>
 
 			<section className={styles.card}>
-				<h4 className={styles.cardTitle}>Settings</h4>
+				<Typography
+					as="h4"
+					variant="label"
+					size="medium"
+					weight="medium"
+					color="main"
+					textOverflow="wrap"
+				>
+					Settings
+				</Typography>
 
 				<div className={styles.switchRow}>
 					<div className={styles.switchCopy}>
-						<span className={styles.switchLabel}>Connector enabled</span>
-						<span className={styles.metaText}>
+						<Typography
+							as="span"
+							variant="label"
+							size="base"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
+							Connector enabled
+						</Typography>
+						<Typography
+							as="span"
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="tertiary"
+							textOverflow="wrap"
+						>
 							Pause without deleting credentials or tool policies.
-						</span>
+						</Typography>
 					</div>
 					<Switch
 						color="primary"
@@ -115,10 +171,26 @@ export default function ConnectionSettingsSection({
 
 				<div className={styles.switchRow}>
 					<div className={styles.switchCopy}>
-						<span className={styles.switchLabel}>Expose MCP resources</span>
-						<span className={styles.metaText}>
+						<Typography
+							as="span"
+							variant="label"
+							size="base"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
+							Expose MCP resources
+						</Typography>
+						<Typography
+							as="span"
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="tertiary"
+							textOverflow="wrap"
+						>
 							{detail.resourceCount} discovered resources available to Noz.
-						</span>
+						</Typography>
 					</div>
 					<Switch
 						color="primary"
@@ -142,9 +214,17 @@ export default function ConnectionSettingsSection({
 				</div>
 
 				<div className={styles.noteRow}>
-					<label className={styles.switchLabel} htmlFor="drawer-routing-note">
+					<Typography
+						as="label"
+						htmlFor="drawer-routing-note"
+						variant="label"
+						size="base"
+						weight="medium"
+						color="main"
+						textOverflow="wrap"
+					>
 						Routing note for Noz
-					</label>
+					</Typography>
 					<div className={styles.noteControls}>
 						<Input
 							id="drawer-routing-note"

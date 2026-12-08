@@ -1,23 +1,24 @@
 import { CircleAlert } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Dialog } from '@signozhq/ui/dialog';
 import { Input } from '@signozhq/ui/input';
 import { Select } from '@signozhq/ui/select';
 import { Switch } from '@signozhq/ui/switch';
+import { Typography } from '@signozhq/ui/typography';
 import type {
 	CatalogEntryDTO,
 	ConnectionDetailDTO,
 } from 'api/ai-assistant/connectors.types';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
+import ConnectConnectorDialogFooter from './components/ConnectConnectorDialogFooter/ConnectConnectorDialogFooter';
 import CredentialFieldsSection from 'pages/Settings/AIConnectors/components/CredentialFieldsSection/CredentialFieldsSection';
 import { CONNECTOR_CREDENTIAL_DOCS } from 'pages/Settings/AIConnectors/constants';
 import { useConnectConnectorForm } from './hooks/useConnectConnectorForm';
 import styles from './ConnectConnectorDialog.module.scss';
 
 interface ConnectConnectorDialogProps {
-	entry: CatalogEntryDTO | null;
+	entry: CatalogEntryDTO;
 	onClose: () => void;
 	onCreated: (connection: ConnectionDetailDTO) => void;
 }
@@ -26,43 +27,8 @@ export default function ConnectConnectorDialog({
 	entry,
 	onClose,
 	onCreated,
-}: ConnectConnectorDialogProps): JSX.Element | null {
+}: ConnectConnectorDialogProps): JSX.Element {
 	const form = useConnectConnectorForm(entry, onCreated);
-
-	if (!entry) {
-		return null;
-	}
-
-	const footer = (
-		<div className={styles.footerActions}>
-			<Button
-				size="sm"
-				variant="outlined"
-				color="secondary"
-				disabled={form.isSubmitting}
-				disabledTooltip="Verification in progress"
-				testId="connect-connector-cancel"
-				onClick={onClose}
-			>
-				Cancel
-			</Button>
-			<Button
-				size="sm"
-				variant="solid"
-				color="primary"
-				loading={form.isSubmitting}
-				disabled={!form.canSubmit}
-				disabledTooltip="Fill in all required fields with a valid slug"
-				testId="connect-connector-submit"
-				onClick={(): void => {
-					void form.submit();
-				}}
-			>
-				Verify &amp; Connect
-			</Button>
-		</div>
-	);
-
 	const docsLink =
 		CONNECTOR_CREDENTIAL_DOCS[entry.connectorKey]?.[form.authMode];
 
@@ -78,7 +44,16 @@ export default function ConnectConnectorDialog({
 			titleIcon={<ConnectorLogo iconKey={entry.iconKey} size={18} />}
 			width="base"
 			testId="connect-connector-dialog"
-			footerSuffix={footer}
+			footerSuffix={
+				<ConnectConnectorDialogFooter
+					isSubmitting={form.isSubmitting}
+					canSubmit={form.canSubmit}
+					onCancel={onClose}
+					onSubmit={(): void => {
+						void form.submit();
+					}}
+				/>
+			}
 		>
 			<div className={styles.form}>
 				{form.errorMessage && (
@@ -88,15 +63,33 @@ export default function ConnectConnectorDialog({
 						icon={<CircleAlert />}
 						testId="connect-connector-error"
 					>
-						<strong>Connection failed:</strong> {form.errorMessage}
+						<Typography
+							as="span"
+							variant="paragraph"
+							size="base"
+							weight="bold"
+							color="inherit"
+							textOverflow="wrap"
+						>
+							Connection failed:
+						</Typography>{' '}
+						{form.errorMessage}
 					</Callout>
 				)}
 
 				<div className={styles.fieldRow}>
 					<div className={styles.field}>
-						<label className={styles.label} htmlFor="connector-display-name">
+						<Typography
+							as="label"
+							htmlFor="connector-display-name"
+							variant="label"
+							size="base"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
 							Display name
-						</label>
+						</Typography>
 						<Input
 							id="connector-display-name"
 							value={form.displayName}
@@ -111,9 +104,17 @@ export default function ConnectConnectorDialog({
 					</div>
 
 					<div className={styles.field}>
-						<label className={styles.label} htmlFor="connector-namespace-slug">
+						<Typography
+							as="label"
+							htmlFor="connector-namespace-slug"
+							variant="label"
+							size="base"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
 							Namespace slug (optional)
-						</label>
+						</Typography>
 						<Input
 							id="connector-namespace-slug"
 							value={form.namespaceSlug}
@@ -126,18 +127,33 @@ export default function ConnectConnectorDialog({
 							}}
 						/>
 						{!form.slugValid && (
-							<span className={styles.fieldError}>
+							<Typography
+								as="span"
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="danger"
+								textOverflow="wrap"
+							>
 								Use lowercase letters, digits, or single underscores (max 40 chars).
-							</span>
+							</Typography>
 						)}
 					</div>
 				</div>
 
 				{form.siteItems.length > 0 && (
 					<div className={styles.field}>
-						<label className={styles.label} htmlFor="connector-site-select">
+						<Typography
+							as="label"
+							htmlFor="connector-site-select"
+							variant="label"
+							size="base"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
 							Region / site
-						</label>
+						</Typography>
 						<Select
 							id="connector-site-select"
 							placeholder="Select region"
@@ -167,17 +183,40 @@ export default function ConnectConnectorDialog({
 					onCredentialChange={form.setCredential}
 				/>
 
-				<span className={styles.hint}>
+				<Typography
+					as="p"
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="tertiary"
+					textOverflow="wrap"
+				>
 					Credentials are encrypted at rest and verified against the upstream MCP
 					server before saving.
-				</span>
+				</Typography>
 
 				<div className={styles.switchRow}>
 					<div className={styles.switchCopy}>
-						<span className={styles.label}>Expose MCP resources</span>
-						<span className={styles.hint}>
+						<Typography
+							as="span"
+							variant="label"
+							size="base"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
+							Expose MCP resources
+						</Typography>
+						<Typography
+							as="span"
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="tertiary"
+							textOverflow="wrap"
+						>
 							Allow Noz to inspect read-only resources published by this server.
-						</span>
+						</Typography>
 					</div>
 					<Switch
 						color="primary"
@@ -192,9 +231,17 @@ export default function ConnectConnectorDialog({
 				</div>
 
 				<div className={styles.field}>
-					<label className={styles.label} htmlFor="connector-routing-note">
+					<Typography
+						as="label"
+						htmlFor="connector-routing-note"
+						variant="label"
+						size="base"
+						weight="medium"
+						color="main"
+						textOverflow="wrap"
+					>
 						Routing note for Noz (optional)
-					</label>
+					</Typography>
 					<Input
 						id="connector-routing-note"
 						value={form.routingNote}

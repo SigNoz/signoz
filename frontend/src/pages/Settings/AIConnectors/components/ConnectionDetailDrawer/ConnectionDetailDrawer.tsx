@@ -1,11 +1,12 @@
-import { useState } from 'react';
-import { CircleAlert, RefreshCw, Trash2 } from '@signozhq/icons';
+import { useCallback, useState } from 'react';
+import { CircleAlert, RefreshCw } from '@signozhq/icons';
 import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Skeleton } from '@signozhq/ui/skeleton';
+import { Typography } from '@signozhq/ui/typography';
 import {
 	BulkToolPolicyActionDTO,
 	ConnectorStatusDTO,
@@ -14,6 +15,7 @@ import {
 } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 
+import DeleteConnectionButton from './components/DeleteConnectionButton/DeleteConnectionButton';
 import ConnectionSettingsSection from './components/ConnectionSettingsSection/ConnectionSettingsSection';
 import ConnectionToolPolicyList from './components/ConnectionToolPolicyList/ConnectionToolPolicyList';
 import { useConnectionDetailActions } from './hooks/useConnectionDetailActions';
@@ -58,19 +60,22 @@ export default function ConnectionDetailDrawer({
 
 	const statusBadge = detail ? getStatusBadgeConfig(detail.status) : null;
 
-	const footerDelete =
-		detail && isAdmin ? (
-			<Button
-				size="md"
-				variant="link"
-				color="danger"
-				prefix={<Trash2 size={12} />}
-				testId="drawer-delete-button"
-				onClick={(): void => setIsDeleteOpen(true)}
-			>
-				Delete Connection
-			</Button>
-		) : null;
+	const updateSinglePolicy = useCallback(
+		(toolName: string, policy: ConnectorToolPolicyDTO): void => {
+			void runUpdate(
+				{ toolPolicies: { [toolName]: policy } },
+				`Updated ${toolName} to ${policy}`,
+			);
+		},
+		[runUpdate],
+	);
+
+	const applyBulkAction = useCallback(
+		(action: BulkToolPolicyActionDTO): void => {
+			void runUpdate({ bulkToolPolicy: action }, 'Tool approval policies updated');
+		},
+		[runUpdate],
+	);
 
 	return (
 		<>
@@ -89,7 +94,11 @@ export default function ConnectionDetailDrawer({
 						: undefined
 				}
 				width="extra-wide"
-				footerSuffix={footerDelete}
+				footerSuffix={
+					detail && isAdmin ? (
+						<DeleteConnectionButton onClick={(): void => setIsDeleteOpen(true)} />
+					) : null
+				}
 				testId="connector-detail-drawer"
 			>
 				{detailQuery.isLoading && (
@@ -100,7 +109,16 @@ export default function ConnectionDetailDrawer({
 
 				{detailQuery.isError && (
 					<Callout color="danger" size="sm" icon={<CircleAlert />}>
-						<strong>Could not load connector details:</strong>{' '}
+						<Typography
+							as="span"
+							variant="paragraph"
+							size="base"
+							weight="bold"
+							color="inherit"
+							textOverflow="wrap"
+						>
+							Could not load connector details:
+						</Typography>{' '}
 						{
 							resolveAssistantError(
 								detailQuery.error,
@@ -121,9 +139,16 @@ export default function ConnectionDetailDrawer({
 								>
 									{statusBadge.label}
 								</Badge>
-								<span className={styles.metaText}>
+								<Typography
+									as="span"
+									variant="label"
+									size="base"
+									weight="regular"
+									color="tertiary"
+									textOverflow="visible"
+								>
 									Checked {formatLastChecked(detail.lastHealthCheckAt)}
-								</span>
+								</Typography>
 							</div>
 							{isAdmin && (
 								<div className={styles.headerButtons}>
@@ -163,13 +188,23 @@ export default function ConnectionDetailDrawer({
 								icon={<CircleAlert />}
 								testId="drawer-auth-invalid-callout"
 							>
-								<strong>Authentication invalid.</strong> The upstream MCP server
-								rejected the stored credentials. Rotate the credentials below to
-								re-enable this connector.
+								<Typography
+									as="span"
+									variant="paragraph"
+									size="base"
+									weight="bold"
+									color="inherit"
+									textOverflow="wrap"
+								>
+									Authentication invalid.
+								</Typography>{' '}
+								The upstream MCP server rejected the stored credentials. Rotate the
+								credentials below to re-enable this connector.
 							</Callout>
 						)}
 
 						<ConnectionSettingsSection
+							key={detail.id}
 							detail={detail}
 							catalogEntry={catalogEntry}
 							isAdmin={isAdmin}
@@ -181,21 +216,8 @@ export default function ConnectionDetailDrawer({
 							tools={detail.tools}
 							isAdmin={isAdmin}
 							isUpdating={isUpdating}
-							onUpdateSinglePolicy={(
-								toolName: string,
-								policy: ConnectorToolPolicyDTO,
-							): void => {
-								void runUpdate(
-									{ toolPolicies: { [toolName]: policy } },
-									`Updated ${toolName} to ${policy}`,
-								);
-							}}
-							onBulkAction={(action: BulkToolPolicyActionDTO): void => {
-								void runUpdate(
-									{ bulkToolPolicy: action },
-									'Tool approval policies updated',
-								);
-							}}
+							onUpdateSinglePolicy={updateSinglePolicy}
+							onBulkAction={applyBulkAction}
 						/>
 					</div>
 				)}

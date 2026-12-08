@@ -234,7 +234,7 @@ export const settingsNavSections: SettingsNavSection[] = [
 				itemKey: 'mcp-server',
 			},
 			{
-				key: ROUTES.NOZ_CONNECTORS,
+				key: ROUTES.AI_CONNECTORS,
 				label: 'AI Connectors',
 				icon: <Plug2 size={16} />,
 				isEnabled: false,

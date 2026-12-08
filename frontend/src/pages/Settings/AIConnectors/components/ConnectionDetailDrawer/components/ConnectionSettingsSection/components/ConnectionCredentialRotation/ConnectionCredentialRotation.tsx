@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { KeyRound } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
+import { Typography } from '@signozhq/ui/typography';
 import {
 	ConnectorAuthModeDTO,
 	type CatalogEntryDTO,
@@ -94,11 +95,27 @@ export default function ConnectionCredentialRotation({
 	return (
 		<div className={styles.panel} data-testid="rotate-credentials-panel">
 			<div className={styles.header}>
-				<span className={styles.title}>Rotate credentials</span>
-				<span className={styles.hint}>
+				<Typography
+					as="span"
+					variant="label"
+					size="base"
+					weight="medium"
+					color="main"
+					textOverflow="wrap"
+				>
+					Rotate credentials
+				</Typography>
+				<Typography
+					as="span"
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="tertiary"
+					textOverflow="wrap"
+				>
 					New credentials are verified against the upstream server before replacing
 					the active key.
-				</span>
+				</Typography>
 			</div>
 
 			<CredentialFieldsSection

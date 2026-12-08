@@ -20,19 +20,14 @@ export async function listConnectorCatalog(
 	return response.data;
 }
 
+export const CONNECTIONS_PAGE_LIMIT = 50;
+
 export async function listConnectorConnections(
-	params: { limit?: number; cursor?: string | null } = {},
 	signal?: AbortSignal,
 ): Promise<ConnectionListResponseDTO> {
 	const response = await AIAssistantInstance.get<ConnectionListResponseDTO>(
 		'/connectors/connections',
-		{
-			params: {
-				limit: params.limit ?? 50,
-				...(params.cursor ? { cursor: params.cursor } : {}),
-			},
-			signal,
-		},
+		{ params: { limit: CONNECTIONS_PAGE_LIMIT }, signal },
 	);
 	return response.data;
 }

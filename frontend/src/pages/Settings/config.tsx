@@ -236,9 +236,7 @@ export const mcpServerSettings = (t: TFunction): RouteTabProps['routes'] => [
 	},
 ];
 
-export const nozConnectorsSettings = (
-	t: TFunction,
-): RouteTabProps['routes'] => [
+export const aiConnectorsSettings = (t: TFunction): RouteTabProps['routes'] => [
 	{
 		Component: AIConnectors,
 		name: (
@@ -246,7 +244,7 @@ export const nozConnectorsSettings = (
 				<Plug2 size={16} /> {t('routes:ai_connectors').toString()}
 			</div>
 		),
-		route: ROUTES.NOZ_CONNECTORS,
-		key: ROUTES.NOZ_CONNECTORS,
+		route: ROUTES.AI_CONNECTORS,
+		key: ROUTES.AI_CONNECTORS,
 	},
 ];

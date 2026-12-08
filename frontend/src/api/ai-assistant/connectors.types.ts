@@ -1,5 +1,8 @@
 export const CONNECTOR_WRITE_ACTION_TYPE = 'connector_write' as const;
 
+/** Namespaces the AI service keeps for its own MCP servers. */
+export const RESERVED_NAMESPACE_SLUGS = ['signoz', 'shell', 'assistant'];
+
 export enum ConnectorErrorCodeDTO {
 	connectors_disabled = 'connectors_disabled',
 	connector_validation_failed = 'connector_validation_failed',

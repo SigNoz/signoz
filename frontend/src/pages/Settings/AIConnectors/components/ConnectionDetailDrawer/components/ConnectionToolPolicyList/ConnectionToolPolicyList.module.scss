@@ -10,18 +10,6 @@
 	gap: var(--spacing-1);
 }
 
-.heading {
-	margin: 0;
-	font-size: var(--label-medium-500-font-size);
-	font-weight: var(--label-medium-500-font-weight);
-	color: var(--l1-foreground);
-}
-
-.caption {
-	margin: 0;
-	color: var(--l3-foreground);
-}
-
 .filterBar {
 	display: flex;
 	align-items: center;
@@ -62,10 +50,7 @@
 }
 
 .empty {
-	margin: 0;
 	padding: var(--padding-4);
-	text-align: center;
-	color: var(--l3-foreground);
 	border: 1px dashed var(--l2-border);
 	border-radius: var(--radius-2);
 }

@@ -3,6 +3,7 @@ import {
 	ConnectorAuthModeDTO,
 	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
+	RESERVED_NAMESPACE_SLUGS,
 	type CatalogCredentialFieldDTO,
 	type CatalogEntryDTO,
 	type ConnectorToolSummaryDTO,
@@ -11,7 +12,6 @@ import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssist
 
 import type { ToolPolicyFilter } from './types';
 
-const RESERVED_SLUGS = new Set(['signoz', 'shell', 'assistant']);
 const SLUG_REGEX = /^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?$/;
 
 export function buildIdempotencyKey(connectorKey: string): string {
@@ -100,7 +100,11 @@ export function isValidNamespaceSlug(rawSlug: string): boolean {
 	if (!slug) {
 		return true;
 	}
-	if (slug.length > 40 || slug.includes('__') || RESERVED_SLUGS.has(slug)) {
+	if (
+		slug.length > 40 ||
+		slug.includes('__') ||
+		RESERVED_NAMESPACE_SLUGS.includes(slug)
+	) {
 		return false;
 	}
 	return SLUG_REGEX.test(slug);

@@ -1,7 +1,7 @@
 import cx from 'classnames';
 import { Plug2 } from '@signozhq/icons';
-import datadogLogoUrl from '@/assets/Logos/datadog.svg';
-
+import { CONNECTOR_LOGOS } from './constants';
+import { hasConnectorLogo } from './utils';
 import styles from './ConnectorLogo.module.scss';
 
 export interface ConnectorLogoProps {
@@ -17,15 +17,16 @@ export default function ConnectorLogo({
 	className,
 	testId,
 }: ConnectorLogoProps): JSX.Element {
-	if (iconKey === 'datadog') {
+	if (hasConnectorLogo(iconKey)) {
+		const logo = CONNECTOR_LOGOS[iconKey];
 		return (
 			<img
-				src={datadogLogoUrl}
-				alt="Datadog"
+				src={logo.src}
+				alt={logo.alt}
 				width={size}
 				height={size}
 				className={cx(styles.logoImage, className)}
-				data-testid={testId ?? 'connector-logo-datadog'}
+				data-testid={testId ?? `connector-logo-${iconKey}`}
 			/>
 		);
 	}

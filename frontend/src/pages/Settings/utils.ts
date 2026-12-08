@@ -11,7 +11,7 @@ import {
 	membersSettings,
 	multiIngestionSettings,
 	mySettings,
-	nozConnectorsSettings,
+	aiConnectorsSettings,
 	organizationSettings,
 	roleCreate,
 	roleDetails,
@@ -83,7 +83,7 @@ export const getRoutes = (
 	);
 
 	if (isAIAssistantEnabled) {
-		settings.push(...nozConnectorsSettings(t));
+		settings.push(...aiConnectorsSettings(t));
 	}
 
 	return settings;

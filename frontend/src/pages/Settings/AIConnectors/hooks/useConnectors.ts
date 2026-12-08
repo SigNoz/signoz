@@ -6,6 +6,7 @@ import {
 	type UseQueryResult,
 } from 'react-query';
 import {
+	CONNECTIONS_PAGE_LIMIT,
 	createConnectorConnection,
 	deleteConnectorConnection,
 	getConnectorConnection,
@@ -30,9 +31,14 @@ export const CONNECTOR_QUERY_KEYS = {
 	all: ['ai-assistant', 'connectors'] as const,
 	catalog: () => ['ai-assistant', 'connectors', 'catalog'] as const,
 	connectionsRoot: ['ai-assistant', 'connectors', 'connections'] as const,
-	connections: (limit = 50) =>
-		['ai-assistant', 'connectors', 'connections', limit] as const,
-	detail: (connectionId: string) =>
+	connections: () =>
+		[
+			'ai-assistant',
+			'connectors',
+			'connections',
+			CONNECTIONS_PAGE_LIMIT,
+		] as const,
+	detail: (connectionId: string | null) =>
 		['ai-assistant', 'connectors', 'detail', connectionId] as const,
 };
 
@@ -42,45 +48,35 @@ export const CONNECTOR_UPDATE_MUTATION_KEY = [
 	'update',
 ] as const;
 
-export function useConnectorCatalog(
-	enabled: boolean,
-): UseQueryResult<CatalogListResponseDTO> {
+export function useConnectorCatalog(): UseQueryResult<CatalogListResponseDTO> {
 	return useQuery(
 		CONNECTOR_QUERY_KEYS.catalog(),
 		({ signal }) => listConnectorCatalog(signal),
 		{
-			enabled,
 			retry: false,
 			staleTime: 5 * 60 * 1000,
 		},
 	);
 }
 
-export function useConnectorConnections(
-	enabled: boolean,
-	limit = 50,
-): UseQueryResult<ConnectionListResponseDTO> {
+export function useConnectorConnections(): UseQueryResult<ConnectionListResponseDTO> {
 	return useQuery(
-		CONNECTOR_QUERY_KEYS.connections(limit),
-		({ signal }) => listConnectorConnections({ limit }, signal),
-		{
-			enabled,
-			retry: false,
-		},
+		CONNECTOR_QUERY_KEYS.connections(),
+		({ signal }) => listConnectorConnections(signal),
+		{ retry: false },
 	);
 }
 
 export function useConnectorConnectionDetail(
 	connectionId: string | null,
-	enabled = true,
 ): UseQueryResult<ConnectionDetailDTO> {
 	return useQuery(
-		CONNECTOR_QUERY_KEYS.detail(connectionId ?? ''),
-		({ signal }) => getConnectorConnection(connectionId ?? '', signal),
-		{
-			enabled: enabled && Boolean(connectionId),
-			retry: false,
-		},
+		CONNECTOR_QUERY_KEYS.detail(connectionId),
+		({ signal }) =>
+			connectionId
+				? getConnectorConnection(connectionId, signal)
+				: Promise.reject(new Error('No connection selected')),
+		{ enabled: Boolean(connectionId), retry: false },
 	);
 }
 

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Cable, MessageSquarePlus } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
+import { Typography } from '@signozhq/ui/typography';
 
 import RequestConnectorDialog from './components/RequestConnectorDialog/RequestConnectorDialog';
 import styles from './RequestConnectorCard.module.scss';
@@ -14,13 +15,29 @@ export default function RequestConnectorCard(): JSX.Element {
 				<div className={styles.iconFrame}>
 					<Cable size={22} />
 				</div>
-				<h3 className={styles.title}>Request a connector</h3>
+				<Typography
+					as="h3"
+					variant="label"
+					size="medium"
+					weight="medium"
+					color="main"
+					textOverflow="wrap"
+				>
+					Request a connector
+				</Typography>
 			</div>
 
-			<p className={styles.description}>
+			<Typography
+				as="p"
+				variant="paragraph"
+				size="base"
+				weight="regular"
+				color="secondary"
+				textOverflow="wrap"
+			>
 				Not seeing the tool you need? Tell us which MCP server Noz should support
 				next.
-			</p>
+			</Typography>
 
 			<div className={styles.footer}>
 				<Button

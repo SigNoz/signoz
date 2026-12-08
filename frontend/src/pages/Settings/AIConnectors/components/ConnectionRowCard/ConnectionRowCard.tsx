@@ -7,6 +7,7 @@ import {
 import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
+import { Typography } from '@signozhq/ui/typography';
 import {
 	ConnectorStatusDTO,
 	type CatalogEntryDTO,
@@ -56,7 +57,16 @@ export default function ConnectionRowCard({
 					</div>
 					<div className={styles.titleBlock}>
 						<div className={styles.titleLine}>
-							<h3 className={styles.title}>{connection.displayName}</h3>
+							<Typography
+								as="h3"
+								variant="label"
+								size="medium"
+								weight="medium"
+								color="main"
+								textOverflow="wrap"
+							>
+								{connection.displayName}
+							</Typography>
 							<Badge
 								color={statusBadge.color}
 								variant="outlined"
@@ -71,13 +81,56 @@ export default function ConnectionRowCard({
 							)}
 						</div>
 						<div className={styles.subLine}>
-							<span className={styles.namespace}>
+							<Typography
+								as="span"
+								variant="code"
+								size="base"
+								weight="regular"
+								color="secondary"
+								textOverflow="visible"
+							>
 								mcp__{connection.namespaceSlug}__*
-							</span>
-							<span className={styles.separator}>·</span>
-							<span>{getSiteLabel(catalogEntry, connection.providerSite)}</span>
-							<span className={styles.separator}>·</span>
-							<span>Checked {formatLastChecked(connection.lastHealthCheckAt)}</span>
+							</Typography>
+							<Typography
+								as="span"
+								variant="label"
+								size="base"
+								weight="regular"
+								color="tertiary"
+								textOverflow="visible"
+							>
+								·
+							</Typography>
+							<Typography
+								as="span"
+								variant="label"
+								size="base"
+								weight="regular"
+								color="tertiary"
+								textOverflow="visible"
+							>
+								{getSiteLabel(catalogEntry, connection.providerSite)}
+							</Typography>
+							<Typography
+								as="span"
+								variant="label"
+								size="base"
+								weight="regular"
+								color="tertiary"
+								textOverflow="visible"
+							>
+								·
+							</Typography>
+							<Typography
+								as="span"
+								variant="label"
+								size="base"
+								weight="regular"
+								color="tertiary"
+								textOverflow="visible"
+							>
+								Checked {formatLastChecked(connection.lastHealthCheckAt)}
+							</Typography>
 						</div>
 					</div>
 				</div>
@@ -148,8 +201,17 @@ export default function ConnectionRowCard({
 					icon={<CircleAlert />}
 					testId={`connector-auth-invalid-${connection.id}`}
 				>
-					<strong>Credentials rejected by upstream server.</strong> Open Configure to
-					rotate API credentials and restore tool access for Noz.
+					<Typography
+						as="span"
+						variant="paragraph"
+						size="base"
+						weight="bold"
+						color="inherit"
+						textOverflow="wrap"
+					>
+						Credentials rejected by upstream server.
+					</Typography>{' '}
+					Open Configure to rotate API credentials and restore tool access for Noz.
 				</Callout>
 			)}
 		</article>

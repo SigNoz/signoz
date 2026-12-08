@@ -44,7 +44,16 @@ export default function CredentialFieldsSection({
 		<div className={styles.section}>
 			{authRecipes.length > 1 && (
 				<div className={styles.field}>
-					<span className={styles.label}>Authentication method</span>
+					<Typography
+						as="span"
+						variant="label"
+						size="base"
+						weight="medium"
+						color="main"
+						textOverflow="wrap"
+					>
+						Authentication method
+					</Typography>
 					<ToggleGroup
 						type="single"
 						variant="outlined"
@@ -87,9 +96,17 @@ export default function CredentialFieldsSection({
 
 			{selectedRecipe.fields.map((field) => (
 				<div key={field.name} className={styles.field}>
-					<label className={styles.label} htmlFor={`${idPrefix}-${field.name}`}>
+					<Typography
+						as="label"
+						htmlFor={`${idPrefix}-${field.name}`}
+						variant="label"
+						size="base"
+						weight="medium"
+						color="main"
+						textOverflow="wrap"
+					>
 						{`${field.label}${field.required ? ' *' : ''}`}
-					</label>
+					</Typography>
 					{field.secret ? (
 						<Input.Password
 							id={`${idPrefix}-${field.name}`}
@@ -114,7 +131,16 @@ export default function CredentialFieldsSection({
 						/>
 					)}
 					{field.description && (
-						<span className={styles.hint}>{field.description}</span>
+						<Typography
+							as="span"
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="tertiary"
+							textOverflow="wrap"
+						>
+							{field.description}
+						</Typography>
 					)}
 				</div>
 			))}

@@ -16,10 +16,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
-import {
-	globalConfigResponse,
-	nozGlobalConfigResponse,
-} from '@/storybook/msw/__story_mockdata__/appShell';
+import { nozGlobalConfigResponse } from '@/storybook/msw/__story_mockdata__/appShell';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
@@ -42,12 +39,6 @@ const AI = `${nozGlobalConfigResponse.data.ai_assistant_url}${AI_API_PATH}/conne
 
 export const aiConnectorsMocks = defineStoryMocks({
 	controls: {
-		assistantEnabled: toggleControl('Noz enabled', {
-			group: BACKEND,
-			description:
-				'Whether the global config ships an `ai_assistant_url`. Off, the tab only says Noz is not enabled.',
-			value: true,
-		}),
 		connectorsEnabled: toggleControl('Connectors enabled', {
 			group: BACKEND,
 			description:
@@ -73,20 +64,14 @@ export const aiConnectorsMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => {
-		const { assistantEnabled, connectorsEnabled, connections, status, tools } =
-			values;
+		const { connectorsEnabled, connections, status, tools } = values;
 		const detail = (id: string): ReturnType<typeof connectionDetail> =>
 			connectionDetail(id, status, tools);
 
 		return [
-			// The tab renders nothing until it knows whether Noz is on.
+			// The AI backend's host comes from the global config.
 			rest.get('http://localhost/api/v1/global/config', (_req, res, ctx) =>
-				res(
-					ctx.status(200),
-					ctx.json(
-						assistantEnabled ? nozGlobalConfigResponse : globalConfigResponse,
-					),
-				),
+				res(ctx.status(200), ctx.json(nozGlobalConfigResponse)),
 			),
 
 			...(connectorsEnabled
@@ -129,7 +114,7 @@ export const aiConnectorsMocks = defineStoryMocks({
 			),
 		];
 	},
-	config: () => ({ route: ROUTES.NOZ_CONNECTORS }),
+	config: () => ({ route: ROUTES.AI_CONNECTORS }),
 });
 
 export type AIConnectorsArgs = PageStoryArgs<typeof aiConnectorsMocks>;
@@ -137,9 +122,9 @@ export type AIConnectorsArgs = PageStoryArgs<typeof aiConnectorsMocks>;
 /** The first listed connection, whose Configure button opens the drawer. */
 export const FIRST_CONNECTION_ID = 'conn-datadog-prod';
 
-/** The sections render only once both lists answered, with Noz and connectors on. */
+/** The sections render only once both lists answered, with connectors on. */
 export const showsSections = (args: AIConnectorsArgs): boolean =>
-	args.dataState === 'loaded' && args.assistantEnabled && args.connectorsEnabled;
+	args.dataState === 'loaded' && args.connectorsEnabled;
 
 export const isAdmin = (args: AIConnectorsArgs): boolean =>
 	accessFor(args.access, args.permissions, args.revoked).legacyRole ===

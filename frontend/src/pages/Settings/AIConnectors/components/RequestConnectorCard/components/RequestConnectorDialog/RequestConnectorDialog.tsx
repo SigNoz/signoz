@@ -3,6 +3,7 @@ import { Check } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Dialog } from '@signozhq/ui/dialog';
 import { Input } from '@signozhq/ui/input';
+import { Typography } from '@signozhq/ui/typography';
 
 import { useRequestConnector } from './hooks/useRequestConnector';
 import styles from './RequestConnectorDialog.module.scss';
@@ -17,7 +18,8 @@ export default function RequestConnectorDialog({
 	onClose,
 }: RequestConnectorDialogProps): JSX.Element {
 	const [connector, setConnector] = useState('');
-	const { isSubmitting, submit } = useRequestConnector();
+	const { mutate: requestConnector, isLoading: isSubmitting } =
+		useRequestConnector();
 	const canSubmit = connector.trim().length > 0 && !isSubmitting;
 
 	const close = (): void => {
@@ -25,15 +27,15 @@ export default function RequestConnectorDialog({
 		onClose();
 	};
 
-	const handleSubmit = async (): Promise<void> => {
-		if (canSubmit && (await submit(connector))) {
-			close();
+	const handleSubmit = (): void => {
+		if (canSubmit) {
+			requestConnector(connector, { onSuccess: close });
 		}
 	};
 
 	const submitOnEnter = (e: React.KeyboardEvent<HTMLInputElement>): void => {
 		if (e.key === 'Enter') {
-			void handleSubmit();
+			handleSubmit();
 		}
 	};
 
@@ -59,7 +61,7 @@ export default function RequestConnectorDialog({
 					disabledTooltip="Enter the tool you want Noz to connect to"
 					testId="request-connector-submit"
 					onClick={(): void => {
-						void handleSubmit();
+						handleSubmit();
 					}}
 				>
 					Send request
@@ -68,9 +70,17 @@ export default function RequestConnectorDialog({
 		>
 			<div className={styles.form}>
 				<div className={styles.field}>
-					<label className={styles.label} htmlFor="request-connector-name">
+					<Typography
+						as="label"
+						htmlFor="request-connector-name"
+						variant="label"
+						size="base"
+						weight="medium"
+						color="main"
+						textOverflow="wrap"
+					>
 						Which tool should Noz connect to?
-					</label>
+					</Typography>
 					<Input
 						id="request-connector-name"
 						value={connector}

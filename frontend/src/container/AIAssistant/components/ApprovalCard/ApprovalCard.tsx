@@ -5,6 +5,7 @@ import { Button } from '@signozhq/ui/button';
 import { Dialog } from '@signozhq/ui/dialog';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Tooltip } from '@signozhq/ui/tooltip';
+import { Typography } from '@signozhq/ui/typography';
 import type {
 	ApprovalEventDTO,
 	ApprovalEventDTODiff,
@@ -87,6 +88,12 @@ export default function ApprovalCard({
 	const connectorPayload = connectorWrite
 		? extractConnectorApprovalPayload(approval.diff)
 		: null;
+	const connectorName = connectorPayload?.connector.displayName;
+	const connectorTool =
+		connectorPayload?.connector.toolName ?? approval.resourceType;
+	const resourceBadgeLabel = connectorName
+		? `${connectorName} · ${connectorTool}`
+		: `${approval.actionType} · ${approval.resourceType}`;
 	const hasStandardDiff =
 		!connectorWrite &&
 		Boolean(
@@ -120,11 +127,7 @@ export default function ApprovalCard({
 					className={styles.resourceBadge}
 					data-testid="approval-resource-badge"
 				>
-					{connectorWrite && connectorPayload?.connector.displayName
-						? `${connectorPayload.connector.displayName} · ${
-								connectorPayload.connector.toolName ?? approval.resourceType
-							}`
-						: `${approval.actionType} · ${approval.resourceType}`}
+					{resourceBadgeLabel}
 				</span>
 			</div>
 
@@ -140,12 +143,28 @@ export default function ApprovalCard({
 					<div className={styles.diffHeader}>
 						<span className={styles.diffHeaderLabel}>Arguments (redacted)</span>
 					</div>
-					<pre className={styles.connectorArgsJson}>
-						{JSON.stringify(connectorPayload.arguments ?? {}, null, 2)}
-					</pre>
-					<p className={styles.connectorNote}>
+					<div className={styles.connectorArgsJson}>
+						<Typography
+							as="code"
+							variant="code"
+							size="small"
+							weight="regular"
+							color="secondary"
+							textOverflow="visible"
+						>
+							{JSON.stringify(connectorPayload.arguments ?? {}, null, 2)}
+						</Typography>
+					</div>
+					<Typography
+						as="p"
+						variant="paragraph"
+						size="small"
+						weight="regular"
+						color="tertiary"
+						textOverflow="wrap"
+					>
 						Runs on the external system and cannot be undone from SigNoz.
-					</p>
+					</Typography>
 				</div>
 			)}
 

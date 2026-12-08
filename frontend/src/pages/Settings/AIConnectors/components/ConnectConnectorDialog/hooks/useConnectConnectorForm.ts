@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { SelectItemKind } from '@signozhq/ui/select';
 import { toast } from '@signozhq/ui/toast';
 import {
@@ -45,50 +45,34 @@ interface ConnectConnectorForm {
 
 // Every field edit mints a new idempotency key, so a retry after a change is a new request.
 export function useConnectConnectorForm(
-	entry: CatalogEntryDTO | null,
+	entry: CatalogEntryDTO,
 	onCreated: (connection: ConnectionDetailDTO) => void,
 ): ConnectConnectorForm {
 	const createMutation = useCreateConnectorConnection();
-	const [displayName, setDisplayName] = useState('');
+	const [displayName, setDisplayName] = useState(entry.displayName);
 	const [namespaceSlug, setNamespaceSlug] = useState('');
-	const [providerSite, setProviderSite] = useState('');
+	const [providerSite, setProviderSite] = useState(entry.defaultSite);
 	const [authMode, setAuthMode] = useState<ConnectorAuthModeDTO>(
-		ConnectorAuthModeDTO.api_app_key,
+		entry.authRecipes[0]?.mode ?? ConnectorAuthModeDTO.api_app_key,
 	);
 	const [credentials, setCredentials] = useState<Record<string, string>>({});
 	const [resourcesEnabled, setResourcesEnabled] = useState(true);
 	const [routingNote, setRoutingNote] = useState('');
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
-	const idempotencyKeyRef = useRef<string>('');
+	const [idempotencyKey, setIdempotencyKey] = useState(() =>
+		buildIdempotencyKey(entry.connectorKey),
+	);
 
-	useEffect(() => {
-		if (!entry) {
-			return;
-		}
-		setDisplayName(entry.displayName);
-		setNamespaceSlug('');
-		setProviderSite(entry.defaultSite);
-		setAuthMode(entry.authRecipes[0]?.mode ?? ConnectorAuthModeDTO.api_app_key);
-		setCredentials({});
-		setResourcesEnabled(true);
-		setRoutingNote('');
-		setErrorMessage(null);
-		idempotencyKeyRef.current = buildIdempotencyKey(entry.connectorKey);
-	}, [entry]);
-
-	const selectedRecipe = useMemo(() => {
-		if (!entry) {
-			return undefined;
-		}
-		return (
+	const selectedRecipe = useMemo(
+		() =>
 			entry.authRecipes.find((recipe) => recipe.mode === authMode) ??
-			entry.authRecipes[0]
-		);
-	}, [entry, authMode]);
+			entry.authRecipes[0],
+		[entry, authMode],
+	);
 
 	const siteItems = useMemo(
 		() =>
-			(entry?.sites ?? []).map((site) => ({
+			entry.sites.map((site) => ({
 				type: SelectItemKind.Item,
 				value: site.code,
 				label: site.label,
@@ -100,9 +84,7 @@ export function useConnectConnectorForm(
 		<T extends unknown[]>(update: (...args: T) => void) =>
 		(...args: T): void => {
 			update(...args);
-			if (entry) {
-				idempotencyKeyRef.current = buildIdempotencyKey(entry.connectorKey);
-			}
+			setIdempotencyKey(buildIdempotencyKey(entry.connectorKey));
 		};
 
 	const slugValid = isValidNamespaceSlug(namespaceSlug);
@@ -116,7 +98,7 @@ export function useConnectConnectorForm(
 		!createMutation.isLoading;
 
 	const submit = async (): Promise<void> => {
-		if (!entry || !canSubmit || !selectedRecipe) {
+		if (!canSubmit || !selectedRecipe) {
 			return;
 		}
 		setErrorMessage(null);
@@ -132,7 +114,7 @@ export function useConnectConnectorForm(
 					resourcesEnabled,
 					routingNote: routingNote.trim() || undefined,
 				},
-				idempotencyKey: idempotencyKeyRef.current,
+				idempotencyKey,
 			});
 			toast.success(
 				`${created.displayName} connected (${created.toolCount} tools discovered)`,

@@ -20,30 +20,11 @@
 	gap: var(--spacing-4);
 }
 
-.sectionHeader {
-	display: flex;
-	align-items: center;
-	gap: var(--spacing-3);
-}
-
-.sectionTitle {
-	margin: 0;
-	font-size: var(--label-medium-500-font-size);
-	font-weight: var(--label-medium-500-font-weight);
-	color: var(--l1-foreground);
-}
-
-.sectionCount {
-	color: var(--l3-foreground);
-}
-
 .emptyCard {
 	padding: var(--padding-5);
 	border: 1px dashed var(--l2-border);
 	border-radius: var(--radius-2);
 	background: var(--l2-background);
-	font-size: var(--paragraph-base-400-font-size);
-	color: var(--l2-foreground);
 }
 
 .connectionList {

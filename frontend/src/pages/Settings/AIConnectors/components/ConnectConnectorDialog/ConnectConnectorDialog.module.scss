@@ -17,18 +17,6 @@
 	gap: var(--spacing-2);
 }
 
-.label {
-	color: var(--l1-foreground);
-}
-
-.hint {
-	color: var(--l3-foreground);
-}
-
-.fieldError {
-	color: var(--accent-cherry);
-}
-
 .switchRow {
 	display: flex;
 	align-items: center;
@@ -44,12 +32,4 @@
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-1);
-}
-
-.footerActions {
-	display: flex;
-	align-items: center;
-	justify-content: flex-end;
-	gap: var(--spacing-3);
-	width: 100%;
 }

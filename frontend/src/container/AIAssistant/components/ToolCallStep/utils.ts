@@ -1,13 +1,14 @@
+import { RESERVED_NAMESPACE_SLUGS } from 'api/ai-assistant/connectors.types';
+import { hasConnectorLogo } from 'components/ConnectorLogo/utils';
+
 import { StreamingToolCall } from '../../types';
 
-const RESERVED_MCP_PREFIXES = [
-	'mcp__signoz__',
-	'mcp__shell__',
-	'mcp__assistant__',
-];
+const RESERVED_MCP_PREFIXES = RESERVED_NAMESPACE_SLUGS.map(
+	(slug) => `mcp__${slug}__`,
+);
 
 export function isExternalConnectorTool(toolCall: StreamingToolCall): boolean {
-	if (toolCall.iconKey === 'datadog') {
+	if (hasConnectorLogo(toolCall.iconKey)) {
 		return true;
 	}
 	return (

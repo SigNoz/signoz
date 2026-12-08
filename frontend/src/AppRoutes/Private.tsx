@@ -31,6 +31,8 @@ import routes, {
 import { useAuthZ } from '@/lib/authz/hooks/useAuthZ/useAuthZ';
 import { UserListPermission } from '@/lib/authz/hooks/useAuthZ/permissions/user.permissions';
 
+const NOZ_ROUTES = [ROUTES.AI_ASSISTANT_BASE, ROUTES.AI_CONNECTORS];
+
 // eslint-disable-next-line sonarjs/cognitive-complexity
 function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 	const location = useAppLocation();
@@ -138,12 +140,10 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 		return <>{children}</>;
 	}
 
-	if (
-		(pathname === ROUTES.AI_ASSISTANT_BASE ||
-			pathname.startsWith('/ai-assistant/') ||
-			pathname === ROUTES.NOZ_CONNECTORS) &&
-		!isAIAssistantEnabled
-	) {
+	const isNozRoute = NOZ_ROUTES.some(
+		(route) => matchRoute(pathname, route) !== null,
+	);
+	if (isNozRoute && !isAIAssistantEnabled) {
 		return <Redirect to={ROUTES.HOME} />;
 	}
 
