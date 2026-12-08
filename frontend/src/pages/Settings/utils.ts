@@ -26,6 +26,7 @@ export const getRoutes = (
 	isWorkspaceBlocked: boolean,
 	isCloudUser: boolean,
 	isEnterpriseSelfHostedUser: boolean,
+	isAIAssistantEnabled: boolean,
 	t: TFunction,
 ): RouteTabProps['routes'] => {
 	const settings = [];
@@ -79,8 +80,11 @@ export const getRoutes = (
 		...mySettings(t),
 		...keyboardShortcuts(t),
 		...mcpServerSettings(t),
-		...nozConnectorsSettings(t),
 	);
+
+	if (isAIAssistantEnabled) {
+		settings.push(...nozConnectorsSettings(t));
+	}
 
 	return settings;
 };

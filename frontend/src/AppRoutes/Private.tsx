@@ -140,7 +140,8 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 
 	if (
 		(pathname === ROUTES.AI_ASSISTANT_BASE ||
-			pathname.startsWith('/ai-assistant/')) &&
+			pathname.startsWith('/ai-assistant/') ||
+			pathname === ROUTES.NOZ_CONNECTORS) &&
 		!isAIAssistantEnabled
 	) {
 		return <Redirect to={ROUTES.HOME} />;
