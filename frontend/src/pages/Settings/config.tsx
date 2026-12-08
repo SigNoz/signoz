@@ -31,9 +31,7 @@ const MultiIngestionSettings = Loadable(
 const MCPServerSettings = Loadable(
 	() => import('container/MCPServerSettings/MCPServerSettings'),
 );
-const NozConnectorsSettings = Loadable(
-	() => import('container/NozConnectorsSettings/NozConnectorsSettings'),
-);
+const AIConnectors = Loadable(() => import('pages/Settings/AIConnectors'));
 const MySettings = Loadable(() => import('container/MySettings'));
 const OrganizationSettings = Loadable(
 	() => import('container/OrganizationSettings'),
@@ -242,7 +240,7 @@ export const nozConnectorsSettings = (
 	t: TFunction,
 ): RouteTabProps['routes'] => [
 	{
-		Component: NozConnectorsSettings,
+		Component: AIConnectors,
 		name: (
 			<div className="periscope-tab">
 				<Plug2 size={16} /> {t('routes:ai_connectors').toString()}

@@ -15,7 +15,7 @@ import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { USER_ROLES } from 'types/roles';
 
-import NozConnectorsSettings from '../NozConnectorsSettings';
+import AIConnectors from '..';
 
 jest.mock('hooks/useIsAIAssistantEnabled', () => ({
 	useIsAIAssistantEnabled: jest.fn(),
@@ -169,7 +169,7 @@ function makeAxiosError(
 	return err;
 }
 
-describe('NozConnectorsSettings', () => {
+describe('AIConnectors', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		mockUseIsAIAssistantEnabled.mockReturnValue(true);
@@ -211,7 +211,7 @@ describe('NozConnectorsSettings', () => {
 	it('renders an assistant-disabled callout and skips connector API calls when Noz is disabled', () => {
 		mockUseIsAIAssistantEnabled.mockReturnValue(false);
 
-		render(<NozConnectorsSettings />, undefined, { role: USER_ROLES.ADMIN });
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
 
 		expect(
 			screen.getByTestId('noz-connectors-assistant-disabled'),
@@ -228,7 +228,7 @@ describe('NozConnectorsSettings', () => {
 			makeAxiosError(403, ConnectorErrorCodeDTO.connectors_disabled),
 		);
 
-		render(<NozConnectorsSettings />, undefined, { role: USER_ROLES.ADMIN });
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
 
 		await expect(
 			screen.findByTestId('noz-connectors-feature-disabled'),
@@ -239,7 +239,7 @@ describe('NozConnectorsSettings', () => {
 	});
 
 	it('enforces read-only mode for non-admin viewers', async () => {
-		render(<NozConnectorsSettings />, undefined, { role: USER_ROLES.VIEWER });
+		render(<AIConnectors />, undefined, { role: USER_ROLES.VIEWER });
 
 		await expect(
 			screen.findByTestId('connector-row-conn-dd-1'),
@@ -262,7 +262,7 @@ describe('NozConnectorsSettings', () => {
 		const user = userEvent.setup();
 		mockListConnections.mockResolvedValue({ items: [], nextCursor: null });
 
-		render(<NozConnectorsSettings />, undefined, { role: USER_ROLES.ADMIN });
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
 
 		const connectBtn = await screen.findByTestId('connect-datadog-button');
 		await user.click(connectBtn);
@@ -304,7 +304,7 @@ describe('NozConnectorsSettings', () => {
 	it('allows an admin to update tool policies, apply bulk actions, test, refresh, and delete from the detail drawer', async () => {
 		const user = userEvent.setup();
 
-		render(<NozConnectorsSettings />, undefined, { role: USER_ROLES.ADMIN });
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
 
 		const manageBtn = await screen.findByTestId(
 			'connector-manage-button-conn-dd-1',

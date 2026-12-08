@@ -16,13 +16,14 @@ import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssist
 
 import ConnectorLogo from './ConnectorLogo';
 import CredentialFieldsSection from './CredentialFieldsSection';
-import { useCreateConnectorConnection } from './hooks/useNozConnectors';
+import { useCreateConnectorConnection } from 'pages/Settings/AIConnectors/hooks/useConnectors';
+import { CONNECTOR_DOCS_URLS } from 'pages/Settings/AIConnectors/constants';
 import {
 	areRequiredCredentialsFilled,
 	buildIdempotencyKey,
 	collectTrimmedCredentials,
 	isValidNamespaceSlug,
-} from './utils';
+} from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectConnectorDialog.module.scss';
 
 interface ConnectConnectorDialogProps {
@@ -79,7 +80,7 @@ export default function ConnectConnectorDialog({
 			(entry?.sites ?? []).map((site) => ({
 				type: SelectItemKind.Item,
 				value: site.code,
-				label: `${site.label} (${site.host})`,
+				label: site.label,
 			})),
 		[entry],
 	);
@@ -164,6 +165,11 @@ export default function ConnectConnectorDialog({
 		</div>
 	);
 
+	const docsUrl = CONNECTOR_DOCS_URLS[entry.connectorKey];
+	const docsLink = docsUrl
+		? { url: docsUrl, label: `${entry.displayName} setup docs` }
+		: undefined;
+
 	return (
 		<Dialog
 			open
@@ -173,7 +179,6 @@ export default function ConnectConnectorDialog({
 				}
 			}}
 			title={`Connect ${entry.displayName}`}
-			description="Credentials are encrypted at rest and verified against the upstream MCP server before saving."
 			titleIcon={<ConnectorLogo iconKey={entry.iconKey} size={18} />}
 			width="base"
 			testId="connect-connector-dialog"
@@ -259,6 +264,7 @@ export default function ConnectConnectorDialog({
 
 				<CredentialFieldsSection
 					authRecipes={entry.authRecipes}
+					docsLink={docsLink}
 					selectedAuthMode={authMode}
 					credentials={credentials}
 					disabled={createMutation.isLoading}
@@ -274,6 +280,11 @@ export default function ConnectConnectorDialog({
 						resetIdempotencyKey();
 					}}
 				/>
+
+				<span className={styles.hint}>
+					Credentials are encrypted at rest and verified against the upstream MCP
+					server before saving.
+				</span>
 
 				<div className={styles.switchRow}>
 					<div className={styles.switchCopy}>

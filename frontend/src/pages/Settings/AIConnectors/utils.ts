@@ -3,7 +3,6 @@ import {
 	ConnectorAuthModeDTO,
 	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
-	ConnectorToolPolicyDTO,
 	ToolPolicySourceDTO,
 	type CatalogCredentialFieldDTO,
 	type CatalogEntryDTO,
@@ -11,7 +10,7 @@ import {
 } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 
-export type ToolPolicyFilter = 'all' | ConnectorToolPolicyDTO;
+import type { ToolPolicyFilter } from './types';
 
 const RESERVED_SLUGS = new Set(['signoz', 'shell', 'assistant']);
 const SLUG_REGEX = /^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?$/;

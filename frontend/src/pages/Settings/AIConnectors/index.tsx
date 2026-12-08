@@ -12,20 +12,21 @@ import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useAppContext } from 'providers/App/App';
 import { USER_ROLES } from 'types/roles';
 
-import ConnectConnectorDialog from './ConnectConnectorDialog';
-import ConnectionDetailDrawer from './ConnectionDetailDrawer';
-import ConnectionRowCard from './ConnectionRowCard';
-import ConnectorCatalogCard from './ConnectorCatalogCard';
+import AIConnectorsHeader from './components/AIConnectorsHeader/AIConnectorsHeader';
+import ConnectConnectorDialog from 'container/NozConnectorsSettings/ConnectConnectorDialog';
+import ConnectionDetailDrawer from 'container/NozConnectorsSettings/ConnectionDetailDrawer';
+import ConnectionRowCard from 'container/NozConnectorsSettings/ConnectionRowCard';
+import ConnectorCatalogCard from 'container/NozConnectorsSettings/ConnectorCatalogCard';
 import {
 	useConnectorCatalog,
 	useConnectorConnections,
 	useRefreshConnectorConnection,
 	useTestConnectorConnection,
-} from './hooks/useNozConnectors';
+} from './hooks/useConnectors';
 import { isConnectorsDisabledError } from './utils';
-import styles from './NozConnectorsSettings.module.scss';
+import styles from './AIConnectors.module.scss';
 
-export default function NozConnectorsSettings(): JSX.Element {
+export default function AIConnectors(): JSX.Element {
 	const { user } = useAppContext();
 	const isAdmin = user.role === USER_ROLES.ADMIN;
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
@@ -111,13 +112,7 @@ export default function NozConnectorsSettings(): JSX.Element {
 	if (!isAIAssistantEnabled) {
 		return (
 			<div className={styles.container} data-testid="noz-connectors-settings">
-				<header className={styles.header}>
-					<h1 className={styles.title}>AI Connectors</h1>
-					<p className={styles.subtitle}>
-						Connect external MCP servers so Noz can investigate alongside SigNoz
-						telemetry.
-					</p>
-				</header>
+				<AIConnectorsHeader />
 				<Callout
 					color="info"
 					size="sm"
@@ -138,13 +133,7 @@ export default function NozConnectorsSettings(): JSX.Element {
 	if (connectorsDisabled) {
 		return (
 			<div className={styles.container} data-testid="noz-connectors-settings">
-				<header className={styles.header}>
-					<h1 className={styles.title}>AI Connectors</h1>
-					<p className={styles.subtitle}>
-						Connect external MCP servers so Noz can investigate alongside SigNoz
-						telemetry.
-					</p>
-				</header>
+				<AIConnectorsHeader />
 				<Callout
 					color="info"
 					size="sm"
@@ -164,14 +153,7 @@ export default function NozConnectorsSettings(): JSX.Element {
 
 	return (
 		<div className={styles.container} data-testid="noz-connectors-settings">
-			<header className={styles.header}>
-				<h1 className={styles.title}>AI Connectors</h1>
-				<p className={styles.subtitle}>
-					Connect external MCP servers so Noz can query third-party observability
-					tools alongside SigNoz. Credentials are encrypted per organisation, and
-					write tools require human approval by default.
-				</p>
-			</header>
+			<AIConnectorsHeader />
 
 			{!isAdmin && (
 				<Callout

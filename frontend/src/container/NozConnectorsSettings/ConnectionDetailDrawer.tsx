@@ -25,8 +25,12 @@ import {
 	useRefreshConnectorConnection,
 	useTestConnectorConnection,
 	useUpdateConnectorConnection,
-} from './hooks/useNozConnectors';
-import { formatLastChecked, getSiteLabel, getStatusBadgeConfig } from './utils';
+} from 'pages/Settings/AIConnectors/hooks/useConnectors';
+import {
+	formatLastChecked,
+	getSiteLabel,
+	getStatusBadgeConfig,
+} from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionDetailDrawer.module.scss';
 
 interface ConnectionDetailDrawerProps {

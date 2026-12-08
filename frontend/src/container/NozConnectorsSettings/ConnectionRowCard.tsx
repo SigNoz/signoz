@@ -14,7 +14,11 @@ import {
 } from 'api/ai-assistant/connectors.types';
 
 import ConnectorLogo from './ConnectorLogo';
-import { formatLastChecked, getSiteLabel, getStatusBadgeConfig } from './utils';
+import {
+	formatLastChecked,
+	getSiteLabel,
+	getStatusBadgeConfig,
+} from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionRowCard.module.scss';
 
 interface ConnectionRowCardProps {

@@ -1,7 +1,7 @@
-import { Info } from '@signozhq/icons';
-import { Callout } from '@signozhq/ui/callout';
+import { ExternalLink } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
+import { Typography } from '@signozhq/ui/typography';
 import {
 	ConnectorAuthModeDTO,
 	type CatalogAuthRecipeDTO,
@@ -16,7 +16,7 @@ interface CredentialFieldsSectionProps {
 	disabled: boolean;
 	idPrefix: string;
 	testIdPrefix: string;
-	showLeastPrivilegeGuide?: boolean;
+	docsLink?: { url: string; label: string };
 	onAuthModeChange: (mode: ConnectorAuthModeDTO) => void;
 	onCredentialChange: (fieldName: string, value: string) => void;
 }
@@ -28,7 +28,7 @@ export default function CredentialFieldsSection({
 	disabled,
 	idPrefix,
 	testIdPrefix,
-	showLeastPrivilegeGuide = true,
+	docsLink,
 	onAuthModeChange,
 	onCredentialChange,
 }: CredentialFieldsSectionProps): JSX.Element | null {
@@ -68,11 +68,21 @@ export default function CredentialFieldsSection({
 				</div>
 			)}
 
-			{showLeastPrivilegeGuide && selectedRecipe.leastPrivilegeGuide && (
-				<Callout color="info" size="sm" icon={<Info />}>
-					<strong>Least-privilege setup:</strong>{' '}
-					{selectedRecipe.leastPrivilegeGuide}
-				</Callout>
+			{docsLink && (
+				<Typography.Link
+					href={docsLink.url}
+					target="_blank"
+					variant="paragraph"
+					size="small"
+					weight="regular"
+					textOverflow="wrap"
+					display="inline-flex"
+					gap={4}
+					testId={`${testIdPrefix}-docs-link`}
+				>
+					{docsLink.label}
+					<ExternalLink size={12} />
+				</Typography.Link>
 			)}
 
 			{selectedRecipe.fields.map((field) => (

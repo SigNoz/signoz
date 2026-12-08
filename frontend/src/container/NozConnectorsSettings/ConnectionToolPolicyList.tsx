@@ -5,18 +5,17 @@ import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
+import TanStackTable from 'components/TanStackTableView';
 import {
 	BulkToolPolicyActionDTO,
 	ConnectorToolPolicyDTO,
 	type ConnectorToolSummaryDTO,
 } from 'api/ai-assistant/connectors.types';
 
-import {
-	filterConnectorTools,
-	getPolicySourceLabel,
-	isToolReadOnly,
-	type ToolPolicyFilter,
-} from './utils';
+import { getToolPolicyColumns } from './toolPolicyColumns';
+import { TOOLS_PAGE_SIZE } from 'pages/Settings/AIConnectors/constants';
+import type { ToolPolicyFilter } from 'pages/Settings/AIConnectors/types';
+import { filterConnectorTools } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionToolPolicyList.module.scss';
 
 interface ConnectionToolPolicyListProps {
@@ -51,9 +50,20 @@ export default function ConnectionToolPolicyList({
 	const [search, setSearch] = useState('');
 	const [policyFilter, setPolicyFilter] = useState<ToolPolicyFilter>('all');
 
+	const [page, setPage] = useState(1);
+
 	const filteredTools = useMemo(
 		() => filterConnectorTools(tools, search, policyFilter),
 		[tools, search, policyFilter],
+	);
+	const pagedTools = useMemo(
+		() =>
+			filteredTools.slice((page - 1) * TOOLS_PAGE_SIZE, page * TOOLS_PAGE_SIZE),
+		[filteredTools, page],
+	);
+	const columns = useMemo(
+		() => getToolPolicyColumns({ isAdmin, isUpdating, onUpdateSinglePolicy }),
+		[isAdmin, isUpdating, onUpdateSinglePolicy],
 	);
 
 	return (
@@ -110,7 +120,10 @@ export default function ConnectionToolPolicyList({
 					placeholder="Filter tools by name or description..."
 					prefix={<Search size={13} />}
 					testId="connector-tools-search"
-					onChange={(e): void => setSearch(e.target.value)}
+					onChange={(e): void => {
+						setSearch(e.target.value);
+						setPage(1);
+					}}
 				/>
 				<ToggleGroup
 					type="single"
@@ -140,6 +153,7 @@ export default function ConnectionToolPolicyList({
 					onChange={(next): void => {
 						if (next) {
 							setPolicyFilter(next as ToolPolicyFilter);
+							setPage(1);
 						}
 					}}
 				/>
@@ -148,69 +162,24 @@ export default function ConnectionToolPolicyList({
 			{filteredTools.length === 0 ? (
 				<p className={styles.empty}>No tools match the current filter.</p>
 			) : (
-				<div className={styles.list} data-testid="connector-tools-list">
-					{filteredTools.map((tool) => (
-						<div
-							key={tool.toolName}
-							className={styles.toolRow}
-							data-testid={`connector-tool-row-${tool.toolName}`}
-						>
-							<div className={styles.toolInfo}>
-								<div className={styles.toolTitleRow}>
-									<span className={styles.toolName}>{tool.toolName}</span>
-									{isToolReadOnly(tool.annotations) && (
-										<Badge color="success" variant="outlined">
-											Read-only
-										</Badge>
-									)}
-									<span className={styles.sourceLabel}>
-										{getPolicySourceLabel(tool.policySource)}
-									</span>
-								</div>
-								{tool.description && (
-									<p className={styles.toolDescription}>{tool.description}</p>
-								)}
-							</div>
-
-							<ToggleGroup
-								type="single"
-								variant="outlined"
-								color="secondary"
-								size="sm"
-								value={tool.effectivePolicy}
-								disabled={!isAdmin || isUpdating}
-								disabledTooltip={
-									isAdmin
-										? 'Updating tool policy'
-										: 'Only workspace admins can change tool policies'
-								}
-								testId={`tool-policy-group-${tool.toolName}`}
-								items={[
-									{
-										value: ConnectorToolPolicyDTO.auto,
-										label: 'Auto',
-										testId: `tool-policy-${tool.toolName}-auto`,
-									},
-									{
-										value: ConnectorToolPolicyDTO.ask,
-										label: 'Ask',
-										testId: `tool-policy-${tool.toolName}-ask`,
-									},
-									{
-										value: ConnectorToolPolicyDTO.off,
-										label: 'Off',
-										testId: `tool-policy-${tool.toolName}-off`,
-									},
-								]}
-								onChange={(next): void => {
-									if (next && next !== tool.effectivePolicy) {
-										onUpdateSinglePolicy(tool.toolName, next as ConnectorToolPolicyDTO);
-									}
-								}}
-							/>
-						</div>
-					))}
-				</div>
+				<TanStackTable<ConnectorToolSummaryDTO>
+					// Remounting on a new filter takes the table back to its first page.
+					key={`${search}|${policyFilter}`}
+					data={pagedTools}
+					columns={columns}
+					getRowKey={(tool): string => tool.toolName}
+					getRowTestId={(tool): string => `connector-tool-row-${tool.toolName}`}
+					testId="connector-tools-list"
+					disableVirtualScroll
+					pagination={{
+						total: filteredTools.length,
+						defaultLimit: TOOLS_PAGE_SIZE,
+						showPageSize: false,
+						showTotalCount: true,
+						totalCountLabel: 'tools',
+						onPageChange: setPage,
+					}}
+				/>
 			)}
 		</section>
 	);

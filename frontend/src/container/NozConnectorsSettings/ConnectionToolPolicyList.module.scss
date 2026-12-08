@@ -45,34 +45,12 @@
 	flex-wrap: wrap;
 }
 
-.list {
-	display: flex;
-	flex-direction: column;
-	border: 1px solid var(--l2-border);
-	border-radius: var(--radius-2);
-	overflow: hidden;
-}
-
-.toolRow {
-	display: flex;
-	align-items: flex-start;
-	justify-content: space-between;
-	gap: var(--spacing-4);
-	padding: var(--padding-3);
-	background: var(--l1-background);
-	border-bottom: 1px solid var(--l2-border);
-
-	&:last-child {
-		border-bottom: none;
-	}
-}
-
 .toolInfo {
 	display: flex;
 	flex-direction: column;
 	gap: var(--spacing-1);
 	min-width: 0;
-	flex: 1;
+	padding-block: var(--padding-1);
 }
 
 .toolTitleRow {

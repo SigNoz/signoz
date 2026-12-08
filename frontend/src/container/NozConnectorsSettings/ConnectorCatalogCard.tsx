@@ -27,7 +27,7 @@ export default function ConnectorCatalogCard({
 			<div className={styles.header}>
 				<div className={styles.identity}>
 					<div className={styles.logoFrame}>
-						<ConnectorLogo iconKey={entry.iconKey} size={22} />
+						<ConnectorLogo iconKey={entry.iconKey} size={28} />
 					</div>
 					<div className={styles.titleBlock}>
 						<h3 className={styles.title}>{entry.displayName}</h3>

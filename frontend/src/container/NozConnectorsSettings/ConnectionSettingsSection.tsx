@@ -10,7 +10,7 @@ import type {
 } from 'api/ai-assistant/connectors.types';
 
 import ConnectionCredentialRotation from './ConnectionCredentialRotation';
-import { getAuthModeLabel } from './utils';
+import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 
 interface ConnectionSettingsSectionProps {

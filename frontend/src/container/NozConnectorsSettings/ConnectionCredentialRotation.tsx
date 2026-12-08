@@ -10,7 +10,7 @@ import CredentialFieldsSection from './CredentialFieldsSection';
 import {
 	areRequiredCredentialsFilled,
 	collectTrimmedCredentials,
-} from './utils';
+} from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionCredentialRotation.module.scss';
 
 interface ConnectionCredentialRotationProps {
@@ -108,7 +108,6 @@ export default function ConnectionCredentialRotation({
 				disabled={isUpdating}
 				idPrefix="rotate-cred"
 				testIdPrefix="rotate-cred"
-				showLeastPrivilegeGuide={false}
 				onAuthModeChange={(nextMode): void => {
 					setAuthMode(nextMode);
 					setCredentials({});
