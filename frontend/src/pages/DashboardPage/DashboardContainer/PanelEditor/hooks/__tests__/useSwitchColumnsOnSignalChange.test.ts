@@ -2,12 +2,14 @@ import { renderHook } from '@testing-library/react';
 import {
 	type DashboardtypesPanelSpecDTO,
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 	type TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
 	defaultLogsSelectedColumns,
 	defaultTraceSelectedColumns,
 } from 'container/OptionsMenu/constants';
+import { AUDIT_FIELD_KEYS } from 'pages/AuditLogs/constants';
 
 import { sanitizeSelectFields } from '../../ListColumnsEditor/selectFields';
 import {
@@ -22,6 +24,9 @@ const expectedLogs = sanitizeSelectFields(
 );
 const expectedTraces = sanitizeSelectFields(
 	defaultTraceSelectedColumns as TelemetrytypesTelemetryFieldKeyDTO[],
+);
+const expectedAudit = sanitizeSelectFields(
+	AUDIT_FIELD_KEYS as TelemetrytypesTelemetryFieldKeyDTO[],
 );
 
 function makeSpec(
@@ -131,6 +136,37 @@ describe('useSwitchColumnsOnSignalChange', () => {
 		expect(selectFieldsOf(onChangeSpec.mock.calls[0][0])).toStrictEqual(
 			expectedLogs,
 		);
+	});
+
+	it('switches to the audit columns on logs → audit and restores them on the way back', () => {
+		const original = [{ name: 'timestamp' }, { name: 'body' }, { name: 'level' }];
+		let spec = makeSpec(original);
+		const onChangeSpec = jest.fn((next: DashboardtypesPanelSpecDTO) => {
+			spec = next;
+		});
+		const { rerender } = renderWith({
+			enabled: true,
+			signal: TelemetrytypesSignalDTO.logs,
+			spec,
+			onChangeSpec,
+		});
+
+		rerender({
+			enabled: true,
+			signal: TelemetrytypesSignalDTO.logs,
+			source: TelemetrytypesSourceDTO.audit,
+			spec,
+			onChangeSpec,
+		});
+		expect(selectFieldsOf(spec)).toStrictEqual(expectedAudit);
+
+		rerender({
+			enabled: true,
+			signal: TelemetrytypesSignalDTO.logs,
+			spec,
+			onChangeSpec,
+		});
+		expect(selectFieldsOf(spec)).toStrictEqual(original);
 	});
 
 	it('does nothing when the signal is unchanged', () => {
