@@ -110,17 +110,5 @@
 		color: var(--l3-foreground);
 		background: var(--drawer-background);
 		z-index: 10;
-
-		.log-detail-drawer__footer-hint-content {
-			display: flex;
-			align-items: center;
-			gap: 4px;
-		}
-
-		.log-detail-drawer__footer-hint-icon {
-			display: inline;
-			vertical-align: middle;
-			color: var(--l3-foreground);
-		}
 	}
 }

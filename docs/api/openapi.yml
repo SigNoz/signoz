@@ -4523,6 +4523,121 @@ components:
       required:
       - name
       type: object
+    DashboardtypesDistributionAxes:
+      properties:
+        x:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionXAxis'
+          description: The bucket axis.
+        "y":
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionYAxis'
+          description: The count axis.
+      type: object
+    DashboardtypesDistributionChartAppearance:
+      properties:
+        percentiles:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionPercentiles'
+          description: Percentile markers drawn across the bucket axis.
+      type: object
+    DashboardtypesDistributionPanelSpec:
+      properties:
+        axes:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionAxes'
+          description: The X (bucket) axis range and Y (count) axis scale.
+        chartAppearance:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionChartAppearance'
+          description: Percentile markers.
+        formatting:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesPanelFormatting'
+          description: Unit and decimal precision of the bucket bounds; counts take
+            no unit.
+        legend:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLegend'
+          description: Legend placement and series colors.
+        visualization:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionVisualization'
+          description: The time range the bucket counts are summed over, and how groups
+            stack.
+      type: object
+    DashboardtypesDistributionPercentileValues:
+      items:
+        format: double
+        type: number
+      maxItems: 5
+      type: array
+      uniqueItems: true
+    DashboardtypesDistributionPercentiles:
+      properties:
+        enabled:
+          description: Whether percentile markers are drawn. Null draws them.
+          nullable: true
+          type: boolean
+        values:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionPercentileValues'
+          description: The percentiles to mark, each greater than 0 and less than
+            100, at most 5, no repeats. Null or omitted marks 50, 90 and 99; [] marks
+            none.
+      required:
+      - values
+      type: object
+    DashboardtypesDistributionStackMode:
+      enum:
+      - normal
+      - none
+      - percent
+      type: string
+    DashboardtypesDistributionVisualization:
+      properties:
+        stack:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionStackMode'
+          description: 'How groups combine in a bucket: normal (default) stacks them,
+            none draws them side by side, percent stacks them as shares of the bucket.'
+        timePreference:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesTimePreference'
+          description: 'The time range the panel queries: global_time (default) follows
+            the dashboard range; last_5_min, last_15_min, last_30_min, last_1_hr,
+            last_6_hr, last_1_day, last_3_days, last_1_week or last_1_month pin a
+            fixed window.'
+      required:
+      - stack
+      type: object
+    DashboardtypesDistributionXAxis:
+      properties:
+        max:
+          description: Buckets wholly above this value are hidden. Null shows them
+            all.
+          nullable: true
+          type: number
+        min:
+          description: Buckets wholly below this value are hidden. Null shows them
+            all.
+          nullable: true
+          type: number
+      type: object
+    DashboardtypesDistributionYAxis:
+      properties:
+        scale:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionYScale'
+          description: 'How counts are spaced: linear (default) or log.'
+      required:
+      - scale
+      type: object
+    DashboardtypesDistributionYScale:
+      enum:
+      - linear
+      - log
+      type: string
     DashboardtypesDynamicVariableSignal:
       enum:
       - traces
@@ -5518,6 +5633,7 @@ components:
         mapping:
           signoz/AreaChartPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesAreaChartPanelSpec'
           signoz/BarChartPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBarChartPanelSpec'
+          signoz/DistributionPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpec'
           signoz/GeoMapPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesGeoMapPanelSpec'
           signoz/HeatmapPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesHeatmapPanelSpec'
           signoz/HistogramPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesHistogramPanelSpec'
@@ -5544,6 +5660,7 @@ components:
       - $ref: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesScatterPlotPanelSpec'
       - $ref: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesGeoMapPanelSpec'
       - $ref: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTopListPanelSpec'
+      - $ref: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpec'
       type: object
     DashboardtypesPanelPluginKind:
       enum:
@@ -5560,6 +5677,7 @@ components:
       - signoz/ScatterPlotPanel
       - signoz/GeoMapPanel
       - signoz/TopListPanel
+      - signoz/DistributionPanel
       type: string
     DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesAreaChartPanelSpec:
       properties:
@@ -5586,6 +5704,21 @@ components:
         spec:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesBarChartPanelSpec'
+          description: The options for this panel kind. {} accepts every default.
+      required:
+      - kind
+      - spec
+      type: object
+    DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpec:
+      properties:
+        kind:
+          description: The panel kind.
+          enum:
+          - signoz/DistributionPanel
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionPanelSpec'
           description: The options for this panel kind. {} accepts every default.
       required:
       - kind
@@ -5774,9 +5907,9 @@ components:
           - $ref: '#/components/schemas/DashboardtypesPanelPlugin'
           description: 'The visualization: kind is one of signoz/TimeSeriesPanel,
             signoz/BarChartPanel, signoz/AreaChartPanel, signoz/NumberPanel, signoz/PieChartPanel,
-            signoz/TablePanel, signoz/HistogramPanel, signoz/ListPanel, signoz/TextPanel
-            or signoz/HeatmapPanel, and spec holds that kind''s options ({} accepts
-            every default).'
+            signoz/TablePanel, signoz/HistogramPanel, signoz/ListPanel, signoz/TextPanel,
+            signoz/HeatmapPanel or signoz/DistributionPanel, and spec holds that kind''s
+            options ({} accepts every default).'
         queries:
           description: The queries the panel runs. Use exactly one entry for a data
             panel and [] for signoz/TextPanel. To run several named queries or formulas,
@@ -5912,8 +6045,8 @@ components:
           - $ref: '#/components/schemas/Querybuildertypesv5RequestType'
           description: 'The result shape the panel requests: time_series for time
             series, bar, area and histogram panels, scalar for number, table and pie
-            panels, raw for list panels, heatmap for heatmap panels, trace for trace
-            panels.'
+            panels, raw for list panels, heatmap for heatmap panels, distribution
+            for distribution panels, trace for trace panels.'
         spec:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesQuerySpec'
@@ -6070,9 +6203,9 @@ components:
             (builder query over AI observability traces), signoz/CompositeQuery (several
             named queries and formulas), signoz/Formula, signoz/PromQLQuery, signoz/ClickHouseSQL
             or signoz/TraceOperator, and spec holds that kind''s query. Pie and table
-            panels reject signoz/PromQLQuery; heatmap panels reject signoz/AIBuilderQuery
-            and signoz/TraceOperator; list panels accept only signoz/BuilderQuery
-            and signoz/AIBuilderQuery.'
+            panels reject signoz/PromQLQuery; heatmap and distribution panels reject
+            signoz/AIBuilderQuery and signoz/TraceOperator; list panels accept only
+            signoz/BuilderQuery and signoz/AIBuilderQuery.'
       required:
       - plugin
       type: object
@@ -11606,6 +11739,8 @@ components:
           type: boolean
         relatedAITracesLink:
           type: string
+        relatedAuditLogsLink:
+          type: string
         relatedLogsLink:
           type: string
         relatedTracesLink:
@@ -11650,6 +11785,8 @@ components:
           nullable: true
           type: array
         relatedAITracesLink:
+          type: string
+        relatedAuditLogsLink:
           type: string
         relatedLogsLink:
           type: string
@@ -13141,6 +13278,12 @@ components:
           additionalProperties: {}
           description: All of them for a span read by ID; the selected ones in a list.
           type: object
+        db_name:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        db_operation:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         duration_nano:
           minimum: 0
           type: integer
@@ -13149,8 +13292,26 @@ components:
           items:
             $ref: '#/components/schemas/SpantypesEvent'
           type: array
+        external_http_method:
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
+            a list unless selected.
+          type: string
+        external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
+            list unless selected.
+          type: string
         has_error:
           type: boolean
+        http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
+          type: string
+        http_method:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        http_url:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         kind_string:
           description: For example Server, Client or Internal.
           type: string
@@ -13173,6 +13334,11 @@ components:
         response_status_code:
           description: HTTP or gRPC status code, for example 404.
           type: string
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesScope'
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
         span_id:
           type: string
         status_code_string:
@@ -13185,6 +13351,9 @@ components:
           minimum: 0
           type: integer
         trace_id:
+          type: string
+        trace_state:
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
           type: string
       required:
       - span_id
@@ -13239,8 +13408,8 @@ components:
     SpantypesSpanItem:
       properties:
         matches:
-          description: Where the query's words were found, up to three places. Omitted
-            when the query has no words.
+          description: Where the query's search() text was found, up to three places.
+            Omitted when the query has no search().
           items:
             $ref: '#/components/schemas/SpantypesSpanTextMatch'
           type: array
@@ -13486,14 +13655,30 @@ components:
       properties:
         attributes:
           additionalProperties: {}
+          description: All of them for a span read by ID; the selected ones in a list.
           type: object
+        db_name:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        db_operation:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         duration_nano:
           minimum: 0
           type: integer
         events:
+          description: All of them for a span read by ID; none in a list.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
           type: array
+        external_http_method:
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
+            a list unless selected.
+          type: string
+        external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
+            list unless selected.
+          type: string
         formattedInput:
           $ref: '#/components/schemas/AiobservabilitytypesInputMessages'
         formattedOutput:
@@ -13504,30 +13689,58 @@ components:
           type: array
         has_error:
           type: boolean
+        http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
+          type: string
+        http_method:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        http_url:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         kind_string:
+          description: For example Server, Client or Internal.
           type: string
         name:
           type: string
         parent_span_id:
+          description: Empty for a root.
           type: string
         references:
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
+          description: Always has service.name. All of them for a span read by ID;
+            the selected ones in a list.
           type: object
+        response_status_code:
+          description: HTTP or gRPC status code, for example 404.
+          type: string
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesScope'
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
         span_id:
           type: string
         status_code_string:
           type: string
         status_message:
+          description: Usually the error text.
           type: string
         time_unix:
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
+          type: string
+        trace_state:
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
           type: string
       required:
       - span_id
@@ -13540,6 +13753,7 @@ components:
       - has_error
       - status_code_string
       - status_message
+      - response_status_code
       - resource
       - attributes
       - events
@@ -13673,23 +13887,29 @@ components:
       properties:
         attributes:
           additionalProperties: {}
-          nullable: true
+          description: All of them for a span read by ID; the selected ones in a list.
           type: object
         db_name:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         db_operation:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         duration_nano:
           minimum: 0
           type: integer
         events:
+          description: All of them for a span read by ID; none in a list.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
-          nullable: true
           type: array
         external_http_method:
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
+            a list unless selected.
           type: string
         external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
+            list unless selected.
           type: string
         flags:
           minimum: 0
@@ -13707,14 +13927,19 @@ components:
         has_error:
           type: boolean
         http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
           type: string
         http_method:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         http_url:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         is_remote:
           type: string
         kind_string:
+          description: For example Server, Client or Internal.
           type: string
         level:
           minimum: 0
@@ -13722,20 +13947,27 @@ components:
         name:
           type: string
         parent_span_id:
+          description: Empty for a root.
           type: string
         references:
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
-          nullable: true
+          description: Always has service.name. All of them for a span read by ID;
+            the selected ones in a list.
           type: object
         response_status_code:
+          description: HTTP or gRPC status code, for example 404.
           type: string
         scope:
-          $ref: '#/components/schemas/SpantypesScope'
+          allOf:
+          - $ref: '#/components/schemas/SpantypesScope'
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
         span_id:
           type: string
         status_code:
@@ -13743,19 +13975,41 @@ components:
         status_code_string:
           type: string
         status_message:
+          description: Usually the error text.
           type: string
         sub_tree_node_count:
           minimum: 0
           type: integer
         time_unix:
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
           type: string
         trace_state:
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
           type: string
       required:
+      - span_id
+      - trace_id
+      - parent_span_id
+      - name
+      - kind_string
+      - time_unix
+      - duration_nano
+      - has_error
+      - status_code_string
+      - status_message
+      - response_status_code
+      - resource
+      - attributes
+      - events
       - references
+      - flags
+      - is_remote
+      - sub_tree_node_count
+      - has_children
+      - level
       type: object
     SubscriptiontypesGettableSubscription:
       properties:
@@ -16363,15 +16617,15 @@ paths:
           - $ref: '#/components/schemas/TelemetrytypesSignal'
           description: 'The signal to look up keys in: traces, logs or metrics. Empty
             searches every signal.'
-      - description: The data source within the signal. Use meter for Cost Meter metrics;
-          empty means the default source.
+      - description: The data source within the signal. Use audit for audit logs or
+          meter for Cost Meter metrics; empty means the default source.
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Use meter for Cost Meter
-            metrics; empty means the default source.
+          description: The data source within the signal. Use audit for audit logs
+            or meter for Cost Meter metrics; empty means the default source.
       - description: Maximum number of results per signal. Defaults to 1000 for keys
           and 50 for values. For keys, intrinsic and materialized fields are added
           on top, and an empty signal applies the limit to traces, logs and metrics
@@ -16385,27 +16639,31 @@ paths:
             metrics separately, so the response can exceed it.
           type: integer
       - description: Start of the lookup window in Unix milliseconds, rounded down
-          to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and
-          log values apply it at calendar-day granularity; metric attribute values
-          and relatedValues apply it. Omit for no lower bound.
+          to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day
+          lookback) and meter lookups; trace and log values apply it at calendar-day
+          granularity; metric attribute values and relatedValues apply it. Omit for
+          no lower bound.
         in: query
         name: startUnixMilli
         schema:
           description: Start of the lookup window in Unix milliseconds, rounded down
-            to a 6 hour boundary. Ignored for key lookups and meter lookups; trace
-            and log values apply it at calendar-day granularity; metric attribute
-            values and relatedValues apply it. Omit for no lower bound.
+            to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30
+            day lookback) and meter lookups; trace and log values apply it at calendar-day
+            granularity; metric attribute values and relatedValues apply it. Omit
+            for no lower bound.
           format: int64
           type: integer
       - description: End of the lookup window in Unix milliseconds. Ignored for key
-          lookups, trace and log value lookups and meter lookups; applied to metric
-          attribute values and relatedValues. Omit for no upper bound.
+          lookups, trace and log value lookups, audit lookups (fixed 30 day lookback)
+          and meter lookups; applied to metric attribute values and relatedValues.
+          Omit for no upper bound.
         in: query
         name: endUnixMilli
         schema:
           description: End of the lookup window in Unix milliseconds. Ignored for
-            key lookups, trace and log value lookups and meter lookups; applied to
-            metric attribute values and relatedValues. Omit for no upper bound.
+            key lookups, trace and log value lookups, audit lookups (fixed 30 day
+            lookback) and meter lookups; applied to metric attribute values and relatedValues.
+            Omit for no upper bound.
           format: int64
           type: integer
       - description: 'Restricts keys to one context: resource, attribute, scope, span,
@@ -16513,15 +16771,15 @@ paths:
           - $ref: '#/components/schemas/TelemetrytypesSignal'
           description: 'The signal to look up keys in: traces, logs or metrics. Empty
             searches every signal.'
-      - description: The data source within the signal. Use meter for Cost Meter metrics;
-          empty means the default source.
+      - description: The data source within the signal. Use audit for audit logs or
+          meter for Cost Meter metrics; empty means the default source.
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Use meter for Cost Meter
-            metrics; empty means the default source.
+          description: The data source within the signal. Use audit for audit logs
+            or meter for Cost Meter metrics; empty means the default source.
       - description: Maximum number of results per signal. Defaults to 1000 for keys
           and 50 for values. For keys, intrinsic and materialized fields are added
           on top, and an empty signal applies the limit to traces, logs and metrics
@@ -16535,27 +16793,31 @@ paths:
             metrics separately, so the response can exceed it.
           type: integer
       - description: Start of the lookup window in Unix milliseconds, rounded down
-          to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and
-          log values apply it at calendar-day granularity; metric attribute values
-          and relatedValues apply it. Omit for no lower bound.
+          to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day
+          lookback) and meter lookups; trace and log values apply it at calendar-day
+          granularity; metric attribute values and relatedValues apply it. Omit for
+          no lower bound.
         in: query
         name: startUnixMilli
         schema:
           description: Start of the lookup window in Unix milliseconds, rounded down
-            to a 6 hour boundary. Ignored for key lookups and meter lookups; trace
-            and log values apply it at calendar-day granularity; metric attribute
-            values and relatedValues apply it. Omit for no lower bound.
+            to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30
+            day lookback) and meter lookups; trace and log values apply it at calendar-day
+            granularity; metric attribute values and relatedValues apply it. Omit
+            for no lower bound.
           format: int64
           type: integer
       - description: End of the lookup window in Unix milliseconds. Ignored for key
-          lookups, trace and log value lookups and meter lookups; applied to metric
-          attribute values and relatedValues. Omit for no upper bound.
+          lookups, trace and log value lookups, audit lookups (fixed 30 day lookback)
+          and meter lookups; applied to metric attribute values and relatedValues.
+          Omit for no upper bound.
         in: query
         name: endUnixMilli
         schema:
           description: End of the lookup window in Unix milliseconds. Ignored for
-            key lookups, trace and log value lookups and meter lookups; applied to
-            metric attribute values and relatedValues. Omit for no upper bound.
+            key lookups, trace and log value lookups, audit lookups (fixed 30 day
+            lookback) and meter lookups; applied to metric attribute values and relatedValues.
+            Omit for no upper bound.
           format: int64
           type: integer
       - description: 'Restricts keys to one context: resource, attribute, scope, span,
@@ -19849,15 +20111,17 @@ paths:
             span per same-name sibling group, by the group''s own time. ai_usage:
             spans with gen_ai token or cost usage, with those attributes, by cost,
             else tokens. links: spans that link to other spans.'
-      - description: 'Words, a filter expression, or both, for example: worldpay AND
-          has_error = true. Words match the name, status message, attributes, resource
-          attributes and events, ignoring case. Applied before view.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Words, a filter expression, or both, for example: worldpay
-            AND has_error = true. Words match the name, status message, attributes,
-            resource attributes and events, ignoring case. Applied before view.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
       - description: 'Attributes or resource attributes to add to each span, for example
           http.route or resource.k8s.pod.name. Default: service.name only.'
@@ -20035,15 +20299,17 @@ paths:
             span per same-name sibling group, by the group''s own time. ai_usage:
             spans with gen_ai token or cost usage, with those attributes, by cost,
             else tokens. links: spans that link to other spans.'
-      - description: 'Words, a filter expression, or both, for example: worldpay AND
-          has_error = true. Words match the name, status message, attributes, resource
-          attributes and events, ignoring case. Applied before view.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Words, a filter expression, or both, for example: worldpay
-            AND has_error = true. Words match the name, status message, attributes,
-            resource attributes and events, ignoring case. Applied before view.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
       - description: 'Attributes or resource attributes to add to each span, for example
           http.route or resource.k8s.pod.name. Default: service.name only.'
@@ -20158,15 +20424,17 @@ paths:
             span per same-name sibling group, by the group''s own time. ai_usage:
             spans with gen_ai token or cost usage, with those attributes, by cost,
             else tokens. links: spans that link to other spans.'
-      - description: 'Words, a filter expression, or both, for example: worldpay AND
-          has_error = true. Words match the name, status message, attributes, resource
-          attributes and events, ignoring case. Applied before view.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Words, a filter expression, or both, for example: worldpay
-            AND has_error = true. Words match the name, status message, attributes,
-            resource attributes and events, ignoring case. Applied before view.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
       - description: 'Attributes or resource attributes to add to each span, for example
           http.route or resource.k8s.pod.name. Default: service.name only.'
@@ -20281,15 +20549,17 @@ paths:
             span per same-name sibling group, by the group''s own time. ai_usage:
             spans with gen_ai token or cost usage, with those attributes, by cost,
             else tokens. links: spans that link to other spans.'
-      - description: 'Words, a filter expression, or both, for example: worldpay AND
-          has_error = true. Words match the name, status message, attributes, resource
-          attributes and events, ignoring case. Applied before view.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
         in: query
         name: query
         schema:
-          description: 'Words, a filter expression, or both, for example: worldpay
-            AND has_error = true. Words match the name, status message, attributes,
-            resource attributes and events, ignoring case. Applied before view.'
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
           type: string
       - description: 'Attributes or resource attributes to add to each span, for example
           http.route or resource.k8s.pod.name. Default: service.name only.'
@@ -29642,15 +29912,15 @@ paths:
           - $ref: '#/components/schemas/TelemetrytypesSignal'
           description: 'The signal to look up keys in: traces, logs or metrics. Empty
             searches every signal.'
-      - description: The data source within the signal. Use meter for Cost Meter metrics;
-          empty means the default source.
+      - description: The data source within the signal. Use audit for audit logs or
+          meter for Cost Meter metrics; empty means the default source.
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Use meter for Cost Meter
-            metrics; empty means the default source.
+          description: The data source within the signal. Use audit for audit logs
+            or meter for Cost Meter metrics; empty means the default source.
       - description: Maximum number of results per signal. Defaults to 1000 for keys
           and 50 for values. For keys, intrinsic and materialized fields are added
           on top, and an empty signal applies the limit to traces, logs and metrics
@@ -29664,27 +29934,31 @@ paths:
             metrics separately, so the response can exceed it.
           type: integer
       - description: Start of the lookup window in Unix milliseconds, rounded down
-          to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and
-          log values apply it at calendar-day granularity; metric attribute values
-          and relatedValues apply it. Omit for no lower bound.
+          to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day
+          lookback) and meter lookups; trace and log values apply it at calendar-day
+          granularity; metric attribute values and relatedValues apply it. Omit for
+          no lower bound.
         in: query
         name: startUnixMilli
         schema:
           description: Start of the lookup window in Unix milliseconds, rounded down
-            to a 6 hour boundary. Ignored for key lookups and meter lookups; trace
-            and log values apply it at calendar-day granularity; metric attribute
-            values and relatedValues apply it. Omit for no lower bound.
+            to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30
+            day lookback) and meter lookups; trace and log values apply it at calendar-day
+            granularity; metric attribute values and relatedValues apply it. Omit
+            for no lower bound.
           format: int64
           type: integer
       - description: End of the lookup window in Unix milliseconds. Ignored for key
-          lookups, trace and log value lookups and meter lookups; applied to metric
-          attribute values and relatedValues. Omit for no upper bound.
+          lookups, trace and log value lookups, audit lookups (fixed 30 day lookback)
+          and meter lookups; applied to metric attribute values and relatedValues.
+          Omit for no upper bound.
         in: query
         name: endUnixMilli
         schema:
           description: End of the lookup window in Unix milliseconds. Ignored for
-            key lookups, trace and log value lookups and meter lookups; applied to
-            metric attribute values and relatedValues. Omit for no upper bound.
+            key lookups, trace and log value lookups, audit lookups (fixed 30 day
+            lookback) and meter lookups; applied to metric attribute values and relatedValues.
+            Omit for no upper bound.
           format: int64
           type: integer
       - description: 'Restricts keys to one context: resource, attribute, scope, span,
@@ -29816,15 +30090,15 @@ paths:
           - $ref: '#/components/schemas/TelemetrytypesSignal'
           description: 'The signal to look up keys in: traces, logs or metrics. Empty
             searches every signal.'
-      - description: The data source within the signal. Use meter for Cost Meter metrics;
-          empty means the default source.
+      - description: The data source within the signal. Use audit for audit logs or
+          meter for Cost Meter metrics; empty means the default source.
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Use meter for Cost Meter
-            metrics; empty means the default source.
+          description: The data source within the signal. Use audit for audit logs
+            or meter for Cost Meter metrics; empty means the default source.
       - description: Maximum number of results per signal. Defaults to 1000 for keys
           and 50 for values. For keys, intrinsic and materialized fields are added
           on top, and an empty signal applies the limit to traces, logs and metrics
@@ -29838,27 +30112,31 @@ paths:
             metrics separately, so the response can exceed it.
           type: integer
       - description: Start of the lookup window in Unix milliseconds, rounded down
-          to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and
-          log values apply it at calendar-day granularity; metric attribute values
-          and relatedValues apply it. Omit for no lower bound.
+          to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day
+          lookback) and meter lookups; trace and log values apply it at calendar-day
+          granularity; metric attribute values and relatedValues apply it. Omit for
+          no lower bound.
         in: query
         name: startUnixMilli
         schema:
           description: Start of the lookup window in Unix milliseconds, rounded down
-            to a 6 hour boundary. Ignored for key lookups and meter lookups; trace
-            and log values apply it at calendar-day granularity; metric attribute
-            values and relatedValues apply it. Omit for no lower bound.
+            to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30
+            day lookback) and meter lookups; trace and log values apply it at calendar-day
+            granularity; metric attribute values and relatedValues apply it. Omit
+            for no lower bound.
           format: int64
           type: integer
       - description: End of the lookup window in Unix milliseconds. Ignored for key
-          lookups, trace and log value lookups and meter lookups; applied to metric
-          attribute values and relatedValues. Omit for no upper bound.
+          lookups, trace and log value lookups, audit lookups (fixed 30 day lookback)
+          and meter lookups; applied to metric attribute values and relatedValues.
+          Omit for no upper bound.
         in: query
         name: endUnixMilli
         schema:
           description: End of the lookup window in Unix milliseconds. Ignored for
-            key lookups, trace and log value lookups and meter lookups; applied to
-            metric attribute values and relatedValues. Omit for no upper bound.
+            key lookups, trace and log value lookups, audit lookups (fixed 30 day
+            lookback) and meter lookups; applied to metric attribute values and relatedValues.
+            Omit for no upper bound.
           format: int64
           type: integer
       - description: 'Restricts keys to one context: resource, attribute, scope, span,

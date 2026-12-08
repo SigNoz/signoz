@@ -42,6 +42,7 @@ type filterExpressionVisitor struct {
 	keysWithWarnings map[string]bool
 
 	requiresCostGuard bool
+	searchTerms       []SearchTerm
 }
 
 type FilterExprVisitorOpts struct {
@@ -83,6 +84,14 @@ type PreparedWhereClause struct {
 	Warnings          []string
 	WarningsDocURL    string
 	RequiresCostGuard bool
+	// SearchTerms holds every search() call, in the order they appear.
+	SearchTerms []SearchTerm
+}
+
+// SearchTerm is the text of a search() call and the contexts it names; none means every part.
+type SearchTerm struct {
+	Text     string
+	Contexts []telemetrytypes.FieldContext
 }
 
 func (p PreparedWhereClause) IsEmpty() bool {
@@ -164,12 +173,12 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 
 	// Return empty where clause so callers can skip the WHERE clause
 	if cond == "" || cond == SkipConditionLiteral {
-		return PreparedWhereClause{WhereClause: nil, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard}, nil
+		return PreparedWhereClause{WhereClause: nil, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
 	}
 
 	whereClause := sqlbuilder.NewWhereClause().AddWhereExpr(visitor.builder.Args, cond)
 
-	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard}, nil
+	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
 }
 
 // Visit dispatches to the specific visit method based on node type.
@@ -820,12 +829,17 @@ func (v *filterExpressionVisitor) VisitSearchCall(ctx *grammar.SearchCallContext
 			}
 			fc, fok := telemetrytypes.FieldContextFromText(scopeText)
 			if !fok {
-				v.errors = append(v.errors, fmt.Sprintf("invalid search scope %q; expected a field context: body, attribute, resource, or log", scopeText))
+				v.errors = append(v.errors, fmt.Sprintf("invalid search scope %q; expected a field context such as attribute or resource", scopeText))
 				return ErrorConditionLiteral
 			}
 			fieldContexts = append(fieldContexts, fc)
 		}
 	}
+	term := SearchTerm{Text: searchText}
+	if len(params) > 1 {
+		term.Contexts = fieldContexts
+	}
+	v.searchTerms = append(v.searchTerms, term)
 
 	var conds []string
 	for _, fieldContext := range fieldContexts {
