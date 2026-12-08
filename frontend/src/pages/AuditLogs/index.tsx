@@ -16,7 +16,7 @@ import DateTimeSelectionV2 from '@/container/TopNav/DateTimeSelectionV2';
 import DownloadOptionsMenu from '@/components/DownloadOptionsMenu/DownloadOptionsMenu';
 import { DataSource } from '@/types/common/queryBuilder';
 import { PANEL_TYPES } from '@/constants/queryBuilder';
-import CreateAlertButton from '@/container/ExplorerActions/CreateAlertButton';
+import ExplorerActions from '@/container/ExplorerActions/ExplorerActions';
 import { ExplorerActionsSource } from '@/container/ExplorerActions/utils';
 import { getExportQueryData } from '@/container/LogsExplorerViews/explorerUtils';
 import { AUDIT_FIELD_KEYS } from './constants';
@@ -108,7 +108,7 @@ function AuditLogs(): JSX.Element {
 						</div>
 						<QueryBar />
 						<div className={styles.actionsRow}>
-							<CreateAlertButton
+							<ExplorerActions
 								query={exportQuery}
 								sourcePage={ExplorerActionsSource.AUDIT_LOGS_EXPLORER}
 							/>
