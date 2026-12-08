@@ -49,7 +49,7 @@ import { getTimeRange } from 'utils/getTimeRange';
 
 import ChartContent from './ChartContent';
 import ScalarPreview from './ScalarPreview';
-import { getThresholds } from './utils';
+import { getThresholds, hasPreviewData } from './utils';
 
 import styles from './ChartPreview.module.scss';
 import './ChartPreview.styles.scss';
@@ -277,7 +277,7 @@ function ChartPreview({
 		return prepareChartData(queryResponse?.data?.payload);
 	}, [queryResponse?.data?.payload]);
 
-	const hasResultData = !!queryResponse?.data?.payload?.data?.result?.length;
+	const hasResultData = hasPreviewData(queryResponse?.data?.payload, graphType);
 
 	const isAnomalyDetectionAlert =
 		alertDef?.ruleType === RuletypesRuleTypeDTO.anomaly_rule;

@@ -1,6 +1,66 @@
 import { DataFormats } from 'constants/formats/types';
+import { PANEL_TYPES } from 'constants/queryBuilder';
+import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 
-import { covertIntoDataFormats } from './utils';
+import { covertIntoDataFormats, hasPreviewData } from './utils';
+
+describe('hasPreviewData', () => {
+	const scalarRow = (
+		rows: { data: Record<string, number> }[],
+	): MetricRangePayloadProps => ({
+		data: {
+			result: [],
+			resultType: 'scalar',
+			newResult: {
+				data: {
+					resultType: 'scalar',
+					result: [
+						{
+							queryName: 'A',
+							list: null,
+							series: null,
+							table: { columns: [], rows },
+						},
+					],
+				},
+			},
+		},
+	});
+
+	it('finds the scalar row a number preview renders', () => {
+		expect(
+			hasPreviewData(scalarRow([{ data: { A: 15.846 } }]), PANEL_TYPES.VALUE),
+		).toBe(true);
+	});
+
+	it('finds nothing for a number preview whose table has no rows', () => {
+		expect(hasPreviewData(scalarRow([]), PANEL_TYPES.VALUE)).toBe(false);
+	});
+
+	it('finds nothing for a graph preview when only a scalar row came back', () => {
+		expect(
+			hasPreviewData(
+				scalarRow([{ data: { A: 15.846 } }]),
+				PANEL_TYPES.TIME_SERIES,
+			),
+		).toBe(false);
+	});
+
+	it('finds the series a graph preview renders', () => {
+		const seriesPayload: MetricRangePayloadProps = {
+			data: {
+				result: [{ metric: {}, queryName: 'A', values: [[1765174800, '15.846']] }],
+				resultType: 'time_series',
+				newResult: { data: { resultType: 'time_series', result: [] } },
+			},
+		};
+		expect(hasPreviewData(seriesPayload, PANEL_TYPES.TIME_SERIES)).toBe(true);
+	});
+
+	it('finds nothing without a payload', () => {
+		expect(hasPreviewData(undefined, PANEL_TYPES.VALUE)).toBe(false);
+	});
+});
 
 describe('Convert One Unit to another unit', () => {
 	it('should convert from BitsIEC to BytesIEC', () => {
