@@ -10,6 +10,7 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { QBShortcuts } from 'constants/shortcuts/QBShortcuts';
 import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
+import { useIsAuditLogsAvailable } from 'hooks/auditLogs/useIsAuditLogsAvailable';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { isEmpty } from 'lodash-es';
 import { Atom, Brain, Terminal } from '@signozhq/icons';
@@ -42,6 +43,7 @@ function QuerySection({
 }: QuerySectionProps): JSX.Element {
 	const [currentTab, setCurrentTab] = useState(queryCategory);
 	const [signalSource, setSignalSource] = useState<string>('metrics');
+	const isAuditLogsAvailable = useIsAuditLogsAvailable();
 
 	const handleQueryCategoryChange = (queryType: string): void => {
 		setQueryCategory(queryType as EQueryType);
@@ -72,6 +74,7 @@ function QuerySection({
 			showFunctions={alertType === AlertTypes.LOGS_BASED_ALERT}
 			onSignalSourceChange={handleSignalSourceChange}
 			signalSourceChangeEnabled
+			logsSourceChangeEnabled={isAuditLogsAvailable}
 		/>
 	);
 
