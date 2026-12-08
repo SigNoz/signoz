@@ -17,6 +17,7 @@ import ConnectConnectorDialog from './components/ConnectConnectorDialog/ConnectC
 import ConnectionDetailDrawer from './components/ConnectionDetailDrawer/ConnectionDetailDrawer';
 import ConnectionRowCard from './components/ConnectionRowCard/ConnectionRowCard';
 import ConnectorCatalogCard from './components/ConnectorCatalogCard/ConnectorCatalogCard';
+import RequestConnectorCard from './components/RequestConnectorCard/RequestConnectorCard';
 import {
 	useConnectorCatalog,
 	useConnectorConnections,
@@ -245,6 +246,7 @@ export default function AIConnectors(): JSX.Element {
 									onConnect={setConnectEntry}
 								/>
 							))}
+							<RequestConnectorCard />
 						</div>
 					</section>
 				</>

@@ -12,7 +12,14 @@ import {
 	type ConnectionSummaryDTO,
 } from 'api/ai-assistant/connectors.types';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { logEventMock } from '__tests__/logEventMock';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 import { USER_ROLES } from 'types/roles';
 
 import AIConnectors from '..';
@@ -299,6 +306,24 @@ describe('AIConnectors', () => {
 		});
 		expect(typeof idempotencyKey).toBe('string');
 		expect(idempotencyKey).toMatch(/^conn-datadog-/);
+	});
+
+	it('sends the requested connector as an analytics event', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.VIEWER });
+
+		await user.click(await screen.findByTestId('request-connector-button'));
+		await user.type(
+			await screen.findByTestId('request-connector-name-input-field'),
+			'Grafana',
+		);
+		await user.click(screen.getByTestId('request-connector-submit'));
+
+		expect(logEventMock).toHaveBeenCalledWith(
+			'AI Assistant: Connector requested',
+			{ connector: 'Grafana' },
+		);
 	});
 
 	it('disables every row policy toggle while a bulk action is saving', async () => {
