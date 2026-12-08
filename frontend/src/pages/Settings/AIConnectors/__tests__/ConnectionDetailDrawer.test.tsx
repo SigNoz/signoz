@@ -71,6 +71,19 @@ describe('ConnectionDetailDrawer', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it('moves a toolPage past the last page back to the last page', async () => {
+		renderDrawer('/settings/ai-connectors?toolPage=2');
+
+		await expect(
+			screen.findByTestId('connector-tool-row-create_monitor'),
+		).resolves.toBeInTheDocument();
+		await waitFor(() =>
+			expect(screen.getByTestId('pagination-total-count')).toHaveTextContent(
+				'Showing 1 - 2 of 2 tools',
+			),
+		);
+	});
+
 	it('saves a single tool policy against the current config generation', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onPatch = recordPatch();

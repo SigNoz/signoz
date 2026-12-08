@@ -11,6 +11,7 @@ import {
 } from 'api/ai-assistant/connectors.types';
 
 import BulkPolicyMenu from './components/BulkPolicyMenu/BulkPolicyMenu';
+import { useClampedToolPage } from './hooks/useClampedToolPage';
 import { useToolPolicyListParams } from './hooks/useToolPolicyListParams';
 import { getToolPolicyColumns } from './toolPolicyColumns';
 import {
@@ -46,10 +47,14 @@ export default function ConnectionToolPolicyList({
 		() => filterConnectorTools(tools, search, policyFilter),
 		[tools, search, policyFilter],
 	);
+	const currentPage = useClampedToolPage(page, filteredTools.length);
 	const pagedTools = useMemo(
 		() =>
-			filteredTools.slice((page - 1) * TOOLS_PAGE_SIZE, page * TOOLS_PAGE_SIZE),
-		[filteredTools, page],
+			filteredTools.slice(
+				(currentPage - 1) * TOOLS_PAGE_SIZE,
+				currentPage * TOOLS_PAGE_SIZE,
+			),
+		[filteredTools, currentPage],
 	);
 	const columns = useMemo(
 		() => getToolPolicyColumns({ isAdmin, onUpdateSinglePolicy }),
