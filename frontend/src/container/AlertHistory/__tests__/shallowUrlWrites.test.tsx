@@ -92,6 +92,7 @@ describe('Alert history navigations keep the expression', () => {
 			labels: { service: `service-${fingerprint}` },
 			count: fingerprint,
 			relatedLogsLink: '',
+			relatedAuditLogsLink: '',
 			relatedTracesLink: '',
 			relatedAITracesLink: '',
 		}));
