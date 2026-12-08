@@ -7,6 +7,8 @@ import {
 	AlertTypes,
 	BasicThreshold,
 	PostableAlertRuleV2,
+	RuleThreshold,
+	RuleThresholds,
 } from 'types/api/alerts/alertTypes';
 import { EQueryType } from 'types/common/dashboard';
 import { compositeQueryToQueryEnvelope } from 'utils/compositeQueryToQueryEnvelope';
@@ -15,6 +17,7 @@ import { normalizeOperator } from '../context/conditionNormalizers';
 import {
 	AdvancedOptionsState,
 	AlertThresholdOperator,
+	AlertThresholdState,
 	EvaluationWindowState,
 	NotificationSettingsState,
 } from '../context/types';
@@ -41,6 +44,13 @@ export function validateCreateAlertState(
 	// Validate alert name
 	if (!basicAlertState.name) {
 		return 'Please enter an alert name';
+	}
+
+	if (
+		basicAlertState.panelType === PANEL_TYPES.TABLE &&
+		!thresholdState.selectedColumnName
+	) {
+		return 'Please select the column the thresholds compare';
 	}
 
 	// Validate threshold state if routing policies is not enabled
@@ -214,6 +224,40 @@ export function getEvaluationProps(
 	};
 }
 
+export function buildRuleThresholds(
+	thresholdState: AlertThresholdState,
+	panelType: PANEL_TYPES,
+): RuleThresholds {
+	const spec: RuleThreshold[] = thresholdState.thresholds.map((threshold) => ({
+		name: threshold.label,
+		target: parseFloat(threshold.thresholdValue.toString()),
+		op: thresholdState.operator,
+		channels: threshold.channels,
+		targetUnit: threshold.unit,
+	}));
+
+	switch (panelType) {
+		case PANEL_TYPES.TABLE:
+			return {
+				kind: 'table',
+				spec: spec.map((threshold) => ({
+					...threshold,
+					rows: thresholdState.rows,
+				})),
+			};
+		case PANEL_TYPES.VALUE:
+			return { kind: 'value', spec };
+		default:
+			return {
+				kind: 'basic',
+				spec: spec.map((threshold) => ({
+					...threshold,
+					matchType: thresholdState.matchType,
+				})),
+			};
+	}
+}
+
 // Build Create Threshold Alert Rule Payload
 export function buildCreateThresholdAlertRulePayload(
 	args: BuildCreateAlertRulePayloadArgs,
@@ -228,6 +272,7 @@ export function buildCreateThresholdAlertRulePayload(
 		query: authoredQuery,
 	} = args;
 	const query = foldAISlot(authoredQuery);
+	const { panelType } = basicAlertState;
 
 	const compositeQuery = compositeQueryToQueryEnvelope({
 		builderQueries: {
@@ -238,28 +283,27 @@ export function buildCreateThresholdAlertRulePayload(
 		promQueries: mapQueryDataToApi(query.promql, 'name').data,
 		chQueries: mapQueryDataToApi(query.clickhouse_sql, 'name').data,
 		queryType: query.queryType,
-		panelType: PANEL_TYPES.TIME_SERIES,
+		panelType,
 		unit: basicAlertState.yAxisUnit,
 	});
 
-	// Thresholds
-	const thresholds: BasicThreshold[] = thresholdState.thresholds.map(
-		(threshold) => ({
-			name: threshold.label,
-			target: parseFloat(threshold.thresholdValue.toString()),
-			matchType: thresholdState.matchType,
-			op: thresholdState.operator,
-			channels: threshold.channels,
-			targetUnit: threshold.unit,
-		}),
-	);
+	const thresholds = buildRuleThresholds(thresholdState, panelType);
 
 	// Alert on absent data
 	const alertOnAbsentProps = getAlertOnAbsentProps(advancedOptions);
 
-	// Enforce minimum datapoints
-	const enforceMinimumDatapointsProps =
-		getEnforceMinimumDatapointsProps(advancedOptions);
+	// a table row or a value cell is one point, so the series-only fields stay off the scalar panels
+	const seriesConditionProps: Partial<PostableAlertRuleV2['condition']> =
+		panelType === PANEL_TYPES.TIME_SERIES
+			? {
+					selectedQueryName: thresholdState.selectedQuery,
+					...getEnforceMinimumDatapointsProps(advancedOptions),
+				}
+			: {};
+	const tableConditionProps: Partial<PostableAlertRuleV2['condition']> =
+		panelType === PANEL_TYPES.TABLE
+			? { selectedColumnName: thresholdState.selectedColumnName }
+			: {};
 
 	// Notification settings
 	const notificationSettingsProps =
@@ -278,14 +322,11 @@ export function buildCreateThresholdAlertRulePayload(
 		ruleType,
 		alertType,
 		condition: {
-			thresholds: {
-				kind: 'basic',
-				spec: thresholds,
-			},
+			thresholds,
 			compositeQuery,
-			selectedQueryName: thresholdState.selectedQuery,
+			...seriesConditionProps,
+			...tableConditionProps,
 			...alertOnAbsentProps,
-			...enforceMinimumDatapointsProps,
 		},
 		evaluation: evaluationProps,
 		labels: basicAlertState.labels,
@@ -311,9 +352,11 @@ export function buildCreateAnomalyAlertRulePayload(
 		normalizeOperator(thresholdState.operator) === AlertThresholdOperator.IS_BELOW
 			? -1
 			: 1;
-	const thresholds: BasicThreshold[] = (
-		payload.condition.thresholds?.spec || []
-	).map((threshold) => ({
+	const basicThresholds =
+		payload.condition.thresholds?.kind === 'basic'
+			? payload.condition.thresholds.spec
+			: [];
+	const thresholds: BasicThreshold[] = basicThresholds.map((threshold) => ({
 		...threshold,
 		target: sign * Math.abs(threshold.target),
 		targetUnit: '',

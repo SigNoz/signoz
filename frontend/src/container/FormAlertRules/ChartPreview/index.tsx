@@ -6,6 +6,7 @@ import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
+import { isScalarPanelType } from 'components/QueryBuilderV2/QueryV2/panelTypes';
 import Spinner from 'components/Spinner';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { QueryParams } from 'constants/query';
@@ -47,6 +48,7 @@ import { getSortedSeriesData } from 'utils/getSortedSeriesData';
 import { getTimeRange } from 'utils/getTimeRange';
 
 import ChartContent from './ChartContent';
+import ScalarPreview from './ScalarPreview';
 import { getThresholds } from './utils';
 
 import styles from './ChartPreview.module.scss';
@@ -184,6 +186,7 @@ function ChartPreview({
 				minTime,
 				maxTime,
 				alertDef?.ruleType,
+				graphType,
 			],
 			enabled: canQuery,
 			keepPreviousData: true,
@@ -278,6 +281,7 @@ function ChartPreview({
 
 	const isAnomalyDetectionAlert =
 		alertDef?.ruleType === RuletypesRuleTypeDTO.anomaly_rule;
+	const isScalarPreview = isScalarPanelType(graphType);
 
 	const chartDataAvailable =
 		chartData &&
@@ -319,7 +323,17 @@ function ChartPreview({
 							<QueryCancelledPlaceholder subText='Click "Run Query" to load the chart preview.' />
 						)}
 
-						{chartDataAvailable && !isAnomalyDetectionAlert && (
+						{chartDataAvailable && isScalarPreview && (
+							<ScalarPreview
+								panelType={graphType}
+								query={query || currentQuery}
+								queryResponse={queryResponse}
+								yAxisUnit={yAxisUnit}
+								thresholds={resolvedThresholds}
+							/>
+						)}
+
+						{chartDataAvailable && !isAnomalyDetectionAlert && !isScalarPreview && (
 							<ChartContent
 								panelType={graphType}
 								alertId={alertDef?.id}

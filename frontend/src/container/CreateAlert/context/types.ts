@@ -7,7 +7,9 @@ import type {
 	TestRule200,
 	UpdateRuleByIDPathParameters,
 } from 'api/generated/services/sigNoz.schemas';
+import { RuletypesRowMatchDTO } from 'api/generated/services/sigNoz.schemas';
 import type { BodyType, ErrorType } from 'api/generatedAPIInstance';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import { Dayjs } from 'dayjs';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { Labels } from 'types/api/alerts/def';
@@ -69,12 +71,15 @@ export interface AlertState {
 	name: string;
 	labels: Labels;
 	yAxisUnit: string | undefined;
+	// graph compares series, table the rows of the result, value its one cell
+	panelType: PANEL_TYPES;
 }
 
 export type CreateAlertAction =
 	| { type: 'SET_ALERT_NAME'; payload: string }
 	| { type: 'SET_ALERT_LABELS'; payload: Labels }
 	| { type: 'SET_Y_AXIS_UNIT'; payload: string | undefined }
+	| { type: 'SET_PANEL_TYPE'; payload: PANEL_TYPES }
 	| { type: 'SET_INITIAL_STATE'; payload: AlertState }
 	| { type: 'RESET' };
 
@@ -108,11 +113,15 @@ export enum AlertThresholdMatchType {
 
 export interface AlertThresholdState {
 	selectedQuery: string;
+	// table only: the column of the result table the thresholds compare
+	selectedColumnName: string;
 	// Stored as a raw string so backend aliases ("1", ">", "above_or_eq", ...)
 	// survive a load/save round-trip. User edits from the UI write the
 	// canonical enum value.
 	operator: AlertThresholdOperator | string;
 	matchType: AlertThresholdMatchType | string;
+	// table only: whether one breaching row or every row fires
+	rows: RuletypesRowMatchDTO;
 	algorithm: string;
 	seasonality: string;
 	thresholds: Threshold[];
@@ -130,8 +139,10 @@ export enum Seasonality {
 
 export type AlertThresholdAction =
 	| { type: 'SET_SELECTED_QUERY'; payload: string }
+	| { type: 'SET_SELECTED_COLUMN_NAME'; payload: string }
 	| { type: 'SET_OPERATOR'; payload: AlertThresholdOperator }
 	| { type: 'SET_MATCH_TYPE'; payload: AlertThresholdMatchType }
+	| { type: 'SET_ROWS'; payload: RuletypesRowMatchDTO }
 	| { type: 'SET_ALGORITHM'; payload: string }
 	| { type: 'SET_SEASONALITY'; payload: string }
 	| { type: 'SET_THRESHOLDS'; payload: Threshold[] }

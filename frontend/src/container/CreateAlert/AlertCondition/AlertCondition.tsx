@@ -2,6 +2,7 @@ import { ReactNode } from 'react';
 import { Button, Tooltip } from 'antd';
 import classNames from 'classnames';
 import { Activity, ChartLine } from '@signozhq/icons';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useChannelOptions } from 'hooks/notificationChannels/useChannelOptions';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 
@@ -23,7 +24,7 @@ import styles from './AlertCondition.module.scss';
 import './styles.scss';
 
 function AlertCondition(): JSX.Element {
-	const { alertType, setAlertType } = useCreateAlertState();
+	const { alertState, alertType, setAlertType } = useCreateAlertState();
 	useAnomalyFunctionSync();
 
 	const {
@@ -36,9 +37,11 @@ function AlertCondition(): JSX.Element {
 	const isAnomalyDetectionEnabled = useIsAnomalyDetectionAvailable();
 
 	// Anomaly rules stay editable even without a cloud or enterprise license.
+	// Anomaly detection reads series, so a table or number rule has no anomaly tab.
 	const showMultipleTabs =
-		alertType === AlertTypes.ANOMALY_BASED_ALERT ||
-		(isAnomalyDetectionEnabled && alertType === AlertTypes.METRICS_BASED_ALERT);
+		alertState.panelType === PANEL_TYPES.TIME_SERIES &&
+		(alertType === AlertTypes.ANOMALY_BASED_ALERT ||
+			(isAnomalyDetectionEnabled && alertType === AlertTypes.METRICS_BASED_ALERT));
 
 	const tabs = [
 		{

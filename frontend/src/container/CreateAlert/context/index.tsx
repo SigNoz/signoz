@@ -46,6 +46,7 @@ import {
 	buildInitialAlertDef,
 	createAlertReducer,
 	getInitialAlertTypeFromURL,
+	getInitialPanelTypeFromURL,
 } from './utils';
 
 const CreateAlertContext = createContext<ICreateAlertContextProps | null>(null);
@@ -69,6 +70,9 @@ export function CreateAlertProvider(
 
 	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
 
+	const location = useAppLocation();
+	const queryParams = new URLSearchParams(location.search);
+
 	const [createAlertState, setCreateAlertState] = useReducer(
 		createAlertReducer,
 		{
@@ -76,6 +80,7 @@ export function CreateAlertProvider(
 			basic: {
 				...INITIAL_CREATE_ALERT_STATE.basic,
 				yAxisUnit: currentQuery.unit,
+				panelType: getInitialPanelTypeFromURL(queryParams),
 			},
 		},
 	);
@@ -129,8 +134,6 @@ export function CreateAlertProvider(
 		[setCreateAlertState],
 	);
 
-	const location = useAppLocation();
-	const queryParams = new URLSearchParams(location.search);
 	const ruleNameFromURL = queryParams.get(QueryParams.ruleName);
 	const yAxisUnitFromURL = queryParams.get(QueryParams.yAxisUnit);
 	// Prefill declared in the URL; applied verbatim, agnostic of the producer.

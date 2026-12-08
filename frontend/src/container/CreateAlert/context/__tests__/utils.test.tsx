@@ -1,7 +1,9 @@
+import { RuletypesRowMatchDTO } from 'api/generated/services/sigNoz.schemas';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
+	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import { ALERTS_DATA_SOURCE_MAP } from 'constants/alerts';
 import {
@@ -94,6 +96,7 @@ describe('CreateAlert Context Utils', () => {
 				name: 'Modified',
 				labels: { test: 'value' },
 				yAxisUnit: 'ms',
+				panelType: PANEL_TYPES.TABLE,
 			};
 			const result = alertCreationReducer(modifiedState, { type: 'RESET' });
 			expect(result).toStrictEqual(INITIAL_ALERT_STATE);
@@ -104,6 +107,7 @@ describe('CreateAlert Context Utils', () => {
 				name: 'Custom Alert',
 				labels: { env: 'production' },
 				yAxisUnit: 'bytes',
+				panelType: PANEL_TYPES.VALUE,
 			};
 			const result = alertCreationReducer(INITIAL_ALERT_STATE, {
 				type: 'SET_INITIAL_STATE',
@@ -305,8 +309,10 @@ describe('CreateAlert Context Utils', () => {
 		it(TEST_RESET_TO_INITIAL_STATE, () => {
 			const modifiedState: AlertThresholdState = {
 				selectedQuery: 'B',
+				selectedColumnName: 'errors',
 				operator: AlertThresholdOperator.IS_BELOW,
 				matchType: AlertThresholdMatchType.ALL_THE_TIME,
+				rows: RuletypesRowMatchDTO.all,
 				algorithm: Algorithm.STANDARD,
 				seasonality: Seasonality.DAILY,
 				thresholds: [],
@@ -318,8 +324,10 @@ describe('CreateAlert Context Utils', () => {
 		it(TEST_SET_INITIAL_STATE_FROM_PAYLOAD, () => {
 			const newState: AlertThresholdState = {
 				selectedQuery: 'C',
+				selectedColumnName: '',
 				operator: AlertThresholdOperator.IS_EQUAL_TO,
 				matchType: AlertThresholdMatchType.ON_AVERAGE,
+				rows: RuletypesRowMatchDTO.any,
 				algorithm: Algorithm.STANDARD,
 				seasonality: Seasonality.WEEKLY,
 				thresholds: [],

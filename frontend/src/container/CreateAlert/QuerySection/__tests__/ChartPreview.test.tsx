@@ -113,17 +113,22 @@ const mockUseQueryBuilder = {
 
 const mockAlertDef = buildInitialAlertDef(AlertTypes.METRICS_BASED_ALERT);
 
+const mockCreateAlertContext = {
+	alertState: {
+		...INITIAL_ALERT_STATE,
+		yAxisUnit: REQUESTS_PER_SEC,
+	},
+	thresholdState: INITIAL_ALERT_THRESHOLD_STATE,
+	alertType: AlertTypes.METRICS_BASED_ALERT,
+	setAlertState: jest.fn(),
+	setThresholdState: jest.fn(),
+	setAlertType: jest.fn(),
+};
+const mockUseCreateAlertState = jest.fn(() => mockCreateAlertContext);
+
 jest.mock('../../context', () => ({
 	...jest.requireActual('../../context'),
-	useCreateAlertState: (): any => ({
-		alertState: {
-			...INITIAL_ALERT_STATE,
-			yAxisUnit: REQUESTS_PER_SEC,
-		},
-		thresholdState: INITIAL_ALERT_THRESHOLD_STATE,
-		setAlertState: jest.fn(),
-		setThresholdState: jest.fn(),
-	}),
+	useCreateAlertState: (): any => mockUseCreateAlertState(),
 }));
 
 const renderChartPreview = (): ReturnType<typeof render> =>
@@ -147,6 +152,7 @@ describe('ChartPreview', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		useQueryBuilder.mockReturnValue(mockUseQueryBuilder);
+		mockUseCreateAlertState.mockReturnValue(mockCreateAlertContext);
 	});
 
 	it('renders QueryBuilder chart preview when query type is QUERY_BUILDER', () => {
@@ -247,10 +253,10 @@ describe('ChartPreview', () => {
 		);
 	});
 
-	it('uses default panel type when panelType is not provided', () => {
+	it('ignores the panel type of the query builder', () => {
 		useQueryBuilder.mockReturnValue({
 			...mockUseQueryBuilder,
-			panelType: undefined,
+			panelType: PANEL_TYPES.BAR,
 		});
 
 		renderChartPreview();
@@ -266,19 +272,22 @@ describe('ChartPreview', () => {
 		);
 	});
 
-	it('uses custom panel type when provided', () => {
-		useQueryBuilder.mockReturnValue({
-			...mockUseQueryBuilder,
-			panelType: PANEL_TYPES.BAR,
+	it('uses the panel type of the form state', () => {
+		mockUseCreateAlertState.mockReturnValue({
+			...mockCreateAlertContext,
+			alertState: {
+				...mockCreateAlertContext.alertState,
+				panelType: PANEL_TYPES.TABLE,
+			},
 		});
 
 		renderChartPreview();
 
 		expect(screen.getByTestId(PLOT_PANEL_TYPE_TEST_ID)).toHaveTextContent(
-			PANEL_TYPES.BAR,
+			PANEL_TYPES.TABLE,
 		);
 		expect(screen.getByTestId(GRAPH_TYPE_TEST_ID)).toHaveTextContent(
-			PANEL_TYPES.BAR,
+			PANEL_TYPES.TABLE,
 		);
 	});
 });

@@ -1,6 +1,7 @@
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 import { QueryParams } from 'constants/query';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import {
 	aiTraceAlertDefaults,
 	alertDefaults,
@@ -59,6 +60,11 @@ export const alertCreationReducer = (
 			return {
 				...state,
 				yAxisUnit: action.payload,
+			};
+		case 'SET_PANEL_TYPE':
+			return {
+				...state,
+				panelType: action.payload,
 			};
 		case 'RESET':
 			return INITIAL_ALERT_STATE;
@@ -120,6 +126,17 @@ export function getInitialAlertTypeFromURL(
 		: getInitialAlertType(currentQuery);
 }
 
+// a dashboard panel opens the alert page with its own panel type; anything else is a graph
+export function getInitialPanelTypeFromURL(
+	urlSearchParams: URLSearchParams,
+): PANEL_TYPES {
+	const panelType = urlSearchParams.get(QueryParams.panelTypes);
+	if (panelType === PANEL_TYPES.TABLE || panelType === PANEL_TYPES.VALUE) {
+		return panelType;
+	}
+	return PANEL_TYPES.TIME_SERIES;
+}
+
 export const alertThresholdReducer = (
 	state: AlertThresholdState,
 	action: AlertThresholdAction,
@@ -127,10 +144,14 @@ export const alertThresholdReducer = (
 	switch (action.type) {
 		case 'SET_SELECTED_QUERY':
 			return { ...state, selectedQuery: action.payload };
+		case 'SET_SELECTED_COLUMN_NAME':
+			return { ...state, selectedColumnName: action.payload };
 		case 'SET_OPERATOR':
 			return { ...state, operator: action.payload };
 		case 'SET_MATCH_TYPE':
 			return { ...state, matchType: action.payload };
+		case 'SET_ROWS':
+			return { ...state, rows: action.payload };
 		case 'SET_ALGORITHM':
 			return { ...state, algorithm: action.payload };
 		case 'SET_SEASONALITY':

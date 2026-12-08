@@ -4,7 +4,6 @@ import { useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import YAxisUnitSelector from 'components/YAxisUnitSelector';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
-import { PANEL_TYPES } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
 import { useCreateAlertState } from 'container/CreateAlert/context';
 import ChartPreviewComponent from 'container/FormAlertRules/ChartPreview';
@@ -17,6 +16,9 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { AlertDef } from 'types/api/alerts/def';
 import { EQueryType } from 'types/common/dashboard';
 import { GlobalReducer } from 'types/reducer/globalTime';
+
+import PanelTypeToggle from '../PanelTypeToggle/PanelTypeToggle';
+import { usePanelTypeChange } from '../usePanelTypeChange';
 
 export interface ChartPreviewProps {
 	alertDef: AlertDef;
@@ -31,9 +33,11 @@ function ChartPreview({
 	isCancelled = false,
 	onFetchingStateChange,
 }: ChartPreviewProps): JSX.Element {
-	const { currentQuery, panelType, stagedQuery } = useQueryBuilder();
+	const { currentQuery, stagedQuery } = useQueryBuilder();
 	const { alertType, thresholdState, alertState, setAlertState, isEditMode } =
 		useCreateAlertState();
+	const { panelType } = alertState;
+	const handlePanelTypeChange = usePanelTypeChange();
 	const { selectedTime: globalSelectedInterval } = useSelector<
 		AppState,
 		GlobalReducer
@@ -73,10 +77,8 @@ function ChartPreview({
 
 	const headline = (
 		<div className="chart-preview-headline">
-			<PlotTag
-				queryType={currentQuery.queryType}
-				panelType={panelType || PANEL_TYPES.TIME_SERIES}
-			/>
+			<PlotTag queryType={currentQuery.queryType} panelType={panelType} />
+			<PanelTypeToggle value={panelType} onChange={handlePanelTypeChange} />
 			<YAxisUnitSelector
 				value={yAxisUnit}
 				initialValue={initialYAxisUnit}
@@ -96,7 +98,7 @@ function ChartPreview({
 			selectedInterval={globalSelectedInterval}
 			alertDef={alertDef}
 			yAxisUnit={yAxisUnit || ''}
-			graphType={panelType || PANEL_TYPES.TIME_SERIES}
+			graphType={panelType}
 			setQueryStatus={setQueryStatus}
 			additionalThresholds={thresholdState.thresholds}
 			isCancelled={isCancelled}
@@ -111,7 +113,7 @@ function ChartPreview({
 			alertDef={alertDef}
 			selectedInterval={globalSelectedInterval}
 			yAxisUnit={yAxisUnit || ''}
-			graphType={panelType || PANEL_TYPES.TIME_SERIES}
+			graphType={panelType}
 			setQueryStatus={setQueryStatus}
 			additionalThresholds={thresholdState.thresholds}
 			isCancelled={isCancelled}

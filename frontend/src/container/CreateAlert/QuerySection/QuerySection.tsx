@@ -4,7 +4,6 @@ import { Button } from 'antd';
 import classNames from 'classnames';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
 import { QueryParams } from 'constants/query';
-import { PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import QuerySectionComponent from 'container/FormAlertRules/QuerySection';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
@@ -35,7 +34,8 @@ function QuerySection(): JSX.Element {
 		handleRunQuery,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
-	const { alertType, setAlertType, thresholdState } = useCreateAlertState();
+	const { alertState, alertType, setAlertType, thresholdState } =
+		useCreateAlertState();
 	const urlQuery = useUrlQuery();
 
 	const alertDef = buildAlertDefForChartPreview({ alertType, thresholdState });
@@ -181,7 +181,7 @@ function QuerySection(): JSX.Element {
 				runQuery={runQueryHandler}
 				isLoadingQueries={isLoadingQueries}
 				handleCancelQuery={handleCancelQuery}
-				panelType={PANEL_TYPES.TIME_SERIES}
+				panelType={alertState.panelType}
 				isAnomalyDetection={isAnomalyDetection}
 				key={currentQuery.queryType}
 				ruleId=""

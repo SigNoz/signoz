@@ -3,6 +3,8 @@ import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { act, render, screen, userEvent, waitFor } from 'tests/test-utils';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
+import { RuletypesRowMatchDTO } from 'api/generated/services/sigNoz.schemas';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import {
 	AlertThresholdMatchType,
 	AlertThresholdOperator,
@@ -60,11 +62,14 @@ const mockAlertContextState = createMockAlertContextState({
 		name: 'Test Alert',
 		labels: {},
 		yAxisUnit: undefined,
+		panelType: PANEL_TYPES.TIME_SERIES,
 	},
 	thresholdState: {
 		selectedQuery: 'A',
+		selectedColumnName: '',
 		operator: AlertThresholdOperator.ABOVE_BELOW,
 		matchType: AlertThresholdMatchType.AT_LEAST_ONCE,
+		rows: RuletypesRowMatchDTO.any,
 		algorithm: 'standard',
 		seasonality: 'hourly',
 		thresholds: [
