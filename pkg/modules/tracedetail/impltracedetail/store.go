@@ -42,7 +42,7 @@ var genAIUsageValues = []struct{ key, alias string }{
 // storableSpanColumns are the columns a waterfall span scans. A row's legacy maps are blanked when its
 // JSON holds the attributes.
 var storableSpanColumns = []string{
-	"DISTINCT ON (span_id) timestamp", "duration_nano", "span_id", "has_error", "kind",
+	"DISTINCT ON (span_id) timestamp", "duration_nano", "span_id", "has_error",
 	colServiceName, "name", "attributes", "resource", "scope",
 	"if(notEmpty(attributes), map(), attributes_string) AS attributes_string",
 	"if(notEmpty(attributes), map(), attributes_number) AS attributes_number",
@@ -317,9 +317,12 @@ func selectStorableSpans() *sqlbuilder.SelectBuilder {
 func (store *traceStore) GetThreadSpans(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds, page spantypes.ThreadPage) ([]spantypes.StorableSpan, error) {
 	q := querybuilder.NewQueryInfo(ctx, orgID, store.flagger, telemetrytypes.SignalTraces, nil, uint64(bounds.Start.UnixNano()), uint64(bounds.End.UnixNano()))
 	sb := sqlbuilder.NewSelectBuilder()
+	// Every column NewSpan reads. The legacy maps are not blanked as in storableSpanColumns: the
+	// filter below reads them, and an alias of the same name would replace the column there.
 	sb.Select(
 		"DISTINCT ON (span_id) timestamp", "duration_nano", "span_id", "parent_span_id", "has_error", "name", "kind_string",
-		"status_code_string", "status_message", "resource",
+		"status_code_string", "status_message", "response_status_code", colServiceName, "resource", "scope", "trace_state",
+		"db_name", "db_operation", "http_method", "http_url", "http_host", "external_http_method", "external_http_url",
 		"attributes", "attributes_string", "attributes_number", "attributes_bool",
 		"events", "links as references",
 	)
