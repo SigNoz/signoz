@@ -1,4 +1,9 @@
-import { useQuery, useQueryClient, UseQueryResult } from 'react-query';
+import {
+	QueryClient,
+	useQuery,
+	useQueryClient,
+	UseQueryResult,
+} from 'react-query';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import getTraceV4 from 'api/trace/getTraceV4';
@@ -48,6 +53,28 @@ const isCompleteTrace = (data: UseTraceV4['data']): boolean => {
 	return (
 		totalSpansCount > 0 && totalSpansCount <= (data?.payload?.spans.length ?? 0)
 	);
+};
+
+/** The key params of a cached waterfall that holds every span of the trace. */
+export const findCompleteWaterfallParams = (
+	queryClient: QueryClient,
+	traceId: string,
+): Omit<GetTraceV4PayloadProps, 'traceId' | 'limit'> | undefined => {
+	const complete = queryClient
+		.getQueriesData<UseTraceV4['data']>([
+			REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
+			traceId,
+		])
+		.find(([, data]) => isCompleteTrace(data));
+	if (!complete) {
+		return undefined;
+	}
+	const [, , selectedSpanId, isSelectedSpanIDUnCollapsed] = complete[0];
+	return {
+		selectedSpanId: String(selectedSpanId),
+		isSelectedSpanIDUnCollapsed: isSelectedSpanIDUnCollapsed === true,
+		uncollapsedSpans: [],
+	};
 };
 
 type UseTraceV4 = UseQueryResult<
