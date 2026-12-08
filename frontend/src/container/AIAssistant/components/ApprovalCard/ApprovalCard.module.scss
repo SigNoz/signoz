@@ -317,3 +317,23 @@
 	font-size: 13px;
 	color: var(--l2-foreground);
 }
+
+.connectorArgsJson {
+	font-family: var(--font-mono, monospace);
+	font-size: 11px;
+	color: var(--l2-foreground);
+	background: var(--l2-background);
+	border: 1px solid var(--l2-border);
+	border-radius: var(--radius-2);
+	padding: 8px 10px;
+	margin: 0;
+	overflow-x: auto;
+	white-space: pre;
+	max-height: 180px;
+}
+
+.connectorNote {
+	font-size: 11px;
+	color: var(--l3-foreground);
+	margin: 0;
+}

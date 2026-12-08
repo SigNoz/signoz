@@ -46,6 +46,7 @@ describe('SettingsPage nav sections', () => {
 			'integrations',
 			'ingestion',
 			'mcp-server',
+			'ai-connectors',
 		])('renders "%s" element', (id) => {
 			expect(screen.getByTestId(id)).toBeInTheDocument();
 		});
@@ -80,8 +81,9 @@ describe('SettingsPage nav sections', () => {
 			},
 		);
 
-		it('renders "mcp-server" element', () => {
+		it('renders "mcp-server" and "ai-connectors" elements', () => {
 			expect(screen.getByTestId('mcp-server')).toBeInTheDocument();
+			expect(screen.getByTestId('ai-connectors')).toBeInTheDocument();
 		});
 	});
 
@@ -101,6 +103,7 @@ describe('SettingsPage nav sections', () => {
 			'sso',
 			'ingestion',
 			'mcp-server',
+			'ai-connectors',
 		])('renders "%s" element', (id) => {
 			expect(screen.getByTestId(id)).toBeInTheDocument();
 		});

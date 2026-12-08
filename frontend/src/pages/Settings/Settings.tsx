@@ -10,6 +10,7 @@ import { settingsNavSections } from 'container/SideNav/menuItems';
 import NavItem from 'container/SideNav/NavItem/NavItem';
 import { SidebarItem } from 'container/SideNav/sideNav.types';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
+import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
 import { Cog } from '@signozhq/icons';
@@ -28,6 +29,7 @@ function SettingsPage(): JSX.Element {
 	const { user, featureFlags, trialInfo, isFetchingActiveLicense } =
 		useAppContext();
 	const { isCloudUser, isEnterpriseSelfHostedUser } = useGetTenantLicense();
+	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
 	const [settingsMenuItems, setSettingsMenuItems] = useState<SidebarItem[]>(
 		settingsNavSections.flatMap((section) => section.items),
@@ -90,7 +92,8 @@ function SettingsPage(): JSX.Element {
 						isEnabled:
 							item.key === ROUTES.INTEGRATIONS ||
 							item.key === ROUTES.SHORTCUTS ||
-							item.key === ROUTES.MCP_SERVER
+							item.key === ROUTES.MCP_SERVER ||
+							item.key === ROUTES.NOZ_CONNECTORS
 								? true
 								: item.isEnabled,
 					}));
@@ -102,7 +105,8 @@ function SettingsPage(): JSX.Element {
 						isEnabled:
 							item.key === ROUTES.INTEGRATIONS ||
 							item.key === ROUTES.SHORTCUTS ||
-							item.key === ROUTES.MCP_SERVER
+							item.key === ROUTES.MCP_SERVER ||
+							item.key === ROUTES.NOZ_CONNECTORS
 								? true
 								: item.isEnabled,
 					}));
@@ -111,7 +115,10 @@ function SettingsPage(): JSX.Element {
 				if (isViewer) {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
-						isEnabled: item.key === ROUTES.MCP_SERVER ? true : item.isEnabled,
+						isEnabled:
+							item.key === ROUTES.MCP_SERVER || item.key === ROUTES.NOZ_CONNECTORS
+								? true
+								: item.isEnabled,
 					}));
 				}
 			}
@@ -138,7 +145,9 @@ function SettingsPage(): JSX.Element {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
 						isEnabled:
-							item.key === ROUTES.INTEGRATIONS || item.key === ROUTES.MCP_SERVER
+							item.key === ROUTES.INTEGRATIONS ||
+							item.key === ROUTES.MCP_SERVER ||
+							item.key === ROUTES.NOZ_CONNECTORS
 								? true
 								: item.isEnabled,
 					}));
@@ -148,7 +157,9 @@ function SettingsPage(): JSX.Element {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
 						isEnabled:
-							item.key === ROUTES.INTEGRATIONS || item.key === ROUTES.MCP_SERVER
+							item.key === ROUTES.INTEGRATIONS ||
+							item.key === ROUTES.MCP_SERVER ||
+							item.key === ROUTES.NOZ_CONNECTORS
 								? true
 								: item.isEnabled,
 					}));
@@ -157,7 +168,10 @@ function SettingsPage(): JSX.Element {
 				if (isViewer) {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
-						isEnabled: item.key === ROUTES.MCP_SERVER ? true : item.isEnabled,
+						isEnabled:
+							item.key === ROUTES.MCP_SERVER || item.key === ROUTES.NOZ_CONNECTORS
+								? true
+								: item.isEnabled,
 					}));
 				}
 			}
@@ -173,7 +187,8 @@ function SettingsPage(): JSX.Element {
 						item.key === ROUTES.ROLE_EDIT ||
 						item.key === ROUTES.SERVICE_ACCOUNTS_SETTINGS ||
 						item.key === ROUTES.MEMBERS_SETTINGS ||
-						item.key === ROUTES.ORG_SETTINGS
+						item.key === ROUTES.ORG_SETTINGS ||
+						(isAIAssistantEnabled && item.key === ROUTES.NOZ_CONNECTORS)
 							? true
 							: item.isEnabled,
 				}));
@@ -203,6 +218,7 @@ function SettingsPage(): JSX.Element {
 		isViewer,
 		isCloudUser,
 		isEnterpriseSelfHostedUser,
+		isAIAssistantEnabled,
 		isFetchingActiveLicense,
 		trialInfo?.workSpaceBlock,
 		pathname,

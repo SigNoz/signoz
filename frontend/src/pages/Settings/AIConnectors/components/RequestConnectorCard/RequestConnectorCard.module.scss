@@ -1,0 +1,48 @@
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+	padding: var(--padding-5);
+	border: 1px dashed var(--l2-border);
+	border-radius: var(--radius-2);
+}
+
+.identity {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+}
+
+.iconFrame {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 48px;
+	height: 48px;
+	flex-shrink: 0;
+	border-radius: var(--radius-2);
+	border: 1px solid var(--l2-border);
+	background: var(--l1-background);
+	color: var(--l2-foreground);
+}
+
+.title {
+	margin: 0;
+	font-size: var(--label-medium-500-font-size);
+	font-weight: var(--label-medium-500-font-weight);
+	color: var(--l1-foreground);
+	line-height: var(--line-height-normal);
+}
+
+.description {
+	margin: 0;
+	font-size: var(--paragraph-base-400-font-size);
+	color: var(--l2-foreground);
+	line-height: var(--paragraph-base-400-line-height);
+}
+
+.footer {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: auto;
+}

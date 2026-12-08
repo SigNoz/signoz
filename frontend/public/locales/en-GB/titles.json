@@ -52,6 +52,7 @@
 	"MEMBERS_SETTINGS": "SigNoz | Members",
 	"SERVICE_ACCOUNTS_SETTINGS": "SigNoz | Service Accounts",
 	"MCP_SERVER": "SigNoz | MCP Server",
+	"NOZ_CONNECTORS": "SigNoz | AI Connectors",
 	"AI_ASSISTANT": "SigNoz | AI Assistant",
 	"SERVICE_TOP_LEVEL_OPERATIONS": "SigNoz | Service Operations",
 	"ROLE_DETAILS": "SigNoz | Role Details",

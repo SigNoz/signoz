@@ -2,7 +2,10 @@ import getLocalStorageApi from 'api/browser/localstorage/get';
 import { ENVIRONMENT } from 'constants/env';
 import { LOCALSTORAGE } from 'constants/localStorage';
 
-import { getSigNozInstanceUrl } from './signozInstanceUrl';
+import {
+	getSigNozInstanceUrl,
+	getSigNozUrlHeaderValue,
+} from './signozInstanceUrl';
 
 jest.mock('api/browser/localstorage/get');
 jest.mock('constants/env', () => ({
@@ -68,5 +71,30 @@ describe('getSigNozInstanceUrl', () => {
 		setOrigin('');
 
 		expect(getSigNozInstanceUrl()).toBe('');
+	});
+});
+
+describe('getSigNozUrlHeaderValue', () => {
+	beforeEach(() => {
+		mockedGet.mockReset();
+		ENVIRONMENT.baseURL = '';
+		setOrigin('http://localhost:3301');
+	});
+
+	it('omits X-SigNoz-URL for local loopback SigNoz backends even if stale cloud localStorage exists', () => {
+		mockedGet.mockReturnValue('https://override.example.com');
+		ENVIRONMENT.baseURL = 'http://localhost:8080';
+
+		expect(getSigNozUrlHeaderValue()).toBeNull();
+
+		ENVIRONMENT.baseURL = 'http://127.0.0.1:8080';
+		expect(getSigNozUrlHeaderValue()).toBeNull();
+	});
+
+	it('preserves X-SigNoz-URL for remote multi-tenant SigNoz backends', () => {
+		mockedGet.mockReturnValue(null);
+		ENVIRONMENT.baseURL = 'https://tenant.example.com';
+
+		expect(getSigNozUrlHeaderValue()).toBe('https://tenant.example.com');
 	});
 });

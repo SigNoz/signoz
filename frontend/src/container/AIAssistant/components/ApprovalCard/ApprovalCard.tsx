@@ -19,9 +19,14 @@ import {
 	WrapText,
 	X,
 } from '@signozhq/icons';
+import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 
 import { useAIAssistantStore } from '../../store/useAIAssistantStore';
 
+import {
+	extractConnectorApprovalPayload,
+	isConnectorWriteApproval,
+} from './utils';
 import styles from './ApprovalCard.module.scss';
 
 interface ApprovalCardProps {
@@ -78,19 +83,73 @@ export default function ApprovalCard({
 		);
 	}
 
+	const connectorWrite = isConnectorWriteApproval(approval);
+	const connectorPayload = connectorWrite
+		? extractConnectorApprovalPayload(approval.diff)
+		: null;
+	const hasStandardDiff =
+		!connectorWrite &&
+		Boolean(
+			approval.diff &&
+			(approval.diff.before !== undefined || approval.diff.after !== undefined),
+		);
+
 	return (
-		<div className={cx(styles.card, { [styles.inline]: !approval.diff })}>
+		<div
+			className={cx(styles.card, {
+				[styles.inline]: !approval.diff && !connectorWrite,
+			})}
+			data-testid="approval-card"
+		>
 			<div className={styles.header}>
-				<Shield size={16} className={styles.shieldIcon} />
-				<span className={styles.headerLabel}>Action requires approval</span>
-				<span className={styles.resourceBadge}>
-					{approval.actionType} · {approval.resourceType}
+				{connectorWrite && connectorPayload?.connector.connectorKey ? (
+					<ConnectorLogo
+						iconKey={connectorPayload.connector.connectorKey}
+						size={16}
+						testId="approval-connector-logo"
+					/>
+				) : (
+					<Shield size={16} className={styles.shieldIcon} />
+				)}
+				<span className={styles.headerLabel}>
+					{connectorWrite
+						? 'External connector action requires approval'
+						: 'Action requires approval'}
+				</span>
+				<span
+					className={styles.resourceBadge}
+					data-testid="approval-resource-badge"
+				>
+					{connectorWrite && connectorPayload?.connector.displayName
+						? `${connectorPayload.connector.displayName} · ${
+								connectorPayload.connector.toolName ?? approval.resourceType
+							}`
+						: `${approval.actionType} · ${approval.resourceType}`}
 				</span>
 			</div>
 
-			<p className={styles.summary}>{approval.summary}</p>
+			<p className={styles.summary} data-testid="approval-summary">
+				{approval.summary}
+			</p>
 
-			{approval.diff && (
+			{connectorWrite && connectorPayload && (
+				<div
+					className={styles.diffSection}
+					data-testid="approval-connector-preview"
+				>
+					<div className={styles.diffHeader}>
+						<span className={styles.diffHeaderLabel}>Arguments (redacted)</span>
+					</div>
+					<pre className={styles.connectorArgsJson}>
+						{JSON.stringify(connectorPayload.arguments ?? {}, null, 2)}
+					</pre>
+					<p className={styles.connectorNote}>
+						Runs on the external system and cannot be undone from SigNoz.
+					</p>
+				</div>
+			)}
+
+			{hasStandardDiff && approval.diff && (
 				<div className={styles.diffSection}>
 					<div className={styles.diffHeader}>
 						<span className={styles.diffHeaderLabel}>Diff</span>
@@ -183,6 +242,7 @@ export default function ApprovalCard({
 					onClick={handleReject}
 					disabled={isStreaming}
 					prefix={<X />}
+					testId="approval-reject-button"
 				>
 					Reject
 				</Button>
@@ -194,6 +254,7 @@ export default function ApprovalCard({
 					onClick={handleApprove}
 					disabled={isStreaming}
 					prefix={<Check />}
+					testId="approval-approve-button"
 				>
 					Approve
 				</Button>
