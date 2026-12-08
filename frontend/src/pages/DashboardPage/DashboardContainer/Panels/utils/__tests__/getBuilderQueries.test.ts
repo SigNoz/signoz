@@ -1,11 +1,16 @@
 import type { DashboardtypesQueryDTO } from 'api/generated/services/sigNoz.schemas';
-import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 
-import { resolveSignal } from '../getBuilderQueries';
+import { resolveSignal, resolveSource } from '../getBuilderQueries';
 
-function builderQuery(signal: string): DashboardtypesQueryDTO {
+function builderQuery(signal: string, source?: string): DashboardtypesQueryDTO {
 	return {
-		spec: { plugin: { kind: 'signoz/BuilderQuery', spec: { signal } } },
+		spec: {
+			plugin: { kind: 'signoz/BuilderQuery', spec: { signal, source } },
+		},
 	} as unknown as DashboardtypesQueryDTO;
 }
 
@@ -26,5 +31,21 @@ describe('resolveSignal', () => {
 
 	it('stays undefined when queries exist but none are builder queries (PromQL/ClickHouse)', () => {
 		expect(resolveSignal([promqlQuery], DEFAULT)).toBeUndefined();
+	});
+});
+
+describe('resolveSource', () => {
+	it("uses the first builder query's source", () => {
+		expect(resolveSource([builderQuery('logs', 'audit')])).toBe(
+			TelemetrytypesSourceDTO.audit,
+		);
+	});
+
+	it('stays undefined for a query without a source', () => {
+		expect(resolveSource([builderQuery('logs')])).toBeUndefined();
+	});
+
+	it('stays undefined without a builder query', () => {
+		expect(resolveSource([promqlQuery])).toBeUndefined();
 	});
 });
