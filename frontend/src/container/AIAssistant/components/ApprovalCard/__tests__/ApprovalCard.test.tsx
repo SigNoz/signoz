@@ -46,19 +46,17 @@ describe('ApprovalCard for external connector_write', () => {
 		);
 
 		expect(screen.getByTestId('approval-connector-logo')).toBeInTheDocument();
-		expect(
-			screen.getByText('External connector action requires approval'),
-		).toBeInTheDocument();
+		expect(screen.getByTestId('approval-header-label')).toHaveTextContent(
+			'External connector action requires approval',
+		);
 		expect(screen.getByTestId('approval-resource-badge')).toHaveTextContent(
 			'Datadog Prod · create_monitor',
 		);
 		expect(screen.getByTestId('approval-connector-preview')).toHaveTextContent(
 			'[REDACTED]',
 		);
-		expect(
-			screen.getByText(
-				'Runs on the external system and cannot be undone from SigNoz.',
-			),
-		).toBeInTheDocument();
+		expect(screen.getByTestId('approval-connector-note')).toHaveTextContent(
+			'Runs on the external system and cannot be undone from SigNoz.',
+		);
 	});
 });

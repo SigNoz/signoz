@@ -25,7 +25,11 @@ export default function ActivityStep({
 	expanded = false,
 	children,
 }: ActivityStepProps): JSX.Element {
-	const titleText = <span className={styles.titleText}>{title}</span>;
+	const titleText = (
+		<span className={styles.titleText} data-testid="ai-activity-step-title">
+			{title}
+		</span>
+	);
 
 	return (
 		<div

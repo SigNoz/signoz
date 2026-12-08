@@ -118,7 +118,7 @@ export default function ApprovalCard({
 				) : (
 					<Shield size={16} className={styles.shieldIcon} />
 				)}
-				<span className={styles.headerLabel}>
+				<span className={styles.headerLabel} data-testid="approval-header-label">
 					{connectorWrite
 						? 'External connector action requires approval'
 						: 'Action requires approval'}
@@ -162,6 +162,7 @@ export default function ApprovalCard({
 						weight="regular"
 						color="tertiary"
 						textOverflow="wrap"
+						testId="approval-connector-note"
 					>
 						Runs on the external system and cannot be undone from SigNoz.
 					</Typography>

@@ -30,9 +30,9 @@ describe('ToolCallStep connector attribution', () => {
 		expect(
 			screen.getByTestId('tool-call-connector-icon-datadog'),
 		).toBeInTheDocument();
-		expect(
-			screen.getByText('Datadog Prod · list_dashboards'),
-		).toBeInTheDocument();
+		expect(screen.getByTestId('ai-activity-step-title')).toHaveTextContent(
+			'Datadog Prod · list_dashboards',
+		);
 	});
 
 	it('renders a generic external connector icon for non-reserved mcp__ tools without iconKey', () => {
