@@ -112,4 +112,12 @@ describe('auditLogsLoaderConfig', () => {
 			formatting: DEFAULT_LOGS_FORMATTING,
 		});
 	});
+
+	it('defaults to the timestamp and body columns, like Logs Explorer', () => {
+		const columns = auditLogsLoaderConfig
+			.default()
+			.columns.map(({ name, fieldContext }) => `${fieldContext}:${name}`);
+
+		expect(columns).toStrictEqual(['log:timestamp', 'log:body']);
+	});
 });
