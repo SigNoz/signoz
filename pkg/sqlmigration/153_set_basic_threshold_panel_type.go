@@ -10,21 +10,21 @@ import (
 	"github.com/SigNoz/signoz/pkg/factory"
 )
 
-type migrateBasicThresholdPanelType struct{}
+type setBasicThresholdPanelType struct{}
 
-func NewMigrateBasicThresholdPanelTypeFactory() factory.ProviderFactory[SQLMigration, Config] {
-	return factory.NewProviderFactory(factory.MustNewName("migrate_basic_threshold_panel_type"), func(ctx context.Context, ps factory.ProviderSettings, c Config) (SQLMigration, error) {
-		return &migrateBasicThresholdPanelType{}, nil
+func NewSetBasicThresholdPanelTypeFactory() factory.ProviderFactory[SQLMigration, Config] {
+	return factory.NewProviderFactory(factory.MustNewName("set_basic_threshold_panel_type"), func(ctx context.Context, ps factory.ProviderSettings, c Config) (SQLMigration, error) {
+		return &setBasicThresholdPanelType{}, nil
 	})
 }
 
-func (migration *migrateBasicThresholdPanelType) Register(migrations *migrate.Migrations) error {
+func (migration *setBasicThresholdPanelType) Register(migrations *migrate.Migrations) error {
 	return migrations.Register(migration.Up, migration.Down)
 }
 
 // Up sets panelType to graph on every rule with a basic threshold, which ran
 // as graph whatever panelType it stored. A row that does not decode is left as is.
-func (migration *migrateBasicThresholdPanelType) Up(ctx context.Context, db *bun.DB) error {
+func (migration *setBasicThresholdPanelType) Up(ctx context.Context, db *bun.DB) error {
 	type ruleRow struct {
 		bun.BaseModel `bun:"table:rule"`
 
@@ -68,6 +68,6 @@ func (migration *migrateBasicThresholdPanelType) Up(ctx context.Context, db *bun
 	return tx.Commit()
 }
 
-func (migration *migrateBasicThresholdPanelType) Down(context.Context, *bun.DB) error {
+func (migration *setBasicThresholdPanelType) Down(context.Context, *bun.DB) error {
 	return nil
 }
