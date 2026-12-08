@@ -55,7 +55,6 @@
 	font-size: var(--label-medium-500-font-size);
 	font-weight: var(--label-medium-500-font-weight);
 	color: var(--l1-foreground);
-	line-height: var(--line-height-normal);
 }
 
 .subLine {
@@ -63,12 +62,11 @@
 	align-items: center;
 	gap: var(--spacing-2);
 	flex-wrap: wrap;
-	font-size: var(--font-size-xs);
 	color: var(--l3-foreground);
 }
 
 .namespace {
-	font-family: var(--font-mono, monospace);
+	font-family: var(--code-base-400-font-family);
 	color: var(--l2-foreground);
 }
 

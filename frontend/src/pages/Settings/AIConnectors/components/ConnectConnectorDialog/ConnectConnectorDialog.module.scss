@@ -18,19 +18,14 @@
 }
 
 .label {
-	font-size: var(--font-size-xs);
-	font-weight: var(--font-weight-medium);
 	color: var(--l1-foreground);
 }
 
 .hint {
-	font-size: var(--font-size-xs);
 	color: var(--l3-foreground);
-	line-height: var(--line-height-18);
 }
 
 .fieldError {
-	font-size: var(--font-size-xs);
 	color: var(--accent-cherry);
 }
 

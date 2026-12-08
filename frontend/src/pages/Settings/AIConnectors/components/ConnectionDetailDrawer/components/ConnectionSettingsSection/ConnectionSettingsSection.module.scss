@@ -30,9 +30,7 @@
 
 .metaText {
 	margin: 0;
-	font-size: var(--font-size-xs);
 	color: var(--l3-foreground);
-	line-height: var(--line-height-18);
 }
 
 .credentialList {
@@ -53,13 +51,11 @@
 }
 
 .credentialKey {
-	font-size: var(--font-size-xs);
 	color: var(--l2-foreground);
 }
 
 .credentialValue {
-	font-family: var(--font-mono, monospace);
-	font-size: var(--font-size-xs);
+	font-family: var(--code-base-400-font-family);
 	color: var(--l1-foreground);
 }
 
@@ -77,8 +73,6 @@
 }
 
 .switchLabel {
-	font-size: var(--font-size-xs);
-	font-weight: var(--font-weight-medium);
 	color: var(--l1-foreground);
 }
 
