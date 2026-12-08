@@ -43,7 +43,9 @@ export const useAuditLogColumns = ({
 			);
 			const header = getColumnHeader(field.name);
 			const known = KNOWN_AUDIT_COLUMNS[field.name];
-			const enableRemove = !AUDIT_LOGS_REQUIRED_COLUMNS.includes(id);
+			const enableRemove = !AUDIT_LOGS_REQUIRED_COLUMNS.includes(
+				buildCompositeKey(field.name, field.fieldContext),
+			);
 			if (known) {
 				return { ...known, id, header, enableRemove };
 			}

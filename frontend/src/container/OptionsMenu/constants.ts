@@ -95,7 +95,7 @@ export const defaultAuditLogsSelectedColumns: TelemetryFieldKey[] = [
 		name: 'body',
 		signal: 'logs',
 		fieldContext: 'log',
-		fieldDataType: 'string',
+		fieldDataType: '',
 		isIndexed: false,
 	},
 ];
@@ -112,15 +112,13 @@ export const LOGS_REQUIRED_COLUMNS = defaultLogsSelectedColumns.map((c) =>
 	buildCompositeKey(c.name, c.fieldContext),
 );
 
-const AUDIT_LOGS_REQUIRED_COLUMN_NAMES = [
-	'timestamp',
-	'body',
-	'signoz.audit.outcome',
-];
+const AUDIT_LOGS_REQUIRED_COLUMN_NAMES = ['timestamp', 'body'];
 
+// Name + context, like LOGS_REQUIRED_COLUMNS: body is locked whatever data type it
+// arrives with.
 export const AUDIT_LOGS_REQUIRED_COLUMNS = defaultAuditLogsSelectedColumns
 	.filter((c) => AUDIT_LOGS_REQUIRED_COLUMN_NAMES.includes(c.name))
-	.map((c) => buildCompositeKey(c.name, c.fieldContext, c.fieldDataType));
+	.map((c) => buildCompositeKey(c.name, c.fieldContext));
 
 // Drop composite-key duplicates (never legitimate — they only come from
 // corrupted state). Returns the same array reference when nothing to dedupe.
@@ -141,8 +139,6 @@ export function dedupeColumnsByCompositeKey(
 	return hasDuplicate ? deduped : columns;
 }
 
-// Logs selectColumns invariant: no composite-key duplicates, and body +
-// timestamp always present. Applied at loader + writer boundaries.
 function ensureRequiredColumns(
 	columns: TelemetryFieldKey[],
 	requiredNames: string[],
@@ -162,6 +158,8 @@ function ensureRequiredColumns(
 	return [...prepended, ...deduped];
 }
 
+// Logs selectColumns invariant: no composite-key duplicates, and body +
+// timestamp always present. Applied at loader + writer boundaries.
 export function ensureLogsRequiredColumns(
 	columns: TelemetryFieldKey[],
 ): TelemetryFieldKey[] {
