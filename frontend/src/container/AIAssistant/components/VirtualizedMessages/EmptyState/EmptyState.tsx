@@ -1,5 +1,4 @@
 import cx from 'classnames';
-import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Skeleton } from '@signozhq/ui/skeleton';
 
@@ -32,12 +31,7 @@ export default function EmptyState({
 			<DotGrid className={styles.dotGrid} onGameChange={onSnakeGameChange} />
 			<div className={styles.emptyContent}>
 				<div className={styles.emptyIntro}>
-					<div className={styles.emptyHeading}>
-						<h3 className={styles.emptyTitle}>Noz</h3>
-						<Badge color="secondary" variant="outlined">
-							beta
-						</Badge>
-					</div>
+					<h3 className={styles.emptyTitle}>Noz</h3>
 					<p className={styles.emptySubtitle}>
 						I can help you understand and be the all-seeing eye over your entire
 						infrastructure. What do you need?
