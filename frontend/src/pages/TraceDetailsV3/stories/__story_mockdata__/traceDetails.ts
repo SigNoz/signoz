@@ -468,6 +468,14 @@ const waterfallSpan = (span: BuiltSpan): SpantypesWaterfallSpanDTO => ({
 	level: span.level,
 	attributes: span.template.attributes,
 	resource: resourceOf(span),
+	scope: {
+		name: 'io.opentelemetry.instrumentation.express',
+		version: '0.46.0',
+		attributes: {
+			'telemetry.sdk.language': 'nodejs',
+			'telemetry.sdk.name': 'opentelemetry',
+		},
+	},
 	events: eventsOf(span),
 	references: [],
 	http_method: String(span.template.attributes['http.method'] ?? ''),
