@@ -73,7 +73,6 @@ export const aiAssistantMenuItem = {
 	label: 'Noz',
 	icon: <Noz size={16} />,
 	itemKey: 'ai-assistant',
-	isBeta: true,
 	tooltip: NOZ_TOOLTIP_TITLE,
 };
 
@@ -164,7 +163,6 @@ export const defaultMoreMenuItems: SidebarItem[] = [
 		key: ROUTES.AI_OBSERVABILITY_OVERVIEW,
 		label: 'AI Observability',
 		icon: <Brain size={16} />,
-		isBeta: true,
 		isEnabled: true,
 		itemKey: 'ai-observability',
 	},
