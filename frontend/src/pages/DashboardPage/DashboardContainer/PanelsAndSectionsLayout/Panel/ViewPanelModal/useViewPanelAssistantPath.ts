@@ -1,4 +1,7 @@
-import { KnownDataViewKeyDTO } from '@signozhq/noz-client';
+import {
+	type SeriesPointSelectionDTO,
+	KnownDataViewKeyDTO,
+} from '@signozhq/noz-client';
 import {
 	type DashboardtypesPanelDTO,
 	DashboardtypesSourceDTO,
@@ -25,6 +28,8 @@ interface UseViewPanelAssistantPathArgs {
 	draft: DashboardtypesPanelDTO;
 	interval: Time | CustomTimeType;
 	timeWindow: PanelQueryTimeOverride;
+	/** The pinned tooltip's point. */
+	point?: SeriesPointSelectionDTO;
 }
 
 /** Adds the panel open in View; its query and window only where the model can't read them off the dashboard. */
@@ -34,6 +39,7 @@ export function useViewPanelAssistantPath({
 	draft,
 	interval,
 	timeWindow,
+	point,
 }: UseViewPanelAssistantPathArgs): void {
 	const pageTime = useGlobalTime((state) => state.selectedTime);
 	// The model can't fetch a system dashboard, so its panels always send their query.
@@ -51,6 +57,7 @@ export function useViewPanelAssistantPath({
 					withQuery:
 						isSystem || hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
 					time: toViewTimeRange(interval, timeWindow, pageTime),
+					point,
 				},
 			}),
 		],

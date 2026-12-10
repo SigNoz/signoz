@@ -1,7 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
+import {
+	KnownAssistantSurfaceDTO,
+	type SeriesPointSelectionDTO,
+} from '@signozhq/noz-client';
 import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
+import { act } from 'tests/test-utils';
 
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
 
@@ -244,5 +249,35 @@ describe('ViewPanelModal', () => {
 		expect(assistantPage()).toStrictEqual({
 			surface: KnownAssistantSurfaceDTO.dashboarddetail,
 		});
+	});
+
+	it('sends the point pinned in the preview on the open panel, and drops it on unpin', () => {
+		const point: SeriesPointSelectionDTO = {
+			kind: 'series_point',
+			atMs: 1795948200000,
+			value: 412.5,
+		};
+		mockPreviewPaneRender.mockClear();
+		renderWithProvider(
+			<ViewPanelModal
+				panel={makePanel('signoz/TimeSeriesPanel')}
+				panelId="p1"
+				open
+				onClose={jest.fn()}
+			/>,
+		);
+		const previewProps = mockPreviewPaneRender.mock.calls.at(-1)?.[0] as
+			| { onPinChange?: (pin: PanelPin | null) => void }
+			| undefined;
+		const onPinChange = previewProps?.onPinChange;
+		const selections = (): unknown =>
+			assistantPage()?.activePaths?.[0]?.nodes[0]?.state?.dataViews?.[0]
+				?.selections;
+
+		act(() => onPinChange?.({ point }));
+		expect(selections()).toStrictEqual([point]);
+
+		act(() => onPinChange?.(null));
+		expect(selections()).toBeUndefined();
 	});
 });

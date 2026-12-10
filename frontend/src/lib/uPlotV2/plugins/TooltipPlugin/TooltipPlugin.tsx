@@ -25,6 +25,7 @@ import {
 	TooltipPluginProps,
 	TooltipViewState,
 } from './types';
+import { usePinChange } from './usePinChange';
 import {
 	buildClickData,
 	createInitialViewState,
@@ -52,6 +53,7 @@ export default function TooltipPlugin({
 	pinKey = DEFAULT_PIN_TOOLTIP_KEY,
 	onClick,
 	shouldPinOnClick,
+	onPinChange,
 	portalRoot: portalRootProp,
 }: TooltipPluginProps): JSX.Element | null {
 	const containerRef = useRef<HTMLDivElement>(null);
@@ -75,6 +77,7 @@ export default function TooltipPlugin({
 		createInitialViewState,
 	);
 	const { hasPlot, isHovering, isPinned, contents, style } = viewState;
+	usePinChange(isPinned ? viewState.clickData : null, onPinChange);
 
 	/**
 	 * Merge a partial view update into the current React state.
