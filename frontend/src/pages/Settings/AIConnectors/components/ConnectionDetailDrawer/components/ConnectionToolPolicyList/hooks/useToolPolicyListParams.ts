@@ -1,0 +1,67 @@
+import { useCallback } from 'react';
+import {
+	parseAsInteger,
+	parseAsString,
+	parseAsStringLiteral,
+	useQueryStates,
+} from 'nuqs';
+
+import {
+	AI_CONNECTORS_PARAMS,
+	TOOL_POLICY_FILTERS,
+} from 'pages/Settings/AIConnectors/constants';
+import type { ToolPolicyFilter } from 'pages/Settings/AIConnectors/types';
+
+const TOOL_LIST_PARSERS = {
+	[AI_CONNECTORS_PARAMS.TOOL_SEARCH]: parseAsString.withDefault(''),
+	[AI_CONNECTORS_PARAMS.TOOL_POLICY]:
+		parseAsStringLiteral(TOOL_POLICY_FILTERS).withDefault('all'),
+	[AI_CONNECTORS_PARAMS.TOOL_PAGE]: parseAsInteger.withDefault(1),
+};
+
+interface UseToolPolicyListParamsReturn {
+	search: string;
+	policyFilter: ToolPolicyFilter;
+	page: number;
+	setSearch: (search: string) => void;
+	setPolicyFilter: (policyFilter: ToolPolicyFilter) => void;
+}
+
+export function useToolPolicyListParams(): UseToolPolicyListParamsReturn {
+	const [params, setParams] = useQueryStates(TOOL_LIST_PARSERS);
+
+	// Typing replaces the entry so Back does not step through every keystroke.
+	const setSearch = useCallback(
+		(search: string): void => {
+			void setParams(
+				{
+					[AI_CONNECTORS_PARAMS.TOOL_SEARCH]: search || null,
+					[AI_CONNECTORS_PARAMS.TOOL_PAGE]: null,
+				},
+				{ history: 'replace' },
+			);
+		},
+		[setParams],
+	);
+
+	const setPolicyFilter = useCallback(
+		(policyFilter: ToolPolicyFilter): void => {
+			void setParams(
+				{
+					[AI_CONNECTORS_PARAMS.TOOL_POLICY]: policyFilter,
+					[AI_CONNECTORS_PARAMS.TOOL_PAGE]: null,
+				},
+				{ history: 'push' },
+			);
+		},
+		[setParams],
+	);
+
+	return {
+		search: params[AI_CONNECTORS_PARAMS.TOOL_SEARCH],
+		policyFilter: params[AI_CONNECTORS_PARAMS.TOOL_POLICY],
+		page: params[AI_CONNECTORS_PARAMS.TOOL_PAGE],
+		setSearch,
+		setPolicyFilter,
+	};
+}
