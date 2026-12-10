@@ -151,7 +151,7 @@ export default function AIAssistantPage(): JSX.Element {
 					<div className={styles.headerStart}>
 						<div className={`${styles.title} noz-wave`}>
 							<Noz size={18} />
-							<span>Noz</span>
+							<span className={styles.titleLabel}>Noz</span>
 						</div>
 						<NozChatSwitcher onSelect={handleHistorySelect} />
 					</div>

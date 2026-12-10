@@ -32,6 +32,12 @@
 	color: var(--l1-foreground);
 }
 
+// Lifts the larger label onto the chat title's baseline.
+.titleLabel {
+	position: relative;
+	top: -1px;
+}
+
 .body {
 	flex: 1;
 	display: flex;
