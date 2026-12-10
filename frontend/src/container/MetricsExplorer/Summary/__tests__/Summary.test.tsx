@@ -1,6 +1,8 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import * as metricsHooks from 'api/generated/services/metrics';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import * as useQueryBuilderHooks from 'hooks/queryBuilder/useQueryBuilder';
 import { render, screen, waitFor } from 'tests/test-utils';
 import { DataSource, QueryBuilderContextType } from 'types/common/queryBuilder';
@@ -147,6 +149,33 @@ describe('Summary', () => {
 				screen.getByTestId('metrics-search-expression'),
 			).toBeEmptyDOMElement();
 		});
+	});
+
+	it('adds the metric table and treemap to the assistant page as the screen shows them', () => {
+		render(<Summary />, undefined, {
+			initialRoute: ROUTES.METRICS_EXPLORER_BASE,
+		});
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.metricsummary,
+				activeViewPath: [],
+			})?.state?.dataViews,
+		).toStrictEqual([
+			{
+				key: 'metric_list',
+				shape: 'table',
+				signal: 'metrics',
+				sort: [{ field: { name: 'samples' }, direction: 'desc' }],
+				pagination: { page: 1, pageSize: 10 },
+			},
+			{
+				key: 'metric_proportion',
+				shape: 'treemap',
+				signal: 'metrics',
+				settings: [{ name: 'size_by', value: 'samples' }],
+			},
+		]);
 	});
 
 	it('persists inspect modal open state across page refresh', () => {

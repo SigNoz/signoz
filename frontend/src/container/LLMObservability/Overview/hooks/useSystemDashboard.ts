@@ -11,7 +11,7 @@ import type {
 	GetDashboardV2200,
 } from 'api/generated/services/sigNoz.schemas';
 
-const SYSTEM_DASHBOARD_NAME = 'ai-o11y-overview';
+export const SYSTEM_DASHBOARD_NAME = 'ai-o11y-overview';
 
 const DASHBOARD_ID = 'llm-observability-overview';
 
