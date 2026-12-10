@@ -169,9 +169,11 @@ export function buildPageContext({
 	parts,
 	focusedId,
 }: BuildPageContextInput): PageContextDTO {
-	const rootOwner = [...parts]
-		.reverse()
-		.find(({ part }) => part.root && isValidKey(part.root.kind));
+	const rootOwners = parts.filter(
+		({ part }) => part.root && isValidKey(part.root.kind),
+	);
+	const rootOwner =
+		rootOwners.find(({ id }) => id === focusedId) ?? rootOwners.at(-1);
 	const root = rootOwner?.part.root ? compact(rootOwner.part.root) : undefined;
 	const state = cleanState(
 		mergeStates(
