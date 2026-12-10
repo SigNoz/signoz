@@ -60,7 +60,7 @@ export const Default: Story = {
 };
 
 export const NewConversation: Story = {
-	args: { conversation: false, history: 0, archived: 0 },
+	args: { conversation: false, history: 0 },
 	play: openPanel,
 };
 

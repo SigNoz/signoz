@@ -17,18 +17,17 @@ import {
 	QUESTIONS,
 } from './__story_mockdata__/aiAssistant';
 import {
-	copyConversationLink,
 	expandActivity,
 	expandSingleStep,
 	openApprovalDiff,
+	openChatSwitcher,
 	openClarificationSelect,
 	openContextPicker,
-	openConversationActions,
 	openLiveSteps,
 	openNegativeFeedback,
 	pickContexts,
-	renameConversation,
 	scrollToTop,
+	searchChats,
 	typeDraft,
 } from './__story_mockdata__/aiAssistant.play';
 
@@ -36,8 +35,9 @@ const pageStory = storyMocks(aiAssistantMocks, { layout: 'app' });
 
 /**
  * Noz, the assistant: a thread of messages over the workspace's telemetry, tool
- * calls and the artefacts they produce rendered inline, and the thread list beside
- * it. The answer arrives as SSE, so it streams inside the story.
+ * calls and the artefacts they produce rendered inline, and the open chat's title
+ * in the header switching to the earlier ones. The answer arrives as SSE, so it
+ * streams inside the story.
  *
  * Route: `/ai-assistant/:conversationId`.
  */
@@ -59,12 +59,22 @@ export default meta;
 
 type Story = StoryObj<AIAssistantArgs>;
 
-/** A thread mid-investigation, with the earlier ones beside it. */
+/** A thread mid-investigation, with the earlier ones a switch away in the header. */
 export const Default: Story = {};
 
-/** The first visit: the suggested prompts and nothing asked yet. */
+/** The first visit: the suggested prompts, nothing asked yet, and no earlier chat to switch to. */
 export const NewConversation: Story = {
-	args: { conversation: false, history: 0, archived: 0 },
+	args: { conversation: false, history: 0 },
+};
+
+/** The header's switcher open: the saved chats, newest first, under a search. */
+export const ChatSwitcher: Story = {
+	play: openChatSwitcher,
+};
+
+/** The switcher narrowed to the chats whose title holds the search. */
+export const ChatSwitcherSearch: Story = {
+	play: searchChats,
 };
 
 /**
@@ -179,20 +189,9 @@ export const NegativeFeedback: Story = {
 	play: openNegativeFeedback,
 };
 
-/** Renaming a thread: the chromeless title input the row swaps in. */
-export const ConversationRename: Story = {
-	play: renameConversation,
-};
-
-/** What a conversation row offers: rename, a link to it, and archiving. */
-export const ConversationActions: Story = {
-	play: openConversationActions,
-};
-
 /**
  * Open chats as tabs in the strip, the one on the page current. The chat on the
- * page reads its reply at once; the other unseen reply keeps a dot on its tab and
- * its sidebar row.
+ * page reads its reply at once; the other unseen reply keeps a dot on its tab.
  */
 export const ChatTabs: Story = {
 	args: { nozChats: 4, nozUnread: 2 },
@@ -216,14 +215,9 @@ export const SentContexts: Story = {
 	args: { contents: ['contexts'] },
 };
 
-/** "Copy link" on a conversation row, which toasts once the link is copied. */
-export const ConversationLinkCopiedToast: Story = {
-	play: copyConversationLink,
-};
-
 /**
  * Every tooltip the thread carries, held open at once: the composer's add context
- * and send buttons, the sidebar's new conversation, the copy chip under each user
+ * and send buttons, the header's new chat, the copy chip under each user
  * message, the copy, rate and regenerate bar under each answer, the code block's
  * copy, and the action chip's own description.
  */
