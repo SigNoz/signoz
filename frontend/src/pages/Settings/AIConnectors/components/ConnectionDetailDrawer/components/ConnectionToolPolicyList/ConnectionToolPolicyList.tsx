@@ -3,7 +3,9 @@ import { Search } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Typography } from '@signozhq/ui/typography';
-import TanStackTable from 'components/TanStackTableView';
+import TanStackTable, {
+	useRecoverFromEmptyPage,
+} from 'components/TanStackTableView';
 import {
 	type BulkToolPolicyActionDTO,
 	ConnectorToolPolicyDTO,
@@ -11,7 +13,6 @@ import {
 } from 'api/ai-assistant/connectors.types';
 
 import BulkPolicyMenu from './components/BulkPolicyMenu/BulkPolicyMenu';
-import { useClampedToolPage } from './hooks/useClampedToolPage';
 import { useToolPolicyListParams } from './hooks/useToolPolicyListParams';
 import { getToolPolicyColumns } from './toolPolicyColumns';
 import {
@@ -40,22 +41,26 @@ export default function ConnectionToolPolicyList({
 	onUpdateSinglePolicy,
 	onBulkAction,
 }: ConnectionToolPolicyListProps): JSX.Element {
-	const { search, policyFilter, page, setSearch, setPolicyFilter } =
+	const { search, policyFilter, page, setSearch, setPolicyFilter, setPage } =
 		useToolPolicyListParams();
 
 	const filteredTools = useMemo(
 		() => filterConnectorTools(tools, search, policyFilter),
 		[tools, search, policyFilter],
 	);
-	const currentPage = useClampedToolPage(page, filteredTools.length);
 	const pagedTools = useMemo(
 		() =>
-			filteredTools.slice(
-				(currentPage - 1) * TOOLS_PAGE_SIZE,
-				currentPage * TOOLS_PAGE_SIZE,
-			),
-		[filteredTools, currentPage],
+			filteredTools.slice((page - 1) * TOOLS_PAGE_SIZE, page * TOOLS_PAGE_SIZE),
+		[filteredTools, page],
 	);
+	useRecoverFromEmptyPage({
+		page,
+		pageSize: TOOLS_PAGE_SIZE,
+		rowCount: pagedTools.length,
+		total: filteredTools.length,
+		isFetching: false,
+		setPage,
+	});
 	const columns = useMemo(
 		() => getToolPolicyColumns({ isAdmin, onUpdateSinglePolicy }),
 		[isAdmin, onUpdateSinglePolicy],

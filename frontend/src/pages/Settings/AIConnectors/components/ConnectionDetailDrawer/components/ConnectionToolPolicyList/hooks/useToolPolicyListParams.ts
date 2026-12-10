@@ -6,6 +6,7 @@ import {
 	useQueryStates,
 } from 'nuqs';
 
+import type { SetPageOptions } from 'components/TanStackTableView/useTableParams';
 import {
 	AI_CONNECTORS_PARAMS,
 	TOOL_POLICY_FILTERS,
@@ -25,6 +26,7 @@ interface UseToolPolicyListParamsReturn {
 	page: number;
 	setSearch: (search: string) => void;
 	setPolicyFilter: (policyFilter: ToolPolicyFilter) => void;
+	setPage: (page: number, options?: SetPageOptions) => void;
 }
 
 export function useToolPolicyListParams(): UseToolPolicyListParamsReturn {
@@ -57,11 +59,22 @@ export function useToolPolicyListParams(): UseToolPolicyListParamsReturn {
 		[setParams],
 	);
 
+	const setPage = useCallback(
+		(page: number, options?: SetPageOptions): void => {
+			void setParams(
+				{ [AI_CONNECTORS_PARAMS.TOOL_PAGE]: page === 1 ? null : page },
+				options,
+			);
+		},
+		[setParams],
+	);
+
 	return {
 		search: params[AI_CONNECTORS_PARAMS.TOOL_SEARCH],
 		policyFilter: params[AI_CONNECTORS_PARAMS.TOOL_POLICY],
 		page: params[AI_CONNECTORS_PARAMS.TOOL_PAGE],
 		setSearch,
 		setPolicyFilter,
+		setPage,
 	};
 }
