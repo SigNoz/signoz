@@ -18,6 +18,7 @@ import {
 	useAccumulatedTags,
 } from '../../hooks/useAccumulatedTags';
 import { useActiveView } from '../../hooks/useActiveView';
+import { useDashboardListAssistantContext } from '../../hooks/useDashboardListAssistantContext';
 import { useDashboardViewCtx } from '../../hooks/useDashboardViewCtx';
 import { useCreatorOptions } from 'components/ListFilter/useCreatorOptions';
 import { useDashboardFilters } from '../../hooks/useDashboardFilters';
@@ -67,6 +68,7 @@ function DashboardsList(): JSX.Element {
 
 	const {
 		activeViewId,
+		activeView,
 		builtinViews,
 		customViews,
 		customViewsLoading,
@@ -88,6 +90,13 @@ function DashboardsList(): JSX.Element {
 		setSortColumn,
 		setSortOrder,
 		canListDashboards: canList,
+	});
+
+	useDashboardListAssistantContext({
+		filter: { query, sort: sortColumn, order: sortOrder },
+		page,
+		pageSize: clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE,
+		views: { activeViewId, activeView, isCustomActive, isModified, clientView },
 	});
 
 	const railCollapsed = useDashboardViewsStore((s) => s.railCollapsed);

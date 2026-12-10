@@ -17,6 +17,7 @@ import PreviewPane from './PreviewPane/PreviewPane';
 import type { PanelEditorContainerProps } from './index';
 import type { PanelEditorDraftApi } from './types';
 import { withPanelText } from '../Panels/utils/withPanelText';
+import { usePanelEditorAssistantPath } from './hooks/usePanelEditorAssistantPath';
 import { usePanelEditorSave } from './hooks/usePanelEditorSave';
 
 interface StaticEditorBodyProps extends PanelEditorContainerProps {
@@ -52,6 +53,12 @@ function StaticEditorBody({
 		useDashboardEditContext();
 
 	const { draft, spec, setSpec, isSpecDirty } = draftApi;
+	usePanelEditorAssistantPath({
+		panelId,
+		isNew,
+		isDirty: isSpecDirty,
+		spec: draft.spec,
+	});
 	const { EditorPane } = panelDefinition;
 
 	const { save, isSaving } = usePanelEditorSave({
