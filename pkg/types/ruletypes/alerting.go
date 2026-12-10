@@ -149,11 +149,12 @@ type AlertCompositeQuery struct {
 	Unit      string    `json:"unit,omitempty" description:"The unit of the query result, such as percent, ms or bytes. Used to format values in notifications and to convert thresholds given in a different targetUnit."`
 }
 
-// deriveResultColumns derives, from the enabled queries, the columns the merged
+// DeriveResultColumns derives, from the enabled queries, the columns the merged
 // scalar result will carry, named as the query range API names them. A formula's
 // rows carry the group-by keys of its inputs, enabled or not.
-func (cq *AlertCompositeQuery) deriveResultColumns() []qbtypes.ColumnDescriptor {
-	var groups, aggregations []string
+func (cq *AlertCompositeQuery) DeriveResultColumns() []qbtypes.ColumnDescriptor {
+	var groups []string
+	var aggregations []qbtypes.ColumnDescriptor
 	for _, query := range cq.Queries {
 		if query.IsDisabled() {
 			continue
@@ -166,7 +167,7 @@ func (cq *AlertCompositeQuery) deriveResultColumns() []qbtypes.ColumnDescriptor 
 					groups = append(groups, input.GetGroupByKeyNames()...)
 				}
 			}
-			aggregations = append(aggregations, "__result")
+			aggregations = append(aggregations, qbtypes.ColumnDescriptor{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result"}, QueryName: formula.Name, Type: qbtypes.ColumnTypeAggregation})
 			continue
 		}
 		groups = append(groups, query.GetGroupByKeyNames()...)
@@ -174,7 +175,7 @@ func (cq *AlertCompositeQuery) deriveResultColumns() []qbtypes.ColumnDescriptor 
 			if alias == "" {
 				alias = fmt.Sprintf("__result_%d", i)
 			}
-			aggregations = append(aggregations, alias)
+			aggregations = append(aggregations, qbtypes.ColumnDescriptor{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: alias}, QueryName: query.GetQueryName(), AggregationIndex: int64(i), Type: qbtypes.ColumnTypeAggregation})
 		}
 	}
 
@@ -184,10 +185,7 @@ func (cq *AlertCompositeQuery) deriveResultColumns() []qbtypes.ColumnDescriptor 
 	for _, name := range slices.Compact(groups) {
 		columns = append(columns, qbtypes.ColumnDescriptor{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: name}, Type: qbtypes.ColumnTypeGroup})
 	}
-	for _, name := range aggregations {
-		columns = append(columns, qbtypes.ColumnDescriptor{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: name}, Type: qbtypes.ColumnTypeAggregation})
-	}
-	return columns
+	return append(columns, aggregations...)
 }
 
 type RuleCondition struct {

@@ -249,6 +249,10 @@ func (r *ThresholdRule) evaluateTable(ctx context.Context, ts time.Time, result 
 	}
 
 	hasData := table != nil && len(table.Data) > 0
+	if hasData {
+		// for logs and traces the querier ignores aliases and names the columns __result_N
+		table.RenameAggregationColumns(r.Condition().CompositeQuery.DeriveResultColumns())
+	}
 	if column := r.Condition().SelectedColumnName; hasData && column != "" {
 		// the queries merge into one table, so rows alone do not say the selected column's query returned anything
 		hasData = table.HasValues(column)
