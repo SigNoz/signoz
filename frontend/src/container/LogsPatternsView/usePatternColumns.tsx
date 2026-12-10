@@ -13,6 +13,7 @@ import styles from './LogsPatternsView.module.scss';
 
 export function usePatternColumns(
 	onShowLogs: (template: string) => void,
+	onDropLogs: (template: string) => void,
 ): TableColumnDef<PatternRow>[] {
 	return useMemo(
 		(): TableColumnDef<PatternRow>[] => [
@@ -77,6 +78,16 @@ export function usePatternColumns(
 							>
 								Show logs
 							</Button>
+							<Button
+								variant="link"
+								color="danger"
+								size="sm"
+								onClick={(): void => onDropLogs(row.pattern)}
+								testId={`pattern-drop-logs-${row.id}`}
+								aria-label={`Drop logs of pattern ${row.pattern}`}
+							>
+								Drop logs
+							</Button>
 						</div>
 					) : (
 						<Typography
@@ -93,6 +104,6 @@ export function usePatternColumns(
 					),
 			},
 		],
-		[onShowLogs],
+		[onShowLogs, onDropLogs],
 	);
 }

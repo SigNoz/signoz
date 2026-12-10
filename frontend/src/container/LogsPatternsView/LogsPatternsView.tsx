@@ -1,17 +1,25 @@
-import { Dispatch, MutableRefObject, SetStateAction, useEffect } from 'react';
+import {
+	Dispatch,
+	MutableRefObject,
+	SetStateAction,
+	useCallback,
+	useEffect,
+} from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import TanStackTable from 'components/TanStackTableView';
 import EmptyLogsSearch from 'container/EmptyLogsSearch/EmptyLogsSearch';
 import { LogsLoading } from 'container/LogsLoading/LogsLoading';
 import NoLogs from 'container/NoLogs/NoLogs';
+import ROUTES from 'constants/routes';
+import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { ChangeViewFunctionType } from 'hooks/useHandleExplorerTabChange';
 import { DataSource } from 'types/common/queryBuilder';
 
 import { useLogsPatterns } from './useLogsPatterns';
 import { usePatternColumns } from './usePatternColumns';
 import { useShowPatternLogs } from './useShowPatternLogs';
-import { getPatternRowKey } from './utils';
+import { getPatternRowKey, PatternFilterMode } from './utils';
 
 import styles from './LogsPatternsView.module.scss';
 
@@ -19,12 +27,14 @@ interface LogsPatternsViewProps {
 	queryKeyRef: MutableRefObject<unknown>;
 	handleChangeSelectedView: ChangeViewFunctionType;
 	setIsLoadingQueries: Dispatch<SetStateAction<boolean>>;
+	filterMode?: PatternFilterMode;
 }
 
 function LogsPatternsView({
 	queryKeyRef,
 	handleChangeSelectedView,
 	setIsLoadingQueries,
+	filterMode = 'pattern',
 }: LogsPatternsViewProps): JSX.Element {
 	const {
 		rows,
@@ -35,8 +45,16 @@ function LogsPatternsView({
 		error,
 		queryKey,
 	} = useLogsPatterns();
-	const showPatternLogs = useShowPatternLogs(handleChangeSelectedView);
-	const columns = usePatternColumns(showPatternLogs);
+	const showPatternLogs = useShowPatternLogs(
+		handleChangeSelectedView,
+		filterMode,
+	);
+	const { safeNavigate } = useSafeNavigate();
+	const dropPatternLogs = useCallback(
+		(): void => safeNavigate(ROUTES.LOGS_PIPELINES),
+		[safeNavigate],
+	);
+	const columns = usePatternColumns(showPatternLogs, dropPatternLogs);
 
 	useEffect(() => {
 		queryKeyRef.current = queryKey;

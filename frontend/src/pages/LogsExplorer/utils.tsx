@@ -18,4 +18,8 @@ export enum ExplorerViews {
 	TABLE = 'table',
 	CLICKHOUSE = 'clickhouse',
 	PATTERNS = 'patterns',
+	PATTERNS_BODY = 'patterns-body',
 }
+
+export const isPatternsView = (view: ExplorerViews): boolean =>
+	view === ExplorerViews.PATTERNS || view === ExplorerViews.PATTERNS_BODY;

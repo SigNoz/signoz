@@ -3,6 +3,7 @@ import type {
 	Querybuildertypesv5QueryRangeRequestDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { ENVIRONMENT } from 'constants/env';
+import ROUTES from 'constants/routes';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { ChangeViewFunctionType } from 'hooks/useHandleExplorerTabChange';
 import { server } from 'mocks-server/server';
@@ -16,6 +17,8 @@ import {
 } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
+
+import { safeNavigateMock } from '__tests__/safeNavigateMock';
 
 import LogsPatternsView from '../LogsPatternsView';
 
@@ -166,6 +169,17 @@ describe('LogsPatternsView', () => {
 		expect(queryData?.query.builder.queryData[0].filter).toStrictEqual({
 			expression: "service.name = 'api' AND pattern('GET <*> 200')",
 		});
+	});
+
+	it('opens log pipelines to drop the logs of a pattern', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		mockPatterns(patternsData());
+
+		renderView();
+
+		await user.click(await screen.findByTestId('pattern-drop-logs-11'));
+
+		expect(safeNavigateMock).toHaveBeenCalledWith(ROUTES.LOGS_PIPELINES);
 	});
 
 	it('offers no logs for a pattern without a template', async () => {

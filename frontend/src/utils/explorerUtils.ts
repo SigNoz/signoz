@@ -97,6 +97,7 @@ export const explorerViewToPanelType = {
 	[ExplorerViews.TRACE]: PANEL_TYPES.TRACE,
 	[ExplorerViews.TABLE]: PANEL_TYPES.TABLE,
 	[ExplorerViews.PATTERNS]: PANEL_TYPES.LIST,
+	[ExplorerViews.PATTERNS_BODY]: PANEL_TYPES.LIST,
 } as Record<ExplorerViews, PANEL_TYPES>;
 
 /**

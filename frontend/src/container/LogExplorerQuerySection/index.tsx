@@ -4,7 +4,7 @@ import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { useGetPanelTypesQueryParam } from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
-import { ExplorerViews } from 'pages/LogsExplorer/utils';
+import { ExplorerViews, isPatternsView } from 'pages/LogsExplorer/utils';
 import { DataSource } from 'types/common/queryBuilder';
 
 function LogExplorerQuerySection({
@@ -33,8 +33,7 @@ function LogExplorerQuerySection({
 			config={{ initialDataSource: DataSource.LOGS, queryVariant: 'static' }}
 			panelType={panelTypes}
 			showOnlyWhereClause={
-				selectedView === ExplorerViews.LIST ||
-				selectedView === ExplorerViews.PATTERNS
+				selectedView === ExplorerViews.LIST || isPatternsView(selectedView)
 			}
 		/>
 	);

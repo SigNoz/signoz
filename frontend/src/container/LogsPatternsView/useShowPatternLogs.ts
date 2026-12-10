@@ -4,10 +4,11 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { ChangeViewFunctionType } from 'hooks/useHandleExplorerTabChange';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 
-import { addPatternToExpression } from './utils';
+import { addPatternToExpression, PatternFilterMode } from './utils';
 
 export function useShowPatternLogs(
 	handleChangeSelectedView: ChangeViewFunctionType,
+	filterMode: PatternFilterMode,
 ): (template: string) => void {
 	const { stagedQuery, updateQueriesData } = useQueryBuilder();
 
@@ -25,6 +26,7 @@ export function useShowPatternLogs(
 								expression: addPatternToExpression(
 									getFilter(item).expression,
 									template,
+									filterMode,
 								),
 							},
 						}
@@ -33,6 +35,6 @@ export function useShowPatternLogs(
 
 			handleChangeSelectedView(ExplorerViews.LIST, { query });
 		},
-		[stagedQuery, updateQueriesData, handleChangeSelectedView],
+		[stagedQuery, updateQueriesData, handleChangeSelectedView, filterMode],
 	);
 }
