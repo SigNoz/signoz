@@ -56,6 +56,17 @@ describe('usePageContextStore', () => {
 		});
 	});
 
+	it("takes the focused owner's root over a later owner's", () => {
+		register('panel', () => ({ root: { kind: 'dashboard', resourceId: 'd1' } }));
+		register('drawer', () => ({ root: { kind: 'alert', resourceId: 'a1' } }));
+		focus('panel');
+
+		expect(snapshot().root).toStrictEqual({
+			kind: 'dashboard',
+			resourceId: 'd1',
+		});
+	});
+
 	it('merges the fields owners add to the same view', () => {
 		register('query', () => ({
 			state: {

@@ -34,4 +34,4 @@ useAssistantContext({ root, state, path, focused, tab, liveMode });
 - View keys come only from `KnownDataViewKeyDTO`; a screen with no key sends no view.
 - `buildPageContext` drops anything the backend would reject instead of cutting it; one invalid field cuts the page to `surface` and `root`.
 - A getter or part that fails is reported to Sentry and left out; the message still sends.
-- The last owner to register wins `root`; the newest tab and live-mode owners win. When an owner unmounts, the previous one takes over.
+- The focused owner wins `root`, else the last owner to register; the newest tab and live-mode owners win. When an owner unmounts, the previous one takes over.
