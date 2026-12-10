@@ -40,3 +40,24 @@ export const liveLogsCompositeQuery = constructCompositeQuery({
 	initialQueryData: initialQueryBuilderFormValuesMap.logs,
 	customQueryData: defaultLiveQueryDataConfig,
 });
+
+export const LIVE_LOGS_FORMAT_ITEMS = [
+	{
+		key: 'raw',
+		label: 'Raw',
+		data: {
+			title: 'max lines per row',
+		},
+	},
+	{
+		key: 'list',
+		label: 'Default',
+	},
+	{
+		key: 'table',
+		label: 'Column',
+		data: {
+			title: 'columns',
+		},
+	},
+];
