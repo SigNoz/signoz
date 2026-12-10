@@ -81,7 +81,7 @@ export const openNozHistory = async ({
 	await userEvent.click(
 		await screen.findByTestId('noz-history-trigger', undefined, untilLoaded),
 	);
-	await screen.findByText('Earlier conversations');
+	await screen.findAllByTestId('noz-history-item');
 };
 
 /** Waits until the thread has stayed scrolled to its end for `HOLD_MS`. */

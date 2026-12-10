@@ -17,15 +17,18 @@ import {
 	QUESTIONS,
 } from './__story_mockdata__/aiAssistant';
 import {
+	copyChatLink,
 	expandActivity,
 	expandSingleStep,
 	openApprovalDiff,
+	openChatActions,
 	openChatSwitcher,
 	openClarificationSelect,
 	openContextPicker,
 	openLiveSteps,
 	openNegativeFeedback,
 	pickContexts,
+	renameChat,
 	scrollToTop,
 	searchChats,
 	typeDraft,
@@ -64,10 +67,13 @@ export const Default: Story = {};
 
 /** The first visit: the suggested prompts, nothing asked yet, and no earlier chat to switch to. */
 export const NewConversation: Story = {
-	args: { conversation: false, history: 0 },
+	args: { conversation: false, history: 0, archived: 0 },
 };
 
-/** The header's switcher open: the saved chats, newest first, under a search. */
+/**
+ * The header's switcher open: the saved chats grouped by day under a search, the
+ * open one highlighted, archived ones at the foot.
+ */
 export const ChatSwitcher: Story = {
 	play: openChatSwitcher,
 };
@@ -75,6 +81,21 @@ export const ChatSwitcher: Story = {
 /** The switcher narrowed to the chats whose title holds the search. */
 export const ChatSwitcherSearch: Story = {
 	play: searchChats,
+};
+
+/** What the open chat's menu offers: rename, a link to it, and archiving. */
+export const ChatActions: Story = {
+	play: openChatActions,
+};
+
+/** Renaming the open chat: the header title swaps in an underlined field. */
+export const ChatRename: Story = {
+	play: renameChat,
+};
+
+/** "Copy link" in the open chat's menu, which toasts once the link is copied. */
+export const ChatLinkCopiedToast: Story = {
+	play: copyChatLink,
 };
 
 /**
@@ -191,7 +212,8 @@ export const NegativeFeedback: Story = {
 
 /**
  * Open chats as tabs in the strip, the one on the page current. The chat on the
- * page reads its reply at once; the other unseen reply keeps a dot on its tab.
+ * page reads its reply at once; the other unseen reply keeps a dot on its tab and
+ * its switcher row.
  */
 export const ChatTabs: Story = {
 	args: { nozChats: 4, nozUnread: 2 },

@@ -147,6 +147,13 @@ export const aiAssistantMocks = defineStoryMocks({
 			value: 6,
 			max: 12,
 		}),
+		archived: countControl('Archived conversations', {
+			group: CONVERSATIONS,
+			description:
+				'Threads under the Archived group at the foot of the header switcher.',
+			value: 2,
+			max: 6,
+		}),
 	},
 	handlers: (values, response) => [
 		rest.get('http://localhost/api/v1/global/config', (_req, res, ctx) =>
@@ -166,7 +173,7 @@ export const aiAssistantMocks = defineStoryMocks({
 			'/threads',
 			response.json((req) =>
 				req.url.searchParams.get('archived') === 'true'
-					? threadListResponse(0, true)
+					? threadListResponse(values.archived, true)
 					: // A thread the switcher does not list is one the server does not
 						// know, and the store drops those, so an open conversation is
 						// always the first row.
@@ -278,15 +285,18 @@ export const showsThread = (args: AIAssistantArgs): boolean =>
 
 /** Whether the header title opens the switcher, which needs a saved chat to list. */
 export const listsConversations = (args: AIAssistantArgs): boolean =>
-	loads(args) && (args.conversation || args.history > 0);
+	loads(args) && (args.conversation || args.history > 0 || args.archived > 0);
 
-/** The titles the switcher lists that a search for `query` keeps. */
+/** The titles the switcher lists, archived last, that a search for `query` keeps. */
 export const switcherMatches = (
 	args: AIAssistantArgs,
 	query: string,
 ): string[] =>
-	threadListResponse(listedCount(args), false)
-		.threads.map((thread) => thread.title ?? '')
+	[
+		...threadListResponse(listedCount(args), false).threads,
+		...threadListResponse(args.archived, true).threads,
+	]
+		.map((thread) => thread.title ?? '')
 		.filter((title) => title.toLowerCase().includes(query.toLowerCase()));
 
 /** Whether the composer takes input: only a thread still loading locks it. */

@@ -13,6 +13,7 @@ import {
 	showsThread,
 	switcherMatches,
 } from '../AIAssistantPage.stories.mocks';
+import { THREAD_TITLE } from './aiAssistant';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -358,4 +359,47 @@ export const searchChats = async (context: PlayContext): Promise<void> => {
 			expected.map((title) => expect.stringContaining(title)),
 		);
 	}, untilLoaded);
+};
+
+/** Opens the open chat's menu beside the switcher: rename, copy link, archive. */
+export const openChatActions = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!showsThread(args)) {
+		return;
+	}
+
+	await unlockedComposer(canvasElement);
+	await clickUntil(
+		() =>
+			within(canvasElement).findByTestId(
+				'noz-chat-actions',
+				undefined,
+				untilLoaded,
+			),
+		/copy link/i,
+	);
+};
+
+/** Swaps the header title for its rename field. */
+export const renameChat = async (context: PlayContext): Promise<void> => {
+	if (!showsThread(context.args)) {
+		return;
+	}
+
+	await openChatActions(context);
+	await userEvent.click(screen.getByText(/^Rename$/));
+	await within(context.canvasElement).findByDisplayValue(THREAD_TITLE);
+};
+
+/** "Copy link" in the open chat's menu, which toasts once the link is copied. */
+export const copyChatLink = async (context: PlayContext): Promise<void> => {
+	if (!showsThread(context.args)) {
+		return;
+	}
+
+	await openChatActions(context);
+	await userEvent.click(screen.getByText(/copy link/i));
+	await screen.findByText(/conversation link copied to clipboard/i);
 };
