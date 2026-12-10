@@ -1,5 +1,7 @@
 import { Color } from '@signozhq/design-tokens';
+import { RuletypesRowMatchDTO } from 'api/generated/services/sigNoz.schemas';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import { TIMEZONE_DATA } from 'container/CreateAlert/EvaluationSettings/constants';
 import dayjs from 'dayjs';
 import getRandomColor from 'lib/getRandomColor';
@@ -22,6 +24,7 @@ export const INITIAL_ALERT_STATE: AlertState = {
 	name: '',
 	labels: {},
 	yAxisUnit: undefined,
+	panelType: PANEL_TYPES.TIME_SERIES,
 };
 
 export const INITIAL_CRITICAL_THRESHOLD: Threshold = {
@@ -71,8 +74,10 @@ export const INITIAL_RANDOM_THRESHOLD: Threshold = {
 
 export const INITIAL_ALERT_THRESHOLD_STATE: AlertThresholdState = {
 	selectedQuery: 'A',
+	selectedColumnName: '',
 	operator: AlertThresholdOperator.IS_ABOVE,
 	matchType: AlertThresholdMatchType.AT_LEAST_ONCE,
+	rows: RuletypesRowMatchDTO.any,
 	algorithm: Algorithm.STANDARD,
 	seasonality: Seasonality.HOURLY,
 	thresholds: [INITIAL_CRITICAL_THRESHOLD],
@@ -150,6 +155,26 @@ export const THRESHOLD_MATCH_TYPE_OPTIONS = [
 	{ value: AlertThresholdMatchType.ON_AVERAGE, label: 'ON AVERAGE' },
 	{ value: AlertThresholdMatchType.IN_TOTAL, label: 'IN TOTAL' },
 	{ value: AlertThresholdMatchType.LAST, label: 'LAST' },
+];
+
+export const THRESHOLD_LEAD_TEXT: Partial<Record<PANEL_TYPES, string>> = {
+	[PANEL_TYPES.TABLE]: 'Send a notification when column',
+	[PANEL_TYPES.VALUE]: 'Send a notification when the value',
+};
+
+export const THRESHOLD_ROWS_OPTIONS = [
+	{
+		value: RuletypesRowMatchDTO.any,
+		label: 'ANY ROW',
+		description:
+			'Fires when at least one row breaches. Every breaching row becomes its own alert, labelled by its group-by values.',
+	},
+	{
+		value: RuletypesRowMatchDTO.all,
+		label: 'ALL ROWS',
+		description:
+			'Fires only when every row breaches, as one alert that names the row closest to the threshold.',
+	},
 ];
 
 export const ANOMALY_THRESHOLD_MATCH_TYPE_OPTIONS = [

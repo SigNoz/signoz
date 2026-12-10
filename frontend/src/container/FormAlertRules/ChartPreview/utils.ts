@@ -163,6 +163,18 @@ export const getThresholds = (
 	return thresholdsToReturn;
 };
 
+// A number preview's request is not formatted for the UI, so convertNewDataToOld
+// leaves result empty and keeps the scalar table under newResult.
+export const hasPreviewData = (
+	payload: MetricRangePayloadProps | undefined,
+	panelType: PANEL_TYPES,
+): boolean => {
+	if (panelType === PANEL_TYPES.VALUE) {
+		return !!payload?.data?.newResult?.data?.result?.[0]?.table?.rows?.length;
+	}
+	return !!payload?.data?.result?.length;
+};
+
 export type AlertChartPanelType = PANEL_TYPES.TIME_SERIES | PANEL_TYPES.BAR;
 
 export interface BuildAlertChartConfigParams {

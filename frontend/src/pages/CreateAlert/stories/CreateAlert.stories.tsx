@@ -19,7 +19,8 @@ const pageStory = storyMocks(createAlertMocks, { layout: 'app' });
 /**
  * The new rule builder: the query, the condition, the evaluation preview against
  * `query_range`, and the channels to notify. The mode control picks the alert
- * type. Gated on authz permissions.
+ * type, and the Evaluated as control whether the result is read as a graph, a
+ * table or a number. Gated on authz permissions.
  *
  * Route: `/alerts/new`.
  */
@@ -70,6 +71,23 @@ export const AITracesAlertFromExplorer: Story = {
  */
 export const AnomalyAlert: Story = {
 	args: { alertMode: 'anomaly' },
+};
+
+/**
+ * A log query evaluated as a table: the preview lists the result rows, and the
+ * condition names the column the thresholds compare and whether any row or
+ * every row has to cross them.
+ */
+export const TableAlert: Story = {
+	args: { alertMode: 'logs', panelType: 'table' },
+};
+
+/**
+ * A log query evaluated as a number: the preview shows the one value the
+ * thresholds compare, with no query, match type or minimum data to pick.
+ */
+export const NumberAlert: Story = {
+	args: { alertMode: 'logs', panelType: 'value' },
 };
 
 /**

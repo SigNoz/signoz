@@ -1,5 +1,7 @@
 import { Color } from '@signozhq/design-tokens';
+import { RuletypesRowMatchDTO } from 'api/generated/services/sigNoz.schemas';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import { AlertTypes, PostableAlertRuleV2 } from 'types/api/alerts/alertTypes';
 
 import { defaultPostableAlertRuleV2 } from '../constants';
@@ -317,6 +319,61 @@ describe('CreateAlert utils', () => {
 		});
 	});
 
+	it('getThresholdStateFromAlertDef restores the column and rows of a table rule', () => {
+		const state = getThresholdStateFromAlertDef({
+			...defaultPostableAlertRuleV2,
+			condition: {
+				...defaultPostableAlertRuleV2.condition,
+				thresholds: {
+					kind: 'table',
+					spec: [
+						{
+							name: 'critical',
+							target: 100,
+							targetUnit: '',
+							channels: [],
+							op: AlertThresholdOperator.IS_BELOW,
+							rows: RuletypesRowMatchDTO.all,
+						},
+					],
+				},
+				selectedColumnName: 'errors',
+			},
+		});
+		expect(state).toMatchObject({
+			selectedColumnName: 'errors',
+			operator: AlertThresholdOperator.IS_BELOW,
+			matchType: AlertThresholdMatchType.AT_LEAST_ONCE,
+			rows: RuletypesRowMatchDTO.all,
+		});
+	});
+
+	it('getThresholdStateFromAlertDef keeps the defaults of the fields a value rule lacks', () => {
+		const state = getThresholdStateFromAlertDef({
+			...defaultPostableAlertRuleV2,
+			condition: {
+				...defaultPostableAlertRuleV2.condition,
+				thresholds: {
+					kind: 'value',
+					spec: [
+						{
+							name: 'critical',
+							target: 0.9,
+							targetUnit: '',
+							channels: [],
+							op: AlertThresholdOperator.IS_ABOVE,
+						},
+					],
+				},
+			},
+		});
+		expect(state).toMatchObject({
+			selectedColumnName: '',
+			matchType: AlertThresholdMatchType.AT_LEAST_ONCE,
+			rows: RuletypesRowMatchDTO.any,
+		});
+	});
+
 	describe('getThresholdStateFromAlertDef for anomaly rules', () => {
 		const anomalyDef: PostableAlertRuleV2 = {
 			...defaultPostableAlertRuleV2,
@@ -583,6 +640,20 @@ describe('CreateAlert utils', () => {
 				evaluationWindow: expect.any(Object),
 				notificationSettings: expect.any(Object),
 			});
+		});
+
+		it('restores the panel type of the composite query', () => {
+			const props = getCreateAlertLocalStateFromAlertDef({
+				...defaultPostableAlertRuleV2,
+				condition: {
+					...defaultPostableAlertRuleV2.condition,
+					compositeQuery: {
+						...defaultPostableAlertRuleV2.condition.compositeQuery,
+						panelType: PANEL_TYPES.VALUE,
+					},
+				},
+			});
+			expect(props.basic.panelType).toBe(PANEL_TYPES.VALUE);
 		});
 	});
 });

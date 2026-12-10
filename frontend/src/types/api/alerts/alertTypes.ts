@@ -1,3 +1,5 @@
+import { RuletypesRowMatchDTO } from 'api/generated/services/sigNoz.schemas';
+
 import { ICompositeMetricQuery } from './compositeQuery';
 import { Labels } from './def';
 
@@ -11,14 +13,27 @@ export enum AlertTypes {
 	AI_TRACES_BASED_ALERT = 'AI_TRACES_BASED_ALERT',
 }
 
-export interface BasicThreshold {
+export interface RuleThreshold {
 	name: string;
 	target: number;
-	matchType: string;
 	op: string;
 	channels: string[];
 	targetUnit: string;
 }
+
+export interface BasicThreshold extends RuleThreshold {
+	matchType: string;
+}
+
+export interface TableThreshold extends RuleThreshold {
+	rows: RuletypesRowMatchDTO;
+}
+
+// kind must match compositeQuery.panelType: basic on graph, table on table, value on value
+export type RuleThresholds =
+	| { kind: 'basic'; spec: BasicThreshold[] }
+	| { kind: 'table'; spec: TableThreshold[] }
+	| { kind: 'value'; spec: RuleThreshold[] };
 
 export interface PostableAlertRuleV2 {
 	schemaVersion: string;
@@ -27,12 +42,10 @@ export interface PostableAlertRuleV2 {
 	alertType?: AlertTypes;
 	ruleType?: string;
 	condition: {
-		thresholds?: {
-			kind: string;
-			spec: BasicThreshold[];
-		};
+		thresholds?: RuleThresholds;
 		compositeQuery: ICompositeMetricQuery;
 		selectedQueryName?: string;
+		selectedColumnName?: string;
 		alertOnAbsent?: boolean;
 		absentFor?: number;
 		requireMinPoints?: boolean;

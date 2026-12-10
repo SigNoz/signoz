@@ -17,8 +17,9 @@ type AlertOverviewArgs = PageStoryArgs<typeof alertOverviewMocks>;
 const pageStory = storyMocks(alertOverviewMocks, { layout: 'app' });
 
 /**
- * One rule read only: its condition, the series it evaluates against, its state
- * and the channels it notifies. Gated on authz permissions.
+ * One rule read only: its condition, the series, rows or number it evaluates
+ * against, its state and the channels it notifies. The rule kind control picks
+ * which. Gated on authz permissions.
  *
  * Route: `/alerts/overview?ruleId=...`.
  */
@@ -55,6 +56,19 @@ export const AnomalyRule: Story = {
 export const AnomalyRuleForecastBand: Story = {
 	args: { ruleKind: 'anomaly' },
 	play: selectForecastSeries,
+};
+
+/**
+ * A table rule: the query groups by service, the preview lists one row per
+ * service, and the condition compares the query's column on any row.
+ */
+export const TableRule: Story = {
+	args: { ruleKind: 'table' },
+};
+
+/** A number rule: the preview shows the one value the thresholds compare. */
+export const NumberRule: Story = {
+	args: { ruleKind: 'value' },
 };
 
 /** A rule someone turned off: the toggle in the header is what turns it back on. */

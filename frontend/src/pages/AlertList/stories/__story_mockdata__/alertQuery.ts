@@ -24,7 +24,9 @@ import type {
 
 import {
 	queryRangeV5EmptyResponse,
+	queryRangeV5ScalarTableResponse,
 	queryRangeV5TimeSeriesResponse,
+	seededMetricValue,
 	timeSeriesPoints,
 } from '@/storybook/msw/__story_mockdata__/queryRange';
 
@@ -37,18 +39,63 @@ const HOSTS = [
 	'ip-10-0-6-19',
 ];
 
+const SERVICES = ['checkout', 'payments', 'auth', 'search', 'cart', 'shipping'];
+
+/** Every query the request still runs, as it named them; `A` when it named none. */
+const requestedQueryNames = (body: QueryRangeRequestV5): string[] => {
+	const names = (body.compositeQuery?.queries ?? [])
+		.map((query) => query.spec as { name?: string; disabled?: boolean })
+		.filter((spec) => !spec.disabled)
+		.map((spec) => spec.name)
+		.filter((name): name is string => !!name);
+
+	return names.length > 0 ? names : ['A'];
+};
+
 /**
- * The chart the alert form previews the condition against, plotted over the
- * window the form asked for and named after the query the request carried.
+ * What the alert form previews the condition against, read off the request: a
+ * graph gets series over the window it asked for, a table one row per service,
+ * and a number the one row an ungrouped query reduces to.
  */
-export const alertPreviewSeries = async (
+export const alertPreviewResponse = async (
 	count: number,
 	req: { json: () => Promise<unknown> },
 ): Promise<MetricRangePayloadV5> => {
 	const body = (await req.json()) as QueryRangeRequestV5;
-	const queryName =
-		(body.compositeQuery?.queries?.[0]?.spec as { name?: string } | undefined)
-			?.name ?? 'A';
+
+	if (body.requestType === 'scalar') {
+		return body.formatOptions?.formatTableResultForUI
+			? alertPreviewTable(count, body, ['service.name'])
+			: alertPreviewTable(Math.min(count, 1), body, []);
+	}
+
+	return alertPreviewSeries(count, body);
+};
+
+const alertPreviewTable = (
+	rows: number,
+	body: QueryRangeRequestV5,
+	groupBy: string[],
+): MetricRangePayloadV5 => {
+	const queryNames = requestedQueryNames(body);
+
+	return queryRangeV5ScalarTableResponse({
+		groupBy,
+		aggregations: queryNames,
+		rows: Array.from({ length: rows }, (_unused, index) => [
+			...groupBy.map(() => SERVICES[index % SERVICES.length]),
+			...queryNames.map((_name, column) =>
+				seededMetricValue(index + column * 2, 40 + column * 20, 60),
+			),
+		]),
+	});
+};
+
+const alertPreviewSeries = (
+	count: number,
+	body: QueryRangeRequestV5,
+): MetricRangePayloadV5 => {
+	const [queryName] = requestedQueryNames(body);
 
 	if (count === 0) {
 		return queryRangeV5EmptyResponse(queryName);
@@ -254,7 +301,7 @@ const FIELD_SEEDS: TelemetrytypesTelemetryFieldKeyDTO[] = [
 ];
 
 const FIELD_VALUES: Record<string, string[]> = {
-	'service.name': ['checkout', 'payments', 'auth', 'search'],
+	'service.name': SERVICES,
 	'deployment.environment': ['production', 'staging'],
 	'host.name': ['ip-10-0-1-14', 'ip-10-0-2-31', 'ip-10-0-3-77'],
 	'http.route': ['/checkout', '/payments/charge', '/v1/login'],

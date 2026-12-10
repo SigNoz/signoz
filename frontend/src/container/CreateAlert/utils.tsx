@@ -1,7 +1,10 @@
 import { createPortal } from 'react-dom';
 import { Color } from '@signozhq/design-tokens';
 import { Spin } from 'antd';
-import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	RuletypesRowMatchDTO,
+	RuletypesRuleTypeDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { TIMEZONE_DATA } from 'components/CustomTimePicker/timezoneUtils';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 import { AlertTypes, PostableAlertRuleV2 } from 'types/api/alerts/alertTypes';
@@ -251,10 +254,11 @@ export function getThresholdStateFromAlertDef(
 	alertDef: PostableAlertRuleV2,
 ): AlertThresholdState {
 	const isAnomalyRule = alertDef.ruleType === RuletypesRuleTypeDTO.anomaly_rule;
+	const { thresholds } = alertDef.condition;
 	return {
 		...INITIAL_ALERT_THRESHOLD_STATE,
 		thresholds:
-			alertDef.condition.thresholds?.spec.map((threshold) => ({
+			thresholds?.spec.map((threshold) => ({
 				id: v4(),
 				label: threshold.name,
 				// anomaly targets are signed z-scores; the operator carries the direction
@@ -269,11 +273,14 @@ export function getThresholdStateFromAlertDef(
 				channels: threshold.channels ?? [],
 			})) || [],
 		selectedQuery: alertDef.condition.selectedQueryName || '',
-		operator:
-			alertDef.condition.thresholds?.spec[0].op || AlertThresholdOperator.IS_ABOVE,
+		selectedColumnName: alertDef.condition.selectedColumnName || '',
+		operator: thresholds?.spec[0]?.op || AlertThresholdOperator.IS_ABOVE,
 		matchType:
-			alertDef.condition.thresholds?.spec[0].matchType ||
+			(thresholds?.kind === 'basic' && thresholds.spec[0]?.matchType) ||
 			AlertThresholdMatchType.AT_LEAST_ONCE,
+		rows:
+			(thresholds?.kind === 'table' && thresholds.spec[0]?.rows) ||
+			RuletypesRowMatchDTO.any,
 		seasonality:
 			alertDef.condition.seasonality || INITIAL_ALERT_THRESHOLD_STATE.seasonality,
 	};
@@ -307,6 +314,7 @@ export function getCreateAlertLocalStateFromAlertDef(
 		name: alertDef.alert,
 		labels: alertDef.labels || {},
 		yAxisUnit: alertDef.condition.compositeQuery.unit,
+		panelType: alertDef.condition.compositeQuery.panelType,
 	};
 
 	const thresholdState = getThresholdStateFromAlertDef(alertDef);

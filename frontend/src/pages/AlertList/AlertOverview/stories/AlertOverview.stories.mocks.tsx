@@ -36,7 +36,7 @@ import {
 	alertFieldValuesResponse,
 	alertMetricMetadataResponse,
 	alertMetricsResponse,
-	alertPreviewSeries,
+	alertPreviewResponse,
 } from '../../stories/__story_mockdata__/alertQuery';
 
 const STORY_RULE_ID = 'rule-1';
@@ -53,7 +53,7 @@ export const alertOverviewMocks = defineStoryMocks({
 		ruleKind: choiceControl<RuleKind>('Rule kind', {
 			group: RULE,
 			description:
-				'`anomaly` fires on how far each point strays from the seasonal forecast, in deviations, rather than on a fixed value.',
+				'`anomaly` fires on how far each point strays from the seasonal forecast, in deviations, rather than on a fixed value. `table` compares one column of the result rows and `value` the one number, so neither has a query, match type or minimum data to pick.',
 			options: RULE_KINDS,
 			value: 'threshold',
 		}),
@@ -77,7 +77,7 @@ export const alertOverviewMocks = defineStoryMocks({
 		previewSeries: countControl('Preview series', {
 			group: PREVIEW,
 			description:
-				'Lines the chart above the condition draws. Zero is the preview with nothing to plot.',
+				'Lines the chart above the condition draws, or rows the table lists; a number has one row, so only zero changes it. Zero is the preview with nothing to plot.',
 			value: 3,
 			max: 6,
 		}),
@@ -133,7 +133,9 @@ export const alertOverviewMocks = defineStoryMocks({
 
 		rest.post(
 			'http://localhost/api/v5/query_range',
-			response.json(async (req) => alertPreviewSeries(values.previewSeries, req)),
+			response.json(async (req) =>
+				alertPreviewResponse(values.previewSeries, req),
+			),
 		),
 
 		rest.get(

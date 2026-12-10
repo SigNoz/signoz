@@ -60,6 +60,11 @@ export const alertCreationReducer = (
 				...state,
 				yAxisUnit: action.payload,
 			};
+		case 'SET_PANEL_TYPE':
+			return {
+				...state,
+				panelType: action.payload,
+			};
 		case 'RESET':
 			return INITIAL_ALERT_STATE;
 		case 'SET_INITIAL_STATE':
@@ -127,10 +132,14 @@ export const alertThresholdReducer = (
 	switch (action.type) {
 		case 'SET_SELECTED_QUERY':
 			return { ...state, selectedQuery: action.payload };
+		case 'SET_SELECTED_COLUMN_NAME':
+			return { ...state, selectedColumnName: action.payload };
 		case 'SET_OPERATOR':
 			return { ...state, operator: action.payload };
 		case 'SET_MATCH_TYPE':
 			return { ...state, matchType: action.payload };
+		case 'SET_ROWS':
+			return { ...state, rows: action.payload };
 		case 'SET_ALGORITHM':
 			return { ...state, algorithm: action.payload };
 		case 'SET_SEASONALITY':

@@ -5,6 +5,7 @@ import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import PromQLIcon from 'assets/Dashboard/PromQl';
 import { QueryBuilderV2 } from 'components/QueryBuilderV2/QueryBuilderV2';
+import { isScalarPanelType } from 'components/QueryBuilderV2/QueryV2/panelTypes';
 import { ALERTS_DATA_SOURCE_MAP } from 'constants/alerts';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { QBShortcuts } from 'constants/shortcuts/QBShortcuts';
@@ -181,94 +182,104 @@ function QuerySection({
 		}
 	}, [isAnomalyDetection, queryCategory, setQueryCategory]);
 
+	// PromQL only yields series, so a table or number rule cannot use it
+	const isScalarPanel = isScalarPanelType(panelType);
+	useEffect(() => {
+		if (isScalarPanel && queryCategory === EQueryType.PROM) {
+			setQueryCategory(EQueryType.QUERY_BUILDER);
+			setCurrentTab(EQueryType.QUERY_BUILDER);
+		}
+	}, [isScalarPanel, queryCategory, setQueryCategory]);
+
 	const items = useMemo(
-		() => [
-			{
-				label: (
-					<Tooltip title="Query Builder">
-						<Button className="nav-btns" data-testid="query-builder-tab">
-							<Atom size={14} />
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="inherit"
-								as="span"
-								textOverflow="wrap"
-							>
-								Query Builder
-							</Typography>
-						</Button>
-					</Tooltip>
-				),
-				key: EQueryType.QUERY_BUILDER,
-			},
-			{
-				label: (
-					<Tooltip
-						title={
-							isAnomalyDetection
-								? anomalyDisabledTooltip(ANOMALY_QUERY_SUPPORT_CLICKHOUSE_ISSUE)
-								: 'ClickHouse'
-						}
-					>
-						<Button
-							className="nav-btns"
-							disabled={isAnomalyDetection}
-							data-testid="clickhouse-tab"
+		() =>
+			[
+				{
+					label: (
+						<Tooltip title="Query Builder">
+							<Button className="nav-btns" data-testid="query-builder-tab">
+								<Atom size={14} />
+								<Typography
+									variant="paragraph"
+									size="base"
+									weight="regular"
+									color="inherit"
+									as="span"
+									textOverflow="wrap"
+								>
+									Query Builder
+								</Typography>
+							</Button>
+						</Tooltip>
+					),
+					key: EQueryType.QUERY_BUILDER,
+				},
+				{
+					label: (
+						<Tooltip
+							title={
+								isAnomalyDetection
+									? anomalyDisabledTooltip(ANOMALY_QUERY_SUPPORT_CLICKHOUSE_ISSUE)
+									: 'ClickHouse'
+							}
 						>
-							<Terminal size={14} />
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="inherit"
-								as="span"
-								textOverflow="wrap"
+							<Button
+								className="nav-btns"
+								disabled={isAnomalyDetection}
+								data-testid="clickhouse-tab"
 							>
-								ClickHouse Query
-							</Typography>
-						</Button>
-					</Tooltip>
-				),
-				key: EQueryType.CLICKHOUSE,
-				disabled: isAnomalyDetection,
-			},
-			{
-				label: (
-					<Tooltip
-						title={
-							isAnomalyDetection
-								? anomalyDisabledTooltip(ANOMALY_QUERY_SUPPORT_PROMQL_ISSUE)
-								: 'PromQL'
-						}
-					>
-						<Button
-							className="nav-btns"
-							disabled={isAnomalyDetection}
-							data-testid="promql-tab"
+								<Terminal size={14} />
+								<Typography
+									variant="paragraph"
+									size="base"
+									weight="regular"
+									color="inherit"
+									as="span"
+									textOverflow="wrap"
+								>
+									ClickHouse Query
+								</Typography>
+							</Button>
+						</Tooltip>
+					),
+					key: EQueryType.CLICKHOUSE,
+					disabled: isAnomalyDetection,
+				},
+				{
+					label: (
+						<Tooltip
+							title={
+								isAnomalyDetection
+									? anomalyDisabledTooltip(ANOMALY_QUERY_SUPPORT_PROMQL_ISSUE)
+									: 'PromQL'
+							}
 						>
-							<PromQLIcon
-								fillColor={isDarkMode ? Color.BG_VANILLA_200 : Color.BG_INK_300}
-							/>
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="inherit"
-								as="span"
-								textOverflow="wrap"
+							<Button
+								className="nav-btns"
+								disabled={isAnomalyDetection}
+								data-testid="promql-tab"
 							>
-								PromQL
-							</Typography>
-						</Button>
-					</Tooltip>
-				),
-				key: EQueryType.PROM,
-				disabled: isAnomalyDetection,
-			},
-		],
-		[isDarkMode, isAnomalyDetection, anomalyDisabledTooltip],
+								<PromQLIcon
+									fillColor={isDarkMode ? Color.BG_VANILLA_200 : Color.BG_INK_300}
+								/>
+								<Typography
+									variant="paragraph"
+									size="base"
+									weight="regular"
+									color="inherit"
+									as="span"
+									textOverflow="wrap"
+								>
+									PromQL
+								</Typography>
+							</Button>
+						</Tooltip>
+					),
+					key: EQueryType.PROM,
+					disabled: isAnomalyDetection,
+				},
+			].filter((item) => !(isScalarPanel && item.key === EQueryType.PROM)),
+		[isDarkMode, isAnomalyDetection, isScalarPanel, anomalyDisabledTooltip],
 	);
 
 	const { registerShortcut, deregisterShortcut } = useKeyboardHotkeys();

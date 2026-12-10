@@ -3,12 +3,14 @@ import { Button } from '@signozhq/ui/button';
 import { Select, Tooltip } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import classNames from 'classnames';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { Plus } from '@signozhq/icons';
 
 import { useCreateAlertState } from '../context';
 import {
 	INITIAL_EVALUATION_WINDOW_STATE,
+	THRESHOLD_LEAD_TEXT,
 	THRESHOLD_MATCH_TYPE_OPTIONS,
 	THRESHOLD_OPERATOR_OPTIONS,
 } from '../context/constants';
@@ -18,6 +20,8 @@ import {
 } from '../context/types';
 import EvaluationSettings from '../EvaluationSettings/EvaluationSettings';
 import { normalizeMatchType, normalizeOperator } from '../utils';
+import ResultColumnSelect from './ResultColumnSelect';
+import RowsSelect from './RowsSelect';
 import ThresholdItem from './ThresholdItem';
 import { AnomalyAndThresholdProps } from './types';
 import { useThresholdList } from './useThresholdList';
@@ -101,6 +105,9 @@ function AlertThreshold({
 
 	const normalizedOperator =
 		normalizeOperator(thresholdState.operator) ?? AlertThresholdOperator.IS_ABOVE;
+
+	const isGraphPanel = alertState.panelType === PANEL_TYPES.TIME_SERIES;
+	const isTablePanel = alertState.panelType === PANEL_TYPES.TABLE;
 
 	const matchTypeOptionsWithTooltips = THRESHOLD_MATCH_TYPE_OPTIONS.map(
 		(option) => ({
@@ -198,15 +205,28 @@ function AlertThreshold({
 						as="p"
 						textOverflow="wrap"
 					>
-						Send a notification when
+						{THRESHOLD_LEAD_TEXT[alertState.panelType] ?? 'Send a notification when'}
 					</Typography>
-					<Select
-						value={thresholdState.selectedQuery}
-						onChange={handleSelectedQueryChange}
-						style={{ width: 80 }}
-						options={queryNames}
-						data-testid="alert-threshold-query-select"
-					/>
+					{isGraphPanel && (
+						<Select
+							value={thresholdState.selectedQuery}
+							onChange={handleSelectedQueryChange}
+							style={{ width: 80 }}
+							options={queryNames}
+							data-testid="alert-threshold-query-select"
+						/>
+					)}
+					{isTablePanel && (
+						<ResultColumnSelect
+							value={thresholdState.selectedColumnName}
+							onChange={(columnName): void =>
+								setThresholdState({
+									type: 'SET_SELECTED_COLUMN_NAME',
+									payload: columnName,
+								})
+							}
+						/>
+					)}
 					<Typography
 						variant="paragraph"
 						size="base"
@@ -240,23 +260,33 @@ function AlertThreshold({
 						as="p"
 						textOverflow="wrap"
 					>
-						the threshold(s)
+						{isTablePanel ? 'the threshold(s) for' : 'the threshold(s)'}
 					</Typography>
-					<Select
-						value={
-							(normalizeMatchType(thresholdState.matchType) ??
-								thresholdState.matchType) as AlertThresholdMatchType
-						}
-						onChange={(value): void => {
-							setThresholdState({
-								type: 'SET_MATCH_TYPE',
-								payload: value,
-							});
-						}}
-						style={{ width: 180 }}
-						options={matchTypeOptionsWithTooltips}
-						data-testid="alert-threshold-match-type-select"
-					/>
+					{isGraphPanel && (
+						<Select
+							value={
+								(normalizeMatchType(thresholdState.matchType) ??
+									thresholdState.matchType) as AlertThresholdMatchType
+							}
+							onChange={(value): void => {
+								setThresholdState({
+									type: 'SET_MATCH_TYPE',
+									payload: value,
+								});
+							}}
+							style={{ width: 180 }}
+							options={matchTypeOptionsWithTooltips}
+							data-testid="alert-threshold-match-type-select"
+						/>
+					)}
+					{isTablePanel && (
+						<RowsSelect
+							value={thresholdState.rows}
+							onChange={(rows): void =>
+								setThresholdState({ type: 'SET_ROWS', payload: rows })
+							}
+						/>
+					)}
 					<Typography
 						variant="paragraph"
 						size="base"

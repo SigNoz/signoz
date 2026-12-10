@@ -18,15 +18,21 @@ import {
 	RuletypesMatchTypeDTO,
 	RuletypesPanelTypeDTO,
 	RuletypesQueryTypeDTO,
+	RuletypesRowMatchDTO,
 	RuletypesRuleDTOSchemaVersion,
 	RuletypesRuleTypeDTO,
 	RuletypesSeasonalityDTO,
 	RuletypesThresholdBasicDTOKind,
+	RuletypesThresholdTableDTOKind,
+	RuletypesThresholdValueDTOKind,
+	TelemetrytypesFieldContextDTO,
+	TelemetrytypesFieldDataTypeDTO,
 	type AlertmanagertypesDeprecatedGettableAlertDTO,
 	type GetAlerts200,
 	type GetRuleByID200,
 	type RenderErrorResponseDTO,
 	type Querybuildertypesv5FunctionDTO,
+	type Querybuildertypesv5GroupByKeyDTO,
 	type RuletypesAlertCompositeQueryDTO,
 	type RuletypesRuleConditionDTO,
 	type RuletypesRuleDTO,
@@ -67,7 +73,12 @@ export const RULE_STATE_CHOICES = ['mixed', ...RULE_STATES] as const;
 
 export type RuleStateChoice = (typeof RULE_STATE_CHOICES)[number];
 
-export const RULE_KINDS = ['threshold', 'anomaly'] as const;
+/**
+ * `threshold` and `anomaly` evaluate a graph of series; `table` compares one
+ * column of the result rows and `value` the one number an ungrouped query
+ * reduces to.
+ */
+export const RULE_KINDS = ['threshold', 'anomaly', 'table', 'value'] as const;
 
 export type RuleKind = (typeof RULE_KINDS)[number];
 
@@ -87,16 +98,26 @@ export const CHANNEL_TYPES = [
 
 export type ChannelType = (typeof CHANNEL_TYPES)[number];
 
+interface CompositeQueryShape {
+	functions?: Querybuildertypesv5FunctionDTO[];
+	panelType?: RuletypesPanelTypeDTO;
+	groupBy?: Querybuildertypesv5GroupByKeyDTO[];
+}
+
 /**
  * One query envelope is enough for the alert form to mount its query builder
  * over the rule, and it is the query the preview chart is drawn for.
  */
 const compositeQuery = (
 	seed: RuleSeed,
-	functions?: Querybuildertypesv5FunctionDTO[],
+	{
+		functions,
+		panelType = RuletypesPanelTypeDTO.graph,
+		groupBy = [],
+	}: CompositeQueryShape = {},
 ): RuletypesAlertCompositeQueryDTO => ({
 	queryType: RuletypesQueryTypeDTO.builder,
-	panelType: RuletypesPanelTypeDTO.graph,
+	panelType,
 	unit: seed.unit,
 	queries: [
 		{
@@ -115,7 +136,7 @@ const compositeQuery = (
 					},
 				],
 				filter: { expression: '' },
-				groupBy: [],
+				groupBy,
 				order: [],
 				stepInterval: 60,
 				functions,
@@ -135,15 +156,17 @@ const anomalyCondition = (
 ): RuletypesRuleConditionDTO => {
 	return {
 		...condition(seed, severities),
-		compositeQuery: compositeQuery(seed, [
-			{
-				name: Querybuildertypesv5FunctionNameDTO.anomaly,
-				args: [
-					{ name: 'z_score_threshold', value: 2 },
-					{ name: 'seasonality', value: 'daily' },
-				],
-			},
-		]),
+		compositeQuery: compositeQuery(seed, {
+			functions: [
+				{
+					name: Querybuildertypesv5FunctionNameDTO.anomaly,
+					args: [
+						{ name: 'z_score_threshold', value: 2 },
+						{ name: 'seasonality', value: 'daily' },
+					],
+				},
+			],
+		}),
 		seasonality: RuletypesSeasonalityDTO.daily,
 		thresholds: {
 			kind: RuletypesThresholdBasicDTOKind.basic,
@@ -159,6 +182,25 @@ const anomalyCondition = (
 	};
 };
 
+// Threshold names highest first; each fires below the one before it.
+const ruleThresholds = (
+	seed: RuleSeed,
+	severities: readonly AlertSeverity[],
+): Array<{
+	name: string;
+	op: RuletypesCompareOperatorDTO;
+	target: number;
+	targetUnit: string;
+	channels: string[];
+}> =>
+	severities.map((name, index) => ({
+		name,
+		op: RuletypesCompareOperatorDTO.above,
+		target: Math.round(seed.target * (1 - index * 0.2)),
+		targetUnit: seed.unit,
+		channels: ['ops-slack'],
+	}));
+
 const condition = (
 	seed: RuleSeed,
 	severities: readonly AlertSeverity[],
@@ -169,16 +211,71 @@ const condition = (
 	requireMinPoints: false,
 	thresholds: {
 		kind: RuletypesThresholdBasicDTOKind.basic,
-		spec: severities.map((name, index) => ({
-			name,
+		spec: ruleThresholds(seed, severities).map((threshold) => ({
+			...threshold,
 			matchType: RuletypesMatchTypeDTO.at_least_once,
-			op: RuletypesCompareOperatorDTO.above,
-			target: Math.round(seed.target * (1 - index * 0.2)),
-			targetUnit: seed.unit,
-			channels: ['ops-slack'],
 		})),
 	},
 });
+
+const TABLE_GROUP_BY: Querybuildertypesv5GroupByKeyDTO[] = [
+	{
+		name: 'service.name',
+		fieldContext: TelemetrytypesFieldContextDTO.resource,
+		fieldDataType: TelemetrytypesFieldDataTypeDTO.string,
+	},
+];
+
+/**
+ * A table rule groups by service and compares the query's aggregation column,
+ * `__result_0` as the query range API names an unaliased one, on any row. A row
+ * is one point, so the graph-only query name and minimum points stay off it.
+ */
+const tableCondition = (
+	seed: RuleSeed,
+	severities: readonly AlertSeverity[],
+): RuletypesRuleConditionDTO => ({
+	compositeQuery: compositeQuery(seed, {
+		panelType: RuletypesPanelTypeDTO.table,
+		groupBy: TABLE_GROUP_BY,
+	}),
+	selectedColumnName: '__result_0',
+	alertOnAbsent: false,
+	thresholds: {
+		kind: RuletypesThresholdTableDTOKind.table,
+		spec: ruleThresholds(seed, severities).map((threshold) => ({
+			...threshold,
+			rows: RuletypesRowMatchDTO.any,
+		})),
+	},
+});
+
+const valueCondition = (
+	seed: RuleSeed,
+	severities: readonly AlertSeverity[],
+): RuletypesRuleConditionDTO => ({
+	compositeQuery: compositeQuery(seed, {
+		panelType: RuletypesPanelTypeDTO.value,
+	}),
+	alertOnAbsent: false,
+	thresholds: {
+		kind: RuletypesThresholdValueDTOKind.value,
+		spec: ruleThresholds(seed, severities),
+	},
+});
+
+const CONDITION_BY_KIND: Record<
+	RuleKind,
+	(
+		seed: RuleSeed,
+		severities: readonly AlertSeverity[],
+	) => RuletypesRuleConditionDTO
+> = {
+	threshold: condition,
+	anomaly: anomalyCondition,
+	table: tableCondition,
+	value: valueCondition,
+};
 
 interface RuleSeed {
 	alert: string;
@@ -357,9 +454,7 @@ const buildRule = (index: number, shape: RuleShape): RuletypesRuleDTO => {
 			: RuletypesRuleTypeDTO.threshold_rule,
 		state,
 		disabled: state === RuletypesAlertStateDTO.disabled,
-		condition: isAnomaly
-			? anomalyCondition(seed, severities)
-			: condition(seed, severities),
+		condition: CONDITION_BY_KIND[shape.kind ?? 'threshold'](seed, severities),
 		labels: seed.labels,
 		annotations: {
 			summary: `${seed.alert} crossed its threshold of ${seed.target}`,

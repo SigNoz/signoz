@@ -1,8 +1,12 @@
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
-import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	RuletypesAlertTypeDTO,
+	RuletypesRowMatchDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
+	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import {
 	INITIAL_ADVANCED_OPTIONS_STATE,
@@ -101,6 +105,20 @@ describe('Footer utils', () => {
 			expect(validateCreateAlertState(currentArgs)).toBeDefined();
 			expect(validateCreateAlertState(currentArgs)).toBe(
 				'Please select at least one channel for each threshold or enable routing policies',
+			);
+		});
+
+		it('when a table rule has no column', () => {
+			const currentArgs: BuildCreateAlertRulePayloadArgs = {
+				...args,
+				basicAlertState: {
+					...args.basicAlertState,
+					name: 'test name',
+					panelType: PANEL_TYPES.TABLE,
+				},
+			};
+			expect(validateCreateAlertState(currentArgs)).toBe(
+				'Please select the column the thresholds compare',
 			);
 		});
 
@@ -578,6 +596,58 @@ describe('Footer utils', () => {
 			expect(props.ruleType).toBe('promql_rule');
 		});
 
+		it('sends table thresholds with rows and the column, without the series-only fields', () => {
+			const props = buildCreateThresholdAlertRulePayload({
+				...INITIAL_BUILD_CREATE_ALERT_RULE_PAYLOAD_ARGS,
+				basicAlertState: {
+					...INITIAL_BUILD_CREATE_ALERT_RULE_PAYLOAD_ARGS.basicAlertState,
+					panelType: PANEL_TYPES.TABLE,
+				},
+				thresholdState: {
+					...INITIAL_BUILD_CREATE_ALERT_RULE_PAYLOAD_ARGS.thresholdState,
+					selectedColumnName: 'errors',
+					rows: RuletypesRowMatchDTO.all,
+				},
+			});
+			expect(props.condition.compositeQuery.panelType).toBe('table');
+			expect(props.condition.thresholds).toStrictEqual({
+				kind: 'table',
+				spec: [
+					{
+						name: 'critical',
+						target: 0,
+						op: 'above',
+						channels: [],
+						targetUnit: '',
+						rows: 'all',
+					},
+				],
+			});
+			expect(props.condition.selectedColumnName).toBe('errors');
+			expect(props.condition).not.toHaveProperty('selectedQueryName');
+			expect(props.condition).not.toHaveProperty('requireMinPoints');
+		});
+
+		it('sends value thresholds without match type, rows, query or column', () => {
+			const props = buildCreateThresholdAlertRulePayload({
+				...INITIAL_BUILD_CREATE_ALERT_RULE_PAYLOAD_ARGS,
+				basicAlertState: {
+					...INITIAL_BUILD_CREATE_ALERT_RULE_PAYLOAD_ARGS.basicAlertState,
+					panelType: PANEL_TYPES.VALUE,
+				},
+			});
+			expect(props.condition.compositeQuery.panelType).toBe('value');
+			expect(props.condition.thresholds).toStrictEqual({
+				kind: 'value',
+				spec: [
+					{ name: 'critical', target: 0, op: 'above', channels: [], targetUnit: '' },
+				],
+			});
+			expect(props.condition).not.toHaveProperty('selectedQueryName');
+			expect(props.condition).not.toHaveProperty('selectedColumnName');
+			expect(props.condition).not.toHaveProperty('requireMinPoints');
+		});
+
 		describe('for an AI traces alert', () => {
 			const aiArgs: BuildCreateAlertRulePayloadArgs = {
 				...INITIAL_BUILD_CREATE_ALERT_RULE_PAYLOAD_ARGS,
@@ -637,8 +707,10 @@ describe('Footer utils', () => {
 					},
 				};
 				const props = buildCreateThresholdAlertRulePayload(args);
-				expect(props.condition.thresholds?.spec[0].op).toBe(op);
-				expect(props.condition.thresholds?.spec[0].matchType).toBe(matchType);
+				expect(props.condition.thresholds).toMatchObject({
+					kind: 'basic',
+					spec: [{ op, matchType }],
+				});
 			},
 		);
 	});

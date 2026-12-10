@@ -18,6 +18,8 @@ import {
 	useUpdateRuleByID,
 } from 'api/generated/services/rules';
 import { QueryParams } from 'constants/query';
+import { isScalarPanelType } from 'components/QueryBuilderV2/QueryV2/panelTypes';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
@@ -67,7 +69,8 @@ export function CreateAlertProvider(
 	const { children, initialAlertState, isEditMode, ruleId, initialAlertType } =
 		props;
 
-	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
+	const { currentQuery, panelType, redirectWithQueryBuilderData } =
+		useQueryBuilder();
 
 	const [createAlertState, setCreateAlertState] = useReducer(
 		createAlertReducer,
@@ -76,6 +79,11 @@ export function CreateAlertProvider(
 			basic: {
 				...INITIAL_CREATE_ALERT_STATE.basic,
 				yAxisUnit: currentQuery.unit,
+				// a dashboard panel opens the page with its own panel type; anything else is a graph
+				panelType:
+					panelType && isScalarPanelType(panelType)
+						? panelType
+						: PANEL_TYPES.TIME_SERIES,
 			},
 		},
 	);

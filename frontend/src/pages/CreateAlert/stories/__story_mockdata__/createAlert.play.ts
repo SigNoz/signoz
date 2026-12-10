@@ -50,13 +50,13 @@ export const enableRoutingPolicies = async ({
 
 /**
  * Opens the match-type list and holds the tallest of its tooltips, "all the
- * time", whose example runs to two lines.
+ * time", whose example runs to two lines. Only a graph has a match type.
  */
 export const openMatchTypeTooltip = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	if (args.alertMode === 'select-type') {
+	if (args.alertMode === 'select-type' || args.panelType !== 'graph') {
 		return;
 	}
 
@@ -89,7 +89,7 @@ export const saveValidAlert = async ({
 		return;
 	}
 
-	await fillValidAlert(canvasElement);
+	await fillValidAlert(canvasElement, args);
 	await clickFooterButton(canvasElement, 'save-alert-rule-button');
 	await waitFor(() =>
 		expect(screen.getByText(/alert rule created successfully/i)).toBeVisible(),
@@ -109,7 +109,7 @@ export const sendTestNotification = async ({
 		return;
 	}
 
-	await fillValidAlert(canvasElement);
+	await fillValidAlert(canvasElement, args);
 	await clickFooterButton(canvasElement, 'test-notification-button');
 	if (args.testNotification === 'sent') {
 		await waitFor(() =>
@@ -211,7 +211,7 @@ export const expectWriteLocked = async ({
 		return;
 	}
 
-	await fillValidAlert(canvasElement);
+	await fillValidAlert(canvasElement, args);
 	const canvas = within(canvasElement);
 	for (const testId of ['save-alert-rule-button', 'test-notification-button']) {
 		await waitFor(
