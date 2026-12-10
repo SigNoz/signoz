@@ -257,6 +257,7 @@ func (n *Email) Notify(ctx context.Context, as ...*types.Alert) (bool, error) {
 		data    = notify.GetTemplateData(ctx, n.tmpl, as, n.logger)
 		tmpl    = notify.TmplText(n.tmpl, data, &tmplErr)
 	)
+	alertmanagertypes.FilterPublicTemplateData(data)
 	from := tmpl(n.conf.From)
 	if tmplErr != nil {
 		return false, errors.WrapInternalf(tmplErr, errors.CodeInternal, "execute 'from' template")

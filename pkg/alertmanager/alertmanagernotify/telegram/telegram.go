@@ -214,6 +214,7 @@ func (n *Notifier) renderChannelTemplate(ctx context.Context, as []*types.Alert,
 
 	var tmplErr error
 	data := notify.GetTemplateData(ctx, n.tmpl, as, n.logger)
+	alertmanagertypes.FilterPublicTemplateData(data)
 
 	rendered := notify.TmplHTML(n.tmpl, data, &tmplErr)(text)
 	if tmplErr != nil {

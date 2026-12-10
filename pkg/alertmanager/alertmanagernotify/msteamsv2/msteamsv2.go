@@ -127,6 +127,7 @@ func (n *Notifier) Notify(ctx context.Context, as ...*types.Alert) (bool, error)
 	n.logger.DebugContext(ctx, "extracted group key", slog.String("key", string(key)))
 
 	data := notify.GetTemplateData(ctx, n.tmpl, as, n.logger)
+	alertmanagertypes.FilterPublicTemplateData(data)
 	tmpl := notify.TmplText(n.tmpl, data, &err)
 	if err != nil {
 		return false, err
