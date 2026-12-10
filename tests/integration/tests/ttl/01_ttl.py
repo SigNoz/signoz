@@ -692,7 +692,10 @@ def test_set_custom_retention_ttl_with_invalid_cold_storage(
     response_data = response.json()
     assert "error" in response_data
     assert "message" in response_data["error"]
-    assert "No such volume `logs_cold_storage`" in response_data["error"]["message"]
+    assert (
+        'coldStorageVolume "logs_cold_storage" is not configured in storage policy'
+        in response_data["error"]["message"]
+    )
 
 
 def test_set_custom_retention_ttl_duplicate_conditions(signoz: types.SigNoz, get_token: Callable[[str, str], str]):

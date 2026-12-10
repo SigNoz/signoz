@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/DATA-DOG/go-sqlmock"
+	cmock "github.com/SigNoz/clickhouse-go-mock"
 	"github.com/SigNoz/signoz/pkg/types/retentiontypes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -215,4 +217,26 @@ func TestMaxRetentionTTLForKeyTables(t *testing.T) {
 			assert.Equal(t, tc.expectedTTLDays, maxRetentionTTLForKeyTables(tc.defaultTTLDays, tc.ttlConditions))
 		})
 	}
+}
+
+func TestValidateColdStorageVolumeCountsServersByUUID(t *testing.T) {
+	conn, err := cmock.NewClickHouseWithQueryMatcher(nil, sqlmock.QueryMatcherRegexp)
+	require.NoError(t, err)
+
+	row := cmock.NewRow(
+		[]cmock.ColumnType{
+			{Name: "total_servers", Type: "UInt64"},
+			{Name: "servers_with_volume", Type: "UInt64"},
+		},
+		[]any{uint64(2), uint64(1)},
+	)
+	conn.ExpectQueryRow(`SELECT uniqExact\(serverUUID\(\)\).*FROM clusterAllReplicas`).
+		WillReturnRow(row)
+
+	reader := &ClickHouseReader{db: conn, cluster: "cluster"}
+	err = reader.validateColdStorageVolume(context.Background(), "cold")
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "not configured in storage policy")
+	require.NoError(t, conn.ExpectationsWereMet())
 }

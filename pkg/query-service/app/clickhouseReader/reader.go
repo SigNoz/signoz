@@ -1299,13 +1299,13 @@ func (r *ClickHouseReader) validateColdStorageVolume(ctx context.Context, volume
 	if r.cluster != "" {
 		source = fmt.Sprintf("clusterAllReplicas('%s', system.storage_policies)", r.cluster)
 	}
-	query := fmt.Sprintf(`SELECT uniqExact(hostName()) AS total_hosts, uniqExactIf(hostName(), policy_name = 'tiered' AND volume_name = ?) AS hosts_with_volume FROM %s`, source)
+	query := fmt.Sprintf(`SELECT uniqExact(serverUUID()) AS total_servers, uniqExactIf(serverUUID(), policy_name = 'tiered' AND volume_name = ?) AS servers_with_volume FROM %s`, source)
 
-	var totalHosts, hostsWithVolume uint64
-	if err := r.db.QueryRow(ctx, query, volume).Scan(&totalHosts, &hostsWithVolume); err != nil {
+	var totalServers, serversWithVolume uint64
+	if err := r.db.QueryRow(ctx, query, volume).Scan(&totalServers, &serversWithVolume); err != nil {
 		return errorsV2.Wrapf(err, errorsV2.TypeInternal, errorsV2.CodeInternal, "failed to validate cold storage volume %q", volume)
 	}
-	if totalHosts == 0 || hostsWithVolume < totalHosts {
+	if totalServers == 0 || serversWithVolume < totalServers {
 		return errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput, "coldStorageVolume %q is not configured in storage policy 'tiered' on every replica", volume)
 	}
 
@@ -1400,7 +1400,7 @@ func (r *ClickHouseReader) SetTTLV2(ctx context.Context, orgID string, params *r
 			return nil, errorsV2.Newf(errorsV2.TypeInternal, errorsV2.CodeInternal, "error in processing custom_retention_ttl_status check sql query")
 		}
 		if statusItem.Status == retentiontypes.TTLSettingStatusPending {
-			return nil, errorsV2.Newf(errorsV2.TypeInternal, errorsV2.CodeInternal, "custom retention TTL is already running")
+			return nil, errorsV2.Newf(errorsV2.TypeAlreadyExists, errorsV2.CodeAlreadyExists, "custom retention TTL is already running")
 		}
 	}
 

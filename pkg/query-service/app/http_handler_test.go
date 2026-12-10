@@ -2,14 +2,18 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/query-service/interfaces"
 	"github.com/SigNoz/signoz/pkg/query-service/model"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
+	"github.com/SigNoz/signoz/pkg/types/retentiontypes"
 )
 
 func TestPrepareQuery(t *testing.T) {
@@ -206,5 +210,32 @@ func TestSetCustomRetentionTTLRejectsInvalidPayload(t *testing.T) {
 				t.Errorf("expected error to name the unsupported field, got body: %s", w.Body.String())
 			}
 		})
+	}
+}
+
+type fakeRetentionReader struct {
+	interfaces.Reader
+	err error
+}
+
+func (f *fakeRetentionReader) SetTTLV2(context.Context, string, *retentiontypes.CustomRetentionTTLParams) (*retentiontypes.CustomRetentionTTLResponse, error) {
+	return nil, f.err
+}
+
+func TestSetCustomRetentionTTLPreservesConflictStatus(t *testing.T) {
+	handler := &APIHandler{
+		reader: &fakeRetentionReader{
+			err: errors.Newf(errors.TypeAlreadyExists, errors.CodeAlreadyExists, "custom retention TTL is already running"),
+		},
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v2/settings/ttl", strings.NewReader(`{"type":"logs","defaultTTLDays":30}`))
+	req = req.WithContext(authtypes.NewContextWithClaims(req.Context(), authtypes.Claims{OrgID: "test-org"}))
+	w := httptest.NewRecorder()
+
+	handler.setCustomRetentionTTL(w, req)
+
+	if w.Code != http.StatusConflict {
+		t.Errorf("expected status %d, got %d (body: %s)", http.StatusConflict, w.Code, w.Body.String())
 	}
 }
