@@ -490,6 +490,21 @@ func (s ScalarData) HasValues(column string) bool {
 	return false
 }
 
+// RenameAggregationColumns gives each aggregation column the name of the
+// descriptor with its query name and aggregation index, where there is one.
+func (s *ScalarData) RenameAggregationColumns(descriptors []ColumnDescriptor) {
+	for _, column := range s.Columns {
+		if column.Type != ColumnTypeAggregation {
+			continue
+		}
+		for _, descriptor := range descriptors {
+			if descriptor.Type == ColumnTypeAggregation && descriptor.QueryName == column.QueryName && descriptor.AggregationIndex == column.AggregationIndex {
+				column.Name = descriptor.Name
+			}
+		}
+	}
+}
+
 type RawData struct {
 	QueryName  string    `json:"queryName" description:"The name of the query that produced these rows."`
 	NextCursor string    `json:"nextCursor" description:"The cursor to pass in the next request to continue from the last row; empty when there are no more rows."`

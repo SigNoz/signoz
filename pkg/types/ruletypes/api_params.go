@@ -527,7 +527,7 @@ func (r *PostableRule) validateSelectedColumnName() []error {
 	}
 
 	matches := 0
-	for _, column := range condition.CompositeQuery.deriveResultColumns() {
+	for _, column := range condition.CompositeQuery.DeriveResultColumns() {
 		if column.Name == name {
 			matches++
 		}
@@ -564,7 +564,7 @@ func (r *PostableRule) validateOneCellQuery() []error {
 
 	var groups []string
 	aggregations := 0
-	for _, column := range condition.CompositeQuery.deriveResultColumns() {
+	for _, column := range condition.CompositeQuery.DeriveResultColumns() {
 		if column.Type == qbtypes.ColumnTypeGroup {
 			groups = append(groups, column.Name)
 			continue
