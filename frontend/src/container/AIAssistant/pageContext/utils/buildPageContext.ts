@@ -3,6 +3,7 @@ import type {
 	ContextNodeDTO,
 	ContextStateDTO,
 	DataViewDTO,
+	KnownAssistantSurfaceDTO,
 	PageContextDTO,
 } from '@signozhq/noz-client';
 
@@ -23,7 +24,7 @@ import {
 } from './cleanFields';
 
 interface BuildPageContextInput {
-	surface: string;
+	surface: KnownAssistantSurfaceDTO;
 	activeViewPath: string[];
 	parts: RegisteredPart[];
 	focusedId: string | null;

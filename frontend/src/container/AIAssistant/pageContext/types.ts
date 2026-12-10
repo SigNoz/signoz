@@ -2,6 +2,7 @@ import type {
 	ActivePathDTO,
 	ContextStateDTO,
 	ContextTargetRefDTO,
+	KnownAssistantSurfaceDTO,
 } from '@signozhq/noz-client';
 import type ROUTES from 'constants/routes';
 
@@ -24,7 +25,7 @@ export interface RegisteredPart {
 }
 
 export interface AssistantPageInput {
-	surface: string | null;
+	surface: KnownAssistantSurfaceDTO | null;
 	activeViewPath: string[];
 }
 

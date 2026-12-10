@@ -2,6 +2,7 @@ import {
 	type ContextNodeDTO,
 	type DataViewDTO,
 	DataShapeDTO,
+	KnownAssistantSurfaceDTO,
 	type PageContextDTO,
 	type SeriesPointSelectionDTO,
 	type TimeRangeDTO,
@@ -14,7 +15,7 @@ import {
 	snapshotAssistantContext,
 } from '../usePageContextStore';
 
-export const SURFACE = 'dashboard.detail';
+export const SURFACE = KnownAssistantSurfaceDTO.dashboarddetail;
 export const TIME: TimeRangeDTO = {
 	mode: 'range',
 	startMs: 1795946400000,
