@@ -24,6 +24,7 @@ import {
 import { getAlertColumns, groupedColumns } from './table.config';
 import styles from './TriggeredAlerts.module.scss';
 import type { Alert, GroupedAlert } from './types';
+import { useTriggeredAlertsAssistantContext } from './useTriggeredAlertsAssistantContext';
 import { useTriggeredAlertsData } from './useTriggeredAlertsData';
 import { useTriggeredAlertsHandlers } from './useTriggeredAlertsHandlers';
 
@@ -112,6 +113,14 @@ function TriggeredAlerts(): JSX.Element {
 		orderBy,
 		debouncedSearch,
 	);
+	useTriggeredAlertsAssistantContext({
+		search: debouncedSearch,
+		labelFilters: filterValues,
+		groupBy: selectedGroupBy,
+		orderBy,
+		page,
+		limit,
+	});
 
 	const handleFilterChange = useCallback(
 		(values: string[]): void => {

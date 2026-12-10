@@ -42,14 +42,16 @@ export function getAlertSortValue(
 	}
 }
 
+export const DEFAULT_ALERT_SORT: SortState = {
+	columnName: 'duration',
+	order: 'asc',
+};
+
 export function sortAlerts(
 	alerts: Alert[],
 	orderBy: SortState | null,
 ): Alert[] {
-	return sortByColumn(alerts, orderBy, getAlertSortValue, {
-		columnName: 'duration',
-		order: 'asc',
-	});
+	return sortByColumn(alerts, orderBy, getAlertSortValue, DEFAULT_ALERT_SORT);
 }
 
 export { filterByLabels as filterAlerts, searchByLabels as searchAlerts };
