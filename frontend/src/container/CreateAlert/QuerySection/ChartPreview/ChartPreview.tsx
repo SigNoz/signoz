@@ -10,11 +10,9 @@ import ChartPreviewComponent from 'container/FormAlertRules/ChartPreview';
 import PlotTag from 'components/PlotTag/PlotTag';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useGetYAxisUnit from 'hooks/useGetYAxisUnit';
-import { isBuilderQueryType } from 'lib/query/builderSlot';
 import { AppState } from 'store/reducers';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { AlertDef } from 'types/api/alerts/def';
-import { EQueryType } from 'types/common/dashboard';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
 import PanelTypeToggle from '../PanelTypeToggle/PanelTypeToggle';
@@ -91,43 +89,20 @@ function ChartPreview({
 		</div>
 	);
 
-	const renderQBChartPreview = (): JSX.Element => (
-		<ChartPreviewComponent
-			headline={headline}
-			query={stagedQuery}
-			selectedInterval={globalSelectedInterval}
-			alertDef={alertDef}
-			yAxisUnit={yAxisUnit || ''}
-			graphType={panelType}
-			setQueryStatus={setQueryStatus}
-			additionalThresholds={thresholdState.thresholds}
-			isCancelled={isCancelled}
-			onFetchingStateChange={onFetchingStateChange}
-		/>
-	);
-
-	const renderPromAndChQueryChartPreview = (): JSX.Element => (
-		<ChartPreviewComponent
-			headline={headline}
-			query={stagedQuery}
-			alertDef={alertDef}
-			selectedInterval={globalSelectedInterval}
-			yAxisUnit={yAxisUnit || ''}
-			graphType={panelType}
-			setQueryStatus={setQueryStatus}
-			additionalThresholds={thresholdState.thresholds}
-			isCancelled={isCancelled}
-			onFetchingStateChange={onFetchingStateChange}
-		/>
-	);
-
 	return (
 		<div className="chart-preview-container">
-			{isBuilderQueryType(currentQuery.queryType) && renderQBChartPreview()}
-			{currentQuery.queryType === EQueryType.PROM &&
-				renderPromAndChQueryChartPreview()}
-			{currentQuery.queryType === EQueryType.CLICKHOUSE &&
-				renderPromAndChQueryChartPreview()}
+			<ChartPreviewComponent
+				headline={headline}
+				query={stagedQuery}
+				selectedInterval={globalSelectedInterval}
+				alertDef={alertDef}
+				yAxisUnit={yAxisUnit || ''}
+				graphType={panelType}
+				setQueryStatus={setQueryStatus}
+				additionalThresholds={thresholdState.thresholds}
+				isCancelled={isCancelled}
+				onFetchingStateChange={onFetchingStateChange}
+			/>
 		</div>
 	);
 }

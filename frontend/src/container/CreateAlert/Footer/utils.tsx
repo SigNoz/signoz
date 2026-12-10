@@ -292,7 +292,6 @@ export function buildCreateThresholdAlertRulePayload(
 	// Alert on absent data
 	const alertOnAbsentProps = getAlertOnAbsentProps(advancedOptions);
 
-	// a table row or a value cell is one point, so the series-only fields stay off the scalar panels
 	const seriesConditionProps: Partial<PostableAlertRuleV2['condition']> =
 		panelType === PANEL_TYPES.TIME_SERIES
 			? {

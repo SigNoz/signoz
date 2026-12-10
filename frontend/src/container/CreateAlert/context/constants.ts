@@ -157,6 +157,11 @@ export const THRESHOLD_MATCH_TYPE_OPTIONS = [
 	{ value: AlertThresholdMatchType.LAST, label: 'LAST' },
 ];
 
+export const THRESHOLD_LEAD_TEXT: Partial<Record<PANEL_TYPES, string>> = {
+	[PANEL_TYPES.TABLE]: 'Send a notification when column',
+	[PANEL_TYPES.VALUE]: 'Send a notification when the value',
+};
+
 export const THRESHOLD_ROWS_OPTIONS = [
 	{
 		value: RuletypesRowMatchDTO.any,

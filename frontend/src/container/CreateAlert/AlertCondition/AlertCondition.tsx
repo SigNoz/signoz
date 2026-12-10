@@ -37,7 +37,6 @@ function AlertCondition(): JSX.Element {
 	const isAnomalyDetectionEnabled = useIsAnomalyDetectionAvailable();
 
 	// Anomaly rules stay editable even without a cloud or enterprise license.
-	// Anomaly detection reads series, so a table or number rule has no anomaly tab.
 	const showMultipleTabs =
 		alertState.panelType === PANEL_TYPES.TIME_SERIES &&
 		(alertType === AlertTypes.ANOMALY_BASED_ALERT ||

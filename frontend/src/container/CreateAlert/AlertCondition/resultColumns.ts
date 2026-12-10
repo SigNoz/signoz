@@ -1,6 +1,9 @@
+import { createAggregation } from 'api/v5/queryRange/prepareQueryRangePayloadV5';
 import { extractQueryNamesFromExpression } from 'container/WidgetCard/utils';
 import { getActiveBuilder } from 'lib/query/builderSlot';
-import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
+import { uniq } from 'lodash-es';
+import type { AggregationView } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables';
+import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 export interface ResultColumnOption {
 	value: string;
@@ -12,62 +15,53 @@ export interface ResultColumnOption {
 // formula. The label names the query, as the table header does.
 export function deriveResultColumns(query: Query): ResultColumnOption[] {
 	const { queryData, queryFormulas } = getActiveBuilder(query);
-	const groups: string[] = [];
-	const labelsByAggregation = new Map<string, string[]>();
+	const enabledQueries = queryData.filter(
+		(builderQuery) => !builderQuery.disabled,
+	);
+	const enabledFormulas = queryFormulas.filter((formula) => !formula.disabled);
 
-	const addGroups = (builderQuery: IBuilderQuery): void => {
-		builderQuery.groupBy?.forEach(({ key }) => {
-			if (!groups.includes(key)) {
-				groups.push(key);
-			}
+	// a formula's rows carry the group-by keys of its inputs, hidden or not
+	const formulaInputs = enabledFormulas.flatMap((formula) =>
+		extractQueryNamesFromExpression(formula.expression),
+	);
+	const groups = uniq(
+		queryData
+			.filter(
+				(builderQuery) =>
+					!builderQuery.disabled || formulaInputs.includes(builderQuery.queryName),
+			)
+			.flatMap((builderQuery) =>
+				(builderQuery.groupBy || []).map(({ key }) => key),
+			),
+	);
+
+	// queries that leave an aggregation unaliased share its __result_N column
+	const labelsByColumn = new Map<string, string[]>();
+	for (const builderQuery of enabledQueries) {
+		const aggregations = createAggregation(builderQuery);
+		aggregations.forEach((aggregation, index) => {
+			const { alias, expression = '' } = aggregation as AggregationView;
+			const label =
+				aggregations.length > 1
+					? `${builderQuery.queryName}.${expression}`
+					: builderQuery.queryName;
+			const column = alias || `__result_${index}`;
+			labelsByColumn.set(column, [
+				...(labelsByColumn.get(column) || []),
+				alias || label,
+			]);
 		});
-	};
-	const addAggregation = (value: string, label: string): void => {
-		labelsByAggregation.set(value, [
-			...(labelsByAggregation.get(value) || []),
-			label,
+	}
+	for (const formula of enabledFormulas) {
+		labelsByColumn.set('__result', [
+			...(labelsByColumn.get('__result') || []),
+			formula.queryName,
 		]);
-	};
-
-	queryData
-		.filter((builderQuery) => !builderQuery.disabled)
-		.forEach((builderQuery) => {
-			addGroups(builderQuery);
-			const aggregations = builderQuery.aggregations || [];
-			if (aggregations.length === 0) {
-				addAggregation('__result_0', builderQuery.queryName);
-				return;
-			}
-			aggregations.forEach((aggregation, index) => {
-				const alias = 'alias' in aggregation ? aggregation.alias : undefined;
-				const expression =
-					'expression' in aggregation ? aggregation.expression : '';
-				const label =
-					aggregations.length > 1
-						? `${builderQuery.queryName}.${expression}`
-						: builderQuery.queryName;
-				addAggregation(alias || `__result_${index}`, alias || label);
-			});
-		});
-
-	queryFormulas
-		.filter((formula) => !formula.disabled)
-		.forEach((formula) => {
-			// a formula's rows carry the group-by keys of its inputs, hidden or not
-			extractQueryNamesFromExpression(formula.expression).forEach((name) => {
-				const input = queryData.find(
-					(builderQuery) => builderQuery.queryName === name,
-				);
-				if (input) {
-					addGroups(input);
-				}
-			});
-			addAggregation('__result', formula.queryName);
-		});
+	}
 
 	return [
 		...groups.map((group) => ({ value: group, label: group })),
-		...[...labelsByAggregation].map(([value, labels]) => ({
+		...[...labelsByColumn].map(([value, labels]) => ({
 			value,
 			label: labels.join(', '),
 		})),

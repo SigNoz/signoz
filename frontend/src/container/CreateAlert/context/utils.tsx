@@ -1,7 +1,6 @@
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 import { QueryParams } from 'constants/query';
-import { PANEL_TYPES } from 'constants/queryBuilder';
 import {
 	aiTraceAlertDefaults,
 	alertDefaults,
@@ -124,17 +123,6 @@ export function getInitialAlertTypeFromURL(
 	return alertTypeFromURL
 		? (alertTypeFromURL as AlertTypes)
 		: getInitialAlertType(currentQuery);
-}
-
-// a dashboard panel opens the alert page with its own panel type; anything else is a graph
-export function getInitialPanelTypeFromURL(
-	urlSearchParams: URLSearchParams,
-): PANEL_TYPES {
-	const panelType = urlSearchParams.get(QueryParams.panelTypes);
-	if (panelType === PANEL_TYPES.TABLE || panelType === PANEL_TYPES.VALUE) {
-		return panelType;
-	}
-	return PANEL_TYPES.TIME_SERIES;
 }
 
 export const alertThresholdReducer = (

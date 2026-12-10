@@ -11,7 +11,6 @@ export function usePanelTypeChange(): (panelType: PANEL_TYPES) => void {
 	return useCallback(
 		(panelType: PANEL_TYPES): void => {
 			setAlertState({ type: 'SET_PANEL_TYPE', payload: panelType });
-			// anomaly detection reads series, which a table or a number does not give it
 			if (
 				isScalarPanelType(panelType) &&
 				alertType === AlertTypes.ANOMALY_BASED_ALERT

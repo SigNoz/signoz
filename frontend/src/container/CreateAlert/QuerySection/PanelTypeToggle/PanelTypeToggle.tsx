@@ -1,13 +1,13 @@
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Typography } from '@signozhq/ui/typography';
-import { PANEL_TYPES } from 'constants/queryBuilder';
+import { PANEL_TYPES, PanelDisplay } from 'constants/queryBuilder';
 
 import styles from './PanelTypeToggle.module.scss';
 
 const PANEL_TYPE_OPTIONS = [
-	{ label: 'Time series', value: PANEL_TYPES.TIME_SERIES },
-	{ label: 'Number', value: PANEL_TYPES.VALUE },
-	{ label: 'Table', value: PANEL_TYPES.TABLE },
+	{ label: PanelDisplay.TIME_SERIES, value: PANEL_TYPES.TIME_SERIES },
+	{ label: PanelDisplay.VALUE, value: PANEL_TYPES.VALUE },
+	{ label: PanelDisplay.TABLE, value: PANEL_TYPES.TABLE },
 ];
 
 interface PanelTypeToggleProps {

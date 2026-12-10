@@ -3,7 +3,7 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import GridTableComponent from 'container/WidgetCard/Panels/TablePanel';
 import { GRID_TABLE_CONFIG } from 'container/WidgetCard/Panels/TablePanel/config';
 import GridValueComponent from 'container/WidgetCard/Panels/ValuePanel';
-import { getUPlotChartData } from 'lib/uPlotLib/utils/getUplotChartData';
+import { getValuePanelData } from 'container/WidgetCard/Panels/ValuePanel/utils';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryDataV3 } from 'types/api/widgets/getQuery';
@@ -42,16 +42,9 @@ function ScalarPreview({
 		);
 	}
 
-	const seriesData = getUPlotChartData(payload);
-	const cells = Object.values(
-		payload?.data?.newResult?.data?.result?.[0]?.table?.rows?.[0]?.data || {},
-	);
-	// a number panel gets a scalar response, which has no series, only a table row
-	const data = seriesData?.[0]?.length > 0 ? seriesData : [[0], cells];
-
 	return (
 		<GridValueComponent
-			data={data}
+			data={getValuePanelData(payload)}
 			yAxisUnit={yAxisUnit}
 			thresholds={thresholds}
 			queryResponse={queryResponse}

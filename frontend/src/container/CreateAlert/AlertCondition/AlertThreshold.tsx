@@ -10,6 +10,7 @@ import { Plus } from '@signozhq/icons';
 import { useCreateAlertState } from '../context';
 import {
 	INITIAL_EVALUATION_WINDOW_STATE,
+	THRESHOLD_LEAD_TEXT,
 	THRESHOLD_MATCH_TYPE_OPTIONS,
 	THRESHOLD_OPERATOR_OPTIONS,
 } from '../context/constants';
@@ -107,10 +108,6 @@ function AlertThreshold({
 
 	const isGraphPanel = alertState.panelType === PANEL_TYPES.TIME_SERIES;
 	const isTablePanel = alertState.panelType === PANEL_TYPES.TABLE;
-	const leadText: Partial<Record<PANEL_TYPES, string>> = {
-		[PANEL_TYPES.TABLE]: 'Send a notification when column',
-		[PANEL_TYPES.VALUE]: 'Send a notification when the value',
-	};
 
 	const matchTypeOptionsWithTooltips = THRESHOLD_MATCH_TYPE_OPTIONS.map(
 		(option) => ({
@@ -208,7 +205,7 @@ function AlertThreshold({
 						as="p"
 						textOverflow="wrap"
 					>
-						{leadText[alertState.panelType] ?? 'Send a notification when'}
+						{THRESHOLD_LEAD_TEXT[alertState.panelType] ?? 'Send a notification when'}
 					</Typography>
 					{isGraphPanel && (
 						<Select

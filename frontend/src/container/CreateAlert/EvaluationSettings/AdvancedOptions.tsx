@@ -10,7 +10,6 @@ import EvaluationCadence from './EvaluationCadence';
 function AdvancedOptions(): JSX.Element {
 	const { advancedOptions, setAdvancedOptions, alertState } =
 		useCreateAlertState();
-	// a table row or a number is one point, so the minimum only applies to series
 	const showMinimumDatapoints = alertState.panelType === PANEL_TYPES.TIME_SERIES;
 
 	return (
