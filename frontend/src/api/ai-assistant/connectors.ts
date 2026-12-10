@@ -1,14 +1,14 @@
 import { AIAssistantInstance } from '../AIAPIInstance';
 import type {
 	CatalogListResponseDTO,
-	ConnectionDetailDTO,
+	ConnectionDetailResponseDTO,
 	ConnectionListResponseDTO,
 	CreateConnectionRequestDTO,
 	RefreshConnectionResponseDTO,
 	TestConnectionRequestDTO,
 	TestConnectionResponseDTO,
 	UpdateConnectionRequestDTO,
-} from './connectors.types';
+} from '@signozhq/noz-client';
 
 export async function listConnectorCatalog(
 	signal?: AbortSignal,
@@ -35,8 +35,8 @@ export async function listConnectorConnections(
 export async function getConnectorConnection(
 	connectionId: string,
 	signal?: AbortSignal,
-): Promise<ConnectionDetailDTO> {
-	const response = await AIAssistantInstance.get<ConnectionDetailDTO>(
+): Promise<ConnectionDetailResponseDTO> {
+	const response = await AIAssistantInstance.get<ConnectionDetailResponseDTO>(
 		`/connectors/connections/${connectionId}`,
 		{ signal },
 	);
@@ -46,8 +46,8 @@ export async function getConnectorConnection(
 export async function createConnectorConnection(
 	body: CreateConnectionRequestDTO,
 	idempotencyKey?: string,
-): Promise<ConnectionDetailDTO> {
-	const response = await AIAssistantInstance.post<ConnectionDetailDTO>(
+): Promise<ConnectionDetailResponseDTO> {
+	const response = await AIAssistantInstance.post<ConnectionDetailResponseDTO>(
 		'/connectors/connections',
 		body,
 		{
@@ -61,8 +61,8 @@ export async function updateConnectorConnection(
 	connectionId: string,
 	body: UpdateConnectionRequestDTO,
 	configGeneration: number,
-): Promise<ConnectionDetailDTO> {
-	const response = await AIAssistantInstance.patch<ConnectionDetailDTO>(
+): Promise<ConnectionDetailResponseDTO> {
+	const response = await AIAssistantInstance.patch<ConnectionDetailResponseDTO>(
 		`/connectors/connections/${connectionId}`,
 		body,
 		{

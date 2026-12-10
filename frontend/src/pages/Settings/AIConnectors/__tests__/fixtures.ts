@@ -1,15 +1,15 @@
 import { AI_API_PATH } from 'api/AIAPIInstance';
 import {
+	type CatalogEntryResponseDTO,
+	type CatalogListResponseDTO,
+	type ConnectionDetailResponseDTO,
+	type ConnectionListResponseDTO,
+	type ConnectionSummaryResponseDTO,
 	ConnectorAuthModeDTO,
 	ConnectorStatusDTO,
 	ConnectorToolPolicyDTO,
 	ToolPolicySourceDTO,
-	type CatalogEntryDTO,
-	type CatalogListResponseDTO,
-	type ConnectionDetailDTO,
-	type ConnectionListResponseDTO,
-	type ConnectionSummaryDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 import { rest } from 'mocks-server/server';
 import type { RequestHandler } from 'msw';
 
@@ -21,12 +21,14 @@ export const CONNECTION_URL = `${CONNECTIONS_URL}/${CONNECTION_ID}`;
 export const CONFIG_GENERATION = 3;
 export const IF_MATCH_GENERATION = `"${CONFIG_GENERATION}"`;
 
-export const DATADOG_CATALOG_ENTRY: CatalogEntryDTO = {
+export const DATADOG_CATALOG_ENTRY: CatalogEntryResponseDTO = {
 	connectorKey: 'datadog',
 	displayName: 'Datadog',
 	description: 'Query Datadog dashboards, monitors, metrics, logs, and traces.',
 	iconKey: 'datadog',
 	defaultNamespaceSlug: 'datadog',
+	routingHint:
+		'Use Datadog tools to read Datadog dashboards, monitors, logs and traces.',
 	defaultSite: 'us1',
 	sites: [
 		{ code: 'us1', label: 'US1', host: 'mcp.datadoghq.com' },
@@ -58,11 +60,11 @@ export const DATADOG_CATALOG_ENTRY: CatalogEntryDTO = {
 	],
 };
 
-export const CATALOG_BY_KEY = new Map<string, CatalogEntryDTO>([
+export const CATALOG_BY_KEY = new Map<string, CatalogEntryResponseDTO>([
 	[DATADOG_CATALOG_ENTRY.connectorKey, DATADOG_CATALOG_ENTRY],
 ]);
 
-export const EXISTING_SUMMARY: ConnectionSummaryDTO = {
+export const EXISTING_SUMMARY: ConnectionSummaryResponseDTO = {
 	id: CONNECTION_ID,
 	connectorKey: 'datadog',
 	displayName: 'Datadog Prod',
@@ -89,7 +91,7 @@ export const EXISTING_SUMMARY: ConnectionSummaryDTO = {
 	updatedAt: '2026-12-08T01:00:00Z',
 };
 
-export const EXISTING_DETAIL: ConnectionDetailDTO = {
+export const EXISTING_DETAIL: ConnectionDetailResponseDTO = {
 	...EXISTING_SUMMARY,
 	authMode: ConnectorAuthModeDTO.api_app_key,
 	maskedCredentials: {
@@ -130,7 +132,7 @@ const CATALOG_RESPONSE: CatalogListResponseDTO = {
 };
 
 export function connectorReadHandlers(
-	connections: ConnectionSummaryDTO[] = [EXISTING_SUMMARY],
+	connections: ConnectionSummaryResponseDTO[] = [EXISTING_SUMMARY],
 ): RequestHandler[] {
 	const list: ConnectionListResponseDTO = {
 		items: connections,

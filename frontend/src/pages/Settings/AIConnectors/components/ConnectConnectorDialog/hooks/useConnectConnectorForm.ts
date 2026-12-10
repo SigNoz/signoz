@@ -2,11 +2,11 @@ import { useRef } from 'react';
 import { useForm, type UseFormReturn } from 'react-hook-form';
 import { toast } from '@signozhq/ui/toast';
 import {
+	type CatalogEntryResponseDTO,
+	type ConnectionDetailResponseDTO,
 	ConnectorAuthModeDTO,
-	type CatalogEntryDTO,
-	type ConnectionDetailDTO,
 	type CreateConnectionRequestDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 
 import { useCreateConnectorConnection } from 'pages/Settings/AIConnectors/hooks/useConnectors';
@@ -30,8 +30,8 @@ interface CreateAttempt {
 }
 
 export function useConnectConnectorForm(
-	entry: CatalogEntryDTO,
-	onCreated: (connection: ConnectionDetailDTO) => void,
+	entry: CatalogEntryResponseDTO,
+	onCreated: (connection: ConnectionDetailResponseDTO) => void,
 ): UseConnectConnectorFormReturn {
 	const createMutation = useCreateConnectorConnection();
 	const form = useForm<ConnectConnectorFormValues>({
@@ -40,7 +40,7 @@ export function useConnectConnectorForm(
 			displayName: entry.displayName,
 			namespaceSlug: '',
 			providerSite: entry.defaultSite,
-			authMode: entry.authRecipes[0]?.mode ?? ConnectorAuthModeDTO.api_app_key,
+			authMode: entry.authRecipes[0]?.mode ?? ConnectorAuthModeDTO.none,
 			credentials: {},
 			resourcesEnabled: true,
 			routingNote: '',

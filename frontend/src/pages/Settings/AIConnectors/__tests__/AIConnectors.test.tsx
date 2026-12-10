@@ -1,9 +1,9 @@
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
 	type CreateConnectionRequestDTO,
-} from 'api/ai-assistant/connectors.types';
+	ErrorCodeDTO,
+} from '@signozhq/noz-client';
 import { createErrorResponse, rest, server } from 'mocks-server/server';
 import { logEventMock } from '__tests__/logEventMock';
 import {
@@ -26,7 +26,7 @@ import {
 
 const connectorsDisabled = createErrorResponse(
 	403,
-	ConnectorErrorCodeDTO.connectors_disabled,
+	ErrorCodeDTO.connectors_disabled,
 	'backend error',
 );
 

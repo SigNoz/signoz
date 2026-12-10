@@ -4,17 +4,17 @@ import { InputField } from '@signozhq/ui/input';
 import { ToggleGroupField } from '@signozhq/ui/toggle-group';
 import { Typography } from '@signozhq/ui/typography';
 import type {
-	CatalogAuthRecipeDTO,
-	CatalogCredentialFieldDTO,
+	CatalogAuthRecipeResponseDTO,
+	CatalogCredentialFieldResponseDTO,
 	ConnectorAuthModeDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 import type { CredentialFormValues } from 'pages/Settings/AIConnectors/types';
 import { getAuthRecipe } from 'pages/Settings/AIConnectors/utils';
 import styles from './CredentialFieldsSection.module.scss';
 
 interface CredentialFieldsSectionProps {
-	authRecipes: CatalogAuthRecipeDTO[];
+	authRecipes: CatalogAuthRecipeResponseDTO[];
 	disabled: boolean;
 	testIdPrefix: string;
 	docsLink?: { url: string; label: string };
@@ -23,7 +23,7 @@ interface CredentialFieldsSectionProps {
 const DISABLED_TOOLTIP = 'Saving connector configuration';
 
 function validateCredential(
-	field: CatalogCredentialFieldDTO,
+	field: CatalogCredentialFieldResponseDTO,
 ): (value: string | undefined) => true | string {
 	return (value) =>
 		!field.required || (value ?? '').trim().length > 0 || `Enter ${field.label}`;

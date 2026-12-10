@@ -8,9 +8,9 @@ import { SelectField, SelectItemKind } from '@signozhq/ui/select';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import type {
-	CatalogEntryDTO,
-	ConnectionDetailDTO,
-} from 'api/ai-assistant/connectors.types';
+	CatalogEntryResponseDTO,
+	ConnectionDetailResponseDTO,
+} from '@signozhq/noz-client';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 import ConnectConnectorDialogFooter from './components/ConnectConnectorDialogFooter/ConnectConnectorDialogFooter';
@@ -22,9 +22,9 @@ import { useConnectConnectorForm } from './hooks/useConnectConnectorForm';
 import styles from './ConnectConnectorDialog.module.scss';
 
 interface ConnectConnectorDialogProps {
-	entry: CatalogEntryDTO;
+	entry: CatalogEntryResponseDTO;
 	onClose: () => void;
-	onCreated: (connection: ConnectionDetailDTO) => void;
+	onCreated: (connection: ConnectionDetailResponseDTO) => void;
 }
 
 const DISABLED_TOOLTIP = 'Verification in progress';

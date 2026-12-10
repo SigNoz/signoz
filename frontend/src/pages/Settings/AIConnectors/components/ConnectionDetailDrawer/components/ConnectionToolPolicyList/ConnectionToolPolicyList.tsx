@@ -9,8 +9,8 @@ import TanStackTable, {
 import {
 	type BulkToolPolicyActionDTO,
 	ConnectorToolPolicyDTO,
-	type ConnectorToolSummaryDTO,
-} from 'api/ai-assistant/connectors.types';
+	type ConnectorToolSummaryResponseDTO,
+} from '@signozhq/noz-client';
 
 import BulkPolicyMenu from './components/BulkPolicyMenu/BulkPolicyMenu';
 import { useToolPolicyListParams } from './hooks/useToolPolicyListParams';
@@ -24,7 +24,7 @@ import { filterConnectorTools } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionToolPolicyList.module.scss';
 
 interface ConnectionToolPolicyListProps {
-	tools: ConnectorToolSummaryDTO[];
+	tools: ConnectorToolSummaryResponseDTO[];
 	isAdmin: boolean;
 	isUpdating: boolean;
 	onUpdateSinglePolicy: (
@@ -184,7 +184,7 @@ export default function ConnectionToolPolicyList({
 					</Typography>
 				</div>
 			) : (
-				<TanStackTable<ConnectorToolSummaryDTO>
+				<TanStackTable<ConnectorToolSummaryResponseDTO>
 					data={pagedTools}
 					columns={columns}
 					getRowKey={(tool): string => tool.toolName}

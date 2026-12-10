@@ -1,11 +1,11 @@
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import type {
-	CatalogEntryDTO,
-	ConnectionDetailDTO,
+	CatalogEntryResponseDTO,
+	ConnectionDetailResponseDTO,
 	ConnectorAuthModeDTO,
 	UpdateConnectionRequestDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 import ConnectionCredentialRotation from './components/ConnectionCredentialRotation/ConnectionCredentialRotation';
 import RoutingNoteForm from './components/RoutingNoteForm/RoutingNoteForm';
@@ -13,8 +13,8 @@ import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 
 interface ConnectionSettingsSectionProps {
-	detail: ConnectionDetailDTO;
-	catalogEntry?: CatalogEntryDTO;
+	detail: ConnectionDetailResponseDTO;
+	catalogEntry?: CatalogEntryResponseDTO;
 	isAdmin: boolean;
 	isUpdating: boolean;
 	onUpdate: (
@@ -30,7 +30,7 @@ export default function ConnectionSettingsSection({
 	isUpdating,
 	onUpdate,
 }: ConnectionSettingsSectionProps): JSX.Element {
-	const maskedEntries = Object.entries(detail.maskedCredentials);
+	const maskedEntries = Object.entries(detail.maskedCredentials ?? {});
 
 	return (
 		<div className={styles.stack}>

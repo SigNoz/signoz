@@ -2,16 +2,16 @@ import { Plus } from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
-import type { CatalogEntryDTO } from 'api/ai-assistant/connectors.types';
+import type { CatalogEntryResponseDTO } from '@signozhq/noz-client';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 import styles from './ConnectorCatalogCard.module.scss';
 
 interface ConnectorCatalogCardProps {
-	entry: CatalogEntryDTO;
+	entry: CatalogEntryResponseDTO;
 	isAdmin: boolean;
 	connectedCount: number;
-	onConnect: (entry: CatalogEntryDTO) => void;
+	onConnect: (entry: CatalogEntryResponseDTO) => void;
 }
 
 export default function ConnectorCatalogCard({

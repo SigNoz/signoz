@@ -2,7 +2,7 @@ import {
 	BulkToolPolicyActionDTO,
 	ConnectorAuthModeDTO,
 	ConnectorToolPolicyDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 export const TOOLS_PAGE_SIZE = 10;
 
@@ -52,6 +52,14 @@ export const BULK_POLICY_ACTIONS: {
 		},
 	},
 ];
+
+export const AUTH_MODE_LABELS: Record<ConnectorAuthModeDTO, string> = {
+	[ConnectorAuthModeDTO.api_app_key]: 'API + Application Key',
+	[ConnectorAuthModeDTO.bearer_token]: 'Bearer Token',
+	[ConnectorAuthModeDTO.custom_headers]: 'Custom Headers',
+	[ConnectorAuthModeDTO.oauth2]: 'OAuth 2.0',
+	[ConnectorAuthModeDTO.none]: 'No authentication',
+};
 
 export const CONNECTOR_CREDENTIAL_DOCS: Record<
 	string,

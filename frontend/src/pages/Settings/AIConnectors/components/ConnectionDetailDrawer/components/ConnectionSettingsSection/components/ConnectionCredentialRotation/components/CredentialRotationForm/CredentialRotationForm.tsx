@@ -3,9 +3,9 @@ import { Button } from '@signozhq/ui/button';
 import { Form } from '@signozhq/ui/form';
 import { Typography } from '@signozhq/ui/typography';
 import type {
-	CatalogAuthRecipeDTO,
+	CatalogAuthRecipeResponseDTO,
 	ConnectorAuthModeDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 import CredentialFieldsSection from 'pages/Settings/AIConnectors/components/CredentialFieldsSection/CredentialFieldsSection';
 import type { CredentialFormValues } from 'pages/Settings/AIConnectors/types';
@@ -16,7 +16,7 @@ import {
 import styles from './CredentialRotationForm.module.scss';
 
 interface CredentialRotationFormProps {
-	authRecipes: CatalogAuthRecipeDTO[];
+	authRecipes: CatalogAuthRecipeResponseDTO[];
 	initialAuthMode: ConnectorAuthModeDTO;
 	isUpdating: boolean;
 	onRotate: (

@@ -3,7 +3,7 @@ import {
 	BulkToolPolicyActionDTO,
 	ConnectorToolPolicyDTO,
 	type UpdateConnectionRequestDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 import { rest, server } from 'mocks-server/server';
 import { holdResponse } from 'tests/holdResponse';
 import {

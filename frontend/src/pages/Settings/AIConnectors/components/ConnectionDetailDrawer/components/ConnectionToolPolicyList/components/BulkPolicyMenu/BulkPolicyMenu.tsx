@@ -3,7 +3,7 @@ import { ChevronDown } from '@signozhq/icons';
 import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import { Button } from '@signozhq/ui/button';
 import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
-import type { BulkToolPolicyActionDTO } from 'api/ai-assistant/connectors.types';
+import type { BulkToolPolicyActionDTO } from '@signozhq/noz-client';
 
 import { BULK_POLICY_ACTIONS } from 'pages/Settings/AIConnectors/constants';
 

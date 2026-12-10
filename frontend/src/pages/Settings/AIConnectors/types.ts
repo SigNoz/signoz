@@ -1,4 +1,4 @@
-import type { ConnectorAuthModeDTO } from 'api/ai-assistant/connectors.types';
+import type { ConnectorAuthModeDTO } from '@signozhq/noz-client';
 
 import type { TOOL_POLICY_FILTERS } from './constants';
 

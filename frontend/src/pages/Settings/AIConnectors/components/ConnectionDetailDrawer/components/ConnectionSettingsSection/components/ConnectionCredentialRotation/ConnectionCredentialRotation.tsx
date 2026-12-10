@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { KeyRound } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import {
+	type CatalogEntryResponseDTO,
 	ConnectorAuthModeDTO,
-	type CatalogEntryDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 import CredentialRotationForm from './components/CredentialRotationForm/CredentialRotationForm';
 
 interface ConnectionCredentialRotationProps {
-	catalogEntry?: CatalogEntryDTO;
+	catalogEntry?: CatalogEntryResponseDTO;
 	currentAuthMode?: ConnectorAuthModeDTO | null;
 	isUpdating: boolean;
 	onRotate: (
