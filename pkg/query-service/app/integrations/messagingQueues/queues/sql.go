@@ -8,6 +8,31 @@ import (
 	format "github.com/SigNoz/signoz/pkg/query-service/utils"
 )
 
+func normalizeQueueFilterValue(val any) any {
+	switch v := val.(type) {
+	case string:
+		return NormalizeQueueSystem(v)
+	case []string:
+		out := make([]string, len(v))
+		for i, item := range v {
+			out[i] = NormalizeQueueSystem(item)
+		}
+		return out
+	case []any:
+		out := make([]any, len(v))
+		for i, item := range v {
+			if s, ok := item.(string); ok {
+				out[i] = NormalizeQueueSystem(s)
+			} else {
+				out[i] = item
+			}
+		}
+		return out
+	default:
+		return val
+	}
+}
+
 // generateOverviewSQL builds the ClickHouse SQL query with optional filters.
 // If a filter slice is empty, the query does not constrain on that field.
 func generateOverviewSQL(start, end int64, item []v3.FilterItem) string {
@@ -34,7 +59,7 @@ func generateOverviewSQL(start, end int64, item []v3.FilterItem) string {
 		case "destination":
 			whereClauses = append(whereClauses, fmt.Sprintf("%s IN (%s)", "destination", format.ClickHouseFormattedValue(filter.Value)))
 		case "queue":
-			whereClauses = append(whereClauses, fmt.Sprintf("%s IN (%s)", "messaging_system", format.ClickHouseFormattedValue(filter.Value)))
+			whereClauses = append(whereClauses, fmt.Sprintf("%s IN (%s)", "messaging_system", format.ClickHouseFormattedValue(normalizeQueueFilterValue(filter.Value))))
 		case "kind_string":
 			whereClauses = append(whereClauses, fmt.Sprintf("%s IN (%s)", "kind_string", format.ClickHouseFormattedValue(filter.Value)))
 		}
@@ -54,14 +79,35 @@ WITH
             resource_string_service$$name AS service_name,
             name AS span_name,
             CASE
-                WHEN attribute_string_messaging$$system != '' THEN attribute_string_messaging$$system
+                WHEN lower(attribute_string_messaging$$system) IN ('aws_sqs', 'sqs')
+                    OR attributes_string['rpc.service'] = 'SQS'
+                    OR has(attributes_string, 'aws.sqs.queue.url')
+                    OR has(attributes_string, 'messaging.aws.sqs.queue.url') THEN 'aws_sqs'
+                WHEN lower(attribute_string_messaging$$system) IN ('aws_kinesis', 'kinesis')
+                    OR attributes_string['rpc.service'] = 'Kinesis'
+                    OR has(attributes_string, 'aws.kinesis.stream_name') THEN 'aws_kinesis'
+                WHEN lower(attribute_string_messaging$$system) = 'redis'
+                    OR (
+                        lower(attributes_string['db.system']) = 'redis'
+                        AND upper(COALESCE(
+                            NULLIF(attributes_string['db.operation.name'], ''),
+                            NULLIF(attributes_string['db.operation'], ''),
+                            splitByChar(' ', attributes_string['db.statement'])[1]
+                        )) IN ('XADD', 'XREAD', 'XREADGROUP', 'XACK', 'PUBLISH', 'SUBSCRIBE', 'PSUBSCRIBE', 'LPUSH', 'RPUSH', 'LPOP', 'RPOP', 'BLPOP', 'BRPOP')
+                    ) THEN 'redis'
+                WHEN attribute_string_messaging$$system != '' THEN lower(attribute_string_messaging$$system)
                 WHEN (has(attributes_string, 'celery.action') OR has(attributes_string, 'celery.task_name')) THEN 'celery'
                 ELSE 'undefined'
             END AS messaging_system,
             kind_string,
             COALESCE(
                 NULLIF(attributes_string['messaging.destination.name'], ''),
-                NULLIF(attributes_string['messaging.destination'], '')
+                NULLIF(attributes_string['messaging.destination'], ''),
+                NULLIF(attributes_string['aws.sqs.queue.url'], ''),
+                NULLIF(attributes_string['messaging.aws.sqs.queue.url'], ''),
+                NULLIF(attributes_string['aws.kinesis.stream_name'], ''),
+                NULLIF(attributes_string['messaging.redis.channel'], ''),
+                NULLIF(attributes_string['db.redis.channel'], '')
             ) AS destination,
             durationNano,
             status_code
@@ -70,11 +116,23 @@ WITH
             ts_bucket_start >= toDateTime64(%f, 9)
             AND ts_bucket_start <= toDateTime64(%f, 9)
             AND (
-                attribute_string_messaging$$system = 'kafka'
+                lower(attribute_string_messaging$$system) IN ('kafka', 'aws_sqs', 'sqs', 'aws_kinesis', 'kinesis', 'redis')
+                OR attributes_string['rpc.service'] IN ('SQS', 'Kinesis')
+                OR has(attributes_string, 'aws.sqs.queue.url')
+                OR has(attributes_string, 'messaging.aws.sqs.queue.url')
+                OR has(attributes_string, 'aws.kinesis.stream_name')
+                OR (
+                    lower(attributes_string['db.system']) = 'redis'
+                    AND upper(COALESCE(
+                        NULLIF(attributes_string['db.operation.name'], ''),
+                        NULLIF(attributes_string['db.operation'], ''),
+                        splitByChar(' ', attributes_string['db.statement'])[1]
+                    )) IN ('XADD', 'XREAD', 'XREADGROUP', 'XACK', 'PUBLISH', 'SUBSCRIBE', 'PSUBSCRIBE', 'LPUSH', 'RPUSH', 'LPOP', 'RPOP', 'BLPOP', 'BRPOP')
+                )
                 OR has(attributes_string, 'celery.action')
                 OR has(attributes_string, 'celery.task_name')
             )
-		    %s
+            %s
     ),
     aggregated_metrics AS (
         SELECT

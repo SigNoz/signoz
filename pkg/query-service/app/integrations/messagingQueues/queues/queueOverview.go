@@ -5,13 +5,16 @@ import (
 )
 
 func BuildOverviewQuery(queueList *QueueListRequest) (*v3.ClickHouseQuery, error) {
-
-	err := queueList.Validate()
-	if err != nil {
+	if err := queueList.Validate(); err != nil {
 		return nil, err
 	}
 
-	query := generateOverviewSQL(queueList.Start, queueList.End, queueList.Filters.Items)
+	var filterItems []v3.FilterItem
+	if queueList.Filters != nil {
+		filterItems = queueList.Filters.Items
+	}
+
+	query := generateOverviewSQL(queueList.Start, queueList.End, filterItems)
 
 	return &v3.ClickHouseQuery{
 		Query: query,
