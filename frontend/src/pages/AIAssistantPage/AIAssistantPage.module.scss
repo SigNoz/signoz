@@ -16,6 +16,13 @@
 	flex-shrink: 0;
 }
 
+.headerStart {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	min-width: 0;
+}
+
 .title {
 	display: flex;
 	align-items: center;
