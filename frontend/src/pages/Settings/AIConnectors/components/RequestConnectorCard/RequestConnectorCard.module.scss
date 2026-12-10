@@ -1,0 +1,33 @@
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+	padding: var(--padding-5);
+	border: 1px dashed var(--l2-border);
+	border-radius: var(--radius-2);
+}
+
+.identity {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+}
+
+.iconFrame {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--spacing-24);
+	height: var(--spacing-24);
+	flex-shrink: 0;
+	border-radius: var(--radius-2);
+	border: 1px solid var(--l2-border);
+	background: var(--l1-background);
+	color: var(--l2-foreground);
+}
+
+.footer {
+	display: flex;
+	justify-content: flex-end;
+	margin-top: auto;
+}

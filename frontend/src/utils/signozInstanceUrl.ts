@@ -58,3 +58,30 @@ export function setSigNozInstanceUrl(url: string | null | undefined): void {
 
 	setLocalStorageApi(LOCALSTORAGE.ACTIVE_SIGNOZ_INSTANCE_URL, next);
 }
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+function isLoopbackUrl(value: string): boolean {
+	try {
+		const { hostname } = new URL(value);
+		return LOOPBACK_HOSTS.has(hostname.toLowerCase());
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Returns the `X-SigNoz-URL` header value to send to the AI Assistant backend,
+ * or `null` when pointing at a local loopback SigNoz instance so the assistant
+ * falls back to its configured local API URL.
+ */
+export function getSigNozUrlHeaderValue(): string | null {
+	if (ENVIRONMENT.baseURL && isLoopbackUrl(ENVIRONMENT.baseURL)) {
+		return null;
+	}
+	const url = getSigNozInstanceUrl();
+	if (!url || isLoopbackUrl(url)) {
+		return null;
+	}
+	return url;
+}

@@ -11,6 +11,7 @@ import {
 	membersSettings,
 	multiIngestionSettings,
 	mySettings,
+	aiConnectorsSettings,
 	organizationSettings,
 	roleCreate,
 	roleDetails,
@@ -25,6 +26,7 @@ export const getRoutes = (
 	isWorkspaceBlocked: boolean,
 	isCloudUser: boolean,
 	isEnterpriseSelfHostedUser: boolean,
+	isAIAssistantEnabled: boolean,
 	t: TFunction,
 ): RouteTabProps['routes'] => {
 	const settings = [];
@@ -79,6 +81,10 @@ export const getRoutes = (
 		...keyboardShortcuts(t),
 		...mcpServerSettings(t),
 	);
+
+	if (isAIAssistantEnabled) {
+		settings.push(...aiConnectorsSettings(t));
+	}
 
 	return settings;
 };

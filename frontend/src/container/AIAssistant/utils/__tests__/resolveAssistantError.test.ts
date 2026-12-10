@@ -1,5 +1,6 @@
 import { AxiosError } from 'axios';
 import { ErrorCodeDTO, RetryActionDTO } from '@signozhq/noz-client';
+import { ConnectorErrorCodeDTO } from 'api/ai-assistant/connectors.types';
 
 import { resolveAssistantError } from '../resolveAssistantError';
 
@@ -146,6 +147,23 @@ describe('resolveAssistantError', () => {
 			expect(resolveAssistantError(new Error('boom'), FALLBACK).retryAction).toBe(
 				RetryActionDTO.manual,
 			);
+		});
+	});
+
+	describe('external MCP connector errors', () => {
+		it('marks connectors_disabled as non-retryable with clear copy', () => {
+			const err = restError(
+				403,
+				ConnectorErrorCodeDTO.connectors_disabled,
+				'raw disabled msg',
+			);
+
+			expect(resolveAssistantError(err, FALLBACK)).toStrictEqual({
+				message: 'External MCP connectors are not enabled for this deployment.',
+				code: ConnectorErrorCodeDTO.connectors_disabled,
+				retryAction: RetryActionDTO.none,
+				isRateLimit: false,
+			});
 		});
 	});
 });
