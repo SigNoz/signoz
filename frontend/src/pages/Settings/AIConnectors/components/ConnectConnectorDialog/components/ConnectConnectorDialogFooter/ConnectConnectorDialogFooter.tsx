@@ -3,17 +3,17 @@ import { Button } from '@signozhq/ui/button';
 import styles from './ConnectConnectorDialogFooter.module.scss';
 
 interface ConnectConnectorDialogFooterProps {
+	formId: string;
 	isSubmitting: boolean;
 	canSubmit: boolean;
 	onCancel: () => void;
-	onSubmit: () => void;
 }
 
 export default function ConnectConnectorDialogFooter({
+	formId,
 	isSubmitting,
 	canSubmit,
 	onCancel,
-	onSubmit,
 }: ConnectConnectorDialogFooterProps): JSX.Element {
 	return (
 		<div className={styles.footerActions}>
@@ -29,6 +29,8 @@ export default function ConnectConnectorDialogFooter({
 				Cancel
 			</Button>
 			<Button
+				type="submit"
+				form={formId}
 				size="sm"
 				variant="solid"
 				color="primary"
@@ -36,7 +38,6 @@ export default function ConnectConnectorDialogFooter({
 				disabled={!canSubmit}
 				disabledTooltip="Fill in all required fields with a valid slug"
 				testId="connect-connector-submit"
-				onClick={onSubmit}
 			>
 				Verify &amp; Connect
 			</Button>

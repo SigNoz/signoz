@@ -89,7 +89,11 @@ describe('AIConnectors', () => {
 		await user.paste('dd-api-key');
 		await user.click(screen.getByTestId('connector-cred-app_key-field'));
 		await user.paste('dd-app-key');
-		await user.click(screen.getByTestId('connect-connector-submit'));
+		const submit = screen.getByTestId('connect-connector-submit');
+		await waitFor(() =>
+			expect(submit).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(submit);
 
 		await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
 		const [body, idempotencyKey] = onCreate.mock.calls[0];

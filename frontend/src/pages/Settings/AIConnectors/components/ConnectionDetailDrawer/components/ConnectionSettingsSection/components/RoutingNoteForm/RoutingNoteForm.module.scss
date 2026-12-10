@@ -1,0 +1,10 @@
+.controls {
+	display: flex;
+	align-items: flex-end;
+	gap: var(--spacing-3);
+}
+
+.field {
+	flex: 1;
+	min-width: 0;
+}

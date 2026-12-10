@@ -4,6 +4,7 @@ import {
 	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
 	RESERVED_NAMESPACE_SLUGS,
+	type CatalogAuthRecipeDTO,
 	type CatalogCredentialFieldDTO,
 	type CatalogEntryDTO,
 	type ConnectorToolSummaryDTO,
@@ -134,16 +135,13 @@ export function getAuthModeLabel(
 	}
 }
 
-export function areRequiredCredentialsFilled(
-	fields: CatalogCredentialFieldDTO[],
-	values: Record<string, string>,
-): boolean {
-	return fields.every((field) => {
-		if (!field.required) {
-			return true;
-		}
-		return (values[field.name] ?? '').trim().length > 0;
-	});
+export function getAuthRecipe(
+	authRecipes: CatalogAuthRecipeDTO[],
+	authMode: ConnectorAuthModeDTO,
+): CatalogAuthRecipeDTO | undefined {
+	return (
+		authRecipes.find((recipe) => recipe.mode === authMode) ?? authRecipes[0]
+	);
 }
 
 export function collectTrimmedCredentials(

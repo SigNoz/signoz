@@ -1,6 +1,3 @@
-import { useState } from 'react';
-import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import type {
@@ -11,6 +8,7 @@ import type {
 } from 'api/ai-assistant/connectors.types';
 
 import ConnectionCredentialRotation from './components/ConnectionCredentialRotation/ConnectionCredentialRotation';
+import RoutingNoteForm from './components/RoutingNoteForm/RoutingNoteForm';
 import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 
@@ -32,11 +30,6 @@ export default function ConnectionSettingsSection({
 	isUpdating,
 	onUpdate,
 }: ConnectionSettingsSectionProps): JSX.Element {
-	const [routingNoteDraft, setRoutingNoteDraft] = useState(
-		detail.routingNote ?? '',
-	);
-
-	const routingNoteDirty = routingNoteDraft !== (detail.routingNote ?? '');
 	const maskedEntries = Object.entries(detail.maskedCredentials);
 
 	return (
@@ -213,51 +206,14 @@ export default function ConnectionSettingsSection({
 					/>
 				</div>
 
-				<div className={styles.noteRow}>
-					<Typography
-						as="label"
-						htmlFor="drawer-routing-note"
-						variant="label"
-						size="base"
-						weight="medium"
-						color="main"
-						textOverflow="wrap"
-					>
-						Routing note for Noz
-					</Typography>
-					<div className={styles.noteControls}>
-						<Input
-							id="drawer-routing-note"
-							value={routingNoteDraft}
-							placeholder="Optional guidance on when Noz should query this connector"
-							disabled={!isAdmin || isUpdating}
-							disabledTooltip={
-								isAdmin
-									? 'Saving changes'
-									: 'Only workspace admins can modify connectors'
-							}
-							testId="drawer-routing-note-input"
-							onChange={(e): void => setRoutingNoteDraft(e.target.value)}
-						/>
-						{isAdmin && routingNoteDirty && (
-							<Button
-								size="sm"
-								variant="solid"
-								color="primary"
-								loading={isUpdating}
-								testId="drawer-save-note-button"
-								onClick={(): void => {
-									void onUpdate(
-										{ routingNote: routingNoteDraft.trim() || null },
-										'Routing note saved',
-									);
-								}}
-							>
-								Save
-							</Button>
-						)}
-					</div>
-				</div>
+				<RoutingNoteForm
+					routingNote={detail.routingNote}
+					isAdmin={isAdmin}
+					isUpdating={isUpdating}
+					onSave={(routingNote): Promise<boolean> =>
+						onUpdate({ routingNote }, 'Routing note saved')
+					}
+				/>
 			</section>
 		</div>
 	);
