@@ -3,8 +3,6 @@ export const CONNECTOR_WRITE_ACTION_TYPE = 'connector_write' as const;
 /** Namespaces the AI service keeps for its own MCP servers. */
 export const RESERVED_NAMESPACE_SLUGS = ['signoz', 'shell', 'assistant'];
 
-export { ErrorCodeDTO as ConnectorErrorCodeDTO } from '@signozhq/noz-client';
-
 export enum ConnectorStatusDTO {
 	pending = 'pending',
 	healthy = 'healthy',
