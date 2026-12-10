@@ -456,6 +456,11 @@ export const ROUTES_NOT_TO_BE_OVERRIDEN: string[] = [
 	ROUTES.WORKSPACE_SUSPENDED,
 ];
 
+export const ROUTES_REQUIRING_AI_ASSISTANT: string[] = [
+	ROUTES.AI_ASSISTANT_BASE,
+	ROUTES.AI_CONNECTORS,
+];
+
 export interface AppRoutes {
 	component: ComponentType;
 	/** An array registers the same component under each pattern. */

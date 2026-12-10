@@ -80,6 +80,7 @@ function groupBlocks(blocks: MessageBlock[]): RenderGroup[] {
 							result: block.result,
 							done: true,
 							displayText: block.displayText,
+							iconKey: block.iconKey,
 						},
 					};
 		const last = groups[groups.length - 1];
