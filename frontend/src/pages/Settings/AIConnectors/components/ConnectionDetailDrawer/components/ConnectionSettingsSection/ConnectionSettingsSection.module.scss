@@ -1,0 +1,64 @@
+.stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+	padding: var(--padding-4);
+	border: 1px solid var(--l2-border);
+	border-radius: var(--radius-2);
+	background: var(--l2-background);
+}
+
+.cardHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-3);
+}
+
+.credentialList {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+}
+
+.credentialRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+	padding: var(--padding-2) var(--padding-3);
+	border-radius: var(--radius-2);
+	background: var(--l1-background);
+	border: 1px solid var(--l2-border);
+}
+
+.switchRow {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+}
+
+.switchCopy {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+}
+
+.noteRow {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+}
+
+.noteControls {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+}
