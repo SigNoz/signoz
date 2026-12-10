@@ -34,64 +34,64 @@ export default function ConnectionSettingsSection({
 
 	return (
 		<div className={styles.stack}>
-			<section className={styles.card}>
-				<div className={styles.cardHeader}>
-					<Typography
-						as="h4"
-						variant="label"
-						size="medium"
-						weight="medium"
-						color="main"
-						textOverflow="wrap"
-					>
-						Credentials
-					</Typography>
-					<Typography
-						as="span"
-						variant="label"
-						size="base"
-						weight="regular"
-						color="tertiary"
-						textOverflow="visible"
-					>
-						{getAuthModeLabel(detail.authMode)}
-					</Typography>
-				</div>
-
-				{maskedEntries.length > 0 && (
-					<div className={styles.credentialList}>
-						{maskedEntries.map(([key, maskedValue]) => (
-							<div
-								key={key}
-								className={styles.credentialRow}
-								data-testid={`masked-cred-${key}`}
-							>
-								<Typography
-									as="span"
-									variant="label"
-									size="base"
-									weight="regular"
-									color="secondary"
-									textOverflow="visible"
-								>
-									{key}
-								</Typography>
-								<Typography
-									as="code"
-									variant="code"
-									size="base"
-									weight="regular"
-									color="main"
-									textOverflow="visible"
-								>
-									{maskedValue}
-								</Typography>
-							</div>
-						))}
+			{isAdmin && (
+				<section className={styles.card}>
+					<div className={styles.cardHeader}>
+						<Typography
+							as="h4"
+							variant="label"
+							size="medium"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
+							Credentials
+						</Typography>
+						<Typography
+							as="span"
+							variant="label"
+							size="base"
+							weight="regular"
+							color="tertiary"
+							textOverflow="visible"
+						>
+							{getAuthModeLabel(detail.authMode)}
+						</Typography>
 					</div>
-				)}
 
-				{isAdmin && (
+					{maskedEntries.length > 0 && (
+						<div className={styles.credentialList}>
+							{maskedEntries.map(([key, maskedValue]) => (
+								<div
+									key={key}
+									className={styles.credentialRow}
+									data-testid={`masked-cred-${key}`}
+								>
+									<Typography
+										as="span"
+										variant="label"
+										size="base"
+										weight="regular"
+										color="secondary"
+										textOverflow="visible"
+									>
+										{key}
+									</Typography>
+									<Typography
+										as="code"
+										variant="code"
+										size="base"
+										weight="regular"
+										color="main"
+										textOverflow="visible"
+									>
+										{maskedValue}
+									</Typography>
+								</div>
+							))}
+						</div>
+					)}
+
 					<ConnectionCredentialRotation
 						catalogEntry={catalogEntry}
 						currentAuthMode={detail.authMode}
@@ -103,8 +103,8 @@ export default function ConnectionSettingsSection({
 							onUpdate({ authMode, credentials }, 'Credentials rotated and verified')
 						}
 					/>
-				)}
-			</section>
+				</section>
+			)}
 
 			<section className={styles.card}>
 				<Typography
