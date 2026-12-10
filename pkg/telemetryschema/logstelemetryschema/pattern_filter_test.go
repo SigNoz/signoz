@@ -39,6 +39,7 @@ func TestPatternCondition(t *testing.T) {
 			patterns: []string{"auth <*>"},
 			query:    qbtypes.QueryInfo{StartNs: 1796243100000000000, EndNs: 1796243700000000000},
 			contains: []string{
+				"(ts_bucket_start, resource_fingerprint) IN (SELECT DISTINCT ts_bucket_start, resource_fingerprint FROM signoz_logs.log_pattern_mappings WHERE (pattern_id IN (",
 				"id IN (SELECT log_id FROM signoz_logs.log_pattern_mappings WHERE (pattern_id IN (",
 				"arrayJoin([5564266107741400479])",
 				"OR pattern_id IN (SELECT from_id FROM (SELECT from_id, argMax(to_id, window_id) AS to_id FROM signoz_logs.log_pattern_evolutions GROUP BY from_id) WHERE to_id IN (",

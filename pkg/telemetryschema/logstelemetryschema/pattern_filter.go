@@ -50,6 +50,8 @@ func (s *storage) PatternCondition(_ context.Context, q qbtypes.QueryInfo, patte
 		end := time.Unix(0, int64(q.EndNs))
 		conditions = append(conditions, sb.LE("ts_bucket_start", uint64(end.Unix())), sb.LE("timestamp", q.EndNs))
 	}
-	return fmt.Sprintf("%s IN (SELECT log_id FROM %s.%s WHERE %s)",
-		LogsV2IDColumn, DBName, LogPatternMappingsTableName, strings.Join(conditions, " AND ")), nil
+	mappings := fmt.Sprintf("FROM %s.%s WHERE %s", DBName, LogPatternMappingsTableName, strings.Join(conditions, " AND "))
+	// the sort key prefix lets the logs scan skip granules before reading id
+	return fmt.Sprintf("((ts_bucket_start, resource_fingerprint) IN (SELECT DISTINCT ts_bucket_start, resource_fingerprint %[2]s) AND %[1]s IN (SELECT log_id %[2]s))",
+		LogsV2IDColumn, mappings), nil
 }
