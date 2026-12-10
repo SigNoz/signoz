@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { ChangeEvent, useMemo, useRef, useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Conversation } from 'container/AIAssistant/types';
@@ -19,6 +19,16 @@ function NozHistoryList({
 }: NozHistoryListProps): JSX.Element {
 	const [query, setQuery] = useState('');
 	const trimmedQuery = query.trim();
+	const contentRef = useRef<HTMLDivElement>(null);
+	const [searchHeight, setSearchHeight] = useState<number>();
+
+	// Searching keeps the height the list opened at, so the search field doesn't move.
+	const handleQueryChange = (e: ChangeEvent<HTMLInputElement>): void => {
+		if (!trimmedQuery && e.target.value.trim()) {
+			setSearchHeight(contentRef.current?.offsetHeight);
+		}
+		setQuery(e.target.value);
+	};
 
 	const matches = useMemo(() => {
 		const needle = trimmedQuery.toLowerCase();
@@ -30,13 +40,17 @@ function NozHistoryList({
 	}, [conversations, trimmedQuery]);
 
 	return (
-		<div className={styles.content}>
+		<div
+			ref={contentRef}
+			className={styles.content}
+			style={trimmedQuery ? { height: searchHeight } : undefined}
+		>
 			<div className={styles.search}>
 				<Input
 					type="text"
 					variant="unstyled"
 					value={query}
-					onChange={(e): void => setQuery(e.target.value)}
+					onChange={handleQueryChange}
 					placeholder="Search…"
 					aria-label="Search conversations"
 					testId="noz-history-search"

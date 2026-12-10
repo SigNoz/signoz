@@ -9,8 +9,7 @@
 .content {
 	display: flex;
 	flex-direction: column;
-	height: 326px;
-	max-height: calc(100vh - var(--spacing-16));
+	max-height: min(326px, calc(100vh - var(--spacing-16)));
 }
 
 .search {
