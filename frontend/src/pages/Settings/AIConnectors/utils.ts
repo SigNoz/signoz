@@ -135,6 +135,13 @@ export function getAuthRecipe(
 	);
 }
 
+export function validateCredential(
+	field: CatalogCredentialFieldResponseDTO,
+): (value: string | undefined) => true | string {
+	return (value) =>
+		!field.required || (value ?? '').trim().length > 0 || `Enter ${field.label}`;
+}
+
 export function collectTrimmedCredentials(
 	fields: CatalogCredentialFieldResponseDTO[],
 	values: Record<string, string>,

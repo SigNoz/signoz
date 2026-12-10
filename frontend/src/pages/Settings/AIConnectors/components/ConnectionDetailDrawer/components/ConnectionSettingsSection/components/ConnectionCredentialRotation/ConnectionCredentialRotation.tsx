@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { KeyRound } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import {
-	type CatalogEntryResponseDTO,
+import type {
+	CatalogEntryResponseDTO,
 	ConnectorAuthModeDTO,
 } from '@signozhq/noz-client';
 
@@ -26,7 +26,8 @@ export default function ConnectionCredentialRotation({
 }: ConnectionCredentialRotationProps): JSX.Element | null {
 	const [isOpen, setIsOpen] = useState(false);
 
-	if (!catalogEntry || catalogEntry.authRecipes.length === 0) {
+	const firstRecipe = catalogEntry?.authRecipes[0];
+	if (!catalogEntry || !firstRecipe) {
 		return null;
 	}
 
@@ -48,11 +49,7 @@ export default function ConnectionCredentialRotation({
 	return (
 		<CredentialRotationForm
 			authRecipes={catalogEntry.authRecipes}
-			initialAuthMode={
-				currentAuthMode ??
-				catalogEntry.authRecipes[0]?.mode ??
-				ConnectorAuthModeDTO.api_app_key
-			}
+			initialAuthMode={currentAuthMode ?? firstRecipe.mode}
 			isUpdating={isUpdating}
 			onRotate={onRotate}
 			onClose={(): void => setIsOpen(false)}

@@ -1,4 +1,4 @@
-import { Controller, FormProvider } from 'react-hook-form';
+import { Controller, FormProvider, useWatch } from 'react-hook-form';
 import { CircleAlert } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { Dialog } from '@signozhq/ui/dialog';
@@ -15,7 +15,10 @@ import type {
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 import ConnectConnectorDialogFooter from './components/ConnectConnectorDialogFooter/ConnectConnectorDialogFooter';
 import CredentialFieldsSection from 'pages/Settings/AIConnectors/components/CredentialFieldsSection/CredentialFieldsSection';
-import { CONNECTOR_CREDENTIAL_DOCS } from 'pages/Settings/AIConnectors/constants';
+import {
+	CONNECT_DISABLED_TOOLTIP,
+	CONNECTOR_CREDENTIAL_DOCS,
+} from 'pages/Settings/AIConnectors/constants';
 import { isValidNamespaceSlug } from 'pages/Settings/AIConnectors/utils';
 import { CONNECT_CONNECTOR_FORM_ID } from './constants';
 import { useConnectConnectorForm } from './hooks/useConnectConnectorForm';
@@ -27,8 +30,6 @@ interface ConnectConnectorDialogProps {
 	onCreated: (connection: ConnectionDetailResponseDTO) => void;
 }
 
-const DISABLED_TOOLTIP = 'Verification in progress';
-
 export default function ConnectConnectorDialog({
 	entry,
 	onClose,
@@ -39,7 +40,7 @@ export default function ConnectConnectorDialog({
 		onCreated,
 	);
 	const { control, formState } = form;
-	const authMode = form.watch('authMode');
+	const authMode = useWatch({ control, name: 'authMode' });
 	const docsLink = CONNECTOR_CREDENTIAL_DOCS[entry.connectorKey]?.[authMode];
 	const siteItems = entry.sites.map((site) => ({
 		type: SelectItemKind.Item,
@@ -113,7 +114,7 @@ export default function ConnectConnectorDialog({
 										error={fieldState.error?.message}
 										placeholder={entry.displayName}
 										disabled={isSubmitting}
-										disabledTooltip={DISABLED_TOOLTIP}
+										disabledTooltip={CONNECT_DISABLED_TOOLTIP}
 										testId="connector-display-name-input"
 										{...field}
 									/>
@@ -133,7 +134,7 @@ export default function ConnectConnectorDialog({
 										error={fieldState.error?.message}
 										placeholder={entry.defaultNamespaceSlug}
 										disabled={isSubmitting}
-										disabledTooltip={DISABLED_TOOLTIP}
+										disabledTooltip={CONNECT_DISABLED_TOOLTIP}
 										testId="connector-slug-input"
 										{...field}
 									/>
@@ -152,7 +153,7 @@ export default function ConnectConnectorDialog({
 										items={siteItems}
 										value={field.value}
 										disabled={isSubmitting}
-										disabledTooltip={DISABLED_TOOLTIP}
+										disabledTooltip={CONNECT_DISABLED_TOOLTIP}
 										testId="connector-site-select"
 										onChange={(next): void => {
 											if (typeof next === 'string') {
@@ -216,7 +217,7 @@ export default function ConnectConnectorDialog({
 										aria-label="Expose MCP resources"
 										value={field.value}
 										disabled={isSubmitting}
-										disabledTooltip={DISABLED_TOOLTIP}
+										disabledTooltip={CONNECT_DISABLED_TOOLTIP}
 										testId="connector-resources-switch"
 										onChange={field.onChange}
 									/>
@@ -232,7 +233,7 @@ export default function ConnectConnectorDialog({
 									label="Routing note for Noz"
 									placeholder="e.g., Use for legacy APM services not yet migrated to SigNoz"
 									disabled={isSubmitting}
-									disabledTooltip={DISABLED_TOOLTIP}
+									disabledTooltip={CONNECT_DISABLED_TOOLTIP}
 									testId="connector-routing-note-input"
 									{...field}
 								/>

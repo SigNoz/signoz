@@ -5,6 +5,10 @@ import {
 } from '@signozhq/noz-client';
 
 export const TOOLS_PAGE_SIZE = 10;
+export const FIRST_TOOL_PAGE = 1;
+
+export const CONNECT_DISABLED_TOOLTIP = 'Verification in progress';
+export const CREDENTIALS_DISABLED_TOOLTIP = 'Saving connector configuration';
 
 export const AI_CONNECTORS_PARAMS = {
 	CONNECTION: 'connection',

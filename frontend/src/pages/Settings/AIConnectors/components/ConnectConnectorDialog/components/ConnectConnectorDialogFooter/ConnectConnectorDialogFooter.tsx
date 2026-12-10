@@ -1,5 +1,6 @@
 import { Button } from '@signozhq/ui/button';
 
+import { CONNECT_DISABLED_TOOLTIP } from 'pages/Settings/AIConnectors/constants';
 import styles from './ConnectConnectorDialogFooter.module.scss';
 
 interface ConnectConnectorDialogFooterProps {
@@ -22,7 +23,7 @@ export default function ConnectConnectorDialogFooter({
 				variant="outlined"
 				color="secondary"
 				disabled={isSubmitting}
-				disabledTooltip="Verification in progress"
+				disabledTooltip={CONNECT_DISABLED_TOOLTIP}
 				testId="connect-connector-cancel"
 				onClick={onCancel}
 			>

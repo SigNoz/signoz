@@ -3,14 +3,14 @@ import { ExternalLink } from '@signozhq/icons';
 import { InputField } from '@signozhq/ui/input';
 import { ToggleGroupField } from '@signozhq/ui/toggle-group';
 import { Typography } from '@signozhq/ui/typography';
-import type {
-	CatalogAuthRecipeResponseDTO,
-	CatalogCredentialFieldResponseDTO,
-	ConnectorAuthModeDTO,
-} from '@signozhq/noz-client';
+import type { CatalogAuthRecipeResponseDTO } from '@signozhq/noz-client';
 
+import { CREDENTIALS_DISABLED_TOOLTIP } from 'pages/Settings/AIConnectors/constants';
 import type { CredentialFormValues } from 'pages/Settings/AIConnectors/types';
-import { getAuthRecipe } from 'pages/Settings/AIConnectors/utils';
+import {
+	getAuthRecipe,
+	validateCredential,
+} from 'pages/Settings/AIConnectors/utils';
 import styles from './CredentialFieldsSection.module.scss';
 
 interface CredentialFieldsSectionProps {
@@ -18,15 +18,6 @@ interface CredentialFieldsSectionProps {
 	disabled: boolean;
 	testIdPrefix: string;
 	docsLink?: { url: string; label: string };
-}
-
-const DISABLED_TOOLTIP = 'Saving connector configuration';
-
-function validateCredential(
-	field: CatalogCredentialFieldResponseDTO,
-): (value: string | undefined) => true | string {
-	return (value) =>
-		!field.required || (value ?? '').trim().length > 0 || `Enter ${field.label}`;
 }
 
 export default function CredentialFieldsSection({
@@ -58,7 +49,7 @@ export default function CredentialFieldsSection({
 							size="sm"
 							value={field.value}
 							disabled={disabled}
-							disabledTooltip={DISABLED_TOOLTIP}
+							disabledTooltip={CREDENTIALS_DISABLED_TOOLTIP}
 							testId={`${testIdPrefix}-auth-mode-toggle`}
 							items={authRecipes.map((recipe) => ({
 								value: recipe.mode,
@@ -66,8 +57,9 @@ export default function CredentialFieldsSection({
 								testId: `${testIdPrefix}-auth-mode-${recipe.mode}`,
 							}))}
 							onChange={(next): void => {
-								if (next) {
-									field.onChange(next as ConnectorAuthModeDTO);
+								const mode = authRecipes.find((recipe) => recipe.mode === next)?.mode;
+								if (mode) {
+									field.onChange(mode);
 								}
 							}}
 						/>
@@ -110,7 +102,7 @@ export default function CredentialFieldsSection({
 							placeholder: `Enter ${credentialField.label}`,
 							autoComplete: 'off',
 							disabled,
-							disabledTooltip: DISABLED_TOOLTIP,
+							disabledTooltip: CREDENTIALS_DISABLED_TOOLTIP,
 							testId: `${testIdPrefix}-${credentialField.name}`,
 						};
 						return credentialField.secret ? (
