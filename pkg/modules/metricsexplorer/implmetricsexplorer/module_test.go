@@ -2,6 +2,7 @@ package implmetricsexplorer_test
 
 import (
 	"context"
+	"math"
 	"regexp"
 	"testing"
 
@@ -324,10 +325,10 @@ func TestListMeterMetrics(t *testing.T) {
 			wantArgs:  []any{start, end, start, end, 10},
 		},
 		{
-			name:      "WithoutTimeRange_ReadsMeterSamples",
+			name:      "WithoutTimeRange_AddsAllCondensedSamples",
 			params:    &metricsexplorertypes.ListMetricsParams{Source: "meter", Limit: 10},
-			expectSQL: "SELECT metric_name, any(description) AS description, any(type) AS metric_type, any(unit) AS metric_unit, argMax(temporality, unix_milli) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM signoz_meter.distributed_samples GROUP BY metric_name ORDER BY metric_name ASC LIMIT ?",
-			wantArgs:  []any{10},
+			expectSQL: "SELECT metric_name, any(description) AS description, any(type) AS metric_type, any(unit) AS metric_unit, argMax(temporality, unix_milli) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.condensed_samples(start_ms = ?, end_ms = ?)) GROUP BY metric_name ORDER BY metric_name ASC LIMIT ?",
+			wantArgs:  []any{int64(0), int64(math.MaxInt64), 10},
 		},
 	}
 
