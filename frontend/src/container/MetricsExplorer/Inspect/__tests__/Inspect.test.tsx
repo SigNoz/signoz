@@ -2,8 +2,10 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
 import { render, screen } from '@testing-library/react';
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import * as metricsGeneratedAPI from 'api/generated/services/metrics';
 import { MetrictypesTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import * as appContextHooks from 'providers/App/App';
 import store from 'store';
 
@@ -120,6 +122,32 @@ describe('Inspect', () => {
 		expect(screen.getByText('test_metric')).toBeInTheDocument();
 		expect(screen.getByRole('switch')).toBeInTheDocument(); // Graph/Table view switch
 		expect(screen.getByText('Query Builder')).toBeInTheDocument();
+	});
+
+	it('adds the inspected metric to the assistant page', () => {
+		jest
+			.spyOn(useInspectMetricsModule, 'useInspectMetrics')
+			.mockReturnValue(baseHookReturn);
+
+		render(
+			<QueryClientProvider client={queryClient}>
+				<Provider store={store}>
+					<Inspect {...defaultProps} />
+				</Provider>
+			</QueryClientProvider>,
+		);
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.metricsummary,
+				activeViewPath: [],
+			})?.activePaths,
+		).toStrictEqual([
+			{
+				focused: true,
+				nodes: [{ target: { kind: 'metric', resourceId: 'test_metric' } }],
+			},
+		]);
 	});
 
 	it('renders loading state', () => {
