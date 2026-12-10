@@ -1,6 +1,7 @@
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	BulkToolPolicyActionDTO,
+	ConnectorAuthModeDTO,
 	ConnectorToolPolicyDTO,
 	type UpdateConnectionRequestDTO,
 } from '@signozhq/noz-client';
@@ -25,12 +26,15 @@ import {
 	connectorReadHandlers,
 } from './fixtures';
 
-function renderDrawer(initialRoute = '/settings/ai-connectors'): void {
+function renderDrawer(
+	initialRoute = '/settings/ai-connectors',
+	isAdmin = true,
+): void {
 	render(
 		<ConnectionDetailDrawer
 			connectionId={CONNECTION_ID}
 			catalogByKey={CATALOG_BY_KEY}
-			isAdmin
+			isAdmin={isAdmin}
 			onClose={jest.fn()}
 		/>,
 		undefined,
@@ -164,5 +168,61 @@ describe('ConnectionDetailDrawer', () => {
 		await waitFor(() =>
 			expect(onDelete).toHaveBeenCalledWith(IF_MATCH_GENERATION),
 		);
+	});
+
+	it('rotates credentials with trimmed values and closes the form', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onPatch = recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('rotate-credentials-toggle'));
+		await user.click(screen.getByTestId('rotate-cred-api_key-field'));
+		await user.paste('  new-api-key  ');
+		await user.click(screen.getByTestId('rotate-cred-app_key-field'));
+		await user.paste('new-app-key');
+		const submit = screen.getByTestId('rotate-credentials-submit');
+		await waitFor(() =>
+			expect(submit).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(submit);
+
+		await waitFor(() =>
+			expect(onPatch).toHaveBeenCalledWith(
+				{
+					authMode: ConnectorAuthModeDTO.api_app_key,
+					credentials: { api_key: 'new-api-key', app_key: 'new-app-key' },
+				},
+				IF_MATCH_GENERATION,
+			),
+		);
+		await expect(
+			screen.findByTestId('rotate-credentials-toggle'),
+		).resolves.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('rotate-credentials-panel'),
+		).not.toBeInTheDocument();
+	});
+
+	it('closes the rotation form on cancel without saving', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onPatch = recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('rotate-credentials-toggle'));
+		await user.click(screen.getByTestId('rotate-credentials-cancel'));
+
+		expect(
+			screen.queryByTestId('rotate-credentials-panel'),
+		).not.toBeInTheDocument();
+		expect(onPatch).not.toHaveBeenCalled();
+	});
+
+	it('hides the masked credentials from non-admins', async () => {
+		renderDrawer(undefined, false);
+
+		await screen.findByTestId('connector-tools-section');
+		expect(screen.queryByTestId('masked-cred-api_key')).not.toBeInTheDocument();
 	});
 });
