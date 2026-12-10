@@ -43,6 +43,8 @@ type filterExpressionVisitor struct {
 
 	requiresCostGuard bool
 	searchTerms       []SearchTerm
+	// NOTs enclosing the node being visited
+	negations int
 }
 
 type FilterExprVisitorOpts struct {
@@ -299,10 +301,14 @@ func (v *filterExpressionVisitor) VisitAndExpression(ctx *grammar.AndExpressionC
 
 // VisitUnaryExpression handles NOT expressions.
 func (v *filterExpressionVisitor) VisitUnaryExpression(ctx *grammar.UnaryExpressionContext) any {
+	if ctx.NOT() != nil {
+		v.negations++
+	}
 	result := v.Visit(ctx.Primary()).(string)
 
 	// Check if this is a NOT expression
 	if ctx.NOT() != nil {
+		v.negations--
 		// NOT (skippable) -> propagate the skippable literal unchanged
 		if slices.Contains(SkippableConditionLiterals, result) {
 			return result
@@ -861,7 +867,7 @@ func (v *filterExpressionVisitor) VisitSearchCall(ctx *grammar.SearchCallContext
 
 // PatternFilterer is a storage that can keep the logs of given log patterns.
 type PatternFilterer interface {
-	PatternCondition(ctx context.Context, q qbtypes.QueryInfo, patterns []string, sb *sqlbuilder.SelectBuilder) (string, error)
+	PatternCondition(ctx context.Context, q qbtypes.QueryInfo, patterns []string, negated bool, sb *sqlbuilder.SelectBuilder) (string, error)
 }
 
 // VisitPatternCall handles pattern('<pattern text>'[, ...]): the logs whose
@@ -888,7 +894,7 @@ func (v *filterExpressionVisitor) VisitPatternCall(ctx *grammar.PatternCallConte
 		}
 	}
 
-	condition, err := filterer.PatternCondition(v.context, v.query, patterns, v.builder)
+	condition, err := filterer.PatternCondition(v.context, v.query, patterns, v.negations%2 == 1, v.builder)
 	if err != nil {
 		v.recordError(err)
 		return ErrorConditionLiteral

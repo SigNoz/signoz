@@ -31,7 +31,9 @@ func TestPatternCondition(t *testing.T) {
 		name     string
 		patterns []string
 		query    qbtypes.QueryInfo
+		negated  bool
 		contains []string
+		excludes []string
 		wantErr  bool
 	}{
 		{
@@ -51,12 +53,19 @@ func TestPatternCondition(t *testing.T) {
 			patterns: []string{"auth <*>", ""},
 			contains: []string{"arrayJoin([5564266107741400479, 14695981039346656037])"},
 		},
+		{
+			name:     "Negated_IDsOnly",
+			patterns: []string{"auth <*>"},
+			negated:  true,
+			contains: []string{"id IN (SELECT log_id FROM signoz_logs.log_pattern_mappings WHERE (pattern_id IN ("},
+			excludes: []string{"resource_fingerprint"},
+		},
 		{name: "NoPattern_Rejected", wantErr: true},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			sb := sqlbuilder.NewSelectBuilder()
-			condition, err := (&storage{}).PatternCondition(context.Background(), testCase.query, testCase.patterns, sb)
+			condition, err := (&storage{}).PatternCondition(context.Background(), testCase.query, testCase.patterns, testCase.negated, sb)
 			if testCase.wantErr {
 				assert.Error(t, err)
 				return
@@ -65,6 +74,9 @@ func TestPatternCondition(t *testing.T) {
 			sql, _ := sb.Select("1").Where(condition).BuildWithFlavor(sqlbuilder.ClickHouse)
 			for _, fragment := range testCase.contains {
 				assert.Contains(t, sql, fragment)
+			}
+			for _, fragment := range testCase.excludes {
+				assert.NotContains(t, sql, fragment)
 			}
 		})
 	}

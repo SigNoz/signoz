@@ -119,6 +119,11 @@ func (b *logQueryStatementBuilder) Build(
 	query qbtypes.QueryBuilderQuery[qbtypes.LogAggregation],
 	variables map[string]qbtypes.VariableItem,
 ) (*qbtypes.Statement, error) {
+	if requestType == qbtypes.RequestTypeTimeSeries {
+		if stmt, ok, err := b.buildPatternCountQuery(ctx, orgID, start, end, query, variables); ok {
+			return stmt, err
+		}
+	}
 
 	start = querybuilder.ToNanoSecs(start)
 	end = querybuilder.ToNanoSecs(end)
