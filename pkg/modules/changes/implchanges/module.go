@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"sync"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/modules/changes"
 	"github.com/SigNoz/signoz/pkg/statementbuilder/resourcefilter"
@@ -70,7 +71,7 @@ func (m *module) ListChanges(ctx context.Context, orgID valuer.UUID, req *change
 				rows, edge, warnings, err := m.queryLogsDeployments(ctx, orgID, req)
 				result = buildSignalResult(rows, edge, warnings, err)
 			default:
-				result.err = fmt.Errorf("unsupported signal %q", signal.StringValue())
+				result.err = errors.NewInternalf(errors.CodeInternal, "unsupported signal %q", signal.StringValue())
 			}
 
 			mu.Lock()
