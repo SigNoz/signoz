@@ -12,7 +12,10 @@ import type {
 	RenderableQueryPanelDefinition,
 	RenderableStaticPanelDefinition,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelDefinition';
-import type { DashboardPreference } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
+import type {
+	BaseRendererProps,
+	DashboardPreference,
+} from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
 import { getPanelQueryType } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getPanelQueryType';
 import { isPanelHeaderHidden } from 'pages/DashboardPage/DashboardContainer/Panels/utils/isPanelHeaderHidden';
 import type {
@@ -56,6 +59,8 @@ interface QueryPreviewPaneProps extends PreviewPaneBaseProps {
 	onClick?: AnyPanelInteractionProps['onClick'];
 	/** Arms the drill-down click on interactive renderers — the View modal enables it, the editor doesn't. */
 	enableDrillDown?: boolean;
+	/** The View modal reports the pinned tooltip; the editor preview omits it. */
+	onPinChange?: BaseRendererProps['onPinChange'];
 }
 
 interface StaticPreviewPaneProps extends PreviewPaneBaseProps {
@@ -142,6 +147,7 @@ function PreviewPane(props: PreviewPaneProps): JSX.Element {
 								onCloseStandaloneView={query.onCloseStandaloneView}
 								onClick={query.onClick}
 								enableDrillDown={query.enableDrillDown}
+								onPinChange={query.onPinChange}
 							/>
 						</>
 					) : (

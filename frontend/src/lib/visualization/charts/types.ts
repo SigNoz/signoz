@@ -44,6 +44,8 @@ interface BaseChartProps {
 	onClick?: (clickData: ChartClickData) => void;
 	/** With `canPinTooltip`, a click it returns true for pins the tooltip instead of calling `onClick`. */
 	shouldPinOnClick?: (clickData: ChartClickData) => boolean;
+	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
+	onPinChange?: (clickData: ChartClickData | null) => void;
 	yAxisUnit?: string;
 	decimalPrecision?: PrecisionOption;
 	pinnedTooltipElement?: (clickData: ChartClickData) => React.ReactNode;
