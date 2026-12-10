@@ -17,7 +17,19 @@ import {
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
-import { EXPLORER_VIEWS, toExplorerDataView } from '../explorerViews';
+import {
+	EXPLORER_VIEWS,
+	type ExplorerView,
+	toExplorerDataView,
+} from '../explorerViews';
+
+function viewOf(source: SavedviewtypesSourceDTO): ExplorerView {
+	const view = EXPLORER_VIEWS[source];
+	if (!view) {
+		throw new Error(`No explorer view for ${source}`);
+	}
+	return view;
+}
 
 const EXPRESSION = "service.name = 'checkout' AND severity_text = 'ERROR'";
 
@@ -85,7 +97,7 @@ describe('explorerViews', () => {
 
 	it('sends the traces explorer with its builder query on the traces view', () => {
 		const view = toExplorerDataView({
-			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.traces] ?? { key: '' },
+			view: viewOf(SavedviewtypesSourceDTO.traces),
 			panelType: PANEL_TYPES.LIST,
 			stagedQuery: withFilter(initialQueriesMap.traces),
 		});
@@ -129,7 +141,7 @@ describe('explorerViews', () => {
 		};
 
 		const view = toExplorerDataView({
-			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.traces] ?? { key: '' },
+			view: viewOf(SavedviewtypesSourceDTO.traces),
 			panelType: PANEL_TYPES.LIST,
 			stagedQuery: grouped,
 		});
@@ -160,7 +172,7 @@ describe('explorerViews', () => {
 		'keeps the sort the user picked on the %s %s view',
 		(source, query, panelType) => {
 			const view = toExplorerDataView({
-				view: EXPLORER_VIEWS[source] ?? { key: '' },
+				view: viewOf(source),
 				panelType,
 				stagedQuery: sortedBy(query, 'duration_nano', 'asc'),
 			});
@@ -177,7 +189,7 @@ describe('explorerViews', () => {
 
 	it('sends the traces Traces tab without a sort, as it fetches', () => {
 		const view = toExplorerDataView({
-			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.traces] ?? { key: '' },
+			view: viewOf(SavedviewtypesSourceDTO.traces),
 			panelType: PANEL_TYPES.TRACE,
 			stagedQuery: sortedBy(initialQueriesMap.traces, 'duration_nano', 'asc'),
 		});
@@ -189,9 +201,7 @@ describe('explorerViews', () => {
 
 	it("falls back to the AI trace view's own sort", () => {
 		const view = toExplorerDataView({
-			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.ai_observability] ?? {
-				key: '',
-			},
+			view: viewOf(SavedviewtypesSourceDTO.ai_observability),
 			panelType: PANEL_TYPES.TRACE,
 			stagedQuery: initialQueryAIWithType,
 		});
@@ -220,7 +230,7 @@ describe('explorerViews', () => {
 		};
 
 		const view = toExplorerDataView({
-			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.logs] ?? { key: '' },
+			view: viewOf(SavedviewtypesSourceDTO.logs),
 			panelType: PANEL_TYPES.LIST,
 			stagedQuery: sortedBy(disabled, 'timestamp', 'asc'),
 		});
@@ -242,9 +252,7 @@ describe('explorerViews', () => {
 
 	it('marks the AI explorer by its query type, on the traces view', () => {
 		const view = toExplorerDataView({
-			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.ai_observability] ?? {
-				key: '',
-			},
+			view: viewOf(SavedviewtypesSourceDTO.ai_observability),
 			panelType: PANEL_TYPES.TRACE,
 			stagedQuery: initialQueryAIWithType,
 		});
@@ -262,7 +270,7 @@ describe('explorerViews', () => {
 
 	it('sends the metrics explorer chart as a time series', () => {
 		const view = toExplorerDataView({
-			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.metrics] ?? { key: '' },
+			view: viewOf(SavedviewtypesSourceDTO.metrics),
 			panelType: PANEL_TYPES.TIME_SERIES,
 			stagedQuery: initialQueriesMap.metrics,
 		});
