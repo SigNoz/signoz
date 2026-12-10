@@ -16,13 +16,13 @@ import { getListViewQuery as getTracesListViewQuery } from 'container/TracesExpl
 import { TIMESTAMP_FIELD } from 'container/TracesExplorer/ListView/configs';
 import { mapCompositeQueryFromQuery } from 'lib/newQueryBuilder/queryBuilderMappers/mapCompositeQueryFromQuery';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
-import { getListOrderBy } from 'utils/explorerUtils';
+import { getListOrderBy, parseListOrderBy } from 'utils/explorerUtils';
 
 import { toDataShape } from './dataShapes';
 
 export interface ExplorerView {
-	key: string;
-	signal?: string;
+	key: KnownDataViewKeyDTO;
+	signal: KnownDataSignalDTO;
 	/** Panels that show the user's columns. */
 	columnPanels?: PANEL_TYPES[];
 	/** Panels that pin the timestamp column first. */
@@ -33,13 +33,16 @@ export interface ExplorerView {
 
 const ROWS_PANELS = [PANEL_TYPES.LIST, PANEL_TYPES.TRACE];
 
+/** The logs list breaks timestamp ties by log id. */
+const LOG_ID_COLUMN = 'id';
+
 /** The logs list fetches its first query alone, without grouping, ordered by its sort then `id`. */
 function toLogsRowsQuery(query: Query): Query {
 	const listQuery = getListQuery(query);
 	if (!listQuery) {
 		return query;
 	}
-	const [columnName, order] = getListOrderBy(query).split(':');
+	const { columnName, order } = parseListOrderBy(getListOrderBy(query));
 	return {
 		...query,
 		builder: {
@@ -51,7 +54,7 @@ function toLogsRowsQuery(query: Query): Query {
 					having: { expression: '' },
 					orderBy: [
 						{ columnName, order },
-						{ columnName: 'id', order },
+						{ columnName: LOG_ID_COLUMN, order },
 					],
 					disabled: false,
 				},
@@ -83,8 +86,9 @@ interface ExplorerDataViewInput {
 }
 
 /** The view each explorer sends; the AI explorer is a traces explorer whose query type marks it AI. */
-export const EXPLORER_VIEWS: Partial<
-	Record<SavedviewtypesSourceDTO, ExplorerView>
+export const EXPLORER_VIEWS: Record<
+	SavedviewtypesSourceDTO,
+	ExplorerView | null
 > = {
 	[SavedviewtypesSourceDTO.logs]: {
 		key: KnownDataViewKeyDTO.log_explorer,
@@ -110,6 +114,8 @@ export const EXPLORER_VIEWS: Partial<
 		key: KnownDataViewKeyDTO.metric_chart,
 		signal: KnownDataSignalDTO.metrics,
 	},
+	[SavedviewtypesSourceDTO.meter]: null,
+	[SavedviewtypesSourceDTO.audit]: null,
 };
 
 /** The explorer's view as the user sees it; the query is the one that ran, as the panel fetches it. */
