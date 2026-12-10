@@ -8,8 +8,8 @@ import (
 )
 
 // CondensedSamplesViewName is a parameterized view, created by the schema
-// migrator, with the hourly count of data points that reduction rules condense
-// into one. They are indexed but not in the meter samples.
+// migrator, with the hourly count of condensed data points. They are indexed
+// but not in the meter samples.
 const CondensedSamplesViewName = "condensed_samples"
 
 // CondensedDatapointCountName is the metric name of the rows in

@@ -171,7 +171,6 @@ func buildQuery(meterName string, segment *retentiontypes.RetentionPolicySegment
 
 	metricNames := []string{meterName}
 	if meterName == zeustypes.MeterDatapointCount.String() {
-		// the data points reduction rules condense into one are indexed too
 		metricNames = append(metricNames, metertelemetryschema.CondensedDatapointCountName)
 	}
 
