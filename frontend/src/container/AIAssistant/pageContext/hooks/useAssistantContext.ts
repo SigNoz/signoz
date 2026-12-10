@@ -4,7 +4,7 @@ import type { ContextTargetRefDTO } from '@signozhq/noz-client';
 import type { AssistantContextPart, AssistantPartState } from '../types';
 import {
 	clearAssistantActiveView,
-	setAssistantActiveViewPath,
+	setAssistantActiveView,
 	setAssistantScreen,
 } from '../store/useAssistantPageStore';
 import {
@@ -72,7 +72,7 @@ export function useAssistantContext(input: UseAssistantContextInput): void {
 		if (!tab) {
 			return undefined;
 		}
-		setAssistantActiveViewPath([tab]);
-		return (): void => clearAssistantActiveView(tab);
-	}, [tab]);
+		setAssistantActiveView(id, tab);
+		return (): void => clearAssistantActiveView(id);
+	}, [id, tab]);
 }

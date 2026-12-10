@@ -1,5 +1,7 @@
 import { KnownAssistantSurfaceDTO as Surface } from '@signozhq/noz-client';
 import routes, { LIST_LICENSES, SUPPORT_ROUTE } from 'AppRoutes/routes';
+import { QueryParams } from 'constants/query';
+import { INFRA_MONITORING_K8S_PARAMS_KEYS } from 'container/InfraMonitoringK8sV2/constants';
 import { matchRoute } from 'lib/router/matchRoute';
 import { AlertListTabs } from 'pages/AlertList/types';
 
@@ -30,12 +32,37 @@ function settingsSurface({ pathname }: SurfaceLocation): Surface | null {
 	return entry?.[1] ?? null;
 }
 
+/** A detail drawer the URL keeps open moves the page to the drawer's entity. */
+function drawerSurface(
+	param: string,
+	open: Surface,
+	closed: Surface,
+): (location: SurfaceLocation) => Surface {
+	return ({ search }) =>
+		new URLSearchParams(search).get(param) ? open : closed;
+}
+
 /** Routes whose surface depends on more of the URL than the route itself. */
 export const URL_SURFACES: Partial<
 	Record<RouteKey, (location: SurfaceLocation) => Surface | null>
 > = {
 	LIST_ALL_ALERT: alertListSurface,
 	SETTINGS: settingsSurface,
+	LOGS: drawerSurface(
+		QueryParams.activeLogId,
+		Surface.logdetail,
+		Surface.logexplorer,
+	),
+	INFRASTRUCTURE_MONITORING_HOSTS: drawerSurface(
+		INFRA_MONITORING_K8S_PARAMS_KEYS.SELECTED_ITEM,
+		Surface.infrastructurehostentity,
+		Surface.infrastructurehostlist,
+	),
+	INFRASTRUCTURE_MONITORING_KUBERNETES: drawerSurface(
+		INFRA_MONITORING_K8S_PARAMS_KEYS.SELECTED_ITEM,
+		Surface.infrastructurekubernetesentity,
+		Surface.infrastructurekuberneteslist,
+	),
 };
 
 const ROUTE_TABLE = [...routes, LIST_LICENSES, SUPPORT_ROUTE];

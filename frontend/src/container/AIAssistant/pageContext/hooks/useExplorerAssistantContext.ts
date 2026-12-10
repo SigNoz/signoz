@@ -1,14 +1,14 @@
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import useOptionsMenu from 'container/OptionsMenu/useOptionsMenu';
 import { useActiveSavedView } from 'container/SavedViews/hooks/useActiveSavedView';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 import { isPreferenceSourcePage } from 'providers/preferences/utils';
 
 import {
 	EXPLORER_VIEWS,
 	toExplorerDataView,
-	toVisibleFields,
+	toExplorerVisibleFields,
 } from '../utils/explorerViews';
 import { useAssistantContext } from './useAssistantContext';
 
@@ -24,10 +24,10 @@ export function useExplorerAssistantContext(
 ): void {
 	const { stagedQuery, panelType } = useQueryBuilder();
 	const { view, hasUnsavedChanges } = useActiveSavedView(source);
-	const hasColumns = isPreferenceSourcePage(source);
-	const { options } = useOptionsMenu({
-		sourcePage: hasColumns ? source : SavedviewtypesSourceDTO.logs,
-	});
+	const preferences = usePreferenceContext();
+	const columns = isPreferenceSourcePage(source)
+		? (preferences[source].preferences?.columns ?? [])
+		: [];
 	const viewPanelType = panelType ?? PANEL_TYPES.LIST;
 
 	useAssistantContext({
@@ -44,7 +44,7 @@ export function useExplorerAssistantContext(
 						panelType: viewPanelType,
 						stagedQuery,
 						visibleFields: showsColumns
-							? toVisibleFields(options.selectColumns)
+							? toExplorerVisibleFields(explorerView, viewPanelType, columns)
 							: undefined,
 						savedView: view
 							? {

@@ -85,6 +85,19 @@ describe('useExplorerAssistantContext', () => {
 		expect(explorerView()?.visibleFields).toBeUndefined();
 	});
 
+	it('sends the traces list with its pinned timestamp column first', () => {
+		renderExplorer(
+			PANEL_TYPES.LIST,
+			SavedviewtypesSourceDTO.traces,
+			initialQueriesMap.traces,
+		);
+
+		expect(explorerView()?.visibleFields?.[0]).toStrictEqual({
+			name: 'timestamp',
+			fieldContext: 'span',
+		});
+	});
+
 	it("sends the AI explorer's Trace view columns", () => {
 		renderExplorer(
 			PANEL_TYPES.TRACE,

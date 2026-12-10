@@ -34,7 +34,7 @@ function activeViewPath(): string[] {
 }
 
 afterEach(() => {
-	useAssistantPageStore.setState({ activeViewPath: [] });
+	useAssistantPageStore.setState({ activeViewPath: [], activeViewOwner: null });
 });
 
 describe('useAssistantContext', () => {
@@ -90,12 +90,15 @@ describe('useAssistantContext', () => {
 		expect(activeViewPath()).toStrictEqual([]);
 	});
 
-	it("never clears the next owner's tab when an old owner leaves", () => {
-		const old = renderHook(() => useAssistantContext({ tab: 'history' }));
-		renderHook(() => useAssistantContext({ tab: 'overview' }));
+	it.each(['history', 'overview'])(
+		"never clears the next owner's tab when an old owner on %s leaves",
+		(oldTab) => {
+			const old = renderHook(() => useAssistantContext({ tab: oldTab }));
+			renderHook(() => useAssistantContext({ tab: 'overview' }));
 
-		old.unmount();
+			old.unmount();
 
-		expect(activeViewPath()).toStrictEqual(['overview']);
-	});
+			expect(activeViewPath()).toStrictEqual(['overview']);
+		},
+	);
 });

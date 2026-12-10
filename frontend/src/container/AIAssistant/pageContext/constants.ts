@@ -15,6 +15,11 @@ export const MAX_SETTINGS = 16;
 export const MAX_VALUE_LIST = 32;
 export const MAX_VARIABLE_TEXT = 1024;
 export const MAX_SETTING_TEXT = 256;
+export const MAX_NAME_TEXT = 1024;
+export const MAX_FILTER_TEXT = 8192;
+export const MAX_SAVED_VIEW_ID = 256;
+export const MAX_KEY_TEXT = 64;
+export const KEY_PATTERN = /^[a-z][a-z0-9_]*$/;
 
 // Maps, not objects: a `?tab=constructor` must not resolve to Object.prototype.
 export const ALERT_TAB_SURFACES = new Map<string | null, Surface>([
@@ -29,7 +34,7 @@ export const ALERT_SUB_TAB_SURFACES = new Map<string | null, Surface>([
 	[AlertListSubTabs.PLANNED_DOWNTIME, Surface.alertdowntime],
 ]);
 
-export const SETTINGS_SURFACES: [string, Surface][] = [
+export const SETTINGS_SURFACES: [string, Surface | null][] = [
 	[ROUTES.SETTINGS, Surface.settingsworkspace],
 	[ROUTES.MY_SETTINGS, Surface.settingsaccount],
 	[ROUTES.ORG_SETTINGS, Surface.settingssso],
@@ -43,6 +48,8 @@ export const SETTINGS_SURFACES: [string, Surface][] = [
 	[ROUTES.SERVICE_ACCOUNTS_SETTINGS, Surface.settingsservice_accounts],
 	[ROUTES.SHORTCUTS, Surface.settingsshortcuts],
 	[ROUTES.MCP_SERVER, Surface.settingsmcp_server],
+	// The backend has no surface for AI Connectors yet.
+	[ROUTES.AI_CONNECTORS, null],
 ];
 
 /** Every key in the route table but those in `URL_SURFACES`, with its surface; `null` sends no page. */
@@ -61,7 +68,6 @@ export const ROUTE_SURFACES: Partial<Record<RouteKey, Surface | null>> = {
 	ALERTS_NEW: Surface.alertruleeditor,
 	CHANNELS_NEW: Surface.alertchanneleditor,
 	CHANNELS_EDIT: Surface.alertchanneleditor,
-	LOGS: Surface.logexplorer,
 	LOGS_PIPELINES: Surface.logpipeline,
 	// The backend has no surface for logs settings yet.
 	LOGS_INDEX_FIELDS: null,
@@ -76,8 +82,6 @@ export const ROUTE_SURFACES: Partial<Record<RouteKey, Surface | null>> = {
 	METRICS_EXPLORER_VOLUME_CONTROL: Surface.metricvolume_control,
 	ALL_ERROR: Surface.exceptionlist,
 	ERROR_DETAIL: Surface.exceptiondetail,
-	INFRASTRUCTURE_MONITORING_HOSTS: Surface.infrastructurehostlist,
-	INFRASTRUCTURE_MONITORING_KUBERNETES: Surface.infrastructurekuberneteslist,
 	API_MONITORING: Surface.api_monitoringexplorer,
 	MESSAGING_QUEUES_OVERVIEW: Surface.messagingoverview,
 	MESSAGING_QUEUES_KAFKA: Surface.messagingkafka,

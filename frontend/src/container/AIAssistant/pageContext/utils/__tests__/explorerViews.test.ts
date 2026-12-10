@@ -9,12 +9,32 @@ import {
 	initialQueryAIWithType,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
+import {
+	getActiveBuilder,
+	getBuilderSlotKeyForQueryType,
+	replaceBuilderBySlotKey,
+} from 'lib/query/builderSlot';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { EXPLORER_VIEWS, toExplorerDataView } from '../explorerViews';
 
 const EXPRESSION = "service.name = 'checkout' AND severity_text = 'ERROR'";
+
+function sortedBy(query: Query, columnName: string, order: string): Query {
+	const builder = getActiveBuilder(query);
+	return replaceBuilderBySlotKey(
+		query,
+		getBuilderSlotKeyForQueryType(query.queryType),
+		{
+			...builder,
+			queryData: builder.queryData.map((data) => ({
+				...data,
+				orderBy: [{ columnName, order }],
+			})),
+		},
+	);
+}
 
 function withFilter(query: Query): Query {
 	return {
@@ -119,6 +139,90 @@ describe('explorerViews', () => {
 				{
 					type: 'builder_query',
 					spec: { name: 'A', groupBy: undefined, having: undefined },
+				},
+			],
+		});
+	});
+
+	it.each([
+		[SavedviewtypesSourceDTO.traces, initialQueriesMap.traces, PANEL_TYPES.LIST],
+		[
+			SavedviewtypesSourceDTO.ai_observability,
+			initialQueryAIWithType,
+			PANEL_TYPES.LIST,
+		],
+		[
+			SavedviewtypesSourceDTO.ai_observability,
+			initialQueryAIWithType,
+			PANEL_TYPES.TRACE,
+		],
+	])(
+		'keeps the sort the user picked on the %s %s view',
+		(source, query, panelType) => {
+			const view = toExplorerDataView({
+				view: EXPLORER_VIEWS[source] ?? { key: '' },
+				panelType,
+				stagedQuery: sortedBy(query, 'duration_nano', 'asc'),
+			});
+
+			expect(view.query?.compositeQuery).toMatchObject({
+				queries: [
+					{
+						spec: { order: [{ key: { name: 'duration_nano' }, direction: 'asc' }] },
+					},
+				],
+			});
+		},
+	);
+
+	it("falls back to the AI trace view's own sort", () => {
+		const view = toExplorerDataView({
+			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.ai_observability] ?? {
+				key: '',
+			},
+			panelType: PANEL_TYPES.TRACE,
+			stagedQuery: initialQueryAIWithType,
+		});
+
+		expect(view.query?.compositeQuery).toMatchObject({
+			queries: [
+				{
+					spec: {
+						order: [{ key: { name: 'last_activity_time' }, direction: 'desc' }],
+					},
+				},
+			],
+		});
+	});
+
+	it('sends the logs list enabled, ordered by its sort then id', () => {
+		const disabled: Query = {
+			...initialQueriesMap.logs,
+			builder: {
+				...initialQueriesMap.logs.builder,
+				queryData: initialQueriesMap.logs.builder.queryData.map((data) => ({
+					...data,
+					disabled: true,
+				})),
+			},
+		};
+
+		const view = toExplorerDataView({
+			view: EXPLORER_VIEWS[SavedviewtypesSourceDTO.logs] ?? { key: '' },
+			panelType: PANEL_TYPES.LIST,
+			stagedQuery: sortedBy(disabled, 'timestamp', 'asc'),
+		});
+
+		expect(view.query?.compositeQuery).toMatchObject({
+			queries: [
+				{
+					spec: {
+						disabled: false,
+						order: [
+							{ key: { name: 'timestamp' }, direction: 'asc' },
+							{ key: { name: 'id' }, direction: 'asc' },
+						],
+					},
 				},
 			],
 		});

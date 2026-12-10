@@ -3,39 +3,30 @@ import type {
 	ContextNodeDTO,
 	ContextStateDTO,
 	DataViewDTO,
-	NamedValueDTO,
 	PageContextDTO,
 } from '@signozhq/noz-client';
-import { isNil, omitBy } from 'lodash-es';
 
 import {
 	MAX_DATA_VIEWS,
 	MAX_PATH_NODES,
 	MAX_PATHS,
 	MAX_SELECTIONS,
-	MAX_SETTING_TEXT,
-	MAX_SETTINGS,
-	MAX_VALUE_LIST,
-	MAX_VARIABLE_TEXT,
-	MAX_VARIABLES,
 	MAX_VIEW_PATH,
 } from '../constants';
 import type { AssistantPartState, RegisteredPart } from '../types';
+import {
+	cleanNamedValues,
+	cleanSettings,
+	cleanViewFields,
+	compact,
+	isValidKey,
+} from './cleanFields';
 
 interface BuildPageContextInput {
 	surface: string;
 	activeViewPath: string[];
 	parts: RegisteredPart[];
 	focusedId: string | null;
-}
-
-function compact<T extends object>(value: T): T {
-	return omitBy(value, isNil) as T;
-}
-
-/** `uniqBy`, but the last item per key wins; it keeps the first one's position. */
-function uniqByLast<T>(items: T[], keyOf: (item: T) => string): T[] {
-	return [...new Map(items.map((item) => [keyOf(item), item])).values()];
 }
 
 /** Owners that share a view key each add fields to that one view; a later owner wins a field. */
@@ -47,31 +38,20 @@ function mergeViews(views: DataViewDTO[]): DataViewDTO[] {
 	return [...byKey.values()];
 }
 
-function cleanNamedValues(
-	values: NamedValueDTO[],
-	maxCount: number,
-	maxText: number,
-): NamedValueDTO[] {
-	const clip = <V>(value: V): V =>
-		(typeof value === 'string' ? value.slice(0, maxText) : value) as V;
-	return uniqByLast(values, (v) => v.name)
-		.slice(0, maxCount)
-		.map(({ name, value }) => ({
-			name,
-			value: Array.isArray(value)
-				? value.slice(0, MAX_VALUE_LIST).map(clip)
-				: clip(value),
-		}));
-}
-
 function cleanViews(
 	views: DataViewDTO[],
 	allowSelections: boolean,
 	dropTime: boolean,
 ): DataViewDTO[] {
+	const merged = mergeViews(views).filter(({ key }) => isValidKey(key));
+	const firstFocused = merged.find(({ focused }) => focused === true);
+	const ordered = firstFocused
+		? [firstFocused, ...merged.filter((view) => view !== firstFocused)]
+		: merged;
 	let hasFocus = false;
-	return mergeViews(views)
+	return ordered
 		.slice(0, MAX_DATA_VIEWS)
+		.map(cleanViewFields)
 		.map(({ focused, selections, time, ...view }) => {
 			const isFocused = focused === true && !hasFocus;
 			hasFocus ||= isFocused;
@@ -105,11 +85,9 @@ function cleanState(
 			? activeViewPath.slice(0, MAX_VIEW_PATH)
 			: undefined,
 		variableValues: variableValues?.length
-			? cleanNamedValues(variableValues, MAX_VARIABLES, MAX_VARIABLE_TEXT)
+			? cleanNamedValues(variableValues)
 			: undefined,
-		settings: settings?.length
-			? cleanNamedValues(settings, MAX_SETTINGS, MAX_SETTING_TEXT)
-			: undefined,
+		settings: settings?.length ? cleanSettings(settings) : undefined,
 		dataViews: dataViews?.length
 			? cleanViews(dataViews, allowSelections, isStreaming)
 			: undefined,

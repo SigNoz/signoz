@@ -304,4 +304,81 @@ describe('usePageContextStore', () => {
 		expect(variableValues?.[1].value).toHaveLength(1024);
 		expect(settings?.[0].value).toHaveLength(256);
 	});
+
+	it('keeps a focused view and its selection past the view limit', () => {
+		register('views', () => ({
+			state: {
+				dataViews: [
+					...Array.from({ length: 8 }, (_, i) => ({
+						key: `view_${i}`,
+						shape: DataShapeDTO.timeseries,
+					})),
+					{
+						key: 'view_focused',
+						shape: DataShapeDTO.timeseries,
+						focused: true,
+						selections: [POINT],
+					},
+				],
+			},
+		}));
+
+		const dataViews = snapshot().state?.dataViews ?? [];
+
+		expect(dataViews).toHaveLength(8);
+		expect(dataViews[0]).toMatchObject({
+			key: 'view_focused',
+			focused: true,
+			selections: [POINT],
+		});
+	});
+
+	it('leaves out names, keys and filters the backend would reject', () => {
+		register('page', () => ({
+			state: {
+				variableValues: [
+					{ name: '', value: 'x' },
+					{ name: 'env', value: 'prod' },
+				],
+				settings: [
+					{ name: 'Format', value: 'raw' },
+					{ name: 'format', value: 'list' },
+				],
+				dataViews: [
+					{
+						key: 'panel_chart',
+						shape: DataShapeDTO.timeseries,
+						focused: true,
+						filter: { expression: 'x'.repeat(8193) },
+						settings: [{ name: 'size_by', value: 'y'.repeat(300) }],
+						visibleFields: [{ name: '' }, { name: 'service.name' }],
+						selections: [
+							{ kind: 'table_row', keys: [{ name: '', value: 'a' }] },
+							{
+								...POINT,
+								series: [
+									{ name: '', value: 1 },
+									{ name: 'host', value: 'h1' },
+								],
+							},
+						],
+					},
+					{ key: 'Bad Key', shape: DataShapeDTO.table },
+				],
+			},
+		}));
+
+		const state = snapshot().state;
+		const [view] = state?.dataViews ?? [];
+
+		expect(state?.variableValues).toStrictEqual([{ name: 'env', value: 'prod' }]);
+		expect(state?.settings).toStrictEqual([{ name: 'format', value: 'list' }]);
+		expect(state?.dataViews).toHaveLength(1);
+		expect(view.filter).toBeUndefined();
+		expect(view.settings?.[0].value).toHaveLength(256);
+		expect(view.visibleFields).toStrictEqual([{ name: 'service.name' }]);
+		expect(view.selections).toStrictEqual([
+			{ ...POINT, series: [{ name: 'host', value: 'h1' }] },
+		]);
+	});
 });

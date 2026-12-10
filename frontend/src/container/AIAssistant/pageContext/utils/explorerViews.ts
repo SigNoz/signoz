@@ -9,38 +9,66 @@ import { mapPanelTypeToRequestType } from 'api/v5/queryRange/prepareQueryRangePa
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import type { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { TRACE_VIEW_DEFAULT_ORDER_BY } from 'container/LLMObservability/Explorer/constants';
 import { getListViewQuery as getAIListViewQuery } from 'container/LLMObservability/Explorer/explorerUtils';
 import { getListQuery } from 'container/LogsExplorerViews/explorerUtils';
 import { getListViewQuery as getTracesListViewQuery } from 'container/TracesExplorer/explorerUtils';
+import { TIMESTAMP_FIELD } from 'container/TracesExplorer/ListView/configs';
 import { mapCompositeQueryFromQuery } from 'lib/newQueryBuilder/queryBuilderMappers/mapCompositeQueryFromQuery';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+import { getListOrderBy } from 'utils/explorerUtils';
 
 import { toDataShape } from './dataShapes';
 
-interface ExplorerView {
+export interface ExplorerView {
 	key: string;
 	signal?: string;
 	/** Panels that show the user's columns. */
 	columnPanels?: PANEL_TYPES[];
+	/** Panels that pin the timestamp column first. */
+	timestampPanels?: PANEL_TYPES[];
 	/** The query a list or trace panel fetches its rows with. */
-	rowsQuery?: (query: Query) => Query;
+	rowsQuery?: (query: Query, panelType: PANEL_TYPES) => Query;
 }
 
 const ROWS_PANELS = [PANEL_TYPES.LIST, PANEL_TYPES.TRACE];
 
-/** The logs list fetches its first query alone, without grouping. */
+/** The logs list fetches its first query alone, without grouping, ordered by its sort then `id`. */
 function toLogsRowsQuery(query: Query): Query {
 	const listQuery = getListQuery(query);
 	if (!listQuery) {
 		return query;
 	}
+	const [columnName, order] = getListOrderBy(query).split(':');
 	return {
 		...query,
 		builder: {
 			...query.builder,
-			queryData: [{ ...listQuery, groupBy: [], having: { expression: '' } }],
+			queryData: [
+				{
+					...listQuery,
+					groupBy: [],
+					having: { expression: '' },
+					orderBy: [
+						{ columnName, order },
+						{ columnName: 'id', order },
+					],
+					disabled: false,
+				},
+			],
 		},
 	};
+}
+
+function toTracesRowsQuery(query: Query): Query {
+	return getTracesListViewQuery(query, getListOrderBy(query));
+}
+
+/** The AI trace view falls back to its own default sort. */
+function toAIRowsQuery(query: Query, panelType: PANEL_TYPES): Query {
+	const fallback =
+		panelType === PANEL_TYPES.TRACE ? TRACE_VIEW_DEFAULT_ORDER_BY : undefined;
+	return getAIListViewQuery(query, getListOrderBy(query, fallback));
 }
 
 interface ExplorerDataViewInput {
@@ -65,13 +93,15 @@ export const EXPLORER_VIEWS: Partial<
 		key: KnownDataViewKeyDTO.trace_explorer,
 		signal: KnownDataSignalDTO.traces,
 		columnPanels: [PANEL_TYPES.LIST],
-		rowsQuery: getTracesListViewQuery,
+		timestampPanels: [PANEL_TYPES.LIST],
+		rowsQuery: toTracesRowsQuery,
 	},
 	[SavedviewtypesSourceDTO.ai_observability]: {
 		key: KnownDataViewKeyDTO.trace_explorer,
 		signal: KnownDataSignalDTO.traces,
 		columnPanels: [PANEL_TYPES.LIST, PANEL_TYPES.TRACE],
-		rowsQuery: getAIListViewQuery,
+		timestampPanels: [PANEL_TYPES.LIST],
+		rowsQuery: toAIRowsQuery,
 	},
 	[SavedviewtypesSourceDTO.metrics]: {
 		key: KnownDataViewKeyDTO.metric_chart,
@@ -89,7 +119,7 @@ export function toExplorerDataView({
 }: ExplorerDataViewInput): DataViewDTO {
 	const shownQuery =
 		stagedQuery && view.rowsQuery && ROWS_PANELS.includes(panelType)
-			? view.rowsQuery(stagedQuery)
+			? view.rowsQuery(stagedQuery, panelType)
 			: stagedQuery;
 	const queries = shownQuery
 		? mapCompositeQueryFromQuery(shownQuery, panelType).queries
@@ -113,5 +143,21 @@ export function toExplorerDataView({
 export function toVisibleFields(columns: TelemetryFieldKey[]): FieldRefDTO[] {
 	return columns.map(({ name, fieldContext }) =>
 		fieldContext ? { name, fieldContext } : { name },
+	);
+}
+
+/** The columns an explorer panel shows, with the timestamp first where the panel pins it. */
+export function toExplorerVisibleFields(
+	view: ExplorerView,
+	panelType: PANEL_TYPES,
+	columns: TelemetryFieldKey[],
+): FieldRefDTO[] {
+	return toVisibleFields(
+		view.timestampPanels?.includes(panelType)
+			? [
+					TIMESTAMP_FIELD,
+					...columns.filter(({ name }) => name !== TIMESTAMP_FIELD.name),
+				]
+			: columns,
 	);
 }
