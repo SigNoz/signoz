@@ -1,7 +1,10 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueries } from 'react-query';
-import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	SavedviewtypesSourceDTO,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { getKeySuggestions } from 'api/querySuggestions/getKeySuggestions';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { AxiosResponse } from 'axios';
@@ -24,6 +27,7 @@ import {
 } from 'types/api/v5/queryRange';
 
 import {
+	defaultAuditLogsSelectedColumns,
 	defaultLogsSelectedColumns,
 	defaultOptionsQuery,
 	defaultTraceSelectedColumns,
@@ -49,7 +53,7 @@ interface UseOptionsMenuProps {
 
 interface UseOptionsMenu {
 	options: OptionsQuery;
-	config: OptionsMenuConfig;
+	config: Required<OptionsMenuConfig>;
 	handleOptionsChange: (newQueryData: OptionsQuery) => void;
 }
 
@@ -71,8 +75,11 @@ const useOptionsMenu = ({
 		() => ({
 			signal,
 			searchText: '',
+			...(sourcePage === SavedviewtypesSourceDTO.audit && {
+				signalSource: TelemetrytypesSourceDTO.audit,
+			}),
 		}),
-		[signal],
+		[signal, sourcePage],
 	);
 
 	const { query: optionsQuery, redirectWithQuery: redirectWithOptionsData } =
@@ -202,9 +209,16 @@ const useOptionsMenu = ({
 				...e,
 				name: e.name,
 			}));
-		} else if (sourcePage === SavedviewtypesSourceDTO.logs) {
+		} else if (
+			sourcePage === SavedviewtypesSourceDTO.logs ||
+			sourcePage === SavedviewtypesSourceDTO.audit
+		) {
+			const defaults =
+				sourcePage === SavedviewtypesSourceDTO.logs
+					? defaultLogsSelectedColumns
+					: defaultAuditLogsSelectedColumns;
 			// eslint-disable-next-line sonarjs/no-identical-functions
-			defaultColumns = defaultLogsSelectedColumns.map((e) => ({
+			defaultColumns = defaults.map((e) => ({
 				...e,
 				name: e.name,
 				signal: e.signal as SignalType,
@@ -277,7 +291,8 @@ const useOptionsMenu = ({
 
 			if (
 				!newSelectedColumns?.length &&
-				sourcePage !== SavedviewtypesSourceDTO.logs
+				sourcePage !== SavedviewtypesSourceDTO.logs &&
+				sourcePage !== SavedviewtypesSourceDTO.audit
 			) {
 				notifications.error({
 					message: 'There must be at least one selected column',
