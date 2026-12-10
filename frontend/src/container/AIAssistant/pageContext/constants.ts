@@ -4,7 +4,7 @@ import { AlertListSubTabs, AlertListTabs } from 'pages/AlertList/types';
 
 import type { RouteKey, UrlSurfaceRouteKey } from './types';
 
-// Copied from the backend (signoz-ai-assistant app/schemas/context.py); one over cuts the page to `surface` and `root`.
+// Backend limits (app/schemas/context.py); one over cuts the page. TODO(tewarig): import from noz-client, SigNoz/nerve-pod#746.
 export const MAX_PATHS = 4;
 export const MAX_PATH_NODES = 6;
 export const MAX_VIEW_PATH = 6;
@@ -48,7 +48,7 @@ export const SETTINGS_SURFACES: [string, Surface | null][] = [
 	[ROUTES.SERVICE_ACCOUNTS_SETTINGS, Surface.settingsservice_accounts],
 	[ROUTES.SHORTCUTS, Surface.settingsshortcuts],
 	[ROUTES.MCP_SERVER, Surface.settingsmcp_server],
-	// The backend has no surface for AI Connectors yet.
+	// TODO(tewarig): no backend surface yet, SigNoz/nerve-pod#747.
 	[ROUTES.AI_CONNECTORS, null],
 ];
 
@@ -71,9 +71,9 @@ export const ROUTE_SURFACES: Partial<
 	CHANNELS_NEW: Surface.alertchanneleditor,
 	CHANNELS_EDIT: Surface.alertchanneleditor,
 	LOGS_PIPELINES: Surface.logpipeline,
-	// The backend has no surface for logs settings yet.
+	// TODO(tewarig): no backend surface yet, SigNoz/nerve-pod#747.
 	LOGS_INDEX_FIELDS: null,
-	// The backend has no surface for audit logs yet.
+	// TODO(tewarig): no backend surface yet, SigNoz/nerve-pod#747.
 	AUDIT_LOGS: null,
 	TRACES_EXPLORER: Surface.traceexplorer,
 	TRACE_DETAIL: Surface.tracedetail,

@@ -70,6 +70,7 @@ export function snapshotAssistantContext({
 		try {
 			const part = getter();
 			if (part) {
+				// Built alone first, so one broken part can't fail the whole page.
 				build([{ id, part }]);
 				parts.push({ id, part });
 			}
