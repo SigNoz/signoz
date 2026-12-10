@@ -7,10 +7,10 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 )
 
-// CondensedSamplesViewName is a parameterized view, created by the schema
+// condensedSamplesViewName is a parameterized view, created by the schema
 // migrator, with the hourly count of condensed data points. They are indexed
 // but not in the meter samples.
-const CondensedSamplesViewName = "condensed_samples"
+const condensedSamplesViewName = "condensed_samples"
 
 // CondensedDatapointCountName is the metric name of the rows in
 // condensed_samples. It is billed as part of the indexed data point meter.
@@ -39,6 +39,6 @@ func SamplesSource[T int64 | uint64](sb *sqlbuilder.SelectBuilder, table string,
 	return fmt.Sprintf(
 		"(SELECT %s FROM %s UNION ALL SELECT %s FROM %s.%s(start_ms = %s, end_ms = %s))",
 		columns, source,
-		condensedColumns, DBName, CondensedSamplesViewName, sb.Var(startMs), sb.Var(endMs),
+		condensedColumns, DBName, condensedSamplesViewName, sb.Var(startMs), sb.Var(endMs),
 	)
 }
