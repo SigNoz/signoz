@@ -364,7 +364,6 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			handlers.MetricReductionRule,
 			handlers.InfraMonitoring,
 			handlers.Changes,
-			handlers.Overlays,
 			handlers.GatewayHandler,
 			gatewayService,
 			handlers.Fields,

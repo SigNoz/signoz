@@ -13,7 +13,7 @@ import (
 
 func (provider *provider) addOverlaysRoutes(router *mux.Router) error {
 	if err := router.Handle("/api/v1/overlays", handler.New(
-		provider.authzMiddleware.CheckResources(provider.overlaysHandler.ListOverlays, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
+		provider.authzMiddleware.CheckResources(provider.changesHandler.ListOverlays, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListOverlays",
 			Tags:                []string{"overlays"},

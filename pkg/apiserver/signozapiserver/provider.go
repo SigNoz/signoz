@@ -28,7 +28,6 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
-	"github.com/SigNoz/signoz/pkg/modules/overlays"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
 	"github.com/SigNoz/signoz/pkg/modules/promote"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter"
@@ -76,7 +75,6 @@ type provider struct {
 	metricReductionRuleHandler metricreductionrule.Handler
 	infraMonitoringHandler     inframonitoring.Handler
 	changesHandler             changes.Handler
-	overlaysHandler            overlays.Handler
 	gatewayHandler             gateway.Handler
 	gatewayService             gateway.Gateway
 	fieldsHandler              fields.Handler
@@ -125,7 +123,6 @@ func NewFactory(
 	metricReductionRuleHandler metricreductionrule.Handler,
 	infraMonitoringHandler inframonitoring.Handler,
 	changesHandler changes.Handler,
-	overlaysHandler overlays.Handler,
 	gatewayHandler gateway.Handler,
 	gatewayService gateway.Gateway,
 	fieldsHandler fields.Handler,
@@ -182,7 +179,6 @@ func NewFactory(
 			metricReductionRuleHandler,
 			infraMonitoringHandler,
 			changesHandler,
-			overlaysHandler,
 			gatewayHandler,
 			gatewayService,
 			fieldsHandler,
@@ -241,7 +237,6 @@ func newProvider(
 	metricReductionRuleHandler metricreductionrule.Handler,
 	infraMonitoringHandler inframonitoring.Handler,
 	changesHandler changes.Handler,
-	overlaysHandler overlays.Handler,
 	gatewayHandler gateway.Handler,
 	gatewayService gateway.Gateway,
 	fieldsHandler fields.Handler,
@@ -300,7 +295,6 @@ func newProvider(
 		metricReductionRuleHandler: metricReductionRuleHandler,
 		infraMonitoringHandler:     infraMonitoringHandler,
 		changesHandler:             changesHandler,
-		overlaysHandler:            overlaysHandler,
 		gatewayHandler:             gatewayHandler,
 		gatewayService:             gatewayService,
 		fieldsHandler:              fieldsHandler,

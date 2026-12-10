@@ -44,6 +44,14 @@ type signalResult struct {
 	err      error
 }
 
+func (m *module) ListOverlays(ctx context.Context, orgID valuer.UUID, req *changestypes.PostableOverlays) (*changestypes.Changes, error) {
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+
+	return m.ListChanges(ctx, orgID, req.ToChanges())
+}
+
 func (m *module) ListChanges(ctx context.Context, orgID valuer.UUID, req *changestypes.PostableChanges) (*changestypes.Changes, error) {
 	if err := req.Validate(); err != nil {
 		return nil, err
