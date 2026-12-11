@@ -2,9 +2,13 @@ import { useEffect } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import Spinner from 'components/Spinner';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import DashboardContainer from 'pages/DashboardPage/DashboardContainer';
 
-import { useSystemDashboard } from './hooks/useSystemDashboard';
+import {
+	SYSTEM_DASHBOARD_NAME,
+	useSystemDashboard,
+} from './hooks/useSystemDashboard';
 import styles from './Overview.module.scss';
 
 function Overview(): JSX.Element {
@@ -13,6 +17,15 @@ function Overview(): JSX.Element {
 	useEffect(() => {
 		void logEvent('AI Observability Overview: Page visited', {});
 	}, []);
+
+	// The container's id is made up; this kind gets no fetch hint, so the assistant won't try it.
+	useAssistantContext({
+		root: {
+			kind: 'system_dashboard',
+			resourceId: SYSTEM_DASHBOARD_NAME,
+			resourceName: dashboard?.spec.display.name,
+		},
+	});
 
 	const renderContent = (): JSX.Element => {
 		if (isLoading) {
