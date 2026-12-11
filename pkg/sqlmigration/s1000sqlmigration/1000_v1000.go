@@ -64,22 +64,19 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 			},
 		},
 		{
-			Name: "saved_views",
+			Name: "saved_view",
 			Columns: []*sqlschema.Column{
-				{Name: sqlschema.ColumnName("id"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
-				{Name: sqlschema.ColumnName("name"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
-				{Name: sqlschema.ColumnName("category"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
-				{Name: sqlschema.ColumnName("created_by"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("updated_by"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("source_page"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
-				{Name: sqlschema.ColumnName("tags"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("data"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
-				{Name: sqlschema.ColumnName("extra_data"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("created_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("updated_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("org_id"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""}, //Problematic
+				{Name: "id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "org_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "name", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "source", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "data", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "created_by", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "updated_by", DataType: sqlschema.DataTypeText, Nullable: false},
 			},
-			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("id")}},
+			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
 				{ReferencingColumnName: sqlschema.ColumnName("org_id"), ReferencedTableName: sqlschema.TableName("organizations"), ReferencedColumnName: sqlschema.ColumnName("id")},
 			},
@@ -112,10 +109,12 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 				{Name: sqlschema.ColumnName("id"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
 				{Name: sqlschema.ColumnName("created_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: true, Default: ""},
 				{Name: sqlschema.ColumnName("updated_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("name"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
+				{Name: sqlschema.ColumnName("display_name"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
 				{Name: sqlschema.ColumnName("type"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
 				{Name: sqlschema.ColumnName("data"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
 				{Name: sqlschema.ColumnName("org_id"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
+				{Name: sqlschema.ColumnName("name"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
+				{Name: sqlschema.ColumnName("spec"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
 			},
 			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("id")}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
@@ -266,8 +265,8 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 			Name: "cloud_integration_service",
 			Columns: []*sqlschema.Column{
 				{Name: sqlschema.ColumnName("id"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
-				{Name: sqlschema.ColumnName("created_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("updated_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: true, Default: ""},
+				{Name: sqlschema.ColumnName("created_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: false, Default: ""},
+				{Name: sqlschema.ColumnName("updated_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: false, Default: ""},
 				{Name: sqlschema.ColumnName("type"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
 				{Name: sqlschema.ColumnName("config"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
 				{Name: sqlschema.ColumnName("cloud_integration_id"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
@@ -306,6 +305,7 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 				{Name: sqlschema.ColumnName("description"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
 				{Name: sqlschema.ColumnName("schedule"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
 				{Name: sqlschema.ColumnName("org_id"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
+				{Name: sqlschema.ColumnName("scope"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
 			},
 			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("id")}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
@@ -331,11 +331,9 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 				{Name: sqlschema.ColumnName("id"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
 				{Name: sqlschema.ColumnName("org_id"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
 				{Name: sqlschema.ColumnName("filter"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
-				{Name: sqlschema.ColumnName("signal"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
+				{Name: sqlschema.ColumnName("source"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
 				{Name: sqlschema.ColumnName("created_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: true, Default: ""},
 				{Name: sqlschema.ColumnName("updated_at"), DataType: sqlschema.DataTypeTimestamp, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("created_by"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
-				{Name: sqlschema.ColumnName("updated_by"), DataType: sqlschema.DataTypeText, Nullable: true, Default: ""},
 			},
 			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("id")}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
@@ -433,6 +431,8 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 				{Name: sqlschema.ColumnName("data"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
 				{Name: sqlschema.ColumnName("locked"), DataType: sqlschema.DataTypeBoolean, Nullable: false, Default: "false"},
 				{Name: sqlschema.ColumnName("org_id"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
+				{Name: sqlschema.ColumnName("source"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
+				{Name: sqlschema.ColumnName("name"), DataType: sqlschema.DataTypeText, Nullable: false, Default: ""},
 			},
 			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("id")}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
@@ -575,6 +575,7 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 				{Name: "description", DataType: sqlschema.DataTypeText, Nullable: true},
 				{Name: "type", DataType: sqlschema.DataTypeText, Nullable: false},
 				{Name: "org_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "transaction_groups", DataType: sqlschema.DataTypeText, Nullable: true},
 			},
 			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
@@ -663,6 +664,8 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
 				{Name: "created_by", DataType: sqlschema.DataTypeText, Nullable: false},
 				{Name: "updated_by", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "origin", DataType: sqlschema.DataTypeText, Nullable: false, Default: "'user'"},
+				{Name: "version", DataType: sqlschema.DataTypeBigInt, Nullable: false, Default: "0"},
 			},
 			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
@@ -682,6 +685,7 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
 				{Name: "created_by", DataType: sqlschema.DataTypeText, Nullable: false},
 				{Name: "updated_by", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "origin", DataType: sqlschema.DataTypeText, Nullable: false, Default: "'user'"},
 			},
 			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
@@ -712,10 +716,108 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 				{Name: "resource_id", DataType: sqlschema.DataTypeText, Nullable: false},
 				{Name: "tag_id", DataType: sqlschema.DataTypeText, Nullable: false},
 				{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "rank", DataType: sqlschema.DataTypeInteger, Nullable: false},
 			},
 			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
 			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
 				{ReferencingColumnName: sqlschema.ColumnName("tag_id"), ReferencedTableName: sqlschema.TableName("tag"), ReferencedColumnName: sqlschema.ColumnName("id")},
+			},
+		},
+		{
+			Name: "integration_dashboard",
+			Columns: []*sqlschema.Column{
+				{Name: "id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "dashboard_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "provider", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "slug", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+			},
+			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
+			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
+				{ReferencingColumnName: sqlschema.ColumnName("dashboard_id"), ReferencedTableName: sqlschema.TableName("dashboard"), ReferencedColumnName: sqlschema.ColumnName("id")},
+			},
+		},
+		{
+			Name: "user_dashboard_preference",
+			Columns: []*sqlschema.Column{
+				{Name: "id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "user_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "dashboard_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "is_pinned", DataType: sqlschema.DataTypeBoolean, Nullable: false, Default: "false"},
+				{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+			},
+			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
+			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
+				{ReferencingColumnName: sqlschema.ColumnName("user_id"), ReferencedTableName: sqlschema.TableName("users"), ReferencedColumnName: sqlschema.ColumnName("id")},
+				{ReferencingColumnName: sqlschema.ColumnName("dashboard_id"), ReferencedTableName: sqlschema.TableName("dashboard"), ReferencedColumnName: sqlschema.ColumnName("id")},
+			},
+		},
+		{
+			Name: "dashboard_view",
+			Columns: []*sqlschema.Column{
+				{Name: "id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "name", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "data", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "org_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+			},
+			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
+			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
+				{ReferencingColumnName: sqlschema.ColumnName("org_id"), ReferencedTableName: sqlschema.TableName("organizations"), ReferencedColumnName: sqlschema.ColumnName("id")},
+			},
+		},
+		{
+			Name: "metric_reduction_rule",
+			Columns: []*sqlschema.Column{
+				{Name: "id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "org_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "metric_name", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "match_type", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "labels", DataType: sqlschema.DataTypeText, Nullable: false, Default: "'[]'"},
+				{Name: "effective_from", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "created_by", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "updated_by", DataType: sqlschema.DataTypeText, Nullable: false},
+			},
+			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
+			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
+				{ReferencingColumnName: sqlschema.ColumnName("org_id"), ReferencedTableName: sqlschema.TableName("organizations"), ReferencedColumnName: sqlschema.ColumnName("id")},
+			},
+		},
+		{
+			Name: "system_dashboard",
+			Columns: []*sqlschema.Column{
+				{Name: "id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "org_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "dashboard_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "name", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "version", DataType: sqlschema.DataTypeBigInt, Nullable: false},
+				{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+			},
+			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
+			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
+				{ReferencingColumnName: sqlschema.ColumnName("org_id"), ReferencedTableName: sqlschema.TableName("organizations"), ReferencedColumnName: sqlschema.ColumnName("id")},
+				{ReferencingColumnName: sqlschema.ColumnName("dashboard_id"), ReferencedTableName: sqlschema.TableName("dashboard"), ReferencedColumnName: sqlschema.ColumnName("id")},
+			},
+		},
+		{
+			Name: "rule_view",
+			Columns: []*sqlschema.Column{
+				{Name: "id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "name", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "data", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "org_id", DataType: sqlschema.DataTypeText, Nullable: false},
+				{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+				{Name: "updated_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
+			},
+			PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"id"}},
+			ForeignKeyConstraints: []*sqlschema.ForeignKeyConstraint{
+				{ReferencingColumnName: sqlschema.ColumnName("org_id"), ReferencedTableName: sqlschema.TableName("organizations"), ReferencedColumnName: sqlschema.ColumnName("id")},
 			},
 		},
 	}
@@ -782,11 +884,11 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 					{Name: "user_object_type", DataType: sqlschema.DataTypeText, Nullable: false},
 					{Name: "user_object_id", DataType: sqlschema.DataTypeText, Nullable: false},
 					{Name: "user_relation", DataType: sqlschema.DataTypeText, Nullable: false},
-					{Name: "operation", DataType: sqlschema.DataTypeText, Nullable: false},
+					{Name: "condition_name", DataType: sqlschema.DataTypeText, Nullable: true},
+					{Name: "condition_context", DataType: sqlschema.DataTypeBytea, Nullable: true},
+					{Name: "operation", DataType: sqlschema.DataTypeInteger, Nullable: false},
 					{Name: "ulid", DataType: sqlschema.DataTypeText, Nullable: false},
 					{Name: "inserted_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
-					{Name: "condition_name", DataType: sqlschema.DataTypeText, Nullable: true},
-					{Name: "condition_context", DataType: sqlschema.DataTypeText, Nullable: true},
 				},
 				PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"store", "ulid", "object_type"}},
 			},
@@ -840,11 +942,11 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 					{Name: "object_id", DataType: sqlschema.DataTypeText, Nullable: false},
 					{Name: "relation", DataType: sqlschema.DataTypeText, Nullable: false},
 					{Name: "_user", DataType: sqlschema.DataTypeText, Nullable: false},
-					{Name: "operation", DataType: sqlschema.DataTypeText, Nullable: false},
+					{Name: "condition_name", DataType: sqlschema.DataTypeText, Nullable: true},
+					{Name: "condition_context", DataType: sqlschema.DataTypeBytea, Nullable: true},
+					{Name: "operation", DataType: sqlschema.DataTypeInteger, Nullable: false},
 					{Name: "ulid", DataType: sqlschema.DataTypeText, Nullable: false},
 					{Name: "inserted_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
-					{Name: "condition_name", DataType: sqlschema.DataTypeBytea, Nullable: true},
-					{Name: "condition_context", DataType: sqlschema.DataTypeText, Nullable: true},
 				},
 				PrimaryKeyConstraint: &sqlschema.PrimaryKeyConstraint{ColumnNames: []sqlschema.ColumnName{"store", "ulid", "object_type"}},
 			},
@@ -902,11 +1004,11 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 		},
 		&sqlschema.UniqueIndex{
 			TableName:   sqlschema.TableName("cloud_integration_service"),
-			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("type"), sqlschema.ColumnName("cloud_integration_id")},
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("cloud_integration_id"), sqlschema.ColumnName("type")},
 		},
 		&sqlschema.UniqueIndex{
 			TableName:   sqlschema.TableName("quick_filter"),
-			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("org_id"), sqlschema.ColumnName("signal")},
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("org_id"), sqlschema.ColumnName("source")},
 		},
 		&sqlschema.UniqueIndex{
 			TableName:   sqlschema.TableName("factor_password"),
@@ -1012,6 +1114,42 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("account_id"), sqlschema.ColumnName("provider"), sqlschema.ColumnName("org_id")},
 			Where:       "removed_at IS NULL",
 		},
+		&sqlschema.UniqueIndex{
+			TableName:   sqlschema.TableName("dashboard"),
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("org_id"), sqlschema.ColumnName("name")},
+		},
+		&sqlschema.UniqueIndex{
+			TableName:   sqlschema.TableName("integration_dashboard"),
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("dashboard_id")},
+		},
+		&sqlschema.UniqueIndex{
+			TableName:   sqlschema.TableName("user_dashboard_preference"),
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("user_id"), sqlschema.ColumnName("dashboard_id")},
+		},
+		&sqlschema.UniqueIndex{
+			TableName:   sqlschema.TableName("metric_reduction_rule"),
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("org_id"), sqlschema.ColumnName("metric_name")},
+		},
+		&sqlschema.UniqueIndexWithExpressions{
+			TableName:   sqlschema.TableName("tag"),
+			Expressions: []string{"org_id", "kind", "LOWER(key)", "LOWER(value)"},
+		},
+		&sqlschema.UniqueIndex{
+			TableName:   sqlschema.TableName("saved_view"),
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("org_id"), sqlschema.ColumnName("name")},
+		},
+		&sqlschema.UniqueIndex{
+			TableName:   sqlschema.TableName("system_dashboard"),
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("org_id"), sqlschema.ColumnName("name")},
+		},
+		&sqlschema.UniqueIndex{
+			TableName:   sqlschema.TableName("system_dashboard"),
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("dashboard_id")},
+		},
+		&sqlschema.UniqueIndex{
+			TableName:   sqlschema.TableName("notification_channel"),
+			ColumnNames: []sqlschema.ColumnName{sqlschema.ColumnName("org_id"), sqlschema.ColumnName("name")},
+		},
 	}
 
 	if err := migration.sqlschema.ToggleFKEnforcement(ctx, db, false); err != nil {
@@ -1071,6 +1209,10 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 		if _, err := tx.ExecContext(ctx, string(sql)); err != nil {
 			return err
 		}
+	}
+
+	if _, err := tx.NewCreateIndex().Table("rule_view").Column("org_id").Index("idx_rule_view_org_id").IfNotExists().Exec(ctx); err != nil {
+		return err
 	}
 
 	if err := tx.Commit(); err != nil {
