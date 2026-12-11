@@ -75,7 +75,7 @@ test.describe('onboarding questionnaire', () => {
 			'Select the observability tool you use',
 		);
 		await q.pickTool('DataDog');
-		await q.expectDisabledBecause(q.next(), 'Select your migration timeline');
+		await q.expectDisabledBecause(q.next(), 'Select your timeline');
 		await q.pickTimeline('Just exploring');
 		await q.expectDisabledBecause(
 			q.next(),
@@ -119,7 +119,11 @@ test.describe('onboarding questionnaire', () => {
 		const { questionnaire: q } = onboarding;
 		await onboarding.visit(ONBOARDING_PATH);
 
-		await q.answerOrg({ tool: 'None/Starting fresh', usesOtel: false });
+		await q.answerOrg({
+			tool: 'None/Starting fresh',
+			timeline: 'Just exploring',
+			usesOtel: false,
+		});
 		await q.next().click();
 		await q.answerSignoz({
 			discovery: DISCOVERY,
@@ -145,7 +149,11 @@ test.describe('onboarding questionnaire', () => {
 
 		try {
 			await onboarding.visit(ONBOARDING_PATH);
-			await q.answerOrg({ tool: 'None/Starting fresh', usesOtel: true });
+			await q.answerOrg({
+				tool: 'None/Starting fresh',
+				timeline: 'Just exploring',
+				usesOtel: true,
+			});
 			await q.next().click();
 			await q.answerSignoz({
 				discovery: DISCOVERY,

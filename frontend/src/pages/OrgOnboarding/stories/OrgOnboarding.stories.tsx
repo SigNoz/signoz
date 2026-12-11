@@ -1,75 +1,18 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { userEvent, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import OrgOnboarding from '../OrgOnboarding';
+import { orgOnboardingMocks } from './OrgOnboarding.stories.mocks';
 import {
-	orgOnboardingMocks,
-	QUESTIONNAIRE_PAGES,
-	type QuestionnairePage,
-} from './OrgOnboarding.stories.mocks';
+	answeredAboutSigNoz,
+	answeredAboutYourOrgAsSelfHosted,
+	answeredAboutYourOrg,
+	walkToPage,
+} from './__story_mockdata__/orgOnboarding.play';
 
 type OrgOnboardingArgs = PageStoryArgs<typeof orgOnboardingMocks>;
-
-type Canvas = ReturnType<typeof within>;
-
-/** The provider tree mounts before the first question paints. */
-const untilRendered = { timeout: 15_000 };
-
-const clickNext = async (canvas: Canvas): Promise<void> => {
-	await userEvent.click(canvas.getByRole('button', { name: /next/i }));
-};
-
-/** Starting fresh with no OpenTelemetry: the shortest answer Next accepts. */
-const answerAboutYourOrg = async (canvas: Canvas): Promise<void> => {
-	await userEvent.click(
-		await canvas.findByRole(
-			'radio',
-			{ name: 'None/Starting fresh' },
-			untilRendered,
-		),
-	);
-	await userEvent.click(canvas.getByRole('radio', { name: 'No' }));
-	await clickNext(canvas);
-};
-
-const answerAboutSignoz = async (canvas: Canvas): Promise<void> => {
-	await userEvent.type(
-		await canvas.findByRole('textbox', undefined, untilRendered),
-		'A colleague mentioned it',
-	);
-	await userEvent.click(
-		canvas.getByRole('checkbox', { name: 'Lowering observability costs' }),
-	);
-	await clickNext(canvas);
-};
-
-/** Next stays disabled until a slider moves; doing it later sends the same zeroes. */
-const answerYourScale = async (canvas: Canvas): Promise<void> => {
-	await userEvent.click(
-		await canvas.findByRole('button', { name: /do this later/i }, untilRendered),
-	);
-	// The next page is set from the profile mutation's result, not from the click.
-	await canvas.findByText('Invite your team', undefined, untilRendered);
-};
-
-const ANSWER_PAGE = [answerAboutYourOrg, answerAboutSignoz, answerYourScale];
-
-const advanceToQuestionnairePage = async (
-	canvasElement: HTMLElement,
-	page: QuestionnairePage,
-): Promise<void> => {
-	const canvas = within(canvasElement);
-	const answers = ANSWER_PAGE.slice(0, QUESTIONNAIRE_PAGES.indexOf(page));
-
-	// Sequential: each answer is what renders the page the next one reads.
-	await answers.reduce(
-		(walked, answer) => walked.then(() => answer(canvas)),
-		Promise.resolve(),
-	);
-};
 
 const pageStory = storyMocks(orgOnboardingMocks, { layout: 'app' });
 
@@ -82,16 +25,7 @@ const meta = {
 	title: 'Pages/Onboarding/Questionnaire',
 	tags: ['play'],
 	component: OrgOnboarding,
-	/**
-	 * Destructuring `mount` is what makes the page control a control: Storybook
-	 * re-runs a play function on an arg change only for a story that asks to be
-	 * remounted, and otherwise re-renders the one it already walked.
-	 */
-	play: async ({ mount, args, canvasElement }): Promise<void> => {
-		await mount();
-
-		await advanceToQuestionnairePage(canvasElement, args.page);
-	},
+	play: walkToPage,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
 } satisfies Meta<OrgOnboardingArgs>;
@@ -103,9 +37,27 @@ type Story = StoryObj<OrgOnboardingArgs>;
 /** The first thing a new organisation sees, before any data is sent. */
 export const Default: Story = {};
 
+/** The first page with its answers filled in: Others with a typed tool, a timeline and OpenTelemetry. */
+export const AboutYourOrgAnswered: Story = {
+	args: { page: 'about-your-org' },
+	play: answeredAboutYourOrg,
+};
+
+/** The first page for a self-hosted SigNoz user: the timeline asks about moving to Cloud and OpenTelemetry is not asked. */
+export const AboutYourOrgSelfHostedUser: Story = {
+	args: { page: 'about-your-org' },
+	play: answeredAboutYourOrgAsSelfHosted,
+};
+
 /** Why the workspace is here: how they found SigNoz, and what they came for. */
 export const AboutSigNoz: Story = {
 	args: { page: 'about-signoz' },
+};
+
+/** The workspace page with its answers filled in, including the Others reason. */
+export const AboutSigNozAnswered: Story = {
+	args: { page: 'about-signoz' },
+	play: answeredAboutSigNoz,
 };
 
 /** The scale the workspace expects, which is what sizes the plan they are offered. */
