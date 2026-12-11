@@ -2,7 +2,6 @@ package cumulative
 
 import (
 	"fmt"
-	"os"
 
 	"github.com/SigNoz/signoz/pkg/query-service/app/metrics/v4/helpers"
 	"github.com/SigNoz/signoz/pkg/query-service/constants"
@@ -155,25 +154,33 @@ func prepareTimeAggregationSubQuery(start, end, step int64, mq *v3.BuilderQuery)
 	case v3.TimeAggregationAnyLast:
 		subQuery = fmt.Sprintf(queryTmpl, selectLabelsAny, step, op, timeSeriesSubQuery)
 	case v3.TimeAggregationRate:
-		innerSubQuery := fmt.Sprintf(queryTmpl, selectLabelsAny, step, op, timeSeriesSubQuery)
-		rateExp := rateWithoutNegative
-		if _, ok := os.LookupEnv("EXPERIMENTAL_RATE_WITHOUT_NEGATIVE"); ok {
-			rateExp = fmt.Sprintf(experimentalRateWithoutNegative, start, start)
-		}
-		rateQueryTmpl :=
-			"SELECT %s ts, " + rateExp +
-				" as per_series_value FROM (%s) WINDOW rate_window as (PARTITION BY fingerprint ORDER BY fingerprint, ts)"
-		subQuery = fmt.Sprintf(rateQueryTmpl, selectLabels, innerSubQuery)
+		// Compute sample-to-sample deltas before bucketing so counter resets
+		// inside a longer sampling interval still preserve post-reset increments.
+		rawSamplesSubQuery := fmt.Sprintf(
+			"SELECT fingerprint, %s toStartOfInterval(toDateTime(intDiv(unix_milli, 1000)), INTERVAL %d SECOND) as ts,"+
+				" If(value - lagInFrame(value, 1, value) OVER (PARTITION BY fingerprint ORDER BY unix_milli) < 0,"+
+				" value,"+
+				" value - lagInFrame(value, 1, value) OVER (PARTITION BY fingerprint ORDER BY unix_milli)) as sample_delta"+
+				" FROM %s.%s INNER JOIN (%s) as filtered_time_series USING fingerprint WHERE %s",
+			selectLabels, step, constants.SIGNOZ_METRIC_DBNAME, tableName, timeSeriesSubQuery, samplesTableFilter,
+		)
+		subQuery = fmt.Sprintf(
+			"SELECT %s ts, sum(sample_delta) / %d as per_series_value FROM (%s) GROUP BY fingerprint, ts ORDER BY fingerprint, ts",
+			selectLabelsAny, step, rawSamplesSubQuery,
+		)
 	case v3.TimeAggregationIncrease:
-		innerSubQuery := fmt.Sprintf(queryTmpl, selectLabelsAny, step, op, timeSeriesSubQuery)
-		increaseExp := increaseWithoutNegative
-		if _, ok := os.LookupEnv("EXPERIMENTAL_INCREASE_WITHOUT_NEGATIVE"); ok {
-			increaseExp = fmt.Sprintf(experimentalIncreaseWithoutNegative, start, start)
-		}
-		rateQueryTmpl :=
-			"SELECT %s ts, " + increaseExp +
-				" as per_series_value FROM (%s) WINDOW rate_window as (PARTITION BY fingerprint ORDER BY fingerprint, ts)"
-		subQuery = fmt.Sprintf(rateQueryTmpl, selectLabels, innerSubQuery)
+		rawSamplesSubQuery := fmt.Sprintf(
+			"SELECT fingerprint, %s toStartOfInterval(toDateTime(intDiv(unix_milli, 1000)), INTERVAL %d SECOND) as ts,"+
+				" If(value - lagInFrame(value, 1, value) OVER (PARTITION BY fingerprint ORDER BY unix_milli) < 0,"+
+				" value,"+
+				" value - lagInFrame(value, 1, value) OVER (PARTITION BY fingerprint ORDER BY unix_milli)) as sample_delta"+
+				" FROM %s.%s INNER JOIN (%s) as filtered_time_series USING fingerprint WHERE %s",
+			selectLabels, step, constants.SIGNOZ_METRIC_DBNAME, tableName, timeSeriesSubQuery, samplesTableFilter,
+		)
+		subQuery = fmt.Sprintf(
+			"SELECT %s ts, sum(sample_delta) as per_series_value FROM (%s) GROUP BY fingerprint, ts ORDER BY fingerprint, ts",
+			selectLabelsAny, rawSamplesSubQuery,
+		)
 	}
 	return subQuery, nil
 }
