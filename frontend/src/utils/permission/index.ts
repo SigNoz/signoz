@@ -22,7 +22,7 @@ export type ComponentTypes =
 /**
  * @deprecated Before adding a new value here, check if what you want to add permission is supported by authz.
  * If so, read AuthZ Guidelines on how to add permission check via AuthZ.
- * If not, you can keep adding to this record.
+ * If not, register the resource in authz first; never add new entries here.
  */
 export const componentPermission: Record<ComponentTypes, ROLES[]> = {
 	create_new_dashboards: ['ADMIN', 'EDITOR'],
