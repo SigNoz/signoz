@@ -1,12 +1,17 @@
-import { useQueries } from 'react-query';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
+import { DeploymentHostListPermission } from 'lib/authz/hooks/useAuthZ/permissions/deployment-host.permissions';
+import {
+	setupAuthzAdmin,
+	setupAuthzDeny,
+} from 'lib/authz/utils/authz-test-utils';
+import { server } from 'mocks-server/server';
 import { render, screen, within } from 'tests/test-utils';
 
+import { useRetentionQueries } from '../RetentionControls/useRetentionQueries';
 import GeneralSettings from '../GeneralSettings';
 
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
-	useQueries: jest.fn(),
+jest.mock('../RetentionControls/useRetentionQueries', () => ({
+	useRetentionQueries: jest.fn(),
 }));
 
 jest.mock('hooks/useGetTenantLicense', () => ({
@@ -33,6 +38,14 @@ const baseQueryResult = {
 	refetch: jest.fn(),
 };
 
+const mockRetentionQueries = (
+	overrides: Partial<typeof baseQueryResult>[] = [{}, {}, {}, {}],
+): void => {
+	(useRetentionQueries as jest.Mock).mockReturnValue(
+		overrides.map((override) => ({ ...baseQueryResult, ...override })),
+	);
+};
+
 const mockTenantLicense = (isCloudUser: boolean): void => {
 	jest.mocked(useGetTenantLicense).mockReturnValue({
 		isCloudUser,
@@ -50,21 +63,33 @@ const renderGeneralSettings = (): void => {
 
 describe('GeneralSettings', () => {
 	beforeEach(() => {
-		(useQueries as jest.Mock).mockReturnValue([
-			{ ...baseQueryResult },
-			{ ...baseQueryResult },
-			{ ...baseQueryResult },
-			{ ...baseQueryResult },
-		]);
+		server.use(setupAuthzAdmin());
+		mockRetentionQueries();
 	});
 
-	it('renders the custom domain card and email us card for a cloud admin', () => {
+	it('renders the custom domain card and email us card for a cloud user with deployment-host list', async () => {
 		mockTenantLicense(true);
 
 		renderGeneralSettings();
 
-		expect(screen.getByTestId('custom-domain-settings')).toBeInTheDocument();
+		await expect(
+			screen.findByTestId('custom-domain-settings'),
+		).resolves.toBeInTheDocument();
 		expect(screen.getByTestId('email-us-card')).toBeInTheDocument();
+	});
+
+	it('shows the denial notice instead of the custom domain card without deployment-host list', async () => {
+		mockTenantLicense(true);
+		server.use(setupAuthzDeny(DeploymentHostListPermission));
+
+		renderGeneralSettings();
+
+		await expect(
+			screen.findByTestId('permission-denied-callout'),
+		).resolves.toHaveTextContent('deployment-host');
+		expect(
+			screen.queryByTestId('custom-domain-settings'),
+		).not.toBeInTheDocument();
 	});
 
 	it('renders neither the custom domain card nor email us card for a non-cloud user', () => {
@@ -78,18 +103,13 @@ describe('GeneralSettings', () => {
 		expect(screen.queryByTestId('email-us-card')).not.toBeInTheDocument();
 	});
 
-	it('keeps the rest of the page when the retention queries fail', () => {
+	it('keeps the rest of the page when the retention queries fail', async () => {
 		mockTenantLicense(true);
-		(useQueries as jest.Mock).mockReturnValue([
-			{ ...baseQueryResult, isLoading: false },
-			{ ...baseQueryResult, isLoading: false },
-			{
-				...baseQueryResult,
-				isLoading: false,
-				isError: true,
-				error: new Error('forbidden'),
-			},
-			{ ...baseQueryResult, isLoading: false },
+		mockRetentionQueries([
+			{ isLoading: false },
+			{ isLoading: false },
+			{ isLoading: false, isError: true },
+			{ isLoading: false },
 		]);
 
 		renderGeneralSettings();
@@ -99,7 +119,9 @@ describe('GeneralSettings', () => {
 				'retention-controls-error',
 			),
 		).toHaveTextContent('something_went_wrong');
-		expect(screen.getByTestId('custom-domain-settings')).toBeInTheDocument();
+		await expect(
+			screen.findByTestId('custom-domain-settings'),
+		).resolves.toBeInTheDocument();
 		expect(screen.getByTestId('email-us-card')).toBeInTheDocument();
 	});
 });

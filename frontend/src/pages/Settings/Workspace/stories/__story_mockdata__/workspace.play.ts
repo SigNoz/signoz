@@ -5,7 +5,10 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { isCloudShell, shellLicense } from '@/storybook/globals/appShellMocks';
+
 import {
+	canEditDomain,
 	offersAddCard,
 	offersContactSupport,
 	showsDomainCard,
@@ -19,6 +22,21 @@ interface PlayContext {
 }
 
 const untilLoaded = { timeout: 10000 };
+
+const findDenialFor = async (
+	canvasElement: HTMLElement,
+	kind: string,
+): Promise<void> => {
+	await waitFor(
+		() =>
+			expect(
+				within(canvasElement)
+					.getAllByTestId('permission-denied-callout')
+					.some((callout) => callout.textContent?.includes(kind)),
+			).toBe(true),
+		untilLoaded,
+	);
+};
 
 const submitNewSubdomain = async (
 	canvasElement: HTMLElement,
@@ -59,7 +77,7 @@ export const updateCustomDomain = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	if (!showsDomainCard(args)) {
+	if (!canEditDomain(args)) {
 		return;
 	}
 	await submitNewSubdomain(canvasElement);
@@ -91,7 +109,7 @@ export const openAddCreditCardFromConflict = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	if (!showsDomainCard(args)) {
+	if (!canEditDomain(args)) {
 		return;
 	}
 
@@ -113,4 +131,51 @@ export const openAddCreditCardFromConflict = async ({
 			untilLoaded,
 		);
 	}
+};
+
+export const checkDomainAccess = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!isCloudShell(args) || args.authzState !== 'loaded') {
+		return;
+	}
+	const canvas = within(canvasElement);
+
+	if (!showsDomainCard(args)) {
+		await findDenialFor(canvasElement, 'deployment-host');
+		await expect(canvas.queryByTestId('custom-domain-edit-button')).toBeNull();
+		return;
+	}
+
+	const edit = await canvas.findByTestId(
+		'custom-domain-edit-button',
+		undefined,
+		untilLoaded,
+	);
+	await waitFor(
+		() =>
+			canEditDomain(args)
+				? expect(edit).not.toHaveAttribute('aria-disabled', 'true')
+				: expect(edit).toHaveAttribute('aria-disabled', 'true'),
+		untilLoaded,
+	);
+};
+
+export const checkLicenseAccess = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!shellLicense(args) || args.authzState !== 'loaded') {
+		return;
+	}
+	const canvas = within(canvasElement);
+
+	if (showsLicenseKey(args)) {
+		await canvas.findByTestId('license-key-row-copy-btn', undefined, untilLoaded);
+		return;
+	}
+
+	await findDenialFor(canvasElement, 'license');
+	await expect(canvas.queryByTestId('license-key-row-copy-btn')).toBeNull();
 };
