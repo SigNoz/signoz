@@ -12,7 +12,7 @@ const OPTIONS = [
 	{ kind: 'signoz/BarChartPanel', displayName: 'Bar Chart' },
 	{ kind: 'signoz/AreaChartPanel', displayName: 'Area' },
 	{ kind: 'signoz/PieChartPanel', displayName: 'Pie Chart' },
-	{ kind: 'signoz/HistogramPanel', displayName: 'Histogram' },
+	{ kind: 'signoz/HistogramPanel', displayName: 'Histogram', isRetired: true },
 	{ kind: 'signoz/ListPanel', displayName: 'List' },
 	{ kind: 'signoz/TextPanel', displayName: 'Text' },
 ].map((option) => ({ ...option, icon: (): null => null }));
@@ -108,6 +108,22 @@ describe('PanelTypeSwitcher', () => {
 		await user.click(screen.getByTestId('panel-type-signoz/TimeSeriesPanel'));
 
 		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it('does not offer a retired type to a panel of another type', async () => {
+		await renderSwitcher();
+
+		expect(
+			screen.queryByTestId('panel-type-signoz/HistogramPanel'),
+		).not.toBeInTheDocument();
+	});
+
+	it('keeps a retired type on offer to a panel already of it', async () => {
+		await renderSwitcher({ panelKind: 'signoz/HistogramPanel' });
+
+		expect(
+			screen.getByTestId('panel-type-signoz/HistogramPanel'),
+		).toBeInTheDocument();
 	});
 
 	it('disables types whose supported signals exclude the current signal', async () => {

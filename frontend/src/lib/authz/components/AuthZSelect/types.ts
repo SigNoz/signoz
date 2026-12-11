@@ -1,15 +1,11 @@
 import type { SelectProps } from 'antd';
+import type { LinkAccess } from 'lib/authz/hooks/useLinkPickerAccess/types';
 
-export interface AuthZSelectOption {
+export type AuthZSelectOption = LinkAccess & {
 	value: string;
 	label: string;
-	disabled: boolean;
-	/** Why it is disabled: a denial, or that the check is still running. */
-	reason?: string;
-	/** `reason` is a denial, shown on the red tooltip. */
-	denied: boolean;
 	testId: string;
-}
+};
 
 export type AuthZSelectProps = Omit<
 	SelectProps<string[]>,

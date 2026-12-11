@@ -10,7 +10,7 @@ void i18n.init({ lng: 'en', initImmediate: false, resources: {} });
 const { t } = i18n;
 
 const routeKeys = (role: ROLES, isWorkspaceBlocked: boolean): string[] =>
-	getRoutes(role, false, isWorkspaceBlocked, true, false, t).map(
+	getRoutes(role, false, isWorkspaceBlocked, true, false, false, t).map(
 		(route) => route.key,
 	);
 
@@ -46,6 +46,7 @@ const ingestionComponents = (
 		false,
 		isCloudUser,
 		isEnterpriseSelfHostedUser,
+		false,
 		t,
 	)
 		.filter((route) => route.key === ROUTES.INGESTION_SETTINGS)

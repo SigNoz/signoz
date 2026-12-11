@@ -162,6 +162,26 @@ describe('SENTRY_IGNORE_ERRORS', () => {
 			),
 		).toBe(true);
 	});
+
+	it.each([
+		"TypeError: Cannot read properties of undefined (reading 'styleIDMap')",
+		'TypeError: can\'t access property "styleIDMap", e is undefined',
+		"TypeError: undefined is not an object (evaluating 'e.styleIDMap')",
+	])('ignores the bundled rrweb stylesheet mirror crash: %s', (message) => {
+		expect(SENTRY_IGNORE_ERRORS.some((pattern) => pattern.test(message))).toBe(
+			true,
+		);
+	});
+
+	it('ignores Safari loading a stale chunk served as index.html', () => {
+		expect(
+			SENTRY_IGNORE_ERRORS.some((pattern) =>
+				pattern.test(
+					"TypeError: 'text/html' is not a valid JavaScript MIME type for module script 'https://example.us.signoz.cloud/assets/AIAssistantModal-cna5ncpr.js'.",
+				),
+			),
+		).toBe(true);
+	});
 });
 
 describe('isExpectedRequestFailure', () => {

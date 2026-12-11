@@ -55,6 +55,17 @@ func NewGettableFlamegraphTrace(spans [][]*FlamegraphSpan, start, end time.Time,
 	}
 }
 
+func NewFlamegraphSpanFromMinimal(span MinimalSpan) *FlamegraphSpan {
+	return &FlamegraphSpan{
+		SpanID:       span.SpanID,
+		ParentSpanID: span.ParentSpanID,
+		Timestamp:    uint64(span.StartTime.UnixNano()),
+		DurationNano: span.DurationNano,
+		HasError:     span.HasError,
+		Children:     make([]*FlamegraphSpan, 0),
+	}
+}
+
 func NewFlamegraphSpanFromStorable(s *StorableSpan, level int64, selectFields []telemetrytypes.TelemetryFieldKey) *FlamegraphSpan {
 	span := &FlamegraphSpan{
 		SpanID:       s.SpanID,
@@ -73,11 +84,12 @@ func NewFlamegraphSpanFromStorable(s *StorableSpan, level int64, selectFields []
 		return span
 	}
 	var attributes map[string]any
+	resource := s.Resource()
 	var scopeFields []string
 	for _, field := range selectFields {
 		switch field.FieldContext {
 		case telemetrytypes.FieldContextResource:
-			if v, ok := s.ResourcesString[field.Name]; ok && v != "" {
+			if v, ok := resource[field.Name]; ok && v != "" {
 				span.Resource[field.Name] = v
 			}
 		case telemetrytypes.FieldContextAttribute:

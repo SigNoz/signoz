@@ -154,6 +154,11 @@ export default {
 				],
 			},
 			{
+				kind: 'audit-logs',
+				type: 'telemetryresource',
+				allowedVerbs: ['read'],
+			},
+			{
 				kind: 'logs',
 				type: 'telemetryresource',
 				allowedVerbs: ['read'],

@@ -9,6 +9,7 @@ import {
 	Querybuildertypesv5QueryEnvelopeFormulaDTOType,
 	Querybuildertypesv5RequestTypeDTO,
 	type QueryRangeV5200,
+	type Querybuildertypesv5DistributionDTO,
 	type Querybuildertypesv5ColumnDescriptorDTO,
 	type Querybuildertypesv5QueryRangeRequestDTO,
 	type Querybuildertypesv5TimeSeriesDTO,
@@ -17,6 +18,7 @@ import type { Warning } from 'types/api';
 import type {
 	ColumnDescriptor,
 	MetricRangePayloadV5,
+	RawRow,
 	RequestType,
 	TimeSeries,
 	TimeSeriesValue,
@@ -122,6 +124,47 @@ export const queryRangeV5ScalarTableResponse = ({
 	};
 };
 
+export interface ScalarQueryResult {
+	queryName: string;
+	/** Group-by columns, in the order each row carries their values. */
+	groupBy?: string[];
+	/** Aggregation columns after the group columns, in the query's order. */
+	aggregations: number;
+	rows: unknown[][];
+}
+
+/**
+ * A scalar answer with one result per query, each keyed by its `queryName`, the
+ * way the backend answers a request that holds several queries.
+ */
+export const queryRangeV5ScalarResultsResponse = (
+	results: ScalarQueryResult[],
+): QueryRangeV5200 => ({
+	status: 'success',
+	data: {
+		type: Querybuildertypesv5RequestTypeDTO.scalar,
+		data: {
+			results: results.map(({ queryName, groupBy = [], aggregations, rows }) => ({
+				queryName,
+				columns: [
+					...groupBy.map((name) => ({
+						name,
+						queryName,
+						columnType: Querybuildertypesv5ColumnTypeDTO.group,
+					})),
+					...Array.from({ length: aggregations }, (_unused, aggregationIndex) => ({
+						name: `__result_${aggregationIndex}`,
+						queryName,
+						aggregationIndex,
+						columnType: Querybuildertypesv5ColumnTypeDTO.aggregation,
+					})),
+				],
+				data: rows,
+			})),
+		},
+	},
+});
+
 export const queryRangeV5EmptyResponse = (
 	queryName = 'A',
 ): MetricRangePayloadV5 => ({
@@ -134,7 +177,7 @@ export const queryRangeV5EmptyResponse = (
 	},
 });
 
-export const queryRangeV5RawResponse = <T>(
+export const queryRangeV5RawResponse = <T extends RawRow['data']>(
 	rows: Array<{ timestamp: string; data: T }>,
 	options: ResponseOptions & {
 		hasMore?: boolean;
@@ -322,6 +365,37 @@ export const queryRangeV5HeatmapResponse = ({
 			durationMs: 0,
 			stepIntervals: { [queryName]: stepSeconds },
 		},
+	},
+});
+
+interface DistributionResponseSpec {
+	/** Ascending bucket upper bounds; each distribution carries one count per bound plus the overflow. */
+	buckets: number[];
+	distributions: Querybuildertypesv5DistributionDTO[];
+	queryName?: string;
+	warning?: Warning;
+}
+
+/** A distribution panel's answer: per-group counts summed over the range. */
+export const queryRangeV5DistributionResponse = ({
+	buckets,
+	distributions,
+	queryName = 'A',
+	warning,
+}: DistributionResponseSpec): QueryRangeV5200 => ({
+	status: 'success',
+	data: {
+		warning,
+		type: Querybuildertypesv5RequestTypeDTO.distribution,
+		data: {
+			results: [
+				{
+					queryName,
+					aggregations: [{ index: 0, meta: { buckets }, distributions }],
+				},
+			],
+		},
+		meta: { rowsScanned: 0, bytesScanned: 0, durationMs: 0 },
 	},
 });
 

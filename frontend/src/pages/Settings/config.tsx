@@ -10,6 +10,7 @@ import {
 	Cpu,
 	CreditCard,
 	Keyboard,
+	Plug2,
 	Shield,
 	Sparkles,
 	User,
@@ -21,9 +22,6 @@ const BillingContainer = Loadable(
 	() => import('container/BillingContainer/BillingContainer'),
 );
 const GeneralSettings = Loadable(() => import('container/GeneralSettings'));
-const GeneralSettingsCloud = Loadable(
-	() => import('container/GeneralSettingsCloud'),
-);
 const IngestionSettings = Loadable(
 	() => import('container/IngestionSettings/IngestionSettings'),
 );
@@ -33,6 +31,7 @@ const MultiIngestionSettings = Loadable(
 const MCPServerSettings = Loadable(
 	() => import('container/MCPServerSettings/MCPServerSettings'),
 );
+const AIConnectors = Loadable(() => import('pages/Settings/AIConnectors'));
 const MySettings = Loadable(() => import('container/MySettings'));
 const OrganizationSettings = Loadable(
 	() => import('container/OrganizationSettings'),
@@ -95,19 +94,6 @@ export const multiIngestionSettings = (
 export const generalSettings = (t: TFunction): RouteTabProps['routes'] => [
 	{
 		Component: GeneralSettings,
-		name: (
-			<div className="periscope-tab">
-				<Backpack size={16} /> {t('routes:general').toString()}
-			</div>
-		),
-		route: ROUTES.SETTINGS,
-		key: ROUTES.SETTINGS,
-	},
-];
-
-export const generalSettingsCloud = (t: TFunction): RouteTabProps['routes'] => [
-	{
-		Component: GeneralSettingsCloud,
 		name: (
 			<div className="periscope-tab">
 				<Backpack size={16} /> {t('routes:general').toString()}
@@ -247,5 +233,18 @@ export const mcpServerSettings = (t: TFunction): RouteTabProps['routes'] => [
 		),
 		route: ROUTES.MCP_SERVER,
 		key: ROUTES.MCP_SERVER,
+	},
+];
+
+export const aiConnectorsSettings = (t: TFunction): RouteTabProps['routes'] => [
+	{
+		Component: AIConnectors,
+		name: (
+			<div className="periscope-tab">
+				<Plug2 size={16} /> {t('routes:ai_connectors').toString()}
+			</div>
+		),
+		route: ROUTES.AI_CONNECTORS,
+		key: ROUTES.AI_CONNECTORS,
 	},
 ];

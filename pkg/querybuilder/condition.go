@@ -76,14 +76,18 @@ func Condition(
 	return conds, warnings, nil
 }
 
-// RejectsBodyFunction reports the error a storage without body functions
-// returns for one, before resolution. The fingerprint side of a split skips
+// RejectsBodyFunction reports the error a storage returns for a body function
+// or search() it does not support, before resolution. The fingerprint side of a split skips
 // the term instead, because the main query evaluates it.
 func RejectsBodyFunction(traits qbtypes.Traits, operator qbtypes.FilterOperator) (skip bool, err error) {
-	if !operator.IsFunctionOperator() && operator != qbtypes.FilterOperatorSearch {
+	switch {
+	case operator == qbtypes.FilterOperatorSearch:
+		if traits.SupportsSearchFunction {
+			return false, nil
+		}
+	case !operator.IsFunctionOperator():
 		return false, nil
-	}
-	if traits.SupportsBodyFunctions {
+	case traits.SupportsBodyFunctions:
 		return false, nil
 	}
 	if traits.Split == qbtypes.FingerprintOfSplit {

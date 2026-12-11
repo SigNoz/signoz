@@ -28,6 +28,7 @@ import {
 
 import { isScalarPanelType } from './panelTypes';
 import MetricsAggregateSection from './MerticsAggregateSection/MetricsAggregateSection';
+import { LogsSourceSelect } from './LogsSourceSelect/LogsSourceSelect';
 import { MetricsSelect } from './MetricsSelect/MetricsSelect';
 import QueryAddOns from './QueryAddOns/QueryAddOns';
 import QueryAggregation from './QueryAggregation/QueryAggregation';
@@ -46,6 +47,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 		isMultiQueryAllowed = false,
 		onSignalSourceChange,
 		signalSourceChangeEnabled = false,
+		logsSourceChangeEnabled = false,
 		queriesCount = 1,
 		savePreviousQuery = false,
 		fieldsConfig,
@@ -53,6 +55,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 	}: QueryProps & {
 		onSignalSourceChange: (value: string) => void;
 		signalSourceChangeEnabled: boolean;
+		logsSourceChangeEnabled?: boolean;
 		queriesCount: number;
 		savePreviousQuery: boolean;
 	},
@@ -192,8 +195,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 										!functions.hidden &&
 										(query.dataSource === DataSource.LOGS ||
 											query.dataSource === DataSource.METRICS ||
-											hasQueryFunctions ||
-											false)
+											hasQueryFunctions)
 									}
 									areFunctionsDisabled={functions.disabled}
 									functionsDisabledReason={functions.reason}
@@ -221,7 +223,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 								<div className="qb-search-filter-container">
 									<div className="query-search-container">
 										<QuerySearch
-											key={`query-search-${query.queryName}-${query.dataSource}`}
+											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}`}
 											onChange={handleSearchChange}
 											queryData={query}
 											dataSource={dataSource}
@@ -269,11 +271,17 @@ export const QueryV2 = forwardRef(function QueryV2(
 								</div>
 							)}
 
+							{dataSource === DataSource.LOGS && logsSourceChangeEnabled && (
+								<div className="metrics-container">
+									<LogsSourceSelect query={query} index={index} />
+								</div>
+							)}
+
 							{!showInlineQuerySearch && (
 								<div className="qb-search-filter-container">
 									<div className="query-search-container">
 										<QuerySearch
-											key={`query-search-${query.queryName}-${query.dataSource}`}
+											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}`}
 											onChange={handleSearchChange}
 											queryData={query}
 											dataSource={dataSource}

@@ -31,6 +31,7 @@ function TopContributorsRows({
 				<ConditionalAlertPopover
 					relatedTracesLink={record.relatedTracesLink}
 					relatedLogsLink={record.relatedLogsLink}
+					relatedAuditLogsLink={record.relatedAuditLogsLink}
 					relatedAITracesLink={record.relatedAITracesLink}
 				>
 					<div>
@@ -48,6 +49,7 @@ function TopContributorsRows({
 				<ConditionalAlertPopover
 					relatedTracesLink={record.relatedTracesLink}
 					relatedLogsLink={record.relatedLogsLink}
+					relatedAuditLogsLink={record.relatedAuditLogsLink}
 					relatedAITracesLink={record.relatedAITracesLink}
 				>
 					<div className="top-contributors-progress">
@@ -69,6 +71,7 @@ function TopContributorsRows({
 				<ConditionalAlertPopover
 					relatedTracesLink={record.relatedTracesLink}
 					relatedLogsLink={record.relatedLogsLink}
+					relatedAuditLogsLink={record.relatedAuditLogsLink}
 					relatedAITracesLink={record.relatedAITracesLink}
 				>
 					<div
