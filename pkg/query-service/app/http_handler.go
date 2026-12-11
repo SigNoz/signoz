@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -957,9 +958,12 @@ func (aH *APIHandler) setTTL(w http.ResponseWriter, r *http.Request) {
 	// Context is not used here as TTL is long duration DB operation
 	result, apiErr := aH.reader.SetTTL(context.Background(), claims.OrgID, ttlParams)
 	if apiErr != nil {
-		if apiErr.Typ == model.ErrorConflict {
+		switch apiErr.Typ {
+		case model.ErrorConflict:
 			aH.HandleError(w, apiErr.Err, http.StatusConflict)
-		} else {
+		case model.ErrorBadData:
+			aH.HandleError(w, apiErr.Err, http.StatusBadRequest)
+		default:
 			aH.HandleError(w, apiErr.Err, http.StatusInternalServerError)
 		}
 		return
@@ -978,15 +982,25 @@ func (aH *APIHandler) setCustomRetentionTTL(w http.ResponseWriter, r *http.Reque
 	}
 
 	var params retentiontypes.CustomRetentionTTLParams
-	if err := json.NewDecoder(r.Body).Decode(&params); err != nil {
-		render.Error(w, errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "Invalid data"))
+	decoder := json.NewDecoder(r.Body)
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&params); err != nil {
+		render.Error(w, errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "invalid request payload: %v", err))
+		return
+	}
+	if err := decoder.Decode(&struct{}{}); err != io.EOF {
+		render.Error(w, errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "request body must contain a single JSON object"))
+		return
+	}
+	if err := params.Validate(); err != nil {
+		render.Error(w, err)
 		return
 	}
 
 	// Context is not used here as TTL is long duration DB operation
 	result, apiErr := aH.reader.SetTTLV2(context.Background(), claims.OrgID, &params)
 	if apiErr != nil {
-		render.Error(w, errors.New(errors.TypeInvalidInput, errors.CodeInternal, apiErr.Error()))
+		render.Error(w, apiErr)
 		return
 	}
 

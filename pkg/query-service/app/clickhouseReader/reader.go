@@ -925,7 +925,7 @@ func (r *ClickHouseReader) setTTLLogs(ctx context.Context, orgID string, params 
 	})
 	hasCustomRetention, err := r.hasCustomRetentionColumn(ctx)
 	if hasCustomRetention {
-		return nil, &model.ApiError{Typ: model.ErrorExec, Err: fmt.Errorf("SetTTLV2 only supported")}
+		return nil, &model.ApiError{Typ: model.ErrorBadData, Err: fmt.Errorf("logs use custom retention; use /api/v2/settings/ttl instead of the v1 TTL API")}
 	}
 	if err != nil {
 		return nil, &model.ApiError{Typ: model.ErrorExec, Err: fmt.Errorf("error in processing TTL")}
@@ -1261,13 +1261,73 @@ func (r *ClickHouseReader) hasCustomRetentionColumn(ctx context.Context) (bool, 
 	return true, nil
 }
 
+// retentionDaysFallback is the safe retention (in days) substituted when a
+// TTL-driving column reads 0. A value of 0 can never be operator intent -
+// zero-day retention expires rows on write - and can only arise from a
+// misconfiguration or a bug in the retention write path, so TTL DELETE
+// expressions fall back to a positive retention instead of deleting data.
+const retentionDaysFallback = 30
+
+// guardedRetentionDays wraps a retention-days column reference for use inside
+// a TTL DELETE expression so that a column value of 0 falls back to
+// retentionDaysFallback instead of expiring rows on write.
+func guardedRetentionDays(column string) string {
+	return fmt.Sprintf("if(%s = 0, %d, %s)", column, retentionDaysFallback, column)
+}
+
+func maxRetentionTTLForKeyTables(defaultTTLDays int, ttlConditions []retentiontypes.CustomRetentionRule) int {
+	maxRetentionTTL := defaultTTLDays
+	if maxRetentionTTL <= 0 {
+		maxRetentionTTL = retentiontypes.DefaultLogsRetentionDays
+	}
+
+	for _, rule := range ttlConditions {
+		maxRetentionTTL = max(maxRetentionTTL, rule.TTLDays)
+	}
+
+	return maxRetentionTTL
+}
+
+// validateColdStorageVolume checks that the requested volume exists in the
+// tiered storage policy on every replica before any table is mutated.
+func (r *ClickHouseReader) validateColdStorageVolume(ctx context.Context, volume string) error {
+	if volume == "" {
+		return nil
+	}
+
+	source := "system.storage_policies"
+	if r.cluster != "" {
+		source = fmt.Sprintf("clusterAllReplicas('%s', system.storage_policies)", r.cluster)
+	}
+	query := fmt.Sprintf(`SELECT uniqExact(serverUUID()) AS total_servers, uniqExactIf(serverUUID(), policy_name = 'tiered' AND volume_name = ?) AS servers_with_volume FROM %s`, source)
+
+	var totalServers, serversWithVolume uint64
+	if err := r.db.QueryRow(ctx, query, volume).Scan(&totalServers, &serversWithVolume); err != nil {
+		return errorsV2.Wrapf(err, errorsV2.TypeInternal, errorsV2.CodeInternal, "failed to validate cold storage volume %q", volume)
+	}
+	if totalServers == 0 || serversWithVolume < totalServers {
+		return errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput, "coldStorageVolume %q is not configured in storage policy 'tiered' on every replica", volume)
+	}
+
+	return nil
+}
+
 func (r *ClickHouseReader) SetTTLV2(ctx context.Context, orgID string, params *retentiontypes.CustomRetentionTTLParams) (*retentiontypes.CustomRetentionTTLResponse, error) {
+
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
 
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
 		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalLogs.StringValue(),
 		instrumentationtypes.CodeNamespace:    "clickhouse-reader",
 		instrumentationtypes.CodeFunctionName: "SetTTLV2",
 	})
+
+	if err := r.validateColdStorageVolume(ctx, params.ColdStorageVolume); err != nil {
+		return nil, err
+	}
+
 	hasCustomRetention, err := r.hasCustomRetentionColumn(ctx)
 	if err != nil {
 		return nil, errorsV2.Wrapf(err, errorsV2.TypeInternal, errorsV2.CodeInternal, "custom retention not supported")
@@ -1340,7 +1400,7 @@ func (r *ClickHouseReader) SetTTLV2(ctx context.Context, orgID string, params *r
 			return nil, errorsV2.Newf(errorsV2.TypeInternal, errorsV2.CodeInternal, "error in processing custom_retention_ttl_status check sql query")
 		}
 		if statusItem.Status == retentiontypes.TTLSettingStatusPending {
-			return nil, errorsV2.Newf(errorsV2.TypeInternal, errorsV2.CodeInternal, "custom retention TTL is already running")
+			return nil, errorsV2.Newf(errorsV2.TypeAlreadyExists, errorsV2.CodeAlreadyExists, "custom retention TTL is already running")
 		}
 	}
 
@@ -1348,6 +1408,8 @@ func (r *ClickHouseReader) SetTTLV2(ctx context.Context, orgID string, params *r
 	resourceMultiIfExpr := r.buildMultiIfExpression(params.TTLConditions, params.DefaultTTLDays, true)
 
 	ttlPayload := make(map[string][]string)
+	coldStorageEnabled := len(params.ColdStorageVolume) > 0 && coldStorageDuration > 0
+	deleteExpr := guardedRetentionDays("_retention_days")
 
 	queries := []string{
 		fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days UInt16 DEFAULT %s`,
@@ -1357,15 +1419,25 @@ func (r *ClickHouseReader) SetTTLV2(ctx context.Context, orgID string, params *r
 			distributedTableNames[0], r.cluster, multiIfExpr),
 	}
 
-	if len(params.ColdStorageVolume) > 0 && coldStorageDuration > 0 {
+	if coldStorageEnabled {
 		queries = append(queries, fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days_cold UInt16 DEFAULT %d`,
 			tableNames[0], r.cluster, coldStorageDuration))
 		// for distributed table
 		queries = append(queries, fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days_cold UInt16 DEFAULT %d`,
 			distributedTableNames[0], r.cluster, coldStorageDuration))
 
-		queries = append(queries, fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY TTL toDateTime(timestamp / 1000000000) + toIntervalDay(_retention_days) DELETE, toDateTime(timestamp / 1000000000) + toIntervalDay(_retention_days_cold) TO VOLUME '%s' SETTINGS materialize_ttl_after_modify=0`,
-			tableNames[0], r.cluster, params.ColdStorageVolume))
+		queries = append(queries, fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY TTL toDateTime(timestamp / 1000000000) + toIntervalDay(%s) DELETE, toDateTime(timestamp / 1000000000) + toIntervalDay(_retention_days_cold) TO VOLUME '%s' SETTINGS materialize_ttl_after_modify=0`,
+			tableNames[0], r.cluster, deleteExpr, params.ColdStorageVolume))
+	} else {
+		// Reset the stale cold-storage defaults and move rule when cold storage is disabled.
+		queries = append(queries,
+			fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days_cold UInt16 DEFAULT 0`,
+				tableNames[0], r.cluster),
+			fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days_cold UInt16 DEFAULT 0`,
+				distributedTableNames[0], r.cluster),
+			fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY TTL toDateTime(timestamp / 1000000000) + toIntervalDay(%s) DELETE SETTINGS materialize_ttl_after_modify=0`,
+				tableNames[0], r.cluster, deleteExpr),
+		)
 	}
 
 	ttlPayload[tableNames[0]] = queries
@@ -1378,24 +1450,31 @@ func (r *ClickHouseReader) SetTTLV2(ctx context.Context, orgID string, params *r
 			distributedTableNames[1], r.cluster, resourceMultiIfExpr),
 	}
 
-	if len(params.ColdStorageVolume) > 0 && coldStorageDuration > 0 {
+	if coldStorageEnabled {
 		resourceQueries = append(resourceQueries, fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days_cold UInt16 DEFAULT %d`,
 			tableNames[1], r.cluster, coldStorageDuration))
 		// for distributed table
 		resourceQueries = append(resourceQueries, fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days_cold UInt16 DEFAULT %d`,
 			distributedTableNames[1], r.cluster, coldStorageDuration))
-		resourceQueries = append(resourceQueries, fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY TTL toDateTime(seen_at_ts_bucket_start) + toIntervalSecond(1800) + toIntervalDay(_retention_days) DELETE, toDateTime(seen_at_ts_bucket_start) + toIntervalSecond(1800) + toIntervalDay(_retention_days_cold) TO VOLUME '%s' SETTINGS materialize_ttl_after_modify=0`,
-			tableNames[1], r.cluster, params.ColdStorageVolume))
+		resourceQueries = append(resourceQueries, fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY TTL toDateTime(seen_at_ts_bucket_start) + toIntervalSecond(1800) + toIntervalDay(%s) DELETE, toDateTime(seen_at_ts_bucket_start) + toIntervalSecond(1800) + toIntervalDay(_retention_days_cold) TO VOLUME '%s' SETTINGS materialize_ttl_after_modify=0`,
+			tableNames[1], r.cluster, deleteExpr, params.ColdStorageVolume))
+	} else {
+		// Reset the stale cold-storage defaults and move rule when cold storage is disabled.
+		resourceQueries = append(resourceQueries,
+			fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days_cold UInt16 DEFAULT 0`,
+				tableNames[1], r.cluster),
+			fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY COLUMN _retention_days_cold UInt16 DEFAULT 0`,
+				distributedTableNames[1], r.cluster),
+			fmt.Sprintf(`ALTER TABLE %s ON CLUSTER %s MODIFY TTL toDateTime(seen_at_ts_bucket_start) + toIntervalSecond(1800) + toIntervalDay(%s) DELETE SETTINGS materialize_ttl_after_modify=0`,
+				tableNames[1], r.cluster, deleteExpr),
+		)
 	}
 
 	ttlPayload[tableNames[1]] = resourceQueries
 
 	// NOTE: Since logs support custom rule based retention, that makes it difficult to identify which attributes, resource keys
 	// we need to keep, hence choosing MAX for safe side and not to create any complex solution for this.
-	maxRetentionTTL := params.DefaultTTLDays
-	for _, rule := range params.TTLConditions {
-		maxRetentionTTL = max(maxRetentionTTL, rule.TTLDays)
-	}
+	maxRetentionTTL := maxRetentionTTLForKeyTables(params.DefaultTTLDays, params.TTLConditions)
 
 	ttlPayload[tableNames[2]] = []string{
 		fmt.Sprintf("ALTER TABLE %s ON CLUSTER %s MODIFY TTL timestamp + toIntervalDay(%d) DELETE SETTINGS materialize_ttl_after_modify=0",
@@ -1670,8 +1749,15 @@ func (r *ClickHouseReader) validateTTLConditions(ctx context.Context, ttlConditi
 	conditionSignatures := make(map[string]bool)
 
 	for i, rule := range ttlConditions {
+		// A non-positive rule TTL lands verbatim in the multiIf expression and
+		// expires matching rows on write. Reject it like the default TTL.
+		if rule.TTLDays <= 0 {
+			return errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput,
+				"rule at index %d has a non-positive TTL of %d days; zero-day retention expires matching rows on write", i, rule.TTLDays)
+		}
+
 		if len(rule.Filters) == 0 {
-			return errorsV2.Newf(errorsV2.TypeInternal, errorsV2.CodeInternal, "rule at index %d has no filters", i)
+			return errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput, "rule at index %d has no filters", i)
 		}
 
 		// Create a signature for this rule's conditions to detect duplicates
@@ -1680,7 +1766,7 @@ func (r *ClickHouseReader) validateTTLConditions(ctx context.Context, ttlConditi
 
 		for j, condition := range rule.Filters {
 			if len(condition.Values) == 0 {
-				return errorsV2.Newf(errorsV2.TypeInternal, errorsV2.CodeInternal, "condition at rule %d, condition %d has no values", i, j)
+				return errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput, "condition at rule %d, condition %d has no values", i, j)
 			}
 
 			// Collect unique keys
@@ -1700,7 +1786,7 @@ func (r *ClickHouseReader) validateTTLConditions(ctx context.Context, ttlConditi
 		signature := strings.Join(conditionKeys, "|") + ":" + strings.Join(conditionValues, "|")
 
 		if conditionSignatures[signature] {
-			return errorsV2.Newf(errorsV2.TypeInternal, errorsV2.CodeInternal, "duplicate rule detected at index %d: rules with identical conditions are not allowed", i)
+			return errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput, "duplicate rule detected at index %d: rules with identical conditions are not allowed", i)
 		}
 		conditionSignatures[signature] = true
 	}
@@ -1750,7 +1836,7 @@ func (r *ClickHouseReader) validateTTLConditions(ctx context.Context, ttlConditi
 	}
 
 	if len(invalidKeys) > 0 {
-		return errorsV2.Newf(errorsV2.TypeInternal, errorsV2.CodeInternal, "invalid resource keys found: %v. Please check logs_resource_keys table for valid keys", invalidKeys)
+		return errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput, "invalid resource keys found: %v. Please check logs_resource_keys table for valid keys", invalidKeys)
 	}
 
 	return nil
