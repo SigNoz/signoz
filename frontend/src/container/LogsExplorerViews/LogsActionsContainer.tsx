@@ -1,4 +1,5 @@
 import { ReactNode, useState } from 'react';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
@@ -16,6 +17,8 @@ function LogsActionsContainer({
 	listQuery,
 	showFrequencyChart,
 	handleToggleFrequencyChart,
+	logsCount,
+	isLogsCountLoading,
 	orderBy,
 	onOrderChange,
 	explorerActions,
@@ -23,6 +26,8 @@ function LogsActionsContainer({
 	listQuery: any;
 	showFrequencyChart: boolean;
 	handleToggleFrequencyChart: () => void;
+	logsCount?: number;
+	isLogsCountLoading?: boolean;
 	orderBy: string;
 	onOrderChange: (value: string) => void;
 	explorerActions: ReactNode;
@@ -78,6 +83,24 @@ function LogsActionsContainer({
 							onChange={handleToggleFrequencyChart}
 							testId="logs-frequency-chart-toggle"
 						/>
+						{showFrequencyChart && isLogsCountLoading && (
+							<span data-testid="logs-count-loading">
+								<Skeleton.Input size="sm" width={64} />
+							</span>
+						)}
+						{showFrequencyChart && !isLogsCountLoading && logsCount !== undefined && (
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="secondary"
+								as="span"
+								textOverflow="wrap"
+								testId="logs-count"
+							>
+								{`${logsCount.toLocaleString('en-US')} ${logsCount === 1 ? 'log' : 'logs'}`}
+							</Typography>
+						)}
 					</div>
 				</div>
 
