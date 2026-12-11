@@ -17,7 +17,6 @@ import 'lib/monaco/loader';
 
 import './ReactI18';
 
-import 'lib/fonts';
 import 'styles.scss';
 import 'lib/uPlotStylesheet';
 

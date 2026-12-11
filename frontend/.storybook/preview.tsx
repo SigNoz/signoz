@@ -23,7 +23,6 @@ import i18n from '../src/ReactI18';
 // not report because the requests look like static assets.
 import '../src/lib/monaco/loader';
 import '../src/lib/uPlotStylesheet';
-import '../src/lib/fonts';
 
 import '../src/styles.scss';
 
