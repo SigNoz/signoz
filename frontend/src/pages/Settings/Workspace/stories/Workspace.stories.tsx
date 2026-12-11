@@ -23,7 +23,7 @@ const pageStory = storyMocks(workspaceMocks, { layout: 'app' });
  * Route: `/settings`.
  */
 const meta = {
-	title: 'Pages/Settings/Workspace',
+	title: 'Pages/Settings/Workspace/Overview',
 	tags: ['authz', 'play'],
 	component: SettingsPage,
 	...pageStory,
@@ -68,14 +68,6 @@ export const NoManagedRole: Story = {
 		retentionAccess: 'forbidden',
 	},
 	parameters: { allowConsoleErrors: true },
-};
-
-/**
- * An admin without read on the license: the license key row and its callout give
- * way to the authz denial notice, the workspace URL card stays.
- */
-export const NoLicenseRead: Story = {
-	args: { revoked: ['read:license'] },
 };
 
 /** An instance with no object storage attached: nothing can be moved to S3. */
