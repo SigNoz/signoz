@@ -1,4 +1,4 @@
-package s100sqlmigration
+package s1000sqlmigration
 
 import (
 	"context"
@@ -13,25 +13,25 @@ import (
 	"github.com/uptrace/bun/migrate"
 )
 
-type v100 struct {
+type v1000 struct {
 	sqlstore  sqlstore.SQLStore
 	sqlschema sqlschema.SQLSchema
 }
 
-func NewV100Factory(sqlstore sqlstore.SQLStore, sqlschema sqlschema.SQLSchema) factory.ProviderFactory[sqlmigration.SQLMigration, sqlmigration.Config] {
-	return factory.NewProviderFactory(factory.MustNewName("v100"), func(_ context.Context, _ factory.ProviderSettings, _ sqlmigration.Config) (sqlmigration.SQLMigration, error) {
-		return &v100{
+func NewV1000Factory(sqlstore sqlstore.SQLStore, sqlschema sqlschema.SQLSchema) factory.ProviderFactory[sqlmigration.SQLMigration, sqlmigration.Config] {
+	return factory.NewProviderFactory(factory.MustNewName("v1000"), func(_ context.Context, _ factory.ProviderSettings, _ sqlmigration.Config) (sqlmigration.SQLMigration, error) {
+		return &v1000{
 			sqlstore:  sqlstore,
 			sqlschema: sqlschema,
 		}, nil
 	})
 }
 
-func (migration *v100) Register(migrations *migrate.Migrations) error {
+func (migration *v1000) Register(migrations *migrate.Migrations) error {
 	return migrations.Register(migration.Up, migration.Down)
 }
 
-func (migration *v100) Up(ctx context.Context, db *bun.DB) error {
+func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 	tables := []*sqlschema.Table{
 		{
 			Name: "organizations",
@@ -1084,6 +1084,6 @@ func (migration *v100) Up(ctx context.Context, db *bun.DB) error {
 	return nil
 }
 
-func (migration *v100) Down(ctx context.Context, db *bun.DB) error {
+func (migration *v1000) Down(ctx context.Context, db *bun.DB) error {
 	return nil
 }

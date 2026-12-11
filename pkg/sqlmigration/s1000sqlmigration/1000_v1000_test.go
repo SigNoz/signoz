@@ -1,4 +1,4 @@
-package s100sqlmigration
+package s1000sqlmigration
 
 import (
 	"context"
@@ -14,7 +14,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestV100Migration(t *testing.T) {
+func TestV1000Migration(t *testing.T) {
 	providerSettings := instrumentationtest.New().ToProviderSettings()
 
 	testCases := []struct {
@@ -123,7 +123,7 @@ func TestV100Migration(t *testing.T) {
 			sqlschema := sqlschematest.New(testCase.tables, testCase.uniqueConstraints, testCase.indices)
 			for _, provider := range testCase.providers {
 				sqlstore := sqlstoretest.New(sqlstore.Config{Provider: provider}, sqlmock.QueryMatcherEqual)
-				migration, err := NewV100Factory(sqlstore, sqlschema).New(context.Background(), providerSettings, sqlmigration.Config{})
+				migration, err := NewV1000Factory(sqlstore, sqlschema).New(context.Background(), providerSettings, sqlmigration.Config{})
 				require.NoError(t, err)
 
 				sqlstore.Mock().ExpectBegin()
