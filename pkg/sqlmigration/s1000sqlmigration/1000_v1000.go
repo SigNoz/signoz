@@ -1189,6 +1189,17 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 		}
 	}
 
+	// GetIndices reads outside this transaction, so the table changes are committed before the
+	// indices are read: on SQLite, altering a table can recreate it and drop its standalone indices.
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+
+	tx, err = db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
 	var existingIndices []sqlschema.Index
 	for _, table := range tables {
 		indices, err := migration.sqlschema.GetIndices(ctx, table.Name)
