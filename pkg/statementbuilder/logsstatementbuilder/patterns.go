@@ -204,10 +204,10 @@ func ignoredPatternsFilterWarnings(query qbtypes.QueryBuilderQuery[qbtypes.LogAg
 		if key.FieldContext == telemetrytypes.FieldContextResource {
 			continue
 		}
-		matches := keys[key.Name]
-		isResource := key.FieldContext == telemetrytypes.FieldContextUnspecified && len(matches) > 0
-		for _, match := range matches {
-			isResource = isResource && match.FieldContext == telemetrytypes.FieldContextResource
+		// the resource filter applies the resource variant of an unprefixed key
+		isResource := false
+		for _, match := range keys[key.Name] {
+			isResource = isResource || (key.FieldContext == telemetrytypes.FieldContextUnspecified && match.FieldContext == telemetrytypes.FieldContextResource)
 		}
 		if !isResource {
 			ignored = append(ignored, text)
