@@ -51,7 +51,7 @@ TELEGRAM_CASES = [
                     validation_data={
                         "path": telegram_path("tg-metrics"),
                         "count": 1,
-                        "json_body": telegram_message_subset("threshold_above_at_least_once", [("View in SigNoz", r"/alerts/overview\?ruleId=")]),
+                        "json_body": telegram_message_subset("threshold_above_at_least_once", [("View in SigNoz", r"/alerts/[0-9a-f-]+/\d+\?firedAt=\d+")]),
                     },
                 ),
             ],
@@ -73,7 +73,7 @@ TELEGRAM_CASES = [
                         "count": 1,
                         "json_body": telegram_message_subset(
                             "threshold_below_at_least_once",
-                            [("View in SigNoz", r"/alerts/overview\?ruleId="), ("View Related Logs", r"/logs/logs-explorer\?")],
+                            [("View in SigNoz", r"/alerts/[0-9a-f-]+/\d+\?firedAt=\d+"), ("View Related Logs", r"/logs/logs-explorer\?")],
                         ),
                     },
                 ),
@@ -96,7 +96,7 @@ TELEGRAM_CASES = [
                         "count": 1,
                         "json_body": telegram_message_subset(
                             "threshold_above_average",
-                            [("View in SigNoz", r"/alerts/overview\?ruleId="), ("View Related Traces", r"traces-explorer\?")],
+                            [("View in SigNoz", r"/alerts/[0-9a-f-]+/\d+\?firedAt=\d+"), ("View Related Traces", r"traces-explorer\?")],
                         ),
                     },
                 ),

@@ -1,5 +1,8 @@
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
+from http import HTTPStatus
+
+import requests
 
 from fixtures import types
 from fixtures.alerts import (
@@ -14,9 +17,9 @@ from fixtures.logger import setup_logger
 
 logger = setup_logger(__name__)
 
-# Related links cover [ts - evalWindow - 3m, ts]: the rules use a 5m eval
-# window and the backend widens it by 3m for the built-in evaluation delay.
-RELATED_LINK_WINDOW_SECONDS = (5 + 3) * 60
+# Related links cover the window the rule queried: the rules use a 5m eval
+# window, truncated to the minute, and the suite runs without evaluation delay.
+RELATED_LINK_WINDOW_SECONDS = 5 * 60
 
 
 def test_logs_rule_history_related_links(
@@ -42,9 +45,9 @@ def test_logs_rule_history_related_links(
     assert item.get("relatedLogsLink", "") != ""
 
     # logs explorer links carry the time range in milliseconds, anchored to the
-    # second-truncated entry timestamp
+    # minute-truncated entry timestamp
     link = parse_related_link(item["relatedLogsLink"])
-    assert link["end"] == (item["unixMilli"] // 1000) * 1000
+    assert link["end"] == (item["unixMilli"] // 60_000) * 60_000
     assert link["end"] - link["start"] == RELATED_LINK_WINDOW_SECONDS * 1000
     assert_related_link_query(link, "logs", ["payment success", "service.name", "payment-service"])
 
@@ -86,9 +89,9 @@ def test_traces_rule_history_related_links(
     assert item.get("relatedTracesLink", "") != ""
 
     # traces explorer links carry the time range in nanoseconds, anchored to the
-    # second-truncated entry timestamp
+    # minute-truncated entry timestamp
     link = parse_related_link(item["relatedTracesLink"])
-    assert link["end"] == (item["unixMilli"] // 1000) * 1_000_000_000
+    assert link["end"] == (item["unixMilli"] // 60_000) * 60_000_000_000
     assert link["end"] - link["start"] == RELATED_LINK_WINDOW_SECONDS * 1_000_000_000
     assert_related_link_query(link, "traces", ["http.request.path", "/order", "service.name", "order-service"])
 
@@ -130,9 +133,9 @@ def test_ai_traces_rule_history_related_links(
     assert item.get("relatedAITracesLink", "") != ""
 
     # AI alert links follow the traces explorer shape: a nanosecond range
-    # anchored to the second-truncated entry timestamp
+    # anchored to the minute-truncated entry timestamp
     link = parse_related_link(item["relatedAITracesLink"])
-    assert link["end"] == (item["unixMilli"] // 1000) * 1_000_000_000
+    assert link["end"] == (item["unixMilli"] // 60_000) * 60_000_000_000
     assert link["end"] - link["start"] == RELATED_LINK_WINDOW_SECONDS * 1_000_000_000
     assert_related_link_query(link, "traces", ["trace.input_tokens", "100", "service.name", "llm-gateway"])
     # the AI explorer only resolves trace.* fields for builder_ai_query
@@ -229,3 +232,54 @@ def test_formula_logs_rule_history_related_links(
             "filter": {"expression": "((body CONTAINS 'payment success') AND service.name='payment-service') OR ((severity_text='INFO') AND service.name='payment-service')"},
         }
     ]
+
+
+def test_logs_rule_alert(
+    signoz: types.SigNoz,
+    create_alert_rule_with_channel: Callable[[str], str],
+    insert_alert_data: Callable[[list[types.AlertData], datetime], None],
+    get_token: Callable[[str, str], str],
+):
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    query_start_ms = int((datetime.now(tz=UTC) - timedelta(minutes=30)).timestamp() * 1000)
+
+    insert_alert_data(
+        [types.AlertData(type="logs", data_path="ruler/test_scenarios/rule_state_history_logs/alert_data.jsonl")],
+        base_time=datetime.now(tz=UTC) - timedelta(minutes=5),
+    )
+    rule_id = create_alert_rule_with_channel("ruler/test_scenarios/rule_state_history_logs/rule.json")
+
+    (item, _) = wait_for_firing_timeline_entry(signoz, token, rule_id, query_start_ms)
+
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"/api/v2/rules/{rule_id}/alerts/{item['fingerprint']}"),
+        params={"firedAt": item["unixMilli"]},
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+
+    window_end = (item["unixMilli"] // 60_000) * 60_000
+    assert response.json()["data"] == {
+        "ruleId": rule_id,
+        "ruleName": "rule_state_history_logs",
+        "fingerprint": str(item["fingerprint"]),
+        "labels": item["labels"],
+        "state": "firing",
+        "firedAt": item["unixMilli"],
+        "resolvedAt": 0,
+        "value": item["value"],
+        "windowStart": window_end - RELATED_LINK_WINDOW_SECONDS * 1000,
+        "windowEnd": window_end,
+        "stateChanges": [{"state": "firing", "unixMilli": item["unixMilli"], "value": item["value"]}],
+        "relatedLogsLink": item["relatedLogsLink"],
+    }
+
+    # nothing was firing just before the alert fired
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"/api/v2/rules/{rule_id}/alerts/{item['fingerprint']}"),
+        params={"firedAt": item["unixMilli"] - 1},
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.NOT_FOUND, response.text

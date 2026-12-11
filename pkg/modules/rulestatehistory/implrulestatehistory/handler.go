@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -102,22 +103,7 @@ func (h *handler) GetRuleHistoryTimeline(w http.ResponseWriter, r *http.Request)
 	resp := rulestatehistorytypes.GettableRuleStateTimeline{}
 	resp.Items = make([]rulestatehistorytypes.GettableRuleStateHistory, 0, len(timelineItems))
 	for _, item := range timelineItems {
-		resp.Items = append(resp.Items, rulestatehistorytypes.GettableRuleStateHistory{
-			RuleID:               item.RuleID,
-			RuleName:             item.RuleName,
-			OverallState:         item.OverallState,
-			OverallStateChanged:  item.OverallStateChanged,
-			State:                item.State,
-			StateChanged:         item.StateChanged,
-			UnixMilli:            item.UnixMilli,
-			Labels:               item.Labels.ToQBLabels(),
-			Fingerprint:          item.Fingerprint,
-			Value:                item.Value,
-			RelatedTracesLink:    item.RelatedTracesLink,
-			RelatedAITracesLink:  item.RelatedAITracesLink,
-			RelatedLogsLink:      item.RelatedLogsLink,
-			RelatedAuditLogsLink: item.RelatedAuditLogsLink,
-		})
+		resp.Items = append(resp.Items, item.ToGettableRuleStateHistory())
 	}
 	resp.Total = timelineTotal
 	if req.Query.Limit > 0 && req.Query.Offset+int64(len(timelineItems)) < int64(timelineTotal) {
@@ -130,6 +116,38 @@ func (h *handler) GetRuleHistoryTimeline(w http.ResponseWriter, r *http.Request)
 		resp.NextCursor = nextCursor
 	}
 	render.Success(w, http.StatusOK, resp)
+}
+
+func (h *handler) GetRuleAlert(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	fingerprint, err := strconv.ParseUint(vars["fingerprint"], 10, 64)
+	if err != nil {
+		render.Error(w, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "fingerprint must be an unsigned integer"))
+		return
+	}
+
+	query := rulestatehistorytypes.PostableRuleAlertQuery{}
+	if err := binding.Query.BindQuery(r.URL.Query(), &query); err != nil {
+		render.Error(w, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "invalid query parameters"))
+		return
+	}
+	if err := query.Validate(); err != nil {
+		render.Error(w, err)
+		return
+	}
+
+	claims, err := authtypes.ClaimsFromContext(r.Context())
+	if err != nil {
+		render.Error(w, err)
+		return
+	}
+
+	alert, err := h.module.GetRuleAlert(r.Context(), valuer.MustNewUUID(claims.OrgID), vars["id"], fingerprint, query.FiredAt)
+	if err != nil {
+		render.Error(w, err)
+		return
+	}
+	render.Success(w, http.StatusOK, alert)
 }
 
 func (h *handler) GetRuleHistoryContributors(w http.ResponseWriter, r *http.Request) {
@@ -152,15 +170,7 @@ func (h *handler) GetRuleHistoryContributors(w http.ResponseWriter, r *http.Requ
 	}
 	converted := make([]rulestatehistorytypes.GettableRuleStateHistoryContributor, 0, len(res))
 	for _, item := range res {
-		converted = append(converted, rulestatehistorytypes.GettableRuleStateHistoryContributor{
-			Fingerprint:          item.Fingerprint,
-			Labels:               item.Labels.ToQBLabels(),
-			Count:                item.Count,
-			RelatedTracesLink:    item.RelatedTracesLink,
-			RelatedAITracesLink:  item.RelatedAITracesLink,
-			RelatedLogsLink:      item.RelatedLogsLink,
-			RelatedAuditLogsLink: item.RelatedAuditLogsLink,
-		})
+		converted = append(converted, item.ToGettableRuleStateHistoryContributor())
 	}
 	render.Success(w, http.StatusOK, converted)
 }

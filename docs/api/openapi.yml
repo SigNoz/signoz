@@ -11647,6 +11647,91 @@ components:
       - status
       - error
       type: object
+    RulestatehistorytypesGettableRuleAlert:
+      properties:
+        fingerprint:
+          description: The fingerprint rule state history entries carry, in decimal;
+            a string because it exceeds the integers a JSON number holds exactly.
+          type: string
+        firedAt:
+          description: When the alert fired, in unix milliseconds.
+          format: int64
+          type: integer
+        labels:
+          items:
+            $ref: '#/components/schemas/Querybuildertypesv5Label'
+          nullable: true
+          type: array
+        relatedAITracesLink:
+          type: string
+        relatedAuditLogsLink:
+          type: string
+        relatedLogsLink:
+          type: string
+        relatedTracesLink:
+          type: string
+        resolvedAt:
+          description: When the alert resolved, in unix milliseconds; 0 while it has
+            not.
+          format: int64
+          type: integer
+        ruleId:
+          type: string
+        ruleName:
+          type: string
+        state:
+          allOf:
+          - $ref: '#/components/schemas/RuletypesAlertState'
+          description: The state the firing is in now; inactive once it resolved.
+        stateChanges:
+          description: Every state the firing has been in, oldest first, starting
+            with the one it fired in.
+          items:
+            $ref: '#/components/schemas/RulestatehistorytypesGettableRuleAlertStateChange'
+          nullable: true
+          type: array
+        value:
+          description: The value the rule saw when the alert fired.
+          format: double
+          type: number
+        windowEnd:
+          description: End of the window the rule queried when the alert fired, in
+            unix milliseconds; 0 when the rule was saved after it fired.
+          format: int64
+          type: integer
+        windowStart:
+          description: Start of the window the rule queried when the alert fired,
+            in unix milliseconds; 0 when the rule was saved after it fired.
+          format: int64
+          type: integer
+      required:
+      - ruleId
+      - ruleName
+      - fingerprint
+      - labels
+      - state
+      - firedAt
+      - resolvedAt
+      - value
+      - windowStart
+      - windowEnd
+      - stateChanges
+      type: object
+    RulestatehistorytypesGettableRuleAlertStateChange:
+      properties:
+        state:
+          $ref: '#/components/schemas/RuletypesAlertState'
+        unixMilli:
+          format: int64
+          type: integer
+        value:
+          format: double
+          type: number
+      required:
+      - state
+      - unixMilli
+      - value
+      type: object
     RulestatehistorytypesGettableRuleStateHistory:
       properties:
         fingerprint:
@@ -29732,6 +29817,98 @@ paths:
         - audit-logs:read
         - meter-metrics:read
       summary: Update alert rule
+      tags:
+      - rules
+      x-signoz-stability: alpha
+  /api/v2/rules/{id}/alerts/{fingerprint}:
+    get:
+      deprecated: false
+      description: 'Returns one firing of an alert of the rule: the one in progress
+        at firedAt, with its state changes, the window the rule queried when it fired
+        and its related explorer link.'
+      operationId: GetRuleAlert
+      parameters:
+      - description: A time while the firing was in progress, in unix milliseconds,
+          such as the firedAt of the alert's link.
+        in: query
+        name: firedAt
+        required: true
+        schema:
+          description: A time while the firing was in progress, in unix milliseconds,
+            such as the firedAt of the alert's link.
+          format: int64
+          type: integer
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: fingerprint
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/RulestatehistorytypesGettableRuleAlert'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - rule:read
+        - logs:read
+        - traces:read
+        - metrics:read
+        - audit-logs:read
+        - meter-metrics:read
+      - tokenizer:
+        - rule:read
+        - logs:read
+        - traces:read
+        - metrics:read
+        - audit-logs:read
+        - meter-metrics:read
+      summary: Get rule alert
       tags:
       - rules
       x-signoz-stability: alpha

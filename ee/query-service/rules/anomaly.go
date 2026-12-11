@@ -358,6 +358,7 @@ func (r *AnomalyRule) Eval(ctx context.Context, ts time.Time) (int, error) {
 		if a.State == ruletypes.StatePending && ts.Sub(a.ActiveAt) >= r.HoldDuration().Duration() {
 			a.State = ruletypes.StateFiring
 			a.FiredAt = ts
+			a.GeneratorURL = r.PrepareAlertURL(a)
 			state := ruletypes.StateFiring
 			if a.Missing {
 				state = ruletypes.StateNoData
