@@ -55,11 +55,15 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "pattern requests return at most %d patterns, got limit %d", qbtypes.PatternsMaxLimit, limit)
 	}
 
-	warnings := ignoredPatternsFilterWarnings(query, keys)
+	warnings, dropFilter := ignoredPatternsFilterWarnings(query, keys)
 
-	resourceFilter, err := b.resourceFilterResolver.StatementBuilder().Build(ctx, orgID, start, end, qbtypes.RequestTypeRaw, query, variables)
-	if err != nil {
-		return nil, err
+	var resourceFilter *qbtypes.Statement
+	if !dropFilter {
+		var err error
+		resourceFilter, err = b.resourceFilterResolver.StatementBuilder().Build(ctx, orgID, start, end, qbtypes.RequestTypeRaw, query, variables)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if resourceFilter != nil {
 		cteFragments = append(cteFragments, fmt.Sprintf("__resource_filter AS (%s)", resourceFilter.Query))
@@ -151,12 +155,17 @@ type patternsFilterListener struct {
 	keys     []string
 	nonKeyed []string
 	inCall   int
+	hasOr    bool
 }
 
 func (l *patternsFilterListener) EnterKey(ctx *grammar.KeyContext) {
 	if l.inCall == 0 {
 		l.keys = append(l.keys, ctx.GetText())
 	}
+}
+
+func (l *patternsFilterListener) EnterOrExpression(ctx *grammar.OrExpressionContext) {
+	l.hasOr = l.hasOr || len(ctx.AllOR()) > 0
 }
 
 func (l *patternsFilterListener) EnterFullText(ctx *grammar.FullTextContext) {
@@ -187,9 +196,10 @@ func (l *patternsFilterListener) setNonKeyed(text string) {
 // ignoredPatternsFilterWarnings names the filter terms that are not resource
 // attribute conditions: patterns are counted from the mappings table, so only
 // the filter's resource conditions apply, the way the resource filter extracts them.
-func ignoredPatternsFilterWarnings(query qbtypes.QueryBuilderQuery[qbtypes.LogAggregation], keys map[string][]*telemetrytypes.TelemetryFieldKey) []string {
+// With an OR, dropping a term would narrow the filter, so the whole filter is dropped.
+func ignoredPatternsFilterWarnings(query qbtypes.QueryBuilderQuery[qbtypes.LogAggregation], keys map[string][]*telemetrytypes.TelemetryFieldKey) ([]string, bool) {
 	if query.Filter == nil || strings.TrimSpace(query.Filter.Expression) == "" {
-		return nil
+		return nil, false
 	}
 
 	parser := grammar.NewFilterQueryParser(antlr.NewCommonTokenStream(grammar.NewFilterQueryLexer(antlr.NewInputStream(query.Filter.Expression)), 0))
@@ -213,7 +223,10 @@ func ignoredPatternsFilterWarnings(query qbtypes.QueryBuilderQuery[qbtypes.LogAg
 		}
 	}
 	if len(ignored) == 0 {
-		return nil
+		return nil, false
 	}
-	return []string{fmt.Sprintf("patterns are filtered by resource attributes only; ignored: %s", strings.Join(ignored, ", "))}
+	if listener.hasOr {
+		return []string{fmt.Sprintf("patterns are filtered by resource attributes only; the filter has OR with other terms (%s), so it is ignored", strings.Join(ignored, ", "))}, true
+	}
+	return []string{fmt.Sprintf("patterns are filtered by resource attributes only; ignored: %s", strings.Join(ignored, ", "))}, false
 }

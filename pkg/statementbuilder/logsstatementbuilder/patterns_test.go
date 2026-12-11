@@ -84,8 +84,15 @@ func TestStatementBuilderPatterns(t *testing.T) {
 			wantWarning: `patterns are filtered by resource attributes only; ignored: no.such.key`,
 		},
 		{
-			name:        "NonResourceUnderNotAndOr_IgnoredResourceKept",
+			name:        "OrWithNonResourceTerm_WholeFilterIgnored",
 			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "service.name = 'a' OR NOT body CONTAINS 'b'"}},
+			notContains: []string{"__resource_filter"},
+			wantWarning: `patterns are filtered by resource attributes only; the filter has OR with other terms (body), so it is ignored`,
+		},
+		{
+			name:        "AndWithNonResourceTerm_ResourceTermKept",
+			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "service.name = 'a' AND body CONTAINS 'b'"}},
+			contains:    []string{"m.resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)"},
 			wantWarning: `patterns are filtered by resource attributes only; ignored: body`,
 		},
 		{
