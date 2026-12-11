@@ -78,6 +78,16 @@ describe('Traces ListView - Data Loaded', () => {
 			'200',
 		);
 
+		// a 2xx status is not painted as an error, and the method is neutral
+		expect(screen.getAllByTestId('response_status_code')[0]).toHaveAttribute(
+			'data-color',
+			'success',
+		);
+		expect(screen.getAllByTestId('http_method')[0]).toHaveAttribute(
+			'data-color',
+			'secondary',
+		);
+
 		// empty status fields render the dash icon
 		expect(screen.getAllByTestId('empty-value').length).toBeGreaterThanOrEqual(1);
 	});
