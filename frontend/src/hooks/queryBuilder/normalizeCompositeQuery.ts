@@ -166,10 +166,11 @@ function fillMissingSignal(
 		builderQuery.dataSource = rules.dataSource;
 	}
 
-	// A missing `source` already means '', so only meter needs it written.
+	// A missing `source` already means '', so only meter and audit need it written.
 	if (
 		builderQuery.source === undefined &&
-		rules.source === TelemetrytypesSourceDTO.meter
+		(rules.source === TelemetrytypesSourceDTO.meter ||
+			rules.source === TelemetrytypesSourceDTO.audit)
 	) {
 		builderQuery.source = rules.source;
 	}

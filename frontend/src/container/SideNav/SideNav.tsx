@@ -37,6 +37,7 @@ import { GlobalShortcuts } from 'constants/shortcuts/globalShortcuts';
 import { USER_PREFERENCES } from 'constants/userPreferences';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
+import { useIsAuditLogsAvailable } from 'hooks/auditLogs/useIsAuditLogsAvailable';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useNotifications } from 'hooks/useNotifications';
@@ -82,6 +83,7 @@ import {
 	aiAssistantMenuItem,
 	USER_SETTINGS_MENU_LABELS,
 	type UserSettingsMenuKey,
+	auditLogsMenuItem,
 } from './menuItems';
 import NavItem from './NavItem/NavItem';
 import {
@@ -244,6 +246,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		isCommunityUser,
 		isCommunityEnterpriseUser,
 	} = useGetTenantLicense();
+	const isAuditLogsEnabled = useIsAuditLogsAvailable();
 
 	const [licenseTag, setLicenseTag] = useState('');
 	const isAdmin = user.role === USER_ROLES.ADMIN;
@@ -1197,6 +1200,8 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 					<div className="nav-bottom-section">
 						<div className="secondary-nav-items">
 							{isAIAssistantEnabled && renderNavItems([aiAssistantMenuItem], false)}
+
+							{isAuditLogsEnabled && renderNavItems([auditLogsMenuItem], false)}
 
 							<div className="nav-dropdown-item">
 								<Dropdown

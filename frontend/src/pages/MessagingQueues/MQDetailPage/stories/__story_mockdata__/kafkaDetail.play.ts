@@ -57,9 +57,6 @@ export const showConsumers = async ({
 	await userEvent.click(
 		await canvas.findByText('Consumers', undefined, untilLoaded),
 	);
-	// Byte Rate is the column only the producer table has.
-	await waitFor(
-		() => expect(canvas.queryByText('Byte Rate')).not.toBeInTheDocument(),
-		untilLoaded,
-	);
+	// Ingestion Rate is the column only the consumer table has.
+	await canvas.findByText('Ingestion Rate', undefined, untilLoaded);
 };

@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import { Button, Skeleton } from 'antd';
-import {
-	QuickfiltertypesSourceDTO,
-	TelemetrytypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import { Typography } from '@signozhq/ui/typography';
+import { QuickfiltertypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { FieldKeysConfig } from 'api/querySuggestions/types';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
-import { QUICK_FILTER_SOURCE_TO_SIGNAL } from 'components/QuickFilters/constants';
+import {
+	QUICK_FILTER_SOURCE_TO_SIGNAL,
+	QUICK_FILTER_SOURCE_TO_SOURCE,
+} from 'components/QuickFilters/constants';
 import { buildCompositeKey } from 'container/OptionsMenu/utils';
 import { useFieldKeysSuggestion } from 'hooks/querySuggestions/useFieldKeysSuggestion';
 import {
@@ -43,8 +44,6 @@ function OtherFilters({
 	addedFilters: TelemetryFieldKey[];
 	setAddedFilters: React.Dispatch<React.SetStateAction<TelemetryFieldKey[]>>;
 }): JSX.Element {
-	const isMeterDataSource =
-		savedFiltersSource === QuickfiltertypesSourceDTO.meter;
 	const isAIObservability =
 		savedFiltersSource === QuickfiltertypesSourceDTO.ai_observability;
 
@@ -57,7 +56,7 @@ function OtherFilters({
 		: {
 				searchText: inputValue,
 				signal: QUICK_FILTER_SOURCE_TO_SIGNAL[savedFiltersSource],
-				source: isMeterDataSource ? TelemetrytypesSourceDTO.meter : undefined,
+				source: QUICK_FILTER_SOURCE_TO_SOURCE[savedFiltersSource],
 			};
 
 	const { data: fetchedKeys, isFetching } = useFieldKeysSuggestion(
@@ -98,7 +97,17 @@ function OtherFilters({
 
 		return otherFilters.map((filter) => (
 			<div key={filter.key} className="qf-filter-item other-filters-item">
-				<div className="qf-filter-key">{filter.name}</div>
+				<Typography
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="inherit"
+					as="span"
+					display="block"
+					textOverflow="ellipsis"
+				>
+					{filter.name}
+				</Typography>
 				<Button
 					className="add-filter-btn periscope-btn"
 					size="small"
