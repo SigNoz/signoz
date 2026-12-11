@@ -216,3 +216,19 @@ export const enterInvalidDisconnectThreshold = async ({
 	await userEvent.type(input, '5x');
 	await screen.findByText(/enter a valid duration/i);
 };
+
+export const showsBottomStrip = async ({
+	args,
+}: Pick<PlayContext, 'args'>): Promise<void> => {
+	await expect(
+		await screen.findByTestId('bottom-strip', undefined, EDITOR_LOAD),
+	).toBeVisible();
+
+	if (args.noz) {
+		await screen.findByTestId(
+			'bottom-strip-ask-noz-button',
+			undefined,
+			EDITOR_LOAD,
+		);
+	}
+};
