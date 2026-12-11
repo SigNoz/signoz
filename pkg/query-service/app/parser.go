@@ -111,69 +111,6 @@ func parseMetricsDuration(s string) (time.Duration, error) {
 	return 0, fmt.Errorf("cannot parse %q to a valid duration", s)
 }
 
-func parseInstantQueryMetricsRequest(r *http.Request) (*model.InstantQueryMetricsParams, *model.ApiError) {
-	var ts time.Time
-	if t := r.FormValue("time"); t != "" {
-		var err error
-		ts, err = parseMetricsTime(t)
-		if err != nil {
-			return nil, &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		}
-	} else {
-		ts = time.Now()
-	}
-
-	return &model.InstantQueryMetricsParams{
-		Time:  ts,
-		Query: r.FormValue("query"),
-		Stats: r.FormValue("stats"),
-	}, nil
-
-}
-
-func parseQueryRangeRequest(r *http.Request) (*model.QueryRangeParams, *model.ApiError) {
-
-	start, err := parseMetricsTime(r.FormValue("start"))
-	if err != nil {
-		return nil, &model.ApiError{Typ: model.ErrorBadData, Err: err}
-	}
-	end, err := parseMetricsTime(r.FormValue("end"))
-	if err != nil {
-		return nil, &model.ApiError{Typ: model.ErrorBadData, Err: err}
-	}
-	if end.Before(start) {
-		err := errors.New("end timestamp must not be before start time")
-		return nil, &model.ApiError{Typ: model.ErrorBadData, Err: err}
-	}
-
-	step, err := parseMetricsDuration(r.FormValue("step"))
-	if err != nil {
-		return nil, &model.ApiError{Typ: model.ErrorBadData, Err: err}
-	}
-
-	if step <= 0 {
-		err := errors.New("zero or negative query resolution step widths are not accepted. Try a positive integer")
-		return nil, &model.ApiError{Typ: model.ErrorBadData, Err: err}
-	}
-
-	// For safety, limit the number of returned points per timeseries.
-	// This is sufficient for 60s resolution for a week or 1h resolution for a year.
-	if end.Sub(start)/step > 11000 {
-		err := errors.New("exceeded maximum resolution of 11,000 points per timeseries. Try decreasing the query resolution (?step=XX)")
-		return nil, &model.ApiError{Typ: model.ErrorBadData, Err: err}
-	}
-
-	queryRangeParams := model.QueryRangeParams{
-		Start: start,
-		End:   end,
-		Step:  step,
-		Query: r.FormValue("query"),
-		Stats: r.FormValue("stats"),
-	}
-
-	return &queryRangeParams, nil
-}
-
 func parseGetUsageRequest(r *http.Request) (*model.GetUsageParams, error) {
 	startTime, err := parseTime("start", r)
 	if err != nil {
