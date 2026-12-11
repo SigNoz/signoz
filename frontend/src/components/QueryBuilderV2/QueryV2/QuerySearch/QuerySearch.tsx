@@ -56,6 +56,7 @@ import { unquote } from 'utils/stringUtils';
 import { getRecentQueries } from 'lib/recentQueries/getRecentQueries';
 import type {
 	TelemetrytypesGettableFieldKeysDTOKeysAnyOf,
+	TelemetrytypesFieldContextDTO,
 	TelemetrytypesSourceDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -115,6 +116,8 @@ interface QuerySearchProps {
 	dataSource: DataSource;
 	metricNamespace?: string;
 	signalSource?: string;
+	/** Limits key suggestions to one field context. */
+	keyContext?: TelemetrytypesFieldContextDTO;
 	hardcodedAttributeKeys?: QueryKeyDataSuggestionsProps[];
 	onRun?: (query: string) => void;
 	showRunButton?: boolean;
@@ -145,6 +148,7 @@ function QuerySearch({
 	showRunButton,
 	isLoadingQueries,
 	signalSource,
+	keyContext,
 	hardcodedAttributeKeys,
 	showFilterSuggestionsWithoutMetric,
 	initialExpression,
@@ -359,6 +363,7 @@ function QuerySearch({
 					searchText: searchText || '',
 					metricName: debouncedMetricName ?? undefined,
 					source: signalSource as TelemetrytypesSourceDTO,
+					fieldContext: keyContext,
 					metricNamespace,
 				},
 				builderQueryType,
@@ -399,6 +404,7 @@ function QuerySearch({
 			toggleSuggestions,
 			queryData.aggregateAttribute?.key,
 			signalSource,
+			keyContext,
 			hardcodedAttributeKeys,
 			showFilterSuggestionsWithoutMetric,
 			metricNamespace,

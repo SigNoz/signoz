@@ -30,8 +30,7 @@ export default function LeftToolbarActions({
 	showFilter,
 	handleFilterVisibilityChange,
 }: LeftToolbarActionsProps): JSX.Element {
-	const { clickhouse, list, timeseries, table, trace, patterns, patternsBody } =
-		items;
+	const { clickhouse, list, timeseries, table, trace, patterns } = items;
 
 	return (
 		<div className="left-toolbar">
@@ -152,25 +151,6 @@ export default function LeftToolbarActions({
 						>
 							<Layers size={14} />
 							Patterns
-						</Button>
-					</Tooltip>
-				)}
-
-				{patternsBody?.show && (
-					<Tooltip title="Patterns, filtered by body LIKE">
-						<Button
-							disabled={patternsBody.disabled}
-							className={cx(
-								'patterns-body-view-tab',
-								'explorer-view-option',
-								selectedView === patternsBody.key ? activeTab : '',
-							)}
-							onClick={(): void => onChangeSelectedView(patternsBody.key)}
-							data-testid="explorer-view-patterns-body"
-							aria-pressed={selectedView === patternsBody.key}
-						>
-							<Layers size={14} />
-							Patterns (body)
 						</Button>
 					</Tooltip>
 				)}

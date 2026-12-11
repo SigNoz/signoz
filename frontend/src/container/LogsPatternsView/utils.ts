@@ -113,30 +113,12 @@ export function formatPatternShare(percent: number): string {
 	return `${percent.toFixed(1)}%`;
 }
 
-export type PatternFilterMode = 'pattern' | 'body';
-
-// A <*> is one token but % can span several, so LIKE can match more logs than the pattern counts.
-export function patternToBodyLike(template: string): string {
-	return template
-		.split('<*>')
-		.map((part) => part.replace(/[\\%_]/g, '\\$&'))
-		.join('%');
-}
-
-function getPatternFilter(template: string, mode: PatternFilterMode): string {
-	if (mode === 'body') {
-		return `body LIKE ${formatStringLiteralForExpression(patternToBodyLike(template))}`;
-	}
-	return `pattern(${formatStringLiteralForExpression(template)})`;
-}
-
 // Parenthesised when it has an OR, which binds looser than the added AND.
 export function addPatternToExpression(
 	expression: string,
 	template: string,
-	mode: PatternFilterMode = 'pattern',
 ): string {
-	const patternFilter = getPatternFilter(template, mode);
+	const patternFilter = `pattern(${formatStringLiteralForExpression(template)})`;
 	const base = expression.trim();
 	if (!base) {
 		return patternFilter;

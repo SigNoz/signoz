@@ -29,7 +29,6 @@ const ITEMS = {
 	list: view(ExplorerViews.LIST),
 	timeseries: view(ExplorerViews.TIMESERIES),
 	patterns: view(ExplorerViews.PATTERNS),
-	patternsBody: view(ExplorerViews.PATTERNS_BODY),
 };
 
 function ViewSwitcher(): JSX.Element {
@@ -148,21 +147,5 @@ describe('useLogsExplorerView', () => {
 			[QueryParams.logsExplorerView]: null,
 			[QueryParams.panelTypes]: PANEL_TYPES.TIME_SERIES,
 		});
-	});
-
-	it('switches between the two patterns views by setting only the view param', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderAt(route('list', true), PANEL_TYPES.LIST);
-
-		await user.click(screen.getByTestId('explorer-view-patterns-body'));
-
-		await waitFor(() =>
-			expect(urlParam(QueryParams.logsExplorerView)).toBe('"patterns-body"'),
-		);
-		expect(redirectWithQueryBuilderData).not.toHaveBeenCalled();
-		expect(screen.getByTestId('explorer-view-patterns-body')).toHaveAttribute(
-			'aria-pressed',
-			'true',
-		);
 	});
 });

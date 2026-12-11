@@ -1,6 +1,5 @@
 import {
 	addPatternToExpression,
-	patternToBodyLike,
 	formatPatternShare,
 	getPatternsTimeRange,
 	getTrendSeries,
@@ -68,22 +67,6 @@ describe('addPatternToExpression', () => {
 	it('keeps an OR expression grouped under the added AND', () => {
 		expect(addPatternToExpression("a = '1' OR b = '2'", 'x')).toBe(
 			"(a = '1' OR b = '2') AND pattern('x')",
-		);
-	});
-});
-
-describe('patternToBodyLike', () => {
-	it('turns each <*> into % and escapes LIKE wildcards in the text', () => {
-		expect(patternToBodyLike('GET <*> 100%_done C:\\x <*>')).toBe(
-			'GET % 100\\%\\_done C:\\\\x %',
-		);
-	});
-});
-
-describe('addPatternToExpression in body mode', () => {
-	it('adds a body LIKE filter instead of pattern()', () => {
-		expect(addPatternToExpression("a = '1'", "auth <*> it's", 'body')).toBe(
-			"a = '1' AND body LIKE 'auth % it\\'s'",
 		);
 	});
 });

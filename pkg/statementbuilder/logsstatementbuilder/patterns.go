@@ -7,11 +7,13 @@ import (
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	grammar "github.com/SigNoz/signoz/pkg/parser/filterquery/grammar"
 	"github.com/SigNoz/signoz/pkg/querybuilder"
 	"github.com/SigNoz/signoz/pkg/telemetryschema/logstelemetryschema"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/antlr4-go/antlr/v4"
 	"github.com/huandu/go-sqlbuilder"
 )
 
@@ -24,15 +26,13 @@ const (
 	patternsMaxSteps     = 60
 
 	patternsRateCTE    = "__pattern_rate"
-	patternsLogsCTE    = "__pattern_logs"
 	patternsChangesCTE = "__pattern_changes"
 )
 
 // buildPatternsQuery counts the logs of the query by the pattern the template
-// miner mapped them to. Mappings are sharded like the logs, so each shard
-// matches its own logs against its own mappings. Patterns that widened since
-// are counted under their current ID. Above patternsSampleTarget matching
-// logs, both sides keep the same hash sample of IDs.
+// miner mapped them to, from the mappings table alone. Patterns that widened
+// since are counted under their current ID. Above patternsSampleTarget
+// mappings, it counts a hash sample of log IDs.
 func (b *logQueryStatementBuilder) buildPatternsQuery(
 	ctx context.Context,
 	orgID valuer.UUID,
@@ -55,54 +55,45 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "pattern requests return at most %d patterns, got limit %d", qbtypes.PatternsMaxLimit, limit)
 	}
 
-	frag, args, skipResourceFilter, err := b.maybeAttachResourceFilter(ctx, orgID, sqlbuilder.NewSelectBuilder(), query, start, end, variables)
+	warnings := ignoredPatternsFilterWarnings(query, keys)
+
+	resourceFilter, err := b.resourceFilterResolver.StatementBuilder().Build(ctx, orgID, start, end, qbtypes.RequestTypeRaw, query, variables)
 	if err != nil {
 		return nil, err
 	}
-	if frag != "" {
-		cteFragments = append(cteFragments, frag)
-		cteArgs = append(cteArgs, args)
-	}
-	filteredLogs := func(table, selectExpr string) (*sqlbuilder.SelectBuilder, querybuilder.PreparedWhereClause, error) {
-		logsSB := sqlbuilder.NewSelectBuilder()
-		logsSB.Select(selectExpr).From(fmt.Sprintf("%s.%s", logstelemetryschema.DBName, table))
-		if frag != "" {
-			logsSB.Where("resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
-		}
-		where, err := b.addFilterCondition(ctx, orgID, logsSB, start, end, query, keys, variables, skipResourceFilter)
-		return logsSB, where, err
+	if resourceFilter != nil {
+		cteFragments = append(cteFragments, fmt.Sprintf("__resource_filter AS (%s)", resourceFilter.Query))
+		cteArgs = append(cteArgs, resourceFilter.Args)
 	}
 
-	rateSB, preparedWhereClause, err := filteredLogs(logstelemetryschema.LogsV2TableName, fmt.Sprintf("greatest(toUInt64(1), toUInt64(ceil(count() / %d))) AS rate", patternsSampleTarget))
-	if err != nil {
-		return nil, err
+	startTime, endTime := time.Unix(0, int64(start)), time.Unix(0, int64(end))
+	bucketStart := uint64(startTime.Unix()) / logstelemetryschema.PatternBucketSeconds * logstelemetryschema.PatternBucketSeconds
+	bucketEnd := uint64(endTime.Unix())
+
+	mappingsWhere := func(sb *sqlbuilder.SelectBuilder, prefix string) {
+		sb.Where(
+			sb.Between(prefix+"ts_bucket_start", bucketStart, bucketEnd),
+			sb.GE(prefix+"timestamp", start),
+			sb.LT(prefix+"timestamp", end),
+		)
+		if resourceFilter != nil {
+			sb.Where(prefix + "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
+		}
 	}
+
+	rateSB := sqlbuilder.NewSelectBuilder()
+	rateSB.Select(fmt.Sprintf("greatest(toUInt64(1), toUInt64(ceil(count() / %d))) AS rate", patternsSampleTarget)).
+		From(fmt.Sprintf("%s.%s", logstelemetryschema.DBName, logstelemetryschema.DistributedLogPatternMappingsTableName))
+	mappingsWhere(rateSB, "")
 	rateSQL, rateArgs := rateSB.BuildWithFlavor(sqlbuilder.ClickHouse)
 	cteFragments = append(cteFragments, fmt.Sprintf("%s AS (%s)", patternsRateCTE, rateSQL))
 	cteArgs = append(cteArgs, rateArgs)
 	rate := fmt.Sprintf("(SELECT rate FROM %s)", patternsRateCTE)
 
-	hasFilter := query.Filter != nil && strings.TrimSpace(query.Filter.Expression) != ""
-	if hasFilter {
-		// read on each shard against that shard's mappings
-		logsSB, _, err := filteredLogs(logstelemetryschema.LogsV2LocalTableName, logstelemetryschema.LogsV2IDColumn)
-		if err != nil {
-			return nil, err
-		}
-		logsSB.Where(fmt.Sprintf("xxHash64(%s) %% %s = 0", logstelemetryschema.LogsV2IDColumn, rate))
-		logsSQL, logsArgs := logsSB.BuildWithFlavor(sqlbuilder.ClickHouse)
-		cteFragments = append(cteFragments, fmt.Sprintf("%s AS (%s)", patternsLogsCTE, logsSQL))
-		cteArgs = append(cteArgs, logsArgs)
-	}
-
 	cteFragments = append(cteFragments, fmt.Sprintf(
 		"%s AS (SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)",
 		patternsChangesCTE, logstelemetryschema.DBName, logstelemetryschema.LogPatternEvolutionsTableName))
 	cteArgs = append(cteArgs, nil)
-
-	startTime, endTime := time.Unix(0, int64(start)), time.Unix(0, int64(end))
-	bucketStart := uint64(startTime.Unix()) / logstelemetryschema.PatternBucketSeconds * logstelemetryschema.PatternBucketSeconds
-	bucketEnd := uint64(endTime.Unix())
 
 	stepNs := uint64(query.StepInterval.Seconds()) * querybuilder.NsToSeconds
 	if stepNs == 0 {
@@ -123,18 +114,8 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 	)
 	sb.From(fmt.Sprintf("%s.%s AS m", logstelemetryschema.DBName, logstelemetryschema.DistributedLogPatternMappingsTableName))
 	sb.JoinWithOption(sqlbuilder.LeftJoin, fmt.Sprintf("%s AS c", patternsChangesCTE), "c.from_id = m.pattern_id")
-	sb.Where(
-		sb.Between("m.ts_bucket_start", bucketStart, bucketEnd),
-		sb.GE("m.timestamp", start),
-		sb.LT("m.timestamp", end),
-		fmt.Sprintf("xxHash64(m.log_id) %% %s = 0", rate),
-	)
-	if frag != "" {
-		sb.Where("m.resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
-	}
-	if hasFilter {
-		sb.Where(fmt.Sprintf("m.log_id IN (SELECT %s FROM %s)", logstelemetryschema.LogsV2IDColumn, patternsLogsCTE))
-	}
+	mappingsWhere(sb, "m.")
+	sb.Where(fmt.Sprintf("xxHash64(m.log_id) %% %s = 0", rate))
 	sb.GroupBy(qbtypes.PatternsColumnID)
 	sb.OrderBy(fmt.Sprintf("%s DESC", qbtypes.PatternsColumnSampledCount), fmt.Sprintf("%s ASC", qbtypes.PatternsColumnID))
 	sb.Limit(limit)
@@ -159,10 +140,80 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 		qbtypes.PatternsColumnTrendCounts, countsSQL, templatesSQL)
 
 	return &qbtypes.Statement{
-		Query:          querybuilder.CombineCTEs(cteFragments) + mainSQL,
-		Args:           querybuilder.PrependArgs(cteArgs, append(countsArgs, templatesArgs...)),
-		Warnings:       preparedWhereClause.Warnings,
-		WarningsDocURL: preparedWhereClause.WarningsDocURL,
-		CostGuard:      b.costGuardFor(ctx, orgID, preparedWhereClause.RequiresCostGuard),
+		Query:    querybuilder.CombineCTEs(cteFragments) + mainSQL,
+		Args:     querybuilder.PrependArgs(cteArgs, append(countsArgs, templatesArgs...)),
+		Warnings: warnings,
 	}, nil
+}
+
+type patternsFilterListener struct {
+	grammar.BaseFilterQueryListener
+	keys     []string
+	nonKeyed []string
+	inCall   int
+}
+
+func (l *patternsFilterListener) EnterKey(ctx *grammar.KeyContext) {
+	if l.inCall == 0 {
+		l.keys = append(l.keys, ctx.GetText())
+	}
+}
+
+func (l *patternsFilterListener) EnterFullText(ctx *grammar.FullTextContext) {
+	l.setNonKeyed(ctx.GetText())
+}
+
+func (l *patternsFilterListener) EnterFunctionCall(ctx *grammar.FunctionCallContext) {
+	l.setNonKeyed(ctx.GetText())
+	l.inCall++
+}
+
+func (l *patternsFilterListener) ExitFunctionCall(*grammar.FunctionCallContext) {
+	l.inCall--
+}
+
+func (l *patternsFilterListener) EnterSearchCall(ctx *grammar.SearchCallContext) {
+	l.setNonKeyed(ctx.GetText())
+}
+
+func (l *patternsFilterListener) EnterPatternCall(ctx *grammar.PatternCallContext) {
+	l.setNonKeyed(ctx.GetText())
+}
+
+func (l *patternsFilterListener) setNonKeyed(text string) {
+	l.nonKeyed = append(l.nonKeyed, text)
+}
+
+// ignoredPatternsFilterWarnings names the filter terms that are not resource
+// attribute conditions: patterns are counted from the mappings table, so only
+// the filter's resource conditions apply, the way the resource filter extracts them.
+func ignoredPatternsFilterWarnings(query qbtypes.QueryBuilderQuery[qbtypes.LogAggregation], keys map[string][]*telemetrytypes.TelemetryFieldKey) []string {
+	if query.Filter == nil || strings.TrimSpace(query.Filter.Expression) == "" {
+		return nil
+	}
+
+	parser := grammar.NewFilterQueryParser(antlr.NewCommonTokenStream(grammar.NewFilterQueryLexer(antlr.NewInputStream(query.Filter.Expression)), 0))
+	parser.RemoveErrorListeners()
+	listener := &patternsFilterListener{}
+	antlr.ParseTreeWalkerDefault.Walk(listener, parser.Query())
+
+	ignored := listener.nonKeyed
+	for _, text := range listener.keys {
+		key := telemetrytypes.GetFieldKeyFromKeyText(text)
+		if key.FieldContext == telemetrytypes.FieldContextResource {
+			continue
+		}
+		matches := keys[key.Name]
+		isResource := key.FieldContext == telemetrytypes.FieldContextUnspecified && len(matches) > 0
+		for _, match := range matches {
+			isResource = isResource && match.FieldContext == telemetrytypes.FieldContextResource
+		}
+		if !isResource {
+			ignored = append(ignored, text)
+		}
+	}
+	if len(ignored) == 0 {
+		return nil
+	}
+	return []string{fmt.Sprintf("patterns are filtered by resource attributes only; ignored: %s", strings.Join(ignored, ", "))}
 }

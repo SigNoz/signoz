@@ -31,7 +31,7 @@ import {
 	logsSaveViewAction,
 } from './aiActions';
 import { useLogsExplorerView } from './useLogsExplorerView';
-import { ExplorerViews, isPatternsView } from './utils';
+import { ExplorerViews } from './utils';
 
 import './LogsExplorer.styles.scss';
 
@@ -186,13 +186,6 @@ function LogsExplorer(): JSX.Element {
 				show: true,
 				key: 'patterns',
 			},
-			patternsBody: {
-				name: 'patterns-body',
-				label: 'Patterns (body)',
-				disabled: false,
-				show: true,
-				key: 'patterns-body',
-			},
 		}),
 		[],
 	);
@@ -257,14 +250,11 @@ function LogsExplorer(): JSX.Element {
 							<div className="logs-explorer-views">
 								{isCancelled ? (
 									<QueryCancelledPlaceholder subText='Click "Run Query" to load logs.' />
-								) : isPatternsView(selectedView) && !showLiveLogs ? (
+								) : selectedView === ExplorerViews.PATTERNS && !showLiveLogs ? (
 									<LogsPatternsView
 										queryKeyRef={listQueryKeyRef}
 										handleChangeSelectedView={handleChangeSelectedView}
 										setIsLoadingQueries={setIsLoadingQueries}
-										filterMode={
-											selectedView === ExplorerViews.PATTERNS_BODY ? 'body' : 'pattern'
-										}
 									/>
 								) : (
 									<LogsExplorerViewsContainer

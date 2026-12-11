@@ -25,6 +25,7 @@ func TestStatementBuilderPatterns(t *testing.T) {
 		contains    []string
 		notContains []string
 		wantErr     string
+		wantWarning string
 	}{
 		{
 			name:  "NoFilter_ReadsMappingsOnly",
@@ -41,18 +42,51 @@ func TestStatementBuilderPatterns(t *testing.T) {
 			notContains: []string{"__pattern_logs", "__resource_filter"},
 		},
 		{
-			name: "Filter_KeepsMatchingLogsOnSameShardAndSample",
+			name: "ResourceFilter_FiltersMappingsByFingerprint",
 			query: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
 				Signal: telemetrytypes.SignalLogs,
-				Filter: &qbtypes.Filter{Expression: "service.name = 'cartservice'"},
+				Filter: &qbtypes.Filter{Expression: "service.name = 'cartservice' OR resource.service.name = 'frontend'"},
 			},
 			contains: []string{
-				"__pattern_logs AS (SELECT id FROM signoz_logs.logs_v2 WHERE resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)",
-				"xxHash64(id) % (SELECT rate FROM __pattern_rate) = 0",
+				"__pattern_rate AS (SELECT greatest(toUInt64(1), toUInt64(ceil(count() / 500000))) AS rate FROM signoz_logs.distributed_log_pattern_mappings WHERE ts_bucket_start BETWEEN ? AND ? AND timestamp >= ? AND timestamp < ? AND resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter))",
 				"m.resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)",
-				"m.log_id IN (SELECT id FROM __pattern_logs)",
 			},
-			notContains: []string{"GLOBAL IN (SELECT id FROM __pattern_logs)"},
+			notContains: []string{"signoz_logs.logs_v2 ", "signoz_logs.distributed_logs_v2 ", "__pattern_logs"},
+		},
+		{
+			name:        "FullText_Ignored",
+			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "timeout"}},
+			wantWarning: `patterns are filtered by resource attributes only; ignored: timeout`,
+		},
+		{
+			name:        "PatternCall_Ignored",
+			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "pattern('GET <*>')"}},
+			wantWarning: `patterns are filtered by resource attributes only; ignored: pattern('GET <*>')`,
+		},
+		{
+			name:        "FunctionCall_Ignored",
+			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "has(body.tags, 'a')"}},
+			wantWarning: `patterns are filtered by resource attributes only; ignored: has(body.tags,'a')`,
+		},
+		{
+			name:        "LogField_Ignored",
+			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "severity_text = 'ERROR'"}},
+			wantWarning: `patterns are filtered by resource attributes only; ignored: severity_text`,
+		},
+		{
+			name:        "AttributeField_Ignored",
+			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "attribute.http.method = 'GET'"}},
+			wantWarning: `patterns are filtered by resource attributes only; ignored: attribute.http.method`,
+		},
+		{
+			name:        "UnknownKey_Ignored",
+			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "no.such.key = 'x'"}},
+			wantWarning: `patterns are filtered by resource attributes only; ignored: no.such.key`,
+		},
+		{
+			name:        "NonResourceUnderNotAndOr_IgnoredResourceKept",
+			query:       qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Filter: &qbtypes.Filter{Expression: "service.name = 'a' OR NOT body CONTAINS 'b'"}},
+			wantWarning: `patterns are filtered by resource attributes only; ignored: body`,
 		},
 		{
 			name:    "LimitAboveMax_Rejected",
@@ -87,6 +121,11 @@ func TestStatementBuilderPatterns(t *testing.T) {
 			require.NoError(t, err)
 			for _, fragment := range testCase.contains {
 				assert.Contains(t, stmt.Query, fragment)
+			}
+			if testCase.wantWarning != "" {
+				assert.Equal(t, []string{testCase.wantWarning}, stmt.Warnings)
+			} else {
+				assert.Empty(t, stmt.Warnings)
 			}
 			for _, fragment := range testCase.notContains {
 				assert.NotContains(t, stmt.Query, fragment)

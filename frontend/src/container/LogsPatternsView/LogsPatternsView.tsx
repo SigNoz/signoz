@@ -19,7 +19,7 @@ import { DataSource } from 'types/common/queryBuilder';
 import { useLogsPatterns } from './useLogsPatterns';
 import { usePatternColumns } from './usePatternColumns';
 import { useShowPatternLogs } from './useShowPatternLogs';
-import { getPatternRowKey, PatternFilterMode } from './utils';
+import { getPatternRowKey } from './utils';
 
 import styles from './LogsPatternsView.module.scss';
 
@@ -27,14 +27,12 @@ interface LogsPatternsViewProps {
 	queryKeyRef: MutableRefObject<unknown>;
 	handleChangeSelectedView: ChangeViewFunctionType;
 	setIsLoadingQueries: Dispatch<SetStateAction<boolean>>;
-	filterMode?: PatternFilterMode;
 }
 
 function LogsPatternsView({
 	queryKeyRef,
 	handleChangeSelectedView,
 	setIsLoadingQueries,
-	filterMode = 'pattern',
 }: LogsPatternsViewProps): JSX.Element {
 	const {
 		rows,
@@ -45,10 +43,7 @@ function LogsPatternsView({
 		error,
 		queryKey,
 	} = useLogsPatterns();
-	const showPatternLogs = useShowPatternLogs(
-		handleChangeSelectedView,
-		filterMode,
-	);
+	const showPatternLogs = useShowPatternLogs(handleChangeSelectedView);
 	const { safeNavigate } = useSafeNavigate();
 	const dropPatternLogs = useCallback(
 		(): void => safeNavigate(ROUTES.LOGS_PIPELINES),

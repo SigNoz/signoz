@@ -16,7 +16,7 @@ import {
 } from 'utils/explorerUtils';
 import { parseAsJsonNoValidate } from 'utils/nuqsParsers';
 
-import { ExplorerViews, isPatternsView } from './utils';
+import { ExplorerViews } from './utils';
 
 interface UseLogsExplorerView {
 	selectedView: ExplorerViews;
@@ -40,8 +40,8 @@ export function useLogsExplorerView(): UseLogsExplorerView {
 
 	const selectedView = useMemo(
 		() =>
-			viewParam && isPatternsView(viewParam as ExplorerViews)
-				? (viewParam as ExplorerViews)
+			viewParam === ExplorerViews.PATTERNS
+				? ExplorerViews.PATTERNS
 				: panelTypeToExplorerView[panelTypesFromUrl],
 		[viewParam, panelTypesFromUrl],
 	);
@@ -55,13 +55,13 @@ export function useLogsExplorerView(): UseLogsExplorerView {
 
 			handleSetConfig(nextPanelType, DataSource.LOGS);
 
-			const nextViewParam = isPatternsView(view) ? view : null;
-			const currentViewParam = isPatternsView(selectedView) ? selectedView : null;
-			if (nextViewParam === currentViewParam) {
+			const toPatterns = view === ExplorerViews.PATTERNS;
+			if (toPatterns === (selectedView === ExplorerViews.PATTERNS)) {
 				handleExplorerTabChange(nextPanelType, querySearchParameters);
 				return;
 			}
 
+			const nextViewParam = toPatterns ? ExplorerViews.PATTERNS : null;
 			// handleExplorerTabChange skips the redirect when the panel type is unchanged.
 			if (nextPanelType === panelType && !querySearchParameters) {
 				void setViewParam(nextViewParam);
