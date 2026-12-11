@@ -255,6 +255,7 @@ function LogsExplorer(): JSX.Element {
 										queryKeyRef={listQueryKeyRef}
 										handleChangeSelectedView={handleChangeSelectedView}
 										setIsLoadingQueries={setIsLoadingQueries}
+										setWarning={setWarning}
 									/>
 								) : (
 									<LogsExplorerViewsContainer

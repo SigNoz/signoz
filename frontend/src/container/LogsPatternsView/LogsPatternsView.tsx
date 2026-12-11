@@ -14,6 +14,7 @@ import NoLogs from 'container/NoLogs/NoLogs';
 import ROUTES from 'constants/routes';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { ChangeViewFunctionType } from 'hooks/useHandleExplorerTabChange';
+import { Warning } from 'types/api';
 import { DataSource } from 'types/common/queryBuilder';
 
 import { useLogsPatterns } from './useLogsPatterns';
@@ -27,12 +28,14 @@ interface LogsPatternsViewProps {
 	queryKeyRef: MutableRefObject<unknown>;
 	handleChangeSelectedView: ChangeViewFunctionType;
 	setIsLoadingQueries: Dispatch<SetStateAction<boolean>>;
+	setWarning: Dispatch<SetStateAction<Warning | undefined>>;
 }
 
 function LogsPatternsView({
 	queryKeyRef,
 	handleChangeSelectedView,
 	setIsLoadingQueries,
+	setWarning,
 }: LogsPatternsViewProps): JSX.Element {
 	const {
 		rows,
@@ -41,6 +44,7 @@ function LogsPatternsView({
 		isLoading,
 		isFetching,
 		error,
+		warning,
 		queryKey,
 	} = useLogsPatterns();
 	const showPatternLogs = useShowPatternLogs(handleChangeSelectedView);
@@ -50,6 +54,10 @@ function LogsPatternsView({
 		[safeNavigate],
 	);
 	const columns = usePatternColumns(showPatternLogs, dropPatternLogs);
+
+	useEffect(() => {
+		setWarning(warning);
+	}, [warning, setWarning]);
 
 	useEffect(() => {
 		queryKeyRef.current = queryKey;

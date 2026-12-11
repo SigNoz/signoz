@@ -14,6 +14,7 @@ import {
 	render,
 	screen,
 	userEvent,
+	waitFor,
 } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
@@ -61,6 +62,7 @@ const patternsData = (
 function mockPatterns(
 	data: Querybuildertypesv5PatternsDataDTO,
 	requests: Querybuildertypesv5QueryRangeRequestDTO[] = [],
+	warning?: object,
 ): void {
 	server.use(
 		rest.post(QUERY_RANGE_URL, async (req, res, ctx) => {
@@ -69,7 +71,7 @@ function mockPatterns(
 				ctx.status(200),
 				ctx.json({
 					status: 'success',
-					data: { type: 'pattern', data: { results: [data] } },
+					data: { type: 'pattern', data: { results: [data] }, warning },
 				}),
 			);
 		}),
@@ -87,6 +89,7 @@ const updateQueriesData: QueryBuilderContextType['updateQueriesData'] = (
 
 const handleChangeSelectedView =
 	jest.fn() as jest.MockedFunction<ChangeViewFunctionType>;
+const setWarning = jest.fn();
 
 const renderView = (): void => {
 	render(
@@ -94,6 +97,7 @@ const renderView = (): void => {
 			queryKeyRef={{ current: null }}
 			handleChangeSelectedView={handleChangeSelectedView}
 			setIsLoadingQueries={jest.fn()}
+			setWarning={setWarning}
 		/>,
 		undefined,
 		{
@@ -169,6 +173,18 @@ describe('LogsPatternsView', () => {
 		expect(queryData?.query.builder.queryData[0].filter).toStrictEqual({
 			expression: "service.name = 'api' AND pattern('GET <*> 200')",
 		});
+	});
+
+	it('shows the warnings of the patterns response', async () => {
+		const warning = {
+			message: 'Encountered warnings',
+			warnings: [{ message: 'ignored: body' }],
+		};
+		mockPatterns(patternsData(), [], warning);
+
+		renderView();
+
+		await waitFor(() => expect(setWarning).toHaveBeenLastCalledWith(warning));
 	});
 
 	it('opens log pipelines to drop the logs of a pattern', async () => {

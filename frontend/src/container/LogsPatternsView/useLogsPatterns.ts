@@ -13,6 +13,7 @@ import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { getListQuery } from 'container/LogsExplorerViews/explorerUtils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { AppState } from 'store/reducers';
+import { Warning } from 'types/api';
 import APIError from 'types/api/error';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { toAPIError } from 'utils/errorUtils';
@@ -32,6 +33,7 @@ interface UseLogsPatterns {
 	isLoading: boolean;
 	isFetching: boolean;
 	error: APIError | null;
+	warning: Warning | undefined;
 	queryKey: unknown[];
 }
 
@@ -88,6 +90,7 @@ export function useLogsPatterns(): UseLogsPatterns {
 		isLoading: isLoading || isIdle,
 		isFetching,
 		error: apiError,
+		warning: data?.data?.warning as Warning | undefined,
 		queryKey,
 	};
 }
