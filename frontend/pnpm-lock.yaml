@@ -61,6 +61,9 @@ importers:
       '@dnd-kit/utilities':
         specifier: 3.2.2
         version: 3.2.2(react@18.2.0)
+      '@fontsource/space-mono':
+        specifier: 5.3.1
+        version: 5.3.1
       '@grafana/data':
         specifier: ^11.6.15
         version: 11.6.15(react-dom@18.2.0(react@18.2.0))(react@18.2.0)
@@ -1755,6 +1758,9 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
+
+  '@fontsource/space-mono@5.3.1':
+    resolution: {integrity: sha512-9GvOsaKXmry6gyltiNRn9fziPrYSHnAL6icqdl5KSujwjFFLaaaBjjSpZHg93LLYeoO9CQTTGpq+BH/bTmifDw==}
 
   '@gerrit0/mini-shiki@3.23.0':
     resolution: {integrity: sha512-bEMORlG0cqdjVyCEuU0cDQbORWX+kYCeo0kV1lbxF5bt4r7SID2l9bqsxJEM0zndaxpOUT7riCyIVEuqq/Ynxg==}
@@ -10721,6 +10727,8 @@ snapshots:
       react-dom: 18.2.0(react@18.2.0)
 
   '@floating-ui/utils@0.2.12': {}
+
+  '@fontsource/space-mono@5.3.1': {}
 
   '@gerrit0/mini-shiki@3.23.0':
     dependencies:

@@ -13,6 +13,7 @@
     ".storybook/public/**"
   ],
   "ignoreDependencies": [
+    "@fontsource/space-mono",
     "@typescript/native-preview"
   ]
 }

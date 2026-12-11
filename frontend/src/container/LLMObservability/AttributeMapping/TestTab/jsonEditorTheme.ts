@@ -10,7 +10,7 @@ const SHARED_THEME = {
 	colors: {
 		'editor.background': '#00000000', // transparent — inherit the panel bg
 	},
-	fontFamily: 'SF Mono, Geist Mono, Fira Code, monospace',
+	fontFamily: 'SF Mono, Geist Mono, monospace',
 	fontSize: 12,
 	fontWeight: 'normal',
 	lineHeight: 18,
