@@ -372,7 +372,6 @@ flagger:
   config:
     boolean:
       use_span_metrics: true
-      kafka_span_eval: false
     string:
     float:
     integer:
