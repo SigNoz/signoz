@@ -26,6 +26,11 @@ func newStorage() *storage {
 	return &storage{}
 }
 
+// NewStorage returns the resource fingerprint storage for callers outside this package.
+func NewStorage() qbtypes.Storage {
+	return &storage{}
+}
+
 func (m *storage) getColumn(
 	_ context.Context,
 	_, _ uint64,
