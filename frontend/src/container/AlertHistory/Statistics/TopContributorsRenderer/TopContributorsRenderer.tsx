@@ -29,6 +29,7 @@ function TopContributorsRenderer({
 			count: contributor.count,
 			labels: labelsArrayToObject(contributor.labels),
 			relatedLogsLink: contributor.relatedLogsLink ?? '',
+			relatedAuditLogsLink: contributor.relatedAuditLogsLink ?? '',
 			relatedTracesLink: contributor.relatedTracesLink ?? '',
 			relatedAITracesLink: contributor.relatedAITracesLink ?? '',
 		}));

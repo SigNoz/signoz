@@ -13,16 +13,19 @@ type Props = {
 	children: React.ReactNode;
 	relatedTracesLink?: string;
 	relatedLogsLink?: string;
+	relatedAuditLogsLink?: string;
 	relatedAITracesLink?: string;
 };
 
 function PopoverContent({
 	relatedTracesLink,
 	relatedLogsLink,
+	relatedAuditLogsLink,
 	relatedAITracesLink,
 }: {
 	relatedTracesLink?: Props['relatedTracesLink'];
 	relatedLogsLink?: Props['relatedLogsLink'];
+	relatedAuditLogsLink?: Props['relatedAuditLogsLink'];
 	relatedAITracesLink?: Props['relatedAITracesLink'];
 }): JSX.Element {
 	const isDarkMode = useIsDarkMode();
@@ -38,6 +41,18 @@ function PopoverContent({
 						<LogsIcon />
 					</div>
 					<div className="text">View Logs</div>
+				</AppLink>
+			)}
+			{!!relatedAuditLogsLink && (
+				<AppLink
+					to={`${ROUTES.AUDIT_LOGS}?${relatedAuditLogsLink}`}
+					className="contributor-row-popover-buttons__button"
+					data-testid="alert-popover-view-audit-logs"
+				>
+					<div className="icon">
+						<LogsIcon />
+					</div>
+					<div className="text">View Audit Logs</div>
 				</AppLink>
 			)}
 			{!!relatedTracesLink && (
@@ -76,6 +91,7 @@ function PopoverContent({
 PopoverContent.defaultProps = {
 	relatedTracesLink: '',
 	relatedLogsLink: '',
+	relatedAuditLogsLink: '',
 	relatedAITracesLink: '',
 };
 
@@ -83,6 +99,7 @@ function AlertPopover({
 	children,
 	relatedTracesLink,
 	relatedLogsLink,
+	relatedAuditLogsLink,
 	relatedAITracesLink,
 }: Props): JSX.Element {
 	return (
@@ -97,6 +114,7 @@ function AlertPopover({
 					<PopoverContent
 						relatedTracesLink={relatedTracesLink}
 						relatedLogsLink={relatedLogsLink}
+						relatedAuditLogsLink={relatedAuditLogsLink}
 						relatedAITracesLink={relatedAITracesLink}
 					/>
 				}
@@ -111,12 +129,14 @@ function AlertPopover({
 AlertPopover.defaultProps = {
 	relatedTracesLink: '',
 	relatedLogsLink: '',
+	relatedAuditLogsLink: '',
 	relatedAITracesLink: '',
 };
 
 type ConditionalAlertPopoverProps = {
 	relatedTracesLink: string;
 	relatedLogsLink: string;
+	relatedAuditLogsLink: string;
 	relatedAITracesLink: string;
 	children: React.ReactNode;
 };
@@ -124,13 +144,20 @@ export function ConditionalAlertPopover({
 	children,
 	relatedTracesLink,
 	relatedLogsLink,
+	relatedAuditLogsLink,
 	relatedAITracesLink,
 }: ConditionalAlertPopoverProps): JSX.Element {
-	if (relatedTracesLink || relatedLogsLink || relatedAITracesLink) {
+	if (
+		relatedTracesLink ||
+		relatedLogsLink ||
+		relatedAuditLogsLink ||
+		relatedAITracesLink
+	) {
 		return (
 			<AlertPopover
 				relatedTracesLink={relatedTracesLink}
 				relatedLogsLink={relatedLogsLink}
+				relatedAuditLogsLink={relatedAuditLogsLink}
 				relatedAITracesLink={relatedAITracesLink}
 			>
 				{children}

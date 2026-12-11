@@ -35,7 +35,6 @@ import type {
 	ClarifyResponseDTO,
 	CreateMessageResponseDTO,
 	CreateThreadResponseDTO,
-	ExecutionStateDTO,
 	FeedbackRatingDTO,
 	ListThreadsApiV1AssistantThreadsGetArchived,
 	ListThreadsApiV1AssistantThreadsGetParams,
@@ -58,7 +57,7 @@ import {
 	getAIBaseUrl,
 	SIGNOZ_URL_HEADER,
 } from '../AIAPIInstance';
-import { getSigNozInstanceUrl } from 'utils/signozInstanceUrl';
+import { getSigNozUrlHeaderValue } from 'utils/signozInstanceUrl';
 
 import type { SSEEvent } from './sseEvent';
 
@@ -130,9 +129,11 @@ async function fetchSSEWithAuth(
 	signal?: AbortSignal,
 ): Promise<Response> {
 	const send = async (token: string | null): Promise<Response> => {
-		const headers: Record<string, string> = {
-			[SIGNOZ_URL_HEADER]: getSigNozInstanceUrl(),
-		};
+		const headers: Record<string, string> = {};
+		const signozUrl = getSigNozUrlHeaderValue();
+		if (signozUrl) {
+			headers[SIGNOZ_URL_HEADER] = signozUrl;
+		}
 		if (token) {
 			headers.Authorization = `Bearer ${token}`;
 		}
@@ -176,9 +177,6 @@ async function fetchSSEWithAuth(
 	}
 	return res;
 }
-
-/** String-literal view of `ExecutionStateDTO` for ergonomic comparisons. */
-export type ExecutionState = `${ExecutionStateDTO}`;
 
 // ---------------------------------------------------------------------------
 // Re-exported DTOs — the wire shape, used directly without remapping.

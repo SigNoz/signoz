@@ -5,12 +5,13 @@ import {
 	Querybuildertypesv5QueryEnvelopeBuilderDTOType,
 	type Querybuildertypesv5QueryRangeRequestDTO,
 	Querybuildertypesv5ReduceToDTO,
-	Querybuildertypesv5RequestTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { getFiltersFromKeyValue } from 'pages/Celery/CeleryOverview/CeleryOverviewUtils';
+import { getScalarRequest } from 'pages/MessagingQueues/MessagingQueuesUtils';
 import { getWidgetQuery } from 'pages/MessagingQueues/MQDetails/MetricPage/MetricPageUtil';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { Widgets } from 'types/api/widgets/widget';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
@@ -1109,13 +1110,11 @@ export const celeryRetryStateCountWidgetData = getWidgetQueryBuilder(
 export const getCeleryWorkerCountRequest = (
 	startTime: number,
 	endTime: number,
-): Querybuildertypesv5QueryRangeRequestDTO => ({
-	schemaVersion: 'v1',
-	start: Math.floor(startTime / 1e6),
-	end: Math.floor(endTime / 1e6),
-	requestType: Querybuildertypesv5RequestTypeDTO.scalar,
-	compositeQuery: {
-		queries: [
+): Querybuildertypesv5QueryRangeRequestDTO =>
+	getScalarRequest(
+		startTime / NANO_SECOND_MULTIPLIER,
+		endTime / NANO_SECOND_MULTIPLIER,
+		[
 			{
 				type: Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query,
 				spec: {
@@ -1133,5 +1132,4 @@ export const getCeleryWorkerCountRequest = (
 				},
 			},
 		],
-	},
-});
+	);

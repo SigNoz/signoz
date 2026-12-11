@@ -1,6 +1,7 @@
 import type {
 	DashboardtypesQueryDTO,
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
@@ -52,4 +53,14 @@ export function resolveSignal(
 		return builderSignal;
 	}
 	return queries.length ? undefined : defaultSignal;
+}
+
+/** Source within the signal (audit logs, meter metrics) of the first builder query. */
+export function resolveSource(
+	queries: DashboardtypesQueryDTO[],
+): TelemetrytypesSourceDTO | undefined {
+	const [first] = getBuilderQueries(queries);
+	return first && 'source' in first
+		? (first.source as TelemetrytypesSourceDTO)
+		: undefined;
 }

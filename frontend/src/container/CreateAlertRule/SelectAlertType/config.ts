@@ -27,7 +27,6 @@ export const getOptionList = (
 			title: t('ai_traces_based_alert'),
 			selection: AlertTypes.AI_TRACES_BASED_ALERT,
 			description: t('ai_traces_based_alert_desc'),
-			isBeta: true,
 		},
 		{
 			title: t('exceptions_based_alert'),
