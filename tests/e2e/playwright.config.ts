@@ -103,14 +103,9 @@ export default defineConfig({
 			use: {
 				...devices['Desktop Chrome'],
 				launchOptions: {
-					// Google Fonts CSS blocks the app script and `load` until it settles,
-					// so a stalled request blanks the page. Failing DNS settles it at once;
-					// a `route` would too, but routing turns off the HTTP cache.
 					// The release-changelog CMS is external; a CORS or network failure on
 					// it logs a console error in whichever spec asserts a clean console.
-					args: [
-						'--host-resolver-rules=MAP fonts.googleapis.com ~NOTFOUND, MAP cms.signoz.cloud ~NOTFOUND',
-					],
+					args: ['--host-resolver-rules=MAP cms.signoz.cloud ~NOTFOUND'],
 				},
 			},
 			dependencies: ['setup'],
