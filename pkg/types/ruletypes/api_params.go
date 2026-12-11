@@ -255,8 +255,10 @@ func NewPatchedPostableRule(stored []byte, patch []byte) (*PostableRule, error) 
 	if err := json.Unmarshal(stored, patched); err != nil {
 		return nil, err
 	}
-	// a rule stored before selectedQueryName was required resolves it the way evaluation does
-	patched.RuleCondition.SelectedQuery = patched.RuleCondition.SelectedQueryName()
+	// a graph rule stored before selectedQueryName was required resolves it the way evaluation does
+	if patched.RuleCondition.CompositeQuery == nil || patched.RuleCondition.CompositeQuery.PanelType == PanelTypeGraph {
+		patched.RuleCondition.SelectedQuery = patched.RuleCondition.SelectedQueryName()
+	}
 
 	if err := patched.DecodeStrict(string(patch)); err != nil {
 		return nil, err
@@ -390,31 +392,16 @@ func (r *PostableRule) Validate() error {
 		}
 		if err := r.RuleCondition.CompositeQuery.PanelType.Validate(); err != nil {
 			errs = append(errs, err)
+		} else {
+			errs = append(errs, r.validateConditionForPanelType()...)
 		}
 		if len(r.RuleCondition.CompositeQuery.Queries) == 0 {
 			errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.compositeQuery.queries: must have at least one query"))
 		} else {
 			cq := &qbtypes.CompositeQuery{Queries: r.RuleCondition.CompositeQuery.Queries}
-			if err := cq.Validate(qbtypes.GetValidationOptions(qbtypes.RequestTypeTimeSeries)...); err != nil {
+			if err := cq.Validate(qbtypes.GetValidationOptions(r.RuleCondition.CompositeQuery.PanelType.ToQBRequestType())...); err != nil {
 				errs = append(errs, err)
 			}
-		}
-	}
-
-	if r.RuleCondition.SelectedQuery == "" {
-		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.selectedQueryName: field is required"))
-	} else if r.RuleCondition.CompositeQuery != nil && len(r.RuleCondition.CompositeQuery.Queries) > 0 {
-		found := false
-		for _, query := range r.RuleCondition.CompositeQuery.Queries {
-			if query.GetQueryName() == r.RuleCondition.SelectedQuery {
-				found = true
-				break
-			}
-		}
-		if !found {
-			errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput,
-				"condition.selectedQueryName: %q does not match any query in compositeQuery",
-				r.RuleCondition.SelectedQuery))
 		}
 	}
 
@@ -451,6 +438,146 @@ func (r *PostableRule) Validate() error {
 			WithAdditional(messages...)
 	}
 	return nil
+}
+
+// validateConditionForPanelType checks the threshold kind matches and runs the
+// checks of the panel: graph compares series, table rows and value one cell.
+func (r *PostableRule) validateConditionForPanelType() []error {
+	condition := r.RuleCondition
+	panelType := condition.CompositeQuery.PanelType
+
+	var errs []error
+	if condition.Thresholds != nil && condition.Thresholds.Kind != panelType.ToThresholdKind() {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput,
+			"condition.thresholds.kind: %q does not match panelType %q; must be %q",
+			condition.Thresholds.Kind.StringValue(), panelType.StringValue(), panelType.ToThresholdKind().StringValue()))
+	}
+
+	switch panelType {
+	case PanelTypeGraph:
+		errs = append(errs, r.validateGraphCondition()...)
+	case PanelTypeTable:
+		errs = append(errs, r.validateScalarCondition()...)
+		errs = append(errs, r.validateSelectedColumnName()...)
+	case PanelTypeValue:
+		errs = append(errs, r.validateScalarCondition()...)
+		errs = append(errs, r.validateOneCellQuery()...)
+	}
+	return errs
+}
+
+func (r *PostableRule) validateGraphCondition() []error {
+	condition := r.RuleCondition
+
+	var errs []error
+	if condition.SelectedQuery == "" {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.selectedQueryName: field is required"))
+	} else if len(condition.CompositeQuery.Queries) > 0 {
+		found := false
+		for _, query := range condition.CompositeQuery.Queries {
+			if query.GetQueryName() == condition.SelectedQuery {
+				found = true
+				break
+			}
+		}
+		if !found {
+			errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput,
+				"condition.selectedQueryName: %q does not match any query in compositeQuery",
+				condition.SelectedQuery))
+		}
+	}
+	if condition.SelectedColumnName != "" {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.selectedColumnName: table only; refused on panelType \"graph\""))
+	}
+	return errs
+}
+
+// validateScalarCondition refuses what only a series evaluation has.
+func (r *PostableRule) validateScalarCondition() []error {
+	condition := r.RuleCondition
+	panelType := condition.CompositeQuery.PanelType.StringValue()
+
+	var errs []error
+	if condition.SelectedQuery != "" {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.selectedQueryName: graph only; refused on panelType %q", panelType))
+	}
+	if condition.RequireMinPoints {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.requireMinPoints: graph only; a row is one point"))
+	}
+	if condition.CompositeQuery.QueryType == QueryTypePromQL {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.compositeQuery.queryType: promql is graph only"))
+	}
+	if r.RuleType == RuleTypeAnomaly {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "ruleType: anomaly_rule is graph only"))
+	}
+	return errs
+}
+
+// validateSelectedColumnName checks the name is set and is one column of the
+// merged result. A ClickHouse column is known only when the query runs.
+func (r *PostableRule) validateSelectedColumnName() []error {
+	condition := r.RuleCondition
+	name := condition.SelectedColumnName
+
+	if name == "" {
+		return []error{errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.selectedColumnName: field is required on panelType \"table\"")}
+	}
+	if condition.CompositeQuery.QueryType == QueryTypeClickHouseSQL {
+		return nil
+	}
+
+	matches := 0
+	for _, column := range condition.CompositeQuery.DeriveResultColumns() {
+		if column.Name == name {
+			matches++
+		}
+	}
+	if matches == 0 {
+		return []error{errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.selectedColumnName: %q does not match any column of the result", name)}
+	}
+	if matches > 1 {
+		return []error{errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.selectedColumnName: %q names %d columns of the result; alias the aggregations to tell them apart", name, matches)}
+	}
+	return nil
+}
+
+// validateOneCellQuery checks the result is one cell: one enabled query, no
+// group column and one aggregation column, with no selectedColumnName to pick
+// it. A ClickHouse result is checked when it runs.
+func (r *PostableRule) validateOneCellQuery() []error {
+	condition := r.RuleCondition
+
+	var errs []error
+	if condition.SelectedColumnName != "" {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.selectedColumnName: table only; refused on panelType \"value\""))
+	}
+
+	enabled := 0
+	for _, query := range condition.CompositeQuery.Queries {
+		if !query.IsDisabled() {
+			enabled++
+		}
+	}
+	if enabled != 1 {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.compositeQuery.queries: panelType \"value\" takes one enabled query, got %d", enabled))
+	}
+
+	var groups []string
+	aggregations := 0
+	for _, column := range condition.CompositeQuery.DeriveResultColumns() {
+		if column.Type == qbtypes.ColumnTypeGroup {
+			groups = append(groups, column.Name)
+			continue
+		}
+		aggregations++
+	}
+	if len(groups) > 0 {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.compositeQuery.queries: the result is grouped by %s; panelType \"value\" takes one cell", strings.Join(groups, ", ")))
+	}
+	if aggregations > 1 {
+		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "condition.compositeQuery.queries: the result has %d aggregation columns; panelType \"value\" takes one cell", aggregations))
+	}
+	return errs
 }
 
 func (r *PostableRule) validateSchemaVersion() []error {

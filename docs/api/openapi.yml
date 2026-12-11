@@ -11789,8 +11789,9 @@ components:
         panelType:
           allOf:
           - $ref: '#/components/schemas/RuletypesPanelType'
-          description: 'The panel the UI renders the queries with: graph, table or
-            value. Use graph for alerts.'
+          description: 'The panel the rule evaluates as: graph compares the series
+            of a time series result, table the rows of a scalar result and value its
+            one cell. Must match condition.thresholds.kind.'
         queries:
           description: 'The queries to evaluate, at least one. Every envelope type
             must match queryType: builder_query and builder_formula for builder, promql
@@ -12270,6 +12271,11 @@ components:
       - evalWindow
       - frequency
       type: object
+    RuletypesRowMatch:
+      enum:
+      - any
+      - all
+      type: string
     RuletypesRule:
       properties:
         alert:
@@ -12370,8 +12376,8 @@ components:
           - $ref: '#/components/schemas/RuletypesAlertCompositeQuery'
           description: The queries whose result is compared against the thresholds.
         requireMinPoints:
-          description: Whether a series is skipped until it has at least requiredNumPoints
-            points in the window. Defaults to false.
+          description: 'graph only: whether a series is skipped until it has at least
+            requiredNumPoints points in the window. Defaults to false.'
           type: boolean
         requiredNumPoints:
           description: The minimum number of points a series needs before it is evaluated.
@@ -12382,9 +12388,16 @@ components:
           - $ref: '#/components/schemas/RuletypesSeasonality'
           description: 'anomaly_rule only: the seasonal period the history is compared
             against, hourly, daily or weekly.'
+        selectedColumnName:
+          description: 'table only: the column of the result table the thresholds
+            compare, named as the query range API names it: a group-by key, an aggregation
+            alias, __result_N for an unaliased aggregation, __result for a formula,
+            or a ClickHouse column. Refused on graph and value.'
+          type: string
         selectedQueryName:
-          description: The name of the query whose result is evaluated, such as A
-            or F1. Must match a query in compositeQuery.
+          description: 'graph only: the name of the query whose result is evaluated,
+            such as A or F1. Must match a query in compositeQuery. Refused on table
+            and value, whose result is one table.'
           type: string
         thresholds:
           allOf:
@@ -12392,16 +12405,19 @@ components:
           description: The thresholds to evaluate, as a kind and spec.
       required:
       - compositeQuery
-      - selectedQueryName
       - thresholds
       type: object
     RuletypesRuleThresholdData:
       discriminator:
         mapping:
           basic: '#/components/schemas/RuletypesThresholdBasic'
+          table: '#/components/schemas/RuletypesThresholdTable'
+          value: '#/components/schemas/RuletypesThresholdValue'
         propertyName: kind
       oneOf:
       - $ref: '#/components/schemas/RuletypesThresholdBasic'
+      - $ref: '#/components/schemas/RuletypesThresholdTable'
+      - $ref: '#/components/schemas/RuletypesThresholdValue'
       type: object
     RuletypesRuleType:
       enum:
@@ -12471,6 +12487,61 @@ components:
       - daily
       - weekly
       type: string
+    RuletypesTableRuleThreshold:
+      properties:
+        channels:
+          description: The displayName of each notification channel alerts crossing
+            this threshold are sent to. Ignored when notificationSettings.usePolicy
+            is true.
+          items:
+            type: string
+          nullable: true
+          type: array
+        name:
+          description: The threshold name, conventionally critical, error, warning
+            or info. Alerts carry it as the threshold.name label and, lowercased,
+            as the severity label; templates can read it as $threshold.name.
+          type: string
+        op:
+          allOf:
+          - $ref: '#/components/schemas/RuletypesCompareOperator'
+          description: How the value is compared with target. Accepted as above, below,
+            equal, not_equal, above_or_equal, below_or_equal or outside_bounds, their
+            symbols, or the legacy codes as strings, '1' to '7'.
+        recoveryTarget:
+          description: The value at which a firing alert resolves, in targetUnit.
+            Keeps an alert firing between target and recoveryTarget to avoid flapping;
+            null resolves at target.
+          format: double
+          nullable: true
+          type: number
+        rows:
+          allOf:
+          - $ref: '#/components/schemas/RuletypesRowMatch'
+          description: 'Which rows must satisfy op: any fires one alert per breaching
+            row, labelled with its group columns; all fires one alert once every row
+            breaches and resolves once any row recovers.'
+        target:
+          description: The value the row is compared against, in targetUnit.
+          format: double
+          nullable: true
+          type: number
+        targetUnit:
+          description: The unit of target and recoveryTarget, such as percent or ms.
+            Converted to the query unit before comparison when the two differ; empty
+            means the query unit.
+          type: string
+      required:
+      - name
+      - target
+      - op
+      - rows
+      type: object
+    RuletypesTableRuleThresholds:
+      items:
+        $ref: '#/components/schemas/RuletypesTableRuleThreshold'
+      nullable: true
+      type: array
     RuletypesThresholdBasic:
       properties:
         kind:
@@ -12488,7 +12559,85 @@ components:
     RuletypesThresholdKind:
       enum:
       - basic
+      - table
+      - value
       type: string
+    RuletypesThresholdTable:
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/RuletypesThresholdKind'
+          description: The kind of threshold.
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/RuletypesTableRuleThresholds'
+          description: The table threshold specification (array of thresholds).
+      required:
+      - kind
+      - spec
+      type: object
+    RuletypesThresholdValue:
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/RuletypesThresholdKind'
+          description: The kind of threshold.
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/RuletypesValueRuleThresholds'
+          description: The value threshold specification (array of thresholds).
+      required:
+      - kind
+      - spec
+      type: object
+    RuletypesValueRuleThreshold:
+      properties:
+        channels:
+          description: The displayName of each notification channel alerts crossing
+            this threshold are sent to. Ignored when notificationSettings.usePolicy
+            is true.
+          items:
+            type: string
+          nullable: true
+          type: array
+        name:
+          description: The threshold name, conventionally critical, error, warning
+            or info. Alerts carry it as the threshold.name label and, lowercased,
+            as the severity label; templates can read it as $threshold.name.
+          type: string
+        op:
+          allOf:
+          - $ref: '#/components/schemas/RuletypesCompareOperator'
+          description: How the value is compared with target. Accepted as above, below,
+            equal, not_equal, above_or_equal, below_or_equal or outside_bounds, their
+            symbols, or the legacy codes as strings, '1' to '7'.
+        recoveryTarget:
+          description: The value at which a firing alert resolves, in targetUnit.
+            Keeps an alert firing between target and recoveryTarget to avoid flapping;
+            null resolves at target.
+          format: double
+          nullable: true
+          type: number
+        target:
+          description: The value the row is compared against, in targetUnit.
+          format: double
+          nullable: true
+          type: number
+        targetUnit:
+          description: The unit of target and recoveryTarget, such as percent or ms.
+            Converted to the query unit before comparison when the two differ; empty
+            means the query unit.
+          type: string
+      required:
+      - name
+      - target
+      - op
+      type: object
+    RuletypesValueRuleThresholds:
+      items:
+        $ref: '#/components/schemas/RuletypesValueRuleThreshold'
+      nullable: true
+      type: array
     SavedviewtypesDisplay:
       properties:
         color:

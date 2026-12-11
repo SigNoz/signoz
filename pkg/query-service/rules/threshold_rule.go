@@ -80,11 +80,15 @@ func (r *ThresholdRule) prepareQueryRange(ctx context.Context, ts time.Time) (*q
 	req := &qbtypes.QueryRangeRequest{
 		Start:       uint64(start),
 		End:         uint64(end),
-		RequestType: qbtypes.RequestTypeTimeSeries,
+		RequestType: r.Condition().CompositeQuery.PanelType.ToQBRequestType(),
 		CompositeQuery: qbtypes.CompositeQuery{
 			Queries: make([]qbtypes.QueryEnvelope, 0),
 		},
 		NoCache: true,
+	}
+	if req.RequestType == qbtypes.RequestTypeScalar {
+		// one table across the queries, as the dashboard table panel asks for it
+		req.FormatOptions = &qbtypes.FormatOptions{FormatTableResultForUI: true}
 	}
 	req.CompositeQuery.Queries = make([]qbtypes.QueryEnvelope, len(r.Condition().CompositeQuery.Queries))
 	copy(req.CompositeQuery.Queries, r.Condition().CompositeQuery.Queries)
@@ -142,8 +146,6 @@ func (r *ThresholdRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID,
 		return nil, err
 	}
 
-	var results []*qbtypes.TimeSeriesData
-
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
 		instrumentationtypes.CodeNamespace:    "rules",
 		instrumentationtypes.CodeFunctionName: "buildAndRunQuery",
@@ -154,7 +156,18 @@ func (r *ThresholdRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID,
 		return nil, err
 	}
 
-	for _, item := range v5Result.Data.Results {
+	switch params.RequestType {
+	case qbtypes.RequestTypeTimeSeries:
+		return r.evaluateSeries(ctx, ts, v5Result)
+	case qbtypes.RequestTypeScalar:
+		return r.evaluateTable(ctx, ts, v5Result)
+	}
+	return nil, errors.NewInternalf(errors.CodeInternal, "no evaluation for request type %q", params.RequestType.StringValue())
+}
+
+func (r *ThresholdRule) evaluateSeries(ctx context.Context, ts time.Time, result *qbtypes.QueryRangeResponse) (ruletypes.Vector, error) {
+	var results []*qbtypes.TimeSeriesData
+	for _, item := range result.Data.Results {
 		if tsData, ok := item.(*qbtypes.TimeSeriesData); ok {
 			results = append(results, tsData)
 		} else {
@@ -223,6 +236,63 @@ func (r *ThresholdRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID,
 	return resultVector, nil
 }
 
+// evaluateTable hands the one table of a scalar result to the threshold kind.
+func (r *ThresholdRule) evaluateTable(ctx context.Context, ts time.Time, result *qbtypes.QueryRangeResponse) (ruletypes.Vector, error) {
+	var table *qbtypes.ScalarData
+	for _, item := range result.Data.Results {
+		if scalar, ok := item.(*qbtypes.ScalarData); ok {
+			table = scalar
+		} else {
+			// NOTE: should not happen but just to ensure we don't miss it if it happens for some reason
+			r.logger.WarnContext(ctx, "expected qbtypes.ScalarData but got unexpected type", slog.String("item.type", reflect.TypeOf(item).String()))
+		}
+	}
+
+	hasData := table != nil && len(table.Data) > 0
+	if hasData {
+		// for logs and traces the querier ignores aliases and names the columns __result_N
+		table.RenameAggregationColumns(r.Condition().CompositeQuery.DeriveResultColumns())
+	}
+	if column := r.Condition().SelectedColumnName; hasData && column != "" {
+		// the queries merge into one table, so rows alone do not say the selected column's query returned anything
+		hasData = table.HasValues(column)
+	}
+	if missingDataAlert := r.HandleMissingDataAlert(ctx, ts, hasData); missingDataAlert != nil {
+		return ruletypes.Vector{*missingDataAlert}, nil
+	}
+	if table == nil {
+		r.logger.WarnContext(ctx, "query result is nil")
+		return nil, nil
+	}
+	if !hasData {
+		return nil, nil
+	}
+
+	if r.Condition().CompositeQuery.QueryType == ruletypes.QueryTypeClickHouseSQL {
+		// ClickHouse columns carry no type; every one but the value column is a label
+		for _, column := range table.Columns {
+			if column.Name != r.Condition().SelectedColumnName {
+				column.Type = qbtypes.ColumnTypeGroup
+			}
+		}
+	}
+
+	if r.ShouldSkipNewGroups() {
+		filteredTable, filterErr := r.BaseRule.FilterNewRows(ctx, ts, table)
+		// In case of error we log the error and continue with the original rows
+		if filterErr != nil {
+			r.logger.ErrorContext(ctx, "error filtering new rows", errors.Attr(filterErr))
+		} else {
+			table = filteredTable
+		}
+	}
+
+	return r.Threshold.EvalScalar(table, r.Condition().SelectedColumnName, r.Unit(), ruletypes.EvalData{
+		ActiveAlerts:  r.ActiveAlertsLabelFP(),
+		SendUnmatched: r.ShouldSendUnmatched(),
+	})
+}
+
 func (r *ThresholdRule) Eval(ctx context.Context, ts time.Time) (int, error) {
 	prevState := r.State()
 
@@ -250,8 +320,11 @@ func (r *ThresholdRule) Eval(ctx context.Context, ts time.Time) (int, error) {
 	}
 
 	for _, smpl := range res {
-		l := make(map[string]string, len(smpl.Metric))
+		l := make(map[string]string, len(smpl.Metric)+len(smpl.TemplateLabels))
 		for _, lbl := range smpl.Metric {
+			l[lbl.Name] = lbl.Value
+		}
+		for _, lbl := range smpl.TemplateLabels {
 			l[lbl.Name] = lbl.Value
 		}
 

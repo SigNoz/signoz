@@ -432,11 +432,9 @@ def update_rule_channel_name(rule_data: dict, channel_name: str):
     updates the channel name in the thresholds
     so alert notification are sent to the given channel
     """
-    thresholds = rule_data["condition"]["thresholds"]
-    if "kind" in thresholds and thresholds["kind"] == "basic":
-        # loop over all the sepcs and update the channels
-        for spec in thresholds["spec"]:
-            spec["channels"] = [channel_name]
+    # every kind's spec is a list of thresholds carrying channels
+    for spec in rule_data["condition"]["thresholds"]["spec"]:
+        spec["channels"] = [channel_name]
 
 
 def _is_json_subset(subset, superset) -> bool:
