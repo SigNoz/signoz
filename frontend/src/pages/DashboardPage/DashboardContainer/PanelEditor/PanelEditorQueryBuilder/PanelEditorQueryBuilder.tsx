@@ -144,7 +144,12 @@ function PanelEditorQueryBuilder({
 			[EQueryType.CLICKHOUSE]: {
 				icon: <Terminal size={14} />,
 				label: 'ClickHouse Query',
-				component: <ClickHouseQueryContainer />,
+				component: (
+					<ClickHouseQueryContainer
+						panelType={panelType}
+						supportsDrilldown={panelDefinition.actions.drilldown}
+					/>
+				),
 			},
 			[EQueryType.PROM]: {
 				icon: (
