@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"math"
 	"strings"
 	"time"
 
@@ -84,11 +85,13 @@ func (m *module) listMeterMetrics(ctx context.Context, params *metricsexplorerty
 		"argMax(temporality, unix_milli) AS temporality",
 		"argMax(is_monotonic, unix_milli) AS is_monotonic",
 	)
-	sb.From(fmt.Sprintf("%s.%s", metertelemetryschema.DBName, metertelemetryschema.SamplesTableName))
-
+	// condensed_samples needs a time range; without one, all of it is read, like the samples
+	start, end := int64(0), int64(math.MaxInt64)
 	if params.Start != nil && params.End != nil {
-		sb.Where(sb.Between("unix_milli", *params.Start, *params.End))
+		start, end = *params.Start, *params.End
+		sb.Where(sb.Between("unix_milli", start, end))
 	}
+	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, start, end, metertelemetryschema.CondensedDatapointCountName))
 
 	if params.Search != "" {
 		searchLower := strings.ToLower(params.Search)

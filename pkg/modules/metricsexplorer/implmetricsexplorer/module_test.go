@@ -2,6 +2,7 @@ package implmetricsexplorer_test
 
 import (
 	"context"
+	"math"
 	"regexp"
 	"testing"
 
@@ -305,6 +306,40 @@ func TestGetTreemap(t *testing.T) {
 			if tc.wantSamples != nil {
 				assert.Equal(t, tc.wantSamples, resp.Samples)
 			}
+		})
+	}
+}
+
+func TestListMeterMetrics(t *testing.T) {
+	start, end := int64(1747872000000), int64(1747983420000)
+	testCases := []struct {
+		name      string
+		params    *metricsexplorertypes.ListMetricsParams
+		expectSQL string
+		wantArgs  []any
+	}{
+		{
+			name:      "WithTimeRange_AddsCondensedSamples",
+			params:    &metricsexplorertypes.ListMetricsParams{Source: "meter", Limit: 10, Start: &start, End: &end},
+			expectSQL: "SELECT metric_name, any(description) AS description, any(type) AS metric_type, any(unit) AS metric_unit, argMax(temporality, unix_milli) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.condensed_samples(start_ms = ?, end_ms = ?)) WHERE unix_milli BETWEEN ? AND ? GROUP BY metric_name ORDER BY metric_name ASC LIMIT ?",
+			wantArgs:  []any{start, end, start, end, 10},
+		},
+		{
+			name:      "WithoutTimeRange_AddsAllCondensedSamples",
+			params:    &metricsexplorertypes.ListMetricsParams{Source: "meter", Limit: 10},
+			expectSQL: "SELECT metric_name, any(description) AS description, any(type) AS metric_type, any(unit) AS metric_unit, argMax(temporality, unix_milli) AS temporality, argMax(is_monotonic, unix_milli) AS is_monotonic FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.condensed_samples(start_ms = ?, end_ms = ?)) GROUP BY metric_name ORDER BY metric_name ASC LIMIT ?",
+			wantArgs:  []any{int64(0), int64(math.MaxInt64), 10},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			mod, mock, _ := newTestModule(t, sqlmock.QueryMatcherEqual, false)
+			mock.ExpectQuery(testCase.expectSQL).WithArgs(testCase.wantArgs...).WillReturnRows(cmock.NewRows(nil, nil))
+
+			_, err := mod.ListMetrics(context.Background(), testOrgID, testCase.params)
+			assert.NoError(t, err)
+			assert.NoError(t, mock.ExpectationsWereMet())
 		})
 	}
 }
