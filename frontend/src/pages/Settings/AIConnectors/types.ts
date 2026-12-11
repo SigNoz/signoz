@@ -1,3 +1,10 @@
+import type { ConnectorAuthModeDTO } from '@signozhq/noz-client';
+
 import type { TOOL_POLICY_FILTERS } from './constants';
 
 export type ToolPolicyFilter = (typeof TOOL_POLICY_FILTERS)[number];
+
+export interface CredentialFormValues {
+	authMode: ConnectorAuthModeDTO;
+	credentials: Record<string, string>;
+}

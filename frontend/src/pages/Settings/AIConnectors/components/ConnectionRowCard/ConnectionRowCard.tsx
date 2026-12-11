@@ -9,10 +9,10 @@ import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Typography } from '@signozhq/ui/typography';
 import {
+	type CatalogEntryResponseDTO,
+	type ConnectionSummaryResponseDTO,
 	ConnectorStatusDTO,
-	type CatalogEntryDTO,
-	type ConnectionSummaryDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 import {
@@ -23,8 +23,8 @@ import {
 import styles from './ConnectionRowCard.module.scss';
 
 interface ConnectionRowCardProps {
-	connection: ConnectionSummaryDTO;
-	catalogEntry?: CatalogEntryDTO;
+	connection: ConnectionSummaryResponseDTO;
+	catalogEntry?: CatalogEntryResponseDTO;
 	isAdmin: boolean;
 	isTesting: boolean;
 	isRefreshing: boolean;

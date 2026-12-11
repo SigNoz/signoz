@@ -1,26 +1,33 @@
+import { Controller, FormProvider, useWatch } from 'react-hook-form';
 import { CircleAlert } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { Dialog } from '@signozhq/ui/dialog';
-import { Input } from '@signozhq/ui/input';
-import { Select } from '@signozhq/ui/select';
+import { Form } from '@signozhq/ui/form';
+import { InputField } from '@signozhq/ui/input';
+import { SelectField, SelectItemKind } from '@signozhq/ui/select';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import type {
-	CatalogEntryDTO,
-	ConnectionDetailDTO,
-} from 'api/ai-assistant/connectors.types';
+	CatalogEntryResponseDTO,
+	ConnectionDetailResponseDTO,
+} from '@signozhq/noz-client';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 import ConnectConnectorDialogFooter from './components/ConnectConnectorDialogFooter/ConnectConnectorDialogFooter';
 import CredentialFieldsSection from 'pages/Settings/AIConnectors/components/CredentialFieldsSection/CredentialFieldsSection';
-import { CONNECTOR_CREDENTIAL_DOCS } from 'pages/Settings/AIConnectors/constants';
+import {
+	CONNECT_DISABLED_TOOLTIP,
+	CONNECTOR_CREDENTIAL_DOCS,
+} from 'pages/Settings/AIConnectors/constants';
+import { isValidNamespaceSlug } from 'pages/Settings/AIConnectors/utils';
+import { CONNECT_CONNECTOR_FORM_ID } from './constants';
 import { useConnectConnectorForm } from './hooks/useConnectConnectorForm';
 import styles from './ConnectConnectorDialog.module.scss';
 
 interface ConnectConnectorDialogProps {
-	entry: CatalogEntryDTO;
+	entry: CatalogEntryResponseDTO;
 	onClose: () => void;
-	onCreated: (connection: ConnectionDetailDTO) => void;
+	onCreated: (connection: ConnectionDetailResponseDTO) => void;
 }
 
 export default function ConnectConnectorDialog({
@@ -28,15 +35,24 @@ export default function ConnectConnectorDialog({
 	onClose,
 	onCreated,
 }: ConnectConnectorDialogProps): JSX.Element {
-	const form = useConnectConnectorForm(entry, onCreated);
-	const docsLink =
-		CONNECTOR_CREDENTIAL_DOCS[entry.connectorKey]?.[form.authMode];
+	const { form, submit, isSubmitting, errorMessage } = useConnectConnectorForm(
+		entry,
+		onCreated,
+	);
+	const { control, formState } = form;
+	const authMode = useWatch({ control, name: 'authMode' });
+	const docsLink = CONNECTOR_CREDENTIAL_DOCS[entry.connectorKey]?.[authMode];
+	const siteItems = entry.sites.map((site) => ({
+		type: SelectItemKind.Item,
+		value: site.code,
+		label: site.label,
+	}));
 
 	return (
 		<Dialog
 			open
 			onClose={(): void => {
-				if (!form.isSubmitting) {
+				if (!isSubmitting) {
 					onClose();
 				}
 			}}
@@ -46,215 +62,186 @@ export default function ConnectConnectorDialog({
 			testId="connect-connector-dialog"
 			footerSuffix={
 				<ConnectConnectorDialogFooter
-					isSubmitting={form.isSubmitting}
-					canSubmit={form.canSubmit}
+					formId={CONNECT_CONNECTOR_FORM_ID}
+					isSubmitting={isSubmitting}
+					canSubmit={formState.isValid && !isSubmitting}
 					onCancel={onClose}
-					onSubmit={(): void => {
-						void form.submit();
-					}}
 				/>
 			}
 		>
-			<div className={styles.form}>
-				{form.errorMessage && (
-					<Callout
-						color="danger"
-						size="sm"
-						icon={<CircleAlert />}
-						testId="connect-connector-error"
+			<FormProvider {...form}>
+				<div className={styles.body}>
+					<Form
+						id={CONNECT_CONNECTOR_FORM_ID}
+						testId="connect-connector-form"
+						onSubmit={(): void => {
+							void submit();
+						}}
 					>
-						<Typography
-							as="span"
-							variant="paragraph"
-							size="base"
-							weight="bold"
-							color="inherit"
-							textOverflow="wrap"
-						>
-							Connection failed:
-						</Typography>{' '}
-						{form.errorMessage}
-					</Callout>
-				)}
-
-				<div className={styles.fieldRow}>
-					<div className={styles.field}>
-						<Typography
-							as="label"
-							htmlFor="connector-display-name"
-							variant="label"
-							size="base"
-							weight="medium"
-							color="main"
-							textOverflow="wrap"
-						>
-							Display name
-						</Typography>
-						<Input
-							id="connector-display-name"
-							value={form.displayName}
-							placeholder={entry.displayName}
-							disabled={form.isSubmitting}
-							disabledTooltip="Verification in progress"
-							testId="connector-display-name-input"
-							onChange={(e): void => {
-								form.setDisplayName(e.target.value);
-							}}
-						/>
-					</div>
-
-					<div className={styles.field}>
-						<Typography
-							as="label"
-							htmlFor="connector-namespace-slug"
-							variant="label"
-							size="base"
-							weight="medium"
-							color="main"
-							textOverflow="wrap"
-						>
-							Namespace slug (optional)
-						</Typography>
-						<Input
-							id="connector-namespace-slug"
-							value={form.namespaceSlug}
-							placeholder={entry.defaultNamespaceSlug}
-							disabled={form.isSubmitting}
-							disabledTooltip="Verification in progress"
-							testId="connector-slug-input"
-							onChange={(e): void => {
-								form.setNamespaceSlug(e.target.value);
-							}}
-						/>
-						{!form.slugValid && (
-							<Typography
-								as="span"
-								variant="paragraph"
-								size="base"
-								weight="regular"
+						{errorMessage && (
+							<Callout
 								color="danger"
-								textOverflow="wrap"
+								size="sm"
+								icon={<CircleAlert />}
+								testId="connect-connector-error"
 							>
-								Use lowercase letters, digits, or single underscores (max 40 chars).
-							</Typography>
+								<Typography
+									as="span"
+									variant="paragraph"
+									size="base"
+									weight="bold"
+									color="inherit"
+									textOverflow="wrap"
+								>
+									Connection failed:
+								</Typography>{' '}
+								{errorMessage}
+							</Callout>
 						)}
-					</div>
-				</div>
 
-				{form.siteItems.length > 0 && (
-					<div className={styles.field}>
-						<Typography
-							as="label"
-							htmlFor="connector-site-select"
-							variant="label"
-							size="base"
-							weight="medium"
-							color="main"
-							textOverflow="wrap"
-						>
-							Region / site
-						</Typography>
-						<Select
-							id="connector-site-select"
-							placeholder="Select region"
-							items={form.siteItems}
-							value={form.providerSite}
-							disabled={form.isSubmitting}
-							disabledTooltip="Verification in progress"
-							testId="connector-site-select"
-							onChange={(next): void => {
-								if (typeof next === 'string') {
-									form.setProviderSite(next);
-								}
-							}}
+						<div className={styles.fieldRow}>
+							<Controller
+								control={control}
+								name="displayName"
+								rules={{
+									validate: (value): true | string =>
+										value.trim().length > 0 || 'Enter a display name',
+								}}
+								render={({ field, fieldState }): JSX.Element => (
+									<InputField
+										label="Display name"
+										required
+										error={fieldState.error?.message}
+										placeholder={entry.displayName}
+										disabled={isSubmitting}
+										disabledTooltip={CONNECT_DISABLED_TOOLTIP}
+										testId="connector-display-name-input"
+										{...field}
+									/>
+								)}
+							/>
+							<Controller
+								control={control}
+								name="namespaceSlug"
+								rules={{
+									validate: (value): true | string =>
+										isValidNamespaceSlug(value) ||
+										'Use lowercase letters, digits, or single underscores (max 40 chars).',
+								}}
+								render={({ field, fieldState }): JSX.Element => (
+									<InputField
+										label="Namespace slug"
+										error={fieldState.error?.message}
+										placeholder={entry.defaultNamespaceSlug}
+										disabled={isSubmitting}
+										disabledTooltip={CONNECT_DISABLED_TOOLTIP}
+										testId="connector-slug-input"
+										{...field}
+									/>
+								)}
+							/>
+						</div>
+
+						{siteItems.length > 0 && (
+							<Controller
+								control={control}
+								name="providerSite"
+								render={({ field }): JSX.Element => (
+									<SelectField
+										label="Region / site"
+										placeholder="Select region"
+										items={siteItems}
+										value={field.value}
+										disabled={isSubmitting}
+										disabledTooltip={CONNECT_DISABLED_TOOLTIP}
+										testId="connector-site-select"
+										onChange={(next): void => {
+											if (typeof next === 'string') {
+												field.onChange(next);
+											}
+										}}
+									/>
+								)}
+							/>
+						)}
+
+						<CredentialFieldsSection
+							authRecipes={entry.authRecipes}
+							docsLink={docsLink}
+							disabled={isSubmitting}
+							testIdPrefix="connector-cred"
 						/>
-					</div>
-				)}
 
-				<CredentialFieldsSection
-					authRecipes={entry.authRecipes}
-					docsLink={docsLink}
-					selectedAuthMode={form.authMode}
-					credentials={form.credentials}
-					disabled={form.isSubmitting}
-					idPrefix="connector-cred"
-					testIdPrefix="connector-cred"
-					onAuthModeChange={form.setAuthMode}
-					onCredentialChange={form.setCredential}
-				/>
-
-				<Typography
-					as="p"
-					variant="paragraph"
-					size="base"
-					weight="regular"
-					color="tertiary"
-					textOverflow="wrap"
-				>
-					Credentials are encrypted at rest and verified against the upstream MCP
-					server before saving.
-				</Typography>
-
-				<div className={styles.switchRow}>
-					<div className={styles.switchCopy}>
 						<Typography
-							as="span"
-							variant="label"
-							size="base"
-							weight="medium"
-							color="main"
-							textOverflow="wrap"
-						>
-							Expose MCP resources
-						</Typography>
-						<Typography
-							as="span"
+							as="p"
 							variant="paragraph"
 							size="base"
 							weight="regular"
 							color="tertiary"
 							textOverflow="wrap"
 						>
-							Allow Noz to inspect read-only resources published by this server.
+							Credentials are encrypted at rest and verified against the upstream MCP
+							server before saving.
 						</Typography>
-					</div>
-					<Switch
-						color="primary"
-						textPlacement="right"
-						aria-label="Expose MCP resources"
-						value={form.resourcesEnabled}
-						disabled={form.isSubmitting}
-						disabledTooltip="Verification in progress"
-						testId="connector-resources-switch"
-						onChange={form.setResourcesEnabled}
-					/>
-				</div>
 
-				<div className={styles.field}>
-					<Typography
-						as="label"
-						htmlFor="connector-routing-note"
-						variant="label"
-						size="base"
-						weight="medium"
-						color="main"
-						textOverflow="wrap"
-					>
-						Routing note for Noz (optional)
-					</Typography>
-					<Input
-						id="connector-routing-note"
-						value={form.routingNote}
-						placeholder="e.g., Use for legacy APM services not yet migrated to SigNoz"
-						disabled={form.isSubmitting}
-						disabledTooltip="Verification in progress"
-						testId="connector-routing-note-input"
-						onChange={(e): void => {
-							form.setRoutingNote(e.target.value);
-						}}
-					/>
+						<Controller
+							control={control}
+							name="resourcesEnabled"
+							render={({ field }): JSX.Element => (
+								<div className={styles.switchRow}>
+									<div className={styles.switchCopy}>
+										<Typography
+											as="span"
+											variant="label"
+											size="base"
+											weight="medium"
+											color="main"
+											textOverflow="wrap"
+										>
+											Expose MCP resources
+										</Typography>
+										<Typography
+											as="span"
+											variant="paragraph"
+											size="base"
+											weight="regular"
+											color="tertiary"
+											textOverflow="wrap"
+										>
+											Allow Noz to inspect read-only resources published by this server.
+										</Typography>
+									</div>
+									<Switch
+										color="primary"
+										textPlacement="right"
+										aria-label="Expose MCP resources"
+										value={field.value}
+										disabled={isSubmitting}
+										disabledTooltip={CONNECT_DISABLED_TOOLTIP}
+										testId="connector-resources-switch"
+										onChange={field.onChange}
+									/>
+								</div>
+							)}
+						/>
+
+						<Controller
+							control={control}
+							name="routingNote"
+							render={({ field }): JSX.Element => (
+								<InputField
+									label="Routing note for Noz"
+									placeholder="e.g., Use for legacy APM services not yet migrated to SigNoz"
+									disabled={isSubmitting}
+									disabledTooltip={CONNECT_DISABLED_TOOLTIP}
+									testId="connector-routing-note-input"
+									{...field}
+								/>
+							)}
+						/>
+					</Form>
 				</div>
-			</div>
+			</FormProvider>
 		</Dialog>
 	);
 }

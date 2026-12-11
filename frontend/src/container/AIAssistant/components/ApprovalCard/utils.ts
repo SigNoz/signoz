@@ -1,11 +1,11 @@
-import type { ApprovalEventDTO } from '@signozhq/noz-client';
 import {
-	CONNECTOR_WRITE_ACTION_TYPE,
-	type ConnectorApprovalDiffPayload,
-} from 'api/ai-assistant/connectors.types';
+	ApprovalActionTypeDTO,
+	type ApprovalEventDTO,
+} from '@signozhq/noz-client';
+import type { ConnectorApprovalDiffPayload } from 'api/ai-assistant/connectors.types';
 
 export function isConnectorWriteApproval(approval: ApprovalEventDTO): boolean {
-	return String(approval.actionType) === CONNECTOR_WRITE_ACTION_TYPE;
+	return approval.actionType === ApprovalActionTypeDTO.connector_write;
 }
 
 const asString = (value: unknown): string | undefined =>

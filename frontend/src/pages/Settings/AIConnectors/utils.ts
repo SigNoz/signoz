@@ -1,15 +1,17 @@
 import type { BadgeColorType } from '@signozhq/ui/badge';
 import {
-	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
+	type CatalogAuthRecipeResponseDTO,
+	type CatalogCredentialFieldResponseDTO,
+	type CatalogEntryResponseDTO,
+	type ConnectorAuthModeDTO,
 	ConnectorStatusDTO,
-	RESERVED_NAMESPACE_SLUGS,
-	type CatalogCredentialFieldDTO,
-	type CatalogEntryDTO,
-	type ConnectorToolSummaryDTO,
-} from 'api/ai-assistant/connectors.types';
+	type ConnectorToolSummaryResponseDTO,
+	ErrorCodeDTO,
+} from '@signozhq/noz-client';
+import { RESERVED_NAMESPACE_SLUGS } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 
+import { AUTH_MODE_LABELS } from './constants';
 import type { ToolPolicyFilter } from './types';
 
 const SLUG_REGEX = /^[a-z0-9](?:[a-z0-9_]*[a-z0-9])?$/;
@@ -27,8 +29,7 @@ export function isConnectorsDisabledError(err: unknown): boolean {
 		return false;
 	}
 	return (
-		resolveAssistantError(err, '').code ===
-		ConnectorErrorCodeDTO.connectors_disabled
+		resolveAssistantError(err, '').code === ErrorCodeDTO.connectors_disabled
 	);
 }
 
@@ -45,8 +46,6 @@ export function getStatusBadgeConfig(status: ConnectorStatusDTO): {
 			return { label: 'Auth Invalid', color: 'danger' };
 		case ConnectorStatusDTO.unhealthy:
 			return { label: 'Unhealthy', color: 'danger' };
-		case ConnectorStatusDTO.unreachable:
-			return { label: 'Unreachable', color: 'danger' };
 		case ConnectorStatusDTO.pending:
 		default:
 			return { label: 'Pending', color: 'secondary' };
@@ -60,10 +59,10 @@ export function isToolReadOnly(
 }
 
 export function filterConnectorTools(
-	tools: ConnectorToolSummaryDTO[],
+	tools: ConnectorToolSummaryResponseDTO[],
 	search: string,
 	policyFilter: ToolPolicyFilter,
-): ConnectorToolSummaryDTO[] {
+): ConnectorToolSummaryResponseDTO[] {
 	const needle = search.trim().toLowerCase();
 	return tools.filter((tool) => {
 		if (policyFilter !== 'all' && tool.effectivePolicy !== policyFilter) {
@@ -111,7 +110,7 @@ export function isValidNamespaceSlug(rawSlug: string): boolean {
 }
 
 export function getSiteLabel(
-	entry: CatalogEntryDTO | undefined,
+	entry: CatalogEntryResponseDTO | undefined,
 	siteCode?: string | null,
 ): string {
 	if (!siteCode) {
@@ -124,30 +123,27 @@ export function getSiteLabel(
 export function getAuthModeLabel(
 	authMode?: ConnectorAuthModeDTO | null,
 ): string {
-	switch (authMode) {
-		case ConnectorAuthModeDTO.api_app_key:
-			return 'API + Application Key';
-		case ConnectorAuthModeDTO.bearer_token:
-			return 'Bearer Token';
-		default:
-			return 'Unknown';
-	}
+	return authMode ? AUTH_MODE_LABELS[authMode] : 'Unknown';
 }
 
-export function areRequiredCredentialsFilled(
-	fields: CatalogCredentialFieldDTO[],
-	values: Record<string, string>,
-): boolean {
-	return fields.every((field) => {
-		if (!field.required) {
-			return true;
-		}
-		return (values[field.name] ?? '').trim().length > 0;
-	});
+export function getAuthRecipe(
+	authRecipes: CatalogAuthRecipeResponseDTO[],
+	authMode: ConnectorAuthModeDTO,
+): CatalogAuthRecipeResponseDTO | undefined {
+	return (
+		authRecipes.find((recipe) => recipe.mode === authMode) ?? authRecipes[0]
+	);
+}
+
+export function validateCredential(
+	field: CatalogCredentialFieldResponseDTO,
+): (value: string | undefined) => true | string {
+	return (value) =>
+		!field.required || (value ?? '').trim().length > 0 || `Enter ${field.label}`;
 }
 
 export function collectTrimmedCredentials(
-	fields: CatalogCredentialFieldDTO[],
+	fields: CatalogCredentialFieldResponseDTO[],
 	values: Record<string, string>,
 ): Record<string, string> {
 	const result: Record<string, string> = {};

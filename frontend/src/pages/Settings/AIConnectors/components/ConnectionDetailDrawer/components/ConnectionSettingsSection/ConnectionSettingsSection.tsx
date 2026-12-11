@@ -1,22 +1,20 @@
-import { useState } from 'react';
-import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import type {
-	CatalogEntryDTO,
-	ConnectionDetailDTO,
+	CatalogEntryResponseDTO,
+	ConnectionDetailResponseDTO,
 	ConnectorAuthModeDTO,
 	UpdateConnectionRequestDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 import ConnectionCredentialRotation from './components/ConnectionCredentialRotation/ConnectionCredentialRotation';
+import RoutingNoteForm from './components/RoutingNoteForm/RoutingNoteForm';
 import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 
 interface ConnectionSettingsSectionProps {
-	detail: ConnectionDetailDTO;
-	catalogEntry?: CatalogEntryDTO;
+	detail: ConnectionDetailResponseDTO;
+	catalogEntry?: CatalogEntryResponseDTO;
 	isAdmin: boolean;
 	isUpdating: boolean;
 	onUpdate: (
@@ -32,73 +30,68 @@ export default function ConnectionSettingsSection({
 	isUpdating,
 	onUpdate,
 }: ConnectionSettingsSectionProps): JSX.Element {
-	const [routingNoteDraft, setRoutingNoteDraft] = useState(
-		detail.routingNote ?? '',
-	);
-
-	const routingNoteDirty = routingNoteDraft !== (detail.routingNote ?? '');
-	const maskedEntries = Object.entries(detail.maskedCredentials);
+	const maskedEntries = Object.entries(detail.maskedCredentials ?? {});
 
 	return (
 		<div className={styles.stack}>
-			<section className={styles.card}>
-				<div className={styles.cardHeader}>
-					<Typography
-						as="h4"
-						variant="label"
-						size="medium"
-						weight="medium"
-						color="main"
-						textOverflow="wrap"
-					>
-						Credentials
-					</Typography>
-					<Typography
-						as="span"
-						variant="label"
-						size="base"
-						weight="regular"
-						color="tertiary"
-						textOverflow="visible"
-					>
-						{getAuthModeLabel(detail.authMode)}
-					</Typography>
-				</div>
-
-				{maskedEntries.length > 0 && (
-					<div className={styles.credentialList}>
-						{maskedEntries.map(([key, maskedValue]) => (
-							<div
-								key={key}
-								className={styles.credentialRow}
-								data-testid={`masked-cred-${key}`}
-							>
-								<Typography
-									as="span"
-									variant="label"
-									size="base"
-									weight="regular"
-									color="secondary"
-									textOverflow="visible"
-								>
-									{key}
-								</Typography>
-								<Typography
-									as="code"
-									variant="code"
-									size="base"
-									weight="regular"
-									color="main"
-									textOverflow="visible"
-								>
-									{maskedValue}
-								</Typography>
-							</div>
-						))}
+			{isAdmin && (
+				<section className={styles.card}>
+					<div className={styles.cardHeader}>
+						<Typography
+							as="h4"
+							variant="label"
+							size="medium"
+							weight="medium"
+							color="main"
+							textOverflow="wrap"
+						>
+							Credentials
+						</Typography>
+						<Typography
+							as="span"
+							variant="label"
+							size="base"
+							weight="regular"
+							color="tertiary"
+							textOverflow="visible"
+						>
+							{getAuthModeLabel(detail.authMode)}
+						</Typography>
 					</div>
-				)}
 
-				{isAdmin && (
+					{maskedEntries.length > 0 && (
+						<div className={styles.credentialList}>
+							{maskedEntries.map(([key, maskedValue]) => (
+								<div
+									key={key}
+									className={styles.credentialRow}
+									data-testid={`masked-cred-${key}`}
+								>
+									<Typography
+										as="span"
+										variant="label"
+										size="base"
+										weight="regular"
+										color="secondary"
+										textOverflow="visible"
+									>
+										{key}
+									</Typography>
+									<Typography
+										as="code"
+										variant="code"
+										size="base"
+										weight="regular"
+										color="main"
+										textOverflow="visible"
+									>
+										{maskedValue}
+									</Typography>
+								</div>
+							))}
+						</div>
+					)}
+
 					<ConnectionCredentialRotation
 						catalogEntry={catalogEntry}
 						currentAuthMode={detail.authMode}
@@ -110,8 +103,8 @@ export default function ConnectionSettingsSection({
 							onUpdate({ authMode, credentials }, 'Credentials rotated and verified')
 						}
 					/>
-				)}
-			</section>
+				</section>
+			)}
 
 			<section className={styles.card}>
 				<Typography
@@ -213,51 +206,14 @@ export default function ConnectionSettingsSection({
 					/>
 				</div>
 
-				<div className={styles.noteRow}>
-					<Typography
-						as="label"
-						htmlFor="drawer-routing-note"
-						variant="label"
-						size="base"
-						weight="medium"
-						color="main"
-						textOverflow="wrap"
-					>
-						Routing note for Noz
-					</Typography>
-					<div className={styles.noteControls}>
-						<Input
-							id="drawer-routing-note"
-							value={routingNoteDraft}
-							placeholder="Optional guidance on when Noz should query this connector"
-							disabled={!isAdmin || isUpdating}
-							disabledTooltip={
-								isAdmin
-									? 'Saving changes'
-									: 'Only workspace admins can modify connectors'
-							}
-							testId="drawer-routing-note-input"
-							onChange={(e): void => setRoutingNoteDraft(e.target.value)}
-						/>
-						{isAdmin && routingNoteDirty && (
-							<Button
-								size="sm"
-								variant="solid"
-								color="primary"
-								loading={isUpdating}
-								testId="drawer-save-note-button"
-								onClick={(): void => {
-									void onUpdate(
-										{ routingNote: routingNoteDraft.trim() || null },
-										'Routing note saved',
-									);
-								}}
-							>
-								Save
-							</Button>
-						)}
-					</div>
-				</div>
+				<RoutingNoteForm
+					routingNote={detail.routingNote}
+					isAdmin={isAdmin}
+					isUpdating={isUpdating}
+					onSave={(routingNote): Promise<boolean> =>
+						onUpdate({ routingNote }, 'Routing note saved')
+					}
+				/>
 			</section>
 		</div>
 	);

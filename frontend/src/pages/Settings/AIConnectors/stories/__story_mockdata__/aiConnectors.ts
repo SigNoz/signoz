@@ -4,38 +4,40 @@
  */
 
 import {
-	type CatalogEntryDTO,
+	type CatalogEntryResponseDTO,
 	type CatalogListResponseDTO,
-	type ConnectionDetailDTO,
+	type ConnectionDetailResponseDTO,
 	type ConnectionListResponseDTO,
-	type ConnectionSummaryDTO,
+	type ConnectionSummaryResponseDTO,
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
 	ConnectorToolPolicyDTO,
-	type ConnectorToolSummaryDTO,
+	type ConnectorToolSummaryResponseDTO,
+	ErrorCodeDTO,
 	type RefreshConnectionResponseDTO,
 	type TestConnectionResponseDTO,
 	ToolPolicySourceDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 export const CONNECTION_STATUSES = [
 	ConnectorStatusDTO.healthy,
 	ConnectorStatusDTO.degraded,
 	ConnectorStatusDTO.auth_invalid,
-	ConnectorStatusDTO.unreachable,
+	ConnectorStatusDTO.unhealthy,
 	ConnectorStatusDTO.pending,
 ] as const;
 
 export type ConnectionStatus = (typeof CONNECTION_STATUSES)[number];
 
-export const DATADOG_ENTRY: CatalogEntryDTO = {
+export const DATADOG_ENTRY: CatalogEntryResponseDTO = {
 	connectorKey: 'datadog',
 	displayName: 'Datadog',
 	description:
 		"Connect Datadog's hosted MCP server to inspect dashboards, monitors, logs, traces, metrics, and incidents from Noz for cross-stack RCA and migration to SigNoz.",
 	iconKey: 'datadog',
 	defaultNamespaceSlug: 'datadog',
+	routingHint:
+		'Use Datadog tools to read Datadog dashboards, monitors, logs and traces.',
 	defaultSite: 'us1',
 	sites: [
 		{ code: 'us1', label: 'US1 (datadoghq.com)', host: 'mcp.datadoghq.com' },
@@ -116,7 +118,7 @@ export const catalogResponse = (): CatalogListResponseDTO => ({
 });
 
 const CONNECTIONS: Pick<
-	ConnectionSummaryDTO,
+	ConnectionSummaryResponseDTO,
 	'id' | 'displayName' | 'namespaceSlug' | 'providerSite' | 'routingNote'
 >[] = [
 	{
@@ -168,7 +170,7 @@ const TOOLS: [name: string, title: string, readOnly: boolean][] = [
 
 export const MAX_TOOLS = TOOLS.length;
 
-const tools = (count: number): ConnectorToolSummaryDTO[] =>
+const tools = (count: number): ConnectorToolSummaryResponseDTO[] =>
 	TOOLS.slice(0, count).map(([toolName, title, readOnly]) => {
 		const policy = readOnly
 			? ConnectorToolPolicyDTO.auto
@@ -193,7 +195,7 @@ const summary = (
 	index: number,
 	status: ConnectionStatus,
 	toolCount: number,
-): ConnectionSummaryDTO => {
+): ConnectionSummaryResponseDTO => {
 	const rowStatus = index === 0 ? status : ConnectorStatusDTO.healthy;
 	const listed = tools(toolCount);
 	return {
@@ -216,9 +218,9 @@ const summary = (
 		healthFailureCount: rowStatus === ConnectorStatusDTO.healthy ? 0 : 3,
 		healthErrorCode:
 			rowStatus === ConnectorStatusDTO.auth_invalid
-				? ConnectorErrorCodeDTO.connector_auth_invalid
-				: rowStatus === ConnectorStatusDTO.unreachable
-					? ConnectorErrorCodeDTO.connector_unreachable
+				? ErrorCodeDTO.connector_auth_invalid
+				: rowStatus === ConnectorStatusDTO.unhealthy
+					? ErrorCodeDTO.connector_unreachable
 					: null,
 		createdBy: 'admin@signoz.io',
 		updatedBy: 'admin@signoz.io',
@@ -242,7 +244,7 @@ export const connectionDetail = (
 	id: string,
 	status: ConnectionStatus,
 	toolCount: number,
-): ConnectionDetailDTO => {
+): ConnectionDetailResponseDTO => {
 	const index = Math.max(
 		0,
 		CONNECTIONS.findIndex((connection) => connection.id === id),
@@ -286,7 +288,7 @@ export const refreshResponse = (
 export const connectorsDisabledError = {
 	status: 'error',
 	error: {
-		code: ConnectorErrorCodeDTO.connectors_disabled,
+		code: ErrorCodeDTO.connectors_disabled,
 		message: 'External MCP connectors are disabled.',
 	},
 };
