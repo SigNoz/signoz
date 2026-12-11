@@ -11,6 +11,7 @@ import {
 	Gauge,
 	Grid3X3,
 	Key,
+	Link2,
 	ListFilter,
 	LogIn,
 	Logs,
@@ -229,6 +230,14 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		selectorPlaceholder:
 			'Type auth domain ID, separate multiple with comma or space',
 		docsAnchor: 'auth-domain',
+	},
+	'deployment-host': {
+		label: 'Workspace URLs',
+		description:
+			'The deployment hosts the workspace answers on, including its custom subdomain.',
+		icon: Link2,
+		selectorPlaceholder: 'Type * to cover the workspace URLs',
+		docsAnchor: 'deployment-host',
 	},
 	organization: {
 		label: 'Organization',
