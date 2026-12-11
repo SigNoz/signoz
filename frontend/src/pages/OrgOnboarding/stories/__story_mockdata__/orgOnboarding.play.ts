@@ -42,10 +42,16 @@ const answerAboutYourOrg = async (canvas: Canvas): Promise<void> => {
 	);
 	await userEvent.click(canvas.getByRole('radio', { name: 'Just exploring' }));
 	await userEvent.click(canvas.getByRole('radio', { name: 'No' }));
+	await userEvent.click(
+		canvas.getByRole('radio', { name: 'Backend or full-stack engineer' }),
+	);
 	await clickNext(canvas);
 };
 
-/** A self-hosted SigNoz user: the timeline asks about moving to Cloud and the OpenTelemetry question is skipped. */
+/**
+ * A self-hosted SigNoz user: the timeline asks about moving to Cloud, the
+ * OpenTelemetry question is skipped, and so is "Have you used SigNoz before?".
+ */
 const fillAboutYourOrgAsSelfHosted = async (canvas: Canvas): Promise<void> => {
 	await userEvent.click(
 		await canvas.findByRole(
@@ -55,13 +61,25 @@ const fillAboutYourOrgAsSelfHosted = async (canvas: Canvas): Promise<void> => {
 		),
 	);
 	await userEvent.click(canvas.getByRole('radio', { name: '1-3 months' }));
+	await userEvent.click(canvas.getByRole('radio', { name: 'Platform or SRE' }));
+};
+
+const answerAboutYourOrgAsSelfHosted = async (
+	canvas: Canvas,
+): Promise<void> => {
+	await fillAboutYourOrgAsSelfHosted(canvas);
+	await clickNext(canvas);
 };
 
 const answerAboutSignoz = async (canvas: Canvas): Promise<void> => {
-	await userEvent.type(
-		await canvas.findByRole('textbox', undefined, untilRendered),
-		'A colleague mentioned it',
-	);
+	const discovery = await canvas.findByRole('textbox', undefined, untilRendered);
+	const firstLook = canvas.queryByRole('radio', {
+		name: 'No, this is my first look',
+	});
+	if (firstLook) {
+		await userEvent.click(firstLook);
+	}
+	await userEvent.type(discovery, 'A colleague mentioned it');
 	await userEvent.click(
 		canvas.getByRole('checkbox', { name: 'Lowering observability costs' }),
 	);
@@ -79,12 +97,19 @@ const answerYourScale = async (canvas: Canvas): Promise<void> => {
 
 const ANSWER_PAGE = [answerAboutYourOrg, answerAboutSignoz, answerYourScale];
 
+const ANSWER_PAGE_AS_SELF_HOSTED = [
+	answerAboutYourOrgAsSelfHosted,
+	answerAboutSignoz,
+	answerYourScale,
+];
+
 export const advanceToQuestionnairePage = async (
 	canvasElement: HTMLElement,
 	page: QuestionnairePage,
+	answerPage = ANSWER_PAGE,
 ): Promise<void> => {
 	const canvas = within(canvasElement);
-	const answers = ANSWER_PAGE.slice(0, QUESTIONNAIRE_PAGES.indexOf(page));
+	const answers = answerPage.slice(0, QUESTIONNAIRE_PAGES.indexOf(page));
 
 	// Sequential: each answer is what renders the page the next one reads.
 	await answers.reduce(
@@ -132,15 +157,21 @@ const fillAboutYourOrg = async (canvas: Canvas): Promise<void> => {
 		await canvas.findByRole('radio', { name: '1-3 months' }),
 	);
 	await userEvent.click(canvas.getByRole('radio', { name: 'Yes' }));
+	await userEvent.click(
+		canvas.getByRole('radio', { name: 'Engineering manager' }),
+	);
 };
 
 const fillAboutSignoz = async (canvas: Canvas): Promise<void> => {
-	await userEvent.type(
-		await canvas.findByTestId(
-			'discover-signoz-input-field',
-			undefined,
+	await userEvent.click(
+		await canvas.findByRole(
+			'radio',
+			{ name: 'Yes, I tried self-hosting it before' },
 			untilRendered,
 		),
+	);
+	await userEvent.type(
+		canvas.getByTestId('discover-signoz-input-field'),
 		'A colleague mentioned it',
 	);
 	await userEvent.click(
@@ -162,6 +193,22 @@ export const answeredAboutSigNoz = walkAndAnswer(
 	'about-signoz',
 	fillAboutSignoz,
 );
+
+/** Walks to `page` as a self-hosted SigNoz user. */
+export const walkAsSelfHostedUser = async ({
+	mount,
+	args,
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	await mount();
+
+	await advanceToQuestionnairePage(
+		canvasElement,
+		args.page,
+		ANSWER_PAGE_AS_SELF_HOSTED,
+	);
+	blurFocused();
+};
 
 export const answeredAboutYourOrgAsSelfHosted = walkAndAnswer(
 	'about-your-org',
