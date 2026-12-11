@@ -13,6 +13,13 @@ import (
 	"github.com/uptrace/bun/migrate"
 )
 
+type migrationTuple struct {
+	roleName   string // "signoz-admin", "signoz-editor", "signoz-viewer"
+	objectType string // "serviceaccount", "user", "role", "metaresource"
+	objectName string // "serviceaccount", "user", "role", etc.
+	relation   string // "create", "list", "detach", etc.
+}
+
 type addRoleCRUDTuples struct {
 	sqlstore sqlstore.SQLStore
 }
