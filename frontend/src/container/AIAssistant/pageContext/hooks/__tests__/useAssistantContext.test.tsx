@@ -118,11 +118,11 @@ describe('useAssistantContext', () => {
 	});
 
 	it('keeps live mode while its newest owner is mounted', () => {
-		const old = renderHook(() => useAssistantContext({ liveMode: true }));
-		renderHook(() => useAssistantContext({ liveMode: true }));
+		const old = renderHook(() => useAssistantContext({ isLiveMode: true }));
+		renderHook(() => useAssistantContext({ isLiveMode: true }));
 
 		old.unmount();
 
-		expect(useAssistantPageStore.getState().screen.liveMode).toBe(true);
+		expect(useAssistantPageStore.getState().screen.isLiveMode).toBe(true);
 	});
 });

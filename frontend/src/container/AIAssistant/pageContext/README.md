@@ -15,7 +15,7 @@ What the assistant knows about the screen when the user presses Send.
 ## `useAssistantContext`
 
 ```ts
-useAssistantContext({ root, state, path, focused, tab, liveMode });
+useAssistantContext({ root, state, path, focused, tab, isLiveMode });
 ```
 
 | Field | Read | Meaning |
@@ -25,7 +25,7 @@ useAssistantContext({ root, state, path, focused, tab, liveMode });
 | `path` | on Send | One opened thing below `root`, outermost first (a panel, a drawer). |
 | `focused` | live | The user is working in this owner's path. |
 | `tab` | live | The open tab's backend key. |
-| `liveMode` | live | Logs are streaming; the surface becomes `log.live`. |
+| `isLiveMode` | live | Logs are streaming; the surface becomes `log.live`. |
 
 `state` and `path` are functions and run only on Send, so screens never re-render for context. Per-page hooks (`useDashboardAssistantContext`, `useExplorerAssistantContext`) only map their data into this one hook.
 

@@ -13,7 +13,7 @@ interface AssistantPageState {
 	/** Every mounted tab owner, oldest first; the newest one sets `activeViewPath`. */
 	tabOwners: TabOwner[];
 	screen: AssistantScreenState;
-	/** The context id of the owner that set `screen.liveMode`. */
+	/** The context id of the owner that set `screen.isLiveMode`. */
 	liveModeOwner: string | null;
 }
 
@@ -49,9 +49,12 @@ export function clearAssistantActiveView(ownerId: string): void {
 	});
 }
 
-export function setAssistantLiveMode(ownerId: string, liveMode: boolean): void {
+export function setAssistantLiveMode(
+	ownerId: string,
+	isLiveMode: boolean,
+): void {
 	useAssistantPageStore.setState((state) => ({
-		screen: { ...state.screen, liveMode },
+		screen: { ...state.screen, isLiveMode },
 		liveModeOwner: ownerId,
 	}));
 }
@@ -60,7 +63,7 @@ export function setAssistantLiveMode(ownerId: string, liveMode: boolean): void {
 export function clearAssistantLiveMode(ownerId: string): void {
 	useAssistantPageStore.setState((state) =>
 		state.liveModeOwner === ownerId
-			? { screen: { ...state.screen, liveMode: undefined }, liveModeOwner: null }
+			? { screen: { ...state.screen, isLiveMode: undefined }, liveModeOwner: null }
 			: state,
 	);
 }

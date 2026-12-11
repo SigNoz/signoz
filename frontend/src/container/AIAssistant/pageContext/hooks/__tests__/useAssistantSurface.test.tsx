@@ -4,8 +4,8 @@ import { render, screen } from 'tests/test-utils';
 import { useAssistantContext } from '../useAssistantContext';
 import { useAssistantSurface } from '../useAssistantSurface';
 
-function LiveLogs({ liveMode }: { liveMode: boolean }): null {
-	useAssistantContext({ liveMode });
+function LiveLogs({ isLiveMode }: { isLiveMode: boolean }): null {
+	useAssistantContext({ isLiveMode });
 	return null;
 }
 
@@ -14,15 +14,15 @@ function SurfaceProbe(): JSX.Element {
 }
 
 function LogsScreen({
-	liveMode,
+	isLiveMode,
 	mounted = true,
 }: {
-	liveMode: boolean;
+	isLiveMode: boolean;
 	mounted?: boolean;
 }): JSX.Element {
 	return (
 		<>
-			{mounted && <LiveLogs liveMode={liveMode} />}
+			{mounted && <LiveLogs isLiveMode={isLiveMode} />}
 			<SurfaceProbe />
 		</>
 	);
@@ -30,7 +30,7 @@ function LogsScreen({
 
 describe('useAssistantSurface', () => {
 	it('follows live mode on the logs explorer, and drops it when the screen goes', () => {
-		const { rerender } = render(<LogsScreen liveMode />, undefined, {
+		const { rerender } = render(<LogsScreen isLiveMode />, undefined, {
 			initialRoute: '/logs/logs-explorer',
 		});
 
@@ -38,13 +38,13 @@ describe('useAssistantSurface', () => {
 			KnownAssistantSurfaceDTO.loglive,
 		);
 
-		rerender(<LogsScreen liveMode={false} />);
+		rerender(<LogsScreen isLiveMode={false} />);
 		expect(screen.getByTestId('surface')).toHaveTextContent(
 			KnownAssistantSurfaceDTO.logexplorer,
 		);
 
-		rerender(<LogsScreen liveMode />);
-		rerender(<LogsScreen liveMode mounted={false} />);
+		rerender(<LogsScreen isLiveMode />);
+		rerender(<LogsScreen isLiveMode mounted={false} />);
 		expect(screen.getByTestId('surface')).toHaveTextContent(
 			KnownAssistantSurfaceDTO.logexplorer,
 		);
