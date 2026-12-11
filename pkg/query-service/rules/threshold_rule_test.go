@@ -17,6 +17,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
 	"github.com/SigNoz/signoz/pkg/telemetrystore"
 	"github.com/SigNoz/signoz/pkg/telemetrystore/telemetrystoretest"
+	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/ruletypes"
@@ -63,6 +64,7 @@ func TestThresholdRuleEvalWithoutRecoveryTarget(t *testing.T) {
 			Kind: ruletypes.BasicThresholdKind,
 			Spec: ruletypes.BasicRuleThresholds{
 				{
+					Name:            "critical",
 					TargetValue:     &c.target,
 					MatchType:       c.matchType,
 					CompareOperator: c.compareOperator,
@@ -171,10 +173,7 @@ func TestPrepareParamsForLogs(t *testing.T) {
 					},
 				},
 			},
-			CompareOperator: ruletypes.ValueIsNotEq,
-			MatchType:       ruletypes.AtleastOnce,
-			Target:          &[]float64{0.0}[0],
-			SelectedQuery:   "A",
+			SelectedQuery: "A",
 		},
 	}
 
@@ -183,9 +182,10 @@ func TestPrepareParamsForLogs(t *testing.T) {
 		Kind: ruletypes.BasicThresholdKind,
 		Spec: ruletypes.BasicRuleThresholds{
 			{
-				TargetValue:     postableRule.RuleCondition.Target,
-				MatchType:       postableRule.RuleCondition.MatchType,
-				CompareOperator: postableRule.RuleCondition.CompareOperator,
+				Name:            "critical",
+				TargetValue:     &[]float64{0.0}[0],
+				MatchType:       ruletypes.AtleastOnce,
+				CompareOperator: ruletypes.ValueIsNotEq,
 			},
 		},
 	}
@@ -196,7 +196,8 @@ func TestPrepareParamsForLogs(t *testing.T) {
 
 	ts := time.UnixMilli(1705469040000)
 
-	params := rule.prepareParamsForLogs(context.Background(), ts, ruletypes.Labels{})
+	explorerPath, params := rule.prepareParamsForLogs(context.Background(), ts, ruletypes.Labels{})
+	assert.Equal(t, explorerPathLogs, explorerPath)
 	assert.Equal(t, "1705468620000", params.Get("startTime"))
 	assert.Equal(t, "1705468920000", params.Get("endTime"))
 
@@ -239,12 +240,8 @@ func TestPrepareParamsForLogsFilterExpression(t *testing.T) {
 					},
 				},
 			},
-			CompareOperator: ruletypes.ValueIsNotEq,
-			MatchType:       ruletypes.AtleastOnce,
-			Target:          &[]float64{0.0}[0],
-			SelectedQuery:   "A",
+			SelectedQuery: "A",
 		},
-		Version: "v5",
 	}
 
 	logger := instrumentationtest.New().Logger()
@@ -252,9 +249,10 @@ func TestPrepareParamsForLogsFilterExpression(t *testing.T) {
 		Kind: ruletypes.BasicThresholdKind,
 		Spec: ruletypes.BasicRuleThresholds{
 			{
-				TargetValue:     postableRule.RuleCondition.Target,
-				MatchType:       postableRule.RuleCondition.MatchType,
-				CompareOperator: postableRule.RuleCondition.CompareOperator,
+				Name:            "critical",
+				TargetValue:     &[]float64{0.0}[0],
+				MatchType:       ruletypes.AtleastOnce,
+				CompareOperator: ruletypes.ValueIsNotEq,
 			},
 		},
 	}
@@ -264,13 +262,122 @@ func TestPrepareParamsForLogsFilterExpression(t *testing.T) {
 
 	ts := time.UnixMilli(1753527163000)
 
-	params := rule.prepareParamsForLogs(context.Background(), ts, ruletypes.Labels{})
+	explorerPath, params := rule.prepareParamsForLogs(context.Background(), ts, ruletypes.Labels{})
+	assert.Equal(t, explorerPathLogs, explorerPath)
 	assert.Equal(t, "1753526700000", params.Get("startTime"))
 	assert.Equal(t, "1753527000000", params.Get("endTime"))
 
 	compositeQuery, err := url.QueryUnescape(params.Get("compositeQuery"))
 	assert.NoError(t, err)
 	assert.JSONEq(t, `{"queryType":"builder","builder":{"queryData":[{"dataSource":"logs","filter":{"expression":"service.name EXISTS"}}],"queryFormulas":[]}}`, compositeQuery)
+}
+
+func TestPrepareParamsForAuditLogs(t *testing.T) {
+	logger := instrumentationtest.New().Logger()
+	externalURL := mustParseURL(t, "http://localhost:8000")
+	ts := time.UnixMilli(1753527163000)
+
+	testCases := []struct {
+		name              string
+		selectedQuery     string
+		queries           []qbtypes.QueryEnvelope
+		expectedPath      string
+		expectedComposite string
+	}{
+		{
+			name:          "SingleAuditQuery_RoutesToAuditLogs",
+			selectedQuery: "A",
+			queries: []qbtypes.QueryEnvelope{{
+				Type: qbtypes.QueryTypeBuilder,
+				Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+					Name:         "A",
+					StepInterval: qbtypes.Step{Duration: time.Minute},
+					Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}},
+					Filter:       &qbtypes.Filter{Expression: "signoz.audit.outcome = 'failure'"},
+					Signal:       telemetrytypes.SignalLogs,
+					Source:       telemetrytypes.SourceAudit,
+				},
+			}},
+			expectedPath:      explorerPathAuditLogs,
+			expectedComposite: `{"queryType":"builder","builder":{"queryData":[{"dataSource":"logs","source":"audit","filter":{"expression":"signoz.audit.outcome='failure'"}}],"queryFormulas":[]}}`,
+		},
+		{
+			name:          "MixedSourceFormula_UsesFirstQuerySource",
+			selectedQuery: "F1",
+			queries: []qbtypes.QueryEnvelope{
+				{
+					Type: qbtypes.QueryTypeBuilder,
+					Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+						Name:         "A",
+						StepInterval: qbtypes.Step{Duration: time.Minute},
+						Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}},
+						Filter:       &qbtypes.Filter{Expression: "signoz.audit.outcome = 'failure'"},
+						Signal:       telemetrytypes.SignalLogs,
+						Source:       telemetrytypes.SourceAudit,
+					},
+				},
+				{
+					Type: qbtypes.QueryTypeBuilder,
+					Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+						Name:         "B",
+						StepInterval: qbtypes.Step{Duration: time.Minute},
+						Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}},
+						Filter:       &qbtypes.Filter{Expression: "severity_text = 'ERROR'"},
+						Signal:       telemetrytypes.SignalLogs,
+					},
+				},
+				{
+					Type: qbtypes.QueryTypeFormula,
+					Spec: qbtypes.QueryBuilderFormula{Name: "F1", Expression: "A / B"},
+				},
+			},
+			expectedPath:      explorerPathAuditLogs,
+			expectedComposite: `{"queryType":"builder","builder":{"queryData":[{"dataSource":"logs","source":"audit","filter":{"expression":"(signoz.audit.outcome='failure') OR (severity_text='ERROR')"}}],"queryFormulas":[]}}`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			target := 0.0
+			postableRule := ruletypes.PostableRule{
+				AlertName: valuer.NewDisplayName("Audit Logs Link Params"),
+				AlertType: ruletypes.AlertTypeLogs,
+				RuleType:  ruletypes.RuleTypeThreshold,
+				Evaluation: &ruletypes.EvaluationEnvelope{Kind: ruletypes.RollingEvaluation, Spec: ruletypes.RollingWindow{
+					EvalWindow: valuer.MustParseTextDuration("5m"),
+					Frequency:  valuer.MustParseTextDuration("1m"),
+				}},
+				RuleCondition: &ruletypes.RuleCondition{
+					CompositeQuery: &ruletypes.AlertCompositeQuery{
+						QueryType: ruletypes.QueryTypeBuilder,
+						Queries:   testCase.queries,
+					},
+					SelectedQuery: testCase.selectedQuery,
+					Thresholds: &ruletypes.RuleThresholdData{
+						Kind: ruletypes.BasicThresholdKind,
+						Spec: ruletypes.BasicRuleThresholds{{
+							Name:            "critical",
+							TargetValue:     &target,
+							MatchType:       ruletypes.AtleastOnce,
+							CompareOperator: ruletypes.ValueIsNotEq,
+						}},
+					},
+				},
+			}
+
+			rule, err := NewThresholdRule("69", valuer.GenerateUUID(), &postableRule, nil, logger, externalURL, WithEvalDelay(valuer.MustParseTextDuration("2m")))
+			require.NoError(t, err)
+
+			explorerPath, params := rule.prepareParamsForLogs(context.Background(), ts, ruletypes.Labels{})
+			assert.Equal(t, testCase.expectedPath, explorerPath)
+			require.NotNil(t, params)
+			assert.Equal(t, "1753526700000", params.Get("startTime"))
+			assert.Equal(t, "1753527000000", params.Get("endTime"))
+			compositeQuery, err := url.QueryUnescape(params.Get("compositeQuery"))
+			require.NoError(t, err)
+			assert.JSONEq(t, testCase.expectedComposite, compositeQuery)
+		})
+	}
 }
 
 func TestPrepareParamsForTracesFilterExpression(t *testing.T) {
@@ -304,12 +411,8 @@ func TestPrepareParamsForTracesFilterExpression(t *testing.T) {
 					},
 				},
 			},
-			CompareOperator: ruletypes.ValueIsNotEq,
-			MatchType:       ruletypes.AtleastOnce,
-			Target:          &[]float64{0.0}[0],
-			SelectedQuery:   "A",
+			SelectedQuery: "A",
 		},
-		Version: "v5",
 	}
 
 	logger := instrumentationtest.New().Logger()
@@ -317,9 +420,10 @@ func TestPrepareParamsForTracesFilterExpression(t *testing.T) {
 		Kind: ruletypes.BasicThresholdKind,
 		Spec: ruletypes.BasicRuleThresholds{
 			{
-				TargetValue:     postableRule.RuleCondition.Target,
-				MatchType:       postableRule.RuleCondition.MatchType,
-				CompareOperator: postableRule.RuleCondition.CompareOperator,
+				Name:            "critical",
+				TargetValue:     &[]float64{0.0}[0],
+				MatchType:       ruletypes.AtleastOnce,
+				CompareOperator: ruletypes.ValueIsNotEq,
 			},
 		},
 	}
@@ -366,10 +470,7 @@ func TestPrepareParamsForTraces(t *testing.T) {
 					},
 				},
 			},
-			CompareOperator: ruletypes.ValueIsNotEq,
-			MatchType:       ruletypes.AtleastOnce,
-			Target:          &[]float64{0.0}[0],
-			SelectedQuery:   "A",
+			SelectedQuery: "A",
 		},
 	}
 
@@ -378,9 +479,10 @@ func TestPrepareParamsForTraces(t *testing.T) {
 		Kind: ruletypes.BasicThresholdKind,
 		Spec: ruletypes.BasicRuleThresholds{
 			{
-				TargetValue:     postableRule.RuleCondition.Target,
-				MatchType:       postableRule.RuleCondition.MatchType,
-				CompareOperator: postableRule.RuleCondition.CompareOperator,
+				Name:            "critical",
+				TargetValue:     &[]float64{0.0}[0],
+				MatchType:       ruletypes.AtleastOnce,
+				CompareOperator: ruletypes.ValueIsNotEq,
 			},
 		},
 	}
@@ -470,6 +572,7 @@ func TestThresholdRuleLabelNormalization(t *testing.T) {
 			Kind: ruletypes.BasicThresholdKind,
 			Spec: ruletypes.BasicRuleThresholds{
 				{
+					Name:            "critical",
 					TargetValue:     &c.target,
 					MatchType:       c.matchType,
 					CompareOperator: c.compareOperator,
@@ -653,11 +756,7 @@ func TestThresholdRuleUnitCombinations(t *testing.T) {
 			ExpectQuery(queryString).
 			WithArgs(nil, nil, nil, nil, nil, nil, nil, nil).
 			WillReturnRows(rows)
-		postableRule.RuleCondition.CompareOperator = c.compareOperator
-		postableRule.RuleCondition.MatchType = c.matchType
-		postableRule.RuleCondition.Target = &c.target
 		postableRule.RuleCondition.CompositeQuery.Unit = c.yAxisUnit
-		postableRule.RuleCondition.TargetUnit = c.targetUnit
 		postableRule.RuleCondition.Thresholds = &ruletypes.RuleThresholdData{
 			Kind: ruletypes.BasicThresholdKind,
 			Spec: ruletypes.BasicRuleThresholds{
@@ -867,11 +966,7 @@ func TestThresholdRuleTracesLink(t *testing.T) {
 
 		querier := prepareQuerierForTraces(t, telemetryStore, keysMap)
 
-		postableRule.RuleCondition.CompareOperator = c.compareOperator
-		postableRule.RuleCondition.MatchType = c.matchType
-		postableRule.RuleCondition.Target = &c.target
 		postableRule.RuleCondition.CompositeQuery.Unit = c.yAxisUnit
-		postableRule.RuleCondition.TargetUnit = c.targetUnit
 		postableRule.RuleCondition.Thresholds = &ruletypes.RuleThresholdData{
 			Kind: ruletypes.BasicThresholdKind,
 			Spec: ruletypes.BasicRuleThresholds{
@@ -906,7 +1001,7 @@ func TestThresholdRuleTracesLink(t *testing.T) {
 			assert.Equal(t, c.expectAlerts, alertsFound, "case %d", idx)
 			for _, item := range rule.Active {
 				for name, value := range item.Annotations.Map() {
-					if name == ruletypes.AnnotationRelatedTraces {
+					if name == alertmanagertypes.AnnotationRelatedTraces {
 						assert.NotEmpty(t, value, "case %d", idx)
 						assert.Contains(t, value, "GET")
 					}
@@ -975,11 +1070,7 @@ func TestThresholdRuleAITracesLink(t *testing.T) {
 
 		querier := prepareQuerierForAITraces(t, telemetryStore, keysMap)
 
-		postableRule.RuleCondition.CompareOperator = c.compareOperator
-		postableRule.RuleCondition.MatchType = c.matchType
-		postableRule.RuleCondition.Target = &c.target
 		postableRule.RuleCondition.CompositeQuery.Unit = c.yAxisUnit
-		postableRule.RuleCondition.TargetUnit = c.targetUnit
 		postableRule.RuleCondition.Thresholds = &ruletypes.RuleThresholdData{
 			Kind: ruletypes.BasicThresholdKind,
 			Spec: ruletypes.BasicRuleThresholds{
@@ -1006,7 +1097,7 @@ func TestThresholdRuleAITracesLink(t *testing.T) {
 
 		assert.Equal(t, c.expectAlerts, alertsFound, "case %d", idx)
 		for _, item := range rule.Active {
-			link := item.Annotations.Map()[ruletypes.AnnotationRelatedTraces]
+			link := item.Annotations.Map()[alertmanagertypes.AnnotationRelatedTraces]
 			assert.True(t, strings.HasPrefix(link, "http://localhost:8080/ai-observability/explorer?"), "case %d: %s", idx, link)
 			assert.Contains(t, link, "builder_ai_query", "case %d", idx)
 			assert.Contains(t, link, "llm-gateway", "case %d", idx)
@@ -1083,11 +1174,7 @@ func TestThresholdRuleLogsLink(t *testing.T) {
 
 		querier := prepareQuerierForLogs(t, telemetryStore, keysMap)
 
-		postableRule.RuleCondition.CompareOperator = c.compareOperator
-		postableRule.RuleCondition.MatchType = c.matchType
-		postableRule.RuleCondition.Target = &c.target
 		postableRule.RuleCondition.CompositeQuery.Unit = c.yAxisUnit
-		postableRule.RuleCondition.TargetUnit = c.targetUnit
 		postableRule.RuleCondition.Thresholds = &ruletypes.RuleThresholdData{
 			Kind: ruletypes.BasicThresholdKind,
 			Spec: ruletypes.BasicRuleThresholds{
@@ -1122,13 +1209,141 @@ func TestThresholdRuleLogsLink(t *testing.T) {
 			assert.Equal(t, c.expectAlerts, alertsFound, "case %d", idx)
 			for _, item := range rule.Active {
 				for name, value := range item.Annotations.Map() {
-					if name == ruletypes.AnnotationRelatedLogs {
+					if name == alertmanagertypes.AnnotationRelatedLogs {
 						assert.NotEmpty(t, value, "case %d", idx)
 						assert.Contains(t, value, "testcontainer")
 					}
 				}
 			}
 		}
+	}
+}
+
+func TestThresholdRuleAuditLogsLink(t *testing.T) {
+	now := time.Now()
+	testCases := []struct {
+		name            string
+		values          [][]any
+		target          float64
+		compareOperator ruletypes.CompareOperator
+		matchType       ruletypes.MatchType
+		expectAlerts    int
+	}{
+		{
+			name: "ThresholdBreached_EmitsAuditLogsLink",
+			values: [][]any{
+				{float64(3), "attr", now},
+				{float64(5), "attr", now.Add(1 * time.Second)},
+			},
+			target:          1,
+			compareOperator: ruletypes.ValueIsAbove,
+			matchType:       ruletypes.AtleastOnce,
+			expectAlerts:    1,
+		},
+		{
+			name: "ThresholdNotBreached_EmitsNoAlert",
+			values: [][]any{
+				{float64(1), "attr", now},
+				{float64(2), "attr", now.Add(1 * time.Second)},
+			},
+			target:          10,
+			compareOperator: ruletypes.ValueIsAbove,
+			matchType:       ruletypes.AtleastOnce,
+			expectAlerts:    0,
+		},
+	}
+
+	keysMap := map[string][]*telemetrytypes.TelemetryFieldKey{
+		"signoz.audit.outcome": {
+			{
+				Name:          "signoz.audit.outcome",
+				FieldContext:  telemetrytypes.FieldContextAttribute,
+				FieldDataType: telemetrytypes.FieldDataTypeString,
+			},
+		},
+	}
+
+	cols := []cmock.ColumnType{
+		{Name: "value", Type: "Float64"},
+		{Name: "attr", Type: "String"},
+		{Name: "timestamp", Type: "DateTime"},
+	}
+
+	logger := instrumentationtest.New().Logger()
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			target := testCase.target
+			postableRule := ruletypes.PostableRule{
+				AlertName: valuer.NewDisplayName("Audit logs link test"),
+				AlertType: ruletypes.AlertTypeLogs,
+				RuleType:  ruletypes.RuleTypeThreshold,
+				Evaluation: &ruletypes.EvaluationEnvelope{Kind: ruletypes.RollingEvaluation, Spec: ruletypes.RollingWindow{
+					EvalWindow: valuer.MustParseTextDuration("5m"),
+					Frequency:  valuer.MustParseTextDuration("1m"),
+				}},
+				RuleCondition: &ruletypes.RuleCondition{
+					CompositeQuery: &ruletypes.AlertCompositeQuery{
+						QueryType: ruletypes.QueryTypeBuilder,
+						Queries: []qbtypes.QueryEnvelope{{
+							Type: qbtypes.QueryTypeBuilder,
+							Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+								Name:         "A",
+								StepInterval: qbtypes.Step{Duration: time.Minute},
+								Aggregations: []qbtypes.LogAggregation{{
+									Expression: "count()",
+								}},
+								Signal: telemetrytypes.SignalLogs,
+								Source: telemetrytypes.SourceAudit,
+								Filter: &qbtypes.Filter{
+									Expression: "signoz.audit.outcome = 'failure'",
+								},
+							},
+						}},
+					},
+					Thresholds: &ruletypes.RuleThresholdData{
+						Kind: ruletypes.BasicThresholdKind,
+						Spec: ruletypes.BasicRuleThresholds{{
+							Name:            "critical",
+							TargetValue:     &target,
+							MatchType:       testCase.matchType,
+							CompareOperator: testCase.compareOperator,
+						}},
+					},
+				},
+				Annotations: map[string]string{
+					"description": "Audit alert fired",
+					"summary":     "Audit alert summary",
+				},
+			}
+
+			telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &queryMatcherAny{})
+			rows := cmock.NewRows(cols, testCase.values)
+			telemetryStore.Mock().
+				ExpectQuery("SELECT any").
+				WithArgs(nil, nil, nil, nil, nil).
+				WillReturnRows(rows)
+
+			querier := prepareQuerierForAuditLogs(t, telemetryStore, keysMap)
+			externalURL := mustParseURL(t, "http://localhost:8080")
+			rule, err := NewThresholdRule("69", valuer.GenerateUUID(), &postableRule, querier, logger, externalURL)
+			require.NoError(t, err)
+
+			alertsFound, err := rule.Eval(context.Background(), now)
+			require.NoError(t, err)
+
+			assert.Equal(t, testCase.expectAlerts, alertsFound)
+			for _, item := range rule.Active {
+				link := item.Annotations.Map()[alertmanagertypes.AnnotationRelatedLogs]
+				assert.True(t, strings.HasPrefix(link, "http://localhost:8080/audit-logs?"), "unexpected link: %s", link)
+				parsed, parseErr := url.Parse(link)
+				require.NoError(t, parseErr)
+				compositeQuery, unescapeErr := url.QueryUnescape(parsed.Query().Get("compositeQuery"))
+				require.NoError(t, unescapeErr)
+				assert.Contains(t, compositeQuery, `"source":"audit"`)
+				assert.Contains(t, compositeQuery, "signoz.audit.outcome='failure'")
+			}
+		})
 	}
 }
 
@@ -1256,11 +1471,7 @@ func TestMultipleThresholdRule(t *testing.T) {
 		querier, mockMetadataStore := prepareQuerierForMetrics(t, telemetryStore)
 		mockMetadataStore.TypeMap["signoz_calls_total"] = metrictypes.SumType
 
-		postableRule.RuleCondition.CompareOperator = c.compareOperator
-		postableRule.RuleCondition.MatchType = c.matchType
-		postableRule.RuleCondition.Target = &c.target
 		postableRule.RuleCondition.CompositeQuery.Unit = c.yAxisUnit
-		postableRule.RuleCondition.TargetUnit = c.targetUnit
 		postableRule.RuleCondition.Thresholds = &ruletypes.RuleThresholdData{
 			Kind: ruletypes.BasicThresholdKind,
 			Spec: ruletypes.BasicRuleThresholds{
@@ -1930,8 +2141,6 @@ func TestThresholdEval_RequireMinPoints(t *testing.T) {
 			Frequency:  valuer.MustParseTextDuration("1m"),
 		}},
 		RuleCondition: &ruletypes.RuleCondition{
-			CompareOperator: ruletypes.ValueIsAbove,
-			MatchType:       ruletypes.AtleastOnce,
 			CompositeQuery: &ruletypes.AlertCompositeQuery{
 				QueryType: ruletypes.QueryTypeBuilder,
 				Queries: []qbtypes.QueryEnvelope{{
@@ -2050,7 +2259,6 @@ func TestThresholdEval_RequireMinPoints(t *testing.T) {
 		mockMetadataStore.TypeMap["signoz_calls_total"] = metrictypes.SumType
 
 		rc := postableRule.RuleCondition
-		rc.Target = &c.target
 		rc.RequireMinPoints = c.requireMinPoints
 		rc.RequiredNumPoints = c.requiredNumPoints
 		rc.Thresholds = &ruletypes.RuleThresholdData{
@@ -2059,8 +2267,8 @@ func TestThresholdEval_RequireMinPoints(t *testing.T) {
 				{
 					Name:            postableRule.AlertName.StringValue(),
 					TargetValue:     &c.target,
-					MatchType:       rc.MatchType,
-					CompareOperator: rc.CompareOperator,
+					MatchType:       ruletypes.AtleastOnce,
+					CompareOperator: ruletypes.ValueIsAbove,
 				},
 			},
 		}

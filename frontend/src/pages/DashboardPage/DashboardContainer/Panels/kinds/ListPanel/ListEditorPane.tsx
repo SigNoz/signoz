@@ -1,4 +1,5 @@
 import type { QueryEditorPaneProps } from '../../types/panelDefinition';
+import { resolveSource } from '../../utils/getBuilderQueries';
 import ListColumnsEditor from '../../../PanelEditor/ListColumnsEditor/ListColumnsEditor';
 import PanelEditorQueryBuilder from '../../../PanelEditor/PanelEditorQueryBuilder/PanelEditorQueryBuilder';
 
@@ -10,7 +11,6 @@ function ListEditorPane({
 	panelDefinition,
 	signal,
 	isLoadingQueries,
-	onChangeQueryMode,
 	onStageRunQuery,
 	onCancelQuery,
 	stickyHeader,
@@ -21,7 +21,6 @@ function ListEditorPane({
 		<PanelEditorQueryBuilder
 			panelDefinition={panelDefinition}
 			isLoadingQueries={isLoadingQueries}
-			onChangeQueryMode={onChangeQueryMode}
 			onStageRunQuery={onStageRunQuery}
 			onCancelQuery={onCancelQuery}
 			stickyHeader={stickyHeader}
@@ -30,6 +29,7 @@ function ListEditorPane({
 					spec={spec}
 					onChangeSpec={onChangeSpec}
 					signal={signal}
+					source={resolveSource(spec.queries)}
 				/>
 			}
 		/>

@@ -103,19 +103,20 @@ func (h *handler) GetRuleHistoryTimeline(w http.ResponseWriter, r *http.Request)
 	resp.Items = make([]rulestatehistorytypes.GettableRuleStateHistory, 0, len(timelineItems))
 	for _, item := range timelineItems {
 		resp.Items = append(resp.Items, rulestatehistorytypes.GettableRuleStateHistory{
-			RuleID:              item.RuleID,
-			RuleName:            item.RuleName,
-			OverallState:        item.OverallState,
-			OverallStateChanged: item.OverallStateChanged,
-			State:               item.State,
-			StateChanged:        item.StateChanged,
-			UnixMilli:           item.UnixMilli,
-			Labels:              item.Labels.ToQBLabels(),
-			Fingerprint:         item.Fingerprint,
-			Value:               item.Value,
-			RelatedTracesLink:   item.RelatedTracesLink,
-			RelatedAITracesLink: item.RelatedAITracesLink,
-			RelatedLogsLink:     item.RelatedLogsLink,
+			RuleID:               item.RuleID,
+			RuleName:             item.RuleName,
+			OverallState:         item.OverallState,
+			OverallStateChanged:  item.OverallStateChanged,
+			State:                item.State,
+			StateChanged:         item.StateChanged,
+			UnixMilli:            item.UnixMilli,
+			Labels:               item.Labels.ToQBLabels(),
+			Fingerprint:          item.Fingerprint,
+			Value:                item.Value,
+			RelatedTracesLink:    item.RelatedTracesLink,
+			RelatedAITracesLink:  item.RelatedAITracesLink,
+			RelatedLogsLink:      item.RelatedLogsLink,
+			RelatedAuditLogsLink: item.RelatedAuditLogsLink,
 		})
 	}
 	resp.Total = timelineTotal
@@ -152,12 +153,13 @@ func (h *handler) GetRuleHistoryContributors(w http.ResponseWriter, r *http.Requ
 	converted := make([]rulestatehistorytypes.GettableRuleStateHistoryContributor, 0, len(res))
 	for _, item := range res {
 		converted = append(converted, rulestatehistorytypes.GettableRuleStateHistoryContributor{
-			Fingerprint:         item.Fingerprint,
-			Labels:              item.Labels.ToQBLabels(),
-			Count:               item.Count,
-			RelatedTracesLink:   item.RelatedTracesLink,
-			RelatedAITracesLink: item.RelatedAITracesLink,
-			RelatedLogsLink:     item.RelatedLogsLink,
+			Fingerprint:          item.Fingerprint,
+			Labels:               item.Labels.ToQBLabels(),
+			Count:                item.Count,
+			RelatedTracesLink:    item.RelatedTracesLink,
+			RelatedAITracesLink:  item.RelatedAITracesLink,
+			RelatedLogsLink:      item.RelatedLogsLink,
+			RelatedAuditLogsLink: item.RelatedAuditLogsLink,
 		})
 	}
 	render.Success(w, http.StatusOK, converted)

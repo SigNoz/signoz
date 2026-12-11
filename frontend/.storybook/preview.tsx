@@ -21,7 +21,8 @@ import i18n from '../src/ReactI18';
 // `src/index.tsx` does this at boot: without it `@monaco-editor/react` falls back
 // to its loader default and pulls Monaco from cdn.jsdelivr.net, which msw does
 // not report because the requests look like static assets.
-import '../src/lib/monaco/setup';
+import '../src/lib/monaco/loader';
+import '../src/lib/uPlotStylesheet';
 
 import '../src/styles.scss';
 
@@ -111,13 +112,19 @@ const preview: Preview = {
 						'Alerts',
 						[
 							'Rules',
+							['Overview', 'Authz'],
 							'Triggered',
 							'Overview',
+							['Overview', 'Authz'],
 							'History',
+							['Overview', 'Authz'],
 							'Create',
+							['Overview', 'Authz'],
 							'Edit',
 							'Planned Downtime',
+							['Overview', 'Authz'],
 							'Routing Policies',
+							['Overview', 'Authz'],
 							'Channels',
 							['List', 'List Authz', 'New', 'New Authz', 'Edit', 'Edit Authz'],
 						],
@@ -147,6 +154,7 @@ const preview: Preview = {
 							'Explorer',
 							['Overview', 'Span Drawer'],
 							'Trace Details',
+							['Overview', 'Thread'],
 							'Funnel Details',
 						],
 						'Metrics',
@@ -175,12 +183,14 @@ const preview: Preview = {
 						'AI Observability',
 						['Overview', 'Explorer', 'Model Pricing', 'Attribute Mapping'],
 						'Noz',
+						['Overview', 'Modal', 'Panel'],
 						'Metering',
 						['Cost Meter', 'Usage Explorer'],
 						'Messaging Queues',
 						['Overview', 'Kafka', 'Kafka Detail', 'Celery'],
 						'Onboarding',
 						['Questionnaire', 'Add Data Source'],
+						'Audit Logs',
 						'Settings',
 						[
 							'Workspace',
@@ -188,13 +198,17 @@ const preview: Preview = {
 							'Billing',
 							['Overview', 'Authz'],
 							'MCP Server',
+							'AI Connectors',
 							'Roles',
 							'Role Details',
 							'Role Editor',
 							'Members',
+							['Overview', 'Authz'],
 							'Service Accounts',
 							'Ingestion',
+							['Overview', 'Authz'],
 							'Single Sign-on',
+							['Overview', 'Authz'],
 							'Keyboard Shortcuts',
 						],
 						'Auth',

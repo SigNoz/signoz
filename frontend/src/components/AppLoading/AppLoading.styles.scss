@@ -26,8 +26,6 @@
 			}
 
 			.brand-title {
-				font-size: 20px;
-				font-weight: 600;
 				color: var(--l1-foreground); // Primary text
 				margin: 0;
 			}
@@ -35,10 +33,6 @@
 
 		.brand-tagline {
 			margin-bottom: 24px;
-
-			.ant-typography {
-				color: var(--l2-foreground); // Secondary text
-			}
 		}
 
 		/* HTML: <div class="loader"></div> */

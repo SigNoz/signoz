@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from 'antd';
+import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import cx from 'classnames';
-import { useOnboardingStatus } from 'hooks/messagingQueue/useOnboardingStatus';
 import { Bolt, FolderTree } from '@signozhq/icons';
 import { MessagingQueueHealthCheckService } from 'pages/MessagingQueues/MessagingQueuesUtils';
 
 import AttributeCheckList from './AttributeCheckList';
+import { useOnboardingStatus } from './useOnboardingStatus';
 
 import './MessagingQueueHealthCheck.styles.scss';
 
@@ -19,18 +20,17 @@ function MessagingQueueHealthCheck({
 	const [loading, setLoading] = useState(false);
 	const [checkListOpen, setCheckListOpen] = useState(false);
 
+	const isIncluded = (service: MessagingQueueHealthCheckService): boolean =>
+		serviceToInclude.includes(service);
+
 	// Consumer Data
 	const {
 		data: consumerData,
 		error: consumerError,
 		isFetching: consumerLoading,
 	} = useOnboardingStatus(
-		{
-			enabled: !!serviceToInclude.filter(
-				(service) => service === MessagingQueueHealthCheckService.Consumers,
-			).length,
-		},
 		MessagingQueueHealthCheckService.Consumers,
+		isIncluded(MessagingQueueHealthCheckService.Consumers),
 	);
 
 	// Producer Data
@@ -39,12 +39,8 @@ function MessagingQueueHealthCheck({
 		error: producerError,
 		isFetching: producerLoading,
 	} = useOnboardingStatus(
-		{
-			enabled: !!serviceToInclude.filter(
-				(service) => service === MessagingQueueHealthCheckService.Producers,
-			).length,
-		},
 		MessagingQueueHealthCheckService.Producers,
+		isIncluded(MessagingQueueHealthCheckService.Producers),
 	);
 
 	// Kafka Data
@@ -53,12 +49,8 @@ function MessagingQueueHealthCheck({
 		error: kafkaError,
 		isFetching: kafkaLoading,
 	} = useOnboardingStatus(
-		{
-			enabled: !!serviceToInclude.filter(
-				(service) => service === MessagingQueueHealthCheckService.Kafka,
-			).length,
-		},
 		MessagingQueueHealthCheckService.Kafka,
+		isIncluded(MessagingQueueHealthCheckService.Kafka),
 	);
 
 	// combined loading and update state
@@ -66,24 +58,21 @@ function MessagingQueueHealthCheck({
 		setLoading(consumerLoading || producerLoading || kafkaLoading);
 	}, [consumerLoading, producerLoading, kafkaLoading]);
 
-	const missingConfiguration = useMemo(() => {
-		const consumerMissing =
-			(serviceToInclude.includes(MessagingQueueHealthCheckService.Consumers) &&
-				consumerData?.payload?.data?.filter((item) => item.status === '0')
-					.length) ||
-			0;
-		const producerMissing =
-			(serviceToInclude.includes(MessagingQueueHealthCheckService.Producers) &&
-				producerData?.payload?.data?.filter((item) => item.status === '0')
-					.length) ||
-			0;
-		const kafkaMissing =
-			(serviceToInclude.includes(MessagingQueueHealthCheckService.Kafka) &&
-				kafkaData?.payload?.data?.filter((item) => item.status === '0').length) ||
-			0;
-
-		return consumerMissing + producerMissing + kafkaMissing;
-	}, [consumerData, producerData, kafkaData, serviceToInclude]);
+	const missingConfiguration = useMemo(
+		() =>
+			[
+				{ service: MessagingQueueHealthCheckService.Consumers, data: consumerData },
+				{ service: MessagingQueueHealthCheckService.Producers, data: producerData },
+				{ service: MessagingQueueHealthCheckService.Kafka, data: kafkaData },
+			]
+				.filter(({ service }) => serviceToInclude.includes(service))
+				.reduce(
+					(total, { data }) =>
+						total + (data?.filter((check) => !check.passed).length ?? 0),
+					0,
+				),
+		[consumerData, producerData, kafkaData, serviceToInclude],
+	);
 
 	return (
 		<div>
@@ -109,18 +98,18 @@ function MessagingQueueHealthCheck({
 				onboardingStatusResponses={[
 					{
 						title: 'Consumers',
-						data: consumerData?.payload?.data || [],
-						errorMsg: (consumerError || consumerData?.error) as string,
+						data: consumerData || [],
+						errorMsg: convertToApiError(consumerError)?.getErrorMessage(),
 					},
 					{
 						title: 'Producers',
-						data: producerData?.payload?.data || [],
-						errorMsg: (producerError || producerData?.error) as string,
+						data: producerData || [],
+						errorMsg: convertToApiError(producerError)?.getErrorMessage(),
 					},
 					{
 						title: 'Kafka',
-						data: kafkaData?.payload?.data || [],
-						errorMsg: (kafkaError || kafkaData?.error) as string,
+						data: kafkaData || [],
+						errorMsg: convertToApiError(kafkaError)?.getErrorMessage(),
 					},
 				].filter((item) => serviceToInclude.includes(item.title.toLowerCase()))}
 				loading={loading}

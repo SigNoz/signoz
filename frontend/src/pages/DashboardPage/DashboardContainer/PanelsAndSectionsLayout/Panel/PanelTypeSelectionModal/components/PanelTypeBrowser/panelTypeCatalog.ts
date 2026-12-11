@@ -3,6 +3,7 @@ import {
 	type PanelOption,
 } from '../../../../../Panels/registry';
 import type { PanelKind } from '../../../../../Panels/types/panelKind';
+import { isPanelOptionOffered } from '../../../../../Panels/utils/isPanelOptionOffered';
 
 export type PanelTypeGroupId =
 	| 'trends'
@@ -48,13 +49,28 @@ const PANEL_TYPE_META: Record<PanelKind, PanelTypeMeta> = {
 		description: 'Two values per group, plotted against each other',
 		isNew: true,
 	},
+	'signoz/GeoMapPanel': {
+		group: 'compare',
+		description: 'Values by country, state or coordinates',
+		isNew: true,
+	},
+	'signoz/TopListPanel': {
+		group: 'compare',
+		description: 'Groups ranked by a single value',
+		isNew: true,
+	},
 	'signoz/HistogramPanel': {
 		group: 'distributions',
-		description: 'Distribution of values into buckets',
+		description: 'Bins query results in the browser',
 	},
 	'signoz/HeatmapPanel': {
 		group: 'distributions',
 		description: 'Bucket density over time',
+		isNew: true,
+	},
+	'signoz/DistributionPanel': {
+		group: 'distributions',
+		description: 'Bucket counts over the time range',
 		isNew: true,
 	},
 	'signoz/NumberPanel': {
@@ -82,12 +98,19 @@ export interface PanelTypeGroup {
 }
 
 /** Every group with the items matching `query` (name, description or group label); empty groups included. */
-export function filterPanelTypeGroups(query: string): PanelTypeGroup[] {
+export function filterPanelTypeGroups(
+	query: string,
+	currentKind: PanelKind,
+): PanelTypeGroup[] {
 	const q = query.trim().toLowerCase();
 	return PANEL_TYPE_GROUPS.map(({ id, label }) => ({
 		id,
 		label,
-		items: PANEL_OPTIONS.filter(({ kind }) => PANEL_TYPE_META[kind].group === id)
+		items: PANEL_OPTIONS.filter(
+			(option) =>
+				PANEL_TYPE_META[option.kind].group === id &&
+				isPanelOptionOffered(option, currentKind),
+		)
 			.map((option) => ({ ...option, ...PANEL_TYPE_META[option.kind] }))
 			.filter(
 				(item) =>

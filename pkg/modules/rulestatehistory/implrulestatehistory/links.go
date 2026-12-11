@@ -59,11 +59,7 @@ func (m *module) relatedLinkBuilderForRule(ctx context.Context, orgID valuer.UUI
 		}
 	}
 	if builder.evaluation == nil {
-		evalWindow := rule.EvalWindow
-		if evalWindow.IsZero() {
-			evalWindow = valuer.MustParseTextDuration("5m")
-		}
-		builder.evaluation = ruletypes.RollingWindow{EvalWindow: evalWindow}
+		return nil
 	}
 
 	return builder
@@ -90,7 +86,7 @@ func (b *relatedLinkBuilder) links(ctx context.Context, labels rulestatehistoryt
 
 	// links are still built from the labels alone when the rule has no builder
 	// query for the signal (e.g. ClickHouse SQL alerts)
-	whereClause, _, err := contextlinks.PrepareRuleFilterExpression(b.condition, b.signal, lbls)
+	whereClause, source, _, err := contextlinks.PrepareRuleFilterExpression(b.condition, b.signal, lbls)
 	if err != nil {
 		b.logger.ErrorContext(ctx, "failed to prepare the filter for related links", errors.Attr(err))
 		return rulestatehistorytypes.RelatedLinks{}
@@ -98,7 +94,11 @@ func (b *relatedLinkBuilder) links(ctx context.Context, labels rulestatehistoryt
 
 	switch b.alertType {
 	case ruletypes.AlertTypeLogs:
-		return rulestatehistorytypes.RelatedLinks{RelatedLogsLink: contextlinks.PrepareParamsForLogsV5(start, end, whereClause).Encode()}
+		encoded := contextlinks.PrepareParamsForLogsV5(start, end, whereClause, source).Encode()
+		if source == telemetrytypes.SourceAudit {
+			return rulestatehistorytypes.RelatedLinks{RelatedAuditLogsLink: encoded}
+		}
+		return rulestatehistorytypes.RelatedLinks{RelatedLogsLink: encoded}
 	case ruletypes.AlertTypeTraces:
 		return rulestatehistorytypes.RelatedLinks{RelatedTracesLink: contextlinks.PrepareParamsForTracesV5(start, end, whereClause, qbtypes.QueryTypeBuilder).Encode()}
 	case ruletypes.AlertTypeAITraces:

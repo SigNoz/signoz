@@ -8,6 +8,7 @@ import {
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import { cloneDeep, isEqual, set, unset } from 'lodash-es';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 import {
 	IBuilderFormula,
 	IBuilderQuery,
@@ -21,12 +22,9 @@ import {
 
 // Asks "would saving the current panel change the persisted widget spec?".
 //
-// `adjustQueryForV5` is deliberately not reused here: in addition to stripping
-// the legacy v4 fields, it also resurrects them onto each metric
-// `aggregations[i]`. That migration step is correct on save but bleeds
-// asymmetrically across a comparator — the live query still carries the
-// legacy defaults from `initialQueryBuilderFormValuesMap` while a previously
-// saved widget had them stripped.
+// The legacy v4 fields are stripped from both sides: the live query still
+// carries the legacy defaults from `initialQueryBuilderFormValuesMap` while a
+// saved widget may lack them.
 const stripQueryDataForCompare = (
 	queryData: IBuilderQuery,
 ): Record<string, unknown> => {
@@ -102,13 +100,13 @@ export const getIsQueryModified = (
 /**
  * Formulas are carried across a panel-type switch whole, not rebuilt from
  * `panelTypeDataSourceFormValuesMap` the way `queryData` is, so a bucket axis has to be
- * dropped by hand. The request rejects one on any type but heatmap.
+ * dropped by hand. The request rejects one on any type that does not count buckets.
  */
-const withHeatmapBucketOptions = (
+const withBucketOptions = (
 	formulas: IBuilderFormula[],
 	newPanelType: keyof PartialPanelTypes,
 ): IBuilderFormula[] => {
-	if (newPanelType === PANEL_TYPES.HEATMAP) {
+	if (isBucketPanelType(newPanelType)) {
 		return formulas;
 	}
 
@@ -124,50 +122,61 @@ export function handleQueryChange(
 ): Query {
 	return {
 		...supersetQuery,
-		builder: {
-			...supersetQuery.builder,
-			queryData: supersetQuery.builder.queryData.map((query, index) => {
-				const { dataSource } = query;
-				const tempQuery = cloneDeep(initialQueryBuilderFormValuesMap[dataSource]);
+		builder: rebuildBuilderForPanelType(
+			newPanelType,
+			supersetQuery.builder,
+			currentPanelType,
+		),
+	};
+}
 
-				const fieldsToSelect =
-					panelTypeDataSourceFormValuesMap[newPanelType][dataSource].builder
-						.queryData;
+export function rebuildBuilderForPanelType(
+	newPanelType: keyof PartialPanelTypes,
+	builder: Query['builder'],
+	currentPanelType: PANEL_TYPES,
+): Query['builder'] {
+	return {
+		...builder,
+		queryData: builder.queryData.map((query, index) => {
+			const { dataSource } = query;
+			const tempQuery = cloneDeep(initialQueryBuilderFormValuesMap[dataSource]);
 
-				fieldsToSelect.forEach((field) => {
-					set(tempQuery, field, supersetQuery.builder.queryData[index][field]);
-				});
+			const fieldsToSelect =
+				panelTypeDataSourceFormValuesMap[newPanelType][dataSource].builder
+					.queryData;
 
-				if (newPanelType === PANEL_TYPES.LIST) {
-					set(tempQuery, 'aggregateOperator', 'noop');
-					set(tempQuery, 'offset', 0);
-					set(tempQuery, 'pageSize', 10);
-					set(tempQuery, 'orderBy', undefined);
-				} else if (tempQuery.aggregateOperator === 'noop') {
-					// this condition takes care of the part where we start with the list panel type and then shift to other panels
-					// because in other cases we never set list operator and other fields in superset query rather just update in the current / staged query
-					set(tempQuery, 'aggregateOperator', 'count');
-					unset(tempQuery, 'offset');
-					unset(tempQuery, 'pageSize');
-				}
+			fieldsToSelect.forEach((field) => {
+				set(tempQuery, field, builder.queryData[index][field]);
+			});
 
-				if (
-					currentPanelType === PANEL_TYPES.LIST &&
-					newPanelType !== PANEL_TYPES.LIST
-				) {
-					set(tempQuery, 'orderBy', undefined);
-				}
+			if (newPanelType === PANEL_TYPES.LIST) {
+				set(tempQuery, 'aggregateOperator', 'noop');
+				set(tempQuery, 'offset', 0);
+				set(tempQuery, 'pageSize', 10);
+				set(tempQuery, 'orderBy', undefined);
+			} else if (tempQuery.aggregateOperator === 'noop') {
+				// this condition takes care of the part where we start with the list panel type and then shift to other panels
+				// because in other cases we never set list operator and other fields in superset query rather just update in the current / staged query
+				set(tempQuery, 'aggregateOperator', 'count');
+				unset(tempQuery, 'offset');
+				unset(tempQuery, 'pageSize');
+			}
 
-				return tempQuery;
-			}),
-			queryFormulas: withHeatmapBucketOptions(
-				supersetQuery.builder.queryFormulas,
-				newPanelType,
-			),
-			queryTraceOperator:
-				newPanelType === PANEL_TYPES.LIST || newPanelType === PANEL_TYPES.SCATTER
-					? []
-					: supersetQuery.builder.queryTraceOperator,
-		},
+			if (
+				currentPanelType === PANEL_TYPES.LIST &&
+				newPanelType !== PANEL_TYPES.LIST
+			) {
+				set(tempQuery, 'orderBy', undefined);
+			}
+
+			return tempQuery;
+		}),
+		queryFormulas: withBucketOptions(builder.queryFormulas, newPanelType),
+		queryTraceOperator:
+			newPanelType === PANEL_TYPES.LIST ||
+			newPanelType === PANEL_TYPES.SCATTER ||
+			isBucketPanelType(newPanelType)
+				? []
+				: builder.queryTraceOperator,
 	};
 }

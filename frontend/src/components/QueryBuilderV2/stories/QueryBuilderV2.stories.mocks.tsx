@@ -3,20 +3,55 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import type { TransactionSpec } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
-import { Query } from 'types/api/queryBuilder/queryBuilderData';
+import {
+	BaseAutocompleteData,
+	DataTypes,
+} from 'types/api/queryBuilder/queryAutocompleteResponse';
+import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import type { QueryBuilderV2 } from '../QueryBuilderV2';
+import {
+	mergeQueryBuilderFieldsConfig,
+	RAW_QUERY_FIELDS,
+	resolveQueryBuilderFields,
+} from '../queryBuilderFields.utils';
+import { BASE_ADD_ONS } from '../QueryV2/QueryAddOns/constants';
 
-type QueryBuilderProps = Parameters<typeof QueryBuilderV2>[0];
+export type QueryBuilderProps = Parameters<typeof QueryBuilderV2>[0];
 
 /** The builder's provider reads its starting query from the URL, as every host seeds it. */
 export const routeWith = (path: string, query: Query): string =>
 	`${path}?compositeQuery=${encodeURIComponent(JSON.stringify(query))}`;
+
+/** `query` with its first builder query's fields replaced by `fields`. */
+export const queryWith = (
+	query: Query,
+	fields: Partial<IBuilderQuery>,
+): Query => ({
+	...query,
+	builder: {
+		...query.builder,
+		queryData: [{ ...query.builder.queryData[0], ...fields }],
+	},
+});
+
+/** A group-by key as the builder stores it: `id` is the select's option value. */
+export const groupByKey = (
+	key: string,
+	type = 'tag',
+	dataType: DataTypes = DataTypes.String,
+): BaseAutocompleteData => ({
+	key,
+	dataType,
+	type,
+	id: `${key}--${dataType}--${type}`,
+});
 
 export const meterQuery: Query = {
 	...initialQueriesMap.metrics,
@@ -100,6 +135,40 @@ export const selectMetric = async (
 	await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 };
 
+const aggregationEditor = (canvasElement: HTMLElement): EditorView => {
+	const content = within(canvasElement)
+		.getByTestId('query-aggregation-editor')
+		.querySelector<HTMLElement>('.cm-content');
+	const view = content ? EditorView.findFromDOM(content) : null;
+	if (!view) {
+		throw new Error('aggregation editor not mounted');
+	}
+	return view;
+};
+
+const appendTo = (view: EditorView, text: string): TransactionSpec => ({
+	changes: { from: view.state.doc.length, insert: text },
+	selection: { anchor: view.state.doc.length + text.length },
+	userEvent: 'input.type',
+});
+
+/**
+ * Waits until query `A`'s aggregation editor refuses `text`. The builder
+ * applies a panel's limits one commit after mounting, which a fast static
+ * build can beat. `state.update` runs the editor's filters without changing
+ * the document.
+ */
+export const waitForAggregationLimit = async (
+	canvasElement: HTMLElement,
+	text: string,
+): Promise<void> => {
+	await waitFor(() => {
+		const view = aggregationEditor(canvasElement);
+		const attempt = view.state.update(appendTo(view, text));
+		return expect(attempt.newDoc.toString()).toBe(view.state.doc.toString());
+	});
+};
+
 /**
  * Appends `text` to query `A`'s aggregation editor and returns its document
  * before and after. Dispatched as a CodeMirror transaction: `userEvent.type`
@@ -110,19 +179,9 @@ export const appendToAggregation = (
 	canvasElement: HTMLElement,
 	text: string,
 ): { before: string; after: string } => {
-	const content = within(canvasElement)
-		.getByTestId('query-aggregation-editor')
-		.querySelector<HTMLElement>('.cm-content');
-	const view = content ? EditorView.findFromDOM(content) : null;
-	if (!view) {
-		throw new Error('aggregation editor not mounted');
-	}
+	const view = aggregationEditor(canvasElement);
 	const before = view.state.doc.toString();
-	view.dispatch({
-		changes: { from: before.length, insert: text },
-		selection: { anchor: before.length + text.length },
-		userEvent: 'input.type',
-	});
+	view.dispatch(appendTo(view, text));
 	// Read synchronously: the document is the editor's own verdict, before
 	// React state catches up.
 	return { before, after: view.state.doc.toString() };
@@ -130,5 +189,31 @@ export const appendToAggregation = (
 
 export const DEFAULT_ARGS: Partial<QueryBuilderProps> = {
 	panelType: PANEL_TYPES.TIME_SERIES,
-	version: 'v3',
 };
+
+/**
+ * A where-clause view has no add-ons and a Value panel offers the legend
+ * alone; a raw query or a fields config hides or disables the rest.
+ */
+export const offersEveryAddOn = (args: Partial<QueryBuilderProps>): boolean => {
+	if (args.showOnlyWhereClause || args.panelType === PANEL_TYPES.VALUE) {
+		return false;
+	}
+
+	const resolved = resolveQueryBuilderFields(
+		BASE_ADD_ONS.map((addOn) => addOn.key),
+		mergeQueryBuilderFieldsConfig(
+			args.isRawQuery ? RAW_QUERY_FIELDS : undefined,
+			args.fieldsConfig,
+		),
+	);
+
+	return [...resolved.values()].every(
+		({ hidden, disabled }) => !hidden && !disabled,
+	);
+};
+
+/** A metrics query's group by sits in the aggregation row, which a where-clause view drops. */
+export const showsAggregationGroupBy = (
+	args: Partial<QueryBuilderProps>,
+): boolean => !args.showOnlyWhereClause;

@@ -5,18 +5,19 @@ import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { QueryParams } from 'constants/query';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { isEmpty } from 'lodash-es';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
 import {
 	ConsumerLagDetailTitle,
-	getMetaDataAndAPIPerView,
 	MessagingQueueServiceDetailType,
 	MessagingQueuesViewType,
 	MessagingQueuesViewTypeOptions,
 	ProducerLatencyOptions,
 	SelectedTimelineQuery,
 } from '../MessagingQueuesUtils';
+import { getDetailTableSpec } from './MQTables/kafkaTableSpecs';
 import MessagingQueuesTable from './MQTables/MQTables';
 
 import './MQDetails.style.scss';
@@ -112,7 +113,7 @@ const checkValidityOfDetailConfigs = (
 		return Boolean(configDetails?.topic && configDetails?.service_name);
 	}
 
-	return selectedView === MessagingQueuesViewType.dropRate.value;
+	return false;
 };
 
 function MessagingQueuesDetails({
@@ -164,17 +165,19 @@ function MessagingQueuesDetails({
 		(state) => state.globalTime,
 	);
 
-	const serviceConfigDetails = useMemo(
+	const spec = useMemo(
 		() =>
-			getMetaDataAndAPIPerView({
+			getDetailTableSpec({
+				selectedView,
 				detailType: currentTab,
-				minTime,
-				maxTime,
-				selectedTimelineQuery: timelineQueryData,
+				timelineQuery: timelineQueryData,
 				configDetails: configDetailQueryData,
 			}),
-		[configDetailQueryData, currentTab, maxTime, minTime, timelineQueryData],
+		[selectedView, currentTab, timelineQueryData, configDetailQueryData],
 	);
+
+	const isConsumerLag =
+		selectedView === MessagingQueuesViewType.consumerLag.value;
 
 	return (
 		<div className="mq-details">
@@ -187,14 +190,23 @@ function MessagingQueuesDetails({
 			<MessagingQueuesTable
 				currentTab={currentTab}
 				selectedView={selectedView}
-				tableApi={serviceConfigDetails[selectedView]?.tableApi}
+				spec={spec}
+				startMs={
+					isConsumerLag
+						? (timelineQueryData.start ?? 0)
+						: minTime / NANO_SECOND_MULTIPLIER
+				}
+				endMs={
+					isConsumerLag
+						? (timelineQueryData.end ?? 0)
+						: maxTime / NANO_SECOND_MULTIPLIER
+				}
 				validConfigPresent={checkValidityOfDetailConfigs(
 					timelineQueryData,
 					selectedView,
 					currentTab,
 					configDetailQueryData,
 				)}
-				tableApiPayload={serviceConfigDetails[selectedView]?.tableApiPayload}
 			/>
 		</div>
 	);

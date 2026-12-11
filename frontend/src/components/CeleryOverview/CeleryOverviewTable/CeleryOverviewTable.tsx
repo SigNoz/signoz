@@ -1,38 +1,28 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
 import { Loader, Search } from '@signozhq/icons';
 import { Color } from '@signozhq/design-tokens';
 import {
 	Button,
-	Flex,
 	Input,
 	InputRef,
-	Space,
 	Spin,
 	TableColumnsType,
 	TableColumnType,
 	Tooltip,
 } from 'antd';
+import Space from 'periscope/components/Space/Space';
+import Flex from 'periscope/components/Flex/Flex';
 import { Progress } from '@signozhq/ui/progress';
 import { Typography } from '@signozhq/ui/typography';
 import type { FilterDropdownProps } from 'antd/lib/table/interface';
 import logEvent from 'api/common/logEvent';
-import {
-	getQueueOverview,
-	QueueOverviewResponse,
-} from 'api/messagingQueues/celery/getQueueOverview';
 import { ResizeTable } from 'components/ResizeTable';
 import { LOCALSTORAGE } from 'constants/localStorage';
-import { QueryParams } from 'constants/query';
 import useDragColumns from 'hooks/useDragColumns';
 import { getDraggedColumns } from 'hooks/useDragColumns/utils';
-import useUrlQuery from 'hooks/useUrlQuery';
-import { isEmpty } from 'lodash-es';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { formatNumericValue } from 'utils/numericUtils';
+
+import { useQueueOverview } from './useQueueOverview';
 
 import './CeleryOverviewTable.styles.scss';
 
@@ -40,10 +30,27 @@ const INITIAL_PAGE_SIZE = 20;
 
 const showPaginationItem = (total: number, range: number[]): JSX.Element => (
 	<>
-		<Typography.Text className="numbers">
+		<Typography
+			variant="paragraph"
+			size="base"
+			weight="regular"
+			color="inherit"
+			as="span"
+			textOverflow="wrap"
+		>
 			{range[0]} &#8212; {range[1]}
-		</Typography.Text>
-		<Typography.Text className="total"> of {total}</Typography.Text>
+		</Typography>
+		<Typography
+			variant="paragraph"
+			size="base"
+			weight="regular"
+			color="inherit"
+			as="span"
+			textOverflow="wrap"
+		>
+			{' '}
+			of {total}
+		</Typography>
 	</>
 );
 
@@ -56,22 +63,15 @@ function ProgressRender(item: string | number): JSX.Element {
 	const percent = Number(Number(item).toFixed(1));
 	return (
 		<div className="progress-container">
-			<Progress
-				percent={percent}
-				strokeLinecap="butt"
-				showInfo
-				strokeColor={((): string => {
-					const cpuPercent = percent;
-					if (cpuPercent >= 90) {
-						return Color.BG_SAKURA_500;
+			<div className="progress-bar">
+				<Progress
+					percent={percent}
+					showInfo
+					color={
+						percent >= 90 ? 'highlight-danger' : percent >= 60 ? 'warning' : 'success'
 					}
-					if (cpuPercent >= 60) {
-						return Color.BG_AMBER_500;
-					}
-					return Color.BG_FOREST_500;
-				})()}
-				className="progress-bar"
-			/>
+				/>
+			</div>
 		</div>
 	);
 }
@@ -267,126 +267,13 @@ function getColumns(data: RowData[]): TableColumnsType<RowData> {
 	];
 }
 
-function getTableData(data: QueueOverviewResponse['data']): RowData[] {
-	if (data?.length === 0) {
-		return [];
-	}
-
-	const columnOrder = [
-		'service_name',
-		'span_name',
-		'messaging_system',
-		'destination',
-		'kind_string',
-		'error_percentage',
-		'p95_latency',
-		'throughput',
-	];
-
-	const tableData: RowData[] =
-		data?.map((row, index: number): RowData => {
-			const rowData: Record<string, string | number> = {};
-			columnOrder.forEach((key) => {
-				const value = row.data[key as keyof typeof row.data];
-				if (typeof value === 'string' || typeof value === 'number') {
-					rowData[key] = value;
-				}
-			});
-			Object.entries(row.data).forEach(([key, value]) => {
-				if (
-					!columnOrder.includes(key) &&
-					(typeof value === 'string' || typeof value === 'number')
-				) {
-					rowData[key] = value;
-				}
-			});
-
-			return {
-				...rowData,
-				key: index,
-			};
-		}) || [];
-
-	return tableData;
-}
-
-type Filter = {
-	key: {
-		key: string;
-		dataType: string;
-	};
-	op: string;
-	value: string[];
-};
-
-type FilterConfig = {
-	paramName: string;
-	operator: string;
-	key: string;
-};
-
-function makeFilters(urlQuery: URLSearchParams): Filter[] {
-	const filterConfigs: FilterConfig[] = [
-		{ paramName: QueryParams.destination, key: 'destination', operator: 'in' },
-		{ paramName: QueryParams.msgSystem, key: 'queue', operator: 'in' },
-		{ paramName: QueryParams.kindString, key: 'kind_string', operator: 'in' },
-		{ paramName: QueryParams.service, key: 'service.name', operator: 'in' },
-		{ paramName: QueryParams.spanName, key: 'name', operator: 'in' },
-	];
-
-	return filterConfigs
-		.map(({ paramName, operator, key }) => {
-			const value = urlQuery.get(paramName);
-			if (!value) {
-				return null;
-			}
-
-			return {
-				key: {
-					key,
-					dataType: 'string',
-				},
-				op: operator,
-				value: value.split(','),
-			};
-		})
-		.filter((filter): filter is Filter => filter !== null);
-}
-
 export default function CeleryOverviewTable({
 	onRowClick,
 }: {
 	onRowClick: (record: RowData) => void;
 }): JSX.Element {
-	const [tableData, setTableData] = useState<RowData[]>([]);
-
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
-
-	const { mutate: getOverviewData, isLoading } = useMutation(getQueueOverview, {
-		onSuccess: (data) => {
-			if (data?.payload) {
-				setTableData(getTableData(data?.payload));
-			} else if (isEmpty(data?.payload)) {
-				setTableData([]);
-			}
-		},
-	});
-
-	const urlQuery = useUrlQuery();
-	const filters = useMemo(() => makeFilters(urlQuery), [urlQuery]);
-
-	useEffect(() => {
-		getOverviewData({
-			start: minTime,
-			end: maxTime,
-			filters: {
-				items: filters,
-				op: 'AND',
-			},
-		});
-	}, [getOverviewData, minTime, maxTime, filters]);
+	const { data, isFetching: isLoading } = useQueueOverview();
+	const tableData = useMemo(() => data ?? [], [data]);
 
 	const { draggedColumns, onDragColumns } = useDragColumns<RowData>(
 		LOCALSTORAGE.CELERY_OVERVIEW_COLUMNS,
@@ -526,7 +413,18 @@ export default function CeleryOverviewTable({
 					),
 				}}
 				locale={{
-					emptyText: isLoading ? null : <Typography.Text>No data</Typography.Text>,
+					emptyText: isLoading ? null : (
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							No data
+						</Typography>
+					),
 				}}
 				scroll={{ x: 'max-content' }}
 				showSorterTooltip

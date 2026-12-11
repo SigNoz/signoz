@@ -1,22 +1,15 @@
 import type {
-	RuletypesAlertCompositeQueryDTO,
 	RuletypesPostableRuleDTO,
 	RuletypesPostableRuleDTOLabels,
 	RuletypesRuleDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
 	RuletypesAlertTypeDTO,
-	RuletypesPanelTypeDTO,
-	RuletypesQueryTypeDTO,
 	RuletypesRuleTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { PANEL_TYPES } from 'constants/queryBuilder';
-import { EQueryType } from 'types/common/dashboard';
 
-import { AlertTypes } from './alertTypes';
-import { PostableAlertRuleV2 } from './alertTypesV2';
-import { ICompositeMetricQuery } from './compositeQuery';
-import { AlertDef, Labels } from './def';
+import { AlertTypes, PostableAlertRuleV2 } from './alertTypes';
+import { Labels } from './def';
 
 function toRuleTypeDTO(ruleType: string | undefined): RuletypesRuleTypeDTO {
 	switch (ruleType) {
@@ -41,6 +34,8 @@ function toAlertTypeDTO(
 			return RuletypesAlertTypeDTO.TRACES_BASED_ALERT;
 		case AlertTypes.EXCEPTIONS_BASED_ALERT:
 			return RuletypesAlertTypeDTO.EXCEPTIONS_BASED_ALERT;
+		case AlertTypes.AI_TRACES_BASED_ALERT:
+			return RuletypesAlertTypeDTO.AI_TRACES_BASED_ALERT;
 		default:
 			return undefined;
 	}
@@ -69,95 +64,27 @@ function stripUndefinedLabels(
 export function toPostableRuleDTO(
 	local: PostableAlertRuleV2,
 ): RuletypesPostableRuleDTO {
-	const payload: Record<keyof RuletypesPostableRuleDTO, any> = {
+	const payload: Record<
+		Exclude<keyof RuletypesPostableRuleDTO, 'source' | 'version'>,
+		any
+	> = {
 		alert: local.alert,
 		alertType: toAlertTypeDTO(local.alertType),
 		ruleType: toRuleTypeDTO(local.ruleType),
 		condition: local.condition,
 		annotations: local.annotations,
 		labels: stripUndefinedLabels(local.labels),
-		evalWindow: (local as unknown as RuletypesPostableRuleDTO).evalWindow,
-		frequency: (local as unknown as RuletypesPostableRuleDTO).frequency,
-		preferredChannels: (local as unknown as RuletypesPostableRuleDTO)
-			.preferredChannels,
 		notificationSettings: local.notificationSettings,
 		evaluation: local.evaluation,
 		schemaVersion: local.schemaVersion,
-		source: local.source,
-		version: local.version,
 		disabled: local.disabled,
 		description: (local as unknown as RuletypesPostableRuleDTO).description,
 	};
 	return payload as unknown as RuletypesPostableRuleDTO;
 }
 
-export function toPostableRuleDTOFromAlertDef(
-	local: AlertDef,
-): RuletypesPostableRuleDTO {
-	const payload: Record<keyof RuletypesPostableRuleDTO, any> = {
-		alert: local.alert,
-		alertType: toAlertTypeDTO(local.alertType),
-		ruleType: toRuleTypeDTO(local.ruleType),
-		condition: local.condition,
-		annotations: local.annotations,
-		labels: stripUndefinedLabels(local.labels),
-		evalWindow: local.evalWindow,
-		frequency: local.frequency,
-		preferredChannels: local.preferredChannels,
-		notificationSettings: (local as unknown as RuletypesPostableRuleDTO)
-			.notificationSettings,
-		evaluation: (local as unknown as RuletypesPostableRuleDTO).evaluation,
-		schemaVersion: (local as unknown as RuletypesPostableRuleDTO).schemaVersion,
-		source: local.source,
-		version: local.version,
-		disabled: local.disabled,
-		description: (local as unknown as RuletypesPostableRuleDTO).description,
-	};
-	return payload;
-}
-
 export function fromRuleDTOToPostableRuleV2(
 	dto: RuletypesRuleDTO,
 ): PostableAlertRuleV2 {
 	return dto as unknown as PostableAlertRuleV2;
-}
-
-export function fromRuleDTOToAlertDef(dto: RuletypesRuleDTO): AlertDef {
-	return dto as unknown as AlertDef;
-}
-
-function toEQueryType(queryType: RuletypesQueryTypeDTO): EQueryType {
-	switch (queryType) {
-		case RuletypesQueryTypeDTO.builder:
-			return EQueryType.QUERY_BUILDER;
-		case RuletypesQueryTypeDTO.clickhouse_sql:
-			return EQueryType.CLICKHOUSE;
-		case RuletypesQueryTypeDTO.promql:
-			return EQueryType.PROM;
-		default:
-			return EQueryType.QUERY_BUILDER;
-	}
-}
-
-function toPanelType(panelType: RuletypesPanelTypeDTO): PANEL_TYPES {
-	switch (panelType) {
-		case RuletypesPanelTypeDTO.value:
-			return PANEL_TYPES.VALUE;
-		case RuletypesPanelTypeDTO.table:
-			return PANEL_TYPES.TABLE;
-		case RuletypesPanelTypeDTO.graph:
-		default:
-			return PANEL_TYPES.TIME_SERIES;
-	}
-}
-
-export function toCompositeMetricQuery(
-	dto: RuletypesAlertCompositeQueryDTO,
-): ICompositeMetricQuery {
-	return {
-		queryType: toEQueryType(dto.queryType),
-		panelType: toPanelType(dto.panelType),
-		unit: dto.unit,
-		queries: (dto.queries ?? undefined) as ICompositeMetricQuery['queries'],
-	};
 }

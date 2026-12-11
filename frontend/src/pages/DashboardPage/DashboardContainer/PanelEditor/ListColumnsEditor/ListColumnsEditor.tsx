@@ -18,6 +18,7 @@ import { Typography } from '@signozhq/ui/typography';
 import type {
 	DashboardtypesPanelSpecDTO,
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
@@ -30,6 +31,7 @@ interface ListColumnsEditorProps {
 	spec: DashboardtypesPanelSpecDTO;
 	onChangeSpec: (next: DashboardtypesPanelSpecDTO) => void;
 	signal: TelemetrytypesSignalDTO;
+	source?: TelemetrytypesSourceDTO;
 }
 
 /**
@@ -42,6 +44,7 @@ function ListColumnsEditor({
 	spec,
 	onChangeSpec,
 	signal,
+	source,
 }: ListColumnsEditorProps): JSX.Element {
 	const fields = useMemo(() => readSelectFields(spec), [spec]);
 	const names = useMemo(() => fields.map((field) => field.name), [fields]);
@@ -82,7 +85,16 @@ function ListColumnsEditor({
 	return (
 		<div className={styles.editor} data-testid="list-columns-editor">
 			<div className={styles.header}>
-				<Typography.Text className={styles.title}>Columns</Typography.Text>
+				<Typography
+					variant="paragraph"
+					size="small"
+					weight="medium"
+					color="secondary"
+					as="span"
+					textOverflow="wrap"
+				>
+					Columns
+				</Typography>
 			</div>
 			<div className={styles.body}>
 				<DndContext
@@ -105,14 +117,22 @@ function ListColumnsEditor({
 				</DndContext>
 				<AddColumnDropdown
 					signal={signal}
+					source={source}
 					selectedNames={selectedNames}
 					onToggle={handleToggle}
 				/>
 			</div>
 			{fields.length === 0 && (
-				<Typography.Text className={styles.hint}>
+				<Typography
+					variant="paragraph"
+					size="small"
+					weight="regular"
+					color="tertiary"
+					as="span"
+					textOverflow="wrap"
+				>
 					Leave empty to show all fields returned by the query.
-				</Typography.Text>
+				</Typography>
 			)}
 		</div>
 	);

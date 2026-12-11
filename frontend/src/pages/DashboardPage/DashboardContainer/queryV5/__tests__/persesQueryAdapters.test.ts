@@ -3,7 +3,10 @@ import type {
 	Querybuildertypesv5CompositeQueryDTO,
 	Querybuildertypesv5QueryEnvelopeDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { Querybuildertypesv5BucketOptionsLogDTOKind } from 'api/generated/services/sigNoz.schemas';
+import {
+	Querybuildertypesv5BucketOptionsLogDTOKind,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
@@ -85,6 +88,19 @@ describe('persesQueryAdapters', () => {
 			];
 			expect(fromPerses(queries, PANEL_TYPES.TIME_SERIES).queryType).toBe(
 				EQueryType.CLICKHOUSE,
+			);
+		});
+
+		it('opens an AI panel on the AI query type with its queries in the AI slot', () => {
+			const restored = fromPerses(
+				toPerses(initialQueryAIWithType, PANEL_TYPES.LIST),
+				PANEL_TYPES.LIST,
+			);
+
+			expect(restored.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
+			expect(restored.builder.queryData).toStrictEqual([]);
+			expect(restored.builder_ai_query?.queryData[0].dataSource).toBe(
+				DataSource.TRACES,
 			);
 		});
 	});
@@ -232,15 +248,43 @@ describe('persesQueryAdapters', () => {
 			expect(result[0].spec.plugin.kind).toBe('signoz/AIBuilderQuery');
 		});
 
+		it('emits signoz/AIBuilderQuery for an AI-typed List query, from its own slot', () => {
+			const query: Query = {
+				...initialQueriesMap[DataSource.METRICS],
+				queryType: EQueryType.AI_QUERY_BUILDER,
+				builder_ai_query: initialQueryAIWithType.builder,
+			};
+
+			const result = toPerses(query, PANEL_TYPES.LIST);
+
+			expect(result).toHaveLength(1);
+			expect(result[0].spec.plugin.kind).toBe('signoz/AIBuilderQuery');
+		});
+
+		it('emits only the active slot, never a parked AI query', () => {
+			const query: Query = {
+				...initialQueriesMap[DataSource.METRICS],
+				builder_ai_query: initialQueryAIWithType.builder,
+			};
+
+			const result = toPerses(query, PANEL_TYPES.TIME_SERIES);
+			const envelopes = (
+				result[0].spec.plugin.spec as { queries?: { type?: string }[] }
+			).queries;
+
+			expect(envelopes?.map((e) => e.type)).toStrictEqual(['builder_query']);
+		});
+
 		it('preserves an AI List query through toPerses → fromPerses', () => {
 			const restored = fromPerses(
 				toPerses(initialQueryAIWithType, PANEL_TYPES.LIST),
 				PANEL_TYPES.LIST,
 			);
 
-			expect(restored.builder.queryData[0].builderQueryType).toBe(
-				'builder_ai_query',
-			);
+			expect(restored.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
+			expect(
+				restored.builder_ai_query?.queryData[0].builderQueryType,
+			).toBeUndefined();
 		});
 
 		it('preserves an AI time-series query through fromPerses → toPerses', () => {
@@ -251,9 +295,10 @@ describe('persesQueryAdapters', () => {
 				savedAgain[0].spec.plugin.spec as { queries?: { type?: string }[] }
 			).queries;
 
-			expect(restored.builder.queryData[0].builderQueryType).toBe(
-				'builder_ai_query',
-			);
+			expect(restored.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
+			expect(
+				restored.builder_ai_query?.queryData[0].builderQueryType,
+			).toBeUndefined();
 			expect(envelopes?.[0]?.type).toBe('builder_ai_query');
 		});
 
@@ -319,6 +364,24 @@ describe('persesQueryAdapters', () => {
 			expect(spec.limit).toBeUndefined();
 		});
 
+		it('drops the pageSize-promoted limit for an AI List query', () => {
+			const aiBuilder = initialQueryAIWithType.builder;
+			const withPageSize: Query = {
+				...initialQueryAIWithType,
+				queryType: EQueryType.AI_QUERY_BUILDER,
+				builder: { ...aiBuilder, queryData: [] },
+				builder_ai_query: {
+					...aiBuilder,
+					queryData: [{ ...aiBuilder.queryData[0], limit: null, pageSize: 10 }],
+				},
+			};
+
+			const result = toPerses(withPageSize, PANEL_TYPES.LIST);
+
+			const spec = result[0].spec.plugin.spec as { limit?: number };
+			expect(spec.limit).toBeUndefined();
+		});
+
 		it('keeps an explicit user limit on a List query (V1 parity: static, unpaged cap)', () => {
 			const withLimit: Query = {
 				...initialQueriesMap[DataSource.LOGS],
@@ -365,5 +428,32 @@ describe('persesQueryAdapters', () => {
 			expect(restored.queryType).toBe(EQueryType.QUERY_BUILDER);
 			expect(restored.builder.queryData[0].dataSource).toBe(DataSource.LOGS);
 		});
+
+		it.each([PANEL_TYPES.LIST, PANEL_TYPES.TIME_SERIES])(
+			'preserves the audit source and filter of a %s query',
+			(panelType) => {
+				const expression = "signoz.audit.outcome = 'failure'";
+				const logs = initialQueriesMap[DataSource.LOGS];
+				const original: Query = {
+					...logs,
+					builder: {
+						...logs.builder,
+						queryData: [
+							{
+								...logs.builder.queryData[0],
+								source: TelemetrytypesSourceDTO.audit,
+								filter: { expression },
+							},
+						],
+					},
+				};
+
+				const [restored] = fromPerses(toPerses(original, panelType), panelType)
+					.builder.queryData;
+
+				expect(restored.source).toBe(TelemetrytypesSourceDTO.audit);
+				expect(restored.filter?.expression).toBe(expression);
+			},
+		);
 	});
 });

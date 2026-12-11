@@ -5,10 +5,7 @@
 	position: relative;
 	border: 1px solid var(--l2-border);
 	border-radius: 4px;
-	filter: drop-shadow(2px 4px 16px rgba(0, 0, 0, 0.2));
-	backdrop-filter: blur(20px);
 	margin: 8px 0 0;
-	width: 100%;
 }
 
 .header {
@@ -25,11 +22,6 @@
 	flex-direction: column;
 	gap: 8px;
 	padding: 8px;
-}
-
-.contentTitle {
-	font-size: var(--font-size-sm);
-	line-height: var(--line-height-20);
 }
 
 .contentHighlight {
@@ -67,14 +59,6 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-}
-
-.tableHeaderText {
-	color: var(--l1-foreground);
-	font-size: 11px;
-	font-weight: 500;
-	line-height: 20px;
-	text-transform: uppercase;
 }
 
 .tableRows {
@@ -177,13 +161,10 @@
 
 .resourceSelectorHeader {
 	border-bottom: 1px solid var(--l2-border);
-}
 
-.resourceSelectorInput {
-	border-radius: 0;
-	border: none !important;
-	box-shadow: none !important;
-	height: 36px;
+	// The search Input is unstyled; its height and hover border are set here.
+	--input-md-height: 36px;
+	--input-hover-border-color: transparent;
 }
 
 .resourceSelectorItems {
