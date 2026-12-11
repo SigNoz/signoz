@@ -9,8 +9,7 @@
 .content {
 	display: flex;
 	flex-direction: column;
-	height: 326px;
-	max-height: calc(100vh - var(--spacing-16));
+	max-height: min(326px, calc(100vh - var(--spacing-16)));
 }
 
 .search {
@@ -34,6 +33,14 @@
 	@include scrollbar(0.2rem);
 }
 
+.group {
+	display: grid;
+
+	& + & {
+		margin-top: var(--spacing-6);
+	}
+}
+
 .label {
 	padding: 0 var(--spacing-6) calc(var(--spacing-3) + 1px);
 	font-size: var(--periscope-font-size-small);
@@ -44,8 +51,29 @@
 	color: var(--l3-foreground);
 }
 
-.time {
+.list [data-active] {
+	--button-variant-ghost-background-color: var(
+		--button-secondary-ghost-background-hover
+	);
+	--button-variant-ghost-color: var(--button-secondary-ghost-label-hover);
+}
+
+.meta {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
 	margin-left: auto;
+}
+
+.dot {
+	flex-shrink: 0;
+	width: var(--spacing-3);
+	height: var(--spacing-3);
+	border-radius: var(--radius-round);
+	background: var(--accent-primary);
+}
+
+.time {
 	font-size: var(--periscope-font-size-small);
 	line-height: var(--line-height-18);
 	// Not the title's tracking, which the row sets.

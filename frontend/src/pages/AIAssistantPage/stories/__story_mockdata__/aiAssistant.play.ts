@@ -11,6 +11,7 @@ import {
 	composerFree,
 	listsConversations,
 	showsThread,
+	switcherMatches,
 } from '../AIAssistantPage.stories.mocks';
 import { THREAD_TITLE } from './aiAssistant';
 
@@ -120,25 +121,6 @@ export const openNegativeFeedback = async ({
 	}, /what went wrong/i);
 };
 
-export const openConversationActions = async ({
-	canvasElement,
-	args,
-}: PlayContext): Promise<void> => {
-	if (!listsConversations(args)) {
-		return;
-	}
-
-	await clickUntil(async () => {
-		const [actions] = await within(canvasElement).findAllByLabelText(
-			/conversation actions/i,
-			undefined,
-			untilLoaded,
-		);
-
-		return actions;
-	}, /copy link/i);
-};
-
 export const openContextPicker = async ({
 	canvasElement,
 	args,
@@ -156,18 +138,6 @@ export const openContextPicker = async ({
 			),
 		/checkout overview/i,
 	);
-};
-
-export const copyConversationLink = async (
-	context: PlayContext,
-): Promise<void> => {
-	if (!listsConversations(context.args)) {
-		return;
-	}
-
-	await openConversationActions(context);
-	await userEvent.click(await screen.findByText(/copy link/i));
-	await screen.findByText(/conversation link copied to clipboard/i);
 };
 
 const contextOption = (category: string, label = /./): Promise<HTMLElement> =>
@@ -285,6 +255,16 @@ export const scrollToTop = async ({
 	}, untilLoaded);
 };
 
+/** The loading view has a locked composer of its own, swapped out once the thread lands. */
+const unlockedComposer = (canvasElement: HTMLElement): Promise<HTMLElement> =>
+	waitFor(() => {
+		const textarea = within(canvasElement).getByTestId('ai-chat-input-textarea');
+		if (textarea.hasAttribute('disabled')) {
+			throw new Error('The composer is still locked');
+		}
+		return textarea;
+	}, untilLoaded);
+
 const DRAFT = 'Would a client-side limiter in front of payment.authorize';
 
 /** Types the start of the next question into the composer. */
@@ -296,14 +276,7 @@ export const typeDraft = async ({
 		return;
 	}
 
-	// The loading view has a locked composer of its own, swapped out once the thread lands.
-	const input = await waitFor(() => {
-		const textarea = within(canvasElement).getByTestId('ai-chat-input-textarea');
-		if (textarea.hasAttribute('disabled')) {
-			throw new Error('The composer is still locked');
-		}
-		return textarea;
-	}, untilLoaded);
+	const input = await unlockedComposer(canvasElement);
 	await userEvent.type(input, DRAFT);
 	await expect(input).toHaveValue(DRAFT);
 };
@@ -340,7 +313,8 @@ export const openClarificationSelect = async ({
 	}, untilLoaded);
 };
 
-export const renameConversation = async ({
+/** Opens the header's chat switcher on the saved chats. */
+export const openChatSwitcher = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
@@ -348,15 +322,84 @@ export const renameConversation = async ({
 		return;
 	}
 
-	await clickUntil(async () => {
-		const [actions] = await within(canvasElement).findAllByLabelText(
-			/conversation actions/i,
+	// The composer that replaces the loading one takes focus as it mounts.
+	await unlockedComposer(canvasElement);
+	await userEvent.click(
+		await within(canvasElement).findByTestId(
+			'noz-chat-switcher',
 			undefined,
 			untilLoaded,
-		);
+		),
+	);
+	await screen.findByTestId('noz-chat-switcher-popup');
+};
 
-		return actions;
-	}, /^Rename$/);
-	await userEvent.click(screen.getByText('Rename'));
-	await within(canvasElement).findByDisplayValue(THREAD_TITLE);
+const SEARCH = 'ingestion';
+
+/** Narrows the switcher's list to the chats whose title holds the search. */
+export const searchChats = async (context: PlayContext): Promise<void> => {
+	if (!listsConversations(context.args)) {
+		return;
+	}
+
+	await openChatSwitcher(context);
+	await userEvent.type(
+		await screen.findByTestId('noz-history-search-field'),
+		SEARCH,
+	);
+	const expected = switcherMatches(context.args, SEARCH);
+	// The open chat lists before the rest of the thread list has answered.
+	await waitFor(async () => {
+		if (expected.length === 0) {
+			await screen.findByTestId('noz-history-empty');
+			return;
+		}
+		const rows = screen.getAllByTestId('noz-history-item');
+		await expect(rows.map((row) => row.textContent)).toEqual(
+			expected.map((title) => expect.stringContaining(title)),
+		);
+	}, untilLoaded);
+};
+
+/** Opens the open chat's menu beside the switcher: rename, copy link, archive. */
+export const openChatActions = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!showsThread(args)) {
+		return;
+	}
+
+	await unlockedComposer(canvasElement);
+	await clickUntil(
+		() =>
+			within(canvasElement).findByTestId(
+				'noz-chat-actions',
+				undefined,
+				untilLoaded,
+			),
+		/copy link/i,
+	);
+};
+
+/** Swaps the header title for its rename field. */
+export const renameChat = async (context: PlayContext): Promise<void> => {
+	if (!showsThread(context.args)) {
+		return;
+	}
+
+	await openChatActions(context);
+	await userEvent.click(screen.getByText(/^Rename$/));
+	await within(context.canvasElement).findByDisplayValue(THREAD_TITLE);
+};
+
+/** "Copy link" in the open chat's menu, which toasts once the link is copied. */
+export const copyChatLink = async (context: PlayContext): Promise<void> => {
+	if (!showsThread(context.args)) {
+		return;
+	}
+
+	await openChatActions(context);
+	await userEvent.click(screen.getByText(/copy link/i));
+	await screen.findByText(/conversation link copied to clipboard/i);
 };

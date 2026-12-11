@@ -1,0 +1,16 @@
+.separator {
+	color: var(--l3-foreground);
+}
+
+.actions {
+	display: flex;
+}
+
+// The accent underline marks the edit state; the text matches the title it replaces.
+.rename {
+	width: 320px;
+	// Inset, so the underline doesn't grow the header.
+	box-shadow: inset 0 -1px var(--accent-primary);
+	--input-padding: 0 var(--spacing-4);
+	--input-hover-border-color: transparent;
+}

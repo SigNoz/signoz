@@ -20,7 +20,9 @@ export interface Noz {
 	/** "Ask Noz" in the bottom strip; opens the Noz drawer over the current page. */
 	askNozButton(): Locator;
 	newChatButton(): Locator;
-	/** A thread's row in the history list. */
+	/** Opens the header's chat switcher on the full page. */
+	openChatSwitcher(): Promise<void>;
+	/** A thread's row in the open chat switcher. */
 	historyItem(threadId: string): Locator;
 	input(): Locator;
 	/** Text in the open conversation, from either side. */
@@ -48,8 +50,13 @@ export function nozDriver(page: Page): Noz {
 		navItem: () => shellDriver(page).nav.item('ai-assistant'),
 		askNozButton: () => page.getByTestId('bottom-strip-ask-noz-button'),
 		newChatButton: () => page.getByTestId('ai-assistant-new-conversation'),
+		openChatSwitcher: async () => {
+			await page.getByTestId('noz-chat-switcher').click();
+		},
 		historyItem: (threadId) =>
-			page.getByTestId(`ai-conversation-item-${threadId}`),
+			page
+				.getByTestId('noz-chat-switcher-popup')
+				.locator(`[data-testid="noz-history-item"][data-thread-id="${threadId}"]`),
 		input,
 		message: (text) => conversation().getByText(text, { exact: true }),
 		send: async (text) => {
