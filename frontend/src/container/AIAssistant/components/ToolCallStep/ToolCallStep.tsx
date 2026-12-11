@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 
 import { StreamingToolCall } from '../../types';
 import ActivityStep from '../ActivityStep/ActivityStep';
+import { isExternalConnectorTool } from './utils';
 
 import styles from './ToolCallStep.module.scss';
 
@@ -62,10 +64,20 @@ export default function ToolCallStep({
 	isLive = false,
 }: ToolCallStepProps): JSX.Element {
 	const [expanded, setExpanded] = useState(false);
+	const showConnectorIcon = isExternalConnectorTool(toolCall);
 
 	return (
 		<ActivityStep
 			title={getToolDisplayLabel(toolCall)}
+			icon={
+				showConnectorIcon ? (
+					<ConnectorLogo
+						iconKey={toolCall.iconKey}
+						size={13}
+						testId={`tool-call-connector-icon-${toolCall.iconKey ?? 'external'}`}
+					/>
+				) : undefined
+			}
 			isLive={isLive || !toolCall.done}
 			expanded={expanded}
 			onToggle={(): void => setExpanded((v) => !v)}

@@ -145,12 +145,12 @@ describe('SelectAlertType', () => {
 		);
 	});
 
-	it('should mark the AI traces card as beta', () => {
+	it('should not mark the AI traces card as beta', () => {
 		render(<SelectAlertType onSelect={mockOnSelect} />);
 
 		expect(
-			screen.getByTestId(`alert-type-beta-${AlertTypes.AI_TRACES_BASED_ALERT}`),
-		).toHaveTextContent('Beta');
+			screen.queryByTestId(`alert-type-beta-${AlertTypes.AI_TRACES_BASED_ALERT}`),
+		).not.toBeInTheDocument();
 	});
 
 	it('should not show the sample alert link on the AI traces card', () => {

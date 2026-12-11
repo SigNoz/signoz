@@ -110,7 +110,7 @@ export const AwaitingApproval: Story = {
 };
 
 export const AwaitingDeleteApproval: Story = {
-	args: { agent: 'awaiting-approval', approvalDiff: false, contents: BRIEF },
+	args: { agent: 'awaiting-approval', approval: 'delete', contents: BRIEF },
 	play: openPanel,
 };
 
