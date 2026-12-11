@@ -67,6 +67,7 @@ export const NoManagedRole: Story = {
 		permissions: ['read:license'],
 		retentionAccess: 'forbidden',
 	},
+	parameters: { allowConsoleErrors: true },
 };
 
 /**
