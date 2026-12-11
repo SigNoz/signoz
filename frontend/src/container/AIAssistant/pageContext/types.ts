@@ -4,7 +4,7 @@ import type {
 	ContextTargetRefDTO,
 	KnownAssistantSurfaceDTO,
 } from '@signozhq/noz-client';
-import type ROUTES from 'constants/routes';
+import type { AppRoutes } from 'AppRoutes/routes';
 
 /** Page state one owner adds; `activeViewPath` comes from the page store instead. */
 export type AssistantPartState = Omit<ContextStateDTO, 'activeViewPath'>;
@@ -29,7 +29,7 @@ export interface AssistantPageInput {
 	activeViewPath: string[];
 }
 
-export type RouteKey = keyof typeof ROUTES;
+export type RouteKey = AppRoutes['key'];
 
 /** Routes whose surface depends on more of the URL than the route itself. */
 export type UrlSurfaceRouteKey = Extract<
@@ -49,5 +49,5 @@ export interface SurfaceLocation {
 /** What a screen knows about itself that the URL doesn't carry. */
 export interface AssistantScreenState {
 	/** The logs explorer is streaming live logs. */
-	liveMode?: boolean;
+	isLiveMode?: boolean;
 }

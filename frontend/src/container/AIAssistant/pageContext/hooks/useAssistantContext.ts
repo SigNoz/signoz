@@ -25,12 +25,12 @@ interface UseAssistantContextInput {
 	/** The open tab's backend key; one owner per page sets it. Read live, for the chips. */
 	tab?: string | null;
 	/** The logs explorer is streaming live logs; read live, for the surface. */
-	liveMode?: boolean;
+	isLiveMode?: boolean;
 }
 
 /** Adds what this component shows to the page context while it is mounted. */
 export function useAssistantContext(input: UseAssistantContextInput): void {
-	const { focused = false, tab, liveMode } = input;
+	const { focused = false, tab, isLiveMode } = input;
 	const id = useId();
 	const inputRef = useRef(input);
 
@@ -62,12 +62,12 @@ export function useAssistantContext(input: UseAssistantContextInput): void {
 	);
 
 	useEffect(() => {
-		if (liveMode === undefined) {
+		if (isLiveMode === undefined) {
 			return undefined;
 		}
-		setAssistantLiveMode(id, liveMode);
+		setAssistantLiveMode(id, isLiveMode);
 		return (): void => clearAssistantLiveMode(id);
-	}, [id, liveMode]);
+	}, [id, isLiveMode]);
 
 	useEffect(() => {
 		if (!tab) {

@@ -1,14 +1,12 @@
 import { KnownAssistantSurfaceDTO as Surface } from '@signozhq/noz-client';
-import routes, { LIST_LICENSES, SUPPORT_ROUTE } from 'AppRoutes/routes';
+import { ALL_ROUTES } from 'AppRoutes/routes';
 
 import { ROUTE_SURFACES } from '../../constants';
 import { findRouteKey, getSurface, URL_SURFACES } from '../routeSurfaces';
 
-const TABLE = [...routes, LIST_LICENSES, SUPPORT_ROUTE];
-
 describe('routeSurfaces', () => {
 	it('names a surface, or no page, once for exactly the routes in the table', () => {
-		const tableKeys = new Set(TABLE.map(({ key }) => key));
+		const tableKeys = new Set(ALL_ROUTES.map(({ key }) => key));
 		const mappedKeys = [
 			...Object.keys(ROUTE_SURFACES),
 			...Object.keys(URL_SURFACES),
@@ -18,7 +16,7 @@ describe('routeSurfaces', () => {
 	});
 
 	it('finds its own entry for every path in the table, and none outside it', () => {
-		const misses = TABLE.flatMap(({ key, path, nested }) =>
+		const misses = ALL_ROUTES.flatMap(({ key, path, nested }) =>
 			(Array.isArray(path) ? path : [path])
 				.map((pattern) => pattern.replace(/:[^/]+/g, 'id'))
 				.flatMap((pathname) =>
@@ -35,7 +33,10 @@ describe('routeSurfaces', () => {
 
 	it('reports live logs on no screen but the logs explorer', () => {
 		expect(
-			getSurface({ pathname: '/traces-explorer', search: '' }, { liveMode: true }),
+			getSurface(
+				{ pathname: '/traces-explorer', search: '' },
+				{ isLiveMode: true },
+			),
 		).toBe(Surface.traceexplorer);
 	});
 
@@ -76,7 +77,7 @@ describe('routeSurfaces', () => {
 		expect(
 			getSurface(
 				{ pathname: '/logs/logs-explorer', search: '?activeLogId=log-1' },
-				{ liveMode: true },
+				{ isLiveMode: true },
 			),
 		).toBe(Surface.loglive);
 	});

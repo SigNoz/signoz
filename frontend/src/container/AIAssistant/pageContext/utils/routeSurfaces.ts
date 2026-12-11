@@ -1,5 +1,5 @@
 import { KnownAssistantSurfaceDTO as Surface } from '@signozhq/noz-client';
-import routes, { LIST_LICENSES, SUPPORT_ROUTE } from 'AppRoutes/routes';
+import { ALL_ROUTES } from 'AppRoutes/routes';
 import { QueryParams } from 'constants/query';
 import { INFRA_MONITORING_K8S_PARAMS_KEYS } from 'container/InfraMonitoringK8sV2/constants';
 import { matchRoute } from 'lib/router/matchRoute';
@@ -74,11 +74,9 @@ function isUrlSurfaceRouteKey(key: RouteKey): key is UrlSurfaceRouteKey {
 	return Object.hasOwn(URL_SURFACES, key);
 }
 
-const ROUTE_TABLE = [...routes, LIST_LICENSES, SUPPORT_ROUTE];
-
 /** The route table entry the router renders at `pathname`; a nested entry also owns its sub-paths. */
 export function findRouteKey(pathname: string): RouteKey | null {
-	const entry = ROUTE_TABLE.find(({ path, nested }) =>
+	const entry = ALL_ROUTES.find(({ path, nested }) =>
 		(Array.isArray(path) ? path : [path]).some((pattern) =>
 			matchRoute(pathname, pattern, { exact: !nested }),
 		),
@@ -94,7 +92,7 @@ export function getSurface(
 	if (!routeKey) {
 		return null;
 	}
-	if (routeKey === 'LOGS' && screen.liveMode) {
+	if (routeKey === 'LOGS' && screen.isLiveMode) {
 		return Surface.loglive;
 	}
 	return isUrlSurfaceRouteKey(routeKey)
