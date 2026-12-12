@@ -120,6 +120,15 @@ export interface TooltipControllerState {
 	windowWidth: number;
 	windowHeight: number;
 	pendingPinnedUpdate: boolean;
+	/** The x value of the pinned point, so the locked cursor can follow it when a
+	 * refresh moves the x window; null when nothing is pinned. */
+	pinnedXValue: number | null;
+	/** The series focused when the tooltip was pinned, kept under the locked cursor
+	 * on a redraw; null when nothing is pinned. */
+	pinnedSeriesIndex: number | null;
+	/** The x values of a non-time plot (histogram bins) when it was pinned; a
+	 * refresh that re-bins drops the pin. Null for time plots and when unpinned. */
+	pinnedBins: number[] | null;
 }
 
 /**

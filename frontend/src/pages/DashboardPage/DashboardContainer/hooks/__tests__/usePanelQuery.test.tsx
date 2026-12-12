@@ -563,6 +563,39 @@ describe('usePanelQuery', () => {
 		});
 	});
 
+	describe('refresh over a new time window', () => {
+		it('retains the previous response for non-paged kinds so a refresh does not blank the panel', () => {
+			renderHook(() =>
+				usePanelQuery({
+					panel: builderPanel(),
+					panelId: 'p1',
+					queryCapabilities: TIME_SERIES_CAPABILITIES,
+				}),
+			);
+			const [{ keepPreviousData }] = mockUseGetQueryRangeV5.mock.calls[0];
+			expect(keepPreviousData).toBe(true);
+		});
+
+		it('does not report retained data as previous-page data for non-paged kinds', () => {
+			mockUseGetQueryRangeV5.mockReturnValue({
+				data: { data: { type: 'time_series' } },
+				isLoading: false,
+				isFetching: true,
+				isPreviousData: true,
+				error: null,
+			});
+			const { result } = renderHook(() =>
+				usePanelQuery({
+					panel: builderPanel(),
+					panelId: 'p1',
+					queryCapabilities: TIME_SERIES_CAPABILITIES,
+				}),
+			);
+			expect(result.current.isPreviousData).toBe(false);
+			expect(result.current.isFetching).toBe(true);
+		});
+	});
+
 	describe('cacheTime (auto-refresh OOM guard)', () => {
 		const withAutoRefreshDisabled = (disabled: boolean): void => {
 			mockUseSelector.mockImplementation((selector: unknown) =>
