@@ -238,7 +238,9 @@ func postProcessMetricQuery(
 	for idx := range query.Order {
 		if query.Order[idx].Key.Name == spaceAggOrderBy ||
 			query.Order[idx].Key.Name == timeAggOrderBy ||
-			query.Order[idx].Key.Name == timeSpaceAggOrderBy {
+			query.Order[idx].Key.Name == timeSpaceAggOrderBy ||
+			query.Order[idx].Key.Name == qbtypes.DefaultOrderByKey+"_0" ||
+			query.Order[idx].Key.Name == "0" {
 			query.Order[idx].Key.Name = qbtypes.DefaultOrderByKey
 		}
 	}

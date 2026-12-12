@@ -1435,6 +1435,65 @@ func TestQueryRangeRequest_ValidateOrderByForAggregation(t *testing.T) {
 	}
 }
 
+func TestValidateOrderByResultColumns(t *testing.T) {
+	order := func(key string) []OrderBy {
+		return []OrderBy{{Direction: OrderDirectionDesc, Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: key}}}}
+	}
+	opts := GetValidationOptions(RequestTypeScalar)
+	traces := func(key string, expressions ...string) error {
+		q := QueryBuilderQuery[TraceAggregation]{Name: "A", Signal: telemetrytypes.SignalTraces, Order: order(key)}
+		for _, expression := range expressions {
+			q.Aggregations = append(q.Aggregations, TraceAggregation{Expression: expression})
+		}
+		return q.Validate(opts...)
+	}
+	logs := func(key string, expressions ...string) error {
+		q := QueryBuilderQuery[LogAggregation]{Name: "A", Signal: telemetrytypes.SignalLogs, Order: order(key)}
+		for _, expression := range expressions {
+			q.Aggregations = append(q.Aggregations, LogAggregation{Expression: expression})
+		}
+		return q.Validate(opts...)
+	}
+	metrics := func(key string) error {
+		q := QueryBuilderQuery[MetricAggregation]{
+			Name:   "A",
+			Signal: telemetrytypes.SignalMetrics,
+			Aggregations: []MetricAggregation{{
+				MetricName:       "test",
+				TimeAggregation:  metrictypes.TimeAggregationAvg,
+				SpaceAggregation: metrictypes.SpaceAggregationMax,
+				ReduceTo:         ReduceToAvg,
+			}},
+			Order: order(key),
+		}
+		return q.Validate(opts...)
+	}
+
+	testCases := []struct {
+		name    string
+		err     error
+		wantErr bool
+	}{
+		{"Traces_ResultColumn_Accepted", traces("__result_1", "count()", "avg(duration_nano)"), false},
+		{"Traces_ResultColumnOutOfRange_Rejected", traces("__result_2", "count()", "avg(duration_nano)"), true},
+		{"Traces_BareResult_OneAggregation_Accepted", traces("__result", "count()"), false},
+		{"Traces_BareResult_TwoAggregations_Rejected", traces("__result", "count()", "avg(duration_nano)"), true},
+		{"Logs_ResultColumn_Accepted", logs("__result_0", "count()"), false},
+		{"Logs_BareResult_OneAggregation_Accepted", logs("__result", "count()"), false},
+		{"Metrics_FirstResultColumn_Accepted", metrics("__result_0"), false},
+		{"Metrics_SecondResultColumn_Rejected", metrics("__result_1"), true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if testCase.wantErr {
+				assert.ErrorContains(t, testCase.err, "invalid order by key")
+			} else {
+				assert.NoError(t, testCase.err)
+			}
+		})
+	}
+}
+
 func TestRequestType_IsAggregation(t *testing.T) {
 	tests := []struct {
 		name        string

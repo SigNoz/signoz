@@ -317,6 +317,25 @@ SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
 `, stmt)
 }
 
+// A result column name ranks groups by its aggregation, like the expression would;
+// it is not a per-bucket sort key.
+func TestBuild_TimeSeries_GroupLimit_OrderByResultColumn(t *testing.T) {
+	b := newTestBuilder(t)
+	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeTimeSeries,
+		qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Signal:       telemetrytypes.SignalTraces,
+			StepInterval: qbtypes.Step{Duration: 60 * time.Second},
+			Aggregations: []qbtypes.TraceAggregation{{Expression: "sum(trace.input_tokens)"}, {Expression: "sum(trace.output_tokens)"}},
+			GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "gen_ai.request.model"}}},
+			Order:        []qbtypes.OrderBy{{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result_1"}}, Direction: qbtypes.OrderDirectionAsc}},
+			Limit:        3,
+		}, nil)
+	require.NoError(t, err)
+
+	assert.Contains(t, stmt.Query, "ORDER BY __result_1 asc LIMIT ?")
+	assert.Contains(t, stmt.Query, "ORDER BY ts desc SETTINGS")
+}
+
 // A span-level scalar delegates to the trace builder, constrained by __trace_scope;
 // the shape is the delegate's own, hence no SETTINGS suffix.
 func TestBuild_FullSQL_Scalar_SpanAgg_TraceScoped(t *testing.T) {
