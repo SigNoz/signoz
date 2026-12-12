@@ -13,6 +13,7 @@ import { USER_ROLES } from 'types/roles';
 import { accessFor, grantsAll } from '@/storybook/access/access';
 import { choiceControl, toggleControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { MockResolver } from '@/storybook/msw/types';
 import {
 	isCloudShell,
 	shellFeatureActive,
@@ -24,12 +25,15 @@ import {
 	disksResponse,
 	hostsResponse,
 	logsRetentionResponse,
+	managedRoleForbiddenResponse,
 	metricsRetentionResponse,
+	RETENTION_ACCESS,
 	RETENTION_STATUSES,
 	tracesRetentionResponse,
 	DOMAIN_UPDATES,
 	WORKSPACE_URLS,
 	type DomainUpdate,
+	type RetentionAccess,
 	type WorkspaceUrl,
 } from './__story_mockdata__/workspace';
 
@@ -51,6 +55,13 @@ export const workspaceMocks = defineStoryMocks({
 			options: RETENTION_STATUSES,
 			value: '',
 		}),
+		retentionAccess: choiceControl<RetentionAccess>('Retention access', {
+			group: RETENTION,
+			description:
+				'How the retention and disks endpoints answer. They check for a managed role rather than a permission, so `forbidden` is the 403 a user holding none of admin, editor or viewer gets, and no Permissions value reaches it.',
+			options: RETENTION_ACCESS,
+			value: 'granted',
+		}),
 		workspaceUrl: choiceControl<WorkspaceUrl>('Workspace URL', {
 			group: DOMAIN,
 			description:
@@ -66,55 +77,67 @@ export const workspaceMocks = defineStoryMocks({
 			value: 'success',
 		}),
 	},
-	handlers: (values, response) => [
-		// One path, two signals: the type the page asks for is a query param.
-		rest.get(
-			'http://localhost/api/v1/settings/ttl',
-			response.json((req) =>
-				req.url.searchParams.get('type') === 'traces'
-					? tracesRetentionResponse(values.retentionStatus, values.coldStorage)
-					: metricsRetentionResponse(values.retentionStatus, values.coldStorage),
+	handlers: (values, response) => {
+		const retentionGated = (resolver: MockResolver): MockResolver =>
+			values.retentionAccess === 'forbidden'
+				? (_req, res, ctx) =>
+						res(ctx.status(403), ctx.json(managedRoleForbiddenResponse))
+				: resolver;
+
+		return [
+			// One path, two signals: the type the page asks for is a query param.
+			rest.get(
+				'http://localhost/api/v1/settings/ttl',
+				retentionGated(
+					response.json((req) =>
+						req.url.searchParams.get('type') === 'traces'
+							? tracesRetentionResponse(values.retentionStatus, values.coldStorage)
+							: metricsRetentionResponse(values.retentionStatus, values.coldStorage),
+					),
+				),
 			),
-		),
 
-		rest.get(
-			'http://localhost/api/v2/settings/ttl',
-			response.json(() =>
-				logsRetentionResponse(values.retentionStatus, values.coldStorage),
+			rest.get(
+				'http://localhost/api/v2/settings/ttl',
+				retentionGated(
+					response.json(() =>
+						logsRetentionResponse(values.retentionStatus, values.coldStorage),
+					),
+				),
 			),
-		),
 
-		rest.get(
-			'http://localhost/api/v1/disks',
-			response.json(() => disksResponse(values.coldStorage)),
-		),
+			rest.get(
+				'http://localhost/api/v1/disks',
+				retentionGated(response.json(() => disksResponse(values.coldStorage))),
+			),
 
-		// The domain card is the shell of the page rather than its data, so it keeps
-		// answering while the retention endpoints hang or fail.
-		rest.get('http://localhost/api/v2/zeus/hosts', (_req, res, ctx) =>
-			res(ctx.status(200), ctx.json(hostsResponse(values.workspaceUrl))),
-		),
+			// The domain card is the shell of the page rather than its data, so it keeps
+			// answering while the retention endpoints hang or fail.
+			rest.get('http://localhost/api/v2/zeus/hosts', (_req, res, ctx) =>
+				res(ctx.status(200), ctx.json(hostsResponse(values.workspaceUrl))),
+			),
 
-		rest.put('http://localhost/api/v2/zeus/hosts', (_req, res, ctx) => {
-			if (values.domainUpdate === 'loading') {
-				return res(ctx.delay('infinite'));
-			}
+			rest.put('http://localhost/api/v2/zeus/hosts', (_req, res, ctx) => {
+				if (values.domainUpdate === 'loading') {
+					return res(ctx.delay('infinite'));
+				}
 
-			return values.domainUpdate === 'error'
-				? res(
-						ctx.status(409),
-						ctx.json({
-							status: 'error',
-							error: { code: 'already_exists', message: 'Subdomain is taken' },
-						}),
-					)
-				: res(ctx.status(204));
-		}),
+				return values.domainUpdate === 'error'
+					? res(
+							ctx.status(409),
+							ctx.json({
+								status: 'error',
+								error: { code: 'already_exists', message: 'Subdomain is taken' },
+							}),
+						)
+					: res(ctx.status(204));
+			}),
 
-		rest.post('http://localhost/api/v1/subscriptions', (_req, res, ctx) =>
-			res(ctx.status(200), ctx.json({ data: { redirectURL: '' } })),
-		),
-	],
+			rest.post('http://localhost/api/v1/subscriptions', (_req, res, ctx) =>
+				res(ctx.status(200), ctx.json({ data: { redirectURL: '' } })),
+			),
+		];
+	},
 	config: () => ({ route: ROUTES.SETTINGS }),
 });
 
