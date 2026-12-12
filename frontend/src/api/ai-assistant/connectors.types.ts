@@ -3,19 +3,6 @@ export const CONNECTOR_WRITE_ACTION_TYPE = 'connector_write' as const;
 /** Namespaces the AI service keeps for its own MCP servers. */
 export const RESERVED_NAMESPACE_SLUGS = ['signoz', 'shell', 'assistant'];
 
-export enum ConnectorErrorCodeDTO {
-	connectors_disabled = 'connectors_disabled',
-	connector_validation_failed = 'connector_validation_failed',
-	connector_auth_invalid = 'connector_auth_invalid',
-	connector_slug_conflict = 'connector_slug_conflict',
-	connector_generation_conflict = 'connector_generation_conflict',
-	connector_not_found = 'connector_not_found',
-	connector_catalog_not_found = 'connector_catalog_not_found',
-	connector_unreachable = 'connector_unreachable',
-	idempotency_mismatch = 'idempotency_mismatch',
-	idempotency_in_progress = 'idempotency_in_progress',
-}
-
 export enum ConnectorStatusDTO {
 	pending = 'pending',
 	healthy = 'healthy',

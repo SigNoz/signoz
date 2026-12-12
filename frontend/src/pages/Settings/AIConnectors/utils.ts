@@ -1,7 +1,7 @@
+import { ErrorCodeDTO } from '@signozhq/noz-client';
 import type { BadgeColorType } from '@signozhq/ui/badge';
 import {
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
 	RESERVED_NAMESPACE_SLUGS,
 	type CatalogCredentialFieldDTO,
@@ -27,8 +27,7 @@ export function isConnectorsDisabledError(err: unknown): boolean {
 		return false;
 	}
 	return (
-		resolveAssistantError(err, '').code ===
-		ConnectorErrorCodeDTO.connectors_disabled
+		resolveAssistantError(err, '').code === ErrorCodeDTO.connectors_disabled
 	);
 }
 

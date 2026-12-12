@@ -5,15 +5,12 @@ import {
 	type ErrorBodyDTO,
 	type ErrorResponseDTO,
 } from '@signozhq/noz-client';
-import { ConnectorErrorCodeDTO } from 'api/ai-assistant/connectors.types';
-
-export type AssistantErrorCode = ErrorCodeDTO | ConnectorErrorCodeDTO;
 
 export interface AssistantErrorResolution {
 	/** User-facing copy: code-specific FE copy → backend message → caller fallback. */
 	message: string;
 	/** Known backend error code, when one we recognise was supplied. */
-	code?: AssistantErrorCode;
+	code?: ErrorCodeDTO;
 	/**
 	 * Whether/how the failed action may be retried:
 	 *   • `auto`   — transient; the caller may silently re-attempt (capped).
@@ -41,7 +38,7 @@ const RATE_LIMIT_ERROR_CODES = new Set<ErrorCodeDTO>([
  * Codes whose retry would re-fail deterministically — permission/config/validation
  * failures. These force `retryAction: none` regardless of HTTP status.
  */
-const NON_RETRYABLE_CODES = new Set<AssistantErrorCode>([
+const NON_RETRYABLE_CODES = new Set<ErrorCodeDTO>([
 	ErrorCodeDTO.permission_denied,
 	ErrorCodeDTO.user_disabled,
 	ErrorCodeDTO.org_disabled,
@@ -51,12 +48,12 @@ const NON_RETRYABLE_CODES = new Set<AssistantErrorCode>([
 	ErrorCodeDTO.missing_signoz_url,
 	ErrorCodeDTO.invalid_signoz_url,
 	ErrorCodeDTO.region_not_configured,
-	ConnectorErrorCodeDTO.connectors_disabled,
-	ConnectorErrorCodeDTO.connector_validation_failed,
-	ConnectorErrorCodeDTO.connector_auth_invalid,
-	ConnectorErrorCodeDTO.connector_catalog_not_found,
-	ConnectorErrorCodeDTO.connector_slug_conflict,
-	ConnectorErrorCodeDTO.idempotency_mismatch,
+	ErrorCodeDTO.connectors_disabled,
+	ErrorCodeDTO.connector_validation_failed,
+	ErrorCodeDTO.connector_auth_invalid,
+	ErrorCodeDTO.connector_catalog_not_found,
+	ErrorCodeDTO.connector_slug_conflict,
+	ErrorCodeDTO.idempotency_mismatch,
 ]);
 
 /**
@@ -64,7 +61,7 @@ const NON_RETRYABLE_CODES = new Set<AssistantErrorCode>([
  * `error.message` so the user sees an actionable, consistent sentence rather
  * than internal phrasing. Codes absent here fall through to the backend message.
  */
-const ERROR_CODE_COPY: Partial<Record<AssistantErrorCode, string>> = {
+const ERROR_CODE_COPY: Partial<Record<ErrorCodeDTO, string>> = {
 	[ErrorCodeDTO.permission_denied]:
 		"You don't have permission to do that. Contact your workspace admin if you think this is a mistake.",
 	[ErrorCodeDTO.user_disabled]:
@@ -101,33 +98,31 @@ const ERROR_CODE_COPY: Partial<Record<AssistantErrorCode, string>> = {
 		'The execution environment is temporarily unavailable. Please try again shortly.',
 	[ErrorCodeDTO.internal_error]:
 		'Something went wrong on our end. Please try again.',
-	[ConnectorErrorCodeDTO.connectors_disabled]:
+	[ErrorCodeDTO.connectors_disabled]:
 		'External MCP connectors are not enabled for this deployment.',
-	[ConnectorErrorCodeDTO.connector_validation_failed]:
+	[ErrorCodeDTO.connector_validation_failed]:
 		'Connector configuration could not be validated. Check the fields and try again.',
-	[ConnectorErrorCodeDTO.connector_auth_invalid]:
+	[ErrorCodeDTO.connector_auth_invalid]:
 		'The external server rejected these credentials. Verify your API keys and permissions.',
-	[ConnectorErrorCodeDTO.connector_slug_conflict]:
+	[ErrorCodeDTO.connector_slug_conflict]:
 		'Another connector in your organisation already uses this namespace slug.',
-	[ConnectorErrorCodeDTO.connector_generation_conflict]:
+	[ErrorCodeDTO.connector_generation_conflict]:
 		'This connector was modified elsewhere. Refresh and try your change again.',
-	[ConnectorErrorCodeDTO.connector_not_found]:
+	[ErrorCodeDTO.connector_not_found]:
 		'This connector no longer exists. Refresh to update the list.',
-	[ConnectorErrorCodeDTO.connector_catalog_not_found]:
+	[ErrorCodeDTO.connector_catalog_not_found]:
 		'This connector type is not available in the catalog.',
-	[ConnectorErrorCodeDTO.connector_unreachable]:
+	[ErrorCodeDTO.connector_unreachable]:
 		'Could not reach the external MCP server. Check the selected region and try again.',
-	[ConnectorErrorCodeDTO.idempotency_mismatch]:
+	[ErrorCodeDTO.idempotency_mismatch]:
 		'This request conflicts with an earlier submission. Retry with a fresh request.',
-	[ConnectorErrorCodeDTO.idempotency_in_progress]:
+	[ErrorCodeDTO.idempotency_in_progress]:
 		'A matching connector setup is already in progress. Wait a moment and try again.',
 };
 
-function isErrorCodeDTO(code: string | undefined): code is AssistantErrorCode {
+function isErrorCodeDTO(code: string | undefined): code is ErrorCodeDTO {
 	return (
-		code !== undefined &&
-		((Object.values(ErrorCodeDTO) as string[]).includes(code) ||
-			(Object.values(ConnectorErrorCodeDTO) as string[]).includes(code))
+		code !== undefined && (Object.values(ErrorCodeDTO) as string[]).includes(code)
 	);
 }
 
@@ -156,10 +151,7 @@ function getErrorBody(err: unknown): ErrorBodyDTO | null {
 	return { code: code as ErrorCodeDTO, message };
 }
 
-function isRateLimit(
-	code: AssistantErrorCode | undefined,
-	err: unknown,
-): boolean {
+function isRateLimit(code: ErrorCodeDTO | undefined, err: unknown): boolean {
 	if (isAxiosError(err) && err.response?.status === 429) {
 		return true;
 	}
@@ -173,7 +165,7 @@ function isRateLimit(
  */
 function resolveRetryAction(
 	err: unknown,
-	code: AssistantErrorCode | undefined,
+	code: ErrorCodeDTO | undefined,
 	rateLimited: boolean,
 ): RetryActionDTO {
 	const explicit = (err as { retryAction?: unknown } | undefined)?.retryAction;
@@ -206,7 +198,7 @@ function resolveRetryAction(
 }
 
 function resolveMessage(
-	code: AssistantErrorCode | undefined,
+	code: ErrorCodeDTO | undefined,
 	body: ErrorBodyDTO | null,
 	fallback: string,
 ): string {
