@@ -35,12 +35,7 @@ FILE = get_testdata_file_path("histogram_data_1h.jsonl")
         (100, ">", 16.9, 69.1),
         (7500, ">", 1.25, 1.25),
         (8000, ">", 1, 1),
-        (
-            80000,
-            ">",
-            1,
-            1,
-        ),  ## cuz we don't know the max value in infinity, all numbers beyond the biggest finite bucket will report the same answer
+        (80000, ">", 0, 0),
     ],
 )
 def test_histogram_count_for_one_endpoint(
@@ -102,12 +97,7 @@ def test_histogram_count_for_one_endpoint(
         (100, ">", 33.8, 138.2),
         (7500, ">", 2.5, 2.5),
         (8000, ">", 2, 2),
-        (
-            80000,
-            ">",
-            2,
-            2,
-        ),  ## cuz we don't know the max value in infinity, all numbers beyond the biggest finite bucket will report the same answer
+        (80000, ">", 0, 0),
     ],
 )
 def test_histogram_count_for_one_service(
@@ -170,13 +160,7 @@ def test_histogram_count_for_one_service(
         (100, ">", 11110.5, 16.9, 69.1),
         (7500, ">", 0, 1.25, 1.25),
         (8000, ">", 0, 1, 1),
-        (
-            80000,
-            ">",
-            0,
-            1,
-            1,
-        ),  ## cuz we don't know the max value in infinity, all numbers beyond the biggest finite bucket will report the same answer
+        (80000, ">", 0, 0, 0),
     ],
 )
 def test_histogram_count_for_delta_service(
@@ -235,7 +219,7 @@ def test_histogram_count_for_delta_service(
         (100, ">", 11110.5, 50.7, 207.3),
         (7500, ">", 0, 3.75, 3.75),
         (8000, ">", 0, 3, 3),
-        (80000, ">", 0, 3, 3),
+        (80000, ">", 0, 0, 0),
     ],
 )
 def test_histogram_count_for_all_services(
@@ -280,6 +264,68 @@ def test_histogram_count_for_all_services(
     assert result_values[0]["value"] == zeroth_value
     assert result_values[1]["value"] == first_value  ## to keep parallel to the cumulative test cases, first_value refers to the value at 10:02
     assert result_values[-1]["value"] == last_value
+
+
+@pytest.mark.parametrize("threshold", [100, 1000, 7500, 8000, 80000])
+def test_histogram_count_comparisons_sum_to_infinity_bucket(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_metrics: Callable[[list[Metrics]], None],
+    threshold: float,
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    start_ms = int((now - timedelta(minutes=65)).timestamp() * 1000)
+    end_ms = int(now.timestamp() * 1000)
+    metric_name = "test_count_comparisons_sum_to_infinity_bucket"
+
+    metrics = Metrics.load_from_file(
+        FILE,
+        base_time=now - timedelta(minutes=60),
+        metric_name_override=metric_name,
+    )
+    insert_metrics(metrics)
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    at_or_below_query = build_builder_query(
+        "A",
+        metric_name,
+        "increase",
+        "count",
+        comparisonSpaceAggregationParam={"threshold": threshold, "operator": "<="},
+    )
+    above_query = build_builder_query(
+        "B",
+        metric_name,
+        "increase",
+        "count",
+        comparisonSpaceAggregationParam={"threshold": threshold, "operator": ">"},
+    )
+    total_query = build_builder_query("C", metric_name, "increase", "count")
+
+    response = make_query_request(
+        signoz,
+        token,
+        start_ms,
+        end_ms,
+        [at_or_below_query, above_query, total_query],
+    )
+    assert response.status_code == HTTPStatus.OK
+
+    data = response.json()
+    at_or_below_values = sorted(get_series_values(data, "A"), key=lambda x: x["timestamp"])
+    above_values = sorted(get_series_values(data, "B"), key=lambda x: x["timestamp"])
+    infinity_series = next(
+        series
+        for series in get_all_series(data, "C")
+        if series.get("labels", [{}])[0].get("value") == "+Inf"
+    )
+    total_values = sorted(infinity_series["values"], key=lambda x: x["timestamp"])
+
+    assert len(at_or_below_values) == len(above_values) == len(total_values) == 60
+    for at_or_below, above, total in zip(at_or_below_values, above_values, total_values, strict=True):
+        assert at_or_below["timestamp"] == above["timestamp"] == total["timestamp"]
+        assert at_or_below["value"] + above["value"] == pytest.approx(total["value"])
 
 
 def test_histogram_count_no_param(

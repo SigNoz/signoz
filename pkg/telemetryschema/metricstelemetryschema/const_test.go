@@ -1,6 +1,8 @@
 package metricstelemetryschema
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
@@ -10,10 +12,9 @@ import (
 
 func TestAggregationQueryForHistogramCountWithParams(t *testing.T) {
 	testCases := []struct {
-		name        string
-		operator    string
-		expected    string
-		notExpected string
+		name     string
+		operator string
+		expected string
 	}{
 		{
 			name:     "LessThanOrEqual_AboveLargestFiniteBucketReturnsTotal",
@@ -21,9 +22,9 @@ func TestAggregationQueryForHistogramCountWithParams(t *testing.T) {
 			expected: "if(80000.000000 > maxIf(toFloat64(le), isFinite(toFloat64(le))), argMax(value, toFloat64(le)),",
 		},
 		{
-			name:        "GreaterThan_PreservesInterpolation",
-			operator:    ">",
-			notExpected: "isFinite(toFloat64(le))",
+			name:     "GreaterThan_AboveLargestFiniteBucketReturnsZero",
+			operator: ">",
+			expected: "argMax(value, toFloat64(le)) - (if(80000.000000 > maxIf(toFloat64(le), isFinite(toFloat64(le))), argMax(value, toFloat64(le)),",
 		},
 	}
 
@@ -34,12 +35,17 @@ func TestAggregationQueryForHistogramCountWithParams(t *testing.T) {
 				Threshold: 80000,
 			})
 			require.NoError(t, err)
-			if testCase.expected != "" {
-				assert.Contains(t, query, testCase.expected)
-			}
-			if testCase.notExpected != "" {
-				assert.NotContains(t, query, testCase.notExpected)
-			}
+			assert.Contains(t, query, testCase.expected)
 		})
 	}
+}
+
+func TestAggregationQueryForHistogramCountWithParams_ComparisonsAreComplementary(t *testing.T) {
+	atOrBelowQuery, err := AggregationQueryForHistogramCountWithParams(&metrictypes.ComparisonSpaceAggregationParam{Operater: "<=", Threshold: 7500})
+	require.NoError(t, err)
+	aboveQuery, err := AggregationQueryForHistogramCountWithParams(&metrictypes.ComparisonSpaceAggregationParam{Operater: ">", Threshold: 7500})
+	require.NoError(t, err)
+
+	expectedAboveQuery := fmt.Sprintf("argMax(value, toFloat64(le)) - (%s) AS value", strings.TrimSuffix(atOrBelowQuery, " AS value"))
+	assert.Equal(t, expectedAboveQuery, aboveQuery)
 }
