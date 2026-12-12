@@ -8,7 +8,6 @@ import {
 	TooltipRenderArgs,
 } from 'lib/uPlotV2/components/types';
 import UPlotChart from 'lib/uPlotV2/components/UPlotChart/UPlotChart';
-import { StackMode } from 'lib/uPlotV2/config/types';
 import { prepareAlignedData } from 'lib/uPlotV2/components/UPlotChart/utils';
 import { PlotContextProvider } from 'lib/uPlotV2/context/PlotContext';
 import TooltipPlugin from 'lib/uPlotV2/plugins/TooltipPlugin/TooltipPlugin';
@@ -53,15 +52,14 @@ export default function ChartWrapper({
 }: ChartWrapperProps): JSX.Element {
 	const plotInstanceRef = useRef<uPlot | null>(null);
 
-	const stack = config.getStackMode();
+	const isStacked = config.hasStacking();
 	const chartData = useChartStacking({ data, config });
 
 	// Tooltips need pre-stack values, gap-processed exactly as UPlotChart processes the
 	// plot data — otherwise the cursor's index addresses a shorter array.
 	const unstackedData = useMemo(
-		() =>
-			stack === StackMode.None ? undefined : prepareAlignedData({ data, config }),
-		[data, config, stack],
+		() => (isStacked ? prepareAlignedData({ data, config }) : undefined),
+		[data, config, isStacked],
 	);
 
 	const legendComponent = useCallback(

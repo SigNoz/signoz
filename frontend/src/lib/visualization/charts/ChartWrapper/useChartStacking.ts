@@ -12,10 +12,14 @@ import uPlot from 'uplot';
 
 import { stackSeries } from 'lib/visualization/charts/utils/stackSeriesUtils';
 
+const PRIMARY_SCALE_KEY = 'y';
+
 /** Returns true if the series at the given index is hidden (e.g. via legend toggle). */
 function isSeriesHidden(plot: uPlot, seriesIndex: number): boolean {
 	return !plot.series[seriesIndex]?.show;
 }
+
+const neverHidden = (): boolean => false;
 
 function canApplyStacking(
 	unstackedData: uPlot.AlignedData | null,
@@ -70,28 +74,52 @@ export interface UseChartStackingParams {
 }
 
 /**
- * Stacks a chart's data for the mode declared on its config, and re-stacks on data or
- * visibility changes. The pre-stack values live in a ref because the uPlot hooks that
- * read them run outside React's render cycle.
+ * Stacks a chart's data for the modes declared on its config, one per Y axis, and
+ * re-stacks on data or visibility changes. The pre-stack values live in a ref because
+ * the uPlot hooks that read them run outside React's render cycle.
  */
 export function useChartStacking({
 	data,
 	config,
 }: UseChartStackingParams): uPlot.AlignedData {
-	const stack = config?.getStackMode() ?? StackMode.None;
+	const stackModes = config?.getStackModes() ?? {};
+	// Mutated on the config during render, so a primitive signature drives the memos.
+	const stackSignature = Object.entries(stackModes)
+		.map(([scaleKey, mode]) => `${scaleKey}=${mode}`)
+		.join(',');
+	const isStacked = Object.values(stackModes).some(
+		(mode) => mode !== StackMode.None,
+	);
 	const unstackedDataRef = useRef<uPlot.AlignedData | null>(null);
-	unstackedDataRef.current = stack === 'none' ? null : data;
+	unstackedDataRef.current = isStacked ? data : null;
 
 	// Guards the re-entrant setData below, which would otherwise re-trigger our own hook.
 	const isUpdatingChartRef = useRef(false);
 
+	// Series stack only with series on their own Y axis.
+	const groupOf = useCallback(
+		(seriesIndex: number): string =>
+			config?.series[seriesIndex - 1]?.props.scaleKey ?? PRIMARY_SCALE_KEY,
+		[config],
+	);
+
+	const modeOf = useMemo(() => {
+		const modes = Object.fromEntries(
+			stackSignature
+				.split(',')
+				.filter(Boolean)
+				.map((entry) => entry.split('=') as [string, StackMode]),
+		);
+		return (seriesIndex: number): StackMode =>
+			modes[groupOf(seriesIndex)] ?? StackMode.None;
+	}, [stackSignature, groupOf]);
+
 	const chartData = useMemo((): uPlot.AlignedData => {
-		if (stack === StackMode.None || !data || data.length < 2) {
+		if (!isStacked || !data || data.length < 2) {
 			return data;
 		}
-		const noSeriesHidden = (): boolean => false; // include all series in initial stack
-		return stackSeries(data, noSeriesHidden, stack).data;
-	}, [data, stack]);
+		return stackSeries(data, neverHidden, modeOf, groupOf).data;
+	}, [data, isStacked, modeOf, groupOf]);
 
 	const updateStacksInChart = useCallback(
 		(plot: uPlot): void => {
@@ -103,12 +131,11 @@ export function useChartStacking({
 				return;
 			}
 
-			const shouldExcludeSeries = (idx: number): boolean =>
-				isSeriesHidden(plot, idx);
 			const { data: stacked, bands } = stackSeries(
 				unstacked,
-				shouldExcludeSeries,
-				stack,
+				(idx) => isSeriesHidden(plot, idx),
+				modeOf,
+				groupOf,
 			);
 
 			plot.delBand(null);
@@ -118,15 +145,15 @@ export function useChartStacking({
 			plot.setData(stacked);
 			isUpdatingChartRef.current = false;
 		},
-		[stack],
+		[modeOf, groupOf],
 	);
 
 	useLayoutEffect(() => {
-		if (stack === StackMode.None || !config) {
+		if (!isStacked || !config) {
 			return undefined;
 		}
 		return setupStackingHooks(config, updateStacksInChart, isUpdatingChartRef);
-	}, [stack, config, updateStacksInChart]);
+	}, [isStacked, config, updateStacksInChart]);
 
 	return chartData;
 }
