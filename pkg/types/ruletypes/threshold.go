@@ -248,8 +248,9 @@ func (r BasicRuleThresholds) Eval(s *qbtypes.TimeSeries, unit string, evalData E
 		if threshold.RecoveryTarget == nil {
 			continue
 		}
-		sampleLabels := PrepareSampleLabelsForRule(series.Labels, threshold.Name)
-		alertHash := sampleLabels.Hash()
+		// Rules store an alert's QueryResultLabels without __name__, so drop it
+		// here too, otherwise series that keep it never match an active alert.
+		alertHash := NewBuilder(PrepareSampleLabelsForRule(series.Labels, threshold.Name)...).Del(MetricNameLabel).Labels().Hash()
 		// check if alert is active and then check if recovery threshold matches
 		if evalData.HasActiveAlert(alertHash) {
 			smpl, matchesRecoveryThreshold := threshold.matchesRecoveryThreshold(series, unit)
