@@ -1161,7 +1161,7 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) (retErr error) {
 	}
 
 	defer func() {
-		if err := migration.sqlschema.ToggleFKEnforcement(ctx, db, true); err != nil {
+		if err := migration.sqlschema.ToggleFKEnforcement(context.WithoutCancel(ctx), db, true); err != nil {
 			retErr = errors.Join(retErr, err)
 		}
 	}()

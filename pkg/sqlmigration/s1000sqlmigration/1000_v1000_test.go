@@ -17,6 +17,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/sqlstore/sqlstoretest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/uptrace/bun"
 )
 
 func TestV1000Migration(t *testing.T) {
@@ -344,6 +345,39 @@ func TestV1000MigrationSQLiteRestoresForeignKeysOnError(t *testing.T) {
 	assert.Error(t, err)
 	assert.ErrorContains(t, err, "organizations__temp")
 	assertSQLiteForeignKeysEnabled(t, store)
+}
+
+func TestV1000MigrationSQLiteRestoresForeignKeysAfterContextCancellation(t *testing.T) {
+	migration, store := newSQLiteV1000(t, 1)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	v1000Migration := migration.(*v1000)
+	v1000Migration.sqlschema = &cancelAfterDisableFKSchema{
+		SQLSchema: v1000Migration.sqlschema,
+		cancel:    cancel,
+	}
+
+	err := migration.Up(ctx, store.BunDB())
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.EqualError(t, err, context.Canceled.Error())
+	assertSQLiteForeignKeysEnabled(t, store)
+}
+
+type cancelAfterDisableFKSchema struct {
+	sqlschema.SQLSchema
+	cancel context.CancelFunc
+}
+
+func (schema *cancelAfterDisableFKSchema) ToggleFKEnforcement(ctx context.Context, db bun.IDB, on bool) error {
+	if err := schema.SQLSchema.ToggleFKEnforcement(ctx, db, on); err != nil {
+		return err
+	}
+
+	if !on {
+		schema.cancel()
+	}
+	return nil
 }
 
 func newSQLiteV1000(t *testing.T, maxOpenConns int, migrationHistory ...string) (sqlmigration.SQLMigration, sqlstore.SQLStore) {
