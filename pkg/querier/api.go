@@ -199,20 +199,23 @@ func (handler *handler) QueryRawStream(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	rw.Header().Set("Connection", "keep-alive")
-	rw.Header().Set("Content-Type", "text/event-stream")
-	rw.Header().Set("Cache-Control", "no-cache")
-	rw.Header().Set("Access-Control-Allow-Origin", "*")
-	rw.WriteHeader(200)
-
 	flusher, ok := rw.(http.Flusher)
 	if !ok {
 		render.Error(rw, errors.Newf(errors.TypeUnsupported, errors.CodeUnsupported, "streaming is not supported"))
 		return
 	}
+
+	rw.Header().Set("Connection", "keep-alive")
+	rw.Header().Set("Content-Type", "text/event-stream")
+	rw.Header().Set("Cache-Control", "no-cache")
+	rw.Header().Set("Access-Control-Allow-Origin", "*")
+	rw.WriteHeader(200)
 	flusher.Flush()
 
-	client := &qbtypes.RawStream{Name: req.RemoteAddr, Logs: make(chan *qbtypes.RawRow, 1000), Done: make(chan *bool), Error: make(chan error)}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	client := &qbtypes.RawStream{Name: req.RemoteAddr, Logs: make(chan *qbtypes.RawRow, 1000), Done: make(chan *bool, 1), Error: make(chan error, 1)}
 	go handler.querier.QueryRawStream(ctx, orgID, &queryRangeRequest, client)
 
 	for {

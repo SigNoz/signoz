@@ -546,7 +546,44 @@ func familyTemporality(temporalities map[string]metrictypes.Temporality, names [
 	return found
 }
 
+func sendRawStreamError(ctx context.Context, client *qbtypes.RawStream, err error) bool {
+	select {
+	case client.Error <- err:
+		return true
+	default:
+	}
+	select {
+	case client.Error <- err:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+func sendRawStreamDone(client *qbtypes.RawStream) {
+	done := true
+	select {
+	case client.Done <- &done:
+		return
+	default:
+	}
+	// Allow an unbuffered caller entering its select loop to receive Done without leaking indefinitely.
+	timer := time.NewTimer(100 * time.Millisecond)
+	defer timer.Stop()
+	select {
+	case client.Done <- &done:
+	case <-timer.C:
+	}
+}
+
 func (q *querier) QueryRawStream(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest, client *qbtypes.RawStream) {
+	if client == nil {
+		return
+	}
+	if req == nil || len(req.CompositeQuery.Queries) == 0 {
+		sendRawStreamError(ctx, client, errors.NewInvalidInputf(errors.CodeInvalidInput, "no queries provided"))
+		return
+	}
 
 	req.Start = qbtypes.ToMilliSecs(req.Start)
 	req.End = qbtypes.ToMilliSecs(req.End)
@@ -564,13 +601,13 @@ func (q *querier) QueryRawStream(ctx context.Context, orgID valuer.UUID, req *qb
 			case qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]:
 				event.FilterApplied = spec.Filter != nil && spec.Filter.Expression != ""
 			default:
-				// return if it's not log aggregation
-				client.Error <- errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported builder spec type %T", query.Spec)
+				// Return if it is not log aggregation.
+				sendRawStreamError(ctx, client, errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported builder spec type %T", query.Spec))
 				return
 			}
 		} else {
-			// return if it's not of type query builder
-			client.Error <- errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported query type %s", query.Type)
+			// Return if it is not of type query builder.
+			sendRawStreamError(ctx, client, errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported query type %s", query.Type))
 			return
 		}
 	}
@@ -578,7 +615,7 @@ func (q *querier) QueryRawStream(ctx context.Context, orgID valuer.UUID, req *qb
 	queries := make(map[string]qbtypes.Query)
 	query := req.CompositeQuery.Queries[0]
 	spec := query.Spec.(qbtypes.QueryBuilderQuery[qbtypes.LogAggregation])
-	// add the new id to the id filter
+	// Add the new id to the id filter.
 	if spec.Filter == nil || spec.Filter.Expression == "" {
 		spec.Filter = &qbtypes.Filter{Expression: "id > $id"}
 	} else {
@@ -593,56 +630,81 @@ func (q *querier) QueryRawStream(ctx context.Context, orgID valuer.UUID, req *qb
 	}
 	updatedLogID := ""
 
-	ticker := time.NewTicker(q.liveDataRefresh)
+	refreshInterval := q.liveDataRefresh
+	if refreshInterval <= 0 {
+		refreshInterval = 5 * time.Second
+	}
+	ticker := time.NewTicker(refreshInterval)
 	defer ticker.Stop()
 
-	// we are creating a custom ticker wrapper to trigger it instantly
-	tick := make(chan time.Time, 1)
-	tick <- time.Now() // initial tick
-	go func() {
-		for t := range ticker.C {
-			tick <- t
+	pollOnce := func() bool {
+		// Timestamp end is not specified here.
+		timeRange := adjustTimeRangeForShift(spec, qbtypes.TimeRange{From: tsStart}, req.RequestType)
+		liveTailStmtBuilder := q.logStmtBuilder
+		if spec.Source == telemetrytypes.SourceAudit {
+			liveTailStmtBuilder = q.auditStmtBuilder
 		}
-	}()
+		bq := newBuilderQuery(q.logger, q.telemetryStore, orgID, liveTailStmtBuilder, query.Type, spec, timeRange, req.RequestType, map[string]qbtypes.VariableItem{
+			"id": {
+				Value: updatedLogID,
+			},
+		}, q.builderConfig)
+		queries[spec.Name] = bq
+
+		qbResp, qbErr := q.run(ctx, orgID, queries, req, nil, event, nil)
+		if qbErr != nil {
+			if ctx.Err() != nil {
+				sendRawStreamDone(client)
+				return false
+			}
+			if !sendRawStreamError(ctx, client, qbErr) && ctx.Err() != nil {
+				sendRawStreamDone(client)
+			}
+			return false
+		}
+
+		if qbResp == nil || len(qbResp.Data.Results) == 0 || qbResp.Data.Results[0] == nil {
+			return true
+		}
+		data, ok := qbResp.Data.Results[0].(*qbtypes.RawData)
+		if !ok || data == nil {
+			return true
+		}
+		for i := len(data.Rows) - 1; i >= 0; i-- {
+			select {
+			case client.Logs <- data.Rows[i]:
+			case <-ctx.Done():
+				sendRawStreamDone(client)
+				return false
+			}
+			if i == 0 {
+				tsStart = uint64(data.Rows[i].Timestamp.UnixNano())
+				if id, ok := data.Rows[i].Data["id"].(string); ok {
+					updatedLogID = id
+				}
+			}
+		}
+
+		return true
+	}
+
+	if ctx.Err() != nil {
+		sendRawStreamDone(client)
+		return
+	}
+	if !pollOnce() {
+		return
+	}
 
 	for {
 		select {
 		case <-ctx.Done():
-			done := true
-			client.Done <- &done
+			sendRawStreamDone(client)
 			return
-		case <-tick:
-			// timestamp end is not specified here
-			timeRange := adjustTimeRangeForShift(spec, qbtypes.TimeRange{From: tsStart}, req.RequestType)
-			liveTailStmtBuilder := q.logStmtBuilder
-			if spec.Source == telemetrytypes.SourceAudit {
-				liveTailStmtBuilder = q.auditStmtBuilder
-			}
-			bq := newBuilderQuery(q.logger, q.telemetryStore, orgID, liveTailStmtBuilder, query.Type, spec, timeRange, req.RequestType, map[string]qbtypes.VariableItem{
-				"id": {
-					Value: updatedLogID,
-				},
-			}, q.builderConfig)
-			queries[spec.Name] = bq
-
-			qbResp, qbErr := q.run(ctx, orgID, queries, req, nil, event, nil)
-			if qbErr != nil {
-				client.Error <- qbErr
+		case <-ticker.C:
+			if !pollOnce() {
 				return
 			}
-
-			if qbResp == nil || len(qbResp.Data.Results) == 0 || qbResp.Data.Results[0] == nil {
-				continue
-			}
-			data := qbResp.Data.Results[0].(*qbtypes.RawData)
-			for i := len(data.Rows) - 1; i >= 0; i-- {
-				client.Logs <- data.Rows[i]
-				if i == 0 {
-					tsStart = uint64(data.Rows[i].Timestamp.UnixNano())
-					updatedLogID = data.Rows[i].Data["id"].(string)
-				}
-			}
-
 		}
 	}
 }
