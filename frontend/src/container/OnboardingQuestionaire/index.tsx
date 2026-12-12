@@ -24,6 +24,7 @@ import OptimiseSignozNeeds, {
 	OptimiseSignozDetails,
 } from './OptimiseSignozNeeds/OptimiseSignozNeeds';
 import OrgQuestions, { OrgDetails } from './OrgQuestions/OrgQuestions';
+import { getPriorSignozUsageFromTool } from './utils';
 
 import './OnboardingQuestionaire.styles.scss';
 
@@ -42,9 +43,11 @@ const INITIAL_ORG_DETAILS: OrgDetails = {
 	otherTool: '',
 	usesOtel: null,
 	migrationTimeline: null,
+	role: null,
 };
 
 const INITIAL_SIGNOZ_DETAILS: SignozDetails = {
+	priorSignozUsage: null,
 	interestInSignoz: [],
 	otherInterestInSignoz: '',
 	discoverSignoz: '',
@@ -75,7 +78,7 @@ function OnboardingQuestionaire(): JSX.Element {
 		useState<boolean>(false);
 
 	useEffect(() => {
-		logEvent('Org Onboarding: Started', {
+		void logEvent('Org Onboarding: Started', {
 			org_id: org?.[0]?.id,
 		});
 		// eslint-disable-next-line react-hooks/exhaustive-deps
@@ -93,7 +96,7 @@ function OnboardingQuestionaire(): JSX.Element {
 
 			setUpdatingOrgOnboardingStatus(false);
 
-			logEvent('Org Onboarding: Redirecting to Get Started', {});
+			void logEvent('Org Onboarding: Redirecting to Get Started', {});
 
 			navigate(ROUTES.GET_STARTED_WITH_CLOUD);
 		},
@@ -112,7 +115,7 @@ function OnboardingQuestionaire(): JSX.Element {
 
 	const { mutate: updateOrgPreference } = useMutation(updateOrgPreferenceAPI, {
 		onSuccess: () => {
-			refetchOrgPreferences();
+			void refetchOrgPreferences();
 		},
 		onError: (error) => {
 			showErrorNotification(notifications, error as AxiosError);
@@ -122,7 +125,7 @@ function OnboardingQuestionaire(): JSX.Element {
 	});
 
 	const handleUpdateProfile = (): void => {
-		logEvent(NEXT_BUTTON_EVENT_NAME, {
+		void logEvent(NEXT_BUTTON_EVENT_NAME, {
 			currentPageID: 3,
 			nextPageID: 4,
 		});
@@ -138,6 +141,8 @@ function OnboardingQuestionaire(): JSX.Element {
 							: (orgDetails?.observabilityTool as string),
 					where_did_you_discover_signoz: signozDetails?.discoverSignoz as string,
 					timeline_for_migrating_to_signoz: orgDetails?.migrationTimeline as string,
+					prior_signoz_usage: signozDetails?.priorSignozUsage as string,
+					role: orgDetails?.role as string,
 					reasons_for_interest_in_signoz: signozDetails?.interestInSignoz?.includes(
 						'Others',
 					)
@@ -157,7 +162,7 @@ function OnboardingQuestionaire(): JSX.Element {
 				onSuccess: () => {
 					setCurrentStep(4);
 				},
-				onError: (error: any) => {
+				onError: (error) => {
 					toast.danger(error?.message || SOMETHING_WENT_WRONG, {
 						action: { label: 'Dismiss' },
 					});
@@ -170,7 +175,7 @@ function OnboardingQuestionaire(): JSX.Element {
 	};
 
 	const handleOnboardingComplete = (): void => {
-		logEvent(ONBOARDING_COMPLETE_EVENT_NAME, {
+		void logEvent(ONBOARDING_COMPLETE_EVENT_NAME, {
 			currentPageID: 4,
 		});
 
@@ -191,7 +196,7 @@ function OnboardingQuestionaire(): JSX.Element {
 							usesOtel: orgDetails.usesOtel ?? null,
 						}}
 						onNext={(orgDetails: OrgDetails): void => {
-							logEvent(NEXT_BUTTON_EVENT_NAME, {
+							void logEvent(NEXT_BUTTON_EVENT_NAME, {
 								currentPageID: 1,
 								nextPageID: 2,
 							});
@@ -206,8 +211,11 @@ function OnboardingQuestionaire(): JSX.Element {
 					<AboutSigNozQuestions
 						signozDetails={signozDetails}
 						setSignozDetails={setSignozDetails}
+						priorSignozUsageFromTool={getPriorSignozUsageFromTool(
+							orgDetails.observabilityTool,
+						)}
 						onNext={(): void => {
-							logEvent(NEXT_BUTTON_EVENT_NAME, {
+							void logEvent(NEXT_BUTTON_EVENT_NAME, {
 								currentPageID: 2,
 								nextPageID: 3,
 							});

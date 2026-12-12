@@ -16,6 +16,7 @@ export interface OrgDetails {
 	otherTool: string | null;
 	usesOtel: boolean | null;
 	migrationTimeline: string | null;
+	role: string | null;
 }
 
 interface OrgQuestionsProps {
@@ -44,6 +45,14 @@ const migrationTimelineOptions = {
 	justExploring: 'Just exploring',
 };
 
+const roleOptions = {
+	platformSre: 'Platform or SRE',
+	engineer: 'Backend or full-stack engineer',
+	engineeringManager: 'Engineering manager',
+	founderCto: 'Founder or CTO',
+	other: 'Other',
+};
+
 function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 	const [observabilityTool, setObservabilityTool] = useState<string | null>(
 		orgDetails?.observabilityTool || null,
@@ -57,6 +66,8 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 	const [migrationTimeline, setMigrationTimeline] = useState<string | null>(
 		orgDetails?.migrationTimeline || null,
 	);
+
+	const [role, setRole] = useState<string | null>(orgDetails?.role || null);
 
 	const timelineQuestion = getTimelineQuestion(observabilityTool);
 	const showMigrationQuestion = timelineQuestion !== null;
@@ -74,6 +85,7 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 			otherTool,
 			usesOtel: resolvedUsesOtel,
 			migrationTimeline: showMigrationQuestion ? migrationTimeline : null,
+			role,
 		};
 
 		void logEvent('Org Onboarding: Answered', { ...answers });
@@ -103,14 +115,22 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		if (showMigrationQuestion && migrationTimeline === null) {
 			return 'Select your timeline';
 		}
-		return 'Tell us if you already use OpenTelemetry';
+		if (resolvedUsesOtel === null) {
+			return 'Tell us if you already use OpenTelemetry';
+		}
+		return 'Select your role';
 	};
 
 	useEffect(() => {
 		const isValidObservability = isValidUsesObservability();
 		const isMigrationValid = !showMigrationQuestion || migrationTimeline !== null;
 
-		if (resolvedUsesOtel !== null && isValidObservability && isMigrationValid) {
+		if (
+			resolvedUsesOtel !== null &&
+			role !== null &&
+			isValidObservability &&
+			isMigrationValid
+		) {
 			setIsNextDisabled(false);
 		} else {
 			setIsNextDisabled(true);
@@ -118,6 +138,7 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
 		resolvedUsesOtel,
+		role,
 		observabilityTool,
 		otherTool,
 		migrationTimeline,
@@ -236,6 +257,21 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 							/>
 						</div>
 					)}
+
+					<div className="form-group">
+						<div className="question">What best describes your role?</div>
+						<RadioGroup
+							color="primary"
+							textOverflow="wrap"
+							testId="role"
+							value={role}
+							onChange={setRole}
+							items={Object.entries(roleOptions).map(([value, label]) => ({
+								value,
+								label,
+							}))}
+						/>
+					</div>
 				</div>
 
 				<Button

@@ -25,11 +25,13 @@ test.describe('onboarding questionnaire', () => {
 			tool: 'DataDog',
 			timeline: 'Less than a month',
 			usesOtel: true,
+			role: 'Platform or SRE',
 		});
 		await q.next().click();
 
 		await expect(q.discovery()).toBeVisible();
 		await q.answerSignoz({
+			priorUsage: 'Yes, I tried self-hosting it before',
 			discovery: DISCOVERY,
 			interests: ['Prefer open-source tooling'],
 		});
@@ -46,6 +48,8 @@ test.describe('onboarding questionnaire', () => {
 				existing_observability_tool: 'DataDog',
 				where_did_you_discover_signoz: DISCOVERY,
 				timeline_for_migrating_to_signoz: 'lessThanMonth',
+				prior_signoz_usage: 'triedSelfHosted',
+				role: 'platformSre',
 				reasons_for_interest_in_signoz: ['openSourceTooling'],
 				logs_scale_per_day_in_gb: 10000,
 				number_of_hosts: 0,
@@ -82,9 +86,16 @@ test.describe('onboarding questionnaire', () => {
 			'Tell us if you already use OpenTelemetry',
 		);
 		await q.pickOtel(false);
+		await q.expectDisabledBecause(q.next(), 'Select your role');
+		await q.pickRole('Engineering manager');
 		await expect(q.next()).not.toHaveAttribute('aria-disabled', 'true');
 		await q.next().click();
 
+		await q.expectDisabledBecause(
+			q.next(),
+			'Tell us if you have used SigNoz before',
+		);
+		await q.pickPriorUsage('No, this is my first look');
 		await q.expectDisabledBecause(
 			q.next(),
 			'Tell us how you first came across SigNoz',
@@ -123,9 +134,11 @@ test.describe('onboarding questionnaire', () => {
 			tool: 'None/Starting fresh',
 			timeline: 'Just exploring',
 			usesOtel: false,
+			role: 'Founder or CTO',
 		});
 		await q.next().click();
 		await q.answerSignoz({
+			priorUsage: 'Yes, I tried self-hosting it before',
 			discovery: DISCOVERY,
 			interests: ['Prefer open-source tooling'],
 		});
@@ -153,9 +166,11 @@ test.describe('onboarding questionnaire', () => {
 				tool: 'None/Starting fresh',
 				timeline: 'Just exploring',
 				usesOtel: true,
+				role: 'Founder or CTO',
 			});
 			await q.next().click();
 			await q.answerSignoz({
+				priorUsage: 'Yes, I tried self-hosting it before',
 				discovery: DISCOVERY,
 				interests: ['Prefer open-source tooling'],
 			});
