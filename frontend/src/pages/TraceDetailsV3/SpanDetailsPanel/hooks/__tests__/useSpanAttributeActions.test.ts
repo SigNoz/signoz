@@ -4,6 +4,7 @@ import ROUTES from 'constants/routes';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import {
+	getSpanActionKey,
 	SPAN_ACTION,
 	useSpanAttributeActions,
 } from '../useSpanAttributeActions';
@@ -81,5 +82,97 @@ describe('useSpanAttributeActions', () => {
 			panelTypes: PANEL_TYPES.TIME_SERIES,
 		});
 		expect(mockRedirect.mock.calls[0][2]).toBe(ROUTES.TRACES_EXPLORER);
+	});
+});
+
+const actionKeyCases: {
+	label: string;
+	fieldKeyPath: (string | number)[];
+	fieldKey: string;
+	expected: string;
+}[] = [
+	{
+		label: 'keeps a normal scope name',
+		fieldKeyPath: ['scope', 'name'],
+		fieldKey: 'scope.name',
+		expected: 'scope.name',
+	},
+	{
+		label: 'keeps a pinned scope name',
+		fieldKeyPath: ['scope.name'],
+		fieldKey: 'scope.name',
+		expected: 'scope.name',
+	},
+	{
+		label: 'keeps a normal scope version',
+		fieldKeyPath: ['scope', 'version'],
+		fieldKey: 'scope.version',
+		expected: 'scope.version',
+	},
+	{
+		label: 'keeps a pinned scope version',
+		fieldKeyPath: ['scope.version'],
+		fieldKey: 'scope.version',
+		expected: 'scope.version',
+	},
+	{
+		label: 'strips the scope attributes prefix from a normal attribute',
+		fieldKeyPath: ['scope', 'attributes', 'attr1'],
+		fieldKey: 'scope.attributes.attr1',
+		expected: 'attr1',
+	},
+	{
+		label: 'strips the scope attributes prefix from a pinned attribute',
+		fieldKeyPath: ['scope.attributes.attr1'],
+		fieldKey: 'scope.attributes.attr1',
+		expected: 'attr1',
+	},
+	{
+		label: 'keeps the full key of a dotted normal scope attribute',
+		fieldKeyPath: ['scope', 'attributes', 'lib.lang'],
+		fieldKey: 'scope.attributes.lib.lang',
+		expected: 'lib.lang',
+	},
+	{
+		label: 'keeps the full key of a dotted pinned scope attribute',
+		fieldKeyPath: ['scope.attributes.lib.lang'],
+		fieldKey: 'scope.attributes.lib.lang',
+		expected: 'lib.lang',
+	},
+	{
+		label: 'does not turn a scope attribute named name into scope.name',
+		fieldKeyPath: ['scope', 'attributes', 'name'],
+		fieldKey: 'scope.attributes.name',
+		expected: 'name',
+	},
+	{
+		label: 'keeps the span attribute key',
+		fieldKeyPath: ['attributes', 'http.method'],
+		fieldKey: 'attributes.http.method',
+		expected: 'http.method',
+	},
+	{
+		label: 'keeps the span attribute key when pinned',
+		fieldKeyPath: ['attributes.http.method'],
+		fieldKey: 'attributes.http.method',
+		expected: 'http.method',
+	},
+	{
+		label: 'keeps the resource attribute key',
+		fieldKeyPath: ['resource', 'service.name'],
+		fieldKey: 'resource.service.name',
+		expected: 'service.name',
+	},
+	{
+		label: 'keeps a top-level leaf key',
+		fieldKeyPath: ['name'],
+		fieldKey: 'name',
+		expected: 'name',
+	},
+];
+
+describe('getSpanActionKey', () => {
+	it.each(actionKeyCases)('$label', ({ fieldKeyPath, fieldKey, expected }) => {
+		expect(getSpanActionKey(fieldKeyPath, fieldKey)).toBe(expected);
 	});
 });
