@@ -11,7 +11,3 @@ export interface ApDexApplicationProps {
 export interface ApDexDataSwitcherProps extends ApDexApplicationProps {
 	thresholdValue?: number;
 }
-
-export interface ApDexMetricsProps extends ApDexDataSwitcherProps {
-	metricsBuckets: number[];
-}

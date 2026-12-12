@@ -5,10 +5,7 @@
 
 import type { ServiceDataProps } from 'api/metrics/getTopLevelOperations';
 import type { TopOperationList } from 'container/MetricsApplication/TopOperationsTable';
-import type {
-	ApDexPayloadAndSettingsProps,
-	MetricMetaProps,
-} from 'types/api/metrics/getApDex';
+import type { ApDexPayloadAndSettingsProps } from 'types/api/metrics/getApDex';
 
 import { seededMetricValue } from '@/storybook/msw/__story_mockdata__/queryRange';
 
@@ -94,10 +91,4 @@ export const apDexSettingsResponse = (
 ): { status: string; data: ApDexPayloadAndSettingsProps[] } => ({
 	status: 'success',
 	data: [{ servicename, threshold, excludeStatusCode: '' }],
-});
-
-/** The latency histogram's buckets, which is what the apdex score is read off. */
-export const metricMetaResponse = (): MetricMetaProps => ({
-	delta: false,
-	le: [0.1, 0.25, 0.5, 1, 2.5, 5, 10],
 });
