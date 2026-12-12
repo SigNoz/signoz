@@ -364,6 +364,73 @@ func TestV1000MigrationSQLiteRestoresForeignKeysAfterContextCancellation(t *test
 	assertSQLiteForeignKeysEnabled(t, store)
 }
 
+func TestV1000MigrationSQLiteReturnsErrorWhenIndexTransactionBeginFails(t *testing.T) {
+	migration, store := newSQLiteV1000(t, 1)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	v1000Migration := migration.(*v1000)
+	v1000Migration.sqlschema = &cancelAfterLastGetIndicesSchema{
+		SQLSchema: v1000Migration.sqlschema,
+		cancel:    cancel,
+	}
+
+	var err error
+	assert.NotPanics(t, func() {
+		err = migration.Up(ctx, store.BunDB())
+	})
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.EqualError(t, err, context.Canceled.Error())
+
+	var organizationsTables int
+	require.NoError(t, store.BunDB().NewRaw("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = 'organizations'").Scan(context.Background(), &organizationsTables))
+	assert.Equal(t, 1, organizationsTables)
+	assertSQLiteForeignKeysEnabled(t, store)
+}
+
+func TestV1000MigrationSQLiteRestoresForeignKeysWhenDisableReadBackIsCanceled(t *testing.T) {
+	migration, store := newSQLiteV1000(t, 1)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	store.BunDB().AddQueryHook(&cancelAfterDisableFKQueryHook{cancel: cancel})
+
+	err := migration.Up(ctx, store.BunDB())
+	assert.ErrorIs(t, err, context.Canceled)
+	assert.EqualError(t, err, context.Canceled.Error())
+	assertSQLiteForeignKeysEnabled(t, store)
+}
+
+type cancelAfterLastGetIndicesSchema struct {
+	sqlschema.SQLSchema
+	cancel context.CancelFunc
+}
+
+func (schema *cancelAfterLastGetIndicesSchema) GetIndices(ctx context.Context, tableName sqlschema.TableName) ([]sqlschema.Index, error) {
+	indices, err := schema.SQLSchema.GetIndices(ctx, tableName)
+	if err == nil && tableName == "changelog" {
+		schema.cancel()
+	}
+	return indices, err
+}
+
+type cancelAfterDisableFKQueryHook struct {
+	cancel context.CancelFunc
+}
+
+func (*cancelAfterDisableFKQueryHook) BeforeQuery(ctx context.Context, _ *bun.QueryEvent) context.Context {
+	return ctx
+}
+
+func (hook *cancelAfterDisableFKQueryHook) AfterQuery(_ context.Context, event *bun.QueryEvent) {
+	if event.Err != nil || event.QueryTemplate != "PRAGMA foreign_keys = ?" || len(event.QueryArgs) != 1 {
+		return
+	}
+
+	if on, ok := event.QueryArgs[0].(bool); ok && !on {
+		hook.cancel()
+	}
+}
+
 type cancelAfterDisableFKSchema struct {
 	sqlschema.SQLSchema
 	cancel context.CancelFunc

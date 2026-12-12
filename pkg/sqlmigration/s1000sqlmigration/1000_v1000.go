@@ -1156,15 +1156,15 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) (retErr error) {
 		},
 	}
 
-	if err := migration.sqlschema.ToggleFKEnforcement(ctx, db, false); err != nil {
-		return err
-	}
-
 	defer func() {
 		if err := migration.sqlschema.ToggleFKEnforcement(context.WithoutCancel(ctx), db, true); err != nil {
 			retErr = errors.Join(retErr, err)
 		}
 	}()
+
+	if err := migration.sqlschema.ToggleFKEnforcement(ctx, db, false); err != nil {
+		return err
+	}
 
 	tableSQLs := [][]byte{}
 
@@ -1184,25 +1184,25 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) (retErr error) {
 	}
 
 	// Schema inspection uses the store's connection pool, so begin only after it has finished.
-	tx, err := db.BeginTx(ctx, nil)
+	tableTx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 
 	defer func() {
-		_ = tx.Rollback()
+		_ = tableTx.Rollback()
 	}()
 
 	// First, create/alter all tables. This is to ensure that the indices are created/altered after the tables are created/altered.
 	for _, sql := range tableSQLs {
-		if _, err := tx.ExecContext(ctx, string(sql)); err != nil {
+		if _, err := tableTx.ExecContext(ctx, string(sql)); err != nil {
 			return err
 		}
 	}
 
 	// GetIndices reads outside the index transaction, so the table changes are committed before the
 	// indices are read: on SQLite, altering a table can recreate it and drop its standalone indices.
-	if err := tx.Commit(); err != nil {
+	if err := tableTx.Commit(); err != nil {
 		return err
 	}
 
@@ -1220,24 +1220,28 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) (retErr error) {
 		existingIndices = append(existingIndices, indices...)
 	}
 
-	tx, err = db.BeginTx(ctx, nil)
+	indexTx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 
+	defer func() {
+		_ = indexTx.Rollback()
+	}()
+
 	indexSQLs := migration.sqlschema.Operator().DiffIndices(existingIndices, indices)
 
 	for _, sql := range indexSQLs {
-		if _, err := tx.ExecContext(ctx, string(sql)); err != nil {
+		if _, err := indexTx.ExecContext(ctx, string(sql)); err != nil {
 			return err
 		}
 	}
 
-	if _, err := tx.NewCreateIndex().Table("rule_view").Column("org_id").Index("idx_rule_view_org_id").IfNotExists().Exec(ctx); err != nil {
+	if _, err := indexTx.NewCreateIndex().Table("rule_view").Column("org_id").Index("idx_rule_view_org_id").IfNotExists().Exec(ctx); err != nil {
 		return err
 	}
 
-	if err := tx.Commit(); err != nil {
+	if err := indexTx.Commit(); err != nil {
 		return err
 	}
 

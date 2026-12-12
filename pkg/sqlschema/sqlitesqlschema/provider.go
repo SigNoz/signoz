@@ -85,7 +85,11 @@ func (provider *provider) GetIndices(ctx context.Context, tableName sqlschema.Ta
 		}
 	}()
 
-	indices := []sqlschema.Index{}
+	type listedIndex struct {
+		name    string
+		partial bool
+	}
+	var listedIndices []listedIndex
 	for rows.Next() {
 		var (
 			seq     int
@@ -108,22 +112,31 @@ func (provider *provider) GetIndices(ctx context.Context, tableName sqlschema.Ta
 			continue
 		}
 
-		if !unique {
-			continue
+		if unique {
+			listedIndices = append(listedIndices, listedIndex{name: name, partial: partial})
 		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
 
-		columns, hasExpression, err := provider.indexKeys(ctx, name)
+	indices := []sqlschema.Index{}
+	for _, listedIndex := range listedIndices {
+		columns, hasExpression, err := provider.indexKeys(ctx, listedIndex.name)
 		if err != nil {
 			return nil, err
 		}
 
 		// SQLite exposes expression keys and the predicate only in the DDL.
 		var ddl string
-		if hasExpression || partial {
+		if hasExpression || listedIndex.partial {
 			if err := provider.
 				sqlstore.
 				BunDB().
-				NewRaw("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?", name).
+				NewRaw("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = ?", listedIndex.name).
 				Scan(ctx, &ddl); err != nil {
 				return nil, err
 			}
@@ -131,13 +144,13 @@ func (provider *provider) GetIndices(ctx context.Context, tableName sqlschema.Ta
 
 		// functional partial indexes aren't representable (PartialUniqueIndex has no
 		// expressions); skip rather than misrepresent.
-		if hasExpression && partial {
-			provider.settings.Logger().WarnContext(ctx, "skipping functional partial unique index; not representable by sqlschema", slog.String("index", name), slog.String("table", string(tableName)))
+		if hasExpression && listedIndex.partial {
+			provider.settings.Logger().WarnContext(ctx, "skipping functional partial unique index; not representable by sqlschema", slog.String("index", listedIndex.name), slog.String("table", string(tableName)))
 			continue
 		}
 
 		var index sqlschema.Index
-		if partial {
+		if listedIndex.partial {
 			index = &sqlschema.PartialUniqueIndex{
 				TableName:   tableName,
 				ColumnNames: columns,
@@ -155,8 +168,8 @@ func (provider *provider) GetIndices(ctx context.Context, tableName sqlschema.Ta
 			}
 		}
 
-		if index.Name() != name {
-			index = index.Named(name)
+		if index.Name() != listedIndex.name {
+			index = index.Named(listedIndex.name)
 		}
 		indices = append(indices, index)
 	}
