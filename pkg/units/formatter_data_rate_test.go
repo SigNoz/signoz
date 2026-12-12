@@ -15,6 +15,12 @@ func TestDataRateFormatterComprehensive(t *testing.T) {
 		unit     string
 		expected string
 	}{
+		{name: "Bps: -0.5", value: -0.5, unit: "Bps", expected: "0 B/s"},
+		{name: "Bps: -1000", value: -1000, unit: "Bps", expected: "-1.0 kB/s"},
+		{name: "MiBy/s: -1.5", value: -1.5, unit: "MiBy/s", expected: "-1.5 MiB/s"},
+		{name: "bit/s: -8000", value: -8000, unit: "bit/s", expected: "-1.0 kB/s"},
+		{name: "binbps: -7", value: -7, unit: "binbps", expected: "-7 b/s"},
+
 		// IEC Bits/sec - binbps, bps
 		{name: "binbps as Bps", value: 7, unit: "binbps", expected: "7 b/s"},
 		{name: "100 binbps as 12 Bps", value: 100, unit: "binbps", expected: "12 B/s"},
