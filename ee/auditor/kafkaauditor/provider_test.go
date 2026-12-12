@@ -174,10 +174,10 @@ func TestExport_BrokerDown_RetriesUntilContextDone(t *testing.T) {
 	provider := newTestProvider(t, brokers, "down_audit", "lz4")
 	defer provider.client.Close()
 
+	start := time.Now()
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 
-	start := time.Now()
 	err := provider.export(ctx, []audittypes.AuditEvent{newTestEvent(coretypes.ResourceUser, coretypes.VerbCreate, "user created")})
 	require.Error(t, err)
 	assert.True(t, errors.Is(err, context.DeadlineExceeded))
