@@ -293,6 +293,7 @@ func (r *PromRule) Eval(ctx context.Context, ts time.Time) (int, error) {
 		if a.State == ruletypes.StatePending && ts.Sub(a.ActiveAt) >= r.holdDuration.Duration() {
 			a.State = ruletypes.StateFiring
 			a.FiredAt = ts
+			a.GeneratorURL = r.PrepareAlertURL(a)
 			state := ruletypes.StateFiring
 			if a.Missing {
 				state = ruletypes.StateNoData

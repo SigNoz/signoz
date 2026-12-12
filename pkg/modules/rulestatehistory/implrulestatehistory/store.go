@@ -153,6 +153,39 @@ func (s *store) ReadRuleStateHistoryByRuleID(ctx context.Context, orgID valuer.U
 	return history, total, nil
 }
 
+func (s *store) ReadRuleAlertEntries(ctx context.Context, ruleID string, fingerprint uint64, firedAt int64) (rulestatehistorytypes.RuleAlertEntries, error) {
+	// maxIf and minIf return 0 when no resolution matches
+	boundsSB := sqlbuilder.NewSelectBuilder()
+	boundsSB.Select(
+		fmt.Sprintf("maxIf(unix_milli, unix_milli <= %s)", boundsSB.Var(firedAt)),
+		fmt.Sprintf("minIf(unix_milli, unix_milli > %s)", boundsSB.Var(firedAt)),
+	)
+	boundsSB.From(historyTable())
+	boundsSB.Where(boundsSB.E("rule_id", ruleID), boundsSB.E("fingerprint", fingerprint), boundsSB.E("state", ruletypes.StateInactive.StringValue()))
+	boundsQuery, boundsArgs := boundsSB.BuildWithFlavor(sqlbuilder.ClickHouse)
+
+	var previousResolvedAt, resolvedAt int64
+	if err := s.telemetryStore.ClickhouseDB().QueryRow(ctx, boundsQuery, boundsArgs...).Scan(&previousResolvedAt, &resolvedAt); err != nil {
+		return nil, err
+	}
+
+	sb := sqlbuilder.NewSelectBuilder()
+	sb.Select("rule_id", "rule_name", "overall_state", "overall_state_changed", "state", "state_changed", "unix_milli", "labels", "fingerprint", "value")
+	sb.From(historyTable())
+	sb.Where(sb.E("rule_id", ruleID), sb.E("fingerprint", fingerprint), sb.G("unix_milli", previousResolvedAt))
+	if resolvedAt > 0 {
+		sb.Where(sb.LE("unix_milli", resolvedAt))
+	}
+	sb.OrderBy("unix_milli ASC")
+	selectQuery, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+
+	entries := rulestatehistorytypes.RuleAlertEntries{}
+	if err := s.telemetryStore.ClickhouseDB().Select(ctx, &entries, selectQuery, args...); err != nil {
+		return nil, err
+	}
+	return entries, nil
+}
+
 func (s *store) ReadRuleStateHistoryFilterKeysByRuleID(ctx context.Context, orgID valuer.UUID, ruleID string, query *rulestatehistorytypes.Query, search string, limit int64) (*telemetrytypes.GettableFieldKeys, error) {
 	if limit <= 0 {
 		limit = 50

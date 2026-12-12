@@ -12757,6 +12757,95 @@ export enum RuletypesAlertStateDTO {
 	nodata = 'nodata',
 	disabled = 'disabled',
 }
+export interface RulestatehistorytypesGettableRuleAlertStateChangeDTO {
+	state: RuletypesAlertStateDTO;
+	/**
+	 * @type integer
+	 * @format int64
+	 */
+	unixMilli: number;
+	/**
+	 * @type number
+	 * @format double
+	 */
+	value: number;
+}
+
+export interface RulestatehistorytypesGettableRuleAlertDTO {
+	/**
+	 * @type string
+	 * @description The fingerprint rule state history entries carry, in decimal; a string because it exceeds the integers a JSON number holds exactly.
+	 */
+	fingerprint: string;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description When the alert fired, in unix milliseconds.
+	 */
+	firedAt: number;
+	/**
+	 * @type array,null
+	 */
+	labels: Querybuildertypesv5LabelDTO[] | null;
+	/**
+	 * @type string
+	 */
+	relatedAITracesLink?: string;
+	/**
+	 * @type string
+	 */
+	relatedAuditLogsLink?: string;
+	/**
+	 * @type string
+	 */
+	relatedLogsLink?: string;
+	/**
+	 * @type string
+	 */
+	relatedTracesLink?: string;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description When the alert resolved, in unix milliseconds; 0 while it has not.
+	 */
+	resolvedAt: number;
+	/**
+	 * @type string
+	 */
+	ruleId: string;
+	/**
+	 * @type string
+	 */
+	ruleName: string;
+	/**
+	 * @description The state the firing is in now; inactive once it resolved.
+	 */
+	state: RuletypesAlertStateDTO;
+	/**
+	 * @type array,null
+	 * @description Every state the firing has been in, oldest first, starting with the one it fired in.
+	 */
+	stateChanges: RulestatehistorytypesGettableRuleAlertStateChangeDTO[] | null;
+	/**
+	 * @type number
+	 * @format double
+	 * @description The value the rule saw when the alert fired.
+	 */
+	value: number;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description End of the window the rule queried when the alert fired, in unix milliseconds; 0 when the rule was saved after it fired.
+	 */
+	windowEnd: number;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description Start of the window the rule queried when the alert fired, in unix milliseconds; 0 when the rule was saved after it fired.
+	 */
+	windowStart: number;
+}
+
 export interface RulestatehistorytypesGettableRuleStateHistoryDTO {
 	/**
 	 * @type integer
@@ -17810,6 +17899,27 @@ export type PatchRuleByID200 = {
 export type UpdateRuleByIDPathParameters = {
 	id: string;
 };
+export type GetRuleAlertPathParameters = {
+	id: string;
+	fingerprint: string;
+};
+export type GetRuleAlertParams = {
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description A time while the firing was in progress, in unix milliseconds, such as the firedAt of the alert's link.
+	 */
+	firedAt: number;
+};
+
+export type GetRuleAlert200 = {
+	data: RulestatehistorytypesGettableRuleAlertDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type CloneRuleByIDPathParameters = {
 	id: string;
 };

@@ -404,6 +404,7 @@ func (r *ThresholdRule) Eval(ctx context.Context, ts time.Time) (int, error) {
 			r.logger.DebugContext(ctx, "converting pending alert to firing")
 			a.State = ruletypes.StateFiring
 			a.FiredAt = ts
+			a.GeneratorURL = r.PrepareAlertURL(a)
 			state := ruletypes.StateFiring
 			if a.Missing {
 				state = ruletypes.StateNoData
