@@ -2,6 +2,7 @@ package scopedtracesstatementbuilder
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/SigNoz/signoz/pkg/querybuilder"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
@@ -12,12 +13,15 @@ import (
 // predicateResolver resolves key + operator + value to boolean predicates through the
 // shared storage. Args bind into sb as $n markers, so returned predicates can be
 // embedded anywhere in sb; maskExpr is set by the builder after resolveMask
-// (Scoped* aggregates embed it).
+// (Scoped* aggregates embed it). maskValues is set for scans whose WHERE also admits
+// out-of-scope spans (those matching the filter), so attribute values read only
+// in-scope spans.
 type predicateResolver struct {
-	storage  qbtypes.Storage
-	keys     map[string][]*telemetrytypes.TelemetryFieldKey
-	sb       *sqlbuilder.SelectBuilder
-	maskExpr string
+	storage    qbtypes.Storage
+	keys       map[string][]*telemetrytypes.TelemetryFieldKey
+	sb         *sqlbuilder.SelectBuilder
+	maskExpr   string
+	maskValues bool
 }
 
 func newPredicateResolver(storage qbtypes.Storage, keys map[string][]*telemetrytypes.TelemetryFieldKey, sb *sqlbuilder.SelectBuilder) *predicateResolver {
@@ -39,6 +43,14 @@ func (r *predicateResolver) ConditionFor(ctx context.Context, q qbtypes.QueryInf
 		return conds[0], nil
 	}
 	return r.sb.Or(conds...), nil
+}
+
+// valueInScope nulls an attribute value on out-of-scope spans when maskValues is set.
+func (r *predicateResolver) valueInScope(value string) string {
+	if !r.maskValues {
+		return value
+	}
+	return fmt.Sprintf("if(%s, %s, NULL)", r.maskExpr, value)
 }
 
 // ExistsFor returns the EXISTS predicate for key.
