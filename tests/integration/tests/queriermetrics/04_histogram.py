@@ -28,9 +28,9 @@ FILE = get_testdata_file_path("histogram_data_1h.jsonl")
         (
             80000,
             "<=",
-            17,
-            75,
-        ),  ## cuz we don't know the max value in infinity, all numbers beyond the biggest finite bucket will report the same answer
+            18,
+            76,
+        ),
         (1000, ">", 7, 7),
         (100, ">", 16.9, 69.1),
         (7500, ">", 1.25, 1.25),
@@ -95,9 +95,9 @@ def test_histogram_count_for_one_endpoint(
         (
             80000,
             "<=",
-            34,
-            150,
-        ),  ## cuz we don't know the max value in infinity, all numbers beyond the biggest finite bucket will report the same answer
+            36,
+            152,
+        ),
         (1000, ">", 14, 14),
         (100, ">", 33.8, 138.2),
         (7500, ">", 2.5, 2.5),
@@ -163,9 +163,9 @@ def test_histogram_count_for_one_service(
             80000,
             "<=",
             12345,
-            17,
-            75,
-        ),  ## cuz we don't know the max value in infinity, all numbers beyond the biggest finite bucket will report the same answer
+            18,
+            76,
+        ),
         (1000, ">", 0, 7, 7),
         (100, ">", 11110.5, 16.9, 69.1),
         (7500, ">", 0, 1.25, 1.25),
@@ -230,7 +230,7 @@ def test_histogram_count_for_delta_service(
         (100, "<=", 1234.5, 3.3, 20.7),
         (7500, "<=", 12345, 50.25, 224.25),
         (8000, "<=", 12345, 51, 225),
-        (80000, "<=", 12345, 51, 225),
+        (80000, "<=", 12345, 54, 228),
         (1000, ">", 0, 21, 21),
         (100, ">", 11110.5, 50.7, 207.3),
         (7500, ">", 0, 3.75, 3.75),

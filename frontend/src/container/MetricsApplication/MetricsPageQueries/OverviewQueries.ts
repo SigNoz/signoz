@@ -20,16 +20,11 @@ import {
 	QUERYNAME_AND_EXPRESSION,
 	WidgetKeys,
 } from '../constant';
-import {
-	ApDexMetricsQueryBuilderQueriesProps,
-	LatencyProps,
-	OperationPerSecProps,
-} from '../Tabs/types';
+import { ApDexProps, LatencyProps, OperationPerSecProps } from '../Tabs/types';
 import {
 	getQueryBuilderQueries,
 	getQueryBuilderQuerieswithFormula,
 } from './MetricsPageQueriesFactory';
-import { getLatencyAtOrBelowAggregation } from './utils';
 
 export const latency = ({
 	servicename,
@@ -109,17 +104,7 @@ export const apDexMetricsQueryBuilderQueries = ({
 	tagFilterItems,
 	topLevelOperationsRoute,
 	threshold,
-	metricsBuckets,
-}: ApDexMetricsQueryBuilderQueriesProps): QueryBuilderData => {
-	const satisfied = getLatencyAtOrBelowAggregation(
-		threshold * 1000,
-		metricsBuckets,
-	);
-	const tolerating = getLatencyAtOrBelowAggregation(
-		threshold * 1000 * 4,
-		metricsBuckets,
-	);
-
+}: ApDexProps): QueryBuilderData => {
 	const autoCompleteDataA: BaseAutocompleteData = {
 		key: WidgetKeys.SignozLatencyCount,
 		dataType: DataTypes.Float64,
@@ -127,13 +112,13 @@ export const apDexMetricsQueryBuilderQueries = ({
 	};
 
 	const autoCompleteDataB: BaseAutocompleteData = {
-		key: satisfied.key,
+		key: WidgetKeys.SignozLatencyBucket,
 		dataType: DataTypes.Float64,
 		type: '',
 	};
 
 	const autoCompleteDataC: BaseAutocompleteData = {
-		key: tolerating.key,
+		key: WidgetKeys.SignozLatencyBucket,
 		dataType: DataTypes.Float64,
 		type: '',
 	};
@@ -217,13 +202,13 @@ export const apDexMetricsQueryBuilderQueries = ({
 	// a plain sum keeps the le label on B and C, and the formula then cannot join them
 	const spaceAggregateOperators = [
 		MetrictypesSpaceAggregationDTO.sum,
-		satisfied.spaceAggregation,
-		tolerating.spaceAggregation,
+		MetrictypesSpaceAggregationDTO.count,
+		MetrictypesSpaceAggregationDTO.count,
 	];
 	const comparisonSpaceAggregationParams = [
 		undefined,
-		satisfied.param,
-		tolerating.param,
+		{ operator: '<=' as const, threshold: threshold * 1000 },
+		{ operator: '<=' as const, threshold: threshold * 1000 * 4 },
 	];
 	const dataSource = DataSource.METRICS;
 

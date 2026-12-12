@@ -9,8 +9,6 @@ import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteRe
 import { TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
 
-import type { WidgetKeys } from '../constant';
-
 export interface IServiceName {
 	servicename: string;
 }
@@ -80,14 +78,4 @@ export interface ApDexProps {
 export interface TableRendererProps {
 	columnName: string;
 	renderFunction: (record: RowData) => ReactNode;
-}
-
-export interface LatencyAtOrBelowAggregation {
-	key: WidgetKeys;
-	spaceAggregation: MetrictypesSpaceAggregationDTO;
-	param?: MetrictypesComparisonSpaceAggregationParamDTO;
-}
-
-export interface ApDexMetricsQueryBuilderQueriesProps extends ApDexProps {
-	metricsBuckets: number[];
 }
