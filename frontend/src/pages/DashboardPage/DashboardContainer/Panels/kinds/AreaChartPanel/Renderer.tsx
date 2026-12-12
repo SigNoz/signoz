@@ -17,6 +17,7 @@ import { useTimezone } from 'providers/Timezone';
 
 import NoData from '../../components/NoData/NoData';
 import { useGroupByPerQuery } from '../../hooks/useGroupByPerQuery';
+import { usePanelPinChange } from '../../hooks/usePanelPinChange';
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import {
@@ -45,6 +46,7 @@ function AreaChartPanelRenderer({
 	panelMode,
 	onCloseStandaloneView,
 	enableDrillDown,
+	onPinChange,
 }: PanelRendererProps<'signoz/AreaChartPanel'>): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 	const containerDimensions = useResizeObserver(graphRef);
@@ -80,6 +82,12 @@ function AreaChartPanelRenderer({
 				),
 			),
 		[data.response, data.legendMap],
+	);
+
+	const handlePinChange = usePanelPinChange(
+		onPinChange,
+		flatSeries,
+		spec.formatting?.unit,
 	);
 
 	const config = useMemo(
@@ -224,6 +232,7 @@ function AreaChartPanelRenderer({
 						stack={resolveStackMode(spec.visualization?.stack)}
 						renderTooltipFooter={renderTooltipFooter}
 						onClick={enableDrillDown ? handleChartClick : undefined}
+						onPinChange={handlePinChange}
 					/>
 				)}
 		</div>

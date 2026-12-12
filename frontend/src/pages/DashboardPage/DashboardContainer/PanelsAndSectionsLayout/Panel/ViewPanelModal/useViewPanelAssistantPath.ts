@@ -1,4 +1,7 @@
-import { KnownDataViewKeyDTO } from '@signozhq/noz-client';
+import {
+	type SeriesPointSelectionDTO,
+	KnownDataViewKeyDTO,
+} from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type {
@@ -21,6 +24,8 @@ interface ViewPanelAssistantPathInput {
 	draft: DashboardtypesPanelDTO;
 	interval: Time | CustomTimeType;
 	timeWindow: PanelQueryTimeOverride;
+	/** The pinned tooltip's point. */
+	point?: SeriesPointSelectionDTO;
 }
 
 /** Adds the panel open in View; its query and window only where they differ from the dashboard's. */
@@ -30,6 +35,7 @@ export function useViewPanelAssistantPath({
 	draft,
 	interval,
 	timeWindow,
+	point,
 }: ViewPanelAssistantPathInput): void {
 	const pageTime = useGlobalTimeStore((state) => state.selectedTime);
 
@@ -42,6 +48,7 @@ export function useViewPanelAssistantPath({
 					key: KnownDataViewKeyDTO.panel_chart,
 					withQuery: hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
 					time: toViewTimeRange(interval, timeWindow, pageTime),
+					point,
 				},
 			}),
 		],
