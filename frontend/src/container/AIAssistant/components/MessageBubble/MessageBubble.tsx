@@ -232,7 +232,9 @@ export default function MessageBubble({
 					{isUser && <UserMessageActions message={message} />}
 				</div>
 			</div>
-			{isUser && message.contexts && <AddedContexts contexts={message.contexts} />}
+			{isUser && message.context?.mentions && (
+				<AddedContexts mentions={message.context.mentions} />
+			)}
 		</>
 	);
 }

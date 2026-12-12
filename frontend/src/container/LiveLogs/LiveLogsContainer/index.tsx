@@ -19,10 +19,13 @@ import { useEventSource } from 'providers/EventSource';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
 import { validateQuery } from 'utils/queryValidationUtils';
 
+import { LIVE_LOGS_FORMAT_ITEMS } from '../constants';
 import LiveLogsList from '../LiveLogsList';
 import { ILiveLogsLog } from '../LiveLogsList/types';
 import LiveLogsListChart from '../LiveLogsListChart';
 import { QueryHistoryState } from '../types';
+
+import { useLiveLogsAssistantContext } from './useLiveLogsAssistantContext';
 
 import './LiveLogsContainer.styles.scss';
 
@@ -61,35 +64,21 @@ function LiveLogsContainer({
 
 	const [isFieldsSelectorOpen, setIsFieldsSelectorOpen] = useState(false);
 
-	const formatItems = [
-		{
-			key: 'raw',
-			label: 'Raw',
-			data: {
-				title: 'max lines per row',
-			},
-		},
-		{
-			key: 'list',
-			label: 'Default',
-		},
-		{
-			key: 'table',
-			label: 'Column',
-			data: {
-				title: 'columns',
-			},
-		},
-	];
-
 	const {
 		handleStartOpenConnection,
 		handleCloseConnection,
 		initialLoading,
+		isConnectionOpen,
 		isConnectionLoading,
 		isConnectionError,
 		reconnectDueToError,
 	} = useEventSource();
+
+	useLiveLogsAssistantContext({
+		filterExpression: currentQuery?.builder.queryData[0]?.filter?.expression,
+		isPlaying: isConnectionOpen || isConnectionLoading || initialLoading,
+		options,
+	});
 
 	const compositeQuery = useGetCompositeQueryParam();
 
@@ -250,7 +239,7 @@ function LiveLogsContainer({
 					</div>
 
 					<LogsFormatOptionsMenu
-						items={formatItems}
+						items={LIVE_LOGS_FORMAT_ITEMS}
 						selectedOptionFormat={options.format}
 						config={config}
 						onOpenColumns={(): void => setIsFieldsSelectorOpen(true)}

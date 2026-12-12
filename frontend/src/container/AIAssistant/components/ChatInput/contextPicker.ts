@@ -1,13 +1,15 @@
 import {
 	BarChart,
 	Bell,
+	Bug,
 	DraftingCompass,
+	HardDrive,
 	LayoutDashboard,
 	Package,
 	ScrollText,
+	Settings,
 } from '@signozhq/icons';
-
-import { MessageContext } from '../../../../api/ai-assistant/chat';
+import type { ManualReferenceDTO } from '@signozhq/noz-client';
 
 /** Ordered category tabs shown in the @-mention context picker. */
 export const CONTEXT_CATEGORIES = ['Dashboards', 'Alerts', 'Services'] as const;
@@ -31,30 +33,54 @@ export const CONTEXT_CATEGORY_SINGULAR: Record<ContextCategory, string> = {
 	Services: 'Service',
 };
 
-/** What one item of each context type is called. */
-export const CONTEXT_TYPE_LABELS: Record<MessageContext['type'], string> = {
-	dashboard: 'Dashboard',
-	alert: 'Alert',
-	service: 'Service',
-	logs_explorer: 'Logs',
-	traces_explorer: 'Traces',
-	metrics_explorer: 'Metrics',
-	saved_view: 'Saved view',
+/** The most mentions one message may carry; the backend rejects more. */
+export const MAX_MENTIONS = 8;
+
+/** The mention kind each category sends. */
+export const CONTEXT_CATEGORY_KINDS: Record<ContextCategory, string> = {
+	Dashboards: 'dashboard',
+	Alerts: 'alert',
+	Services: 'service',
 };
 
-/** Icon per page context: the picker's for the categories it shares, the side nav's for explorers. */
-export const AUTO_CONTEXT_ICONS: Record<
-	MessageContext['type'],
-	typeof Package
-> = {
-	dashboard: CONTEXT_CATEGORY_ICONS.Dashboards,
-	alert: CONTEXT_CATEGORY_ICONS.Alerts,
-	service: CONTEXT_CATEGORY_ICONS.Services,
-	logs_explorer: ScrollText,
-	traces_explorer: DraftingCompass,
-	metrics_explorer: BarChart,
-	saved_view: Package,
-};
+// Maps, not objects: a kind like `constructor` must not resolve to Object.prototype.
+const MENTION_KIND_CATEGORIES = new Map<string, ContextCategory>(
+	CONTEXT_CATEGORIES.map((category) => [
+		CONTEXT_CATEGORY_KINDS[category],
+		category,
+	]),
+);
+
+/** How a sent mention is shown; the server may name a kind this client predates. */
+export function getMentionPill({ kind }: ManualReferenceDTO): {
+	icon: typeof Package;
+	category: string;
+} {
+	const category = MENTION_KIND_CATEGORIES.get(kind);
+	return category
+		? {
+				icon: CONTEXT_CATEGORY_ICONS[category],
+				category: CONTEXT_CATEGORY_SINGULAR[category],
+			}
+		: { icon: Package, category: kind };
+}
+
+const SURFACE_AREA_ICONS = new Map<string, typeof Package>([
+	['dashboard', CONTEXT_CATEGORY_ICONS.Dashboards],
+	['alert', CONTEXT_CATEGORY_ICONS.Alerts],
+	['service', CONTEXT_CATEGORY_ICONS.Services],
+	['log', ScrollText],
+	['trace', DraftingCompass],
+	['metric', BarChart],
+	['infrastructure', HardDrive],
+	['exception', Bug],
+	['settings', Settings],
+]);
+
+/** The page pill's icon, by the surface's first segment: the picker's, else the side nav's. */
+export function getSurfaceIcon(surface: string): typeof Package {
+	return SURFACE_AREA_ICONS.get(surface.split('.')[0]) ?? Package;
+}
 
 /**
  * Resolved copy + composer prefill for one render of the context picker's empty

@@ -1,8 +1,8 @@
-import type { PageContextDTO } from '@signozhq/noz-client';
+import type { ContextTargetRefDTO, PageContextDTO } from '@signozhq/noz-client';
 import * as Sentry from '@sentry/react';
 import { create } from 'zustand';
 
-import { buildPageContext } from '../utils/buildPageContext';
+import { buildPageContext, pickRoot } from '../utils/buildPageContext';
 import type {
 	AssistantContextGetter,
 	AssistantPageInput,
@@ -54,6 +54,29 @@ export function focusAssistantContext(id: string): () => void {
 	};
 }
 
+function readParts(
+	getters: Map<string, AssistantContextGetter>,
+): RegisteredPart[] {
+	const parts: RegisteredPart[] = [];
+	getters.forEach((getter, id) => {
+		try {
+			const part = getter();
+			if (part) {
+				parts.push({ id, part });
+			}
+		} catch (error) {
+			Sentry.captureException(error);
+		}
+	});
+	return parts;
+}
+
+/** The root Send would carry now. */
+export function peekAssistantRoot(): ContextTargetRefDTO | null {
+	const { getters, focusedId } = usePageContextStore.getState();
+	return pickRoot(readParts(getters), focusedId) ?? null;
+}
+
 /** The page Send carries: every registered getter, read now. A part that fails is reported and left out. */
 export function snapshotAssistantContext({
 	surface,
@@ -65,17 +88,14 @@ export function snapshotAssistantContext({
 	const { getters, focusedId } = usePageContextStore.getState();
 	const build = (parts: RegisteredPart[]): PageContextDTO =>
 		buildPageContext({ surface, activeViewPath, parts, focusedId });
-	const parts: RegisteredPart[] = [];
-	getters.forEach((getter, id) => {
+	const parts = readParts(getters).filter((part) => {
 		try {
-			const part = getter();
-			if (part) {
-				// Built alone first, so one broken part can't fail the whole page.
-				build([{ id, part }]);
-				parts.push({ id, part });
-			}
+			// Built alone first, so one broken part can't fail the whole page.
+			build([part]);
+			return true;
 		} catch (error) {
 			Sentry.captureException(error);
+			return false;
 		}
 	});
 	return build(parts);

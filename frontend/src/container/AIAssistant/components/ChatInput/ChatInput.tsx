@@ -5,26 +5,18 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import { useQueryClient } from 'react-query';
 import cx from 'classnames';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import type { UploadFile } from 'antd';
-import {
-	getListDashboardsForUserV2QueryKey,
-	useListDashboardsForUserV2,
-} from 'api/generated/services/dashboard';
-import {
-	getListRulesV3QueryKey,
-	useListRulesV3,
-} from 'api/generated/services/rules';
+import type { ManualReferenceDTO } from '@signozhq/noz-client';
+import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
+import { useListRulesV3 } from 'api/generated/services/rules';
 import type {
 	DashboardtypesListedDashboardForUserV2DTO,
-	ListDashboardsForUserV2200,
 	ListDashboardsForUserV2Params,
-	ListRulesV3200,
 	ListRulesV3Params,
 } from 'api/generated/services/sigNoz.schemas';
 import { useQueryService } from 'hooks/useQueryService';
@@ -33,31 +25,29 @@ import { useSelector } from 'react-redux';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
+import type { PagePill } from '../../ConversationView/usePageContext';
 import { MessageAttachment } from '../../types';
 import { useVariant } from '../../VariantContext';
-import { MessageContext } from '../../../../api/ai-assistant/chat';
 import { ArrowUp, AtSign, Square, TriangleAlert, X } from '@signozhq/icons';
 
 import styles from './ChatInput.module.scss';
 import ComposerCaret from './ComposerCaret/ComposerCaret';
 import ContextPickerEmptyState from './ContextPickerEmptyState';
-import ContextPill from './ContextPill/ContextPill';
+import ContextPills from './ContextPills/ContextPills';
 import EdgeSweep from './EdgeSweep/EdgeSweep';
 import NozPeek from './NozPeek/NozPeek';
 import {
-	AUTO_CONTEXT_ICONS,
 	CONTEXT_CATEGORIES,
-	CONTEXT_CATEGORY_ICONS,
-	CONTEXT_CATEGORY_SINGULAR,
-	CONTEXT_TYPE_LABELS,
+	CONTEXT_CATEGORY_KINDS,
 	ContextCategory,
+	MAX_MENTIONS,
 } from './contextPicker';
 
 interface ChatInputProps {
 	onSend: (
 		text: string,
 		attachments?: MessageAttachment[],
-		contexts?: MessageContext[],
+		mentions?: ManualReferenceDTO[],
 	) => void;
 	onCancel?: () => void;
 	disabled?: boolean;
@@ -72,71 +62,11 @@ interface ChatInputProps {
 	streamStartedAt?: number | null;
 	/** Noz peeks over the top edge; meant for an empty conversation. */
 	showNozPeek?: boolean;
-	/**
-	 * URL-derived `source: 'auto'` contexts representing the page the user is
-	 * currently looking at. Rendered as chips alongside the user's `@`-mention
-	 * picks and merged into the outgoing `contexts` array.
-	 */
-	autoContexts?: MessageContext[];
-	/**
-	 * Called when the user dismisses an auto-context chip. The parent owns
-	 * the dismissed set and is responsible for filtering the next render's
-	 * `autoContexts` to exclude the key.
-	 */
-	onDismissAutoContext?: (key: string) => void;
-}
-
-/** Stable identity for an auto-context entry — used as React key + dismissal id. */
-export function autoContextKey(ctx: MessageContext): string {
-	const page = (ctx.metadata as { page?: string } | null | undefined)?.page;
-	return `auto:${ctx.type}:${ctx.resourceId ?? ''}:${page ?? ''}`;
-}
-
-/**
- * Friendly label for an auto-derived context chip. We don't fetch resource
- * names from the URL alone, so we lean on the page identity that already
- * lives in `metadata.page`, falling back to the resource type.
- */
-function autoContextLabel(ctx: MessageContext): string {
-	const page = (ctx.metadata as { page?: string } | null | undefined)?.page;
-	switch (page) {
-		case 'dashboard_detail':
-			return 'Current dashboard';
-		case 'panel_edit':
-			return 'Editing panel';
-		case 'panel_create':
-			return 'New panel';
-		case 'panel_fullscreen':
-			return 'Panel (fullscreen)';
-		case 'dashboard_list':
-			return 'Dashboards';
-		case 'alert_detail':
-			return 'Current alert';
-		case 'alert_edit':
-			return 'Editing alert';
-		case 'alert_new':
-			return 'New alert';
-		case 'alerts_triggered':
-			return 'Triggered alerts';
-		case 'alert_list':
-			return 'Alerts';
-		case 'service_detail':
-			return 'Current service';
-		case 'services_list':
-			return 'Services';
-		case 'logs_explorer':
-			return 'Logs explorer';
-		case 'log_detail':
-			return 'Log details';
-		case 'traces_explorer':
-			return 'Traces explorer';
-		case 'trace_detail':
-			return 'Trace details';
-		case 'metrics_explorer':
-			return 'Metrics explorer';
-		default:
-			return ctx.type;
-	}
+	/** The page the next message carries, shown as a pill; null when there is none. */
+	page?: PagePill | null;
+	/** Drops the page from the messages sent from it. */
+	onDismissPage?: () => void;
+	onFocus?: () => void;
 }
 
 const MAX_INPUT_LENGTH = 20000;
@@ -146,11 +76,7 @@ const WARNING_THRESHOLD = 15000;
 // squeezed in tighter container variants (e.g. the floating panel).
 const TEXTAREA_MAX_HEIGHT_PX = 200;
 const HOME_SERVICES_INTERVAL = 30 * 60 * 1000;
-/**
- * The picker filters client-side, so it pulls one large page instead of
- * paginating. Shared with `getQueryData` below — the params are part of the
- * generated query key, so both sides must use the same object.
- */
+/** The picker filters client-side, so it pulls one large page instead of paginating. */
 const DASHBOARD_LIST_PARAMS: ListDashboardsForUserV2Params = { limit: 1000 };
 
 /** Same as dashboards. 200 is the most the rules list returns per call. */
@@ -168,32 +94,12 @@ interface SelectedContextItem {
 	value: string;
 }
 
-function toMessageContext(item: SelectedContextItem): MessageContext | null {
-	switch (item.category) {
-		case 'Dashboards':
-			return {
-				source: 'mention',
-				type: 'dashboard',
-				resourceId: item.entityId,
-				resourceName: item.value,
-			};
-		case 'Alerts':
-			return {
-				source: 'mention',
-				type: 'alert',
-				resourceId: item.entityId,
-				resourceName: item.value,
-			};
-		case 'Services':
-			return {
-				source: 'mention',
-				type: 'service',
-				resourceId: item.entityId,
-				resourceName: item.value,
-			};
-		default:
-			return null;
-	}
+function toMention(item: SelectedContextItem): ManualReferenceDTO {
+	return {
+		kind: CONTEXT_CATEGORY_KINDS[item.category],
+		resourceId: item.entityId,
+		resourceName: item.value,
+	};
 }
 
 interface ContextEntityItem {
@@ -221,8 +127,9 @@ export default function ChatInput({
 	isStreaming = false,
 	streamStartedAt = null,
 	showNozPeek = false,
-	autoContexts,
-	onDismissAutoContext,
+	page,
+	onDismissPage,
+	onFocus,
 }: ChatInputProps): JSX.Element {
 	const { selectedTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
@@ -256,7 +163,6 @@ export default function ChatInput({
 	// entities with ArrowUp/Down. Array is rewritten each render — there's
 	// only ever one tab panel mounted so stale indices clear naturally.
 	const entityRefs = useRef<(HTMLButtonElement | null)[]>([]);
-	const queryClient = useQueryClient();
 
 	// When the picker was opened by typing `@` in the textarea, this holds the
 	// span of `@<query>` (start / end indices into `text`). Used both for live
@@ -314,6 +220,9 @@ export default function ChatInput({
 			const wasSelected = selectedContexts.some(
 				(item) => item.category === category && item.entityId === entityId,
 			);
+			if (!wasSelected && selectedContexts.length >= MAX_MENTIONS) {
+				return;
+			}
 
 			setSelectedContexts((prev) => {
 				if (wasSelected) {
@@ -476,18 +385,13 @@ export default function ChatInput({
 			}),
 		);
 
-		const userContexts = selectedContexts
-			.map(toMessageContext)
-			.filter((context): context is MessageContext => context !== null);
-		// Auto contexts come first so the agent reads "current page" before
-		// any explicit @-mentions when both are present.
-		const contexts = [...(autoContexts ?? []), ...userContexts];
+		const mentions = selectedContexts.map(toMention);
 		const payload = capText(trimmed);
 
 		onSend(
 			payload,
 			attachments.length > 0 ? attachments : undefined,
-			contexts.length > 0 ? contexts : undefined,
+			mentions.length > 0 ? mentions : undefined,
 		);
 		setText('');
 		setPendingFiles([]);
@@ -500,7 +404,6 @@ export default function ChatInput({
 		sendDisabled,
 		onSend,
 		selectedContexts,
-		autoContexts,
 		capText,
 	]);
 
@@ -579,55 +482,6 @@ export default function ChatInput({
 			staleTime: Infinity,
 		},
 	});
-
-	/**
-	 * Resolves an auto-context to a human label: dashboard title, alert name,
-	 * service name (the service `resourceId` IS the name), or a generic page
-	 * label as fallback while the lookup data is still loading.
-	 *
-	 * Reads passively from the React Query cache via `getQueryData` —
-	 * never triggers a fetch. If the cache is empty (e.g. assistant opened
-	 * on a page that hasn't loaded the resource list yet), the chip falls
-	 * back to a generic label and resolves once the cache fills via the
-	 * picker or another page.
-	 */
-	const resolveAutoContextName = useCallback(
-		(ctx: MessageContext): string => {
-			if (ctx.type === 'service' && ctx.resourceId) {
-				return ctx.resourceId;
-			}
-			if (ctx.type === 'dashboard' && ctx.resourceId) {
-				const cached = queryClient.getQueryData<ListDashboardsForUserV2200>(
-					getListDashboardsForUserV2QueryKey(DASHBOARD_LIST_PARAMS),
-				);
-				const dash = cached?.data?.dashboards?.find((d) => d.id === ctx.resourceId);
-				if (dash) {
-					return dashboardTitle(dash);
-				}
-			}
-			if (ctx.type === 'alert' && ctx.resourceId) {
-				const cached = queryClient.getQueryData<ListRulesV3200>(
-					getListRulesV3QueryKey(ALERT_RULE_LIST_PARAMS),
-				);
-				const rule = cached?.data.rules.find((r) => r.id === ctx.resourceId);
-				if (rule?.alert) {
-					return rule.alert;
-				}
-			}
-			const page = (
-				ctx.metadata as { page?: string; traceId?: string } | null | undefined
-			)?.page;
-			if (page === 'trace_detail') {
-				const traceId = (ctx.metadata as { traceId?: string } | null | undefined)
-					?.traceId;
-				if (traceId) {
-					return `${traceId.slice(0, 8)}…`;
-				}
-			}
-			return autoContextLabel(ctx);
-		},
-		[queryClient],
-	);
 
 	const contextEntitiesByCategory: Record<ContextCategory, ContextEntityItem[]> =
 		{
@@ -724,38 +578,12 @@ export default function ChatInput({
 				</div>
 			)}
 
-			{(selectedContexts.length > 0 ||
-				(autoContexts && autoContexts.length > 0)) && (
-				<div className={styles.contextTags}>
-					{autoContexts?.map((ctx) => {
-						const key = autoContextKey(ctx);
-						return (
-							<ContextPill
-								key={key}
-								icon={AUTO_CONTEXT_ICONS[ctx.type]}
-								category={CONTEXT_TYPE_LABELS[ctx.type]}
-								label={resolveAutoContextName(ctx)}
-								onRemove={
-									onDismissAutoContext
-										? (): void => onDismissAutoContext(key)
-										: undefined
-								}
-							/>
-						);
-					})}
-					{selectedContexts.map((contextItem) => (
-						<ContextPill
-							key={`${contextItem.category}:${contextItem.entityId}`}
-							icon={CONTEXT_CATEGORY_ICONS[contextItem.category]}
-							category={CONTEXT_CATEGORY_SINGULAR[contextItem.category]}
-							label={contextItem.value}
-							onRemove={(): void =>
-								removeContext(contextItem.category, contextItem.entityId)
-							}
-						/>
-					))}
-				</div>
-			)}
+			<ContextPills
+				page={page}
+				onDismissPage={onDismissPage}
+				picked={selectedContexts}
+				onRemovePicked={removeContext}
+			/>
 
 			<div className={styles.composer}>
 				<textarea
@@ -770,6 +598,7 @@ export default function ChatInput({
 						syncContextPickerFromText(next, e.target.selectionStart ?? next.length);
 					}}
 					onKeyDown={handleKeyDown}
+					onFocus={onFocus}
 					disabled={disabled}
 					maxLength={MAX_INPUT_LENGTH}
 					rows={2}
