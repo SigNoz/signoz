@@ -390,6 +390,7 @@ async function runStreamingLoop(
 							input: event.toolInput,
 							done: false,
 							displayText: event.displayText,
+							iconKey: event.iconKey,
 						},
 					});
 				}
@@ -411,6 +412,12 @@ async function runStreamingLoop(
 				if (toolEvent?.kind === 'tool') {
 					toolEvent.toolCall.result = event.result;
 					toolEvent.toolCall.done = true;
+					if (event.displayText) {
+						toolEvent.toolCall.displayText = event.displayText;
+					}
+					if (event.iconKey) {
+						toolEvent.toolCall.iconKey = event.iconKey;
+					}
 				}
 			});
 		} else if (event.type === 'approval') {
@@ -490,6 +497,7 @@ function streamEventsToBlocks(
 					result: e.toolCall.result,
 					success: e.toolCall.done,
 					displayText: e.toolCall.displayText,
+					iconKey: e.toolCall.iconKey,
 				};
 			}
 			return null;
@@ -742,6 +750,7 @@ function toBlocks(
 					result: b.result,
 					success: typeof b.success === 'boolean' ? b.success : undefined,
 					displayText: typeof b.displayText === 'string' ? b.displayText : undefined,
+					iconKey: typeof b.iconKey === 'string' ? b.iconKey : undefined,
 				};
 			}
 			return null;
