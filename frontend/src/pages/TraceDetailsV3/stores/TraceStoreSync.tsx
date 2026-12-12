@@ -15,7 +15,7 @@ interface TraceStoreSyncProps {
 /**
  * Bridges React-managed inputs (`userPreferences` from AppContext and the
  * user-pref mutation hook) into the Zustand store. `availableColorByFields`
- * is pushed by TraceDetailsOverview, which owns the span data.
+ * is pushed by useTraceWaterfallData, which loads the span data.
  *
  * Renders nothing until `userPreferences` resolves so the flamegraph never
  * paints with the default colour first and then swaps to the user's

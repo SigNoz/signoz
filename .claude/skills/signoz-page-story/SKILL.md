@@ -121,6 +121,7 @@ Before writing the clicks, list what has to be on screen for the play's target t
 - A second list beside the main one, such as saved views. At 0, loading or failed, its actions are gone.
 - Text that depends on an arg. A disabled rule offers Enable, not Disable. A write that fails raises a different toast from one that lands, and one left loading raises none. Pick the expected text from the args.
 - Rows that move. A view, a sort or pinning changes which row is locked, pinned or legacy, so find the row by what it is, not by its index.
+- A response control that a second request depends on. In the traces explorer span drawer, the `Trace summary` control on `not found` means the trace views would 404 too, so the drawer drops the trace pane, and a span the list doesn't show becomes not found. The Waterfall tab play and the url plays still expected the pane and the span. When one response decides whether another part of the page exists, branch on it too.
 
 Make those checks with the page's own code instead of restating a condition. Build the rows with the builder the handler uses and the view's own filter, and check a permission with the page's own check through `accessFor(...).allows(...)`, or the role against the constant the page gates on, such as `componentPermission.action`. Export the checks from the mocks module, next to the handlers, so a handler change moves them too. The alert rules page has `listedRules`, `hasRowMenu`, `showsNoRulesPage` and `listsSavedViews`; the dashboards list has `listedDashboards`, `canList`, `canCreate` and `canUpdate`.
 

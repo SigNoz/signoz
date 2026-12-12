@@ -3,6 +3,7 @@ import { SpantypesFlamegraphSpanDTO as FlamegraphSpan } from 'api/generated/serv
 
 import { computeVisualLayout, VisualLayout } from '../computeVisualLayout';
 import { LayoutWorkerResponse } from '../visualLayoutWorkerTypes';
+import { createLayoutWorker } from './createLayoutWorker';
 
 const EMPTY_LAYOUT: VisualLayout = {
 	visualRows: [],
@@ -13,12 +14,6 @@ const EMPTY_LAYOUT: VisualLayout = {
 
 function computeLayoutOrEmpty(spans: FlamegraphSpan[][]): VisualLayout {
 	return spans.length ? computeVisualLayout(spans) : EMPTY_LAYOUT;
-}
-
-function createLayoutWorker(): Worker {
-	return new Worker(new URL('../visualLayout.worker.ts', import.meta.url), {
-		type: 'module',
-	});
 }
 
 export function useVisualLayoutWorker(spans: FlamegraphSpan[][]): {
