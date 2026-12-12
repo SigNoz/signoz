@@ -82,6 +82,7 @@ export type IBuilderQuery = {
 	reduceTo?: ReduceOperators;
 	legend: string;
 	pageSize?: number;
+	cursor?: string;
 	offset?: number;
 	selectColumns?: BaseAutocompleteData[] | TelemetryFieldKey[];
 	source?: BuilderQuerySource;
