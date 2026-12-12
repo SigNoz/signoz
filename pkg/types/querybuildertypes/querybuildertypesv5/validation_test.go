@@ -1461,7 +1461,7 @@ func TestRequestType_IsAggregation(t *testing.T) {
 }
 
 func TestQueryRangeRequest_ValidateRequestType(t *testing.T) {
-	validRequestTypes := []string{"valid request types are `scalar`, `time_series`, `raw`, `raw_stream`, `trace`, `heatmap`, `distribution`"}
+	validRequestTypes := []string{"valid request types are `scalar`, `time_series`, `raw`, `raw_stream`, `trace`, `heatmap`, `pattern`, `distribution`"}
 
 	testCases := []struct {
 		name        string
@@ -1762,6 +1762,41 @@ func TestValidateBucketCountingFormulaInputs(t *testing.T) {
 			}
 
 			err := req.validateBucketCounting()
+			if testCase.expectedErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErr)
+		})
+	}
+}
+
+func TestValidatePatterns(t *testing.T) {
+	logsQuery := func(mutate func(*QueryBuilderQuery[LogAggregation])) QueryEnvelope {
+		spec := QueryBuilderQuery[LogAggregation]{Name: "A", Signal: telemetrytypes.SignalLogs}
+		mutate(&spec)
+		return QueryEnvelope{Type: QueryTypeBuilder, Spec: spec}
+	}
+
+	testCases := []struct {
+		name        string
+		queries     []QueryEnvelope
+		expectedErr string
+	}{
+		{name: "OneLogsQuery_Valid", queries: []QueryEnvelope{logsQuery(func(*QueryBuilderQuery[LogAggregation]) {})}},
+		{name: "TwoQueries_Rejected", queries: []QueryEnvelope{logsQuery(func(*QueryBuilderQuery[LogAggregation]) {}), logsQuery(func(q *QueryBuilderQuery[LogAggregation]) { q.Name = "B" })}, expectedErr: "exactly one logs builder query"},
+		{name: "Aggregation_Rejected", queries: []QueryEnvelope{logsQuery(func(q *QueryBuilderQuery[LogAggregation]) { q.Aggregations = []LogAggregation{{Expression: "count()"}} })}, expectedErr: "takes no aggregations"},
+		{name: "GroupBy_Rejected", queries: []QueryEnvelope{logsQuery(func(q *QueryBuilderQuery[LogAggregation]) {
+			q.GroupBy = []GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}}}
+		})}, expectedErr: "don't support group by"},
+		{name: "LimitAboveMax_Rejected", queries: []QueryEnvelope{logsQuery(func(q *QueryBuilderQuery[LogAggregation]) { q.Limit = PatternsMaxLimit + 1 })}, expectedErr: "at most 1000 patterns"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			req := &QueryRangeRequest{RequestType: RequestTypePattern, CompositeQuery: CompositeQuery{Queries: testCase.queries}}
+			err := req.validatePatterns()
 			if testCase.expectedErr == "" {
 				assert.NoError(t, err)
 				return
