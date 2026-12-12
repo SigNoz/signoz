@@ -11,6 +11,10 @@ type TelemetryStore interface {
 	// ClickhouseDB returns the clickhouse connection, which can also EXPLAIN.
 	ClickhouseDB() clickhouse.Conn
 
+	// WithUser returns a store that runs every query as the ClickHouse user configured under that name, or
+	// this store when the name is not in the config.
+	WithUser(user string) TelemetryStore
+
 	// Cluster returns the cluster name.
 	Cluster() string
 

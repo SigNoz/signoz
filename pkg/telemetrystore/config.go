@@ -37,6 +37,10 @@ type ClickhouseConfig struct {
 
 	// QuerySettings is the query settings for clickhouse.
 	QuerySettings QuerySettings `mapstructure:"settings"`
+
+	// Users are the ClickHouse users TelemetryStore.WithUser can run queries as, under each user's settings
+	// profile and grants. Each connects with the DSN, its username replaced, so it shares the DSN's password.
+	Users []string `mapstructure:"users"`
 }
 
 type QuerySettings struct {

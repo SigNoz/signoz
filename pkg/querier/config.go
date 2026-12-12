@@ -10,6 +10,10 @@ import (
 
 const DefaultMaxConcurrentQueries = 8
 
+// ClickHouseSQLUser is the ClickHouse user that user-written ClickHouse SQL queries run as, once it is listed
+// in telemetrystore.clickhouse.users.
+const ClickHouseSQLUser = "clickhouse_query"
+
 // Config represents the configuration for the querier.
 type Config struct {
 	// CacheTTL is the TTL for cached query results
