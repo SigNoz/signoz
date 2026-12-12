@@ -89,7 +89,10 @@ export function hasUnsavedViewChanges({
 		return true;
 	}
 
-	if (sourcePage !== SavedviewtypesSourceDTO.logs || !formatting) {
+	const hasFormatting =
+		sourcePage === SavedviewtypesSourceDTO.logs ||
+		sourcePage === SavedviewtypesSourceDTO.audit;
+	if (!hasFormatting || !formatting) {
 		return false;
 	}
 	return (

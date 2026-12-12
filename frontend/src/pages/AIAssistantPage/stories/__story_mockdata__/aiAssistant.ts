@@ -11,7 +11,7 @@ import type {
 	MessageSummaryDTO,
 	ThreadDetailResponseDTO,
 	ThreadListResponseDTO,
-} from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+} from '@signozhq/noz-client';
 import {
 	ApplyFilterSignalDTO,
 	ApprovalActionTypeDTO,
@@ -22,7 +22,8 @@ import {
 	MessageActionKindDTO,
 	MessageContentTypeDTO,
 	MessageRoleDTO,
-} from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+} from '@signozhq/noz-client';
+import { CONNECTOR_WRITE_ACTION_TYPE } from 'api/ai-assistant/connectors.types';
 import type {
 	Conversation,
 	ConversationStreamState,
@@ -56,6 +57,24 @@ export const THREAD_PARTS = [
 
 export type ThreadPart = (typeof THREAD_PARTS)[number];
 
+/** The blocks the agent renders as cards the user answers in place. */
+export const INTERACTIVE: ThreadPart[] = [
+	'question',
+	'checkboxes',
+	'confirm',
+	'suggested-action',
+];
+
+export const QUESTIONS: ThreadPart[] = ['question', 'checkboxes'];
+
+export const COMMITMENTS: ThreadPart[] = ['confirm', 'suggested-action'];
+
+/**
+ * Two short exchanges and nothing else, so the state the story is about sits in
+ * the first screen rather than under a scroll.
+ */
+export const BRIEF: ThreadPart[] = [];
+
 /** What the agent is doing when the thread opens. */
 export const AGENT_STATES = [
 	'idle',
@@ -66,6 +85,11 @@ export const AGENT_STATES = [
 ] as const;
 
 export type AgentState = (typeof AGENT_STATES)[number];
+
+/** What the pending approval asks for: `connector_write` runs a tool on an external connector. */
+export const APPROVAL_KINDS = ['modify', 'delete', 'connector_write'] as const;
+
+export type ApprovalKind = (typeof APPROVAL_KINDS)[number];
 
 /**
  * Every interactive block reads `answeredBlocks[messageId]`, so a message holds
@@ -177,6 +201,16 @@ const activityBlocks = (text: string): MessageBlock[] => [
 		},
 		result:
 			'187 of 200 matching lines read: upstream rate limit hit for tenant=acme quota=payment.authorize window=60s retry_after=1.5s remaining=0 endpoint=payment.svc.cluster.local:8080 request_id=01J9Z4Q0R7X2N8M4K6H1F3D5B7',
+		success: true,
+	},
+	{
+		type: 'tool_call',
+		toolCallId: 'call-datadog-dashboards',
+		toolName: 'mcp__datadog__list_dashboards',
+		displayText: 'Datadog Prod · list_dashboards',
+		iconKey: 'datadog',
+		toolInput: { query: 'checkout' },
+		result: { dashboards: ['Checkout overview', 'Payments upstream'] },
 		success: true,
 	},
 	{ type: 'text', content: text },
@@ -457,6 +491,50 @@ const pendingApproval = (): ApprovalSummaryDTO => ({
 	createdAt: new Date(Date.now() - 30_000).toISOString(),
 });
 
+/** A delete leaves nothing to compare, so it carries no diff. */
+const pendingDeleteApproval = (): ApprovalSummaryDTO => ({
+	approvalId: 'approval-delete-checkout-alert',
+	executionId: EXECUTION_ID,
+	sourceMessageId: MESSAGE_IDS.final,
+	state: ApprovalStateDTO.pending,
+	actionType: ApprovalActionTypeDTO.delete,
+	resourceType: 'alert',
+	summary: 'Delete the muted Checkout p50 alert.',
+	createdAt: new Date(Date.now() - 30_000).toISOString(),
+});
+
+/** The noz-client enum has no `connector_write` yet, so the action type is cast. */
+const pendingConnectorApproval = (): ApprovalSummaryDTO => ({
+	approvalId: 'approval-datadog-monitor',
+	executionId: EXECUTION_ID,
+	sourceMessageId: MESSAGE_IDS.final,
+	state: ApprovalStateDTO.pending,
+	actionType: CONNECTOR_WRITE_ACTION_TYPE as ApprovalSummaryDTO['actionType'],
+	resourceType: 'datadog:create_monitor',
+	summary: 'Run Datadog Prod tool `create_monitor`',
+	diff: {
+		connector: {
+			connectionId: 'conn-datadog-prod',
+			connectorKey: 'datadog',
+			displayName: 'Datadog Prod',
+			namespaceSlug: 'datadog',
+			toolName: 'create_monitor',
+		},
+		arguments: {
+			name: 'Payment upstream 429s',
+			query: 'sum(last_5m):sum:payment.upstream.429{*} > 50',
+			api_key: '[REDACTED]',
+		},
+	},
+	createdAt: new Date(Date.now() - 30_000).toISOString(),
+});
+
+const PENDING_APPROVALS: Record<ApprovalKind, () => ApprovalSummaryDTO> = {
+	modify: pendingApproval,
+	delete: pendingDeleteApproval,
+	connector_write: pendingConnectorApproval,
+};
+
 const pendingClarification = (): ClarificationSummaryDTO => ({
 	clarificationId: 'clarification-alert-scope',
 	executionId: EXECUTION_ID,
@@ -523,6 +601,7 @@ const pendingClarification = (): ClarificationSummaryDTO => ({
 export const threadDetailResponse = (
 	parts: readonly ThreadPart[],
 	agent: AgentState,
+	approval: ApprovalKind = 'modify',
 ): ThreadDetailResponseDTO => {
 	const messages = stamped(turnsFor(parts));
 
@@ -536,7 +615,8 @@ export const threadDetailResponse = (
 		// `activeExecutionId` would reconnect the stream and overwrite the seeded
 		// one, so the streaming state is left to the store.
 		activeExecutionId: null,
-		pendingApproval: agent === 'awaiting-approval' ? pendingApproval() : null,
+		pendingApproval:
+			agent === 'awaiting-approval' ? PENDING_APPROVALS[approval]() : null,
 		pendingClarification:
 			agent === 'awaiting-clarification' ? pendingClarification() : null,
 	};

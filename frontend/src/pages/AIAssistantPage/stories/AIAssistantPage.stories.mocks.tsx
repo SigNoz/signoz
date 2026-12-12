@@ -25,6 +25,8 @@ import {
 	AGENT_STATES,
 	type AgentState,
 	answeredBlocks,
+	APPROVAL_KINDS,
+	type ApprovalKind,
 	chipsResponse,
 	EXECUTION_ID,
 	executionEvents,
@@ -125,6 +127,13 @@ export const aiAssistantMocks = defineStoryMocks({
 			options: AGENT_STATES,
 			value: 'idle',
 		}),
+		approval: choiceControl<ApprovalKind>('Approval', {
+			group: AGENT,
+			description:
+				'What the pending approval asks for. A delete has nothing to compare, so its summary sits beside the buttons; `connector_write` runs a tool on an external connector. Shows while the agent is awaiting approval.',
+			options: APPROVAL_KINDS,
+			value: 'modify',
+		}),
 		history: countControl('Past conversations', {
 			group: CONVERSATIONS,
 			description:
@@ -170,7 +179,19 @@ export const aiAssistantMocks = defineStoryMocks({
 		...onBothBases(
 			'get',
 			'/threads/:threadId',
-			response.json(() => threadDetailResponse(values.contents, values.agent)),
+			// Each thread answers as itself, so opening another one keeps its id and title.
+			response.json((req) => {
+				const threadId = String(req.params.threadId);
+				const listed = threadListResponse(
+					Math.max(1, values.history),
+					false,
+				).threads.find((thread) => thread.threadId === threadId);
+				return {
+					...threadDetailResponse(values.contents, values.agent, values.approval),
+					threadId,
+					...(listed ? { title: listed.title } : {}),
+				};
+			}),
 		),
 		...onBothBases(
 			'get',
@@ -239,7 +260,7 @@ export const aiAssistantMocks = defineStoryMocks({
 		useAIAssistantStore.setState({
 			conversations: { [conversation.id]: conversation },
 			activeConversationId: conversation.id,
-			isLoadingThread: false,
+			loadingThreadIds: [],
 			isLoadingThreads: false,
 			answeredBlocks: values.answered ? answeredBlocks() : {},
 			// A stream is client state with no response behind it: the events the

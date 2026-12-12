@@ -9,7 +9,12 @@ import type {
 import type { PANEL_TYPES } from 'constants/queryBuilder';
 import { QueryBuilderField } from 'components/QueryBuilderV2/queryBuilderFields.types';
 import { resolveQueryBuilderField } from 'components/QueryBuilderV2/queryBuilderFields.utils';
+import {
+	fromDistributionAggregation,
+	toDistributionAggregation,
+} from 'lib/query/distributionField';
 import { rebuildBuilderForPanelType } from 'lib/query/panelQuery';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 import type { PartialPanelTypes } from 'lib/query/panelTypeDataSourceFormValuesMap';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
@@ -33,8 +38,9 @@ import {
 } from '../getSwitchedPluginSpec';
 import {
 	withPercentileHistogramAggregation,
-	withSingleHeatmapQuery,
-} from '../utils/heatmapQuery';
+	withSingleBucketQuery,
+	withSingleEnabledQuery,
+} from '../utils/bucketQuery';
 
 // V1's panel-type rebuild clears orderBy for lists; re-seed the fresh-list default (timestamp desc).
 const DEFAULT_LIST_ORDER_BY: OrderByPayload[] = [
@@ -182,9 +188,16 @@ export function usePanelKindChange({
 						: transformed,
 					newKind,
 				);
-				return newKind === 'signoz/HeatmapPanel'
-					? withSingleHeatmapQuery(ordered)
-					: withPercentileHistogramAggregation(ordered);
+				const isBucketPanel = isBucketPanelType(newPanelType);
+				const converted = {
+					...ordered,
+					queryData: ordered.queryData.map(
+						isBucketPanel ? toDistributionAggregation : fromDistributionAggregation,
+					),
+				};
+				return isBucketPanel
+					? withSingleBucketQuery(converted)
+					: withPercentileHistogramAggregation(converted);
 			};
 
 			// Revisit → restore the stash (the reversibility path) on the tab in use, an AI
@@ -245,6 +258,10 @@ export function usePanelKindChange({
 				builder: rebuildForNewKind(query.builder),
 				...(query.builder_ai_query && {
 					builder_ai_query: rebuildForNewKind(query.builder_ai_query),
+				}),
+				...(isBucketPanelType(newPanelType) && {
+					promql: withSingleEnabledQuery(query.promql),
+					clickhouse_sql: withSingleEnabledQuery(query.clickhouse_sql),
 				}),
 			};
 			const signal = getBuilderQueries(currentSpec.queries)[0]

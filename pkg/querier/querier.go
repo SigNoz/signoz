@@ -144,7 +144,12 @@ func (q *querier) QueryRange(ctx context.Context, orgID valuer.UUID, req *qbtype
 		missingMetricQuerySet[name] = true
 	}
 
-	queries, steps, err := q.buildQueries(orgID, req, dependencyQueries, missingMetricQuerySet, event)
+	unreadQueries, err := req.UnreadQueryNames()
+	if err != nil {
+		return nil, err
+	}
+
+	queries, steps, err := q.buildQueries(orgID, req, dependencyQueries, unreadQueries, missingMetricQuerySet, event)
 	if err != nil {
 		return nil, err
 	}
@@ -191,6 +196,7 @@ func (q *querier) buildQueries(
 	orgID valuer.UUID,
 	req *qbtypes.QueryRangeRequest,
 	dependencyQueries map[string]bool,
+	unreadQueries map[string]bool,
 	missingMetricQuerySet map[string]bool,
 	event *qbtypes.QBEvent,
 ) (map[string]qbtypes.Query, map[string]qbtypes.Step, error) {
@@ -208,6 +214,10 @@ func (q *querier) buildQueries(
 
 		// skip if it is dependecy of traceOperatorQuery
 		if query.GetType() != qbtypes.QueryTypeTraceOperator && dependencyQueries[queryName] {
+			continue
+		}
+
+		if unreadQueries[queryName] {
 			continue
 		}
 

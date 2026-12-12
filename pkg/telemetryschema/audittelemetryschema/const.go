@@ -2,11 +2,8 @@ package audittelemetryschema
 
 import (
 	schema "github.com/SigNoz/signoz-otel-collector/cmd/signozschemamigrator/schema_migrator"
-	"github.com/SigNoz/signoz-semantic-conventions/gen/go/sigsemconv"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"go.opentelemetry.io/otel/attribute"
-	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 )
 
 const (
@@ -83,16 +80,21 @@ var (
 			FieldContext:  telemetrytypes.FieldContextLog,
 			FieldDataType: telemetrytypes.FieldDataTypeString,
 		},
+		"scope.name": {
+			Name:          "scope.name",
+			Description:   "Instrumentation scope name",
+			Signal:        telemetrytypes.SignalLogs,
+			FieldContext:  telemetrytypes.FieldContextScope,
+			FieldDataType: telemetrytypes.FieldDataTypeString,
+		},
+		"scope.version": {
+			Name:          "scope.version",
+			Description:   "Instrumentation scope version",
+			Signal:        telemetrytypes.SignalLogs,
+			FieldContext:  telemetrytypes.FieldContextScope,
+			FieldDataType: telemetrytypes.FieldDataTypeString,
+		},
 	}
-
-	// ResourceFields are the resource keys the audit writer emits, so a bare name resolves to resource.
-	ResourceFields = newResourceFields(
-		semconv.ServiceNameKey,
-		semconv.ServiceVersionKey,
-		sigsemconv.SigNozResourceKindKey,
-		sigsemconv.SigNozResourceIDKey,
-		sigsemconv.SigNozResourceObjectKey,
-	)
 
 	DefaultSortingOrder = []qbtypes.OrderBy{
 		{
@@ -133,25 +135,8 @@ var auditLogColumns = map[string]*schema.Column{
 }
 
 const (
-	DBName                      = "signoz_audit"
-	AuditLogsTableName          = "distributed_logs"
-	AuditLogsLocalTableName     = "logs"
-	TagAttributesTableName      = "distributed_tag_attributes"
-	TagAttributesLocalTableName = "tag_attributes"
-	LogAttributeKeysTblName     = "distributed_logs_attribute_keys"
-	LogResourceKeysTblName      = "distributed_logs_resource_keys"
-	LogsResourceTableName       = "distributed_logs_resource"
+	DBName                  = "signoz_audit"
+	AuditLogsTableName      = "distributed_logs"
+	AuditLogsLocalTableName = "logs"
+	LogsResourceTableName   = "distributed_logs_resource"
 )
-
-func newResourceFields(keys ...attribute.Key) map[string]telemetrytypes.TelemetryFieldKey {
-	fields := make(map[string]telemetrytypes.TelemetryFieldKey, len(keys))
-	for _, key := range keys {
-		fields[string(key)] = telemetrytypes.TelemetryFieldKey{
-			Name:          string(key),
-			Signal:        telemetrytypes.SignalLogs,
-			FieldContext:  telemetrytypes.FieldContextResource,
-			FieldDataType: telemetrytypes.FieldDataTypeString,
-		}
-	}
-	return fields
-}

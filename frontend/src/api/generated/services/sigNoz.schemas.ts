@@ -751,12 +751,12 @@ export interface AlertmanagertypesChannelMSTeamsConfigDTO {
 	sendResolved?: boolean | null;
 	/**
 	 * @type string
-	 * @description Alertmanager template for the card body; defaults to the Alertmanager Teams default.
+	 * @description Alertmanager template for the card body, rendered as Teams markdown; defaults to the SigNoz Teams default.
 	 */
 	text?: string;
 	/**
 	 * @type string
-	 * @description Alertmanager template for the card title; defaults to the Alertmanager Teams default.
+	 * @description Alertmanager template for the card title; defaults to the SigNoz Teams default.
 	 */
 	title?: string;
 	/**
@@ -5372,7 +5372,7 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	 */
 	signal: DashboardtypesAIBuilderQuerySpecDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -5771,7 +5771,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5LogAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -5951,7 +5951,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -6050,7 +6050,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	 */
 	signal: Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTOSignal;
 	/**
-	 * @description The data source within the signal. Set to meter for Cost Meter metrics; leave empty for regular telemetry.
+	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -7248,6 +7248,123 @@ export interface DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDa
 	spec: DashboardtypesTopListPanelSpecDTO;
 }
 
+/**
+ * The panel kind.
+ */
+export enum DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpecDTOKind {
+	'signoz/DistributionPanel' = 'signoz/DistributionPanel',
+}
+export interface DashboardtypesDistributionXAxisDTO {
+	/**
+	 * @type number,null
+	 * @description Buckets wholly above this value are hidden. Null shows them all.
+	 */
+	max?: number | null;
+	/**
+	 * @type number,null
+	 * @description Buckets wholly below this value are hidden. Null shows them all.
+	 */
+	min?: number | null;
+}
+
+export enum DashboardtypesDistributionYScaleDTO {
+	linear = 'linear',
+	log = 'log',
+}
+export interface DashboardtypesDistributionYAxisDTO {
+	/**
+	 * @description How counts are spaced: linear (default) or log.
+	 */
+	scale: DashboardtypesDistributionYScaleDTO;
+}
+
+export interface DashboardtypesDistributionAxesDTO {
+	/**
+	 * @description The bucket axis.
+	 */
+	x?: DashboardtypesDistributionXAxisDTO;
+	/**
+	 * @description The count axis.
+	 */
+	y?: DashboardtypesDistributionYAxisDTO;
+}
+
+/**
+ * @maxItems 5
+ */
+export type DashboardtypesDistributionPercentileValuesDTO = number[];
+
+export interface DashboardtypesDistributionPercentilesDTO {
+	/**
+	 * @type boolean,null
+	 * @description Whether percentile markers are drawn. Null draws them.
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @description The percentiles to mark, each greater than 0 and less than 100, at most 5, no repeats. Null or omitted marks 50, 90 and 99; [] marks none.
+	 */
+	values: DashboardtypesDistributionPercentileValuesDTO;
+}
+
+export interface DashboardtypesDistributionChartAppearanceDTO {
+	/**
+	 * @description Percentile markers drawn across the bucket axis.
+	 */
+	percentiles?: DashboardtypesDistributionPercentilesDTO;
+}
+
+export enum DashboardtypesDistributionStackModeDTO {
+	normal = 'normal',
+	none = 'none',
+	percent = 'percent',
+}
+export interface DashboardtypesDistributionVisualizationDTO {
+	/**
+	 * @description How groups combine in a bucket: normal (default) stacks them, none draws them side by side, percent stacks them as shares of the bucket.
+	 */
+	stack: DashboardtypesDistributionStackModeDTO;
+	/**
+	 * @description The time range the panel queries: global_time (default) follows the dashboard range; last_5_min, last_15_min, last_30_min, last_1_hr, last_6_hr, last_1_day, last_3_days, last_1_week or last_1_month pin a fixed window.
+	 */
+	timePreference?: DashboardtypesTimePreferenceDTO;
+}
+
+export interface DashboardtypesDistributionPanelSpecDTO {
+	/**
+	 * @description The X (bucket) axis range and Y (count) axis scale.
+	 */
+	axes?: DashboardtypesDistributionAxesDTO;
+	/**
+	 * @description Percentile markers.
+	 */
+	chartAppearance?: DashboardtypesDistributionChartAppearanceDTO;
+	/**
+	 * @description Unit and decimal precision of the bucket bounds; counts take no unit.
+	 */
+	formatting?: DashboardtypesPanelFormattingDTO;
+	/**
+	 * @description Legend placement and series colors.
+	 */
+	legend?: DashboardtypesLegendDTO;
+	/**
+	 * @description The time range the bucket counts are summed over, and how groups stack.
+	 */
+	visualization?: DashboardtypesDistributionVisualizationDTO;
+}
+
+export interface DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpecDTO {
+	/**
+	 * @enum signoz/DistributionPanel
+	 * @type string
+	 * @description The panel kind.
+	 */
+	kind: DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpecDTOKind;
+	/**
+	 * @description The options for this panel kind. {} accepts every default.
+	 */
+	spec: DashboardtypesDistributionPanelSpecDTO;
+}
+
 export type DashboardtypesPanelPluginDTO =
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTO
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBarChartPanelSpecDTO
@@ -7261,7 +7378,8 @@ export type DashboardtypesPanelPluginDTO =
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesHeatmapPanelSpecDTO
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesScatterPlotPanelSpecDTO
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesGeoMapPanelSpecDTO
-	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTopListPanelSpecDTO;
+	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTopListPanelSpecDTO
+	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpecDTO;
 
 export enum Querybuildertypesv5RequestTypeDTO {
 	scalar = 'scalar',
@@ -7750,14 +7868,14 @@ export interface DashboardtypesQuerySpecDTO {
 	 */
 	name?: string;
 	/**
-	 * @description The query: kind is one of signoz/BuilderQuery, signoz/AIBuilderQuery (builder query over AI observability traces), signoz/CompositeQuery (several named queries and formulas), signoz/Formula, signoz/PromQLQuery, signoz/ClickHouseSQL or signoz/TraceOperator, and spec holds that kind's query. Pie and table panels reject signoz/PromQLQuery; heatmap panels reject signoz/AIBuilderQuery and signoz/TraceOperator; list panels accept only signoz/BuilderQuery and signoz/AIBuilderQuery.
+	 * @description The query: kind is one of signoz/BuilderQuery, signoz/AIBuilderQuery (builder query over AI observability traces), signoz/CompositeQuery (several named queries and formulas), signoz/Formula, signoz/PromQLQuery, signoz/ClickHouseSQL or signoz/TraceOperator, and spec holds that kind's query. Pie and table panels reject signoz/PromQLQuery; heatmap and distribution panels reject signoz/AIBuilderQuery and signoz/TraceOperator; list panels accept only signoz/BuilderQuery and signoz/AIBuilderQuery.
 	 */
 	plugin: DashboardtypesQueryPluginDTO;
 }
 
 export interface DashboardtypesQueryDTO {
 	/**
-	 * @description The result shape the panel requests: time_series for time series, bar, area and histogram panels, scalar for number, table and pie panels, raw for list panels, heatmap for heatmap panels, trace for trace panels.
+	 * @description The result shape the panel requests: time_series for time series, bar, area and histogram panels, scalar for number, table and pie panels, raw for list panels, heatmap for heatmap panels, distribution for distribution panels, trace for trace panels.
 	 */
 	kind: Querybuildertypesv5RequestTypeDTO;
 	/**
@@ -7777,7 +7895,7 @@ export interface DashboardtypesPanelSpecDTO {
 	 */
 	links?: DashboardtypesLinkDTO[] | null;
 	/**
-	 * @description The visualization: kind is one of signoz/TimeSeriesPanel, signoz/BarChartPanel, signoz/AreaChartPanel, signoz/NumberPanel, signoz/PieChartPanel, signoz/TablePanel, signoz/HistogramPanel, signoz/ListPanel, signoz/TextPanel or signoz/HeatmapPanel, and spec holds that kind's options ({} accepts every default).
+	 * @description The visualization: kind is one of signoz/TimeSeriesPanel, signoz/BarChartPanel, signoz/AreaChartPanel, signoz/NumberPanel, signoz/PieChartPanel, signoz/TablePanel, signoz/HistogramPanel, signoz/ListPanel, signoz/TextPanel, signoz/HeatmapPanel or signoz/DistributionPanel, and spec holds that kind's options ({} accepts every default).
 	 */
 	plugin: DashboardtypesPanelPluginDTO;
 	/**
@@ -8550,6 +8668,7 @@ export enum DashboardtypesPanelPluginKindDTO {
 	'signoz/ScatterPlotPanel' = 'signoz/ScatterPlotPanel',
 	'signoz/GeoMapPanel' = 'signoz/GeoMapPanel',
 	'signoz/TopListPanel' = 'signoz/TopListPanel',
+	'signoz/DistributionPanel' = 'signoz/DistributionPanel',
 }
 /**
  * The RFC 6902 operations, applied in order against the dashboard's postable shape.
@@ -12587,6 +12706,7 @@ export enum QuickfiltertypesSourceDTO {
 	exceptions = 'exceptions',
 	meter = 'meter',
 	ai_observability = 'ai_observability',
+	audit = 'audit',
 }
 export interface QuickfiltertypesSourceFiltersDTO {
 	/**
@@ -12659,6 +12779,10 @@ export interface RulestatehistorytypesGettableRuleStateHistoryDTO {
 	/**
 	 * @type string
 	 */
+	relatedAuditLogsLink?: string;
+	/**
+	 * @type string
+	 */
 	relatedLogsLink?: string;
 	/**
 	 * @type string
@@ -12708,6 +12832,10 @@ export interface RulestatehistorytypesGettableRuleStateHistoryContributorDTO {
 	 * @type string
 	 */
 	relatedAITracesLink?: string;
+	/**
+	 * @type string
+	 */
+	relatedAuditLogsLink?: string;
 	/**
 	 * @type string
 	 */
@@ -13504,6 +13632,7 @@ export enum SavedviewtypesSourceDTO {
 	metrics = 'metrics',
 	meter = 'meter',
 	ai_observability = 'ai_observability',
+	audit = 'audit',
 }
 export interface SavedviewtypesSavedViewSpecDTO {
 	/**
@@ -13551,7 +13680,7 @@ export interface SavedviewtypesPostableSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability. Builder queries inside spec must use the matching signal; meter views use signal metrics with source meter.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit. Builder queries inside spec must use the matching signal; meter views use signal metrics with source meter, and audit views use signal logs with source audit.
 	 */
 	source: SavedviewtypesSourceDTO;
 	/**
@@ -13584,7 +13713,7 @@ export interface SavedviewtypesSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit.
 	 */
 	source?: SavedviewtypesSourceDTO;
 	/**
@@ -13608,7 +13737,7 @@ export interface SavedviewtypesUpdatableSavedViewDTO {
 	 */
 	schemaVersion: SavedviewtypesSchemaVersionDTO;
 	/**
-	 * @description The explorer page the view belongs to: traces, logs, metrics, meter or ai_observability. The machine name cannot be changed; it is identified by the id in the path.
+	 * @description The explorer page the view belongs to: traces, logs, metrics, meter, ai_observability or audit. The machine name cannot be changed; it is identified by the id in the path.
 	 */
 	source: SavedviewtypesSourceDTO;
 	/**
@@ -14204,7 +14333,19 @@ export interface SpantypesTraceAITokensDTO {
 }
 
 export interface SpantypesTraceAISummaryDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Spans with gen_ai.request.model.
+	 */
+	llmCallCount: number;
 	tokens: SpantypesTraceAITokensDTO;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Spans with gen_ai.tool.name.
+	 */
+	toolCallCount: number;
 	/**
 	 * @type number
 	 */
@@ -14266,15 +14407,32 @@ export interface SpantypesOtelSpanRefDTO {
 	traceId?: string;
 }
 
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
 export type SpantypesThreadSpanDTOAttributes = { [key: string]: unknown };
 
+/**
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
+ */
 export type SpantypesThreadSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesThreadSpanDTO {
 	/**
 	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
 	 */
 	attributes: SpantypesThreadSpanDTOAttributes;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_name?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_operation?: string;
 	/**
 	 * @type integer
 	 * @minimum 0
@@ -14282,8 +14440,19 @@ export interface SpantypesThreadSpanDTO {
 	duration_nano: number;
 	/**
 	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
 	 */
 	events: SpantypesEventDTO[];
+	/**
+	 * @type string
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_method?: string;
+	/**
+	 * @type string
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_url?: string;
 	formattedInput: AiobservabilitytypesInputMessagesDTO;
 	formattedOutput: AiobservabilitytypesOutputMessagesDTO;
 	/**
@@ -14296,6 +14465,22 @@ export interface SpantypesThreadSpanDTO {
 	has_error: boolean;
 	/**
 	 * @type string
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
+	 */
+	http_host?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_method?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_url?: string;
+	/**
+	 * @type string
+	 * @description For example Server, Client or Internal.
 	 */
 	kind_string: string;
 	/**
@@ -14304,16 +14489,28 @@ export interface SpantypesThreadSpanDTO {
 	name: string;
 	/**
 	 * @type string
+	 * @description Empty for a root.
 	 */
 	parent_span_id: string;
 	/**
 	 * @type array
+	 * @description The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
 	 */
 	references: SpantypesOtelSpanRefDTO[];
 	/**
 	 * @type object
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
 	 */
 	resource: SpantypesThreadSpanDTOResource;
+	/**
+	 * @type string
+	 * @description HTTP or gRPC status code, for example 404.
+	 */
+	response_status_code: string;
+	/**
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
+	 */
+	scope?: SpantypesScopeDTO;
 	/**
 	 * @type string
 	 */
@@ -14324,17 +14521,24 @@ export interface SpantypesThreadSpanDTO {
 	status_code_string: string;
 	/**
 	 * @type string
+	 * @description Usually the error text.
 	 */
 	status_message: string;
 	/**
 	 * @type integer
 	 * @minimum 0
+	 * @description Start time, in Unix milliseconds.
 	 */
 	time_unix: number;
 	/**
 	 * @type string
 	 */
 	trace_id: string;
+	/**
+	 * @type string
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
+	 */
+	trace_state?: string;
 }
 
 export interface SpantypesGettableTraceThreadDTO {
@@ -14352,57 +14556,57 @@ export interface SpantypesGettableTraceThreadDTO {
 	spans: SpantypesThreadSpanDTO[];
 }
 
-export type SpantypesWaterfallSpanDTOAttributesAnyOf = {
-	[key: string]: unknown;
-};
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
+export type SpantypesWaterfallSpanDTOAttributes = { [key: string]: unknown };
 
 /**
- * @nullable
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
  */
-export type SpantypesWaterfallSpanDTOAttributes = SpantypesWaterfallSpanDTOAttributesAnyOf | null;
-
-export type SpantypesWaterfallSpanDTOResourceAnyOf = { [key: string]: string };
-
-/**
- * @nullable
- */
-export type SpantypesWaterfallSpanDTOResource = SpantypesWaterfallSpanDTOResourceAnyOf | null;
+export type SpantypesWaterfallSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesWaterfallSpanDTO {
 	/**
-	 * @type object,null
+	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
 	 */
-	attributes?: SpantypesWaterfallSpanDTOAttributes;
+	attributes: SpantypesWaterfallSpanDTOAttributes;
 	/**
 	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_name?: string;
 	/**
 	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_operation?: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	duration_nano?: number;
+	duration_nano: number;
 	/**
-	 * @type array,null
+	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
 	 */
-	events?: SpantypesEventDTO[] | null;
+	events: SpantypesEventDTO[];
 	/**
 	 * @type string
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_method?: string;
 	/**
 	 * @type string
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_url?: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	flags?: number;
+	flags: number;
 	formattedInput?: AiobservabilitytypesInputMessagesDTO;
 	formattedOutput?: AiobservabilitytypesOutputMessagesDTO;
 	/**
@@ -14412,61 +14616,72 @@ export interface SpantypesWaterfallSpanDTO {
 	/**
 	 * @type boolean
 	 */
-	has_children?: boolean;
+	has_children: boolean;
 	/**
 	 * @type boolean
 	 */
-	has_error?: boolean;
+	has_error: boolean;
 	/**
 	 * @type string
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
 	 */
 	http_host?: string;
 	/**
 	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_method?: string;
 	/**
 	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_url?: string;
 	/**
 	 * @type string
 	 */
-	is_remote?: string;
+	is_remote: string;
 	/**
 	 * @type string
+	 * @description For example Server, Client or Internal.
 	 */
-	kind_string?: string;
+	kind_string: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	level?: number;
+	level: number;
 	/**
 	 * @type string
 	 */
-	name?: string;
+	name: string;
 	/**
 	 * @type string
+	 * @description Empty for a root.
 	 */
-	parent_span_id?: string;
+	parent_span_id: string;
 	/**
 	 * @type array
+	 * @description The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
 	 */
 	references: SpantypesOtelSpanRefDTO[];
 	/**
-	 * @type object,null
+	 * @type object
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
 	 */
-	resource?: SpantypesWaterfallSpanDTOResource;
+	resource: SpantypesWaterfallSpanDTOResource;
 	/**
 	 * @type string
+	 * @description HTTP or gRPC status code, for example 404.
 	 */
-	response_status_code?: string;
+	response_status_code: string;
+	/**
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
+	 */
 	scope?: SpantypesScopeDTO;
 	/**
 	 * @type string
 	 */
-	span_id?: string;
+	span_id: string;
 	/**
 	 * @type integer
 	 */
@@ -14474,27 +14689,30 @@ export interface SpantypesWaterfallSpanDTO {
 	/**
 	 * @type string
 	 */
-	status_code_string?: string;
+	status_code_string: string;
 	/**
 	 * @type string
+	 * @description Usually the error text.
 	 */
-	status_message?: string;
+	status_message: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	sub_tree_node_count?: number;
+	sub_tree_node_count: number;
 	/**
 	 * @type integer
 	 * @minimum 0
+	 * @description Start time, in Unix milliseconds.
 	 */
-	time_unix?: number;
+	time_unix: number;
 	/**
 	 * @type string
 	 */
-	trace_id?: string;
+	trace_id: string;
 	/**
 	 * @type string
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
 	 */
 	trace_state?: string;
 }
@@ -14630,6 +14848,298 @@ export interface SpantypesPostableWaterfallDTO {
 	 * @type array,null
 	 */
 	uncollapsedSpans?: string[] | null;
+}
+
+export interface SpantypesSameNameSiblingStatsDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	errorSpanCount: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	ownTimeNano: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description This span included.
+	 */
+	spanCount: number;
+}
+
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
+export type SpantypesSpanDTOAttributes = { [key: string]: unknown };
+
+/**
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
+ */
+export type SpantypesSpanDTOResource = { [key: string]: string };
+
+export interface SpantypesSpanDTO {
+	/**
+	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
+	 */
+	attributes: SpantypesSpanDTOAttributes;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_name?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_operation?: string;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	duration_nano: number;
+	/**
+	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
+	 */
+	events: SpantypesEventDTO[];
+	/**
+	 * @type string
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_method?: string;
+	/**
+	 * @type string
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_url?: string;
+	/**
+	 * @type boolean
+	 */
+	has_error: boolean;
+	/**
+	 * @type string
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
+	 */
+	http_host?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_method?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_url?: string;
+	/**
+	 * @type string
+	 * @description For example Server, Client or Internal.
+	 */
+	kind_string: string;
+	/**
+	 * @type string
+	 */
+	name: string;
+	/**
+	 * @type string
+	 * @description Empty for a root.
+	 */
+	parent_span_id: string;
+	/**
+	 * @type array
+	 * @description The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
+	 */
+	references: SpantypesOtelSpanRefDTO[];
+	/**
+	 * @type object
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
+	 */
+	resource: SpantypesSpanDTOResource;
+	/**
+	 * @type string
+	 * @description HTTP or gRPC status code, for example 404.
+	 */
+	response_status_code: string;
+	/**
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
+	 */
+	scope?: SpantypesScopeDTO;
+	/**
+	 * @type string
+	 */
+	span_id: string;
+	/**
+	 * @type string
+	 */
+	status_code_string: string;
+	/**
+	 * @type string
+	 * @description Usually the error text.
+	 */
+	status_message: string;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Start time, in Unix milliseconds.
+	 */
+	time_unix: number;
+	/**
+	 * @type string
+	 */
+	trace_id: string;
+	/**
+	 * @type string
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
+	 */
+	trace_state?: string;
+}
+
+export interface SpantypesSpanTextMatchDTO {
+	/**
+	 * @type string
+	 * @description name, status_message, attributes.<name>, resource.<name> or events[<index>].
+	 */
+	field: string;
+	/**
+	 * @type string
+	 * @description About 40 characters on each side of the word.
+	 */
+	snippet: string;
+}
+
+export interface SpantypesSpanTreeStatsDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	childCount: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Ancestors marked as errors in an unbroken run up from the parent: how far an error spread.
+	 */
+	errorAncestorCount: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description 0 for a root.
+	 */
+	level: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Duration minus the time its children cover.
+	 */
+	ownTimeNano: number;
+	/**
+	 * @description Totals for the spans with this span's name and parent. Omitted when it has none.
+	 */
+	sameNameSiblings?: SpantypesSameNameSiblingStatsDTO;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Spans below this one, at any depth.
+	 */
+	subtreeSpanCount: number;
+}
+
+export enum SpantypesUnmarkedFailureKindDTO {
+	http_4xx = 'http_4xx',
+	http_5xx = 'http_5xx',
+	grpc_status = 'grpc_status',
+	exception_event = 'exception_event',
+}
+export interface SpantypesSpanItemDTO {
+	/**
+	 * @type array
+	 * @description Where the query's search() text was found, up to three places. Omitted when the query has no search().
+	 */
+	matches?: SpantypesSpanTextMatchDTO[];
+	span: SpantypesSpanDTO;
+	treeStats: SpantypesSpanTreeStatsDTO;
+	/**
+	 * @description Why the span is an unmarked failure. Omitted for other spans.
+	 */
+	unmarkedFailureKind?: SpantypesUnmarkedFailureKindDTO;
+}
+
+export interface SpantypesSpanListDTO {
+	/**
+	 * @type array
+	 */
+	items: SpantypesSpanItemDTO[];
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Matching spans across all pages.
+	 */
+	total: number;
+	/**
+	 * @type array
+	 * @description Why the result may be incomplete, for example an unknown query key or a selected field no returned span has.
+	 */
+	warnings?: string[];
+}
+
+export enum SpantypesSpanListViewDTO {
+	error_origins = 'error_origins',
+	unmarked_failures = 'unmarked_failures',
+	time_spent = 'time_spent',
+	ai_usage = 'ai_usage',
+	links = 'links',
+}
+export interface SpantypesTraceServiceStatsDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	errorSpanCount: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Sum of the own time of the service's spans.
+	 */
+	ownTimeNano: number;
+	/**
+	 * @type string
+	 */
+	serviceName: string;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 */
+	spanCount: number;
+}
+
+export interface SpantypesTraceHighlightsDTO {
+	/**
+	 * @description First page of the ai_usage view.
+	 */
+	aiUsage?: SpantypesSpanListDTO;
+	/**
+	 * @description First page of the error_origins view.
+	 */
+	errorOrigins?: SpantypesSpanListDTO;
+	/**
+	 * @description First page of the links view.
+	 */
+	links?: SpantypesSpanListDTO;
+	/**
+	 * @type array
+	 * @description Highest own time first.
+	 */
+	services: SpantypesTraceServiceStatsDTO[];
+	/**
+	 * @description First page of the time_spent view.
+	 */
+	timeSpent?: SpantypesSpanListDTO;
+	/**
+	 * @description First page of the unmarked_failures view.
+	 */
+	unmarkedFailures?: SpantypesSpanListDTO;
 }
 
 export interface SpantypesUpdatableSpanMapperDTO {
@@ -15515,7 +16025,7 @@ export type GetFieldsKeysParams = {
 	 */
 	signal?: TelemetrytypesSignalDTO;
 	/**
-	 * @description The data source within the signal. Use meter for Cost Meter metrics; empty means the default source.
+	 * @description The data source within the signal. Use audit for audit logs or meter for Cost Meter metrics; empty means the default source.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -15526,13 +16036,13 @@ export type GetFieldsKeysParams = {
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
+	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day lookback) and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
 	 */
 	startUnixMilli?: number;
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
+	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups, audit lookups (fixed 30 day lookback) and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
 	 */
 	endUnixMilli?: number;
 	/**
@@ -15574,7 +16084,7 @@ export type GetFieldsValuesParams = {
 	 */
 	signal?: TelemetrytypesSignalDTO;
 	/**
-	 * @description The data source within the signal. Use meter for Cost Meter metrics; empty means the default source.
+	 * @description The data source within the signal. Use audit for audit logs or meter for Cost Meter metrics; empty means the default source.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -15585,13 +16095,13 @@ export type GetFieldsValuesParams = {
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
+	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day lookback) and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
 	 */
 	startUnixMilli?: number;
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
+	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups, audit lookups (fixed 30 day lookback) and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
 	 */
 	endUnixMilli?: number;
 	/**
@@ -15619,7 +16129,7 @@ export type GetFieldsValuesParams = {
 	searchText?: string;
 	/**
 	 * @type string
-	 * @description The key whose values to return, such as service.name. A context prefix such as resource.service.name sets fieldContext when it is empty.
+	 * @description The key whose values to return, such as service.name. With fieldContext set, it is the stored name as is. Otherwise a context prefix such as resource.service.name sets the context and a type suffix such as service.name:string sets fieldDataType when that is empty; as in filter expressions, a prefixed name also matches a key stored under the full name, whose values come first: log.level returns values of a key named log.level, then of the log field level.
 	 */
 	name?: string;
 	/**
@@ -16091,6 +16601,197 @@ export type GetTraceAggregationsPathParameters = {
 };
 export type GetTraceAggregations200 = {
 	data: SpantypesGettableTraceAggregationsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type GetTraceHighlightsPathParameters = {
+	traceID: string;
+};
+export type GetTraceHighlightsParams = {
+	/**
+	 * @type array
+	 * @description The lists to return. Default: all.
+	 */
+	views?: SpantypesSpanListViewDTO[];
+	/**
+	 * @type integer
+	 * @description Spans in each list. Default: 10. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type GetTraceHighlights200 = {
+	data: SpantypesTraceHighlightsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListTraceSpansPathParameters = {
+	traceID: string;
+};
+export type ListTraceSpansParams = {
+	/**
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
+	 */
+	view?: SpantypesSpanListViewDTO;
+	/**
+	 * @type string
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
+	 */
+	query?: string;
+	/**
+	 * @type array
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
+	 */
+	selectFields?: string[];
+	/**
+	 * @type integer
+	 * @description Number of spans to skip. Default: 0.
+	 */
+	offset?: number;
+	/**
+	 * @type integer
+	 * @description Number of spans to return. Default: 50. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type ListTraceSpans200 = {
+	data: SpantypesSpanListDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type GetTraceSpanPathParameters = {
+	traceID: string;
+	spanID: string;
+};
+export type GetTraceSpan200 = {
+	data: SpantypesSpanDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListTraceSpanAncestorsPathParameters = {
+	traceID: string;
+	spanID: string;
+};
+export type ListTraceSpanAncestorsParams = {
+	/**
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
+	 */
+	view?: SpantypesSpanListViewDTO;
+	/**
+	 * @type string
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
+	 */
+	query?: string;
+	/**
+	 * @type array
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
+	 */
+	selectFields?: string[];
+	/**
+	 * @type integer
+	 * @description Number of spans to skip. Default: 0.
+	 */
+	offset?: number;
+	/**
+	 * @type integer
+	 * @description Number of spans to return. Default: 50. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type ListTraceSpanAncestors200 = {
+	data: SpantypesSpanListDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListTraceSpanChildrenPathParameters = {
+	traceID: string;
+	spanID: string;
+};
+export type ListTraceSpanChildrenParams = {
+	/**
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
+	 */
+	view?: SpantypesSpanListViewDTO;
+	/**
+	 * @type string
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
+	 */
+	query?: string;
+	/**
+	 * @type array
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
+	 */
+	selectFields?: string[];
+	/**
+	 * @type integer
+	 * @description Number of spans to skip. Default: 0.
+	 */
+	offset?: number;
+	/**
+	 * @type integer
+	 * @description Number of spans to return. Default: 50. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type ListTraceSpanChildren200 = {
+	data: SpantypesSpanListDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListTraceSpanDescendantsPathParameters = {
+	traceID: string;
+	spanID: string;
+};
+export type ListTraceSpanDescendantsParams = {
+	/**
+	 * @description Keeps only the spans of one kind, judged on the whole trace, by start time unless stated. error_origins: error spans with no failing child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response, a non-OK gRPC status or an exception event. time_spent: one span per same-name sibling group, by the group's own time. ai_usage: spans with gen_ai token or cost usage, with those attributes, by cost, else tokens. links: spans that link to other spans.
+	 */
+	view?: SpantypesSpanListViewDTO;
+	/**
+	 * @type string
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
+	 */
+	query?: string;
+	/**
+	 * @type array
+	 * @description Attributes or resource attributes to add to each span, for example http.route or resource.k8s.pod.name. Default: service.name only.
+	 */
+	selectFields?: string[];
+	/**
+	 * @type integer
+	 * @description Number of spans to skip. Default: 0.
+	 */
+	offset?: number;
+	/**
+	 * @type integer
+	 * @description Number of spans to return. Default: 50. Maximum: 1000.
+	 */
+	limit?: number;
+};
+
+export type ListTraceSpanDescendants200 = {
+	data: SpantypesSpanListDTO;
 	/**
 	 * @type string
 	 */
@@ -17129,7 +17830,7 @@ export type GetRuleHistoryFilterKeysParams = {
 	 */
 	signal?: TelemetrytypesSignalDTO;
 	/**
-	 * @description The data source within the signal. Use meter for Cost Meter metrics; empty means the default source.
+	 * @description The data source within the signal. Use audit for audit logs or meter for Cost Meter metrics; empty means the default source.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -17140,13 +17841,13 @@ export type GetRuleHistoryFilterKeysParams = {
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
+	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day lookback) and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
 	 */
 	startUnixMilli?: number;
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
+	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups, audit lookups (fixed 30 day lookback) and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
 	 */
 	endUnixMilli?: number;
 	/**
@@ -17191,7 +17892,7 @@ export type GetRuleHistoryFilterValuesParams = {
 	 */
 	signal?: TelemetrytypesSignalDTO;
 	/**
-	 * @description The data source within the signal. Use meter for Cost Meter metrics; empty means the default source.
+	 * @description The data source within the signal. Use audit for audit logs or meter for Cost Meter metrics; empty means the default source.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -17202,13 +17903,13 @@ export type GetRuleHistoryFilterValuesParams = {
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
+	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day lookback) and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
 	 */
 	startUnixMilli?: number;
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
+	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups, audit lookups (fixed 30 day lookback) and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
 	 */
 	endUnixMilli?: number;
 	/**
@@ -17236,7 +17937,7 @@ export type GetRuleHistoryFilterValuesParams = {
 	searchText?: string;
 	/**
 	 * @type string
-	 * @description The key whose values to return, such as service.name. A context prefix such as resource.service.name sets fieldContext when it is empty.
+	 * @description The key whose values to return, such as service.name. With fieldContext set, it is the stored name as is. Otherwise a context prefix such as resource.service.name sets the context and a type suffix such as service.name:string sets fieldDataType when that is empty; as in filter expressions, a prefixed name also matches a key stored under the full name, whose values come first: log.level returns values of a key named log.level, then of the log field level.
 	 */
 	name?: string;
 	/**
@@ -17398,7 +18099,7 @@ export type TestRule200 = {
 
 export type ListSavedViewsParams = {
 	/**
-	 * @description Returns only the views of this explorer page: traces, logs, metrics, meter or ai_observability. Defaults to every source.
+	 * @description Returns only the views of this explorer page: traces, logs, metrics, meter, ai_observability or audit. Defaults to every source.
 	 */
 	source?: SavedviewtypesSourceDTO;
 	/**

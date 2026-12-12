@@ -15,8 +15,8 @@
 	max-width: 54px;
 	min-width: 54px;
 	width: 54px;
-	border-right: 1px solid var(--l1-border);
-	background: var(--l2-background);
+	border-right: 1px solid var(--l2-border);
+	background: var(--surface-1);
 
 	padding-bottom: 48px;
 	transition:
@@ -158,15 +158,6 @@
 
 		.user-history-section {
 			display: none;
-		}
-
-		.dockBtn {
-			cursor: pointer;
-			background: none;
-			border: none;
-			padding: 0;
-			height: 16px;
-			width: 16px;
 		}
 	}
 
@@ -466,28 +457,11 @@
 				background: linear-gradient(
 					180deg,
 					transparent 0%,
-					var(--l2-background) 27.11%
+					var(--surface-1) 27.11%
 				);
 
 				&::-webkit-scrollbar {
 					width: 0.1rem;
-				}
-
-				.collapse-expand-handlers {
-					position: absolute;
-
-					top: -9px;
-					right: -9px;
-					cursor: pointer;
-
-					display: none;
-
-					transition: display 0.3s;
-
-					svg {
-						fill: var(--l2-foreground);
-						color: var(--l2-foreground);
-					}
 				}
 			}
 		}
@@ -563,11 +537,6 @@
 		}
 	}
 
-	// add sparkle animation to the ai assistant icon
-	.ai-assistant-icon {
-		color: var(--primary);
-	}
-
 	.nav-item-label {
 		display: none;
 	}
@@ -576,10 +545,6 @@
 	.nav-item-new,
 	.nav-item-early-access {
 		display: none;
-	}
-
-	.sidenav-early-access-tag {
-		border-radius: 12px;
 	}
 
 	&:not(.pinned) {
@@ -631,7 +596,7 @@
 		position: absolute;
 		height: 100%;
 		z-index: 10;
-		background: var(--l1-background);
+		box-shadow: var(--shadow-sidebar);
 
 		.brand-container {
 			padding: 8px 15px;
@@ -789,10 +754,6 @@
 			}
 		}
 
-		.collapse-expand-handlers {
-			display: block;
-		}
-
 		.nav-item-label {
 			display: block;
 		}
@@ -813,6 +774,7 @@
 		position: absolute;
 		height: 100%;
 		z-index: 10;
+		box-shadow: none;
 
 		.brand-container {
 			padding: 8px 15px;
@@ -961,10 +923,6 @@
 			.get-started-btn {
 				justify-content: flex-start;
 			}
-		}
-
-		.collapse-expand-handlers {
-			display: block;
 		}
 
 		.nav-item-label {
@@ -1066,15 +1024,6 @@
 		.ant-modal-body {
 			padding: 12px 16px 0px 16px;
 
-			.ant-typography {
-				color: var(--l1-foreground);
-				font-family: Inter;
-				font-size: 13px;
-				font-style: normal;
-				font-weight: 500;
-				line-height: 20px; /* 142.857% */
-			}
-
 			.update-name-input {
 				margin-top: 8px;
 				display: flex;
@@ -1126,28 +1075,6 @@
 						font-style: normal;
 						font-weight: 400;
 						line-height: 18px; /* 128.571% */
-					}
-				}
-			}
-
-			.ant-color-picker-trigger {
-				padding: 6px;
-				border-radius: 2px;
-				border: 1px solid var(--l1-border);
-				background: var(--l2-background);
-				width: 32px;
-				height: 32px;
-
-				.ant-color-picker-color-block {
-					border-radius: 50px;
-					width: 16px;
-					height: 16px;
-					flex-shrink: 0;
-
-					.ant-color-picker-color-block-inner {
-						display: flex;
-						justify-content: center;
-						align-items: center;
 					}
 				}
 			}

@@ -26,9 +26,6 @@
 		"incremental": true,
 		"tsBuildInfoFile": "./node_modules/.cache/ts/tsconfig.tsbuildinfo",
 		"paths": {
-			"@constants/*": [
-				"./src/container/OnboardingContainer/constants/*"
-			],
 			"@/*": [
 				"./src/*"
 			],
@@ -83,6 +80,7 @@
 		"./jest.config.ts",
 		"./jest.setup.ts",
 		"./vite.config.ts",
+		"./vite-plugins",
 		"./commitlint.config.ts"
 	]
 }

@@ -8,6 +8,7 @@ import {
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import { cloneDeep, isEqual, set, unset } from 'lodash-es';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 import {
 	IBuilderFormula,
 	IBuilderQuery,
@@ -21,12 +22,9 @@ import {
 
 // Asks "would saving the current panel change the persisted widget spec?".
 //
-// `adjustQueryForV5` is deliberately not reused here: in addition to stripping
-// the legacy v4 fields, it also resurrects them onto each metric
-// `aggregations[i]`. That migration step is correct on save but bleeds
-// asymmetrically across a comparator — the live query still carries the
-// legacy defaults from `initialQueryBuilderFormValuesMap` while a previously
-// saved widget had them stripped.
+// The legacy v4 fields are stripped from both sides: the live query still
+// carries the legacy defaults from `initialQueryBuilderFormValuesMap` while a
+// saved widget may lack them.
 const stripQueryDataForCompare = (
 	queryData: IBuilderQuery,
 ): Record<string, unknown> => {
@@ -102,13 +100,13 @@ export const getIsQueryModified = (
 /**
  * Formulas are carried across a panel-type switch whole, not rebuilt from
  * `panelTypeDataSourceFormValuesMap` the way `queryData` is, so a bucket axis has to be
- * dropped by hand. The request rejects one on any type but heatmap.
+ * dropped by hand. The request rejects one on any type that does not count buckets.
  */
-const withHeatmapBucketOptions = (
+const withBucketOptions = (
 	formulas: IBuilderFormula[],
 	newPanelType: keyof PartialPanelTypes,
 ): IBuilderFormula[] => {
-	if (newPanelType === PANEL_TYPES.HEATMAP) {
+	if (isBucketPanelType(newPanelType)) {
 		return formulas;
 	}
 
@@ -173,9 +171,11 @@ export function rebuildBuilderForPanelType(
 
 			return tempQuery;
 		}),
-		queryFormulas: withHeatmapBucketOptions(builder.queryFormulas, newPanelType),
+		queryFormulas: withBucketOptions(builder.queryFormulas, newPanelType),
 		queryTraceOperator:
-			newPanelType === PANEL_TYPES.LIST || newPanelType === PANEL_TYPES.SCATTER
+			newPanelType === PANEL_TYPES.LIST ||
+			newPanelType === PANEL_TYPES.SCATTER ||
+			isBucketPanelType(newPanelType)
 				? []
 				: builder.queryTraceOperator,
 	};

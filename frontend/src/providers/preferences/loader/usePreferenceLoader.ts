@@ -3,10 +3,14 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ensureAiRequiredColumns } from 'container/LLMObservability/Explorer/constants';
-import { ensureLogsRequiredColumns } from 'container/OptionsMenu/constants';
+import {
+	ensureAuditLogsRequiredColumns,
+	ensureLogsRequiredColumns,
+} from 'container/OptionsMenu/constants';
 import { has } from 'lodash-es';
 
 import getAiObservabilityLoaderConfig from '../configs/aiObservabilityLoaderConfig';
+import auditLogsLoaderConfig from '../configs/auditLogsLoaderConfig';
 import logsLoaderConfig from '../configs/logsLoaderConfig';
 import tracesLoaderConfig from '../configs/tracesLoaderConfig';
 import { FormattingOptions, Preferences, PreferenceSourcePage } from '../types';
@@ -62,6 +66,17 @@ function logsPreferencesLoader(): {
 	return { ...result, columns: ensureLogsRequiredColumns(result.columns) };
 }
 
+function auditLogsPreferencesLoader(): {
+	columns: TelemetryFieldKey[];
+	formatting: FormattingOptions;
+} {
+	const result = preferencesLoader<{
+		columns: TelemetryFieldKey[];
+		formatting: FormattingOptions;
+	}>(auditLogsLoaderConfig);
+	return { ...result, columns: ensureAuditLogsRequiredColumns(result.columns) };
+}
+
 function tracesPreferencesLoader(): {
 	columns: TelemetryFieldKey[];
 } {
@@ -90,6 +105,7 @@ const PREFERENCE_LOADERS: Record<
 	[SavedviewtypesSourceDTO.logs]: logsPreferencesLoader,
 	[SavedviewtypesSourceDTO.traces]: tracesPreferencesLoader,
 	[SavedviewtypesSourceDTO.ai_observability]: aiObservabilityPreferencesLoader,
+	[SavedviewtypesSourceDTO.audit]: auditLogsPreferencesLoader,
 };
 
 export function usePreferenceLoader({

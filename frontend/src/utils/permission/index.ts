@@ -2,14 +2,11 @@ import ROUTES from 'constants/routes';
 import { ROLES } from 'types/roles';
 
 export type ComponentTypes =
-	| 'current_org_settings'
 	| 'create_new_dashboards'
 	| 'import_dashboard'
 	| 'export_dashboard'
-	| 'add_new_alert'
 	| 'add_new_channel'
 	| 'set_retention_period'
-	| 'action'
 	| 'save_layout'
 	| 'edit_dashboard'
 	| 'delete_widget'
@@ -25,17 +22,14 @@ export type ComponentTypes =
 /**
  * @deprecated Before adding a new value here, check if what you want to add permission is supported by authz.
  * If so, read AuthZ Guidelines on how to add permission check via AuthZ.
- * If not, you can keep adding to this record.
+ * If not, register the resource in authz first; never add new entries here.
  */
 export const componentPermission: Record<ComponentTypes, ROLES[]> = {
-	current_org_settings: ['ADMIN'],
 	create_new_dashboards: ['ADMIN', 'EDITOR'],
 	import_dashboard: ['ADMIN', 'EDITOR'],
 	export_dashboard: ['ADMIN', 'EDITOR', 'VIEWER'],
-	add_new_alert: ['ADMIN', 'EDITOR'],
 	add_new_channel: ['ADMIN'],
 	set_retention_period: ['ADMIN'],
-	action: ['ADMIN', 'EDITOR'],
 	save_layout: ['ADMIN', 'EDITOR', 'AUTHOR'],
 	edit_dashboard: ['ADMIN', 'EDITOR', 'AUTHOR'],
 	delete_widget: ['ADMIN', 'EDITOR', 'AUTHOR'],
@@ -137,12 +131,14 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
 	AI_ASSISTANT: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_ASSISTANT_ICON_PREVIEW: ['ADMIN', 'EDITOR', 'VIEWER'],
 	MCP_SERVER: ['ADMIN', 'EDITOR', 'VIEWER'],
+	AI_CONNECTORS: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_ASSISTANT_BASE: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_ATTRIBUTE_MAPPING: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_BASE: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_OVERVIEW: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_EXPLORER: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_CONFIGURATION: ['ADMIN', 'EDITOR', 'VIEWER'],
+	AUDIT_LOGS: ['ADMIN'],
 };
 
 /**
@@ -153,12 +149,17 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
  * This prevents us from adding `ANONYMOUS` on the `routePermission`
  */
 export const routeWithInitialAuthZSupport = {
+	LIST_ALL_ALERT: true,
+	ALERTS_NEW: true,
+	ALERT_OVERVIEW: true,
+	ALERT_HISTORY: true,
 	CHANNELS_NEW: true,
 	CHANNELS_EDIT: true,
 	ALL_DASHBOARD: true,
 	DASHBOARD: true,
 	DASHBOARD_PANEL_EDITOR: true,
 	MY_SETTINGS: true,
+	ORG_SETTINGS: true,
 	SETTINGS: true,
 	TRACES_EXPLORER: true,
 	TRACE_DETAIL: true,
@@ -179,4 +180,5 @@ export const routeWithInitialAuthZSupport = {
 	WORKSPACE_SUSPENDED: true,
 	WORKSPACE_ACCESS_RESTRICTED: true,
 	BILLING: true,
+	AUDIT_LOGS: true,
 } as const satisfies Partial<Record<keyof typeof ROUTES, true>>;

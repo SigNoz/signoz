@@ -3,6 +3,7 @@ import { changelog } from 'components/ChangelogModal/stories/__story_mockdata__/
 import ROUTES from 'constants/routes';
 
 import type { GlobalMockArgs } from '../globals';
+import { waitForChangelog } from './__story_mockdata__/appLayout.play';
 
 /** A page with a heading and nothing else, so the shell is what the story shows. */
 function PlaceholderPage(): JSX.Element {
@@ -39,6 +40,21 @@ export const CollapsedSideNav: Story = {
 	args: { sidenav: 'collapsed' },
 };
 
+/** An enterprise self-hosted install: the side nav shows the Audit Logs entry. */
+export const EnterpriseSelfHosted: Story = {
+	args: { license: 'enterprise' },
+};
+
+/** An open-source install: the side nav has no Audit Logs entry. */
+export const Community: Story = {
+	args: { license: 'community' },
+};
+
+/** A cloud editor: the side nav shows the Audit Logs entry. */
+export const Editor: Story = {
+	args: { access: 'editor' },
+};
+
 /** The trial banner above the shell. */
 export const TrialBanner: Story = {
 	args: { banner: 'trial-expiry' },
@@ -53,4 +69,5 @@ export const Changelog: Story = {
 			appContext: { changelog, showChangelogModal: true },
 		},
 	},
+	play: waitForChangelog,
 };

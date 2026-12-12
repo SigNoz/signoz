@@ -26,6 +26,7 @@ import routes, {
 	oldNewRoutesMapping,
 	oldRoutes,
 	ROUTES_NOT_TO_BE_OVERRIDEN,
+	ROUTES_REQUIRING_AI_ASSISTANT,
 	SUPPORT_ROUTE,
 } from './routes';
 import { useAuthZ } from '@/lib/authz/hooks/useAuthZ/useAuthZ';
@@ -138,11 +139,10 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 		return <>{children}</>;
 	}
 
-	if (
-		(pathname === ROUTES.AI_ASSISTANT_BASE ||
-			pathname.startsWith('/ai-assistant/')) &&
-		!isAIAssistantEnabled
-	) {
+	const requiresAIAssistant = ROUTES_REQUIRING_AI_ASSISTANT.some(
+		(route) => matchRoute(pathname, route) !== null,
+	);
+	if (requiresAIAssistant && !isAIAssistantEnabled) {
 		return <Redirect to={ROUTES.HOME} />;
 	}
 
@@ -175,8 +175,8 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 			pathname === ROUTES.SETTINGS ||
 			pathname === ROUTES.BILLING ||
 			pathname === ROUTES.MEMBERS_SETTINGS ||
-			(isAdmin &&
-				(pathname === ROUTES.ORG_SETTINGS || pathname === ROUTES.MY_SETTINGS));
+			pathname === ROUTES.ORG_SETTINGS ||
+			(isAdmin && pathname === ROUTES.MY_SETTINGS);
 
 		if (
 			pathname !== ROUTES.WORKSPACE_LOCKED &&

@@ -29,14 +29,14 @@ const pageStory = storyMocks(alertRulesMocks, { layout: 'app' });
 /**
  * The rule list tab: the views rail beside every rule with its severity, state
  * and channels, filtered server-side by a DSL query, a state set and the table
- * sort, which org-shared saved views capture and restore. Creating and editing
- * follow the legacy editor role.
+ * sort, which org-shared saved views capture and restore. Gated on authz
+ * permissions for alert rules.
  *
  * Route: `/alerts?tab=AlertRules`.
  */
 const meta = {
-	title: 'Pages/Alerts/Rules',
-	tags: ['role-gated', 'play'],
+	title: 'Pages/Alerts/Rules/Overview',
+	tags: ['authz', 'play'],
 	component: AlertList,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
@@ -48,7 +48,7 @@ type Story = StoryObj<AlertRulesArgs>;
 
 /**
  * Every alert rule the org has configured, with the state each one evaluated to
- * on its last run and the thresholds it fires at.
+ * on its last run and the thresholds it fires at, firing rules first.
  */
 export const Default: Story = {};
 
@@ -81,6 +81,27 @@ export const InvalidQuery: Story = {
  */
 export const QuerySuggestions: Story = {
 	play: openQuerySuggestions,
+};
+
+/** The Enabled view: every rule that is not disabled, whatever it evaluated to. */
+export const EnabledView: Story = {
+	args: { view: 'enabled' },
+};
+
+/**
+ * Recently viewed: the rules this browser opened from the list, in the order they
+ * were opened, whatever the sort.
+ */
+export const RecentlyViewed: Story = {
+	args: { view: 'recent' },
+};
+
+/**
+ * Recently viewed before any rule was opened: the search stays, and the view says
+ * how it fills instead of offering the first-rule page.
+ */
+export const NoRecentlyViewed: Story = {
+	args: { view: 'recent', recentRules: 0 },
 };
 
 /** A workspace with no saved view yet, where the rail says how to make one. */
@@ -157,8 +178,8 @@ export const Paginated: Story = {
 };
 
 /**
- * A viewer: the row actions and the New Alert button are gone, so the tab is
- * read-only.
+ * A viewer, who may list and read rules but not change them: New Alert is
+ * locked, and a row's actions are locked in its menu.
  */
 export const Viewer: Story = {
 	args: { access: 'viewer' },
@@ -180,7 +201,7 @@ export const ColumnPicker: Story = {
 	play: openColumnPicker,
 };
 
-/** The State dropdown, open with a state picked. */
+/** The Status dropdown, open with a status picked. */
 export const StateFilterOpen: Story = {
 	play: openStatesFilter,
 };

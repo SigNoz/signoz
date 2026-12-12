@@ -1,15 +1,21 @@
 import {
+	BellDot,
 	Bot,
+	Building,
+	CalendarClock,
 	Cable,
 	ChartLine,
 	DraftingCompass,
 	FileKey,
+	FileLock,
 	Gauge,
 	Grid3X3,
 	Key,
 	ListFilter,
+	LogIn,
 	Logs,
 	Receipt,
+	Route,
 	Shield,
 	TowerControl,
 } from '@signozhq/icons';
@@ -114,6 +120,41 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 			'Type notification channel ID, separate multiple with comma or space',
 		docsAnchor: 'notification-channel',
 	},
+	'planned-maintenance': {
+		label: 'Planned Downtime',
+		description: 'Schedules that silence alert rules during maintenance windows.',
+		icon: CalendarClock,
+		selectorPlaceholder:
+			'Type planned downtime ID, separate multiple with comma or space',
+		docsAnchor: 'planned-maintenance',
+	},
+	rule: {
+		label: 'Alert Rules',
+		description:
+			'Alert rules, the conditions they evaluate and the channels they notify.',
+		icon: BellDot,
+		selectorPlaceholder:
+			'Type alert rule ID, separate multiple with comma or space',
+		docsAnchor: 'rule',
+	},
+	'route-policy': {
+		label: 'Routing Policies',
+		description:
+			'Policies that send alerts matching an expression to notification channels.',
+		icon: Route,
+		selectorPlaceholder:
+			'Type routing policy ID, separate multiple with comma or space',
+		docsAnchor: 'route-policy',
+	},
+	'audit-logs': {
+		label: 'Audit Logs',
+		description: 'Audit log events recorded across the workspace.',
+		icon: FileLock,
+		selectorPlaceholder:
+			'Enter selector as <query-type>/<key>/<value> or <query-type>/* or use wizard...',
+		docsAnchor: 'audit-logs',
+		selectorType: 'telemetryBuilder',
+	},
 	logs: {
 		label: 'Logs',
 		description: 'Log data collected across the workspace.',
@@ -164,6 +205,37 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		selectorPlaceholder:
 			'Type password ID, separate multiple with comma or space',
 		docsAnchor: 'factor-password',
+	},
+	'ingestion-key': {
+		label: 'Ingestion Keys',
+		description: 'Keys used to send telemetry to the workspace.',
+		icon: Key,
+		selectorPlaceholder:
+			'Type ingestion key ID, separate multiple with comma or space',
+		docsAnchor: 'ingestion-key',
+	},
+	'ingestion-limit': {
+		label: 'Ingestion Limits',
+		description: 'Daily and per-second limits set on ingestion keys.',
+		icon: Gauge,
+		selectorPlaceholder:
+			'Type ingestion limit ID, separate multiple with comma or space',
+		docsAnchor: 'ingestion-limit',
+	},
+	'auth-domain': {
+		label: 'Auth Domains',
+		description: 'SSO domains and the roles they grant at sign-in.',
+		icon: LogIn,
+		selectorPlaceholder:
+			'Type auth domain ID, separate multiple with comma or space',
+		docsAnchor: 'auth-domain',
+	},
+	organization: {
+		label: 'Organization',
+		description: 'The workspace organization and its display name.',
+		icon: Building,
+		selectorPlaceholder: 'Type * to cover the workspace organization',
+		docsAnchor: 'organization',
 	},
 };
 
