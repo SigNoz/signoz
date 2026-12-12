@@ -31,7 +31,11 @@ func (migration *v1000) Register(migrations *migrate.Migrations) error {
 	return migrations.Register(migration.Up, migration.Down)
 }
 
-func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
+func (migration *v1000) Up(ctx context.Context, db *bun.DB) (retErr error) {
+	if err := migration.validateMigrationHistory(ctx, db); err != nil {
+		return err
+	}
+
 	tables := []*sqlschema.Table{
 		{
 			Name: "organizations",
@@ -1156,13 +1160,10 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 		return err
 	}
 
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-
 	defer func() {
-		_ = tx.Rollback()
+		if err := migration.sqlschema.ToggleFKEnforcement(ctx, db, true); err != nil {
+			retErr = errors.Join(retErr, err)
+		}
 	}()
 
 	tableSQLs := [][]byte{}
@@ -1182,6 +1183,16 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 		tableSQLs = append(tableSQLs, migration.sqlschema.Operator().AlterTable(existingTable, existingUniqueConstraints, table)...)
 	}
 
+	// Schema inspection uses the store's connection pool, so begin only after it has finished.
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		_ = tx.Rollback()
+	}()
+
 	// First, create/alter all tables. This is to ensure that the indices are created/altered after the tables are created/altered.
 	for _, sql := range tableSQLs {
 		if _, err := tx.ExecContext(ctx, string(sql)); err != nil {
@@ -1189,14 +1200,9 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 		}
 	}
 
-	// GetIndices reads outside this transaction, so the table changes are committed before the
+	// GetIndices reads outside the index transaction, so the table changes are committed before the
 	// indices are read: on SQLite, altering a table can recreate it and drop its standalone indices.
 	if err := tx.Commit(); err != nil {
-		return err
-	}
-
-	tx, err = db.BeginTx(ctx, nil)
-	if err != nil {
 		return err
 	}
 
@@ -1212,6 +1218,11 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 		}
 
 		existingIndices = append(existingIndices, indices...)
+	}
+
+	tx, err = db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
 	}
 
 	indexSQLs := migration.sqlschema.Operator().DiffIndices(existingIndices, indices)
@@ -1230,11 +1241,30 @@ func (migration *v1000) Up(ctx context.Context, db *bun.DB) error {
 		return err
 	}
 
-	if err := migration.sqlschema.ToggleFKEnforcement(ctx, db, true); err != nil {
+	return nil
+}
+
+func (migration *v1000) validateMigrationHistory(ctx context.Context, db *bun.DB) error {
+	var names []string
+	if err := db.NewRaw("SELECT name FROM migration").Scan(ctx, &names); err != nil {
 		return err
 	}
 
-	return nil
+	if len(names) == 0 {
+		return nil
+	}
+
+	for _, name := range names {
+		if name == "152" {
+			return nil
+		}
+	}
+
+	return errors.New(
+		errors.TypeUnsupported,
+		errors.CodeUnsupported,
+		"cannot run migration 1000 before migration 152; upgrade through a release containing legacy migrations 000-152 before upgrading to this version",
+	)
 }
 
 func (migration *v1000) Down(ctx context.Context, db *bun.DB) error {

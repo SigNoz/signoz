@@ -2,14 +2,18 @@ package s1000sqlmigration
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
 	"github.com/SigNoz/signoz/pkg/sqlmigration"
 	"github.com/SigNoz/signoz/pkg/sqlschema"
+	"github.com/SigNoz/signoz/pkg/sqlschema/sqlitesqlschema"
 	"github.com/SigNoz/signoz/pkg/sqlschema/sqlschematest"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
+	"github.com/SigNoz/signoz/pkg/sqlstore/sqlitesqlstore"
 	"github.com/SigNoz/signoz/pkg/sqlstore/sqlstoretest"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -26,6 +30,7 @@ func TestV1000Migration(t *testing.T) {
 		indices           map[string]sqlschema.Index
 		expectedTableSQLs []string
 		expectedIndexSQLs []string
+		migrationHistory  []string
 	}{
 		{
 			name:              "StartWithEmptyDatabaseOnSQLite",
@@ -137,8 +142,9 @@ func TestV1000Migration(t *testing.T) {
 			},
 		},
 		{
-			name:              "StartWithEmptyDatabaseOnPostgres",
+			name:              "StartWithMigration152HistoryOnPostgres",
 			provider:          "postgres",
+			migrationHistory:  []string{"152"},
 			tables:            map[string]*sqlschema.Table{},
 			uniqueConstraints: map[string][]*sqlschema.UniqueConstraint{},
 			indices:           map[string]sqlschema.Index{},
@@ -254,6 +260,12 @@ func TestV1000Migration(t *testing.T) {
 			migration, err := NewV1000Factory(sqlstore, sqlschema).New(context.Background(), providerSettings, sqlmigration.Config{})
 			require.NoError(t, err)
 
+			migrationHistoryRows := sqlstore.Mock().NewRows([]string{"name"})
+			for _, name := range testCase.migrationHistory {
+				migrationHistoryRows.AddRow(name)
+			}
+			sqlstore.Mock().ExpectQuery("SELECT name FROM migration").WillReturnRows(migrationHistoryRows)
+
 			sqlstore.Mock().ExpectBegin()
 			for _, expectedSQL := range testCase.expectedTableSQLs {
 				sqlstore.Mock().ExpectExec(expectedSQL).WillReturnResult(sqlmock.NewResult(1, 1))
@@ -271,4 +283,110 @@ func TestV1000Migration(t *testing.T) {
 			assert.NoError(t, sqlstore.Mock().ExpectationsWereMet())
 		})
 	}
+}
+
+func TestV1000MigrationSQLiteHistoryAndSingleConnection(t *testing.T) {
+	testCases := []struct {
+		name             string
+		migrationHistory []string
+		expectedError    string
+	}{
+		{
+			name: "EmptyHistory",
+		},
+		{
+			name:             "Migration152History",
+			migrationHistory: []string{"000", "152"},
+		},
+		{
+			name:             "Pre152History",
+			migrationHistory: []string{"000", "108"},
+			expectedError:    "cannot run migration 1000 before migration 152; upgrade through a release containing legacy migrations 000-152 before upgrading to this version",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			migration, store := newSQLiteV1000(t, 1, testCase.migrationHistory...)
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
+			err := migration.Up(ctx, store.BunDB())
+			if testCase.expectedError == "" {
+				assert.NoError(t, err)
+			} else {
+				assert.ErrorContains(t, err, testCase.expectedError)
+			}
+
+			var applicationTables int
+			require.NoError(t, store.BunDB().NewRaw("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name != 'migration' AND name NOT LIKE 'sqlite_%'").Scan(context.Background(), &applicationTables))
+			if testCase.expectedError == "" {
+				assert.Positive(t, applicationTables)
+			} else {
+				assert.Zero(t, applicationTables, "rejected migration must not create application tables")
+			}
+			assertSQLiteForeignKeysEnabled(t, store)
+		})
+	}
+}
+
+func TestV1000MigrationSQLiteRestoresForeignKeysOnError(t *testing.T) {
+	migration, store := newSQLiteV1000(t, 1)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	_, err := store.BunDB().ExecContext(ctx, "CREATE TABLE organizations (id TEXT PRIMARY KEY)")
+	require.NoError(t, err)
+	_, err = store.BunDB().ExecContext(ctx, "CREATE TABLE organizations__temp (unexpected TEXT)")
+	require.NoError(t, err)
+
+	err = migration.Up(ctx, store.BunDB())
+	assert.Error(t, err)
+	assert.ErrorContains(t, err, "organizations__temp")
+	assertSQLiteForeignKeysEnabled(t, store)
+}
+
+func newSQLiteV1000(t *testing.T, maxOpenConns int, migrationHistory ...string) (sqlmigration.SQLMigration, sqlstore.SQLStore) {
+	t.Helper()
+
+	ctx := context.Background()
+	providerSettings := instrumentationtest.New().ToProviderSettings()
+	store, err := sqlitesqlstore.New(ctx, providerSettings, sqlstore.Config{
+		Provider: "sqlite",
+		Connection: sqlstore.ConnectionConfig{
+			MaxOpenConns: maxOpenConns,
+		},
+		Sqlite: sqlstore.SqliteConfig{
+			Path:            filepath.Join(t.TempDir(), "signoz.db"),
+			Mode:            "wal",
+			BusyTimeout:     10 * time.Second,
+			TransactionMode: "immediate",
+		},
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		assert.NoError(t, store.SQLDB().Close())
+	})
+
+	_, err = store.BunDB().ExecContext(ctx, "CREATE TABLE migration (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, group_id BIGINT NOT NULL, migrated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+	require.NoError(t, err)
+	for i, name := range migrationHistory {
+		_, err = store.BunDB().ExecContext(ctx, "INSERT INTO migration (name, group_id) VALUES (?, ?)", name, i+1)
+		require.NoError(t, err)
+	}
+
+	schema, err := sqlitesqlschema.New(ctx, providerSettings, sqlschema.Config{}, store)
+	require.NoError(t, err)
+	migration, err := NewV1000Factory(store, schema).New(ctx, providerSettings, sqlmigration.Config{})
+	require.NoError(t, err)
+
+	return migration, store
+}
+
+func assertSQLiteForeignKeysEnabled(t *testing.T, store sqlstore.SQLStore) {
+	t.Helper()
+
+	var enabled bool
+	require.NoError(t, store.BunDB().NewRaw("PRAGMA foreign_keys").Scan(context.Background(), &enabled))
+	assert.True(t, enabled)
 }
