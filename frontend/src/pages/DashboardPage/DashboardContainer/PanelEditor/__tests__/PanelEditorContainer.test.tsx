@@ -1,7 +1,9 @@
 import { render } from '@testing-library/react';
 import { screen, userEvent, waitFor } from 'tests/test-utils';
 import { toast } from '@signozhq/ui/toast';
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { getSupportedSignals } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
@@ -427,5 +429,29 @@ describe('PanelEditorContainer composition', () => {
 	it('omits the list-columns editor for non-list panels', () => {
 		setup(makePanel('signoz/TimeSeriesPanel'));
 		expect(screen.queryByTestId('list-columns')).not.toBeInTheDocument();
+	});
+
+	it('adds the panel being edited to the assistant page with the unsaved flag the header shows', () => {
+		setup(makePanel('signoz/TimeSeriesPanel'), undefined, { isSpecDirty: true });
+
+		expect(mockHeaderProps).toHaveBeenCalledWith(
+			expect.objectContaining({ isDirty: true }),
+		);
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.dashboardpaneleditor,
+				activeViewPath: [],
+			})?.activePaths?.[0].nodes[0],
+		).toStrictEqual({
+			target: {
+				kind: 'dashboard_panel',
+				resourceId: 'panel-1',
+				resourceName: 'CPU',
+			},
+			state: {
+				editor: { mode: 'edit', dirty: true },
+				dataViews: [{ key: 'panel_preview', shape: 'timeseries', focused: true }],
+			},
+		});
 	});
 });

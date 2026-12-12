@@ -32,6 +32,7 @@ interface UseActiveViewArgs {
 
 export interface UseActiveViewResult {
 	activeViewId: string;
+	activeView: SavedListView<DashboardViewFilter> | undefined;
 	builtinViews: readonly BuiltinListView[];
 	customViews: SavedListView<DashboardViewFilter>[];
 	customViewsLoading: boolean;
@@ -93,6 +94,7 @@ export function useActiveView({
 
 	return {
 		activeViewId: views.activeViewId,
+		activeView: views.activeView,
 		builtinViews: BUILTIN_VIEWS,
 		customViews: views.customViews,
 		customViewsLoading: api.isLoading,
