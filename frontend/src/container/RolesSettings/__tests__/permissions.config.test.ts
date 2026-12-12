@@ -42,3 +42,17 @@ describe('audit-logs permissions in the roles editor', () => {
 		expect([...getResourceVerbs('audit-logs')]).toStrictEqual(['read']);
 	});
 });
+
+describe('deployment-host permissions in the roles editor', () => {
+	it('lists deployment-host as Workspace URLs', () => {
+		expect(RESOURCE_ORDER).toContain('deployment-host');
+		expect(getResourcePanel('deployment-host').label).toBe('Workspace URLs');
+	});
+
+	it('offers only list and update for deployment-host', () => {
+		expect([...getResourceVerbs('deployment-host')].sort()).toStrictEqual([
+			'list',
+			'update',
+		]);
+	});
+});
