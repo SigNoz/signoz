@@ -41,13 +41,17 @@ const findDenialFor = async (
 const submitNewSubdomain = async (
 	canvasElement: HTMLElement,
 ): Promise<void> => {
-	await userEvent.click(
-		await within(canvasElement).findByRole(
-			'button',
-			{ name: /edit workspace link/i },
-			untilLoaded,
-		),
+	const edit = await within(canvasElement).findByTestId(
+		'custom-domain-edit-button',
+		undefined,
+		untilLoaded,
 	);
+	// The button's own update check is still pending when it first renders.
+	await waitFor(
+		() => expect(edit).toHaveAttribute('aria-disabled', 'false'),
+		untilLoaded,
+	);
+	await userEvent.click(edit);
 	const input = await screen.findByRole('textbox');
 	await userEvent.clear(input);
 	await userEvent.type(input, 'watchers');
