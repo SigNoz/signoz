@@ -6,10 +6,10 @@ import {
 	type TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import {
+	defaultAuditLogsSelectedColumns,
 	defaultLogsSelectedColumns,
 	defaultTraceSelectedColumns,
 } from 'container/OptionsMenu/constants';
-import { AUDIT_FIELD_KEYS } from 'pages/AuditLogs/constants';
 
 import { sanitizeSelectFields } from '../../ListColumnsEditor/selectFields';
 import {
@@ -26,7 +26,7 @@ const expectedTraces = sanitizeSelectFields(
 	defaultTraceSelectedColumns as TelemetrytypesTelemetryFieldKeyDTO[],
 );
 const expectedAudit = sanitizeSelectFields(
-	AUDIT_FIELD_KEYS as TelemetrytypesTelemetryFieldKeyDTO[],
+	defaultAuditLogsSelectedColumns as TelemetrytypesTelemetryFieldKeyDTO[],
 );
 
 function makeSpec(

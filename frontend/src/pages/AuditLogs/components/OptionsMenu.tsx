@@ -1,8 +1,12 @@
-import { useMemo } from 'react';
+import { useState } from 'react';
+import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import FieldsSelector from 'components/FieldsSelector';
 import LogsFormatOptionsMenu from 'components/LogsFormatOptionsMenu/LogsFormatOptionsMenu';
-import { OptionsMenuConfig } from 'container/OptionsMenu/types';
+import { AUDIT_LOGS_REQUIRED_COLUMNS } from 'container/OptionsMenu/constants';
+import useOptionsMenu from 'container/OptionsMenu/useOptionsMenu';
+import { DataSource } from 'types/common/queryBuilder';
 
-import { useAuditLogsOptionsStore } from '../store/useAuditLogsOptionsStore';
+import { AUDIT_FIELD_KEYS_CONFIG } from '../constants';
 
 const FORMAT_ITEMS = [
 	{ key: 'raw', label: 'Raw' },
@@ -11,33 +15,30 @@ const FORMAT_ITEMS = [
 ];
 
 export function OptionsMenu(): JSX.Element {
-	const fontSize = useAuditLogsOptionsStore((state) => state.fontSize);
-	const setFontSize = useAuditLogsOptionsStore((state) => state.setFontSize);
-	const format = useAuditLogsOptionsStore((state) => state.format);
-	const setFormat = useAuditLogsOptionsStore((state) => state.setFormat);
-	const maxLines = useAuditLogsOptionsStore((state) => state.maxLines);
-	const setMaxLines = useAuditLogsOptionsStore((state) => state.setMaxLines);
-
-	const config: OptionsMenuConfig = useMemo(
-		() => ({
-			fontSize: { value: fontSize, onChange: setFontSize },
-			format: {
-				value: format,
-				onChange: setFormat,
-			},
-			maxLines: {
-				value: maxLines,
-				onChange: (value): void => setMaxLines(Number(value)),
-			},
-		}),
-		[fontSize, setFontSize, format, setFormat, maxLines, setMaxLines],
-	);
+	const [isFieldsSelectorOpen, setIsFieldsSelectorOpen] = useState(false);
+	const { options, config } = useOptionsMenu({
+		sourcePage: SavedviewtypesSourceDTO.audit,
+	});
 
 	return (
-		<LogsFormatOptionsMenu
-			items={FORMAT_ITEMS}
-			selectedOptionFormat={format}
-			config={config}
-		/>
+		<>
+			<LogsFormatOptionsMenu
+				items={FORMAT_ITEMS}
+				selectedOptionFormat={options.format}
+				config={config}
+				onOpenColumns={(): void => setIsFieldsSelectorOpen(true)}
+			/>
+			<FieldsSelector
+				isOpen={isFieldsSelectorOpen}
+				title="Edit columns"
+				fields={config.fieldsSelector.value}
+				onFieldsChange={config.fieldsSelector.onFieldsChange}
+				onClose={(): void => setIsFieldsSelectorOpen(false)}
+				signal={DataSource.LOGS}
+				requiredFields={AUDIT_LOGS_REQUIRED_COLUMNS}
+				fieldKeysConfig={AUDIT_FIELD_KEYS_CONFIG}
+				allowCustomFields
+			/>
+		</>
 	);
 }

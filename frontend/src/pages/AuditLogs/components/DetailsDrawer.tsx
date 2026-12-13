@@ -6,17 +6,17 @@ import LogStateIndicator from 'components/Logs/LogStateIndicator/LogStateIndicat
 import { FontSize } from 'container/OptionsMenu/types';
 import { DataViewer } from 'periscope/components/DataViewer';
 import { getBodyMessage } from 'lib/logs/logBody';
+import { useIsBodyJsonEnabled } from 'hooks/logs/useIsBodyJsonEnabled';
 
 import { DATE_TIME_FORMATS } from '@/constants/dateTimeFormats';
 import { useTimezone } from '@/providers/Timezone';
 
 import { AuditLog } from '../types';
+import { AUDIT_FIELD } from '../constants';
 import {
+	getAuditFieldDisplay,
+	getColumnHeader,
 	getOutcome,
-	getPrincipalEmail,
-	getResourceId,
-	getResourceName,
-	getVerb,
 	isServiceAccount,
 } from '../utils';
 
@@ -45,6 +45,7 @@ export const DetailsDrawer = ({
 	onScrollToLog: (logId: string) => void;
 }): JSX.Element => {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
+	const isBodyJsonEnabled = useIsBodyJsonEnabled();
 
 	const { goToPrev, goToNext, isPrevDisabled, isNextDisabled } =
 		useLogNavigation<AuditLog>({
@@ -101,16 +102,23 @@ export const DetailsDrawer = ({
 						/>
 						<span className={styles.logText}>{getBodyMessage(activeLog.body)}</span>
 					</div>
-					<DetailsField label="Principal" testId="audit-log-detail-principal">
+					<DetailsField
+						label={getColumnHeader(AUDIT_FIELD.PRINCIPAL_EMAIL)}
+						testId="audit-log-detail-principal"
+					>
 						<Typography
 							variant="paragraph"
 							size="base"
 							weight="regular"
-							color="primary"
+							color="secondary"
 							as="span"
 							textOverflow="wrap"
 						>
-							{getPrincipalEmail(activeLog)}
+							{getAuditFieldDisplay(
+								activeLog,
+								AUDIT_FIELD.PRINCIPAL_EMAIL,
+								isBodyJsonEnabled,
+							)}
 						</Typography>
 						{isServiceAccount(activeLog) && (
 							<Badge variant="outlined" color="info" textTransform="none">
@@ -118,22 +126,46 @@ export const DetailsDrawer = ({
 							</Badge>
 						)}
 					</DetailsField>
-					<DetailsField label="Outcome" testId="audit-log-detail-outcome">
+					<DetailsField
+						label={getColumnHeader(AUDIT_FIELD.OUTCOME)}
+						testId="audit-log-detail-outcome"
+					>
 						<OutcomeCell outcome={getOutcome(activeLog)} />
 					</DetailsField>
-					<DetailsField label="Event" testId="audit-log-detail-event">
-						<span className={cx(styles.mono, styles.emphasis)}>
-							{getVerb(activeLog)}
-						</span>
-					</DetailsField>
-					<DetailsField label="Resource" testId="audit-log-detail-resource">
-						<span className={cx(styles.mono, styles.emphasis)}>
-							{getResourceName(activeLog)}
-						</span>
-					</DetailsField>
-					<DetailsField label="Resource ID" testId="audit-log-detail-resource-id">
+					<DetailsField
+						label={getColumnHeader(AUDIT_FIELD.EVENT_NAME)}
+						testId="audit-log-detail-event"
+					>
 						<span className={cx(styles.mono, styles.muted)}>
-							{getResourceId(activeLog)}
+							{getAuditFieldDisplay(
+								activeLog,
+								AUDIT_FIELD.EVENT_NAME,
+								isBodyJsonEnabled,
+							)}
+						</span>
+					</DetailsField>
+					<DetailsField
+						label={getColumnHeader(AUDIT_FIELD.RESOURCE_KIND)}
+						testId="audit-log-detail-resource"
+					>
+						<span className={cx(styles.mono, styles.muted)}>
+							{getAuditFieldDisplay(
+								activeLog,
+								AUDIT_FIELD.RESOURCE_KIND,
+								isBodyJsonEnabled,
+							)}
+						</span>
+					</DetailsField>
+					<DetailsField
+						label={getColumnHeader(AUDIT_FIELD.RESOURCE_ID)}
+						testId="audit-log-detail-resource-id"
+					>
+						<span className={cx(styles.mono, styles.muted)}>
+							{getAuditFieldDisplay(
+								activeLog,
+								AUDIT_FIELD.RESOURCE_ID,
+								isBodyJsonEnabled,
+							)}
 						</span>
 					</DetailsField>
 				</div>

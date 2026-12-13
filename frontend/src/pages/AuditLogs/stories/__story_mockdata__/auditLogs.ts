@@ -17,6 +17,7 @@ import {
 	SavedviewtypesSourceDTO,
 	TelemetrytypesFieldContextDTO,
 	TelemetrytypesFieldDataTypeDTO,
+	TelemetrytypesSignalDTO,
 	type TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
@@ -262,6 +263,71 @@ const AUDIT_FIELDS: TelemetrytypesTelemetryFieldKeyDTO[] = [
 		name: 'signoz.resource.id',
 		fieldContext: resource,
 		fieldDataType: stringType,
+	},
+];
+
+export const COLUMN_SETS = ['default', 'custom'] as const;
+
+export type ColumnSet = (typeof COLUMN_SETS)[number];
+
+/**
+ * A saved column set: reordered, without the resource id, and with fields the
+ * defaults leave out, including the nested `scope.name`.
+ */
+export const CUSTOM_AUDIT_COLUMNS: TelemetrytypesTelemetryFieldKeyDTO[] = [
+	{
+		name: 'timestamp',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: TelemetrytypesFieldContextDTO.log,
+		fieldDataType: TelemetrytypesFieldDataTypeDTO[''],
+	},
+	{
+		name: 'signoz.principal.email',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'signoz.audit.verb',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'http.route',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'http.response.status_code',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'signoz.resource.kind',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: resource,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'scope.name',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: TelemetrytypesFieldContextDTO.scope,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'signoz.audit.outcome',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: attribute,
+		fieldDataType: stringType,
+	},
+	{
+		name: 'body',
+		signal: TelemetrytypesSignalDTO.logs,
+		fieldContext: TelemetrytypesFieldContextDTO.log,
+		fieldDataType: TelemetrytypesFieldDataTypeDTO[''],
 	},
 ];
 
