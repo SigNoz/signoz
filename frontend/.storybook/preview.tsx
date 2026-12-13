@@ -198,6 +198,7 @@ const preview: Preview = {
 							'Billing',
 							['Overview', 'Authz'],
 							'MCP Server',
+							'AI Connectors',
 							'Roles',
 							'Role Details',
 							'Role Editor',
