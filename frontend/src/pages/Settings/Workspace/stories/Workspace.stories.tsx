@@ -4,6 +4,7 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
+	checkDomainAccess,
 	copyLicenseKey,
 	openAddCreditCardFromConflict,
 	openCustomDomainMenu,
@@ -39,6 +40,15 @@ type Story = StoryObj<WorkspaceArgs>;
  * and how long each signal is kept before it is dropped.
  */
 export const Default: Story = {};
+
+/**
+ * A cloud viewer: the workspace URL card is read-only, with "Edit workspace link"
+ * disabled because only an admin updates deployment hosts.
+ */
+export const Viewer: Story = {
+	args: { access: 'viewer' },
+	play: checkDomainAccess,
+};
 
 /**
  * The same tab on a self-hosted instance, where retention is the org's to change:
