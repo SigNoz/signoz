@@ -37,6 +37,17 @@ const rootSpan: SpantypesWaterfallSpanDTO = {
 	time_unix: 0,
 	duration_nano: 1,
 	references: [],
+	attributes: {},
+	resource: {},
+	events: [],
+	flags: 0,
+	has_error: false,
+	is_remote: '',
+	kind_string: '',
+	response_status_code: '',
+	status_code_string: '',
+	status_message: '',
+	sub_tree_node_count: 0,
 };
 
 const waterfallResponse = (totalSpansCount: number): GetWaterfallV4200 => ({
