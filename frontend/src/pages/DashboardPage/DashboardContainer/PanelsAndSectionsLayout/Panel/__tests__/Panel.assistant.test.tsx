@@ -8,6 +8,7 @@ import {
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBuilderQuerySpecDTOKind as BuilderQueryKind,
 	DashboardtypesSourceDTO,
+	DashboardtypesTimePreferenceDTO,
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTO as MetricQuerySpec,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
 	Querybuildertypesv5RequestTypeDTO,
@@ -97,6 +98,10 @@ const POINT: SeriesPointSelectionDTO = {
 	value: 412.5,
 	unit: 'ms',
 };
+
+// Five minutes ending well before now, as a panel fetched earlier and not refreshed.
+const FETCHED_END_MS = 1795950000000;
+const FETCHED_START_MS = FETCHED_END_MS - 5 * 60 * 1000;
 
 function activePaths(): unknown {
 	return snapshotAssistantContext({
@@ -216,6 +221,71 @@ describe('Panel — assistant context', () => {
 											queries: [{ type: 'builder_query', spec: QUERY_SPEC }],
 										},
 									},
+								},
+							],
+						},
+					},
+				],
+			},
+		]);
+	});
+
+	it('sends the window a panel with its own time preference fetched', () => {
+		jest.mocked(usePanelQuery).mockReturnValue({
+			data: {
+				response: undefined,
+				requestPayload: { start: FETCHED_START_MS, end: FETCHED_END_MS },
+				legendMap: {},
+			},
+			isLoading: false,
+			isFetching: false,
+			isPreviousData: false,
+			error: null,
+			refetch: jest.fn(),
+			cancelQuery: jest.fn(),
+		});
+		const panel: DashboardtypesPanelDTO = {
+			...PANEL,
+			spec: {
+				...PANEL.spec,
+				plugin: {
+					kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
+					spec: {
+						formatting: { unit: 'ms' },
+						visualization: {
+							timePreference: DashboardtypesTimePreferenceDTO.last_5_min,
+						},
+					},
+				},
+			},
+		};
+		render(<Panel panel={panel} panelId="p-latency" />);
+
+		pinChange({ point: POINT });
+
+		expect(activePaths()).toStrictEqual([
+			{
+				focused: true,
+				nodes: [
+					{
+						target: {
+							kind: 'dashboard_panel',
+							resourceId: 'p-latency',
+							resourceName: 'P99 latency',
+						},
+						state: {
+							dataViews: [
+								{
+									key: 'panel_chart',
+									shape: 'timeseries',
+									unit: 'ms',
+									focused: true,
+									time: {
+										mode: 'range',
+										startMs: FETCHED_START_MS,
+										endMs: FETCHED_END_MS,
+									},
+									selections: [POINT],
 								},
 							],
 						},

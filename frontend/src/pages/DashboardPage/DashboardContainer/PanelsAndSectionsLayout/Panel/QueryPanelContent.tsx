@@ -49,7 +49,6 @@ function QueryPanelContent({
 	const searchable = panelDefinition.actions.search;
 	const [searchTerm, setSearchTerm] = useState('');
 	const [pin, setPin] = useState<PanelPin | null>(null);
-	usePinnedPanelAssistantPath({ panelId, spec: panel.spec, pin });
 
 	// Only an explicit false defers the fetch: `isVisible` is undefined wherever no
 	// observer reports visibility (the View modal, the editor preview), and those panels
@@ -65,6 +64,12 @@ function QueryPanelContent({
 			// the data would have nothing to render into.
 			enabled: isPanelKindSupported(panelKind) && !isOffScreen,
 		});
+	usePinnedPanelAssistantPath({
+		panelId,
+		panel,
+		previewRequest: data.requestPayload,
+		pin,
+	});
 
 	const { onDragSelect, dashboardPreference } = usePanelInteractions();
 	const drilldown = useDrilldown(panel, panelId);
