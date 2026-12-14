@@ -143,15 +143,13 @@ which roles were added or removed.
   the member's name input on `user:update`.
 - **Use a plain `Button`.** `AuthZButton` with no `checks` gates nothing and reads as a forgotten check.
 - **Show the API error clearly.** It is the only denial the user sees:
-  - Inline next to the action, not a transient toast.
-  - One entry per failed request, naming what failed (eg: `Role 'editor'`) with the API's message and its details.
+  - Persistent, inline or in the error modal, never a transient toast.
   - Display the API's message as-is, never a custom one. The backend owns the denial copy and sends what the user
     needs to see.
-  - Retry per entry; keep the form state.
-  - Requests that succeeded stay applied; list only the failures.
+  - Keep the form state so the user can retry.
 
-Reference: the save flow in [EditMemberDrawer](../src/components/EditMemberDrawer/EditMemberDrawer.tsx) and
-[SaveErrorItem](../src/components/ServiceAccountDrawer/SaveErrorItem.tsx).
+Reference: [EditMemberDrawer](../src/components/EditMemberDrawer/EditMemberDrawer.tsx) (inline) and
+[AuthDomain CreateEdit](../src/container/OrganizationSettings/AuthDomain/CreateEdit/CreateEdit.tsx) (error modal).
 
 ## Migration checklist
 
