@@ -8,7 +8,7 @@ import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/use
 import type { DashboardViewFilter } from '../types';
 import type { UseActiveViewResult } from './useActiveView';
 
-interface DashboardListAssistantContext {
+interface UseDashboardListAssistantContextArgs {
 	/** The applied filter, not the draft in the search box. */
 	filter: DashboardViewFilter;
 	page: number;
@@ -25,7 +25,7 @@ export function useDashboardListAssistantContext({
 	page,
 	pageSize,
 	views,
-}: DashboardListAssistantContext): void {
+}: UseDashboardListAssistantContextArgs): void {
 	useAssistantContext({
 		state: () => ({
 			dataViews: [
