@@ -3,7 +3,14 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { useActiveSavedView } from 'container/SavedViews/hooks/useActiveSavedView';
+import {
+	TRACES_TABLE_DEFAULT_LIMIT,
+	TRACES_TABLE_PAGE_SIZE_KEY,
+	TRACES_TABLE_QUERY_PARAMS,
+} from 'container/TracesExplorer/TracesTable/constants';
+import { usePreferredPageSize } from 'components/TanStackTableView/usePreferredPageSize.store';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import type { Pagination } from 'hooks/queryPagination';
 import useUrlQueryData from 'hooks/useUrlQueryData';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 import { isPreferenceSourcePage } from 'providers/preferences/utils';
@@ -42,6 +49,20 @@ export function useExplorerAssistantContext(
 		QueryParams.pageSize,
 		DEFAULT_PER_PAGE_VALUE,
 	);
+	const { queryData: pagination } = useUrlQueryData<Pagination | undefined>(
+		QueryParams.pagination,
+	);
+	const [preferredTracesLimit] = usePreferredPageSize(
+		TRACES_TABLE_PAGE_SIZE_KEY,
+	);
+	const { queryData: tracesPage } = useUrlQueryData<number>(
+		TRACES_TABLE_QUERY_PARAMS.page,
+		1,
+	);
+	const { queryData: tracesLimit } = useUrlQueryData<number>(
+		TRACES_TABLE_QUERY_PARAMS.limit,
+		preferredTracesLimit ?? TRACES_TABLE_DEFAULT_LIMIT,
+	);
 
 	useAssistantContext({
 		state: () => {
@@ -56,7 +77,16 @@ export function useExplorerAssistantContext(
 						view: explorerView,
 						panelType: viewPanelType,
 						stagedQuery: sendQuery ? stagedQuery : null,
-						list: { activeLogId, pageSize },
+						list: {
+							activeLogId,
+							pageSize,
+							pagination,
+							tracesTablePage: {
+								offset: (tracesPage - 1) * tracesLimit,
+								limit: tracesLimit,
+							},
+							columns,
+						},
 						visibleFields: showsColumns
 							? toExplorerVisibleFields(explorerView, viewPanelType, columns)
 							: undefined,

@@ -12,14 +12,20 @@ import {
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import type { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { TRACE_VIEW_DEFAULT_ORDER_BY } from 'container/LLMObservability/Explorer/constants';
 import { getListViewQuery as getAIListViewQuery } from 'container/LLMObservability/Explorer/explorerUtils';
+import { PER_PAGE_OPTIONS } from 'container/LLMObservability/Explorer/ListView/configs';
 import {
 	getListQuery,
 	getQueryByPanelType,
 } from 'container/LogsExplorerViews/explorerUtils';
 import { getListViewQuery as getTracesListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import { TIMESTAMP_FIELD } from 'container/TracesExplorer/ListView/configs';
+import { getListLimit } from 'container/TracesExplorer/ListView/utils';
+import type { Pagination } from 'hooks/queryPagination';
+import { getDefaultPaginationConfig } from 'hooks/queryPagination/utils';
+import type { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { getListOrderBy } from 'utils/explorerUtils';
 
@@ -34,12 +40,25 @@ export interface ExplorerView {
 	timestampPanels?: PANEL_TYPES[];
 	/** The query a list or trace panel fetches its rows with. */
 	rowsQuery?: (query: Query, panelType: PANEL_TYPES, list: ListParams) => Query;
+	/** The page and columns that panel sends with its rows query. */
+	tableParams?: (
+		rowsQuery: Query,
+		panelType: PANEL_TYPES,
+		list: ListParams,
+	) => TableParams;
 }
 
-/** URL state the logs list adds to its first page. */
+type TableParams = GetQueryResultsProps['tableParams'];
+
+/** URL and preference state the list and trace panels send with their query. */
 export interface ListParams {
 	activeLogId?: string | null;
 	pageSize?: number;
+	/** The AI explorer's page. */
+	pagination?: Pagination;
+	/** The traces explorer's Traces tab page. */
+	tracesTablePage?: Pagination;
+	columns?: TelemetryFieldKey[];
 }
 
 const ROWS_PANELS = [PANEL_TYPES.LIST, PANEL_TYPES.TRACE];
@@ -65,11 +84,39 @@ function toLogsRowsQuery(
 	);
 }
 
-/** Only the traces List tab applies the user's sort; the Traces tab sends none. */
+/** Only the traces List tab applies the user's sort; the Traces tab sends none. The List tab asks for every span field. */
 function toTracesRowsQuery(query: Query, panelType: PANEL_TYPES): Query {
-	return panelType === PANEL_TYPES.LIST
-		? getTracesListViewQuery(query, getListOrderBy(query))
-		: getTracesListViewQuery(query);
+	if (panelType !== PANEL_TYPES.LIST) {
+		return getTracesListViewQuery(query);
+	}
+	const listQuery = getTracesListViewQuery(query, getListOrderBy(query));
+	listQuery.builder.queryData.forEach((queryData) => {
+		queryData.selectColumns = [];
+	});
+	listQuery.builder.queryTraceOperator?.forEach((traceOperator) => {
+		traceOperator.selectColumns = [];
+	});
+	return listQuery;
+}
+
+/** The List tab's first page, or the Traces tab's current page. */
+function toTracesTableParams(
+	rowsQuery: Query,
+	panelType: PANEL_TYPES,
+	{ tracesTablePage }: ListParams,
+): TableParams {
+	if (panelType === PANEL_TYPES.TRACE) {
+		return { pagination: tracesTablePage };
+	}
+	const limit = getListLimit(rowsQuery);
+	return {
+		pagination: {
+			offset: 0,
+			limit: limit
+				? Math.min(DEFAULT_PER_PAGE_VALUE, limit)
+				: DEFAULT_PER_PAGE_VALUE,
+		},
+	};
 }
 
 /** The AI trace view falls back to its own default sort. */
@@ -77,6 +124,19 @@ function toAIRowsQuery(query: Query, panelType: PANEL_TYPES): Query {
 	const fallback =
 		panelType === PANEL_TYPES.TRACE ? TRACE_VIEW_DEFAULT_ORDER_BY : undefined;
 	return getAIListViewQuery(query, getListOrderBy(query, fallback));
+}
+
+function toAITableParams(
+	_rowsQuery: Query,
+	panelType: PANEL_TYPES,
+	{ pagination, columns }: ListParams,
+): TableParams {
+	return panelType === PANEL_TYPES.LIST
+		? {
+				pagination: pagination ?? getDefaultPaginationConfig(PER_PAGE_OPTIONS),
+				selectColumns: columns,
+			}
+		: { pagination };
 }
 
 interface ExplorerDataViewInput {
@@ -105,6 +165,7 @@ export const EXPLORER_VIEWS: Record<
 		columnPanels: [PANEL_TYPES.LIST],
 		timestampPanels: [PANEL_TYPES.LIST],
 		rowsQuery: toTracesRowsQuery,
+		tableParams: toTracesTableParams,
 	},
 	[SavedviewtypesSourceDTO.ai_observability]: {
 		key: KnownDataViewKeyDTO.trace_explorer,
@@ -112,6 +173,7 @@ export const EXPLORER_VIEWS: Record<
 		columnPanels: [PANEL_TYPES.LIST, PANEL_TYPES.TRACE],
 		timestampPanels: [PANEL_TYPES.LIST],
 		rowsQuery: toAIRowsQuery,
+		tableParams: toAITableParams,
 	},
 	[SavedviewtypesSourceDTO.metrics]: {
 		key: KnownDataViewKeyDTO.metric_chart,
@@ -130,15 +192,19 @@ export function toExplorerDataView({
 	visibleFields,
 	savedView,
 }: ExplorerDataViewInput): DataViewDTO {
-	const shownQuery =
+	const rowsQuery =
 		stagedQuery && view.rowsQuery && ROWS_PANELS.includes(panelType)
 			? view.rowsQuery(stagedQuery, panelType, list)
-			: stagedQuery;
+			: null;
+	const shownQuery = rowsQuery ?? stagedQuery;
 	const queries = shownQuery
 		? prepareQueryRangePayloadV5({
 				query: shownQuery,
 				graphType: panelType,
 				selectedTime: 'GLOBAL_TIME',
+				tableParams: rowsQuery
+					? view.tableParams?.(rowsQuery, panelType, list)
+					: undefined,
 			}).queryPayload.compositeQuery.queries
 		: undefined;
 	return {

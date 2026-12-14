@@ -10,6 +10,7 @@ import {
 	initialQueryAIWithType,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
+import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { mockSavedViewsApi } from 'container/SavedViews/__tests__/savedViewsApiMock';
 import {
@@ -134,6 +135,38 @@ describe('useExplorerAssistantContext', () => {
 		expect(explorerView()?.visibleFields?.[0]).toStrictEqual({
 			name: 'timestamp',
 			fieldContext: 'span',
+		});
+	});
+
+	it('sends the traces Traces tab page from the URL', () => {
+		renderWithExplorerProviders(
+			<Explorer source={SavedviewtypesSourceDTO.traces} />,
+			`${explorerUrl(ROUTES.TRACES_EXPLORER, {
+				query: initialQueriesMap.traces,
+				panelType: PANEL_TYPES.TRACE,
+			})}&page=3&limit=50`,
+			DataSource.TRACES,
+		);
+
+		expect(explorerView()?.query).toMatchObject({
+			compositeQuery: { queries: [{ spec: { offset: 100, limit: 50 } }] },
+		});
+	});
+
+	it('sends the AI list page from the URL', () => {
+		renderWithExplorerProviders(
+			<Explorer source={SavedviewtypesSourceDTO.ai_observability} />,
+			`${explorerUrl(ROUTES.AI_OBSERVABILITY_EXPLORER, {
+				query: initialQueryAIWithType,
+				panelType: PANEL_TYPES.LIST,
+			})}&${QueryParams.pagination}=${encodeURIComponent(
+				JSON.stringify({ offset: 30, limit: 10 }),
+			)}`,
+			DataSource.TRACES,
+		);
+
+		expect(explorerView()?.query).toMatchObject({
+			compositeQuery: { queries: [{ spec: { offset: 30, limit: 10 } }] },
 		});
 	});
 
