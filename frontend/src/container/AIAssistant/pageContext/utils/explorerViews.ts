@@ -5,18 +5,23 @@ import {
 	KnownDataSignalDTO,
 	KnownDataViewKeyDTO,
 } from '@signozhq/noz-client';
-import { mapPanelTypeToRequestType } from 'api/v5/queryRange/prepareQueryRangePayloadV5';
+import {
+	mapPanelTypeToRequestType,
+	prepareQueryRangePayloadV5,
+} from 'api/v5/queryRange/prepareQueryRangePayloadV5';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import type { TelemetryFieldKey } from 'api/v5/v5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { TRACE_VIEW_DEFAULT_ORDER_BY } from 'container/LLMObservability/Explorer/constants';
 import { getListViewQuery as getAIListViewQuery } from 'container/LLMObservability/Explorer/explorerUtils';
-import { getListQuery } from 'container/LogsExplorerViews/explorerUtils';
+import {
+	getListQuery,
+	getQueryByPanelType,
+} from 'container/LogsExplorerViews/explorerUtils';
 import { getListViewQuery as getTracesListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import { TIMESTAMP_FIELD } from 'container/TracesExplorer/ListView/configs';
-import { mapCompositeQueryFromQuery } from 'lib/newQueryBuilder/queryBuilderMappers/mapCompositeQueryFromQuery';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
-import { getListOrderBy, parseListOrderBy } from 'utils/explorerUtils';
+import { getListOrderBy } from 'utils/explorerUtils';
 
 import { toDataShape } from './dataShapes';
 
@@ -28,39 +33,36 @@ export interface ExplorerView {
 	/** Panels that pin the timestamp column first. */
 	timestampPanels?: PANEL_TYPES[];
 	/** The query a list or trace panel fetches its rows with. */
-	rowsQuery?: (query: Query, panelType: PANEL_TYPES) => Query;
+	rowsQuery?: (query: Query, panelType: PANEL_TYPES, list: ListParams) => Query;
+}
+
+/** URL state the logs list adds to its first page. */
+export interface ListParams {
+	activeLogId?: string | null;
+	pageSize?: number;
 }
 
 const ROWS_PANELS = [PANEL_TYPES.LIST, PANEL_TYPES.TRACE];
 
-/** The logs list breaks timestamp ties by log id. */
-const LOG_ID_COLUMN = 'id';
-
-/** The logs list fetches its first query alone, without grouping, ordered by its sort then `id`. */
-function toLogsRowsQuery(query: Query): Query {
+/** The logs list's first page; a copied log link keeps only that log and older ones. */
+function toLogsRowsQuery(
+	query: Query,
+	_panelType: PANEL_TYPES,
+	{ activeLogId, pageSize }: ListParams,
+): Query {
 	const listQuery = getListQuery(query);
 	if (!listQuery) {
 		return query;
 	}
-	const { columnName, order } = parseListOrderBy(getListOrderBy(query));
-	return {
-		...query,
-		builder: {
-			...query.builder,
-			queryData: [
-				{
-					...listQuery,
-					groupBy: [],
-					having: { expression: '' },
-					orderBy: [
-						{ columnName, order },
-						{ columnName: LOG_ID_COLUMN, order },
-					],
-					disabled: false,
-				},
-			],
-		},
-	};
+	return (
+		getQueryByPanelType(query, PANEL_TYPES.LIST, {
+			filters: listQuery.filters,
+			filter: listQuery.filter,
+			activeLogId,
+			pageSize,
+			orderBy: getListOrderBy(query),
+		}) ?? query
+	);
 }
 
 /** Only the traces List tab applies the user's sort; the Traces tab sends none. */
@@ -81,6 +83,7 @@ interface ExplorerDataViewInput {
 	view: ExplorerView;
 	panelType: PANEL_TYPES;
 	stagedQuery: Query | null;
+	list?: ListParams;
 	visibleFields?: FieldRefDTO[];
 	savedView?: SavedViewRefDTO;
 }
@@ -123,15 +126,20 @@ export function toExplorerDataView({
 	view,
 	panelType,
 	stagedQuery,
+	list = {},
 	visibleFields,
 	savedView,
 }: ExplorerDataViewInput): DataViewDTO {
 	const shownQuery =
 		stagedQuery && view.rowsQuery && ROWS_PANELS.includes(panelType)
-			? view.rowsQuery(stagedQuery, panelType)
+			? view.rowsQuery(stagedQuery, panelType, list)
 			: stagedQuery;
 	const queries = shownQuery
-		? mapCompositeQueryFromQuery(shownQuery, panelType).queries
+		? prepareQueryRangePayloadV5({
+				query: shownQuery,
+				graphType: panelType,
+				selectedTime: 'GLOBAL_TIME',
+			}).queryPayload.compositeQuery.queries
 		: undefined;
 	return {
 		key: view.key,

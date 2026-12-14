@@ -1,7 +1,10 @@
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
+import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { useActiveSavedView } from 'container/SavedViews/hooks/useActiveSavedView';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import useUrlQueryData from 'hooks/useUrlQueryData';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 import { isPreferenceSourcePage } from 'providers/preferences/utils';
 
@@ -15,12 +18,14 @@ import { useAssistantContext } from './useAssistantContext';
 interface UseExplorerAssistantContextOptions {
 	/** Off while another view, such as live logs, replaces the explorer. */
 	enabled?: boolean;
+	/** Off while the panel splits the query into charts that each run apart. */
+	sendQuery?: boolean;
 }
 
 /** Adds the explorer's view: the query that ran, the columns shown and the applied saved view. */
 export function useExplorerAssistantContext(
 	source: SavedviewtypesSourceDTO,
-	{ enabled = true }: UseExplorerAssistantContextOptions = {},
+	{ enabled = true, sendQuery = true }: UseExplorerAssistantContextOptions = {},
 ): void {
 	const { stagedQuery, panelType } = useQueryBuilder();
 	const { view, hasUnsavedChanges } = useActiveSavedView(source);
@@ -29,6 +34,14 @@ export function useExplorerAssistantContext(
 		? (preferences[source].preferences?.columns ?? [])
 		: [];
 	const viewPanelType = panelType ?? PANEL_TYPES.LIST;
+	const { queryData: activeLogId } = useUrlQueryData<string | null>(
+		QueryParams.activeLogId,
+		null,
+	);
+	const { queryData: pageSize } = useUrlQueryData<number>(
+		QueryParams.pageSize,
+		DEFAULT_PER_PAGE_VALUE,
+	);
 
 	useAssistantContext({
 		state: () => {
@@ -42,7 +55,8 @@ export function useExplorerAssistantContext(
 					toExplorerDataView({
 						view: explorerView,
 						panelType: viewPanelType,
-						stagedQuery,
+						stagedQuery: sendQuery ? stagedQuery : null,
+						list: { activeLogId, pageSize },
 						visibleFields: showsColumns
 							? toExplorerVisibleFields(explorerView, viewPanelType, columns)
 							: undefined,

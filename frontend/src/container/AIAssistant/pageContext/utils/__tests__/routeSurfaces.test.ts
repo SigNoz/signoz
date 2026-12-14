@@ -27,7 +27,7 @@ describe('routeSurfaces', () => {
 		);
 
 		expect(misses).toStrictEqual([]);
-		expect(findRouteKey('/')).toBeNull();
+		expect(findRouteKey('/')).toBe('HOME');
 		expect(findRouteKey('/not-a-route')).toBeNull();
 	});
 

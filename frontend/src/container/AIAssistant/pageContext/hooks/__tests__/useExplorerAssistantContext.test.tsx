@@ -1,4 +1,4 @@
-import { waitFor } from '@testing-library/react';
+import { waitFor } from 'tests/test-utils';
 import {
 	DataShapeDTO,
 	type DataViewDTO,
@@ -31,8 +31,14 @@ const LOGS_VIEW = makeView({
 	dataSource: DataSource.LOGS,
 });
 
-function Explorer({ source }: { source: SavedviewtypesSourceDTO }): null {
-	useExplorerAssistantContext(source);
+function Explorer({
+	source,
+	sendQuery,
+}: {
+	source: SavedviewtypesSourceDTO;
+	sendQuery?: boolean;
+}): null {
+	useExplorerAssistantContext(source, { sendQuery });
 	return null;
 }
 
@@ -89,6 +95,24 @@ describe('useExplorerAssistantContext', () => {
 			{ name: 'timestamp', fieldContext: 'log' },
 			{ name: 'body', fieldContext: 'log' },
 		]);
+	});
+
+	it('sends no query while the metrics explorer draws one chart per query', () => {
+		renderWithExplorerProviders(
+			<Explorer source={SavedviewtypesSourceDTO.metrics} sendQuery={false} />,
+			explorerUrl(ROUTES.METRICS_EXPLORER_EXPLORER, {
+				query: initialQueriesMap.metrics,
+				panelType: PANEL_TYPES.TIME_SERIES,
+			}),
+			DataSource.METRICS,
+		);
+
+		expect(explorerView()).toMatchObject({
+			key: 'metric_chart',
+			shape: DataShapeDTO.timeseries,
+			signal: 'metrics',
+		});
+		expect(explorerView()?.query).toBeUndefined();
 	});
 
 	it('sends no columns outside the list view', () => {

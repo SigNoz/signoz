@@ -1,6 +1,7 @@
 import { KnownAssistantSurfaceDTO as Surface } from '@signozhq/noz-client';
 import { ALL_ROUTES } from 'AppRoutes/routes';
 import { QueryParams } from 'constants/query';
+import ROUTES from 'constants/routes';
 import { INFRA_MONITORING_K8S_PARAMS_KEYS } from 'container/InfraMonitoringK8sV2/constants';
 import { matchRoute } from 'lib/router/matchRoute';
 import { AlertListTabs } from 'pages/AlertList/types';
@@ -74,8 +75,11 @@ function isUrlSurfaceRouteKey(key: RouteKey): key is UrlSurfaceRouteKey {
 	return Object.hasOwn(URL_SURFACES, key);
 }
 
-/** The route table entry the router renders at `pathname`; a nested entry also owns its sub-paths. */
+/** The route table entry the router renders at `pathname`; a nested entry also owns its sub-paths. `/` renders Home. */
 export function findRouteKey(pathname: string): RouteKey | null {
+	if (pathname === ROUTES.HOME_PAGE) {
+		return 'HOME';
+	}
 	const entry = ALL_ROUTES.find(({ path, nested }) =>
 		(Array.isArray(path) ? path : [path]).some((pattern) =>
 			matchRoute(pathname, pattern, { exact: !nested }),

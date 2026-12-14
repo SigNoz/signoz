@@ -7,94 +7,21 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
+	initialQueryBuilderFormTraceOperatorValues,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
-import {
-	getActiveBuilder,
-	getBuilderSlotKeyForQueryType,
-	replaceBuilderBySlotKey,
-} from 'lib/query/builderSlot';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
+import { toExplorerDataView } from '../explorerViews';
 import {
-	EXPLORER_VIEWS,
-	type ExplorerView,
-	toExplorerDataView,
-} from '../explorerViews';
-
-function viewOf(source: SavedviewtypesSourceDTO): ExplorerView {
-	const view = EXPLORER_VIEWS[source];
-	if (!view) {
-		throw new Error(`No explorer view for ${source}`);
-	}
-	return view;
-}
-
-const EXPRESSION = "service.name = 'checkout' AND severity_text = 'ERROR'";
-
-function sortedBy(query: Query, columnName: string, order: string): Query {
-	const builder = getActiveBuilder(query);
-	return replaceBuilderBySlotKey(
-		query,
-		getBuilderSlotKeyForQueryType(query.queryType),
-		{
-			...builder,
-			queryData: builder.queryData.map((data) => ({
-				...data,
-				orderBy: [{ columnName, order }],
-			})),
-		},
-	);
-}
-
-function withFilter(query: Query): Query {
-	return {
-		...query,
-		builder: {
-			...query.builder,
-			queryData: query.builder.queryData.map((data) => ({
-				...data,
-				filter: { expression: EXPRESSION },
-			})),
-		},
-	};
-}
+	EXPRESSION,
+	sortedBy,
+	viewOf,
+	withFilter,
+} from './explorerViewsTestUtils';
 
 describe('explorerViews', () => {
-	it('sends the logs explorer as the guide shows it: the query that ran, columns and saved view', () => {
-		const view = toExplorerDataView({
-			view: {
-				key: KnownDataViewKeyDTO.log_explorer,
-				signal: KnownDataSignalDTO.logs,
-			},
-			panelType: PANEL_TYPES.LIST,
-			stagedQuery: withFilter(initialQueriesMap.logs),
-			visibleFields: [{ name: 'service.name', fieldContext: 'resource' }],
-			savedView: { id: 'v1', name: 'Checkout errors', dirty: false },
-		});
-
-		expect(view).toMatchObject({
-			key: 'log_explorer',
-			shape: DataShapeDTO.list,
-			signal: 'logs',
-			focused: true,
-			query: {
-				requestType: 'raw',
-				compositeQuery: {
-					queries: [
-						{
-							type: 'builder_query',
-							spec: { name: 'A', signal: 'logs', filter: { expression: EXPRESSION } },
-						},
-					],
-				},
-			},
-			visibleFields: [{ name: 'service.name', fieldContext: 'resource' }],
-			savedView: { id: 'v1', name: 'Checkout errors', dirty: false },
-		});
-	});
-
 	it('sends the traces explorer with its builder query on the traces view', () => {
 		const view = toExplorerDataView({
 			view: viewOf(SavedviewtypesSourceDTO.traces),
@@ -217,36 +144,31 @@ describe('explorerViews', () => {
 		});
 	});
 
-	it('sends the logs list enabled, ordered by its sort then id', () => {
-		const disabled: Query = {
-			...initialQueriesMap.logs,
+	it('sends trace operators by their builder slot, without blank ones', () => {
+		const operator = {
+			...initialQueryBuilderFormTraceOperatorValues,
+			queryName: 'Renamed',
+			expression: 'A => A',
+		};
+		const query: Query = {
+			...initialQueriesMap.traces,
 			builder: {
-				...initialQueriesMap.logs.builder,
-				queryData: initialQueriesMap.logs.builder.queryData.map((data) => ({
-					...data,
-					disabled: true,
-				})),
+				...initialQueriesMap.traces.builder,
+				queryTraceOperator: [
+					operator,
+					{ ...operator, queryName: 'Blank', expression: ' ' },
+				],
 			},
 		};
 
 		const view = toExplorerDataView({
-			view: viewOf(SavedviewtypesSourceDTO.logs),
-			panelType: PANEL_TYPES.LIST,
-			stagedQuery: sortedBy(disabled, 'timestamp', 'asc'),
+			view: viewOf(SavedviewtypesSourceDTO.traces),
+			panelType: PANEL_TYPES.TIME_SERIES,
+			stagedQuery: query,
 		});
 
 		expect(view.query?.compositeQuery).toMatchObject({
-			queries: [
-				{
-					spec: {
-						disabled: false,
-						order: [
-							{ key: { name: 'timestamp' }, direction: 'asc' },
-							{ key: { name: 'id' }, direction: 'asc' },
-						],
-					},
-				},
-			],
+			queries: [{ type: 'builder_query' }, { type: 'builder_trace_operator' }],
 		});
 	});
 
