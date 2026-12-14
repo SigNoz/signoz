@@ -11,9 +11,9 @@ import {
 	toPanelNode,
 	toViewTimeRange,
 } from 'pages/DashboardPage/DashboardContainer/utils/panelAssistantNode';
-import { useGlobalTimeStore } from 'store/globalTime';
+import { useGlobalTime } from 'store/globalTime';
 
-interface ViewPanelAssistantPathInput {
+interface UseViewPanelAssistantPathArgs {
 	/** The saved panel, which the model can read from the dashboard. */
 	panel: DashboardtypesPanelDTO;
 	panelId: string;
@@ -30,8 +30,8 @@ export function useViewPanelAssistantPath({
 	draft,
 	interval,
 	timeWindow,
-}: ViewPanelAssistantPathInput): void {
-	const pageTime = useGlobalTimeStore((state) => state.selectedTime);
+}: UseViewPanelAssistantPathArgs): void {
+	const pageTime = useGlobalTime((state) => state.selectedTime);
 
 	useAssistantContext({
 		path: () => [

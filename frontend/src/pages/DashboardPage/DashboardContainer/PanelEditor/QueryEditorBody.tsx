@@ -176,7 +176,7 @@ function QueryEditorBody({
 		panelId,
 		isNew,
 		isDirty,
-		spec: draft.spec,
+		draft,
 		view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
 	});
 

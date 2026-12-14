@@ -86,6 +86,15 @@ function chartView(): DataViewDTO | undefined {
 	})?.activePaths?.[0].nodes[0].state?.dataViews?.[0];
 }
 
+function setPageToModalWindow(): void {
+	defaultGlobalTimeStore.setState({
+		selectedTime: createCustomTimeRange(
+			WINDOW.startMs * NANO_SECOND_MULTIPLIER,
+			WINDOW.endMs * NANO_SECOND_MULTIPLIER,
+		),
+	});
+}
+
 describe('useViewPanelAssistantPath', () => {
 	const initialTimeState = defaultGlobalTimeStore.getState();
 
@@ -97,14 +106,18 @@ describe('useViewPanelAssistantPath', () => {
 		defaultGlobalTimeStore.setState(initialTimeState, true);
 	});
 
-	it("sends neither query nor window while the modal shows the saved panel over the page's range", () => {
-		renderView(SAVED_PANEL, '1h');
+	it("sends neither query nor window while the modal shows the saved panel over the page's window", () => {
+		setPageToModalWindow();
+
+		renderView(SAVED_PANEL, 'custom');
 
 		expect(chartView()).toStrictEqual(CHART);
 	});
 
 	it('sends the query the modal ran once a drilldown changes it', () => {
-		renderView(latencyPanel(DRILLED_QUERY), '1h');
+		setPageToModalWindow();
+
+		renderView(latencyPanel(DRILLED_QUERY), 'custom');
 
 		expect(chartView()).toStrictEqual({
 			...CHART,
@@ -117,20 +130,8 @@ describe('useViewPanelAssistantPath', () => {
 		});
 	});
 
-	it("sends no window while the modal shows the page's custom range", () => {
-		defaultGlobalTimeStore.setState({
-			selectedTime: createCustomTimeRange(
-				WINDOW.startMs * NANO_SECOND_MULTIPLIER,
-				WINDOW.endMs * NANO_SECOND_MULTIPLIER,
-			),
-		});
-
-		renderView(SAVED_PANEL, 'custom');
-
-		expect(chartView()).toStrictEqual(CHART);
-	});
-
 	it.each([
+		["the page's preset, fixed when the modal opened", '1h', { preset: '1h' }],
 		['another preset', '6h', { preset: '6h' }],
 		['a custom range', 'custom', {}],
 	] as const)(

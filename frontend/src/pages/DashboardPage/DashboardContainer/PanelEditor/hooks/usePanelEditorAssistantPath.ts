@@ -1,16 +1,21 @@
 import { EditorModeDTO } from '@signozhq/noz-client';
-import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
-import { usePanelAssistantPath } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelAssistantPath';
-import type { PanelViewInput } from 'pages/DashboardPage/DashboardContainer/utils/panelAssistantNode';
+import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
+import {
+	type PanelViewInput,
+	toPanelNode,
+	toPreferenceTimeRange,
+} from 'pages/DashboardPage/DashboardContainer/utils/panelAssistantNode';
+import { useGlobalTime } from 'store/globalTime';
 
-interface PanelEditorAssistantPathInput {
+interface UsePanelEditorAssistantPathArgs {
 	panelId: string;
 	isNew: boolean;
 	isDirty: boolean;
-	/** The draft; its queries are the ones the preview ran. */
-	spec: DashboardtypesPanelSpecDTO;
+	/** Its queries are the ones the preview ran. */
+	draft: DashboardtypesPanelDTO;
 	/** Absent for a text panel, which has no preview query. */
-	view?: PanelViewInput;
+	view?: Omit<PanelViewInput, 'time'>;
 }
 
 /** Adds the panel being edited; a new panel has no id yet and always counts as unsaved. */
@@ -18,16 +23,23 @@ export function usePanelEditorAssistantPath({
 	panelId,
 	isNew,
 	isDirty,
-	spec,
+	draft,
 	view,
-}: PanelEditorAssistantPathInput): void {
-	usePanelAssistantPath({
-		panelId: isNew ? undefined : panelId,
-		spec,
-		view,
-		editor: {
-			mode: isNew ? EditorModeDTO.create : EditorModeDTO.edit,
-			dirty: isNew || isDirty,
-		},
+}: UsePanelEditorAssistantPathArgs): void {
+	const pageTime = useGlobalTime((state) => state.selectedTime);
+
+	useAssistantContext({
+		path: () => [
+			toPanelNode({
+				panelId: isNew ? undefined : panelId,
+				spec: draft.spec,
+				view: view && { ...view, time: toPreferenceTimeRange(draft, pageTime) },
+				editor: {
+					mode: isNew ? EditorModeDTO.create : EditorModeDTO.edit,
+					dirty: isNew || isDirty,
+				},
+			}),
+		],
+		focused: true,
 	});
 }

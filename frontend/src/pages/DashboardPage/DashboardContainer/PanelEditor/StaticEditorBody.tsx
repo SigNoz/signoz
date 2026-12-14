@@ -57,7 +57,7 @@ function StaticEditorBody({
 		panelId,
 		isNew,
 		isDirty: isSpecDirty,
-		spec: draft.spec,
+		draft,
 	});
 	const { EditorPane } = panelDefinition;
 

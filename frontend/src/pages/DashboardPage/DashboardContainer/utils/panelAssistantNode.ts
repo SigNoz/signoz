@@ -6,20 +6,26 @@ import {
 	KnownDataViewKeyDTO,
 } from '@signozhq/noz-client';
 import type {
+	DashboardtypesPanelDTO,
 	DashboardtypesPanelSpecDTO,
 	DashboardtypesQueryDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { toDataShape } from 'container/AIAssistant/pageContext/utils/dataShapes';
+import { toPageTime } from 'container/AIAssistant/pageContext/utils/time';
 import type {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
 import { isEqual } from 'lodash-es';
-import { NANO_SECOND_MULTIPLIER, parseCustomTimeRange } from 'store/globalTime';
 
 import { getBuilderQueries } from '../Panels/utils/getBuilderQueries';
 import { toPanelType } from '../Panels/types/panelKind';
 import type { PanelQueryTimeOverride } from '../hooks/usePanelQuery';
+import {
+	getPanelTimePreference,
+	panelHasFixedTimePreference,
+	resolvePanelTimeWindow,
+} from '../hooks/resolvePanelTimeWindow';
 import { toQueryEnvelopes } from '../queryV5/buildQueryRangeRequest';
 import { panelTypeToRequestType } from '../queryV5/persesQueryAdapters';
 
@@ -105,21 +111,34 @@ export function hasPanelQueryChanged(
 	return !isEqual(toQueryEnvelopes(saved), toQueryEnvelopes(shown));
 }
 
-/** A view's own window, absent when it shows the page's; a custom page range is `<minNs>||_||<maxNs>`. */
+/** A view's own window; absent only when it equals the page's window at Send. */
 export function toViewTimeRange(
 	interval: Time | CustomTimeType,
 	{ startMs, endMs }: PanelQueryTimeOverride,
 	pageTime: string,
 ): TimeRangeDTO | undefined {
-	if (interval !== 'custom') {
-		return interval === pageTime
-			? undefined
-			: { mode: 'range', startMs, endMs, preset: interval };
+	const page = toPageTime(pageTime);
+	if (page?.startMs === startMs && page.endMs === endMs) {
+		return undefined;
 	}
-	const page = parseCustomTimeRange(pageTime);
-	const isPageWindow =
-		!!page &&
-		Math.floor(page.minTime / NANO_SECOND_MULTIPLIER) === startMs &&
-		Math.floor(page.maxTime / NANO_SECOND_MULTIPLIER) === endMs;
-	return isPageWindow ? undefined : { mode: 'range', startMs, endMs };
+	return interval === 'custom'
+		? { mode: 'range', startMs, endMs }
+		: { mode: 'range', startMs, endMs, preset: interval };
+}
+
+/** A panel pinned to its own time preference: that window, ending where the page's does. */
+export function toPreferenceTimeRange(
+	panel: DashboardtypesPanelDTO,
+	pageTime: string,
+): TimeRangeDTO | undefined {
+	const page = toPageTime(pageTime);
+	if (!page || !panelHasFixedTimePreference(panel)) {
+		return undefined;
+	}
+	const { startMs, endMs } = resolvePanelTimeWindow({
+		timePreference: getPanelTimePreference(panel),
+		globalStartMs: page.startMs,
+		globalEndMs: page.endMs,
+	});
+	return { mode: 'range', startMs, endMs };
 }
