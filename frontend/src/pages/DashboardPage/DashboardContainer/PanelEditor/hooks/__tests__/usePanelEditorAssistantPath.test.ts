@@ -10,11 +10,6 @@ import {
 	DashboardtypesTimePreferenceDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
-import {
-	createCustomTimeRange,
-	NANO_SECOND_MULTIPLIER,
-} from 'store/globalTime';
-import { defaultGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import { renderHook } from 'tests/test-utils';
 
 import { usePanelEditorAssistantPath } from '../usePanelEditorAssistantPath';
@@ -36,8 +31,9 @@ function latencyPanel(
 }
 
 const PANEL = latencyPanel();
-const PAGE_WINDOW = { startMs: 1795928400000, endMs: 1795950000000 };
-const FIVE_MINUTES_MS = 5 * 60 * 1000;
+// Five minutes ending well before now, as a preview fetched earlier and not refreshed.
+const PREVIEW_END_MS = 1795950000000;
+const PREVIEW_START_MS = PREVIEW_END_MS - 5 * 60 * 1000;
 
 const PREVIEW = { key: 'panel_preview', shape: 'timeseries', focused: true };
 
@@ -111,50 +107,30 @@ describe('usePanelEditorAssistantPath', () => {
 		});
 	});
 
-	describe('with the page on a custom range', () => {
-		const initialTimeState = defaultGlobalTimeStore.getState();
+	it.each([
+		['follows the page', DashboardtypesTimePreferenceDTO.global_time, undefined],
+		[
+			'is pinned to its own time preference',
+			DashboardtypesTimePreferenceDTO.last_5_min,
+			{ mode: 'range', startMs: PREVIEW_START_MS, endMs: PREVIEW_END_MS },
+		],
+	] as const)(
+		'sends the window the preview fetched only when the draft %s',
+		(_label, timePreference, time) => {
+			renderHook(() =>
+				usePanelEditorAssistantPath({
+					panelId: 'p-latency',
+					isNew: false,
+					isDirty: true,
+					draft: latencyPanel(timePreference),
+					view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
+					previewRequest: { start: PREVIEW_START_MS, end: PREVIEW_END_MS },
+				}),
+			);
 
-		beforeEach(() => {
-			defaultGlobalTimeStore.setState({
-				selectedTime: createCustomTimeRange(
-					PAGE_WINDOW.startMs * NANO_SECOND_MULTIPLIER,
-					PAGE_WINDOW.endMs * NANO_SECOND_MULTIPLIER,
-				),
-			});
-		});
-
-		afterEach(() => {
-			defaultGlobalTimeStore.setState(initialTimeState, true);
-		});
-
-		it.each([
-			['follows the page', DashboardtypesTimePreferenceDTO.global_time, undefined],
-			[
-				'is pinned to its own time preference',
-				DashboardtypesTimePreferenceDTO.last_5_min,
-				{
-					mode: 'range',
-					startMs: PAGE_WINDOW.endMs - FIVE_MINUTES_MS,
-					endMs: PAGE_WINDOW.endMs,
-				},
-			],
-		] as const)(
-			"sends the preview's window only when the draft %s",
-			(_label, timePreference, time) => {
-				renderHook(() =>
-					usePanelEditorAssistantPath({
-						panelId: 'p-latency',
-						isNew: false,
-						isDirty: true,
-						draft: latencyPanel(timePreference),
-						view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
-					}),
-				);
-
-				expect(editedPanel()?.state?.dataViews).toStrictEqual([
-					time ? { ...PREVIEW, time } : PREVIEW,
-				]);
-			},
-		);
-	});
+			expect(editedPanel()?.state?.dataViews).toStrictEqual([
+				time ? { ...PREVIEW, time } : PREVIEW,
+			]);
+		},
+	);
 });

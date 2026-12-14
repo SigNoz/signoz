@@ -178,6 +178,7 @@ function QueryEditorBody({
 		isDirty,
 		draft,
 		view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
+		previewRequest: data.requestPayload,
 	});
 
 	const isListPanel = panelKind === 'signoz/ListPanel';
