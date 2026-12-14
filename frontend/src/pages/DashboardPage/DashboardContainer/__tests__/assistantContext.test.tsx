@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
 	KnownAssistantSurfaceDTO,
 	type PageContextDTO,
@@ -14,47 +13,11 @@ import { render } from 'tests/test-utils';
 import DashboardContainer from '../index';
 import { useDashboardStore } from '../store/useDashboardStore';
 
-jest.mock('../hooks/useResolvedVariables', () => ({
-	useResolvedVariables: jest.fn(),
-}));
-jest.mock('../hooks/useSyncVariablesForSuggestions', () => ({
-	useSyncVariablesForSuggestions: jest.fn(),
-}));
-jest.mock('../hooks/useDashboardStaleCheck', () => ({
-	useDashboardStaleCheck: (): object => ({
-		showPrompt: false,
-		reload: jest.fn(),
-		dismiss: jest.fn(),
-	}),
-}));
-jest.mock('../dashboardIcons', () => ({
-	resolveDashboardImage: (): string => '',
-}));
-jest.mock('react-full-screen', () => ({
-	FullScreen: ({ children }: { children: ReactNode }): ReactNode => children,
-	useFullScreenHandle: (): object => ({ active: false }),
-}));
 jest.mock('../DashboardPageToolbar', () => ({
 	__esModule: true,
 	default: (): null => null,
 }));
 jest.mock('../PanelsAndSectionsLayout', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-jest.mock('../components/DashboardPageHeader/DashboardPageHeader', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-jest.mock('../components/LockedIndicator/LockedIndicator', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-jest.mock(
-	'../components/DashboardChangedDialog/DashboardChangedDialog',
-	() => ({ __esModule: true, default: (): null => null }),
-);
-jest.mock('container/TopNav/AutoRefreshV2/AutoRefreshTicker', () => ({
 	__esModule: true,
 	default: (): null => null,
 }));
