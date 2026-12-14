@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestExtractFieldKeysFromTblStatement(t *testing.T) {
@@ -144,5 +146,53 @@ func TestExtractFieldKeysFromTblStatement(t *testing.T) {
 		}) {
 			t.Errorf("expected key %v not found", key)
 		}
+	}
+}
+
+func TestExtractFieldKeysFromTblStatementWithMultiKeyDefault(t *testing.T) {
+	testCases := []struct {
+		name      string
+		statement string
+		want      []*telemetrytypes.TelemetryFieldKey
+	}{
+		{
+			name: "CurrentNameReadFirst_KeyOfColumnName",
+			statement: "CREATE TABLE signoz_traces.signoz_index_v3\n(\n" +
+				"`attributes_string` Map(LowCardinality(String), String) CODEC(ZSTD(1)),\n" +
+				"`attribute_string_http$$route` LowCardinality(String) DEFAULT attributes_string['http.route'] CODEC(ZSTD(1)),\n" +
+				"`attribute_string_messaging$$operation` LowCardinality(String) DEFAULT if(notEmpty(attributes_string['messaging.operation.type']), attributes_string['messaging.operation.type'], attributes_string['messaging.operation']) CODEC(ZSTD(1)),\n" +
+				"`attribute_string_db$$system` LowCardinality(String) DEFAULT if(notEmpty(attributes_string['db.system.name']), attributes_string['db.system.name'], attributes_string['db.system']) CODEC(ZSTD(1)),\n" +
+				"`attribute_string_rpc$$system` LowCardinality(String) DEFAULT if(notEmpty(attributes_string['rpc.system.name']), attributes_string['rpc.system.name'], attributes_string['rpc.system']) CODEC(ZSTD(1)),\n" +
+				"`attribute_string_peer$$service` LowCardinality(String) DEFAULT if(notEmpty(attributes_string['service.peer.name']), attributes_string['service.peer.name'], attributes_string['peer.service']) CODEC(ZSTD(1)),\n" +
+				"`attribute_string_http$$route_exists` Bool DEFAULT if(mapContains(attributes_string, 'http.route') != 0, true, false) CODEC(ZSTD(1)),\n" +
+				"`attribute_string_db$$system_exists` Bool DEFAULT mapContains(attributes_string, 'db.system.name') OR mapContains(attributes_string, 'db.system') CODEC(ZSTD(1)),\n" +
+				"`attribute_string_peer$$service_exists` Bool DEFAULT mapContains(attributes_string, 'service.peer.name') OR mapContains(attributes_string, 'peer.service') CODEC(ZSTD(1))\n" +
+				")\nENGINE = MergeTree\nORDER BY tuple()",
+			want: []*telemetrytypes.TelemetryFieldKey{
+				{Name: "http.route", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString, Materialized: true},
+				{Name: "messaging.operation", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString, Materialized: true},
+				{Name: "db.system", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString, Materialized: true},
+				{Name: "rpc.system", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString, Materialized: true},
+				{Name: "peer.service", FieldContext: telemetrytypes.FieldContextAttribute, FieldDataType: telemetrytypes.FieldDataTypeString, Materialized: true},
+			},
+		},
+		{
+			name: "NoKeyDerivesColumnName_FirstKey",
+			statement: "CREATE TABLE signoz_logs.logs_v2\n(\n" +
+				"`resources_string` Map(LowCardinality(String), String) CODEC(ZSTD(1)),\n" +
+				"`resource_string_region` String DEFAULT if(notEmpty(resources_string['cloud.region']), resources_string['cloud.region'], resources_string['aws.region']) CODEC(ZSTD(1))\n" +
+				")\nENGINE = MergeTree\nORDER BY tuple()",
+			want: []*telemetrytypes.TelemetryFieldKey{
+				{Name: "cloud.region", FieldContext: telemetrytypes.FieldContextResource, FieldDataType: telemetrytypes.FieldDataTypeString, Materialized: true},
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			keys, err := ExtractFieldKeysFromTblStatement(testCase.statement)
+			require.NoError(t, err)
+			assert.Equal(t, testCase.want, keys)
+		})
 	}
 }
