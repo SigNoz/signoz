@@ -67,21 +67,9 @@
 
 	.y-axis-unit-selector-component {
 		margin-top: 16px;
-
-		.ant-select {
-			.ant-select-selector {
-				border: 1px solid var(--l1-border);
-				background: var(--l2-background);
-
-				&:hover {
-					border-color: var(--l1-border);
-				}
-
-				&:focus {
-					border-color: var(--l1-border);
-				}
-			}
-		}
+		--combobox-trigger-border: var(--l1-border);
+		--combobox-trigger-border-hover: var(--l1-border);
+		--combobox-trigger-background: var(--l2-background);
 	}
 
 	.chart-preview-container {

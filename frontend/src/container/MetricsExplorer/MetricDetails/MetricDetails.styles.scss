@@ -292,13 +292,15 @@
 			width: 200px !important;
 		}
 	}
+
+	.y-axis-unit-selector-component {
+		width: 200px;
+	}
 }
 
 .metric-metadata-value {
 	.y-axis-unit-selector-component {
-		.ant-select {
-			width: auto !important;
-		}
+		width: auto;
 	}
 }
 

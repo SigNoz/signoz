@@ -23,7 +23,7 @@ export const openFormatting = async (): Promise<void> => {
 
 export const openUnitPicker = async (): Promise<void> => {
 	await openFormatting();
-	await openConfigSelect('panel-editor-v2-unit');
+	await userEvent.click(await screen.findByTestId('panel-editor-v2-unit'));
 	await screen.findByRole('listbox');
 };
 
