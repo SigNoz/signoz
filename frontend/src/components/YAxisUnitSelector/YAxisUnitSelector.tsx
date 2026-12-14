@@ -1,5 +1,5 @@
 import { ReactNode, useCallback, useMemo } from 'react';
-import { SolidAlertTriangle } from '@signozhq/icons';
+import { TriangleAlert } from '@signozhq/icons';
 import {
 	Combobox,
 	type ComboboxItemType,
@@ -79,7 +79,7 @@ function YAxisUnitSelector({
 					{incompatibleUnitMessage && (
 						<Tooltip title={incompatibleUnitMessage}>
 							<span className="y-axis-unit-warning" role="img" aria-label="warning">
-								<SolidAlertTriangle size="md" />
+								<TriangleAlert size={14} />
 							</span>
 						</Tooltip>
 					)}
