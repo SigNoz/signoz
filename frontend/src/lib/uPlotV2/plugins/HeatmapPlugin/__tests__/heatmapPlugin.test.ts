@@ -4,7 +4,7 @@ import type uPlot from 'uplot';
 import { DEFAULT_COLOR_RAMP_OPTIONS } from 'lib/visualization/colorRamp/colorScale';
 import { resolveHeatmapYAxis } from '../geometry';
 import { createHeatmapHooks } from '../heatmapPlugin';
-import { HeatmapAxisScale, HeatmapCell } from '../types';
+import { HeatmapAxisScale, HeatmapCell, HeatmapHitKind } from '../types';
 
 const BOUNDS = [100, 1000];
 const Y_AXIS = resolveHeatmapYAxis(BOUNDS, HeatmapAxisScale.Linear);
@@ -179,7 +179,7 @@ describe('heatmap renderer — draw', () => {
 });
 
 describe('heatmap renderer — hover', () => {
-	it('focuses the hovered row and reports the cell under the cursor', () => {
+	it('reports the cell under the cursor without touching series focus', () => {
 		const onHoverChange = jest.fn();
 		const hooks = createHooks(onHoverChange);
 		// Left third of the plot is column 0; the top third is the overflow row.
@@ -189,7 +189,25 @@ describe('heatmap renderer — hover', () => {
 		hooks.setCursor(plot);
 
 		expect(onHoverChange).toHaveBeenCalledWith({ row: 2, column: 0, count: 7 });
-		expect(setSeries).toHaveBeenCalledWith(3, { focus: true });
+		expect(setSeries).not.toHaveBeenCalled();
+	});
+
+	it('resolves the cell as the tooltip hit, keyed by its count too', () => {
+		const hooks = createHooks();
+		const { plot } = createFakePlot({ left: 10, top: 10 });
+
+		expect(hooks.resolveHit(plot)).toStrictEqual({
+			kind: HeatmapHitKind.Cell,
+			key: 'cell:2:0:7',
+			data: { row: 2, column: 0, count: 7, timestamp: TIMESTAMPS[0] },
+		});
+	});
+
+	it('resolves no hit off the plot', () => {
+		const hooks = createHooks();
+		const { plot } = createFakePlot({ left: -10, top: -10 });
+
+		expect(hooks.resolveHit(plot)).toBeNull();
 	});
 
 	it('reports a data gap as a null count instead of zero', () => {
@@ -265,10 +283,10 @@ describe('heatmap renderer — hover', () => {
 		});
 	});
 
-	it('releases focus and hides the overlay when the cursor leaves', () => {
+	it('clears the cell and hides the overlay when the cursor leaves', () => {
 		const onHoverChange = jest.fn();
 		const hooks = createHooks(onHoverChange);
-		const { plot, over, setSeries } = createFakePlot({ left: 10, top: 10 });
+		const { plot, over } = createFakePlot({ left: 10, top: 10 });
 
 		hooks.init(plot);
 		hooks.setCursor(plot);
@@ -279,7 +297,6 @@ describe('heatmap renderer — hover', () => {
 		hooks.setCursor(plot);
 
 		expect(onHoverChange).toHaveBeenLastCalledWith(null);
-		expect(setSeries).toHaveBeenLastCalledWith(null, { focus: true });
 		expect(within(over).getByTestId('heatmap-hover-overlay').style.display).toBe(
 			'none',
 		);

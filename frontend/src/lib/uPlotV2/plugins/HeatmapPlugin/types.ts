@@ -1,3 +1,5 @@
+import type { TooltipHit } from '../TooltipPlugin/types';
+
 /** Row-height distribution of the bucket axis. */
 export enum HeatmapAxisScale {
 	/** Whichever of the three below the boundaries admit: log when they are all
@@ -78,4 +80,20 @@ export interface HeatmapCell {
 	row: number;
 	column: number;
 	count: number | null;
+}
+
+export enum HeatmapHitKind {
+	Cell = 'cell',
+}
+
+export type HeatmapCellHit = TooltipHit<
+	HeatmapHitKind.Cell,
+	HeatmapCell & {
+		/** Column start, in seconds. */
+		timestamp: number;
+	}
+>;
+
+export function isHeatmapHit(hit: TooltipHit): hit is HeatmapCellHit {
+	return hit.kind === HeatmapHitKind.Cell;
 }
