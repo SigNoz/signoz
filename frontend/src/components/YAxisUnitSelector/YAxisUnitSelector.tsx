@@ -61,11 +61,7 @@ function YAxisUnitSelector({
 	);
 
 	return (
-		<div
-			className={cx('y-axis-unit-selector-component', containerClassName, {
-				'warning-state': incompatibleUnitMessage,
-			})}
-		>
+		<div className={cx('y-axis-unit-selector-component', containerClassName)}>
 			<Combobox
 				items={items}
 				value={universalUnit ?? ''}
