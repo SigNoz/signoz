@@ -42,6 +42,8 @@ export function useTriggeredAlertsAssistantContext({
 	useAssistantContext({
 		state: () => {
 			const filter = toLabelFilter(labelFilters);
+			// The table shows no rows when every selected filter is malformed.
+			const matchesNone = !!labelFilters?.length && !filter;
 			const sort = orderBy ?? DEFAULT_ALERT_SORT;
 			return {
 				dataViews: [
@@ -58,6 +60,9 @@ export function useTriggeredAlertsAssistantContext({
 							},
 						],
 						pagination: { page, pageSize: limit },
+						settings: matchesNone
+							? [{ name: 'invalid_label_filters', value: labelFilters }]
+							: undefined,
 					},
 				],
 			};

@@ -35,6 +35,7 @@ describe('useAlertRulesListAssistantContext', () => {
 				page: 2,
 				limit: 25,
 				views: {
+					activeViewId: 'v1',
 					activeView: { id: 'v1', name: 'Infra rules', filter },
 					isCustomActive: true,
 					isModified: true,
@@ -66,6 +67,7 @@ describe('useAlertRulesListAssistantContext', () => {
 				page: 1,
 				limit: 10,
 				views: {
+					activeViewId: 'all',
 					activeView: { id: 'all', name: 'All rules', filter },
 					isCustomActive: false,
 					isModified: false,
@@ -78,6 +80,35 @@ describe('useAlertRulesListAssistantContext', () => {
 			shape: 'table',
 			sort: [{ field: { name: 'state' }, direction: 'desc' }],
 			pagination: { page: 1, pageSize: 10 },
+		});
+	});
+
+	it('names Recently viewed and sends no sort, since it keeps visit order', () => {
+		const filter: RuleListFilter = {
+			query: '',
+			states: [],
+			sort: RuletypesListSortDTO.name,
+			order: RuletypesListOrderDTO.asc,
+		};
+		renderHook(() =>
+			useAlertRulesListAssistantContext({
+				filter,
+				page: 1,
+				limit: 10,
+				views: {
+					activeViewId: 'recent',
+					activeView: undefined,
+					isCustomActive: false,
+					isModified: false,
+				},
+			}),
+		);
+
+		expect(ruleListView()).toStrictEqual({
+			key: 'alert_rule_list',
+			shape: 'table',
+			pagination: { page: 1, pageSize: 10 },
+			settings: [{ name: 'view', value: 'recent' }],
 		});
 	});
 });

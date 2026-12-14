@@ -59,4 +59,25 @@ describe('useTriggeredAlertsAssistantContext', () => {
 			pagination: { page: 1, pageSize: 10 },
 		});
 	});
+
+	it('flags malformed label filters, which leave the table empty, instead of sending no filter', () => {
+		renderHook(() =>
+			useTriggeredAlertsAssistantContext({
+				search: '',
+				labelFilters: ['severity'],
+				groupBy: [],
+				orderBy: null,
+				page: 1,
+				limit: 10,
+			}),
+		);
+
+		expect(triggeredView()).toStrictEqual({
+			key: 'triggered_alert_list',
+			shape: 'table',
+			sort: [{ field: { name: 'duration' }, direction: 'asc' }],
+			pagination: { page: 1, pageSize: 10 },
+			settings: [{ name: 'invalid_label_filters', value: ['severity'] }],
+		});
+	});
 });
