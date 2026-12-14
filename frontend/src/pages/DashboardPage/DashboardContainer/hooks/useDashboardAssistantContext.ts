@@ -3,14 +3,12 @@ import type { DashboardtypesVariableDTO } from 'api/generated/services/sigNoz.sc
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 
 import { dtoToFormModel } from '../DashboardSettings/Variables/variableAdapters';
+import { ALL_VALUES_SENTINEL } from '../queryV5/buildVariablesPayload';
 import { selectVariableValues } from '../store/slices/variableSelectionSlice';
 import { useDashboardStore } from '../store/useDashboardStore';
 import type { VariableSelectionMap } from '../VariablesBar/selectionTypes';
 
-// The V5 payload's ALL marker; the full option list can pass the backend's 32-value cap.
-const ALL_VALUES = '__all__';
-
-interface DashboardAssistantContext {
+interface UseDashboardAssistantContextArgs {
 	dashboardId: string;
 	/** Absent while the dashboard loads. */
 	title?: string;
@@ -31,8 +29,9 @@ function toVariableValues(
 		if (!names.has(name)) {
 			return [];
 		}
+		// Every ALL, not only dynamic ones: the full option list can pass the backend's 32-value cap.
 		if (allSelected) {
-			return [{ name, value: ALL_VALUES }];
+			return [{ name, value: ALL_VALUES_SENTINEL }];
 		}
 		return value === null || value === '' ? [] : [{ name, value }];
 	});
@@ -44,7 +43,7 @@ export function useDashboardAssistantContext({
 	title,
 	isSystem,
 	variables,
-}: DashboardAssistantContext): void {
+}: UseDashboardAssistantContextArgs): void {
 	const selection = useDashboardStore(selectVariableValues(dashboardId));
 
 	useAssistantContext({
