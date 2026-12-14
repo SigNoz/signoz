@@ -142,7 +142,7 @@ const meterNotice =
 		}
 
 		await screen.findByTestId(
-			'meter-breakdown-section-total',
+			'dashboard-section-sec-total-log-size',
 			undefined,
 			untilLoaded,
 		);
