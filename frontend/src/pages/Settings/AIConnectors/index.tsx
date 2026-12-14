@@ -79,6 +79,7 @@ export default function AIConnectors(): JSX.Element {
 			connectorKey: connection.connectorKey,
 			connectionId: connection.id,
 			status: connection.status,
+			source: AIConnectorActionSource.List,
 		});
 		openConnection(connection.id);
 	};
@@ -104,7 +105,23 @@ export default function AIConnectors(): JSX.Element {
 			connectionCount: connectionsQuery.data?.items.length,
 			connectorsDisabled,
 		});
-	}, [isLoading, user.role, connectionsQuery.data, connectorsDisabled]);
+		if (connectionId) {
+			const linked = connections.find((conn) => conn.id === connectionId);
+			void logEvent(AIConnectorEvents.DetailsOpened, {
+				connectorKey: linked?.connectorKey,
+				connectionId,
+				status: linked?.status,
+				source: AIConnectorActionSource.Link,
+			});
+		}
+	}, [
+		isLoading,
+		user.role,
+		connectionsQuery.data,
+		connectorsDisabled,
+		connectionId,
+		connections,
+	]);
 
 	if (connectorsDisabled) {
 		return (

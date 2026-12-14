@@ -1,6 +1,7 @@
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	BulkToolPolicyActionDTO,
+	ConnectorAuthModeDTO,
 	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
 	ConnectorToolPolicyDTO,
@@ -166,6 +167,54 @@ describe('ConnectionDetailDrawer', () => {
 				errorCode: ConnectorErrorCodeDTO.connector_generation_conflict,
 			}),
 		);
+	});
+
+	it('logs a credential rotation without the credential values', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('rotate-credentials-toggle'));
+		await user.click(await screen.findByTestId('rotate-cred-api_key-field'));
+		await user.paste('new-api-key');
+		await user.click(screen.getByTestId('rotate-cred-app_key-field'));
+		await user.paste('new-app-key');
+		await user.click(screen.getByTestId('rotate-credentials-submit'));
+
+		await waitFor(() =>
+			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Updated, {
+				connectorKey: 'datadog',
+				connectionId: CONNECTION_ID,
+				action: 'rotate_credentials',
+				authMode: ConnectorAuthModeDTO.api_app_key,
+			}),
+		);
+		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(
+			/new-api-key|new-app-key/,
+		);
+	});
+
+	it('logs a saved routing note without its text', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.clear(
+			await screen.findByTestId('drawer-routing-note-input-field'),
+		);
+		await user.paste('Only for billing-team monitors');
+		await user.click(await screen.findByTestId('drawer-save-note-button'));
+
+		await waitFor(() =>
+			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Updated, {
+				connectorKey: 'datadog',
+				connectionId: CONNECTION_ID,
+				action: 'save_routing_note',
+			}),
+		);
+		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(/billing-team/);
 	});
 
 	it('logs a catalog refresh from the drawer', async () => {

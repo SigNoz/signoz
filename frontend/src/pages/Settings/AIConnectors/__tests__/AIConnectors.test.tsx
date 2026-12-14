@@ -25,6 +25,7 @@ import {
 	CONNECTION_URL,
 	CONNECTORS_URL,
 	EXISTING_DETAIL,
+	EXISTING_SUMMARY,
 	connectorReadHandlers,
 } from './fixtures';
 
@@ -256,7 +257,61 @@ describe('AIConnectors', () => {
 			connectorKey: 'datadog',
 			connectionId: EXISTING_DETAIL.id,
 			status: ConnectorStatusDTO.healthy,
+			source: 'list',
 		});
+	});
+
+	it('logs opening a connection from a shared link', async () => {
+		render(<AIConnectors />, undefined, {
+			role: USER_ROLES.VIEWER,
+			initialRoute: `/settings/ai-connectors?connection=${EXISTING_DETAIL.id}`,
+		});
+
+		await waitFor(() =>
+			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.DetailsOpened, {
+				connectorKey: 'datadog',
+				connectionId: EXISTING_DETAIL.id,
+				status: ConnectorStatusDTO.healthy,
+				source: 'link',
+			}),
+		);
+	});
+
+	it('logs the page view only once when the connections refetch', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		let listCalls = 0;
+		server.use(
+			rest.get(CONNECTIONS_URL, (_req, res, ctx) => {
+				listCalls += 1;
+				const items = listCalls === 1 ? [EXISTING_SUMMARY] : [];
+				return res(ctx.json({ items, nextCursor: null }));
+			}),
+			rest.post(`${CONNECTION_URL}/test`, (_req, res, ctx) =>
+				res(
+					ctx.json({
+						ok: true,
+						status: ConnectorStatusDTO.healthy,
+						message: '',
+						toolCount: 2,
+						resourceCount: 4,
+					}),
+				),
+			),
+		);
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await user.click(
+			await screen.findByTestId(`connector-test-button-${EXISTING_DETAIL.id}`),
+		);
+		await expect(
+			screen.findByTestId('ai-connectors-empty'),
+		).resolves.toBeInTheDocument();
+
+		const pageViews = logEventMock.mock.calls.filter(
+			([eventName]) => eventName === AIConnectorEvents.PageViewed,
+		);
+		expect(pageViews).toHaveLength(1);
 	});
 
 	it('opens the connection drawer from the connection URL param', async () => {

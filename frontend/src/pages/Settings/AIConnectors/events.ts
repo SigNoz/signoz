@@ -16,6 +16,7 @@ export enum AIConnectorEvents {
 export const AIConnectorActionSource = {
 	List: 'list',
 	Detail: 'detail',
+	Link: 'link',
 } as const;
 export type AIConnectorActionSource =
 	(typeof AIConnectorActionSource)[keyof typeof AIConnectorActionSource];
