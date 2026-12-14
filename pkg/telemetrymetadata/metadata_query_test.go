@@ -161,11 +161,6 @@ func TestMergeFieldValues(t *testing.T) {
 	}
 }
 
-const (
-	meterDailySamples    = "signoz_meter.distributed_samples_agg_1d"
-	meterDailyAndReduced = "(SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?))"
-)
-
 func TestFetchMeterSourceMetricsTemporalityAndType(t *testing.T) {
 	testCases := []struct {
 		name       string
@@ -176,13 +171,13 @@ func TestFetchMeterSourceMetricsTemporalityAndType(t *testing.T) {
 		{
 			name:       "ReducedDatapointCount_ReadsReducedSamples",
 			metricName: "signoz.meter.metric.datapoint.reduced.count",
-			wantQuery:  "SELECT metric_name, argMax(temporality, unix_milli) as temporality, any(type) AS type, argMax(is_monotonic, unix_milli) as is_monotonic FROM " + meterDailyAndReduced + " WHERE metric_name IN (?) GROUP BY metric_name",
+			wantQuery:  "SELECT metric_name, argMax(temporality, unix_milli) as temporality, any(type) AS type, argMax(is_monotonic, unix_milli) as is_monotonic FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE metric_name IN (?) GROUP BY metric_name",
 			wantArgs:   []any{int64(0), int64(math.MaxInt64), []string{"signoz.meter.metric.datapoint.reduced.count"}},
 		},
 		{
 			name:       "OtherMeter_ReadsDailySamplesOnly",
 			metricName: "signoz.meter.log.count",
-			wantQuery:  "SELECT metric_name, argMax(temporality, unix_milli) as temporality, any(type) AS type, argMax(is_monotonic, unix_milli) as is_monotonic FROM " + meterDailySamples + " WHERE metric_name IN (?) GROUP BY metric_name",
+			wantQuery:  "SELECT metric_name, argMax(temporality, unix_milli) as temporality, any(type) AS type, argMax(is_monotonic, unix_milli) as is_monotonic FROM signoz_meter.distributed_samples_agg_1d WHERE metric_name IN (?) GROUP BY metric_name",
 			wantArgs:   []any{[]string{"signoz.meter.log.count"}},
 		},
 	}
@@ -206,7 +201,7 @@ func TestFetchMeterSourceMetricsTemporalityAndType(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, metrictypes.Delta, temporalities[testCase.metricName])
 			assert.Equal(t, metrictypes.SumType, types[testCase.metricName])
-			require.NoError(t, mock.ExpectationsWereMet())
+			assert.NoError(t, mock.ExpectationsWereMet())
 		})
 	}
 }
@@ -215,19 +210,19 @@ func TestGetMeterSourceMetricKeys(t *testing.T) {
 	testCases := []struct {
 		name       string
 		metricName string
-		wantSource string
+		wantQuery  string
 		wantArgs   []any
 	}{
 		{
 			name:       "ReducedDatapointCount_ReadsReducedSamples",
 			metricName: "signoz.meter.metric.datapoint.reduced.count",
-			wantSource: meterDailyAndReduced,
+			wantQuery:  "SELECT DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE ((attr_name LIKE ? AND attr_name NOT LIKE ? AND metric_name = ?)) LIMIT ?",
 			wantArgs:   []any{int64(0), int64(math.MaxInt64), "%service%", "\\_\\_%", "signoz.meter.metric.datapoint.reduced.count", 1000},
 		},
 		{
 			name:       "OtherMeter_ReadsDailySamplesOnly",
 			metricName: "signoz.meter.log.count",
-			wantSource: meterDailySamples,
+			wantQuery:  "SELECT DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name FROM signoz_meter.distributed_samples_agg_1d WHERE ((attr_name LIKE ? AND attr_name NOT LIKE ? AND metric_name = ?)) LIMIT ?",
 			wantArgs:   []any{"%service%", "\\_\\_%", "signoz.meter.log.count", 1000},
 		},
 	}
@@ -238,7 +233,7 @@ func TestGetMeterSourceMetricKeys(t *testing.T) {
 			mock := mockTelemetryStore.Mock()
 			metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t))
 
-			mock.ExpectQuery("^" + regexp.QuoteMeta("SELECT DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name FROM "+testCase.wantSource+" WHERE ((attr_name LIKE ? AND attr_name NOT LIKE ? AND metric_name = ?)) LIMIT ?") + "$").
+			mock.ExpectQuery("^" + regexp.QuoteMeta(testCase.wantQuery) + "$").
 				WithArgs(testCase.wantArgs...).
 				WillReturnRows(cmock.NewRows([]cmock.ColumnType{{Name: "attr_name", Type: "String"}}, [][]any{{"service.name"}}))
 
@@ -249,7 +244,7 @@ func TestGetMeterSourceMetricKeys(t *testing.T) {
 			require.NoError(t, err)
 			require.Len(t, keys, 1)
 			assert.Equal(t, "service.name", keys[0].Name)
-			require.NoError(t, mock.ExpectationsWereMet())
+			assert.NoError(t, mock.ExpectationsWereMet())
 		})
 	}
 }
@@ -258,19 +253,19 @@ func TestGetMeterSourceMetricFieldValues(t *testing.T) {
 	testCases := []struct {
 		name       string
 		metricName string
-		wantSource string
+		wantQuery  string
 		wantArgs   []any
 	}{
 		{
 			name:       "ReducedDatapointCount_ReadsReducedSamples",
 			metricName: "signoz.meter.metric.datapoint.reduced.count",
-			wantSource: meterDailyAndReduced,
+			wantQuery:  "SELECT DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE attr.1 = ? AND attr.1 NOT LIKE ? AND metric_name = ? AND attr.2 <> ? LIMIT ?",
 			wantArgs:   []any{int64(0), int64(math.MaxInt64), "service.name", "\\_\\_%", "signoz.meter.metric.datapoint.reduced.count", "", 51},
 		},
 		{
 			name:       "OtherMeter_ReadsDailySamplesOnly",
 			metricName: "signoz.meter.log.count",
-			wantSource: meterDailySamples,
+			wantQuery:  "SELECT DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr FROM signoz_meter.distributed_samples_agg_1d WHERE attr.1 = ? AND attr.1 NOT LIKE ? AND metric_name = ? AND attr.2 <> ? LIMIT ?",
 			wantArgs:   []any{"service.name", "\\_\\_%", "signoz.meter.log.count", "", 51},
 		},
 	}
@@ -281,7 +276,7 @@ func TestGetMeterSourceMetricFieldValues(t *testing.T) {
 			mock := mockTelemetryStore.Mock()
 			metadata := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t))
 
-			mock.ExpectQuery("^" + regexp.QuoteMeta("SELECT DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr FROM "+testCase.wantSource+" WHERE attr.1 = ? AND attr.1 NOT LIKE ? AND metric_name = ? AND attr.2 <> ? LIMIT ?") + "$").
+			mock.ExpectQuery("^" + regexp.QuoteMeta(testCase.wantQuery) + "$").
 				WithArgs(testCase.wantArgs...).
 				WillReturnRows(cmock.NewRows([]cmock.ColumnType{{Name: "attr", Type: "Array(String)"}}, [][]any{{[]string{"service.name", "reduction-e2e"}}}))
 
@@ -293,7 +288,7 @@ func TestGetMeterSourceMetricFieldValues(t *testing.T) {
 			})
 			require.NoError(t, err)
 			assert.Equal(t, []string{"reduction-e2e"}, values.StringValues)
-			require.NoError(t, mock.ExpectationsWereMet())
+			assert.NoError(t, mock.ExpectationsWereMet())
 		})
 	}
 }
