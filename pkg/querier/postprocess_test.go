@@ -360,16 +360,18 @@ func TestConvertTimeSeriesDataToScalar_RaggedLabels(t *testing.T) {
 }
 
 func TestPostProcessBuilderQuery_ResultOrder(t *testing.T) {
-	for _, tc := range []struct {
+	testCases := []struct {
 		name, group, order string
 		want               []string
 	}{
-		{"first result", "service", "__result_0", []string{"b", "a"}},
-		{"second result", "service", "__result_1", []string{"c", "a"}},
-		{"group takes precedence", "__result_0", "__result_0", []string{"a", "b"}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			key := telemetrytypes.TelemetryFieldKey{Name: tc.group}
+		{"FirstResult", "service", "__result_0", []string{"b", "a"}},
+		{"SecondResult", "service", "__result_1", []string{"c", "a"}},
+		{"GroupTakesPrecedence", "__result_0", "__result_0", []string{"a", "b"}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			key := telemetrytypes.TelemetryFieldKey{Name: testCase.group}
 			series := func(group string, value float64) *qbtypes.TimeSeries {
 				return &qbtypes.TimeSeries{
 					Labels: []*qbtypes.Label{{Key: key, Value: group}},
@@ -383,13 +385,13 @@ func TestPostProcessBuilderQuery_ResultOrder(t *testing.T) {
 			query := qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
 				Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}, {Expression: "max(size)"}},
 				GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: key}},
-				Order:        []qbtypes.OrderBy{{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: tc.order}}, Direction: qbtypes.OrderDirectionAsc}},
+				Order:        []qbtypes.OrderBy{{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: testCase.order}}, Direction: qbtypes.OrderDirectionAsc}},
 				Limit:        2,
 			}
 			postProcessBuilderQuery(&querier{}, &qbtypes.Result{Value: data}, query, &qbtypes.QueryRangeRequest{RequestType: qbtypes.RequestTypeTimeSeries})
 			for _, bucket := range data.Aggregations {
-				require.Len(t, bucket.Series, len(tc.want))
-				for i, group := range tc.want {
+				require.Len(t, bucket.Series, len(testCase.want))
+				for i, group := range testCase.want {
 					assert.Equal(t, group, bucket.Series[i].Labels[0].Value)
 				}
 			}

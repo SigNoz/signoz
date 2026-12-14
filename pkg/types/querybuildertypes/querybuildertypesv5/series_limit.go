@@ -11,13 +11,6 @@ const (
 	DefaultOrderByKey = "__result"
 )
 
-type seriesOrder struct {
-	OrderBy
-	byValue bool
-	// For multiple aggregations, rank each group by the requested bucket.
-	groupValues map[string]float64
-}
-
 // OrderAndLimitSeries applies the offset only when SQL has not already skipped groups.
 func (q *QueryBuilderQuery[T]) OrderAndLimitSeries(buckets []*AggregationBucket, offset int) {
 	order := make([]seriesOrder, len(q.Order))
@@ -53,6 +46,13 @@ func ApplySeriesLimit(series []*TimeSeries, orderBy []OrderBy, limit, offset int
 		order[i] = seriesOrder{OrderBy: clause, byValue: clause.Key.Name == DefaultOrderByKey}
 	}
 	return applySeriesLimit(series, order, limit, offset)
+}
+
+type seriesOrder struct {
+	OrderBy
+	byValue bool
+	// For multiple aggregations, rank each group by the requested bucket.
+	groupValues map[string]float64
 }
 
 type seriesSortData struct {

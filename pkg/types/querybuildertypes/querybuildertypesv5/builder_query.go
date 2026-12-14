@@ -56,6 +56,13 @@ type QueryBuilderQuery[T any] struct {
 	ShiftBy int64 `json:"-"`
 }
 
+// ResolvedOrderBy identifies the aggregation or group-by field used for sorting.
+type ResolvedOrderBy struct {
+	OrderBy
+	AggregationIndex int
+	IsAggregation    bool
+}
+
 // PrepareJSONSchema pins `signal` to the single value implied by the aggregation
 // type T, as an inline single-value enum, and marks it required. This lets a
 // oneOf over the QueryBuilderQuery[T] instantiations be discriminated by signal.
@@ -196,74 +203,6 @@ func (q *QueryBuilderQuery[T]) Normalize() {
 
 }
 
-type orderTarget struct {
-	index         int
-	isAggregation bool
-}
-
-// orderTargets resolves collisions in precedence order. Validation, SQL generation
-// and series sorting all use the same bindings.
-func (q *QueryBuilderQuery[T]) orderTargets() map[string]orderTarget {
-	targets := make(map[string]orderTarget)
-	bind := func(key string, target orderTarget) {
-		if _, exists := targets[key]; key != "" && !exists {
-			targets[key] = target
-		}
-	}
-
-	for i, agg := range q.Aggregations {
-		target := orderTarget{index: i, isAggregation: true}
-		switch v := any(agg).(type) {
-		case TraceAggregation:
-			bind(v.Alias, target)
-			bind(v.Expression, target)
-		case LogAggregation:
-			bind(v.Alias, target)
-			bind(v.Expression, target)
-		case MetricAggregation:
-			space := v.SpaceAggregation.StringValue()
-			bind(fmt.Sprintf("%s(%s)", space, v.MetricName), target)
-			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified {
-				timeExpr := fmt.Sprintf("%s(%s)", v.TimeAggregation.StringValue(), v.MetricName)
-				bind(timeExpr, target)
-				if v.SpaceAggregation != metrictypes.SpaceAggregationUnspecified {
-					bind(fmt.Sprintf("%s(%s)", space, timeExpr), target)
-				}
-			}
-			// A metric label named "0" historically sorted by label.
-			continue
-		}
-		bind(strconv.Itoa(i), target)
-	}
-
-	// Existing aliases and group-by fields take precedence over result column names.
-	for _, group := range q.GroupBy {
-		bind(group.Name, orderTarget{})
-	}
-	for i, agg := range q.Aggregations {
-		target := orderTarget{index: i, isAggregation: true}
-		if _, metric := any(agg).(MetricAggregation); metric {
-			bind(strconv.Itoa(i), target)
-			// Only the first metric aggregation is queried.
-			if i > 0 {
-				continue
-			}
-			bind(DefaultOrderByKey, target)
-		} else if len(q.Aggregations) == 1 {
-			bind(DefaultOrderByKey, target)
-		}
-		bind(DefaultOrderByKey+"_"+strconv.Itoa(i), target)
-	}
-	return targets
-}
-
-// ResolvedOrderBy identifies the aggregation or group-by field used for sorting.
-type ResolvedOrderBy struct {
-	OrderBy
-	AggregationIndex int
-	IsAggregation    bool
-}
-
 // ResolvedOrder resolves all clauses together without modifying the request.
 func (q *QueryBuilderQuery[T]) ResolvedOrder() []ResolvedOrderBy {
 	if len(q.Order) == 0 {
@@ -363,6 +302,67 @@ var filterDescriptionsBySignal = map[telemetrytypes.Signal]string{
 	telemetrytypes.SignalTraces:  "The filter that selects spans, in the query filter syntax, for example service.name = 'frontend' AND http.response.status_code >= 500.",
 	telemetrytypes.SignalLogs:    "The filter that selects log records, in the query filter syntax, for example severity_text = 'ERROR' AND body CONTAINS 'timeout'.",
 	telemetrytypes.SignalMetrics: "The filter that selects series by their attributes, in the query filter syntax, for example k8s.namespace.name = 'prod' AND k8s.pod.name LIKE 'api%'.",
+}
+
+type orderTarget struct {
+	index         int
+	isAggregation bool
+}
+
+// orderTargets resolves collisions in precedence order. Validation, SQL generation
+// and series sorting all use the same bindings.
+func (q *QueryBuilderQuery[T]) orderTargets() map[string]orderTarget {
+	targets := make(map[string]orderTarget)
+	bind := func(key string, target orderTarget) {
+		if _, exists := targets[key]; key != "" && !exists {
+			targets[key] = target
+		}
+	}
+
+	for i, agg := range q.Aggregations {
+		target := orderTarget{index: i, isAggregation: true}
+		switch v := any(agg).(type) {
+		case TraceAggregation:
+			bind(v.Alias, target)
+			bind(v.Expression, target)
+		case LogAggregation:
+			bind(v.Alias, target)
+			bind(v.Expression, target)
+		case MetricAggregation:
+			space := v.SpaceAggregation.StringValue()
+			bind(fmt.Sprintf("%s(%s)", space, v.MetricName), target)
+			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified {
+				timeExpr := fmt.Sprintf("%s(%s)", v.TimeAggregation.StringValue(), v.MetricName)
+				bind(timeExpr, target)
+				if v.SpaceAggregation != metrictypes.SpaceAggregationUnspecified {
+					bind(fmt.Sprintf("%s(%s)", space, timeExpr), target)
+				}
+			}
+			// A metric label named "0" historically sorted by label.
+			continue
+		}
+		bind(strconv.Itoa(i), target)
+	}
+
+	// Existing aliases and group-by fields take precedence over result column names.
+	for _, group := range q.GroupBy {
+		bind(group.Name, orderTarget{})
+	}
+	for i, agg := range q.Aggregations {
+		target := orderTarget{index: i, isAggregation: true}
+		if _, metric := any(agg).(MetricAggregation); metric {
+			bind(strconv.Itoa(i), target)
+			// Only the first metric aggregation is queried.
+			if i > 0 {
+				continue
+			}
+			bind(DefaultOrderByKey, target)
+		} else if len(q.Aggregations) == 1 {
+			bind(DefaultOrderByKey, target)
+		}
+		bind(DefaultOrderByKey+"_"+strconv.Itoa(i), target)
+	}
+	return targets
 }
 
 // describePropertyForSignal replaces a property's description with a
