@@ -4,7 +4,7 @@ import type {
 	TooltipRenderArgs,
 } from 'lib/uPlotV2/components/types';
 
-import type { DistributionBarsLayout, DistributionXAxis } from '../../types';
+import type { DistributionHit, DistributionXAxis } from '../../types';
 
 /** A group summed into Other, listed under it. */
 export interface DistributionOtherMember {
@@ -24,12 +24,12 @@ export interface DistributionOtherMemberItem {
 
 export interface DistributionTooltipProps extends Pick<
 	TooltipRenderArgs,
-	'uPlotInstance' | 'isPinned' | 'dismiss'
+	'isPinned' | 'dismiss'
 > {
 	/** Widget id, for the list's analytics. */
 	id: string;
+	hit: DistributionHit;
 	xAxis: DistributionXAxis;
-	layout: DistributionBarsLayout;
 	labels: string[];
 	colors: string[];
 	/** `counts[series][bucket]`. */

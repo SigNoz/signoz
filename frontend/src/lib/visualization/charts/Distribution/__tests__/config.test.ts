@@ -1,8 +1,10 @@
 import { StackMode } from 'lib/uPlotV2/config/types';
+import type { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type uPlot from 'uplot';
 
 import { resolveDistributionBars, resolveDistributionXAxis } from '../layout';
 import { buildDistributionConfig } from '../config';
+import { DistributionHitKind } from '../types';
 
 // Buckets ≤ 10, (10, 20], (20, 40], > 40 in slots [0, 1] … [3, 4]. Only (10, 20] is occupied.
 const xAxis = resolveDistributionXAxis([10, 20, 40]);
@@ -11,8 +13,8 @@ const counts = [
 	[0, 6, 0, 0],
 ];
 
-function setCursorHook(drawnCounts = counts): (u: uPlot) => void {
-	const config = buildDistributionConfig({
+function buildConfig(drawnCounts = counts): UPlotConfigBuilder {
+	return buildDistributionConfig({
 		id: 'panel-1',
 		xAxis,
 		layout: resolveDistributionBars({
@@ -27,8 +29,11 @@ function setCursorHook(drawnCounts = counts): (u: uPlot) => void {
 		isLogY: false,
 		isDarkMode: true,
 		markers: [],
-	}).getConfig();
-	const [hook] = config.hooks?.setCursor ?? [];
+	});
+}
+
+function setCursorHook(drawnCounts = counts): (u: uPlot) => void {
+	const [hook] = buildConfig(drawnCounts).getConfig().hooks?.setCursor ?? [];
 	return hook as (u: uPlot) => void;
 }
 
@@ -75,8 +80,32 @@ describe('buildDistributionConfig cursor', () => {
 	});
 });
 
+describe('buildDistributionConfig tooltip hit', () => {
+	const resolve = (left: number, top: number): unknown =>
+		buildConfig().getTooltipHitResolver()?.(plotAt(left, top).u);
+
+	it('names the bucket and the nearest group under the cursor', () => {
+		expect(resolve(1.5, 8)).toStrictEqual({
+			kind: DistributionHitKind.Bucket,
+			key: 'bucket:1:1',
+			data: { bucket: 1, series: 1 },
+		});
+	});
+
+	it('names an empty bucket with no group, so it still gets a tooltip', () => {
+		expect(resolve(2.5, 1)).toStrictEqual({
+			kind: DistributionHitKind.Bucket,
+			key: 'bucket:2:',
+			data: { bucket: 2, series: null },
+		});
+	});
+
+	it('resolves nothing off the plot', () => {
+		expect(resolve(-1, 8)).toBeNull();
+	});
+});
+
 describe('buildDistributionConfig setCursor', () => {
-	// TooltipPlugin only shows a tooltip for a focused series.
 	it('focuses the group under the cursor, 1-based as uPlot counts series', () => {
 		const { u, setSeries, redraw } = plotAt(1.5, 8);
 
@@ -95,7 +124,7 @@ describe('buildDistributionConfig setCursor', () => {
 		expect(redraw).toHaveBeenCalledWith(true, false);
 	});
 
-	it('keeps a tooltip over an empty bucket without dimming any group', () => {
+	it('focuses nothing over an empty bucket, so no group dims', () => {
 		const hook = setCursorHook();
 		const { u, setSeries, redraw } = plotAt(1.5, 8);
 		hook(u);
@@ -105,7 +134,7 @@ describe('buildDistributionConfig setCursor', () => {
 		u.cursor.top = 1;
 		hook(u);
 
-		expect(setSeries).toHaveBeenLastCalledWith(1, { focus: true });
+		expect(setSeries).toHaveBeenLastCalledWith(null, { focus: true });
 		expect(redraw).toHaveBeenCalledWith(true, false);
 	});
 

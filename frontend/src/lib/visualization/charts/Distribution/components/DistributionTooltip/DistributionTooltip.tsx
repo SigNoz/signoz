@@ -1,35 +1,32 @@
 import { useCallback, useMemo } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import cx from 'classnames';
+import TooltipCard from 'lib/uPlotV2/components/Tooltip/components/TooltipCard/TooltipCard';
 import TooltipItem from 'lib/uPlotV2/components/Tooltip/components/TooltipItem/TooltipItem';
 import TooltipList from 'lib/uPlotV2/components/Tooltip/components/TooltipList/TooltipList';
 import TooltipPinnedBadge from 'lib/uPlotV2/components/Tooltip/components/TooltipPinnedBadge/TooltipPinnedBadge';
 import GroupedTooltipFooter from 'lib/visualization/panels/components/GroupedTooltipFooter';
-import {
-	formatRowLabel,
-	resolveRowIndex,
-} from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
+import { formatRowLabel } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 
-import { resolveNearestSeries } from '../../layout';
+import { formatPercentileBadge, formatPercentileName } from '../../percentiles';
 import {
 	buildDistributionTooltipItems,
 	buildOtherMemberItems,
 } from './distributionTooltipContent';
+import { DistributionHitKind } from '../../types';
 import { DistributionTooltipProps } from './types';
 
 import Styles from './DistributionTooltip.module.scss';
 
 /**
- * Laid out like the time-series tooltip: the hovered group above the divider, every
- * group below it, largest first. Over Other, the list is the groups Other sums, as
- * on Pie. The bucket comes from the live cursor, not uPlot's `cursor.idx`: that
- * snaps to the nearest bucket centre, which on uneven widths is often the neighbour.
+ * Over a bucket, laid out like the time-series tooltip: the hovered group above the
+ * divider, every group below it, largest first. Over Other, the list is the groups
+ * Other sums, as on Pie. Over a marker, the percentiles sharing that spot.
  */
 export default function DistributionTooltip({
 	id,
-	uPlotInstance,
+	hit,
 	xAxis,
-	layout,
 	labels,
 	colors,
 	counts,
@@ -40,28 +37,7 @@ export default function DistributionTooltip({
 	dismiss,
 	renderTooltipFooter,
 }: DistributionTooltipProps): JSX.Element | null {
-	// Read outside the memo: uPlot mutates the same instance on every move.
-	const { left = -10, top = -10 } = uPlotInstance.cursor;
-
-	const hover = useMemo(() => {
-		if (left < 0 || top < 0) {
-			return null;
-		}
-		const x = uPlotInstance.posToVal(left, 'x');
-		const bucket = resolveRowIndex(xAxis.edges, x);
-		if (bucket === null) {
-			return null;
-		}
-		return {
-			bucket,
-			series: resolveNearestSeries(
-				layout,
-				bucket,
-				x,
-				uPlotInstance.posToVal(top, 'y'),
-			),
-		};
-	}, [left, top, uPlotInstance, xAxis, layout]);
+	const hover = hit.kind === DistributionHitKind.Bucket ? hit.data : null;
 
 	// Other is drawn last.
 	const otherIndex = otherMembers.length > 0 ? labels.length - 1 : null;
@@ -113,6 +89,27 @@ export default function DistributionTooltip({
 		},
 		[content, dismiss, onOtherMemberClick],
 	);
+
+	if (hit.kind === DistributionHitKind.Marker) {
+		return (
+			<TooltipCard
+				title={formatPercentileBadge(hit.data.group)}
+				color="currentColor"
+				rows={hit.data.group.map((marker) => {
+					const name = formatPercentileName(marker.percentile);
+					return {
+						key: name,
+						label: name,
+						value: `${marker.isOverflow ? '>' : '≈'} ${formatBound(marker.value)}`,
+					};
+				})}
+				isPinned={isPinned}
+				// The footer's click hint describes bars; a marker click does nothing yet.
+				footer={isPinned ? renderTooltipFooter?.({ isPinned, dismiss }) : undefined}
+				testId="distribution-marker-tooltip"
+			/>
+		);
+	}
 
 	if (!hover || !content) {
 		return null;
