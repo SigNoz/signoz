@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
+	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/stretchr/testify/assert"
@@ -255,6 +256,47 @@ func TestPostProcessMetricQuery_LimitRanksByReducedValue(t *testing.T) {
 		})
 	}
 
+	for _, key := range []string{"0", "__result_0", "__result", "max(requests)", "avg(requests)", "max(avg(requests))"} {
+		t.Run("MetricOrder_"+key, func(t *testing.T) {
+			query := qbtypes.QueryBuilderQuery[qbtypes.MetricAggregation]{
+				Aggregations: []qbtypes.MetricAggregation{{
+					MetricName:       "requests",
+					SpaceAggregation: metrictypes.SpaceAggregationMax,
+					TimeAggregation:  metrictypes.TimeAggregationAvg,
+				}},
+				Order:  orderBy(key, qbtypes.OrderDirectionAsc),
+				Offset: 1,
+				Limit:  1,
+			}
+			result := makeResult()
+			postProcessMetricQuery(q, result, query, &qbtypes.QueryRangeRequest{RequestType: qbtypes.RequestTypeTimeSeries})
+			bucket := result.Value.(*qbtypes.TimeSeriesData).Aggregations[0]
+			require.Len(t, bucket.Series, 1)
+			assert.Equal(t, "auth", bucket.Series[0].Labels[0].Value)
+			assert.Equal(t, key, query.Order[0].Key.Name)
+		})
+	}
+
+	for _, key := range []string{"__result_0", "0"} {
+		t.Run("GroupBy_"+key, func(t *testing.T) {
+			field := telemetrytypes.TelemetryFieldKey{Name: key}
+			query := qbtypes.QueryBuilderQuery[qbtypes.MetricAggregation]{
+				Aggregations: []qbtypes.MetricAggregation{{MetricName: "http_requests_total"}},
+				GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: field}},
+				Order:        orderBy(key, qbtypes.OrderDirectionAsc),
+				Limit:        1,
+			}
+			result := makeResult()
+			bucket := result.Value.(*qbtypes.TimeSeriesData).Aggregations[0]
+			for _, s := range bucket.Series {
+				s.Labels[0].Key = field
+			}
+			postProcessMetricQuery(q, result, query, &qbtypes.QueryRangeRequest{RequestType: qbtypes.RequestTypeTimeSeries})
+			require.Len(t, bucket.Series, 1)
+			assert.Equal(t, "auth", bucket.Series[0].Labels[0].Value)
+		})
+	}
+
 	t.Run("TimeSeries_RanksByAverage", func(t *testing.T) {
 		query := qbtypes.QueryBuilderQuery[qbtypes.MetricAggregation]{
 			Name:         "A",
@@ -315,4 +357,42 @@ func TestConvertTimeSeriesDataToScalar_RaggedLabels(t *testing.T) {
 	require.Len(t, sd.Data, 2)
 	assert.Equal(t, []any{"orphan-0", nil, 20.0}, sd.Data[0])
 	assert.Equal(t, []any{"box-0", "rpc-0", 10.0}, sd.Data[1])
+}
+
+func TestPostProcessBuilderQuery_ResultOrder(t *testing.T) {
+	for _, tc := range []struct {
+		name, group, order string
+		want               []string
+	}{
+		{"first result", "service", "__result_0", []string{"b", "a"}},
+		{"second result", "service", "__result_1", []string{"c", "a"}},
+		{"group takes precedence", "__result_0", "__result_0", []string{"a", "b"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			key := telemetrytypes.TelemetryFieldKey{Name: tc.group}
+			series := func(group string, value float64) *qbtypes.TimeSeries {
+				return &qbtypes.TimeSeries{
+					Labels: []*qbtypes.Label{{Key: key, Value: group}},
+					Values: []*qbtypes.TimeSeriesValue{{Value: value}},
+				}
+			}
+			data := &qbtypes.TimeSeriesData{Aggregations: []*qbtypes.AggregationBucket{
+				{Index: 0, Series: []*qbtypes.TimeSeries{series("a", 2), series("c", 3), series("b", 1)}},
+				{Index: 1, Series: []*qbtypes.TimeSeries{series("b", 30), series("a", 20), series("c", 10)}},
+			}}
+			query := qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+				Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}, {Expression: "max(size)"}},
+				GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: key}},
+				Order:        []qbtypes.OrderBy{{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: tc.order}}, Direction: qbtypes.OrderDirectionAsc}},
+				Limit:        2,
+			}
+			postProcessBuilderQuery(&querier{}, &qbtypes.Result{Value: data}, query, &qbtypes.QueryRangeRequest{RequestType: qbtypes.RequestTypeTimeSeries})
+			for _, bucket := range data.Aggregations {
+				require.Len(t, bucket.Series, len(tc.want))
+				for i, group := range tc.want {
+					assert.Equal(t, group, bucket.Series[i].Labels[0].Value)
+				}
+			}
+		})
+	}
 }

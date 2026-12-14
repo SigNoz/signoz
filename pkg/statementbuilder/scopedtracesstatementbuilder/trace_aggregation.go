@@ -703,17 +703,17 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 
 	if requestType == qbtypes.RequestTypeTimeSeries {
 		if len(query.Order) != 0 {
-			for _, orderBy := range query.Order {
-				if _, ok := query.AggregationIndex(orderBy.Key.Name); !ok {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
 					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderColumn(orderBy.Key.Name, query.GroupBy)), orderBy.Direction.StringValue()))
 				}
 			}
 			sb.OrderBy("ts desc")
 		}
 	} else {
-		for _, orderBy := range query.Order {
-			if idx, ok := query.AggregationIndex(orderBy.Key.Name); ok {
-				sb.OrderBy(fmt.Sprintf("__result_%d %s", idx, orderBy.Direction.StringValue()))
+		for _, orderBy := range query.ResolvedOrder() {
+			if orderBy.IsAggregation {
+				sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
 			} else {
 				sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderColumn(orderBy.Key.Name, query.GroupBy)), orderBy.Direction.StringValue()))
 			}
@@ -762,9 +762,9 @@ func outerLimitSQL(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation], tr
 	sb.Select(selects...)
 	sb.From("__scoped_traces_total")
 	sb.GroupBy(groupNames...)
-	for _, orderBy := range query.Order {
-		if idx, ok := query.AggregationIndex(orderBy.Key.Name); ok {
-			sb.OrderBy(fmt.Sprintf("__result_%d %s", idx, orderBy.Direction.StringValue()))
+	for _, orderBy := range query.ResolvedOrder() {
+		if orderBy.IsAggregation {
+			sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
 		} else {
 			sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderColumn(orderBy.Key.Name, query.GroupBy)), orderBy.Direction.StringValue()))
 		}

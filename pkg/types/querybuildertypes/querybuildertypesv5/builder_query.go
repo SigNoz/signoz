@@ -196,31 +196,86 @@ func (q *QueryBuilderQuery[T]) Normalize() {
 
 }
 
-// AggregationIndex returns the index of the aggregation an order key names: its alias,
-// expression, index or result column (__result_N, or __result when there is one).
-func (q *QueryBuilderQuery[T]) AggregationIndex(key string) (int, bool) {
+type orderTarget struct {
+	index         int
+	isAggregation bool
+}
+
+// orderTargets resolves collisions in precedence order. Validation, SQL generation
+// and series sorting all use the same bindings.
+func (q *QueryBuilderQuery[T]) orderTargets() map[string]orderTarget {
+	targets := make(map[string]orderTarget)
+	bind := func(key string, target orderTarget) {
+		if _, exists := targets[key]; key != "" && !exists {
+			targets[key] = target
+		}
+	}
+
 	for i, agg := range q.Aggregations {
-		var alias, expression string
+		target := orderTarget{index: i, isAggregation: true}
 		switch v := any(agg).(type) {
 		case TraceAggregation:
-			alias, expression = v.Alias, v.Expression
+			bind(v.Alias, target)
+			bind(v.Expression, target)
 		case LogAggregation:
-			alias, expression = v.Alias, v.Expression
+			bind(v.Alias, target)
+			bind(v.Expression, target)
+		case MetricAggregation:
+			space := v.SpaceAggregation.StringValue()
+			bind(fmt.Sprintf("%s(%s)", space, v.MetricName), target)
+			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified {
+				timeExpr := fmt.Sprintf("%s(%s)", v.TimeAggregation.StringValue(), v.MetricName)
+				bind(timeExpr, target)
+				if v.SpaceAggregation != metrictypes.SpaceAggregationUnspecified {
+					bind(fmt.Sprintf("%s(%s)", space, timeExpr), target)
+				}
+			}
+			// A metric label named "0" historically sorted by label.
+			continue
 		}
-		if key == alias || key == expression || key == strconv.Itoa(i) {
-			return i, true
+		bind(strconv.Itoa(i), target)
+	}
+
+	// Existing aliases and group-by fields take precedence over result column names.
+	for _, group := range q.GroupBy {
+		bind(group.Name, orderTarget{})
+	}
+	for i, agg := range q.Aggregations {
+		target := orderTarget{index: i, isAggregation: true}
+		if _, metric := any(agg).(MetricAggregation); metric {
+			bind(strconv.Itoa(i), target)
+			// Only the first metric aggregation is queried.
+			if i > 0 {
+				continue
+			}
+			bind(DefaultOrderByKey, target)
+		} else if len(q.Aggregations) == 1 {
+			bind(DefaultOrderByKey, target)
 		}
+		bind(DefaultOrderByKey+"_"+strconv.Itoa(i), target)
 	}
-	// result column names come second so an alias such as __result_0 keeps its meaning
-	for i := range q.Aggregations {
-		if key == fmt.Sprintf("__result_%d", i) {
-			return i, true
-		}
+	return targets
+}
+
+// ResolvedOrderBy identifies the aggregation or group-by field used for sorting.
+type ResolvedOrderBy struct {
+	OrderBy
+	AggregationIndex int
+	IsAggregation    bool
+}
+
+// ResolvedOrder resolves all clauses together without modifying the request.
+func (q *QueryBuilderQuery[T]) ResolvedOrder() []ResolvedOrderBy {
+	if len(q.Order) == 0 {
+		return nil
 	}
-	if key == "__result" && len(q.Aggregations) == 1 {
-		return 0, true
+	targets := q.orderTargets()
+	order := make([]ResolvedOrderBy, len(q.Order))
+	for i, clause := range q.Order {
+		target := targets[clause.Key.Name]
+		order[i] = ResolvedOrderBy{OrderBy: clause, AggregationIndex: target.index, IsAggregation: target.isAggregation}
 	}
-	return 0, false
+	return order
 }
 
 // Fast‑path (no fingerprint grouping)

@@ -747,7 +747,7 @@ func TestQueryBuilderQuery_StepInterval_MarshalRoundTrip(t *testing.T) {
 	}
 }
 
-func TestQueryBuilderQuery_AggregationIndex(t *testing.T) {
+func TestQueryBuilderQuery_ResolvedOrder(t *testing.T) {
 	two := []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "avg_duration"}}
 	testCases := []struct {
 		name         string
@@ -769,9 +769,22 @@ func TestQueryBuilderQuery_AggregationIndex(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			query := QueryBuilderQuery[TraceAggregation]{Aggregations: testCase.aggregations}
-			index, ok := query.AggregationIndex(testCase.key)
-			assert.Equal(t, testCase.wantOK, ok)
-			assert.Equal(t, testCase.wantIndex, index)
+			query.Order = []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: testCase.key}}}}
+			order := query.ResolvedOrder()
+			require.Len(t, order, 1)
+			assert.Equal(t, testCase.wantOK, order[0].IsAggregation)
+			assert.Equal(t, testCase.wantIndex, order[0].AggregationIndex)
 		})
+	}
+}
+
+func TestResolvedOrder_PreservesGroupByKey(t *testing.T) {
+	for _, key := range []string{"__result", "__result_0"} {
+		query := QueryBuilderQuery[LogAggregation]{
+			Aggregations: []LogAggregation{{Expression: "count()"}},
+			GroupBy:      []GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: key}}},
+		}
+		query.Order = []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: key}}}}
+		assert.False(t, query.ResolvedOrder()[0].IsAggregation, key)
 	}
 }

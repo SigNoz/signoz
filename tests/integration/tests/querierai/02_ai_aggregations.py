@@ -254,7 +254,11 @@ def test_ai_timeseries_top_n_groups_ordered_by_result_column(
 ) -> None:
     now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
     service = "ai-it-agg-topn-result-column"
-    insert_traces(ai_trace(now=now, service=service, in_tokens=10, out_tokens=300, model="gpt-4o") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=50, model="gpt-4o-mini"))
+    insert_traces(
+        ai_trace(now=now, service=service, in_tokens=10, out_tokens=300, model="gpt-4o")
+        + ai_trace(now=now, service=service, in_tokens=10, out_tokens=50, model="gpt-4o-mini")
+        + ai_trace(now=now, service=service, in_tokens=10, out_tokens=500, model="gpt-4.1")
+    )
 
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     start_ms, end_ms = query_window(now)
@@ -269,7 +273,7 @@ def test_ai_timeseries_top_n_groups_ordered_by_result_column(
                 "sum(trace.output_tokens)",
                 group_by=[TelemetryFieldKey(name="gen_ai.request.model")],
                 order=[OrderBy(key=TelemetryFieldKey(name=order_key), direction="asc")],
-                limit=1,
+                limit=2,
                 step_interval=60,
             )
         ],
@@ -277,9 +281,8 @@ def test_ai_timeseries_top_n_groups_ordered_by_result_column(
     )
     assert resp.status_code == HTTPStatus.OK, resp.text
     series = get_all_series(resp.json(), "A")
-    assert len(series) == 1, f"limit=1 must keep exactly one group, got {len(series)} series"
-    assert series[0]["labels"][0]["value"] == "gpt-4o-mini", series[0]["labels"]
-    assert [v["value"] for v in series[0]["values"]] == [pytest.approx(50)]
+    assert [item["labels"][0]["value"] for item in series] == ["gpt-4o-mini", "gpt-4o"]
+    assert [item["values"][0]["value"] for item in series] == pytest.approx([50, 300])
 
 
 def test_ai_scalar_group_order_limit(

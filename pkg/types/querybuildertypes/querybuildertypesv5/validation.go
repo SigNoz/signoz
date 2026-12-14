@@ -522,47 +522,7 @@ func (q *QueryBuilderQuery[T]) validateOrderBy(cfg validationConfig) error {
 // 4. Result column names (__result_0, __result_1, etc.; __result with one aggregation).
 func (q *QueryBuilderQuery[T]) validateOrderByForAggregation() error {
 
-	validOrderKeys := make(map[string]bool)
-
-	for _, gb := range q.GroupBy {
-		validOrderKeys[gb.Name] = true
-	}
-
-	if len(q.Aggregations) == 1 {
-		validOrderKeys["__result"] = true
-	}
-
-	for i, agg := range q.Aggregations {
-		validOrderKeys[fmt.Sprintf("%d", i)] = true
-
-		switch v := any(agg).(type) {
-		case TraceAggregation:
-			if v.Alias != "" {
-				validOrderKeys[v.Alias] = true
-			}
-			validOrderKeys[v.Expression] = true
-			validOrderKeys[fmt.Sprintf("__result_%d", i)] = true
-		case LogAggregation:
-			if v.Alias != "" {
-				validOrderKeys[v.Alias] = true
-			}
-			validOrderKeys[v.Expression] = true
-			validOrderKeys[fmt.Sprintf("__result_%d", i)] = true
-		case MetricAggregation:
-			// Also allow the generic __result pattern
-			validOrderKeys["__result"] = true
-			// only the first metric aggregation is queried
-			validOrderKeys["__result_0"] = true
-
-			validOrderKeys[fmt.Sprintf("%s(%s)", v.SpaceAggregation.StringValue(), v.MetricName)] = true
-			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified {
-				validOrderKeys[fmt.Sprintf("%s(%s)", v.TimeAggregation.StringValue(), v.MetricName)] = true
-			}
-			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified && v.SpaceAggregation != metrictypes.SpaceAggregationUnspecified {
-				validOrderKeys[fmt.Sprintf("%s(%s(%s))", v.SpaceAggregation.StringValue(), v.TimeAggregation.StringValue(), v.MetricName)] = true
-			}
-		}
-	}
+	validOrderKeys := q.orderTargets()
 
 	for i, order := range q.Order {
 		orderKey := order.Key.Name
@@ -572,7 +532,9 @@ func (q *QueryBuilderQuery[T]) validateOrderByForAggregation() error {
 		// order by comes as FieldContext=span, Name=count_
 		contextPrefixedKey := fmt.Sprintf("%s.%s", order.Key.FieldContext.StringValue(), order.Key.Name)
 
-		if !validOrderKeys[orderKey] && !validOrderKeys[contextPrefixedKey] {
+		_, direct := validOrderKeys[orderKey]
+		_, qualified := validOrderKeys[contextPrefixedKey]
+		if !direct && !qualified {
 			orderId := fmt.Sprintf("order by clause #%d", i+1)
 			if q.Name != "" {
 				orderId = fmt.Sprintf("order by clause #%d in query '%s'", i+1, q.Name)

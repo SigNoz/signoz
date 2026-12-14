@@ -200,7 +200,9 @@ func postProcessBuilderQuery[T any](
 	}
 
 	// the statement's top-N already skipped offset groups by their whole-window value; only reorder here
-	result = q.applySeriesLimit(result, query.Limit, 0, query.Order)
+	if tsData, ok := result.Value.(*qbtypes.TimeSeriesData); ok && tsData != nil {
+		query.OrderAndLimitSeries(tsData.Aggregations, 0)
+	}
 
 	// Apply functions
 	if len(query.Functions) > 0 {
@@ -230,31 +232,19 @@ func postProcessMetricQuery(
 	req *qbtypes.QueryRangeRequest,
 ) *qbtypes.Result {
 
+	tsData, ok := result.Value.(*qbtypes.TimeSeriesData)
+	if !ok || tsData == nil {
+		return result
+	}
 	config := query.Aggregations[0]
-	spaceAggOrderBy := fmt.Sprintf("%s(%s)", config.SpaceAggregation.StringValue(), config.MetricName)
-	timeAggOrderBy := fmt.Sprintf("%s(%s)", config.TimeAggregation.StringValue(), config.MetricName)
-	timeSpaceAggOrderBy := fmt.Sprintf("%s(%s(%s))", config.SpaceAggregation.StringValue(), config.TimeAggregation.StringValue(), config.MetricName)
-
-	for idx := range query.Order {
-		if query.Order[idx].Key.Name == spaceAggOrderBy ||
-			query.Order[idx].Key.Name == timeAggOrderBy ||
-			query.Order[idx].Key.Name == timeSpaceAggOrderBy ||
-			query.Order[idx].Key.Name == qbtypes.DefaultOrderByKey+"_0" ||
-			query.Order[idx].Key.Name == "0" {
-			query.Order[idx].Key.Name = qbtypes.DefaultOrderByKey
-		}
-	}
-
 	if req.RequestType.CountsIntoBuckets() && config.HeatmapBucketing != nil {
-		if tsData, ok := result.Value.(*qbtypes.TimeSeriesData); ok {
-			resolveHeatmapBucketAxis(tsData, *config.HeatmapBucketing)
-		}
+		resolveHeatmapBucketAxis(tsData, *config.HeatmapBucketing)
 	}
 
+	// Rank time series before functions, but scalar results by their reduced value.
 	reducesToScalar := req.RequestType == qbtypes.RequestTypeScalar && config.ReduceTo != qbtypes.ReduceToUnknown
-
 	if !reducesToScalar {
-		result = q.applySeriesLimit(result, query.Limit, query.Offset, query.Order)
+		query.OrderAndLimitSeries(tsData.Aggregations, query.Offset)
 	}
 
 	if len(query.Functions) > 0 {
@@ -266,10 +256,8 @@ func postProcessMetricQuery(
 	// Apply reduce to for scalar request type
 	if reducesToScalar {
 		result = q.applyMetricReduceTo(result, config.ReduceTo)
-		result = q.applySeriesLimit(result, query.Limit, query.Offset, query.Order)
-		if tsData, ok := result.Value.(*qbtypes.TimeSeriesData); ok {
-			result.Value = convertTimeSeriesDataToScalar(tsData, tsData.QueryName)
-		}
+		query.OrderAndLimitSeries(tsData.Aggregations, query.Offset)
+		result.Value = convertTimeSeriesDataToScalar(tsData, tsData.QueryName)
 	}
 
 	return result
