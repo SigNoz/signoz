@@ -6,18 +6,28 @@ import {
 	DashboardtypesPanelKindDTO,
 	type DashboardtypesPanelDTO,
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
+	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBuilderQuerySpecDTOKind as BuilderQueryKind,
+	DashboardtypesSourceDTO,
+	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTO as MetricQuerySpec,
+	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
+	Querybuildertypesv5RequestTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
+import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import { usePanelQuery } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
 import { act, render } from 'tests/test-utils';
 
 import Panel from '../Panel';
+import { dashboardFetch } from './dashboardFetchFixture';
 
 const mockPanelBodyProps = jest.fn() as jest.MockedFunction<
 	(props: { onPinChange?: (pin: PanelPin | null) => void }) => void
 >;
 
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
+);
 jest.mock('pages/DashboardPage/DashboardContainer/hooks/usePanelQuery', () => ({
 	usePanelQuery: jest.fn(),
 }));
@@ -58,6 +68,29 @@ const PANEL: DashboardtypesPanelDTO = {
 	},
 };
 
+const QUERY_SPEC: MetricQuerySpec = {
+	name: 'A',
+	signal: MetricSignal.metrics,
+};
+
+const PANEL_WITH_QUERY: DashboardtypesPanelDTO = {
+	...PANEL,
+	spec: {
+		...PANEL.spec,
+		queries: [
+			{
+				kind: Querybuildertypesv5RequestTypeDTO.time_series,
+				spec: {
+					plugin: {
+						kind: BuilderQueryKind['signoz/BuilderQuery'],
+						spec: QUERY_SPEC,
+					},
+				},
+			},
+		],
+	},
+};
+
 const POINT: SeriesPointSelectionDTO = {
 	kind: 'series_point',
 	atMs: 1795948200000,
@@ -78,6 +111,7 @@ function pinChange(pin: PanelPin | null): void {
 
 describe('Panel — assistant context', () => {
 	beforeEach(() => {
+		jest.mocked(useDashboardFetchRequired).mockReturnValue(dashboardFetch());
 		jest.mocked(usePanelQuery).mockReturnValue({
 			data: { response: undefined, requestPayload: undefined, legendMap: {} },
 			isLoading: false,
@@ -142,6 +176,47 @@ describe('Panel — assistant context', () => {
 						state: {
 							dataViews: [
 								{ key: 'panel_chart', shape: 'timeseries', unit: 'ms', focused: true },
+							],
+						},
+					},
+				],
+			},
+		]);
+	});
+	it("sends a system dashboard panel's query with its point, since the model can't fetch it", () => {
+		jest
+			.mocked(useDashboardFetchRequired)
+			.mockReturnValue(dashboardFetch(DashboardtypesSourceDTO.system));
+		render(<Panel panel={PANEL_WITH_QUERY} panelId="p-latency" />);
+
+		pinChange({ point: POINT });
+
+		expect(activePaths()).toStrictEqual([
+			{
+				focused: true,
+				nodes: [
+					{
+						target: {
+							kind: 'dashboard_panel',
+							resourceId: 'p-latency',
+							resourceName: 'P99 latency',
+						},
+						state: {
+							dataViews: [
+								{
+									key: 'panel_chart',
+									shape: 'timeseries',
+									signal: 'metrics',
+									unit: 'ms',
+									focused: true,
+									selections: [POINT],
+									query: {
+										requestType: 'time_series',
+										compositeQuery: {
+											queries: [{ type: 'builder_query', spec: QUERY_SPEC }],
+										},
+									},
+								},
 							],
 						},
 					},
