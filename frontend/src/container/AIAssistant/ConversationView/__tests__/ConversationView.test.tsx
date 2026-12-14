@@ -1,5 +1,13 @@
-import type { ManualReferenceDTO, PageContextDTO } from '@signozhq/noz-client';
-import { registerAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import type {
+	ContextTargetRefDTO,
+	ManualReferenceDTO,
+	PageContextDTO,
+} from '@signozhq/noz-client';
+import {
+	clearAssistantRoot,
+	registerAssistantContext,
+	setAssistantRoot,
+} from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import type { SendMessageOptions } from 'container/AIAssistant/types';
 import { VariantContext } from 'container/AIAssistant/VariantContext';
@@ -14,13 +22,14 @@ import {
 import ConversationView from '../ConversationView';
 import { CHIP_ID, CHIP_TEXT } from './conversationViewTestUtils';
 
+const DASHBOARD_ROOT: ContextTargetRefDTO = {
+	kind: 'dashboard',
+	resourceId: 'dashboard-123',
+	resourceName: 'Checkout dashboard',
+};
 const DASHBOARD_PAGE: PageContextDTO = {
 	surface: 'dashboard.detail',
-	root: {
-		kind: 'dashboard',
-		resourceId: 'dashboard-123',
-		resourceName: 'Checkout dashboard',
-	},
+	root: DASHBOARD_ROOT,
 };
 const MENTION: ManualReferenceDTO = {
 	kind: 'service',
@@ -100,9 +109,11 @@ describe('ConversationView — sent context', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		sendMessage = jest.fn();
+		// As `useAssistantContext` does: the getter for Send, the live root for the pill.
 		leaveDashboard = registerAssistantContext('dashboard', () => ({
-			root: DASHBOARD_PAGE.root ?? undefined,
+			root: DASHBOARD_ROOT,
 		}));
+		setAssistantRoot('dashboard', DASHBOARD_ROOT);
 		useAIAssistantStore.setState({
 			conversations: {
 				[CONVERSATION_ID]: {
@@ -121,6 +132,7 @@ describe('ConversationView — sent context', () => {
 
 	afterEach(() => {
 		leaveDashboard();
+		clearAssistantRoot('dashboard');
 		useAIAssistantStore.setState({ sendMessage: storeSend });
 	});
 

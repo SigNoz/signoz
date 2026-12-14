@@ -1,15 +1,8 @@
+import { Bell, LayoutDashboard, Package } from '@signozhq/icons';
 import {
-	BarChart,
-	Bell,
-	Bug,
-	DraftingCompass,
-	HardDrive,
-	LayoutDashboard,
-	Package,
-	ScrollText,
-	Settings,
-} from '@signozhq/icons';
-import type { ManualReferenceDTO } from '@signozhq/noz-client';
+	KnownContextTargetKindDTO,
+	type ManualReferenceDTO,
+} from '@signozhq/noz-client';
 
 /** Ordered category tabs shown in the @-mention context picker. */
 export const CONTEXT_CATEGORIES = ['Dashboards', 'Alerts', 'Services'] as const;
@@ -37,13 +30,16 @@ export const CONTEXT_CATEGORY_SINGULAR: Record<ContextCategory, string> = {
 export const MAX_MENTIONS = 8;
 
 /** The mention kind each category sends. */
-export const CONTEXT_CATEGORY_KINDS: Record<ContextCategory, string> = {
-	Dashboards: 'dashboard',
-	Alerts: 'alert',
-	Services: 'service',
+export const CONTEXT_CATEGORY_KINDS: Record<
+	ContextCategory,
+	KnownContextTargetKindDTO
+> = {
+	Dashboards: KnownContextTargetKindDTO.dashboard,
+	Alerts: KnownContextTargetKindDTO.alert,
+	Services: KnownContextTargetKindDTO.service,
 };
 
-// Maps, not objects: a kind like `constructor` must not resolve to Object.prototype.
+// A Map, not an object: a kind like `constructor` must not resolve to Object.prototype.
 const MENTION_KIND_CATEGORIES = new Map<string, ContextCategory>(
 	CONTEXT_CATEGORIES.map((category) => [
 		CONTEXT_CATEGORY_KINDS[category],
@@ -63,23 +59,6 @@ export function getMentionPill({ kind }: ManualReferenceDTO): {
 				category: CONTEXT_CATEGORY_SINGULAR[category],
 			}
 		: { icon: Package, category: kind };
-}
-
-const SURFACE_AREA_ICONS = new Map<string, typeof Package>([
-	['dashboard', CONTEXT_CATEGORY_ICONS.Dashboards],
-	['alert', CONTEXT_CATEGORY_ICONS.Alerts],
-	['service', CONTEXT_CATEGORY_ICONS.Services],
-	['log', ScrollText],
-	['trace', DraftingCompass],
-	['metric', BarChart],
-	['infrastructure', HardDrive],
-	['exception', Bug],
-	['settings', Settings],
-]);
-
-/** The page pill's icon, by the surface's first segment: the picker's, else the side nav's. */
-export function getSurfaceIcon(surface: string): typeof Package {
-	return SURFACE_AREA_ICONS.get(surface.split('.')[0]) ?? Package;
 }
 
 /**

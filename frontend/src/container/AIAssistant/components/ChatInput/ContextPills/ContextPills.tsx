@@ -1,19 +1,19 @@
-import { SURFACE_LABELS } from '../../../pageContext/utils/surfaceLabels';
 import type { PagePill } from '../../../ConversationView/usePageContext';
 import ContextPill from '../ContextPill/ContextPill';
 import {
 	CONTEXT_CATEGORY_ICONS,
 	CONTEXT_CATEGORY_SINGULAR,
 	type ContextCategory,
-	getSurfaceIcon,
 } from '../contextPicker';
+import type { SelectedContextItem } from '../types';
+import { SURFACE_PILLS } from './surfacePills';
 
 import styles from './ContextPills.module.scss';
 
 interface ContextPillsProps {
 	page?: PagePill | null;
 	onDismissPage?: () => void;
-	picked: { category: ContextCategory; entityId: string; value: string }[];
+	picked: SelectedContextItem[];
 	onRemovePicked: (category: ContextCategory, entityId: string) => void;
 }
 
@@ -32,8 +32,8 @@ export default function ContextPills({
 		<div className={styles.pills}>
 			{page && (
 				<ContextPill
-					icon={getSurfaceIcon(page.surface)}
-					category={SURFACE_LABELS[page.surface]}
+					icon={SURFACE_PILLS[page.surface].icon}
+					category={SURFACE_PILLS[page.surface].label}
 					label={page.root?.resourceName || 'Current page'}
 					onRemove={onDismissPage}
 					testId="ai-page-pill"

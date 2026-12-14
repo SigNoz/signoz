@@ -36,6 +36,7 @@ import ContextPickerEmptyState from './ContextPickerEmptyState';
 import ContextPills from './ContextPills/ContextPills';
 import EdgeSweep from './EdgeSweep/EdgeSweep';
 import NozPeek from './NozPeek/NozPeek';
+import type { SelectedContextItem } from './types';
 import {
 	CONTEXT_CATEGORIES,
 	CONTEXT_CATEGORY_KINDS,
@@ -66,7 +67,6 @@ interface ChatInputProps {
 	page?: PagePill | null;
 	/** Drops the page from the messages sent from it. */
 	onDismissPage?: () => void;
-	onFocus?: () => void;
 }
 
 const MAX_INPUT_LENGTH = 20000;
@@ -86,12 +86,6 @@ function dashboardTitle(
 	dashboard: DashboardtypesListedDashboardForUserV2DTO,
 ): string {
 	return dashboard.spec.display?.name || dashboard.name || 'Untitled';
-}
-
-interface SelectedContextItem {
-	category: ContextCategory;
-	entityId: string;
-	value: string;
 }
 
 function toMention(item: SelectedContextItem): ManualReferenceDTO {
@@ -129,7 +123,6 @@ export default function ChatInput({
 	showNozPeek = false,
 	page,
 	onDismissPage,
-	onFocus,
 }: ChatInputProps): JSX.Element {
 	const { selectedTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
@@ -483,6 +476,8 @@ export default function ChatInput({
 		},
 	});
 
+	const isAtMentionLimit = selectedContexts.length >= MAX_MENTIONS;
+
 	const contextEntitiesByCategory: Record<ContextCategory, ContextEntityItem[]> =
 		{
 			Dashboards:
@@ -598,7 +593,6 @@ export default function ChatInput({
 						syncContextPickerFromText(next, e.target.selectionStart ?? next.length);
 					}}
 					onKeyDown={handleKeyDown}
-					onFocus={onFocus}
 					disabled={disabled}
 					maxLength={MAX_INPUT_LENGTH}
 					rows={2}
@@ -749,6 +743,8 @@ export default function ChatInput({
 													color="secondary"
 													size="sm"
 													aria-pressed={isSelected}
+													disabled={!isSelected && isAtMentionLimit}
+													disabledTooltip={`Up to ${MAX_MENTIONS} per message`}
 													width="100%"
 													testId={`ai-context-option-${activeContextCategory}-${option.id}`}
 													onClick={(): void =>
