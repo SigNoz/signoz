@@ -1,6 +1,9 @@
 import type { VariableWidthBar } from 'lib/uPlotV2/paths/variableWidthBars';
 import type { HeatmapYAxis } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
-import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import type {
+	ChartClickData,
+	TooltipHit,
+} from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 export interface DistributionSeries {
 	label: string;
@@ -60,6 +63,35 @@ export interface DistributionPercentile {
 	/** Where the marker is drawn, in x-scale space. */
 	axisValue: number;
 	isOverflow: boolean;
+}
+
+export enum DistributionHitKind {
+	Bucket = 'bucket',
+	Marker = 'marker',
+}
+
+export type DistributionBucketHit = TooltipHit<
+	DistributionHitKind.Bucket,
+	{
+		bucket: number;
+		/** The nearest drawn group; null over an empty bucket. */
+		series: number | null;
+	}
+>;
+
+/** The markers sharing one spot (see `groupPercentileMarkers`). */
+export type DistributionMarkerHit = TooltipHit<
+	DistributionHitKind.Marker,
+	{ group: DistributionPercentile[] }
+>;
+
+export type DistributionHit = DistributionBucketHit | DistributionMarkerHit;
+
+export function isDistributionHit(hit: TooltipHit): hit is DistributionHit {
+	return (
+		hit.kind === DistributionHitKind.Bucket ||
+		hit.kind === DistributionHitKind.Marker
+	);
 }
 
 export interface HitRect {

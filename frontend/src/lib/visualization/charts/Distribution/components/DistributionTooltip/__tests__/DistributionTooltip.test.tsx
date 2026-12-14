@@ -1,11 +1,7 @@
-import { StackMode } from 'lib/uPlotV2/config/types';
-import {
-	resolveDistributionBars,
-	resolveDistributionXAxis,
-} from 'lib/visualization/charts/Distribution/layout';
+import { resolveDistributionXAxis } from 'lib/visualization/charts/Distribution/layout';
 import { render, screen, userEvent, within } from 'tests/test-utils';
-import type uPlot from 'uplot';
 
+import { DistributionHitKind, type DistributionHit } from '../../../types';
 import DistributionTooltip from '../DistributionTooltip';
 
 // Virtuoso only renders a window in jsdom; render every row.
@@ -35,34 +31,27 @@ const counts = [
 	[1, 4, 2, 0],
 	[0, 6, 1, 1],
 ];
-const layout = resolveDistributionBars({
-	xAxis,
-	counts,
-	stack: StackMode.Normal,
-	isLogY: false,
-});
 
-/** Pixels are values: the cursor at (1.5, 2) is over the first group in (10, 20]. */
-function plotAt(left: number, top: number): uPlot {
-	const plot: Partial<uPlot> = {
-		cursor: { left, top },
-		posToVal: (position: number) => position,
+/** Over `series` in `bucket`; a group hit is what the config's resolver emits. */
+function overBucket(bucket: number, series: number | null): DistributionHit {
+	return {
+		kind: DistributionHitKind.Bucket,
+		key: `bucket:${bucket}`,
+		data: { bucket, series },
 	};
-	return plot as uPlot;
 }
 
 function renderTooltip(
-	uPlotInstance: uPlot,
+	hit: DistributionHit,
 	overrides: Partial<DistributionTooltipProps> = {},
 ): void {
 	render(
 		<DistributionTooltip
 			id="panel-1"
-			uPlotInstance={uPlotInstance}
+			hit={hit}
 			isPinned={false}
 			dismiss={jest.fn()}
 			xAxis={xAxis}
-			layout={layout}
 			labels={['{service.name="cart"}', '{service.name="checkout"}']}
 			colors={['#f00', '#0f0']}
 			counts={counts}
@@ -91,8 +80,8 @@ const withOther: Partial<DistributionTooltipProps> = {
 		},
 	],
 };
-/** In (10, 20], above cart's 4: over Other. */
-const overOther = (): uPlot => plotAt(1.5, 7);
+/** In (10, 20], over Other. */
+const overOther = (): DistributionHit => overBucket(1, 1);
 
 describe('DistributionTooltip', () => {
 	const listRows = (): string[] =>
@@ -101,7 +90,7 @@ describe('DistributionTooltip', () => {
 			.map((row) => row.textContent ?? '');
 
 	it('names the bucket under the cursor and its total', () => {
-		renderTooltip(plotAt(1.5, 2));
+		renderTooltip(overBucket(1, 0));
 
 		expect(screen.getByTestId('distribution-tooltip-range')).toHaveTextContent(
 			'10 ms – 20 ms',
@@ -112,7 +101,7 @@ describe('DistributionTooltip', () => {
 	});
 
 	it('puts the hovered group above the list, which runs largest first, with full labels', () => {
-		renderTooltip(plotAt(1.5, 2));
+		renderTooltip(overBucket(1, 0));
 
 		expect(screen.getByTestId('distribution-tooltip-active')).toHaveTextContent(
 			'{service.name="cart"}4',
@@ -124,7 +113,7 @@ describe('DistributionTooltip', () => {
 	});
 
 	it('shows a single group only above the divider, as the time-series tooltip does', () => {
-		renderTooltip(plotAt(1.5, 2), {
+		renderTooltip(overBucket(1, 0), {
 			labels: ['A'],
 			colors: ['#f00'],
 			counts: [counts[0]],
@@ -136,9 +125,38 @@ describe('DistributionTooltip', () => {
 		expect(screen.queryByTestId('uplot-tooltip-list')).not.toBeInTheDocument();
 	});
 
-	it('renders nothing off the plot', () => {
-		renderTooltip(plotAt(-1, -1));
+	it('keeps every group in the list over an empty bucket, with none active', () => {
+		renderTooltip(overBucket(3, null));
 
+		expect(screen.getByTestId('distribution-tooltip-total')).toHaveTextContent(
+			'1',
+		);
+		expect(
+			screen.queryByTestId('distribution-tooltip-active'),
+		).not.toBeInTheDocument();
+		expect(listRows()).toHaveLength(2);
+	});
+
+	it('lists the percentiles sharing a marker, estimates and overflow apart', () => {
+		renderTooltip({
+			kind: DistributionHitKind.Marker,
+			key: 'marker:0',
+			data: {
+				group: [
+					{ percentile: 90, value: 38, axisValue: 3.9, isOverflow: false },
+					{ percentile: 99, value: 40, axisValue: 4, isOverflow: true },
+				],
+			},
+		});
+
+		expect(
+			screen.getByTestId('distribution-marker-tooltip-title'),
+		).toHaveTextContent('p90+');
+		expect(
+			screen
+				.getAllByTestId('distribution-marker-tooltip-row')
+				.map((row) => row.textContent),
+		).toStrictEqual(['p90≈ 38 ms', 'p99> 40 ms']);
 		expect(screen.queryByTestId('distribution-tooltip')).not.toBeInTheDocument();
 	});
 
