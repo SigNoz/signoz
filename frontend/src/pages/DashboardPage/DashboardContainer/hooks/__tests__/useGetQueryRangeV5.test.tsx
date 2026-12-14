@@ -8,7 +8,10 @@ import type {
 	QueryRangeV5200,
 } from 'api/generated/services/sigNoz.schemas';
 
-import { useGetQueryRangeV5 } from '../useGetQueryRangeV5';
+import {
+	useGetQueryRangeV5,
+	type UseGetQueryRangeV5Args,
+} from '../useGetQueryRangeV5';
 
 jest.mock('api/generated/services/querier', () => ({
 	queryRangeV5: jest.fn(),
@@ -109,5 +112,38 @@ describe('useGetQueryRangeV5 enabled gating', () => {
 		await result.current.refetch();
 		await waitFor(() => expect(result.current.isSuccess).toBe(true));
 		expect(mockQueryRangeV5).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe('useGetQueryRangeV5 host fetch', () => {
+	it('fetches through the host fetch instead of query_range', async () => {
+		mockQueryRangeV5.mockReset();
+		const runQueryRange: jest.MockedFunction<
+			NonNullable<UseGetQueryRangeV5Args['runQueryRange']>
+		> = jest.fn();
+		runQueryRange.mockResolvedValue({
+			status: 'success',
+			data: {},
+		} as QueryRangeV5200);
+		const wrapper = ({ children }: PropsWithChildren): JSX.Element => (
+			<QueryClientProvider client={new QueryClient()}>
+				{children}
+			</QueryClientProvider>
+		);
+
+		renderHook(
+			() =>
+				useGetQueryRangeV5({
+					requestPayload: REQUEST,
+					queryKey: KEY_A,
+					enabled: true,
+					runQueryRange,
+				}),
+			{ wrapper },
+		);
+
+		await waitFor(() => expect(runQueryRange).toHaveBeenCalledTimes(1));
+		expect(runQueryRange.mock.calls[0][0]).toBe(REQUEST);
+		expect(mockQueryRangeV5).not.toHaveBeenCalled();
 	});
 });

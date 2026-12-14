@@ -39,6 +39,12 @@ function DashboardPage(): JSX.Element {
 		});
 	}, [dashboard]);
 
+	useEffect(() => {
+		if (dashboard) {
+			document.title = dashboard.spec.display.name;
+		}
+	}, [dashboard]);
+
 	if (isLoading) {
 		return <Spinner tip="Loading dashboard..." />;
 	}
