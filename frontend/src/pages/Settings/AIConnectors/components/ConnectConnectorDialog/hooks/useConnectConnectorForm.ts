@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { SelectItemKind } from '@signozhq/ui/select';
 import { toast } from '@signozhq/ui/toast';
+import logEvent from 'api/common/logEvent';
 import {
 	ConnectorAuthModeDTO,
 	type CatalogEntryDTO,
@@ -8,6 +9,7 @@ import {
 } from 'api/ai-assistant/connectors.types';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 
+import { AIConnectorEvents } from 'pages/Settings/AIConnectors/events';
 import { useCreateConnectorConnection } from 'pages/Settings/AIConnectors/hooks/useConnectors';
 import {
 	areRequiredCredentialsFilled,
@@ -116,6 +118,15 @@ export function useConnectConnectorForm(
 				},
 				idempotencyKey,
 			});
+			void logEvent(AIConnectorEvents.Connected, {
+				connectorKey: entry.connectorKey,
+				connectionId: created.id,
+				authMode: selectedRecipe.mode,
+				providerSite: created.providerSite ?? undefined,
+				toolCount: created.toolCount,
+				resourcesEnabled,
+				hasRoutingNote: Boolean(routingNote.trim()),
+			});
 			toast.success(
 				`${created.displayName} connected (${created.toolCount} tools discovered)`,
 			);
@@ -125,6 +136,12 @@ export function useConnectConnectorForm(
 				err,
 				'Failed to connect external MCP server.',
 			);
+			void logEvent(AIConnectorEvents.ConnectFailed, {
+				connectorKey: entry.connectorKey,
+				authMode: selectedRecipe.mode,
+				providerSite: providerSite || undefined,
+				errorCode: resolved.code,
+			});
 			setErrorMessage(resolved.message);
 		}
 	};

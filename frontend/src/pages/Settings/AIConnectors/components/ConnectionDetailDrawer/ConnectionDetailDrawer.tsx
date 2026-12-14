@@ -19,6 +19,7 @@ import DeleteConnectionButton from './components/DeleteConnectionButton/DeleteCo
 import ConnectionSettingsSection from './components/ConnectionSettingsSection/ConnectionSettingsSection';
 import ConnectionToolPolicyList from './components/ConnectionToolPolicyList/ConnectionToolPolicyList';
 import { useConnectionDetailActions } from './hooks/useConnectionDetailActions';
+import { AIConnectorUpdateAction } from 'pages/Settings/AIConnectors/events';
 import {
 	formatLastChecked,
 	getSiteLabel,
@@ -65,6 +66,10 @@ export default function ConnectionDetailDrawer({
 			void runUpdate(
 				{ toolPolicies: { [toolName]: policy } },
 				`Updated ${toolName} to ${policy}`,
+				{
+					action: AIConnectorUpdateAction.SetToolPolicy,
+					attributes: { toolName, policy },
+				},
 			);
 		},
 		[runUpdate],
@@ -72,7 +77,14 @@ export default function ConnectionDetailDrawer({
 
 	const applyBulkAction = useCallback(
 		(action: BulkToolPolicyActionDTO): void => {
-			void runUpdate({ bulkToolPolicy: action }, 'Tool approval policies updated');
+			void runUpdate(
+				{ bulkToolPolicy: action },
+				'Tool approval policies updated',
+				{
+					action: AIConnectorUpdateAction.BulkToolPolicy,
+					attributes: { bulkAction: action },
+				},
+			);
 		},
 		[runUpdate],
 	);

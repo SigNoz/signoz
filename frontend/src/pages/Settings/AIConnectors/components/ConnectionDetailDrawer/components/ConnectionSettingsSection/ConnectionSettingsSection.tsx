@@ -11,6 +11,8 @@ import type {
 } from 'api/ai-assistant/connectors.types';
 
 import ConnectionCredentialRotation from './components/ConnectionCredentialRotation/ConnectionCredentialRotation';
+import { AIConnectorUpdateAction } from 'pages/Settings/AIConnectors/events';
+import type { ConnectionUpdateAnalytics } from 'pages/Settings/AIConnectors/types';
 import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 
@@ -22,6 +24,7 @@ interface ConnectionSettingsSectionProps {
 	onUpdate: (
 		body: UpdateConnectionRequestDTO,
 		successMessage: string,
+		analytics: ConnectionUpdateAnalytics,
 	) => Promise<boolean>;
 }
 
@@ -107,7 +110,10 @@ export default function ConnectionSettingsSection({
 							authMode: ConnectorAuthModeDTO,
 							credentials: Record<string, string>,
 						): Promise<boolean> =>
-							onUpdate({ authMode, credentials }, 'Credentials rotated and verified')
+							onUpdate({ authMode, credentials }, 'Credentials rotated and verified', {
+								action: AIConnectorUpdateAction.RotateCredentials,
+								attributes: { authMode },
+							})
 						}
 					/>
 				)}
@@ -164,6 +170,11 @@ export default function ConnectionSettingsSection({
 							void onUpdate(
 								{ enabled: checked },
 								checked ? 'Connector enabled' : 'Connector paused',
+								{
+									action: checked
+										? AIConnectorUpdateAction.Enable
+										: AIConnectorUpdateAction.Pause,
+								},
 							);
 						}}
 					/>
@@ -208,6 +219,11 @@ export default function ConnectionSettingsSection({
 							void onUpdate(
 								{ resourcesEnabled: checked },
 								checked ? 'Resources enabled' : 'Resources disabled',
+								{
+									action: checked
+										? AIConnectorUpdateAction.EnableResources
+										: AIConnectorUpdateAction.DisableResources,
+								},
 							);
 						}}
 					/>
@@ -247,10 +263,12 @@ export default function ConnectionSettingsSection({
 								loading={isUpdating}
 								testId="drawer-save-note-button"
 								onClick={(): void => {
-									void onUpdate(
-										{ routingNote: routingNoteDraft.trim() || null },
-										'Routing note saved',
-									);
+									const routingNote = routingNoteDraft.trim() || null;
+									void onUpdate({ routingNote }, 'Routing note saved', {
+										action: routingNote
+											? AIConnectorUpdateAction.SaveRoutingNote
+											: AIConnectorUpdateAction.ClearRoutingNote,
+									});
 								}}
 							>
 								Save

@@ -1,10 +1,14 @@
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	BulkToolPolicyActionDTO,
+	ConnectorErrorCodeDTO,
+	ConnectorStatusDTO,
 	ConnectorToolPolicyDTO,
+	type RefreshConnectionResponseDTO,
 	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
-import { rest, server } from 'mocks-server/server';
+import { createErrorResponse, rest, server } from 'mocks-server/server';
+import { logEventMock } from '__tests__/logEventMock';
 import { holdResponse } from 'tests/holdResponse';
 import {
 	NO_DELAY_USER_EVENT,
@@ -15,6 +19,7 @@ import {
 } from 'tests/test-utils';
 
 import ConnectionDetailDrawer from '../components/ConnectionDetailDrawer/ConnectionDetailDrawer';
+import { AIConnectorEvents } from '../events';
 import {
 	AI_BACKEND_URL,
 	CATALOG_BY_KEY,
@@ -100,6 +105,107 @@ describe('ConnectionDetailDrawer', () => {
 		);
 	});
 
+	it('logs a single tool policy change', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('tool-policy-create_monitor-off'));
+
+		await waitFor(() =>
+			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Updated, {
+				connectorKey: 'datadog',
+				connectionId: CONNECTION_ID,
+				action: 'set_tool_policy',
+				toolName: 'create_monitor',
+				policy: ConnectorToolPolicyDTO.off,
+			}),
+		);
+	});
+
+	it('logs pausing the connector', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('drawer-enabled-switch'));
+
+		await waitFor(() =>
+			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Updated, {
+				connectorKey: 'datadog',
+				connectionId: CONNECTION_ID,
+				action: 'pause',
+			}),
+		);
+	});
+
+	it('logs a failed update with its error code', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		server.use(
+			rest.patch(
+				CONNECTION_URL,
+				createErrorResponse(
+					409,
+					ConnectorErrorCodeDTO.connector_generation_conflict,
+					'stale',
+				),
+			),
+		);
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('drawer-resources-switch'));
+
+		await waitFor(() =>
+			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.UpdateFailed, {
+				connectorKey: 'datadog',
+				connectionId: CONNECTION_ID,
+				action: 'disable_resources',
+				errorCode: ConnectorErrorCodeDTO.connector_generation_conflict,
+			}),
+		);
+	});
+
+	it('logs a catalog refresh from the drawer', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const refreshResult: RefreshConnectionResponseDTO = {
+			connectionId: CONNECTION_ID,
+			snapshotVersion: 2,
+			contentHash: 'hash-3',
+			snapshotChanged: true,
+			changedTools: ['create_monitor'],
+			demotedTools: ['create_monitor'],
+			toolCount: 2,
+			resourceCount: 4,
+			status: ConnectorStatusDTO.healthy,
+		};
+		server.use(
+			rest.post(`${CONNECTION_URL}/refresh`, (_req, res, ctx) =>
+				res(ctx.json(refreshResult)),
+			),
+		);
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('drawer-refresh-button'));
+
+		await waitFor(() =>
+			expect(logEventMock).toHaveBeenCalledWith(
+				AIConnectorEvents.CatalogRefreshed,
+				{
+					connectorKey: 'datadog',
+					connectionId: CONNECTION_ID,
+					source: 'detail',
+					toolCount: 2,
+					changedToolCount: 1,
+					demotedToolCount: 1,
+				},
+			),
+		);
+	});
+
 	it('applies a bulk policy action from the Bulk actions menu', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onPatch = recordPatch();
@@ -163,6 +269,12 @@ describe('ConnectionDetailDrawer', () => {
 
 		await waitFor(() =>
 			expect(onDelete).toHaveBeenCalledWith(IF_MATCH_GENERATION),
+		);
+		await waitFor(() =>
+			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Deleted, {
+				connectorKey: 'datadog',
+				connectionId: CONNECTION_ID,
+			}),
 		);
 	});
 });
