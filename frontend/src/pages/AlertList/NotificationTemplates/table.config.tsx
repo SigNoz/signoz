@@ -1,0 +1,70 @@
+import type { TableColumnDef } from 'components/TanStackTableView';
+import TanStackTable from 'components/TanStackTableView';
+import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
+
+import { toRelativeTime } from '../NotificationChannels/utils/relativeTime';
+
+import styles from './table.module.scss';
+import type { NotificationTemplate } from './types';
+
+export function getTemplateColumns(
+	formatTimezoneAdjustedTimestamp: (date: string, format: string) => string,
+): TableColumnDef<NotificationTemplate>[] {
+	return [
+		{
+			id: 'name',
+			header: 'Name',
+			accessorKey: 'name',
+			width: { default: '100%', min: '220px' },
+			enableSort: false,
+			enableResize: true,
+			enableRemove: false,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
+				<TanStackTable.Text
+					title={row.name}
+					data-testid={`template-row-${row.id}-name`}
+				>
+					{row.name}
+				</TanStackTable.Text>
+			),
+		},
+		{
+			id: 'createdBy',
+			header: 'Created By',
+			accessorKey: 'createdBy',
+			width: { default: '220px', min: '140px' },
+			enableSort: false,
+			enableResize: true,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
+				<TanStackTable.Text
+					title={row.createdBy}
+					data-testid={`template-row-${row.id}-created-by`}
+				>
+					{row.createdBy || '-'}
+				</TanStackTable.Text>
+			),
+		},
+		{
+			id: 'createdAt',
+			header: 'Created At',
+			accessorKey: 'createdAt',
+			width: { default: '150px', min: '120px' },
+			enableSort: false,
+			enableResize: true,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
+				<TanStackTable.HoverTooltip
+					rowId={row.id}
+					title={formatTimezoneAdjustedTimestamp(
+						row.createdAt,
+						DATE_TIME_FORMATS.DASH_DATETIME,
+					)}
+				>
+					<span className={styles.timeText}>{toRelativeTime(row.createdAt)}</span>
+				</TanStackTable.HoverTooltip>
+			),
+		},
+	];
+}

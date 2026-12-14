@@ -1696,6 +1696,10 @@ describe('PrivateRoute', () => {
 				path: ROUTES.CHANNELS_EDIT.replace(':channelId', 'channel-id-1'),
 				deniedRoles: DENIED_ROLES,
 			},
+			NOTIFICATION_TEMPLATES_NEW: {
+				path: ROUTES.NOTIFICATION_TEMPLATES_NEW,
+				deniedRoles: DENIED_ROLES,
+			},
 			ALL_DASHBOARD: { path: ROUTES.ALL_DASHBOARD, deniedRoles: DENIED_ROLES },
 			DASHBOARD: {
 				path: ROUTES.DASHBOARD.replace(':dashboardId', 'dashboard-id-1'),

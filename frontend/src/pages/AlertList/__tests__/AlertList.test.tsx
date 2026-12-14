@@ -1,4 +1,12 @@
-import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
+import { FeatureKeys } from 'constants/features';
+import ROUTES from 'constants/routes';
+import {
+	defaultFeatureFlags,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import { mockAppLocation } from 'tests/router-mocks';
 
 import AlertList from '../index';
@@ -14,6 +22,23 @@ const ROUTING_POLICIES_TEXT = 'Routing Policies';
 const CHANNELS_SUB_TAB = 'channels';
 const PLANNED_DOWNTIME_SUB_TAB = 'planned-downtime';
 const ROUTING_POLICIES_SUB_TAB = 'routing-policies';
+const NOTIFICATION_TEMPLATES_SUB_TAB = 'notification-templates';
+const TEMPLATES_SIDEBAR_ID = 'configuration-sidebar-notification-templates';
+
+const withTemplatesFlag = {
+	appContextOverrides: {
+		featureFlags: [
+			...defaultFeatureFlags,
+			{
+				name: FeatureKeys.USE_NOTIFICATION_TEMPLATE,
+				active: true,
+				usage: 0,
+				usage_limit: -1,
+				route: '',
+			},
+		],
+	},
+};
 
 let mockUrlQuery: URLSearchParams;
 jest.mock('hooks/useUrlQuery', () => ({
@@ -51,6 +76,18 @@ jest.mock('../NotificationChannels/NotificationChannels', () => ({
 	__esModule: true,
 	default: function MockNotificationChannels(): JSX.Element {
 		return <div>Notification Channels Component</div>;
+	},
+}));
+jest.mock('../NotificationTemplates/NotificationTemplates', () => ({
+	__esModule: true,
+	default: function MockNotificationTemplates(): JSX.Element {
+		return <div>Notification Templates Component</div>;
+	},
+}));
+jest.mock('../NotificationTemplates/NotificationTemplatesNew', () => ({
+	__esModule: true,
+	default: function MockNotificationTemplatesNew(): JSX.Element {
+		return <div>Notification Templates New Component</div>;
 	},
 }));
 jest.mock('container/PlannedDowntime/PlannedDowntime', () => ({
@@ -298,6 +335,96 @@ describe('AlertList', () => {
 			render(<AlertList />);
 
 			expect(screen.getByText('Planned Downtime Component')).toBeInTheDocument();
+		});
+	});
+
+	describe('Notification Templates', () => {
+		it('hides the sidebar item when the flag is off', () => {
+			mockQueryParams({ tab: 'Configuration' });
+			mockLocation(ALERTS_PATH);
+
+			render(<AlertList />);
+
+			expect(screen.queryByTestId(TEMPLATES_SIDEBAR_ID)).not.toBeInTheDocument();
+		});
+
+		it('shows the sidebar item after channels when the flag is on', () => {
+			mockQueryParams({ tab: 'Configuration' });
+			mockLocation(ALERTS_PATH);
+
+			render(<AlertList />, undefined, withTemplatesFlag);
+
+			const sidebar = screen.getByTestId('alert-configuration-sidebar');
+			expect(sidebar.textContent).toBe(
+				'Notification ChannelsNotification TemplatesRouting PoliciesPlanned Downtime',
+			);
+		});
+
+		it('renders the templates list for its subTab when the flag is on', () => {
+			mockQueryParams({
+				tab: 'Configuration',
+				subTab: NOTIFICATION_TEMPLATES_SUB_TAB,
+			});
+			mockLocation(ALERTS_PATH);
+
+			render(<AlertList />, undefined, withTemplatesFlag);
+
+			expect(
+				screen.getByText('Notification Templates Component'),
+			).toBeInTheDocument();
+		});
+
+		it('falls back to channels for the templates subTab when the flag is off', () => {
+			mockQueryParams({
+				tab: 'Configuration',
+				subTab: NOTIFICATION_TEMPLATES_SUB_TAB,
+			});
+			mockLocation(ALERTS_PATH);
+
+			render(<AlertList />);
+
+			expect(
+				screen.getByText('Notification Channels Component'),
+			).toBeInTheDocument();
+		});
+
+		it('renders the create page on its route when the flag is on', () => {
+			mockQueryParams({});
+			mockLocation(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+
+			render(<AlertList />, undefined, withTemplatesFlag);
+
+			expect(
+				screen.getByText('Notification Templates New Component'),
+			).toBeInTheDocument();
+			expect(screen.getByTestId(TEMPLATES_SIDEBAR_ID)).toHaveClass('active');
+		});
+
+		it('renders the channels list on the create route when the flag is off', () => {
+			mockQueryParams({});
+			mockLocation(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+
+			render(<AlertList />);
+
+			expect(
+				screen.getByText('Notification Channels Component'),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByText('Notification Templates New Component'),
+			).not.toBeInTheDocument();
+		});
+
+		it('navigates to the templates list when Configuration is clicked on the create page', async () => {
+			mockQueryParams({});
+			mockLocation(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+
+			render(<AlertList />, undefined, withTemplatesFlag);
+
+			await clickTab(CONFIGURATION_TEXT);
+
+			expect(mockSafeNavigate).toHaveBeenCalledWith(
+				`/alerts?tab=Configuration&subTab=${NOTIFICATION_TEMPLATES_SUB_TAB}`,
+			);
 		});
 	});
 });

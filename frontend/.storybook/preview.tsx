@@ -127,6 +127,8 @@ const preview: Preview = {
 							['Overview', 'Authz'],
 							'Channels',
 							['List', 'List Authz', 'New', 'New Authz', 'Edit', 'Edit Authz'],
+							'Notification Templates',
+							['List', 'List Authz', 'New', 'New Authz'],
 						],
 						'Dashboards',
 						[

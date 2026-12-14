@@ -30,6 +30,7 @@ import {
 	MessagingQueuesMainPage,
 	MeterExplorerPage,
 	MetricsExplorer,
+	NotificationTemplatesNew,
 	OnboardingV2,
 	OrgOnboarding,
 	PasswordReset,
@@ -215,6 +216,12 @@ const routes: AppRoutes[] = [
 		component: ChannelsEdit,
 		isPrivate: true,
 		key: 'CHANNELS_EDIT',
+	},
+	{
+		path: ROUTES.NOTIFICATION_TEMPLATES_NEW,
+		component: NotificationTemplatesNew,
+		isPrivate: true,
+		key: 'NOTIFICATION_TEMPLATES_NEW',
 	},
 	{
 		path: ROUTES.ALL_ERROR,
