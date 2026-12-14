@@ -70,6 +70,15 @@ describe('usePageContextStore limits and cleaning', () => {
 		expect(settings?.[0].value).toHaveLength(256);
 	});
 
+	it('cuts texts by code point, never through an emoji', () => {
+		const text = `${'a'.repeat(1023)}😀`;
+		register('variables', () => ({
+			state: { variableValues: [{ name: 'note', value: `${text}b` }] },
+		}));
+
+		expect(snapshot().state?.variableValues?.[0].value).toBe(text);
+	});
+
 	it('keeps a focused view and its selection past the view limit', () => {
 		register('views', () => ({
 			state: {

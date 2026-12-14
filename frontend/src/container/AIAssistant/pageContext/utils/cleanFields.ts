@@ -40,14 +40,25 @@ export function isValidKey(key: string): boolean {
 	return key.length <= MAX_KEY_TEXT && KEY_PATTERN.test(key);
 }
 
+/** Backend limits count code points; `.length` counts UTF-16 units, never fewer. */
+function fitsText(text: string, maxText: number): boolean {
+	return text.length <= maxText || Array.from(text).length <= maxText;
+}
+
+function clipText(text: string, maxText: number): string {
+	return text.length <= maxText
+		? text
+		: Array.from(text).slice(0, maxText).join('');
+}
+
 function isValidName(name: string): boolean {
-	return name.length > 0 && name.length <= MAX_NAME_TEXT;
+	return name.length > 0 && fitsText(name, MAX_NAME_TEXT);
 }
 
 type Scalar = string | number | boolean;
 
 function clipScalar(item: Scalar, maxText: number): Scalar {
-	return typeof item === 'string' ? item.slice(0, maxText) : item;
+	return typeof item === 'string' ? clipText(item, maxText) : item;
 }
 
 function clipValue(
@@ -129,11 +140,11 @@ export function cleanViewFields(view: DataViewDTO): DataViewDTO {
 	return compact({
 		...view,
 		filter:
-			filter && filter.expression.length <= MAX_FILTER_TEXT ? filter : undefined,
+			filter && fitsText(filter.expression, MAX_FILTER_TEXT) ? filter : undefined,
 		groupBy: cleanFields(groupBy),
 		sort: keptSort?.length ? keptSort : undefined,
 		savedView:
-			savedView?.id && savedView.id.length <= MAX_SAVED_VIEW_ID
+			savedView?.id && fitsText(savedView.id, MAX_SAVED_VIEW_ID)
 				? savedView
 				: undefined,
 		visibleFields: cleanFields(visibleFields),
