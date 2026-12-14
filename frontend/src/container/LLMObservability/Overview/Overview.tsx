@@ -3,8 +3,12 @@ import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import Spinner from 'components/Spinner';
 import DashboardContainer from 'pages/DashboardPage/DashboardContainer';
+import { EMBEDDED } from 'pages/DashboardPage/DashboardContainer/controls/presets';
 
-import { useSystemDashboard } from './hooks/useSystemDashboard';
+import {
+	SYSTEM_DASHBOARD_QUERY_SOURCE,
+	useSystemDashboard,
+} from './hooks/useSystemDashboard';
 import styles from './Overview.module.scss';
 
 function Overview(): JSX.Element {
@@ -51,7 +55,9 @@ function Overview(): JSX.Element {
 			<DashboardContainer
 				dashboard={dashboard}
 				refetch={refetch}
-				canEditDashboardOverride={false}
+				querySource={SYSTEM_DASHBOARD_QUERY_SOURCE}
+				readOnly
+				controls={EMBEDDED}
 			/>
 		);
 	};

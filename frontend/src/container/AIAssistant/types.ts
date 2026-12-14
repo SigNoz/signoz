@@ -14,13 +14,12 @@
 import type {
 	ApprovalEventDTO,
 	ClarificationEventDTO,
-	ErrorCodeDTO,
 	FeedbackRatingDTO,
 	MessageActionDTO,
-	MessageActionKindDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
 import type { MessageContext } from 'api/ai-assistant/chat';
+import type { AssistantErrorCode } from './utils/resolveAssistantError';
 
 /** Client-only file attachment — no API equivalent (uploads happen via data URLs). */
 export interface MessageAttachment {
@@ -32,9 +31,6 @@ export interface MessageAttachment {
 
 /** Narrowed from DTO `MessageSummaryDTO.role: string`. The UI only cares about user/assistant. */
 export type MessageRole = 'user' | 'assistant';
-
-/** String-literal view of `MessageActionKindDTO` for ergonomic comparisons in switch statements. */
-export type ActionKind = `${MessageActionKindDTO}`;
 
 /** String-literal view of `FeedbackRatingDTO` so call-sites can pass `'positive'`/`'negative'` directly. */
 export type FeedbackRating = `${FeedbackRatingDTO}`;
@@ -66,6 +62,7 @@ export interface ToolCallBlock {
 	 * the UI prefers it over a derived label built from `toolName`.
 	 */
 	displayText?: string | null;
+	iconKey?: string | null;
 }
 
 export type MessageBlock = TextBlock | ThinkingBlock | ToolCallBlock;
@@ -101,7 +98,7 @@ export interface Message {
 	 */
 	isError?: boolean;
 	/** Known backend error code for the failure, when recognised. */
-	errorCode?: ErrorCodeDTO;
+	errorCode?: AssistantErrorCode;
 	/**
 	 * Retry semantics for a failed turn — `manual` renders an inline Retry
 	 * button on the error bubble; `none`/`auto` render no button.
@@ -156,6 +153,7 @@ export interface StreamingToolCall {
 	 * the UI prefers it over a derived label built from `toolName`.
 	 */
 	displayText?: string | null;
+	iconKey?: string | null;
 }
 
 /**

@@ -10,7 +10,6 @@ import {
 	X,
 } from '@signozhq/icons';
 import { Modal, Select, Spin, Tooltip, Tree, TreeDataNode } from 'antd';
-import { OnboardingStatusResponse } from 'api/messagingQueues/onboarding/getOnboardingStatus';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { navigate } from 'lib/router/navigation';
@@ -22,6 +21,8 @@ import {
 import { openInNewTab } from 'utils/navigation';
 import { v4 as uuid } from 'uuid';
 
+import { OnboardingCheck } from './onboardingStatusQuery';
+
 import './MessagingQueueHealthCheck.styles.scss';
 
 interface AttributeCheckListProps {
@@ -29,7 +30,7 @@ interface AttributeCheckListProps {
 	onClose: () => void;
 	onboardingStatusResponses: {
 		title: string;
-		data: OnboardingStatusResponse['data'];
+		data: OnboardingCheck[];
 		errorMsg?: string;
 	}[];
 	loading: boolean;
@@ -161,28 +162,20 @@ function renderSwitcherIcon(props: { expanded?: boolean }): JSX.Element {
 }
 
 function generateTreeDataNodes(
-	response: OnboardingStatusResponse['data'],
+	response: OnboardingCheck[],
 	parentTitle: string,
 	isCloudUserVal: boolean,
 ): TreeDataNode[] {
-	return response
-		.map((item) => {
-			if (item.attribute) {
-				if (item.status === '1') {
-					return treeTitleAndKey({ title: item.attribute, isLeaf: true });
-				}
-				if (item.status === '0') {
-					return ErrorTitleAndKey({
-						title: item.attribute,
-						errorMsg: item.error_message || '',
-						parentTitle,
-						isCloudUserVal,
-					});
-				}
-			}
-			return null;
-		})
-		.filter(Boolean) as TreeDataNode[];
+	return response.map((item) =>
+		item.passed
+			? treeTitleAndKey({ title: item.attribute, isLeaf: true })
+			: ErrorTitleAndKey({
+					title: item.attribute,
+					errorMsg: item.errorMessage,
+					parentTitle,
+					isCloudUserVal,
+				}),
+	);
 }
 
 function AttributeCheckList({
@@ -213,9 +206,9 @@ function AttributeCheckList({
 			let filteredData = response.data;
 
 			if (filter === AttributesFilters.SUCCESS) {
-				filteredData = response.data.filter((item) => item.status === '1');
+				filteredData = response.data.filter((item) => item.passed);
 			} else if (filter === AttributesFilters.ERROR) {
-				filteredData = response.data.filter((item) => item.status === '0');
+				filteredData = response.data.filter((item) => !item.passed);
 			}
 
 			return {

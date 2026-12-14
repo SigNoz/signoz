@@ -40,6 +40,21 @@ export const CollapsedSideNav: Story = {
 	args: { sidenav: 'collapsed' },
 };
 
+/** An enterprise self-hosted install: the side nav shows the Audit Logs entry. */
+export const EnterpriseSelfHosted: Story = {
+	args: { license: 'enterprise' },
+};
+
+/** An open-source install: the side nav has no Audit Logs entry. */
+export const Community: Story = {
+	args: { license: 'community' },
+};
+
+/** A cloud editor: the side nav shows the Audit Logs entry. */
+export const Editor: Story = {
+	args: { access: 'editor' },
+};
+
 /** The trial banner above the shell. */
 export const TrialBanner: Story = {
 	args: { banner: 'trial-expiry' },

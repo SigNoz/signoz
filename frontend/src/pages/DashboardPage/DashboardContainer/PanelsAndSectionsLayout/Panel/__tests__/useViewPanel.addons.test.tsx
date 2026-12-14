@@ -132,6 +132,11 @@ jest.mock(
 		},
 );
 
+// The suite renders without AppProvider, which the license check reads.
+jest.mock('hooks/auditLogs/useIsAuditLogsAvailable', () => ({
+	useIsAuditLogsAvailable: (): boolean => false,
+}));
+
 function makePanel(
 	name: string,
 	extras: Record<string, unknown>,

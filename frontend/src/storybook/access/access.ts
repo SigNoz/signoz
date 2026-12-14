@@ -52,6 +52,7 @@ const TELEMETRY_READS = CATALOGUE.filter((permission) =>
 	permissionsType.data.resources.some(
 		(resource) =>
 			resource.type === 'telemetryresource' &&
+			resource.kind !== 'audit-logs' &&
 			permission === `read:${resource.kind}`,
 	),
 );

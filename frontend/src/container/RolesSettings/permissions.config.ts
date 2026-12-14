@@ -7,6 +7,7 @@ import {
 	ChartLine,
 	DraftingCompass,
 	FileKey,
+	FileLock,
 	Gauge,
 	Grid3X3,
 	Key,
@@ -144,6 +145,15 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		selectorPlaceholder:
 			'Type routing policy ID, separate multiple with comma or space',
 		docsAnchor: 'route-policy',
+	},
+	'audit-logs': {
+		label: 'Audit Logs',
+		description: 'Audit log events recorded across the workspace.',
+		icon: FileLock,
+		selectorPlaceholder:
+			'Enter selector as <query-type>/<key>/<value> or <query-type>/* or use wizard...',
+		docsAnchor: 'audit-logs',
+		selectorType: 'telemetryBuilder',
 	},
 	logs: {
 		label: 'Logs',

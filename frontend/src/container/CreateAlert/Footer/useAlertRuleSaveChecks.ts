@@ -22,13 +22,13 @@ export function useAlertRuleSaveChecks(): UseAlertRuleSaveChecksReturn {
 		useCreateAlertState();
 	const { data: channels, isLoading } = useChannelOptions();
 
-	const selectedChannels = useMemo(
+	const selectedChannelNames = useMemo(
 		() => thresholdState.thresholds.flatMap((threshold) => threshold.channels),
 		[thresholdState.thresholds],
 	);
 
 	return useMemo(() => {
-		const selectedChannelIds = getChannelIds(channels, selectedChannels);
+		const selectedChannelIds = getChannelIds(channels, selectedChannelNames);
 
 		return {
 			saveChecks: getRuleSaveChecks({
@@ -38,11 +38,12 @@ export function useAlertRuleSaveChecks(): UseAlertRuleSaveChecksReturn {
 			}),
 			testChecks: getRuleCreateChecks(selectedChannelIds),
 			isResolvingChannels:
-				isLoading && (selectedChannels.length > 0 || savedChannelNames.length > 0),
+				isLoading &&
+				(selectedChannelNames.length > 0 || savedChannelNames.length > 0),
 		};
 	}, [
 		channels,
-		selectedChannels,
+		selectedChannelNames,
 		savedChannelNames,
 		isEditMode,
 		ruleId,

@@ -222,11 +222,3 @@ export type TanStackTableProps<TData, TItemKey = string> = {
 export type TanStackTableHandle = TableVirtuosoHandle & {
 	goToPage: (page: number) => void;
 };
-
-export type TableColumnsState<TData> = {
-	columns: TableColumnDef<TData>[];
-	columnSizing: ColumnSizingState;
-	onColumnSizingChange: Dispatch<SetStateAction<ColumnSizingState>>;
-	onColumnOrderChange: (cols: TableColumnDef<TData>[]) => void;
-	onRemoveColumn: (id: string) => void;
-};
