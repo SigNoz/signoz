@@ -7,7 +7,6 @@ import { AI_API_PATH } from 'api/AIAPIInstance';
 import { ConnectorStatusDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
 import { rest } from 'msw';
-import { USER_ROLES } from 'types/roles';
 
 import { accessFor } from '@/storybook/access/access';
 import {
@@ -122,10 +121,35 @@ export type AIConnectorsArgs = PageStoryArgs<typeof aiConnectorsMocks>;
 /** The first listed connection, whose Configure button opens the drawer. */
 export const FIRST_CONNECTION_ID = 'conn-datadog-prod';
 
-/** The sections render only once both lists answered, with connectors on. */
-export const showsSections = (args: AIConnectorsArgs): boolean =>
-	args.dataState === 'loaded' && args.connectorsEnabled;
+/** Both connector lists and the permission checks answer before a card settles. */
+export const untilLoaded = { timeout: 15_000 };
 
-export const isAdmin = (args: AIConnectorsArgs): boolean =>
-	accessFor(args.access, args.permissions, args.revoked).legacyRole ===
-	USER_ROLES.ADMIN;
+export const LIST_CONNECTOR = 'list:ai-connector';
+export const CREATE_CONNECTOR = 'create:ai-connector';
+export const READ_CONNECTOR = 'read:ai-connector';
+export const UPDATE_CONNECTOR = 'update:ai-connector';
+export const DELETE_CONNECTOR = 'delete:ai-connector';
+
+/** Whether the story's grant holds every one of `permissions`. */
+export const allows = (
+	args: AIConnectorsArgs,
+	...permissions: string[]
+): boolean => {
+	const held = accessFor(
+		args.access,
+		args.permissions,
+		args.revoked,
+	).permissions;
+	return permissions.every((permission) => held.has(permission));
+};
+
+/**
+ * The sections render, with their gated controls settled, only once both lists
+ * and the permission checks answered, with connectors on and the page's own
+ * `list` check passed.
+ */
+export const showsSections = (args: AIConnectorsArgs): boolean =>
+	args.dataState === 'loaded' &&
+	args.authzState === 'loaded' &&
+	args.connectorsEnabled &&
+	allows(args, LIST_CONNECTOR);

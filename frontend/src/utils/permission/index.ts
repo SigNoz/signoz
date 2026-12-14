@@ -181,4 +181,5 @@ export const routeWithInitialAuthZSupport = {
 	WORKSPACE_ACCESS_RESTRICTED: true,
 	BILLING: true,
 	AUDIT_LOGS: true,
+	AI_CONNECTORS: true,
 } as const satisfies Partial<Record<keyof typeof ROUTES, true>>;

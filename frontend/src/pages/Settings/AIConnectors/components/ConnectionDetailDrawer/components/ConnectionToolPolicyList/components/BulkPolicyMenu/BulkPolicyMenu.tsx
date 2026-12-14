@@ -6,16 +6,20 @@ import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
 import type { BulkToolPolicyActionDTO } from '@signozhq/noz-client';
 
 import { BULK_POLICY_ACTIONS } from 'pages/Settings/AIConnectors/constants';
+import { useConnectionUpdateLock } from 'pages/Settings/AIConnectors/hooks/useConnectionUpdateLock';
 
 interface BulkPolicyMenuProps {
+	connectionId: string;
 	isUpdating: boolean;
 	onBulkAction: (action: BulkToolPolicyActionDTO) => void;
 }
 
 export default function BulkPolicyMenu({
+	connectionId,
 	isUpdating,
 	onBulkAction,
 }: BulkPolicyMenuProps): JSX.Element {
+	const updateLock = useConnectionUpdateLock(connectionId);
 	const [pending, setPending] = useState<
 		(typeof BULK_POLICY_ACTIONS)[number] | null
 	>(null);
@@ -50,8 +54,10 @@ export default function BulkPolicyMenu({
 				nativeButton
 				side="bottom"
 				align="end"
-				disabled={isUpdating}
-				disabledTooltip={isUpdating ? 'Updating tool policies' : undefined}
+				disabled={updateLock.disabled || isUpdating}
+				disabledTooltip={
+					updateLock.disabled ? updateLock.disabledTooltip : 'Updating tool policies'
+				}
 				testId="bulk-policy-menu"
 			>
 				<Button

@@ -9,8 +9,12 @@ import type {
 	ConnectionDetailResponseDTO,
 } from '@signozhq/noz-client';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
-import { useAppContext } from 'providers/App/App';
-import { USER_ROLES } from 'types/roles';
+import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
+import {
+	AIConnectorCreatePermission,
+	AIConnectorListPermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/ai-connector.permissions';
+import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 
 import AIConnectorsHeader from './components/AIConnectorsHeader/AIConnectorsHeader';
 import AIConnectorsSectionHeader from './components/AIConnectorsSectionHeader/AIConnectorsSectionHeader';
@@ -29,9 +33,10 @@ import { useSelectedConnection } from './hooks/useSelectedConnection';
 import { isConnectorsDisabledError } from './utils';
 import styles from './AIConnectors.module.scss';
 
-export default function AIConnectors(): JSX.Element {
-	const { user } = useAppContext();
-	const isAdmin = user.role === USER_ROLES.ADMIN;
+const CREATE_CHECKS = [AIConnectorCreatePermission];
+
+function AIConnectors(): JSX.Element {
+	const { allowed: canCreate } = useAuthZ(CREATE_CHECKS);
 
 	const catalogQuery = useConnectorCatalog();
 	const connectionsQuery = useConnectorConnections();
@@ -149,28 +154,6 @@ export default function AIConnectors(): JSX.Element {
 		<div className={styles.container} data-testid="ai-connectors-settings">
 			<AIConnectorsHeader />
 
-			{!isAdmin && (
-				<Callout
-					color="info"
-					size="sm"
-					icon={<Info />}
-					testId="ai-connectors-readonly-callout"
-				>
-					<Typography
-						as="span"
-						variant="paragraph"
-						size="base"
-						weight="bold"
-						color="inherit"
-						textOverflow="wrap"
-					>
-						Read-only access.
-					</Typography>{' '}
-					Only workspace admins can connect, rotate credentials, or change tool
-					approval policies for external connectors.
-				</Callout>
-			)}
-
 			{Boolean(loadError) && (
 				<Callout
 					color="danger"
@@ -218,9 +201,9 @@ export default function AIConnectors(): JSX.Element {
 									textOverflow="wrap"
 								>
 									{`No external MCP connectors are configured for this organisation yet. ${
-										isAdmin
+										canCreate
 											? 'Select a provider below to connect one.'
-											: 'Ask a workspace admin to connect one.'
+											: 'Ask someone who can add connectors to connect one.'
 									}`}
 								</Typography>
 							</div>
@@ -231,7 +214,6 @@ export default function AIConnectors(): JSX.Element {
 										key={conn.id}
 										connection={conn}
 										catalogEntry={catalogByKey.get(conn.connectorKey)}
-										isAdmin={isAdmin}
 										isTesting={testingId === conn.id}
 										isRefreshing={refreshingId === conn.id}
 										onManage={openConnection}
@@ -258,7 +240,6 @@ export default function AIConnectors(): JSX.Element {
 								<ConnectorCatalogCard
 									key={entry.connectorKey}
 									entry={entry}
-									isAdmin={isAdmin}
 									connectedCount={connectedCountByKey.get(entry.connectorKey) ?? 0}
 									onConnect={setConnectEntry}
 								/>
@@ -281,9 +262,12 @@ export default function AIConnectors(): JSX.Element {
 			<ConnectionDetailDrawer
 				connectionId={connectionId}
 				catalogByKey={catalogByKey}
-				isAdmin={isAdmin}
 				onClose={closeConnection}
 			/>
 		</div>
 	);
 }
+
+export default withAuthZPage<Record<string, unknown>>(AIConnectors, {
+	checks: [AIConnectorListPermission],
+});

@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
 	CircleAlert,
 	RefreshCw,
@@ -5,7 +6,6 @@ import {
 	Wrench,
 } from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
-import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Typography } from '@signozhq/ui/typography';
 import {
@@ -15,6 +15,12 @@ import {
 } from '@signozhq/noz-client';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import {
+	buildAIConnectorReadPermission,
+	buildAIConnectorUpdatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/ai-connector.permissions';
+import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import {
 	formatLastChecked,
 	getSiteLabel,
@@ -25,7 +31,6 @@ import styles from './ConnectionRowCard.module.scss';
 interface ConnectionRowCardProps {
 	connection: ConnectionSummaryResponseDTO;
 	catalogEntry?: CatalogEntryResponseDTO;
-	isAdmin: boolean;
 	isTesting: boolean;
 	isRefreshing: boolean;
 	onManage: (connectionId: string) => void;
@@ -36,7 +41,6 @@ interface ConnectionRowCardProps {
 export default function ConnectionRowCard({
 	connection,
 	catalogEntry,
-	isAdmin,
 	isTesting,
 	isRefreshing,
 	onManage,
@@ -44,6 +48,15 @@ export default function ConnectionRowCard({
 	onRefresh,
 }: ConnectionRowCardProps): JSX.Element {
 	const statusBadge = getStatusBadgeConfig(connection.status);
+	const readChecks = useMemo(
+		() => [buildAIConnectorReadPermission(connection.id)],
+		[connection.id],
+	);
+	const updateChecks = useMemo(
+		() => [buildAIConnectorUpdatePermission(connection.id)],
+		[connection.id],
+	);
+	const { allowed: canUpdate } = useAuthZ(updateChecks);
 
 	return (
 		<article
@@ -136,32 +149,31 @@ export default function ConnectionRowCard({
 				</div>
 
 				<div className={styles.actions}>
-					{isAdmin && (
-						<>
-							<Button
-								size="sm"
-								variant="outlined"
-								color="secondary"
-								loading={isTesting}
-								testId={`connector-test-button-${connection.id}`}
-								onClick={(): void => onTest(connection.id)}
-							>
-								Test
-							</Button>
-							<Button
-								size="sm"
-								variant="outlined"
-								color="secondary"
-								prefix={<RefreshCw size={13} />}
-								loading={isRefreshing}
-								testId={`connector-refresh-button-${connection.id}`}
-								onClick={(): void => onRefresh(connection.id)}
-							>
-								Refresh
-							</Button>
-						</>
-					)}
-					<Button
+					<AuthZButton
+						checks={updateChecks}
+						size="sm"
+						variant="outlined"
+						color="secondary"
+						loading={isTesting}
+						testId={`connector-test-button-${connection.id}`}
+						onClick={(): void => onTest(connection.id)}
+					>
+						Test
+					</AuthZButton>
+					<AuthZButton
+						checks={updateChecks}
+						size="sm"
+						variant="outlined"
+						color="secondary"
+						prefix={<RefreshCw size={13} />}
+						loading={isRefreshing}
+						testId={`connector-refresh-button-${connection.id}`}
+						onClick={(): void => onRefresh(connection.id)}
+					>
+						Refresh
+					</AuthZButton>
+					<AuthZButton
+						checks={readChecks}
 						size="sm"
 						variant="solid"
 						color="secondary"
@@ -169,8 +181,8 @@ export default function ConnectionRowCard({
 						testId={`connector-manage-button-${connection.id}`}
 						onClick={(): void => onManage(connection.id)}
 					>
-						{isAdmin ? 'Configure' : 'View'}
-					</Button>
+						{canUpdate ? 'Configure' : 'View'}
+					</AuthZButton>
 				</div>
 			</div>
 
@@ -211,7 +223,9 @@ export default function ConnectionRowCard({
 					>
 						Credentials rejected by upstream server.
 					</Typography>{' '}
-					Open Configure to rotate API credentials and restore tool access for Noz.
+					{canUpdate
+						? 'Open Configure to rotate API credentials and restore tool access for Noz.'
+						: 'Ask someone who can update this connector to rotate its credentials.'}
 				</Callout>
 			)}
 		</article>

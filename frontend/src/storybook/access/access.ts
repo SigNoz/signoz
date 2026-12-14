@@ -123,17 +123,21 @@ const EDITOR_ALERTING = [
 	'read:route-policy',
 ];
 
+const AI_CONNECTOR_READS = ['list:ai-connector', 'read:ai-connector'];
+
 const PRESET_PERMISSIONS: Record<AccessPreset, readonly string[]> = {
 	admin: ADMIN_PERMISSIONS,
 	editor: [
 		LEGACY_ROLE_PERMISSIONS[USER_ROLES.EDITOR],
 		...TELEMETRY_READS,
 		...EDITOR_ALERTING,
+		...AI_CONNECTOR_READS,
 	],
 	viewer: [
 		LEGACY_ROLE_PERMISSIONS[USER_ROLES.VIEWER],
 		...TELEMETRY_READS,
 		...VIEWER_ALERTING_READS,
+		...AI_CONNECTOR_READS,
 	],
 	anonymous: [LEGACY_ROLE_PERMISSIONS[USER_ROLES.ANONYMOUS]],
 	'grant-all': [...Object.values(LEGACY_ROLE_PERMISSIONS), ...CATALOGUE],

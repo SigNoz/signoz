@@ -129,6 +129,7 @@ Three habits cover the rest:
 - Use `findAllBy*` and take the first whenever the text can appear twice, such as in a tooltip or a popover title.
 - Wrap `toBeVisible` in `waitFor` for anything that fades in. A tooltip or toast found the moment it mounts is not visible yet.
 - Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first.
+- Wait for a gated button's permission check before clicking it or reading its denial. An `AuthZButton` is `aria-busy` and swallows clicks until `authz/check` answers, and a loading button is `aria-disabled` exactly like a denied one. On AI Connectors, clicking Connect as soon as it rendered did nothing, and a denial check passed while the button was only loading; wait for `aria-busy` to clear first.
 
 ## Rules
 

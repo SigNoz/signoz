@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import type {
@@ -6,16 +7,18 @@ import type {
 	ConnectorAuthModeDTO,
 	UpdateConnectionRequestDTO,
 } from '@signozhq/noz-client';
+import { AuthZGuard } from 'lib/authz/components/AuthZGuard/AuthZGuard';
+import { buildAIConnectorUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/ai-connector.permissions';
 
 import ConnectionCredentialRotation from './components/ConnectionCredentialRotation/ConnectionCredentialRotation';
 import RoutingNoteForm from './components/RoutingNoteForm/RoutingNoteForm';
+import { useConnectionUpdateLock } from 'pages/Settings/AIConnectors/hooks/useConnectionUpdateLock';
 import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 
 interface ConnectionSettingsSectionProps {
 	detail: ConnectionDetailResponseDTO;
 	catalogEntry?: CatalogEntryResponseDTO;
-	isAdmin: boolean;
 	isUpdating: boolean;
 	onUpdate: (
 		body: UpdateConnectionRequestDTO,
@@ -26,15 +29,19 @@ interface ConnectionSettingsSectionProps {
 export default function ConnectionSettingsSection({
 	detail,
 	catalogEntry,
-	isAdmin,
 	isUpdating,
 	onUpdate,
 }: ConnectionSettingsSectionProps): JSX.Element {
 	const maskedEntries = Object.entries(detail.maskedCredentials ?? {});
+	const updateChecks = useMemo(
+		() => [buildAIConnectorUpdatePermission(detail.id)],
+		[detail.id],
+	);
+	const updateLock = useConnectionUpdateLock(detail.id);
 
 	return (
 		<div className={styles.stack}>
-			{isAdmin && (
+			<AuthZGuard checks={updateChecks} onFailRenderContent={false}>
 				<section className={styles.card}>
 					<div className={styles.cardHeader}>
 						<Typography
@@ -104,7 +111,7 @@ export default function ConnectionSettingsSection({
 						}
 					/>
 				</section>
-			)}
+			</AuthZGuard>
 
 			<section className={styles.card}>
 				<Typography
@@ -146,11 +153,9 @@ export default function ConnectionSettingsSection({
 						textPlacement="right"
 						aria-label="Connector enabled"
 						value={detail.enabled}
-						disabled={!isAdmin || isUpdating}
+						disabled={updateLock.disabled || isUpdating}
 						disabledTooltip={
-							isAdmin
-								? 'Saving changes'
-								: 'Only workspace admins can modify connectors'
+							updateLock.disabled ? updateLock.disabledTooltip : 'Saving changes'
 						}
 						testId="drawer-enabled-switch"
 						onChange={(checked): void => {
@@ -190,11 +195,9 @@ export default function ConnectionSettingsSection({
 						textPlacement="right"
 						aria-label="Expose MCP resources"
 						value={detail.resourcesEnabled}
-						disabled={!isAdmin || isUpdating}
+						disabled={updateLock.disabled || isUpdating}
 						disabledTooltip={
-							isAdmin
-								? 'Saving changes'
-								: 'Only workspace admins can modify connectors'
+							updateLock.disabled ? updateLock.disabledTooltip : 'Saving changes'
 						}
 						testId="drawer-resources-switch"
 						onChange={(checked): void => {
@@ -208,7 +211,7 @@ export default function ConnectionSettingsSection({
 
 				<RoutingNoteForm
 					routingNote={detail.routingNote}
-					isAdmin={isAdmin}
+					updateLock={updateLock}
 					isUpdating={isUpdating}
 					onSave={(routingNote): Promise<boolean> =>
 						onUpdate({ routingNote }, 'Routing note saved')

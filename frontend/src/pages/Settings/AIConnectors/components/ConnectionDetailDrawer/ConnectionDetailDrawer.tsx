@@ -1,8 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { CircleAlert, RefreshCw } from '@signozhq/icons';
 import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import { Badge } from '@signozhq/ui/badge';
-import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Skeleton } from '@signozhq/ui/skeleton';
@@ -14,6 +13,13 @@ import {
 	ConnectorToolPolicyDTO,
 } from '@signozhq/noz-client';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import PermissionDeniedCallout from 'lib/authz/components/PermissionDeniedCallout/PermissionDeniedCallout';
+import {
+	buildAIConnectorReadPermission,
+	buildAIConnectorUpdatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/ai-connector.permissions';
+import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 
 import DeleteConnectionButton from './components/DeleteConnectionButton/DeleteConnectionButton';
 import ConnectionSettingsSection from './components/ConnectionSettingsSection/ConnectionSettingsSection';
@@ -29,17 +35,27 @@ import styles from './ConnectionDetailDrawer.module.scss';
 interface ConnectionDetailDrawerProps {
 	connectionId: string | null;
 	catalogByKey: Map<string, CatalogEntryResponseDTO>;
-	isAdmin: boolean;
 	onClose: () => void;
 }
 
 export default function ConnectionDetailDrawer({
 	connectionId,
 	catalogByKey,
-	isAdmin,
 	onClose,
 }: ConnectionDetailDrawerProps): JSX.Element {
 	const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+	const readChecks = useMemo(
+		() => (connectionId ? [buildAIConnectorReadPermission(connectionId)] : []),
+		[connectionId],
+	);
+	const { isLoading: isReadLoading, deniedPermissions: deniedRead } =
+		useAuthZ(readChecks);
+	const isReadDenied = deniedRead.length > 0;
+	const updateChecks = useMemo(
+		() => (connectionId ? [buildAIConnectorUpdatePermission(connectionId)] : []),
+		[connectionId],
+	);
+	const { allowed: canUpdate } = useAuthZ(updateChecks);
 	const {
 		detailQuery,
 		detail,
@@ -50,10 +66,13 @@ export default function ConnectionDetailDrawer({
 		handleTest,
 		handleRefresh,
 		handleDelete,
-	} = useConnectionDetailActions(connectionId, (): void => {
-		setIsDeleteOpen(false);
-		onClose();
-	});
+	} = useConnectionDetailActions(
+		isReadLoading || isReadDenied ? null : connectionId,
+		(): void => {
+			setIsDeleteOpen(false);
+			onClose();
+		},
+	);
 	const catalogEntry = detail
 		? catalogByKey.get(detail.connectorKey)
 		: undefined;
@@ -95,13 +114,18 @@ export default function ConnectionDetailDrawer({
 				}
 				width="extra-wide"
 				footerSuffix={
-					detail && isAdmin ? (
-						<DeleteConnectionButton onClick={(): void => setIsDeleteOpen(true)} />
+					detail ? (
+						<DeleteConnectionButton
+							connectionId={detail.id}
+							onClick={(): void => setIsDeleteOpen(true)}
+						/>
 					) : null
 				}
 				testId="connector-detail-drawer"
 			>
-				{detailQuery.isLoading && (
+				{isReadDenied && <PermissionDeniedCallout deniedPermissions={deniedRead} />}
+
+				{(isReadLoading || detailQuery.isLoading) && (
 					<div className={styles.loadingState}>
 						<Skeleton active paragraph={{ rows: 6 }} />
 					</div>
@@ -150,35 +174,35 @@ export default function ConnectionDetailDrawer({
 									Checked {formatLastChecked(detail.lastHealthCheckAt)}
 								</Typography>
 							</div>
-							{isAdmin && (
-								<div className={styles.headerButtons}>
-									<Button
-										size="sm"
-										variant="outlined"
-										color="secondary"
-										loading={isTesting}
-										testId="drawer-test-button"
-										onClick={(): void => {
-											void handleTest();
-										}}
-									>
-										Test
-									</Button>
-									<Button
-										size="sm"
-										variant="outlined"
-										color="secondary"
-										prefix={<RefreshCw size={13} />}
-										loading={isRefreshing}
-										testId="drawer-refresh-button"
-										onClick={(): void => {
-											void handleRefresh();
-										}}
-									>
-										Refresh catalog
-									</Button>
-								</div>
-							)}
+							<div className={styles.headerButtons}>
+								<AuthZButton
+									checks={updateChecks}
+									size="sm"
+									variant="outlined"
+									color="secondary"
+									loading={isTesting}
+									testId="drawer-test-button"
+									onClick={(): void => {
+										void handleTest();
+									}}
+								>
+									Test
+								</AuthZButton>
+								<AuthZButton
+									checks={updateChecks}
+									size="sm"
+									variant="outlined"
+									color="secondary"
+									prefix={<RefreshCw size={13} />}
+									loading={isRefreshing}
+									testId="drawer-refresh-button"
+									onClick={(): void => {
+										void handleRefresh();
+									}}
+								>
+									Refresh catalog
+								</AuthZButton>
+							</div>
 						</div>
 
 						{detail.status === ConnectorStatusDTO.auth_invalid && (
@@ -198,8 +222,10 @@ export default function ConnectionDetailDrawer({
 								>
 									Authentication invalid.
 								</Typography>{' '}
-								The upstream MCP server rejected the stored credentials. Rotate the
-								credentials below to re-enable this connector.
+								The upstream MCP server rejected the stored credentials.{' '}
+								{canUpdate
+									? 'Rotate the credentials below to re-enable this connector.'
+									: 'Ask someone who can update this connector to rotate its credentials.'}
 							</Callout>
 						)}
 
@@ -207,14 +233,13 @@ export default function ConnectionDetailDrawer({
 							key={detail.id}
 							detail={detail}
 							catalogEntry={catalogEntry}
-							isAdmin={isAdmin}
 							isUpdating={isUpdating}
 							onUpdate={runUpdate}
 						/>
 
 						<ConnectionToolPolicyList
 							tools={detail.tools ?? []}
-							isAdmin={isAdmin}
+							connectionId={detail.id}
 							isUpdating={isUpdating}
 							onUpdateSinglePolicy={updateSinglePolicy}
 							onBulkAction={applyBulkAction}

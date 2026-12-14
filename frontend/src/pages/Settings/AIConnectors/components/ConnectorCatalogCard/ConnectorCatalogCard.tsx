@@ -1,22 +1,23 @@
 import { Plus } from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
-import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import type { CatalogEntryResponseDTO } from '@signozhq/noz-client';
 
 import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { AIConnectorCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/ai-connector.permissions';
 import styles from './ConnectorCatalogCard.module.scss';
+
+const CREATE_CHECKS = [AIConnectorCreatePermission];
 
 interface ConnectorCatalogCardProps {
 	entry: CatalogEntryResponseDTO;
-	isAdmin: boolean;
 	connectedCount: number;
 	onConnect: (entry: CatalogEntryResponseDTO) => void;
 }
 
 export default function ConnectorCatalogCard({
 	entry,
-	isAdmin,
 	connectedCount,
 	onConnect,
 }: ConnectorCatalogCardProps): JSX.Element {
@@ -83,18 +84,17 @@ export default function ConnectorCatalogCard({
 					</Badge>
 				</div>
 
-				{isAdmin && (
-					<Button
-						size="sm"
-						variant="solid"
-						color="primary"
-						prefix={<Plus size={14} />}
-						testId={`connect-${entry.connectorKey}-button`}
-						onClick={(): void => onConnect(entry)}
-					>
-						Connect
-					</Button>
-				)}
+				<AuthZButton
+					checks={CREATE_CHECKS}
+					size="sm"
+					variant="solid"
+					color="primary"
+					prefix={<Plus size={14} />}
+					testId={`connect-${entry.connectorKey}-button`}
+					onClick={(): void => onConnect(entry)}
+				>
+					Connect
+				</AuthZButton>
 			</div>
 		</article>
 	);

@@ -1,15 +1,25 @@
+import { useMemo } from 'react';
 import { Trash2 } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { buildAIConnectorDeletePermission } from 'lib/authz/hooks/useAuthZ/permissions/ai-connector.permissions';
 
 interface DeleteConnectionButtonProps {
+	connectionId: string;
 	onClick: () => void;
 }
 
 export default function DeleteConnectionButton({
+	connectionId,
 	onClick,
 }: DeleteConnectionButtonProps): JSX.Element {
+	const checks = useMemo(
+		() => [buildAIConnectorDeletePermission(connectionId)],
+		[connectionId],
+	);
+
 	return (
-		<Button
+		<AuthZButton
+			checks={checks}
 			size="md"
 			variant="link"
 			color="danger"
@@ -18,6 +28,6 @@ export default function DeleteConnectionButton({
 			onClick={onClick}
 		>
 			Delete Connection
-		</Button>
+		</AuthZButton>
 	);
 }

@@ -25,7 +25,7 @@ import styles from './ConnectionToolPolicyList.module.scss';
 
 interface ConnectionToolPolicyListProps {
 	tools: ConnectorToolSummaryResponseDTO[];
-	isAdmin: boolean;
+	connectionId: string;
 	isUpdating: boolean;
 	onUpdateSinglePolicy: (
 		toolName: string,
@@ -36,7 +36,7 @@ interface ConnectionToolPolicyListProps {
 
 export default function ConnectionToolPolicyList({
 	tools,
-	isAdmin,
+	connectionId,
 	isUpdating,
 	onUpdateSinglePolicy,
 	onBulkAction,
@@ -62,8 +62,8 @@ export default function ConnectionToolPolicyList({
 		setPage,
 	});
 	const columns = useMemo(
-		() => getToolPolicyColumns({ isAdmin, onUpdateSinglePolicy }),
-		[isAdmin, onUpdateSinglePolicy],
+		() => getToolPolicyColumns({ connectionId, onUpdateSinglePolicy }),
+		[connectionId, onUpdateSinglePolicy],
 	);
 
 	return (
@@ -164,9 +164,11 @@ export default function ConnectionToolPolicyList({
 						}
 					}}
 				/>
-				{isAdmin && (
-					<BulkPolicyMenu isUpdating={isUpdating} onBulkAction={onBulkAction} />
-				)}
+				<BulkPolicyMenu
+					connectionId={connectionId}
+					isUpdating={isUpdating}
+					onBulkAction={onBulkAction}
+				/>
 			</div>
 
 			{filteredTools.length === 0 ? (

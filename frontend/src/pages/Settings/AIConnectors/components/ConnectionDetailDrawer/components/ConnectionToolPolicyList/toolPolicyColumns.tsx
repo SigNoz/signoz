@@ -11,7 +11,7 @@ import styles from './ConnectionToolPolicyList.module.scss';
 import ToolPolicyToggle from './components/ToolPolicyToggle/ToolPolicyToggle';
 
 interface ToolPolicyColumnsOptions {
-	isAdmin: boolean;
+	connectionId: string;
 	onUpdateSinglePolicy: (
 		toolName: string,
 		policy: ConnectorToolPolicyDTO,
@@ -19,7 +19,7 @@ interface ToolPolicyColumnsOptions {
 }
 
 export function getToolPolicyColumns({
-	isAdmin,
+	connectionId,
 	onUpdateSinglePolicy,
 }: ToolPolicyColumnsOptions): TableColumnDef<ConnectorToolSummaryResponseDTO>[] {
 	return [
@@ -83,7 +83,7 @@ export function getToolPolicyColumns({
 			cell: ({ row }): JSX.Element => (
 				<ToolPolicyToggle
 					tool={row}
-					isAdmin={isAdmin}
+					connectionId={connectionId}
 					onUpdateSinglePolicy={onUpdateSinglePolicy}
 				/>
 			),

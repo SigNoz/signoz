@@ -66,6 +66,11 @@ jest.mock('hooks/useGetTenantLicense', () => ({
 	}),
 }));
 
+// AI assistant routes redirect home unless the assistant is enabled
+jest.mock('hooks/useIsAIAssistantEnabled', () => ({
+	useIsAIAssistantEnabled: (): boolean => true,
+}));
+
 // Mock react-query for users fetch
 let mockUsersData: { email: string }[] = [];
 jest.mock('api/generated/services/users', () => ({
@@ -1769,6 +1774,7 @@ describe('PrivateRoute', () => {
 			},
 			BILLING: { path: ROUTES.BILLING, deniedRoles: DENIED_ROLES },
 			AUDIT_LOGS: { path: ROUTES.AUDIT_LOGS, deniedRoles: DENIED_ROLES },
+			AI_CONNECTORS: { path: ROUTES.AI_CONNECTORS, deniedRoles: DENIED_ROLES },
 		};
 
 		const authzRouteRolePairs: [string, string, ROLES][] = Object.entries(

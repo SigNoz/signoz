@@ -2,12 +2,13 @@ import { Controller, useForm } from 'react-hook-form';
 import { Button } from '@signozhq/ui/button';
 import { Form } from '@signozhq/ui/form';
 import { InputField } from '@signozhq/ui/input';
+import type { UseAuthZDisabledReturn } from 'lib/authz/hooks/useAuthZDisabled/useAuthZDisabled';
 
 import styles from './RoutingNoteForm.module.scss';
 
 interface RoutingNoteFormProps {
 	routingNote: string | null | undefined;
-	isAdmin: boolean;
+	updateLock: UseAuthZDisabledReturn;
 	isUpdating: boolean;
 	onSave: (routingNote: string | null) => Promise<boolean>;
 }
@@ -18,7 +19,7 @@ interface RoutingNoteFormValues {
 
 export default function RoutingNoteForm({
 	routingNote,
-	isAdmin,
+	updateLock,
 	isUpdating,
 	onSave,
 }: RoutingNoteFormProps): JSX.Element {
@@ -49,11 +50,9 @@ export default function RoutingNoteForm({
 							<InputField
 								label="Routing note for Noz"
 								placeholder="Optional guidance on when Noz should query this connector"
-								disabled={!isAdmin || isUpdating}
+								disabled={updateLock.disabled || isUpdating}
 								disabledTooltip={
-									isAdmin
-										? 'Saving changes'
-										: 'Only workspace admins can modify connectors'
+									updateLock.disabled ? updateLock.disabledTooltip : 'Saving changes'
 								}
 								testId="drawer-routing-note-input"
 								{...field}
@@ -61,7 +60,7 @@ export default function RoutingNoteForm({
 						)}
 					/>
 				</div>
-				{isAdmin && form.formState.isDirty && (
+				{!updateLock.disabled && form.formState.isDirty && (
 					<Button
 						type="submit"
 						size="sm"

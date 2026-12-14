@@ -5,6 +5,7 @@ import {
 	ConnectorToolPolicyDTO,
 	type UpdateConnectionRequestDTO,
 } from '@signozhq/noz-client';
+import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { rest, server } from 'mocks-server/server';
 import { holdResponse } from 'tests/holdResponse';
 import {
@@ -26,15 +27,11 @@ import {
 	connectorReadHandlers,
 } from './fixtures';
 
-function renderDrawer(
-	initialRoute = '/settings/ai-connectors',
-	isAdmin = true,
-): void {
+function renderDrawer(initialRoute = '/settings/ai-connectors'): void {
 	render(
 		<ConnectionDetailDrawer
 			connectionId={CONNECTION_ID}
 			catalogByKey={CATALOG_BY_KEY}
-			isAdmin={isAdmin}
 			onClose={jest.fn()}
 		/>,
 		undefined,
@@ -61,7 +58,7 @@ describe('ConnectionDetailDrawer', () => {
 	afterAll(() => setAIBackendUrl(null));
 
 	beforeEach(() => {
-		server.use(...connectorReadHandlers());
+		server.use(setupAuthzAdmin(), ...connectorReadHandlers());
 	});
 
 	it('filters the tool list from the toolSearch URL param', async () => {
@@ -110,7 +107,9 @@ describe('ConnectionDetailDrawer', () => {
 
 		renderDrawer();
 
-		await user.click(await screen.findByTestId('bulk-policy-menu'));
+		const group = await screen.findByTestId('tool-policy-group-list_dashboards');
+		await waitFor(() => expect(group).not.toHaveAttribute('data-disabled'));
+		await user.click(screen.getByTestId('bulk-policy-menu'));
 		await user.click(await screen.findByTestId('bulk-policy-auto_read_only'));
 
 		await waitFor(() =>
@@ -137,7 +136,11 @@ describe('ConnectionDetailDrawer', () => {
 			await screen.findByTestId('tool-policy-group-list_dashboards'),
 			screen.getByTestId('tool-policy-group-create_monitor'),
 		];
-		groups.forEach((group) => expect(group).not.toHaveAttribute('data-disabled'));
+		await waitFor(() =>
+			groups.forEach((group) =>
+				expect(group).not.toHaveAttribute('data-disabled'),
+			),
+		);
 
 		await user.click(screen.getByTestId('bulk-policy-menu'));
 		await user.click(await screen.findByTestId('bulk-policy-auto_read_only'));
@@ -160,7 +163,9 @@ describe('ConnectionDetailDrawer', () => {
 
 		renderDrawer();
 
-		await user.click(await screen.findByTestId('drawer-delete-button'));
+		const remove = await screen.findByTestId('drawer-delete-button');
+		await waitFor(() => expect(remove).not.toHaveAttribute('aria-busy'));
+		await user.click(remove);
 		await user.click(
 			await screen.findByTestId('delete-connector-alert-dialog-confirm'),
 		);
@@ -217,12 +222,5 @@ describe('ConnectionDetailDrawer', () => {
 			screen.queryByTestId('rotate-credentials-panel'),
 		).not.toBeInTheDocument();
 		expect(onPatch).not.toHaveBeenCalled();
-	});
-
-	it('hides the masked credentials from non-admins', async () => {
-		renderDrawer(undefined, false);
-
-		await screen.findByTestId('connector-tools-section');
-		expect(screen.queryByTestId('masked-cred-api_key')).not.toBeInTheDocument();
 	});
 });

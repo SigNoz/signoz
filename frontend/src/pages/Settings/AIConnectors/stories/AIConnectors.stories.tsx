@@ -19,13 +19,13 @@ const pageStory = storyMocks(aiConnectorsMocks, { layout: 'app' });
 /**
  * The external MCP servers Noz can query beside SigNoz: the connections the
  * workspace has, each with its status and tools, and the catalog to connect a
- * new one from. Follows the legacy admin role: everyone else gets a read-only view.
+ * new one from. Gated on authz permissions for the `ai-connector` resource.
  *
  * Route: `/settings/ai-connectors`.
  */
 const meta = {
-	title: 'Pages/Settings/AI Connectors',
-	tags: ['role-gated', 'play'],
+	title: 'Pages/Settings/AI Connectors/Overview',
+	tags: ['authz', 'play'],
 	component: SettingsPage,
 	...pageStory,
 	args: { ...pageStory.args, noz: true },
@@ -44,7 +44,7 @@ export const Empty: Story = {
 	args: { connections: 0 },
 };
 
-/** A member who is not an admin: the list to read, nothing to connect or change. */
+/** A viewer: the list to read, with everything that connects or changes locked. */
 export const Viewer: Story = {
 	args: { access: 'viewer' },
 };

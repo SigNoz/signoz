@@ -4,11 +4,12 @@ import {
 	type ConnectorToolSummaryResponseDTO,
 } from '@signozhq/noz-client';
 
+import { useConnectionUpdateLock } from 'pages/Settings/AIConnectors/hooks/useConnectionUpdateLock';
 import { useIsConnectorUpdating } from 'pages/Settings/AIConnectors/hooks/useIsConnectorUpdating';
 
 interface ToolPolicyToggleProps {
 	tool: ConnectorToolSummaryResponseDTO;
-	isAdmin: boolean;
+	connectionId: string;
 	onUpdateSinglePolicy: (
 		toolName: string,
 		policy: ConnectorToolPolicyDTO,
@@ -18,10 +19,11 @@ interface ToolPolicyToggleProps {
 // Reads the update state itself: the table skips re-rendering rows whose data is unchanged.
 export default function ToolPolicyToggle({
 	tool,
-	isAdmin,
+	connectionId,
 	onUpdateSinglePolicy,
 }: ToolPolicyToggleProps): JSX.Element {
 	const isUpdating = useIsConnectorUpdating();
+	const updateLock = useConnectionUpdateLock(connectionId);
 
 	return (
 		<ToggleGroup
@@ -30,11 +32,9 @@ export default function ToolPolicyToggle({
 			color="secondary"
 			size="sm"
 			value={tool.effectivePolicy}
-			disabled={!isAdmin || isUpdating}
+			disabled={updateLock.disabled || isUpdating}
 			disabledTooltip={
-				isAdmin
-					? 'Updating tool policy'
-					: 'Only workspace admins can change tool policies'
+				updateLock.disabled ? updateLock.disabledTooltip : 'Updating tool policy'
 			}
 			testId={`tool-policy-group-${tool.toolName}`}
 			items={[
