@@ -3,6 +3,7 @@ import { getFocusedSeriesAtPosition } from 'lib/uPlotLib/plugins/onClickPlugin';
 import {
 	TOOLTIP_OFFSET,
 	ChartClickData,
+	TooltipHit,
 	TooltipLayoutInfo,
 	TooltipViewState,
 } from './types';
@@ -171,7 +172,11 @@ export function createLayoutObserver(
  * and the current uPlot instance. Shared by the overlay click handler and the
  * keyboard-pin handler (which synthesises an event from the cursor position).
  */
-export function buildClickData(event: MouseEvent, plot: uPlot): ChartClickData {
+export function buildClickData(
+	event: MouseEvent,
+	plot: uPlot,
+	hit: TooltipHit,
+): ChartClickData {
 	const xValue = plot.posToVal(event.offsetX, 'x');
 	const yValue = plot.posToVal(event.offsetY, 'y');
 	const pointer = {
@@ -188,6 +193,7 @@ export function buildClickData(event: MouseEvent, plot: uPlot): ChartClickData {
 			yValue,
 			focusedSeries: null,
 			clickedDataTimestamp: xValue,
+			hit,
 			...pointer,
 		};
 	}
@@ -211,6 +217,7 @@ export function buildClickData(event: MouseEvent, plot: uPlot): ChartClickData {
 		yValue,
 		focusedSeries,
 		clickedDataTimestamp,
+		hit,
 		...pointer,
 	};
 }

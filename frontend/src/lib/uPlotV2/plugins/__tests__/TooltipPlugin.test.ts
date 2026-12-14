@@ -61,6 +61,7 @@ function getHandler(config: ConfigMock, hookName: string): HookHandler {
 
 function createFakePlot(): {
 	over: HTMLDivElement;
+	rect: { left: number; top: number };
 	setCursor: jest.Mock<void, [uPlot.Cursor]>;
 	cursor: { event: Record<string, unknown>; left: number; top: number };
 	posToVal: jest.Mock<number, [value: number]>;
@@ -72,6 +73,7 @@ function createFakePlot(): {
 	// Provide the minimal uPlot surface used by TooltipPlugin's pin logic.
 	return {
 		over,
+		rect: { left: 0, top: 0 },
 		setCursor: jest.fn(),
 		// left / top are set to valid values so keyboard-pin tests do not
 		// hit the "cursor off-screen" guard inside handleKeyDown.
@@ -133,6 +135,106 @@ describe('TooltipPlugin', () => {
 
 		return fakePlot;
 	}
+
+	describe('chart-resolved hits', () => {
+		const markerHit = { kind: 'marker', key: 'marker:0', data: { label: 'p99' } };
+
+		/** Hover with no series focused: only the config's resolver can show a tooltip. */
+		function renderWithResolver(
+			hit: typeof markerHit | null,
+			extraProps: Partial<React.ComponentProps<typeof TooltipPlugin>> = {},
+		): {
+			config: ConfigMock;
+			fakePlot: ReturnType<typeof createFakePlot>;
+			renderFn: jest.Mock;
+		} {
+			const config = createConfigMock();
+			config.setTooltipHitResolver(() => hit);
+			const renderFn = jest.fn((args: TooltipRenderArgs): React.ReactNode =>
+				React.createElement('div', null, args.hit.kind),
+			);
+			render(
+				React.createElement(TooltipPlugin, {
+					config,
+					render: renderFn,
+					syncMode: DashboardCursorSync.None,
+					...extraProps,
+				}),
+			);
+			const fakePlot = createFakePlot();
+			act(() => {
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setCursor')(fakePlot);
+			});
+			return { config, fakePlot, renderFn };
+		}
+
+		it('shows the tooltip for a hit the chart resolves, with no series focused', () => {
+			const { renderFn } = renderWithResolver(markerHit);
+
+			expect(screen.getByText('marker')).toBeInTheDocument();
+			expect(renderFn).toHaveBeenCalledWith(
+				expect.objectContaining({ hit: markerHit, seriesIndex: null }),
+			);
+		});
+
+		it('shows nothing when the chart resolves no hit', () => {
+			renderWithResolver(null);
+
+			expect(screen.queryByText('marker')).not.toBeInTheDocument();
+		});
+
+		it('passes the hit to onClick', () => {
+			const onClick = jest.fn();
+			const { fakePlot } = renderWithResolver(markerHit, { onClick });
+
+			act(() => {
+				fakePlot.over.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			});
+
+			expect(onClick).toHaveBeenCalledWith(
+				expect.objectContaining({ hit: markerHit, focusedSeries: null }),
+			);
+		});
+
+		it('pins on the hit', async () => {
+			renderWithResolver(markerHit, { canPinTooltip: true });
+
+			act(() => {
+				document.body.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: DEFAULT_PIN_TOOLTIP_KEY,
+						bubbles: true,
+					}),
+				);
+			});
+
+			await waitFor(() => {
+				expect(screen.getByTestId('tooltip-plugin-container').dataset.pinned).toBe(
+					'true',
+				);
+			});
+		});
+
+		it('ignores the chart resolver for a synced cursor', () => {
+			const config = createConfigMock();
+			config.setTooltipHitResolver(() => markerHit);
+			render(
+				React.createElement(TooltipPlugin, {
+					config,
+					render: (): React.ReactNode => React.createElement('div', null, 'body'),
+					syncMode: DashboardCursorSync.None,
+				}),
+			);
+			const fakePlot = createFakePlot();
+			act(() => {
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setCursor')({ ...fakePlot, cursor: { event: null } });
+			});
+
+			expect(screen.queryByText('body')).not.toBeInTheDocument();
+		});
+	});
 
 	// ---- Initial state --------------------------------------------------------
 

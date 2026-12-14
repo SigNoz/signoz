@@ -34,6 +34,7 @@ const layout = resolveDistributionBars({
 const clickAt = (xValue: number, yValue: number): ChartClickData => ({
 	xValue,
 	yValue,
+	hit: { kind: 'bucket', key: 'bucket', data: {} },
 	focusedSeries: null,
 	clickedDataTimestamp: 0,
 	mouseX: 0,

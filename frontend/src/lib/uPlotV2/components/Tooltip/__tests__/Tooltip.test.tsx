@@ -7,6 +7,7 @@ import { useIsDarkMode } from 'hooks/useDarkMode';
 import { render, RenderResult, screen } from 'tests/test-utils';
 import uPlot from 'uplot';
 
+import { TooltipHitKind } from '../../../plugins/TooltipPlugin/types';
 import { IRenderTooltipFooterArgs, TooltipContentItem } from '../../types';
 import Tooltip from '../Tooltip';
 
@@ -89,6 +90,7 @@ function renderTooltip(props: Partial<TooltipTestProps> = {}): RenderResult {
 		content: [],
 		showTooltipHeader: true,
 		// TooltipRenderArgs (not used directly in component but required by type)
+		hit: { kind: TooltipHitKind.Series, key: 'series', data: {} },
 		dataIndexes: [],
 		seriesIndex: null,
 		isPinned: false,

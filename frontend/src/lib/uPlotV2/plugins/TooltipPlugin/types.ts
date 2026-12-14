@@ -53,6 +53,31 @@ export interface TooltipSyncMetadata {
 	filterMode?: SyncTooltipFilterMode;
 }
 
+/** Kinds every chart can emit; a chart's own kinds are enums next to it. */
+export enum TooltipHitKind {
+	Series = 'series',
+}
+
+/** The target under the cursor, as the chart describes it. */
+export interface TooltipHit<K extends string = string, T = unknown> {
+	kind: K;
+	/** Identifies the target; a change re-renders the tooltip. */
+	key: string;
+	/** Plot-relative CSS px to place the tooltip at; defaults to the cursor. */
+	anchor?: { left: number; top: number };
+	data: T;
+}
+
+/** The focused series at the cursor's index: the default, and what a synced
+ *  cursor always resolves to. `seriesIndex` is null when sync shows every
+ *  series with none focused. */
+export type SeriesHit = TooltipHit<
+	TooltipHitKind.Series,
+	{ seriesIndex: number | null; dataIndexes: Array<number | null> }
+>;
+
+export type TooltipHitResolver = (u: uPlot) => TooltipHit | null;
+
 export interface TooltipPluginProps {
 	config: UPlotConfigBuilder;
 	canPinTooltip?: boolean;
@@ -86,6 +111,8 @@ export interface ChartClickData {
 	mouseY: number;
 	absoluteMouseX: number;
 	absoluteMouseY: number;
+	/** What was under the cursor when clicked. */
+	hit: TooltipHit;
 }
 
 /**
@@ -110,6 +137,8 @@ export interface TooltipControllerState {
 	verticalOffset: number;
 	seriesIndexes: Array<number | null>;
 	focusedSeriesIndex: number | null;
+	/** What the cursor is over; null shows no tooltip. Frozen while pinned. */
+	hit: TooltipHit | null;
 	/** Receiver-side series filtering for Tooltip sync mode.
 	 * null  = no filtering (source panel or no groupBy configured)
 	 * []    = no matching series found → hide the synced tooltip
@@ -138,6 +167,8 @@ export interface TooltipControllerContext {
 	rafId: MutableRefObject<number | null>;
 	updateState: (updates: Partial<TooltipViewState>) => void;
 	renderRef: MutableRefObject<(args: TooltipRenderArgs) => ReactNode>;
+	/** The chart's own resolver, if it set one on the config. */
+	resolveHit: TooltipHitResolver | undefined;
 	syncMode: DashboardCursorSync;
 	syncKey: string;
 	canPinTooltip: boolean;

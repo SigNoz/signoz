@@ -3,6 +3,7 @@ import { getStoredSeriesVisibility } from 'lib/visualization/panels/utils/legend
 import { partialPointsDrawHook } from 'lib/uPlotV2/hooks/partialPointsDrawHook';
 import { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
 import { thresholdsDrawHook } from 'lib/uPlotV2/hooks/useThresholdsDrawHook';
+import type { TooltipHitResolver } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { resolveSeriesVisibility } from 'lib/uPlotV2/utils/seriesVisibility';
 import { merge } from 'lodash-es';
 import noop from 'lodash-es/noop';
@@ -84,6 +85,8 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	private select: uPlot.Select | undefined;
 
 	private thresholds: Record<string, ThresholdsDrawHookOptions> = {};
+
+	private tooltipHitResolver: TooltipHitResolver | undefined;
 
 	private hasPartialPointsHook = false;
 
@@ -168,6 +171,16 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 
 	setMode(mode: PlotMode): void {
 		this.mode = mode;
+	}
+
+	/** What the cursor is over, for charts whose targets are not uPlot series
+	 *  (markers, cells). Unset, the tooltip follows the focused series. */
+	setTooltipHitResolver(resolver: TooltipHitResolver): void {
+		this.tooltipHitResolver = resolver;
+	}
+
+	getTooltipHitResolver(): TooltipHitResolver | undefined {
+		return this.tooltipHitResolver;
 	}
 
 	/**

@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from 'tests/test-utils';
+import { TooltipHitKind } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import uPlot from 'uplot';
 
@@ -70,6 +71,7 @@ function makeBillingApiResponse(
 }
 
 const baseTooltipArgs = {
+	hit: { kind: TooltipHitKind.Series, key: 'series', data: {} },
 	isPinned: false,
 	dismiss: jest.fn(),
 	viaSync: false,
