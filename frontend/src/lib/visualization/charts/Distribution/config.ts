@@ -23,6 +23,8 @@ import { resolveNearestSeries, thinLabelledSplits } from './layout';
 import { groupPercentileMarkers } from './percentiles';
 import {
 	DistributionBarsLayout,
+	DistributionHit,
+	DistributionHitKind,
 	DistributionPercentile,
 	DistributionXAxis,
 	PercentileMarkerHitArea,
@@ -249,9 +251,9 @@ export function buildDistributionConfig({
 		);
 	});
 
-	// Registered as a hook, not a plugin, so it runs before TooltipPlugin's: the tooltip
-	// only shows for a focused series, and must find it focused when it positions.
-	builder.addHook('setCursor', (uPlotInstance: uPlot): void => {
+	const resolveHover = (
+		uPlotInstance: uPlot,
+	): { bucket: number | null; marker: number | null; series: number | null } => {
 		const { left = -1, top = -1 } = uPlotInstance.cursor;
 		const isOnPlot = left >= 0 && top >= 0;
 		const x = isOnPlot ? uPlotInstance.posToVal(left, 'x') : Number.NaN;
@@ -259,19 +261,40 @@ export function buildDistributionConfig({
 		const marker = isOnPlot
 			? resolveHoveredMarker(markerHitAreas, left, top, MARKER_HIT_PX)
 			: null;
-		// Over a marker, the bars neither dim nor show their tooltip.
-		const hovered =
+		// Over a marker, the bars do not dim.
+		const series =
 			bucket === null || marker !== null
 				? null
 				: resolveNearestSeries(layout, bucket, x, uPlotInstance.posToVal(top, 'y'));
-		// An empty bucket still gets a tooltip, as a bar chart's zero column does; with no
-		// nearest group to name, the first stands in.
-		const isEmptyBucket = bucket !== null && marker === null && hovered === null;
-		const focused = isEmptyBucket && labels.length > 0 ? 0 : hovered;
+		return { bucket, marker, series };
+	};
 
-		if (focused !== hover.focused) {
-			hover.focused = focused;
-			uPlotInstance.setSeries(focused === null ? null : focused + 1, {
+	// An empty bucket still gets a tooltip, as a bar chart's zero column does.
+	builder.setTooltipHitResolver((uPlotInstance): DistributionHit | null => {
+		const { bucket, marker, series } = resolveHover(uPlotInstance);
+		if (marker !== null) {
+			return {
+				kind: DistributionHitKind.Marker,
+				key: `marker:${marker}`,
+				data: { group: plotMarkers[marker] },
+			};
+		}
+		if (bucket === null) {
+			return null;
+		}
+		return {
+			kind: DistributionHitKind.Bucket,
+			key: `bucket:${bucket}:${series ?? ''}`,
+			data: { bucket, series },
+		};
+	});
+
+	builder.addHook('setCursor', (uPlotInstance: uPlot): void => {
+		const { marker, series: hovered } = resolveHover(uPlotInstance);
+
+		if (hovered !== hover.focused) {
+			hover.focused = hovered;
+			uPlotInstance.setSeries(hovered === null ? null : hovered + 1, {
 				focus: true,
 			});
 		}

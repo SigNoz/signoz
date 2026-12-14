@@ -4,7 +4,11 @@ import { renderHook } from 'tests/test-utils';
 
 import { resolveDistributionBars, resolveDistributionXAxis } from '../layout';
 import { groupIntoOther } from '../topGroups';
-import type { DistributionSeries, UseDistributionBarClickArgs } from '../types';
+import {
+	DistributionHitKind,
+	type DistributionSeries,
+	type UseDistributionBarClickArgs,
+} from '../types';
 import { useDistributionBarClick } from '../useDistributionBarClick';
 
 // Buckets ≤ 10, (10, 20], (20, 40], > 40. In (10, 20], `a` stacks 0–5 and Other
@@ -34,7 +38,7 @@ const layout = resolveDistributionBars({
 const clickAt = (xValue: number, yValue: number): ChartClickData => ({
 	xValue,
 	yValue,
-	hit: { kind: 'bucket', key: 'bucket', data: {} },
+	hit: { kind: DistributionHitKind.Bucket, key: 'bucket', data: {} },
 	focusedSeries: null,
 	clickedDataTimestamp: 0,
 	mouseX: 0,
@@ -51,6 +55,31 @@ describe('useDistributionBarClick', () => {
 
 		expect(result.current.shouldPinOnClick?.(clickAt(1.5, 6.5))).toBe(true);
 		expect(result.current.shouldPinOnClick?.(clickAt(1.5, 2))).toBe(false);
+	});
+
+	it('ignores a click on a marker', () => {
+		const onBarClick = jest.fn() as jest.MockedFunction<
+			NonNullable<UseDistributionBarClickArgs['onBarClick']>
+		>;
+		const { result } = renderHook(() =>
+			useDistributionBarClick({
+				xAxis,
+				layout,
+				drawn,
+				series,
+				colors,
+				onBarClick,
+			}),
+		);
+		const onMarker = {
+			...clickAt(1.5, 2),
+			hit: { kind: DistributionHitKind.Marker, key: 'marker:0', data: {} },
+		};
+
+		result.current.onClick?.(onMarker);
+
+		expect(onBarClick).not.toHaveBeenCalled();
+		expect(result.current.shouldPinOnClick?.(onMarker)).toBe(false);
 	});
 
 	it('drills into a drawn group, never into Other', () => {

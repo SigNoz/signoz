@@ -28,7 +28,7 @@ import {
 } from './layout';
 import { computeDistributionPercentiles } from './percentiles';
 import { groupIntoOther, resolveMaxDrawnGroups } from './topGroups';
-import { DistributionYScale } from './types';
+import { DistributionYScale, isDistributionHit } from './types';
 import { useDistributionBarClick } from './useDistributionBarClick';
 
 import { prepareDistributionChartData } from './utils';
@@ -222,27 +222,26 @@ export default function Distribution({
 	});
 
 	const renderTooltip = useCallback(
-		(args: TooltipRenderArgs): React.ReactNode => (
-			<DistributionTooltip
-				id={id}
-				uPlotInstance={args.uPlotInstance}
-				isPinned={args.isPinned}
-				dismiss={args.dismiss}
-				xAxis={xAxis}
-				layout={layout}
-				labels={drawn.labels}
-				colors={drawn.colors}
-				counts={drawn.counts}
-				otherMembers={otherMembers}
-				onOtherMemberClick={onOtherMemberClick}
-				formatBound={formatBound}
-				renderTooltipFooter={renderTooltipFooter}
-			/>
-		),
+		(args: TooltipRenderArgs): React.ReactNode =>
+			isDistributionHit(args.hit) && (
+				<DistributionTooltip
+					id={id}
+					hit={args.hit}
+					isPinned={args.isPinned}
+					dismiss={args.dismiss}
+					xAxis={xAxis}
+					labels={drawn.labels}
+					colors={drawn.colors}
+					counts={drawn.counts}
+					otherMembers={otherMembers}
+					onOtherMemberClick={onOtherMemberClick}
+					formatBound={formatBound}
+					renderTooltipFooter={renderTooltipFooter}
+				/>
+			),
 		[
 			id,
 			xAxis,
-			layout,
 			drawn,
 			otherMembers,
 			onOtherMemberClick,

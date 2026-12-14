@@ -4,9 +4,10 @@ import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import { resolveNearestSeries } from './layout';
 import { resolveClickedGroup } from './topGroups';
-import type {
-	UseDistributionBarClickArgs,
-	UseDistributionBarClickReturn,
+import {
+	DistributionHitKind,
+	type UseDistributionBarClickArgs,
+	type UseDistributionBarClickReturn,
 } from './types';
 
 /**
@@ -36,6 +37,9 @@ export function useDistributionBarClick({
 
 	const handleClick = useCallback(
 		(data: ChartClickData): void => {
+			if (data.hit.kind !== DistributionHitKind.Bucket) {
+				return;
+			}
 			const clicked = resolveClickedGroup(drawn, resolveDrawnIndex(data), series);
 			if (clicked) {
 				onBarClickRef.current?.({
@@ -49,6 +53,9 @@ export function useDistributionBarClick({
 
 	const shouldPinOnClick = useCallback(
 		(data: ChartClickData): boolean => {
+			if (data.hit.kind !== DistributionHitKind.Bucket) {
+				return false;
+			}
 			const drawnIndex = resolveDrawnIndex(data);
 			return drawnIndex !== null && drawn.sourceIndexes[drawnIndex] === null;
 		},
