@@ -12,7 +12,12 @@ import {
 	showHoverOverlay,
 } from './hoverOverlay';
 import { createHatchPattern, drawCells, drawOverflowBoundary } from './paint';
-import { HeatmapCell, HeatmapYAxis } from './types';
+import {
+	HeatmapCell,
+	HeatmapCellHit,
+	HeatmapHitKind,
+	HeatmapYAxis,
+} from './types';
 import { ColorRampOptions } from 'lib/visualization/colorRamp/types';
 
 export interface HeatmapRenderOptions {
@@ -29,17 +34,13 @@ export interface HeatmapRenderOptions {
 	onHoverChange?: (cell: HeatmapCell | null) => void;
 }
 
-/**
- * Registered through `UPlotConfigBuilder.addHook`, not as a `uPlot.Plugin`: uPlot
- * appends plugin hooks *after* the hook arrays, and `setCursor` must run before
- * TooltipPlugin's so the focused row is resolved when the tooltip positions
- * itself. As a plugin it trails a frame and the tooltip flashes at the origin.
- */
 export interface HeatmapHooks {
 	init: (u: uPlot) => void;
 	draw: (u: uPlot) => void;
 	setCursor: (u: uPlot) => void;
 	destroy: (u: uPlot) => void;
+	/** The cell under the cursor, for the tooltip and the click. */
+	resolveHit: (u: uPlot) => HeatmapCellHit | null;
 }
 
 export function createHeatmapHooks({
@@ -78,7 +79,7 @@ export function createHeatmapHooks({
 		return cachedResolver;
 	}
 
-	function clearHover(u: uPlot): void {
+	function clearHover(): void {
 		if (overlay) {
 			overlay.container.style.display = 'none';
 		}
@@ -86,8 +87,27 @@ export function createHeatmapHooks({
 			return;
 		}
 		hovered = null;
-		u.setSeries(null, { focus: true });
 		onHoverChange?.(null);
+	}
+
+	function resolveCell(u: uPlot): HeatmapCellHit['data'] | null {
+		const { left = -10, top = -10 } = u.cursor;
+		if (left < 0 || top < 0) {
+			return null;
+		}
+		const timestamps = u.data[0] as ArrayLike<number>;
+		const column = resolveColumnIndex(timestamps, u.posToVal(left, 'x'), step);
+		const row = resolveRowIndex(yAxis.edges, u.posToVal(top, 'y'));
+		if (column === null || row === null) {
+			return null;
+		}
+		return {
+			row,
+			column,
+			count:
+				(u.data[row + 1] as Array<number | null> | undefined)?.[column] ?? null,
+			timestamp: timestamps[column],
+		};
 	}
 
 	return {
@@ -115,24 +135,12 @@ export function createHeatmapHooks({
 		},
 
 		setCursor: (u: uPlot): void => {
-			const { left = -10, top = -10 } = u.cursor;
-			if (left < 0 || top < 0) {
-				clearHover(u);
+			const cell = resolveCell(u);
+			if (cell === null) {
+				clearHover();
 				return;
 			}
-
-			const column = resolveColumnIndex(
-				u.data[0] as ArrayLike<number>,
-				u.posToVal(left, 'x'),
-				step,
-			);
-			const row = resolveRowIndex(yAxis.edges, u.posToVal(top, 'y'));
-			if (column === null || row === null) {
-				clearHover(u);
-				return;
-			}
-			const count =
-				(u.data[row + 1] as Array<number | null> | undefined)?.[column] ?? null;
+			const { row, column, count } = cell;
 			// The count is part of the identity: a refetch swaps the data under a
 			// stationary cursor, and the cell it points at then means something else.
 			if (
@@ -144,10 +152,6 @@ export function createHeatmapHooks({
 			}
 
 			hovered = { row, column, count };
-			// Drives TooltipPlugin, which only shows a tooltip for a focused series.
-			// uPlot's own focus is disabled here: it picks the series nearest in value
-			// space, and a heatmap's value is a colour, not a y coordinate.
-			u.setSeries(row + 1, { focus: true });
 			if (overlay) {
 				showHoverOverlay({
 					overlay,
@@ -160,6 +164,17 @@ export function createHeatmapHooks({
 				});
 			}
 			onHoverChange?.(hovered);
+		},
+
+		resolveHit: (u: uPlot): HeatmapCellHit | null => {
+			const cell = resolveCell(u);
+			return (
+				cell && {
+					kind: HeatmapHitKind.Cell,
+					key: `cell:${cell.row}:${cell.column}:${cell.count ?? ''}`,
+					data: cell,
+				}
+			);
 		},
 
 		destroy: (): void => {

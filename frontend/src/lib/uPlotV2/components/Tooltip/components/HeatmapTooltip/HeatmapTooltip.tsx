@@ -1,9 +1,6 @@
 import { useMemo } from 'react';
 import cx from 'classnames';
-import {
-	resolveColumnIndex,
-	resolveRowIndex,
-} from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
+import { isHeatmapHit } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import { useTimezone } from 'providers/Timezone';
 
 import { HeatmapTooltipProps } from '../../../types';
@@ -27,12 +24,10 @@ import Styles from './HeatmapTooltip.module.scss';
  * question the panel state leaves open (see `resolveTooltipBody`). Purpose-built
  * rather than composed from the shared `Tooltip`, which renders a flat list of
  * series values — none of these states is that shape.
- *
- * The cell comes from the live cursor, not a prop: uPlot's `cursor.idx` snaps to
- * the nearest timestamp, so half of every column would report its neighbour.
  */
 export default function HeatmapTooltip({
 	uPlotInstance,
+	hit,
 	yAxis,
 	step,
 	series,
@@ -49,34 +44,7 @@ export default function HeatmapTooltip({
 	const { timezone: userTimezone } = useTimezone();
 	const resolvedTimezone = timezone?.value ?? userTimezone.value;
 
-	// Read outside the memo: uPlot mutates the same instance on every move, so
-	// keying off the instance alone would freeze the cell.
-	const { left = -10, top = -10 } = uPlotInstance.cursor;
-
-	const cell = useMemo(() => {
-		if (left < 0 || top < 0) {
-			return null;
-		}
-		const timestamps = uPlotInstance.data[0] as ArrayLike<number>;
-		const column = resolveColumnIndex(
-			timestamps,
-			uPlotInstance.posToVal(left, 'x'),
-			step,
-		);
-		const row = resolveRowIndex(yAxis.edges, uPlotInstance.posToVal(top, 'y'));
-		if (column === null || row === null) {
-			return null;
-		}
-		return {
-			row,
-			column,
-			timestamp: timestamps[column],
-			count:
-				(uPlotInstance.data[row + 1] as Array<number | null> | undefined)?.[
-					column
-				] ?? null,
-		};
-	}, [left, top, uPlotInstance, yAxis, step]);
+	const cell = isHeatmapHit(hit) ? hit.data : null;
 
 	// The cell sums the enabled groups, so those are what a breakdown must cover.
 	const visible = useMemo(
