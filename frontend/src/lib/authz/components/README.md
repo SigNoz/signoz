@@ -16,6 +16,8 @@ Need to gate...
 ├── An entire page/route? → withAuthZPage (preferred)
 │   └── Need JSX wrapper? → AuthZGuardPage
 ├── Need full control over fallback? → withAuthZ / AuthZGuard
+├── An action whose composite check depends on form state? → plain Button, surface the API error
+│   (see "Reactive checks" in docs/authz-guide.md)
 └── None of above fit?
     ├── Can create wrapper component? → Create it (like AuthZButton)
     └── Last resort → useAuthZ hook directly

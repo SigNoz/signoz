@@ -9,6 +9,7 @@ exposing everything, a user can now be granted access to a single resource, eg: 
 - [Core rules](#core-rules)
 - [Page patterns](#page-patterns)
 - [What "blocked" means](#what-blocked-means)
+- [Reactive checks](#reactive-checks)
 - [Migration checklist](#migration-checklist)
 - [Testing](#testing)
 
@@ -129,6 +130,26 @@ missing permission must still surface its own wording.
 
 Prefer the HOC (`withAuthZ*`); reach for the JSX guard (`AuthZGuard*`) when the gate depends on conditional rendering
 and an HOC cannot express it. The components README has the full decision tree and how to build the `checks` array.
+
+## Reactive checks
+
+The one exception to blocking up front. When an action needs a composite check whose verbs depend on form state, let
+the user act and surface the API's denial instead.
+
+Example: "Save" in the member drawer needs `user:update` plus `attach` / `detach` on `user` and `role`, depending on
+which roles were added or removed.
+
+- **Only for composite, state-dependent checks.** A control that maps to one permission is still gated up front, eg:
+  the member's name input on `user:update`.
+- **Use a plain `Button`.** `AuthZButton` with no `checks` gates nothing and reads as a forgotten check.
+- **Show the API error clearly.** It is the only denial the user sees:
+  - Inline next to the action, not a transient toast.
+  - One entry per failed request, naming what failed (eg: `Role 'editor'`) with the API's message and its details.
+  - Retry per entry; keep the form state.
+  - Requests that succeeded stay applied; list only the failures.
+
+Reference: the save flow in [EditMemberDrawer](../src/components/EditMemberDrawer/EditMemberDrawer.tsx) and
+[SaveErrorItem](../src/components/ServiceAccountDrawer/SaveErrorItem.tsx).
 
 ## Migration checklist
 
