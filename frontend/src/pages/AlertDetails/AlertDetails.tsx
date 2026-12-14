@@ -1,4 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
+import {
+	KnownContextTargetKindDTO,
+	KnownNavigationKeyDTO,
+} from '@signozhq/noz-client';
 import { Divider } from '@signozhq/ui/divider';
 import logEvent from 'api/common/logEvent';
 import AlertBreadcrumb from 'components/AlertBreadcrumb';
@@ -40,12 +44,15 @@ function AlertDetails(): JSX.Element {
 	useAssistantContext({
 		root: ruleId
 			? {
-					kind: 'alert',
+					kind: KnownContextTargetKindDTO.alert,
 					resourceId: ruleId,
 					resourceName: alertDetailsResponse?.data?.alert,
 				}
 			: null,
-		tab: pathname === ROUTES.ALERT_HISTORY ? 'history' : 'overview',
+		tab:
+			pathname === ROUTES.ALERT_HISTORY
+				? KnownNavigationKeyDTO.history
+				: KnownNavigationKeyDTO.overview,
 	});
 
 	const isTestAlert = useMemo(() => {

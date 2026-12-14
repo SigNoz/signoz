@@ -8,7 +8,7 @@ import type { UseListViewsResult } from 'hooks/listViews/types';
 
 import type { RuleListFilter } from './types';
 
-interface AlertRulesListAssistantContext {
+interface UseAlertRulesListAssistantContextArgs {
 	/** The applied filter, not the draft in the search box. */
 	filter: RuleListFilter;
 	page: number;
@@ -25,7 +25,7 @@ export function useAlertRulesListAssistantContext({
 	page,
 	limit,
 	views,
-}: AlertRulesListAssistantContext): void {
+}: UseAlertRulesListAssistantContextArgs): void {
 	useAssistantContext({
 		state: () => ({
 			dataViews: [

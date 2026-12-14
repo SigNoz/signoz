@@ -6,7 +6,7 @@ import type { SortState } from 'components/TanStackTableView/types';
 
 import { DEFAULT_ALERT_SORT } from './utils';
 
-interface TriggeredAlertsAssistantContext {
+interface UseTriggeredAlertsAssistantContextArgs {
 	/** The search that ran, after the debounce. */
 	search: string;
 	/** `key:value` pairs, matched case-insensitively: one key matches any of its values, different keys must all match. */
@@ -38,7 +38,7 @@ export function useTriggeredAlertsAssistantContext({
 	orderBy,
 	page,
 	limit,
-}: TriggeredAlertsAssistantContext): void {
+}: UseTriggeredAlertsAssistantContextArgs): void {
 	useAssistantContext({
 		state: () => {
 			const filter = toLabelFilter(labelFilters);

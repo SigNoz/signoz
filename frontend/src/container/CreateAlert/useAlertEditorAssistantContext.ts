@@ -16,6 +16,11 @@ interface SavedAlert {
 	state: CreateAlertState;
 }
 
+interface UseAlertEditorAssistantContextArgs {
+	/** The rule as saved; absent while creating one. */
+	saved?: SavedAlert;
+}
+
 // Threshold ids are minted per load, so two loads of one rule differ only by them.
 function withoutThresholdIds(state: CreateAlertState): unknown {
 	return {
@@ -28,10 +33,9 @@ function withoutThresholdIds(state: CreateAlertState): unknown {
 }
 
 /** Adds the editor's mode and unsaved flag, and the query the preview ran once it differs from the saved rule. */
-export function useAlertEditorAssistantContext(
-	/** The rule as saved; absent while creating one. */
-	saved?: SavedAlert,
-): void {
+export function useAlertEditorAssistantContext({
+	saved,
+}: UseAlertEditorAssistantContextArgs = {}): void {
 	const { currentQuery, stagedQuery } = useQueryBuilder();
 	const {
 		alertState,

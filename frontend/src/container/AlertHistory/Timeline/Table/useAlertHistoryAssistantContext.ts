@@ -12,10 +12,15 @@ const STATE_FILTERS = new Map<string | null, RuletypesAlertStateDTO>([
 	[TimelineFilter.RESOLVED, RuletypesAlertStateDTO.inactive],
 ]);
 
+interface UseAlertHistoryAssistantContextArgs {
+	/** The filter that ran, not the draft in the search box. */
+	filterExpression: string;
+}
+
 /** Adds the history table: the filter that ran, the Fired or Resolved tab, and the page. */
-export function useAlertHistoryAssistantContext(
-	filterExpression: string,
-): void {
+export function useAlertHistoryAssistantContext({
+	filterExpression,
+}: UseAlertHistoryAssistantContextArgs): void {
 	const [page] = useTimelineTablePage();
 	const timelineFilter = useUrlQuery().get('timelineFilter');
 	const stateFilter = STATE_FILTERS.get(timelineFilter);

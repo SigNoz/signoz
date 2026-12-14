@@ -13,7 +13,7 @@ import { useAlertHistoryAssistantContext } from '../useAlertHistoryAssistantCont
 const CRITICAL = "severity = 'critical'";
 
 function History({ filterExpression }: { filterExpression: string }): null {
-	useAlertHistoryAssistantContext(filterExpression);
+	useAlertHistoryAssistantContext({ filterExpression });
 	return null;
 }
 

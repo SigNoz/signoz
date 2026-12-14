@@ -33,7 +33,7 @@ export const ALERT_HISTORY_EXPRESSION_KEY = 'alertHistoryExpression';
 
 function TimelineTableContent(): JSX.Element {
 	const expression = useExpression();
-	useAlertHistoryAssistantContext(expression);
+	useAlertHistoryAssistantContext({ filterExpression: expression });
 	const inputExpression = useInputExpression();
 	const querySearchOnChange = useQuerySearchOnChange();
 	const querySearchOnRun = useQuerySearchOnRun();

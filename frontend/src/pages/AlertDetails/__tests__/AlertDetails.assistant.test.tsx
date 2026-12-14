@@ -17,15 +17,6 @@ import AlertDetailsPage from '..';
 
 const RULE_ID = 'rule-1';
 
-jest.mock('pages/EditRules', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-jest.mock('container/AlertHistory', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-
 function alertRoot(): unknown {
 	return snapshotAssistantContext({
 		surface: KnownAssistantSurfaceDTO.alertruledetail,

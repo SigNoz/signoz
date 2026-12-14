@@ -43,7 +43,7 @@ function EditAlert({
 		}),
 		[currentQueryToRedirect, initialAlert],
 	);
-	useAlertEditorAssistantContext(savedAlert);
+	useAlertEditorAssistantContext({ saved: savedAlert });
 
 	return (
 		<>
