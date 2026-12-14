@@ -868,12 +868,18 @@ func (aH *APIHandler) SearchTraces(w http.ResponseWriter, r *http.Request) {
 }
 
 func (aH *APIHandler) listErrors(w http.ResponseWriter, r *http.Request) {
+	claims, err := authtypes.ClaimsFromContext(r.Context())
+	if err != nil {
+		render.Error(w, err)
+		return
+	}
+	orgID := valuer.MustNewUUID(claims.OrgID)
 
 	query, err := parseListErrorsRequest(r)
 	if aH.HandleError(w, err, http.StatusBadRequest) {
 		return
 	}
-	result, apiErr := aH.reader.ListErrors(r.Context(), query)
+	result, apiErr := aH.reader.ListErrors(r.Context(), orgID, query)
 	if apiErr != nil && aH.HandleError(w, apiErr.Err, http.StatusInternalServerError) {
 		return
 	}
@@ -882,12 +888,18 @@ func (aH *APIHandler) listErrors(w http.ResponseWriter, r *http.Request) {
 }
 
 func (aH *APIHandler) countErrors(w http.ResponseWriter, r *http.Request) {
+	claims, err := authtypes.ClaimsFromContext(r.Context())
+	if err != nil {
+		render.Error(w, err)
+		return
+	}
+	orgID := valuer.MustNewUUID(claims.OrgID)
 
 	query, err := parseCountErrorsRequest(r)
 	if aH.HandleError(w, err, http.StatusBadRequest) {
 		return
 	}
-	result, apiErr := aH.reader.CountErrors(r.Context(), query)
+	result, apiErr := aH.reader.CountErrors(r.Context(), orgID, query)
 	if apiErr != nil {
 		RespondError(w, apiErr, nil)
 		return
