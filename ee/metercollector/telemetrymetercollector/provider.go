@@ -152,12 +152,10 @@ func (provider *Provider) Collect(
 }
 
 func buildOriginQuery(meterName string) (string, []any) {
-	metricNames := meterMetricNames(meterName)
-
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select("toInt64(ifNull(min(unix_milli), 0))")
-	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, int64(0), int64(math.MaxInt64), metricNames...))
-	sb.Where(sb.In("metric_name", sqlbuilder.Flatten(metricNames)...))
+	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, int64(0), int64(math.MaxInt64), meterName))
+	sb.Where(sb.Equal("metric_name", meterName))
 	return sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 }
 
@@ -172,26 +170,17 @@ func buildQuery(meterName string, segment *retentiontypes.RetentionPolicySegment
 		"toInt64(ifNull(sum(value), 0)) AS value",
 	}
 
-	metricNames := meterMetricNames(meterName)
-
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select(selects...)
-	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, segment.StartMs, segment.EndMs, metricNames...))
+	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, segment.StartMs, segment.EndMs, meterName))
 	sb.Where(
-		sb.In("metric_name", sqlbuilder.Flatten(metricNames)...),
+		sb.Equal("metric_name", meterName),
 		sb.GTE("unix_milli", segment.StartMs),
 		sb.LT("unix_milli", segment.EndMs),
 	)
 	sb.GroupBy("retention_days")
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 	return query, args, nil
-}
-
-func meterMetricNames(meterName string) []string {
-	if meterName == zeustypes.MeterDatapointCount.String() {
-		return []string{meterName, metertelemetryschema.ReducedDatapointCountName}
-	}
-	return []string{meterName}
 }
 
 func buildRetentionMultiIfSQL(rules []retentiontypes.CustomRetentionRule, defaultDays int) (string, error) {

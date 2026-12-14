@@ -169,10 +169,10 @@ func TestFetchMeterSourceMetricsTemporalityAndType(t *testing.T) {
 		wantArgs   []any
 	}{
 		{
-			name:       "ReducedDatapointCount_ReadsReducedSamples",
-			metricName: "signoz.meter.metric.datapoint.reduced.count",
+			name:       "DatapointCount_ReadsReducedSamples",
+			metricName: "signoz.meter.metric.datapoint.count",
 			wantQuery:  "SELECT metric_name, argMax(temporality, unix_milli) as temporality, any(type) AS type, argMax(is_monotonic, unix_milli) as is_monotonic FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE metric_name IN (?) GROUP BY metric_name",
-			wantArgs:   []any{int64(0), int64(math.MaxInt64), []string{"signoz.meter.metric.datapoint.reduced.count"}},
+			wantArgs:   []any{int64(0), int64(math.MaxInt64), []string{"signoz.meter.metric.datapoint.count"}},
 		},
 		{
 			name:       "OtherMeter_ReadsDailySamplesOnly",
@@ -214,10 +214,10 @@ func TestGetMeterSourceMetricKeys(t *testing.T) {
 		wantArgs   []any
 	}{
 		{
-			name:       "ReducedDatapointCount_ReadsReducedSamples",
-			metricName: "signoz.meter.metric.datapoint.reduced.count",
+			name:       "DatapointCount_ReadsReducedSamples",
+			metricName: "signoz.meter.metric.datapoint.count",
 			wantQuery:  "SELECT DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE ((attr_name LIKE ? AND attr_name NOT LIKE ? AND metric_name = ?)) LIMIT ?",
-			wantArgs:   []any{int64(0), int64(math.MaxInt64), "%service%", "\\_\\_%", "signoz.meter.metric.datapoint.reduced.count", 1000},
+			wantArgs:   []any{int64(0), int64(math.MaxInt64), "%service%", "\\_\\_%", "signoz.meter.metric.datapoint.count", 1000},
 		},
 		{
 			name:       "OtherMeter_ReadsDailySamplesOnly",
@@ -257,10 +257,10 @@ func TestGetMeterSourceMetricFieldValues(t *testing.T) {
 		wantArgs   []any
 	}{
 		{
-			name:       "ReducedDatapointCount_ReadsReducedSamples",
-			metricName: "signoz.meter.metric.datapoint.reduced.count",
+			name:       "DatapointCount_ReadsReducedSamples",
+			metricName: "signoz.meter.metric.datapoint.count",
 			wantQuery:  "SELECT DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE attr.1 = ? AND attr.1 NOT LIKE ? AND metric_name = ? AND attr.2 <> ? LIMIT ?",
-			wantArgs:   []any{int64(0), int64(math.MaxInt64), "service.name", "\\_\\_%", "signoz.meter.metric.datapoint.reduced.count", "", 51},
+			wantArgs:   []any{int64(0), int64(math.MaxInt64), "service.name", "\\_\\_%", "signoz.meter.metric.datapoint.count", "", 51},
 		},
 		{
 			name:       "OtherMeter_ReadsDailySamplesOnly",

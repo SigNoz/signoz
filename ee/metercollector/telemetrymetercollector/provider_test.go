@@ -23,14 +23,14 @@ func TestBuildQuery(t *testing.T) {
 		{
 			name:      "LogSize_ReadsMeterSamples",
 			meterName: zeustypes.MeterLogSize.String(),
-			wantQuery: "SELECT toInt32(15) AS retention_days, toInt64(ifNull(sum(value), 0)) AS value FROM signoz_meter.distributed_samples WHERE metric_name IN (?) AND unix_milli >= ? AND unix_milli < ? GROUP BY retention_days",
+			wantQuery: "SELECT toInt32(15) AS retention_days, toInt64(ifNull(sum(value), 0)) AS value FROM signoz_meter.distributed_samples WHERE metric_name = ? AND unix_milli >= ? AND unix_milli < ? GROUP BY retention_days",
 			wantArgs:  []any{"signoz.meter.log.size", int64(1764720000000), int64(1764806400000)},
 		},
 		{
-			name:      "DatapointCount_AddsReducedDatapointCount",
+			name:      "DatapointCount_AddsReducedSamples",
 			meterName: zeustypes.MeterDatapointCount.String(),
-			wantQuery: "SELECT toInt32(15) AS retention_days, toInt64(ifNull(sum(value), 0)) AS value FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE metric_name IN (?, ?) AND unix_milli >= ? AND unix_milli < ? GROUP BY retention_days",
-			wantArgs:  []any{int64(1764720000000), int64(1764806400000), "signoz.meter.metric.datapoint.count", "signoz.meter.metric.datapoint.reduced.count", int64(1764720000000), int64(1764806400000)},
+			wantQuery: "SELECT toInt32(15) AS retention_days, toInt64(ifNull(sum(value), 0)) AS value FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE metric_name = ? AND unix_milli >= ? AND unix_milli < ? GROUP BY retention_days",
+			wantArgs:  []any{int64(1764720000000), int64(1764806400000), "signoz.meter.metric.datapoint.count", int64(1764720000000), int64(1764806400000)},
 		},
 	}
 
@@ -54,14 +54,14 @@ func TestBuildOriginQuery(t *testing.T) {
 		{
 			name:      "LogSize_ReadsMeterSamples",
 			meterName: zeustypes.MeterLogSize.String(),
-			wantQuery: "SELECT toInt64(ifNull(min(unix_milli), 0)) FROM signoz_meter.distributed_samples WHERE metric_name IN (?)",
+			wantQuery: "SELECT toInt64(ifNull(min(unix_milli), 0)) FROM signoz_meter.distributed_samples WHERE metric_name = ?",
 			wantArgs:  []any{"signoz.meter.log.size"},
 		},
 		{
-			name:      "DatapointCount_AddsAllReducedDatapointCount",
+			name:      "DatapointCount_AddsAllReducedSamples",
 			meterName: zeustypes.MeterDatapointCount.String(),
-			wantQuery: "SELECT toInt64(ifNull(min(unix_milli), 0)) FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE metric_name IN (?, ?)",
-			wantArgs:  []any{int64(0), int64(math.MaxInt64), "signoz.meter.metric.datapoint.count", "signoz.meter.metric.datapoint.reduced.count"},
+			wantQuery: "SELECT toInt64(ifNull(min(unix_milli), 0)) FROM (SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?)) WHERE metric_name = ?",
+			wantArgs:  []any{int64(0), int64(math.MaxInt64), "signoz.meter.metric.datapoint.count"},
 		},
 	}
 

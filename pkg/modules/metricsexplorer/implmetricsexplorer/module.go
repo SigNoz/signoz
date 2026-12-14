@@ -91,7 +91,7 @@ func (m *module) listMeterMetrics(ctx context.Context, params *metricsexplorerty
 		start, end = *params.Start, *params.End
 		sb.Where(sb.Between("unix_milli", start, end))
 	}
-	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, start, end, metertelemetryschema.ReducedDatapointCountName))
+	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, start, end, metertelemetryschema.DatapointCountName))
 
 	if params.Search != "" {
 		searchLower := strings.ToLower(params.Search)

@@ -8,13 +8,14 @@ import (
 )
 
 // reducedSamplesViewName is a parameterized view, created by the schema
-// migrator, with the hourly count of reduced data points. They are indexed
-// but not in the meter samples.
+// migrator, with the hourly count of the data points of reduced series. They
+// are indexed but not in the meter samples, so the view returns them as rows
+// of the indexed data point count, labelled signoz.metric.reduced.
 const reducedSamplesViewName = "reduced_samples"
 
-// ReducedDatapointCountName is the metric name of the rows in
-// reduced_samples. It is billed as part of the indexed data point meter.
-const ReducedDatapointCountName = "signoz.meter.metric.datapoint.reduced.count"
+// DatapointCountName is the indexed data point meter, the one reduced_samples
+// adds rows to.
+const DatapointCountName = "signoz.meter.metric.datapoint.count"
 
 const (
 	samplesColumns    = "temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value"
@@ -23,11 +24,11 @@ const (
 )
 
 // SamplesSource returns what to select the samples of metricNames from in
-// [startMs, endMs). The reduced data point count is not in the meter
-// samples, so for it reduced_samples is added to them.
+// [startMs, endMs). For the indexed data point count, reduced_samples is
+// added to the meter samples.
 func SamplesSource[T int64 | uint64](sb *sqlbuilder.SelectBuilder, table string, startMs, endMs T, metricNames ...string) string {
 	source := DBName + "." + table
-	if !slices.Contains(metricNames, ReducedDatapointCountName) {
+	if !slices.Contains(metricNames, DatapointCountName) {
 		return source
 	}
 
