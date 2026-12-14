@@ -273,11 +273,11 @@ export function buildHeatmapConfig({
 		onHoverChange,
 	});
 
-	// Order matters — see the HeatmapHooks doc comment.
 	builder.addHook('init', hooks.init);
 	builder.addHook('draw', hooks.draw);
 	builder.addHook('setCursor', hooks.setCursor);
 	builder.addHook('destroy', hooks.destroy);
+	builder.setTooltipHitResolver(hooks.resolveHit);
 
 	return builder;
 }

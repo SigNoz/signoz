@@ -2,6 +2,7 @@ import { resolveHeatmapYAxis } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry'
 import { TooltipHitKind } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import {
 	HeatmapAxisScale,
+	HeatmapHitKind,
 	HeatmapSeries,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import { render, RenderResult, screen } from 'tests/test-utils';
@@ -13,7 +14,6 @@ const BOUNDS = [100, 500, 1000, 2500];
 const Y_AXIS = resolveHeatmapYAxis(BOUNDS, HeatmapAxisScale.Log);
 const TIMESTAMPS = [1_700_000_000, 1_700_000_300];
 const STEP = 300;
-const PLOT_SIZE = 500;
 const ROW_COUNT = BOUNDS.length + 1;
 
 /** Row 2 is the 500ms–1s bucket the design mock hovers. */
@@ -56,21 +56,20 @@ function gridData(rowTotals: number[]): uPlot.AlignedData {
 const ROW_TOTALS = [10, 269, 455, 92, 2];
 
 function createFakePlot(): uPlot {
-	const xSpan = TIMESTAMPS[TIMESTAMPS.length - 1] + STEP - TIMESTAMPS[0];
-	const ySpan = Y_AXIS.max - Y_AXIS.min;
-	// Aim the cursor at the middle of the hovered row, first column.
-	const rowMid = (Y_AXIS.edges[HOVERED_ROW] + Y_AXIS.edges[HOVERED_ROW + 1]) / 2;
-	const top = PLOT_SIZE * (1 - (rowMid - Y_AXIS.min) / ySpan);
-
-	return {
-		data: gridData(ROW_TOTALS),
-		cursor: { left: PLOT_SIZE * 0.25, top },
-		posToVal: (pos: number, scaleKey: string): number =>
-			scaleKey === 'x'
-				? TIMESTAMPS[0] + (pos / PLOT_SIZE) * xSpan
-				: Y_AXIS.min + ((PLOT_SIZE - pos) / PLOT_SIZE) * ySpan,
-	} as unknown as uPlot;
+	return { data: gridData(ROW_TOTALS) } as unknown as uPlot;
 }
+
+/** The hovered row, first column, as the plugin's resolver reports it. */
+const cellHit = {
+	kind: HeatmapHitKind.Cell,
+	key: 'cell',
+	data: {
+		row: HOVERED_ROW,
+		column: 0,
+		count: ROW_TOTALS[HOVERED_ROW],
+		timestamp: TIMESTAMPS[0],
+	},
+};
 
 function renderTooltip(
 	overrides: Partial<React.ComponentProps<typeof HeatmapTooltip>> = {},
@@ -79,7 +78,7 @@ function renderTooltip(
 		<HeatmapTooltip
 			id="panel-1"
 			uPlotInstance={createFakePlot()}
-			hit={{ kind: TooltipHitKind.Series, key: 'series', data: {} }}
+			hit={cellHit}
 			dataIndexes={[]}
 			seriesIndex={null}
 			isPinned={false}
@@ -187,11 +186,10 @@ describe('HeatmapTooltip — cell identity', () => {
 		expect(screen.getByTestId('footer')).toHaveTextContent('pinned');
 	});
 
-	it('renders nothing when the cursor is off the plot', () => {
-		const plot = createFakePlot();
-		(plot as { cursor: unknown }).cursor = { left: -10, top: -10 };
-
-		const { container } = renderTooltip({ uPlotInstance: plot });
+	it('renders nothing for a hit that is not a cell', () => {
+		const { container } = renderTooltip({
+			hit: { kind: TooltipHitKind.Series, key: 'series', data: {} },
+		});
 
 		expect(container).toBeEmptyDOMElement();
 	});
