@@ -4,7 +4,6 @@ import {
 	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
 	type CreateConnectionRequestDTO,
-	type TestConnectionResponseDTO,
 } from 'api/ai-assistant/connectors.types';
 import { createErrorResponse, rest, server } from 'mocks-server/server';
 import { logEventMock } from '__tests__/logEventMock';
@@ -205,74 +204,6 @@ describe('AIConnectors', () => {
 				authMode: ConnectorAuthModeDTO.api_app_key,
 				providerSite: 'us1',
 				errorCode: ConnectorErrorCodeDTO.connector_auth_invalid,
-			}),
-		);
-	});
-
-	it('logs a connection test from the list with its result', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const testResult: TestConnectionResponseDTO = {
-			ok: false,
-			status: ConnectorStatusDTO.auth_invalid,
-			errorCode: ConnectorErrorCodeDTO.connector_auth_invalid,
-			message: 'Upstream rejected the credentials',
-			toolCount: 0,
-			resourceCount: 0,
-		};
-		server.use(
-			rest.post(`${CONNECTION_URL}/test`, (_req, res, ctx) =>
-				res(ctx.json(testResult)),
-			),
-		);
-
-		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
-
-		await user.click(
-			await screen.findByTestId(`connector-test-button-${EXISTING_DETAIL.id}`),
-		);
-
-		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Tested, {
-				connectorKey: 'datadog',
-				connectionId: EXISTING_DETAIL.id,
-				source: 'list',
-				ok: false,
-				status: ConnectorStatusDTO.auth_invalid,
-				errorCode: ConnectorErrorCodeDTO.connector_auth_invalid,
-				toolCount: 0,
-			}),
-		);
-	});
-
-	it('logs opening a connection from its row', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-
-		render(<AIConnectors />, undefined, { role: USER_ROLES.VIEWER });
-
-		await user.click(
-			await screen.findByTestId(`connector-manage-button-${EXISTING_DETAIL.id}`),
-		);
-
-		expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.DetailsOpened, {
-			connectorKey: 'datadog',
-			connectionId: EXISTING_DETAIL.id,
-			status: ConnectorStatusDTO.healthy,
-			source: 'list',
-		});
-	});
-
-	it('logs opening a connection from a shared link', async () => {
-		render(<AIConnectors />, undefined, {
-			role: USER_ROLES.VIEWER,
-			initialRoute: `/settings/ai-connectors?connection=${EXISTING_DETAIL.id}`,
-		});
-
-		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.DetailsOpened, {
-				connectorKey: 'datadog',
-				connectionId: EXISTING_DETAIL.id,
-				status: ConnectorStatusDTO.healthy,
-				source: 'link',
 			}),
 		);
 	});

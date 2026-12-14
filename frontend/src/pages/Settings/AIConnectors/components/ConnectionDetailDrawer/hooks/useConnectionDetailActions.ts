@@ -9,14 +9,12 @@ import {
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 import type { UseQueryResult } from 'react-query';
 
-import {
-	AIConnectorActionSource,
-	AIConnectorEvents,
-} from 'pages/Settings/AIConnectors/events';
-import { useConnectionChecks } from 'pages/Settings/AIConnectors/hooks/useConnectionChecks';
+import { AIConnectorEvents } from 'pages/Settings/AIConnectors/events';
 import {
 	useConnectorConnectionDetail,
 	useDeleteConnectorConnection,
+	useRefreshConnectorConnection,
+	useTestConnectorConnection,
 	useUpdateConnectorConnection,
 } from 'pages/Settings/AIConnectors/hooks/useConnectors';
 import type { ConnectionUpdateAnalytics } from 'pages/Settings/AIConnectors/types';
@@ -44,8 +42,8 @@ export function useConnectionDetailActions(
 	const detailQuery = useConnectorConnectionDetail(connectionId);
 	const updateMutation = useUpdateConnectorConnection();
 	const deleteMutation = useDeleteConnectorConnection();
-	const { testingId, refreshingId, testConnection, refreshCatalog } =
-		useConnectionChecks(AIConnectorActionSource.Detail);
+	const testMutation = useTestConnectorConnection();
+	const refreshMutation = useRefreshConnectorConnection();
 
 	const detail = detailQuery.data;
 
@@ -60,27 +58,22 @@ export function useConnectionDetailActions(
 			if (!detail) {
 				return false;
 			}
-			const eventAttributes = {
-				...attributes,
-				connectorKey: detail.connectorKey,
-				connectionId: detail.id,
-				action,
-			};
 			try {
 				await updateConnection({
 					connectionId: detail.id,
 					body,
 					configGeneration: detail.configGeneration,
 				});
-				void logEvent(AIConnectorEvents.Updated, eventAttributes);
+				void logEvent(AIConnectorEvents.Updated, {
+					...attributes,
+					connectorKey: detail.connectorKey,
+					connectionId: detail.id,
+					action,
+				});
 				toast.success(successMessage);
 				return true;
 			} catch (err) {
 				const resolved = resolveAssistantError(err, 'Failed to update connector.');
-				void logEvent(AIConnectorEvents.UpdateFailed, {
-					...eventAttributes,
-					errorCode: resolved.code,
-				});
 				toast.danger(resolved.message, { action: { label: 'Dismiss' } });
 				if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
 					void refetchDetail();
@@ -92,14 +85,44 @@ export function useConnectionDetailActions(
 	);
 
 	const handleTest = async (): Promise<void> => {
-		if (detail) {
-			await testConnection(detail);
+		if (!detail) {
+			return;
+		}
+		try {
+			const res = await testMutation.mutateAsync({ connectionId: detail.id });
+			if (res.ok) {
+				toast.success(
+					`Connection healthy (${res.toolCount} tools, ${res.resourceCount} resources)`,
+				);
+			} else {
+				toast.danger(res.message || 'Connection test failed.', {
+					action: { label: 'Dismiss' },
+				});
+			}
+		} catch (err) {
+			toast.danger(
+				resolveAssistantError(err, 'Failed to test connection.').message,
+				{ action: { label: 'Dismiss' } },
+			);
 		}
 	};
 
 	const handleRefresh = async (): Promise<void> => {
-		if (detail) {
-			await refreshCatalog(detail);
+		if (!detail) {
+			return;
+		}
+		try {
+			const res = await refreshMutation.mutateAsync(detail.id);
+			const demotedSuffix =
+				res.demotedTools.length > 0
+					? ` · ${res.demotedTools.length} modified tools demoted to Ask`
+					: '';
+			toast.success(`Catalog refreshed (${res.toolCount} tools${demotedSuffix})`);
+		} catch (err) {
+			toast.danger(
+				resolveAssistantError(err, 'Failed to refresh connector catalog.').message,
+				{ action: { label: 'Dismiss' } },
+			);
 		}
 	};
 
@@ -131,8 +154,8 @@ export function useConnectionDetailActions(
 		detailQuery,
 		detail,
 		isUpdating: updateMutation.isLoading,
-		isTesting: testingId !== null,
-		isRefreshing: refreshingId !== null,
+		isTesting: testMutation.isLoading,
+		isRefreshing: refreshMutation.isLoading,
 		runUpdate,
 		handleTest,
 		handleRefresh,

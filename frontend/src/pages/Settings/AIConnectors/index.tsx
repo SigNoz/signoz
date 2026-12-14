@@ -1,14 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CircleAlert, Info } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { Skeleton } from '@signozhq/ui/skeleton';
+import { toast } from '@signozhq/ui/toast';
 import { Typography } from '@signozhq/ui/typography';
 import type {
 	CatalogEntryDTO,
 	ConnectionDetailDTO,
-	ConnectionSummaryDTO,
 } from 'api/ai-assistant/connectors.types';
-import logEvent from 'api/common/logEvent';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 import { useAppContext } from 'providers/App/App';
 import { USER_ROLES } from 'types/roles';
@@ -20,12 +19,13 @@ import ConnectionDetailDrawer from './components/ConnectionDetailDrawer/Connecti
 import ConnectionRowCard from './components/ConnectionRowCard/ConnectionRowCard';
 import ConnectorCatalogCard from './components/ConnectorCatalogCard/ConnectorCatalogCard';
 import RequestConnectorCard from './components/RequestConnectorCard/RequestConnectorCard';
-import { AIConnectorActionSource, AIConnectorEvents } from './events';
-import { useConnectionChecks } from './hooks/useConnectionChecks';
 import {
 	useConnectorCatalog,
 	useConnectorConnections,
+	useRefreshConnectorConnection,
+	useTestConnectorConnection,
 } from './hooks/useConnectors';
+import { useConnectorsPageViewEvent } from './hooks/useConnectorsPageViewEvent';
 import { useSelectedConnection } from './hooks/useSelectedConnection';
 import { isConnectorsDisabledError } from './utils';
 import styles from './AIConnectors.module.scss';
@@ -36,12 +36,14 @@ export default function AIConnectors(): JSX.Element {
 
 	const catalogQuery = useConnectorCatalog();
 	const connectionsQuery = useConnectorConnections();
-	const { testingId, refreshingId, testConnection, refreshCatalog } =
-		useConnectionChecks(AIConnectorActionSource.List);
+	const testMutation = useTestConnectorConnection();
+	const refreshMutation = useRefreshConnectorConnection();
 
 	const [connectEntry, setConnectEntry] = useState<CatalogEntryDTO | null>(null);
 	const { connectionId, openConnection, closeConnection } =
 		useSelectedConnection();
+	const [testingId, setTestingId] = useState<string | null>(null);
+	const [refreshingId, setRefreshingId] = useState<string | null>(null);
 
 	const catalogItems = useMemo(
 		() => catalogQuery.data?.items ?? [],
@@ -66,22 +68,42 @@ export default function AIConnectors(): JSX.Element {
 		return counts;
 	}, [connections]);
 
-	const handleConnect = (entry: CatalogEntryDTO): void => {
-		void logEvent(AIConnectorEvents.ConnectDialogOpened, {
-			connectorKey: entry.connectorKey,
-			connectedCount: connectedCountByKey.get(entry.connectorKey) ?? 0,
-		});
-		setConnectEntry(entry);
+	const handleTestRow = async (connectionId: string): Promise<void> => {
+		setTestingId(connectionId);
+		try {
+			const res = await testMutation.mutateAsync({ connectionId });
+			if (res.ok) {
+				toast.success(
+					`Connection healthy (${res.toolCount} tools, ${res.resourceCount} resources)`,
+				);
+			} else {
+				toast.danger(res.message || 'Connection test failed.', {
+					action: { label: 'Dismiss' },
+				});
+			}
+		} catch (err) {
+			toast.danger(
+				resolveAssistantError(err, 'Failed to test connection.').message,
+				{ action: { label: 'Dismiss' } },
+			);
+		} finally {
+			setTestingId(null);
+		}
 	};
 
-	const handleManage = (connection: ConnectionSummaryDTO): void => {
-		void logEvent(AIConnectorEvents.DetailsOpened, {
-			connectorKey: connection.connectorKey,
-			connectionId: connection.id,
-			status: connection.status,
-			source: AIConnectorActionSource.List,
-		});
-		openConnection(connection.id);
+	const handleRefreshRow = async (connectionId: string): Promise<void> => {
+		setRefreshingId(connectionId);
+		try {
+			const res = await refreshMutation.mutateAsync(connectionId);
+			toast.success(`Catalog refreshed (${res.toolCount} tools)`);
+		} catch (err) {
+			toast.danger(
+				resolveAssistantError(err, 'Failed to refresh connector catalog.').message,
+				{ action: { label: 'Dismiss' } },
+			);
+		} finally {
+			setRefreshingId(null);
+		}
 	};
 
 	const handleCreated = (created: ConnectionDetailDTO): void => {
@@ -94,34 +116,12 @@ export default function AIConnectors(): JSX.Element {
 		isConnectorsDisabledError(connectionsQuery.error);
 	const isLoading = catalogQuery.isLoading || connectionsQuery.isLoading;
 
-	const hasLoggedPageView = useRef(false);
-	useEffect(() => {
-		if (isLoading || hasLoggedPageView.current) {
-			return;
-		}
-		hasLoggedPageView.current = true;
-		void logEvent(AIConnectorEvents.PageViewed, {
-			role: user.role,
-			connectionCount: connectionsQuery.data?.items.length,
-			connectorsDisabled,
-		});
-		if (connectionId) {
-			const linked = connections.find((conn) => conn.id === connectionId);
-			void logEvent(AIConnectorEvents.DetailsOpened, {
-				connectorKey: linked?.connectorKey,
-				connectionId,
-				status: linked?.status,
-				source: AIConnectorActionSource.Link,
-			});
-		}
-	}, [
+	useConnectorsPageViewEvent({
 		isLoading,
-		user.role,
-		connectionsQuery.data,
+		role: user.role,
+		connectionCount: connectionsQuery.data?.items.length,
 		connectorsDisabled,
-		connectionId,
-		connections,
-	]);
+	});
 
 	if (connectorsDisabled) {
 		return (
@@ -241,12 +241,12 @@ export default function AIConnectors(): JSX.Element {
 										isAdmin={isAdmin}
 										isTesting={testingId === conn.id}
 										isRefreshing={refreshingId === conn.id}
-										onManage={(): void => handleManage(conn)}
-										onTest={(): void => {
-											void testConnection(conn);
+										onManage={openConnection}
+										onTest={(id): void => {
+											void handleTestRow(id);
 										}}
-										onRefresh={(): void => {
-											void refreshCatalog(conn);
+										onRefresh={(id): void => {
+											void handleRefreshRow(id);
 										}}
 									/>
 								))}
@@ -267,7 +267,7 @@ export default function AIConnectors(): JSX.Element {
 									entry={entry}
 									isAdmin={isAdmin}
 									connectedCount={connectedCountByKey.get(entry.connectorKey) ?? 0}
-									onConnect={handleConnect}
+									onConnect={setConnectEntry}
 								/>
 							))}
 							<RequestConnectorCard />

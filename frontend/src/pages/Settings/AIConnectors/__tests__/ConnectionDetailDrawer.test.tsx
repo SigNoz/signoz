@@ -2,13 +2,10 @@ import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	BulkToolPolicyActionDTO,
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
-	ConnectorStatusDTO,
 	ConnectorToolPolicyDTO,
-	type RefreshConnectionResponseDTO,
 	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
-import { createErrorResponse, rest, server } from 'mocks-server/server';
+import { rest, server } from 'mocks-server/server';
 import { logEventMock } from '__tests__/logEventMock';
 import { holdResponse } from 'tests/holdResponse';
 import {
@@ -142,33 +139,6 @@ describe('ConnectionDetailDrawer', () => {
 		);
 	});
 
-	it('logs a failed update with its error code', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		server.use(
-			rest.patch(
-				CONNECTION_URL,
-				createErrorResponse(
-					409,
-					ConnectorErrorCodeDTO.connector_generation_conflict,
-					'stale',
-				),
-			),
-		);
-
-		renderDrawer();
-
-		await user.click(await screen.findByTestId('drawer-resources-switch'));
-
-		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.UpdateFailed, {
-				connectorKey: 'datadog',
-				connectionId: CONNECTION_ID,
-				action: 'disable_resources',
-				errorCode: ConnectorErrorCodeDTO.connector_generation_conflict,
-			}),
-		);
-	});
-
 	it('logs a credential rotation without the credential values', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		recordPatch();
@@ -215,44 +185,6 @@ describe('ConnectionDetailDrawer', () => {
 			}),
 		);
 		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(/billing-team/);
-	});
-
-	it('logs a catalog refresh from the drawer', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const refreshResult: RefreshConnectionResponseDTO = {
-			connectionId: CONNECTION_ID,
-			snapshotVersion: 2,
-			contentHash: 'hash-3',
-			snapshotChanged: true,
-			changedTools: ['create_monitor'],
-			demotedTools: ['create_monitor'],
-			toolCount: 2,
-			resourceCount: 4,
-			status: ConnectorStatusDTO.healthy,
-		};
-		server.use(
-			rest.post(`${CONNECTION_URL}/refresh`, (_req, res, ctx) =>
-				res(ctx.json(refreshResult)),
-			),
-		);
-
-		renderDrawer();
-
-		await user.click(await screen.findByTestId('drawer-refresh-button'));
-
-		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(
-				AIConnectorEvents.CatalogRefreshed,
-				{
-					connectorKey: 'datadog',
-					connectionId: CONNECTION_ID,
-					source: 'detail',
-					toolCount: 2,
-					changedToolCount: 1,
-					demotedToolCount: 1,
-				},
-			),
-		);
 	});
 
 	it('applies a bulk policy action from the Bulk actions menu', async () => {

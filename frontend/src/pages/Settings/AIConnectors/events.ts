@@ -4,22 +4,10 @@ export enum AIConnectorEvents {
 	ConnectDialogOpened = 'AI Assistant: Connector connect dialog opened',
 	Connected = 'AI Assistant: Connector connected',
 	ConnectFailed = 'AI Assistant: Connector connect failed',
-	DetailsOpened = 'AI Assistant: Connector details opened',
-	Tested = 'AI Assistant: Connector tested',
-	CatalogRefreshed = 'AI Assistant: Connector catalog refreshed',
 	Updated = 'AI Assistant: Connector updated',
-	UpdateFailed = 'AI Assistant: Connector update failed',
 	Deleted = 'AI Assistant: Connector deleted',
 	Requested = 'AI Assistant: Connector requested',
 }
-
-export const AIConnectorActionSource = {
-	List: 'list',
-	Detail: 'detail',
-	Link: 'link',
-} as const;
-export type AIConnectorActionSource =
-	(typeof AIConnectorActionSource)[keyof typeof AIConnectorActionSource];
 
 export const AIConnectorUpdateAction = {
 	Enable: 'enable',
