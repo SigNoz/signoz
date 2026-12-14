@@ -5,16 +5,27 @@ import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
+import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
+import TemplateFieldLock from '../TemplateFieldLock';
+import { useTemplateFieldLock } from '../useTemplateFieldLock';
 
 const { TextArea } = AntdInput;
 
 interface OpsgenieFormProps {
 	readOnly: boolean;
+	disableTemplateFields: boolean;
 }
 
-function OpsgenieForm({ readOnly }: OpsgenieFormProps): JSX.Element {
+function OpsgenieForm({
+	readOnly,
+	disableTemplateFields,
+}: OpsgenieFormProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateLocked = useTemplateFieldLock(
+		ChannelKind.opsgenie,
+		disableTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -46,14 +57,19 @@ function OpsgenieForm({ readOnly }: OpsgenieFormProps): JSX.Element {
 						control={control}
 						name="message"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								rows={4}
-								placeholder={t('placeholder_opsgenie_message')}
-								data-testid="opsgenie-message-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('message')}
+								testId="template-lock-message"
+							>
+								<TextArea
+									rows={4}
+									placeholder={t('placeholder_opsgenie_message')}
+									data-testid="opsgenie-message-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly || isTemplateLocked('message')}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>
@@ -67,14 +83,19 @@ function OpsgenieForm({ readOnly }: OpsgenieFormProps): JSX.Element {
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								rows={4}
-								placeholder={t('placeholder_opsgenie_description')}
-								data-testid="opsgenie-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('description')}
+								testId="template-lock-description"
+							>
+								<TextArea
+									rows={4}
+									placeholder={t('placeholder_opsgenie_description')}
+									data-testid="opsgenie-description-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly || isTemplateLocked('description')}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>

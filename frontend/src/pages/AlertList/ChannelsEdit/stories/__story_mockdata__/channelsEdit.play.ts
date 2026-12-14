@@ -3,9 +3,13 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { channelSpec } from '../../../stories/__story_mockdata__/alerts';
+import {
+	expectTemplateFieldLocks,
+	isTemplateLocked,
+} from '../../../stories/__story_mockdata__/notificationTemplateFlag.play';
 import { expectDisabled, PAGE_LOAD } from '../../../stories/channelAuthz';
 import {
 	canTestChannel,
@@ -26,9 +30,11 @@ const FIELD_SELECTOR =
 const allFields = (canvasElement: HTMLElement): HTMLElement[] =>
 	Array.from(canvasElement.querySelectorAll<HTMLElement>(FIELD_SELECTOR));
 
-/** A saved channel's name is fixed, so it is off whether or not the form is. */
+/** A saved channel's name is fixed, and template-owned fields are locked. */
 const editableFields = (canvasElement: HTMLElement): HTMLElement[] =>
-	allFields(canvasElement).filter((field) => field.id !== 'channel-name');
+	allFields(canvasElement).filter(
+		(field) => field.id !== 'channel-name' && !isTemplateLocked(field),
+	);
 
 const SLACK_ROW_BUTTONS = /^slack-(field|action)-(remove-\d+|add)$/;
 
@@ -237,4 +243,109 @@ export const expectJiraConnectionFields = async (
 		timeout: 15_000,
 	});
 	await expect(canvas.queryByTestId('jira-pat-textbox')).not.toBeInTheDocument();
+};
+
+export const expectTemplateLocks = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (channelFormState(args) === 'absent') {
+		return;
+	}
+
+	await expectTemplateFieldLocks(
+		canvasElement,
+		args.channelType,
+		args.notificationTemplates,
+	);
+};
+
+/** The locks first, then the fields no template owns still take input. */
+export const expectTemplateLockedForm = async (
+	context: PlayContext,
+): Promise<void> => {
+	await expectTemplateLocks(context);
+	await expectEditableForm(context);
+};
+
+/** The page loads the saved channel before it renders the form. */
+const UNTIL_LOADED = { timeout: 15_000 };
+
+export const clearRequiredWebhookUrl = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (args.channelType !== 'slack' || channelFormState(args) !== 'editable') {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	const webhookUrl = await canvas.findByTestId(
+		'webhook-url-textbox-field',
+		undefined,
+		UNTIL_LOADED,
+	);
+
+	await userEvent.clear(webhookUrl);
+	await userEvent.click(
+		await canvas.findByTestId('save-channel-button', undefined, UNTIL_LOADED),
+	);
+	await screen.findByText('Webhook URL is mandatory');
+};
+
+export const sendFailingTest = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (
+		channelFormState(args) === 'absent' ||
+		!canTestChannel(args) ||
+		args.testOutcome !== 'fails'
+	) {
+		return;
+	}
+
+	const test = await within(canvasElement).findByTestId(
+		'test-channel-button',
+		undefined,
+		UNTIL_LOADED,
+	);
+
+	// disabled through aria-disabled while its permission check is in flight
+	await waitFor(
+		() => expect(test).toHaveAttribute('aria-disabled', 'false'),
+		UNTIL_LOADED,
+	);
+	await userEvent.click(test);
+
+	await screen.findByText('Storybook forced channel failure');
+};
+
+export const saveFailingEdit = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (
+		args.channelType !== 'slack' ||
+		channelFormState(args) !== 'editable' ||
+		args.saveOutcome !== 'fails'
+	) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+
+	// Save is off until the form is edited, so the failure is reached through
+	// a real change rather than an empty submit.
+	await userEvent.type(
+		await canvas.findByTestId(
+			'slack-channel-textbox-field',
+			undefined,
+			UNTIL_LOADED,
+		),
+		'-edited',
+	);
+	await userEvent.click(canvas.getByTestId('save-channel-button'));
+
+	await screen.findByText('Storybook forced channel failure');
 };

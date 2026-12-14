@@ -1,13 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
+	clearRequiredWebhookUrl,
 	expectEditableForm,
 	expectJiraAdvancedFields,
 	expectJiraConnectionFields,
+	expectTemplateLockedForm,
+	saveFailingEdit,
+	sendFailingTest,
 } from './__story_mockdata__/channelsEdit.play';
 import { channelsEditMocks } from './ChannelsEdit.stories.mocks';
 
@@ -33,9 +36,6 @@ const meta = {
 
 export default meta;
 
-/** The page loads the saved channel before it renders the form. */
-const untilLoaded = { timeout: 15_000 };
-
 type Story = StoryObj<ChannelsEditArgs>;
 
 /**
@@ -48,20 +48,7 @@ export const Default: Story = { play: expectEditableForm };
 
 /** Mutation: clearing the required webhook URL surfaces the form's validation feedback. */
 export const InvalidRequiredFields: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		const canvas = within(canvasElement);
-		const webhookUrl = await canvas.findByTestId(
-			'webhook-url-textbox-field',
-			undefined,
-			untilLoaded,
-		);
-
-		await userEvent.clear(webhookUrl);
-		await userEvent.click(
-			await canvas.findByTestId('save-channel-button', undefined, untilLoaded),
-		);
-		await screen.findByText('Webhook URL is mandatory');
-	},
+	play: clearRequiredWebhookUrl,
 };
 
 /** Mutation: a failed test request keeps the edit form open and renders its error feedback. */
@@ -70,24 +57,7 @@ export const TestChannelFailure: Story = {
 	// The mocked test request intentionally fails; the resulting console error is
 	// the point of the story, not a regression.
 	parameters: { allowConsoleErrors: true },
-	play: async ({ canvasElement }): Promise<void> => {
-		const test = await within(canvasElement).findByTestId(
-			'test-channel-button',
-			undefined,
-			untilLoaded,
-		);
-
-		// the button is disabled while its permission check is in flight, so a
-		// click any earlier lands on nothing. It signals that through
-		// aria-disabled, which toBeEnabled does not read.
-		await waitFor(
-			() => expect(test).toHaveAttribute('aria-disabled', 'false'),
-			untilLoaded,
-		);
-		await userEvent.click(test);
-
-		await screen.findByText('Storybook forced channel failure');
-	},
+	play: sendFailingTest,
 };
 
 /** Mutation: a failed save leaves the saved channel editable and surfaces the request error. */
@@ -96,23 +66,17 @@ export const SaveFailure: Story = {
 	// The mocked save request intentionally fails; the resulting console error is
 	// the point of the story, not a regression.
 	parameters: { allowConsoleErrors: true },
-	play: async ({ canvasElement }): Promise<void> => {
-		const canvas = within(canvasElement);
+	play: saveFailingEdit,
+};
 
-		// Save is off until the form is edited, so the failure is reached through
-		// a real change rather than an empty submit.
-		await userEvent.type(
-			await canvas.findByTestId(
-				'slack-channel-textbox-field',
-				undefined,
-				untilLoaded,
-			),
-			'-edited',
-		);
-		await userEvent.click(canvas.getByTestId('save-channel-button'));
-
-		await screen.findByText('Storybook forced channel failure');
-	},
+/**
+ * With notification templates on, the fields a template now owns (Slack's
+ * title and text here) are locked with a tooltip saying where they are
+ * managed; the rest of the form stays editable.
+ */
+export const TemplateFieldsLocked: Story = {
+	args: { notificationTemplates: true },
+	play: expectTemplateLockedForm,
 };
 
 /**

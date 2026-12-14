@@ -1,6 +1,10 @@
 import { AlertmanagertypesGettableNotificationChannelDTO } from 'api/generated/services/sigNoz.schemas';
 
-import { toChannelConfig, toPostableChannel } from './channelConfig';
+import {
+	isTemplateField,
+	toChannelConfig,
+	toPostableChannel,
+} from './channelConfig';
 import { toChannelFormState } from './channelFormValues';
 import {
 	ChannelFormValues,
@@ -217,5 +221,17 @@ describe('jira deployment', () => {
 			deployment: 'cloud',
 			auth: { email: 'a@b.c' },
 		});
+	});
+});
+
+describe('isTemplateField', () => {
+	it.each([
+		[ChannelKind.slack, 'text', true],
+		[ChannelKind.telegram, 'message', true],
+		[ChannelKind.pagerduty, 'description', true],
+		[ChannelKind.slack, 'description', false],
+		[ChannelKind.webhook, 'title', false],
+	] as const)('%s %s → %s', (kind, field, expected) => {
+		expect(isTemplateField(kind, field)).toBe(expected);
 	});
 });

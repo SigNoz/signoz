@@ -6,16 +6,27 @@ import { Typography } from '@signozhq/ui/typography';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
+import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
+import TemplateFieldLock from '../TemplateFieldLock';
+import { useTemplateFieldLock } from '../useTemplateFieldLock';
 
 const { TextArea } = AntdInput;
 
 interface JsmOpsSettingsProps {
 	readOnly: boolean;
+	disableTemplateFields: boolean;
 }
 
-function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
+function JsmOpsSettings({
+	readOnly,
+	disableTemplateFields,
+}: JsmOpsSettingsProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateLocked = useTemplateFieldLock(
+		ChannelKind.jsmops,
+		disableTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -118,13 +129,18 @@ function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
 						control={control}
 						name="message"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={2}
-								data-testid="jsmops-message-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('message')}
+								testId="template-lock-message"
+							>
+								<TextArea
+									disabled={readOnly || isTemplateLocked('message')}
+									rows={2}
+									data-testid="jsmops-message-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>
@@ -138,13 +154,18 @@ function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={6}
-								data-testid="jsmops-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('description')}
+								testId="template-lock-description"
+							>
+								<TextArea
+									disabled={readOnly || isTemplateLocked('description')}
+									rows={6}
+									data-testid="jsmops-description-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>

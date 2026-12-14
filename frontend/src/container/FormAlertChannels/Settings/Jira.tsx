@@ -10,7 +10,10 @@ import {
 	JiraDeployment,
 } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
+import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
+import TemplateFieldLock from '../TemplateFieldLock';
+import { useTemplateFieldLock } from '../useTemplateFieldLock';
 
 import styles from './Jira.module.scss';
 
@@ -18,10 +21,18 @@ const { TextArea } = AntdInput;
 
 interface JiraSettingsProps {
 	readOnly: boolean;
+	disableTemplateFields: boolean;
 }
 
-function JiraSettings({ readOnly }: JiraSettingsProps): JSX.Element {
+function JiraSettings({
+	readOnly,
+	disableTemplateFields,
+}: JiraSettingsProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateLocked = useTemplateFieldLock(
+		ChannelKind.jira,
+		disableTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -312,13 +323,18 @@ function JiraSettings({ readOnly }: JiraSettingsProps): JSX.Element {
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={6}
-								data-testid="jira-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('description')}
+								testId="template-lock-description"
+							>
+								<TextArea
+									disabled={readOnly || isTemplateLocked('description')}
+									rows={6}
+									data-testid="jira-description-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>

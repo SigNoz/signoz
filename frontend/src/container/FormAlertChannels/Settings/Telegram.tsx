@@ -7,7 +7,10 @@ import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
+import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
+import TemplateFieldLock from '../TemplateFieldLock';
+import { useTemplateFieldLock } from '../useTemplateFieldLock';
 
 const { TextArea } = AntdInput;
 
@@ -32,10 +35,18 @@ const asOptionalNumber = (value: unknown): number | undefined => {
 
 interface TelegramSettingsProps {
 	readOnly: boolean;
+	disableTemplateFields: boolean;
 }
 
-function TelegramSettings({ readOnly }: TelegramSettingsProps): JSX.Element {
+function TelegramSettings({
+	readOnly,
+	disableTemplateFields,
+}: TelegramSettingsProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateLocked = useTemplateFieldLock(
+		ChannelKind.telegram,
+		disableTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -120,13 +131,18 @@ function TelegramSettings({ readOnly }: TelegramSettingsProps): JSX.Element {
 						control={control}
 						name="title"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								rows={2}
-								data-testid="telegram-title-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('title')}
+								testId="template-lock-title"
+							>
+								<TextArea
+									rows={2}
+									data-testid="telegram-title-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly || isTemplateLocked('title')}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>
@@ -140,13 +156,18 @@ function TelegramSettings({ readOnly }: TelegramSettingsProps): JSX.Element {
 						control={control}
 						name="message"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								rows={6}
-								data-testid="telegram-message-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('message')}
+								testId="template-lock-message"
+							>
+								<TextArea
+									rows={6}
+									data-testid="telegram-message-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly || isTemplateLocked('message')}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>

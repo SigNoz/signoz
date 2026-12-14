@@ -246,5 +246,6 @@
   "field_telegram_api_url": "Bot API URL",
   "tooltip_telegram_api_url": "Point at a self-hosted Bot API server. Leave empty to use Telegram's.",
   "field_telegram_disable_notifications": "Send silently",
-  "tooltip_telegram_disable_notifications": "Delivers without a sound or vibration on the recipients' devices."
+  "tooltip_telegram_disable_notifications": "Delivers without a sound or vibration on the recipients' devices.",
+  "tooltip_template_field_managed": "Managed in Notification Templates. The saved value is kept."
 }

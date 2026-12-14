@@ -9,6 +9,7 @@ import {
 	ChannelFormValues,
 	ChannelKind,
 } from 'container/CreateAlertChannels/types';
+import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
 import type { BrandedPermission } from 'lib/authz/hooks/useAuthZ/types';
 
@@ -63,6 +64,7 @@ function FormAlertChannels({
 	testChecks = [],
 }: FormAlertChannelsProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const disableTemplateFields = useIsNotificationTemplateEnabled();
 	const {
 		register,
 		control,
@@ -72,25 +74,70 @@ function FormAlertChannels({
 	const renderSettings = (): ReactElement | null => {
 		switch (type) {
 			case ChannelKind.slack:
-				return <SlackSettings readOnly={readOnly} />;
+				return (
+					<SlackSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.webhook:
 				return <WebhookSettings readOnly={readOnly} />;
 			case ChannelKind.pagerduty:
-				return <PagerSettings readOnly={readOnly} />;
+				return (
+					<PagerSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.msteams:
-				return <MsTeamsSettings readOnly={readOnly} />;
+				return (
+					<MsTeamsSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.googlechat:
-				return <GoogleChatSettings readOnly={readOnly} />;
+				return (
+					<GoogleChatSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.jira:
-				return <JiraSettings readOnly={readOnly} />;
+				return (
+					<JiraSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.jsmops:
-				return <JsmOpsSettings readOnly={readOnly} />;
+				return (
+					<JsmOpsSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.incidentio:
-				return <IncidentIOSettings readOnly={readOnly} />;
+				return (
+					<IncidentIOSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.opsgenie:
-				return <OpsgenieSettings readOnly={readOnly} />;
+				return (
+					<OpsgenieSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.telegram:
-				return <TelegramSettings readOnly={readOnly} />;
+				return (
+					<TelegramSettings
+						readOnly={readOnly}
+						disableTemplateFields={disableTemplateFields}
+					/>
+				);
 			case ChannelKind.email:
 				return <EmailSettings />;
 			default:

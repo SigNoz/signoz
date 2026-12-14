@@ -15,6 +15,7 @@ import {
 } from 'tests/test-utils';
 
 import ChannelForm from '../components/ChannelForm/ChannelForm';
+import { withTemplateFlag } from './renderChannels';
 
 const FIND = { timeout: 5000 };
 const TEST_TIMEOUT = 20000;
@@ -785,4 +786,61 @@ describe('ChannelForm save', () => {
 		},
 		TEST_TIMEOUT,
 	);
+
+	it('keeps saved template values when templates are on', async () => {
+		const spec = {
+			apiUrl: 'https://hooks.slack.com/services/dummy',
+			channel: '#ops',
+			title: '[{{ .Status }}] {{ .CommonLabels.alertname }}',
+			text: '{{ .CommonAnnotations.description }}',
+		};
+		let body: Record<string, unknown> | undefined;
+		server.use(
+			rest.get(
+				'http://localhost/api/v2/notification_channels/:id',
+				(_, res, ctx) =>
+					res(
+						ctx.status(200),
+						ctx.json({
+							status: 'success',
+							data: {
+								id: '3',
+								name: 'slack-channel',
+								displayName: 'slack channel',
+								createdAt: '2026-01-01T00:00:00Z',
+								updatedAt: '2026-01-01T00:00:00Z',
+								config: { kind: 'slack', spec },
+							},
+						}),
+					),
+			),
+			rest.put(
+				'http://localhost/api/v2/notification_channels/:id',
+				async (req, res, ctx) => {
+					body = await req.json();
+					return res(ctx.status(200), ctx.json({ status: 'success', data: {} }));
+				},
+			),
+		);
+
+		const onDone = jest.fn();
+		render(<ChannelForm channelId="3" onDone={onDone} />, undefined, {
+			appContextOverrides: { featureFlags: withTemplateFlag(true) },
+		});
+
+		const recipient = await screen.findByTestId('slack-channel-textbox-field');
+		expect(screen.getByTestId('title-textarea')).toBeDisabled();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		await user.clear(recipient);
+		await user.type(recipient, '#alerts');
+
+		const save = screen.getByTestId('save-channel-button');
+		await waitFor(() => expect(save).toHaveAttribute('aria-disabled', 'false'));
+		await user.click(save);
+
+		await waitFor(() => expect(onDone).toHaveBeenCalled());
+		expect(body).toStrictEqual({
+			config: { kind: 'slack', spec: { ...spec, channel: '#alerts' } },
+		});
+	});
 });

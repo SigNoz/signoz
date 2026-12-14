@@ -5,7 +5,10 @@ import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
+import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
+import TemplateFieldLock from '../TemplateFieldLock';
+import { useTemplateFieldLock } from '../useTemplateFieldLock';
 import SlackActions from './SlackActions';
 import SlackFields from './SlackFields';
 
@@ -13,10 +16,15 @@ const { TextArea } = AntdInput;
 
 interface SlackProps {
 	readOnly: boolean;
+	disableTemplateFields: boolean;
 }
 
-function Slack({ readOnly }: SlackProps): JSX.Element {
+function Slack({ readOnly, disableTemplateFields }: SlackProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateLocked = useTemplateFieldLock(
+		ChannelKind.slack,
+		disableTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -54,13 +62,18 @@ function Slack({ readOnly }: SlackProps): JSX.Element {
 						control={control}
 						name="title"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								data-testid="title-textarea"
-								rows={4}
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('title')}
+								testId="template-lock-title"
+							>
+								<TextArea
+									data-testid="title-textarea"
+									rows={4}
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly || isTemplateLocked('title')}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>
@@ -80,13 +93,18 @@ function Slack({ readOnly }: SlackProps): JSX.Element {
 						control={control}
 						name="text"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								placeholder={t('placeholder_slack_description')}
-								data-testid="description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('text')}
+								testId="template-lock-text"
+							>
+								<TextArea
+									placeholder={t('placeholder_slack_description')}
+									data-testid="description-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly || isTemplateLocked('text')}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>

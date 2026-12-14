@@ -9,7 +9,10 @@ import { Typography } from '@signozhq/ui/typography';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
+import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
+import TemplateFieldLock from '../TemplateFieldLock';
+import { useTemplateFieldLock } from '../useTemplateFieldLock';
 import RowEntry from './RowEntry';
 import styles from './RowEditor.module.scss';
 
@@ -23,8 +26,13 @@ interface MetadataRow {
 function IncidentIOSettings({
 	initialMetadata,
 	readOnly,
+	disableTemplateFields,
 }: IncidentIOProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateLocked = useTemplateFieldLock(
+		ChannelKind.incidentio,
+		disableTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -116,13 +124,18 @@ function IncidentIOSettings({
 						control={control}
 						name="title"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={2}
-								data-testid="incidentio-title-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('title')}
+								testId="template-lock-title"
+							>
+								<TextArea
+									disabled={readOnly || isTemplateLocked('title')}
+									rows={2}
+									data-testid="incidentio-title-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>
@@ -136,13 +149,18 @@ function IncidentIOSettings({
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={6}
-								data-testid="incidentio-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('description')}
+								testId="template-lock-description"
+							>
+								<TextArea
+									disabled={readOnly || isTemplateLocked('description')}
+									rows={6}
+									data-testid="incidentio-description-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>
@@ -226,6 +244,7 @@ function IncidentIOSettings({
 interface IncidentIOProps {
 	initialMetadata?: Record<string, string>;
 	readOnly: boolean;
+	disableTemplateFields: boolean;
 }
 
 IncidentIOSettings.defaultProps = {

@@ -5,17 +5,28 @@ import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
+import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
+import TemplateFieldLock from '../TemplateFieldLock';
+import { useTemplateFieldLock } from '../useTemplateFieldLock';
 import PagerDetails from './PagerDetails';
 
 const { TextArea } = AntdInput;
 
 interface PagerFormProps {
 	readOnly: boolean;
+	disableTemplateFields: boolean;
 }
 
-function PagerForm({ readOnly }: PagerFormProps): JSX.Element {
+function PagerForm({
+	readOnly,
+	disableTemplateFields,
+}: PagerFormProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateLocked = useTemplateFieldLock(
+		ChannelKind.pagerduty,
+		disableTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -46,14 +57,19 @@ function PagerForm({ readOnly }: PagerFormProps): JSX.Element {
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
-								rows={4}
-								placeholder={t('placeholder_pager_description')}
-								data-testid="pager-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
+							<TemplateFieldLock
+								isLocked={isTemplateLocked('description')}
+								testId="template-lock-description"
+							>
+								<TextArea
+									rows={4}
+									placeholder={t('placeholder_pager_description')}
+									data-testid="pager-description-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly || isTemplateLocked('description')}
+								/>
+							</TemplateFieldLock>
 						)}
 					/>
 				</FormField>
