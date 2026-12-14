@@ -10,6 +10,8 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
+import ChatInput from '../ChatInput';
+
 const mockDashboards = Array.from({ length: 9 }, (_, index) => ({
 	id: `d${index + 1}`,
 	name: `Dashboard ${index + 1}`,
@@ -23,9 +25,6 @@ jest.mock('api/generated/services/dashboard', () => ({
 		isError: false,
 	}),
 }));
-
-// eslint-disable-next-line import/first
-import ChatInput from '../ChatInput';
 
 type ChatInputProps = ComponentProps<typeof ChatInput>;
 
@@ -65,7 +64,6 @@ describe('ChatInput — context pills', () => {
 
 		await user.click(screen.getByTestId('ai-chat-input-add-context'));
 		for (const { id } of mockDashboards) {
-			// eslint-disable-next-line no-await-in-loop
 			await user.click(screen.getByTestId(`ai-context-option-Dashboards-${id}`));
 		}
 		await user.type(screen.getByTestId('ai-chat-input-textarea'), 'hi{Enter}');
