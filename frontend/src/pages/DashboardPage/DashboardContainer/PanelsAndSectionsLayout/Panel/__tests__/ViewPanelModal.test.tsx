@@ -4,7 +4,10 @@ import {
 	KnownAssistantSurfaceDTO,
 	type PageContextDTO,
 } from '@signozhq/noz-client';
-import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	type DashboardtypesPanelDTO,
+	DashboardtypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
@@ -131,6 +134,16 @@ jest.mock(
 		function MockViewPanelModalHeader(): ReactElement {
 			return <div data-testid="view-panel-header" />;
 		},
+);
+
+const mockUserDashboard = {
+	dashboard: { source: DashboardtypesSourceDTO.user },
+};
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
+	() => ({
+		useDashboardFetchRequired: (): unknown => mockUserDashboard,
+	}),
 );
 
 jest.mock('../ViewPanelModal/useViewPanelTimeWindow', () => ({

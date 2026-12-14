@@ -10,6 +10,7 @@ import {
 	type Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTO as MetricQuerySpec,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5MetricAggregationDTOSignal as MetricSignal,
 	Querybuildertypesv5RequestTypeDTO,
+	DashboardtypesSourceDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import type {
@@ -24,6 +25,17 @@ import { defaultGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import { renderHook } from 'tests/test-utils';
 
 import { useViewPanelAssistantPath } from '../ViewPanelModal/useViewPanelAssistantPath';
+
+let mockDashboardSource = DashboardtypesSourceDTO.user;
+
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
+	() => ({
+		useDashboardFetchRequired: (): unknown => ({
+			dashboard: { source: mockDashboardSource },
+		}),
+	}),
+);
 
 const SAVED_QUERY: MetricQuerySpec = {
 	name: 'A',
@@ -104,6 +116,7 @@ describe('useViewPanelAssistantPath', () => {
 
 	afterEach(() => {
 		defaultGlobalTimeStore.setState(initialTimeState, true);
+		mockDashboardSource = DashboardtypesSourceDTO.user;
 	});
 
 	it("sends neither query nor window while the modal shows the saved panel over the page's window", () => {
@@ -125,6 +138,23 @@ describe('useViewPanelAssistantPath', () => {
 				requestType: 'time_series',
 				compositeQuery: {
 					queries: [{ type: 'builder_query', spec: DRILLED_QUERY }],
+				},
+			},
+		});
+	});
+
+	it("sends a system dashboard's saved query, which the model can't fetch", () => {
+		mockDashboardSource = DashboardtypesSourceDTO.system;
+		setPageToModalWindow();
+
+		renderView(SAVED_PANEL, 'custom');
+
+		expect(chartView()).toStrictEqual({
+			...CHART,
+			query: {
+				requestType: 'time_series',
+				compositeQuery: {
+					queries: [{ type: 'builder_query', spec: SAVED_QUERY }],
 				},
 			},
 		});

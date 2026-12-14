@@ -1,10 +1,14 @@
 import { KnownDataViewKeyDTO } from '@signozhq/noz-client';
-import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	type DashboardtypesPanelDTO,
+	DashboardtypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
+import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import type { PanelQueryTimeOverride } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
 import {
 	hasPanelQueryChanged,
@@ -14,7 +18,7 @@ import {
 import { useGlobalTime } from 'store/globalTime';
 
 interface UseViewPanelAssistantPathArgs {
-	/** The saved panel, which the model can read from the dashboard. */
+	/** The saved panel, which the model can read from a dashboard that isn't a system one. */
 	panel: DashboardtypesPanelDTO;
 	panelId: string;
 	/** What the modal shows, after any drilldown or Stage & Run. */
@@ -23,7 +27,7 @@ interface UseViewPanelAssistantPathArgs {
 	timeWindow: PanelQueryTimeOverride;
 }
 
-/** Adds the panel open in View; its query and window only where they differ from the dashboard's. */
+/** Adds the panel open in View; its query and window only where the model can't read them off the dashboard. */
 export function useViewPanelAssistantPath({
 	panel,
 	panelId,
@@ -32,6 +36,10 @@ export function useViewPanelAssistantPath({
 	timeWindow,
 }: UseViewPanelAssistantPathArgs): void {
 	const pageTime = useGlobalTime((state) => state.selectedTime);
+	// The model can't fetch a system dashboard, so its panels always send their query.
+	const isSystem =
+		useDashboardFetchRequired().dashboard.source ===
+		DashboardtypesSourceDTO.system;
 
 	useAssistantContext({
 		path: () => [
@@ -40,7 +48,8 @@ export function useViewPanelAssistantPath({
 				spec: draft.spec,
 				view: {
 					key: KnownDataViewKeyDTO.panel_chart,
-					withQuery: hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
+					withQuery:
+						isSystem || hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
 					time: toViewTimeRange(interval, timeWindow, pageTime),
 				},
 			}),
