@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"math"
 	"strings"
 	"time"
 
@@ -51,7 +52,6 @@ type telemetryMetaStore struct {
 	indexV3TblName                 string
 	metricsDBName                  string
 	metricsFieldsTblName           string
-	meterDBName                    string
 	meterFieldsTblName             string
 	logsDBName                     string
 	logsFieldsTblName              string
@@ -88,7 +88,6 @@ func NewTelemetryMetaStore(
 		indexV3TblName:                 tracestelemetryschema.SpanIndexV3TableName,
 		metricsDBName:                  metricstelemetryschema.DBName,
 		metricsFieldsTblName:           metricstelemetryschema.AttributesMetadataTableName,
-		meterDBName:                    metertelemetryschema.DBName,
 		meterFieldsTblName:             metertelemetryschema.SamplesAgg1dTableName,
 		logsDBName:                     logstelemetryschema.DBName,
 		logsV2TblName:                  logstelemetryschema.LogsV2TableName,
@@ -1034,6 +1033,12 @@ func (t *telemetryMetaStore) getMetricsKeys(ctx context.Context, fieldKeySelecto
 	return keys, complete, nil
 }
 
+// meterFieldsSource is the meter daily samples, with the reduced data point
+// count added when metricNames asks for it.
+func (t *telemetryMetaStore) meterFieldsSource(sb *sqlbuilder.SelectBuilder, metricNames ...string) string {
+	return metertelemetryschema.SamplesSource(sb, t.meterFieldsTblName, int64(0), int64(math.MaxInt64), metricNames...)
+}
+
 // getMeterKeys returns the keys from the meter metrics that match the field selection criteria.
 func (t *telemetryMetaStore) getMeterSourceMetricKeys(ctx context.Context, fieldKeySelectors []*telemetrytypes.FieldKeySelector) ([]*telemetrytypes.TelemetryFieldKey, bool, error) {
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
@@ -1046,7 +1051,15 @@ func (t *telemetryMetaStore) getMeterSourceMetricKeys(ctx context.Context, field
 		return nil, true, nil
 	}
 
-	sb := sqlbuilder.Select("DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name").From(t.meterDBName + "." + t.meterFieldsTblName)
+	var metricNames []string
+	for _, fieldKeySelector := range fieldKeySelectors {
+		if fieldKeySelector.MetricContext != nil && fieldKeySelector.MetricContext.MetricName != "" {
+			metricNames = append(metricNames, fieldKeySelector.MetricContext.MetricName)
+		}
+	}
+
+	sb := sqlbuilder.NewSelectBuilder()
+	sb.Select("DISTINCT arrayJoin(JSONExtractKeys(labels)) as attr_name").From(t.meterFieldsSource(sb, metricNames...))
 	conds := []string{}
 	var limit int
 	for _, fieldKeySelector := range fieldKeySelectors {
@@ -2055,8 +2068,13 @@ func (t *telemetryMetaStore) getMeterSourceMetricFieldValues(ctx context.Context
 		instrumentationtypes.CodeNamespace:    "metadata",
 		instrumentationtypes.CodeFunctionName: "getMeterSourceMetricFieldValues",
 	})
-	sb := sqlbuilder.Select("DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr").
-		From(t.meterDBName + "." + t.meterFieldsTblName)
+	var metricNames []string
+	if fieldValueSelector.MetricContext != nil && fieldValueSelector.MetricContext.MetricName != "" {
+		metricNames = append(metricNames, fieldValueSelector.MetricContext.MetricName)
+	}
+
+	sb := sqlbuilder.NewSelectBuilder()
+	sb.Select("DISTINCT arrayJoin(JSONExtractKeysAndValues(labels, 'String')) AS attr").From(t.meterFieldsSource(sb, metricNames...))
 
 	if fieldValueSelector.Name != "" {
 		sb.Where(sb.E("attr.1", fieldValueSelector.Name))
@@ -2499,12 +2517,13 @@ func (t *telemetryMetaStore) fetchMeterSourceMetricsTemporalityAndType(ctx conte
 	temporalities := make(map[string]metrictypes.Temporality)
 	types := make(map[string]metrictypes.Type)
 
-	sb := sqlbuilder.Select(
+	sb := sqlbuilder.NewSelectBuilder()
+	sb.Select(
 		"metric_name",
 		"argMax(temporality, unix_milli) as temporality",
 		"any(type) AS type",
 		"argMax(is_monotonic, unix_milli) as is_monotonic",
-	).From(t.meterDBName + "." + t.meterFieldsTblName)
+	).From(t.meterFieldsSource(sb, metricNames...))
 
 	// Filter by metric names (in the temporality column due to data mix-up)
 	sb.Where(sb.In("metric_name", metricNames))
