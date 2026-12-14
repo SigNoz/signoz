@@ -9,6 +9,7 @@ import type {
 	DashboardtypesPanelDTO,
 	DashboardtypesPanelSpecDTO,
 	DashboardtypesQueryDTO,
+	Querybuildertypesv5QueryRangeRequestDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { toDataShape } from 'container/AIAssistant/pageContext/utils/dataShapes';
 import { toPageTime } from 'container/AIAssistant/pageContext/utils/time';
@@ -21,11 +22,7 @@ import { isEqual } from 'lodash-es';
 import { getBuilderQueries } from '../Panels/utils/getBuilderQueries';
 import { toPanelType } from '../Panels/types/panelKind';
 import type { PanelQueryTimeOverride } from '../hooks/usePanelQuery';
-import {
-	getPanelTimePreference,
-	panelHasFixedTimePreference,
-	resolvePanelTimeWindow,
-} from '../hooks/resolvePanelTimeWindow';
+import { panelHasFixedTimePreference } from '../hooks/resolvePanelTimeWindow';
 import { toQueryEnvelopes } from '../queryV5/buildQueryRangeRequest';
 import { panelTypeToRequestType } from '../queryV5/persesQueryAdapters';
 
@@ -126,19 +123,14 @@ export function toViewTimeRange(
 		: { mode: 'range', startMs, endMs, preset: interval };
 }
 
-/** A panel pinned to its own time preference: that window, ending where the page's does. */
+/** A panel pinned to its own time preference: the window its preview fetched, not one recomputed at Send. */
 export function toPreferenceTimeRange(
 	panel: DashboardtypesPanelDTO,
-	pageTime: string,
+	previewRequest: Querybuildertypesv5QueryRangeRequestDTO | undefined,
 ): TimeRangeDTO | undefined {
-	const page = toPageTime(pageTime);
-	if (!page || !panelHasFixedTimePreference(panel)) {
+	const { start, end } = previewRequest ?? {};
+	if (!start || !end || !panelHasFixedTimePreference(panel)) {
 		return undefined;
 	}
-	const { startMs, endMs } = resolvePanelTimeWindow({
-		timePreference: getPanelTimePreference(panel),
-		globalStartMs: page.startMs,
-		globalEndMs: page.endMs,
-	});
-	return { mode: 'range', startMs, endMs };
+	return { mode: 'range', startMs: start, endMs: end };
 }
