@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type {
 	ContextTargetRefDTO,
 	KnownAssistantSurfaceDTO,
 	PageContextDTO,
 } from '@signozhq/noz-client';
-import { useAppLocation } from 'lib/router/useAppLocation';
 
 import {
-	peekAssistantRoot,
+	selectAssistantRoot,
 	snapshotAssistantContext,
 	usePageContextStore,
 } from '../pageContext/store/usePageContextStore';
@@ -23,8 +22,6 @@ interface UsePageContextResult {
 	/** The page the next message carries; null when there is none or it was dismissed. */
 	page: PagePill | null;
 	dismiss: () => void;
-	/** Re-reads the root, whose name can load after the page mounts. */
-	refresh: () => void;
 	/** The page to send, read now; null when there is none or it was dismissed. */
 	snapshotPage: () => PageContextDTO | null;
 }
@@ -37,35 +34,12 @@ function pageKey(
 	return JSON.stringify([surface, root?.kind ?? null, root?.resourceId ?? null]);
 }
 
-function sameRoot(
-	a: ContextTargetRefDTO | null,
-	b: ContextTargetRefDTO | null,
-): boolean {
-	return (
-		a?.kind === b?.kind &&
-		a?.resourceId === b?.resourceId &&
-		a?.resourceName === b?.resourceName
-	);
-}
-
 /** The page context for the composer: what it shows, and what Send carries. */
 export function usePageContext(): UsePageContextResult {
 	const surface = useAssistantSurface();
 	const activeViewPath = useAssistantPageStore((state) => state.activeViewPath);
-	const { pathname, search } = useAppLocation();
-	const [root, setRoot] = useState<ContextTargetRefDTO | null>(null);
+	const root = usePageContextStore(selectAssistantRoot);
 	const [dismissedKey, setDismissedKey] = useState<string | null>(null);
-	const getters = usePageContextStore((state) => state.getters);
-
-	const refresh = useCallback((): void => {
-		const next = peekAssistantRoot();
-		setRoot((prev) => (sameRoot(prev, next) ? prev : next));
-	}, []);
-
-	// An effect, so the route's owners have committed their latest getters.
-	useEffect(() => {
-		refresh();
-	}, [refresh, pathname, search, getters]);
 
 	const dismiss = useCallback((): void => {
 		if (surface) {
@@ -84,7 +58,6 @@ export function usePageContext(): UsePageContextResult {
 	return {
 		page: isShown ? { surface, root } : null,
 		dismiss,
-		refresh,
 		snapshotPage,
 	};
 }

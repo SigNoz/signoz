@@ -2,7 +2,8 @@ import type { ContextTargetRefDTO, PageContextDTO } from '@signozhq/noz-client';
 import * as Sentry from '@sentry/react';
 import { create } from 'zustand';
 
-import { buildPageContext, pickRoot } from '../utils/buildPageContext';
+import { buildPageContext } from '../utils/buildPageContext';
+import { isValidKey } from '../utils/cleanFields';
 import type {
 	AssistantContextGetter,
 	AssistantPageInput,
@@ -14,12 +15,44 @@ interface AssistantContextState {
 	getters: Map<string, AssistantContextGetter>;
 	/** The owner whose path the user is working in. */
 	focusedId: string | null;
+	/** Each owner's root, kept live for the composer's page pill. */
+	roots: Map<string, ContextTargetRefDTO>;
 }
 
 export const usePageContextStore = create<AssistantContextState>()(() => ({
 	getters: new Map(),
 	focusedId: null,
+	roots: new Map(),
 }));
+
+/** Keeps the owner's place, so a name that loads later doesn't reorder the roots. */
+export function setAssistantRoot(id: string, root: ContextTargetRefDTO): void {
+	usePageContextStore.setState((state) => ({
+		roots: new Map(state.roots).set(id, root),
+	}));
+}
+
+export function clearAssistantRoot(id: string): void {
+	usePageContextStore.setState((state) => {
+		if (!state.roots.has(id)) {
+			return state;
+		}
+		const roots = new Map(state.roots);
+		roots.delete(id);
+		return { roots };
+	});
+}
+
+/** The root Send carries: the focused owner's, else the latest. */
+export function selectAssistantRoot({
+	roots,
+	focusedId,
+}: AssistantContextState): ContextTargetRefDTO | null {
+	const owners = [...roots].filter(([, root]) => isValidKey(root.kind));
+	return (
+		(owners.find(([id]) => id === focusedId) ?? owners.at(-1))?.[1] ?? null
+	);
+}
 
 /** Returns the cleanup; it removes only this getter, never a later one under the same id. */
 export function registerAssistantContext(
@@ -54,29 +87,6 @@ export function focusAssistantContext(id: string): () => void {
 	};
 }
 
-function readParts(
-	getters: Map<string, AssistantContextGetter>,
-): RegisteredPart[] {
-	const parts: RegisteredPart[] = [];
-	getters.forEach((getter, id) => {
-		try {
-			const part = getter();
-			if (part) {
-				parts.push({ id, part });
-			}
-		} catch (error) {
-			Sentry.captureException(error);
-		}
-	});
-	return parts;
-}
-
-/** The root Send would carry now. */
-export function peekAssistantRoot(): ContextTargetRefDTO | null {
-	const { getters, focusedId } = usePageContextStore.getState();
-	return pickRoot(readParts(getters), focusedId) ?? null;
-}
-
 /** The page Send carries: every registered getter, read now. A part that fails is reported and left out. */
 export function snapshotAssistantContext({
 	surface,
@@ -88,14 +98,17 @@ export function snapshotAssistantContext({
 	const { getters, focusedId } = usePageContextStore.getState();
 	const build = (parts: RegisteredPart[]): PageContextDTO =>
 		buildPageContext({ surface, activeViewPath, parts, focusedId });
-	const parts = readParts(getters).filter((part) => {
+	const parts: RegisteredPart[] = [];
+	getters.forEach((getter, id) => {
 		try {
-			// Built alone first, so one broken part can't fail the whole page.
-			build([part]);
-			return true;
+			const part = getter();
+			if (part) {
+				// Built alone first, so one broken part can't fail the whole page.
+				build([{ id, part }]);
+				parts.push({ id, part });
+			}
 		} catch (error) {
 			Sentry.captureException(error);
-			return false;
 		}
 	});
 	return build(parts);

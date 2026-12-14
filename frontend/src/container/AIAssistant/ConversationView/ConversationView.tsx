@@ -72,7 +72,7 @@ export default function ConversationView({
 		}
 	}, [hasUnreadReply, conversationId, markReplyRead]);
 
-	const { page, dismiss, refresh, snapshotPage } = usePageContext();
+	const { page, dismiss, snapshotPage } = usePageContext();
 
 	const handleSend = useCallback(
 		(
@@ -212,7 +212,6 @@ export default function ConversationView({
 					showNozPeek={messages.length === 0 && !isStreamingHere}
 					page={page}
 					onDismissPage={dismiss}
-					onFocus={refresh}
 				/>
 			</div>
 		</div>

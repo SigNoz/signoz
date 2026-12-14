@@ -46,6 +46,7 @@ import type {
 	ThreadSummaryDTO,
 	ChipDTO,
 	ChipsResponseDTO,
+	KnownAssistantSurfaceDTO,
 } from '@signozhq/noz-client';
 import { LOCALSTORAGE } from 'constants/localStorage';
 
@@ -505,8 +506,11 @@ export async function submitFeedback(
 // GET /api/v2/assistant/empty-state/chips?surface=…&active_view_path=… → { chips }
 // ---------------------------------------------------------------------------
 
+// Unknown to the backend, so it gets the general chips, as V1's `page_type=other` did.
+export const NO_SURFACE = 'other';
+
 export interface ChipsPage {
-	surface: string;
+	surface: KnownAssistantSurfaceDTO | typeof NO_SURFACE;
 	/** Selected tabs, outermost first. */
 	activeViewPath: string[];
 }

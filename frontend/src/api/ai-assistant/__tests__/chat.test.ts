@@ -1,4 +1,7 @@
-import type { CreateMessageRequestV2DTO } from '@signozhq/noz-client';
+import {
+	type CreateMessageRequestV2DTO,
+	KnownAssistantSurfaceDTO,
+} from '@signozhq/noz-client';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import { rest, server } from 'mocks-server/server';
 
@@ -23,7 +26,7 @@ describe('ai-assistant chat API — V2', () => {
 		);
 
 		await getEmptyStateChips({
-			surface: 'trace.detail',
+			surface: KnownAssistantSurfaceDTO.tracedetail,
 			activeViewPath: ['thread', 'formatted'],
 		});
 

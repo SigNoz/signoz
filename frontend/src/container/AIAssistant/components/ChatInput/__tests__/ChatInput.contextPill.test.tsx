@@ -57,15 +57,24 @@ describe('ChatInput — context pills', () => {
 		expect(onDismissPage).toHaveBeenCalledTimes(1);
 	});
 
-	it('sends picked resources as mentions, at most eight', async () => {
+	it('sends picked resources as mentions, and disables the rest at eight', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onSend = jest.fn() as jest.MockedFunction<ChatInputProps['onSend']>;
 		render(<ChatInput onSend={onSend} />);
 
 		await user.click(screen.getByTestId('ai-chat-input-add-context'));
-		for (const { id } of mockDashboards) {
+		for (const { id } of mockDashboards.slice(0, 8)) {
 			await user.click(screen.getByTestId(`ai-context-option-Dashboards-${id}`));
 		}
+
+		expect(screen.getByTestId('ai-context-option-Dashboards-d9')).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
+		expect(screen.getByTestId('ai-context-option-Dashboards-d8')).toHaveAttribute(
+			'aria-disabled',
+			'false',
+		);
 		await user.type(screen.getByTestId('ai-chat-input-textarea'), 'hi{Enter}');
 
 		const mentions: ManualReferenceDTO[] = mockDashboards

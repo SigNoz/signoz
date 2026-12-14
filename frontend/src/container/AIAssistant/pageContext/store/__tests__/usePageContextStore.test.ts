@@ -1,8 +1,12 @@
 import { DataShapeDTO, StreamStateDTO } from '@signozhq/noz-client';
 
 import {
-	peekAssistantRoot,
+	clearAssistantRoot,
+	focusAssistantContext,
+	selectAssistantRoot,
+	setAssistantRoot,
 	snapshotAssistantContext,
+	usePageContextStore,
 } from '../usePageContextStore';
 import {
 	cleanUpRegistrations,
@@ -211,25 +215,29 @@ describe('usePageContextStore', () => {
 		});
 	});
 
-	it('peeks the latest root, falling back as owners leave', () => {
-		expect(peekAssistantRoot()).toBeNull();
-		register('dashboard', () => ({
-			root: { kind: 'dashboard', resourceId: 'd1', resourceName: null },
-		}));
-		const leaveAlert = register('alert', () => ({
-			root: { kind: 'alert', resourceId: 'a1', resourceName: 'High CPU' },
-		}));
-		register('time', () => ({ state: {} }));
+	it('selects the focused root, else the latest, keeping an owner in place as its name loads', () => {
+		const root = (): ReturnType<typeof selectAssistantRoot> =>
+			selectAssistantRoot(usePageContextStore.getState());
+		setAssistantRoot('dashboard', { kind: 'dashboard', resourceId: 'd1' });
+		setAssistantRoot('alert', { kind: 'alert', resourceId: 'a1' });
+		const unfocus = focusAssistantContext('dashboard');
 
-		expect(peekAssistantRoot()).toStrictEqual({
-			kind: 'alert',
-			resourceId: 'a1',
-			resourceName: 'High CPU',
-		});
-		leaveAlert();
-		expect(peekAssistantRoot()).toStrictEqual({
+		setAssistantRoot('dashboard', {
 			kind: 'dashboard',
 			resourceId: 'd1',
+			resourceName: 'Prod overview',
 		});
+		expect(root()).toStrictEqual({
+			kind: 'dashboard',
+			resourceId: 'd1',
+			resourceName: 'Prod overview',
+		});
+
+		unfocus();
+		expect(root()).toStrictEqual({ kind: 'alert', resourceId: 'a1' });
+
+		clearAssistantRoot('alert');
+		clearAssistantRoot('dashboard');
+		expect(root()).toBeNull();
 	});
 });

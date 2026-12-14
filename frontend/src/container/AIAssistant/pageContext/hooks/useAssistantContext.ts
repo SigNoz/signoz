@@ -9,8 +9,10 @@ import {
 	setAssistantLiveMode,
 } from '../store/useAssistantPageStore';
 import {
+	clearAssistantRoot,
 	focusAssistantContext,
 	registerAssistantContext,
+	setAssistantRoot,
 } from '../store/usePageContextStore';
 
 interface UseAssistantContextInput {
@@ -30,9 +32,12 @@ interface UseAssistantContextInput {
 
 /** Adds what this component shows to the page context while it is mounted. */
 export function useAssistantContext(input: UseAssistantContextInput): void {
-	const { focused = false, tab, isLiveMode } = input;
+	const { focused = false, tab, isLiveMode, root } = input;
 	const id = useId();
 	const inputRef = useRef(input);
+	const rootKey = root
+		? JSON.stringify([root.kind, root.resourceId, root.resourceName ?? null])
+		: null;
 
 	useLayoutEffect(() => {
 		inputRef.current = input;
@@ -55,6 +60,18 @@ export function useAssistantContext(input: UseAssistantContextInput): void {
 			}),
 		[id],
 	);
+
+	useEffect(() => (): void => clearAssistantRoot(id), [id]);
+
+	// Read live, for the page pill; `rootKey` stands in for `root`, a new object each render.
+	useEffect(() => {
+		const liveRoot = inputRef.current.root;
+		if (liveRoot) {
+			setAssistantRoot(id, liveRoot);
+		} else {
+			clearAssistantRoot(id);
+		}
+	}, [id, rootKey]);
 
 	useEffect(
 		() => (focused ? focusAssistantContext(id) : undefined),
