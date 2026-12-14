@@ -5,15 +5,16 @@ import {
 } from '@signozhq/noz-client';
 import { mapPanelTypeToRequestType } from 'api/v5/queryRange/prepareQueryRangePayloadV5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import { mapCompositeQueryFromQuery } from 'lib/newQueryBuilder/queryBuilderMappers/mapCompositeQueryFromQuery';
 import { isEqual } from 'lodash-es';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 
-type QueryEnvelopes = ReturnType<typeof mapCompositeQueryFromQuery>['queries'];
+import { buildAlertCompositeQuery } from './Footer/utils';
+
+type QueryEnvelopes = ReturnType<typeof buildAlertCompositeQuery>['queries'];
 
 function toQueryEnvelopes(query: Query): QueryEnvelopes {
-	return mapCompositeQueryFromQuery(query, PANEL_TYPES.TIME_SERIES).queries;
+	return buildAlertCompositeQuery(query).queries;
 }
 
 /** Compares the queries as the backend receives them. */
