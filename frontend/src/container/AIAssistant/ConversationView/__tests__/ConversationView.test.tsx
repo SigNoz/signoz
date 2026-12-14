@@ -3,6 +3,7 @@ import type {
 	ManualReferenceDTO,
 	PageContextDTO,
 } from '@signozhq/noz-client';
+import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	clearAssistantRoot,
 	registerAssistantContext,
@@ -11,6 +12,7 @@ import {
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import type { SendMessageOptions } from 'container/AIAssistant/types';
 import { VariantContext } from 'container/AIAssistant/VariantContext';
+import { rest, server } from 'mocks-server/server';
 import {
 	fireEvent,
 	NO_DELAY_USER_EVENT,
@@ -20,7 +22,10 @@ import {
 } from 'tests/test-utils';
 
 import ConversationView from '../ConversationView';
-import { CHIP_ID, CHIP_TEXT } from './conversationViewTestUtils';
+
+const NOZ_URL = 'http://noz.test';
+const CHIP_ID = 'recent-errors';
+const CHIP_TEXT = 'Show me recent errors';
 
 const DASHBOARD_ROOT: ContextTargetRefDTO = {
 	kind: 'dashboard',
@@ -32,57 +37,76 @@ const DASHBOARD_PAGE: PageContextDTO = {
 	root: DASHBOARD_ROOT,
 };
 const MENTION: ManualReferenceDTO = {
-	kind: 'service',
-	resourceId: 'cart',
-	resourceName: 'cart',
+	kind: 'dashboard',
+	resourceId: 'd1',
+	resourceName: 'Cart dashboard',
 };
 
-jest.mock(
-	'api/common/logEvent',
-	() => jest.requireActual('./conversationViewTestUtils').logEventModuleMock,
-);
-jest.mock(
-	'container/AIAssistant/hooks/useAIAssistantAnalyticsContext',
-	() =>
-		jest.requireActual('./conversationViewTestUtils').analyticsContextModuleMock,
-);
-jest.mock(
-	'container/AIAssistant/components/ChatInput',
-	() => jest.requireActual('./conversationViewTestUtils').chatInputModuleMock,
-);
-jest.mock(
-	'container/AIAssistant/components/ConversationSkeleton',
-	() => jest.requireActual('./conversationViewTestUtils').skeletonModuleMock,
-);
-jest.mock(
-	'components/Noz/Noz',
-	() => jest.requireActual('./conversationViewTestUtils').nozModuleMock,
-);
-jest.mock(
-	'components/DotGrid/DotGrid',
-	() => jest.requireActual('./conversationViewTestUtils').dotGridModuleMock,
-);
-jest.mock(
-	'container/AIAssistant/components/MessageBubble',
-	() =>
-		jest.requireActual('./conversationViewTestUtils').messageBubbleModuleMock,
-);
-jest.mock(
-	'container/AIAssistant/components/StreamingMessage',
-	() =>
-		jest.requireActual('./conversationViewTestUtils').streamingMessageModuleMock,
-);
-jest.mock(
-	'react-virtuoso',
-	() => jest.requireActual('./conversationViewTestUtils').virtuosoModuleMock,
-);
-jest.mock(
-	'container/AIAssistant/components/VirtualizedMessages/useEmptyStateChips',
-	() =>
-		jest.requireActual('./conversationViewTestUtils').emptyStateChipsModuleMock,
-);
+// DotGrid draws Snake on a canvas jsdom can't run; the stub starts and ends a game.
+jest.mock('components/DotGrid/DotGrid', () => ({
+	__esModule: true,
+	default: ({
+		onGameChange,
+	}: {
+		onGameChange?: (isPlaying: boolean) => void;
+	}): JSX.Element => (
+		<>
+			<button
+				type="button"
+				aria-label="Start Snake"
+				data-testid="start-snake"
+				onClick={(): void => onGameChange?.(true)}
+			/>
+			<button
+				type="button"
+				aria-label="End Snake"
+				data-testid="end-snake"
+				onClick={(): void => onGameChange?.(false)}
+			/>
+		</>
+	),
+}));
 
 const CONVERSATION_ID = 'conv-1';
+const EMPTY_CONVERSATIONS = {
+	[CONVERSATION_ID]: {
+		id: CONVERSATION_ID,
+		messages: [],
+		createdAt: 1,
+		updatedAt: 1,
+	},
+};
+
+beforeAll(() => setAIBackendUrl(NOZ_URL));
+afterAll(() => setAIBackendUrl(null));
+
+beforeEach(() => {
+	server.use(
+		rest.get(`${NOZ_URL}/api/v2/assistant/empty-state/chips`, (_req, res, ctx) =>
+			res(ctx.json({ chips: [{ id: CHIP_ID, text: CHIP_TEXT }] })),
+		),
+		rest.get('*/api/v2/users/me/dashboards', (_req, res, ctx) =>
+			res(
+				ctx.json({
+					status: 'success',
+					data: {
+						dashboards: [
+							{
+								id: MENTION.resourceId,
+								name: MENTION.resourceName,
+								spec: { display: { name: MENTION.resourceName } },
+							},
+						],
+					},
+				}),
+			),
+		),
+	);
+});
+
+function getComposer(): HTMLTextAreaElement {
+	return screen.getByTestId<HTMLTextAreaElement>('ai-chat-input-textarea');
+}
 
 function renderView(
 	variant: 'panel' | 'page' | 'modal',
@@ -115,14 +139,7 @@ describe('ConversationView — sent context', () => {
 		}));
 		setAssistantRoot('dashboard', DASHBOARD_ROOT);
 		useAIAssistantStore.setState({
-			conversations: {
-				[CONVERSATION_ID]: {
-					id: CONVERSATION_ID,
-					messages: [],
-					createdAt: 1,
-					updatedAt: 1,
-				},
-			},
+			conversations: EMPTY_CONVERSATIONS,
 			streams: {},
 			activeConversationId: CONVERSATION_ID,
 			loadingThreadIds: [],
@@ -136,10 +153,10 @@ describe('ConversationView — sent context', () => {
 		useAIAssistantStore.setState({ sendMessage: storeSend });
 	});
 
-	it('sends the page with a chip, as a typed message would', () => {
-		const { getByTestId } = renderView('panel');
+	it('sends the page with a chip, as a typed message would', async () => {
+		renderView('panel');
 
-		fireEvent.click(getByTestId(`empty-state-chip-${CHIP_ID}`));
+		fireEvent.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
 
 		expect(sendMessage).toHaveBeenCalledTimes(1);
 		expect(sendMessage.mock.calls[0][0]).toBe(CHIP_TEXT);
@@ -148,10 +165,10 @@ describe('ConversationView — sent context', () => {
 		});
 	});
 
-	it('sends no page from the Noz page, which has no surface', () => {
-		const { getByTestId } = renderView('page', '/ai-assistant/conv-1');
+	it('sends no page from the Noz page, which has no surface', async () => {
+		renderView('page', '/ai-assistant/conv-1');
 
-		fireEvent.click(getByTestId(`empty-state-chip-${CHIP_ID}`));
+		fireEvent.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
 
 		expect(sendMessage).toHaveBeenCalledTimes(1);
 		expect(sendMessage.mock.calls[0][1].context).toBeUndefined();
@@ -161,8 +178,14 @@ describe('ConversationView — sent context', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderView('panel');
 
-		await user.click(screen.getByTestId('dismiss-page'));
-		await user.click(screen.getByTestId('send-with-mention'));
+		await user.click(screen.getByTestId('ai-page-pill-remove'));
+		await user.click(screen.getByTestId('ai-chat-input-add-context'));
+		await user.click(
+			await screen.findByTestId(
+				`ai-context-option-Dashboards-${MENTION.resourceId}`,
+			),
+		);
+		await user.type(getComposer(), 'Why is cart slow?{Enter}');
 
 		expect(sendMessage.mock.calls[0][1].context).toStrictEqual({
 			mentions: [MENTION],
@@ -173,14 +196,7 @@ describe('ConversationView — sent context', () => {
 describe('ConversationView — loading', () => {
 	beforeEach(() => {
 		useAIAssistantStore.setState({
-			conversations: {
-				[CONVERSATION_ID]: {
-					id: CONVERSATION_ID,
-					messages: [],
-					createdAt: 1,
-					updatedAt: 1,
-				},
-			},
+			conversations: EMPTY_CONVERSATIONS,
 			streams: {},
 			activeConversationId: CONVERSATION_ID,
 		});
@@ -189,7 +205,9 @@ describe('ConversationView — loading', () => {
 	it('shows the skeleton while its own chat loads', () => {
 		useAIAssistantStore.setState({ loadingThreadIds: [CONVERSATION_ID] });
 
-		expect(renderView('panel').getByTestId('skeleton')).toBeInTheDocument();
+		renderView('panel');
+
+		expect(screen.getByLabelText('Loading conversation')).toBeInTheDocument();
 	});
 
 	it('skips the skeleton while only another chat loads', () => {
@@ -197,7 +215,9 @@ describe('ConversationView — loading', () => {
 
 		renderView('panel');
 
-		expect(screen.queryByTestId('skeleton')).not.toBeInTheDocument();
+		expect(
+			screen.queryByLabelText('Loading conversation'),
+		).not.toBeInTheDocument();
 	});
 });
 
@@ -209,14 +229,7 @@ describe('ConversationView — reply start time', () => {
 	it('carries on from when the reply began when the view is reopened mid-reply', () => {
 		jest.spyOn(Date, 'now').mockReturnValue(5000);
 		useAIAssistantStore.setState({
-			conversations: {
-				[CONVERSATION_ID]: {
-					id: CONVERSATION_ID,
-					messages: [],
-					createdAt: 1,
-					updatedAt: 1,
-				},
-			},
+			conversations: EMPTY_CONVERSATIONS,
 			streams: {
 				[CONVERSATION_ID]: {
 					isStreaming: true,
@@ -234,26 +247,18 @@ describe('ConversationView — reply start time', () => {
 			loadingThreadIds: [],
 		});
 
-		const { getByTestId } = renderView('panel');
+		renderView('panel');
 
-		expect(getByTestId('chat-input')).toHaveAttribute(
-			'data-stream-started-at',
-			'1000',
-		);
+		expect(screen.getByTestId('ai-input-edge-sweep-line')).toHaveStyle({
+			animationDelay: '-4000ms',
+		});
 	});
 });
 
 describe('ConversationView — Snake on the empty state', () => {
 	beforeEach(() => {
 		useAIAssistantStore.setState({
-			conversations: {
-				[CONVERSATION_ID]: {
-					id: CONVERSATION_ID,
-					messages: [],
-					createdAt: 1,
-					updatedAt: 1,
-				},
-			},
+			conversations: EMPTY_CONVERSATIONS,
 			streams: {},
 			activeConversationId: CONVERSATION_ID,
 			loadingThreadIds: [],
@@ -261,25 +266,26 @@ describe('ConversationView — Snake on the empty state', () => {
 	});
 
 	it('disables the input while Snake runs', () => {
-		const { getByTestId } = renderView('page');
+		renderView('page');
 
-		fireEvent.click(getByTestId('start-snake'));
+		fireEvent.click(screen.getByTestId('start-snake'));
 
-		expect(getByTestId('chat-input')).toHaveAttribute('data-disabled', 'true');
-		expect(getByTestId('chat-input')).toHaveAttribute(
-			'data-placeholder',
+		expect(getComposer()).toBeDisabled();
+		expect(getComposer()).toHaveAttribute(
+			'placeholder',
 			'Playing Snake · Esc to quit',
 		);
 	});
 
-	it('gives the input back, focused, once the game ends', () => {
-		const { getByTestId } = renderView('page');
-		fireEvent.click(getByTestId('start-snake'));
+	it('gives the input back, focused, once the game ends', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderView('page');
+		await user.click(screen.getByTestId('start-snake'));
 
-		fireEvent.click(getByTestId('end-snake'));
+		await user.click(screen.getByTestId('end-snake'));
 
-		expect(getByTestId('chat-input')).toHaveAttribute('data-disabled', 'false');
-		expect(getByTestId('chat-input')).toHaveAttribute('data-placeholder', '');
-		expect(getByTestId('chat-input')).toHaveAttribute('data-focus-request', '1');
+		expect(getComposer()).toBeEnabled();
+		expect(getComposer()).toHaveAttribute('placeholder', 'Ask Noz…');
+		expect(getComposer()).toHaveFocus();
 	});
 });
