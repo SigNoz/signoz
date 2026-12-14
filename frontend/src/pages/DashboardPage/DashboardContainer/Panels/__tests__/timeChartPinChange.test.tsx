@@ -15,7 +15,7 @@ import { act, render } from 'tests/test-utils';
 import AreaChartPanelRenderer from '../kinds/AreaChartPanel/Renderer';
 import BarPanelRenderer from '../kinds/BarChartPanel/Renderer';
 import TimeSeriesPanelRenderer from '../kinds/TimeSeriesPanel/Renderer';
-import type { PanelPin } from '../types/rendererProps';
+import type { PanelPin } from '../types/interactions';
 
 const mockChartProps = jest.fn() as jest.MockedFunction<
 	(props: Pick<ChartWrapperProps, 'onPinChange'>) => void

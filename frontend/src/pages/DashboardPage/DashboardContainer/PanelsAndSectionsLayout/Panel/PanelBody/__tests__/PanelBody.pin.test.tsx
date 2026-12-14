@@ -8,12 +8,15 @@ import {
 	Querybuildertypesv5RequestTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type {
-	BaseRendererProps,
+	AnyPanelInteractionProps,
 	PanelPin,
-} from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
+} from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
+import type { BaseRendererProps } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
 import { render } from 'tests/test-utils';
 
 import PanelBody from '../PanelBody';
+
+type RendererProps = BaseRendererProps & AnyPanelInteractionProps;
 
 const PANEL: DashboardtypesPanelDTO = {
 	kind: DashboardtypesPanelKindDTO.Panel,
@@ -46,14 +49,14 @@ const PANEL: DashboardtypesPanelDTO = {
 describe('PanelBody — pin change', () => {
 	it("hands the renderer the host's pin handler", () => {
 		const rendererProps = jest.fn() as jest.MockedFunction<
-			(props: BaseRendererProps) => void
+			(props: RendererProps) => void
 		>;
 		const onPinChange = jest.fn() as jest.MockedFunction<
 			(pin: PanelPin | null) => void
 		>;
 		render(
 			<PanelBody
-				Renderer={(props: BaseRendererProps): null => {
+				Renderer={(props: RendererProps): null => {
 					rendererProps(props);
 					return null;
 				}}

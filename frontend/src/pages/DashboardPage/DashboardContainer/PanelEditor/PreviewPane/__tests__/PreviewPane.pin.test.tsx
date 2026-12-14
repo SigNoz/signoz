@@ -6,7 +6,7 @@ import {
 import { PanelMode } from 'lib/visualization/panels/types';
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
 import type { RenderableQueryPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelDefinition';
-import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
+import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import { render } from 'tests/test-utils';
 
 import PreviewPane from '../PreviewPane';

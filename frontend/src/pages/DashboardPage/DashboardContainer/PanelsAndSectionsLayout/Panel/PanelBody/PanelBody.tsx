@@ -47,7 +47,7 @@ interface PanelBodyProps {
 	onClick?: AnyPanelInteractionProps['onClick'];
 	/** Gate for the drill-down menu — kind supported and the panel has a builder query. */
 	enableDrillDown?: boolean;
-	onPinChange?: BaseRendererProps['onPinChange'];
+	onPinChange?: AnyPanelInteractionProps['onPinChange'];
 }
 
 /**

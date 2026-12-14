@@ -14,7 +14,7 @@ import {
 	Querybuildertypesv5RequestTypeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
-import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
+import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import { usePanelQuery } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
 import { act, render } from 'tests/test-utils';

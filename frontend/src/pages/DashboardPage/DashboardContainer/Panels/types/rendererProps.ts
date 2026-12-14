@@ -1,4 +1,3 @@
-import type { SeriesPointSelectionDTO } from '@signozhq/noz-client';
 import type {
 	DashboardtypesPanelDTO,
 	DashboardtypesPanelPluginDTO,
@@ -27,11 +26,6 @@ export interface DashboardPreference {
 	dashboardId?: string;
 }
 
-/** A pinned tooltip; `point` is absent when no single series was under the cursor. */
-export interface PanelPin {
-	point?: SeriesPointSelectionDTO;
-}
-
 /** Kind-agnostic props every renderer receives; kind-specific interactions are layered on by PanelRendererProps<K>. */
 export interface BaseRendererProps {
 	panelId: string;
@@ -55,8 +49,6 @@ export interface BaseRendererProps {
 	searchTerm?: string;
 	/** Server-side paging handles. Present only for raw/list panels; others ignore it. */
 	pagination?: PanelPagination;
-	/** Time charts report their pinned tooltip, then null once it's unpinned. */
-	onPinChange?: (pin: PanelPin | null) => void;
 }
 
 // The single plugin variant for kind K, picked from the generated plugin union.

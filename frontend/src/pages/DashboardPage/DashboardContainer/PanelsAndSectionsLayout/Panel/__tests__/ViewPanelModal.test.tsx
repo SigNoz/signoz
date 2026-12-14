@@ -5,7 +5,7 @@ import {
 	type SeriesPointSelectionDTO,
 } from '@signozhq/noz-client';
 import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
-import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
+import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import { act } from 'tests/test-utils';
 
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';

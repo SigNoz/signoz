@@ -1,3 +1,5 @@
+import type { SeriesPointSelectionDTO } from '@signozhq/noz-client';
+
 import type { PanelKind } from './panelKind';
 import type { DrilldownClickPayload } from './drilldown';
 
@@ -5,6 +7,14 @@ type DragSelect = (start: number, end: number) => void;
 
 /** Close the standalone View modal — fired by the chart's graph-manager Save/Cancel. */
 type CloseStandaloneView = () => void;
+
+/** A pinned tooltip; `point` is absent when no single series was under the cursor. */
+export interface PanelPin {
+	point?: SeriesPointSelectionDTO;
+}
+
+/** Time charts report their pinned tooltip, then null once it's unpinned. */
+type PinChange = (pin: PanelPin | null) => void;
 
 /**
  * Per-kind interaction props — each kind exposes only the gestures it supports.
@@ -22,16 +32,19 @@ export type PanelInteractionMap = Record<PanelKind, object> & {
 		onClick?: (event: DrilldownClickPayload) => void;
 		onDragSelect?: DragSelect;
 		onCloseStandaloneView?: CloseStandaloneView;
+		onPinChange?: PinChange;
 	};
 	'signoz/BarChartPanel': {
 		onClick?: (event: DrilldownClickPayload) => void;
 		onDragSelect?: DragSelect;
 		onCloseStandaloneView?: CloseStandaloneView;
+		onPinChange?: PinChange;
 	};
 	'signoz/AreaChartPanel': {
 		onClick?: (event: DrilldownClickPayload) => void;
 		onDragSelect?: DragSelect;
 		onCloseStandaloneView?: CloseStandaloneView;
+		onPinChange?: PinChange;
 	};
 	// Drag-select only: the drill-down payload has no shape for a bucket range.
 	'signoz/HeatmapPanel': { onDragSelect?: DragSelect };
@@ -56,4 +69,5 @@ export interface AnyPanelInteractionProps {
 	onClick?: (event: DrilldownClickPayload) => void;
 	onDragSelect?: DragSelect;
 	onCloseStandaloneView?: CloseStandaloneView;
+	onPinChange?: PinChange;
 }
