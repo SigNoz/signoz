@@ -85,13 +85,13 @@ func (m *module) listMeterMetrics(ctx context.Context, params *metricsexplorerty
 		"argMax(temporality, unix_milli) AS temporality",
 		"argMax(is_monotonic, unix_milli) AS is_monotonic",
 	)
-	// condensed_samples needs a time range; without one, all of it is read, like the samples
+	// reduced_samples needs a time range; without one, all of it is read, like the samples
 	start, end := int64(0), int64(math.MaxInt64)
 	if params.Start != nil && params.End != nil {
 		start, end = *params.Start, *params.End
 		sb.Where(sb.Between("unix_milli", start, end))
 	}
-	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, start, end, metertelemetryschema.CondensedDatapointCountName))
+	sb.From(metertelemetryschema.SamplesSource(sb, metertelemetryschema.SamplesTableName, start, end, metertelemetryschema.ReducedDatapointCountName))
 
 	if params.Search != "" {
 		searchLower := strings.ToLower(params.Search)

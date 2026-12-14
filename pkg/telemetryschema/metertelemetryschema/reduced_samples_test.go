@@ -30,17 +30,17 @@ func TestSamplesSource(t *testing.T) {
 			wantArgs:   nil,
 		},
 		{
-			name:       "CondensedDatapointCount_AddsCondensedSamples",
+			name:       "ReducedDatapointCount_AddsReducedSamples",
 			table:      SamplesTableName,
-			metricName: CondensedDatapointCountName,
-			wantSource: "(SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.condensed_samples(start_ms = ?, end_ms = ?))",
+			metricName: ReducedDatapointCountName,
+			wantSource: "(SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.distributed_samples UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?))",
 			wantArgs:   []any{int64(1000), int64(2000)},
 		},
 		{
-			name:       "CondensedDatapointCount_DailyTable_MapsValueToEachAggregate",
+			name:       "ReducedDatapointCount_DailyTable_MapsValueToEachAggregate",
 			table:      SamplesAgg1dTableName,
-			metricName: CondensedDatapointCountName,
-			wantSource: "(SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.condensed_samples(start_ms = ?, end_ms = ?))",
+			metricName: ReducedDatapointCountName,
+			wantSource: "(SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, last, min, max, sum, count FROM signoz_meter.distributed_samples_agg_1d UNION ALL SELECT temporality, metric_name, description, unit, type, is_monotonic, labels, fingerprint, unix_milli, value AS last, value AS min, value AS max, value AS sum, toUInt64(1) AS count FROM signoz_meter.reduced_samples(start_ms = ?, end_ms = ?))",
 			wantArgs:   []any{int64(1000), int64(2000)},
 		},
 	}

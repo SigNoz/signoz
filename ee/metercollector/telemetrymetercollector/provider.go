@@ -189,7 +189,7 @@ func buildQuery(meterName string, segment *retentiontypes.RetentionPolicySegment
 
 func meterMetricNames(meterName string) []string {
 	if meterName == zeustypes.MeterDatapointCount.String() {
-		return []string{meterName, metertelemetryschema.CondensedDatapointCountName}
+		return []string{meterName, metertelemetryschema.ReducedDatapointCountName}
 	}
 	return []string{meterName}
 }
