@@ -1,190 +1,79 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
-import {
-	KnownAssistantSurfaceDTO,
-	type PageContextDTO,
-} from '@signozhq/noz-client';
-import {
-	type DashboardtypesPanelDTO,
-	DashboardtypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
-import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
 
 import ViewPanelModal from '../ViewPanelModal/ViewPanelModal';
+import {
+	assistantPage,
+	makePanel,
+	mockOnPanelClick,
+	mockPreviewPaneRender,
+} from './viewPanelModalTestUtils';
 
-// The preview reuses the edit page's PreviewPane (chart + header + heavy render
-// path); stub it (capturing props) so this suite asserts the modal shell + what it
-// threads down, not the preview internals (PreviewPane/PanelHeader own those).
-const mockPreviewPaneRender = jest.fn();
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/PanelEditor/PreviewPane/PreviewPane',
-	() =>
-		function MockPreviewPane(props: Record<string, unknown>): ReactElement {
-			mockPreviewPaneRender(props);
-			return <div data-testid="preview-pane" />;
-		},
+	() => jest.requireActual('./viewPanelModalTestUtils').MockPreviewPane,
 );
-
-// Isolate from the draft/query-builder plumbing (its own suite covers it).
-// Real registry by default; the static-fork test overrides one kind.
-jest.mock('pages/DashboardPage/DashboardContainer/Panels/registry', () => {
-	const actual = jest.requireActual(
-		'pages/DashboardPage/DashboardContainer/Panels/registry',
-	);
-	return { ...actual, getPanelDefinition: jest.fn(actual.getPanelDefinition) };
-});
-
-// The shell reads the URL seed + kind switch itself; stub its collaborators so
-// the suite needs no router and keeps asserting through the mocked mode hook.
-jest.mock('hooks/queryBuilder/useGetCompositeQueryParam', () => ({
-	useGetCompositeQueryParam: (): null => null,
-}));
-jest.mock('hooks/useUrlQuery', () => ({
-	__esModule: true,
-	default: (): URLSearchParams => new URLSearchParams(),
-}));
+jest.mock('pages/DashboardPage/DashboardContainer/Panels/registry', () =>
+	jest.requireActual('./viewPanelModalTestUtils').registryModuleMock(),
+);
+jest.mock(
+	'hooks/queryBuilder/useGetCompositeQueryParam',
+	() =>
+		jest.requireActual('./viewPanelModalTestUtils').compositeQueryParamModuleMock,
+);
+jest.mock(
+	'hooks/useUrlQuery',
+	() => jest.requireActual('./viewPanelModalTestUtils').urlQueryModuleMock,
+);
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/PanelEditor/hooks/usePanelKindChange',
-	() => ({
-		usePanelKindChange: (): unknown => ({
-			onChangePanelKind: jest.fn(),
-		}),
-	}),
+	() =>
+		jest.requireActual('./viewPanelModalTestUtils').panelKindChangeModuleMock,
 );
-
-jest.mock('../ViewPanelModal/useViewPanelMode', () => ({
-	useViewPanelMode: (args: {
-		panel: { spec: { plugin: { kind: string } } };
-	}): unknown => {
-		const { kind } = args.panel.spec.plugin;
-		return {
-			draft: args.panel,
-			panelDefinition: {
-				kind,
-				mode: 'query',
-				actions: { search: kind === 'signoz/ListPanel' },
-				Renderer: (): null => null,
-				// Same testid as the real pane: the suite asserts the modal fills its
-				// query-builder slot from the definition.
-				EditorPane: (): JSX.Element => (
-					<div data-testid="panel-editor-v2-query-builder" />
-				),
-			},
-			query: {
-				data: { response: undefined, requestPayload: undefined, legendMap: {} },
-				isLoading: false,
-				isFetching: false,
-				error: null,
-				refetch: jest.fn(),
-				cancelQuery: jest.fn(),
-				pagination: undefined,
-			},
-			runQuery: jest.fn(),
-			onChangePanelKind: jest.fn(),
-			resetQuery: jest.fn(),
-			signal: 'logs',
-			buildSaveSpec: (spec: unknown): unknown => spec,
-			applyDrilldownQuery: jest.fn(),
-		};
-	},
-}));
-
-// Drill-down orchestration (popover, submenus, View-in-X) has its own suite
-// (useDrilldown.test.tsx) and pulls in router/redux/react-query; stub it so this
-// suite only asserts that the modal arms the preview and renders the menu host.
-const mockOnPanelClick = jest.fn();
-jest.mock('../hooks/useDrilldown', () => ({
-	useDrilldown: (): unknown => ({
-		enableDrillDown: true,
-		onPanelClick: mockOnPanelClick,
-		contextMenuProps: {
-			coordinates: null,
-			popoverPosition: null,
-			items: null,
-			onClose: jest.fn(),
-		},
-	}),
-}));
-
-// The View modal reuses the edit page's query builder, which reads the global
-// QueryBuilder context and pulls in the ClickHouse/PromQL editors; stub it here.
+jest.mock(
+	'../ViewPanelModal/useViewPanelMode',
+	() => jest.requireActual('./viewPanelModalTestUtils').viewPanelModeModuleMock,
+);
+jest.mock(
+	'../hooks/useDrilldown',
+	() => jest.requireActual('./viewPanelModalTestUtils').drilldownModuleMock,
+);
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/PanelEditor/PanelEditorQueryBuilder/PanelEditorQueryBuilder',
 	() =>
-		function MockPanelEditorQueryBuilder(): ReactElement {
-			return <div data-testid="panel-editor-v2-query-builder" />;
-		},
+		jest.requireActual('./viewPanelModalTestUtils').MockPanelEditorQueryBuilder,
 );
-
-jest.mock('../hooks/usePanelInteractions', () => ({
-	usePanelInteractions: (): unknown => ({
-		onDragSelect: jest.fn(),
-		dashboardPreference: { syncMode: 0 },
-	}),
-}));
-
-// The header mounts DateTimeSelectionV2 (redux + router + heavy deps); stub it so
-// this suite asserts the modal body, not the toolbar internals.
+jest.mock(
+	'../hooks/usePanelInteractions',
+	() =>
+		jest.requireActual('./viewPanelModalTestUtils').panelInteractionsModuleMock,
+);
 jest.mock(
 	'../ViewPanelModal/ViewPanelModalHeader',
-	() =>
-		function MockViewPanelModalHeader(): ReactElement {
-			return <div data-testid="view-panel-header" />;
-		},
+	() => jest.requireActual('./viewPanelModalTestUtils').MockViewPanelModalHeader,
 );
-
-const mockUserDashboard = {
-	dashboard: { source: DashboardtypesSourceDTO.user },
-};
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
-	() => ({
-		useDashboardFetchRequired: (): unknown => mockUserDashboard,
-	}),
+	() =>
+		jest.requireActual('./viewPanelModalTestUtils')
+			.dashboardFetchRequiredModuleMock,
 );
-
-jest.mock('../ViewPanelModal/useViewPanelTimeWindow', () => ({
-	useViewPanelTimeWindow: (): unknown => ({
-		timeOverride: { startMs: 0, endMs: 0 },
-		selectedInterval: '5m',
-		onTimeChange: jest.fn(),
-		refreshWindow: jest.fn(),
-		onDragSelect: jest.fn(),
-		extendWindow: { canExtend: false, actionLabel: null, extend: jest.fn() },
-	}),
-}));
-
-const mockOpenEditor = jest.fn();
+jest.mock(
+	'../ViewPanelModal/useViewPanelTimeWindow',
+	() => jest.requireActual('./viewPanelModalTestUtils').timeWindowModuleMock,
+);
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useOpenPanelEditor',
-	() => ({
-		useOpenPanelEditor: (): jest.Mock => mockOpenEditor,
-	}),
+	() =>
+		jest.requireActual('./viewPanelModalTestUtils').openPanelEditorModuleMock,
 );
 
 const renderWithProvider = (ui: ReactElement): ReturnType<typeof render> =>
 	render(ui);
-
-function makePanel(kind: string, name = 'My panel'): DashboardtypesPanelDTO {
-	return {
-		kind: 'Panel',
-		spec: {
-			display: { name },
-			plugin: { kind, spec: {} },
-			queries: [],
-		},
-	} as unknown as DashboardtypesPanelDTO;
-}
-
-function assistantPage(): PageContextDTO | null {
-	return snapshotAssistantContext({
-		surface: KnownAssistantSurfaceDTO.dashboarddetail,
-		activeViewPath: [],
-	});
-}
 
 describe('ViewPanelModal', () => {
 	it('renders nothing until opened', () => {
