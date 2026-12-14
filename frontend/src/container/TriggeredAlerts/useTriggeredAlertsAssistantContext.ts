@@ -22,10 +22,11 @@ function quote(value: string): string {
 }
 
 function toLabelFilter(labelFilters: string[] | null): string | undefined {
-	const clauses = [...groupLabelFilters(labelFilters ?? [])].map(([key, values]) =>
-		values.length === 1
-			? `${key} = ${quote(values[0])}`
-			: `${key} IN [${values.map(quote).join(', ')}]`,
+	const clauses = [...groupLabelFilters(labelFilters ?? [])].map(
+		([key, values]) =>
+			values.length === 1
+				? `${key} = ${quote(values[0])}`
+				: `${key} IN [${values.map(quote).join(', ')}]`,
 	);
 	return clauses.length ? clauses.join(' AND ') : undefined;
 }
