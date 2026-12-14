@@ -145,6 +145,8 @@ which roles were added or removed.
 - **Show the API error clearly.** It is the only denial the user sees:
   - Inline next to the action, not a transient toast.
   - One entry per failed request, naming what failed (eg: `Role 'editor'`) with the API's message and its details.
+  - Display the API's message as-is, never a custom one. The backend owns the denial copy and sends what the user
+    needs to see.
   - Retry per entry; keep the form state.
   - Requests that succeeded stay applied; list only the failures.
 
