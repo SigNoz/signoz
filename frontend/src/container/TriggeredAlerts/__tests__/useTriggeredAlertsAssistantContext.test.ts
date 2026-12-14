@@ -19,7 +19,7 @@ describe('useTriggeredAlertsAssistantContext', () => {
 		renderHook(() =>
 			useTriggeredAlertsAssistantContext({
 				search: 'cpu',
-				labelFilters: ['severity:critical', 'severity:warning', "team: o'brien "],
+				labelFilters: ['Severity:Critical', 'severity:warning', "team: o'brien "],
 				groupBy: ['severity'],
 				orderBy: { columnName: 'severity', order: 'desc' },
 				page: 2,

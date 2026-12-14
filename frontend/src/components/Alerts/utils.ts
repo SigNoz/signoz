@@ -64,6 +64,23 @@ export function searchByLabels<T extends AlertWithLabels>(
 	});
 }
 
+/** Valid `key:value` filters, trimmed and lowercased; the rest are dropped. */
+export function groupLabelFilters(filters: string[]): Map<string, string[]> {
+	const validFilters = filters.filter((v) => v.split(':').length === 2);
+
+	// Group values by key - same key uses OR, different keys use AND
+	const filtersByKey = new Map<string, string[]>();
+	validFilters.forEach((f) => {
+		const [key, value] = f.split(':');
+		const trimmedKey = key.trim().toLowerCase();
+		const trimmedValue = value.trim().toLowerCase();
+		const existing = filtersByKey.get(trimmedKey) ?? [];
+		existing.push(trimmedValue);
+		filtersByKey.set(trimmedKey, existing);
+	});
+	return filtersByKey;
+}
+
 /**
  * Filter alerts by label key:value pairs
  * Same key uses OR logic, different keys use AND logic
@@ -76,24 +93,11 @@ export function filterByLabels<T extends AlertWithLabels>(
 		return items;
 	}
 
-	const validFilters = selectedFilters
-		.map((e) => e.value)
-		.filter((v) => v.split(':').length === 2);
+	const filtersByKey = groupLabelFilters(selectedFilters.map((e) => e.value));
 
-	if (!validFilters.length) {
+	if (!filtersByKey.size) {
 		return [];
 	}
-
-	// Group values by key - same key uses OR, different keys use AND
-	const filtersByKey = new Map<string, string[]>();
-	validFilters.forEach((f) => {
-		const [key, value] = f.split(':');
-		const trimmedKey = key.trim().toLowerCase();
-		const trimmedValue = value.trim().toLowerCase();
-		const existing = filtersByKey.get(trimmedKey) ?? [];
-		existing.push(trimmedValue);
-		filtersByKey.set(trimmedKey, existing);
-	});
 
 	return items.filter((item) => {
 		if (!item.labels) {
