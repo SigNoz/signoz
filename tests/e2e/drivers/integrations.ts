@@ -290,8 +290,12 @@ export interface Cloud {
 	waitingCallout(): Locator;
 	/** The permission callout a denied guard renders in place of its content. */
 	deniedCallout(): Locator;
-	/** The side nav's Integrations entry. */
+	/**
+	 * The side nav's Integrations entry. A collapsed nav lists only the active
+	 * More item: call `expandNav` first.
+	 */
 	integrationsNavItem(): Locator;
+	expandNav(): Promise<void>;
 	disconnectButton(): Locator;
 	/** Update Changes in the edit drawer. */
 	updateAccountButton(): Locator;
@@ -462,6 +466,13 @@ export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 
 		deniedCallout: () => page.getByTestId('permission-denied-callout'),
 		integrationsNavItem: () => page.getByTestId('nav-item-integrations'),
+		expandNav: async () => {
+			await page.getByTestId('sidenav').hover();
+			await expect(page.getByTestId('sidenav')).toHaveAttribute(
+				'data-collapsed',
+				'false',
+			);
+		},
 		disconnectButton: () => page.getByTestId('cloud-disconnect-account-btn'),
 		updateAccountButton: () => page.getByTestId(`${provider}-update-account-btn`),
 

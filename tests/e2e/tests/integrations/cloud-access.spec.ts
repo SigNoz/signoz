@@ -24,6 +24,7 @@ test.describe('Cloud integrations access', () => {
 		try {
 			await authFlows.login(member.user);
 			const aws = guestCloud('aws');
+			await aws.expandNav();
 			await expect(aws.integrationsNavItem()).toHaveCount(1);
 
 			await aws.goto(awsAccount.id);
