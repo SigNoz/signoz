@@ -135,6 +135,29 @@ describe('Home alert rules', () => {
 			screen.getByTestId('home-alert-threshold-burning-warning'),
 		).toHaveTextContent('warning');
 	});
+
+	it('renders a rule whose list row has no thresholds field', async () => {
+		server.use(
+			rest.get('http://localhost/api/v3/rules', (req, res, ctx) => {
+				const response = listRulesV3Response([burning], req.url.searchParams);
+				const rules = response.data.rules.map(
+					({ thresholds: _thresholds, ...row }) => row,
+				);
+				return res(
+					ctx.status(200),
+					ctx.json({ ...response, data: { ...response.data, rules } }),
+				);
+			}),
+		);
+		renderAlertRules();
+
+		await expect(
+			screen.findByTestId('home-alert-rule-burning'),
+		).resolves.toBeInTheDocument();
+		expect(
+			screen.queryByTestId(/^home-alert-threshold-/),
+		).not.toBeInTheDocument();
+	});
 });
 
 describe('Home alert rules - authz', () => {
