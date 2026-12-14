@@ -45,10 +45,8 @@ export interface ExplorerView {
 		rowsQuery: Query,
 		panelType: PANEL_TYPES,
 		list: ListParams,
-	) => TableParams;
+	) => GetQueryResultsProps['tableParams'];
 }
-
-type TableParams = GetQueryResultsProps['tableParams'];
 
 /** URL and preference state the list and trace panels send with their query. */
 export interface ListParams {
@@ -104,7 +102,7 @@ function toTracesTableParams(
 	rowsQuery: Query,
 	panelType: PANEL_TYPES,
 	{ tracesTablePage }: ListParams,
-): TableParams {
+): GetQueryResultsProps['tableParams'] {
 	if (panelType === PANEL_TYPES.TRACE) {
 		return { pagination: tracesTablePage };
 	}
@@ -130,7 +128,7 @@ function toAITableParams(
 	_rowsQuery: Query,
 	panelType: PANEL_TYPES,
 	{ pagination, columns }: ListParams,
-): TableParams {
+): GetQueryResultsProps['tableParams'] {
 	return panelType === PANEL_TYPES.LIST
 		? {
 				pagination: pagination ?? getDefaultPaginationConfig(PER_PAGE_OPTIONS),
