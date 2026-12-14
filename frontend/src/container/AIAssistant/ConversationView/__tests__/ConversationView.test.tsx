@@ -11,8 +11,9 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
-const CHIP_ID = 'recent-errors';
-const CHIP_TEXT = 'Show me recent errors';
+import ConversationView from '../ConversationView';
+import { CHIP_ID, CHIP_TEXT } from './conversationViewTestUtils';
+
 const DASHBOARD_PAGE: PageContextDTO = {
 	surface: 'dashboard.detail',
 	root: {
@@ -27,127 +28,50 @@ const MENTION: ManualReferenceDTO = {
 	resourceName: 'cart',
 };
 
-jest.mock('api/common/logEvent', () => ({
-	__esModule: true,
-	default: jest.fn(),
-}));
-
-jest.mock('container/AIAssistant/hooks/useAIAssistantAnalyticsContext', () => ({
-	normalizePage: (page: string): string => page,
-	useAIAssistantAnalyticsContext: (): unknown => ({ threadId: 'thread-1' }),
-}));
-
-// ChatInput is heavy; the stub sends one mention and dismisses the page on demand.
-jest.mock('container/AIAssistant/components/ChatInput', () => ({
-	__esModule: true,
-	default: ({
-		streamStartedAt,
-		disabled,
-		placeholder,
-		focusRequest,
-		onSend,
-		onDismissPage,
-	}: {
-		streamStartedAt?: number | null;
-		disabled?: boolean;
-		placeholder?: string;
-		focusRequest?: number;
-		onSend: (
-			text: string,
-			attachments: undefined,
-			mentions: ManualReferenceDTO[],
-		) => void;
-		onDismissPage?: () => void;
-	}): JSX.Element => (
-		<div
-			data-testid="chat-input"
-			data-stream-started-at={streamStartedAt ?? ''}
-			data-disabled={String(Boolean(disabled))}
-			data-placeholder={placeholder ?? ''}
-			data-focus-request={focusRequest ?? 0}
-		>
-			<button
-				type="button"
-				data-testid="send-with-mention"
-				aria-label="Send with a mention"
-				onClick={(): void =>
-					onSend('Why is cart slow?', undefined, [
-						{ kind: 'service', resourceId: 'cart', resourceName: 'cart' },
-					])
-				}
-			/>
-			<button
-				type="button"
-				data-testid="dismiss-page"
-				aria-label="Dismiss the page"
-				onClick={(): void => onDismissPage?.()}
-			/>
-		</div>
-	),
-}));
-
-jest.mock('container/AIAssistant/components/ConversationSkeleton', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div data-testid="skeleton" />,
-}));
-
-// VirtualizedMessages renders the real empty-state chips; stub only its
-// never-rendered-in-empty-state children and the virtual list.
-jest.mock('components/Noz/Noz', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div data-testid="noz" />,
-}));
-
-jest.mock('components/DotGrid/DotGrid', () => ({
-	__esModule: true,
-	default: ({
-		onGameChange,
-	}: {
-		onGameChange?: (isPlaying: boolean) => void;
-	}): JSX.Element => (
-		<>
-			<button
-				type="button"
-				aria-label="Start Snake"
-				data-testid="start-snake"
-				onClick={(): void => onGameChange?.(true)}
-			/>
-			<button
-				type="button"
-				aria-label="End Snake"
-				data-testid="end-snake"
-				onClick={(): void => onGameChange?.(false)}
-			/>
-		</>
-	),
-}));
-
-jest.mock('container/AIAssistant/components/MessageBubble', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-
-jest.mock('container/AIAssistant/components/StreamingMessage', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-
-jest.mock('react-virtuoso', () => ({
-	__esModule: true,
-	Virtuoso: (): null => null,
-}));
-
+jest.mock(
+	'api/common/logEvent',
+	() => jest.requireActual('./conversationViewTestUtils').logEventModuleMock,
+);
+jest.mock(
+	'container/AIAssistant/hooks/useAIAssistantAnalyticsContext',
+	() =>
+		jest.requireActual('./conversationViewTestUtils').analyticsContextModuleMock,
+);
+jest.mock(
+	'container/AIAssistant/components/ChatInput',
+	() => jest.requireActual('./conversationViewTestUtils').chatInputModuleMock,
+);
+jest.mock(
+	'container/AIAssistant/components/ConversationSkeleton',
+	() => jest.requireActual('./conversationViewTestUtils').skeletonModuleMock,
+);
+jest.mock(
+	'components/Noz/Noz',
+	() => jest.requireActual('./conversationViewTestUtils').nozModuleMock,
+);
+jest.mock(
+	'components/DotGrid/DotGrid',
+	() => jest.requireActual('./conversationViewTestUtils').dotGridModuleMock,
+);
+jest.mock(
+	'container/AIAssistant/components/MessageBubble',
+	() =>
+		jest.requireActual('./conversationViewTestUtils').messageBubbleModuleMock,
+);
+jest.mock(
+	'container/AIAssistant/components/StreamingMessage',
+	() =>
+		jest.requireActual('./conversationViewTestUtils').streamingMessageModuleMock,
+);
+jest.mock(
+	'react-virtuoso',
+	() => jest.requireActual('./conversationViewTestUtils').virtuosoModuleMock,
+);
 jest.mock(
 	'container/AIAssistant/components/VirtualizedMessages/useEmptyStateChips',
-	() => ({
-		useEmptyStateChips: (): { chips: { id: string; text: string }[] } => ({
-			chips: [{ id: CHIP_ID, text: CHIP_TEXT }],
-		}),
-	}),
+	() =>
+		jest.requireActual('./conversationViewTestUtils').emptyStateChipsModuleMock,
 );
-
-// eslint-disable-next-line import/first
-import ConversationView from '../ConversationView';
 
 const CONVERSATION_ID = 'conv-1';
 
