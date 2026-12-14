@@ -38,7 +38,7 @@ export const getUniversalNameFromMetricUnit = (
 	return universalName || unit || '-';
 };
 
-export function isUniversalUnit(format: string): boolean {
+export function isUniversalUnit(format: string): format is UniversalYAxisUnit {
 	return Object.values(UniversalYAxisUnit).includes(
 		format as UniversalYAxisUnit,
 	);
