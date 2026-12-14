@@ -2,10 +2,11 @@ import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	BulkToolPolicyActionDTO,
 	ConnectorAuthModeDTO,
+	ConnectorErrorCodeDTO,
 	ConnectorToolPolicyDTO,
 	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
-import { rest, server } from 'mocks-server/server';
+import { createErrorResponse, rest, server } from 'mocks-server/server';
 import { logEventMock } from '__tests__/logEventMock';
 import { holdResponse } from 'tests/holdResponse';
 import {
@@ -26,6 +27,7 @@ import {
 	EXISTING_DETAIL,
 	IF_MATCH_GENERATION,
 	connectorReadHandlers,
+	eventCalls,
 } from './fixtures';
 
 function renderDrawer(initialRoute = '/settings/ai-connectors'): void {
@@ -112,13 +114,18 @@ describe('ConnectionDetailDrawer', () => {
 		await user.click(await screen.findByTestId('tool-policy-create_monitor-off'));
 
 		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Updated, {
-				connectorKey: 'datadog',
-				connectionId: CONNECTION_ID,
-				action: 'set_tool_policy',
-				toolName: 'create_monitor',
-				policy: ConnectorToolPolicyDTO.off,
-			}),
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'set_tool_policy',
+						toolName: 'create_monitor',
+						policy: ConnectorToolPolicyDTO.off,
+					},
+				],
+			]),
 		);
 	});
 
@@ -131,12 +138,44 @@ describe('ConnectionDetailDrawer', () => {
 		await user.click(await screen.findByTestId('drawer-enabled-switch'));
 
 		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Updated, {
-				connectorKey: 'datadog',
-				connectionId: CONNECTION_ID,
-				action: 'pause',
-			}),
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'pause',
+					},
+				],
+			]),
 		);
+	});
+
+	it('does not log an update when the save fails', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onDetailFetch = jest.fn();
+		server.use(
+			rest.get(CONNECTION_URL, (_req, res, ctx) => {
+				onDetailFetch();
+				return res(ctx.json(EXISTING_DETAIL));
+			}),
+			rest.patch(
+				CONNECTION_URL,
+				createErrorResponse(
+					409,
+					ConnectorErrorCodeDTO.connector_generation_conflict,
+					'stale',
+				),
+			),
+		);
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('drawer-enabled-switch'));
+
+		// A generation conflict refetches the detail once the failed save settles.
+		await waitFor(() => expect(onDetailFetch).toHaveBeenCalledTimes(2));
+		expect(eventCalls(AIConnectorEvents.Updated)).toHaveLength(0);
 	});
 
 	it('logs a credential rotation without the credential values', async () => {
@@ -153,12 +192,17 @@ describe('ConnectionDetailDrawer', () => {
 		await user.click(screen.getByTestId('rotate-credentials-submit'));
 
 		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Updated, {
-				connectorKey: 'datadog',
-				connectionId: CONNECTION_ID,
-				action: 'rotate_credentials',
-				authMode: ConnectorAuthModeDTO.api_app_key,
-			}),
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'rotate_credentials',
+						authMode: ConnectorAuthModeDTO.api_app_key,
+					},
+				],
+			]),
 		);
 		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(
 			/new-api-key|new-app-key/,
@@ -178,11 +222,16 @@ describe('ConnectionDetailDrawer', () => {
 		await user.click(await screen.findByTestId('drawer-save-note-button'));
 
 		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Updated, {
-				connectorKey: 'datadog',
-				connectionId: CONNECTION_ID,
-				action: 'save_routing_note',
-			}),
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'save_routing_note',
+					},
+				],
+			]),
 		);
 		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(/billing-team/);
 	});
@@ -252,10 +301,15 @@ describe('ConnectionDetailDrawer', () => {
 			expect(onDelete).toHaveBeenCalledWith(IF_MATCH_GENERATION),
 		);
 		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Deleted, {
-				connectorKey: 'datadog',
-				connectionId: CONNECTION_ID,
-			}),
+			expect(eventCalls(AIConnectorEvents.Deleted)).toStrictEqual([
+				[
+					AIConnectorEvents.Deleted,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+					},
+				],
+			]),
 		);
 	});
 });

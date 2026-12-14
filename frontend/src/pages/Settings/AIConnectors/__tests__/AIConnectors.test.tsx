@@ -3,7 +3,9 @@ import {
 	ConnectorAuthModeDTO,
 	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
+	type ConnectionListResponseDTO,
 	type CreateConnectionRequestDTO,
+	type TestConnectionResponseDTO,
 } from 'api/ai-assistant/connectors.types';
 import { createErrorResponse, rest, server } from 'mocks-server/server';
 import { logEventMock } from '__tests__/logEventMock';
@@ -26,6 +28,7 @@ import {
 	EXISTING_DETAIL,
 	EXISTING_SUMMARY,
 	connectorReadHandlers,
+	eventCalls,
 } from './fixtures';
 
 const connectorsDisabled = createErrorResponse(
@@ -139,11 +142,52 @@ describe('AIConnectors', () => {
 		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
 
 		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.PageViewed, {
-				role: USER_ROLES.ADMIN,
-				connectionCount: 1,
-				connectorsDisabled: false,
+			expect(eventCalls(AIConnectorEvents.PageViewed)).toStrictEqual([
+				[
+					AIConnectorEvents.PageViewed,
+					{
+						role: USER_ROLES.ADMIN,
+						connectionCount: 1,
+						connectorsDisabled: false,
+					},
+				],
+			]),
+		);
+	});
+
+	it('logs fresh values when a revisit is served from cache', async () => {
+		let listCalls = 0;
+		server.use(
+			rest.get(CONNECTIONS_URL, (_req, res, ctx) => {
+				listCalls += 1;
+				const list: ConnectionListResponseDTO = {
+					items: listCalls === 1 ? [EXISTING_SUMMARY] : [],
+					nextCursor: null,
+				};
+				return res(ctx.json(list));
 			}),
+		);
+
+		const { unmount } = render(<AIConnectors />, undefined, {
+			role: USER_ROLES.ADMIN,
+		});
+		await screen.findByTestId(`connector-row-${EXISTING_DETAIL.id}`);
+		unmount();
+		logEventMock.mockClear();
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.PageViewed)).toStrictEqual([
+				[
+					AIConnectorEvents.PageViewed,
+					{
+						role: USER_ROLES.ADMIN,
+						connectionCount: 0,
+						connectorsDisabled: false,
+					},
+				],
+			]),
 		);
 	});
 
@@ -161,20 +205,28 @@ describe('AIConnectors', () => {
 		await submitDatadogCredentials(user);
 
 		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.Connected, {
-				connectorKey: 'datadog',
-				connectionId: EXISTING_DETAIL.id,
-				authMode: ConnectorAuthModeDTO.api_app_key,
-				providerSite: 'us1',
-				toolCount: EXISTING_DETAIL.toolCount,
-				resourcesEnabled: true,
-				hasRoutingNote: false,
-			}),
+			expect(eventCalls(AIConnectorEvents.Connected)).toStrictEqual([
+				[
+					AIConnectorEvents.Connected,
+					{
+						connectorKey: 'datadog',
+						connectionId: EXISTING_DETAIL.id,
+						authMode: ConnectorAuthModeDTO.api_app_key,
+						providerSite: 'us1',
+						toolCount: EXISTING_DETAIL.toolCount,
+						resourcesEnabled: true,
+						hasRoutingNote: true,
+					},
+				],
+			]),
 		);
-		expect(logEventMock).toHaveBeenCalledWith(
-			AIConnectorEvents.ConnectDialogOpened,
-			{ connectorKey: 'datadog', connectedCount: 0 },
-		);
+		expect(eventCalls(AIConnectorEvents.ConnectDialogOpened)).toStrictEqual([
+			[
+				AIConnectorEvents.ConnectDialogOpened,
+				{ connectorKey: 'datadog', connectedCount: 0 },
+			],
+		]);
+		expect(eventCalls(AIConnectorEvents.ConnectFailed)).toHaveLength(0);
 		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(
 			/dd-api-key|dd-app-key/,
 		);
@@ -199,13 +251,19 @@ describe('AIConnectors', () => {
 		await submitDatadogCredentials(user);
 
 		await waitFor(() =>
-			expect(logEventMock).toHaveBeenCalledWith(AIConnectorEvents.ConnectFailed, {
-				connectorKey: 'datadog',
-				authMode: ConnectorAuthModeDTO.api_app_key,
-				providerSite: 'us1',
-				errorCode: ConnectorErrorCodeDTO.connector_auth_invalid,
-			}),
+			expect(eventCalls(AIConnectorEvents.ConnectFailed)).toStrictEqual([
+				[
+					AIConnectorEvents.ConnectFailed,
+					{
+						connectorKey: 'datadog',
+						authMode: ConnectorAuthModeDTO.api_app_key,
+						providerSite: 'us1',
+						errorCode: ConnectorErrorCodeDTO.connector_auth_invalid,
+					},
+				],
+			]),
 		);
+		expect(eventCalls(AIConnectorEvents.Connected)).toHaveLength(0);
 	});
 
 	it('logs the page view only once when the connections refetch', async () => {
@@ -214,20 +272,22 @@ describe('AIConnectors', () => {
 		server.use(
 			rest.get(CONNECTIONS_URL, (_req, res, ctx) => {
 				listCalls += 1;
-				const items = listCalls === 1 ? [EXISTING_SUMMARY] : [];
-				return res(ctx.json({ items, nextCursor: null }));
+				const list: ConnectionListResponseDTO = {
+					items: listCalls === 1 ? [EXISTING_SUMMARY] : [],
+					nextCursor: null,
+				};
+				return res(ctx.json(list));
 			}),
-			rest.post(`${CONNECTION_URL}/test`, (_req, res, ctx) =>
-				res(
-					ctx.json({
-						ok: true,
-						status: ConnectorStatusDTO.healthy,
-						message: '',
-						toolCount: 2,
-						resourceCount: 4,
-					}),
-				),
-			),
+			rest.post(`${CONNECTION_URL}/test`, (_req, res, ctx) => {
+				const result: TestConnectionResponseDTO = {
+					ok: true,
+					status: ConnectorStatusDTO.healthy,
+					message: '',
+					toolCount: 2,
+					resourceCount: 4,
+				};
+				return res(ctx.json(result));
+			}),
 		);
 
 		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
@@ -239,10 +299,7 @@ describe('AIConnectors', () => {
 			screen.findByTestId('ai-connectors-empty'),
 		).resolves.toBeInTheDocument();
 
-		const pageViews = logEventMock.mock.calls.filter(
-			([eventName]) => eventName === AIConnectorEvents.PageViewed,
-		);
-		expect(pageViews).toHaveLength(1);
+		expect(eventCalls(AIConnectorEvents.PageViewed)).toHaveLength(1);
 	});
 
 	it('opens the connection drawer from the connection URL param', async () => {

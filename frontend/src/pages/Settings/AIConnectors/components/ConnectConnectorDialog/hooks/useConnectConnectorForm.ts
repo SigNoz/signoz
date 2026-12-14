@@ -119,13 +119,13 @@ export function useConnectConnectorForm(
 				idempotencyKey,
 			});
 			void logEvent(AIConnectorEvents.Connected, {
-				connectorKey: entry.connectorKey,
+				connectorKey: created.connectorKey,
 				connectionId: created.id,
-				authMode: selectedRecipe.mode,
+				authMode: created.authMode ?? undefined,
 				providerSite: created.providerSite ?? undefined,
 				toolCount: created.toolCount,
-				resourcesEnabled,
-				hasRoutingNote: Boolean(routingNote.trim()),
+				resourcesEnabled: created.resourcesEnabled,
+				hasRoutingNote: Boolean(created.routingNote),
 			});
 			toast.success(
 				`${created.displayName} connected (${created.toolCount} tools discovered)`,

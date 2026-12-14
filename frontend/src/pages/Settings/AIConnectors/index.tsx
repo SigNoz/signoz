@@ -114,10 +114,9 @@ export default function AIConnectors(): JSX.Element {
 	const connectorsDisabled =
 		isConnectorsDisabledError(catalogQuery.error) ||
 		isConnectorsDisabledError(connectionsQuery.error);
-	const isLoading = catalogQuery.isLoading || connectionsQuery.isLoading;
 
 	useConnectorsPageViewEvent({
-		isLoading,
+		isFetching: catalogQuery.isFetching || connectionsQuery.isFetching,
 		role: user.role,
 		connectionCount: connectionsQuery.data?.items.length,
 		connectorsDisabled,
@@ -150,6 +149,7 @@ export default function AIConnectors(): JSX.Element {
 		);
 	}
 
+	const isLoading = catalogQuery.isLoading || connectionsQuery.isLoading;
 	const loadError = catalogQuery.error ?? connectionsQuery.error;
 
 	return (

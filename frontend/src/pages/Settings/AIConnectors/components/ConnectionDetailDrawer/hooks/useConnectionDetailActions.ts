@@ -53,7 +53,7 @@ export function useConnectionDetailActions(
 		async (
 			body: UpdateConnectionRequestDTO,
 			successMessage: string,
-			{ action, attributes }: ConnectionUpdateAnalytics,
+			analytics: ConnectionUpdateAnalytics,
 		): Promise<boolean> => {
 			if (!detail) {
 				return false;
@@ -65,10 +65,9 @@ export function useConnectionDetailActions(
 					configGeneration: detail.configGeneration,
 				});
 				void logEvent(AIConnectorEvents.Updated, {
-					...attributes,
+					...analytics,
 					connectorKey: detail.connectorKey,
 					connectionId: detail.id,
-					action,
 				});
 				toast.success(successMessage);
 				return true;

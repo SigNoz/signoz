@@ -112,7 +112,7 @@ export default function ConnectionSettingsSection({
 						): Promise<boolean> =>
 							onUpdate({ authMode, credentials }, 'Credentials rotated and verified', {
 								action: AIConnectorUpdateAction.RotateCredentials,
-								attributes: { authMode },
+								authMode,
 							})
 						}
 					/>

@@ -66,10 +66,7 @@ export default function ConnectionDetailDrawer({
 			void runUpdate(
 				{ toolPolicies: { [toolName]: policy } },
 				`Updated ${toolName} to ${policy}`,
-				{
-					action: AIConnectorUpdateAction.SetToolPolicy,
-					attributes: { toolName, policy },
-				},
+				{ action: AIConnectorUpdateAction.SetToolPolicy, toolName, policy },
 			);
 		},
 		[runUpdate],
@@ -80,10 +77,7 @@ export default function ConnectionDetailDrawer({
 			void runUpdate(
 				{ bulkToolPolicy: action },
 				'Tool approval policies updated',
-				{
-					action: AIConnectorUpdateAction.BulkToolPolicy,
-					attributes: { bulkAction: action },
-				},
+				{ action: AIConnectorUpdateAction.BulkToolPolicy, bulkAction: action },
 			);
 		},
 		[runUpdate],

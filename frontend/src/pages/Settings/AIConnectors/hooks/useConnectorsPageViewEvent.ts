@@ -4,14 +4,15 @@ import logEvent from 'api/common/logEvent';
 import { AIConnectorEvents } from '../events';
 
 interface PageViewState {
-	isLoading: boolean;
+	isFetching: boolean;
 	role: string;
 	connectionCount: number | undefined;
 	connectorsDisabled: boolean;
 }
 
+// Waits for in-flight fetches so a revisit served from cache logs fresh values.
 export function useConnectorsPageViewEvent({
-	isLoading,
+	isFetching,
 	role,
 	connectionCount,
 	connectorsDisabled,
@@ -19,7 +20,7 @@ export function useConnectorsPageViewEvent({
 	const hasLogged = useRef(false);
 
 	useEffect(() => {
-		if (isLoading || hasLogged.current) {
+		if (isFetching || hasLogged.current) {
 			return;
 		}
 		hasLogged.current = true;
@@ -28,5 +29,5 @@ export function useConnectorsPageViewEvent({
 			connectionCount,
 			connectorsDisabled,
 		});
-	}, [isLoading, role, connectionCount, connectorsDisabled]);
+	}, [isFetching, role, connectionCount, connectorsDisabled]);
 }
