@@ -31,7 +31,9 @@ describe('useLiveLogsAssistantContext', () => {
 	it('sends the playing stream with its filter, columns and format', () => {
 		jest
 			.mocked(useEventSource)
-			.mockReturnValue(mockEventSource({ isPlaying: true, streamFilter: CHECKOUT }));
+			.mockReturnValue(
+				mockEventSource({ isPlaying: true, streamFilter: CHECKOUT }),
+			);
 
 		renderHook(() =>
 			useLiveLogsAssistantContext({

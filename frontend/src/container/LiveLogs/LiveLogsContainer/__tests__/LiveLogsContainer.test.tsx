@@ -42,7 +42,9 @@ describe('LiveLogsContainer', () => {
 	it('adds the live list to the assistant page with the stream filter and the paused stream', () => {
 		jest
 			.mocked(useEventSource)
-			.mockReturnValue(mockEventSource({ isPlaying: false, streamFilter: CHECKOUT }));
+			.mockReturnValue(
+				mockEventSource({ isPlaying: false, streamFilter: CHECKOUT }),
+			);
 
 		renderLive();
 
