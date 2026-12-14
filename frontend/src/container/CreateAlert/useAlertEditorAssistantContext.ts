@@ -16,6 +16,17 @@ interface SavedAlert {
 	state: CreateAlertState;
 }
 
+// Threshold ids are minted per load, so two loads of one rule differ only by them.
+function withoutThresholdIds(state: CreateAlertState): unknown {
+	return {
+		...state,
+		threshold: {
+			...state.threshold,
+			thresholds: state.threshold.thresholds.map(({ id: _id, ...rest }) => rest),
+		},
+	};
+}
+
 /** Adds the editor's mode and unsaved flag, and the query the preview ran once it differs from the saved rule. */
 export function useAlertEditorAssistantContext(
 	/** The rule as saved; absent while creating one. */
@@ -41,7 +52,7 @@ export function useAlertEditorAssistantContext(
 			};
 			const dirty =
 				!saved ||
-				!isEqual(form, saved.state) ||
+				!isEqual(withoutThresholdIds(form), withoutThresholdIds(saved.state)) ||
 				hasAlertQueryChanged(saved.query, currentQuery);
 			const showsQuery =
 				stagedQuery && (!saved || hasAlertQueryChanged(saved.query, stagedQuery));
