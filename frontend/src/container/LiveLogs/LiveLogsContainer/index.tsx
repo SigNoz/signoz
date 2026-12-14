@@ -68,17 +68,12 @@ function LiveLogsContainer({
 		handleStartOpenConnection,
 		handleCloseConnection,
 		initialLoading,
-		isConnectionOpen,
 		isConnectionLoading,
 		isConnectionError,
 		reconnectDueToError,
 	} = useEventSource();
 
-	useLiveLogsAssistantContext({
-		filterExpression: currentQuery?.builder.queryData[0]?.filter?.expression,
-		isPlaying: isConnectionOpen || isConnectionLoading || initialLoading,
-		options,
-	});
+	useLiveLogsAssistantContext({ options });
 
 	const compositeQuery = useGetCompositeQueryParam();
 

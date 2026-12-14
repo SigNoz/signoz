@@ -6,19 +6,10 @@ import { render } from 'tests/test-utils';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import LiveLogsContainer from '..';
+import { mockEventSource } from './liveLogsTestUtils';
 
 jest.mock('providers/EventSource', () => ({
 	useEventSource: jest.fn(),
-}));
-
-jest.mock('container/LiveLogs/LiveLogsList', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div>Live logs</div>,
-}));
-
-jest.mock('container/LiveLogs/LiveLogsListChart', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div>Frequency chart</div>,
 }));
 
 const CHECKOUT = "service.name = 'checkout'";
@@ -31,26 +22,29 @@ const checkoutQuery: Query = {
 	},
 };
 
-describe('LiveLogsContainer', () => {
-	it('adds the live list to the assistant page with the builder filter and the paused stream', () => {
-		jest.mocked(useEventSource).mockReturnValue({
-			eventSourceInstance: null,
-			isConnectionOpen: false,
-			isConnectionLoading: false,
-			isConnectionError: false,
-			initialLoading: false,
-			reconnectDueToError: false,
-			handleStartOpenConnection: jest.fn(),
-			handleCloseConnection: jest.fn(),
-			handleSetInitialLoading: jest.fn(),
-		});
+function liveFilter(): unknown {
+	return snapshotAssistantContext({
+		surface: KnownAssistantSurfaceDTO.loglive,
+		activeViewPath: [],
+	})?.state?.dataViews?.[0]?.filter;
+}
 
-		render(<LiveLogsContainer />, undefined, {
-			queryBuilderOverrides: {
-				currentQuery: checkoutQuery,
-				stagedQuery: checkoutQuery,
-			},
-		});
+function renderLive(): void {
+	render(<LiveLogsContainer />, undefined, {
+		queryBuilderOverrides: {
+			currentQuery: checkoutQuery,
+			stagedQuery: checkoutQuery,
+		},
+	});
+}
+
+describe('LiveLogsContainer', () => {
+	it('adds the live list to the assistant page with the stream filter and the paused stream', () => {
+		jest
+			.mocked(useEventSource)
+			.mockReturnValue(mockEventSource({ isPlaying: false, streamFilter: CHECKOUT }));
+
+		renderLive();
 
 		expect(
 			snapshotAssistantContext({
@@ -61,5 +55,15 @@ describe('LiveLogsContainer', () => {
 			stream: 'paused',
 			dataViews: [{ key: 'live_log_list', filter: { expression: CHECKOUT } }],
 		});
+	});
+
+	it('sends no filter while the stream runs unfiltered, whatever the builder holds', () => {
+		jest
+			.mocked(useEventSource)
+			.mockReturnValue(mockEventSource({ isPlaying: true, streamFilter: '' }));
+
+		renderLive();
+
+		expect(liveFilter()).toBeUndefined();
 	});
 });

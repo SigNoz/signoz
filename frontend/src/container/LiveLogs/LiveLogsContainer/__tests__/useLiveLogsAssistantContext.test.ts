@@ -4,9 +4,15 @@ import {
 } from '@signozhq/noz-client';
 import type { TelemetryFieldKey } from 'api/v5/v5';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import { useEventSource } from 'providers/EventSource';
 import { renderHook } from 'tests/test-utils';
 
 import { useLiveLogsAssistantContext } from '../useLiveLogsAssistantContext';
+import { mockEventSource } from './liveLogsTestUtils';
+
+jest.mock('providers/EventSource', () => ({
+	useEventSource: jest.fn(),
+}));
 
 const CHECKOUT = "service.name = 'checkout'";
 const COLUMNS: TelemetryFieldKey[] = [
@@ -23,10 +29,12 @@ function liveState(): ContextStateDTO | null | undefined {
 
 describe('useLiveLogsAssistantContext', () => {
 	it('sends the playing stream with its filter, columns and format', () => {
+		jest
+			.mocked(useEventSource)
+			.mockReturnValue(mockEventSource({ isPlaying: true, streamFilter: CHECKOUT }));
+
 		renderHook(() =>
 			useLiveLogsAssistantContext({
-				filterExpression: CHECKOUT,
-				isPlaying: true,
 				options: { format: 'raw', selectColumns: COLUMNS },
 			}),
 		);
@@ -47,28 +55,13 @@ describe('useLiveLogsAssistantContext', () => {
 		]);
 	});
 
-	it('keeps the filter the stream runs while the builder holds one that does not validate', () => {
-		const { rerender } = renderHook(
-			({ filterExpression }: { filterExpression: string }) =>
-				useLiveLogsAssistantContext({
-					filterExpression,
-					isPlaying: true,
-					options: { format: 'list', selectColumns: COLUMNS },
-				}),
-			{ initialProps: { filterExpression: CHECKOUT } },
-		);
-
-		rerender({ filterExpression: "service.name = 'checkout' AND" });
-
-		expect(liveState()?.dataViews?.[0].filter).toStrictEqual({
-			expression: CHECKOUT,
-		});
-	});
-
 	it('marks a paused stream, and sends no filter or columns when there are none', () => {
+		jest
+			.mocked(useEventSource)
+			.mockReturnValue(mockEventSource({ isPlaying: false, streamFilter: '' }));
+
 		renderHook(() =>
 			useLiveLogsAssistantContext({
-				isPlaying: false,
 				options: { format: 'list', selectColumns: [] },
 			}),
 		);

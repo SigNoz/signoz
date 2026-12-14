@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
@@ -7,21 +6,13 @@ import { render } from 'tests/test-utils';
 
 import TraceDetailsV3 from '..';
 
-jest.mock('../TraceDetailsWrapper/TraceDetailsWrapper', () => ({
-	__esModule: true,
-	default: ({ children }: { children: ReactNode }): ReactNode => children,
-}));
-jest.mock('../TraceDetailsHeader/TraceDetailsHeader', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-jest.mock('../TraceDetailsOverview/TraceDetailsOverview', () => ({
-	__esModule: true,
-	default: (): null => null,
-}));
-jest.mock('../TraceDetailsThread/TraceDetailsThread', () => ({
-	__esModule: true,
-	default: (): null => null,
+// jest can't load the layout worker's `import.meta.url`.
+jest.mock('../TraceFlamegraph/hooks/useVisualLayoutWorker', () => ({
+	useVisualLayoutWorker: (): unknown => ({
+		layout: { totalVisualRows: 0, visualRows: [] },
+		isComputing: false,
+		error: null,
+	}),
 }));
 
 function renderTrace(search: string): void {
