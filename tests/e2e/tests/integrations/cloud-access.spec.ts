@@ -5,11 +5,6 @@ import {
 	test,
 } from '../../drivers/integrations';
 
-// What a custom role sees on a cloud provider page, against the real authz
-// store. Each denied state is covered in jest and the Cloud Account Authz
-// stories; this checks the route, the side nav and the page's checks agree with
-// the backend for a role the presets cannot stand in for.
-
 test.describe('Cloud integrations access', () => {
 	test('TC-01 a role with list and read sees the account while every write is locked', async ({
 		settings,
