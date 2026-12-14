@@ -325,6 +325,17 @@
     },
     {
       "type": "metaresource",
+      "kind": "ai-connector",
+      "verbs": [
+        "read",
+        "update",
+        "delete",
+        "create",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
       "kind": "ttl-setting",
       "verbs": [
         "read",
@@ -570,6 +581,14 @@
     },
     {
       "type": "metaresource",
+      "kind": "ai-connector",
+      "verbs": [
+        "read",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
       "kind": "ttl-setting",
       "verbs": [
         "read",
@@ -750,6 +769,14 @@
     {
       "type": "metaresource",
       "kind": "llm-pricing-rule",
+      "verbs": [
+        "read",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
+      "kind": "ai-connector",
       "verbs": [
         "read",
         "list"

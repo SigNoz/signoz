@@ -4,6 +4,11 @@ export default {
 	data: {
 		resources: [
 			{
+				kind: 'ai-connector',
+				type: 'metaresource',
+				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
 				kind: 'auth-domain',
 				type: 'metaresource',
 				allowedVerbs: [

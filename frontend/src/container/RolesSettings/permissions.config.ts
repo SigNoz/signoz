@@ -14,6 +14,7 @@ import {
 	ListFilter,
 	LogIn,
 	Logs,
+	Plug2,
 	Receipt,
 	Route,
 	Shield,
@@ -229,6 +230,14 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		selectorPlaceholder:
 			'Type auth domain ID, separate multiple with comma or space',
 		docsAnchor: 'auth-domain',
+	},
+	'ai-connector': {
+		label: 'AI Connectors',
+		description: 'External MCP connections that Noz can use, and their settings.',
+		icon: Plug2,
+		selectorPlaceholder:
+			'Type connection ID, separate multiple with comma or space',
+		docsAnchor: 'ai-connector',
 	},
 	organization: {
 		label: 'Organization',

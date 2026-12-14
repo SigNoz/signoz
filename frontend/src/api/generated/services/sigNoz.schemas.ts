@@ -3605,6 +3605,7 @@ export enum CoretypesKindDTO {
 	'traces-field' = 'traces-field',
 	'metrics-field' = 'metrics-field',
 	'llm-pricing-rule' = 'llm-pricing-rule',
+	'ai-connector' = 'ai-connector',
 }
 export enum CoretypesTypeDTO {
 	user = 'user',

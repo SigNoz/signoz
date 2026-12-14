@@ -75,7 +75,8 @@
         "logs-field",
         "traces-field",
         "metrics-field",
-        "llm-pricing-rule"
+        "llm-pricing-rule",
+        "ai-connector"
       ],
       "type": "string"
     },
