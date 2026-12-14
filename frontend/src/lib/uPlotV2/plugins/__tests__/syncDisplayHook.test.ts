@@ -23,6 +23,7 @@ function makeController(): TooltipControllerState {
 		verticalOffset: 0,
 		seriesIndexes: [],
 		focusedSeriesIndex: null,
+		hit: null,
 		syncedSeriesIndexes: null,
 		cursorDrivenBySync: false,
 		plotWithinViewport: true,

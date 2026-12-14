@@ -10,7 +10,10 @@ import type {
 	ScatterChannels,
 	ScatterPointLabel,
 } from '../plugins/ScatterPlugin/types';
-import { SyncTooltipFilterMode } from '../plugins/TooltipPlugin/types';
+import {
+	SyncTooltipFilterMode,
+	TooltipHit,
+} from '../plugins/TooltipPlugin/types';
 
 /**
  * Props for the Plot component
@@ -60,6 +63,9 @@ export interface UPlotChartProps {
 
 export interface TooltipRenderArgs {
 	uPlotInstance: uPlot;
+	/** What the cursor is over. `dataIndexes` and `seriesIndex` describe it when
+	 *  it is a series; a chart's own kinds carry their data here. */
+	hit: TooltipHit;
 	dataIndexes: Array<number | null>;
 	seriesIndex: number | null;
 	isPinned: boolean;

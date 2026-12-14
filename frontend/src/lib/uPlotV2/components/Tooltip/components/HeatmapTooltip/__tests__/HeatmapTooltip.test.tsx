@@ -1,4 +1,5 @@
 import { resolveHeatmapYAxis } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
+import { TooltipHitKind } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import {
 	HeatmapAxisScale,
 	HeatmapSeries,
@@ -78,6 +79,7 @@ function renderTooltip(
 		<HeatmapTooltip
 			id="panel-1"
 			uPlotInstance={createFakePlot()}
+			hit={{ kind: TooltipHitKind.Series, key: 'series', data: {} }}
 			dataIndexes={[]}
 			seriesIndex={null}
 			isPinned={false}
