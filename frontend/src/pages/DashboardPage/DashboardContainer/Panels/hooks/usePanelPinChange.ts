@@ -7,18 +7,22 @@ import { toSeriesPoint } from '../utils/seriesPoint';
 
 type ChartPinChange = (clickData: ChartClickData | null) => void;
 
+interface UsePanelPinChangeArgs {
+	onPinChange?: (pin: PanelPin | null) => void;
+	series: PanelSeries[];
+}
+
 /** The chart's pin handler, reporting the panel's pin with the point read from its own series. */
-export function usePanelPinChange(
-	onPinChange: ((pin: PanelPin | null) => void) | undefined,
-	series: PanelSeries[],
-	unit?: string,
-): ChartPinChange | undefined {
+export function usePanelPinChange({
+	onPinChange,
+	series,
+}: UsePanelPinChangeArgs): ChartPinChange | undefined {
 	const handlePinChange = useCallback<ChartPinChange>(
 		(clickData) =>
 			onPinChange?.(
-				clickData ? { point: toSeriesPoint(clickData, series, unit) } : null,
+				clickData ? { point: toSeriesPoint(clickData, series) } : null,
 			),
-		[onPinChange, series, unit],
+		[onPinChange, series],
 	);
 	return onPinChange ? handlePinChange : undefined;
 }

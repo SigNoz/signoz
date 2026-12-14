@@ -84,11 +84,10 @@ function AreaChartPanelRenderer({
 		[data.response, data.legendMap],
 	);
 
-	const handlePinChange = usePanelPinChange(
+	const handlePinChange = usePanelPinChange({
 		onPinChange,
-		flatSeries,
-		spec.formatting?.unit,
-	);
+		series: flatSeries,
+	});
 
 	const config = useMemo(
 		() =>

@@ -182,7 +182,6 @@ describe('time chart panels — pin change', () => {
 					kind: 'series_point',
 					atMs: 1795948200000,
 					value: 412.5,
-					unit: 'ms',
 					series: [{ name: 'service.name', value: 'checkout' }],
 				},
 			});

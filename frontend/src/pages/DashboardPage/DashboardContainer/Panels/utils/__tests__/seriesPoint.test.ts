@@ -42,11 +42,10 @@ const SERIES = [
 
 describe('toSeriesPoint', () => {
 	it("sends the pinned series' own value and labels, at the point's time in ms", () => {
-		expect(toSeriesPoint(clickOn(2, 512.5), SERIES, 'ms')).toStrictEqual({
+		expect(toSeriesPoint(clickOn(2, 512.5), SERIES)).toStrictEqual({
 			kind: 'series_point',
 			atMs: 1795948200000,
 			value: 412.5,
-			unit: 'ms',
 			series: [
 				{ name: 'service.name', value: 'checkout' },
 				{ name: 'env', value: 'prod' },
@@ -54,8 +53,8 @@ describe('toSeriesPoint', () => {
 		});
 	});
 
-	it('leaves out an empty unit and the labels of a series with no group-by', () => {
-		expect(toSeriesPoint(clickOn(1), [seriesOf({}, 7)], '')).toStrictEqual({
+	it('leaves out the labels of a series with no group-by', () => {
+		expect(toSeriesPoint(clickOn(1), [seriesOf({}, 7)])).toStrictEqual({
 			kind: 'series_point',
 			atMs: 1795948200000,
 			value: 7,
