@@ -377,6 +377,16 @@ func TestGuardErrIfInvalid(t *testing.T) {
 			expectedErr: false,
 		},
 		{
+			name: "AllowListHost_DNSLookupFailure_Allowed",
+			config: Config{
+				DenyList:  NewDefaultConfig().DenyList,
+				AllowList: []string{"hooks.corp.local"},
+			},
+			rawURL:      "https://hooks.corp.local/alerts",
+			lookupErr:   &net.DNSError{Err: "no such host", Name: "hooks.corp.local"},
+			expectedErr: false,
+		},
+		{
 			name:         "DNSLookupFailure_RejectedAsInvalidInput",
 			config:       NewDefaultConfig(),
 			rawURL:       "https://nonexistent.invalid/hook",

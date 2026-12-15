@@ -47,7 +47,8 @@ func New(cfg Config) (*Guard, error) {
 }
 
 // ErrIfInvalid parses rawURL, enforces http/https, and validates the host and
-// its resolved IPs against the egress policy.
+// its resolved IPs against the egress policy. A hostname on the allow list is
+// accepted without being resolved.
 func (guard *Guard) ErrIfInvalid(ctx context.Context, rawURL string) error {
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
@@ -63,7 +64,7 @@ func (guard *Guard) ErrIfInvalid(ctx context.Context, rawURL string) error {
 		return errors.NewInvalidInputf(ErrCodeInvalid, "target URL must have a valid host")
 	}
 
-	if guard.deny.isEmpty() {
+	if guard.deny.isEmpty() || guard.allow.matchesHost(normalizeHost(host)) {
 		return nil
 	}
 
