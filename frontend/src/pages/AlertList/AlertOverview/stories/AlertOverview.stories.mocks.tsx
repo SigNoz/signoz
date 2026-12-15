@@ -16,17 +16,25 @@ import {
 } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 
 import { grantsAll } from '@/storybook/access/access';
-import { choiceControl, countControl } from '@/storybook/controls/controls';
+import {
+	choiceControl,
+	countControl,
+	toggleControl,
+} from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	alertRuleByIdResponse,
+	lastFiredTimelineResponse,
 	notificationChannelsResponse,
+	notificationTemplateFlags,
 	CHANNEL_MAX,
+	LAST_FIRED_CHOICES,
 	RULE_KINDS,
 	RULE_STATE_CHOICES,
 	SEVERITY_CHOICES,
+	type LastFiredChoice,
 	type RuleKind,
 	type RuleStateChoice,
 	type SeverityChoice,
@@ -44,6 +52,7 @@ const STORY_RELATIVE_TIME = '6h';
 
 const RULE = 'Alert overview · rule';
 const PREVIEW = 'Alert overview · preview';
+const FEATURE_FLAGS = 'Alert overview · feature flags';
 
 const TEST_NOTIFICATIONS = ['sent', 'no-alerts'] as const;
 type TestNotification = (typeof TEST_NOTIFICATIONS)[number];
@@ -62,6 +71,13 @@ export const alertOverviewMocks = defineStoryMocks({
 			description: 'The badge next to the rule name in the header.',
 			options: RULE_STATE_CHOICES,
 			value: 'firing',
+		}),
+		lastFired: choiceControl<LastFiredChoice>('Last fired', {
+			group: RULE,
+			description:
+				'What the header says under the rule name with `use_notification_template` on: a relative time, or that it has not fired in the last 30 days.',
+			options: LAST_FIRED_CHOICES,
+			value: '2h-ago',
 		}),
 		ruleSeverity: choiceControl<SeverityChoice>('Severity', {
 			group: RULE,
@@ -88,6 +104,12 @@ export const alertOverviewMocks = defineStoryMocks({
 			options: TEST_NOTIFICATIONS,
 			value: 'sent',
 		}),
+		notificationTemplate: toggleControl('use_notification_template', {
+			group: FEATURE_FLAGS,
+			description:
+				'The flag behind the current state and last-fired line under the header, the Pending and Recovering badges and the match type docs link.',
+			value: false,
+		}),
 	},
 	handlers: (values, response) => [
 		rest.get(
@@ -98,6 +120,13 @@ export const alertOverviewMocks = defineStoryMocks({
 					state: values.ruleState,
 					kind: values.ruleKind,
 				}),
+			),
+		),
+
+		rest.get(
+			'http://localhost/api/v2/rules/:id/history/timeline',
+			response.json((req) =>
+				lastFiredTimelineResponse(String(req.params.id), values.lastFired),
 			),
 		),
 
@@ -167,8 +196,11 @@ export const alertOverviewMocks = defineStoryMocks({
 			),
 		),
 	],
-	config: () => ({
+	config: ({ notificationTemplate }) => ({
 		route: `/alerts/overview?ruleId=${STORY_RULE_ID}&relativeTime=${STORY_RELATIVE_TIME}`,
+		...(notificationTemplate && {
+			appContext: { featureFlags: notificationTemplateFlags() },
+		}),
 	}),
 });
 

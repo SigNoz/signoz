@@ -98,3 +98,16 @@ export const TestNotificationNoAlertsToast: Story = {
 	args: { testNotification: 'no-alerts' },
 	play: sendTestNotification,
 };
+
+/**
+ * With `use_notification_template` on: the rule's current state and when it
+ * last fired under the header.
+ */
+export const NotificationTemplate: Story = {
+	args: { notificationTemplate: true },
+};
+
+/** A rule on its way back to resolved, flag on: the Recovering badge. */
+export const Recovering: Story = {
+	args: { notificationTemplate: true, ruleState: 'recovering' },
+};

@@ -25,6 +25,7 @@ import {
 	type AlertmanagertypesDeprecatedGettableAlertDTO,
 	type GetAlerts200,
 	type GetRuleByID200,
+	type GetRuleHistoryTimeline200,
 	type RenderErrorResponseDTO,
 	type Querybuildertypesv5FunctionDTO,
 	type RuletypesAlertCompositeQueryDTO,
@@ -34,6 +35,9 @@ import {
 	type AlertmanagertypesGettableNotificationChannelDTO,
 	type AlertmanagertypesListedNotificationChannelDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { FeatureKeys } from 'constants/features';
+import { featureFlagsWith } from 'tests/fixtures/appContextMock';
+import type { FeatureFlagProps } from 'types/api/features/getFeaturesFlags';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -58,6 +62,7 @@ export type SeverityChoice = (typeof SEVERITY_CHOICES)[number];
 export const RULE_STATES = [
 	'firing',
 	'pending',
+	'recovering',
 	'inactive',
 	'disabled',
 	'nodata',
@@ -406,6 +411,46 @@ export const alertRuleByIdResponse = (
 	return {
 		status: 'success',
 		data: { ...buildRule(Number.isNaN(index) ? 0 : index, shape), id: ruleId },
+	};
+};
+
+/**
+ * The `use_notification_template` flag gates the detail pages' current state
+ * line and History tab lock.
+ */
+export const notificationTemplateFlags = (): FeatureFlagProps[] =>
+	featureFlagsWith(FeatureKeys.USE_NOTIFICATION_TEMPLATE, true);
+
+export const LAST_FIRED_CHOICES = ['2h-ago', 'never'] as const;
+
+export type LastFiredChoice = (typeof LAST_FIRED_CHOICES)[number];
+
+/** What the header's last-fired lookup (`state=firing&limit=1`) finds. */
+export const lastFiredTimelineResponse = (
+	ruleId: string,
+	lastFired: LastFiredChoice,
+): GetRuleHistoryTimeline200 => {
+	const items =
+		lastFired === 'never'
+			? []
+			: [
+					{
+						ruleId,
+						ruleName: FIRST_RULE_NAME,
+						fingerprint: 100_000,
+						labels: [],
+						overallState: RuletypesAlertStateDTO.firing,
+						overallStateChanged: true,
+						state: RuletypesAlertStateDTO.firing,
+						stateChanged: true,
+						unixMilli: new Date().getTime() - 2 * HOUR,
+						value: 92.5,
+					},
+				];
+
+	return {
+		status: 'success',
+		data: { items, total: items.length, nextCursor: '' },
 	};
 };
 
