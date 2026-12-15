@@ -5,12 +5,15 @@
 
 import { FeatureKeys } from 'constants/features';
 import ROUTES from 'constants/routes';
+import {
+	DeploymentHostListPermission,
+	DeploymentHostUpdatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/deployment-host.permissions';
 import { buildLicenseReadPermission } from 'lib/authz/hooks/useAuthZ/permissions/license.permissions';
 import { rest } from 'msw';
 import type { TStatus } from 'types/api/settings/getRetention';
-import { USER_ROLES } from 'types/roles';
 
-import { accessFor, grantsAll } from '@/storybook/access/access';
+import { grantsAll } from '@/storybook/access/access';
 import { choiceControl, toggleControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { MockResolver } from '@/storybook/msw/types';
@@ -65,7 +68,7 @@ export const workspaceMocks = defineStoryMocks({
 		workspaceUrl: choiceControl<WorkspaceUrl>('Workspace URL', {
 			group: DOMAIN,
 			description:
-				'Whether a custom subdomain is set. Cloud admins only: self-hosted has no domain card.',
+				'Whether a custom subdomain is set. Cloud only, and only with list on deployment-host: self-hosted has no domain card.',
 			options: WORKSPACE_URLS,
 			value: 'custom',
 		}),
@@ -143,15 +146,17 @@ export const workspaceMocks = defineStoryMocks({
 
 export type WorkspaceArgs = PageStoryArgs<typeof workspaceMocks>;
 
-/** The domain card only renders for an admin on cloud. */
+/** The domain card renders on cloud once `authz/check` grants list on deployment-host. */
 export const showsDomainCard = (args: WorkspaceArgs): boolean =>
-	isCloudShell(args) &&
-	accessFor(args.access, args.permissions, args.revoked).legacyRole ===
-		USER_ROLES.ADMIN;
+	isCloudShell(args) && grantsAll(args, DeploymentHostListPermission);
+
+/** "Edit workspace link" is enabled only with update on deployment-host as well. */
+export const canEditDomain = (args: WorkspaceArgs): boolean =>
+	showsDomainCard(args) && grantsAll(args, DeploymentHostUpdatePermission);
 
 /** Contact Support, which the edit modal offers after a 409, needs the chat support flag. */
 export const offersContactSupport = (args: WorkspaceArgs): boolean =>
-	showsDomainCard(args) && shellFeatureActive(args, FeatureKeys.CHAT_SUPPORT);
+	canEditDomain(args) && shellFeatureActive(args, FeatureKeys.CHAT_SUPPORT);
 
 /** Only a plan without premium support is offered the modal over the chat widget. */
 export const offersAddCard = (args: WorkspaceArgs): boolean =>
