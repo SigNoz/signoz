@@ -270,6 +270,9 @@ func TestGuardHTTPClient_RedirectToDeniedAddress_Blocked(t *testing.T) {
 	}
 
 	resp, err := client.Get("http://" + listener.Addr().String() + "/start")
+	if resp != nil {
+		defer func() { _ = resp.Body.Close() }()
+	}
 	require.Error(t, err)
 	assert.Nil(t, resp)
 	assert.Contains(t, err.Error(), "denied by egress policy")
