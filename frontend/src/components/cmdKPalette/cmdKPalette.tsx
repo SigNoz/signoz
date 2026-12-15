@@ -19,6 +19,7 @@ import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { IS_DEV } from 'lib/env';
 import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
+import { TOOLTIP_PIN_EXEMPT_PROPS } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { ROLES as UserRole } from 'types/roles';
 
 import {
@@ -184,6 +185,7 @@ export function CmdKPalette({
 				searchInputProps={{ placeholder: 'Search…' }}
 				noContent="No results"
 				testId="cmdk-palette"
+				{...TOOLTIP_PIN_EXEMPT_PROPS}
 			/>
 			{IS_DEV && AuthZDevModal && (
 				<React.Suspense fallback={null}>

@@ -16,6 +16,7 @@ import {
 import { selectPendingUserInputStreamCount } from 'container/AIAssistant/store/pendingInputSelectors';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
+import { TOOLTIP_PIN_EXEMPT_PROPS } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import AnnouncementsModal from './AnnouncementsModal';
 import FeedbackModal from './FeedbackModal';
@@ -103,7 +104,10 @@ function HeaderRightSection({
 	return (
 		<div className="header-right-section-container">
 			{isAIAssistantEnabled && !isDrawerOpen && (
-				<div className="header-ai-assistant-btn-container">
+				<div
+					className="header-ai-assistant-btn-container"
+					{...TOOLTIP_PIN_EXEMPT_PROPS}
+				>
 					{showHeaderPendingBadge ? (
 						<span className="header-ai-assistant-btn__badge" aria-hidden>
 							<span className="header-ai-assistant-btn__pulse-dot">
@@ -119,6 +123,7 @@ function HeaderRightSection({
 								variant="ghost"
 								color="secondary"
 								onClick={handleOpenAIAssistant}
+								testId="header-noz-button"
 								aria-label={
 									showHeaderPendingBadge
 										? pendingUserInputCount === 1

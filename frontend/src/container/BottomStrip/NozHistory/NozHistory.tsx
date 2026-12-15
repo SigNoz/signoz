@@ -23,6 +23,7 @@ import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { matchRoute } from 'lib/router/matchRoute';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { usePopoverAvoidance } from 'lib/obstacles/usePopoverAvoidance';
+import { TOOLTIP_PIN_EXEMPT_PROPS } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { FolderClock } from '@signozhq/icons';
 
 import { isSupportChatTarget } from '../SupportButton/supportChat';
@@ -152,6 +153,7 @@ function NozHistory(): JSX.Element | null {
 				width={269}
 				onOpenChange={handleOpenChange}
 				aria-label="Recent conversations"
+				{...TOOLTIP_PIN_EXEMPT_PROPS}
 			>
 				<NozHistoryList conversations={recent} onSelect={handleSelect} />
 			</Popover>
