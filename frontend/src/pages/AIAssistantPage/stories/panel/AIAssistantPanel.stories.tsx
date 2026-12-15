@@ -15,6 +15,7 @@ import {
 	QUESTIONS,
 } from '../__story_mockdata__/aiAssistant';
 import {
+	dismissPage,
 	expandActivity,
 	expandSingleStep,
 	openApprovalDiff,
@@ -24,6 +25,7 @@ import {
 	openNegativeFeedback,
 	openPanel,
 	pickContexts,
+	pickToMentionLimit,
 	scrollToTop,
 	typeDraft,
 } from '../__story_mockdata__/aiAssistantPanel.play';
@@ -153,6 +155,16 @@ export const AddContext: Story = {
 
 export const PickedContexts: Story = {
 	play: pickContexts,
+};
+
+/** Eight dashboards picked, the most one message carries; the rest are off, with a tooltip saying so. */
+export const MentionLimit: Story = {
+	play: pickToMentionLimit,
+};
+
+/** The page pill removed, so the next message goes without the page. */
+export const DismissedPage: Story = {
+	play: dismissPage,
 };
 
 export const SentContexts: Story = {
