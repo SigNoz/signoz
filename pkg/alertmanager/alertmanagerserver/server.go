@@ -27,6 +27,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify"
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagertemplate"
 	"github.com/SigNoz/signoz/pkg/alertmanager/nfmanager"
+	"github.com/SigNoz/signoz/pkg/http/egress"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 )
 
@@ -84,7 +85,7 @@ func New(
 	nfManager nfmanager.NotificationManager,
 	maintenanceStore alertmanagertypes.MaintenanceStore,
 ) (*Server, error) {
-	egressGuard, err := alertmanagernotify.NewEgressGuard(srvConfig.Egress)
+	egressGuard, err := egress.New(srvConfig.Egress)
 	if err != nil {
 		return nil, err
 	}
@@ -97,7 +98,7 @@ func New(
 		stateStore:          stateStore,
 		stopc:               make(chan struct{}),
 		notificationManager: nfManager,
-		httpOpts:            []commoncfg.HTTPClientOption{egressGuard.HTTPClientOption()},
+		httpOpts:            []commoncfg.HTTPClientOption{commoncfg.WithDialContextFunc(egressGuard.DialContext)},
 	}
 	signozRegisterer := prometheus.WrapRegistererWithPrefix("signoz_", registry)
 	signozRegisterer = prometheus.WrapRegistererWith(prometheus.Labels{"org_id": server.orgID}, signozRegisterer)

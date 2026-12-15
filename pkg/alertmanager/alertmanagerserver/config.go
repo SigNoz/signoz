@@ -7,7 +7,7 @@ import (
 	"github.com/prometheus/alertmanager/config"
 	"github.com/prometheus/common/model"
 
-	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify"
+	"github.com/SigNoz/signoz/pkg/http/egress"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 )
 
@@ -39,7 +39,7 @@ type Config struct {
 	Templates []string `mapstructure:"templates"`
 
 	// Egress controls outbound host/IP restrictions for notification delivery.
-	Egress alertmanagernotify.EgressConfig `mapstructure:"egress" yaml:"egress"`
+	Egress egress.Config `mapstructure:"egress" yaml:"egress"`
 }
 
 type AlertsConfig struct {
@@ -114,7 +114,7 @@ func NewConfig() Config {
 			Retention:           2 * alertmanagertypes.NoRenotifyInterval,
 		},
 		Templates: []string{"/root/templates/alertmanager/*.gotmpl"},
-		Egress:    alertmanagernotify.NewDefaultEgressConfig(),
+		Egress:    egress.NewDefaultConfig(),
 	}
 }
 

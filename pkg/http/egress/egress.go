@@ -1,4 +1,4 @@
-package alertmanagernotify
+package egress
 
 import (
 	"context"
@@ -9,40 +9,12 @@ import (
 	"strings"
 	"time"
 
-	commoncfg "github.com/prometheus/common/config"
-
 	"github.com/SigNoz/signoz/pkg/errors"
 )
 
 var (
-	ErrCodeAlertmanagerEgressInvalid = errors.MustNewCode("alertmanager_egress_invalid")
-	ErrCodeAlertmanagerEgressDenied  = errors.MustNewCode("alertmanager_egress_denied")
-
-	defaultEgressDenyList = []string{
-		"0.0.0.0/8",
-		"127.0.0.0/8",
-		"10.0.0.0/8",
-		"172.16.0.0/12",
-		"192.168.0.0/16",
-		"169.254.0.0/16",
-		"100.64.0.0/10",
-		"100.100.100.200/32",
-		"192.0.0.0/24",
-		"192.0.2.0/24",
-		"198.18.0.0/15",
-		"198.51.100.0/24",
-		"203.0.113.0/24",
-		"224.0.0.0/4",
-		"240.0.0.0/4",
-		"::/128",
-		"::1/128",
-		"fc00::/7",
-		"fe80::/10",
-		"ff00::/8",
-		"2001:db8::/32",
-		"fd00:ec2::254/128",
-		"fd00:ec2::23/128",
-	}
+	ErrCodeInvalid = errors.MustNewCode("egress_invalid")
+	ErrCodeDenied  = errors.MustNewCode("egress_denied")
 
 	// Cloud metadata endpoints (IMDS, ECS task role, EKS Pod Identity, Alibaba).
 	// Never bypassed by a hostname allowlist entry or a broad CIDR; only an
@@ -57,42 +29,25 @@ var (
 	}
 )
 
-type EgressConfig struct {
-	DenyList  []string `mapstructure:"deny_list" yaml:"deny_list"`
-	AllowList []string `mapstructure:"allow_list" yaml:"allow_list"`
-}
-
-func NewDefaultEgressConfig() EgressConfig {
-	return EgressConfig{
-		DenyList:  slices.Clone(defaultEgressDenyList),
-		AllowList: []string{},
-	}
-}
-
-func (cfg EgressConfig) Validate() error {
-	_, err := NewEgressGuard(cfg)
-	return err
-}
-
-type EgressGuard struct {
-	deny     egressList
-	allow    egressList
+type Guard struct {
+	deny     hostList
+	allow    hostList
 	dialer   *net.Dialer
 	lookupIP func(ctx context.Context, host string) ([]netip.Addr, error)
 }
 
-func NewEgressGuard(cfg EgressConfig) (*EgressGuard, error) {
-	deny, err := parseEgressList("deny_list", cfg.DenyList)
+func New(cfg Config) (*Guard, error) {
+	deny, err := parseHostList("deny_list", cfg.DenyList)
 	if err != nil {
 		return nil, err
 	}
 
-	allow, err := parseEgressList("allow_list", cfg.AllowList)
+	allow, err := parseHostList("allow_list", cfg.AllowList)
 	if err != nil {
 		return nil, err
 	}
 
-	return &EgressGuard{
+	return &Guard{
 		deny:  deny,
 		allow: allow,
 		dialer: &net.Dialer{
@@ -105,30 +60,26 @@ func NewEgressGuard(cfg EgressConfig) (*EgressGuard, error) {
 	}, nil
 }
 
-func (guard *EgressGuard) HTTPClientOption() commoncfg.HTTPClientOption {
-	return commoncfg.WithDialContextFunc(guard.DialContext)
-}
-
 // DialContext resolves host once, validates every returned IP against the egress
 // policy, and dials the validated IP directly so a second DNS answer cannot rebind.
-func (guard *EgressGuard) DialContext(ctx context.Context, network string, address string) (net.Conn, error) {
+func (guard *Guard) DialContext(ctx context.Context, network string, address string) (net.Conn, error) {
 	if guard.deny.isEmpty() {
 		return guard.dialer.DialContext(ctx, network, address)
 	}
 
 	host, port, err := net.SplitHostPort(address)
 	if err != nil {
-		return nil, errors.WrapInvalidInputf(err, ErrCodeAlertmanagerEgressInvalid, "invalid target address %q", address)
+		return nil, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid target address %q", address)
 	}
 
 	normalizedHost := normalizeHost(host)
 	if normalizedHost == "" {
-		return nil, errors.NewInvalidInputf(ErrCodeAlertmanagerEgressInvalid, "empty target host in %q", address)
+		return nil, errors.NewInvalidInputf(ErrCodeInvalid, "empty target host in %q", address)
 	}
 
 	hostAllowed := guard.allow.matchesHost(normalizedHost)
 	if !hostAllowed && guard.deny.matchesHost(normalizedHost) {
-		return nil, errors.NewInvalidInputf(ErrCodeAlertmanagerEgressDenied, "notification target %q is denied by egress policy", host)
+		return nil, errors.NewInvalidInputf(ErrCodeDenied, "target %q is denied by egress policy", host)
 	}
 
 	addrs, err := guard.resolveAddrs(ctx, normalizedHost)
@@ -138,7 +89,7 @@ func (guard *EgressGuard) DialContext(ctx context.Context, network string, addre
 
 	for _, addr := range addrs {
 		if !guard.isAddrAllowed(addr, hostAllowed) {
-			return nil, errors.NewInvalidInputf(ErrCodeAlertmanagerEgressDenied, "notification target %q is denied by egress policy", host)
+			return nil, errors.NewInvalidInputf(ErrCodeDenied, "target %q is denied by egress policy", host)
 		}
 	}
 
@@ -154,7 +105,7 @@ func (guard *EgressGuard) DialContext(ctx context.Context, network string, addre
 	return nil, lastErr
 }
 
-func (guard *EgressGuard) resolveAddrs(ctx context.Context, normalizedHost string) ([]netip.Addr, error) {
+func (guard *Guard) resolveAddrs(ctx context.Context, normalizedHost string) ([]netip.Addr, error) {
 	if literal, err := netip.ParseAddr(normalizedHost); err == nil {
 		return []netip.Addr{literal}, nil
 	}
@@ -164,13 +115,13 @@ func (guard *EgressGuard) resolveAddrs(ctx context.Context, normalizedHost strin
 		return nil, err
 	}
 	if len(addrs) == 0 {
-		return nil, errors.NewInvalidInputf(ErrCodeAlertmanagerEgressInvalid, "no addresses found for notification target %q", normalizedHost)
+		return nil, errors.NewInvalidInputf(ErrCodeInvalid, "no addresses found for target %q", normalizedHost)
 	}
 
 	return addrs, nil
 }
 
-func (guard *EgressGuard) isAddrAllowed(rawAddr netip.Addr, hostAllowed bool) bool {
+func (guard *Guard) isAddrAllowed(rawAddr netip.Addr, hostAllowed bool) bool {
 	addr := canonicalAddr(rawAddr)
 	if !guard.deny.matchesAddr(addr) {
 		return true
@@ -181,13 +132,13 @@ func (guard *EgressGuard) isAddrAllowed(rawAddr netip.Addr, hostAllowed bool) bo
 	return hostAllowed || guard.allow.matchesAddr(addr)
 }
 
-type egressList struct {
+type hostList struct {
 	hosts    []string
 	prefixes []netip.Prefix
 }
 
-func parseEgressList(listName string, entries []string) (egressList, error) {
-	var list egressList
+func parseHostList(listName string, entries []string) (hostList, error) {
+	var list hostList
 	for _, raw := range entries {
 		entry := strings.TrimSpace(raw)
 		if entry == "" {
@@ -195,11 +146,11 @@ func parseEgressList(listName string, entries []string) (egressList, error) {
 		}
 
 		if strings.ContainsAny(entry, "* \t\r\n") {
-			return egressList{}, errors.NewInvalidInputf(ErrCodeAlertmanagerEgressInvalid, "%s entry %q contains unsupported characters", listName, raw)
+			return hostList{}, errors.NewInvalidInputf(ErrCodeInvalid, "%s entry %q contains unsupported characters", listName, raw)
 		}
 
 		if prefix, ok, err := parsePrefixOrIP(entry); err != nil {
-			return egressList{}, errors.WrapInvalidInputf(err, ErrCodeAlertmanagerEgressInvalid, "invalid %s entry %q", listName, raw)
+			return hostList{}, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid %s entry %q", listName, raw)
 		} else if ok {
 			list.prefixes = append(list.prefixes, prefix)
 			continue
@@ -207,11 +158,11 @@ func parseEgressList(listName string, entries []string) (egressList, error) {
 
 		host, err := parseHostEntry(entry)
 		if err != nil {
-			return egressList{}, errors.WrapInvalidInputf(err, ErrCodeAlertmanagerEgressInvalid, "invalid %s entry %q", listName, raw)
+			return hostList{}, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid %s entry %q", listName, raw)
 		}
 
 		if prefix, ok, err := parsePrefixOrIP(host); err != nil {
-			return egressList{}, errors.WrapInvalidInputf(err, ErrCodeAlertmanagerEgressInvalid, "invalid %s entry %q", listName, raw)
+			return hostList{}, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid %s entry %q", listName, raw)
 		} else if ok {
 			list.prefixes = append(list.prefixes, prefix)
 			continue
@@ -223,15 +174,15 @@ func parseEgressList(listName string, entries []string) (egressList, error) {
 	return list, nil
 }
 
-func (list egressList) isEmpty() bool {
+func (list hostList) isEmpty() bool {
 	return len(list.hosts) == 0 && len(list.prefixes) == 0
 }
 
-func (list egressList) matchesHost(normalizedHost string) bool {
+func (list hostList) matchesHost(normalizedHost string) bool {
 	return slices.Contains(list.hosts, normalizedHost)
 }
 
-func (list egressList) matchesAddr(addr netip.Addr) bool {
+func (list hostList) matchesAddr(addr netip.Addr) bool {
 	for _, prefix := range list.prefixes {
 		if prefix.Contains(addr) {
 			return true
@@ -240,7 +191,7 @@ func (list egressList) matchesAddr(addr netip.Addr) bool {
 	return false
 }
 
-func (list egressList) matchesExactAddr(addr netip.Addr) bool {
+func (list hostList) matchesExactAddr(addr netip.Addr) bool {
 	for _, prefix := range list.prefixes {
 		if prefix.IsSingleIP() && prefix.Addr() == addr {
 			return true
@@ -272,7 +223,7 @@ func parseHostEntry(entry string) (string, error) {
 	if strings.Contains(candidate, "://") {
 		parsed, err := url.Parse(candidate)
 		if err != nil || parsed.Hostname() == "" {
-			return "", errors.NewInvalidInputf(ErrCodeAlertmanagerEgressInvalid, "malformed URL %q", entry)
+			return "", errors.NewInvalidInputf(ErrCodeInvalid, "malformed URL %q", entry)
 		}
 		candidate = parsed.Hostname()
 	} else if host, _, err := net.SplitHostPort(candidate); err == nil {
@@ -281,7 +232,7 @@ func parseHostEntry(entry string) (string, error) {
 
 	normalized := normalizeHost(candidate)
 	if normalized == "" || strings.ContainsAny(normalized, "/:") {
-		return "", errors.NewInvalidInputf(ErrCodeAlertmanagerEgressInvalid, "malformed host %q", entry)
+		return "", errors.NewInvalidInputf(ErrCodeInvalid, "malformed host %q", entry)
 	}
 
 	return normalized, nil

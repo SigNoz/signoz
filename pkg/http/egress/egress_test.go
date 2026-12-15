@@ -1,4 +1,4 @@
-package alertmanagernotify
+package egress
 
 import (
 	"context"
@@ -7,27 +7,26 @@ import (
 	"net/netip"
 	"testing"
 
-	commoncfg "github.com/prometheus/common/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 )
 
-func TestEgressConfigValidate(t *testing.T) {
+func TestConfigValidate(t *testing.T) {
 	testCases := []struct {
 		name    string
-		config  EgressConfig
+		config  Config
 		wantErr bool
 	}{
 		{
 			name:    "DefaultConfig_Valid",
-			config:  NewDefaultEgressConfig(),
+			config:  NewDefaultConfig(),
 			wantErr: false,
 		},
 		{
 			name: "AllowListFormats_Valid",
-			config: EgressConfig{
+			config: Config{
 				DenyList: []string{"10.0.0.0/8", "bad.example."},
 				AllowList: []string{
 					"10.1.2.3",
@@ -42,28 +41,28 @@ func TestEgressConfigValidate(t *testing.T) {
 		},
 		{
 			name: "DenyList_InvalidCIDR_Rejected",
-			config: EgressConfig{
+			config: Config{
 				DenyList: []string{"10.0.0.0/33"},
 			},
 			wantErr: true,
 		},
 		{
 			name: "AllowList_WildcardHost_Rejected",
-			config: EgressConfig{
+			config: Config{
 				AllowList: []string{"*.corp.local"},
 			},
 			wantErr: true,
 		},
 		{
 			name: "AllowList_EmbeddedWhitespace_Rejected",
-			config: EgressConfig{
+			config: Config{
 				AllowList: []string{"a.local b.local"},
 			},
 			wantErr: true,
 		},
 		{
 			name: "DenyList_MalformedURL_Rejected",
-			config: EgressConfig{
+			config: Config{
 				DenyList: []string{"https:///no-host"},
 			},
 			wantErr: true,
@@ -83,7 +82,7 @@ func TestEgressConfigValidate(t *testing.T) {
 	}
 }
 
-func TestEgressGuardDialContext_DefaultDenyList(t *testing.T) {
+func TestGuardDialContext_DefaultDenyList(t *testing.T) {
 	testCases := []struct {
 		name     string
 		target   string
@@ -124,7 +123,7 @@ func TestEgressGuardDialContext_DefaultDenyList(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			guard, err := NewEgressGuard(NewDefaultEgressConfig())
+			guard, err := New(NewDefaultConfig())
 			require.NoError(t, err)
 
 			if len(testCase.resolved) > 0 {
@@ -146,7 +145,7 @@ func TestEgressGuardDialContext_DefaultDenyList(t *testing.T) {
 	}
 }
 
-func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
+func TestGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	defer func() { _ = listener.Close() }()
@@ -166,15 +165,15 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 
 	testCases := []struct {
 		name        string
-		config      EgressConfig
+		config      Config
 		target      string
 		resolved    []string
 		wantAllowed bool
 	}{
 		{
 			name: "AllowListExactIP_PermitsLoopback",
-			config: EgressConfig{
-				DenyList:  NewDefaultEgressConfig().DenyList,
+			config: Config{
+				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"127.0.0.1"},
 			},
 			target:      listener.Addr().String(),
@@ -182,8 +181,8 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 		},
 		{
 			name: "AllowListCIDR_PermitsLoopback",
-			config: EgressConfig{
-				DenyList:  NewDefaultEgressConfig().DenyList,
+			config: Config{
+				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"127.0.0.0/24"},
 			},
 			target:      listener.Addr().String(),
@@ -191,8 +190,8 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 		},
 		{
 			name: "AllowListURLHost_PermitsResolvedLoopback",
-			config: EgressConfig{
-				DenyList:  NewDefaultEgressConfig().DenyList,
+			config: Config{
+				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"https://internal-hook.corp:9443/alerts"},
 			},
 			target:      net.JoinHostPort("internal-hook.corp", port),
@@ -201,8 +200,8 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 		},
 		{
 			name: "AllowListHost_DoesNotBypassCloudMetadata",
-			config: EgressConfig{
-				DenyList:  NewDefaultEgressConfig().DenyList,
+			config: Config{
+				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"tricky.corp"},
 			},
 			target:      "tricky.corp:80",
@@ -211,8 +210,8 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 		},
 		{
 			name: "AllowListBroadCIDR_DoesNotBypassCloudMetadata",
-			config: EgressConfig{
-				DenyList:  NewDefaultEgressConfig().DenyList,
+			config: Config{
+				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"169.254.0.0/16"},
 			},
 			target:      "169.254.169.254:80",
@@ -220,7 +219,7 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 		},
 		{
 			name: "DenyListCustomHost_BlockedEvenWhenPublic",
-			config: EgressConfig{
+			config: Config{
 				DenyList: []string{"blocked.example.org"},
 			},
 			target:      "blocked.example.org:443",
@@ -229,7 +228,7 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 		},
 		{
 			name: "EmptyDenyList_PermitsLoopback",
-			config: EgressConfig{
+			config: Config{
 				DenyList: []string{},
 			},
 			target:      listener.Addr().String(),
@@ -239,7 +238,7 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			guard, err := NewEgressGuard(testCase.config)
+			guard, err := New(testCase.config)
 			require.NoError(t, err)
 
 			if len(testCase.resolved) > 0 {
@@ -267,7 +266,7 @@ func TestEgressGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 	}
 }
 
-func TestEgressGuardHTTPClient_RedirectToDeniedAddress_Blocked(t *testing.T) {
+func TestGuardHTTPClient_RedirectToDeniedAddress_Blocked(t *testing.T) {
 	redirectServer := &http.Server{
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			http.Redirect(w, r, "http://169.254.169.254/latest/meta-data/", http.StatusFound)
@@ -278,14 +277,17 @@ func TestEgressGuardHTTPClient_RedirectToDeniedAddress_Blocked(t *testing.T) {
 	go func() { _ = redirectServer.Serve(listener) }()
 	defer func() { _ = redirectServer.Close() }()
 
-	cfg := NewDefaultEgressConfig()
+	cfg := NewDefaultConfig()
 	cfg.AllowList = []string{"127.0.0.1"}
 
-	guard, err := NewEgressGuard(cfg)
+	guard, err := New(cfg)
 	require.NoError(t, err)
 
-	client, err := commoncfg.NewClientFromConfig(commoncfg.DefaultHTTPClientConfig, "test", guard.HTTPClientOption())
-	require.NoError(t, err)
+	client := &http.Client{
+		Transport: &http.Transport{
+			DialContext: guard.DialContext,
+		},
+	}
 
 	resp, err := client.Get("http://" + listener.Addr().String() + "/start")
 	require.Error(t, err)
