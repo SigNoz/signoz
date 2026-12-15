@@ -5,8 +5,7 @@ import { getEmptyStateChips, NO_SURFACE } from 'api/ai-assistant/chat';
 import type { ChipDTO } from '@signozhq/noz-client';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 
-import { useAssistantPageStore } from '../../pageContext/store/useAssistantPageStore';
-import { useAssistantSurface } from '../../pageContext/hooks/useAssistantSurface';
+import { useAssistantPage } from '../../pageContext/hooks/useAssistantPage';
 import { EMPTY_STATE_CHIPS_FALLBACK } from './emptyStateChipsFallback';
 
 interface UseEmptyStateChipsResult {
@@ -15,8 +14,9 @@ interface UseEmptyStateChipsResult {
 }
 
 export function useEmptyStateChips(enabled: boolean): UseEmptyStateChipsResult {
-	const surface = useAssistantSurface() ?? NO_SURFACE;
-	const activeViewPath = useAssistantPageStore((state) => state.activeViewPath);
+	const assistantPage = useAssistantPage();
+	const surface = assistantPage.surface ?? NO_SURFACE;
+	const { activeViewPath } = assistantPage;
 
 	// Keyed by tab, so a slow answer for the previous tab never shows on this one.
 	const { data, isError, isLoading } = useQuery(

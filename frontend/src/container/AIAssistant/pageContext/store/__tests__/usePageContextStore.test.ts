@@ -222,20 +222,15 @@ describe('usePageContextStore', () => {
 describe('selectAssistantRoot', () => {
 	const DASHBOARD: ContextTargetRefDTO = { kind: 'dashboard', resourceId: 'd1' };
 	const ALERT: ContextTargetRefDTO = { kind: 'alert', resourceId: 'a1' };
-	const rootIds: string[] = [];
 
-	function own(id: string, root: ContextTargetRefDTO): void {
-		register(id, () => ({ root }));
+	function own(id: string, root: ContextTargetRefDTO): () => void {
+		const leave = register(id, () => ({ root }));
 		setAssistantRoot(id, root);
-		rootIds.push(id);
+		return leave;
 	}
 
 	const pillRoot = (): ContextTargetRefDTO | null =>
 		selectAssistantRoot(usePageContextStore.getState());
-
-	afterEach(() => {
-		rootIds.splice(0).forEach(clearAssistantRoot);
-	});
 
 	it('picks the focused owner', () => {
 		own('dashboard', DASHBOARD);
@@ -267,7 +262,6 @@ describe('selectAssistantRoot', () => {
 	it('shows the root Send carries when roots arrive out of registration order', () => {
 		register('dashboard', () => ({ root: DASHBOARD }));
 		register('alert', () => ({ root: ALERT }));
-		rootIds.push('dashboard', 'alert');
 
 		setAssistantRoot('alert', ALERT);
 		setAssistantRoot('dashboard', DASHBOARD);
@@ -282,5 +276,13 @@ describe('selectAssistantRoot', () => {
 		clearAssistantRoot('dashboard');
 
 		expect(pillRoot()).toBeNull();
+	});
+
+	it("forgets an owner's root once it leaves", () => {
+		const leave = own('dashboard', DASHBOARD);
+
+		leave();
+
+		expect(usePageContextStore.getState().roots.has('dashboard')).toBe(false);
 	});
 });

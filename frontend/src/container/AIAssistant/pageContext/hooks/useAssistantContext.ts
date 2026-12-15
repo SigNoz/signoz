@@ -61,8 +61,6 @@ export function useAssistantContext(input: UseAssistantContextInput): void {
 		[id],
 	);
 
-	useEffect(() => (): void => clearAssistantRoot(id), [id]);
-
 	// Read live, for the page pill; `rootKey` stands in for `root`, a new object each render.
 	useEffect(() => {
 		const liveRoot = inputRef.current.root;

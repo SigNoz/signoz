@@ -20,6 +20,7 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
+import { serveDashboards } from '../../components/ChatInput/__tests__/__fixtures__/dashboardsList';
 import ConversationView from '../ConversationView';
 
 const NOZ_URL = 'http://noz.test';
@@ -35,10 +36,11 @@ const DASHBOARD_PAGE: PageContextDTO = {
 	surface: 'dashboard.detail',
 	root: DASHBOARD_ROOT,
 };
+const MENTION_NAME = 'Cart dashboard';
 const MENTION: ManualReferenceDTO = {
 	kind: 'dashboard',
 	resourceId: 'd1',
-	resourceName: 'Cart dashboard',
+	resourceName: MENTION_NAME,
 };
 
 // DotGrid draws Snake on a canvas jsdom can't run; the stub starts and ends a game.
@@ -157,24 +159,7 @@ describe('ConversationView — sent context', () => {
 	});
 
 	it('drops a dismissed page and keeps the mentions', async () => {
-		server.use(
-			rest.get('*/api/v2/users/me/dashboards', (_req, res, ctx) =>
-				res(
-					ctx.json({
-						status: 'success',
-						data: {
-							dashboards: [
-								{
-									id: MENTION.resourceId,
-									name: MENTION.resourceName,
-									spec: { display: { name: MENTION.resourceName } },
-								},
-							],
-						},
-					}),
-				),
-			),
-		);
+		serveDashboards([MENTION_NAME]);
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderView('panel');
 

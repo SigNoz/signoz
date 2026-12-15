@@ -83,7 +83,7 @@ describe('usePageContext', () => {
 		});
 
 		expect(result.current.page).toBeNull();
-		expect(result.current.snapshotPage()).toBeNull();
+		expect(result.current.buildContext()).toBeUndefined();
 	});
 
 	it('keeps a dismissed page out across time changes', () => {
@@ -95,7 +95,7 @@ describe('usePageContext', () => {
 		act(() => navigate('/dashboard/d1?relativeTime=1h'));
 
 		expect(result.current.page).toBeNull();
-		expect(result.current.snapshotPage()).toBeNull();
+		expect(result.current.buildContext()).toBeUndefined();
 	});
 
 	it('sends the next root after a dismissed one', () => {
@@ -106,9 +106,8 @@ describe('usePageContext', () => {
 
 		rerender({ root: { kind: 'dashboard', resourceId: 'd2' } });
 		expect(result.current.page?.root?.resourceId).toBe('d2');
-		expect(result.current.snapshotPage()).toStrictEqual({
-			surface: SURFACE,
-			root: { kind: 'dashboard', resourceId: 'd2' },
+		expect(result.current.buildContext()).toStrictEqual({
+			page: { surface: SURFACE, root: { kind: 'dashboard', resourceId: 'd2' } },
 		});
 	});
 });

@@ -1,9 +1,6 @@
 import { useCallback, useLayoutEffect, useState } from 'react';
 import cx from 'classnames';
-import type {
-	ManualReferenceDTO,
-	MessageContextV2DTO,
-} from '@signozhq/noz-client';
+import type { ManualReferenceDTO } from '@signozhq/noz-client';
 
 import logEvent from 'api/common/logEvent';
 
@@ -72,7 +69,7 @@ export default function ConversationView({
 		}
 	}, [hasUnreadReply, conversationId, markReplyRead]);
 
-	const { page, dismiss, snapshotPage } = usePageContext();
+	const { page, dismiss, buildContext } = usePageContext();
 
 	const handleSend = useCallback(
 		(
@@ -80,9 +77,9 @@ export default function ConversationView({
 			attachments?: MessageAttachment[],
 			mentions?: ManualReferenceDTO[],
 		) => {
-			const pageContext = snapshotPage();
-			const hasAuto = pageContext !== null;
-			const hasManual = Boolean(mentions?.length);
+			const context = buildContext(mentions);
+			const hasAuto = Boolean(context?.page);
+			const hasManual = Boolean(context?.mentions);
 			let contextType: 'manual' | 'auto' | 'both' | undefined;
 			if (hasAuto && hasManual) {
 				contextType = 'both';
@@ -98,16 +95,9 @@ export default function ConversationView({
 				contextType,
 				respondingToClarification: Boolean(pendingClarificationHere),
 			});
-			const context: MessageContextV2DTO = {
-				...(pageContext ? { page: pageContext } : {}),
-				...(hasManual ? { mentions } : {}),
-			};
-			void sendMessage(text, {
-				attachments,
-				context: hasAuto || hasManual ? context : undefined,
-			});
+			void sendMessage(text, { attachments, context });
 		},
-		[sendMessage, snapshotPage, analyticsCtx, pendingClarificationHere],
+		[sendMessage, buildContext, analyticsCtx, pendingClarificationHere],
 	);
 
 	// When the current reply began, kept with the stream so a reopened view carries on from it.
