@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { PanelMode } from 'lib/visualization/panels/types';
 import { DashboardCursorSync } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import ContextMenu from 'periscope/components/ContextMenu';
 import PreviewPane from 'pages/DashboardPage/DashboardContainer/PanelEditor/PreviewPane/PreviewPane';
-import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import type { DashboardPreference } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
 import type { PanelKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelKind';
 import type { PanelEditorDraftApi } from 'pages/DashboardPage/DashboardContainer/PanelEditor/types';
@@ -69,14 +68,12 @@ function QueryViewModalBody({
 		buildSaveSpec,
 		applyDrilldownQuery,
 	} = useViewPanelMode({ panel, panelId, time: timeOverride, draftApi });
-	const [pin, setPin] = useState<PanelPin | null>(null);
-	useViewPanelAssistantPath({
+	const onPinChange = useViewPanelAssistantPath({
 		panel,
 		panelId,
 		draft,
 		interval: selectedInterval,
 		timeWindow: timeOverride,
-		point: pin?.point,
 	});
 	const {
 		data,
@@ -198,7 +195,7 @@ function QueryViewModalBody({
 					onCloseStandaloneView={onClose}
 					onClick={drilldown.onPanelClick}
 					enableDrillDown={drilldown.enableDrillDown}
-					onPinChange={setPin}
+					onPinChange={onPinChange}
 					hideHeader
 				/>
 			</div>

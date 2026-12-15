@@ -18,6 +18,7 @@ import {
 import {
 	DashboardCursorSync,
 	DEFAULT_PIN_TOOLTIP_KEY,
+	TOOLTIP_PIN_EXEMPT_SELECTOR,
 	SyncTooltipFilterMode,
 	TooltipControllerContext,
 	TooltipControllerState,
@@ -25,7 +26,6 @@ import {
 	TooltipPluginProps,
 	TooltipViewState,
 } from './types';
-import { usePinChange } from './usePinChange';
 import {
 	buildClickData,
 	createInitialViewState,
@@ -64,6 +64,8 @@ export default function TooltipPlugin({
 	renderRef.current = render;
 	const shouldPinOnClickRef = useRef(shouldPinOnClick);
 	shouldPinOnClickRef.current = shouldPinOnClick;
+	const onPinChangeRef = useRef(onPinChange);
+	onPinChangeRef.current = onPinChange;
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
 		portalRootProp ??
 			(document.fullscreenElement as HTMLElement) ??
@@ -77,7 +79,6 @@ export default function TooltipPlugin({
 		createInitialViewState,
 	);
 	const { hasPlot, isHovering, isPinned, contents, style } = viewState;
-	usePinChange(isPinned ? viewState.clickData : null, onPinChange);
 
 	/**
 	 * Merge a partial view update into the current React state.
@@ -105,11 +106,13 @@ export default function TooltipPlugin({
 		/**
 		 * Plot lifecycle and GC: viewState uses hasPlot (boolean), not the plot
 		 * reference; clearPlotReferences runs in cleanup so
-		 * detached canvases can be garbage collected.
+		 * detached canvases can be garbage collected. It resets the whole view,
+		 * since the rendered contents hold the plot and a pin it had must not
+		 * outlive it.
 		 */
 		const clearPlotReferences = (): void => {
 			controller.plot = null;
-			updateState({ hasPlot: false });
+			setState(createInitialViewState);
 		};
 
 		const syncTooltipWithDashboard = syncMode === DashboardCursorSync.Tooltip;
@@ -137,9 +140,12 @@ export default function TooltipPlugin({
 		const onOutsideInteraction = (event: Event): void => {
 			const target = event.target as Node;
 			if (!containerRef.current?.contains(target)) {
-				// Don't dismiss if the click landed inside any other pinned tooltip.
+				// Don't dismiss if the click landed inside any other pinned tooltip
+				// or a pin-exempt region.
 				const isInsideAnyPinnedTooltip =
-					(target as Element).closest?.('[data-pinned="true"]') != null;
+					(target as Element).closest?.(
+						`[data-pinned="true"], ${TOOLTIP_PIN_EXEMPT_SELECTOR}`,
+					) != null;
 				if (!isInsideAnyPinnedTooltip) {
 					dismissTooltip();
 				}
@@ -179,12 +185,16 @@ export default function TooltipPlugin({
 			}
 		}
 
+		let isPinReported = false;
+
 		// Centralised helper that applies all side effects that depend
 		// on whether the tooltip is currently pinned.
 		function applyPinnedSideEffects(): void {
 			updatePointerEvents();
 			updateCursorLock();
 			toggleOutsideListeners(controller.pinned);
+			isPinReported = controller.pinned;
+			onPinChangeRef.current?.(controller.pinned ? controller.clickData : null);
 		}
 
 		// Hide the tooltip and reset the uPlot cursor. This is used
@@ -313,7 +323,12 @@ export default function TooltipPlugin({
 		//   Escape  — always releases the tooltip when pinned (never steals Escape
 		//             from other handlers since we do not call stopPropagation).
 		//   pinKey  — toggles: pins when hovering+unpinned, unpins when pinned.
+		// Keys typed in a pin-exempt region (the assistant) are ignored.
 		const handleKeyDown = (event: KeyboardEvent): void => {
+			if ((event.target as Element).closest?.(TOOLTIP_PIN_EXEMPT_SELECTOR)) {
+				return;
+			}
+
 			// Escape: release-only (never toggles on).
 			if (event.key === 'Escape') {
 				if (controller.pinned) {
@@ -464,6 +479,9 @@ export default function TooltipPlugin({
 				document.removeEventListener('keydown', handleKeyDown, true);
 			}
 			cancelPendingRender();
+			if (isPinReported) {
+				onPinChangeRef.current?.(null);
+			}
 			removeReadyHook();
 			removeInitHook();
 			removeSetDataHook();

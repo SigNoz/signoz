@@ -16,7 +16,7 @@ interface UsePanelEditorAssistantPathArgs {
 	/** Its queries are the ones the preview ran. */
 	draft: DashboardtypesPanelDTO;
 	/** Absent for a text panel, which has no preview query. */
-	hasPreview?: boolean;
+	hasQueryPreview?: boolean;
 	/** The request the preview ran. */
 	previewRequest?: Querybuildertypesv5QueryRangeRequestDTO;
 }
@@ -27,7 +27,7 @@ export function usePanelEditorAssistantPath({
 	isNew,
 	isDirty,
 	draft,
-	hasPreview,
+	hasQueryPreview,
 	previewRequest,
 }: UsePanelEditorAssistantPathArgs): void {
 	useAssistantContext({
@@ -35,7 +35,7 @@ export function usePanelEditorAssistantPath({
 			toPanelNode({
 				panelId: isNew ? undefined : panelId,
 				spec: draft.spec,
-				view: hasPreview
+				view: hasQueryPreview
 					? {
 							key: KnownDataViewKeyDTO.panel_preview,
 							sendQuery: true,

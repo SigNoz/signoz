@@ -53,7 +53,7 @@ describe('usePanelEditorAssistantPath', () => {
 					isNew: false,
 					isDirty,
 					draft: PANEL,
-					hasPreview: true,
+					hasQueryPreview: true,
 				}),
 			);
 
@@ -78,7 +78,7 @@ describe('usePanelEditorAssistantPath', () => {
 				isNew: true,
 				isDirty: false,
 				draft: PANEL,
-				hasPreview: true,
+				hasQueryPreview: true,
 			}),
 		);
 
@@ -122,7 +122,7 @@ describe('usePanelEditorAssistantPath', () => {
 					isNew: false,
 					isDirty: true,
 					draft: latencyPanel(timePreference),
-					hasPreview: true,
+					hasQueryPreview: true,
 					previewRequest: { start: PREVIEW_START_MS, end: PREVIEW_END_MS },
 				}),
 			);

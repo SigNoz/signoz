@@ -176,7 +176,7 @@ function QueryEditorBody({
 		isNew,
 		isDirty,
 		draft,
-		hasPreview: true,
+		hasQueryPreview: true,
 		previewRequest: data.requestPayload,
 	});
 
