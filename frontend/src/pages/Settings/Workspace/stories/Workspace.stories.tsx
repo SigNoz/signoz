@@ -24,7 +24,7 @@ const pageStory = storyMocks(workspaceMocks, { layout: 'app' });
  */
 const meta = {
 	title: 'Pages/Settings/Workspace',
-	tags: ['play'],
+	tags: ['authz', 'play'],
 	component: SettingsPage,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
@@ -54,6 +54,28 @@ export const SelfHosted: Story = {
  */
 export const RetentionPending: Story = {
 	args: { license: 'enterprise', retentionStatus: 'pending' },
+};
+
+/**
+ * A user whose only role is a custom one granting read on the license. The
+ * retention and disks endpoints answer 403 on their managed-role check, so the
+ * Retention Controls card carries the error while the license row stays.
+ */
+export const NoManagedRole: Story = {
+	args: {
+		access: 'custom',
+		permissions: ['read:license'],
+		retentionAccess: 'forbidden',
+	},
+	parameters: { allowConsoleErrors: true },
+};
+
+/**
+ * An admin without read on the license: the license key row and its callout give
+ * way to the authz denial notice, the workspace URL card stays.
+ */
+export const NoLicenseRead: Story = {
+	args: { revoked: ['read:license'] },
 };
 
 /** An instance with no object storage attached: nothing can be moved to S3. */
