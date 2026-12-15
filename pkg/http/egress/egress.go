@@ -67,7 +67,7 @@ func (guard *Guard) ErrIfInvalid(ctx context.Context, rawURL string) error {
 		return nil
 	}
 
-	if _, err := guard.validateHost(ctx, host); err != nil {
+	if _, err := guard.errIfHostIsInvalid(ctx, host); err != nil {
 		if errors.Ast(err, errors.TypeInvalidInput) {
 			return err
 		}
@@ -89,7 +89,7 @@ func (guard *Guard) DialContext(ctx context.Context, network string, address str
 		return nil, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid target address %q", address)
 	}
 
-	addrs, err := guard.validateHost(ctx, host)
+	addrs, err := guard.errIfHostIsInvalid(ctx, host)
 	if err != nil {
 		return nil, err
 	}
@@ -106,7 +106,7 @@ func (guard *Guard) DialContext(ctx context.Context, network string, address str
 	return nil, lastErr
 }
 
-func (guard *Guard) validateHost(ctx context.Context, host string) ([]netip.Addr, error) {
+func (guard *Guard) errIfHostIsInvalid(ctx context.Context, host string) ([]netip.Addr, error) {
 	normalizedHost := normalizeHost(host)
 	if normalizedHost == "" {
 		return nil, errors.NewInvalidInputf(ErrCodeInvalid, "empty target host")
