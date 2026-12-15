@@ -39,10 +39,10 @@ func Condition(
 	switch storage.Traits().Split {
 	case qbtypes.MainOfSplit:
 		// the sub-query cannot know fallback keys, so those stay
-		if dropResourceFields && !resolved.FromFallback {
+		if dropResourceFields {
 			filtered := make([]*telemetrytypes.LogicalField, 0, len(fields))
 			for _, logical := range fields {
-				if logical.FieldContext != telemetrytypes.FieldContextResource {
+				if !servedByFingerprint(resolved, logical) {
 					filtered = append(filtered, logical)
 				}
 			}
@@ -122,4 +122,8 @@ func Conditions(
 		return nil, nil, err
 	}
 	return conds, append(resolved.Warnings, warnings...), nil
+}
+
+func servedByFingerprint(resolved qbtypes.Resolved, logical *telemetrytypes.LogicalField) bool {
+	return !resolved.FromFallback && logical.FieldContext == telemetrytypes.FieldContextResource
 }

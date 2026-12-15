@@ -1065,7 +1065,7 @@ func TestThresholdRuleAITracesLink(t *testing.T) {
 		rows := cmock.NewRows(cols, c.values)
 		telemetryStore.Mock().
 			ExpectQuery("SELECT any").
-			WithArgs(nil, nil, nil, nil, nil, nil, nil, nil, nil, nil).
+			WithArgs(nil, nil, nil, nil, nil, nil, nil, nil, nil).
 			WillReturnRows(rows)
 
 		querier := prepareQuerierForAITraces(t, telemetryStore, keysMap)
