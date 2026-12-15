@@ -5,6 +5,7 @@ import { Button } from '@signozhq/ui/button';
 import { Dialog } from '@signozhq/ui/dialog';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Tooltip } from '@signozhq/ui/tooltip';
+import { Typography } from '@signozhq/ui/typography';
 import type {
 	ApprovalEventDTO,
 	ApprovalEventDTODiff,
@@ -19,9 +20,14 @@ import {
 	WrapText,
 	X,
 } from '@signozhq/icons';
+import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 
 import { useAIAssistantStore } from '../../store/useAIAssistantStore';
 
+import {
+	extractConnectorApprovalPayload,
+	isConnectorWriteApproval,
+} from './utils';
 import styles from './ApprovalCard.module.scss';
 
 interface ApprovalCardProps {
@@ -78,19 +84,92 @@ export default function ApprovalCard({
 		);
 	}
 
+	const connectorWrite = isConnectorWriteApproval(approval);
+	const connectorPayload = connectorWrite
+		? extractConnectorApprovalPayload(approval.diff)
+		: null;
+	const connectorName = connectorPayload?.connector.displayName;
+	const connectorTool =
+		connectorPayload?.connector.toolName ?? approval.resourceType;
+	const resourceBadgeLabel = connectorName
+		? `${connectorName} · ${connectorTool}`
+		: `${approval.actionType} · ${approval.resourceType}`;
+	const hasStandardDiff =
+		!connectorWrite &&
+		Boolean(
+			approval.diff &&
+			(approval.diff.before !== undefined || approval.diff.after !== undefined),
+		);
+
 	return (
-		<div className={cx(styles.card, { [styles.inline]: !approval.diff })}>
+		<div
+			className={cx(styles.card, {
+				[styles.inline]: !approval.diff && !connectorWrite,
+			})}
+			data-testid="approval-card"
+		>
 			<div className={styles.header}>
-				<Shield size={16} className={styles.shieldIcon} />
-				<span className={styles.headerLabel}>Action requires approval</span>
-				<span className={styles.resourceBadge}>
-					{approval.actionType} · {approval.resourceType}
+				{connectorWrite && connectorPayload?.connector.connectorKey ? (
+					<ConnectorLogo
+						iconKey={connectorPayload.connector.connectorKey}
+						size={16}
+						testId="approval-connector-logo"
+					/>
+				) : (
+					<Shield size={16} className={styles.shieldIcon} />
+				)}
+				<span className={styles.headerLabel} data-testid="approval-header-label">
+					{connectorWrite
+						? 'External connector action requires approval'
+						: 'Action requires approval'}
+				</span>
+				<span
+					className={styles.resourceBadge}
+					data-testid="approval-resource-badge"
+				>
+					{resourceBadgeLabel}
 				</span>
 			</div>
 
-			<p className={styles.summary}>{approval.summary}</p>
+			<p className={styles.summary} data-testid="approval-summary">
+				{approval.summary}
+			</p>
 
-			{approval.diff && (
+			{connectorWrite && connectorPayload && (
+				<div
+					className={styles.diffSection}
+					data-testid="approval-connector-preview"
+				>
+					<div className={styles.diffHeader}>
+						<span className={styles.diffHeaderLabel}>Arguments (redacted)</span>
+					</div>
+					<div className={styles.connectorArgsJson}>
+						<Typography
+							as="code"
+							variant="code"
+							size="small"
+							weight="regular"
+							color="secondary"
+							textOverflow="visible"
+						>
+							{JSON.stringify(connectorPayload.arguments ?? {}, null, 2)}
+						</Typography>
+					</div>
+					<Typography
+						as="p"
+						variant="paragraph"
+						size="small"
+						weight="regular"
+						color="tertiary"
+						textOverflow="wrap"
+						testId="approval-connector-note"
+					>
+						Runs on the external system and cannot be undone from SigNoz.
+					</Typography>
+				</div>
+			)}
+
+			{hasStandardDiff && approval.diff && (
 				<div className={styles.diffSection}>
 					<div className={styles.diffHeader}>
 						<span className={styles.diffHeaderLabel}>Diff</span>
@@ -183,6 +262,7 @@ export default function ApprovalCard({
 					onClick={handleReject}
 					disabled={isStreaming}
 					prefix={<X />}
+					testId="approval-reject-button"
 				>
 					Reject
 				</Button>
@@ -194,6 +274,7 @@ export default function ApprovalCard({
 					onClick={handleApprove}
 					disabled={isStreaming}
 					prefix={<Check />}
+					testId="approval-approve-button"
 				>
 					Approve
 				</Button>

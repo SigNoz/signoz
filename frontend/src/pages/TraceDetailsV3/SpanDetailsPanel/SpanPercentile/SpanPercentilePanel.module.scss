@@ -5,10 +5,7 @@
 	position: relative;
 	border: 1px solid var(--l2-border);
 	border-radius: 4px;
-	filter: drop-shadow(2px 4px 16px rgba(0, 0, 0, 0.2));
-	backdrop-filter: blur(20px);
 	margin: 8px 0 0;
-	width: 100%;
 }
 
 .header {
@@ -62,10 +59,6 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 8px;
-}
-
-.tableHeaderText {
-	color: var(--l1-foreground);
 }
 
 .tableRows {

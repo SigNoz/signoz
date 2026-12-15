@@ -110,11 +110,15 @@ export function usePanelEditorQuerySync({
 	const queryRef = useRef(currentQuery);
 	queryRef.current = currentQuery;
 
-	// Re-commit on a query-type/datasource switch so the preview refetches. Skip
-	// mount: the initial query is synced into the draft by the staged-query effect below.
+	// Re-commit on a query-type/datasource/source switch so the preview refetches and
+	// what reads the draft (List columns) follows. Skip mount: the initial query is
+	// synced into the draft by the staged-query effect below.
 	const activeBuilderQueryData = getActiveBuilder(currentQuery).queryData;
 	const dataSources = useMemo(
-		() => (activeBuilderQueryData ?? []).map((q) => q.dataSource),
+		() =>
+			(activeBuilderQueryData ?? []).map(
+				(q) => `${q.dataSource}:${q.source ?? ''}`,
+			),
 		[activeBuilderQueryData],
 	);
 	const dataSourceSignature = dataSources.join(',');

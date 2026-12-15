@@ -11,8 +11,9 @@ const MARKER_IDLE_ALPHA = 0.55;
 /** Cap height as a share of the font size. */
 const CAP_HEIGHT_RATIO = 0.7;
 const MARKER_FONT_SIZE_PX = 9;
-/** Space between a badge's name and its diamond's edges. */
-const MARKER_BADGE_PADDING_PX = 2;
+const MARKER_BADGE_PADDING_X_PX = 5;
+const MARKER_BADGE_PADDING_Y_PX = 4;
+const MARKER_BADGE_RADIUS_PX = 3;
 const MARKER_BADGE_GAP_PX = 2;
 const MARKER_VALUE_FONT_SIZE_PX = 11;
 /** How far from a marker line the cursor still hovers it, in CSS pixels. */
@@ -81,21 +82,24 @@ export function layoutMarkerLabels(
 	return rows;
 }
 
-/** A square diamond centred on `(x, y)` with half-diagonal `radius`, filled then outlined. */
-function drawDiamond(
+/** A rounded rectangle centred on `(x, y)`, filled then outlined. */
+function drawBadge(
 	ctx: CanvasRenderingContext2D,
 	x: number,
 	y: number,
-	radius: number,
+	halfWidth: number,
+	halfHeight: number,
 	fill: string,
 	stroke: string,
 ): void {
 	ctx.beginPath();
-	ctx.moveTo(x, y - radius);
-	ctx.lineTo(x + radius, y);
-	ctx.lineTo(x, y + radius);
-	ctx.lineTo(x - radius, y);
-	ctx.closePath();
+	ctx.roundRect(
+		x - halfWidth,
+		y - halfHeight,
+		2 * halfWidth,
+		2 * halfHeight,
+		MARKER_BADGE_RADIUS_PX * uPlot.pxRatio,
+	);
 	ctx.fillStyle = fill;
 	ctx.fill();
 	ctx.strokeStyle = stroke;
@@ -103,7 +107,7 @@ function drawDiamond(
 }
 
 /**
- * Dashed lines across the plot with a diamond badge at each end naming the
+ * Dashed lines across the plot with a badge at each end naming the
  * percentile, one per group on the same spot; badges stack into rows so none overlap. The hovered marker is
  * emphasised and shows its value on the x axis. Returns each marker's hover targets.
  */
@@ -128,33 +132,34 @@ export function drawPercentileMarkers(
 	ctx.textAlign = 'center';
 	ctx.textBaseline = 'middle';
 
-	const badgeLabels = markers.map((group) => {
+	// Cap height stands in for the text's height.
+	const halfHeight =
+		(MARKER_FONT_SIZE_PX * pxRatio * CAP_HEIGHT_RATIO) / 2 +
+		MARKER_BADGE_PADDING_Y_PX * pxRatio;
+	const badges = markers.map((group) => {
 		const text = formatPercentileBadge(group);
-		return { text, width: ctx.measureText(text).width };
+		return {
+			text,
+			x: uPlotInstance.valToPos(group[0].axisValue, 'x', true),
+			halfWidth:
+				ctx.measureText(text).width / 2 + MARKER_BADGE_PADDING_X_PX * pxRatio,
+		};
 	});
-	// One square diamond for all, fitting the widest name's box: |dx| + |dy| ≤ radius at
-	// its corners. Cap height stands in for the text's height.
-	const radius =
-		(Math.max(...badgeLabels.map(({ width }) => width)) +
-			MARKER_FONT_SIZE_PX * pxRatio * CAP_HEIGHT_RATIO) /
-			2 +
-		MARKER_BADGE_PADDING_PX * pxRatio;
-	const badges = markers.map((group, index) => ({
-		text: badgeLabels[index].text,
-		x: uPlotInstance.valToPos(group[0].axisValue, 'x', true),
-	}));
 	const rows = layoutMarkerLabels(
-		badges.map(({ x }) => ({ x: x - radius, width: 2 * radius })),
+		badges.map(({ x, halfWidth }) => ({
+			x: x - halfWidth,
+			width: 2 * halfWidth,
+		})),
 		MARKER_BADGE_GAP_PX * pxRatio,
 	);
-	const rowStep = 2 * radius + MARKER_BADGE_GAP_PX * pxRatio;
+	const rowStep = 2 * halfHeight + MARKER_BADGE_GAP_PX * pxRatio;
 	const badgeCentres = (index: number): [number, number] => {
-		const offset = radius + rows[index] * rowStep;
+		const offset = halfHeight + rows[index] * rowStep;
 		return [bbox.top + offset, bottom - offset];
 	};
 
 	const drawMarker = (index: number): void => {
-		const { text, x } = badges[index];
+		const { text, x, halfWidth } = badges[index];
 		const isHovered = index === hovered;
 
 		ctx.globalAlpha = isHovered ? 1 : MARKER_IDLE_ALPHA;
@@ -169,7 +174,15 @@ export function drawPercentileMarkers(
 		ctx.globalAlpha = 1;
 		ctx.setLineDash([]);
 		badgeCentres(index).forEach((y) => {
-			drawDiamond(ctx, x, y, radius, isHovered ? color : background, color);
+			drawBadge(
+				ctx,
+				x,
+				y,
+				halfWidth,
+				halfHeight,
+				isHovered ? color : background,
+				color,
+			);
 			ctx.fillStyle = isHovered ? background : color;
 			ctx.fillText(text, x, y);
 		});
@@ -179,7 +192,7 @@ export function drawPercentileMarkers(
 		}
 		// The value sits on the x axis under the line, over the tick labels, in a pill
 		// whose notch points up at the line.
-		ctx.font = `500 ${MARKER_VALUE_FONT_SIZE_PX * pxRatio}px Inter, sans-serif`;
+		ctx.font = `600 ${MARKER_VALUE_FONT_SIZE_PX * pxRatio}px Inter, sans-serif`;
 		const value = formatPercentileValue(markers[index], formatBound);
 		const pillPaddingX = MARKER_PILL_PADDING_X_PX * pxRatio;
 		const pillPaddingY = MARKER_PILL_PADDING_Y_PX * pxRatio;
@@ -200,7 +213,8 @@ export function drawPercentileMarkers(
 			width + 2 * pillPaddingX,
 			height + 2 * pillPaddingY,
 		);
-		ctx.fillStyle = isDarkMode ? Color.BG_SLATE_400 : Color.BG_INK_400;
+		// The hovered badge's colours, so the value reads as part of the same marker.
+		ctx.fillStyle = color;
 		ctx.beginPath();
 		ctx.roundRect(left, top, width, height, MARKER_PILL_RADIUS_PX * pxRatio);
 		ctx.moveTo(notchX - pointer, top);
@@ -208,7 +222,7 @@ export function drawPercentileMarkers(
 		ctx.lineTo(notchX + pointer, top);
 		ctx.closePath();
 		ctx.fill();
-		ctx.fillStyle = Color.BG_VANILLA_100;
+		ctx.fillStyle = background;
 		ctx.fillText(value, left + width / 2, top + height / 2);
 	};
 
@@ -219,16 +233,16 @@ export function drawPercentileMarkers(
 	}
 	ctx.restore();
 
-	return badges.map(({ x }, index) => {
+	return badges.map(({ x, halfWidth }, index) => {
 		const toPlot = (value: number, origin: number): number =>
 			(value - origin) / pxRatio;
 		return {
 			x: toPlot(x, bbox.left),
 			badges: badgeCentres(index).map((y) => ({
-				left: toPlot(x - radius, bbox.left),
-				right: toPlot(x + radius, bbox.left),
-				top: toPlot(y - radius, bbox.top),
-				bottom: toPlot(y + radius, bbox.top),
+				left: toPlot(x - halfWidth, bbox.left),
+				right: toPlot(x + halfWidth, bbox.left),
+				top: toPlot(y - halfHeight, bbox.top),
+				bottom: toPlot(y + halfHeight, bbox.top),
 			})),
 		};
 	});

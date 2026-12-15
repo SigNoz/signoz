@@ -80,6 +80,7 @@ function groupBlocks(blocks: MessageBlock[]): RenderGroup[] {
 							result: block.result,
 							done: true,
 							displayText: block.displayText,
+							iconKey: block.iconKey,
 						},
 					};
 		const last = groups[groups.length - 1];
@@ -142,6 +143,7 @@ export default function MessageBubble({
 		isUser ? styles.user : styles.assistant,
 		{
 			[styles.compact]: isCompact,
+			[styles.noActions]: isError && !showRetry,
 		},
 	);
 	const bodyClass = cx(styles.body, {
