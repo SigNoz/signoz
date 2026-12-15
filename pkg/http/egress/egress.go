@@ -5,7 +5,6 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
-	"slices"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -14,18 +13,6 @@ import (
 var (
 	ErrCodeInvalid = errors.MustNewCode("egress_invalid")
 	ErrCodeDenied  = errors.MustNewCode("egress_denied")
-
-	// Cloud metadata endpoints (IMDS, ECS task role, EKS Pod Identity, Alibaba).
-	// Never bypassed by a hostname allowlist entry or a broad CIDR; only an
-	// exact /32 or /128 entry in AllowList (or removal from DenyList) admits them.
-	cloudMetadataAddrs = []netip.Addr{
-		netip.MustParseAddr("169.254.169.254"),
-		netip.MustParseAddr("169.254.170.2"),
-		netip.MustParseAddr("169.254.170.23"),
-		netip.MustParseAddr("100.100.100.200"),
-		netip.MustParseAddr("fd00:ec2::254"),
-		netip.MustParseAddr("fd00:ec2::23"),
-	}
 )
 
 type Guard struct {
@@ -162,15 +149,5 @@ func (guard *Guard) resolveAddrs(ctx context.Context, normalizedHost string) ([]
 
 func (guard *Guard) isAddrAllowed(rawAddr netip.Addr, hostAllowed bool) bool {
 	addr := canonicalAddr(rawAddr)
-	if !guard.deny.matchesAddr(addr) {
-		return true
-	}
-	if isCloudMetadataAddr(addr) {
-		return guard.allow.matchesExactAddr(addr)
-	}
-	return hostAllowed || guard.allow.matchesAddr(addr)
-}
-
-func isCloudMetadataAddr(addr netip.Addr) bool {
-	return slices.Contains(cloudMetadataAddrs, addr)
+	return hostAllowed || guard.allow.matchesAddr(addr) || !guard.deny.matchesAddr(addr)
 }

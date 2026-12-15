@@ -145,7 +145,7 @@ func TestGuardDialContext_DefaultDenyList(t *testing.T) {
 	}
 }
 
-func TestGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
+func TestGuardDialContext_AllowList(t *testing.T) {
 	listener, err := net.Listen("tcp", "127.0.0.1:0")
 	require.NoError(t, err)
 	defer func() { _ = listener.Close() }()
@@ -197,25 +197,6 @@ func TestGuardDialContext_AllowListAndMetadataHardening(t *testing.T) {
 			target:      net.JoinHostPort("internal-hook.corp", port),
 			resolved:    []string{"127.0.0.1"},
 			wantAllowed: true,
-		},
-		{
-			name: "AllowListHost_DoesNotBypassCloudMetadata",
-			config: Config{
-				DenyList:  NewDefaultConfig().DenyList,
-				AllowList: []string{"tricky.corp"},
-			},
-			target:      "tricky.corp:80",
-			resolved:    []string{"169.254.169.254"},
-			wantAllowed: false,
-		},
-		{
-			name: "AllowListBroadCIDR_DoesNotBypassCloudMetadata",
-			config: Config{
-				DenyList:  NewDefaultConfig().DenyList,
-				AllowList: []string{"169.254.0.0/16"},
-			},
-			target:      "169.254.169.254:80",
-			wantAllowed: false,
 		},
 		{
 			name: "DenyListCustomHost_BlockedEvenWhenPublic",
@@ -371,17 +352,6 @@ func TestGuardErrIfInvalid(t *testing.T) {
 			rawURL:   "https://jira.corp.local/rest/api/3/issue",
 			resolved: []string{"10.20.30.40"},
 			wantErr:  false,
-		},
-		{
-			name: "AllowListHost_DoesNotBypassCloudMetadata",
-			config: Config{
-				DenyList:  NewDefaultConfig().DenyList,
-				AllowList: []string{"meta.corp.local"},
-			},
-			rawURL:   "http://meta.corp.local/latest/meta-data/",
-			resolved: []string{"169.254.169.254"},
-			wantErr:  true,
-			wantCode: ErrCodeDenied,
 		},
 		{
 			name:      "DNSLookupFailure_RejectedAsInvalidInput",

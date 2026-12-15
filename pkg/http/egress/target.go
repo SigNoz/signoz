@@ -69,15 +69,6 @@ func (list targetList) matchesAddr(addr netip.Addr) bool {
 	return false
 }
 
-func (list targetList) matchesExactAddr(addr netip.Addr) bool {
-	for _, prefix := range list.prefixes {
-		if prefix.IsSingleIP() && prefix.Addr() == addr {
-			return true
-		}
-	}
-	return false
-}
-
 func parsePrefixOrIP(entry string) (netip.Prefix, bool, error) {
 	if strings.Contains(entry, "/") && !strings.Contains(entry, "://") {
 		prefix, err := netip.ParsePrefix(entry)
