@@ -2,27 +2,20 @@ import { useCallback, useMemo } from 'react';
 import { Input } from '@signozhq/ui/input';
 import classNames from 'classnames';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import { buildRuleUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
-import { useAuthZDisabled } from 'lib/authz/hooks/useAuthZDisabled/useAuthZDisabled';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { useAlertRuleOptional } from 'providers/Alert';
 import { Labels } from 'types/api/alerts/def';
 
 import { useCreateAlertState } from '../context';
 import LabelsInput from './LabelsInput';
+import { useAlertHeaderLock } from './useAlertHeaderLock';
 
 import './styles.scss';
 
 function CreateAlertHeader(): JSX.Element {
 	const { alertState, setAlertState, isEditMode, ruleId } =
 		useCreateAlertState();
-	// Renaming or relabelling a saved rule is an update; a new rule is gated on
-	// its Save.
-	const updateChecks = useMemo(
-		() => (isEditMode && ruleId ? [buildRuleUpdatePermission(ruleId)] : []),
-		[isEditMode, ruleId],
-	);
-	const updateLock = useAuthZDisabled(updateChecks);
+	const updateLock = useAlertHeaderLock(isEditMode, ruleId);
 	const alertRuleContext = useAlertRuleOptional();
 
 	const { currentQuery } = useQueryBuilder();
