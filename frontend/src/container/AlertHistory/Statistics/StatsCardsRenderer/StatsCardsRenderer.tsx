@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
 import { useGetAlertRuleDetailsStats } from 'pages/AlertDetails/hooks';
 import DataStateRenderer from 'periscope/components/DataStateRenderer/DataStateRenderer';
 import { StatsTimeSeriesItem } from 'types/api/alerts/def';
@@ -40,6 +41,7 @@ function StatsCardsRenderer({
 }: StatsCardsRendererProps): JSX.Element {
 	const { isLoading, isRefetching, isError, data, isValidRuleId, ruleId } =
 		useGetAlertRuleDetailsStats();
+	const isResolutionWordingEnabled = useIsNotificationTemplateEnabled();
 
 	const adaptedData = useMemo((): AdaptedStatsData | null => {
 		if (!data?.data) {
@@ -119,7 +121,11 @@ function StatsCardsRenderer({
 							<StatsCard
 								title="Avg. Resolution Time"
 								isEmpty
-								emptyMessage="No Resolutions."
+								emptyMessage={
+									isResolutionWordingEnabled && totalCurrentTriggers > 0
+										? 'Never fully resolved.'
+										: 'No Resolutions.'
+								}
 							/>
 						)}
 					</>
