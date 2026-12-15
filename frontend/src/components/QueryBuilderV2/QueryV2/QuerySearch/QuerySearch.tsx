@@ -69,6 +69,7 @@ import {
 	SUGGESTION_FETCH_DEBOUNCE_MS,
 	SUGGESTIONS_SECTION,
 } from './constants';
+import { patternChipExtension } from './PatternChip/patternChip';
 import { ScopeChip } from './ScopeChip/ScopeChip';
 import {
 	combineInitialAndUserExpression,
@@ -1510,6 +1511,7 @@ function QuerySearch({
 			}),
 			javascript({ jsx: false, typescript: false }),
 			EditorView.lineWrapping,
+			patternChipExtension,
 			stopEventsExtension,
 			Prec.highest(
 				keymap.of([
