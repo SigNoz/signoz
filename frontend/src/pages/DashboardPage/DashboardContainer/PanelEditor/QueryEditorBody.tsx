@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import { KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import { toast } from '@signozhq/ui/toast';
 import { ConfigProvider } from 'antd';
 import {
@@ -177,7 +176,7 @@ function QueryEditorBody({
 		isNew,
 		isDirty,
 		draft,
-		view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
+		hasPreview: true,
 		previewRequest: data.requestPayload,
 	});
 

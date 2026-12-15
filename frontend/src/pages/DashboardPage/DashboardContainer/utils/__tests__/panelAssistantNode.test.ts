@@ -71,7 +71,7 @@ describe('toPanelNode', () => {
 			toPanelNode({
 				panelId: 'p-latency',
 				spec: LATENCY_PANEL,
-				view: { key: KnownDataViewKeyDTO.panel_chart, withQuery: false },
+				view: { key: KnownDataViewKeyDTO.panel_chart, sendQuery: false },
 			}),
 		).toStrictEqual({
 			target: PANEL_TARGET,
@@ -96,7 +96,7 @@ describe('toPanelNode', () => {
 			toPanelNode({
 				panelId: 'p-latency',
 				spec: LATENCY_PANEL,
-				view: { key: KnownDataViewKeyDTO.panel_chart, withQuery: true, time },
+				view: { key: KnownDataViewKeyDTO.panel_chart, sendQuery: true, time },
 			}).state?.dataViews,
 		).toStrictEqual([
 			{ key: 'panel_chart', ...CHART_VIEW, time, query: RAN_QUERY },
@@ -108,7 +108,7 @@ describe('toPanelNode', () => {
 			toPanelNode({
 				panelId: 'p-latency',
 				spec: LATENCY_PANEL,
-				view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
+				view: { key: KnownDataViewKeyDTO.panel_preview, sendQuery: true },
 				editor: { mode: EditorModeDTO.edit, dirty: true },
 			}),
 		).toStrictEqual({
