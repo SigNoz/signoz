@@ -11,6 +11,7 @@
 	--md-syntax-link: var(--text-robin-400);
 	--md-syntax-variable: var(--text-amber-400);
 
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	height: 100%;
@@ -36,6 +37,19 @@
 	flex-shrink: 0;
 	padding: 8px 12px;
 	border-bottom: 1px solid var(--l1-border);
+
+	&.isFloating {
+		position: absolute;
+		right: var(--spacing-6);
+		bottom: var(--spacing-6);
+		z-index: 1;
+		flex-wrap: wrap;
+		max-width: calc(100% - 2 * var(--spacing-6));
+		padding: var(--spacing-2) var(--spacing-4);
+		border: 1px solid var(--l1-border);
+		border-radius: 4px;
+		background: var(--l2-background);
+	}
 }
 
 .formatChip {
@@ -107,6 +121,11 @@
 	flex: 1;
 	min-height: 0;
 	overflow: hidden;
+}
+
+// Keeps the last lines scrollable out from under the toolbar.
+.isFloating .editorArea {
+	padding-bottom: var(--spacing-24);
 }
 
 .codeMirror {

@@ -2,7 +2,6 @@ import { Controller } from 'react-hook-form';
 import { X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
-import MarkdownEditor from 'components/MarkdownEditor/MarkdownEditor';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 
 import {
@@ -11,6 +10,7 @@ import {
 } from '../../constants';
 import type { NotificationTemplate } from '../../types';
 
+import NotificationTemplateEditor from '../NotificationTemplateEditor/NotificationTemplateEditor';
 import TemplateFormField from './TemplateFormField';
 import { useTemplateForm } from './useTemplateForm';
 
@@ -65,7 +65,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					<Input
 						id="template-title"
 						testId="template-title"
-						placeholder="[{{ .Status | toUpper }}] {{ .Labels.alertname }}"
+						placeholder="[{{ $alert.status | toUpper }}] $rule.name"
 						{...register('title')}
 					/>
 				</TemplateFormField>
@@ -80,14 +80,12 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 						control={control}
 						name="body"
 						render={({ field }): JSX.Element => (
-							<div className={styles.editor}>
-								<MarkdownEditor
-									value={field.value}
-									onChange={field.onChange}
-									placeholder="*{{ .Labels.alertname }}* is {{ .Status }}"
-									testId="template-body"
-								/>
-							</div>
+							<NotificationTemplateEditor
+								value={field.value}
+								onChange={field.onChange}
+								placeholder="**$rule.name** is $alert.status"
+								testId="template-body"
+							/>
 						)}
 					/>
 				</TemplateFormField>
