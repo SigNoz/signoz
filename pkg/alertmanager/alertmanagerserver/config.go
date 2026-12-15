@@ -4,9 +4,11 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/prometheus/alertmanager/config"
 	"github.com/prometheus/common/model"
+
+	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify"
+	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 )
 
 type Config struct {
@@ -35,6 +37,9 @@ type Config struct {
 	// The upstream default templates (default.tmpl, email.tmpl) are always loaded
 	// from the embedded alertmanager assets, so only SigNoz's own templates are listed here.
 	Templates []string `mapstructure:"templates"`
+
+	// Egress controls outbound host/IP restrictions for notification delivery.
+	Egress alertmanagernotify.EgressConfig `mapstructure:"egress" yaml:"egress"`
 }
 
 type AlertsConfig struct {
@@ -109,5 +114,10 @@ func NewConfig() Config {
 			Retention:           2 * alertmanagertypes.NoRenotifyInterval,
 		},
 		Templates: []string{"/root/templates/alertmanager/*.gotmpl"},
+		Egress:    alertmanagernotify.NewDefaultEgressConfig(),
 	}
+}
+
+func (cfg Config) Validate() error {
+	return cfg.Egress.Validate()
 }

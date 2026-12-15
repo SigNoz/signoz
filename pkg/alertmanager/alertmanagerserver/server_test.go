@@ -46,8 +46,10 @@ func TestServerSetConfigAndStop(t *testing.T) {
 }
 
 func TestServerTestReceiverTypeWebhook(t *testing.T) {
+	srvCfg := NewConfig()
+	srvCfg.Egress.AllowList = []string{"127.0.0.1", "::1"}
 	notificationManager := nfmanagertest.NewMock()
-	server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), NewConfig(), "1", alertmanagertypestest.NewStateStore(), notificationManager, newTestMaintenanceStore())
+	server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), srvCfg, "1", alertmanagertypestest.NewStateStore(), notificationManager, newTestMaintenanceStore())
 	require.NoError(t, err)
 
 	amConfig, err := alertmanagertypes.NewDefaultConfig(alertmanagertypes.GlobalConfig{}, alertmanagertypes.RouteConfig{GroupInterval: 1 * time.Minute, RepeatInterval: 1 * time.Minute, GroupWait: 1 * time.Minute}, "1")
@@ -88,6 +90,44 @@ func TestServerTestReceiverTypeWebhook(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Contains(t, requestBody.String(), "test-receiver")
 	assert.Contains(t, requestBody.String(), "firing")
+}
+
+func TestServerTestReceiver_DefaultEgressBlocksLoopback(t *testing.T) {
+	notificationManager := nfmanagertest.NewMock()
+	server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), NewConfig(), "1", alertmanagertypestest.NewStateStore(), notificationManager, newTestMaintenanceStore())
+	require.NoError(t, err)
+
+	amConfig, err := alertmanagertypes.NewDefaultConfig(alertmanagertypes.GlobalConfig{}, alertmanagertypes.RouteConfig{GroupInterval: 1 * time.Minute, RepeatInterval: 1 * time.Minute, GroupWait: 1 * time.Minute}, "1")
+	require.NoError(t, err)
+
+	webhookListener, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	received := false
+	webhookServer := &http.Server{
+		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			received = true
+			w.WriteHeader(http.StatusOK)
+		}),
+	}
+	go func() { _ = webhookServer.Serve(webhookListener) }()
+	defer func() { _ = webhookServer.Close() }()
+
+	require.NoError(t, server.SetConfig(context.Background(), amConfig))
+	defer func() { require.NoError(t, server.Stop(context.Background())) }()
+
+	err = server.TestReceiver(context.Background(), &alertmanagertypes.Receiver{Receiver: &config.Receiver{
+		Name: "blocked-receiver",
+		WebhookConfigs: []*config.WebhookConfig{
+			{
+				HTTPConfig: &commoncfg.HTTPClientConfig{},
+				URL:        config.SecretTemplateURL("http://" + webhookListener.Addr().String() + "/webhook"),
+			},
+		},
+	}})
+
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "denied by egress policy")
+	assert.False(t, received)
 }
 
 func TestServerPutAlerts(t *testing.T) {
@@ -142,6 +182,7 @@ func TestServerTestAlert(t *testing.T) {
 	stateStore := alertmanagertypestest.NewStateStore()
 	srvCfg := NewConfig()
 	srvCfg.Route.GroupInterval = 1 * time.Second
+	srvCfg.Egress.AllowList = []string{"127.0.0.1", "::1"}
 	notificationManager := nfmanagertest.NewMock()
 	server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), srvCfg, "1", stateStore, notificationManager, newTestMaintenanceStore())
 	require.NoError(t, err)
@@ -247,6 +288,7 @@ func TestServerTestAlertContinuesOnFailure(t *testing.T) {
 	stateStore := alertmanagertypestest.NewStateStore()
 	srvCfg := NewConfig()
 	srvCfg.Route.GroupInterval = 1 * time.Second
+	srvCfg.Egress.AllowList = []string{"127.0.0.1", "::1"}
 	notificationManager := nfmanagertest.NewMock()
 	server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), srvCfg, "1", stateStore, notificationManager, newTestMaintenanceStore())
 	require.NoError(t, err)

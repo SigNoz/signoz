@@ -21,6 +21,7 @@ import (
 	"github.com/prometheus/alertmanager/template"
 	"github.com/prometheus/alertmanager/timeinterval"
 	"github.com/prometheus/client_golang/prometheus"
+	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify"
@@ -70,6 +71,7 @@ type Server struct {
 	wg                  sync.WaitGroup
 	stopc               chan struct{}
 	notificationManager nfmanager.NotificationManager
+	httpOpts            []commoncfg.HTTPClientOption
 }
 
 func New(
@@ -82,6 +84,11 @@ func New(
 	nfManager nfmanager.NotificationManager,
 	maintenanceStore alertmanagertypes.MaintenanceStore,
 ) (*Server, error) {
+	egressGuard, err := alertmanagernotify.NewEgressGuard(srvConfig.Egress)
+	if err != nil {
+		return nil, err
+	}
+
 	server := &Server{
 		logger:              logger.With(slog.String("pkg", "go.signoz.io/pkg/alertmanager/alertmanagerserver")),
 		registry:            registry,
@@ -90,6 +97,7 @@ func New(
 		stateStore:          stateStore,
 		stopc:               make(chan struct{}),
 		notificationManager: nfManager,
+		httpOpts:            []commoncfg.HTTPClientOption{egressGuard.HTTPClientOption()},
 	}
 	signozRegisterer := prometheus.WrapRegistererWithPrefix("signoz_", registry)
 	signozRegisterer = prometheus.WrapRegistererWith(prometheus.Labels{"org_id": server.orgID}, signozRegisterer)
@@ -282,7 +290,7 @@ func (server *Server) SetConfig(ctx context.Context, alertmanagerConfig *alertma
 		if err != nil {
 			return err
 		}
-		integrations, err := alertmanagernotify.NewReceiverIntegrations(extendedRcv, server.tmpl, server.logger, server.templater)
+		integrations, err := server.buildReceiverIntegrations(extendedRcv, server.tmpl, server.logger, server.templater)
 		if err != nil {
 			return err
 		}
@@ -359,7 +367,7 @@ func (server *Server) SetConfig(ctx context.Context, alertmanagerConfig *alertma
 
 func (server *Server) TestReceiver(ctx context.Context, receiver *alertmanagertypes.Receiver) error {
 	testAlert := alertmanagertypes.NewTestAlert(receiver, time.Now(), time.Now())
-	return alertmanagertypes.TestReceiver(ctx, receiver, alertmanagernotify.NewReceiverIntegrations, server.alertmanagerConfig, server.tmpl, server.logger, server.templater, testAlert.Labels, testAlert)
+	return alertmanagertypes.TestReceiver(ctx, receiver, server.buildReceiverIntegrations, server.alertmanagerConfig, server.tmpl, server.logger, server.templater, testAlert.Labels, testAlert)
 }
 
 func (server *Server) TestAlert(ctx context.Context, receiversMap map[*alertmanagertypes.PostableAlert][]string, config *alertmanagertypes.NotificationConfig) error {
@@ -438,7 +446,7 @@ func (server *Server) TestAlert(ctx context.Context, receiversMap map[*alertmana
 				err = alertmanagertypes.TestReceiver(
 					gCtx,
 					receiver,
-					alertmanagernotify.NewReceiverIntegrations,
+					server.buildReceiverIntegrations,
 					server.alertmanagerConfig,
 					server.tmpl,
 					server.logger,
@@ -491,4 +499,8 @@ func (server *Server) Stop(ctx context.Context) error {
 	server.wg.Wait()
 
 	return nil
+}
+
+func (server *Server) buildReceiverIntegrations(nc *alertmanagertypes.Receiver, tmpl *template.Template, logger *slog.Logger, templater alertmanagertypes.Templater) ([]notify.Integration, error) {
+	return alertmanagernotify.NewReceiverIntegrations(nc, tmpl, logger, templater, server.httpOpts...)
 }
