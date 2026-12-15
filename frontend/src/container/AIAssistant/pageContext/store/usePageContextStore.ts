@@ -43,15 +43,18 @@ export function clearAssistantRoot(id: string): void {
 	});
 }
 
-/** The root Send carries: the focused owner's, else the latest. */
+/** The root the page pill shows, picked as Send picks it: the focused owner's, else the last to register. */
 export function selectAssistantRoot({
+	getters,
 	roots,
 	focusedId,
 }: AssistantContextState): ContextTargetRefDTO | null {
-	const owners = [...roots].filter(([, root]) => isValidKey(root.kind));
-	return (
-		(owners.find(([id]) => id === focusedId) ?? owners.at(-1))?.[1] ?? null
-	);
+	const owners = [...getters.keys()].filter((id) => {
+		const root = roots.get(id);
+		return root && isValidKey(root.kind);
+	});
+	const owner = owners.find((id) => id === focusedId) ?? owners.at(-1);
+	return owner === undefined ? null : (roots.get(owner) ?? null);
 }
 
 /** Returns the cleanup; it removes only this getter, never a later one under the same id. */
