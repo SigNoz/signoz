@@ -1,5 +1,11 @@
 import { rest, server } from 'mocks-server/server';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import InviteMembers from '../InviteMembers';
 import { InviteMembersProps } from '../types';
@@ -240,7 +246,7 @@ describe('InviteMembers - Submission', () => {
 
 	describe('partial success', () => {
 		it('removes invited rows and resends only the failed ones on retry', async () => {
-			const user = userEvent.setup();
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
 			const apiCalls: string[] = [];
 
 			server.use(
