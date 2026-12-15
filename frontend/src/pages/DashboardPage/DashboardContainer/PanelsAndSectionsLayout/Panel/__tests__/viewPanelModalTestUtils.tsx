@@ -3,11 +3,11 @@ import {
 	KnownAssistantSurfaceDTO,
 	type PageContextDTO,
 } from '@signozhq/noz-client';
-import {
-	type DashboardtypesPanelDTO,
-	DashboardtypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import type { UseDashboardFetchRequiredResult } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
+
+import { dashboardFetch } from './dashboardFetchFixture';
 
 // The preview reuses the edit page's PreviewPane (chart + header + heavy render
 // path); stub it (capturing props) so this suite asserts the modal shell + what it
@@ -116,9 +116,8 @@ export function MockViewPanelModalHeader(): ReactElement {
 }
 
 export const dashboardFetchRequiredModuleMock = {
-	useDashboardFetchRequired: (): unknown => ({
-		dashboard: { source: DashboardtypesSourceDTO.user },
-	}),
+	useDashboardFetchRequired: (): UseDashboardFetchRequiredResult =>
+		dashboardFetch(),
 };
 
 export const timeWindowModuleMock = {

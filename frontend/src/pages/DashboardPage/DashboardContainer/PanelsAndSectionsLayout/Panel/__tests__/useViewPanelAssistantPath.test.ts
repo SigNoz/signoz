@@ -23,18 +23,13 @@ import {
 } from 'store/globalTime';
 import { defaultGlobalTimeStore } from 'store/globalTime/globalTimeStore';
 import { renderHook } from 'tests/test-utils';
+import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 
 import { useViewPanelAssistantPath } from '../ViewPanelModal/useViewPanelAssistantPath';
-
-let mockDashboardSource = DashboardtypesSourceDTO.user;
+import { dashboardFetch } from './dashboardFetchFixture';
 
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
-	() => ({
-		useDashboardFetchRequired: (): unknown => ({
-			dashboard: { source: mockDashboardSource },
-		}),
-	}),
 );
 
 const SAVED_QUERY: MetricQuerySpec = {
@@ -112,11 +107,11 @@ describe('useViewPanelAssistantPath', () => {
 
 	beforeEach(() => {
 		defaultGlobalTimeStore.setState({ selectedTime: '1h' });
+		jest.mocked(useDashboardFetchRequired).mockReturnValue(dashboardFetch());
 	});
 
 	afterEach(() => {
 		defaultGlobalTimeStore.setState(initialTimeState, true);
-		mockDashboardSource = DashboardtypesSourceDTO.user;
 	});
 
 	it("sends neither query nor window while the modal shows the saved panel over the page's window", () => {
@@ -144,7 +139,9 @@ describe('useViewPanelAssistantPath', () => {
 	});
 
 	it("sends a system dashboard's saved query, which the model can't fetch", () => {
-		mockDashboardSource = DashboardtypesSourceDTO.system;
+		jest
+			.mocked(useDashboardFetchRequired)
+			.mockReturnValue(dashboardFetch(DashboardtypesSourceDTO.system));
 		setPageToModalWindow();
 
 		renderView(SAVED_PANEL, 'custom');
