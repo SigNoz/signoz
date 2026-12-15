@@ -26,6 +26,7 @@ const ROUTES = {
 	CHANNELS_NEW: '/alerts/channels/new',
 	CHANNELS_EDIT: '/alerts/channels/edit/:channelId',
 	NOTIFICATION_TEMPLATES_NEW: '/alerts/notification-templates/new',
+	NOTIFICATION_TEMPLATES_EDIT: '/alerts/notification-templates/edit/:templateId',
 	ALL_ERROR: '/exceptions',
 	ERROR_DETAIL: '/error-detail',
 	VERSION: '/status',

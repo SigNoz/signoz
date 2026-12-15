@@ -1,8 +1,10 @@
 import type {
 	CreateNotificationTemplate201,
+	GetNotificationTemplate200,
 	ListNotificationTemplates200,
 	NotificationTemplate,
 	PostableNotificationTemplate,
+	UpdateNotificationTemplate200,
 } from './types';
 
 export const NOTIFICATION_TEMPLATE_SEEDS: NotificationTemplate[] = [
@@ -105,4 +107,41 @@ export const createMockNotificationTemplate = (
 		};
 		templates = [created, ...templates];
 		return { status: 'success', data: created };
+	});
+
+const findTemplate = (id: string): NotificationTemplate => {
+	const found = templates.find((template) => template.id === id);
+	if (!found) {
+		throw new Error(`Notification template ${id} not found`);
+	}
+	return found;
+};
+
+export const getMockNotificationTemplate = (
+	id: string,
+): Promise<GetNotificationTemplate200> =>
+	answer(() => ({ status: 'success', data: findTemplate(id) }));
+
+export const updateMockNotificationTemplate = (
+	id: string,
+	postable: PostableNotificationTemplate,
+	author: string,
+): Promise<UpdateNotificationTemplate200> =>
+	answer(() => {
+		const updated: NotificationTemplate = {
+			...findTemplate(id),
+			...postable,
+			updatedBy: author,
+			updatedAt: new Date().toISOString(),
+		};
+		templates = templates.map((template) =>
+			template.id === id ? updated : template,
+		);
+		return { status: 'success', data: updated };
+	});
+
+export const deleteMockNotificationTemplate = (id: string): Promise<void> =>
+	answer(() => {
+		findTemplate(id);
+		templates = templates.filter((template) => template.id !== id);
 	});

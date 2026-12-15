@@ -19,6 +19,7 @@ import ChannelsNew from 'pages/ChannelsNew';
 
 import NotificationChannels from './NotificationChannels/NotificationChannels';
 import NotificationTemplates from './NotificationTemplates/NotificationTemplates';
+import NotificationTemplatesEdit from './NotificationTemplates/NotificationTemplatesEdit';
 import NotificationTemplatesNew from './NotificationTemplates/NotificationTemplatesNew';
 
 import { AlertListSubTabs, AlertListTabs } from './types';
@@ -68,10 +69,15 @@ function AllAlertList(): JSX.Element {
 	const isChannelsNew = location.pathname === ROUTES.CHANNELS_NEW;
 	const isChannelsEdit = location.pathname.startsWith('/alerts/channels/edit/');
 	const isChannelDetails = isChannelsNew || isChannelsEdit;
-	// With the flag off the create route falls back to the channels list.
-	const isTemplatesRoute =
+	// With the flag off the template routes fall back to the channels list.
+	const isTemplatesNewRoute =
 		location.pathname === ROUTES.NOTIFICATION_TEMPLATES_NEW;
-	const isTemplatesNew = isTemplatesRoute && isTemplatesEnabled;
+	const isTemplatesEditRoute = location.pathname.startsWith(
+		'/alerts/notification-templates/edit/',
+	);
+	const isTemplatesRoute = isTemplatesNewRoute || isTemplatesEditRoute;
+	const isTemplatesNew = isTemplatesNewRoute && isTemplatesEnabled;
+	const isTemplatesEdit = isTemplatesEditRoute && isTemplatesEnabled;
 	const isDetailsView = isRuleDetails || isChannelDetails || isTemplatesRoute;
 
 	const sidebarItems = useMemo(
@@ -101,7 +107,7 @@ function AllAlertList(): JSX.Element {
 	}, [isRuleDetails, isChannelDetails, isTemplatesRoute, tab]);
 
 	const getActiveSubTab = useCallback((): AlertListSubTabs => {
-		if (isTemplatesNew) {
+		if (isTemplatesNew || isTemplatesEdit) {
 			return AlertListSubTabs.NOTIFICATION_TEMPLATES;
 		}
 		if (isChannelDetails || isTemplatesRoute) {
@@ -132,6 +138,7 @@ function AllAlertList(): JSX.Element {
 		return AlertListSubTabs.CHANNELS;
 	}, [
 		isTemplatesNew,
+		isTemplatesEdit,
 		isChannelDetails,
 		isTemplatesRoute,
 		tab,
@@ -212,11 +219,9 @@ function AllAlertList(): JSX.Element {
 					)}
 					{activeSubTab === AlertListSubTabs.NOTIFICATION_TEMPLATES && (
 						<div className="alert-rules-container">
-							{isTemplatesNew ? (
-								<NotificationTemplatesNew />
-							) : (
-								<NotificationTemplates />
-							)}
+							{isTemplatesNew && <NotificationTemplatesNew />}
+							{isTemplatesEdit && <NotificationTemplatesEdit />}
+							{!isTemplatesNew && !isTemplatesEdit && <NotificationTemplates />}
 						</div>
 					)}
 					{activeSubTab === AlertListSubTabs.ROUTING_POLICIES && (
@@ -237,6 +242,7 @@ function AllAlertList(): JSX.Element {
 			sidebarItems,
 			handleSubTabChange,
 			isTemplatesNew,
+			isTemplatesEdit,
 			isChannelsNew,
 			isChannelsEdit,
 			isChannelDetails,

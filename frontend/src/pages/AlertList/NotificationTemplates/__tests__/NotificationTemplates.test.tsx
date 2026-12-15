@@ -69,4 +69,35 @@ describe('NotificationTemplates', () => {
 
 		expect(getCurrentLocation().pathname).toBe(ROUTES.NOTIFICATION_TEMPLATES_NEW);
 	});
+
+	it('opens the template when its row is clicked', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<NotificationTemplates />);
+
+		await user.click(await screen.findByTestId(`template-row-${K8S.id}-name`));
+
+		expect(getCurrentLocation().pathname).toBe(
+			`/alerts/notification-templates/edit/${K8S.id}`,
+		);
+	});
+
+	it('deletes a template from its actions menu after confirming', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<NotificationTemplates />);
+
+		await user.click(await screen.findByTestId(`template-actions-${K8S.id}`));
+		const remove = await screen.findByTestId(`template-actions-${K8S.id}-delete`);
+		await waitFor(() =>
+			expect(remove).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(remove);
+		await user.click(await screen.findByRole('button', { name: 'Delete' }));
+
+		await waitFor(() =>
+			expect(
+				screen.queryByTestId(`template-row-${K8S.id}-name`),
+			).not.toBeInTheDocument(),
+		);
+		expect(screen.getByTestId('templates-count')).toHaveTextContent('2');
+	});
 });

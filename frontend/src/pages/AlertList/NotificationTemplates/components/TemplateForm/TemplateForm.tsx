@@ -5,7 +5,11 @@ import { Input } from '@signozhq/ui/input';
 import MarkdownEditor from 'components/MarkdownEditor/MarkdownEditor';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 
-import { TEMPLATE_CREATE_CHECKS } from '../../constants';
+import {
+	TEMPLATE_CREATE_CHECKS,
+	TEMPLATE_UPDATE_CHECKS,
+} from '../../constants';
+import type { NotificationTemplate } from '../../types';
 
 import TemplateFormField from './TemplateFormField';
 import { useTemplateForm } from './useTemplateForm';
@@ -14,10 +18,12 @@ import styles from './TemplateForm.module.scss';
 
 interface TemplateFormProps {
 	onDone: () => void;
+	/** Edits this template; without it the form creates one. */
+	template?: NotificationTemplate;
 }
 
-function TemplateForm({ onDone }: TemplateFormProps): JSX.Element {
-	const { form, onSave, isSaving } = useTemplateForm(onDone);
+function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
+	const { form, onSave, isSaving } = useTemplateForm(onDone, template);
 	const {
 		register,
 		control,
@@ -99,7 +105,7 @@ function TemplateForm({ onDone }: TemplateFormProps): JSX.Element {
 					Cancel
 				</Button>
 				<AuthZButton
-					checks={TEMPLATE_CREATE_CHECKS}
+					checks={template ? TEMPLATE_UPDATE_CHECKS : TEMPLATE_CREATE_CHECKS}
 					type="submit"
 					variant="solid"
 					color="primary"

@@ -83,4 +83,26 @@ describe('TemplateForm', () => {
 		const { data } = await listMockNotificationTemplates();
 		expect(data[0]).toMatchObject({ name: NAME, title: TITLE, body: BODY });
 	});
+
+	it('updates the template it was opened with', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onDone = jest.fn();
+		const [template] = NOTIFICATION_TEMPLATE_SEEDS;
+		render(<TemplateForm onDone={onDone} template={template} />);
+
+		const name = screen.getByTestId('template-name-field');
+		expect(name).toHaveValue(template.name);
+		await user.clear(name);
+		await user.type(name, NAME);
+		await user.click(await waitForSave());
+
+		await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+		const { data } = await listMockNotificationTemplates();
+		expect(data).toHaveLength(NOTIFICATION_TEMPLATE_SEEDS.length);
+		expect(data.find(({ id }) => id === template.id)).toMatchObject({
+			name: NAME,
+			title: template.title,
+			body: template.body,
+		});
+	});
 });

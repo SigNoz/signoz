@@ -3,6 +3,9 @@ import { useForm, UseFormReturn } from 'react-hook-form';
 import { useNotifications } from 'hooks/useNotifications';
 
 import { useCreateNotificationTemplate } from '../../hooks/useCreateNotificationTemplate';
+import { useUpdateNotificationTemplate } from '../../hooks/useUpdateNotificationTemplate';
+import { notificationTemplateQueryKey } from '../../constants';
+import type { NotificationTemplate } from '../../types';
 import { invalidateListNotificationTemplates } from '../../utils';
 
 import {
@@ -17,33 +20,49 @@ interface UseTemplateFormResult {
 	isSaving: boolean;
 }
 
-export function useTemplateForm(onDone: () => void): UseTemplateFormResult {
+/** Creates a template, or updates `template` when one is given. */
+export function useTemplateForm(
+	onDone: () => void,
+	template?: NotificationTemplate,
+): UseTemplateFormResult {
 	const queryClient = useQueryClient();
 	const { notifications } = useNotifications();
-	const { mutateAsync: createTemplate, isLoading: isSaving } =
+	const { mutateAsync: createTemplate, isLoading: isCreating } =
 		useCreateNotificationTemplate();
+	const { mutateAsync: updateTemplate, isLoading: isUpdating } =
+		useUpdateNotificationTemplate();
 
 	const form = useForm<TemplateFormValues>({
-		defaultValues: EMPTY_TEMPLATE_FORM,
+		defaultValues: template
+			? { name: template.name, title: template.title, body: template.body }
+			: EMPTY_TEMPLATE_FORM,
 		resolver: templateFormResolver,
 	});
 
 	const onSave = form.handleSubmit(async (values) => {
+		const verb = template ? 'update' : 'create';
 		try {
-			await createTemplate({ data: values });
+			if (template) {
+				await updateTemplate({ pathParams: { id: template.id }, data: values });
+				await queryClient.invalidateQueries({
+					queryKey: notificationTemplateQueryKey(template.id),
+				});
+			} else {
+				await createTemplate({ data: values });
+			}
 			await invalidateListNotificationTemplates(queryClient);
 			notifications.success({
 				message: 'Success',
-				description: `Template "${values.name}" created`,
+				description: `Template "${values.name}" ${verb}d`,
 			});
 			onDone();
 		} catch (error) {
 			notifications.error({
-				message: 'Failed to create template',
+				message: `Failed to ${verb} template`,
 				description: (error as Error).message,
 			});
 		}
 	});
 
-	return { form, onSave, isSaving };
+	return { form, onSave, isSaving: isCreating || isUpdating };
 }

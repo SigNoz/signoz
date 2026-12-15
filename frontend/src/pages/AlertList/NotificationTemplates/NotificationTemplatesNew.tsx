@@ -9,7 +9,7 @@ import {
 	TEMPLATE_CREATE_CHECKS,
 } from './constants';
 
-import styles from './NotificationTemplatesNew.module.scss';
+import styles from './TemplatePage.module.scss';
 
 const backToList = (): void =>
 	navigate(NOTIFICATION_TEMPLATES_LIST_ROUTE, { replace: true });

@@ -30,6 +30,7 @@ import {
 	MessagingQueuesMainPage,
 	MeterExplorerPage,
 	MetricsExplorer,
+	NotificationTemplatesEdit,
 	NotificationTemplatesNew,
 	OnboardingV2,
 	OrgOnboarding,
@@ -222,6 +223,12 @@ const routes: AppRoutes[] = [
 		component: NotificationTemplatesNew,
 		isPrivate: true,
 		key: 'NOTIFICATION_TEMPLATES_NEW',
+	},
+	{
+		path: ROUTES.NOTIFICATION_TEMPLATES_EDIT,
+		component: NotificationTemplatesEdit,
+		isPrivate: true,
+		key: 'NOTIFICATION_TEMPLATES_EDIT',
 	},
 	{
 		path: ROUTES.ALL_ERROR,

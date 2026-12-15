@@ -23,12 +23,17 @@ import {
 	TEMPLATE_SEARCH_KEY,
 } from './constants';
 import { useNotificationTemplates } from './hooks/useNotificationTemplates';
+import { useTemplateDelete } from './hooks/useTemplateDelete';
 import styles from './NotificationTemplates.module.scss';
 import { getTemplateColumns } from './table.config';
 import type { NotificationTemplate } from './types';
-import { filterTemplatesByName } from './utils';
+import { filterTemplatesByName, openTemplate } from './utils';
 
 const openCreate = (): void => navigate(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+const openRow = (template: NotificationTemplate): void =>
+	openTemplate(template.id);
+const openRowInNewTab = (template: NotificationTemplate): void =>
+	openTemplate(template.id, { newTab: true });
 
 function NotificationTemplates(): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
@@ -43,9 +48,10 @@ function NotificationTemplates(): JSX.Element {
 		[templates, searchText],
 	);
 
+	const deletion = useTemplateDelete();
 	const columns = useMemo(
-		() => getTemplateColumns(formatTimezoneAdjustedTimestamp),
-		[formatTimezoneAdjustedTimestamp],
+		() => getTemplateColumns(formatTimezoneAdjustedTimestamp, deletion.request),
+		[formatTimezoneAdjustedTimestamp, deletion.request],
 	);
 
 	const renderContent = (): JSX.Element => {
@@ -78,6 +84,8 @@ function NotificationTemplates(): JSX.Element {
 				getRowKey={(row): string => row.id}
 				getItemKey={(row): string => row.id}
 				getRowTestId={(row): string => `template-row-${row.id}`}
+				onRowClick={openRow}
+				onRowClickNewTab={openRowInNewTab}
 				columnStorageKey="notification-templates-columns"
 				enableAlternatingRowColors
 				disableVirtualScroll
@@ -89,6 +97,7 @@ function NotificationTemplates(): JSX.Element {
 
 	return (
 		<div className={styles.container} data-testid="notification-templates">
+			{deletion.contextHolder}
 			<header className={styles.headerBand}>
 				<div className={styles.commandHeader}>
 					<div className={styles.headingBlock}>

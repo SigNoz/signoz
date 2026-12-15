@@ -24,3 +24,10 @@ export interface CreateNotificationTemplate201 {
 	data: NotificationTemplate;
 	status: string;
 }
+
+export interface GetNotificationTemplate200 {
+	data: NotificationTemplate;
+	status: string;
+}
+
+export type UpdateNotificationTemplate200 = GetNotificationTemplate200;

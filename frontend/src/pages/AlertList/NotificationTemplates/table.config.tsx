@@ -4,11 +4,13 @@ import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 
 import { toRelativeTime } from '../NotificationChannels/utils/relativeTime';
 
+import TemplateActionsMenu from './components/TemplateActionsMenu/TemplateActionsMenu';
 import styles from './table.module.scss';
 import type { NotificationTemplate } from './types';
 
 export function getTemplateColumns(
 	formatTimezoneAdjustedTimestamp: (date: string, format: string) => string,
+	onDelete: (template: NotificationTemplate) => void,
 ): TableColumnDef<NotificationTemplate>[] {
 	return [
 		{
@@ -64,6 +66,22 @@ export function getTemplateColumns(
 				>
 					<span className={styles.timeText}>{toRelativeTime(row.createdAt)}</span>
 				</TanStackTable.HoverTooltip>
+			),
+		},
+		{
+			id: 'actions',
+			header: (): JSX.Element => (
+				<span className={styles.actionsHeader}>Actions</span>
+			),
+			accessorKey: 'id',
+			width: { fixed: '96px', ignoreLastColumnFill: true },
+			enableSort: false,
+			enableResize: false,
+			enableRemove: false,
+			enableMove: false,
+			pin: 'right',
+			cell: ({ row }): JSX.Element => (
+				<TemplateActionsMenu template={row} onDelete={onDelete} />
 			),
 		},
 	];

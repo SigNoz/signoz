@@ -90,6 +90,12 @@ jest.mock('../NotificationTemplates/NotificationTemplatesNew', () => ({
 		return <div>Notification Templates New Component</div>;
 	},
 }));
+jest.mock('../NotificationTemplates/NotificationTemplatesEdit', () => ({
+	__esModule: true,
+	default: function MockNotificationTemplatesEdit(): JSX.Element {
+		return <div>Notification Templates Edit Component</div>;
+	},
+}));
 jest.mock('container/PlannedDowntime/PlannedDowntime', () => ({
 	PlannedDowntime: function MockPlannedDowntime(): JSX.Element {
 		return <div>Planned Downtime Component</div>;
@@ -425,6 +431,32 @@ describe('AlertList', () => {
 			expect(mockSafeNavigate).toHaveBeenCalledWith(
 				`/alerts?tab=Configuration&subTab=${NOTIFICATION_TEMPLATES_SUB_TAB}`,
 			);
+		});
+
+		it('renders the edit page on its route when the flag is on', () => {
+			mockQueryParams({});
+			mockLocation('/alerts/notification-templates/edit/tpl-high-latency');
+
+			render(<AlertList />, undefined, withTemplatesFlag);
+
+			expect(
+				screen.getByText('Notification Templates Edit Component'),
+			).toBeInTheDocument();
+			expect(screen.getByTestId(TEMPLATES_SIDEBAR_ID)).toHaveClass('active');
+		});
+
+		it('renders the channels list on the edit route when the flag is off', () => {
+			mockQueryParams({});
+			mockLocation('/alerts/notification-templates/edit/tpl-high-latency');
+
+			render(<AlertList />);
+
+			expect(
+				screen.getByText('Notification Channels Component'),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByText('Notification Templates Edit Component'),
+			).not.toBeInTheDocument();
 		});
 	});
 });

@@ -1,0 +1,57 @@
+import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
+import ROUTES from 'constants/routes';
+import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
+import { server } from 'mocks-server/server';
+import { render, screen } from 'tests/test-utils';
+
+import {
+	NOTIFICATION_TEMPLATE_SEEDS,
+	resetMockNotificationTemplates,
+} from '../mocks';
+import NotificationTemplatesEdit from '../NotificationTemplatesEdit';
+
+const [, ERROR_RATE] = NOTIFICATION_TEMPLATE_SEEDS;
+
+describe('NotificationTemplatesEdit', () => {
+	beforeAll(() => {
+		mockCodeMirrorDomApis();
+	});
+
+	beforeEach(() => {
+		resetMockNotificationTemplates();
+		server.use(setupAuthzAdmin());
+	});
+
+	afterEach(() => {
+		server.resetHandlers();
+	});
+
+	it('opens the template from the route in the form', async () => {
+		render(<NotificationTemplatesEdit />, undefined, {
+			initialRoute: `/alerts/notification-templates/edit/${ERROR_RATE.id}`,
+			routePath: ROUTES.NOTIFICATION_TEMPLATES_EDIT,
+		});
+
+		await expect(screen.findByTestId('template-name-field')).resolves.toHaveValue(
+			ERROR_RATE.name,
+		);
+		expect(screen.getByTestId('template-title-field')).toHaveValue(
+			ERROR_RATE.title,
+		);
+		expect(screen.getByTestId('template-edit-header')).toHaveTextContent(
+			ERROR_RATE.name,
+		);
+	});
+
+	it('shows an error when the template does not exist', async () => {
+		render(<NotificationTemplatesEdit />, undefined, {
+			initialRoute: '/alerts/notification-templates/edit/missing',
+			routePath: ROUTES.NOTIFICATION_TEMPLATES_EDIT,
+		});
+
+		await expect(
+			screen.findByText('Failed to load notification template'),
+		).resolves.toBeInTheDocument();
+		expect(screen.queryByTestId('template-form')).not.toBeInTheDocument();
+	});
+});

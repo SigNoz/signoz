@@ -124,6 +124,13 @@ export const NotificationTemplatesNew = Loadable(
 		),
 );
 
+export const NotificationTemplatesEdit = Loadable(
+	() =>
+		import(
+			/* webpackChunkName: "Edit Notification Templates" */ 'pages/AlertList'
+		),
+);
+
 export const AllErrors = Loadable(
 	/* webpackChunkName: "All Exceptions" */ () => import('pages/AllErrors'),
 );

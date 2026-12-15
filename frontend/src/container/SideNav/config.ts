@@ -12,6 +12,7 @@ export const routeConfig: Record<string, QueryParams[]> = {
 	[ROUTES.CHANNELS_EDIT]: [QueryParams.resourceAttributes],
 	[ROUTES.CHANNELS_NEW]: [QueryParams.resourceAttributes],
 	[ROUTES.NOTIFICATION_TEMPLATES_NEW]: [QueryParams.resourceAttributes],
+	[ROUTES.NOTIFICATION_TEMPLATES_EDIT]: [QueryParams.resourceAttributes],
 	[ROUTES.DASHBOARD]: [QueryParams.resourceAttributes],
 	[ROUTES.EDIT_ALERTS]: [QueryParams.resourceAttributes],
 	[ROUTES.ERROR_DETAIL]: [QueryParams.resourceAttributes],
