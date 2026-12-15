@@ -5,7 +5,6 @@ import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppParams } from 'lib/router/useAppParams';
 import { Typography } from '@signozhq/ui/typography';
 import Spinner from 'components/Spinner';
-import { DashboardtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import ROUTES from 'constants/routes';
 import { useGetCompositeQueryParam } from 'hooks/queryBuilder/useGetCompositeQueryParam';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
@@ -66,12 +65,7 @@ function PanelEditorPage(): JSX.Element {
 	// Feed variables to the query builder autocomplete inside the editor.
 	useSyncVariablesForSuggestions(dashboard);
 
-	useDashboardAssistantContext({
-		dashboardId: dashboardId || '',
-		title: dashboard?.spec.display.name,
-		isSystem: dashboard?.source === DashboardtypesSourceDTO.system,
-		variables: dashboard?.spec.variables,
-	});
+	useDashboardAssistantContext(dashboard);
 
 	// An explorer "Add to Dashboard" export rides the query in `compositeQuery` (V1
 	// parity). Captured once at mount: the editor rewrites `compositeQuery` in the URL

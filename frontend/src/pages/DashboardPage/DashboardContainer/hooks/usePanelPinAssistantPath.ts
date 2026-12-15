@@ -44,7 +44,7 @@ export function usePanelPinAssistantPath({
 							spec: panel.spec,
 							view: {
 								key: KnownDataViewKeyDTO.panel_chart,
-								withQuery: isSystem,
+								sendQuery: isSystem,
 								time: toPreferenceTimeRange(panel, requestPayload),
 								point: pin.point,
 							},

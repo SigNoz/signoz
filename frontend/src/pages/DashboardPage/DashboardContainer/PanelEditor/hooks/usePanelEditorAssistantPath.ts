@@ -1,11 +1,10 @@
-import { EditorModeDTO } from '@signozhq/noz-client';
+import { EditorModeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import type {
 	DashboardtypesPanelDTO,
 	Querybuildertypesv5QueryRangeRequestDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import {
-	type PanelViewInput,
 	toPanelNode,
 	toPreferenceTimeRange,
 } from 'pages/DashboardPage/DashboardContainer/utils/panelAssistantNode';
@@ -17,7 +16,7 @@ interface UsePanelEditorAssistantPathArgs {
 	/** Its queries are the ones the preview ran. */
 	draft: DashboardtypesPanelDTO;
 	/** Absent for a text panel, which has no preview query. */
-	view?: Omit<PanelViewInput, 'time'>;
+	hasPreview?: boolean;
 	/** The request the preview ran. */
 	previewRequest?: Querybuildertypesv5QueryRangeRequestDTO;
 }
@@ -28,7 +27,7 @@ export function usePanelEditorAssistantPath({
 	isNew,
 	isDirty,
 	draft,
-	view,
+	hasPreview,
 	previewRequest,
 }: UsePanelEditorAssistantPathArgs): void {
 	useAssistantContext({
@@ -36,10 +35,13 @@ export function usePanelEditorAssistantPath({
 			toPanelNode({
 				panelId: isNew ? undefined : panelId,
 				spec: draft.spec,
-				view: view && {
-					...view,
-					time: toPreferenceTimeRange(draft, previewRequest),
-				},
+				view: hasPreview
+					? {
+							key: KnownDataViewKeyDTO.panel_preview,
+							sendQuery: true,
+							time: toPreferenceTimeRange(draft, previewRequest),
+						}
+					: undefined,
 				editor: {
 					mode: isNew ? EditorModeDTO.create : EditorModeDTO.edit,
 					dirty: isNew || isDirty,

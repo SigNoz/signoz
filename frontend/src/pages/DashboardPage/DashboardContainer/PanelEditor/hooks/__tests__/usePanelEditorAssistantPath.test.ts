@@ -1,6 +1,5 @@
 import {
 	KnownAssistantSurfaceDTO,
-	KnownDataViewKeyDTO,
 	type ContextNodeDTO,
 } from '@signozhq/noz-client';
 import {
@@ -54,7 +53,7 @@ describe('usePanelEditorAssistantPath', () => {
 					isNew: false,
 					isDirty,
 					draft: PANEL,
-					view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
+					hasPreview: true,
 				}),
 			);
 
@@ -79,7 +78,7 @@ describe('usePanelEditorAssistantPath', () => {
 				isNew: true,
 				isDirty: false,
 				draft: PANEL,
-				view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
+				hasPreview: true,
 			}),
 		);
 
@@ -123,7 +122,7 @@ describe('usePanelEditorAssistantPath', () => {
 					isNew: false,
 					isDirty: true,
 					draft: latencyPanel(timePreference),
-					view: { key: KnownDataViewKeyDTO.panel_preview, withQuery: true },
+					hasPreview: true,
 					previewRequest: { start: PREVIEW_START_MS, end: PREVIEW_END_MS },
 				}),
 			);

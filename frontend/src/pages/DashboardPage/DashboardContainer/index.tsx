@@ -1,10 +1,7 @@
 import { useEffect } from 'react';
 import { FullScreen, useFullScreenHandle } from 'react-full-screen';
 
-import {
-	type DashboardtypesGettableDashboardV2DTO,
-	DashboardtypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import AutoRefreshTicker from 'container/TopNav/AutoRefreshV2/AutoRefreshTicker';
 
 import DashboardPageToolbar from './DashboardPageToolbar';
@@ -89,12 +86,7 @@ function DashboardContainer({
 	// suggests them ($variable) in the panel editor and dashboards-page builder.
 	useSyncVariablesForSuggestions(dashboard);
 
-	useDashboardAssistantContext({
-		dashboardId: dashboard.id,
-		title: name,
-		isSystem: dashboard.source === DashboardtypesSourceDTO.system,
-		variables: spec.variables,
-	});
+	useDashboardAssistantContext(dashboard);
 
 	const staleCheck = useDashboardStaleCheck(dashboard, refetch, {
 		enabled: !readOnly,

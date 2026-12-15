@@ -3,8 +3,9 @@ import {
 	type PageContextDTO,
 } from '@signozhq/noz-client';
 import {
-	type DashboardtypesVariableDTO,
-	DashboardtypesVariableEnvelopeGithubComSigNozSignozPkgTypesDashboardtypesTextVariableSpecDTOKind as TextVariableKind,
+	type DashboardtypesGettableDashboardV2DTO,
+	DashboardtypesSourceDTO,
+	Querybuildertypesv5VariableTypeDTO as VariableType,
 } from 'api/generated/services/sigNoz.schemas';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { renderHook } from 'tests/test-utils';
@@ -14,12 +15,22 @@ import { useDashboardAssistantContext } from '../useDashboardAssistantContext';
 
 const DASHBOARD_ID = 'd-123';
 
-function textVariable(name: string): DashboardtypesVariableDTO {
-	return {
-		kind: TextVariableKind.TextVariable,
-		spec: { name, value: '', display: { name } },
-	};
-}
+const dashboard: DashboardtypesGettableDashboardV2DTO = {
+	id: DASHBOARD_ID,
+	name: DASHBOARD_ID,
+	orgId: 'org',
+	source: DashboardtypesSourceDTO.user,
+	locked: false,
+	schemaVersion: 'v6',
+	tags: [],
+	spec: {
+		display: { name: 'Checkout overview' },
+		duration: '1h',
+		layouts: [],
+		panels: {},
+		variables: [],
+	},
+};
 
 function snapshot(): PageContextDTO | null {
 	return snapshotAssistantContext({
@@ -30,24 +41,20 @@ function snapshot(): PageContextDTO | null {
 
 describe('useDashboardAssistantContext', () => {
 	beforeEach(() => {
-		useDashboardStore.getState().setVariableValues(DASHBOARD_ID, {
-			env: { value: 'prod', allSelected: false },
+		const store = useDashboardStore.getState();
+		store.setVariableValues(DASHBOARD_ID, {
 			'service.name': { value: ['checkout', 'cart'], allSelected: false },
-			region: { value: null, allSelected: true },
-			pending: { value: null, allSelected: false },
-			removed: { value: 'stale', allSelected: false },
+			region: { value: ['us', 'eu'], allSelected: true },
+		});
+		store.setResolvedVariables(DASHBOARD_ID, {
+			env: { type: VariableType.text, value: 'prod' },
+			'service.name': { type: VariableType.query, value: ['checkout', 'cart'] },
+			region: { type: VariableType.custom, value: ['us', 'eu'] },
 		});
 	});
 
-	it('sends the dashboard as root with the selected values of its current variables, ALL as one marker', () => {
-		renderHook(() =>
-			useDashboardAssistantContext({
-				dashboardId: DASHBOARD_ID,
-				title: 'Checkout overview',
-				isSystem: false,
-				variables: ['env', 'service.name', 'region', 'pending'].map(textVariable),
-			}),
-		);
+	it('sends the dashboard as root with the values its panels run with, ALL as one marker', () => {
+		renderHook(() => useDashboardAssistantContext(dashboard));
 
 		expect(snapshot()).toStrictEqual({
 			surface: KnownAssistantSurfaceDTO.dashboarddetail,

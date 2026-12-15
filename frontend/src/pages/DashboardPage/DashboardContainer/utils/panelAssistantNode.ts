@@ -30,7 +30,7 @@ import { panelTypeToRequestType } from '../queryV5/persesQueryAdapters';
 export interface PanelViewInput {
 	key: KnownDataViewKeyDTO.panel_chart | KnownDataViewKeyDTO.panel_preview;
 	/** Send the query the panel ran; the model reads a saved panel's query from the dashboard. */
-	withQuery: boolean;
+	sendQuery: boolean;
 	/** The view's own window, when it differs from the page's. */
 	time?: TimeRangeDTO;
 	/** The pinned tooltip's point. */
@@ -63,10 +63,10 @@ function panelSignal(queries: DashboardtypesQueryDTO[]): string | undefined {
 
 function toPanelDataView(
 	spec: DashboardtypesPanelSpecDTO,
-	{ key, withQuery, time, point }: PanelViewInput,
+	{ key, sendQuery, time, point }: PanelViewInput,
 ): DataViewDTO {
 	const panelType = toPanelType(spec.plugin.kind);
-	const queries = withQuery ? toQueryEnvelopes(spec.queries) : [];
+	const queries = sendQuery ? toQueryEnvelopes(spec.queries) : [];
 	return {
 		key,
 		shape: toDataShape(panelType),

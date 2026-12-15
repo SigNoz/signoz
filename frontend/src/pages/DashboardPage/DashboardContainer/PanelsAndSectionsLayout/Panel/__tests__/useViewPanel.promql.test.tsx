@@ -4,10 +4,8 @@ import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider as ReduxProvider } from 'react-redux';
-import {
-	type DashboardtypesPanelDTO,
-	DashboardtypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import configureStore from 'redux-mock-store';
 import appStore from 'store';
@@ -15,6 +13,7 @@ import { TestRouter } from 'tests/router';
 
 import ViewPanelModal from '../ViewPanelModal/ViewPanelModal';
 import { useViewPanel } from '../hooks/useViewPanel';
+import { dashboardFetch } from './dashboardFetchFixture';
 
 // jest.config maps the real hook to a no-op mock; this suite needs real navigation.
 jest.mock('hooks/useSafeNavigate', () => {
@@ -56,14 +55,8 @@ jest.mock(
 		},
 );
 
-const mockUserDashboard = {
-	dashboard: { source: DashboardtypesSourceDTO.user },
-};
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
-	() => ({
-		useDashboardFetchRequired: (): unknown => mockUserDashboard,
-	}),
 );
 jest.mock('../hooks/useDrilldown', () => ({
 	useDrilldown: (): unknown => ({
@@ -173,6 +166,10 @@ const renderHarness = (): void => {
 };
 
 describe('View modal, PromQL panels', () => {
+	beforeEach(() => {
+		jest.mocked(useDashboardFetchRequired).mockReturnValue(dashboardFetch());
+	});
+
 	it('shows the opened panel query, not the previously viewed one', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderHarness();
