@@ -1,7 +1,6 @@
 package egress
 
 import (
-	"net"
 	"net/netip"
 	"net/url"
 	"slices"
@@ -27,26 +26,39 @@ func newTargetList(listName string, entries []string) (targetList, error) {
 			return targetList{}, errors.NewInvalidInputf(ErrCodeInvalid, "%s entry %q contains unsupported characters", listName, raw)
 		}
 
-		if prefix, ok, err := parsePrefixOrIP(entry); err != nil {
-			return targetList{}, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid %s entry %q", listName, raw)
-		} else if ok {
-			list.prefixes = append(list.prefixes, prefix)
+		hasScheme := strings.Contains(entry, "://")
+		if !hasScheme && strings.Contains(entry, "/") {
+			prefix, err := netip.ParsePrefix(entry)
+			if err != nil {
+				return targetList{}, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid %s entry %q", listName, raw)
+			}
+			list.prefixes = append(list.prefixes, canonicalPrefix(prefix))
 			continue
 		}
 
-		host, err := parseHostEntry(entry)
-		if err != nil {
-			return targetList{}, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid %s entry %q", listName, raw)
-		}
-
-		if prefix, ok, err := parsePrefixOrIP(host); err != nil {
-			return targetList{}, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid %s entry %q", listName, raw)
-		} else if ok {
-			list.prefixes = append(list.prefixes, prefix)
+		if addr, err := netip.ParseAddr(entry); err == nil {
+			canonical := canonicalAddr(addr)
+			list.prefixes = append(list.prefixes, netip.PrefixFrom(canonical, canonical.BitLen()))
 			continue
 		}
 
-		list.hosts = append(list.hosts, host)
+		rawURL := entry
+		if !hasScheme {
+			rawURL = "http://" + entry
+		}
+		parsed, err := url.Parse(rawURL)
+		if err != nil || parsed.Hostname() == "" {
+			return targetList{}, errors.NewInvalidInputf(ErrCodeInvalid, "invalid %s entry %q", listName, raw)
+		}
+
+		host := parsed.Hostname()
+		if addr, err := netip.ParseAddr(host); err == nil {
+			canonical := canonicalAddr(addr)
+			list.prefixes = append(list.prefixes, netip.PrefixFrom(canonical, canonical.BitLen()))
+			continue
+		}
+
+		list.hosts = append(list.hosts, normalizeHost(host))
 	}
 
 	return list, nil
@@ -69,49 +81,8 @@ func (list targetList) matchesAddr(addr netip.Addr) bool {
 	return false
 }
 
-func parsePrefixOrIP(entry string) (netip.Prefix, bool, error) {
-	if strings.Contains(entry, "/") && !strings.Contains(entry, "://") {
-		prefix, err := netip.ParsePrefix(entry)
-		if err != nil {
-			return netip.Prefix{}, false, err
-		}
-		return canonicalPrefix(prefix), true, nil
-	}
-
-	trimmed := strings.TrimPrefix(strings.TrimSuffix(entry, "]"), "[")
-	if addr, err := netip.ParseAddr(trimmed); err == nil {
-		canonical := canonicalAddr(addr)
-		return netip.PrefixFrom(canonical, canonical.BitLen()), true, nil
-	}
-
-	return netip.Prefix{}, false, nil
-}
-
-func parseHostEntry(entry string) (string, error) {
-	candidate := entry
-	if strings.Contains(candidate, "://") {
-		parsed, err := url.Parse(candidate)
-		if err != nil || parsed.Hostname() == "" {
-			return "", errors.NewInvalidInputf(ErrCodeInvalid, "malformed URL %q", entry)
-		}
-		candidate = parsed.Hostname()
-	} else if host, _, err := net.SplitHostPort(candidate); err == nil {
-		candidate = host
-	}
-
-	normalized := normalizeHost(candidate)
-	if normalized == "" || strings.ContainsAny(normalized, "/:") {
-		return "", errors.NewInvalidInputf(ErrCodeInvalid, "malformed host %q", entry)
-	}
-
-	return normalized, nil
-}
-
 func normalizeHost(host string) string {
-	trimmed := strings.TrimSpace(host)
-	trimmed = strings.TrimPrefix(strings.TrimSuffix(trimmed, "]"), "[")
-	trimmed = strings.TrimSuffix(trimmed, ".")
-	return strings.ToLower(trimmed)
+	return strings.ToLower(strings.TrimSuffix(strings.TrimSpace(host), "."))
 }
 
 func canonicalPrefix(prefix netip.Prefix) netip.Prefix {
