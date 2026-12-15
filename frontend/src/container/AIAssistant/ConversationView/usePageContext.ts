@@ -1,9 +1,5 @@
 import { useCallback, useState } from 'react';
-import type {
-	ContextTargetRefDTO,
-	KnownAssistantSurfaceDTO,
-	PageContextDTO,
-} from '@signozhq/noz-client';
+import type { ContextTargetRefDTO, PageContextDTO } from '@signozhq/noz-client';
 
 import {
 	selectAssistantRoot,
@@ -12,11 +8,7 @@ import {
 } from '../pageContext/store/usePageContextStore';
 import { useAssistantPageStore } from '../pageContext/store/useAssistantPageStore';
 import { useAssistantSurface } from '../pageContext/hooks/useAssistantSurface';
-
-export interface PagePill {
-	surface: KnownAssistantSurfaceDTO;
-	root: ContextTargetRefDTO | null;
-}
+import type { PagePill } from '../components/ChatInput/types';
 
 interface UsePageContextResult {
 	/** The page the next message carries; null when there is none or it was dismissed. */

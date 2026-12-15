@@ -1,11 +1,10 @@
-import type { PagePill } from '../../../ConversationView/usePageContext';
 import ContextPill from '../ContextPill/ContextPill';
 import {
 	CONTEXT_CATEGORY_ICONS,
 	CONTEXT_CATEGORY_SINGULAR,
 	type ContextCategory,
 } from '../contextPicker';
-import type { SelectedContextItem } from '../types';
+import type { PagePill, SelectedContextItem } from '../types';
 import { SURFACE_PILLS } from './surfacePills';
 
 import styles from './ContextPills.module.scss';
