@@ -123,12 +123,15 @@ export const expectCreateLocked = async ({
 	await expectLocked(create, !canCreate(args));
 };
 
+const showsCreateForm = (args: NotificationTemplatesNewArgs): boolean =>
+	args.authzState !== 'loading' && canCreate(args);
+
 /** Saving without a name flags the field instead of creating anything. */
 export const saveWithoutName = async ({
 	canvasElement,
 	args,
 }: PlayContext<NotificationTemplatesNewArgs>): Promise<void> => {
-	if (!canCreate(args)) {
+	if (!showsCreateForm(args)) {
 		return;
 	}
 
@@ -144,6 +147,61 @@ export const saveWithoutName = async ({
 	await expect(
 		await canvas.findByTestId('template-name-error', undefined, UNTIL_LOADED),
 	).toHaveTextContent('Template name is required');
+};
+
+/** The form renders only once the create check has answered and allows it. */
+const IF_BLOCK = '{{ if $alert.is_firing }}';
+
+/** Insert block → If drops the conditional into the body. */
+export const insertIfBlock = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesNewArgs>): Promise<void> => {
+	if (!showsCreateForm(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	const body = await canvas.findByTestId(
+		'template-body-markdown',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await userEvent.click(canvas.getByTestId('template-insert-block'));
+	await userEvent.click(
+		await screen.findByTestId('template-block-if', undefined, UNTIL_LOADED),
+	);
+
+	await waitFor(
+		() => expect(body.querySelector('.cm-content')).toHaveTextContent(IF_BLOCK),
+		UNTIL_LOADED,
+	);
+};
+
+/** The help toggle closes the Template help sidebar. */
+export const hideTemplateHelp = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesNewArgs>): Promise<void> => {
+	if (!showsCreateForm(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByTestId('template-help-sidebar', undefined, UNTIL_LOADED);
+	await userEvent.click(canvas.getByTestId('template-help-toggle'));
+
+	await waitFor(
+		() =>
+			expect(
+				canvas.queryByTestId('template-help-sidebar'),
+			).not.toBeInTheDocument(),
+		UNTIL_LOADED,
+	);
+	await expect(canvas.getByTestId('template-help-toggle')).toHaveAttribute(
+		'aria-pressed',
+		'false',
+	);
 };
 
 /** The create page refuses to render and names the missing permission. */

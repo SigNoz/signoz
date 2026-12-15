@@ -6,7 +6,11 @@ import {
 	type NotificationTemplatesNewArgs,
 	notificationTemplatesNewMocks,
 } from './NotificationTemplatesNew.stories.mocks';
-import { saveWithoutName } from './__story_mockdata__/notificationTemplates.play';
+import {
+	hideTemplateHelp,
+	insertIfBlock,
+	saveWithoutName,
+} from './__story_mockdata__/notificationTemplates.play';
 
 import AlertList from '../../index';
 
@@ -36,4 +40,14 @@ export const Default: Story = {};
 /** Saving without a name flags the field rather than creating anything. */
 export const NameRequired: Story = {
 	play: saveWithoutName,
+};
+
+/** The body after Insert block → If: a conditional on `$alert.is_firing`. */
+export const InsertBlock: Story = {
+	play: insertIfBlock,
+};
+
+/** The body editor with the Template help sidebar closed. */
+export const HelpHidden: Story = {
+	play: hideTemplateHelp,
 };
