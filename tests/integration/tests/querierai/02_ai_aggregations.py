@@ -422,6 +422,28 @@ def test_ai_scalar_tool_only_trace_null_semantics(
     assert value("count(trace.trace_id)", filter_extra="trace.llm_call_count > 0") == 1
 
 
+def test_ai_scalar_filter_grammar_predicates(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    """A countIf predicate only the filter grammar reads counts the gen_ai spans it matches."""
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-agg-filter-grammar"
+    insert_traces(ai_trace(now=now, service=service, in_tokens=10, out_tokens=100) + tool_only_trace(now=now, service=service))
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    def value(expression: str) -> float:
+        return scalar_value(signoz, token, start_ms, end_ms, service, expression)
+
+    assert value("countIf(gen_ai.request.model EXISTS)") == 1, "only the LLM span carries a model"
+    assert value("countIf(gen_ai.request.model NOT EXISTS)") == 1, "the tool span carries no model"
+    assert value("countIf(name CONTAINS 'tool')") == 1, "only the tool span is named execute_tool"
+
+
 def test_ai_scalar_having_on_aggregation(
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
@@ -488,6 +510,9 @@ def test_ai_aggregation_rejections(
         ai_aggregation_query(service, "avg(trace.output_tokens)", group_by=[TelemetryFieldKey(name="trace.llm_call_count")]),
         "grouping by trace-level aggregate",
     )
+
+    # a per-trace column has no form inside a combinator predicate, in either grammar
+    expect_bad_request(ai_aggregation_query(service, "countIf(trace.llm_call_count EXISTS)"), "over trace-level (trace.) columns is not supported")
 
     # a bare per-trace column would emit one row per trace instead of one aggregated row
     expect_bad_request(ai_aggregation_query(service, "trace.output_tokens"), "must be inside an aggregation function")

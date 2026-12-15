@@ -125,10 +125,17 @@ func (b *scopedTraceStatementBuilder) validateGroupBy(query qbtypes.QueryBuilder
 // on the per-trace scan (trace.output_tokens → output_tokens, functions mapped via
 // AggreFuncMap); a pure span-level expression returns isTrace=false for the delegate.
 func rewriteTraceAggregation(expr string, traceCols map[string]struct{}) (*traceAggregation, bool, error) {
-	p := chparser.NewParser("SELECT " + expr)
-	stmts, err := p.ParseStmts()
+	v := &traceAggVisitor{traceCols: traceCols, used: make(map[string]struct{})}
+	stmts, err := chparser.NewParser("SELECT " + expr).ParseStmts()
 	if err != nil {
-		return nil, false, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to parse aggregation expression %q", expr)
+		// an argument may be in the filter grammar (x EXISTS, key:type), which the
+		// ClickHouse parser cannot read, so parse around the arguments instead
+		v.arguments = make(map[string]string)
+		var skeletonErr error
+		stmts, skeletonErr = chparser.NewParser("SELECT " + querybuilder.ExtractAggregationArguments(expr, v.arguments)).ParseStmts()
+		if skeletonErr != nil {
+			return nil, false, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to parse aggregation expression %q", expr)
+		}
 	}
 	if len(stmts) == 0 {
 		return nil, false, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
@@ -138,7 +145,6 @@ func rewriteTraceAggregation(expr string, traceCols map[string]struct{}) (*trace
 		return nil, false, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
 	}
 
-	v := &traceAggVisitor{traceCols: traceCols, used: make(map[string]struct{})}
 	if err := sel.SelectItems[0].Accept(v); err != nil {
 		return nil, false, err
 	}
@@ -165,6 +171,9 @@ type traceAggVisitor struct {
 	chparser.DefaultASTVisitor
 	traceCols map[string]struct{}
 	used      map[string]struct{}
+	// arguments holds the argument text behind each placeholder, set only when the
+	// expression was parsed around its arguments
+	arguments map[string]string
 	stack     []chparser.Expr
 	aggCount  int
 	hasTrace  bool
@@ -243,6 +252,9 @@ func (v *traceAggVisitor) VisitIdent(i *chparser.Ident) error {
 			return nil
 		}
 	}
+	if text, ok := v.arguments[i.Name]; ok {
+		return v.visitFilterGrammarArgument(text)
+	}
 	key := telemetrytypes.GetFieldKeyFromKeyText(i.Name)
 	if key.FieldContext != telemetrytypes.FieldContextTrace || key.Name == "" {
 		v.hasSpan = true
@@ -255,10 +267,25 @@ func (v *traceAggVisitor) VisitIdent(i *chparser.Ident) error {
 	return nil
 }
 
+// visitFilterGrammarArgument classifies an argument left for the span-level delegate
+// to read; a trace-level column in it has no per-trace form.
+func (v *traceAggVisitor) visitFilterGrammarArgument(text string) error {
+	v.hasSpan = true
+	for _, selector := range querybuilder.QueryStringToKeysSelectors(text) {
+		if selector.FieldContext != telemetrytypes.FieldContextTrace {
+			continue
+		}
+		if name, in := v.enclosingCombinator(); in {
+			return errTraceColumnInCombinator(name)
+		}
+		v.hasTrace = true
+	}
+	return nil
+}
+
 func (v *traceAggVisitor) acceptTraceColumn(ref, col string) error {
 	if name, in := v.enclosingCombinator(); in {
-		return errors.NewInvalidInputf(errors.CodeInvalidInput,
-			"%q over trace-level (trace.) columns is not supported; put the trace-level condition in the filter expression instead", name)
+		return errTraceColumnInCombinator(name)
 	}
 	// trace_id is always selected by the per-trace scan (count(trace.trace_id)
 	// counts traces); everything else must be a scope column.
@@ -277,6 +304,11 @@ func (v *traceAggVisitor) acceptTraceColumn(ref, col string) error {
 	}
 	v.hasTrace = true
 	return nil
+}
+
+func errTraceColumnInCombinator(name string) error {
+	return errors.NewInvalidInputf(errors.CodeInvalidInput,
+		"%q over trace-level (trace.) columns is not supported; put the trace-level condition in the filter expression instead", name)
 }
 
 // VisitFunctionExpr validates and maps the function name. Children were already

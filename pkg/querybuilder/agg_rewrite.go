@@ -63,7 +63,7 @@ func (r *aggExprRewriter) Rewrite(
 ) (string, []any, []string, error) {
 
 	arguments := map[string]string{}
-	wrapped := fmt.Sprintf("SELECT %s", extractArguments(expr, arguments))
+	wrapped := fmt.Sprintf("SELECT %s", ExtractAggregationArguments(expr, arguments))
 	p := chparser.NewParser(wrapped)
 	stmts, err := p.ParseStmts()
 
@@ -310,12 +310,12 @@ func parseFragment(sql string) (chparser.Expr, error) {
 	return sel.SelectItems[0].Expr, nil
 }
 
-// extractArguments replaces every argument of an aggregation call with a
+// ExtractAggregationArguments replaces every argument of an aggregation call with a
 // placeholder kept in arguments, because the ClickHouse parser cannot read
 // the predicates such as EXISTS or CONTAINS, and field keys
 // with hyphens or slashes. Unbalanced input is returned unchanged for the
 // parser to reject.
-func extractArguments(expr string, arguments map[string]string) string {
+func ExtractAggregationArguments(expr string, arguments map[string]string) string {
 	var out strings.Builder
 	written := 0
 	for i := 0; i < len(expr); i++ {

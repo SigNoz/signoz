@@ -354,6 +354,39 @@ ORDER BY __result_0 DESC
 `, stmt)
 }
 
+// A predicate only the filter grammar reads is span-level, so the trace builder
+// resolves it; a materialized gen_ai attribute keeps its column name there.
+func TestBuild_FullSQL_Scalar_SpanAgg_FilterGrammarPredicate(t *testing.T) {
+	keys := otelKeysMap()
+	for _, name := range []string{"gen_ai.request.model", "gen_ai.usage.input_tokens"} {
+		for _, k := range keys[name] {
+			k.Materialized = true
+		}
+	}
+	b := newTestBuilderWithKeys(t, keys)
+	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
+		qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Signal: telemetrytypes.SignalTraces,
+			Aggregations: []qbtypes.TraceAggregation{
+				{Expression: "countIf(gen_ai.request.model EXISTS)"},
+				{Expression: "countIf(gen_ai.usage.input_tokens > 0)"},
+			},
+		}, nil)
+	require.NoError(t, err)
+
+	assertSQLEqual(t, `
+SELECT countIf(attribute_string_gen_ai$$request$$model_exists = true) AS __result_0,
+    countIf((toFloat64(attribute_number_gen_ai$$usage$$input_tokens) > 0 AND attribute_number_gen_ai$$usage$$input_tokens_exists = true)) AS __result_1
+FROM signoz_traces.distributed_signoz_index_v3
+WHERE (attribute_string_gen_ai$$request$$model_exists = true OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
+  AND timestamp >= '1747947419000000000'
+  AND timestamp < '1747983448000000000'
+  AND ts_bucket_start >= 1747945619
+  AND ts_bucket_start <= 1747983448
+ORDER BY __result_0 DESC
+`, stmt)
+}
+
 // Two group keys make the top-N prune a 2-tuple GLOBAL IN, and the qualification plus
 // span predicate apply to the ranking scan and the main scan alike.
 func TestBuild_FullSQL_TimeSeries_GroupLimit_MultiKey(t *testing.T) {
