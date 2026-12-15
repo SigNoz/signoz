@@ -13744,7 +13744,7 @@ components:
           - $ref: '#/components/schemas/SpantypesSpanList'
           description: First page of the links view.
         services:
-          description: Highest own time first.
+          description: Sorted by ownTimeNano, highest first.
           items:
             $ref: '#/components/schemas/SpantypesTraceServiceStats'
           type: array
@@ -13764,8 +13764,14 @@ components:
         errorSpanCount:
           minimum: 0
           type: integer
+        ownTimeExcludingOutboundNano:
+          description: Sum of own time across this service's spans excluding Client
+            and Producer spans. This estimates local work and can include other waits.
+          minimum: 0
+          type: integer
         ownTimeNano:
-          description: Sum of the own time of the service's spans.
+          description: Sum of own time across all spans of this service, including
+            Client and Producer spans.
           minimum: 0
           type: integer
         serviceName:
@@ -13778,6 +13784,7 @@ components:
       - spanCount
       - errorSpanCount
       - ownTimeNano
+      - ownTimeExcludingOutboundNano
       type: object
     SpantypesUnmarkedFailureKind:
       enum:

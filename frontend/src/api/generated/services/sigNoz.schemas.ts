@@ -15100,7 +15100,13 @@ export interface SpantypesTraceServiceStatsDTO {
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Sum of the own time of the service's spans.
+	 * @description Sum of own time across this service's spans excluding Client and Producer spans. This estimates local work and can include other waits.
+	 */
+	ownTimeExcludingOutboundNano: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Sum of own time across all spans of this service, including Client and Producer spans.
 	 */
 	ownTimeNano: number;
 	/**
@@ -15129,7 +15135,7 @@ export interface SpantypesTraceHighlightsDTO {
 	links?: SpantypesSpanListDTO;
 	/**
 	 * @type array
-	 * @description Highest own time first.
+	 * @description Sorted by ownTimeNano, highest first.
 	 */
 	services: SpantypesTraceServiceStatsDTO[];
 	/**
