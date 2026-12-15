@@ -14,7 +14,7 @@ export interface PanelPin {
 }
 
 /** Time charts report their pinned tooltip, then null once it's unpinned. */
-type PinChange = (pin: PanelPin | null) => void;
+export type PinChange = (pin: PanelPin | null) => void;
 
 /**
  * Per-kind interaction props — each kind exposes only the gestures it supports.

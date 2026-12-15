@@ -3,6 +3,7 @@ import {
 	act,
 	NO_DELAY_USER_EVENT,
 	render,
+	screen,
 	userEvent,
 	waitFor,
 } from 'tests/test-utils';
@@ -30,25 +31,9 @@ type FakePlot = Pick<
 	'over' | 'data' | 'series' | 'cursor' | 'posToVal' | 'posToIdx' | 'setCursor'
 >;
 
-function renderPinnablePlot(): {
-	onPinChange: jest.MockedFunction<(clickData: ChartClickData | null) => void>;
-	pin: () => void;
-	unmount: () => void;
-} {
+function createConfig(): { config: UPlotConfigBuilder; initPlot: () => uPlot } {
 	const config = new UPlotConfigBuilder({ id: 'panel-1' });
 	const addHook = jest.spyOn(config, 'addHook');
-	const onPinChange = jest.fn() as jest.MockedFunction<
-		(clickData: ChartClickData | null) => void
-	>;
-	const { unmount } = render(
-		<TooltipPlugin
-			config={config}
-			render={(): JSX.Element => <div />}
-			canPinTooltip
-			shouldPinOnClick={(): boolean => true}
-			onPinChange={onPinChange}
-		/>,
-	);
 	const hookOf = <T extends keyof Hooks.Defs>(
 		type: T,
 	): NonNullable<Hooks.Defs[T]> =>
@@ -56,26 +41,55 @@ function renderPinnablePlot(): {
 			Hooks.Defs[T]
 		>;
 
-	const fakePlot: FakePlot = {
-		over: document.createElement('div'),
-		data: [
-			[AT_SECONDS, AT_SECONDS + 60],
-			[412.5, 380],
-		],
-		series: [{}, { label: 'checkout' }],
-		cursor: { left: 10, top: 10 },
-		posToVal: (): number => AT_SECONDS,
-		posToIdx: (): number => 0,
-		setCursor: jest.fn(),
+	return {
+		config,
+		initPlot: (): uPlot => {
+			const fakePlot: FakePlot = {
+				over: document.createElement('div'),
+				data: [
+					[AT_SECONDS, AT_SECONDS + 60],
+					[412.5, 380],
+				],
+				series: [{}, { label: 'checkout' }],
+				cursor: { left: 10, top: 10 },
+				posToVal: (): number => AT_SECONDS,
+				posToIdx: (): number => 0,
+				setCursor: jest.fn(),
+			};
+			const plot = fakePlot as uPlot;
+			const options: uPlot.Options = { width: 800, height: 400, series: [] };
+			// uPlot's own setSeries call carries `focus`, which its Series type lacks.
+			const focusChange = { show: true, focus: true };
+			act(() => {
+				hookOf('init')(plot, options, plot.data);
+				hookOf('setSeries')(plot, 1, focusChange);
+			});
+			return plot;
+		},
 	};
-	const plot = fakePlot as uPlot;
-	const options: uPlot.Options = { width: 800, height: 400, series: [] };
-	// uPlot's own setSeries call carries `focus`, which its Series type lacks.
-	const focusChange = { show: true, focus: true };
-	act(() => {
-		hookOf('init')(plot, options, plot.data);
-		hookOf('setSeries')(plot, 1, focusChange);
-	});
+}
+
+function renderPinnablePlot(): {
+	onPinChange: jest.MockedFunction<(clickData: ChartClickData | null) => void>;
+	pin: () => void;
+	rebuild: () => void;
+	unmount: () => void;
+} {
+	const onPinChange = jest.fn() as jest.MockedFunction<
+		(clickData: ChartClickData | null) => void
+	>;
+	const tooltip = (config: UPlotConfigBuilder): JSX.Element => (
+		<TooltipPlugin
+			config={config}
+			render={(): JSX.Element => <div />}
+			canPinTooltip
+			shouldPinOnClick={(): boolean => true}
+			onPinChange={onPinChange}
+		/>
+	);
+	const first = createConfig();
+	const { rerender, unmount } = render(tooltip(first.config));
+	const plot = first.initPlot();
 
 	return {
 		onPinChange,
@@ -83,6 +97,11 @@ function renderPinnablePlot(): {
 			act(() => {
 				plot.over.dispatchEvent(new MouseEvent('click', { bubbles: true }));
 			});
+		},
+		rebuild: (): void => {
+			const next = createConfig();
+			rerender(tooltip(next.config));
+			next.initPlot();
 		},
 		unmount,
 	};
@@ -116,5 +135,19 @@ describe('TooltipPlugin — pin change', () => {
 		unmount();
 
 		expect(onPinChange).toHaveBeenLastCalledWith(null);
+	});
+
+	it('unpins and reports null when a refetch rebuilds the config', async () => {
+		const { onPinChange, pin, rebuild } = renderPinnablePlot();
+		pin();
+		await waitFor(() => expect(onPinChange).toHaveBeenCalledTimes(1));
+
+		rebuild();
+
+		expect(onPinChange).toHaveBeenLastCalledWith(null);
+		expect(screen.getByTestId('tooltip-plugin-container')).toHaveAttribute(
+			'data-pinned',
+			'false',
+		);
 	});
 });

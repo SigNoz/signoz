@@ -8,24 +8,23 @@ export function toSeriesPoint(
 	series: PanelSeries[],
 ): SeriesPointSelectionDTO | undefined {
 	// uPlot's series 0 is the x axis.
-	const pinned = focusedSeries
+	const pinnedSeries = focusedSeries
 		? series[focusedSeries.seriesIndex - 1]
 		: undefined;
 	// The series' own value: a stacked chart plots running totals.
-	const point = pinned?.values.find(
+	const point = pinnedSeries?.values.find(
 		({ timestamp }) => Math.floor(timestamp / 1000) === clickedDataTimestamp,
 	);
-	if (!pinned || !point || !Number.isFinite(point.value)) {
+	if (!pinnedSeries || !point || !Number.isFinite(point.value)) {
 		return undefined;
 	}
-	const labels = Object.entries(pinned.labels).map(([name, value]) => ({
+	const labels = Object.entries(pinnedSeries.labels).map(([name, value]) => ({
 		name,
 		value,
 	}));
 	return {
 		kind: 'series_point',
-		// Chart x values are Unix seconds.
-		atMs: Math.round(clickedDataTimestamp * 1000),
+		atMs: point.timestamp,
 		value: point.value,
 		...(labels.length ? { series: labels } : {}),
 	};
