@@ -9,7 +9,6 @@ exposing everything, a user can now be granted access to a single resource, eg: 
 - [Core rules](#core-rules)
 - [Page patterns](#page-patterns)
 - [What "blocked" means](#what-blocked-means)
-- [Reactive checks](#reactive-checks)
 - [Migration checklist](#migration-checklist)
 - [Testing](#testing)
 
@@ -48,6 +47,15 @@ These hold for every page. The per-pattern sections below only add to them.
    resource in [permissions.config.ts](../src/container/RolesSettings/permissions.config.ts). It is already known from
    the row or URL, so it stays visible and copyable without `read`. Reference: the ID field in
    [ServiceAccountDrawer/OverviewTab.tsx](../src/components/ServiceAccountDrawer/OverviewTab.tsx).
+9. **Gate a save up front only when one route defines its checks.** A fixed set, or picked IDs diffed against saved
+   ones (`getLinkSaveChecks`), mirrors one route and stays in step. When a save fans out into several requests (the
+   member drawer: `updateUser` plus one request per role added or removed), or the backend derives the checked set
+   itself (SSO role mapping), no single route defines it: a frontend copy drifts with every backend change and blocks
+   allowed users. Leave the save enabled and surface the API's denial:
+   - Use a plain `Button`. `AuthZButton` with no `checks` gates nothing and reads as a forgotten check.
+   - Show the error persistently, inline or in the error modal, never a transient toast.
+   - Display the API's message as-is. The backend owns the denial copy.
+   - Keep the form state so the user can retry.
 
 ## Page patterns
 
@@ -130,26 +138,6 @@ missing permission must still surface its own wording.
 
 Prefer the HOC (`withAuthZ*`); reach for the JSX guard (`AuthZGuard*`) when the gate depends on conditional rendering
 and an HOC cannot express it. The components README has the full decision tree and how to build the `checks` array.
-
-## Reactive checks
-
-The one exception to blocking up front. When an action needs a composite check whose verbs depend on form state, let
-the user act and surface the API's denial instead.
-
-Example: "Save" in the member drawer needs `user:update` plus `attach` / `detach` on `user` and `role`, depending on
-which roles were added or removed.
-
-- **Only for composite, state-dependent checks.** A control that maps to one permission is still gated up front, eg:
-  the member's name input on `user:update`.
-- **Use a plain `Button`.** `AuthZButton` with no `checks` gates nothing and reads as a forgotten check.
-- **Show the API error clearly.** It is the only denial the user sees:
-  - Persistent, inline or in the error modal, never a transient toast.
-  - Display the API's message as-is, never a custom one. The backend owns the denial copy and sends what the user
-    needs to see.
-  - Keep the form state so the user can retry.
-
-Reference: [EditMemberDrawer](../src/components/EditMemberDrawer/EditMemberDrawer.tsx) (inline) and
-[AuthDomain CreateEdit](../src/container/OrganizationSettings/AuthDomain/CreateEdit/CreateEdit.tsx) (error modal).
 
 ## Migration checklist
 
