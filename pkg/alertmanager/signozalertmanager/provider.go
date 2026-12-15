@@ -121,10 +121,13 @@ func (provider *provider) PutAlerts(ctx context.Context, orgID string, alerts al
 }
 
 func (provider *provider) TestReceiver(ctx context.Context, orgID string, receiver *alertmanagertypes.Receiver) error {
-	if channel, err := alertmanagertypes.NewChannelFromReceiver(receiver, orgID); err == nil {
-		if err := channel.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
-			return err
-		}
+	channel, err := alertmanagertypes.NewChannelFromReceiver(receiver, orgID)
+	if err != nil {
+		return err
+	}
+
+	if err := channel.ErrIfEgressInvalid(ctx, provider.egressGuard.ErrIfInvalid); err != nil {
+		return err
 	}
 
 	return provider.service.TestReceiver(ctx, orgID, receiver)

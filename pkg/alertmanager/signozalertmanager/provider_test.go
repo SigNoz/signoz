@@ -137,3 +137,42 @@ func TestProviderChannelEgressValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestProviderTestReceiver_UnsupportedReceiver_Rejected(t *testing.T) {
+	testCases := []struct {
+		name         string
+		receiver     string
+		expectedCode errors.Code
+	}{
+		{
+			name:         "MultipleNotifiers",
+			receiver:     `{"name":"ch-multiple","webhook_configs":[{"url":"https://one.example.com"},{"url":"https://two.example.com"}]}`,
+			expectedCode: alertmanagertypes.ErrCodeAlertmanagerChannelInvalid,
+		},
+		{
+			name:         "WebhookWithProxyURL",
+			receiver:     `{"name":"ch-proxy","webhook_configs":[{"url":"https://hooks.example.com","http_config":{"proxy_url":"https://proxy.example.com"}}]}`,
+			expectedCode: alertmanagertypes.ErrCodeAlertmanagerChannelInvalid,
+		},
+		{
+			name:         "UnsupportedNotifier",
+			receiver:     `{"name":"ch-discord","discord_configs":[{"webhook_url":"https://discord.example.com"}]}`,
+			expectedCode: alertmanagertypes.ErrCodeChannelUnsupportedKind,
+		},
+	}
+
+	provider := newTestProvider(t)
+	orgID := valuer.GenerateUUID().StringValue()
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			receiver, err := alertmanagertypes.NewReceiver(testCase.receiver)
+			require.NoError(t, err)
+
+			err = provider.TestReceiver(context.Background(), orgID, receiver)
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+			assert.True(t, errors.Asc(err, testCase.expectedCode))
+		})
+	}
+}
