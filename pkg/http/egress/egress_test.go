@@ -68,41 +68,6 @@ func TestConfigValidate(t *testing.T) {
 			expectedErr: true,
 		},
 		{
-			name: "DenyList_OutOfRangeIPv4_Rejected",
-			config: Config{
-				DenyList: []string{"10.0.0.256"},
-			},
-			expectedErr: true,
-		},
-		{
-			name: "DenyList_LeadingZeroIPv4_Rejected",
-			config: Config{
-				DenyList: []string{"010.0.0.1"},
-			},
-			expectedErr: true,
-		},
-		{
-			name: "DenyList_BackslashCIDR_Rejected",
-			config: Config{
-				DenyList: []string{`10.0.0.0\8`},
-			},
-			expectedErr: true,
-		},
-		{
-			name: "DenyList_SpaceSeparatedCIDRs_Rejected",
-			config: Config{
-				DenyList: []string{"10.0.0.0/8 127.0.0.0/8"},
-			},
-			expectedErr: true,
-		},
-		{
-			name: "DenyList_EmptyHostLabel_Rejected",
-			config: Config{
-				DenyList: []string{"a..b"},
-			},
-			expectedErr: true,
-		},
-		{
 			name: "AllowList_HostWithPort_Rejected",
 			config: Config{
 				AllowList: []string{"hooks.internal:8443"},

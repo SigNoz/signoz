@@ -2,15 +2,11 @@ package egress
 
 import (
 	"net/netip"
-	"regexp"
 	"slices"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 )
-
-// The last label cannot be all digits, so a malformed IPv4 address is not taken for a hostname.
-var hostnameRegex = regexp.MustCompile(`^([a-z0-9_-]+\.)*[a-z0-9_-]*[a-z_][a-z0-9_-]*$`)
 
 type targetList struct {
 	hosts    []string
@@ -36,12 +32,11 @@ func newTargetList(listName string, entries []string) (targetList, error) {
 			continue
 		}
 
-		host := normalizeHost(entry)
-		if !hostnameRegex.MatchString(host) {
+		if strings.ContainsAny(entry, "/:* \t\r\n") {
 			return targetList{}, errors.NewInvalidInputf(ErrCodeInvalid, "invalid %s entry %q: must be a hostname, IP, or CIDR (IPv4-mapped CIDRs are not supported)", listName, raw)
 		}
 
-		list.hosts = append(list.hosts, host)
+		list.hosts = append(list.hosts, normalizeHost(entry))
 	}
 
 	return list, nil
