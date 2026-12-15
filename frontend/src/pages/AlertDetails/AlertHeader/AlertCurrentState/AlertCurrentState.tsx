@@ -1,3 +1,4 @@
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import { RuletypesAlertStateDTO } from 'api/generated/services/sigNoz.schemas';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
@@ -29,7 +30,9 @@ function AlertCurrentState({
 			{state && (
 				<AlertState state={state} showLabel testId="alert-current-state-badge" />
 			)}
-			{!isLoading && (
+			{isLoading ? (
+				<Skeleton.Input testId="alert-last-fired-skeleton" size="sm" width={140} />
+			) : (
 				<span className={styles.lastFired} data-testid="alert-last-fired">
 					{lastFiredAt ? (
 						<Tooltip

@@ -74,6 +74,18 @@ describe('AlertCurrentState', () => {
 		}).toStrictEqual({ state: 'firing', limit: '1', order: 'desc' });
 	});
 
+	it('shows a skeleton until the last fired time loads', async () => {
+		renderWithTimeline([firedItem(Date.now() - 2 * HOUR)]);
+
+		expect(screen.getByTestId('alert-last-fired-skeleton')).toBeInTheDocument();
+		expect(screen.queryByTestId('alert-last-fired')).not.toBeInTheDocument();
+
+		await screen.findByTestId('alert-last-fired');
+		expect(
+			screen.queryByTestId('alert-last-fired-skeleton'),
+		).not.toBeInTheDocument();
+	});
+
 	it('says the rule has not fired in the lookback window', async () => {
 		renderWithTimeline([]);
 
