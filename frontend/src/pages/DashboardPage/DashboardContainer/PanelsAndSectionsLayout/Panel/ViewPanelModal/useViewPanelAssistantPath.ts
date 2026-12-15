@@ -8,7 +8,10 @@ import type {
 } from 'container/TopNav/DateTimeSelectionV2/types';
 import { useIsSystemDashboard } from 'pages/DashboardPage/DashboardContainer/hooks/useIsSystemDashboard';
 import type { PanelQueryTimeOverride } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
-import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
+import type {
+	PanelPin,
+	PinChange,
+} from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import {
 	hasPanelQueryChanged,
 	toPanelNode,
@@ -26,8 +29,6 @@ interface UseViewPanelAssistantPathArgs {
 	timeWindow: PanelQueryTimeOverride;
 }
 
-type UseViewPanelAssistantPathReturn = (pin: PanelPin | null) => void;
-
 /** Adds the panel open in View; its query and window only where the model can't read them off the dashboard. Returns the chart's pin handler. */
 export function useViewPanelAssistantPath({
 	panel,
@@ -35,8 +36,7 @@ export function useViewPanelAssistantPath({
 	draft,
 	interval,
 	timeWindow,
-}: UseViewPanelAssistantPathArgs): UseViewPanelAssistantPathReturn {
-	// The pinned tooltip; its point is absent when no series was under the cursor.
+}: UseViewPanelAssistantPathArgs): PinChange {
 	const [pin, setPin] = useState<PanelPin | null>(null);
 	const pageTime = useGlobalTime((state) => state.selectedTime);
 	const isSystem = useIsSystemDashboard();
