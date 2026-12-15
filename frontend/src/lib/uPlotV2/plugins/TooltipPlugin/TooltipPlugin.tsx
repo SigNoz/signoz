@@ -142,11 +142,11 @@ export default function TooltipPlugin({
 			if (!containerRef.current?.contains(target)) {
 				// Don't dismiss if the click landed inside any other pinned tooltip
 				// or a pin-exempt region.
-				const isInsideAnyPinnedTooltip =
+				const shouldKeepPinned =
 					(target as Element).closest?.(
 						`[data-pinned="true"], ${TOOLTIP_PIN_EXEMPT_SELECTOR}`,
 					) != null;
-				if (!isInsideAnyPinnedTooltip) {
+				if (!shouldKeepPinned) {
 					dismissTooltip();
 				}
 			}
