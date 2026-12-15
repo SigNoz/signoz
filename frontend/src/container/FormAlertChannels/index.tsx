@@ -64,7 +64,7 @@ function FormAlertChannels({
 	testChecks = [],
 }: FormAlertChannelsProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const disableTemplateFields = useIsNotificationTemplateEnabled();
+	const hideTemplateFields = useIsNotificationTemplateEnabled();
 	const {
 		register,
 		control,
@@ -77,7 +77,7 @@ function FormAlertChannels({
 				return (
 					<SlackSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.webhook:
@@ -86,56 +86,56 @@ function FormAlertChannels({
 				return (
 					<PagerSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.msteams:
 				return (
 					<MsTeamsSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.googlechat:
 				return (
 					<GoogleChatSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.jira:
 				return (
 					<JiraSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.jsmops:
 				return (
 					<JsmOpsSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.incidentio:
 				return (
 					<IncidentIOSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.opsgenie:
 				return (
 					<OpsgenieSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.telegram:
 				return (
 					<TelegramSettings
 						readOnly={readOnly}
-						disableTemplateFields={disableTemplateFields}
+						hideTemplateFields={hideTemplateFields}
 					/>
 				);
 			case ChannelKind.email:

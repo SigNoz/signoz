@@ -5,7 +5,7 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import {
 	expectDefaultKindForUnknownUrl,
 	expectKindFromUrl,
-	expectNewTemplateLocks,
+	expectNewTemplateFieldsHidden,
 	expectRequiredMarkers,
 	openChannelTypeSelect,
 	pickEmail,
@@ -236,10 +236,10 @@ export const UnknownKindInUrl: Story = {
 };
 
 /**
- * With notification templates on, Slack's title and text are locked with a
- * tooltip saying where they are managed; the rest of the form stays editable.
+ * With notification templates on, Slack's title and text are not shown; the
+ * rest of the form stays editable.
  */
-export const TemplateFieldsLocked: Story = {
+export const TemplateFieldsHidden: Story = {
 	args: { notificationTemplates: true },
-	play: expectNewTemplateLocks,
+	play: expectNewTemplateFieldsHidden,
 };

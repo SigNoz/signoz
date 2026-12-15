@@ -131,6 +131,5 @@
   "slack_channel_help": "Specify channel or user, use #channel-name, @username (has to be all lowercase, no whitespace)",
   "api_key_required": "API Key is mandatory",
 	"to_required": "To field is mandatory",
-	"channel_name_required": "Channel name is mandatory",
-  "tooltip_template_field_managed": "Managed in Notification Templates. The saved value is kept."
+	"channel_name_required": "Channel name is mandatory"
 }

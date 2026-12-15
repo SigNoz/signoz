@@ -5,7 +5,7 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
-import { expectTemplateFieldLocks } from '../../../stories/__story_mockdata__/notificationTemplateFlag.play';
+import { expectTemplateFieldsHidden } from '../../../stories/__story_mockdata__/notificationTemplateFlag.play';
 import type { ChannelsNewArgs } from '../ChannelsNew.stories.mocks';
 
 interface PlayContext {
@@ -397,11 +397,11 @@ export const expectDefaultKindForUnknownUrl = async ({
 };
 
 /** The form opens on the URL's kind when it knows it, Slack otherwise. */
-export const expectNewTemplateLocks = async ({
+export const expectNewTemplateFieldsHidden = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	await expectTemplateFieldLocks(
+	await expectTemplateFieldsHidden(
 		canvasElement,
 		args.kindInUrl === 'jira' ? 'jira' : 'slack',
 		args.notificationTemplates,

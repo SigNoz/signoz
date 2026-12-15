@@ -5,13 +5,12 @@ import {
 } from 'container/CreateAlertChannels/channelConfig';
 import { ChannelKind } from 'container/CreateAlertChannels/types';
 
-export function useTemplateFieldLock(
+export function useTemplateFieldVisibility(
 	kind: ChannelKind,
-	disableTemplateFields: boolean,
+	hideTemplateFields: boolean,
 ): (field: TemplateField) => boolean {
 	return useCallback(
-		(field: TemplateField) =>
-			disableTemplateFields && isTemplateField(kind, field),
-		[kind, disableTemplateFields],
+		(field: TemplateField) => hideTemplateFields && isTemplateField(kind, field),
+		[kind, hideTemplateFields],
 	);
 }

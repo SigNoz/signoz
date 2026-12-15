@@ -28,19 +28,18 @@ describe('ChannelForm', () => {
 	});
 
 	describe('template fields', () => {
-		it('disables the Slack title and text when templates are on', async () => {
+		it('hides the Slack title and text when templates are on', async () => {
 			render(<ChannelForm channelId="3" onDone={jest.fn()} />, undefined, {
 				appContextOverrides: { featureFlags: withTemplateFlag(true) },
 			});
 
-			const title = await screen.findByTestId('title-textarea');
-			expect(title).toBeDisabled();
-			expect(screen.getByTestId('description-textarea')).toBeDisabled();
-			expect(screen.getByTestId('template-lock-title')).toBeInTheDocument();
-			expect(screen.getByTestId('slack-channel-textbox-field')).toBeEnabled();
+			await screen.findByTestId('slack-channel-textbox-field');
+			expect(screen.queryByTestId('title-textarea')).not.toBeInTheDocument();
+			expect(screen.queryByTestId('description-textarea')).not.toBeInTheDocument();
+			expect(screen.getByTestId('title-link-textbox-field')).toBeInTheDocument();
 		});
 
-		it('keeps the Slack title and text editable when templates are off', async () => {
+		it('shows the Slack title and text when templates are off', async () => {
 			render(<ChannelForm channelId="3" onDone={jest.fn()} />, undefined, {
 				appContextOverrides: { featureFlags: withTemplateFlag(false) },
 			});
@@ -48,7 +47,6 @@ describe('ChannelForm', () => {
 			const title = await screen.findByTestId('title-textarea');
 			expect(title).toBeEnabled();
 			expect(screen.getByTestId('description-textarea')).toBeEnabled();
-			expect(screen.queryByTestId('template-lock-title')).not.toBeInTheDocument();
 		});
 	});
 });

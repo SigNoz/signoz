@@ -8,7 +8,7 @@ import {
 	expectEditableForm,
 	expectJiraAdvancedFields,
 	expectJiraConnectionFields,
-	expectTemplateLockedForm,
+	expectTemplateHiddenForm,
 	saveFailingEdit,
 	sendFailingTest,
 } from './__story_mockdata__/channelsEdit.play';
@@ -71,12 +71,11 @@ export const SaveFailure: Story = {
 
 /**
  * With notification templates on, the fields a template now owns (Slack's
- * title and text here) are locked with a tooltip saying where they are
- * managed; the rest of the form stays editable.
+ * title and text here) are not shown; the rest of the form stays editable.
  */
-export const TemplateFieldsLocked: Story = {
+export const TemplateFieldsHidden: Story = {
 	args: { notificationTemplates: true },
-	play: expectTemplateLockedForm,
+	play: expectTemplateHiddenForm,
 };
 
 /**

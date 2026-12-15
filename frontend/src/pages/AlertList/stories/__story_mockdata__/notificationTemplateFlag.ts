@@ -4,7 +4,6 @@
  */
 
 import { FeatureKeys } from 'constants/features';
-import { TEMPLATE_FIELDS } from 'container/CreateAlertChannels/channelConfig';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
 import type { FeatureFlagProps } from 'types/api/features/getFeaturesFlags';
 import { USER_ROLES } from 'types/roles';
@@ -19,7 +18,7 @@ export const notificationTemplateControl = toggleControl(
 	{
 		group: 'Channel · flags',
 		description:
-			'Turns on notification templates, which lock the fields a template now owns (Slack title and text, PagerDuty description, …).',
+			'Turns on notification templates, which hides the fields a template now owns (Slack title and text, PagerDuty description, …).',
 		value: false,
 	},
 );
@@ -47,5 +46,20 @@ export const notificationTemplateConfig = (
 ): Partial<StoryOwnedConfig> =>
 	enabled ? { appContext: { featureFlags: FLAGS_WITH_TEMPLATES } } : {};
 
-export const templateFieldsFor = (kind: ChannelType): readonly string[] =>
-	TEMPLATE_FIELDS[kind];
+/** The control each template field renders, per kind. */
+const TEMPLATE_FIELD_TEST_IDS: Record<ChannelType, readonly string[]> = {
+	slack: ['title-textarea', 'description-textarea'],
+	webhook: [],
+	email: [],
+	pagerduty: ['pager-description-textarea'],
+	opsgenie: ['opsgenie-message-textarea', 'opsgenie-description-textarea'],
+	msteams: ['title-textarea', 'description-textarea'],
+	googlechat: ['title-textarea', 'description-textarea'],
+	jira: ['jira-description-textarea'],
+	jsmops: ['jsmops-message-textarea', 'jsmops-description-textarea'],
+	incidentio: ['incidentio-title-textarea', 'incidentio-description-textarea'],
+	telegram: ['telegram-title-textarea', 'telegram-message-textarea'],
+};
+
+export const templateFieldTestIdsFor = (kind: ChannelType): readonly string[] =>
+	TEMPLATE_FIELD_TEST_IDS[kind];

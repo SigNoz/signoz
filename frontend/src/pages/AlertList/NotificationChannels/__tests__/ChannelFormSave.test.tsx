@@ -829,7 +829,7 @@ describe('ChannelForm save', () => {
 		});
 
 		const recipient = await screen.findByTestId('slack-channel-textbox-field');
-		expect(screen.getByTestId('title-textarea')).toBeDisabled();
+		expect(screen.queryByTestId('title-textarea')).not.toBeInTheDocument();
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		await user.clear(recipient);
 		await user.type(recipient, '#alerts');

@@ -3,28 +3,29 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { Input as AntdInput } from 'antd';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
-import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
-import TemplateFieldLock from '../TemplateFieldLock';
-import { useTemplateFieldLock } from '../useTemplateFieldLock';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 
 const { TextArea } = AntdInput;
 
 interface OpsgenieFormProps {
 	readOnly: boolean;
-	disableTemplateFields: boolean;
+	hideTemplateFields: boolean;
 }
 
 function OpsgenieForm({
 	readOnly,
-	disableTemplateFields,
+	hideTemplateFields,
 }: OpsgenieFormProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateLocked = useTemplateFieldLock(
+	const isTemplateHidden = useTemplateFieldVisibility(
 		ChannelKind.opsgenie,
-		disableTemplateFields,
+		hideTemplateFields,
 	);
 	const {
 		register,
@@ -48,57 +49,51 @@ function OpsgenieForm({
 					/>
 				</FormField>
 
-				<FormField
-					help={t('help_opsgenie_message')}
-					label={t('field_opsgenie_message')}
-					error={errors.message?.message}
-				>
-					<Controller
-						control={control}
-						name="message"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('message')}
-								testId="template-lock-message"
-							>
+				{!isTemplateHidden('message') && (
+					<FormField
+						help={t('help_opsgenie_message')}
+						label={t('field_opsgenie_message')}
+						error={errors.message?.message}
+					>
+						<Controller
+							control={control}
+							name="message"
+							render={({ field }): JSX.Element => (
 								<TextArea
 									rows={4}
 									placeholder={t('placeholder_opsgenie_message')}
 									data-testid="opsgenie-message-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
-									disabled={readOnly || isTemplateLocked('message')}
+									disabled={readOnly}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 
-				<FormField
-					help={t('help_opsgenie_description')}
-					label={t('field_opsgenie_description')}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('description')}
-								testId="template-lock-description"
-							>
+				{!isTemplateHidden('description') && (
+					<FormField
+						help={t('help_opsgenie_description')}
+						label={t('field_opsgenie_description')}
+						error={errors.description?.message}
+					>
+						<Controller
+							control={control}
+							name="description"
+							render={({ field }): JSX.Element => (
 								<TextArea
 									rows={4}
 									placeholder={t('placeholder_opsgenie_description')}
 									data-testid="opsgenie-description-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
-									disabled={readOnly || isTemplateLocked('description')}
+									disabled={readOnly}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 
 				<FormField
 					help={t('help_opsgenie_priority')}

@@ -5,12 +5,13 @@ import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import { Input as AntdInput } from 'antd';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
-import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
-import TemplateFieldLock from '../TemplateFieldLock';
-import { useTemplateFieldLock } from '../useTemplateFieldLock';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 
 const { TextArea } = AntdInput;
 
@@ -35,17 +36,17 @@ const asOptionalNumber = (value: unknown): number | undefined => {
 
 interface TelegramSettingsProps {
 	readOnly: boolean;
-	disableTemplateFields: boolean;
+	hideTemplateFields: boolean;
 }
 
 function TelegramSettings({
 	readOnly,
-	disableTemplateFields,
+	hideTemplateFields,
 }: TelegramSettingsProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateLocked = useTemplateFieldLock(
+	const isTemplateHidden = useTemplateFieldVisibility(
 		ChannelKind.telegram,
-		disableTemplateFields,
+		hideTemplateFields,
 	);
 	const {
 		register,
@@ -121,57 +122,53 @@ function TelegramSettings({
 				</FormField>
 			</FormCard>
 
-			<FormCard title={t('section_message')}>
-				<FormField
-					label={t('field_telegram_title')}
-					tooltip={t('tooltip_telegram_title')}
-					error={errors.title?.message}
-				>
-					<Controller
-						control={control}
-						name="title"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('title')}
-								testId="template-lock-title"
-							>
-								<TextArea
-									rows={2}
-									data-testid="telegram-title-textarea"
-									value={(field.value as string) ?? ''}
-									onChange={field.onChange}
-									disabled={readOnly || isTemplateLocked('title')}
-								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+			{!(isTemplateHidden('title') && isTemplateHidden('message')) && (
+				<FormCard title={t('section_message')}>
+					{!isTemplateHidden('title') && (
+						<FormField
+							label={t('field_telegram_title')}
+							tooltip={t('tooltip_telegram_title')}
+							error={errors.title?.message}
+						>
+							<Controller
+								control={control}
+								name="title"
+								render={({ field }): JSX.Element => (
+									<TextArea
+										rows={2}
+										data-testid="telegram-title-textarea"
+										value={(field.value as string) ?? ''}
+										onChange={field.onChange}
+										disabled={readOnly}
+									/>
+								)}
+							/>
+						</FormField>
+					)}
 
-				<FormField
-					label={t('field_telegram_message')}
-					tooltip={t('tooltip_telegram_message')}
-					error={errors.message?.message}
-				>
-					<Controller
-						control={control}
-						name="message"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('message')}
-								testId="template-lock-message"
-							>
-								<TextArea
-									rows={6}
-									data-testid="telegram-message-textarea"
-									value={(field.value as string) ?? ''}
-									onChange={field.onChange}
-									disabled={readOnly || isTemplateLocked('message')}
-								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
-			</FormCard>
+					{!isTemplateHidden('message') && (
+						<FormField
+							label={t('field_telegram_message')}
+							tooltip={t('tooltip_telegram_message')}
+							error={errors.message?.message}
+						>
+							<Controller
+								control={control}
+								name="message"
+								render={({ field }): JSX.Element => (
+									<TextArea
+										rows={6}
+										data-testid="telegram-message-textarea"
+										value={(field.value as string) ?? ''}
+										onChange={field.onChange}
+										disabled={readOnly}
+									/>
+								)}
+							/>
+						</FormField>
+					)}
+				</FormCard>
+			)}
 
 			<FormCard title={t('section_advanced')}>
 				<FormField

@@ -6,14 +6,13 @@ import { Input as AntdInput, Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
 import {
+	ChannelKind,
 	ChannelSpecFormValues,
 	JiraDeployment,
 } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
-import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
-import TemplateFieldLock from '../TemplateFieldLock';
-import { useTemplateFieldLock } from '../useTemplateFieldLock';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 
 import styles from './Jira.module.scss';
 
@@ -21,17 +20,17 @@ const { TextArea } = AntdInput;
 
 interface JiraSettingsProps {
 	readOnly: boolean;
-	disableTemplateFields: boolean;
+	hideTemplateFields: boolean;
 }
 
 function JiraSettings({
 	readOnly,
-	disableTemplateFields,
+	hideTemplateFields,
 }: JiraSettingsProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateLocked = useTemplateFieldLock(
+	const isTemplateHidden = useTemplateFieldVisibility(
 		ChannelKind.jira,
-		disableTemplateFields,
+		hideTemplateFields,
 	);
 	const {
 		register,
@@ -312,32 +311,31 @@ function JiraSettings({
 					/>
 				</FormField>
 
-				<FormField
-					label={t('field_jira_description')}
-					help={t(
-						selfHosted ? 'help_jira_description_selfhosted' : 'help_jira_description',
-					)}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('description')}
-								testId="template-lock-description"
-							>
+				{!isTemplateHidden('description') && (
+					<FormField
+						label={t('field_jira_description')}
+						help={t(
+							selfHosted
+								? 'help_jira_description_selfhosted'
+								: 'help_jira_description',
+						)}
+						error={errors.description?.message}
+					>
+						<Controller
+							control={control}
+							name="description"
+							render={({ field }): JSX.Element => (
 								<TextArea
-									disabled={readOnly || isTemplateLocked('description')}
+									disabled={readOnly}
 									rows={6}
 									data-testid="jira-description-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 			</FormCard>
 
 			<FormCard title={t('section_advanced')}>{advanced}</FormCard>

@@ -3,25 +3,18 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, within } from 'storybook/test';
 
 import type { ChannelType } from './alerts';
-import { templateFieldsFor } from './notificationTemplateFlag';
+import { templateFieldTestIdsFor } from './notificationTemplateFlag';
 
 const PAGE_LOAD = { timeout: 15_000 };
 
-const LOCK_SELECTOR = '[data-testid^="template-lock-"]';
-const TEXT_FIELD = 'input:not([type="hidden"]), textarea';
-
-/** A field a template owns is disabled whatever the form's own state. */
-export const isTemplateLocked = (field: HTMLElement): boolean =>
-	field.closest(LOCK_SELECTOR) !== null;
-
 /**
- * With the flag on, every template field of the kind sits in its lock and is
- * disabled; with it off, no lock renders at all.
+ * With the flag on, the form renders none of the kind's template fields; with
+ * it off, all of them.
  */
-export const expectTemplateFieldLocks = async (
+export const expectTemplateFieldsHidden = async (
 	canvasElement: HTMLElement,
 	kind: ChannelType,
 	enabled: boolean,
@@ -29,23 +22,13 @@ export const expectTemplateFieldLocks = async (
 	const canvas = within(canvasElement);
 	await canvas.findByTestId('save-channel-button', undefined, PAGE_LOAD);
 
-	if (!enabled) {
-		await expect(canvas.queryAllByTestId(/^template-lock-/)).toHaveLength(0);
-		return;
+	for (const testId of templateFieldTestIdsFor(kind)) {
+		if (enabled) {
+			await expect(canvas.queryByTestId(testId)).not.toBeInTheDocument();
+		} else {
+			await expect(
+				await canvas.findByTestId(testId, undefined, PAGE_LOAD),
+			).toBeInTheDocument();
+		}
 	}
-
-	for (const field of templateFieldsFor(kind)) {
-		const lock = await canvas.findByTestId(
-			`template-lock-${field}`,
-			undefined,
-			PAGE_LOAD,
-		);
-		const control = lock.querySelector<HTMLElement>(TEXT_FIELD);
-
-		await expect(control).not.toBeNull();
-		await waitFor(() => expect(control).toBeDisabled(), PAGE_LOAD);
-	}
-	await expect(canvas.queryAllByTestId(/^template-lock-/)).toHaveLength(
-		templateFieldsFor(kind).length,
-	);
 };

@@ -3,29 +3,30 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { Input as AntdInput } from 'antd';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
-import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
-import TemplateFieldLock from '../TemplateFieldLock';
-import { useTemplateFieldLock } from '../useTemplateFieldLock';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 import PagerDetails from './PagerDetails';
 
 const { TextArea } = AntdInput;
 
 interface PagerFormProps {
 	readOnly: boolean;
-	disableTemplateFields: boolean;
+	hideTemplateFields: boolean;
 }
 
 function PagerForm({
 	readOnly,
-	disableTemplateFields,
+	hideTemplateFields,
 }: PagerFormProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateLocked = useTemplateFieldLock(
+	const isTemplateHidden = useTemplateFieldVisibility(
 		ChannelKind.pagerduty,
-		disableTemplateFields,
+		hideTemplateFields,
 	);
 	const {
 		register,
@@ -48,31 +49,28 @@ function PagerForm({
 					/>
 				</FormField>
 
-				<FormField
-					help={t('help_pager_description')}
-					label={t('field_pager_description')}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('description')}
-								testId="template-lock-description"
-							>
+				{!isTemplateHidden('description') && (
+					<FormField
+						help={t('help_pager_description')}
+						label={t('field_pager_description')}
+						error={errors.description?.message}
+					>
+						<Controller
+							control={control}
+							name="description"
+							render={({ field }): JSX.Element => (
 								<TextArea
 									rows={4}
 									placeholder={t('placeholder_pager_description')}
 									data-testid="pager-description-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
-									disabled={readOnly || isTemplateLocked('description')}
+									disabled={readOnly}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 
 				<FormField
 					help={t('help_pager_severity')}

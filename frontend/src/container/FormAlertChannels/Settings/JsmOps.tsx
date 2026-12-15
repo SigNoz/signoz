@@ -4,28 +4,29 @@ import { Input } from '@signozhq/ui/input';
 import { Input as AntdInput, Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
-import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
-import TemplateFieldLock from '../TemplateFieldLock';
-import { useTemplateFieldLock } from '../useTemplateFieldLock';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 
 const { TextArea } = AntdInput;
 
 interface JsmOpsSettingsProps {
 	readOnly: boolean;
-	disableTemplateFields: boolean;
+	hideTemplateFields: boolean;
 }
 
 function JsmOpsSettings({
 	readOnly,
-	disableTemplateFields,
+	hideTemplateFields,
 }: JsmOpsSettingsProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateLocked = useTemplateFieldLock(
+	const isTemplateHidden = useTemplateFieldVisibility(
 		ChannelKind.jsmops,
-		disableTemplateFields,
+		hideTemplateFields,
 	);
 	const {
 		register,
@@ -120,55 +121,49 @@ function JsmOpsSettings({
 					/>
 				</FormField>
 
-				<FormField
-					label={t('field_jsmops_message')}
-					help={t('help_jsmops_message')}
-					error={errors.message?.message}
-				>
-					<Controller
-						control={control}
-						name="message"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('message')}
-								testId="template-lock-message"
-							>
+				{!isTemplateHidden('message') && (
+					<FormField
+						label={t('field_jsmops_message')}
+						help={t('help_jsmops_message')}
+						error={errors.message?.message}
+					>
+						<Controller
+							control={control}
+							name="message"
+							render={({ field }): JSX.Element => (
 								<TextArea
-									disabled={readOnly || isTemplateLocked('message')}
+									disabled={readOnly}
 									rows={2}
 									data-testid="jsmops-message-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 
-				<FormField
-					label={t('field_jsmops_description')}
-					help={t('help_jsmops_description')}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('description')}
-								testId="template-lock-description"
-							>
+				{!isTemplateHidden('description') && (
+					<FormField
+						label={t('field_jsmops_description')}
+						help={t('help_jsmops_description')}
+						error={errors.description?.message}
+					>
+						<Controller
+							control={control}
+							name="description"
+							render={({ field }): JSX.Element => (
 								<TextArea
-									disabled={readOnly || isTemplateLocked('description')}
+									disabled={readOnly}
 									rows={6}
 									data-testid="jsmops-description-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 			</FormCard>
 
 			<FormCard title={t('section_advanced')}>{advanced}</FormCard>

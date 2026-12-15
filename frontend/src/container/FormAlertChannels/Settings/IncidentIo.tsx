@@ -7,12 +7,13 @@ import { Button } from '@signozhq/ui/button';
 import { Input as AntdInput } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
-import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
-import TemplateFieldLock from '../TemplateFieldLock';
-import { useTemplateFieldLock } from '../useTemplateFieldLock';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 import RowEntry from './RowEntry';
 import styles from './RowEditor.module.scss';
 
@@ -26,12 +27,12 @@ interface MetadataRow {
 function IncidentIOSettings({
 	initialMetadata,
 	readOnly,
-	disableTemplateFields,
+	hideTemplateFields,
 }: IncidentIOProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateLocked = useTemplateFieldLock(
+	const isTemplateHidden = useTemplateFieldVisibility(
 		ChannelKind.incidentio,
-		disableTemplateFields,
+		hideTemplateFields,
 	);
 	const {
 		register,
@@ -115,55 +116,49 @@ function IncidentIOSettings({
 					/>
 				</FormField>
 
-				<FormField
-					label={t('field_incidentio_title')}
-					help={t('help_incidentio_title')}
-					error={errors.title?.message}
-				>
-					<Controller
-						control={control}
-						name="title"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('title')}
-								testId="template-lock-title"
-							>
+				{!isTemplateHidden('title') && (
+					<FormField
+						label={t('field_incidentio_title')}
+						help={t('help_incidentio_title')}
+						error={errors.title?.message}
+					>
+						<Controller
+							control={control}
+							name="title"
+							render={({ field }): JSX.Element => (
 								<TextArea
-									disabled={readOnly || isTemplateLocked('title')}
+									disabled={readOnly}
 									rows={2}
 									data-testid="incidentio-title-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 
-				<FormField
-					label={t('field_incidentio_description')}
-					help={t('help_incidentio_description')}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('description')}
-								testId="template-lock-description"
-							>
+				{!isTemplateHidden('description') && (
+					<FormField
+						label={t('field_incidentio_description')}
+						help={t('help_incidentio_description')}
+						error={errors.description?.message}
+					>
+						<Controller
+							control={control}
+							name="description"
+							render={({ field }): JSX.Element => (
 								<TextArea
-									disabled={readOnly || isTemplateLocked('description')}
+									disabled={readOnly}
 									rows={6}
 									data-testid="incidentio-description-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 
 				<FormField
 					label={t('field_incidentio_metadata')}
@@ -244,7 +239,7 @@ function IncidentIOSettings({
 interface IncidentIOProps {
 	initialMetadata?: Record<string, string>;
 	readOnly: boolean;
-	disableTemplateFields: boolean;
+	hideTemplateFields: boolean;
 }
 
 IncidentIOSettings.defaultProps = {

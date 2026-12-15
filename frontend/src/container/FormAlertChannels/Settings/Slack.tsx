@@ -3,12 +3,13 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { Input as AntdInput } from 'antd';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
-import { ChannelKind } from 'container/CreateAlertChannels/types';
 import FormField from '../FormField';
-import TemplateFieldLock from '../TemplateFieldLock';
-import { useTemplateFieldLock } from '../useTemplateFieldLock';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 import SlackActions from './SlackActions';
 import SlackFields from './SlackFields';
 
@@ -16,14 +17,14 @@ const { TextArea } = AntdInput;
 
 interface SlackProps {
 	readOnly: boolean;
-	disableTemplateFields: boolean;
+	hideTemplateFields: boolean;
 }
 
-function Slack({ readOnly, disableTemplateFields }: SlackProps): JSX.Element {
+function Slack({ readOnly, hideTemplateFields }: SlackProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateLocked = useTemplateFieldLock(
+	const isTemplateHidden = useTemplateFieldVisibility(
 		ChannelKind.slack,
-		disableTemplateFields,
+		hideTemplateFields,
 	);
 	const {
 		register,
@@ -57,26 +58,23 @@ function Slack({ readOnly, disableTemplateFields }: SlackProps): JSX.Element {
 			</FormCard>
 
 			<FormCard title={t('section_message')}>
-				<FormField label={t('field_slack_title')} error={errors.title?.message}>
-					<Controller
-						control={control}
-						name="title"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('title')}
-								testId="template-lock-title"
-							>
+				{!isTemplateHidden('title') && (
+					<FormField label={t('field_slack_title')} error={errors.title?.message}>
+						<Controller
+							control={control}
+							name="title"
+							render={({ field }): JSX.Element => (
 								<TextArea
 									data-testid="title-textarea"
 									rows={4}
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
-									disabled={readOnly || isTemplateLocked('title')}
+									disabled={readOnly}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 
 				<FormField
 					label={t('field_slack_title_link')}
@@ -85,29 +83,26 @@ function Slack({ readOnly, disableTemplateFields }: SlackProps): JSX.Element {
 					<Input {...register('titleLink')} testId="title-link-textbox" />
 				</FormField>
 
-				<FormField
-					label={t('field_slack_description')}
-					error={errors.text?.message}
-				>
-					<Controller
-						control={control}
-						name="text"
-						render={({ field }): JSX.Element => (
-							<TemplateFieldLock
-								isLocked={isTemplateLocked('text')}
-								testId="template-lock-text"
-							>
+				{!isTemplateHidden('text') && (
+					<FormField
+						label={t('field_slack_description')}
+						error={errors.text?.message}
+					>
+						<Controller
+							control={control}
+							name="text"
+							render={({ field }): JSX.Element => (
 								<TextArea
 									placeholder={t('placeholder_slack_description')}
 									data-testid="description-textarea"
 									value={(field.value as string) ?? ''}
 									onChange={field.onChange}
-									disabled={readOnly || isTemplateLocked('text')}
+									disabled={readOnly}
 								/>
-							</TemplateFieldLock>
-						)}
-					/>
-				</FormField>
+							)}
+						/>
+					</FormField>
+				)}
 			</FormCard>
 
 			<FormCard

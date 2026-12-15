@@ -6,10 +6,7 @@
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { channelSpec } from '../../../stories/__story_mockdata__/alerts';
-import {
-	expectTemplateFieldLocks,
-	isTemplateLocked,
-} from '../../../stories/__story_mockdata__/notificationTemplateFlag.play';
+import { expectTemplateFieldsHidden } from '../../../stories/__story_mockdata__/notificationTemplateFlag.play';
 import { expectDisabled, PAGE_LOAD } from '../../../stories/channelAuthz';
 import {
 	canTestChannel,
@@ -30,11 +27,9 @@ const FIELD_SELECTOR =
 const allFields = (canvasElement: HTMLElement): HTMLElement[] =>
 	Array.from(canvasElement.querySelectorAll<HTMLElement>(FIELD_SELECTOR));
 
-/** A saved channel's name is fixed, and template-owned fields are locked. */
+/** A saved channel's name is fixed. */
 const editableFields = (canvasElement: HTMLElement): HTMLElement[] =>
-	allFields(canvasElement).filter(
-		(field) => field.id !== 'channel-name' && !isTemplateLocked(field),
-	);
+	allFields(canvasElement).filter((field) => field.id !== 'channel-name');
 
 const SLACK_ROW_BUTTONS = /^slack-(field|action)-(remove-\d+|add)$/;
 
@@ -245,7 +240,7 @@ export const expectJiraConnectionFields = async (
 	await expect(canvas.queryByTestId('jira-pat-textbox')).not.toBeInTheDocument();
 };
 
-export const expectTemplateLocks = async ({
+export const expectTemplateFieldsGone = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
@@ -253,18 +248,18 @@ export const expectTemplateLocks = async ({
 		return;
 	}
 
-	await expectTemplateFieldLocks(
+	await expectTemplateFieldsHidden(
 		canvasElement,
 		args.channelType,
 		args.notificationTemplates,
 	);
 };
 
-/** The locks first, then the fields no template owns still take input. */
-export const expectTemplateLockedForm = async (
+/** The template fields are gone, and the rest still take input. */
+export const expectTemplateHiddenForm = async (
 	context: PlayContext,
 ): Promise<void> => {
-	await expectTemplateLocks(context);
+	await expectTemplateFieldsGone(context);
 	await expectEditableForm(context);
 };
 
