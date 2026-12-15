@@ -185,6 +185,7 @@ export const auditLogsMocks = defineStoryMocks({
 					endMilli: body.end,
 					offset: spec?.offset ?? 0,
 					limit: spec?.limit ?? AUDIT_PAGE_SIZE,
+					filterExpression: spec?.filter?.expression,
 				});
 			}),
 		),

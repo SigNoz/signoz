@@ -5,6 +5,9 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import AuditLogs from '..';
 import { type AuditLogsArgs, auditLogsMocks } from './AuditLogs.stories.mocks';
 import {
+	filterEmailColumn,
+	filterEventNameColumn,
+	filterResourceKindColumn,
 	openAuditLogDetails,
 	openEditColumns,
 } from './__story_mockdata__/auditLogs.play';
@@ -91,4 +94,19 @@ export const DetailsDrawer: Story = {
 /** The Edit columns drawer open. */
 export const EditColumnsOpen: Story = {
 	play: openEditColumns,
+};
+
+/** The Event Name column added and filtered to one event from its header. */
+export const EventNameColumnFilter: Story = {
+	play: filterEventNameColumn,
+};
+
+/** The email column added and filtered to one principal from its header. */
+export const EmailColumnFilter: Story = {
+	play: filterEmailColumn,
+};
+
+/** The resource kind column added and filtered to one kind from its header. */
+export const ResourceKindColumnFilter: Story = {
+	play: filterResourceKindColumn,
 };

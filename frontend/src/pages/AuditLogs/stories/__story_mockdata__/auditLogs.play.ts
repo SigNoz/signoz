@@ -3,7 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { expect, screen, userEvent, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { AuditLogsArgs } from '../AuditLogs.stories.mocks';
 import { auditEvent, auditLogId } from './auditLogs';
@@ -86,3 +86,123 @@ export const openEditColumns = async ({ args }: PlayContext): Promise<void> => {
 	);
 	await expect(await within(panel).findByText('Edit columns')).toBeVisible();
 };
+
+interface ColumnFilterStep {
+	field: string;
+	/** Typed in Edit columns to find the field. */
+	fieldSearch: string;
+	/** Typed in the column filter to find the value. */
+	valueSearch: string;
+	value: string;
+}
+
+/**
+ * Adds the field's column when the column set lacks it, opens the column's
+ * filter, searches, and keeps only `value`.
+ */
+const filterByColumn =
+	({ field, fieldSearch, valueSearch, value }: ColumnFilterStep) =>
+	async (context: PlayContext): Promise<void> => {
+		const { args } = context;
+		if (args.format === 'list' || args.format === 'raw' || !hasRows(args)) {
+			return;
+		}
+
+		const filterTestId = `column-filter-${field}`;
+		await screen.findByTestId(
+			`${ROW_TEST_ID.table}-${auditLogId(0)}`,
+			undefined,
+			untilLoaded,
+		);
+
+		if (!screen.queryByTestId(filterTestId)) {
+			await openEditColumns(context);
+			await userEvent.type(
+				await screen.findByTestId('fields-selector-search-field'),
+				fieldSearch,
+			);
+			await userEvent.click(
+				await screen.findByTestId(
+					`fields-selector-add-${field}`,
+					undefined,
+					untilLoaded,
+				),
+			);
+			await userEvent.click(await screen.findByTestId('fields-selector-save'));
+		}
+
+		await userEvent.click(
+			await screen.findByTestId(filterTestId, undefined, untilLoaded),
+		);
+		const popup = await screen.findByTestId(`${filterTestId}-popup`);
+
+		if (args.filterValues !== 'loaded') {
+			await waitFor(() => expect(popup).toBeVisible());
+			return;
+		}
+
+		await userEvent.type(
+			await within(popup).findByTestId(
+				'checkbox-filter-search-field',
+				undefined,
+				untilLoaded,
+			),
+			valueSearch,
+		);
+		await userEvent.click(
+			await within(popup).findByTestId(
+				`checkbox-value-button-${value}`,
+				undefined,
+				untilLoaded,
+			),
+		);
+
+		await waitFor(
+			() =>
+				expect(
+					within(popup).getByTestId(`checkbox-value-row-${value}`),
+				).toHaveAttribute('data-state', 'checked'),
+			untilLoaded,
+		);
+		await waitFor(
+			() =>
+				expect(screen.getByTestId('query-where-clause-editor')).toHaveTextContent(
+					new RegExp(`${field}.*${value}`),
+				),
+			untilLoaded,
+		);
+		await expect(screen.getByTestId(`${filterTestId}-slot`)).toHaveAttribute(
+			'data-active',
+			'true',
+		);
+		await waitFor(async () => {
+			const rows = await screen.findAllByTestId(
+				new RegExp(`^${ROW_TEST_ID.table}-`),
+			);
+			rows.forEach((row) => expect(row).toHaveTextContent(value));
+		}, untilLoaded);
+	};
+
+/** Adds the Event Name column and keeps only `signoz.audit.create` from its header. */
+export const filterEventNameColumn = filterByColumn({
+	field: 'event_name',
+	fieldSearch: 'event',
+	valueSearch: 'create',
+	value: 'signoz.audit.create',
+});
+
+/** Adds the email column and keeps only `alice@acme.com` from its header. */
+export const filterEmailColumn = filterByColumn({
+	field: 'signoz.principal.email',
+	fieldSearch: 'email',
+	valueSearch: 'alice',
+	value: 'alice@acme.com',
+});
+
+/** Adds the resource kind column and keeps only `alert-rule` from its header. */
+export const filterResourceKindColumn = filterByColumn({
+	field: 'signoz.resource.kind',
+	fieldSearch: 'resource',
+	valueSearch: 'alert',
+	value: 'alert-rule',
+});
