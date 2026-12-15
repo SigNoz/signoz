@@ -26,6 +26,7 @@ test.describe('Cloud integrations access', () => {
 			const aws = guestCloud('aws');
 			await aws.expandNav();
 			await expect(aws.integrationsNavItem()).toHaveCount(1);
+			await aws.parkPointer();
 
 			await aws.goto(awsAccount.id);
 			await expect(aws.deniedCallout()).toHaveCount(0);

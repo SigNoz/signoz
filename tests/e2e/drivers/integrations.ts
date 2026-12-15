@@ -296,6 +296,11 @@ export interface Cloud {
 	 */
 	integrationsNavItem(): Locator;
 	expandNav(): Promise<void>;
+	/**
+	 * Moves the pointer off the side nav. Left hovered, the expanded nav covers
+	 * the services list.
+	 */
+	parkPointer(): Promise<void>;
 	disconnectButton(): Locator;
 	/** Update Changes in the edit drawer. */
 	updateAccountButton(): Locator;
@@ -472,6 +477,10 @@ export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 				'data-collapsed',
 				'false',
 			);
+		},
+		parkPointer: async () => {
+			const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
+			await page.mouse.move(viewport.width - 10, viewport.height - 10);
 		},
 		disconnectButton: () => page.getByTestId('cloud-disconnect-account-btn'),
 		updateAccountButton: () => page.getByTestId(`${provider}-update-account-btn`),
