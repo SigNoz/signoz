@@ -1,6 +1,7 @@
 import { Color } from '@signozhq/design-tokens';
 import { Tooltip } from 'antd';
 import { QueryParams } from 'constants/query';
+import { useAlertHistoryRangeLabel } from 'container/AlertHistory/hooks/useAlertHistoryRangeLabel';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { ArrowDownLeft, ArrowUpRight, Calendar } from '@signozhq/icons';
 import { useAlertHistoryQueryParams } from 'pages/AlertDetails/hooks';
@@ -88,6 +89,7 @@ function StatsCard({
 	const urlQuery = useUrlQuery();
 
 	const { relativeTime } = useAlertHistoryQueryParams();
+	const { longLabel } = useAlertHistoryRangeLabel();
 
 	const { changePercentage, changeDirection } = calculateChange(
 		totalCurrentCount,
@@ -145,7 +147,7 @@ function StatsCard({
 				<ChangePercentage
 					direction={changeDirection}
 					percentage={changePercentage}
-					duration={relativeTime}
+					duration={longLabel}
 				/>
 			</div>
 
