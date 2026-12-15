@@ -105,11 +105,13 @@ export default function TooltipPlugin({
 		/**
 		 * Plot lifecycle and GC: viewState uses hasPlot (boolean), not the plot
 		 * reference; clearPlotReferences runs in cleanup so
-		 * detached canvases can be garbage collected.
+		 * detached canvases can be garbage collected. It resets the whole view,
+		 * since the rendered contents hold the plot and a pin it had must not
+		 * outlive it.
 		 */
 		const clearPlotReferences = (): void => {
 			controller.plot = null;
-			updateState({ hasPlot: false });
+			setState(createInitialViewState);
 		};
 
 		const syncTooltipWithDashboard = syncMode === DashboardCursorSync.Tooltip;
