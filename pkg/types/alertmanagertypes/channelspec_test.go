@@ -16,6 +16,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 		name     string
 		config   ChannelConfig
 		wantURLs []string
+		checkErr error
 	}{
 		{
 			name: "Webhook_ChecksURL",
@@ -129,6 +130,15 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 			},
 			wantURLs: nil,
 		},
+		{
+			name: "Webhook_CheckReturnsError_PropagatesError",
+			config: ChannelConfig{
+				Kind: ChannelKindWebhook,
+				Spec: &ChannelWebhookConfig{URL: "http://169.254.169.254/latest/meta-data/"},
+			},
+			wantURLs: []string{"http://169.254.169.254/latest/meta-data/"},
+			checkErr: errors.NewInvalidInputf(errors.CodeInvalidInput, "denied"),
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -136,22 +146,14 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 			var checked []string
 			err := testCase.config.ErrIfEgressInvalid(context.Background(), func(_ context.Context, rawURL string) error {
 				checked = append(checked, rawURL)
-				return nil
+				return testCase.checkErr
 			})
-			require.NoError(t, err)
 			assert.Equal(t, testCase.wantURLs, checked)
+			if testCase.checkErr != nil {
+				assert.ErrorIs(t, err, testCase.checkErr)
+				return
+			}
+			require.NoError(t, err)
 		})
 	}
-
-	t.Run("PropagatesCheckError", func(t *testing.T) {
-		cfg := ChannelConfig{
-			Kind: ChannelKindWebhook,
-			Spec: &ChannelWebhookConfig{URL: "http://169.254.169.254/latest/meta-data/"},
-		}
-		sentinel := errors.NewInvalidInputf(errors.CodeInvalidInput, "denied")
-		err := cfg.ErrIfEgressInvalid(context.Background(), func(context.Context, string) error {
-			return sentinel
-		})
-		assert.ErrorIs(t, err, sentinel)
-	})
 }
