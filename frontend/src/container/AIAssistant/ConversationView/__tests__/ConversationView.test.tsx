@@ -14,7 +14,6 @@ import type { SendMessageOptions } from 'container/AIAssistant/types';
 import { VariantContext } from 'container/AIAssistant/VariantContext';
 import { rest, server } from 'mocks-server/server';
 import {
-	fireEvent,
 	NO_DELAY_USER_EVENT,
 	render,
 	screen,
@@ -85,22 +84,6 @@ beforeEach(() => {
 		rest.get(`${NOZ_URL}/api/v2/assistant/empty-state/chips`, (_req, res, ctx) =>
 			res(ctx.json({ chips: [{ id: CHIP_ID, text: CHIP_TEXT }] })),
 		),
-		rest.get('*/api/v2/users/me/dashboards', (_req, res, ctx) =>
-			res(
-				ctx.json({
-					status: 'success',
-					data: {
-						dashboards: [
-							{
-								id: MENTION.resourceId,
-								name: MENTION.resourceName,
-								spec: { display: { name: MENTION.resourceName } },
-							},
-						],
-					},
-				}),
-			),
-		),
 	);
 });
 
@@ -111,10 +94,8 @@ function getComposer(): HTMLTextAreaElement {
 function renderView(
 	variant: 'panel' | 'page' | 'modal',
 	initialRoute = '/dashboard/dashboard-123',
-): {
-	getByTestId: (id: string) => HTMLElement;
-} {
-	return render(
+): void {
+	render(
 		<VariantContext.Provider value={variant}>
 			<ConversationView conversationId={CONVERSATION_ID} />
 		</VariantContext.Provider>,
@@ -131,7 +112,6 @@ describe('ConversationView — sent context', () => {
 	let leaveDashboard: () => void;
 
 	beforeEach(() => {
-		jest.clearAllMocks();
 		sendMessage = jest.fn();
 		// As `useAssistantContext` does: the getter for Send, the live root for the pill.
 		leaveDashboard = registerAssistantContext('dashboard', () => ({
@@ -154,9 +134,10 @@ describe('ConversationView — sent context', () => {
 	});
 
 	it('sends the page with a chip, as a typed message would', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderView('panel');
 
-		fireEvent.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
+		await user.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
 
 		expect(sendMessage).toHaveBeenCalledTimes(1);
 		expect(sendMessage.mock.calls[0][0]).toBe(CHIP_TEXT);
@@ -166,15 +147,34 @@ describe('ConversationView — sent context', () => {
 	});
 
 	it('sends no page from the Noz page, which has no surface', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderView('page', '/ai-assistant/conv-1');
 
-		fireEvent.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
+		await user.click(await screen.findByTestId(`empty-state-chip-${CHIP_ID}`));
 
 		expect(sendMessage).toHaveBeenCalledTimes(1);
 		expect(sendMessage.mock.calls[0][1].context).toBeUndefined();
 	});
 
 	it('drops a dismissed page and keeps the mentions', async () => {
+		server.use(
+			rest.get('*/api/v2/users/me/dashboards', (_req, res, ctx) =>
+				res(
+					ctx.json({
+						status: 'success',
+						data: {
+							dashboards: [
+								{
+									id: MENTION.resourceId,
+									name: MENTION.resourceName,
+									spec: { display: { name: MENTION.resourceName } },
+								},
+							],
+						},
+					}),
+				),
+			),
+		);
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderView('panel');
 
@@ -207,7 +207,7 @@ describe('ConversationView — loading', () => {
 
 		renderView('panel');
 
-		expect(screen.getByLabelText('Loading conversation')).toBeInTheDocument();
+		expect(screen.getByTestId('ai-conversation-skeleton')).toBeInTheDocument();
 	});
 
 	it('skips the skeleton while only another chat loads', () => {
@@ -216,7 +216,7 @@ describe('ConversationView — loading', () => {
 		renderView('panel');
 
 		expect(
-			screen.queryByLabelText('Loading conversation'),
+			screen.queryByTestId('ai-conversation-skeleton'),
 		).not.toBeInTheDocument();
 	});
 });
@@ -265,10 +265,11 @@ describe('ConversationView — Snake on the empty state', () => {
 		});
 	});
 
-	it('disables the input while Snake runs', () => {
+	it('disables the input while Snake runs', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderView('page');
 
-		fireEvent.click(screen.getByTestId('start-snake'));
+		await user.click(screen.getByTestId('start-snake'));
 
 		expect(getComposer()).toBeDisabled();
 		expect(getComposer()).toHaveAttribute(
