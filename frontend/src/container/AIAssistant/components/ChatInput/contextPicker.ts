@@ -4,6 +4,8 @@ import {
 	type ManualReferenceDTO,
 } from '@signozhq/noz-client';
 
+import type { SelectedContextItem } from './types';
+
 /** Ordered category tabs shown in the @-mention context picker. */
 export const CONTEXT_CATEGORIES = ['Dashboards', 'Alerts', 'Services'] as const;
 
@@ -46,6 +48,14 @@ const MENTION_KIND_CATEGORIES = new Map<string, ContextCategory>(
 		category,
 	]),
 );
+
+export function toMention(item: SelectedContextItem): ManualReferenceDTO {
+	return {
+		kind: CONTEXT_CATEGORY_KINDS[item.category],
+		resourceId: item.entityId,
+		resourceName: item.value,
+	};
+}
 
 /** How a sent mention is shown; the server may name a kind this client predates. */
 export function getMentionPill({ kind }: ManualReferenceDTO): {

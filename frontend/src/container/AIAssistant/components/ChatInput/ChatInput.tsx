@@ -25,7 +25,6 @@ import { useSelector } from 'react-redux';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
-import type { PagePill } from '../../ConversationView/usePageContext';
 import { MessageAttachment } from '../../types';
 import { useVariant } from '../../VariantContext';
 import { ArrowUp, AtSign, Square, TriangleAlert, X } from '@signozhq/icons';
@@ -36,12 +35,12 @@ import ContextPickerEmptyState from './ContextPickerEmptyState';
 import ContextPills from './ContextPills/ContextPills';
 import EdgeSweep from './EdgeSweep/EdgeSweep';
 import NozPeek from './NozPeek/NozPeek';
-import type { SelectedContextItem } from './types';
+import type { PagePill, SelectedContextItem } from './types';
 import {
 	CONTEXT_CATEGORIES,
-	CONTEXT_CATEGORY_KINDS,
 	ContextCategory,
 	MAX_MENTIONS,
+	toMention,
 } from './contextPicker';
 
 interface ChatInputProps {
@@ -86,14 +85,6 @@ function dashboardTitle(
 	dashboard: DashboardtypesListedDashboardForUserV2DTO,
 ): string {
 	return dashboard.spec.display?.name || dashboard.name || 'Untitled';
-}
-
-function toMention(item: SelectedContextItem): ManualReferenceDTO {
-	return {
-		kind: CONTEXT_CATEGORY_KINDS[item.category],
-		resourceId: item.entityId,
-		resourceName: item.value,
-	};
 }
 
 interface ContextEntityItem {

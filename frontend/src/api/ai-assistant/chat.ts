@@ -506,7 +506,7 @@ export async function submitFeedback(
 // GET /api/v2/assistant/empty-state/chips?surface=…&active_view_path=… → { chips }
 // ---------------------------------------------------------------------------
 
-// Unknown to the backend, so it gets the general chips, as V1's `page_type=other` did.
+// Not a known surface, so the backend answers with the general chips.
 export const NO_SURFACE = 'other';
 
 export interface ChipsPage {
