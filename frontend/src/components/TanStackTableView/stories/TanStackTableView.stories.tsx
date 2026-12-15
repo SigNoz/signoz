@@ -12,6 +12,7 @@ import { expect, screen, userEvent, within } from 'storybook/test';
 import { withCanvas } from '@/storybook/decorators/withCanvas';
 import type { GlobalMockArgs } from '@/storybook/globals';
 
+import ColumnHeaderFilter from '../ColumnHeaderFilter';
 import TanStackTable from '../index';
 import type { TableColumnDef, TanStackTableProps } from '../types';
 
@@ -180,6 +181,68 @@ export const RowActionsMenu: Story = {
 		await expect(
 			await screen.findByRole('menuitem', { name: 'Open service details' }),
 		).toBeVisible();
+	},
+};
+
+const LATENCIES = rows.map((row) => row.latency);
+
+// Owner is dropped so every filterable column fits the canvas width.
+const headerFilterColumns: TableColumnDef<ServiceRow>[] = columns
+	.filter((column) => column.id !== 'owner')
+	.map((column) => {
+		if (column.id === 'endpoint') {
+			return {
+				...column,
+				headerFilter: (): JSX.Element => (
+					<ColumnHeaderFilter
+						label="Endpoint"
+						isActive={false}
+						testId="column-filter-endpoint"
+					>
+						<TanStackTable.Text>No values</TanStackTable.Text>
+					</ColumnHeaderFilter>
+				),
+			};
+		}
+		if (column.id === 'latency') {
+			return {
+				...column,
+				headerFilter: (): JSX.Element => (
+					<ColumnHeaderFilter
+						label="P95 latency"
+						isActive
+						testId="column-filter-latency"
+					>
+						{LATENCIES.map((latency) => (
+							<TanStackTable.Text key={latency}>{latency}</TanStackTable.Text>
+						))}
+					</ColumnHeaderFilter>
+				),
+			};
+		}
+		return column;
+	});
+
+/**
+ * Interaction: column header filters. P95 latency's icon is highlighted because
+ * it is active, beside its sort control. The play opens its popover.
+ */
+export const HeaderFilter: StoryObj = {
+	render: (): JSX.Element => (
+		<TanStackTable
+			columns={headerFilterColumns}
+			data={rows}
+			disableVirtualScroll
+			getRowKey={(row): string => row.id}
+		/>
+	),
+	play: async ({ canvasElement }): Promise<void> => {
+		await userEvent.click(
+			await within(canvasElement).findByTestId('column-filter-latency'),
+		);
+		await expect(
+			await screen.findByTestId('column-filter-latency-popup'),
+		).toHaveTextContent(LATENCIES[0]);
 	},
 };
 
