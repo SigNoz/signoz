@@ -220,7 +220,7 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 		}
 
 		newPred, chArgs := whereClause.WhereClause.BuildWithFlavor(sqlbuilder.ClickHouse)
-		newPred = strings.TrimPrefix(newPred, "WHERE")
+		newPred = sqlbuilder.Escape(strings.TrimPrefix(newPred, "WHERE"))
 		parsedPred, err := parseFragment(newPred)
 		if err != nil {
 			return err
