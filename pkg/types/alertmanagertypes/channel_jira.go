@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"context"
 	"fmt"
 	"slices"
 	"strings"
@@ -185,6 +186,10 @@ func (c ChannelJiraConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func (c ChannelJiraConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	return check(ctx, c.Site)
 }
 
 func (c ChannelJiraConfig) validateDeployment() error {
