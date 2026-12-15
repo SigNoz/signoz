@@ -10,7 +10,7 @@ import ROUTES from 'constants/routes';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
-import { render, screen } from 'tests/test-utils';
+import { render, screen, waitFor } from 'tests/test-utils';
 
 import { useDashboardStore } from '../../DashboardContainer/store/useDashboardStore';
 import PanelEditorPage from '../PanelEditorPage';
@@ -24,9 +24,6 @@ jest.mock('../../DashboardContainer/hooks/useDashboardFetch', () => ({
 		error: null,
 		refetch: jest.fn(),
 	}),
-}));
-jest.mock('../../DashboardContainer/hooks/useResolvedVariables', () => ({
-	useResolvedVariables: jest.fn(),
 }));
 jest.mock(
 	'../../DashboardContainer/hooks/useSyncVariablesForSuggestions',
@@ -97,19 +94,22 @@ describe('PanelEditorPage assistant context', () => {
 			screen.findByTestId('panel-editor'),
 		).resolves.toBeInTheDocument();
 
-		expect(
-			snapshotAssistantContext({
+		// The context registers in an effect, which can run after the editor is in the DOM.
+		await waitFor(() =>
+			expect(
+				snapshotAssistantContext({
+					surface: KnownAssistantSurfaceDTO.dashboardpaneleditor,
+					activeViewPath: [],
+				}),
+			).toStrictEqual({
 				surface: KnownAssistantSurfaceDTO.dashboardpaneleditor,
-				activeViewPath: [],
+				root: {
+					kind: 'dashboard',
+					resourceId: DASHBOARD_ID,
+					resourceName: 'Checkout overview',
+				},
+				state: { variableValues: [{ name: 'env', value: 'prod' }] },
 			}),
-		).toStrictEqual({
-			surface: KnownAssistantSurfaceDTO.dashboardpaneleditor,
-			root: {
-				kind: 'dashboard',
-				resourceId: DASHBOARD_ID,
-				resourceName: 'Checkout overview',
-			},
-			state: { variableValues: [{ name: 'env', value: 'prod' }] },
-		});
+		);
 	});
 });

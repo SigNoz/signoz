@@ -54,7 +54,7 @@ export function useViewPanelAssistantPath({
 				spec: draft.spec,
 				view: {
 					key: KnownDataViewKeyDTO.panel_chart,
-					withQuery:
+					sendQuery:
 						isSystem || hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
 					time: toViewTimeRange(interval, timeWindow, pageTime),
 					point,
