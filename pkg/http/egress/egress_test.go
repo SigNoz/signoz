@@ -31,10 +31,10 @@ func TestConfigValidate(t *testing.T) {
 				AllowList: []string{
 					"10.1.2.3",
 					"192.168.10.0/24",
-					"[::1]",
+					"::1",
+					"::ffff:10.4.5.6",
+					"fd12:3456::/32",
 					"jira.corp.internal",
-					"hooks.internal:8443",
-					"https://relay.example.local:9000/alert",
 				},
 			},
 			expectedErr: false,
@@ -61,9 +61,30 @@ func TestConfigValidate(t *testing.T) {
 			expectedErr: true,
 		},
 		{
-			name: "DenyList_MalformedURL_Rejected",
+			name: "DenyList_IPv4MappedCIDR_Rejected",
 			config: Config{
-				DenyList: []string{"https:///no-host"},
+				DenyList: []string{"::ffff:10.0.0.0/104"},
+			},
+			expectedErr: true,
+		},
+		{
+			name: "AllowList_HostWithPort_Rejected",
+			config: Config{
+				AllowList: []string{"hooks.internal:8443"},
+			},
+			expectedErr: true,
+		},
+		{
+			name: "AllowList_IPWithPort_Rejected",
+			config: Config{
+				AllowList: []string{"10.1.2.3:9000"},
+			},
+			expectedErr: true,
+		},
+		{
+			name: "AllowList_URL_Rejected",
+			config: Config{
+				AllowList: []string{"https://relay.example.local/alert"},
 			},
 			expectedErr: true,
 		},
@@ -188,10 +209,10 @@ func TestGuardDialContext_AllowList(t *testing.T) {
 			expectedAllowed: true,
 		},
 		{
-			name: "AllowListURLHost_PermitsResolvedLoopback",
+			name: "AllowListHost_PermitsResolvedLoopback",
 			config: Config{
 				DenyList:  NewDefaultConfig().DenyList,
-				AllowList: []string{"https://internal-hook.corp:9443/alerts"},
+				AllowList: []string{"internal-hook.corp"},
 			},
 			target:          net.JoinHostPort("internal-hook.corp", port),
 			resolved:        []string{"127.0.0.1"},

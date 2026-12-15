@@ -2,7 +2,6 @@ package egress
 
 import (
 	"net/netip"
-	"net/url"
 	"slices"
 	"strings"
 
@@ -22,43 +21,22 @@ func newTargetList(listName string, entries []string) (targetList, error) {
 			continue
 		}
 
-		if strings.ContainsAny(entry, "* \t\r\n") {
-			return targetList{}, errors.NewInvalidInputf(ErrCodeInvalid, "%s entry %q contains unsupported characters", listName, raw)
-		}
-
-		hasScheme := strings.Contains(entry, "://")
-		if !hasScheme && strings.Contains(entry, "/") {
-			prefix, err := netip.ParsePrefix(entry)
-			if err != nil {
-				return targetList{}, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid %s entry %q", listName, raw)
-			}
-			list.prefixes = append(list.prefixes, prefix.Masked())
-			continue
-		}
-
 		if addr, err := netip.ParseAddr(entry); err == nil {
 			addr = addr.Unmap().WithZone("")
 			list.prefixes = append(list.prefixes, netip.PrefixFrom(addr, addr.BitLen()))
 			continue
 		}
 
-		rawURL := entry
-		if !hasScheme {
-			rawURL = "http://" + entry
-		}
-		parsed, err := url.Parse(rawURL)
-		if err != nil || parsed.Hostname() == "" {
-			return targetList{}, errors.NewInvalidInputf(ErrCodeInvalid, "invalid %s entry %q", listName, raw)
-		}
-
-		host := parsed.Hostname()
-		if addr, err := netip.ParseAddr(host); err == nil {
-			addr = addr.Unmap().WithZone("")
-			list.prefixes = append(list.prefixes, netip.PrefixFrom(addr, addr.BitLen()))
+		if prefix, err := netip.ParsePrefix(entry); err == nil && !prefix.Addr().Is4In6() {
+			list.prefixes = append(list.prefixes, prefix.Masked())
 			continue
 		}
 
-		list.hosts = append(list.hosts, normalizeHost(host))
+		if strings.ContainsAny(entry, "/:* \t\r\n") {
+			return targetList{}, errors.NewInvalidInputf(ErrCodeInvalid, "invalid %s entry %q: must be a hostname, IP, or CIDR (IPv4-mapped CIDRs are not supported)", listName, raw)
+		}
+
+		list.hosts = append(list.hosts, normalizeHost(entry))
 	}
 
 	return list, nil
