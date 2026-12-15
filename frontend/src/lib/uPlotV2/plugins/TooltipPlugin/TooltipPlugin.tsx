@@ -25,7 +25,6 @@ import {
 	TooltipPluginProps,
 	TooltipViewState,
 } from './types';
-import { usePinChange } from './usePinChange';
 import {
 	buildClickData,
 	createInitialViewState,
@@ -64,6 +63,8 @@ export default function TooltipPlugin({
 	renderRef.current = render;
 	const shouldPinOnClickRef = useRef(shouldPinOnClick);
 	shouldPinOnClickRef.current = shouldPinOnClick;
+	const onPinChangeRef = useRef(onPinChange);
+	onPinChangeRef.current = onPinChange;
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
 		portalRootProp ??
 			(document.fullscreenElement as HTMLElement) ??
@@ -77,7 +78,6 @@ export default function TooltipPlugin({
 		createInitialViewState,
 	);
 	const { hasPlot, isHovering, isPinned, contents, style } = viewState;
-	usePinChange(isPinned ? viewState.clickData : null, onPinChange);
 
 	/**
 	 * Merge a partial view update into the current React state.
@@ -179,12 +179,16 @@ export default function TooltipPlugin({
 			}
 		}
 
+		let isPinReported = false;
+
 		// Centralised helper that applies all side effects that depend
 		// on whether the tooltip is currently pinned.
 		function applyPinnedSideEffects(): void {
 			updatePointerEvents();
 			updateCursorLock();
 			toggleOutsideListeners(controller.pinned);
+			isPinReported = controller.pinned;
+			onPinChangeRef.current?.(controller.pinned ? controller.clickData : null);
 		}
 
 		// Hide the tooltip and reset the uPlot cursor. This is used
@@ -464,6 +468,9 @@ export default function TooltipPlugin({
 				document.removeEventListener('keydown', handleKeyDown, true);
 			}
 			cancelPendingRender();
+			if (isPinReported) {
+				onPinChangeRef.current?.(null);
+			}
 			removeReadyHook();
 			removeInitHook();
 			removeSetDataHook();
