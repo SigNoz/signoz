@@ -4,6 +4,12 @@ import {
 	type ManualReferenceDTO,
 } from '@signozhq/noz-client';
 import {
+	type DashboardtypesListedDashboardForUserV2DTO,
+	DashboardtypesSourceDTO,
+	type ListDashboardsForUserV2200,
+} from 'api/generated/services/sigNoz.schemas';
+import { rest, server } from 'mocks-server/server';
+import {
 	NO_DELAY_USER_EVENT,
 	render,
 	screen,
@@ -12,19 +18,33 @@ import {
 
 import ChatInput from '../ChatInput';
 
-const mockDashboards = Array.from({ length: 9 }, (_, index) => ({
-	id: `d${index + 1}`,
-	name: `Dashboard ${index + 1}`,
-	spec: { display: { name: `Dashboard ${index + 1}` } },
-}));
-
-jest.mock('api/generated/services/dashboard', () => ({
-	useListDashboardsForUserV2: (): unknown => ({
-		data: { data: { dashboards: mockDashboards } },
-		isLoading: false,
-		isError: false,
+const DASHBOARDS: DashboardtypesListedDashboardForUserV2DTO[] = Array.from(
+	{ length: 9 },
+	(_, index) => ({
+		id: `d${index + 1}`,
+		name: `Dashboard ${index + 1}`,
+		spec: {},
+		legacy: false,
+		locked: false,
+		orgId: 'org-1',
+		pinned: false,
+		schemaVersion: 'v6',
+		source: DashboardtypesSourceDTO.user,
+		tags: [],
 	}),
-}));
+);
+const DASHBOARD_LIST: ListDashboardsForUserV2200 = {
+	status: 'success',
+	data: { dashboards: DASHBOARDS, reservedKeywords: [], tags: [], total: 9 },
+};
+
+beforeEach(() => {
+	server.use(
+		rest.get('*/api/v2/users/me/dashboards', (_req, res, ctx) =>
+			res(ctx.json(DASHBOARD_LIST)),
+		),
+	);
+});
 
 type ChatInputProps = ComponentProps<typeof ChatInput>;
 
@@ -57,13 +77,35 @@ describe('ChatInput — context pills', () => {
 		expect(onDismissPage).toHaveBeenCalledTimes(1);
 	});
 
-	it('sends picked resources as mentions, and disables the rest at eight', async () => {
+	it('sends picked resources as mentions', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onSend = jest.fn() as jest.MockedFunction<ChatInputProps['onSend']>;
 		render(<ChatInput onSend={onSend} />);
 
 		await user.click(screen.getByTestId('ai-chat-input-add-context'));
-		for (const { id } of mockDashboards.slice(0, 8)) {
+		await user.click(
+			await screen.findByTestId('ai-context-option-Dashboards-d1'),
+		);
+		await user.click(screen.getByTestId('ai-context-option-Dashboards-d2'));
+		await user.type(screen.getByTestId('ai-chat-input-textarea'), 'hi{Enter}');
+
+		const mentions: ManualReferenceDTO[] = DASHBOARDS.slice(0, 2).map(
+			({ id, name }) => ({
+				kind: 'dashboard',
+				resourceId: id,
+				resourceName: name,
+			}),
+		);
+		expect(onSend).toHaveBeenCalledWith('hi', undefined, mentions);
+	});
+
+	it('disables the other options once eight are picked', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<ChatInput onSend={jest.fn()} />);
+
+		await user.click(screen.getByTestId('ai-chat-input-add-context'));
+		await screen.findByTestId('ai-context-option-Dashboards-d1');
+		for (const { id } of DASHBOARDS.slice(0, 8)) {
 			await user.click(screen.getByTestId(`ai-context-option-Dashboards-${id}`));
 		}
 
@@ -75,15 +117,5 @@ describe('ChatInput — context pills', () => {
 			'aria-disabled',
 			'false',
 		);
-		await user.type(screen.getByTestId('ai-chat-input-textarea'), 'hi{Enter}');
-
-		const mentions: ManualReferenceDTO[] = mockDashboards
-			.slice(0, 8)
-			.map(({ id, name }) => ({
-				kind: 'dashboard',
-				resourceId: id,
-				resourceName: name,
-			}));
-		expect(onSend).toHaveBeenCalledWith('hi', undefined, mentions);
 	});
 });

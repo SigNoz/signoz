@@ -20,6 +20,12 @@ interface OwnerProps {
 	root: ContextTargetRefDTO | null;
 }
 
+function Wrapper({ children }: { children: JSX.Element }): JSX.Element {
+	return (
+		<AllTheProviders initialRoute="/dashboard/d1">{children}</AllTheProviders>
+	);
+}
+
 function renderPageContext(
 	initialProps: OwnerProps,
 ): RenderHookResult<ReturnType<typeof usePageContext>, OwnerProps> {
@@ -28,12 +34,7 @@ function renderPageContext(
 			useAssistantContext({ root });
 			return usePageContext();
 		},
-		{
-			initialProps,
-			wrapper: ({ children }): JSX.Element => (
-				<AllTheProviders initialRoute="/dashboard/d1">{children}</AllTheProviders>
-			),
-		},
+		{ initialProps, wrapper: Wrapper },
 	);
 }
 
@@ -65,11 +66,7 @@ describe('usePageContext', () => {
 				useAssistantContext({ root: { kind: 'dashboard', resourceId } });
 				return usePageContext();
 			},
-			{
-				wrapper: ({ children }): JSX.Element => (
-					<AllTheProviders initialRoute="/dashboard/d1">{children}</AllTheProviders>
-				),
-			},
+			{ wrapper: Wrapper },
 		);
 
 		act(() => navigate('/dashboard/d2'));
@@ -77,15 +74,23 @@ describe('usePageContext', () => {
 		expect(result.current.page?.root?.resourceId).toBe('d2');
 	});
 
-	it('keeps a dismissed page out across time changes, and sends the next root', () => {
-		const { result, rerender } = renderPageContext({
+	it('keeps a dismissed page out across time changes', () => {
+		const { result } = renderPageContext({
 			root: { kind: 'dashboard', resourceId: 'd1' },
 		});
 
 		act(() => result.current.dismiss());
 		act(() => navigate('/dashboard/d1?relativeTime=1h'));
+
 		expect(result.current.page).toBeNull();
 		expect(result.current.snapshotPage()).toBeNull();
+	});
+
+	it('sends the next root after a dismissed one', () => {
+		const { result, rerender } = renderPageContext({
+			root: { kind: 'dashboard', resourceId: 'd1' },
+		});
+		act(() => result.current.dismiss());
 
 		rerender({ root: { kind: 'dashboard', resourceId: 'd2' } });
 		expect(result.current.page?.root?.resourceId).toBe('d2');

@@ -1,8 +1,9 @@
+import { useIsFetching } from 'react-query';
 import type { ChipDTO } from '@signozhq/noz-client';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import { rest, server } from 'mocks-server/server';
+import { holdResponse } from 'tests/holdResponse';
 import {
-	act,
 	AllTheProviders,
 	renderHook,
 	type RenderHookResult,
@@ -19,16 +20,13 @@ interface TabProps {
 }
 
 type ChipsHook = RenderHookResult<
-	ReturnType<typeof useEmptyStateChips>,
+	ReturnType<typeof useEmptyStateChips> & { fetching: number },
 	TabProps
 >;
 
 /** Answers with one chip naming the surface and tab it was asked for. */
 function serveChips(slowTab?: string): { release: () => void } {
-	let release = (): void => {};
-	const held = new Promise<void>((resolve) => {
-		release = resolve;
-	});
+	const { held, release } = holdResponse();
 	server.use(
 		rest.get(
 			`${NOZ_URL}/api/v2/assistant/empty-state/chips`,
@@ -44,15 +42,14 @@ function serveChips(slowTab?: string): { release: () => void } {
 			},
 		),
 	);
-	return { release: (): void => release() };
+	return { release };
 }
 
-/** The trace page publishes its tab, as the real tab owner does. */
 function renderOnTraceTab(tab: string): ChipsHook {
 	return renderHook(
 		(props: TabProps) => {
 			useAssistantContext({ tab: props.tab });
-			return useEmptyStateChips(true);
+			return { ...useEmptyStateChips(true), fetching: useIsFetching() };
 		},
 		{
 			initialProps: { tab },
@@ -105,7 +102,7 @@ describe('useEmptyStateChips', () => {
 			expect(result.current.chips).toStrictEqual(chipFor('flamegraph')),
 		);
 		release();
-		await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+		await waitFor(() => expect(result.current.fetching).toBe(0));
 
 		expect(result.current.chips).toStrictEqual(chipFor('flamegraph'));
 	});
