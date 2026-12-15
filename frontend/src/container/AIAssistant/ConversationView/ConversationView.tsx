@@ -9,7 +9,6 @@ import cx from 'classnames';
 import { useAppLocation } from 'lib/router/useAppLocation';
 
 import logEvent from 'api/common/logEvent';
-import { TOOLTIP_PIN_EXEMPT_PROPS } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import ChatInput, { autoContextKey } from '../components/ChatInput';
 import ConversationSkeleton from '../components/ConversationSkeleton';
@@ -197,7 +196,7 @@ export default function ConversationView({
 	const isHydrating = Boolean(conversation?.isHydrating);
 	if ((isLoadingThread || isHydrating) && messages.length === 0) {
 		return (
-			<div className={conversationClass} {...TOOLTIP_PIN_EXEMPT_PROPS}>
+			<div className={conversationClass}>
 				<ConversationSkeleton />
 				<div className={inputWrapperClass}>
 					<ChatInput
@@ -214,11 +213,7 @@ export default function ConversationView({
 	}
 
 	return (
-		<div
-			className={conversationClass}
-			data-testid="ai-conversation-view"
-			{...TOOLTIP_PIN_EXEMPT_PROPS}
-		>
+		<div className={conversationClass} data-testid="ai-conversation-view">
 			<VirtualizedMessages
 				key={conversationId}
 				conversationId={conversationId}
