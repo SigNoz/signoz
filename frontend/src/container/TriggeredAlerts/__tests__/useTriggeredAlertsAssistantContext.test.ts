@@ -1,17 +1,11 @@
-import {
-	type DataViewDTO,
-	KnownAssistantSurfaceDTO,
-} from '@signozhq/noz-client';
-import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import type { DataViewDTO } from '@signozhq/noz-client';
+import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { renderHook } from 'tests/test-utils';
 
 import { useTriggeredAlertsAssistantContext } from '../useTriggeredAlertsAssistantContext';
 
 function triggeredView(): DataViewDTO | undefined {
-	return snapshotAssistantContext({
-		surface: KnownAssistantSurfaceDTO.alerttriggered,
-		activeViewPath: [],
-	})?.state?.dataViews?.[0];
+	return snapshot().state?.dataViews?.[0];
 }
 
 describe('useTriggeredAlertsAssistantContext', () => {
@@ -32,7 +26,7 @@ describe('useTriggeredAlertsAssistantContext', () => {
 			shape: 'table',
 			search: 'cpu',
 			filter: {
-				expression: "severity IN ['critical', 'warning'] AND team = 'o\\'brien'",
+				expression: "Severity IN ['Critical', 'warning'] AND team = 'o\\'brien'",
 			},
 			groupBy: [{ name: 'severity' }],
 			sort: [{ field: { name: 'severity' }, direction: 'desc' }],
@@ -44,7 +38,7 @@ describe('useTriggeredAlertsAssistantContext', () => {
 		renderHook(() =>
 			useTriggeredAlertsAssistantContext({
 				search: '',
-				labelFilters: null,
+				labelFilters: [],
 				groupBy: [],
 				orderBy: null,
 				page: 1,

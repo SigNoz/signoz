@@ -33,7 +33,6 @@ export const ALERT_HISTORY_EXPRESSION_KEY = 'alertHistoryExpression';
 
 function TimelineTableContent(): JSX.Element {
 	const expression = useExpression();
-	useAlertHistoryAssistantContext({ filterExpression: expression });
 	const inputExpression = useInputExpression();
 	const querySearchOnChange = useQuerySearchOnChange();
 	const querySearchOnRun = useQuerySearchOnRun();
@@ -47,7 +46,14 @@ function TimelineTableContent(): JSX.Element {
 		ruleId,
 		refetch,
 		cancel,
+		order,
+		stateFilter,
 	} = useGetAlertRuleDetailsTimelineTable({ filterExpression: expression });
+	useAlertHistoryAssistantContext({
+		filterExpression: expression,
+		stateFilter,
+		order,
+	});
 
 	const apiError = useMemo(() => convertToApiError(error), [error]);
 

@@ -64,21 +64,29 @@ export function searchByLabels<T extends AlertWithLabels>(
 	});
 }
 
-/** Valid `key:value` filters, trimmed and lowercased; the rest are dropped. */
-export function groupLabelFilters(filters: string[]): Map<string, string[]> {
+interface LabelFilter {
+	key: string;
+	values: string[];
+}
+
+/** Valid `key:value` filters, trimmed; keys that differ only by case are one group. */
+export function groupLabelFilters(filters: string[]): LabelFilter[] {
 	const validFilters = filters.filter((v) => v.split(':').length === 2);
 
 	// Group values by key - same key uses OR, different keys use AND
-	const filtersByKey = new Map<string, string[]>();
+	const filtersByKey = new Map<string, LabelFilter>();
 	validFilters.forEach((f) => {
 		const [key, value] = f.split(':');
-		const trimmedKey = key.trim().toLowerCase();
-		const trimmedValue = value.trim().toLowerCase();
-		const existing = filtersByKey.get(trimmedKey) ?? [];
-		existing.push(trimmedValue);
-		filtersByKey.set(trimmedKey, existing);
+		const trimmedKey = key.trim();
+		const groupKey = trimmedKey.toLowerCase();
+		const existing = filtersByKey.get(groupKey) ?? {
+			key: trimmedKey,
+			values: [],
+		};
+		existing.values.push(value.trim());
+		filtersByKey.set(groupKey, existing);
 	});
-	return filtersByKey;
+	return [...filtersByKey.values()];
 }
 
 /**
@@ -93,9 +101,11 @@ export function filterByLabels<T extends AlertWithLabels>(
 		return items;
 	}
 
-	const filtersByKey = groupLabelFilters(selectedFilters.map((e) => e.value));
+	const labelFilters = groupLabelFilters(
+		selectedFilters.map((e) => e.value.toLowerCase()),
+	);
 
-	if (!filtersByKey.size) {
+	if (!labelFilters.length) {
 		return [];
 	}
 
@@ -105,10 +115,10 @@ export function filterByLabels<T extends AlertWithLabels>(
 		}
 
 		// All keys must match (AND), any value per key can match (OR)
-		return Array.from(filtersByKey.entries()).every(([filterKey, values]) => {
+		return labelFilters.every(({ key, values }) => {
 			// Case-insensitive key lookup
 			const matchingKey = Object.keys(item.labels ?? {}).find(
-				(k) => k.toLowerCase() === filterKey,
+				(k) => k.toLowerCase() === key,
 			);
 			if (!matchingKey) {
 				return false;

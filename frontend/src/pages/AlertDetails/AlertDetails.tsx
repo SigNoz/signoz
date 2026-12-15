@@ -42,13 +42,14 @@ function AlertDetails(): JSX.Element {
 		useGetAlertRuleDetails();
 
 	useAssistantContext({
-		root: ruleId
-			? {
-					kind: KnownContextTargetKindDTO.alert,
-					resourceId: ruleId,
-					resourceName: alertDetailsResponse?.data?.alert,
-				}
-			: null,
+		root:
+			ruleId && !isError
+				? {
+						kind: KnownContextTargetKindDTO.alert,
+						resourceId: ruleId,
+						resourceName: alertDetailsResponse?.data?.alert,
+					}
+				: null,
 		tab:
 			pathname === ROUTES.ALERT_HISTORY
 				? KnownNavigationKeyDTO.history

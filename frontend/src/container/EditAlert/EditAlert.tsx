@@ -8,10 +8,7 @@ import Footer from '../CreateAlert/Footer';
 import NotificationSettings from '../CreateAlert/NotificationSettings';
 import QuerySection from '../CreateAlert/QuerySection';
 import { useAlertEditorAssistantContext } from '../CreateAlert/useAlertEditorAssistantContext';
-import {
-	getCreateAlertLocalStateFromAlertDef,
-	Spinner,
-} from '../CreateAlert/utils';
+import { Spinner } from '../CreateAlert/utils';
 import { getEditAlertQuery } from './utils';
 
 import '../CreateAlert/CreateAlert.styles.scss';
@@ -36,14 +33,7 @@ function EditAlert({
 
 	useShareBuilderUrl({ defaultValue: currentQueryToRedirect });
 
-	const savedAlert = useMemo(
-		() => ({
-			query: currentQueryToRedirect,
-			state: getCreateAlertLocalStateFromAlertDef(initialAlert),
-		}),
-		[currentQueryToRedirect, initialAlert],
-	);
-	useAlertEditorAssistantContext({ saved: savedAlert });
+	useAlertEditorAssistantContext({ savedQuery: currentQueryToRedirect });
 
 	return (
 		<>

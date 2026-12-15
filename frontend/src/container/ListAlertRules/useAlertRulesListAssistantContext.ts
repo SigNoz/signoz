@@ -6,7 +6,6 @@ import {
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type { UseListViewsResult } from 'hooks/listViews/types';
 
-import { findRuleBuiltinView } from './list.config';
 import type { RuleListFilter } from './types';
 
 interface UseAlertRulesListAssistantContextArgs {
@@ -14,6 +13,8 @@ interface UseAlertRulesListAssistantContextArgs {
 	filter: RuleListFilter;
 	page: number;
 	limit: number;
+	/** The view narrows the rows in the browser and keeps visit order, whatever the sort. */
+	clientView: boolean;
 	views: Pick<
 		UseListViewsResult<RuleListFilter>,
 		'activeViewId' | 'activeView' | 'isCustomActive' | 'isModified'
@@ -25,12 +26,11 @@ export function useAlertRulesListAssistantContext({
 	filter,
 	page,
 	limit,
+	clientView,
 	views,
 }: UseAlertRulesListAssistantContextArgs): void {
 	useAssistantContext({
 		state: () => {
-			// Recently viewed narrows the rows in the browser and keeps visit order, whatever the sort.
-			const clientView = !!findRuleBuiltinView(views.activeViewId)?.clientFilter;
 			const settings = [
 				...(filter.states.length ? [{ name: 'states', value: filter.states }] : []),
 				...(clientView ? [{ name: 'view', value: views.activeViewId }] : []),

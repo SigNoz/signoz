@@ -1,12 +1,9 @@
-import {
-	type DataViewDTO,
-	KnownAssistantSurfaceDTO,
-} from '@signozhq/noz-client';
+import type { DataViewDTO } from '@signozhq/noz-client';
 import {
 	RuletypesListOrderDTO,
 	RuletypesListSortDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { renderHook } from 'tests/test-utils';
 
 import type { RuleListFilter } from '../types';
@@ -15,10 +12,7 @@ import { useAlertRulesListAssistantContext } from '../useAlertRulesListAssistant
 const CPU = "name CONTAINS 'cpu'";
 
 function ruleListView(): DataViewDTO | undefined {
-	return snapshotAssistantContext({
-		surface: KnownAssistantSurfaceDTO.alertrulelist,
-		activeViewPath: [],
-	})?.state?.dataViews?.[0];
+	return snapshot().state?.dataViews?.[0];
 }
 
 describe('useAlertRulesListAssistantContext', () => {
@@ -34,6 +28,7 @@ describe('useAlertRulesListAssistantContext', () => {
 				filter,
 				page: 2,
 				limit: 25,
+				clientView: false,
 				views: {
 					activeViewId: 'v1',
 					activeView: { id: 'v1', name: 'Infra rules', filter },
@@ -66,6 +61,7 @@ describe('useAlertRulesListAssistantContext', () => {
 				filter,
 				page: 1,
 				limit: 10,
+				clientView: false,
 				views: {
 					activeViewId: 'all',
 					activeView: { id: 'all', name: 'All rules', filter },
@@ -95,6 +91,7 @@ describe('useAlertRulesListAssistantContext', () => {
 				filter,
 				page: 1,
 				limit: 10,
+				clientView: true,
 				views: {
 					activeViewId: 'recent',
 					activeView: undefined,

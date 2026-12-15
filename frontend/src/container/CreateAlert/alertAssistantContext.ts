@@ -5,9 +5,11 @@ import {
 } from '@signozhq/noz-client';
 import { mapPanelTypeToRequestType } from 'api/v5/queryRange/prepareQueryRangePayloadV5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { foldAISlot } from 'lib/query/builderSlot';
 import { isEqual } from 'lodash-es';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
+import type { DataSource } from 'types/common/queryBuilder';
 
 import { buildAlertCompositeQuery } from './Footer/utils';
 
@@ -22,7 +24,8 @@ export function hasAlertQueryChanged(saved: Query, shown: Query): boolean {
 	return !isEqual(toQueryEnvelopes(saved), toQueryEnvelopes(shown));
 }
 
-function toSignal(query: Query): string | undefined {
+function toSignal(authoredQuery: Query): DataSource | undefined {
+	const query = foldAISlot(authoredQuery);
 	if (query.queryType !== EQueryType.QUERY_BUILDER) {
 		return undefined;
 	}
@@ -32,7 +35,7 @@ function toSignal(query: Query): string | undefined {
 	return signals.size === 1 ? [...signals][0] : undefined;
 }
 
-/** The alert's chart as the preview ran it. */
+/** The alert's chart, with its query as the rule saves it. */
 export function toAlertQueryView(query: Query, unit?: string): DataViewDTO {
 	return {
 		key: KnownDataViewKeyDTO.alert_query,

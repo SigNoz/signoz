@@ -162,7 +162,13 @@ function ListAlertRules(): JSX.Element {
 		shownCount: rules.length,
 		totalCount: total,
 	});
-	useAlertRulesListAssistantContext({ filter, page, limit, views: ruleViews });
+	useAlertRulesListAssistantContext({
+		filter,
+		page,
+		limit,
+		clientView,
+		views: ruleViews,
+	});
 
 	const columnsWithActions = useMemo(() => {
 		return [

@@ -1,5 +1,4 @@
-import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
-import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import {
 	alertRulesFixture,
 	listRulesV3Response,
@@ -30,15 +29,19 @@ describe('ListAlertRules — assistant context', () => {
 		});
 		await screen.findByTestId('alert-rules-list-search');
 
-		expect(
-			snapshotAssistantContext({
-				surface: KnownAssistantSurfaceDTO.alertrulelist,
-				activeViewPath: [],
-			})?.state?.dataViews?.[0],
-		).toMatchObject({
+		expect(snapshot().state?.dataViews?.[0]).toMatchObject({
 			key: 'alert_rule_list',
 			filter: { expression: CPU },
 			pagination: { page: 2 },
 		});
+	});
+
+	it('names the Recently viewed view it opened on', async () => {
+		renderListAlertRules({ initialRoute: '/alerts?view=recent' });
+		await screen.findByTestId('alert-rules-list-search');
+
+		const view = snapshot().state?.dataViews?.[0];
+		expect(view?.settings).toStrictEqual([{ name: 'view', value: 'recent' }]);
+		expect(view?.sort).toBeUndefined();
 	});
 });

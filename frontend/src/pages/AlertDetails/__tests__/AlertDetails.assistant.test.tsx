@@ -1,5 +1,4 @@
-import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
-import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
 import { defaultPostableAlertRuleV2 } from 'container/CreateAlert/constants';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
@@ -16,54 +15,24 @@ import {
 import AlertDetailsPage from '..';
 
 const RULE_ID = 'rule-1';
+const RULE_URL = `http://localhost/api/v2/rules/${RULE_ID}`;
+const SAVED_ROOT = {
+	kind: 'alert',
+	resourceId: RULE_ID,
+	resourceName: 'Saved name',
+};
 
-function alertRoot(): unknown {
-	return snapshotAssistantContext({
-		surface: KnownAssistantSurfaceDTO.alertruledetail,
-		activeViewPath: [],
-	})?.root;
-}
-
-async function renderDetails(route: string): Promise<void> {
+function renderDetails(route: string): void {
 	render(<AlertDetailsPage />, undefined, {
 		initialRoute: `${route}?ruleId=${RULE_ID}`,
 	});
-	await expect(
-		screen.findByTestId('alert-not-found'),
-	).resolves.toBeInTheDocument();
 }
 
 describe('AlertDetails assistant context', () => {
 	beforeEach(() => {
 		server.use(
 			setupAuthzAdmin(),
-			rest.get(`http://localhost/api/v2/rules/${RULE_ID}`, (_req, res, ctx) =>
-				res(ctx.status(404), ctx.json({ status: 'error' })),
-			),
-		);
-	});
-
-	afterEach(() => {
-		server.resetHandlers();
-	});
-
-	it('sends the rule as root and overview as the tab', async () => {
-		await renderDetails('/alerts/overview');
-
-		expect(
-			snapshotAssistantContext({
-				surface: KnownAssistantSurfaceDTO.alertruledetail,
-				activeViewPath: [],
-			})?.root,
-		).toStrictEqual({ kind: 'alert', resourceId: RULE_ID });
-		expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
-			'overview',
-		]);
-	});
-
-	it('names the root by the saved rule while a rename is unsaved', async () => {
-		server.use(
-			rest.get(`http://localhost/api/v2/rules/${RULE_ID}`, (_req, res, ctx) =>
+			rest.get(RULE_URL, (_req, res, ctx) =>
 				res(
 					ctx.status(200),
 					ctx.json({
@@ -73,10 +42,26 @@ describe('AlertDetails assistant context', () => {
 				),
 			),
 		);
+	});
+
+	afterEach(() => {
+		server.resetHandlers();
+	});
+
+	it.each([
+		['/alerts/overview', 'overview'],
+		['/alerts/history', 'history'],
+	])('sends the rule as root on %s, with %s as the tab', async (route, tab) => {
+		renderDetails(route);
+		await screen.findByTestId('alert-details-root');
+
+		expect(snapshot().root).toStrictEqual(SAVED_ROOT);
+		expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([tab]);
+	});
+
+	it('names the root by the saved rule while a rename is unsaved', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(<AlertDetailsPage />, undefined, {
-			initialRoute: `/alerts/history?ruleId=${RULE_ID}`,
-		});
+		renderDetails('/alerts/history');
 
 		const nameInput = await screen.findByTestId('alert-name-input-field');
 		await waitFor(() => expect(nameInput).toBeEnabled());
@@ -84,18 +69,18 @@ describe('AlertDetails assistant context', () => {
 		await user.type(nameInput, 'Renamed');
 
 		expect(nameInput).toHaveValue('Renamed');
-		expect(alertRoot()).toStrictEqual({
-			kind: 'alert',
-			resourceId: RULE_ID,
-			resourceName: 'Saved name',
-		});
+		expect(snapshot().root).toStrictEqual(SAVED_ROOT);
 	});
 
-	it('sends history as the tab on the history route', async () => {
-		await renderDetails('/alerts/history');
+	it('sends no root when the rule is not found', async () => {
+		server.use(
+			rest.get(RULE_URL, (_req, res, ctx) =>
+				res(ctx.status(404), ctx.json({ status: 'error' })),
+			),
+		);
+		renderDetails('/alerts/history');
+		await waitFor(() => expect(document.title).toBe('Alert Not Found'));
 
-		expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
-			'history',
-		]);
+		expect(snapshot().root).toBeUndefined();
 	});
 });

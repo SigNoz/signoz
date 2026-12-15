@@ -11,30 +11,32 @@ import {
 import { useCreateAlertState } from './context';
 import type { CreateAlertState } from './context/types';
 
-interface SavedAlert {
-	query: Query;
-	state: CreateAlertState;
-}
-
 interface UseAlertEditorAssistantContextArgs {
-	/** The rule as saved; absent while creating one. */
-	saved?: SavedAlert;
+	/** The rule's query as saved; absent while creating one. */
+	savedQuery?: Query;
 }
 
-// Threshold ids are minted per load, so two loads of one rule differ only by them.
-function withoutThresholdIds(state: CreateAlertState): unknown {
-	return {
-		...state,
-		threshold: {
-			...state.threshold,
-			thresholds: state.threshold.thresholds.map(({ id: _id, ...rest }) => rest),
-		},
-	};
+// The value input stores text; compare the number the rule saves.
+function withNumericThresholds(
+	state: CreateAlertState | undefined,
+): CreateAlertState | undefined {
+	return (
+		state && {
+			...state,
+			threshold: {
+				...state.threshold,
+				thresholds: state.threshold.thresholds.map((threshold) => ({
+					...threshold,
+					thresholdValue: parseFloat(String(threshold.thresholdValue)),
+				})),
+			},
+		}
+	);
 }
 
 /** Adds the editor's mode and unsaved flag, and the query the preview ran once it differs from the saved rule. */
 export function useAlertEditorAssistantContext({
-	saved,
+	savedQuery,
 }: UseAlertEditorAssistantContextArgs = {}): void {
 	const { currentQuery, stagedQuery } = useQueryBuilder();
 	const {
@@ -43,6 +45,7 @@ export function useAlertEditorAssistantContext({
 		evaluationWindow,
 		advancedOptions,
 		notificationSettings,
+		initialAlertState,
 	} = useCreateAlertState();
 
 	useAssistantContext({
@@ -55,14 +58,18 @@ export function useAlertEditorAssistantContext({
 				notificationSettings,
 			};
 			const dirty =
-				!saved ||
-				!isEqual(withoutThresholdIds(form), withoutThresholdIds(saved.state)) ||
-				hasAlertQueryChanged(saved.query, currentQuery);
+				!savedQuery ||
+				!isEqual(
+					withNumericThresholds(form),
+					withNumericThresholds(initialAlertState),
+				) ||
+				hasAlertQueryChanged(savedQuery, currentQuery);
 			const showsQuery =
-				stagedQuery && (!saved || hasAlertQueryChanged(saved.query, stagedQuery));
+				stagedQuery &&
+				(!savedQuery || hasAlertQueryChanged(savedQuery, stagedQuery));
 			return {
 				editor: {
-					mode: saved ? EditorModeDTO.edit : EditorModeDTO.create,
+					mode: savedQuery ? EditorModeDTO.edit : EditorModeDTO.create,
 					dirty,
 				},
 				dataViews: showsQuery

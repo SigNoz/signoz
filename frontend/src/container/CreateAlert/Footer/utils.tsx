@@ -247,9 +247,8 @@ export function buildCreateThresholdAlertRulePayload(
 		evaluationWindow,
 		advancedOptions,
 		notificationSettings,
-		query: authoredQuery,
+		query,
 	} = args;
-	const query = foldAISlot(authoredQuery);
 
 	const compositeQuery = buildAlertCompositeQuery(
 		query,

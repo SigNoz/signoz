@@ -1,12 +1,16 @@
-import {
-	type ContextStateDTO,
-	KnownAssistantSurfaceDTO,
-} from '@signozhq/noz-client';
-import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import type { ContextStateDTO } from '@signozhq/noz-client';
+import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import EditAlert from 'container/EditAlert/EditAlert';
 import { getEditAlertQuery } from 'container/EditAlert/utils';
 import { mapQueryDataFromApi } from 'lib/newQueryBuilder/queryBuilderMappers/mapQueryDataFromApi';
-import { render, waitFor } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from 'tests/test-utils';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import type { PostableAlertRuleV2 } from 'types/api/alerts/alertTypes';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -25,7 +29,8 @@ const savedRule: PostableAlertRuleV2 = {
 			kind: 'basic',
 			spec: [
 				{
-					name: 'critical',
+					// Any other name gets a random color on each load.
+					name: 'page-oncall',
 					target: 80,
 					matchType: '1',
 					op: '1',
@@ -47,19 +52,16 @@ function withQuery(path: string, query: Query): string {
 }
 
 function editorState(): ContextStateDTO | null | undefined {
-	return snapshotAssistantContext({
-		surface: KnownAssistantSurfaceDTO.alertruledetail,
-		activeViewPath: [],
-	})?.state;
+	return snapshot().state;
 }
 
-function renderEditor(formState = savedState): void {
+function renderEditor(): void {
 	render(
 		<CreateAlertProvider
 			ruleId="r-1"
 			isEditMode
 			initialAlertType={AlertTypes.METRICS_BASED_ALERT}
-			initialAlertState={formState}
+			initialAlertState={savedState}
 		>
 			<EditAlert initialAlert={savedRule} />
 		</CreateAlertProvider>,
@@ -87,16 +89,39 @@ describe('useAlertEditorAssistantContext', () => {
 		);
 	});
 
-	it('marks the rule dirty once the form differs from the saved one', async () => {
-		renderEditor({
-			...savedState,
-			basic: { ...savedState.basic, name: 'Renamed, not saved' },
-		});
+	it('marks the rule dirty once a threshold is edited', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderEditor();
 
-		await waitFor(() =>
-			expect(editorState()?.editor).toStrictEqual({ mode: 'edit', dirty: true }),
-		);
-		expect(editorState()?.dataViews).toBeUndefined();
+		const nameInput = within(
+			await screen.findByTestId('threshold-name-input'),
+		).getByRole('textbox');
+		await waitFor(() => expect(nameInput).toHaveValue('page-oncall'));
+		expect(editorState()?.editor).toStrictEqual({ mode: 'edit', dirty: false });
+
+		await user.type(nameInput, '-eu');
+
+		expect(editorState()).toStrictEqual({
+			editor: { mode: 'edit', dirty: true },
+		});
+	});
+
+	it('counts a threshold value typed back to the saved one as clean', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderEditor();
+
+		const valueInput = within(
+			await screen.findByTestId('threshold-value-input'),
+		).getByRole('spinbutton');
+		await waitFor(() => expect(valueInput).toHaveValue(80));
+
+		await user.clear(valueInput);
+		await user.type(valueInput, '90');
+		expect(editorState()?.editor?.dirty).toBe(true);
+
+		await user.clear(valueInput);
+		await user.type(valueInput, '80');
+		expect(editorState()?.editor?.dirty).toBe(false);
 	});
 
 	it('sends a new rule as unsaved, with the query the preview ran', async () => {

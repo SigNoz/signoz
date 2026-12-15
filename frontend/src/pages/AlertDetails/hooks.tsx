@@ -202,6 +202,8 @@ type GetAlertRuleDetailsTimelineTableProps = GetAlertRuleDetailsApiProps & {
 	error: AxiosError<RenderErrorResponseDTO> | null;
 	refetch: () => void;
 	cancel: () => void;
+	order: Querybuildertypesv5OrderDirectionDTO;
+	stateFilter: RuletypesAlertStateDTO | undefined;
 };
 
 export const useGetAlertRuleDetailsTimelineTable = ({
@@ -294,6 +296,8 @@ export const useGetAlertRuleDetailsTimelineTable = ({
 		ruleId,
 		refetch,
 		cancel,
+		order: updatedOrder,
+		stateFilter,
 	};
 };
 
