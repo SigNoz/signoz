@@ -12,6 +12,7 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	NOTIFICATION_TEMPLATES_LIST_ROUTE,
 	TEMPLATE_CREATE_CHECKS,
+	TEMPLATE_DELETE_CHECKS,
 	TEMPLATE_LIST_CHECKS,
 } from '../constants';
 import { resetMockNotificationTemplates } from '../mocks';
@@ -57,6 +58,10 @@ export const canList = (args: NotificationTemplatesArgs): boolean =>
 /** `AuthZButton` leaves New Template enabled when the check itself fails. */
 export const canCreate = (args: NotificationTemplatesArgs): boolean =>
 	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_CREATE_CHECKS);
+
+/** The Delete row stays enabled when the check itself fails. */
+export const canDelete = (args: NotificationTemplatesArgs): boolean =>
+	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_DELETE_CHECKS);
 
 export const listedTemplates = (
 	args: NotificationTemplatesArgs,

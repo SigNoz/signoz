@@ -4,6 +4,7 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
 import {
 	CREATE,
+	DELETE,
 	LIST,
 	NOTIFICATION_CHANNEL,
 } from '../../../stories/channelAuthz';
@@ -13,6 +14,7 @@ import {
 } from '../NotificationTemplates.stories.mocks';
 import {
 	expectCreateLocked,
+	expectDeleteLocked,
 	expectListDenied,
 } from '../__story_mockdata__/notificationTemplates.play';
 
@@ -23,7 +25,8 @@ const pageStory = storyMocks(notificationTemplatesMocks, { layout: 'app' });
 /**
  * The templates list with one permission missing at a time. Templates have no
  * resource of their own yet, so they borrow the notification channel's: `list`
- * decides whether the table renders, `create` the New Template button.
+ * decides whether the table renders, `create` the New Template button, `delete`
+ * the Delete row in each row's menu.
  *
  * Route: `/alerts?tab=Configuration&subTab=notification-templates`.
  */
@@ -49,6 +52,12 @@ export const NoList: Story = {
 export const NoCreate: Story = {
 	args: { revoked: [CREATE] },
 	play: expectCreateLocked,
+};
+
+/** The row menu still opens, with its Delete row locked. */
+export const NoDelete: Story = {
+	args: { revoked: [DELETE] },
+	play: expectDeleteLocked,
 };
 
 /** No channel permission at all: no table and no way to create. */

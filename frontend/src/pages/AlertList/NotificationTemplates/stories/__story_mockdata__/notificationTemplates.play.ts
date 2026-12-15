@@ -3,9 +3,10 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
+	canDelete,
 	canList,
 	listedTemplates,
 	type NotificationTemplatesArgs,
@@ -14,6 +15,12 @@ import {
 	canCreate,
 	type NotificationTemplatesNewArgs,
 } from '../NotificationTemplatesNew.stories.mocks';
+import {
+	canListTemplate,
+	canUpdateTemplate,
+	editedTemplate,
+	type NotificationTemplatesEditArgs,
+} from '../NotificationTemplatesEdit.stories.mocks';
 
 interface PlayContext<TArgs> {
 	canvasElement: HTMLElement;
@@ -155,4 +162,169 @@ export const expectCreatePageDenied = async ({
 		UNTIL_LOADED,
 	);
 	await expect(canvas.queryByTestId('template-save')).not.toBeInTheDocument();
+};
+
+/** Opens the first row's actions menu; the menu renders under `document.body`. */
+const openRowActions = async (
+	canvasElement: HTMLElement,
+	templateId: string,
+): Promise<void> => {
+	await userEvent.click(
+		await within(canvasElement).findByTestId(
+			`template-actions-${templateId}`,
+			undefined,
+			UNTIL_LOADED,
+		),
+	);
+	await screen.findByTestId(
+		`template-actions-${templateId}-open`,
+		undefined,
+		UNTIL_LOADED,
+	);
+};
+
+/** The row's actions: View, Open in New Tab, Copy Link and Delete. */
+export const openActionsMenu = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesArgs>): Promise<void> => {
+	const [target] = listedTemplates(args);
+	if (!target) {
+		return;
+	}
+
+	await openRowActions(canvasElement, target.id);
+
+	await expect(
+		(await screen.findAllByText('Open in New Tab'))[0],
+	).toBeInTheDocument();
+	await expect((await screen.findAllByText('Copy Link'))[0]).toBeInTheDocument();
+	await expectLocked(
+		screen.getByTestId(`template-actions-${target.id}-delete`),
+		!canDelete(args),
+	);
+};
+
+/** Confirming the delete takes the template out of the table. */
+export const deleteTemplate = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesArgs>): Promise<void> => {
+	const [target] = listedTemplates(args);
+	if (!target || !canDelete(args)) {
+		return;
+	}
+
+	await openRowActions(canvasElement, target.id);
+	const remove = screen.getByTestId(`template-actions-${target.id}-delete`);
+	await expectLocked(remove, false);
+	await userEvent.click(remove);
+
+	await userEvent.click(
+		await screen.findByRole('button', { name: 'Delete' }, UNTIL_LOADED),
+	);
+
+	await waitFor(
+		() =>
+			expect(
+				within(canvasElement).queryByTestId(`template-row-${target.id}-name`),
+			).not.toBeInTheDocument(),
+		UNTIL_LOADED,
+	);
+};
+
+/** Delete denied: the menu still opens, with its Delete row locked. */
+export const expectDeleteLocked = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesArgs>): Promise<void> => {
+	const [target] = listedTemplates(args);
+	if (!target) {
+		return;
+	}
+
+	await openRowActions(canvasElement, target.id);
+	await expectLocked(
+		screen.getByTestId(`template-actions-${target.id}-delete`),
+		!canDelete(args),
+	);
+};
+
+/** The saved template fills the form, and Save follows `update`. */
+export const expectPrefilledForm = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	const template = editedTemplate(args);
+	if (!template || args.dataState !== 'loaded' || !canListTemplate(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await expect(
+		await canvas.findByTestId('template-name-field', undefined, UNTIL_LOADED),
+	).toHaveValue(template.name);
+	await expect(canvas.getByTestId('template-title-field')).toHaveValue(
+		template.title,
+	);
+	await expectLocked(
+		canvas.getByTestId('template-save'),
+		!canUpdateTemplate(args),
+	);
+};
+
+/** The request is still in flight: the skeleton stands in for the form. */
+export const expectTemplateLoading = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	if (args.dataState !== 'loading' || !canListTemplate(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByTestId('template-edit-page', undefined, UNTIL_LOADED);
+	await new Promise((resolve) => {
+		setTimeout(resolve, 1500);
+	});
+	await expect(canvas.queryByTestId('template-form')).not.toBeInTheDocument();
+};
+
+/** A failed request, or an id the backend does not have, shows the retry state. */
+export const expectTemplateLoadFailed = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	const fails =
+		args.dataState === 'error' ||
+		(args.dataState === 'loaded' && !editedTemplate(args));
+	if (!fails || !canListTemplate(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByText(
+		'Failed to load notification template',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await expect(canvas.queryByTestId('template-form')).not.toBeInTheDocument();
+};
+
+/** The edit page refuses to render without `list`. */
+export const expectEditPageDenied = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	if (canListTemplate(args) || args.authzState !== 'loaded') {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByText(
+		'Uh-oh! You are not authorized',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await expect(canvas.queryByTestId('template-form')).not.toBeInTheDocument();
 };

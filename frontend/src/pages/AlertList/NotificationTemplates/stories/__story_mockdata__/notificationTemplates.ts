@@ -13,6 +13,13 @@ import type { NotificationTemplate } from '../../types';
 
 export const TEMPLATE_MAX = 12;
 
+export const MISSING_TEMPLATE = 'missing';
+
+export const TEMPLATE_CHOICES = [
+	...NOTIFICATION_TEMPLATE_SEEDS.map(({ id }) => id),
+	MISSING_TEMPLATE,
+];
+
 /** The seeds first, then numbered copies of them, so every row stays unique. */
 export const notificationTemplates = (count: number): NotificationTemplate[] =>
 	Array.from({ length: count }, (_, index) => {

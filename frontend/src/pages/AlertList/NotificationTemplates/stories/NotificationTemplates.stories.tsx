@@ -7,6 +7,8 @@ import {
 	notificationTemplatesMocks,
 } from './NotificationTemplates.stories.mocks';
 import {
+	deleteTemplate,
+	openActionsMenu,
 	searchByName,
 	searchWithoutMatch,
 } from './__story_mockdata__/notificationTemplates.play';
@@ -61,4 +63,14 @@ export const Search: Story = {
 /** A search that matches no template. */
 export const NoResults: Story = {
 	play: searchWithoutMatch,
+};
+
+/** A row's actions menu: View, Open in New Tab, Copy Link and Delete. */
+export const ActionsMenu: Story = {
+	play: openActionsMenu,
+};
+
+/** Confirming Delete from a row's menu takes the template out of the table. */
+export const Delete: Story = {
+	play: deleteTemplate,
 };
