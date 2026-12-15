@@ -1,8 +1,8 @@
 import { Badge } from '@signozhq/ui/badge';
 import type {
 	ConnectorToolPolicyDTO,
-	ConnectorToolSummaryDTO,
-} from 'api/ai-assistant/connectors.types';
+	ConnectorToolSummaryResponseDTO,
+} from '@signozhq/noz-client';
 import TanStackTable from 'components/TanStackTableView';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
 
@@ -21,7 +21,7 @@ interface ToolPolicyColumnsOptions {
 export function getToolPolicyColumns({
 	isAdmin,
 	onUpdateSinglePolicy,
-}: ToolPolicyColumnsOptions): TableColumnDef<ConnectorToolSummaryDTO>[] {
+}: ToolPolicyColumnsOptions): TableColumnDef<ConnectorToolSummaryResponseDTO>[] {
 	return [
 		{
 			id: 'tool',

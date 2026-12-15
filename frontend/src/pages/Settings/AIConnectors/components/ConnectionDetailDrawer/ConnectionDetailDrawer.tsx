@@ -9,10 +9,10 @@ import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import {
 	BulkToolPolicyActionDTO,
+	type CatalogEntryResponseDTO,
 	ConnectorStatusDTO,
 	ConnectorToolPolicyDTO,
-	type CatalogEntryDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 
 import DeleteConnectionButton from './components/DeleteConnectionButton/DeleteConnectionButton';
@@ -28,7 +28,7 @@ import styles from './ConnectionDetailDrawer.module.scss';
 
 interface ConnectionDetailDrawerProps {
 	connectionId: string | null;
-	catalogByKey: Map<string, CatalogEntryDTO>;
+	catalogByKey: Map<string, CatalogEntryResponseDTO>;
 	isAdmin: boolean;
 	onClose: () => void;
 }
@@ -213,7 +213,7 @@ export default function ConnectionDetailDrawer({
 						/>
 
 						<ConnectionToolPolicyList
-							tools={detail.tools}
+							tools={detail.tools ?? []}
 							isAdmin={isAdmin}
 							isUpdating={isUpdating}
 							onUpdateSinglePolicy={updateSinglePolicy}

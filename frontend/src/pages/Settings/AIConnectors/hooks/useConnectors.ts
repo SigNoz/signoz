@@ -18,14 +18,14 @@ import {
 } from 'api/ai-assistant/connectors';
 import type {
 	CatalogListResponseDTO,
-	ConnectionDetailDTO,
+	ConnectionDetailResponseDTO,
 	ConnectionListResponseDTO,
 	CreateConnectionRequestDTO,
 	RefreshConnectionResponseDTO,
 	TestConnectionRequestDTO,
 	TestConnectionResponseDTO,
 	UpdateConnectionRequestDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 
 export const CONNECTOR_QUERY_KEYS = {
 	all: ['ai-assistant', 'connectors'] as const,
@@ -69,7 +69,7 @@ export function useConnectorConnections(): UseQueryResult<ConnectionListResponse
 
 export function useConnectorConnectionDetail(
 	connectionId: string | null,
-): UseQueryResult<ConnectionDetailDTO> {
+): UseQueryResult<ConnectionDetailResponseDTO> {
 	return useQuery(
 		CONNECTOR_QUERY_KEYS.detail(connectionId),
 		({ signal }) =>
@@ -86,7 +86,7 @@ export interface CreateConnectionVariables {
 }
 
 export function useCreateConnectorConnection(): UseMutationResult<
-	ConnectionDetailDTO,
+	ConnectionDetailResponseDTO,
 	unknown,
 	CreateConnectionVariables
 > {
@@ -110,7 +110,7 @@ export interface UpdateConnectionVariables {
 }
 
 export function useUpdateConnectorConnection(): UseMutationResult<
-	ConnectionDetailDTO,
+	ConnectionDetailResponseDTO,
 	unknown,
 	UpdateConnectionVariables
 > {

@@ -1,9 +1,9 @@
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
 	type CreateConnectionRequestDTO,
-} from 'api/ai-assistant/connectors.types';
+	ErrorCodeDTO,
+} from '@signozhq/noz-client';
 import { createErrorResponse, rest, server } from 'mocks-server/server';
 import { logEventMock } from '__tests__/logEventMock';
 import {
@@ -26,7 +26,7 @@ import {
 
 const connectorsDisabled = createErrorResponse(
 	403,
-	ConnectorErrorCodeDTO.connectors_disabled,
+	ErrorCodeDTO.connectors_disabled,
 	'backend error',
 );
 
@@ -89,7 +89,11 @@ describe('AIConnectors', () => {
 		await user.paste('dd-api-key');
 		await user.click(screen.getByTestId('connector-cred-app_key-field'));
 		await user.paste('dd-app-key');
-		await user.click(screen.getByTestId('connect-connector-submit'));
+		const submit = screen.getByTestId('connect-connector-submit');
+		await waitFor(() =>
+			expect(submit).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(submit);
 
 		await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
 		const [body, idempotencyKey] = onCreate.mock.calls[0];

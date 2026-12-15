@@ -4,7 +4,7 @@
  */
 
 import { AI_API_PATH } from 'api/AIAPIInstance';
-import { ConnectorStatusDTO } from 'api/ai-assistant/connectors.types';
+import { ConnectorStatusDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
 import { rest } from 'msw';
 import { USER_ROLES } from 'types/roles';

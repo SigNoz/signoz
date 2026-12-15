@@ -23,7 +23,6 @@ import {
 	MessageContentTypeDTO,
 	MessageRoleDTO,
 } from '@signozhq/noz-client';
-import { CONNECTOR_WRITE_ACTION_TYPE } from 'api/ai-assistant/connectors.types';
 import type {
 	Conversation,
 	ConversationStreamState,
@@ -503,13 +502,12 @@ const pendingDeleteApproval = (): ApprovalSummaryDTO => ({
 	createdAt: new Date(Date.now() - 30_000).toISOString(),
 });
 
-/** The noz-client enum has no `connector_write` yet, so the action type is cast. */
 const pendingConnectorApproval = (): ApprovalSummaryDTO => ({
 	approvalId: 'approval-datadog-monitor',
 	executionId: EXECUTION_ID,
 	sourceMessageId: MESSAGE_IDS.final,
 	state: ApprovalStateDTO.pending,
-	actionType: CONNECTOR_WRITE_ACTION_TYPE as ApprovalSummaryDTO['actionType'],
+	actionType: ApprovalActionTypeDTO.connector_write,
 	resourceType: 'datadog:create_monitor',
 	summary: 'Run Datadog Prod tool `create_monitor`',
 	diff: {

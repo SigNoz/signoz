@@ -9,6 +9,7 @@ import {
 import {
 	openConnectDialog,
 	openConnectionDrawer,
+	openCredentialRotation,
 } from './__story_mockdata__/aiConnectors.play';
 
 import SettingsPage from '../../Settings';
@@ -59,4 +60,9 @@ export const ConnectDatadog: Story = {
  */
 export const ConnectionDrawer: Story = {
 	play: openConnectionDrawer,
+};
+
+/** The drawer's credential rotation form, for the connection's current auth method. */
+export const RotateCredentials: Story = {
+	play: openCredentialRotation,
 };

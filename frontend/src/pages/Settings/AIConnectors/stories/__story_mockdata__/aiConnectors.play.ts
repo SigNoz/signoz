@@ -55,3 +55,19 @@ export const openConnectionDrawer = async ({
 	);
 	await screen.findByTestId('connector-tools-section', undefined, untilLoaded);
 };
+
+export const openCredentialRotation = async (
+	context: PlayContext,
+): Promise<void> => {
+	if (!isAdmin(context.args)) {
+		return;
+	}
+
+	await openConnectionDrawer(context);
+	const toggle = screen.queryByTestId('rotate-credentials-toggle');
+	if (!toggle) {
+		return;
+	}
+	await userEvent.click(toggle);
+	await screen.findByTestId('rotate-credentials-panel');
+};

@@ -1,13 +1,13 @@
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import {
 	ConnectorToolPolicyDTO,
-	type ConnectorToolSummaryDTO,
-} from 'api/ai-assistant/connectors.types';
+	type ConnectorToolSummaryResponseDTO,
+} from '@signozhq/noz-client';
 
 import { useIsConnectorUpdating } from 'pages/Settings/AIConnectors/hooks/useIsConnectorUpdating';
 
 interface ToolPolicyToggleProps {
-	tool: ConnectorToolSummaryDTO;
+	tool: ConnectorToolSummaryResponseDTO;
 	isAdmin: boolean;
 	onUpdateSinglePolicy: (
 		toolName: string,

@@ -5,9 +5,9 @@ import { Skeleton } from '@signozhq/ui/skeleton';
 import { toast } from '@signozhq/ui/toast';
 import { Typography } from '@signozhq/ui/typography';
 import type {
-	CatalogEntryDTO,
-	ConnectionDetailDTO,
-} from 'api/ai-assistant/connectors.types';
+	CatalogEntryResponseDTO,
+	ConnectionDetailResponseDTO,
+} from '@signozhq/noz-client';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 import { useAppContext } from 'providers/App/App';
 import { USER_ROLES } from 'types/roles';
@@ -38,7 +38,8 @@ export default function AIConnectors(): JSX.Element {
 	const testMutation = useTestConnectorConnection();
 	const refreshMutation = useRefreshConnectorConnection();
 
-	const [connectEntry, setConnectEntry] = useState<CatalogEntryDTO | null>(null);
+	const [connectEntry, setConnectEntry] =
+		useState<CatalogEntryResponseDTO | null>(null);
 	const { connectionId, openConnection, closeConnection } =
 		useSelectedConnection();
 	const [testingId, setTestingId] = useState<string | null>(null);
@@ -54,7 +55,7 @@ export default function AIConnectors(): JSX.Element {
 	);
 
 	const catalogByKey = useMemo(() => {
-		const map = new Map<string, CatalogEntryDTO>();
+		const map = new Map<string, CatalogEntryResponseDTO>();
 		catalogItems.forEach((item) => map.set(item.connectorKey, item));
 		return map;
 	}, [catalogItems]);
@@ -105,7 +106,7 @@ export default function AIConnectors(): JSX.Element {
 		}
 	};
 
-	const handleCreated = (created: ConnectionDetailDTO): void => {
+	const handleCreated = (created: ConnectionDetailResponseDTO): void => {
 		setConnectEntry(null);
 		openConnection(created.id);
 	};

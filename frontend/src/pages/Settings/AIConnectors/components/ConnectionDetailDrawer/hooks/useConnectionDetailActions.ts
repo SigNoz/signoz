@@ -1,10 +1,10 @@
 import { useCallback } from 'react';
 import { toast } from '@signozhq/ui/toast';
 import {
-	ConnectorErrorCodeDTO,
-	type ConnectionDetailDTO,
+	type ConnectionDetailResponseDTO,
+	ErrorCodeDTO,
 	type UpdateConnectionRequestDTO,
-} from 'api/ai-assistant/connectors.types';
+} from '@signozhq/noz-client';
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 import type { UseQueryResult } from 'react-query';
 
@@ -17,8 +17,8 @@ import {
 } from 'pages/Settings/AIConnectors/hooks/useConnectors';
 
 interface ConnectionDetailActions {
-	detailQuery: UseQueryResult<ConnectionDetailDTO>;
-	detail: ConnectionDetailDTO | undefined;
+	detailQuery: UseQueryResult<ConnectionDetailResponseDTO>;
+	detail: ConnectionDetailResponseDTO | undefined;
 	isUpdating: boolean;
 	isTesting: boolean;
 	isRefreshing: boolean;
@@ -64,7 +64,7 @@ export function useConnectionDetailActions(
 			} catch (err) {
 				const resolved = resolveAssistantError(err, 'Failed to update connector.');
 				toast.danger(resolved.message, { action: { label: 'Dismiss' } });
-				if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
+				if (resolved.code === ErrorCodeDTO.connector_generation_conflict) {
 					void refetchDetail();
 				}
 				return false;
@@ -129,7 +129,7 @@ export function useConnectionDetailActions(
 		} catch (err) {
 			const resolved = resolveAssistantError(err, 'Failed to delete connector.');
 			toast.danger(resolved.message, { action: { label: 'Dismiss' } });
-			if (resolved.code === ConnectorErrorCodeDTO.connector_generation_conflict) {
+			if (resolved.code === ErrorCodeDTO.connector_generation_conflict) {
 				void detailQuery.refetch();
 			}
 		}

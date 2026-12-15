@@ -1,5 +1,7 @@
-import type { ApprovalEventDTO } from '@signozhq/noz-client';
-import { CONNECTOR_WRITE_ACTION_TYPE } from 'api/ai-assistant/connectors.types';
+import {
+	ApprovalActionTypeDTO,
+	type ApprovalEventDTO,
+} from '@signozhq/noz-client';
 import { render, screen } from 'tests/test-utils';
 
 import { useAIAssistantStore } from '../../../store/useAIAssistantStore';
@@ -8,7 +10,7 @@ import ApprovalCard from '../ApprovalCard';
 const CONNECTOR_WRITE_APPROVAL: ApprovalEventDTO = {
 	approvalId: 'appr-dd-1',
 	executionId: 'exec-1',
-	actionType: CONNECTOR_WRITE_ACTION_TYPE as ApprovalEventDTO['actionType'],
+	actionType: ApprovalActionTypeDTO.connector_write,
 	resourceType: 'datadog:create_monitor',
 	summary: 'Run Datadog Prod tool `create_monitor`',
 	diff: {

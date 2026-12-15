@@ -1,20 +1,11 @@
-.form {
-	display: flex;
-	flex-direction: column;
-	gap: var(--spacing-6);
+.body {
 	padding: var(--padding-2) 0;
 }
 
 .fieldRow {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--spacing-4);
-}
-
-.field {
-	display: flex;
-	flex-direction: column;
-	gap: var(--spacing-2);
+	gap: var(--spacing-8);
 }
 
 .switchRow {
