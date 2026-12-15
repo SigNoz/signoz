@@ -18,6 +18,7 @@ import {
 import {
 	DashboardCursorSync,
 	DEFAULT_PIN_TOOLTIP_KEY,
+	TOOLTIP_PIN_EXEMPT_SELECTOR,
 	SyncTooltipFilterMode,
 	TooltipControllerContext,
 	TooltipControllerState,
@@ -139,9 +140,12 @@ export default function TooltipPlugin({
 		const onOutsideInteraction = (event: Event): void => {
 			const target = event.target as Node;
 			if (!containerRef.current?.contains(target)) {
-				// Don't dismiss if the click landed inside any other pinned tooltip.
+				// Don't dismiss if the click landed inside any other pinned tooltip
+				// or a pin-exempt region.
 				const isInsideAnyPinnedTooltip =
-					(target as Element).closest?.('[data-pinned="true"]') != null;
+					(target as Element).closest?.(
+						`[data-pinned="true"], ${TOOLTIP_PIN_EXEMPT_SELECTOR}`,
+					) != null;
 				if (!isInsideAnyPinnedTooltip) {
 					dismissTooltip();
 				}
@@ -319,7 +323,12 @@ export default function TooltipPlugin({
 		//   Escape  — always releases the tooltip when pinned (never steals Escape
 		//             from other handlers since we do not call stopPropagation).
 		//   pinKey  — toggles: pins when hovering+unpinned, unpins when pinned.
+		// Keys typed in a pin-exempt region (the assistant) are ignored.
 		const handleKeyDown = (event: KeyboardEvent): void => {
+			if ((event.target as Element).closest?.(TOOLTIP_PIN_EXEMPT_SELECTOR)) {
+				return;
+			}
+
 			// Escape: release-only (never toggles on).
 			if (event.key === 'Escape') {
 				if (controller.pinned) {

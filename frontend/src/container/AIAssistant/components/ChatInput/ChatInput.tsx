@@ -28,6 +28,7 @@ import type {
 	ListRulesV3Params,
 } from 'api/generated/services/sigNoz.schemas';
 import { useQueryService } from 'hooks/useQueryService';
+import { TOOLTIP_PIN_EXEMPT_PROPS } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 // eslint-disable-next-line
 import { useSelector } from 'react-redux';
 import { AppState } from 'store/reducers';
@@ -818,7 +819,10 @@ export default function ChatInput({
 						handle={contextPicker}
 						aria-label="Add context"
 					>
-						<div className={styles.contextPopoverContent}>
+						<div
+							className={styles.contextPopoverContent}
+							{...TOOLTIP_PIN_EXEMPT_PROPS}
+						>
 							<div className={styles.contextPopoverLeft}>
 								<div className={styles.contextPopoverLabel}>Available resources</div>
 								<div

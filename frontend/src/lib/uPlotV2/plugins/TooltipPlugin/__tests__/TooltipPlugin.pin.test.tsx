@@ -11,7 +11,7 @@ import type uPlot from 'uplot';
 import type { Hooks } from 'uplot';
 
 import TooltipPlugin from '../TooltipPlugin';
-import type { ChartClickData } from '../types';
+import { type ChartClickData, TOOLTIP_PIN_EXEMPT_PROPS } from '../types';
 
 jest.mock('lib/uPlotLib/plugins/onClickPlugin', () => ({
 	getFocusedSeriesAtPosition: jest.fn(() => ({
@@ -108,6 +108,10 @@ function renderPinnablePlot(): {
 }
 
 describe('TooltipPlugin — pin change', () => {
+	afterEach(() => {
+		jest.useRealTimers();
+	});
+
 	it('reports the pinned point, then null once Escape unpins it', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { onPinChange, pin } = renderPinnablePlot();
@@ -149,5 +153,28 @@ describe('TooltipPlugin — pin change', () => {
 			'data-pinned',
 			'false',
 		);
+	});
+
+	it('stays pinned while the user clicks and types in a pin-exempt region', async () => {
+		jest.useFakeTimers();
+		const user = userEvent.setup({
+			...NO_DELAY_USER_EVENT,
+			advanceTimers: (ms) => jest.advanceTimersByTime(ms),
+		});
+		const { onPinChange, pin } = renderPinnablePlot();
+		render(
+			<div {...TOOLTIP_PIN_EXEMPT_PROPS}>
+				<input data-testid="assistant-composer" />
+			</div>,
+		);
+		pin();
+		act(() => jest.runOnlyPendingTimers());
+		expect(onPinChange).toHaveBeenCalledTimes(1);
+
+		await user.click(screen.getByTestId('assistant-composer'));
+		await user.keyboard('p');
+		act(() => jest.runOnlyPendingTimers());
+
+		expect(onPinChange).toHaveBeenCalledTimes(1);
 	});
 });
