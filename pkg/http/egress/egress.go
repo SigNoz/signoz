@@ -60,6 +60,37 @@ func New(cfg Config) (*Guard, error) {
 	}, nil
 }
 
+// ErrIfInvalid parses rawURL, enforces http/https, and validates the host and
+// its resolved IPs against the egress policy.
+func (guard *Guard) ErrIfInvalid(ctx context.Context, rawURL string) error {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid target URL")
+	}
+
+	if parsed.Scheme != "http" && parsed.Scheme != "https" {
+		return errors.NewInvalidInputf(ErrCodeInvalid, "unsupported URL scheme %q: only http and https are allowed", parsed.Scheme)
+	}
+
+	host := parsed.Hostname()
+	if host == "" {
+		return errors.NewInvalidInputf(ErrCodeInvalid, "target URL must have a valid host")
+	}
+
+	if guard.deny.isEmpty() {
+		return nil
+	}
+
+	if _, err := guard.validateHost(ctx, host); err != nil {
+		if errors.Ast(err, errors.TypeInvalidInput) {
+			return err
+		}
+		return errors.WrapInvalidInputf(err, ErrCodeInvalid, "failed to resolve target %q", host)
+	}
+
+	return nil
+}
+
 // DialContext resolves host once, validates every returned IP against the egress
 // policy, and dials the validated IP directly so a second DNS answer cannot rebind.
 func (guard *Guard) DialContext(ctx context.Context, network string, address string) (net.Conn, error) {
@@ -72,9 +103,27 @@ func (guard *Guard) DialContext(ctx context.Context, network string, address str
 		return nil, errors.WrapInvalidInputf(err, ErrCodeInvalid, "invalid target address %q", address)
 	}
 
+	addrs, err := guard.validateHost(ctx, host)
+	if err != nil {
+		return nil, err
+	}
+
+	var lastErr error
+	for _, addr := range addrs {
+		conn, dialErr := guard.dialer.DialContext(ctx, network, net.JoinHostPort(addr.String(), port))
+		if dialErr == nil {
+			return conn, nil
+		}
+		lastErr = dialErr
+	}
+
+	return nil, lastErr
+}
+
+func (guard *Guard) validateHost(ctx context.Context, host string) ([]netip.Addr, error) {
 	normalizedHost := normalizeHost(host)
 	if normalizedHost == "" {
-		return nil, errors.NewInvalidInputf(ErrCodeInvalid, "empty target host in %q", address)
+		return nil, errors.NewInvalidInputf(ErrCodeInvalid, "empty target host")
 	}
 
 	hostAllowed := guard.allow.matchesHost(normalizedHost)
@@ -93,16 +142,7 @@ func (guard *Guard) DialContext(ctx context.Context, network string, address str
 		}
 	}
 
-	var lastErr error
-	for _, addr := range addrs {
-		conn, dialErr := guard.dialer.DialContext(ctx, network, net.JoinHostPort(addr.String(), port))
-		if dialErr == nil {
-			return conn, nil
-		}
-		lastErr = dialErr
-	}
-
-	return nil, lastErr
+	return addrs, nil
 }
 
 func (guard *Guard) resolveAddrs(ctx context.Context, normalizedHost string) ([]netip.Addr, error) {

@@ -294,3 +294,146 @@ func TestGuardHTTPClient_RedirectToDeniedAddress_Blocked(t *testing.T) {
 	assert.Nil(t, resp)
 	assert.Contains(t, err.Error(), "denied by egress policy")
 }
+
+func TestGuardErrIfInvalid(t *testing.T) {
+	testCases := []struct {
+		name      string
+		config    Config
+		rawURL    string
+		resolved  []string
+		lookupErr error
+		wantErr   bool
+		wantCode  errors.Code
+	}{
+		{
+			name:     "PublicHTTPS_Allowed",
+			config:   NewDefaultConfig(),
+			rawURL:   "https://hooks.slack.com/services/T000/B000/secret-token",
+			resolved: []string{"54.192.10.20"},
+			wantErr:  false,
+		},
+		{
+			name:     "TemplatedPathPublicHost_Allowed",
+			config:   NewDefaultConfig(),
+			rawURL:   "https://hooks.example.com/{{ .CommonLabels.env }}/notify",
+			resolved: []string{"93.184.216.34"},
+			wantErr:  false,
+		},
+		{
+			name:     "UnsupportedSchemeFile_Rejected",
+			config:   NewDefaultConfig(),
+			rawURL:   "file:///etc/passwd",
+			wantErr:  true,
+			wantCode: ErrCodeInvalid,
+		},
+		{
+			name:     "UnsupportedSchemeGopher_Rejected",
+			config:   NewDefaultConfig(),
+			rawURL:   "gopher://example.com:70/1",
+			wantErr:  true,
+			wantCode: ErrCodeInvalid,
+		},
+		{
+			name:     "MissingHost_Rejected",
+			config:   NewDefaultConfig(),
+			rawURL:   "https:///path-only",
+			wantErr:  true,
+			wantCode: ErrCodeInvalid,
+		},
+		{
+			name:     "LoopbackLiteral_Denied",
+			config:   NewDefaultConfig(),
+			rawURL:   "http://127.0.0.1:8123/?query=SELECT+1",
+			wantErr:  true,
+			wantCode: ErrCodeDenied,
+		},
+		{
+			name:     "CloudMetadataLiteral_Denied",
+			config:   NewDefaultConfig(),
+			rawURL:   "http://169.254.169.254/latest/meta-data/",
+			wantErr:  true,
+			wantCode: ErrCodeDenied,
+		},
+		{
+			name:     "HostnameResolvingToPrivate_Denied",
+			config:   NewDefaultConfig(),
+			rawURL:   "http://clickhouse.internal:8123/secret-path",
+			resolved: []string{"10.0.0.42"},
+			wantErr:  true,
+			wantCode: ErrCodeDenied,
+		},
+		{
+			name: "AllowListHost_PermitsPrivate",
+			config: Config{
+				DenyList:  NewDefaultConfig().DenyList,
+				AllowList: []string{"jira.corp.local"},
+			},
+			rawURL:   "https://jira.corp.local/rest/api/3/issue",
+			resolved: []string{"10.20.30.40"},
+			wantErr:  false,
+		},
+		{
+			name: "AllowListHost_DoesNotBypassCloudMetadata",
+			config: Config{
+				DenyList:  NewDefaultConfig().DenyList,
+				AllowList: []string{"meta.corp.local"},
+			},
+			rawURL:   "http://meta.corp.local/latest/meta-data/",
+			resolved: []string{"169.254.169.254"},
+			wantErr:  true,
+			wantCode: ErrCodeDenied,
+		},
+		{
+			name:      "DNSLookupFailure_RejectedAsInvalidInput",
+			config:    NewDefaultConfig(),
+			rawURL:    "https://nonexistent.invalid/hook",
+			lookupErr: &net.DNSError{Err: "no such host", Name: "nonexistent.invalid"},
+			wantErr:   true,
+			wantCode:  ErrCodeInvalid,
+		},
+		{
+			name:    "EmptyDenyList_AllowsLoopbackHTTP",
+			config:  Config{DenyList: []string{}},
+			rawURL:  "http://127.0.0.1:8080/webhook",
+			wantErr: false,
+		},
+		{
+			name:     "EmptyDenyList_StillRejectsUnsupportedScheme",
+			config:   Config{DenyList: []string{}},
+			rawURL:   "ftp://example.com/hook",
+			wantErr:  true,
+			wantCode: ErrCodeInvalid,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			guard, err := New(testCase.config)
+			require.NoError(t, err)
+
+			if testCase.lookupErr != nil || len(testCase.resolved) > 0 {
+				addrs := make([]netip.Addr, 0, len(testCase.resolved))
+				for _, raw := range testCase.resolved {
+					addrs = append(addrs, netip.MustParseAddr(raw))
+				}
+				guard.lookupIP = func(context.Context, string) ([]netip.Addr, error) {
+					if testCase.lookupErr != nil {
+						return nil, testCase.lookupErr
+					}
+					return addrs, nil
+				}
+			}
+
+			err = guard.ErrIfInvalid(context.Background(), testCase.rawURL)
+			if !testCase.wantErr {
+				assert.NoError(t, err)
+				return
+			}
+
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+			assert.True(t, errors.Asc(err, testCase.wantCode))
+			assert.NotContains(t, err.Error(), "secret-path")
+		})
+	}
+}
