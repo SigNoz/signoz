@@ -15,14 +15,6 @@ export const TOOLTIP_OFFSET = 10;
 // Default key that pins the tooltip while hovering over the chart.
 export const DEFAULT_PIN_TOOLTIP_KEY = 'p';
 
-const TOOLTIP_PIN_EXEMPT_ATTRIBUTE = 'data-tooltip-pin-exempt';
-
-/** Spread on a region, such as the assistant, whose clicks and keys leave a pinned tooltip pinned. */
-export const TOOLTIP_PIN_EXEMPT_PROPS = {
-	[TOOLTIP_PIN_EXEMPT_ATTRIBUTE]: true,
-} as const;
-export const TOOLTIP_PIN_EXEMPT_SELECTOR = `[${TOOLTIP_PIN_EXEMPT_ATTRIBUTE}]`;
-
 export enum DashboardCursorSync {
 	Crosshair = 'crosshair',
 	None = 'none',
