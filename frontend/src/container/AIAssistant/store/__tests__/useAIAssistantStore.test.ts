@@ -26,13 +26,9 @@ jest.mock('api/ai-assistant/chat', () => ({
 	streamEvents: jest.fn(),
 	approveExecution: jest.fn(),
 	clarifyExecution: jest.fn(),
-	regenerateMessage: jest.fn(),
-	rejectExecution: jest.fn(),
-	cancelExecution: jest.fn(),
 	listThreads: jest.fn(),
 	getThreadDetail: jest.fn(),
 	updateThread: jest.fn(),
-	submitFeedback: jest.fn(),
 }));
 
 // eslint-disable-next-line @typescript-eslint/no-var-requires, global-require
@@ -370,21 +366,29 @@ describe('useAIAssistantStore — message context', () => {
 		});
 	});
 
-	it('sends the V2 body and keeps the context a question was sent with', async () => {
+	async function askWithContext(): Promise<void> {
 		chat.createThread.mockResolvedValue('thread-1');
 		chat.sendMessage.mockResolvedValue('exec-1');
 		chat.streamEvents.mockReturnValueOnce(eventStream([]));
-
 		useAIAssistantStore.getState().startNewConversation();
 		await useAIAssistantStore
 			.getState()
 			.sendMessage('Why is checkout slow?', { timeContext: TIME, context });
+	}
+
+	it('sends the V2 body', async () => {
+		await askWithContext();
 
 		expect(chat.sendMessage).toHaveBeenCalledWith('thread-1', {
 			content: 'Why is checkout slow?',
 			timeContext: TIME,
 			context,
 		});
+	});
+
+	it('keeps the context a question was sent with', async () => {
+		await askWithContext();
+
 		const conv = useAIAssistantStore.getState().conversations['thread-1'];
 		expect(conv.messages[0].context).toStrictEqual(context);
 	});
@@ -400,7 +404,6 @@ describe('useAIAssistantStore — message context', () => {
 					role: MessageRoleDTO.user,
 					content: 'Why is checkout slow?',
 					context,
-					timeContext: TIME,
 					createdAt: '2026-11-17T00:00:00Z',
 					updatedAt: '2026-11-17T00:00:00Z',
 				},
