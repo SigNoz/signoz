@@ -18,7 +18,7 @@ import {
 } from 'constants/queryBuilder';
 import {
 	metricsGaugeSpaceAggregateOperatorOptions,
-	metricsHeatmapHistogramSpaceAggregateOperatorOptions,
+	metricsBucketHistogramSpaceAggregateOperatorOptions,
 	metricsHistogramSpaceAggregateOperatorOptions,
 	metricsSumSpaceAggregateOperatorOptions,
 	metricsUnknownSpaceAggregateOperatorOptions,
@@ -31,6 +31,7 @@ import { findDataTypeOfOperator } from 'lib/query/findDataTypeOfOperator';
 import {
 	aggregatesDistributionField,
 	setDistributionField,
+	takesSingleBuilderQuery,
 	toDistributionAggregation,
 } from 'lib/query/distributionField';
 import { isEmpty, isEqual } from 'lodash-es';
@@ -59,6 +60,7 @@ import {
 } from 'types/common/queryBuilder';
 import { SelectOption } from 'types/common/select';
 import { getFormatedLegend } from 'utils/getFormatedLegend';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 
 export const useQueryOperations: UseQueryOperations = ({
 	query,
@@ -181,10 +183,9 @@ export const useQueryOperations: UseQueryOperations = ({
 							(aggregateAttribute?.type as ATTRIBUTE_TYPES) || ATTRIBUTE_TYPES.GAUGE,
 					});
 
-			const histogramSpaceAggregationOptions =
-				panelType === PANEL_TYPES.HEATMAP
-					? metricsHeatmapHistogramSpaceAggregateOperatorOptions
-					: metricsHistogramSpaceAggregateOperatorOptions;
+			const histogramSpaceAggregationOptions = isBucketPanelType(panelType)
+				? metricsBucketHistogramSpaceAggregateOperatorOptions
+				: metricsHistogramSpaceAggregateOperatorOptions;
 
 			switch (aggregateAttribute?.type) {
 				case ATTRIBUTE_TYPES.SUM:
@@ -267,13 +268,12 @@ export const useQueryOperations: UseQueryOperations = ({
 									timeAggregation: '',
 									metricName: newQuery.aggregateAttribute?.key || '',
 									temporality: '',
-									// A heatmap cell holds a count of observations per `le` band, which is
-									// the one option the kind offers — a percentile default would sit in the
+									// Heatmap and distribution count observations per `le` band, the one
+									// option those kinds offer — a percentile default would sit in the
 									// selector with nothing behind it.
-									spaceAggregation:
-										panelType === PANEL_TYPES.HEATMAP
-											? MetricAggregateOperator.COUNT
-											: MetricAggregateOperator.P90,
+									spaceAggregation: isBucketPanelType(panelType)
+										? MetricAggregateOperator.COUNT
+										: MetricAggregateOperator.P90,
 									reduceTo: ReduceOperators.AVG,
 								},
 							];
@@ -437,17 +437,35 @@ export const useQueryOperations: UseQueryOperations = ({
 			newQueryData = newQueryData ? newQueryData : newQuery;
 
 			setOperators(newOperators);
-			handleSetQueryData(
-				index,
-				aggregatesDistributionField(panelType, newQueryData.dataSource)
-					? toDistributionAggregation(newQueryData)
-					: newQueryData,
-			);
+			const nextQuery = aggregatesDistributionField(
+				panelType,
+				newQueryData.dataSource,
+			)
+				? toDistributionAggregation(newQueryData)
+				: newQueryData;
+
+			// The request would still carry the queries the builder hides, so only the
+			// switched query stays.
+			const { queryData, queryFormulas } = currentQuery.builder;
+			const hasOtherQueries = queryData.length > 1 || queryFormulas.length > 0;
+			if (takesSingleBuilderQuery(panelType, nextSource) && hasOtherQueries) {
+				redirectWithQueryBuilderData({
+					...currentQuery,
+					builder: {
+						...currentQuery.builder,
+						queryData: [{ ...nextQuery, disabled: false }],
+						queryFormulas: [],
+					},
+				});
+				return;
+			}
+			handleSetQueryData(index, nextQuery);
 		},
 		[
 			isRawQuery,
 			panelType,
 			query,
+			currentQuery,
 			handleSetQueryData,
 			index,
 			redirectWithQueryBuilderData,

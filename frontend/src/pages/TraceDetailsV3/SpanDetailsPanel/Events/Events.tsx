@@ -8,6 +8,7 @@ import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import EventAttribute from './components/EventAttribute';
 import NoData from './NoData/NoData';
+import { focusWithoutScroll } from './utils';
 
 import styles from './Events.module.scss';
 
@@ -46,7 +47,8 @@ function EventsTable(props: IEventsTableProps): JSX.Element {
 			<div className={styles.eventsContainer}>
 				{isSearchVisible && events.length > 0 && (
 					<Input
-						autoFocus
+						ref={focusWithoutScroll}
+						testId="span-events-search"
 						placeholder="Search for events..."
 						value={fieldSearchInput}
 						onChange={(e): void => setFieldSearchInput(e.target.value)}

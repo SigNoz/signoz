@@ -113,21 +113,21 @@ go.mod @therealpandey
 /pkg/modules/role/ @therealpandey
 /pkg/types/coretypes/ @therealpandey @vikrantgupta25
 
-/frontend/src/lib/authz/ @H4ad
-/frontend/src/container/RolesSettings/ @H4ad
-/frontend/src/components/RolesSelect/ @H4ad
-/frontend/src/pages/MembersSettings/ @H4ad
-/frontend/src/container/MembersSettings/ @H4ad
-/frontend/src/components/MembersTable/ @H4ad
-/frontend/src/components/EditMemberDrawer/ @H4ad
-/frontend/src/components/InviteMembersModal/ @H4ad
-/frontend/src/hooks/member/ @H4ad
-/frontend/src/pages/ServiceAccountsSettings/ @H4ad
-/frontend/src/container/ServiceAccountsSettings/ @H4ad
-/frontend/src/components/ServiceAccountsTable/ @H4ad
-/frontend/src/components/ServiceAccountDrawer/ @H4ad
-/frontend/src/components/CreateServiceAccountModal/ @H4ad
-/frontend/src/hooks/serviceAccount/ @H4ad
+/frontend/src/lib/authz/ @SigNoz/frontend-maintainers
+/frontend/src/container/RolesSettings/ @SigNoz/frontend-maintainers
+/frontend/src/components/RolesSelect/ @SigNoz/frontend-maintainers
+/frontend/src/pages/MembersSettings/ @SigNoz/frontend-maintainers
+/frontend/src/container/MembersSettings/ @SigNoz/frontend-maintainers
+/frontend/src/components/MembersTable/ @SigNoz/frontend-maintainers
+/frontend/src/components/EditMemberDrawer/ @SigNoz/frontend-maintainers
+/frontend/src/components/InviteMembersModal/ @SigNoz/frontend-maintainers
+/frontend/src/hooks/member/ @SigNoz/frontend-maintainers
+/frontend/src/pages/ServiceAccountsSettings/ @SigNoz/frontend-maintainers
+/frontend/src/container/ServiceAccountsSettings/ @SigNoz/frontend-maintainers
+/frontend/src/components/ServiceAccountsTable/ @SigNoz/frontend-maintainers
+/frontend/src/components/ServiceAccountDrawer/ @SigNoz/frontend-maintainers
+/frontend/src/components/CreateServiceAccountModal/ @SigNoz/frontend-maintainers
+/frontend/src/hooks/serviceAccount/ @SigNoz/frontend-maintainers
 
 # IdentN Owners
 
@@ -308,9 +308,9 @@ go.mod @therealpandey
 /frontend/src/container/BottomStrip/ @aks07
 
 ## Storybook
-/frontend/.storybook/ @H4ad
-/frontend/src/storybook/ @H4ad
-/.claude/skills/signoz-page-story/ @H4ad
+/frontend/.storybook/ @SigNoz/frontend-maintainers
+/frontend/src/storybook/ @SigNoz/frontend-maintainers
+/.claude/skills/signoz-page-story/ @SigNoz/frontend-maintainers
 
 ## AI Assistant
 /frontend/src/container/AIAssistant/ @SigNoz/nerve @SigNoz/frontend-maintainers

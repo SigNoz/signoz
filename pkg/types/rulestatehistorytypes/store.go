@@ -91,9 +91,10 @@ type RuleStateHistoryContributor struct {
 // RelatedLinks holds the encoded explorer query params for a history entry;
 // at most one field is non-empty.
 type RelatedLinks struct {
-	RelatedTracesLink   string
-	RelatedAITracesLink string
-	RelatedLogsLink     string
+	RelatedTracesLink    string
+	RelatedAITracesLink  string
+	RelatedLogsLink      string
+	RelatedAuditLogsLink string
 }
 
 type Store interface {

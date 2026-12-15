@@ -53,6 +53,7 @@ const EXCLUDED_PLUGINS = [
 	'vite-plugin-checker',
 	'dev-base-path',
 	'dev-boot-data',
+	'signoz:inline-boot-guard',
 	'vite-plugin-compression',
 ];
 

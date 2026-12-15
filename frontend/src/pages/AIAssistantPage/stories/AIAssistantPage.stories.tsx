@@ -126,7 +126,16 @@ export const AwaitingApproval: Story = {
 
 /** A delete awaiting approval: nothing to compare, so the summary sits beside Reject and Approve. */
 export const AwaitingDeleteApproval: Story = {
-	args: { agent: 'awaiting-approval', approvalDiff: false, contents: BRIEF },
+	args: { agent: 'awaiting-approval', approval: 'delete', contents: BRIEF },
+};
+
+/** A write on an external connector: the Datadog tool, its redacted arguments, and a note that SigNoz cannot undo it. */
+export const AwaitingConnectorApproval: Story = {
+	args: {
+		agent: 'awaiting-approval',
+		approval: 'connector_write',
+		contents: BRIEF,
+	},
 };
 
 /** The agent asking for the details it needs, one field per detail. */

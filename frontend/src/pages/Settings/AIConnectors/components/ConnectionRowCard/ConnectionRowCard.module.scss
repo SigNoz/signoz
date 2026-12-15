@@ -1,0 +1,72 @@
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-5);
+	padding: var(--padding-5);
+	border: 1px solid var(--l2-border);
+	border-radius: var(--radius-2);
+	background: var(--l2-background);
+}
+
+.topRow {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--spacing-6);
+	flex-wrap: wrap;
+}
+
+.identity {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--spacing-4);
+	min-width: 0;
+	flex: 1;
+}
+
+.logoFrame {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--spacing-16);
+	height: var(--spacing-16);
+	flex-shrink: 0;
+	border-radius: var(--radius-2);
+	border: 1px solid var(--l2-border);
+	background: var(--l1-background);
+}
+
+.titleBlock {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+	min-width: 0;
+}
+
+.titleLine {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+	flex-wrap: wrap;
+}
+
+.subLine {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	flex-wrap: wrap;
+}
+
+.actions {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+	flex-shrink: 0;
+}
+
+.statsRow {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+	flex-wrap: wrap;
+}
