@@ -27,6 +27,7 @@ const mockStore = {
 	setEditContext: jest.fn(),
 	controls: resolveControls(undefined, false),
 	variableValues: {},
+	resolvedVariables: {},
 };
 jest.mock('../store/useDashboardStore', () => ({
 	useDashboardStore: (selector: (state: typeof mockStore) => unknown): unknown =>
