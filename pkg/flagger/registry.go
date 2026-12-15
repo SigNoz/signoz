@@ -3,15 +3,16 @@ package flagger
 import "github.com/SigNoz/signoz/pkg/types/featuretypes"
 
 var (
-	FeatureUseSpanMetrics          = featuretypes.MustNewName("use_span_metrics")
-	FeatureHideRootUser            = featuretypes.MustNewName("hide_root_user")
-	FeaturePutMetersInZeus         = featuretypes.MustNewName("put_meters_in_zeus")
-	FeatureUseMeterReporter        = featuretypes.MustNewName("use_meter_reporter")
-	FeatureUseJSONBody             = featuretypes.MustNewName("use_json_body")
-	FeatureEnableMetricsReduction  = featuretypes.MustNewName("enable_metrics_reduction")
-	FeatureResolveSemconvFamilies  = featuretypes.MustNewName("resolve_semconv_families")
-	FeatureUseTraceAttributesJSON  = featuretypes.MustNewName("use_trace_attributes_json")
-	FeatureUseNotificationTemplate = featuretypes.MustNewName("use_notification_template")
+	FeatureUseSpanMetrics             = featuretypes.MustNewName("use_span_metrics")
+	FeatureHideRootUser               = featuretypes.MustNewName("hide_root_user")
+	FeaturePutMetersInZeus            = featuretypes.MustNewName("put_meters_in_zeus")
+	FeatureUseMeterReporter           = featuretypes.MustNewName("use_meter_reporter")
+	FeatureUseJSONBody                = featuretypes.MustNewName("use_json_body")
+	FeatureEnableMetricsReduction     = featuretypes.MustNewName("enable_metrics_reduction")
+	FeatureResolveSemconvFamilies     = featuretypes.MustNewName("resolve_semconv_families")
+	FeatureUseTraceAttributesJSON     = featuretypes.MustNewName("use_trace_attributes_json")
+	FeatureUseNotificationTemplate    = featuretypes.MustNewName("use_notification_template")
+	FeatureRejectInvalidClickHouseSQL = featuretypes.MustNewName("reject_invalid_clickhousesql")
 )
 
 func MustNewRegistry() featuretypes.Registry {
@@ -85,6 +86,14 @@ func MustNewRegistry() featuretypes.Registry {
 			Kind:           featuretypes.KindBoolean,
 			Stage:          featuretypes.StageExperimental,
 			Description:    "Controls whether alert rules can use custom notification title and body templates",
+			DefaultVariant: featuretypes.MustNewName("disabled"),
+			Variants:       featuretypes.NewBooleanVariants(),
+		},
+		&featuretypes.Feature{
+			Name:           FeatureRejectInvalidClickHouseSQL,
+			Kind:           featuretypes.KindBoolean,
+			Stage:          featuretypes.StageExperimental,
+			Description:    "Controls whether ClickHouse SQL queries that fail validation are rejected instead of only logged",
 			DefaultVariant: featuretypes.MustNewName("disabled"),
 			Variants:       featuretypes.NewBooleanVariants(),
 		},

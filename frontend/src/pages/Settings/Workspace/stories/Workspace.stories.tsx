@@ -4,6 +4,7 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
+	checkDomainAccess,
 	copyLicenseKey,
 	openAddCreditCardFromConflict,
 	openCustomDomainMenu,
@@ -23,8 +24,8 @@ const pageStory = storyMocks(workspaceMocks, { layout: 'app' });
  * Route: `/settings`.
  */
 const meta = {
-	title: 'Pages/Settings/Workspace',
-	tags: ['play'],
+	title: 'Pages/Settings/Workspace/Overview',
+	tags: ['authz', 'play'],
 	component: SettingsPage,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
@@ -41,6 +42,15 @@ type Story = StoryObj<WorkspaceArgs>;
 export const Default: Story = {};
 
 /**
+ * A cloud viewer: the workspace URL card is read-only, with "Edit workspace link"
+ * disabled because only an admin updates deployment hosts.
+ */
+export const Viewer: Story = {
+	args: { access: 'viewer' },
+	play: checkDomainAccess,
+};
+
+/**
  * The same tab on a self-hosted instance, where retention is the org's to change:
  * every signal gets a save button and a status row under it.
  */
@@ -54,6 +64,20 @@ export const SelfHosted: Story = {
  */
 export const RetentionPending: Story = {
 	args: { license: 'enterprise', retentionStatus: 'pending' },
+};
+
+/**
+ * A user whose only role is a custom one granting read on the license. The
+ * retention and disks endpoints answer 403 on their managed-role check, so the
+ * Retention Controls card carries the error while the license row stays.
+ */
+export const NoManagedRole: Story = {
+	args: {
+		access: 'custom',
+		permissions: ['read:license'],
+		retentionAccess: 'forbidden',
+	},
+	parameters: { allowConsoleErrors: true },
 };
 
 /** An instance with no object storage attached: nothing can be moved to S3. */
