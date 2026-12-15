@@ -2,6 +2,7 @@ import {
 	type ContextTargetRefDTO,
 	KnownAssistantSurfaceDTO,
 } from '@signozhq/noz-client';
+import ROUTES from 'constants/routes';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
 import {
@@ -72,6 +73,17 @@ describe('usePageContext', () => {
 		act(() => navigate('/dashboard/d2'));
 
 		expect(result.current.page?.root?.resourceId).toBe('d2');
+	});
+
+	it('shows and sends no page on Home', () => {
+		const { result } = renderHook(() => usePageContext(), {
+			wrapper: ({ children }: { children: JSX.Element }): JSX.Element => (
+				<AllTheProviders initialRoute={ROUTES.HOME}>{children}</AllTheProviders>
+			),
+		});
+
+		expect(result.current.page).toBeNull();
+		expect(result.current.snapshotPage()).toBeNull();
 	});
 
 	it('keeps a dismissed page out across time changes', () => {

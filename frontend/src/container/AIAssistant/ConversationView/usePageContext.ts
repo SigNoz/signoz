@@ -1,5 +1,9 @@
 import { useCallback, useState } from 'react';
-import type { ContextTargetRefDTO, PageContextDTO } from '@signozhq/noz-client';
+import {
+	type ContextTargetRefDTO,
+	KnownAssistantSurfaceDTO,
+	type PageContextDTO,
+} from '@signozhq/noz-client';
 
 import {
 	selectAssistantRoot,
@@ -28,7 +32,10 @@ function pageKey(
 
 /** The page context for the composer: what it shows, and what Send carries. */
 export function usePageContext(): UsePageContextResult {
-	const surface = useAssistantSurface();
+	const routeSurface = useAssistantSurface();
+	// Nothing on Home adds context, so its page would carry only the surface.
+	const surface =
+		routeSurface === KnownAssistantSurfaceDTO.homeoverview ? null : routeSurface;
 	const activeViewPath = useAssistantPageStore((state) => state.activeViewPath);
 	const root = usePageContextStore(selectAssistantRoot);
 	const [dismissedKey, setDismissedKey] = useState<string | null>(null);

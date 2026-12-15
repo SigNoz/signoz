@@ -43,7 +43,7 @@ const pageStory = storyMocks(aiAssistantMocks, {
  * Noz in the floating panel the bottom strip's Ask Noz opens beside any page: the
  * thread, composer and cards of the Noz page at panel width.
  *
- * Route: every page inside the app shell; these stories use `/home`.
+ * Route: every page inside the app shell; these stories use `/home`, which has no page pill.
  */
 const meta = {
 	title: 'Pages/Noz/Panel',
@@ -164,6 +164,7 @@ export const MentionLimit: Story = {
 
 /** The page pill removed, so the next message goes without the page. */
 export const DismissedPage: Story = {
+	parameters: { signoz: { route: ROUTES.ALL_DASHBOARD } },
 	play: dismissPage,
 };
 
