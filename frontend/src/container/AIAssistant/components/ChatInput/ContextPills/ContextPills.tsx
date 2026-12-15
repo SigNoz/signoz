@@ -26,14 +26,18 @@ export default function ContextPills({
 	if (!page && picked.length === 0) {
 		return null;
 	}
+	const pagePill = page && {
+		...SURFACE_PILLS[page.surface],
+		name: page.root?.resourceName ?? 'Current page',
+	};
 
 	return (
 		<div className={styles.pills}>
-			{page && (
+			{pagePill && (
 				<ContextPill
-					icon={SURFACE_PILLS[page.surface].icon}
-					category={SURFACE_PILLS[page.surface].label}
-					label={page.root?.resourceName || 'Current page'}
+					icon={pagePill.icon}
+					category={pagePill.label}
+					label={pagePill.name}
 					onRemove={onDismissPage}
 					testId="ai-page-pill"
 				/>

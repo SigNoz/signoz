@@ -57,7 +57,7 @@ export function selectAssistantRoot({
 	return owner === undefined ? null : (roots.get(owner) ?? null);
 }
 
-/** Returns the cleanup; it removes only this getter, never a later one under the same id. */
+/** Returns the cleanup; it removes only this getter and its root, never a later one under the same id. */
 export function registerAssistantContext(
 	id: string,
 	getter: AssistantContextGetter,
@@ -72,8 +72,11 @@ export function registerAssistantContext(
 			}
 			const getters = new Map(state.getters);
 			getters.delete(id);
+			const roots = new Map(state.roots);
+			roots.delete(id);
 			return {
 				getters,
+				roots,
 				focusedId: state.focusedId === id ? null : state.focusedId,
 			};
 		});
