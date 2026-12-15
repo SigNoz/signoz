@@ -36,31 +36,31 @@ func newTestProvider(t *testing.T) *provider {
 
 func TestProviderChannelEgressValidation(t *testing.T) {
 	testCases := []struct {
-		name      string
-		url       string
-		wantCode  errors.Code
-		skipV1New bool
+		name         string
+		url          string
+		expectedCode errors.Code
+		skipV1New    bool
 	}{
 		{
-			name:     "LoopbackIPv4_Denied",
-			url:      "http://127.0.0.1:8123/",
-			wantCode: egress.ErrCodeDenied,
+			name:         "LoopbackIPv4_Denied",
+			url:          "http://127.0.0.1:8123/",
+			expectedCode: egress.ErrCodeDenied,
 		},
 		{
-			name:     "CloudMetadata_Denied",
-			url:      "http://169.254.169.254/latest/meta-data/",
-			wantCode: egress.ErrCodeDenied,
+			name:         "CloudMetadata_Denied",
+			url:          "http://169.254.169.254/latest/meta-data/",
+			expectedCode: egress.ErrCodeDenied,
 		},
 		{
-			name:     "PrivateRFC1918_Denied",
-			url:      "http://10.0.0.5:8080/hook",
-			wantCode: egress.ErrCodeDenied,
+			name:         "PrivateRFC1918_Denied",
+			url:          "http://10.0.0.5:8080/hook",
+			expectedCode: egress.ErrCodeDenied,
 		},
 		{
-			name:      "UnsupportedScheme_Rejected",
-			url:       "file:///etc/passwd",
-			wantCode:  egress.ErrCodeInvalid,
-			skipV1New: true,
+			name:         "UnsupportedScheme_Rejected",
+			url:          "file:///etc/passwd",
+			expectedCode: egress.ErrCodeInvalid,
+			skipV1New:    true,
 		},
 	}
 
@@ -83,7 +83,7 @@ func TestProviderChannelEgressValidation(t *testing.T) {
 			require.Error(t, err)
 			assert.Nil(t, ch)
 			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-			assert.True(t, errors.Asc(err, testCase.wantCode))
+			assert.True(t, errors.Asc(err, testCase.expectedCode))
 		})
 
 		t.Run("V2Update_"+testCase.name, func(t *testing.T) {
@@ -97,7 +97,7 @@ func TestProviderChannelEgressValidation(t *testing.T) {
 			require.Error(t, err)
 			assert.Nil(t, ch)
 			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-			assert.True(t, errors.Asc(err, testCase.wantCode))
+			assert.True(t, errors.Asc(err, testCase.expectedCode))
 		})
 
 		t.Run("V2Test_"+testCase.name, func(t *testing.T) {
@@ -110,7 +110,7 @@ func TestProviderChannelEgressValidation(t *testing.T) {
 			err := p.TestNotificationChannel(ctx, orgID, testable)
 			require.Error(t, err)
 			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-			assert.True(t, errors.Asc(err, testCase.wantCode))
+			assert.True(t, errors.Asc(err, testCase.expectedCode))
 		})
 
 		if testCase.skipV1New {
@@ -124,7 +124,7 @@ func TestProviderChannelEgressValidation(t *testing.T) {
 			require.Error(t, err)
 			assert.Nil(t, ch)
 			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-			assert.True(t, errors.Asc(err, testCase.wantCode))
+			assert.True(t, errors.Asc(err, testCase.expectedCode))
 		})
 
 		t.Run("V1Test_"+testCase.name, func(t *testing.T) {
@@ -133,7 +133,7 @@ func TestProviderChannelEgressValidation(t *testing.T) {
 			err = p.TestReceiver(ctx, orgID, receiver)
 			require.Error(t, err)
 			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-			assert.True(t, errors.Asc(err, testCase.wantCode))
+			assert.True(t, errors.Asc(err, testCase.expectedCode))
 		})
 	}
 }

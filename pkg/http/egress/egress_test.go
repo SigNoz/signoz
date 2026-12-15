@@ -15,14 +15,14 @@ import (
 
 func TestConfigValidate(t *testing.T) {
 	testCases := []struct {
-		name    string
-		config  Config
-		wantErr bool
+		name        string
+		config      Config
+		expectedErr bool
 	}{
 		{
-			name:    "DefaultConfig_Valid",
-			config:  NewDefaultConfig(),
-			wantErr: false,
+			name:        "DefaultConfig_Valid",
+			config:      NewDefaultConfig(),
+			expectedErr: false,
 		},
 		{
 			name: "AllowListFormats_Valid",
@@ -37,42 +37,42 @@ func TestConfigValidate(t *testing.T) {
 					"https://relay.example.local:9000/alert",
 				},
 			},
-			wantErr: false,
+			expectedErr: false,
 		},
 		{
 			name: "DenyList_InvalidCIDR_Rejected",
 			config: Config{
 				DenyList: []string{"10.0.0.0/33"},
 			},
-			wantErr: true,
+			expectedErr: true,
 		},
 		{
 			name: "AllowList_WildcardHost_Rejected",
 			config: Config{
 				AllowList: []string{"*.corp.local"},
 			},
-			wantErr: true,
+			expectedErr: true,
 		},
 		{
 			name: "AllowList_EmbeddedWhitespace_Rejected",
 			config: Config{
 				AllowList: []string{"a.local b.local"},
 			},
-			wantErr: true,
+			expectedErr: true,
 		},
 		{
 			name: "DenyList_MalformedURL_Rejected",
 			config: Config{
 				DenyList: []string{"https:///no-host"},
 			},
-			wantErr: true,
+			expectedErr: true,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			err := testCase.config.Validate()
-			if testCase.wantErr {
+			if testCase.expectedErr {
 				require.Error(t, err)
 				assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
 				return
@@ -163,11 +163,11 @@ func TestGuardDialContext_AllowList(t *testing.T) {
 	require.NoError(t, err)
 
 	testCases := []struct {
-		name        string
-		config      Config
-		target      string
-		resolved    []string
-		wantAllowed bool
+		name            string
+		config          Config
+		target          string
+		resolved        []string
+		expectedAllowed bool
 	}{
 		{
 			name: "AllowListExactIP_PermitsLoopback",
@@ -175,8 +175,8 @@ func TestGuardDialContext_AllowList(t *testing.T) {
 				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"127.0.0.1"},
 			},
-			target:      listener.Addr().String(),
-			wantAllowed: true,
+			target:          listener.Addr().String(),
+			expectedAllowed: true,
 		},
 		{
 			name: "AllowListCIDR_PermitsLoopback",
@@ -184,8 +184,8 @@ func TestGuardDialContext_AllowList(t *testing.T) {
 				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"127.0.0.0/24"},
 			},
-			target:      listener.Addr().String(),
-			wantAllowed: true,
+			target:          listener.Addr().String(),
+			expectedAllowed: true,
 		},
 		{
 			name: "AllowListURLHost_PermitsResolvedLoopback",
@@ -193,26 +193,26 @@ func TestGuardDialContext_AllowList(t *testing.T) {
 				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"https://internal-hook.corp:9443/alerts"},
 			},
-			target:      net.JoinHostPort("internal-hook.corp", port),
-			resolved:    []string{"127.0.0.1"},
-			wantAllowed: true,
+			target:          net.JoinHostPort("internal-hook.corp", port),
+			resolved:        []string{"127.0.0.1"},
+			expectedAllowed: true,
 		},
 		{
 			name: "DenyListCustomHost_BlockedEvenWhenPublic",
 			config: Config{
 				DenyList: []string{"blocked.example.org"},
 			},
-			target:      "blocked.example.org:443",
-			resolved:    []string{"93.184.216.34"},
-			wantAllowed: false,
+			target:          "blocked.example.org:443",
+			resolved:        []string{"93.184.216.34"},
+			expectedAllowed: false,
 		},
 		{
 			name: "EmptyDenyList_PermitsLoopback",
 			config: Config{
 				DenyList: []string{},
 			},
-			target:      listener.Addr().String(),
-			wantAllowed: true,
+			target:          listener.Addr().String(),
+			expectedAllowed: true,
 		},
 	}
 
@@ -232,7 +232,7 @@ func TestGuardDialContext_AllowList(t *testing.T) {
 			}
 
 			conn, err := guard.DialContext(context.Background(), "tcp", testCase.target)
-			if testCase.wantAllowed {
+			if testCase.expectedAllowed {
 				require.NoError(t, err)
 				require.NotNil(t, conn)
 				_ = conn.Close()
@@ -277,70 +277,70 @@ func TestGuardHTTPClient_RedirectToDeniedAddress_Blocked(t *testing.T) {
 
 func TestGuardErrIfInvalid(t *testing.T) {
 	testCases := []struct {
-		name      string
-		config    Config
-		rawURL    string
-		resolved  []string
-		lookupErr error
-		wantErr   bool
-		wantCode  errors.Code
+		name         string
+		config       Config
+		rawURL       string
+		resolved     []string
+		lookupErr    error
+		expectedErr  bool
+		expectedCode errors.Code
 	}{
 		{
-			name:     "PublicHTTPS_Allowed",
-			config:   NewDefaultConfig(),
-			rawURL:   "https://hooks.slack.com/services/T000/B000/secret-token",
-			resolved: []string{"54.192.10.20"},
-			wantErr:  false,
+			name:        "PublicHTTPS_Allowed",
+			config:      NewDefaultConfig(),
+			rawURL:      "https://hooks.slack.com/services/T000/B000/secret-token",
+			resolved:    []string{"54.192.10.20"},
+			expectedErr: false,
 		},
 		{
-			name:     "TemplatedPathPublicHost_Allowed",
-			config:   NewDefaultConfig(),
-			rawURL:   "https://hooks.example.com/{{ .CommonLabels.env }}/notify",
-			resolved: []string{"93.184.216.34"},
-			wantErr:  false,
+			name:        "TemplatedPathPublicHost_Allowed",
+			config:      NewDefaultConfig(),
+			rawURL:      "https://hooks.example.com/{{ .CommonLabels.env }}/notify",
+			resolved:    []string{"93.184.216.34"},
+			expectedErr: false,
 		},
 		{
-			name:     "UnsupportedSchemeFile_Rejected",
-			config:   NewDefaultConfig(),
-			rawURL:   "file:///etc/passwd",
-			wantErr:  true,
-			wantCode: ErrCodeInvalid,
+			name:         "UnsupportedSchemeFile_Rejected",
+			config:       NewDefaultConfig(),
+			rawURL:       "file:///etc/passwd",
+			expectedErr:  true,
+			expectedCode: ErrCodeInvalid,
 		},
 		{
-			name:     "UnsupportedSchemeGopher_Rejected",
-			config:   NewDefaultConfig(),
-			rawURL:   "gopher://example.com:70/1",
-			wantErr:  true,
-			wantCode: ErrCodeInvalid,
+			name:         "UnsupportedSchemeGopher_Rejected",
+			config:       NewDefaultConfig(),
+			rawURL:       "gopher://example.com:70/1",
+			expectedErr:  true,
+			expectedCode: ErrCodeInvalid,
 		},
 		{
-			name:     "MissingHost_Rejected",
-			config:   NewDefaultConfig(),
-			rawURL:   "https:///path-only",
-			wantErr:  true,
-			wantCode: ErrCodeInvalid,
+			name:         "MissingHost_Rejected",
+			config:       NewDefaultConfig(),
+			rawURL:       "https:///path-only",
+			expectedErr:  true,
+			expectedCode: ErrCodeInvalid,
 		},
 		{
-			name:     "LoopbackLiteral_Denied",
-			config:   NewDefaultConfig(),
-			rawURL:   "http://127.0.0.1:8123/?query=SELECT+1",
-			wantErr:  true,
-			wantCode: ErrCodeDenied,
+			name:         "LoopbackLiteral_Denied",
+			config:       NewDefaultConfig(),
+			rawURL:       "http://127.0.0.1:8123/?query=SELECT+1",
+			expectedErr:  true,
+			expectedCode: ErrCodeDenied,
 		},
 		{
-			name:     "CloudMetadataLiteral_Denied",
-			config:   NewDefaultConfig(),
-			rawURL:   "http://169.254.169.254/latest/meta-data/",
-			wantErr:  true,
-			wantCode: ErrCodeDenied,
+			name:         "CloudMetadataLiteral_Denied",
+			config:       NewDefaultConfig(),
+			rawURL:       "http://169.254.169.254/latest/meta-data/",
+			expectedErr:  true,
+			expectedCode: ErrCodeDenied,
 		},
 		{
-			name:     "HostnameResolvingToPrivate_Denied",
-			config:   NewDefaultConfig(),
-			rawURL:   "http://clickhouse.internal:8123/secret-path",
-			resolved: []string{"10.0.0.42"},
-			wantErr:  true,
-			wantCode: ErrCodeDenied,
+			name:         "HostnameResolvingToPrivate_Denied",
+			config:       NewDefaultConfig(),
+			rawURL:       "http://clickhouse.internal:8123/secret-path",
+			resolved:     []string{"10.0.0.42"},
+			expectedErr:  true,
+			expectedCode: ErrCodeDenied,
 		},
 		{
 			name: "AllowListHost_PermitsPrivate",
@@ -348,30 +348,30 @@ func TestGuardErrIfInvalid(t *testing.T) {
 				DenyList:  NewDefaultConfig().DenyList,
 				AllowList: []string{"jira.corp.local"},
 			},
-			rawURL:   "https://jira.corp.local/rest/api/3/issue",
-			resolved: []string{"10.20.30.40"},
-			wantErr:  false,
+			rawURL:      "https://jira.corp.local/rest/api/3/issue",
+			resolved:    []string{"10.20.30.40"},
+			expectedErr: false,
 		},
 		{
-			name:      "DNSLookupFailure_RejectedAsInvalidInput",
-			config:    NewDefaultConfig(),
-			rawURL:    "https://nonexistent.invalid/hook",
-			lookupErr: &net.DNSError{Err: "no such host", Name: "nonexistent.invalid"},
-			wantErr:   true,
-			wantCode:  ErrCodeInvalid,
+			name:         "DNSLookupFailure_RejectedAsInvalidInput",
+			config:       NewDefaultConfig(),
+			rawURL:       "https://nonexistent.invalid/hook",
+			lookupErr:    &net.DNSError{Err: "no such host", Name: "nonexistent.invalid"},
+			expectedErr:  true,
+			expectedCode: ErrCodeInvalid,
 		},
 		{
-			name:    "EmptyDenyList_AllowsLoopbackHTTP",
-			config:  Config{DenyList: []string{}},
-			rawURL:  "http://127.0.0.1:8080/webhook",
-			wantErr: false,
+			name:        "EmptyDenyList_AllowsLoopbackHTTP",
+			config:      Config{DenyList: []string{}},
+			rawURL:      "http://127.0.0.1:8080/webhook",
+			expectedErr: false,
 		},
 		{
-			name:     "EmptyDenyList_StillRejectsUnsupportedScheme",
-			config:   Config{DenyList: []string{}},
-			rawURL:   "ftp://example.com/hook",
-			wantErr:  true,
-			wantCode: ErrCodeInvalid,
+			name:         "EmptyDenyList_StillRejectsUnsupportedScheme",
+			config:       Config{DenyList: []string{}},
+			rawURL:       "ftp://example.com/hook",
+			expectedErr:  true,
+			expectedCode: ErrCodeInvalid,
 		},
 	}
 
@@ -394,14 +394,14 @@ func TestGuardErrIfInvalid(t *testing.T) {
 			}
 
 			err = guard.ErrIfInvalid(context.Background(), testCase.rawURL)
-			if !testCase.wantErr {
+			if !testCase.expectedErr {
 				assert.NoError(t, err)
 				return
 			}
 
 			require.Error(t, err)
 			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-			assert.True(t, errors.Asc(err, testCase.wantCode))
+			assert.True(t, errors.Asc(err, testCase.expectedCode))
 			assert.NotContains(t, err.Error(), "secret-path")
 		})
 	}

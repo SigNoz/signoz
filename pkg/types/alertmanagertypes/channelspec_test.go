@@ -13,10 +13,10 @@ import (
 
 func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 	testCases := []struct {
-		name     string
-		config   ChannelConfig
-		wantURLs []string
-		checkErr error
+		name         string
+		config       ChannelConfig
+		expectedURLs []string
+		expectedErr  error
 	}{
 		{
 			name: "Webhook_ChecksURL",
@@ -24,7 +24,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindWebhook,
 				Spec: &ChannelWebhookConfig{URL: "https://hooks.example.com/alert"},
 			},
-			wantURLs: []string{"https://hooks.example.com/alert"},
+			expectedURLs: []string{"https://hooks.example.com/alert"},
 		},
 		{
 			name: "Slack_ChecksAPIURL",
@@ -32,7 +32,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindSlack,
 				Spec: &ChannelSlackConfig{APIURL: "https://hooks.slack.com/services/T1/B1/tok"},
 			},
-			wantURLs: []string{"https://hooks.slack.com/services/T1/B1/tok"},
+			expectedURLs: []string{"https://hooks.slack.com/services/T1/B1/tok"},
 		},
 		{
 			name: "GoogleChat_ChecksWebhookURL",
@@ -40,7 +40,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindGoogleChat,
 				Spec: &ChannelGoogleChatConfig{WebhookURL: "https://chat.googleapis.com/v1/spaces/x/messages"},
 			},
-			wantURLs: []string{"https://chat.googleapis.com/v1/spaces/x/messages"},
+			expectedURLs: []string{"https://chat.googleapis.com/v1/spaces/x/messages"},
 		},
 		{
 			name: "MSTeams_ChecksWebhookURL",
@@ -48,7 +48,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindMSTeams,
 				Spec: &ChannelMSTeamsConfig{WebhookURL: "https://teams.example.com/webhook"},
 			},
-			wantURLs: []string{"https://teams.example.com/webhook"},
+			expectedURLs: []string{"https://teams.example.com/webhook"},
 		},
 		{
 			name: "IncidentIO_ChecksURL",
@@ -56,7 +56,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindIncidentIO,
 				Spec: &ChannelIncidentIOConfig{URL: "https://api.incident.io/v2/alert_events/http/src", Token: "tok"},
 			},
-			wantURLs: []string{"https://api.incident.io/v2/alert_events/http/src"},
+			expectedURLs: []string{"https://api.incident.io/v2/alert_events/http/src"},
 		},
 		{
 			name: "Jira_ChecksSite",
@@ -64,7 +64,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindJira,
 				Spec: &ChannelJiraConfig{Site: "https://acme.atlassian.net"},
 			},
-			wantURLs: []string{"https://acme.atlassian.net"},
+			expectedURLs: []string{"https://acme.atlassian.net"},
 		},
 		{
 			name: "Pagerduty_WithURL_ChecksURL",
@@ -72,7 +72,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindPagerduty,
 				Spec: &ChannelPagerdutyConfig{RoutingKey: "rk", URL: "https://events.pagerduty.com/v2/enqueue"},
 			},
-			wantURLs: []string{"https://events.pagerduty.com/v2/enqueue"},
+			expectedURLs: []string{"https://events.pagerduty.com/v2/enqueue"},
 		},
 		{
 			name: "Pagerduty_EmptyURL_SkipsCheck",
@@ -80,7 +80,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindPagerduty,
 				Spec: &ChannelPagerdutyConfig{RoutingKey: "rk"},
 			},
-			wantURLs: nil,
+			expectedURLs: nil,
 		},
 		{
 			name: "Opsgenie_WithAPIURL_ChecksAPIURL",
@@ -88,7 +88,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindOpsgenie,
 				Spec: &ChannelOpsgenieConfig{APIKey: "ak", APIURL: "https://api.eu.opsgenie.com/"},
 			},
-			wantURLs: []string{"https://api.eu.opsgenie.com/"},
+			expectedURLs: []string{"https://api.eu.opsgenie.com/"},
 		},
 		{
 			name: "Opsgenie_EmptyAPIURL_SkipsCheck",
@@ -96,7 +96,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindOpsgenie,
 				Spec: &ChannelOpsgenieConfig{APIKey: "ak"},
 			},
-			wantURLs: nil,
+			expectedURLs: nil,
 		},
 		{
 			name: "Telegram_WithAPIURL_ChecksAPIURL",
@@ -104,7 +104,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindTelegram,
 				Spec: &ChannelTelegramConfig{BotToken: "123:tok", ChatID: 1, APIURL: valuer.UnsetIfEmpty("https://tg.example.com")},
 			},
-			wantURLs: []string{"https://tg.example.com"},
+			expectedURLs: []string{"https://tg.example.com"},
 		},
 		{
 			name: "Telegram_UnsetAPIURL_SkipsCheck",
@@ -112,7 +112,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindTelegram,
 				Spec: &ChannelTelegramConfig{BotToken: "123:tok", ChatID: 1},
 			},
-			wantURLs: nil,
+			expectedURLs: nil,
 		},
 		{
 			name: "Email_SkipsCheck",
@@ -120,7 +120,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindEmail,
 				Spec: &ChannelEmailConfig{To: "ops@example.com"},
 			},
-			wantURLs: nil,
+			expectedURLs: nil,
 		},
 		{
 			name: "JSMOps_SkipsCheck",
@@ -128,7 +128,7 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindJSMOps,
 				Spec: &ChannelJSMOpsConfig{APIKey: "ak"},
 			},
-			wantURLs: nil,
+			expectedURLs: nil,
 		},
 		{
 			name: "Webhook_CheckReturnsError_PropagatesError",
@@ -136,8 +136,8 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 				Kind: ChannelKindWebhook,
 				Spec: &ChannelWebhookConfig{URL: "http://169.254.169.254/latest/meta-data/"},
 			},
-			wantURLs: []string{"http://169.254.169.254/latest/meta-data/"},
-			checkErr: errors.NewInvalidInputf(errors.CodeInvalidInput, "denied"),
+			expectedURLs: []string{"http://169.254.169.254/latest/meta-data/"},
+			expectedErr:  errors.NewInvalidInputf(errors.CodeInvalidInput, "denied"),
 		},
 	}
 
@@ -146,11 +146,11 @@ func TestChannelConfigErrIfEgressInvalid(t *testing.T) {
 			var checked []string
 			err := testCase.config.ErrIfEgressInvalid(context.Background(), func(_ context.Context, rawURL string) error {
 				checked = append(checked, rawURL)
-				return testCase.checkErr
+				return testCase.expectedErr
 			})
-			assert.Equal(t, testCase.wantURLs, checked)
-			if testCase.checkErr != nil {
-				assert.ErrorIs(t, err, testCase.checkErr)
+			assert.Equal(t, testCase.expectedURLs, checked)
+			if testCase.expectedErr != nil {
+				assert.ErrorIs(t, err, testCase.expectedErr)
 				return
 			}
 			require.NoError(t, err)
