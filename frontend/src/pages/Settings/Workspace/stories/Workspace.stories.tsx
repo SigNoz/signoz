@@ -4,6 +4,7 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
+	checkDomainAccess,
 	copyLicenseKey,
 	openAddCreditCardFromConflict,
 	openCustomDomainMenu,
@@ -23,7 +24,7 @@ const pageStory = storyMocks(workspaceMocks, { layout: 'app' });
  * Route: `/settings`.
  */
 const meta = {
-	title: 'Pages/Settings/Workspace',
+	title: 'Pages/Settings/Workspace/Overview',
 	tags: ['authz', 'play'],
 	component: SettingsPage,
 	...pageStory,
@@ -39,6 +40,15 @@ type Story = StoryObj<WorkspaceArgs>;
  * and how long each signal is kept before it is dropped.
  */
 export const Default: Story = {};
+
+/**
+ * A cloud viewer: the workspace URL card is read-only, with "Edit workspace link"
+ * disabled because only an admin updates deployment hosts.
+ */
+export const Viewer: Story = {
+	args: { access: 'viewer' },
+	play: checkDomainAccess,
+};
 
 /**
  * The same tab on a self-hosted instance, where retention is the org's to change:
@@ -68,14 +78,6 @@ export const NoManagedRole: Story = {
 		retentionAccess: 'forbidden',
 	},
 	parameters: { allowConsoleErrors: true },
-};
-
-/**
- * An admin without read on the license: the license key row and its callout give
- * way to the authz denial notice, the workspace URL card stays.
- */
-export const NoLicenseRead: Story = {
-	args: { revoked: ['read:license'] },
 };
 
 /** An instance with no object storage attached: nothing can be moved to S3. */
