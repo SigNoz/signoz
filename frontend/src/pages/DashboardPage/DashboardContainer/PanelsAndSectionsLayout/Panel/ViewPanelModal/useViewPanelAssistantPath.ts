@@ -2,16 +2,13 @@ import {
 	type SeriesPointSelectionDTO,
 	KnownDataViewKeyDTO,
 } from '@signozhq/noz-client';
-import {
-	type DashboardtypesPanelDTO,
-	DashboardtypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
-import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
+import { useIsSystemDashboard } from 'pages/DashboardPage/DashboardContainer/hooks/useIsSystemDashboard';
 import type { PanelQueryTimeOverride } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
 import {
 	hasPanelQueryChanged,
@@ -42,10 +39,7 @@ export function useViewPanelAssistantPath({
 	point,
 }: UseViewPanelAssistantPathArgs): void {
 	const pageTime = useGlobalTime((state) => state.selectedTime);
-	// The model can't fetch a system dashboard, so its panels always send their query.
-	const isSystem =
-		useDashboardFetchRequired().dashboard.source ===
-		DashboardtypesSourceDTO.system;
+	const isSystem = useIsSystemDashboard();
 
 	useAssistantContext({
 		path: () => [
