@@ -92,10 +92,12 @@ function DashboardsList(): JSX.Element {
 		canListDashboards: canList,
 	});
 
+	const pageSize = clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE;
+
 	useDashboardListAssistantContext({
 		filter: { query, sort: sortColumn, order: sortOrder },
 		page,
-		pageSize: clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE,
+		pageSize,
 		views: { activeViewId, activeView, isCustomActive, isModified, clientView },
 	});
 
@@ -161,10 +163,10 @@ function DashboardsList(): JSX.Element {
 			query: query || undefined,
 			sort: sortColumn,
 			order: sortOrder,
-			limit: clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE,
+			limit: pageSize,
 			offset: clientView ? 0 : (page - 1) * PAGE_SIZE,
 		}),
-		[query, sortColumn, sortOrder, page, clientView],
+		[query, sortColumn, sortOrder, page, clientView, pageSize],
 	);
 
 	const {
@@ -382,7 +384,7 @@ function DashboardsList(): JSX.Element {
 									sortOrder={sortOrder}
 									onOrderChange={onOrderChange}
 									page={page}
-									pageSize={clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE}
+									pageSize={pageSize}
 									total={total}
 									onPageChange={setPage}
 									showUpdatedAt={visibleColumns.updatedAt}

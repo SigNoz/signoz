@@ -25,9 +25,6 @@ jest.mock('../../DashboardContainer/hooks/useDashboardFetch', () => ({
 		refetch: jest.fn(),
 	}),
 }));
-jest.mock('../../DashboardContainer/hooks/useResolvedVariables', () => ({
-	useResolvedVariables: jest.fn(),
-}));
 jest.mock(
 	'../../DashboardContainer/hooks/useSyncVariablesForSuggestions',
 	() => ({
