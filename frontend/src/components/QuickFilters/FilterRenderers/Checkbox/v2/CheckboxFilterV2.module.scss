@@ -4,6 +4,10 @@
 	padding: var(--spacing-6);
 	gap: var(--spacing-6);
 	border-bottom: 1px solid var(--l1-border);
+
+	&.static {
+		border-bottom: none;
+	}
 }
 
 .searchSpinner {
