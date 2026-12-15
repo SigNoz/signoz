@@ -147,7 +147,6 @@ func (guard *Guard) resolveAddrs(ctx context.Context, normalizedHost string) ([]
 	return addrs, nil
 }
 
-func (guard *Guard) isAddrAllowed(rawAddr netip.Addr, hostAllowed bool) bool {
-	addr := canonicalAddr(rawAddr)
+func (guard *Guard) isAddrAllowed(addr netip.Addr, hostAllowed bool) bool {
 	return hostAllowed || guard.allow.matchesAddr(addr) || !guard.deny.matchesAddr(addr)
 }

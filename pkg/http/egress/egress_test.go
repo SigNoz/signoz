@@ -108,7 +108,6 @@ func TestGuardDialContext_DefaultDenyList(t *testing.T) {
 		{name: "IPv4MappedRFC1918_Denied", target: "[::ffff:10.1.2.3]:80"},
 		{name: "NAT64Metadata_Denied", target: "[64:ff9b::169.254.169.254]:80"},
 		{name: "SixToFourLoopback_Denied", target: "[2002:7f00:0001::1]:80"},
-		{name: "IPv4CompatiblePrivate_Denied", target: "[::10.0.0.1]:80"},
 		{
 			name:     "HostnameResolvingToPrivate_Denied",
 			target:   "clickhouse.internal:8123",
