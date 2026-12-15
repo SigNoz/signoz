@@ -6,7 +6,7 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 
-import type { PanelPin } from '../Panels/types/interactions';
+import type { PanelPin, PinChange } from '../Panels/types/interactions';
 import {
 	toPanelNode,
 	toPreferenceTimeRange,
@@ -20,15 +20,12 @@ interface UsePanelPinAssistantPathArgs {
 	requestPayload?: Querybuildertypesv5QueryRangeRequestDTO;
 }
 
-type UsePanelPinAssistantPathReturn = (pin: PanelPin | null) => void;
-
 /** Adds the panel with its pinned point as the focused path while a tooltip is pinned; returns the chart's pin handler. */
 export function usePanelPinAssistantPath({
 	panelId,
 	panel,
 	requestPayload,
-}: UsePanelPinAssistantPathArgs): UsePanelPinAssistantPathReturn {
-	// The pinned tooltip; its point is absent when no series was under the cursor.
+}: UsePanelPinAssistantPathArgs): PinChange {
 	const [pin, setPin] = useState<PanelPin | null>(null);
 	const isSystem = useIsSystemDashboard();
 	useAssistantContext({
