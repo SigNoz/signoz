@@ -6,10 +6,10 @@
 	justify-content: flex-end;
 	gap: var(--spacing-3) var(--spacing-4);
 	margin-top: -28px;
-	padding: 0 calc(var(--spacing-8) + 28px) var(--spacing-4) var(--spacing-8);
+	padding: 0 calc(var(--spacing-8) + 28px) var(--spacing-2) var(--spacing-8);
 
 	&.compact {
-		padding: 0 calc(var(--spacing-3) + 28px) var(--spacing-3) var(--spacing-3);
+		padding: 0 calc(var(--spacing-3) + 28px) var(--spacing-2) var(--spacing-3);
 	}
 }
 

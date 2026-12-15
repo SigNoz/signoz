@@ -30,7 +30,10 @@ function PanelTypeBrowser({
 	const [query, setQuery] = useState('');
 	const [category, setCategory] = useState<CategoryId>('all');
 
-	const matched = useMemo(() => filterPanelTypeGroups(query), [query]);
+	const matched = useMemo(
+		() => filterPanelTypeGroups(query, selectedKind),
+		[query, selectedKind],
+	);
 
 	const categories = useMemo(
 		() => [

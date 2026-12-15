@@ -1,8 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
 import { ErrorStatusCode, SuccessStatusCode } from 'types/common';
 
-export type ApiResponse<T> = { data: T };
-
 export interface ErrorResponse<ErrorObject = string> {
 	statusCode: ErrorStatusCode;
 	payload: null;

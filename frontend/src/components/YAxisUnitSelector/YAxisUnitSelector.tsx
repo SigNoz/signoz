@@ -1,14 +1,19 @@
-import { useMemo } from 'react';
-import { SolidAlertTriangle } from '@signozhq/icons';
-import { Select, Tooltip } from 'antd';
-import type { DefaultOptionType } from 'antd/es/select';
+import { ReactNode, useCallback, useMemo } from 'react';
+import { TriangleAlert } from '@signozhq/icons';
+import {
+	Combobox,
+	type ComboboxItemType,
+	type ComboboxOptionItemType,
+} from '@signozhq/ui/combobox';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import cx from 'classnames';
 
 import { UniversalYAxisUnitMappings } from './constants';
-import { UniversalYAxisUnit, YAxisUnitSelectorProps } from './types';
+import { YAxisUnitSelectorProps } from './types';
 import {
 	getUniversalNameFromMetricUnit,
 	getYAxisCategories,
+	isUniversalUnit,
 	mapMetricUnitToUniversalUnit,
 } from './utils';
 
@@ -42,72 +47,59 @@ function YAxisUnitSelector({
 		return '';
 	}, [initialValue, value, loading]);
 
-	const handleSearch = (
-		searchTerm: string,
-		currentOption: DefaultOptionType | undefined,
-	): boolean => {
-		if (!currentOption?.value) {
-			return false;
-		}
+	const items = useMemo(
+		(): ComboboxItemType[] =>
+			(categoriesOverride || getYAxisCategories(source)).map((category) => ({
+				type: 'group',
+				value: category.name,
+				label: category.name,
+				items: category.units.map((unit) => ({
+					type: 'item',
+					value: unit.id,
+					label: unit.name,
+					searchMetadata: Array.from(UniversalYAxisUnitMappings[unit.id] ?? []).join(
+						' ',
+					),
+				})),
+			})),
+		[categoriesOverride, source],
+	);
 
-		const search = searchTerm.toLowerCase();
-		const unitId = currentOption.value.toString().toLowerCase();
-		const unitLabel = currentOption.children?.toString().toLowerCase() || '';
+	const handleChange = useCallback(
+		(unit: string | undefined): void =>
+			onChange(unit && isUniversalUnit(unit) ? unit : undefined),
+		[onChange],
+	);
 
-		// Check label and id
-		if (unitId.includes(search) || unitLabel.includes(search)) {
-			return true;
-		}
-
-		// Check aliases (from the mapping) using array iteration
-		const aliases = Array.from(
-			UniversalYAxisUnitMappings[currentOption.value as UniversalYAxisUnit] ?? [],
-		);
-
-		return aliases.some((alias) => alias.toLowerCase().includes(search));
-	};
-
-	const categoriesToRender = useMemo(() => {
-		return categoriesOverride || getYAxisCategories(source);
-	}, [categoriesOverride, source]);
+	const renderValue = useCallback(
+		(item: ComboboxOptionItemType | undefined): ReactNode =>
+			item && (
+				<>
+					{item.label}
+					{incompatibleUnitMessage && (
+						<Tooltip title={incompatibleUnitMessage}>
+							<span className="y-axis-unit-warning" role="img" aria-label="warning">
+								<TriangleAlert size={14} />
+							</span>
+						</Tooltip>
+					)}
+				</>
+			),
+		[incompatibleUnitMessage],
+	);
 
 	return (
 		<div className={cx('y-axis-unit-selector-component', containerClassName)}>
-			<Select
-				showSearch
-				value={universalUnit}
-				onChange={onChange}
+			<Combobox
+				items={items}
+				value={universalUnit ?? ''}
+				onChange={handleChange}
 				placeholder={placeholder}
-				filterOption={(input, option): boolean => handleSearch(input, option)}
-				loading={loading}
-				suffixIcon={
-					incompatibleUnitMessage ? (
-						<Tooltip
-							title={incompatibleUnitMessage}
-							overlayClassName="y-axis-unit-warning-tooltip"
-						>
-							<span className="y-axis-unit-warning" role="img" aria-label="warning">
-								<SolidAlertTriangle size="md" />
-							</span>
-						</Tooltip>
-					) : undefined
-				}
-				className={cx({
-					'warning-state': incompatibleUnitMessage,
-				})}
-				data-testid={dataTestId}
+				searchInputProps={{ placeholder: 'Search units' }}
+				testId={dataTestId}
 				allowClear
-			>
-				{categoriesToRender.map((category) => (
-					<Select.OptGroup key={category.name} label={category.name}>
-						{category.units.map((unit) => (
-							<Select.Option key={unit.id} value={unit.id}>
-								{unit.name}
-							</Select.Option>
-						))}
-					</Select.OptGroup>
-				))}
-			</Select>
+				displayValue={renderValue}
+			/>
 		</div>
 	);
 }

@@ -38,6 +38,11 @@ jest.mock('../../store/useDashboardStore', () => ({
 		selector({ dashboardId: 'dash-1' }),
 }));
 
+// The suite renders without AppProvider, which the license check reads.
+jest.mock('hooks/auditLogs/useIsAuditLogsAvailable', () => ({
+	useIsAuditLogsAvailable: (): boolean => false,
+}));
+
 function makePromPanel(name: string, promql: string): DashboardtypesPanelDTO {
 	return {
 		kind: 'Panel',

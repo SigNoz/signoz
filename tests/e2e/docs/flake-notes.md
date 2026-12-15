@@ -388,3 +388,24 @@ freshly seeded stack. The likely cause is the golden dataset, which `global.setu
 rebases to the moment it runs: its newest log is 15 minutes old and its newest
 span 30, so a spec that reads it through a short window only sees it for a while
 after the seed. Reproduce CI with `--shard=N/10` per shard, not with one long run.
+
+## AuthZ-gated select options drop clicks while their check runs
+
+`alerts/planned-downtime` TC-01 failed all three attempts in 2 of about 15 CI
+runs after planned downtime FGA (#13516). Opening the rule picker starts a
+per-rule `attach` check (~400 ms on CI); until it answers, `AuthZSelect` renders
+each option disabled. antd draws the option as a role-less `div`, so Playwright
+ignores its `aria-disabled` and clicks it anyway, antd drops the click, and the
+trace shows the click landing ~170 ms into the check with no tag after.
+`pickRule` and `antd.pickByName` now match only
+`.ant-select-item-option:not(.ant-select-item-option-disabled)`, so the click
+waits for the check.
+
+## A view link applies its filter after its permission check
+
+`alerts/views` TC-03 failed all three attempts in most merge-queue runs after
+alert rule views FGA (#13756). The views query now waits for the rule list
+`useAuthZ` check, but the rules query does not, so `list.goto({ view })` returned
+on unfiltered rows. The view's filter then landed mid-`runSearch` and replaced
+the typed query (the failure snapshot shows the view's `warning` query in the
+editor). The spec now waits for the view's query in the editor before editing.

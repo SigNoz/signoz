@@ -11,6 +11,7 @@ import {
 	hoverTruncatedTitle,
 	openQueryPicker,
 	openSettings,
+	showsLongFilterNames,
 } from './__story_mockdata__/quickFilters.play';
 import {
 	checkboxConfig,
@@ -19,6 +20,7 @@ import {
 	handlers,
 	LONG_FILTER_VALUES,
 	loadingFiltersHandlers,
+	longFilterNameHandlers,
 	longTitleConfig,
 	MANY_FILTER_VALUES,
 	queryBuilder,
@@ -63,6 +65,12 @@ type GlobalArgsStory = StoryObj<
 /** Interaction: the settings panel is opened through the admin settings control. */
 export const SettingsOpen: GlobalArgsStory = {
 	play: openSettings,
+};
+
+/** Settings with filter names wider than the panel: each name is cut with an ellipsis and its action stays in view. */
+export const SettingsLongFilterNames: GlobalArgsStory = {
+	parameters: { msw: { handlers: longFilterNameHandlers } },
+	play: showsLongFilterNames,
 };
 
 /** Mutation: changing the settings list reveals the fixed save and discard footer. */

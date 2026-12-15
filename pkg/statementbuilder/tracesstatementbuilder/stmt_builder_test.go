@@ -1962,6 +1962,47 @@ func TestStatementBuilderGroupByUnseenKey(t *testing.T) {
 	assert.Contains(t, q.Query, "attributes_bool['error.type']")
 }
 
+func TestStatementBuilderSearchCostGuard(t *testing.T) {
+	testCases := []struct {
+		name        string
+		requestType qbtypes.RequestType
+		filter      string
+		guarded     bool
+	}{
+		{name: "List_Search_Guarded", requestType: qbtypes.RequestTypeRaw, filter: "search('worldpay')", guarded: true},
+		{name: "TimeSeries_Search_Guarded", requestType: qbtypes.RequestTypeTimeSeries, filter: "search('worldpay') AND has_error = true", guarded: true},
+		{name: "Scalar_Search_Guarded", requestType: qbtypes.RequestTypeScalar, filter: "search('worldpay', attribute)", guarded: true},
+		{name: "List_NoSearch_NotGuarded", requestType: qbtypes.RequestTypeRaw, filter: "has_error = true", guarded: false},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			statementBuilder := newSkipResourceFingerprintBuilder(t, nil, false, 100000)
+			statementBuilder.searchMaxScanRows = 5000
+			query := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+				Signal:       telemetrytypes.SignalTraces,
+				StepInterval: qbtypes.Step{Duration: 30 * time.Second},
+				Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
+				Filter:       &qbtypes.Filter{Expression: testCase.filter},
+				Limit:        10,
+			}
+
+			stmt, err := statementBuilder.Build(context.Background(), valuer.UUID{}, 1747947419000, 1747983448000, testCase.requestType, query, nil)
+			require.NoError(t, err)
+
+			if !testCase.guarded {
+				assert.Nil(t, stmt.CostGuard)
+				assert.NotContains(t, stmt.Warnings, querybuilder.SearchWarning)
+				return
+			}
+			require.NotNil(t, stmt.CostGuard)
+			assert.Equal(t, int64(5000), stmt.CostGuard.MaxScanRows)
+			assert.Contains(t, stmt.Warnings, querybuilder.SearchWarning)
+			assert.Contains(t, stmt.Query, "positionCaseInsensitiveUTF8(")
+		})
+	}
+}
+
 // TestStatementBuilderAggregationUnseenKey covers the aggregation half of the KeyNotFound
 // fallback: aggregating over an attribute absent from metadata (via the shared
 // agg-expr rewriter) must fan out across type variants and build, not error.
