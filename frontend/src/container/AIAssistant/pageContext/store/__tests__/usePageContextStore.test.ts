@@ -1,8 +1,11 @@
-import { DataShapeDTO, StreamStateDTO } from '@signozhq/noz-client';
+import {
+	type ContextTargetRefDTO,
+	DataShapeDTO,
+	StreamStateDTO,
+} from '@signozhq/noz-client';
 
 import {
 	clearAssistantRoot,
-	focusAssistantContext,
 	selectAssistantRoot,
 	setAssistantRoot,
 	snapshotAssistantContext,
@@ -214,30 +217,70 @@ describe('usePageContextStore', () => {
 			dataViews: [{ key: 'live_log_list', shape: DataShapeDTO.list }],
 		});
 	});
+});
 
-	it('selects the focused root, else the latest, keeping an owner in place as its name loads', () => {
-		const root = (): ReturnType<typeof selectAssistantRoot> =>
-			selectAssistantRoot(usePageContextStore.getState());
-		setAssistantRoot('dashboard', { kind: 'dashboard', resourceId: 'd1' });
-		setAssistantRoot('alert', { kind: 'alert', resourceId: 'a1' });
-		const unfocus = focusAssistantContext('dashboard');
+describe('selectAssistantRoot', () => {
+	const DASHBOARD: ContextTargetRefDTO = { kind: 'dashboard', resourceId: 'd1' };
+	const ALERT: ContextTargetRefDTO = { kind: 'alert', resourceId: 'a1' };
+	const rootIds: string[] = [];
+
+	function own(id: string, root: ContextTargetRefDTO): void {
+		register(id, () => ({ root }));
+		setAssistantRoot(id, root);
+		rootIds.push(id);
+	}
+
+	const pillRoot = (): ContextTargetRefDTO | null =>
+		selectAssistantRoot(usePageContextStore.getState());
+
+	afterEach(() => {
+		rootIds.splice(0).forEach(clearAssistantRoot);
+	});
+
+	it('picks the focused owner', () => {
+		own('dashboard', DASHBOARD);
+		own('alert', ALERT);
+		focus('dashboard');
+
+		expect(pillRoot()).toStrictEqual(DASHBOARD);
+	});
+
+	it('falls back to the last owner to register', () => {
+		own('dashboard', DASHBOARD);
+		own('alert', ALERT);
+
+		expect(pillRoot()).toStrictEqual(ALERT);
+	});
+
+	it('keeps an owner in place as its name loads', () => {
+		own('dashboard', DASHBOARD);
+		own('alert', ALERT);
 
 		setAssistantRoot('dashboard', {
-			kind: 'dashboard',
-			resourceId: 'd1',
-			resourceName: 'Prod overview',
-		});
-		expect(root()).toStrictEqual({
-			kind: 'dashboard',
-			resourceId: 'd1',
+			...DASHBOARD,
 			resourceName: 'Prod overview',
 		});
 
-		unfocus();
-		expect(root()).toStrictEqual({ kind: 'alert', resourceId: 'a1' });
+		expect(pillRoot()).toStrictEqual(ALERT);
+	});
 
-		clearAssistantRoot('alert');
+	it('shows the root Send carries when roots arrive out of registration order', () => {
+		register('dashboard', () => ({ root: DASHBOARD }));
+		register('alert', () => ({ root: ALERT }));
+		rootIds.push('dashboard', 'alert');
+
+		setAssistantRoot('alert', ALERT);
+		setAssistantRoot('dashboard', DASHBOARD);
+
+		expect(pillRoot()).toStrictEqual(ALERT);
+		expect(snapshot().root).toStrictEqual(ALERT);
+	});
+
+	it('is null once every root clears', () => {
+		own('dashboard', DASHBOARD);
+
 		clearAssistantRoot('dashboard');
-		expect(root()).toBeNull();
+
+		expect(pillRoot()).toBeNull();
 	});
 });
