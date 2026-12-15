@@ -1,7 +1,5 @@
-import {
-	type SeriesPointSelectionDTO,
-	KnownDataViewKeyDTO,
-} from '@signozhq/noz-client';
+import { useState } from 'react';
+import { KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type {
@@ -10,6 +8,7 @@ import type {
 } from 'container/TopNav/DateTimeSelectionV2/types';
 import { useIsSystemDashboard } from 'pages/DashboardPage/DashboardContainer/hooks/useIsSystemDashboard';
 import type { PanelQueryTimeOverride } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
+import type { PanelPin } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import {
 	hasPanelQueryChanged,
 	toPanelNode,
@@ -25,19 +24,20 @@ interface UseViewPanelAssistantPathArgs {
 	draft: DashboardtypesPanelDTO;
 	interval: Time | CustomTimeType;
 	timeWindow: PanelQueryTimeOverride;
-	/** The pinned tooltip's point. */
-	point?: SeriesPointSelectionDTO;
 }
 
-/** Adds the panel open in View; its query and window only where the model can't read them off the dashboard. */
+type UseViewPanelAssistantPathReturn = (pin: PanelPin | null) => void;
+
+/** Adds the panel open in View; its query and window only where the model can't read them off the dashboard. Returns the chart's pin handler. */
 export function useViewPanelAssistantPath({
 	panel,
 	panelId,
 	draft,
 	interval,
 	timeWindow,
-	point,
-}: UseViewPanelAssistantPathArgs): void {
+}: UseViewPanelAssistantPathArgs): UseViewPanelAssistantPathReturn {
+	// The pinned tooltip; its point is absent when no series was under the cursor.
+	const [pin, setPin] = useState<PanelPin | null>(null);
 	const pageTime = useGlobalTime((state) => state.selectedTime);
 	const isSystem = useIsSystemDashboard();
 
@@ -51,10 +51,11 @@ export function useViewPanelAssistantPath({
 					sendQuery:
 						isSystem || hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
 					time: toViewTimeRange(interval, timeWindow, pageTime),
-					point,
+					point: pin?.point,
 				},
 			}),
 		],
 		focused: true,
 	});
+	return setPin;
 }
