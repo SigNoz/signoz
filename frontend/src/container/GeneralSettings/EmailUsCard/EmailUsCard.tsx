@@ -2,9 +2,9 @@ import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { Info } from '@signozhq/icons';
 
-import './GeneralSettingsCloud.styles.scss';
+import './EmailUsCard.styles.scss';
 
-export default function GeneralSettingsCloud(): JSX.Element {
+export default function EmailUsCard(): JSX.Element {
 	return (
 		<Card className="general-settings-container">
 			<Info size={16} />
