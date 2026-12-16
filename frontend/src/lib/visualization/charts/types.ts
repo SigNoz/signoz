@@ -230,6 +230,8 @@ export interface PieSlice {
 	queryName?: string;
 	/** Group-by key→value of the slice's source row, used to build drill-down filters. */
 	labels?: Record<string, string>;
+	/** Group-by keys without a value in the slice's source row. */
+	missingLabels?: string[];
 	/** Slices folded into this one, largest first. Present only on the "Other" slice. */
 	groupedMembers?: PieSlice[];
 }
