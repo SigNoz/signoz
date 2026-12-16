@@ -315,11 +315,7 @@ def test_histogram_count_comparisons_sum_to_infinity_bucket(
     data = response.json()
     at_or_below_values = sorted(get_series_values(data, "A"), key=lambda x: x["timestamp"])
     above_values = sorted(get_series_values(data, "B"), key=lambda x: x["timestamp"])
-    infinity_series = next(
-        series
-        for series in get_all_series(data, "C")
-        if series.get("labels", [{}])[0].get("value") == "+Inf"
-    )
+    infinity_series = next(series for series in get_all_series(data, "C") if series.get("labels", [{}])[0].get("value") == "+Inf")
     total_values = sorted(infinity_series["values"], key=lambda x: x["timestamp"])
 
     assert len(at_or_below_values) == len(above_values) == len(total_values) == 60
