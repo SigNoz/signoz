@@ -262,6 +262,124 @@ func TestAnomalyRule_NoData_AbsentFor(t *testing.T) {
 	}
 }
 
+func TestAnomalyRuleEval_RecoveryTarget_ActiveAlerts(t *testing.T) {
+	target := 3.0
+	recoveryTarget := 2.0
+
+	postableRule := ruletypes.PostableRule{
+		AlertName: valuer.NewDisplayName("Recovery test"),
+		AlertType: ruletypes.AlertTypeMetric,
+		RuleType:  ruletypes.RuleTypeAnomaly,
+		Evaluation: &ruletypes.EvaluationEnvelope{Kind: ruletypes.RollingEvaluation, Spec: ruletypes.RollingWindow{
+			EvalWindow: valuer.MustParseTextDuration("5m"),
+			Frequency:  valuer.MustParseTextDuration("1m"),
+		}},
+		RuleCondition: &ruletypes.RuleCondition{
+			CompositeQuery: &ruletypes.AlertCompositeQuery{
+				QueryType: ruletypes.QueryTypeBuilder,
+				Queries: []qbtypes.QueryEnvelope{{
+					Type: qbtypes.QueryTypeBuilder,
+					Spec: qbtypes.QueryBuilderQuery[qbtypes.MetricAggregation]{
+						Name:   "A",
+						Signal: telemetrytypes.SignalMetrics,
+					},
+				}},
+			},
+			SelectedQuery: "A",
+			Seasonality:   ruletypes.SeasonalityDaily,
+			Thresholds: &ruletypes.RuleThresholdData{
+				Kind: ruletypes.BasicThresholdKind,
+				Spec: ruletypes.BasicRuleThresholds{{
+					Name:            "critical",
+					TargetValue:     &target,
+					RecoveryTarget:  &recoveryTarget,
+					MatchType:       ruletypes.AtleastOnce,
+					CompareOperator: ruletypes.ValueIsAbove,
+				}},
+			},
+		},
+	}
+
+	firstEvalTime := time.Unix(1700000000, 0).Add(5 * time.Minute)
+	secondEvalTime := firstEvalTime.Add(time.Minute)
+
+	type seriesScore struct {
+		service string
+		score   float64
+	}
+
+	testCases := []struct {
+		name             string
+		firstEvalScores  []seriesScore
+		secondEvalScores []seriesScore
+		expectedStates   map[string]ruletypes.AlertState
+	}{
+		{
+			name:             "ActiveAlert_ScoreBetweenRecoveryAndTarget_Recovering",
+			firstEvalScores:  []seriesScore{{"checkout", 4}},
+			secondEvalScores: []seriesScore{{"checkout", 2.5}},
+			expectedStates:   map[string]ruletypes.AlertState{"checkout": ruletypes.StateRecovering},
+		},
+		{
+			name:             "NoActiveAlert_ScoreBetweenRecoveryAndTarget_NoAlert",
+			firstEvalScores:  []seriesScore{{"cart", 1}},
+			secondEvalScores: []seriesScore{{"cart", 2.5}},
+			expectedStates:   map[string]ruletypes.AlertState{},
+		},
+		{
+			name:             "ActiveAlert_ScoreAboveTarget_Firing",
+			firstEvalScores:  []seriesScore{{"inventory", 4}},
+			secondEvalScores: []seriesScore{{"inventory", 5}},
+			expectedStates:   map[string]ruletypes.AlertState{"inventory": ruletypes.StateFiring},
+		},
+		{
+			name:             "MixedSeries_ScoreBetweenRecoveryAndTarget_OnlyActiveSeriesRecovering",
+			firstEvalScores:  []seriesScore{{"payments", 4}, {"search", 1}, {"shipping", 6}},
+			secondEvalScores: []seriesScore{{"payments", 2.5}, {"search", 2.5}, {"shipping", 2.8}},
+			expectedStates: map[string]ruletypes.AlertState{
+				"payments": ruletypes.StateRecovering,
+				"shipping": ruletypes.StateRecovering,
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			responses := make([]*anomaly.AnomaliesResponse, 0, 2)
+			for _, scores := range [][]seriesScore{testCase.firstEvalScores, testCase.secondEvalScores} {
+				anomalyScores := make([]*qbtypes.TimeSeries, 0, len(scores))
+				for _, score := range scores {
+					anomalyScores = append(anomalyScores, &qbtypes.TimeSeries{
+						Labels: []*qbtypes.Label{{Key: telemetrytypes.TelemetryFieldKey{Name: "service"}, Value: score.service}},
+						Values: []*qbtypes.TimeSeriesValue{{Timestamp: firstEvalTime.UnixMilli(), Value: score.score}},
+					})
+				}
+				responses = append(responses, &anomaly.AnomaliesResponse{
+					Results: []*qbtypes.TimeSeriesData{{
+						QueryName:    "A",
+						Aggregations: []*qbtypes.AggregationBucket{{AnomalyScores: anomalyScores}},
+					}},
+				})
+			}
+
+			rule, err := NewAnomalyRule("recovery-anomaly-rule", valuer.GenerateUUID(), &postableRule, nil, instrumentationtest.New().Logger(), mustParseURL(t, "http://localhost:8000"))
+			require.NoError(t, err)
+			rule.provider = &mockAnomalyProvider{responses: responses}
+
+			_, err = rule.Eval(context.Background(), firstEvalTime)
+			require.NoError(t, err)
+			_, err = rule.Eval(context.Background(), secondEvalTime)
+			require.NoError(t, err)
+
+			actualStates := map[string]ruletypes.AlertState{}
+			for _, alert := range rule.Active {
+				actualStates[alert.QueryResultLabels.Map()["service"]] = alert.State
+			}
+			assert.Equal(t, testCase.expectedStates, actualStates)
+		})
+	}
+}
+
 func mustParseURL(t *testing.T, raw string) *url.URL {
 	t.Helper()
 	u, err := url.Parse(raw)

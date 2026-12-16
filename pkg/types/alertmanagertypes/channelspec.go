@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"context"
 	"net/url"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -10,6 +11,7 @@ import (
 
 type ChannelSpec interface {
 	Validate() error
+	ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error
 	toUndefaultedReceiver(displayName string) (*Receiver, error)
 }
 
