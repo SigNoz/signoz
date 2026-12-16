@@ -87,6 +87,32 @@ func (v *TelemetryFieldVisitor) VisitColumnDef(expr *parser.ColumnDef) error {
 
 	fieldName := defaultExprStr[startIdx+2 : endIdx]
 
+	// A DEFAULT expression can read more than one key, e.g.
+	// if(notEmpty(attributes_string['db.system.name']), attributes_string['db.system.name'], attributes_string['db.system']).
+	// The storage layer derives the column name from the key, so the column
+	// belongs to the key whose derived column name is this column.
+	for rest := defaultExprStr; ; {
+		keyStart := strings.Index(rest, "['")
+		if keyStart == -1 {
+			break
+		}
+		rest = rest[keyStart+2:]
+		keyEnd := strings.Index(rest, "']")
+		if keyEnd == -1 {
+			break
+		}
+		derivedColumnName := telemetrytypes.FieldKeyToMaterializedColumnName(&telemetrytypes.TelemetryFieldKey{
+			Name:          rest[:keyEnd],
+			FieldContext:  fieldContext,
+			FieldDataType: fieldDataType,
+		})
+		if strings.Trim(derivedColumnName, "`") == columnName {
+			fieldName = rest[:keyEnd]
+			break
+		}
+		rest = rest[keyEnd+2:]
+	}
+
 	// Create and store the TelemetryFieldKey
 	field := &telemetrytypes.TelemetryFieldKey{
 		Name:          fieldName,

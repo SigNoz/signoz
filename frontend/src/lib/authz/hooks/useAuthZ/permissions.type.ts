@@ -22,6 +22,11 @@ export default {
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
 			},
 			{
+				kind: 'deployment-host',
+				type: 'metaresource',
+				allowedVerbs: ['list', 'update'],
+			},
+			{
 				kind: 'factor-api-key',
 				type: 'metaresource',
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
