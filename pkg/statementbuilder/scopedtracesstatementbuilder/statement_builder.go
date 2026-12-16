@@ -224,13 +224,19 @@ func (b *scopedTraceStatementBuilder) buildTraceListQuery(
 		return nil, err
 	}
 	matchedSB := sqlbuilder.NewSelectBuilder()
-	q := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
-	maskExpr, resolved, err := b.resolveFor(ctx, q, keys, matchedSB, false)
+	fp, err := b.splitFilter(ctx, orgID, query, b.aggregateAliasSet(), keys, start, end, variables, matchedSB)
 	if err != nil {
 		return nil, err
 	}
+	q := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
+	maskExpr, resolved, err := b.resolveFor(ctx, q, keys, matchedSB, fp.hasSpanFilter)
+	if err != nil {
+		return nil, err
+	}
+	// Enrichment reads every span for trace metadata. Keep token and cost
+	// values scoped even when other spans carry the same attributes.
 	enrichSB := sqlbuilder.NewSelectBuilder()
-	_, enrichResolved, err := b.resolveFor(ctx, q, keys, enrichSB, false)
+	_, enrichResolved, err := b.resolveFor(ctx, q, keys, enrichSB, true)
 	if err != nil {
 		return nil, err
 	}
@@ -239,11 +245,6 @@ func (b *scopedTraceStatementBuilder) buildTraceListQuery(
 		return nil, err
 	}
 	resourceFrag, resourceArgs, resourcePred, err := b.maybeAttachResourceFilter(ctx, orgID, query, start, end, variables)
-	if err != nil {
-		return nil, err
-	}
-
-	fp, err := b.splitFilter(ctx, orgID, query, b.aggregateAliasSet(), keys, start, end, variables, matchedSB)
 	if err != nil {
 		return nil, err
 	}

@@ -13,9 +13,8 @@ import (
 // predicateResolver resolves key + operator + value to boolean predicates through the
 // shared storage. Args bind into sb as $n markers, so returned predicates can be
 // embedded anywhere in sb; maskExpr is set by the builder after resolveMask
-// (Scoped* aggregates embed it). maskValues is set for scans whose WHERE also admits
-// out-of-scope spans (those matching the filter), so attribute values read only
-// in-scope spans.
+// (Scoped* aggregates embed it). maskValues limits token and cost values
+// to in-scope spans when selection or enrichment also reads other spans.
 type predicateResolver struct {
 	storage    qbtypes.Storage
 	keys       map[string][]*telemetrytypes.TelemetryFieldKey

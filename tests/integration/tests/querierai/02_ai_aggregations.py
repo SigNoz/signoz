@@ -200,25 +200,52 @@ def test_ai_scalar_span_filter_reads_gen_ai_values_only(
         trace_id=trace[0].trace_id,
         span_id=TraceIdGenerator.span_id(),
         parent_span_id=trace[0].span_id,
-        name="llm-proxy",
+        name=f"llm-proxy-{trace[0].trace_id}",
         kind=TracesKind.SPAN_KIND_CLIENT,
         status_code=TracesStatusCode.STATUS_CODE_OK,
         resources={"service.name": service},
-        attributes={"gen_ai.usage.input_tokens": 999},  # tokens without any gen_ai gate key
+        attributes={"gen_ai.usage.input_tokens": 999, "signoz.gen_ai.usage.tokens.cost": 9.99},  # no AI marker
     )
     insert_traces([*trace, proxy])
 
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     start_ms, end_ms = query_window(now)
 
-    assert scalar_value(signoz, token, start_ms, end_ms, service, "sum(trace.input_tokens)", filter_extra="name = 'llm-proxy'") == pytest.approx(100)
+    # Only the proxy matches the span predicate. Its 999 tokens must affect
+    # neither trace selection nor the displayed totals on the trace list.
+    span_filter = f"name = '{proxy.name}'"
+    mixed_filter = f"{span_filter} AND trace.input_tokens < 500"
+    for expression in (span_filter, mixed_filter):
+        trace_query = BuilderQuery(signal="traces", query_type="builder_ai_query", filter_expression=expression, limit=10)
+        resp = make_query_request(signoz, token, start_ms, end_ms, [trace_query.to_dict()], request_type="trace")
+        assert resp.status_code == HTTPStatus.OK, resp.text
+        rows = [row["data"] for row in resp.json()["data"]["data"]["results"][0]["rows"]]
+        assert len(rows) == 1, (expression, rows)
+        assert rows[0]["input_tokens"] == 100
+        assert rows[0]["total_tokens"] == 120
+        assert rows[0]["estimated_total_cost"] == pytest.approx(0.1)
+        assert rows[0]["span_count"] == 3
+
+    # Omit the resource condition so the ungrouped scalar uses a single scan.
+    query = BuilderQuery(
+        signal="traces",
+        query_type="builder_ai_query",
+        name="A",
+        filter_expression=mixed_filter,
+        aggregations=[Aggregation(expression="count(trace.trace_id)"), Aggregation(expression="sum(trace.input_tokens)"), Aggregation(expression="sum(trace.estimated_total_cost)")],
+    )
+    resp = make_query_request(signoz, token, start_ms, end_ms, [query.to_dict()], request_type=RequestType.SCALAR)
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    assert get_scalar_table_data(resp.json()) == [[1, pytest.approx(100), pytest.approx(0.1)]]
+
+    assert scalar_value(signoz, token, start_ms, end_ms, service, "sum(trace.input_tokens)", filter_extra=span_filter) == pytest.approx(100)
 
     resp = make_query_request(
         signoz,
         token,
         start_ms,
         end_ms,
-        [ai_aggregation_query(service, "sum(trace.input_tokens)", filter_extra="name = 'llm-proxy'", group_by=[TelemetryFieldKey(name="gen_ai.request.model")])],
+        [ai_aggregation_query(service, "sum(trace.input_tokens)", filter_extra=span_filter, group_by=[TelemetryFieldKey(name="gen_ai.request.model")])],
         request_type=RequestType.SCALAR,
     )
     assert resp.status_code == HTTPStatus.OK, resp.text
@@ -444,7 +471,9 @@ def test_ai_scalar_group_order_limit(
     assert [(row[0], float(row[-1])) for row in data] == [("gpt-4o", pytest.approx(400)), ("gpt-4o-mini", pytest.approx(50))], data
 
 
+@pytest.mark.parametrize("span_filter", ["", "name = 'POST /api/chat'"])
 def test_ai_timeseries_span_time_bucketing(
+    span_filter: str,
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
@@ -496,7 +525,7 @@ def test_ai_timeseries_span_time_bucketing(
         token,
         start_ms,
         end_ms,
-        [ai_aggregation_query(service, "avg(trace.output_tokens)", step_interval=60)],
+        [ai_aggregation_query(service, "avg(trace.output_tokens)", filter_extra=span_filter, step_interval=60)],
         request_type=RequestType.TIME_SERIES,
     )
     assert resp.status_code == HTTPStatus.OK, resp.text
