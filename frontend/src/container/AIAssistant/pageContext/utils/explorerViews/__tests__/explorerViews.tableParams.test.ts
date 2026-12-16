@@ -8,7 +8,7 @@ import {
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
-import { toExplorerDataView } from '../explorerViews';
+import { toExplorerDataView } from '../toExplorerDataView';
 import { viewOf } from './explorerViewsTestUtils';
 
 const SERVICE_NAME: TelemetryFieldKey = {

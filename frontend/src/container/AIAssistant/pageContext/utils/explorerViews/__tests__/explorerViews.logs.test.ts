@@ -7,7 +7,7 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
-import { toExplorerDataView } from '../explorerViews';
+import { toExplorerDataView } from '../toExplorerDataView';
 import {
 	EXPRESSION,
 	sortedBy,
