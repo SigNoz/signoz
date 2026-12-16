@@ -9,15 +9,8 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { getCurrentLocation } from 'lib/router/navigation';
-import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import { UpdateTimeInterval } from 'store/actions';
-import {
-	NO_DELAY_USER_EVENT,
-	render,
-	screen,
-	userEvent,
-	waitFor,
-} from 'tests/test-utils';
+import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 
 import ActionsSection from '../ActionsSection';
@@ -144,10 +137,6 @@ describe('ActionsSection rollback chip', () => {
 });
 
 describe('ActionsSection apply_filter', () => {
-	afterEach(() => {
-		useAIAssistantStore.setState({ liveReplyIds: [] });
-	});
-
 	it('opens the explorer in the Table view when the chip is clicked from another page', async () => {
 		const user = userEvent.setup();
 		render(
@@ -194,35 +183,7 @@ describe('ActionsSection apply_filter', () => {
 		expect(currentParam(QueryParams.endTime)).toBe(String(END_MS));
 	});
 
-	it('leaves the open explorer alone for a reply from an old chat until its chip is clicked', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const redirectWithQueryBuilderData = jest.fn() as jest.MockedFunction<
-			QueryBuilderContextType['redirectWithQueryBuilderData']
-		>;
-		render(
-			<ActionsSection
-				actions={[countByServiceAction('Apply from old chat')]}
-				messageId="message-old"
-			/>,
-			undefined,
-			{
-				initialRoute: ROUTES.LOGS_EXPLORER,
-				queryBuilderOverrides: {
-					redirectWithQueryBuilderData,
-					handleSetQueryData: jest.fn(),
-				},
-			},
-		);
-
-		expect(redirectWithQueryBuilderData).not.toHaveBeenCalled();
-
-		await user.click(screen.getByTestId('ai-action-chip-apply_filter'));
-
-		expect(redirectWithQueryBuilderData).toHaveBeenCalledTimes(1);
-	});
-
 	it('switches the open explorer to the Table view when applied on it', async () => {
-		useAIAssistantStore.setState({ liveReplyIds: ['message-2'] });
 		const redirectWithQueryBuilderData = jest.fn() as jest.MockedFunction<
 			QueryBuilderContextType['redirectWithQueryBuilderData']
 		>;
@@ -254,9 +215,6 @@ describe('ActionsSection apply_filter', () => {
 	});
 
 	it('switches the open explorer to the answer time range', async () => {
-		useAIAssistantStore.setState({
-			liveReplyIds: ['message-on-page-with-time'],
-		});
 		const redirectWithQueryBuilderData = jest.fn() as jest.MockedFunction<
 			QueryBuilderContextType['redirectWithQueryBuilderData']
 		>;

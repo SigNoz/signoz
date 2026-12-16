@@ -155,7 +155,6 @@ export const nozMocks = defineStoryMocks({
 			state.isHistoryOpen = false;
 			// A list loaded by the previous story would prune the seeded tabs before the remount refetches.
 			state.hasLoadedThreads = false;
-			state.liveReplyIds = [];
 
 			state.unreadReplyIds = openThreadIds.slice(
 				Math.max(0, openThreadIds.length - nozUnread),
