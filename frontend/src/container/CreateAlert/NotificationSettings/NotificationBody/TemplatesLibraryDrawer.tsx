@@ -1,61 +1,57 @@
 import { useMemo, useState } from 'react';
-import { CircleAlert, Search } from '@signozhq/icons';
+import { CircleAlert, Plus, Search } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Input } from '@signozhq/ui/input';
 import { Spinner } from '@signozhq/ui/spinner';
-import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Typography } from '@signozhq/ui/typography';
-import type { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import ROUTES from 'constants/routes';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import { useNotificationTemplates } from 'pages/AlertList/NotificationTemplates/hooks/useNotificationTemplates';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
+import { filterTemplates } from 'pages/AlertList/NotificationTemplates/utils';
+import { openInNewTab } from 'utils/navigation';
 
-import TemplateLibraryCard from './TemplateLibraryCard';
+import TemplatesLibraryEmpty from './TemplatesLibraryEmpty';
+import TemplatesLibraryTable from './TemplatesLibraryTable';
 
 import styles from './TemplatesLibraryDrawer.module.scss';
 
-type Scope = 'signal' | 'all';
-
-const SCOPE_ITEMS = [
-	{
-		value: 'signal',
-		label: 'This signal',
-		testId: 'template-library-scope-signal',
-	},
-	{ value: 'all', label: 'All', testId: 'template-library-scope-all' },
-];
-
 interface TemplatesLibraryDrawerProps {
 	open: boolean;
-	alertType: RuletypesAlertTypeDTO;
 	onClose: () => void;
 	onApply: (template: NotificationTemplate) => void;
 }
 
+// A new tab keeps the rule being written.
+const openNewTemplate = (): void =>
+	openInNewTab(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+
+/** The team's templates to start the body from, or SigNoz's when it has none. */
 function TemplatesLibraryDrawer({
 	open,
-	alertType,
 	onClose,
 	onApply,
 }: TemplatesLibraryDrawerProps): JSX.Element {
-	const [scope, setScope] = useState<Scope>('signal');
 	const [search, setSearch] = useState('');
-	const { data, isLoading, isError } = useNotificationTemplates(
-		scope === 'signal' ? { alertType } : undefined,
-		{ enabled: open },
+	const { data, isLoading, isError } = useNotificationTemplates(undefined, {
+		enabled: open,
+	});
+
+	const { custom, managed } = useMemo(() => {
+		const all = data?.data ?? [];
+		return {
+			custom: all.filter(({ type }) => type === 'custom'),
+			managed: all.filter(({ type }) => type === 'managed'),
+		};
+	}, [data]);
+	const matching = useMemo(
+		() => filterTemplates(custom, search),
+		[custom, search],
 	);
 
-	const templates = useMemo(() => {
-		const term = search.trim().toLowerCase();
-		const all = data?.data ?? [];
-		return term
-			? all.filter(({ name, description }) =>
-					`${name} ${description}`.toLowerCase().includes(term),
-				)
-			: all;
-	}, [data, search]);
-
-	const renderList = (): JSX.Element => {
+	const renderContent = (): JSX.Element => {
 		if (isLoading) {
 			return (
 				<div className={styles.state} data-testid="template-library-loading">
@@ -70,32 +66,61 @@ function TemplatesLibraryDrawer({
 				</Callout>
 			);
 		}
-		if (templates.length === 0) {
+		if (custom.length === 0) {
 			return (
-				<div className={styles.state} data-testid="template-library-empty">
-					<Typography
-						textOverflow="wrap"
-						as="p"
-						variant="paragraph"
-						size="base"
-						weight="regular"
-						color="secondary"
-					>
-						No templates match.
-					</Typography>
-				</div>
+				<TemplatesLibraryEmpty
+					suggestions={managed}
+					onCreate={openNewTemplate}
+					onApply={onApply}
+				/>
 			);
 		}
 		return (
-			<div className={styles.list}>
-				{templates.map((template) => (
-					<TemplateLibraryCard
-						key={template.id}
-						template={template}
+			<>
+				<div className={styles.toolbar}>
+					<div className={styles.search}>
+						<Input
+							value={search}
+							onChange={(event): void => setSearch(event.target.value)}
+							placeholder="Search for templates..."
+							prefix={<Search size={14} />}
+							testId="template-library-search"
+						/>
+					</div>
+					<AuthZButton
+						checks={TEMPLATE_CREATE_CHECKS}
+						variant="solid"
+						color="primary"
+						size="md"
+						prefix={<Plus size={14} />}
+						onClick={openNewTemplate}
+						testId="template-library-create"
+					>
+						New template
+					</AuthZButton>
+				</div>
+				{matching.length === 0 ? (
+					<div className={styles.state} data-testid="template-library-no-match">
+						<Typography
+							textOverflow="wrap"
+							as="p"
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="secondary"
+						>
+							No templates match.
+						</Typography>
+					</div>
+				) : (
+					<TemplatesLibraryTable
+						// A new search starts again from the first page.
+						key={search}
+						templates={matching}
 						onApply={onApply}
 					/>
-				))}
-			</div>
+				)}
+			</>
 		);
 	};
 
@@ -106,40 +131,10 @@ function TemplatesLibraryDrawer({
 			width="wide"
 			open={open}
 			title="Notification templates"
-			description="Using a template replaces the message. Undo with ⌘Z."
 			onClose={onClose}
 			testId="template-library-drawer"
 		>
-			<div className={styles.content}>
-				<div className={styles.filters}>
-					<div className={styles.scope}>
-						<ToggleGroup
-							variant="outlined"
-							color="secondary"
-							type="single"
-							size="sm"
-							value={scope}
-							onChange={(value): void => {
-								if (value === 'signal' || value === 'all') {
-									setScope(value);
-								}
-							}}
-							testId="template-library-scope"
-							items={SCOPE_ITEMS}
-						/>
-					</div>
-					<div className={styles.search}>
-						<Input
-							value={search}
-							onChange={(event): void => setSearch(event.target.value)}
-							placeholder="Search templates"
-							prefix={<Search size={14} />}
-							testId="template-library-search"
-						/>
-					</div>
-				</div>
-				{renderList()}
-			</div>
+			<div className={styles.content}>{renderContent()}</div>
 		</Drawer>
 	);
 }

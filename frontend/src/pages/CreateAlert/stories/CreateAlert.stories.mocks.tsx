@@ -164,6 +164,12 @@ export const createAlertMocks = defineStoryMocks({
 			value: 2,
 			max: 3,
 		}),
+		teamTemplates: toggleControl('Team templates', {
+			group: MESSAGE,
+			description:
+				"The team's own templates in Browse templates. Off leaves only SigNoz's, offered under the empty state.",
+			value: true,
+		}),
 		templatesIntro: toggleControl('First-visit dialog', {
 			group: MESSAGE,
 			description:
@@ -237,7 +243,12 @@ export const createAlertMocks = defineStoryMocks({
 	effect: (values) => {
 		const backend = values.templateApi === 'failing' ? 'error' : 'loaded';
 		resetMockTemplateEditor(backend, values.firingSeries);
-		resetMockNotificationTemplates(NOTIFICATION_TEMPLATE_SEEDS, backend);
+		resetMockNotificationTemplates(
+			values.teamTemplates
+				? NOTIFICATION_TEMPLATE_SEEDS
+				: NOTIFICATION_TEMPLATE_SEEDS.filter(({ type }) => type === 'managed'),
+			backend,
+		);
 		if (values.templatesIntro) {
 			removeLocalStorageKey(LOCALSTORAGE.NOTIFICATION_TEMPLATES_INTRO_SEEN);
 		} else {
