@@ -21,7 +21,9 @@ import { lazyRetry } from 'utils/lazyWithRetries';
 const BillingContainer = Loadable(
 	() => import('container/BillingContainer/BillingContainer'),
 );
-const GeneralSettings = Loadable(() => import('container/GeneralSettings'));
+const GeneralSettings = Loadable(
+	() => import('container/GeneralSettings/GeneralSettings'),
+);
 const IngestionSettings = Loadable(
 	() => import('container/IngestionSettings/IngestionSettings'),
 );

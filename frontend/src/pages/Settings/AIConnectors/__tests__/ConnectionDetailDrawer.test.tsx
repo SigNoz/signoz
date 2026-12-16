@@ -1,8 +1,8 @@
+import { ErrorCodeDTO } from '@signozhq/noz-client';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	BulkToolPolicyActionDTO,
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
 	ConnectorToolPolicyDTO,
 	type UpdateConnectionRequestDTO,
 } from 'api/ai-assistant/connectors.types';
@@ -163,7 +163,7 @@ describe('ConnectionDetailDrawer', () => {
 				CONNECTION_URL,
 				createErrorResponse(
 					409,
-					ConnectorErrorCodeDTO.connector_generation_conflict,
+					ErrorCodeDTO.connector_generation_conflict,
 					'stale',
 				),
 			),

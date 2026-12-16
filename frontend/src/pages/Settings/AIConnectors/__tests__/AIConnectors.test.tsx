@@ -1,7 +1,7 @@
+import { ErrorCodeDTO } from '@signozhq/noz-client';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
 	type ConnectionListResponseDTO,
 	type CreateConnectionRequestDTO,
@@ -33,7 +33,7 @@ import {
 
 const connectorsDisabled = createErrorResponse(
 	403,
-	ConnectorErrorCodeDTO.connectors_disabled,
+	ErrorCodeDTO.connectors_disabled,
 	'backend error',
 );
 
@@ -238,11 +238,7 @@ describe('AIConnectors', () => {
 			...connectorReadHandlers([]),
 			rest.post(
 				CONNECTIONS_URL,
-				createErrorResponse(
-					422,
-					ConnectorErrorCodeDTO.connector_auth_invalid,
-					'bad keys',
-				),
+				createErrorResponse(422, ErrorCodeDTO.connector_auth_invalid, 'bad keys'),
 			),
 		);
 
@@ -258,7 +254,7 @@ describe('AIConnectors', () => {
 						connectorKey: 'datadog',
 						authMode: ConnectorAuthModeDTO.api_app_key,
 						providerSite: 'us1',
-						errorCode: ConnectorErrorCodeDTO.connector_auth_invalid,
+						errorCode: ErrorCodeDTO.connector_auth_invalid,
 					},
 				],
 			]),
