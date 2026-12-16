@@ -14,12 +14,12 @@
 import type {
 	ApprovalEventDTO,
 	ClarificationEventDTO,
+	ErrorCodeDTO,
 	FeedbackRatingDTO,
 	MessageActionDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
 import type { MessageContext } from 'api/ai-assistant/chat';
-import type { AssistantErrorCode } from './utils/resolveAssistantError';
 
 /** Client-only file attachment — no API equivalent (uploads happen via data URLs). */
 export interface MessageAttachment {
@@ -98,7 +98,7 @@ export interface Message {
 	 */
 	isError?: boolean;
 	/** Known backend error code for the failure, when recognised. */
-	errorCode?: AssistantErrorCode;
+	errorCode?: ErrorCodeDTO;
 	/**
 	 * Retry semantics for a failed turn — `manual` renders an inline Retry
 	 * button on the error bubble; `none`/`auto` render no button.
