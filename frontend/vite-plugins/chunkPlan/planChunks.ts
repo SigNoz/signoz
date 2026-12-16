@@ -5,11 +5,19 @@ import { build } from 'vite';
 import { buildModel, relativeId } from './buildModel';
 import { chunkPlanChecks } from './chunkPlanChecks';
 import { churnRates, readChurnFile } from './churnRates';
-import { CHUNK_PLAN_ENV, PLAN_TARGET, WRITE_LOCK } from './constants';
+import {
+	CHUNK_PLAN_ENV,
+	CHUNK_PLAN_PAGES_ENV,
+	PLAN_TARGET,
+	WRITE_LOCK,
+} from './constants';
 import { normalizeOutput } from './normalizeOutput';
-import { pagesCoverage, readPagesFile } from './pagesData';
+import { type PagesCoverage, pagesCoverage, readPagesFile } from './pagesData';
+import { staticPagesDepth } from './staticPagesDepth';
 import { readLockFile, writeLockFile } from './planLock';
 import { planTarget } from './planTarget';
+import { staticPages } from './staticPages';
+import type { ChunkGraph } from './types';
 
 const PAGES_FILE = resolve(import.meta.dirname, 'pages.json');
 const LOCK_FILE = resolve(import.meta.dirname, 'plan.lock.json');
@@ -58,6 +66,19 @@ async function pass1Output(
 	return (app ?? outputs[0]).output;
 }
 
+function pageAudiences(pass1: ChunkGraph, root: string): PagesCoverage {
+	const depth = staticPagesDepth(process.env[CHUNK_PLAN_PAGES_ENV]);
+	if (depth !== null) {
+		return { pages: staticPages(pass1, depth), missing: 0, total: 0 };
+	}
+	const buildIds = new Set(
+		pass1.chunks.flatMap((c) =>
+			Object.keys(c.modules).map((id) => relativeId(root, id)),
+		),
+	);
+	return pagesCoverage(readPagesFile(PAGES_FILE), buildIds);
+}
+
 /**
  * Pass 1: builds `config` without writing and plans merges of lazy chunks from the
  * real chunk graph. `config` must leave out plugins with side effects (uploads, files).
@@ -68,12 +89,7 @@ export async function planChunks(
 ): Promise<ChunkPlanSetup> {
 	const root = config.root ?? process.cwd();
 	const pass1 = normalizeOutput(await pass1Output(config, mode, root), root);
-	const buildIds = new Set(
-		pass1.chunks.flatMap((c) =>
-			Object.keys(c.modules).map((id) => relativeId(root, id)),
-		),
-	);
-	const coverage = pagesCoverage(readPagesFile(PAGES_FILE), buildIds);
+	const coverage = pageAudiences(pass1, root);
 	const plan = planTarget(buildModel(pass1, coverage.pages), {
 		target: PLAN_TARGET,
 		lock: readLockFile(LOCK_FILE),

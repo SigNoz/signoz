@@ -30,6 +30,15 @@ export const WRITE_LOCK = 'write-lock';
 
 export const CHUNK_PLAN_ENV = 'SIGNOZ_CHUNK_PLAN';
 
+/** `SIGNOZ_CHUNK_PLAN_PAGES=static[:depth]` derives page audiences from the chunk graph instead of pages.json. */
+export const CHUNK_PLAN_PAGES_ENV = 'SIGNOZ_CHUNK_PLAN_PAGES';
+
+/** Levels of nested dynamic imports a static page follows from its route. */
+export const STATIC_PAGES_DEPTH = 2;
+
+/** A chunk with more dynamic imports than this is a lookup (icons, glob maps): one is loaded, not all. */
+export const STATIC_PAGES_MAX_FANOUT = 8;
+
 /** Pages from pages.json carry the target; dynamic entries only weigh in against waste. */
 export const PAGES_AUDIENCE = {
 	pageWeight: 1,

@@ -7,7 +7,7 @@ Rolldown splits the lazy part of the app into about 670 chunks, so a page such a
 Production builds (`vite build`) run twice:
 
 1. Pass 1 builds the same config with `write: false` and without the plugins that upload or write files (Sentry, compression, visualizer). `planChunks.ts` turns its output into a chunk graph.
-2. `planTarget.ts` merges lazy chunks greedily until every page from `pages.json` makes at most `PLAN_TARGET` requests, first load included. Each step takes the merge with the lowest cost per request saved, weighed over every page that loads either chunk: the bytes it adds to those pages plus `CHURN_WEIGHT` times the bytes it adds to what a returning visitor re-downloads per release (see Cache across releases). First-load chunks and dynamic entries are never merged, and no merge may close an import cycle.
+2. `planTarget.ts` merges lazy chunks greedily until every page (from `pages.json`, or from the chunk graph with [static pages](#static-pages)) makes at most `PLAN_TARGET` requests, first load included. Each step takes the merge with the lowest cost per request saved, weighed over every page that loads either chunk: the bytes it adds to those pages plus `CHURN_WEIGHT` times the bytes it adds to what a returning visitor re-downloads per release (see Cache across releases). First-load chunks and dynamic entries are never merged, and no merge may close an import cycle.
 3. Pass 2 is the real build. `applyChunkPlan.ts` adds one `name()` code-splitting group after the vendor and first-load groups, mapping each planned module to its group (`pm-<id>`, named from `plan.lock.json`), with `includeDependenciesRecursively: false`.
 
 Pass 1 adds about 6 s to the build.
@@ -34,6 +34,12 @@ A missing lock or churn file only costs cache reuse, never correctness.
 - A module id the build no longer has (a renamed or deleted file) is dropped, and the build warns with the share of ids missing.
 - A chunk no page loads still counts through the dynamic entries that reach it, which weigh in against added bytes but carry no target.
 - With no usable page data at all, every dynamic entry becomes a page with the target.
+
+### Static pages
+
+`SIGNOZ_CHUNK_PLAN_PAGES=static[:depth]` derives the pages from the build's own chunk graph and never reads `pages.json`, so the plan needs no recorded input and nothing to refresh (`staticPages.ts`). Each route chunk (a dynamic entry that first load imports) is a page. Every chain of nested dynamic entries below it, up to `depth` levels (default 2), is one more page: a tab or drawer opens on top of the route, one at a time. Nested entries are found through the static closure of the previous chunk. A chunk with more than `STATIC_PAGES_MAX_FANOUT` dynamic imports is a lookup (icons, a glob of data files), so it adds no pages. A route that another route imports dynamically joins that route's page.
+
+The pages are conservative, so the plan makes more merges than the recorded one: on the 27 recorded pages the mean gzip load is about 7% higher, every page stays at or under 38 graph requests, and the pages the recording lacks are protected as well. Depth 1 leaves some depth-2 chains over the limit; depth 2 and 3 leave none.
 
 ## Checks
 

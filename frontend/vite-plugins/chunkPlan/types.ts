@@ -34,7 +34,7 @@ export interface ModelPage {
 	/** Indices of the lazy chunks that hold one of the page's modules. */
 	starts: number[];
 	weight: number;
-	/** Named pages come from pages.json; the rest are dynamic entries. */
+	/** Named pages come from pages.json or the static page model; the rest are dynamic entries. */
 	named: boolean;
 	targeted: boolean;
 }

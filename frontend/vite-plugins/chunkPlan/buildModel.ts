@@ -43,7 +43,8 @@ export function resolveImports(graph: ChunkGraph): GraphChunk[] {
 	}));
 }
 
-function staticClosure(
+/** Files reachable from `from` through static imports, `from` included. */
+export function staticClosure(
 	byName: Map<string, GraphChunk>,
 	from: string[],
 ): Set<string> {
