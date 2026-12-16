@@ -5,8 +5,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"reflect"
 	"time"
 
+	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -33,6 +35,30 @@ type Receiver struct {
 	IncidentIOConfigs []*IncidentIOReceiverConfig `json:"incidentio_configs,omitempty" yaml:"incidentio_configs,omitempty"`
 	// Shadows upstream's telegram_configs to carry a title alongside the message.
 	TelegramConfigs []*TelegramReceiverConfig `json:"telegram_configs,omitempty" yaml:"telegram_configs,omitempty"`
+}
+
+// disableRedirects covers every notifier kind the receiver carries, including
+// upstream ones SigNoz does not model.
+func (r *Receiver) disableRedirects() {
+	for _, holder := range []reflect.Value{reflect.ValueOf(*r), reflect.ValueOf(*r.Receiver)} {
+		for i := 0; i < holder.NumField(); i++ {
+			notifiers := holder.Field(i)
+			if notifiers.Kind() != reflect.Slice || !receiverTypeRegex.MatchString(holder.Type().Field(i).Tag.Get("yaml")) {
+				continue
+			}
+
+			for j := 0; j < notifiers.Len(); j++ {
+				field := notifiers.Index(j).Elem().FieldByName("HTTPConfig")
+				if !field.IsValid() {
+					continue
+				}
+
+				if httpConfig, ok := field.Interface().(*commoncfg.HTTPClientConfig); ok && httpConfig != nil {
+					httpConfig.FollowRedirects = false
+				}
+			}
+		}
+	}
 }
 
 // NewReceiver builds a Receiver from its JSON input, applying each notifier
@@ -96,6 +122,8 @@ func newDefaultedReceiver(receiver *Receiver) (*Receiver, error) {
 		}
 		receiver.TelegramConfigs[i] = defaulted
 	}
+
+	receiver.disableRedirects()
 
 	return receiver, nil
 }

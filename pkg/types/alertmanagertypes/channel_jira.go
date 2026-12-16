@@ -203,9 +203,9 @@ func (c ChannelJiraConfig) validateDeployment() error {
 }
 
 func (c ChannelJiraConfig) toUndefaultedReceiver(displayName string) (*Receiver, error) {
-	// Seeded from upstream's default rather than a zero value: FollowRedirects
-	// and EnableHTTP2 marshal unconditionally, so a zero value would persist them
-	// as false and read back as a config ChannelJiraConfig cannot represent.
+	// Seeded from upstream's default rather than a zero value: EnableHTTP2
+	// marshals unconditionally, so a zero value would persist it as false and
+	// read back as a config ChannelJiraConfig cannot represent.
 	httpConfig := commoncfg.DefaultHTTPClientConfig
 	if c.Auth == nil {
 		return nil, errors.NewInvalidInputf(ErrCodeAlertmanagerChannelInvalid, "config.spec.auth is required for a jira channel")

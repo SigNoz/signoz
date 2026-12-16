@@ -2,11 +2,14 @@ package alertmanagertypes
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/url"
+	"reflect"
 	"testing"
 	"time"
 
 	"github.com/prometheus/alertmanager/config"
+	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -507,7 +510,7 @@ func TestConfigPreservesGoogleChatConfigs(t *testing.T) {
 
 	// HTTPConfig threaded from Global by applyNativeDefaults.
 	require.NotNil(t, got.GoogleChatConfigs[0].HTTPConfig)
-	assert.Same(t, cfg.alertmanagerConfig.Global.HTTPConfig, got.GoogleChatConfigs[0].HTTPConfig)
+	assert.False(t, got.GoogleChatConfigs[0].HTTPConfig.FollowRedirects)
 
 	reloaded, err := NewConfigFromStoreableConfig(cfg.StoreableConfig())
 	require.NoError(t, err)
@@ -527,4 +530,156 @@ func TestConfigPreservesGoogleChatConfigs(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, updated.GoogleChatConfigs, 1)
 	assert.Equal(t, "Updated", updated.GoogleChatConfigs[0].Title)
+}
+
+func TestResolvedDisablesRedirectsForEveryNotifier(t *testing.T) {
+	testCases := []struct {
+		name       string
+		notifier   string
+		httpConfig func(*Receiver) *commoncfg.HTTPClientConfig
+	}{
+		{
+			name:       "Webhook",
+			notifier:   `"webhook_configs":[{"url":"https://a"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.WebhookConfigs[0].HTTPConfig },
+		},
+		{
+			name:       "Slack",
+			notifier:   `"slack_configs":[{"api_url":"https://a","channel":"#a"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.SlackConfigs[0].HTTPConfig },
+		},
+		{
+			name:       "PagerDuty",
+			notifier:   `"pagerduty_configs":[{"routing_key":"k"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.PagerdutyConfigs[0].HTTPConfig },
+		},
+		{
+			name:       "OpsGenie",
+			notifier:   `"opsgenie_configs":[{"api_key":"k"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.OpsGenieConfigs[0].HTTPConfig },
+		},
+		{
+			name:       "MSTeamsV2",
+			notifier:   `"msteamsv2_configs":[{"webhook_url":"https://a"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.MSTeamsV2Configs[0].HTTPConfig },
+		},
+		{
+			name:       "GoogleChat",
+			notifier:   `"googlechat_configs":[{"webhook_url":"https://a"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.GoogleChatConfigs[0].HTTPConfig },
+		},
+		{
+			name:       "JSMOps",
+			notifier:   `"jsmops_configs":[{"api_key":"k"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.JSMOpsConfigs[0].HTTPConfig },
+		},
+		{
+			name:       "IncidentIO",
+			notifier:   `"incidentio_configs":[{"url":"https://a","token":"t"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.IncidentIOConfigs[0].HTTPConfig },
+		},
+		{
+			name:       "Telegram",
+			notifier:   `"telegram_configs":[{"token":"t","chat":1%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.TelegramConfigs[0].HTTPConfig },
+		},
+		{
+			name:       "DiscordNotModelledBySigNoz",
+			notifier:   `"discord_configs":[{"webhook_url":"https://a"%s}]`,
+			httpConfig: func(r *Receiver) *commoncfg.HTTPClientConfig { return r.DiscordConfigs[0].HTTPConfig },
+		},
+	}
+
+	storedHTTPConfigs := map[string]string{
+		"NoHTTPConfig":          ``,
+		"FollowRedirectsAbsent": `,"http_config":{"enable_http2":true}`,
+		"FollowRedirectsTrue":   `,"http_config":{"follow_redirects":true,"enable_http2":true}`,
+		"FollowRedirectsFalse":  `,"http_config":{"follow_redirects":false,"enable_http2":true}`,
+	}
+
+	for _, testCase := range testCases {
+		for storedName, storedHTTPConfig := range storedHTTPConfigs {
+			t.Run(testCase.name+storedName, func(t *testing.T) {
+				channels := Channels{{DisplayName: "receiver", Data: `{"name":"receiver",` + fmt.Sprintf(testCase.notifier, storedHTTPConfig) + `}`}}
+				routeConfig := RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}
+
+				cfg, err := NewConfigFromChannels(GlobalConfig{}, routeConfig, channels, "1")
+				require.NoError(t, err)
+				assert.NotContains(t, cfg.StoreableConfig().Config, `"follow_redirects":true`)
+				if storedHTTPConfig != "" {
+					assert.Contains(t, cfg.StoreableConfig().Config, `"follow_redirects":false`)
+				}
+
+				reloaded, err := NewConfigFromStoreableConfig(cfg.StoreableConfig())
+				require.NoError(t, err)
+				require.NoError(t, reloaded.SetGlobalConfig(GlobalConfig{}))
+
+				resolved, err := reloaded.Resolved()
+				require.NoError(t, err)
+				receiver, err := resolved.GetReceiver("receiver")
+				require.NoError(t, err)
+
+				httpConfig := testCase.httpConfig(receiver)
+				require.NotNil(t, httpConfig)
+				assert.False(t, httpConfig.FollowRedirects)
+				assert.True(t, httpConfig.EnableHTTP2)
+			})
+		}
+	}
+}
+
+func TestCreateReceiverInheritsGlobalHTTPConfigWithoutChangingIt(t *testing.T) {
+	proxyURL, err := url.Parse("https://proxy")
+	require.NoError(t, err)
+
+	globalHTTPConfig := &commoncfg.HTTPClientConfig{
+		BasicAuth:       &commoncfg.BasicAuth{Username: "u", Password: "p"},
+		TLSConfig:       commoncfg.TLSConfig{ServerName: "a"},
+		FollowRedirects: true,
+		EnableHTTP2:     true,
+		ProxyConfig:     commoncfg.ProxyConfig{ProxyURL: commoncfg.URL{URL: proxyURL}},
+		HTTPHeaders:     &commoncfg.Headers{Headers: map[string]commoncfg.Header{"X-Org": {Values: []string{"1"}}}},
+	}
+	expectedHTTPConfig := &commoncfg.HTTPClientConfig{
+		BasicAuth:       globalHTTPConfig.BasicAuth,
+		TLSConfig:       globalHTTPConfig.TLSConfig,
+		FollowRedirects: false,
+		EnableHTTP2:     true,
+		ProxyConfig:     globalHTTPConfig.ProxyConfig,
+		HTTPHeaders:     globalHTTPConfig.HTTPHeaders,
+	}
+
+	cfg, err := NewDefaultConfig(
+		GlobalConfig{HTTPConfig: globalHTTPConfig},
+		RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute},
+		"1",
+	)
+	require.NoError(t, err)
+
+	receiver, err := NewReceiver(`{"name":"jsm","jsmops_configs":[{"api_key":"k"}]}`)
+	require.NoError(t, err)
+	require.NoError(t, cfg.CreateReceiver(receiver))
+
+	got, err := cfg.GetReceiver("jsm")
+	require.NoError(t, err)
+	assert.Equal(t, expectedHTTPConfig, got.JSMOpsConfigs[0].HTTPConfig)
+	assert.True(t, globalHTTPConfig.FollowRedirects)
+	assert.Contains(t, cfg.StoreableConfig().Config, `"follow_redirects":false`)
+}
+
+// disableRedirects finds the setting by field name, so an upstream rename would
+// silently leave redirects on.
+func TestEveryNotifierKeepsItsHTTPConfigUnderTheSameField(t *testing.T) {
+	for _, holder := range []reflect.Type{reflect.TypeFor[Receiver](), reflect.TypeFor[config.Receiver]()} {
+		for i := 0; i < holder.NumField(); i++ {
+			field := holder.Field(i)
+			if !receiverTypeRegex.MatchString(field.Tag.Get("yaml")) || field.Name == "EmailConfigs" {
+				continue
+			}
+
+			httpConfig, ok := field.Type.Elem().Elem().FieldByName("HTTPConfig")
+			require.True(t, ok, field.Name)
+			assert.Equal(t, reflect.TypeFor[*commoncfg.HTTPClientConfig](), httpConfig.Type, field.Name)
+		}
+	}
 }

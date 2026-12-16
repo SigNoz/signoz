@@ -256,6 +256,10 @@ func (c *Config) Resolved() (*Config, error) {
 	}
 	resolved.applyNativeDefaults()
 
+	for _, receiver := range extendedReceivers(resolved.alertmanagerConfig, resolved.customConfigs) {
+		receiver.disableRedirects()
+	}
+
 	return resolved, nil
 }
 
@@ -469,7 +473,7 @@ func (c *Config) setCustomConfigs(receiver *Receiver) {
 }
 
 func (c *Config) applyNativeDefaults() {
-	if c.alertmanagerConfig.Global == nil {
+	if c.alertmanagerConfig.Global == nil || c.alertmanagerConfig.Global.HTTPConfig == nil {
 		return
 	}
 	httpDefault := c.alertmanagerConfig.Global.HTTPConfig
@@ -477,27 +481,27 @@ func (c *Config) applyNativeDefaults() {
 	for _, custom := range c.customConfigs {
 		for _, gc := range custom.GoogleChat {
 			if gc.HTTPConfig == nil {
-				gc.HTTPConfig = httpDefault
+				gc.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
 			}
 		}
 		for _, jc := range custom.Jira {
 			if jc.HTTPConfig == nil {
-				jc.HTTPConfig = httpDefault
+				jc.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
 			}
 		}
 		for _, jc := range custom.JSMOps {
 			if jc.HTTPConfig == nil {
-				jc.HTTPConfig = httpDefault
+				jc.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
 			}
 		}
 		for _, ic := range custom.IncidentIO {
 			if ic.HTTPConfig == nil {
-				ic.HTTPConfig = httpDefault
+				ic.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
 			}
 		}
 		for _, tc := range custom.Telegram {
 			if tc.HTTPConfig == nil {
-				tc.HTTPConfig = httpDefault
+				tc.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
 			}
 		}
 	}

@@ -6,7 +6,10 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -89,6 +92,53 @@ func TestServerTestReceiverTypeWebhook(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Contains(t, requestBody.String(), "test-receiver")
 	assert.Contains(t, requestBody.String(), "firing")
+}
+
+func TestServerTestReceiverDoesNotFollowRedirects(t *testing.T) {
+	testCases := []struct {
+		name     string
+		receiver string
+	}{
+		{name: "Webhook", receiver: `{"name":"r","webhook_configs":[{"url":"{target}"}]}`},
+		{name: "WebhookFollowRedirectsTrue", receiver: `{"name":"r","webhook_configs":[{"url":"{target}","http_config":{"follow_redirects":true}}]}`},
+		{name: "Slack", receiver: `{"name":"r","slack_configs":[{"api_url":"{target}","channel":"#a"}]}`},
+		{name: "PagerDuty", receiver: `{"name":"r","pagerduty_configs":[{"routing_key":"k","url":"{target}"}]}`},
+		{name: "OpsGenie", receiver: `{"name":"r","opsgenie_configs":[{"api_key":"k","api_url":"{target}"}]}`},
+		{name: "MSTeamsV2", receiver: `{"name":"r","msteamsv2_configs":[{"webhook_url":"{target}"}]}`},
+		{name: "GoogleChat", receiver: `{"name":"r","googlechat_configs":[{"webhook_url":"{target}"}]}`},
+		{name: "JiraCloud", receiver: `{"name":"r","jira_configs":[{"site":"{target}","project":"OPS","issue_type":"Bug","http_config":{"basic_auth":{"username":"u","password":"p"},"follow_redirects":true}}]}`},
+		{name: "JiraSelfHosted", receiver: `{"name":"r","jira_configs":[{"deployment":"selfhosted","site":"{target}","project":"OPS","issue_type":"Bug","http_config":{"authorization":{"credentials":"p"},"follow_redirects":true}}]}`},
+		{name: "IncidentIO", receiver: `{"name":"r","incidentio_configs":[{"url":"{target}","token":"t"}]}`},
+		{name: "Telegram", receiver: `{"name":"r","telegram_configs":[{"api_url":"{target}","token":"t","chat":1}]}`},
+		{name: "Discord", receiver: `{"name":"r","discord_configs":[{"webhook_url":"{target}"}]}`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var redirects, followed atomic.Int32
+			destination := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { followed.Add(1) }))
+			defer destination.Close()
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				redirects.Add(1)
+				http.Redirect(w, r, destination.URL, http.StatusTemporaryRedirect)
+			}))
+			defer target.Close()
+
+			server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), NewConfig(), "1", alertmanagertypestest.NewStateStore(), nfmanagertest.NewMock(), newTestMaintenanceStore())
+			require.NoError(t, err)
+			amConfig, err := alertmanagertypes.NewDefaultConfig(alertmanagertypes.GlobalConfig{}, alertmanagertypes.RouteConfig{GroupInterval: 1 * time.Minute, RepeatInterval: 1 * time.Minute, GroupWait: 1 * time.Minute}, "1")
+			require.NoError(t, err)
+			require.NoError(t, server.SetConfig(context.Background(), amConfig))
+
+			receiver, err := alertmanagertypes.NewReceiver(strings.ReplaceAll(testCase.receiver, "{target}", target.URL))
+			require.NoError(t, err)
+
+			assert.Error(t, server.TestReceiver(context.Background(), receiver))
+			assert.Positive(t, redirects.Load())
+			assert.Zero(t, followed.Load())
+			assert.NoError(t, server.Stop(context.Background()))
+		})
+	}
 }
 
 func TestServerPutAlerts(t *testing.T) {
