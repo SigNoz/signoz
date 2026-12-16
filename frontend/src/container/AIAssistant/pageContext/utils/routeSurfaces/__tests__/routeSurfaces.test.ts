@@ -1,8 +1,9 @@
 import { KnownAssistantSurfaceDTO as Surface } from '@signozhq/noz-client';
 import { ALL_ROUTES } from 'AppRoutes/routes';
 
-import { ROUTE_SURFACES } from '../../constants';
-import { findRouteKey, getSurface, URL_SURFACES } from '../routeSurfaces';
+import { ROUTE_SURFACES } from '../../../constants';
+import { URL_SURFACES } from '../constants';
+import { findRouteKey, getSurface } from '../getSurface';
 
 describe('routeSurfaces', () => {
 	it('names a surface, or no page, once for exactly the routes in the table', () => {

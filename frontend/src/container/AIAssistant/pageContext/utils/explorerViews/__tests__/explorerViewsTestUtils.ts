@@ -6,7 +6,8 @@ import {
 } from 'lib/query/builderSlot';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
-import { EXPLORER_VIEWS, type ExplorerView } from '../explorerViews';
+import { EXPLORER_VIEWS } from '../constants';
+import type { ExplorerView } from '../types';
 
 export function viewOf(source: SavedviewtypesSourceDTO): ExplorerView {
 	const view = EXPLORER_VIEWS[source];
