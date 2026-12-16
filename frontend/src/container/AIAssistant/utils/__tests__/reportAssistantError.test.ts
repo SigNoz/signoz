@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react';
 import { AxiosError } from 'axios';
 import { ErrorCodeDTO } from '@signozhq/noz-client';
+import { SSEStreamError } from 'api/ai-assistant/chat';
 
 import { reportAssistantError } from '../reportAssistantError';
 
@@ -43,6 +44,9 @@ describe('reportAssistantError', () => {
 		['a quota limit', restError(429, ErrorCodeDTO.daily_message_limit)],
 		['a permission error', restError(403, ErrorCodeDTO.permission_denied)],
 		['a busy thread', restError(409, ErrorCodeDTO.thread_busy)],
+		['an unauthorized stream', new SSEStreamError(401, 'Unauthorized')],
+		['a forbidden stream', new SSEStreamError(403, 'Forbidden')],
+		['a rate-limited stream', new SSEStreamError(429, 'Too Many Requests')],
 	])('does not report %s', (_, err) => {
 		reportAssistantError('sendMessage', err);
 

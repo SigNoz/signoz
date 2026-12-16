@@ -13,7 +13,14 @@ const EXPECTED_ERROR_CODES = new Set<ErrorCodeDTO>([
 	ErrorCodeDTO.thread_has_active_execution,
 ]);
 
+// `SSEStreamError` carries only a status, which the global filter does not read.
+const EXPECTED_STREAM_STATUSES = new Set([401, 403, 429]);
+
 function isExpectedAssistantError(err: unknown): boolean {
+	const status = (err as { status?: number } | undefined)?.status;
+	if (status !== undefined && EXPECTED_STREAM_STATUSES.has(status)) {
+		return true;
+	}
 	const { code, isRateLimit } = resolveAssistantError(err, '');
 	return isRateLimit || (code !== undefined && EXPECTED_ERROR_CODES.has(code));
 }
