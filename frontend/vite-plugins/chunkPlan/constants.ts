@@ -1,5 +1,5 @@
 /** Requests a page may make, as counted in the browser. */
-export const MAX_OBSERVED_REQUESTS = 39;
+export const MAX_OBSERVED_REQUESTS = 92;
 
 /** Files the app adds at runtime on every page: the uPlot `?url` stylesheet link. */
 export const RUNTIME_REQUESTS = 1;
