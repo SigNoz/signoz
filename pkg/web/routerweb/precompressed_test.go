@@ -105,9 +105,12 @@ func TestServePrecompressed(t *testing.T) {
 		"assets/stale.js":        []byte("export const v=22;"),
 		"assets/stale.js.gz":     gzipBest(t, []byte("export const v=1;")),
 	}
+	// One mtime for every file: map order would otherwise write some twins before their file.
+	written := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	for name, content := range files {
 		require.NoError(t, os.MkdirAll(filepath.Join(directory, filepath.Dir(name)), 0o755))
 		require.NoError(t, os.WriteFile(filepath.Join(directory, name), content, 0o644))
+		require.NoError(t, os.Chtimes(filepath.Join(directory, name), written, written))
 	}
 
 	rootIndex := strings.ReplaceAll(string(files["index.html"]), "[[.BaseHref]]", "/")
@@ -550,4 +553,37 @@ func TestAcceptsGzip(t *testing.T) {
 			assert.Equal(t, testCase.want, acceptsGzip(testCase.header))
 		})
 	}
+}
+
+func TestServePrecompressedSkipsOlderTwin(t *testing.T) {
+	t.Parallel()
+
+	stale := []byte(strings.Repeat(`{"title":"Dashbaord"}`, 100))
+	fixed := []byte(strings.Repeat(`{"title":"Dashboard"}`, 100))
+	directory := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(directory, "locales", "en"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "index.html"), newIndex("index"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "locales", "en", "translation.json"), fixed, 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "locales", "en", "translation.json.gz"), gzipBest(t, stale), 0o644))
+
+	twinTime := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	plainTime := twinTime.Add(time.Hour)
+	require.NoError(t, os.Chtimes(filepath.Join(directory, "locales", "en", "translation.json.gz"), twinTime, twinTime))
+	require.NoError(t, os.Chtimes(filepath.Join(directory, "locales", "en", "translation.json"), plainTime, plainTime))
+
+	server := newWebServer(t, directory, "", false)
+
+	req, err := http.NewRequest(http.MethodGet, server.URL+"/locales/en/translation.json", nil)
+	require.NoError(t, err)
+	req.Header.Set("Accept-Encoding", "gzip")
+
+	res, err := (&http.Client{Transport: &http.Transport{DisableCompression: true}}).Do(req)
+	require.NoError(t, err)
+	defer func() { _ = res.Body.Close() }()
+
+	body, err := io.ReadAll(res.Body)
+	require.NoError(t, err)
+
+	assert.Empty(t, res.Header.Get("Content-Encoding"))
+	assert.Equal(t, fixed, body)
 }
