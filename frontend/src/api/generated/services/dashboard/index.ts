@@ -35,6 +35,8 @@ import type {
 	DeletePublicDashboardPathParameters,
 	GetDashboardV2200,
 	GetDashboardV2PathParameters,
+	GetDashboardView200,
+	GetDashboardViewPathParameters,
 	GetPublicDashboard200,
 	GetPublicDashboardDataV2200,
 	GetPublicDashboardDataV2PathParameters,
@@ -718,6 +720,107 @@ export const useDeleteDashboardView = <
 > => {
 	return useMutation(getDeleteDashboardViewMutationOptions(options));
 };
+/**
+ * Returns a single saved view by id. Saved views are shared org-wide. Getting a non-existent view returns 404.
+ * @summary Get dashboard saved view
+ */
+export const getDashboardView = (
+	{ id }: GetDashboardViewPathParameters,
+	signal?: AbortSignal,
+) => {
+	return GeneratedAPIInstance<GetDashboardView200>({
+		url: `/api/v2/dashboard_views/${id}`,
+		method: 'GET',
+		signal,
+	});
+};
+
+export const getGetDashboardViewQueryKey = ({
+	id,
+}: GetDashboardViewPathParameters) => {
+	return [`/api/v2/dashboard_views/${id}`] as const;
+};
+
+export const getGetDashboardViewQueryOptions = <
+	TData = Awaited<ReturnType<typeof getDashboardView>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	{ id }: GetDashboardViewPathParameters,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getDashboardView>>,
+			TError,
+			TData
+		>;
+	},
+) => {
+	const { query: queryOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetDashboardViewQueryKey({ id });
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getDashboardView>>> = ({
+		signal,
+	}) => getDashboardView({ id }, signal);
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions,
+	} as UseQueryOptions<
+		Awaited<ReturnType<typeof getDashboardView>>,
+		TError,
+		TData
+	> & { queryKey: QueryKey };
+};
+
+export type GetDashboardViewQueryResult = NonNullable<
+	Awaited<ReturnType<typeof getDashboardView>>
+>;
+export type GetDashboardViewQueryError = ErrorType<RenderErrorResponseDTO>;
+
+/**
+ * @summary Get dashboard saved view
+ */
+
+export function useGetDashboardView<
+	TData = Awaited<ReturnType<typeof getDashboardView>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	{ id }: GetDashboardViewPathParameters,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getDashboardView>>,
+			TError,
+			TData
+		>;
+	},
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	const queryOptions = getGetDashboardViewQueryOptions({ id }, options);
+
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
+	};
+
+	return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Get dashboard saved view
+ */
+export const invalidateGetDashboardView = async (
+	queryClient: QueryClient,
+	{ id }: GetDashboardViewPathParameters,
+	options?: InvalidateOptions,
+): Promise<QueryClient> => {
+	await queryClient.invalidateQueries(
+		{ queryKey: getGetDashboardViewQueryKey({ id }) },
+		options,
+	);
+
+	return queryClient;
+};
+
 /**
  * Replaces a saved view's name and data. Saved views are shared org-wide.
  * @summary Update dashboard saved view

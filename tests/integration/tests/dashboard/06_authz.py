@@ -316,6 +316,14 @@ def test_viewer_allowed_on_saved_views(
     assert response.status_code == HTTPStatus.CREATED, response.text
     view_id = response.json()["data"]["id"]
 
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"/api/v2/dashboard_views/{view_id}"),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert response.json()["data"]["id"] == view_id
+
     response = requests.delete(
         signoz.self.host_configs["8080"].get(f"/api/v2/dashboard_views/{view_id}"),
         headers={"Authorization": f"Bearer {token}"},

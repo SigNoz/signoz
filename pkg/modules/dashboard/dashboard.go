@@ -75,6 +75,8 @@ type Module interface {
 
 	ListViews(ctx context.Context, orgID valuer.UUID) (*dashboardtypes.ListableDashboardView, error)
 
+	GetView(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*dashboardtypes.DashboardView, error)
+
 	UpdateView(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updateable dashboardtypes.UpdatableDashboardView) (*dashboardtypes.DashboardView, error)
 
 	DeleteView(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error
@@ -135,6 +137,8 @@ type Handler interface {
 	CreateView(http.ResponseWriter, *http.Request)
 
 	ListViews(http.ResponseWriter, *http.Request)
+
+	GetView(http.ResponseWriter, *http.Request)
 
 	UpdateView(http.ResponseWriter, *http.Request)
 

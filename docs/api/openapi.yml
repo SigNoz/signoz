@@ -21383,6 +21383,71 @@ paths:
       tags:
       - dashboard
       x-signoz-stability: alpha
+    get:
+      deprecated: false
+      description: Returns a single saved view by id. Saved views are shared org-wide.
+        Getting a non-existent view returns 404.
+      operationId: GetDashboardView
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DashboardtypesDashboardView'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - dashboard:list
+      - tokenizer:
+        - dashboard:list
+      summary: Get dashboard saved view
+      tags:
+      - dashboard
+      x-signoz-stability: alpha
     put:
       deprecated: false
       description: Replaces a saved view's name and data. Saved views are shared org-wide.
