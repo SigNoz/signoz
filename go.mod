@@ -1,6 +1,6 @@
 module github.com/SigNoz/signoz
 
-go 1.27.5
+go 1.27.0
 
 require (
 	dario.cat/mergo v1.0.2
