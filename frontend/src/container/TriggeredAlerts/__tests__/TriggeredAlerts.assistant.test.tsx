@@ -1,4 +1,4 @@
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import { firstDataView } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { waitFor } from 'tests/test-utils';
 
 import { TRIGGERED_ALERTS_PARAMS } from '../hooks';
@@ -12,7 +12,7 @@ describe('TriggeredAlerts — assistant context', () => {
 			initialRoute: `/alerts?tab=TriggeredAlerts&${TRIGGERED_ALERTS_PARAMS.FILTERS}=${filters}&${TRIGGERED_ALERTS_PARAMS.GROUP_BY}=${groupBy}`,
 		});
 		await waitFor(() =>
-			expect(snapshot().state?.dataViews?.[0]).toMatchObject({
+			expect(firstDataView()).toMatchObject({
 				key: 'triggered_alert_list',
 				filter: { expression: "severity = 'critical'" },
 				groupBy: [{ name: 'severity' }],

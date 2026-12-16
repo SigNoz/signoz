@@ -1,4 +1,8 @@
-import { type SavedViewRefDTO, SortDirectionDTO } from '@signozhq/noz-client';
+import {
+	type DataViewDTO,
+	type SavedViewRefDTO,
+	SortDirectionDTO,
+} from '@signozhq/noz-client';
 import type { UseListViewsResult } from 'hooks/listViews/types';
 
 type ListViews = Pick<
@@ -19,4 +23,8 @@ export function toListSavedView({
 
 export function toSortDirection(order: string): SortDirectionDTO {
 	return order === 'asc' ? SortDirectionDTO.asc : SortDirectionDTO.desc;
+}
+
+export function toListSort(name: string, order: string): DataViewDTO['sort'] {
+	return [{ field: { name }, direction: toSortDirection(order) }];
 }

@@ -1,19 +1,14 @@
-import type { DataViewDTO } from '@signozhq/noz-client';
 import {
 	RuletypesListOrderDTO,
 	RuletypesListSortDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import { firstDataView } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { renderHook } from 'tests/test-utils';
 
 import type { RuleListFilter } from '../types';
 import { useAlertRulesListAssistantContext } from '../useAlertRulesListAssistantContext';
 
 const CPU = "name CONTAINS 'cpu'";
-
-function ruleListView(): DataViewDTO | undefined {
-	return snapshot().state?.dataViews?.[0];
-}
 
 describe('useAlertRulesListAssistantContext', () => {
 	it('sends the applied filter, status chips, sort, page and the saved view', () => {
@@ -28,17 +23,17 @@ describe('useAlertRulesListAssistantContext', () => {
 				filter,
 				page: 2,
 				limit: 25,
-				clientView: false,
 				views: {
 					activeViewId: 'v1',
 					activeView: { id: 'v1', name: 'Infra rules', filter },
 					isCustomActive: true,
 					isModified: true,
+					clientView: false,
 				},
 			}),
 		);
 
-		expect(ruleListView()).toStrictEqual({
+		expect(firstDataView()).toStrictEqual({
 			key: 'alert_rule_list',
 			shape: 'table',
 			filter: { expression: CPU },
@@ -61,17 +56,17 @@ describe('useAlertRulesListAssistantContext', () => {
 				filter,
 				page: 1,
 				limit: 10,
-				clientView: false,
 				views: {
 					activeViewId: 'all',
 					activeView: { id: 'all', name: 'All rules', filter },
 					isCustomActive: false,
 					isModified: false,
+					clientView: false,
 				},
 			}),
 		);
 
-		expect(ruleListView()).toStrictEqual({
+		expect(firstDataView()).toStrictEqual({
 			key: 'alert_rule_list',
 			shape: 'table',
 			sort: [{ field: { name: 'state' }, direction: 'desc' }],
@@ -91,17 +86,17 @@ describe('useAlertRulesListAssistantContext', () => {
 				filter,
 				page: 1,
 				limit: 10,
-				clientView: true,
 				views: {
 					activeViewId: 'recent',
 					activeView: undefined,
 					isCustomActive: false,
 					isModified: false,
+					clientView: true,
 				},
 			}),
 		);
 
-		expect(ruleListView()).toStrictEqual({
+		expect(firstDataView()).toStrictEqual({
 			key: 'alert_rule_list',
 			shape: 'table',
 			pagination: { page: 1, pageSize: 10 },

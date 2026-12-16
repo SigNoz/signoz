@@ -1,4 +1,4 @@
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import { firstDataView } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import {
 	alertRulesFixture,
 	listRulesV3Response,
@@ -29,7 +29,7 @@ describe('ListAlertRules — assistant context', () => {
 		});
 		await screen.findByTestId('alert-rules-list-search');
 
-		expect(snapshot().state?.dataViews?.[0]).toMatchObject({
+		expect(firstDataView()).toMatchObject({
 			key: 'alert_rule_list',
 			filter: { expression: CPU },
 			pagination: { page: 2 },
@@ -40,7 +40,7 @@ describe('ListAlertRules — assistant context', () => {
 		renderListAlertRules({ initialRoute: '/alerts?view=recent' });
 		await screen.findByTestId('alert-rules-list-search');
 
-		const view = snapshot().state?.dataViews?.[0];
+		const view = firstDataView();
 		expect(view?.settings).toStrictEqual([{ name: 'view', value: 'recent' }]);
 		expect(view?.sort).toBeUndefined();
 	});

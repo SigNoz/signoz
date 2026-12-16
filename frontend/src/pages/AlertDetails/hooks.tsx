@@ -22,6 +22,7 @@ import {
 	type GetRuleHistoryOverallStatus200,
 	type GetRuleHistoryStats200,
 	type GetRuleHistoryTimeline200,
+	type GetRuleHistoryTimelineParams,
 	type GetRuleHistoryTopContributors200,
 	type RenderErrorResponseDTO,
 	type RuletypesPostableRuleDTO,
@@ -202,8 +203,7 @@ type GetAlertRuleDetailsTimelineTableProps = GetAlertRuleDetailsApiProps & {
 	error: AxiosError<RenderErrorResponseDTO> | null;
 	refetch: () => void;
 	cancel: () => void;
-	order: Querybuildertypesv5OrderDirectionDTO;
-	stateFilter: RuletypesAlertStateDTO | undefined;
+	queryParams: GetRuleHistoryTimelineParams;
 };
 
 export const useGetAlertRuleDetailsTimelineTable = ({
@@ -296,8 +296,7 @@ export const useGetAlertRuleDetailsTimelineTable = ({
 		ruleId,
 		refetch,
 		cancel,
-		order: updatedOrder,
-		stateFilter,
+		queryParams,
 	};
 };
 

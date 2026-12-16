@@ -4,7 +4,11 @@ import type { UseListViewsResult } from 'hooks/listViews/types';
 import { useListViews } from 'hooks/listViews/useListViews';
 
 import { ALERT_RULES_PARAMS } from './hooks';
-import { DEFAULT_RULE_VIEW, RULE_BUILTIN_VIEWS } from './list.config';
+import {
+	DEFAULT_RULE_VIEW,
+	findRuleBuiltinView,
+	RULE_BUILTIN_VIEWS,
+} from './list.config';
 import type { RuleListFilter, RuleViewCtx } from './types';
 import { useRuleViewCtx } from './useRuleViewCtx';
 import { useRuleViews } from './useRuleViews';
@@ -18,6 +22,8 @@ interface UseAlertRuleViewsArgs {
 
 export interface UseAlertRuleViewsResult extends UseListViewsResult<RuleListFilter> {
 	customViewsLoading: boolean;
+	/** The active view narrows the rows in the browser. */
+	clientView: boolean;
 }
 
 // A link carrying only `view=<custom id>` gets that view's filter applied once
@@ -63,5 +69,9 @@ export function useAlertRuleViews({
 		}
 	}, [api.isLoading, activeView, applyFilter, filter]);
 
-	return { ...views, customViewsLoading: api.isLoading };
+	return {
+		...views,
+		customViewsLoading: api.isLoading,
+		clientView: !!findRuleBuiltinView(views.activeViewId)?.clientFilter,
+	};
 }

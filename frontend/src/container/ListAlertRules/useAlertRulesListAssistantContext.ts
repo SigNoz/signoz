@@ -1,23 +1,21 @@
 import { DataShapeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import {
 	toListSavedView,
-	toSortDirection,
+	toListSort,
 } from 'container/AIAssistant/pageContext/utils/listViews';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
-import type { UseListViewsResult } from 'hooks/listViews/types';
 
 import type { RuleListFilter } from './types';
+import type { UseAlertRuleViewsResult } from './useAlertRuleViews';
 
 interface UseAlertRulesListAssistantContextArgs {
 	/** The applied filter, not the draft in the search box. */
 	filter: RuleListFilter;
 	page: number;
 	limit: number;
-	/** The view narrows the rows in the browser and keeps visit order, whatever the sort. */
-	clientView: boolean;
 	views: Pick<
-		UseListViewsResult<RuleListFilter>,
-		'activeViewId' | 'activeView' | 'isCustomActive' | 'isModified'
+		UseAlertRuleViewsResult,
+		'activeViewId' | 'activeView' | 'isCustomActive' | 'isModified' | 'clientView'
 	>;
 }
 
@@ -26,14 +24,13 @@ export function useAlertRulesListAssistantContext({
 	filter,
 	page,
 	limit,
-	clientView,
 	views,
 }: UseAlertRulesListAssistantContextArgs): void {
 	useAssistantContext({
 		state: () => {
 			const settings = [
 				...(filter.states.length ? [{ name: 'states', value: filter.states }] : []),
-				...(clientView ? [{ name: 'view', value: views.activeViewId }] : []),
+				...(views.clientView ? [{ name: 'view', value: views.activeViewId }] : []),
 			];
 			return {
 				dataViews: [
@@ -41,14 +38,10 @@ export function useAlertRulesListAssistantContext({
 						key: KnownDataViewKeyDTO.alert_rule_list,
 						shape: DataShapeDTO.table,
 						filter: filter.query ? { expression: filter.query } : undefined,
-						sort: clientView
+						// Recently viewed keeps visit order, whatever the sort.
+						sort: views.clientView
 							? undefined
-							: [
-									{
-										field: { name: filter.sort },
-										direction: toSortDirection(filter.order),
-									},
-								],
+							: toListSort(filter.sort, filter.order),
 						pagination: { page, pageSize: limit },
 						settings: settings.length ? settings : undefined,
 						savedView: toListSavedView(views),

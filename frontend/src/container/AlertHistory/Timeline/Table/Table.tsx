@@ -46,14 +46,9 @@ function TimelineTableContent(): JSX.Element {
 		ruleId,
 		refetch,
 		cancel,
-		order,
-		stateFilter,
+		queryParams,
 	} = useGetAlertRuleDetailsTimelineTable({ filterExpression: expression });
-	useAlertHistoryAssistantContext({
-		filterExpression: expression,
-		stateFilter,
-		order,
-	});
+	useAlertHistoryAssistantContext(queryParams);
 
 	const apiError = useMemo(() => convertToApiError(error), [error]);
 

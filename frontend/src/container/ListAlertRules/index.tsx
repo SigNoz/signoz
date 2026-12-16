@@ -100,7 +100,7 @@ function ListAlertRules(): JSX.Element {
 
 	const viewCtx = useRuleViewCtx();
 	const clientFilter = findRuleBuiltinView(ruleViews.activeViewId)?.clientFilter;
-	const clientView = !!clientFilter;
+	const { clientView } = ruleViews;
 
 	const listParams = useMemo(
 		() => ({
@@ -166,7 +166,6 @@ function ListAlertRules(): JSX.Element {
 		filter,
 		page,
 		limit,
-		clientView,
 		views: ruleViews,
 	});
 

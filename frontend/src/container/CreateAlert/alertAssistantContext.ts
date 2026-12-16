@@ -5,6 +5,7 @@ import {
 } from '@signozhq/noz-client';
 import { mapPanelTypeToRequestType } from 'api/v5/queryRange/prepareQueryRangePayloadV5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { toSharedSignal } from 'container/AIAssistant/pageContext/utils/signals';
 import { foldAISlot } from 'lib/query/builderSlot';
 import { isEqual } from 'lodash-es';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -29,10 +30,9 @@ function toSignal(authoredQuery: Query): DataSource | undefined {
 	if (query.queryType !== EQueryType.QUERY_BUILDER) {
 		return undefined;
 	}
-	const signals = new Set(
+	return toSharedSignal(
 		query.builder.queryData.map(({ dataSource }) => dataSource),
 	);
-	return signals.size === 1 ? [...signals][0] : undefined;
 }
 
 /** The alert's chart, with its query as the rule saves it. */

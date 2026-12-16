@@ -1,12 +1,7 @@
-import type { DataViewDTO } from '@signozhq/noz-client';
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import { firstDataView } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { renderHook } from 'tests/test-utils';
 
 import { useTriggeredAlertsAssistantContext } from '../useTriggeredAlertsAssistantContext';
-
-function triggeredView(): DataViewDTO | undefined {
-	return snapshot().state?.dataViews?.[0];
-}
 
 describe('useTriggeredAlertsAssistantContext', () => {
 	it('sends the applied search, label filter, grouping, sort and page', () => {
@@ -21,7 +16,7 @@ describe('useTriggeredAlertsAssistantContext', () => {
 			}),
 		);
 
-		expect(triggeredView()).toStrictEqual({
+		expect(firstDataView()).toStrictEqual({
 			key: 'triggered_alert_list',
 			shape: 'table',
 			search: 'cpu',
@@ -46,7 +41,7 @@ describe('useTriggeredAlertsAssistantContext', () => {
 			}),
 		);
 
-		expect(triggeredView()).toStrictEqual({
+		expect(firstDataView()).toStrictEqual({
 			key: 'triggered_alert_list',
 			shape: 'table',
 			sort: [{ field: { name: 'duration' }, direction: 'asc' }],
@@ -66,7 +61,7 @@ describe('useTriggeredAlertsAssistantContext', () => {
 			}),
 		);
 
-		expect(triggeredView()).toStrictEqual({
+		expect(firstDataView()).toStrictEqual({
 			key: 'triggered_alert_list',
 			shape: 'table',
 			sort: [{ field: { name: 'duration' }, direction: 'asc' }],

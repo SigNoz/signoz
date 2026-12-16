@@ -1,7 +1,7 @@
 import { DataShapeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import { groupLabelFilters } from 'components/Alerts/utils';
 import { valuesClause } from 'components/ListFilter/dsl/filterQuery';
-import { toSortDirection } from 'container/AIAssistant/pageContext/utils/listViews';
+import { toListSort } from 'container/AIAssistant/pageContext/utils/listViews';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type { SortState } from 'components/TanStackTableView/types';
 
@@ -10,7 +10,6 @@ import { DEFAULT_ALERT_SORT } from './utils';
 interface UseTriggeredAlertsAssistantContextArgs {
 	/** The search that ran, after the debounce. */
 	search: string;
-	/** `key:value` pairs, matched case-insensitively: one key matches any of its values, different keys must all match. */
 	labelFilters: string[];
 	groupBy: string[];
 	orderBy: SortState | null;
@@ -48,12 +47,7 @@ export function useTriggeredAlertsAssistantContext({
 						search: search || undefined,
 						filter: filter ? { expression: filter } : undefined,
 						groupBy: groupBy.length ? groupBy.map((name) => ({ name })) : undefined,
-						sort: [
-							{
-								field: { name: sort.columnName },
-								direction: toSortDirection(sort.order),
-							},
-						],
+						sort: toListSort(sort.columnName, sort.order),
 						pagination: { page, pageSize: limit },
 						settings: matchesNone
 							? [{ name: 'invalid_label_filters', value: labelFilters }]
