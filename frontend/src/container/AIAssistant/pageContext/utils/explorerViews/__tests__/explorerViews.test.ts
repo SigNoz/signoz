@@ -13,7 +13,7 @@ import {
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
-import { toExplorerDataView } from '../explorerViews';
+import { toExplorerDataView } from '../toExplorerDataView';
 import {
 	EXPRESSION,
 	sortedBy,
