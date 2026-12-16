@@ -7,7 +7,6 @@ import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorEmptyState from 'components/Alerts/ErrorEmptyState';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState';
-import TanStackTable, { ColumnSelector } from 'components/TanStackTableView';
 import ROUTES from 'constants/routes';
 import { useUrlSearchState } from 'hooks/useUrlSearchState';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -18,6 +17,7 @@ import { navigate } from 'lib/router/navigation';
 import { useTimezone } from 'providers/Timezone';
 
 import TemplatesEmptyState from './components/TemplatesEmptyState/TemplatesEmptyState';
+import TemplatesTable from './components/TemplatesTable/TemplatesTable';
 import {
 	TEMPLATE_CREATE_CHECKS,
 	TEMPLATE_LIST_CHECKS,
@@ -34,8 +34,6 @@ const openRow = (template: NotificationTemplate): void =>
 	openTemplate(template.id);
 const openRowInNewTab = (template: NotificationTemplate): void =>
 	openTemplate(template.id, { newTab: true });
-
-const COLUMN_STORAGE_KEY = 'notification-templates-columns';
 
 function NotificationTemplates(): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
@@ -79,19 +77,14 @@ function NotificationTemplates(): JSX.Element {
 			);
 		}
 		return (
-			<TanStackTable<NotificationTemplate>
-				data={visibleTemplates}
+			<TemplatesTable
+				templates={visibleTemplates}
 				columns={columns}
 				isLoading={isLoading}
-				getRowKey={(row): string => row.id}
-				getItemKey={(row): string => row.id}
-				getRowTestId={(row): string => `template-row-${row.id}`}
 				onRowClick={openRow}
 				onRowClickNewTab={openRowInNewTab}
-				columnStorageKey={COLUMN_STORAGE_KEY}
-				enableAlternatingRowColors
-				disableVirtualScroll
-				plainTextCellLineClamp={1}
+				columnStorageKey="notification-templates-columns"
+				rowTestIdPrefix="template-row"
 				testId="templates-table"
 			/>
 		);
@@ -123,13 +116,6 @@ function NotificationTemplates(): JSX.Element {
 						)}
 					</div>
 					<div className={styles.grow} />
-					{templates.length > 0 && (
-						<ColumnSelector
-							columns={columns}
-							storageKey={COLUMN_STORAGE_KEY}
-							testId="templates-columns"
-						/>
-					)}
 					<AuthZButton
 						checks={TEMPLATE_CREATE_CHECKS}
 						variant="solid"
