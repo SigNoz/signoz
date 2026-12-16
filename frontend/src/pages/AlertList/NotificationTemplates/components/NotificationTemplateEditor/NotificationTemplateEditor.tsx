@@ -1,29 +1,47 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
 import { PanelRightClose, PanelRightOpen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import type { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import type {
+	PreviewIssue,
+	TemplateFunction,
+	TemplateVariable,
+} from 'api/notificationTemplates/types';
 import MarkdownEditor from 'components/MarkdownEditor/MarkdownEditor';
 import { insertBlock } from 'components/MarkdownEditor/markdownCommands';
-import type { MarkdownEditorHandle } from 'components/MarkdownEditor/types';
+import type {
+	EditorVariable,
+	MarkdownEditorHandle,
+} from 'components/MarkdownEditor/types';
 
-import { bodyVariablesFor, NOTIFICATION_TEMPLATE_COMMANDS } from './constants';
+import { NOTIFICATION_TEMPLATE_COMMANDS, toMenuVariables } from './constants';
 import { goTemplateHighlight } from './goTemplateHighlight';
 import HelperBlocksMenu from './HelperBlocksMenu';
 import TemplateHelpSidebar from './TemplateHelpSidebar';
-import { templateLanguage } from './templateLanguage';
+import { TEMPLATE_LANGUAGE, templateLanguageData } from './templateLanguage';
 import type { TemplateSnippet } from './types';
 
 import styles from './NotificationTemplateEditor.module.scss';
 
 const TEMPLATE_HIGHLIGHT = goTemplateHighlight();
+const NO_ISSUES: PreviewIssue[] = [];
 
 interface NotificationTemplateEditorProps {
 	value: string;
 	onChange: (value: string) => void;
-	/** Picks the signal's link variable for autocomplete. */
-	alertType: RuletypesAlertTypeDTO;
+	/** The body variables from the variables API, for autocomplete and the menu. */
+	variables: TemplateVariable[];
+	functions: TemplateFunction[];
+	/** Underlined where they name a variable; from the preview API. */
+	errors?: PreviewIssue[];
+	warnings?: PreviewIssue[];
+	/** Shown in the Insert variable menu instead of `variables`. */
+	menuVariables?: EditorVariable[];
+	/** For callers that replace the text so ⌘Z can restore it. */
+	editorRef?: RefObject<MarkdownEditorHandle>;
 	readOnly?: boolean;
+	/** Inside a card of the caller's: no border of its own, a divider on top. */
+	embedded?: boolean;
 	placeholder?: string;
 	testId?: string;
 }
@@ -32,36 +50,56 @@ interface NotificationTemplateEditorProps {
 function NotificationTemplateEditor({
 	value,
 	onChange,
-	alertType,
+	variables,
+	functions,
+	errors = NO_ISSUES,
+	warnings = NO_ISSUES,
+	menuVariables,
+	editorRef: outerRef,
 	readOnly = false,
+	embedded = false,
 	placeholder = 'Enter notification message…',
 	testId = 'notification-template-editor',
 }: NotificationTemplateEditorProps): JSX.Element {
-	const editorRef = useRef<MarkdownEditorHandle>(null);
+	const ownRef = useRef<MarkdownEditorHandle>(null);
+	const editorRef = outerRef ?? ownRef;
 	const [isHelpOpen, setIsHelpOpen] = useState(!readOnly);
-	const variables = useMemo(() => bodyVariablesFor(alertType), [alertType]);
+	const menu = useMemo(
+		() => menuVariables ?? toMenuVariables(variables),
+		[menuVariables, variables],
+	);
 	const extensions = useMemo(
-		() => [TEMPLATE_HIGHLIGHT, templateLanguage(variables)],
-		[variables],
+		() => [
+			TEMPLATE_HIGHLIGHT,
+			TEMPLATE_LANGUAGE,
+			templateLanguageData({ variables, functions, errors, warnings }),
+		],
+		[variables, functions, errors, warnings],
 	);
 
-	const onInsertSnippet = useCallback((snippet: TemplateSnippet): void => {
-		editorRef.current?.run((snapshot) =>
-			insertBlock(snapshot, snippet.text, snippet.select),
-		);
-	}, []);
+	const onInsertSnippet = useCallback(
+		(snippet: TemplateSnippet): void => {
+			editorRef.current?.run((snapshot) =>
+				insertBlock(snapshot, snippet.text, snippet.select),
+			);
+		},
+		[editorRef],
+	);
 
 	const helpLabel = isHelpOpen ? 'Hide template help' : 'Show template help';
 
 	return (
-		<div className={styles.card} data-testid={testId}>
+		<div
+			className={embedded ? styles.embedded : styles.card}
+			data-testid={testId}
+		>
 			<div className={styles.panel}>
 				<div className={styles.editor}>
 					<MarkdownEditor
 						editorRef={editorRef}
 						value={value}
 						onChange={onChange}
-						variables={variables}
+						variables={menu}
 						commands={NOTIFICATION_TEMPLATE_COMMANDS}
 						extensions={extensions}
 						readOnly={readOnly}

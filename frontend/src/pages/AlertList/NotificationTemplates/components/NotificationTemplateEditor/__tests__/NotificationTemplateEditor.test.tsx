@@ -1,4 +1,6 @@
 import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import { templateFunctionsFixture } from 'api/notificationTemplates/mocks/functions';
+import { templateVariablesFixture } from 'api/notificationTemplates/mocks/variables';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -10,6 +12,10 @@ import {
 import { HELPER_BLOCKS } from '../constants';
 import NotificationTemplateEditor from '../NotificationTemplateEditor';
 
+const VARIABLES = templateVariablesFixture(
+	[],
+	RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
+).bodyVariables;
 const IF_BLOCK = HELPER_BLOCKS.find((block) => block.id === 'if');
 
 describe('NotificationTemplateEditor', () => {
@@ -20,7 +26,8 @@ describe('NotificationTemplateEditor', () => {
 			<NotificationTemplateEditor
 				value=""
 				onChange={onChange}
-				alertType={RuletypesAlertTypeDTO.METRIC_BASED_ALERT}
+				variables={VARIABLES}
+				functions={templateFunctionsFixture}
 			/>,
 		);
 
@@ -40,7 +47,8 @@ describe('NotificationTemplateEditor', () => {
 			<NotificationTemplateEditor
 				value=""
 				onChange={jest.fn()}
-				alertType={RuletypesAlertTypeDTO.METRIC_BASED_ALERT}
+				variables={VARIABLES}
+				functions={templateFunctionsFixture}
 			/>,
 		);
 
