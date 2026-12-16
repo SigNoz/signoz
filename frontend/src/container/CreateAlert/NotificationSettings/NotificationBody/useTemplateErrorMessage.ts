@@ -8,7 +8,7 @@ import useTemplateRule from './useTemplateRule';
  * editor's preview query, so it adds no request of its own.
  */
 function useTemplateErrorMessage(enabled: boolean): string | undefined {
-	const { notificationSettings, isEditMode } = useCreateAlertState();
+	const { notificationSettings } = useCreateAlertState();
 	const { ruleWithBody, debouncedBody } = useTemplateRule(
 		notificationSettings.notificationBody,
 	);
@@ -21,9 +21,7 @@ function useTemplateErrorMessage(enabled: boolean): string | undefined {
 	if (!enabled) {
 		return undefined;
 	}
-	// A saved rule may keep an empty body and its channels' own format; a new
-	// rule needs one.
-	if (!isEditMode && notificationSettings.notificationBody.trim() === '') {
+	if (notificationSettings.notificationBody.trim() === '') {
 		return 'Write a notification message first.';
 	}
 	// The preview keeps its last answer while disabled; an empty body has none.

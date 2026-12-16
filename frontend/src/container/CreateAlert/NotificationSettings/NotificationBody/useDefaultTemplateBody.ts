@@ -4,40 +4,39 @@ import { useNotificationTemplates } from 'pages/AlertList/NotificationTemplates/
 
 interface DefaultTemplateBodyArgs {
 	alertType: RuletypesAlertTypeDTO;
-	/** Saved rules keep their own body; only new rules are pre-filled. */
-	enabled: boolean;
 	value: string;
 	onChange: (value: string) => void;
 }
 
 /**
- * Pre-fills a new rule with its signal's default body. When the signal
- * changes, the body follows only while it is still an untouched default.
+ * Fills a rule that opens with no body, new or saved, with its signal's
+ * default. When the signal changes, the body follows only while it is still
+ * an untouched default.
  */
 function useDefaultTemplateBody({
 	alertType,
-	enabled,
 	value,
 	onChange,
 }: DefaultTemplateBodyArgs): void {
 	const appliedDefault = useRef<string>();
-	const { data } = useNotificationTemplates({ alertType }, { enabled });
+	const openedEmpty = useRef(value === '');
+	const { data } = useNotificationTemplates({ alertType });
 	const defaultBody = data?.data.find(({ isDefault }) => isDefault)?.body;
 
 	useEffect(() => {
-		if (!enabled || defaultBody === undefined) {
+		if (defaultBody === undefined) {
 			return;
 		}
-		// Clearing the body after a default landed is an edit, not a reset.
+		// Clearing a body, saved or defaulted, is an edit, not a reset.
 		const untouched =
 			appliedDefault.current === undefined
-				? value === ''
+				? openedEmpty.current && value === ''
 				: value === appliedDefault.current;
 		if (untouched && value !== defaultBody) {
 			appliedDefault.current = defaultBody;
 			onChange(defaultBody);
 		}
-	}, [enabled, defaultBody, value, onChange]);
+	}, [defaultBody, value, onChange]);
 }
 
 export default useDefaultTemplateBody;

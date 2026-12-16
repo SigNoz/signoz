@@ -16,7 +16,6 @@ import {
 	AdvancedOptionsState,
 	AlertThresholdOperator,
 	EvaluationWindowState,
-	LegacyAnnotations,
 	NotificationSettingsState,
 } from '../context/types';
 import { BuildCreateAlertRulePayloadArgs } from './types';
@@ -65,11 +64,6 @@ export function validateCreateAlertState(
 	return null;
 }
 
-export const hasLegacyAnnotations = ({
-	summary,
-	description,
-}: LegacyAnnotations): boolean => summary !== '' || description !== '';
-
 // Get notification settings props for create alert api payload
 export function getNotificationSettingsProps(
 	notificationSettings: NotificationSettingsState,
@@ -99,8 +93,8 @@ export function getNotificationSettingsProps(
 }
 
 /**
- * Without templates the message is both annotations. With them a new rule has
- * none, and a loaded rule keeps the ones it came with for its channels.
+ * Without templates the message is both annotations. With them the body is
+ * the message, and existing rules' annotations are migrated into bodies.
  */
 export function getAnnotationsProps(
 	notificationSettings: NotificationSettingsState,
@@ -112,9 +106,7 @@ export function getAnnotationsProps(
 			summary: notificationSettings.description,
 		};
 	}
-	return hasLegacyAnnotations(notificationSettings.legacyAnnotations)
-		? notificationSettings.legacyAnnotations
-		: undefined;
+	return undefined;
 }
 
 // Get alert on absent props for create alert api payload

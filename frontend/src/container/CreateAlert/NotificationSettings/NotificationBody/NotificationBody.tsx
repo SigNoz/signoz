@@ -2,8 +2,6 @@ import { useCallback } from 'react';
 import { Switch } from '@signozhq/ui/switch';
 
 import { useCreateAlertState } from '../../context';
-import { hasLegacyAnnotations } from '../../Footer/utils';
-import LegacyAnnotations from './LegacyAnnotations';
 import NotificationBodyEditor from './NotificationBodyEditor';
 import TemplatesIntroDialog from './TemplatesIntroDialog';
 
@@ -11,7 +9,7 @@ import styles from './NotificationBody.module.scss';
 
 /** The notification message as a template body, with notification templates on. */
 function NotificationBody(): JSX.Element {
-	const { notificationSettings, setNotificationSettings, isEditMode } =
+	const { notificationSettings, setNotificationSettings } =
 		useCreateAlertState();
 
 	const onChangeBody = useCallback(
@@ -27,13 +25,6 @@ function NotificationBody(): JSX.Element {
 				value={notificationSettings.notificationBody}
 				onChange={onChangeBody}
 			/>
-			{isEditMode &&
-				hasLegacyAnnotations(notificationSettings.legacyAnnotations) && (
-					<LegacyAnnotations
-						annotations={notificationSettings.legacyAnnotations}
-						usesChannelFormat={notificationSettings.notificationBody.trim() === ''}
-					/>
-				)}
 			<Switch
 				color="primary"
 				textPlacement="right"

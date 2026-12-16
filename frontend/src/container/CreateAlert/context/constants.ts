@@ -199,7 +199,6 @@ export const INITIAL_NOTIFICATION_SETTINGS_STATE: NotificationSettingsState = {
 	description: NOTIFICATION_MESSAGE_PLACEHOLDER,
 	// Empty so the editor can fill in the signal's default body.
 	notificationBody: '',
-	legacyAnnotations: { summary: '', description: '' },
 	includeSamples: false,
 	routingPolicies: false,
 };

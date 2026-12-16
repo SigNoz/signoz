@@ -675,7 +675,6 @@ describe('CreateAlert Context Utils', () => {
 				},
 				description: 'Modified description',
 				notificationBody: '',
-				legacyAnnotations: { summary: '', description: '' },
 				includeSamples: false,
 				routingPolicies: true,
 			};
@@ -696,7 +695,6 @@ describe('CreateAlert Context Utils', () => {
 				},
 				description: 'New description',
 				notificationBody: '',
-				legacyAnnotations: { summary: '', description: '' },
 				includeSamples: false,
 				routingPolicies: true,
 			};
