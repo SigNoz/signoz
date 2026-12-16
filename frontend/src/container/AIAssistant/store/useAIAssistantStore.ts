@@ -528,8 +528,15 @@ function finalizeStreamingMessage(
 		const conv = s.conversations[conversationId];
 		if (conv && streamingContent.trim()) {
 			const blocks = streamEventsToBlocks(streamingEvents);
+			const messageId = streamingMessageId ?? uuidv4();
+			if (
+				s.activeConversationId === conversationId &&
+				(s.isDrawerOpen || s.isModalOpen)
+			) {
+				s.liveReplyIds.push(messageId);
+			}
 			conv.messages.push({
-				id: streamingMessageId ?? uuidv4(),
+				id: messageId,
 				role: 'assistant',
 				content: streamingContent,
 				blocks: blocks.length > 0 ? blocks : undefined,
@@ -655,6 +662,9 @@ export interface AIAssistantStore {
 
 	/** Thread ids whose finished reply no open view has shown yet, oldest first; persisted. */
 	unreadReplyIds: string[];
+
+	/** Message ids of replies that finished while their chat was open over the page; not persisted. */
+	liveReplyIds: string[];
 
 	/**
 	 * Persists answered state for interactive blocks (ai-question, ai-confirm)
@@ -820,6 +830,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			conversations: {},
 			streams: {},
 			unreadReplyIds: [],
+			liveReplyIds: [],
 			isLoadingThreads: false,
 			loadingThreadIds: [],
 			hasLoadedThreads: false,

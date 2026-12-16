@@ -386,6 +386,9 @@ export default function ActionsSection({
 }: ActionsSectionProps): JSX.Element | null {
 	const { pathname, search } = useAppLocation();
 	const sendMessage = useAIAssistantStore((s) => s.sendMessage);
+	const isLiveReply = useAIAssistantStore((s) =>
+		s.liveReplyIds.includes(messageId),
+	);
 	const { threadId, page, mode } = useAIAssistantAnalyticsContext();
 	const { redirectWithQueryBuilderData, handleSetQueryData } = useQueryBuilder();
 	const dispatch = useDispatch();
@@ -405,8 +408,12 @@ export default function ActionsSection({
 	// user is currently on (logs/traces/metrics explorer). Same code path as
 	// the manual click below — just fired automatically once. The chip stays
 	// clickable as a fallback for the off-page case. Dedupes via a module-
-	// level set so re-renders / re-mounts don't re-fire.
+	// level set so re-renders / re-mounts don't re-fire. Old chats don't
+	// auto-apply: opening one must not replace the user's filters.
 	useEffect(() => {
+		if (!isLiveReply) {
+			return;
+		}
 		actions.forEach((action, i) => {
 			if (action.kind !== MessageActionKindDTO.apply_filter) {
 				return;
@@ -431,6 +438,7 @@ export default function ActionsSection({
 		});
 	}, [
 		actions,
+		isLiveReply,
 		pathname,
 		redirectWithQueryBuilderData,
 		handleSetQueryData,
