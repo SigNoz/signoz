@@ -207,6 +207,7 @@ func (c ChannelJiraConfig) toUndefaultedReceiver(displayName string) (*Receiver,
 	// marshals unconditionally, so a zero value would persist it as false and
 	// read back as a config ChannelJiraConfig cannot represent.
 	httpConfig := commoncfg.DefaultHTTPClientConfig
+	httpConfig.FollowRedirects = false
 	if c.Auth == nil {
 		return nil, errors.NewInvalidInputf(ErrCodeAlertmanagerChannelInvalid, "config.spec.auth is required for a jira channel")
 	}

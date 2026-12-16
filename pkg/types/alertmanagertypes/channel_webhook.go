@@ -65,6 +65,7 @@ func (c ChannelWebhookConfig) toUndefaultedReceiver(displayName string) (*Receiv
 	switch {
 	case c.Username != "" || c.Password != "":
 		httpConfig := commoncfg.DefaultHTTPClientConfig
+		httpConfig.FollowRedirects = false
 		httpConfig.BasicAuth = &commoncfg.BasicAuth{
 			Username: c.Username,
 			Password: commoncfg.Secret(c.Password),
@@ -72,6 +73,7 @@ func (c ChannelWebhookConfig) toUndefaultedReceiver(displayName string) (*Receiv
 		webhook.HTTPConfig = &httpConfig
 	case c.BearerToken != "":
 		httpConfig := commoncfg.DefaultHTTPClientConfig
+		httpConfig.FollowRedirects = false
 		httpConfig.Authorization = &commoncfg.Authorization{
 			Type:        bearerAuthorizationType,
 			Credentials: commoncfg.Secret(c.BearerToken),

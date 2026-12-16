@@ -9,62 +9,75 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestWebhookDisablesRedirects(t *testing.T) {
+func TestWebhookFollowsRedirectsOnlyWhenGlobalDoes(t *testing.T) {
 	testCases := []struct {
-		name string
-		data string
+		name                    string
+		globalConfig            GlobalConfig
+		spec                    ChannelSpec
+		expectedFollowRedirects bool
 	}{
-		{name: "InheritedFromGlobal", data: `{"name":"channel","webhook_configs":[{"url":"https://a"}]}`},
-		{name: "StoredAsTrue", data: `{"name":"channel","webhook_configs":[{"url":"https://a","http_config":{"follow_redirects":true,"enable_http2":true}}]}`},
+		{
+			name:                    "GlobalDefault",
+			globalConfig:            GlobalConfig{},
+			spec:                    &ChannelWebhookConfig{URL: "https://a"},
+			expectedFollowRedirects: false,
+		},
+		{
+			name:                    "GlobalEnabled",
+			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
+			spec:                    &ChannelWebhookConfig{URL: "https://a"},
+			expectedFollowRedirects: true,
+		},
+		{
+			name:                    "GlobalDefaultWithAuth",
+			globalConfig:            GlobalConfig{},
+			spec:                    &ChannelWebhookConfig{URL: "https://a", Username: "u", Password: "p"},
+			expectedFollowRedirects: false,
+		},
+		{
+			name:                    "GlobalEnabledWithAuth",
+			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
+			spec:                    &ChannelWebhookConfig{URL: "https://a", Username: "u", Password: "p"},
+			expectedFollowRedirects: true,
+		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			cfg, err := NewConfigFromChannels(
-				GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
-				RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute},
-				Channels{{DisplayName: "channel", Data: testCase.data}},
-				"1",
-			)
+			postable := PostableNotificationChannel{Name: "channel", DisplayName: "channel", Config: ChannelConfig{Kind: ChannelKindWebhook, Spec: testCase.spec}}
+			receiver, err := postable.ToReceiver()
 			require.NoError(t, err)
-			assert.NotContains(t, cfg.StoreableConfig().Config, `"follow_redirects":true`)
+
+			cfg, err := NewDefaultConfig(testCase.globalConfig, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, "1")
+			require.NoError(t, err)
+			require.NoError(t, cfg.CreateReceiverV2(receiver))
 
 			resolved, err := cfg.Resolved()
 			require.NoError(t, err)
-			receiver, err := resolved.GetReceiver("channel")
+			resolvedReceiver, err := resolved.GetReceiver("channel")
 			require.NoError(t, err)
-			assert.False(t, receiver.WebhookConfigs[0].HTTPConfig.FollowRedirects)
+			assert.Equal(t, testCase.expectedFollowRedirects, resolvedReceiver.WebhookConfigs[0].HTTPConfig.FollowRedirects)
 		})
 	}
 }
 
-func TestNewChannelFromReceiverWebhookStoresFollowRedirectsFalse(t *testing.T) {
-	testCases := []struct {
-		name       string
-		httpConfig string
-	}{
-		{name: "True", httpConfig: `{"basic_auth":{"username":"u","password":"p"},"follow_redirects":true}`},
-		{name: "False", httpConfig: `{"basic_auth":{"username":"u","password":"p"},"follow_redirects":false}`},
-		{name: "Absent", httpConfig: `{"basic_auth":{"username":"u","password":"p"}}`},
-	}
+func TestWebhookStoredWithFollowRedirectsTrueUsesGlobal(t *testing.T) {
+	channels := Channels{{DisplayName: "channel", Data: `{"name":"channel","webhook_configs":[{"url":"https://a","http_config":{"basic_auth":{"username":"u","password":"p"},"follow_redirects":true,"enable_http2":true}}]}`}}
 
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			receiver, err := NewReceiver(`{"name":"hook","webhook_configs":[{"url":"https://a","http_config":` + testCase.httpConfig + `}]}`)
-			require.NoError(t, err)
+	cfg, err := NewConfigFromChannels(GlobalConfig{}, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, channels, "1")
+	require.NoError(t, err)
 
-			channel, err := NewChannelFromReceiver(receiver, "1")
-			require.NoError(t, err)
-
-			assert.Contains(t, channel.Data, `"follow_redirects":false`)
-		})
-	}
+	resolved, err := cfg.Resolved()
+	require.NoError(t, err)
+	receiver, err := resolved.GetReceiver("channel")
+	require.NoError(t, err)
+	assert.False(t, receiver.WebhookConfigs[0].HTTPConfig.FollowRedirects)
 }
 
 func TestChannelWebhookConfigStoresFollowRedirectsFalse(t *testing.T) {
 	testCases := []struct {
 		name string
-		spec *ChannelWebhookConfig
+		spec ChannelSpec
 	}{
 		{name: "BasicAuth", spec: &ChannelWebhookConfig{URL: "https://a", Username: "u", Password: "p"}},
 		{name: "BearerToken", spec: &ChannelWebhookConfig{URL: "https://a", BearerToken: "t"}},

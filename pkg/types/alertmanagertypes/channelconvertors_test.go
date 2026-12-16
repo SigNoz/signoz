@@ -405,9 +405,8 @@ func TestPostableChannelToReceiverRoundTripsWebhookAuthModes(t *testing.T) {
 	}
 }
 
-// rejectUnsupportedHTTPConfig enumerates the fields it rejects and
-// newHTTPConfigWithoutRedirects the ones it carries over, so one added upstream
-// would pass unnoticed and be dropped. Pinning the counts turns
+// rejectUnsupportedHTTPConfig enumerates the fields it rejects, so one added
+// upstream would pass unnoticed and be dropped on read. Pinning the counts turns
 // a dependency bump into a failing test rather than silent data loss.
 func TestRejectUnrepresentableHTTPConfigCoversEveryUpstreamMember(t *testing.T) {
 	assert.Equal(t, 10, reflect.TypeFor[commoncfg.HTTPClientConfig]().NumField())

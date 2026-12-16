@@ -98,23 +98,6 @@ func rejectUnsupportedHTTPConfig(channelName string, httpConfig *commoncfg.HTTPC
 	return nil
 }
 
-// newHTTPConfigWithoutRedirects leaves the original untouched because the global
-// config is shared by every alertmanager config built from it.
-func newHTTPConfigWithoutRedirects(httpConfig *commoncfg.HTTPClientConfig) *commoncfg.HTTPClientConfig {
-	return &commoncfg.HTTPClientConfig{
-		BasicAuth:       httpConfig.BasicAuth,
-		Authorization:   httpConfig.Authorization,
-		OAuth2:          httpConfig.OAuth2,
-		BearerToken:     httpConfig.BearerToken,
-		BearerTokenFile: httpConfig.BearerTokenFile,
-		TLSConfig:       httpConfig.TLSConfig,
-		FollowRedirects: false,
-		EnableHTTP2:     httpConfig.EnableHTTP2,
-		ProxyConfig:     httpConfig.ProxyConfig,
-		HTTPHeaders:     httpConfig.HTTPHeaders,
-	}
-}
-
 func rejectHTTPBasicAuthBeyondPassword(channelName string, httpConfig *commoncfg.HTTPClientConfig) error {
 	if httpConfig == nil || httpConfig.BasicAuth == nil {
 		return nil

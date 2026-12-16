@@ -291,31 +291,54 @@ func TestChannelJiraAuthJSONSchema(t *testing.T) {
 	}
 }
 
-func TestJiraDisablesRedirects(t *testing.T) {
+func TestJiraFollowsRedirectsOnlyWhenGlobalDoes(t *testing.T) {
 	testCases := []struct {
-		name string
-		data string
+		name                    string
+		globalConfig            GlobalConfig
+		spec                    ChannelSpec
+		expectedFollowRedirects bool
 	}{
-		{name: "CloudStoredAsTrue", data: `{"name":"channel","jira_configs":[{"site":"https://acme.atlassian.net","project":"OPS","issue_type":"Bug","http_config":{"basic_auth":{"username":"u","password":"p"},"follow_redirects":true,"enable_http2":true}}]}`},
-		{name: "SelfHostedStoredAsTrue", data: `{"name":"channel","jira_configs":[{"deployment":"selfhosted","site":"https://jira.acme.com","project":"OPS","issue_type":"Bug","http_config":{"authorization":{"type":"Bearer","credentials":"p"},"follow_redirects":true,"enable_http2":true}}]}`},
+		{
+			name:                    "GlobalDefaultCloud",
+			globalConfig:            GlobalConfig{},
+			spec:                    &ChannelJiraConfig{Deployment: JiraDeploymentCloud, Site: "https://acme.atlassian.net", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{Email: "a@b.c", APIToken: "t"}},
+			expectedFollowRedirects: false,
+		},
+		{
+			name:                    "GlobalEnabledCloud",
+			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
+			spec:                    &ChannelJiraConfig{Deployment: JiraDeploymentCloud, Site: "https://acme.atlassian.net", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{Email: "a@b.c", APIToken: "t"}},
+			expectedFollowRedirects: true,
+		},
+		{
+			name:                    "GlobalDefaultSelfHosted",
+			globalConfig:            GlobalConfig{},
+			spec:                    &ChannelJiraConfig{Deployment: JiraDeploymentSelfHosted, Site: "https://jira.acme.com", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{PAT: "t"}},
+			expectedFollowRedirects: false,
+		},
+		{
+			name:                    "GlobalEnabledSelfHosted",
+			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
+			spec:                    &ChannelJiraConfig{Deployment: JiraDeploymentSelfHosted, Site: "https://jira.acme.com", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{PAT: "t"}},
+			expectedFollowRedirects: true,
+		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			cfg, err := NewConfigFromChannels(
-				GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
-				RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute},
-				Channels{{DisplayName: "channel", Data: testCase.data}},
-				"1",
-			)
+			postable := PostableNotificationChannel{Name: "channel", DisplayName: "channel", Config: ChannelConfig{Kind: ChannelKindJira, Spec: testCase.spec}}
+			receiver, err := postable.ToReceiver()
 			require.NoError(t, err)
-			assert.NotContains(t, cfg.StoreableConfig().Config, `"follow_redirects":true`)
+
+			cfg, err := NewDefaultConfig(testCase.globalConfig, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, "1")
+			require.NoError(t, err)
+			require.NoError(t, cfg.CreateReceiverV2(receiver))
 
 			resolved, err := cfg.Resolved()
 			require.NoError(t, err)
-			receiver, err := resolved.GetReceiver("channel")
+			resolvedReceiver, err := resolved.GetReceiver("channel")
 			require.NoError(t, err)
-			assert.False(t, receiver.JiraConfigs[0].HTTPConfig.FollowRedirects)
+			assert.Equal(t, testCase.expectedFollowRedirects, resolvedReceiver.JiraConfigs[0].HTTPConfig.FollowRedirects)
 		})
 	}
 }
@@ -323,7 +346,7 @@ func TestJiraDisablesRedirects(t *testing.T) {
 func TestChannelJiraConfigStoresFollowRedirectsFalse(t *testing.T) {
 	testCases := []struct {
 		name string
-		spec *ChannelJiraConfig
+		spec ChannelSpec
 	}{
 		{name: "Cloud", spec: &ChannelJiraConfig{Deployment: JiraDeploymentCloud, Site: "https://acme.atlassian.net", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{Email: "a@b.c", APIToken: "t"}}},
 		{name: "SelfHosted", spec: &ChannelJiraConfig{Deployment: JiraDeploymentSelfHosted, Site: "https://jira.acme.com", Project: "OPS", IssueType: "Bug", Auth: &ChannelJiraAuth{PAT: "t"}}},

@@ -37,9 +37,7 @@ type Receiver struct {
 	TelegramConfigs []*TelegramReceiverConfig `json:"telegram_configs,omitempty" yaml:"telegram_configs,omitempty"`
 }
 
-// disableRedirects covers every notifier kind the receiver carries, including
-// upstream ones SigNoz does not model.
-func (r *Receiver) disableRedirects() {
+func (r *Receiver) setFollowRedirects(followRedirects bool) {
 	for _, holder := range []reflect.Value{reflect.ValueOf(*r), reflect.ValueOf(*r.Receiver)} {
 		for i := 0; i < holder.NumField(); i++ {
 			notifiers := holder.Field(i)
@@ -54,7 +52,7 @@ func (r *Receiver) disableRedirects() {
 				}
 
 				if httpConfig, ok := field.Interface().(*commoncfg.HTTPClientConfig); ok && httpConfig != nil {
-					httpConfig.FollowRedirects = false
+					httpConfig.FollowRedirects = followRedirects
 				}
 			}
 		}
@@ -122,8 +120,6 @@ func newDefaultedReceiver(receiver *Receiver) (*Receiver, error) {
 		}
 		receiver.TelegramConfigs[i] = defaulted
 	}
-
-	receiver.disableRedirects()
 
 	return receiver, nil
 }

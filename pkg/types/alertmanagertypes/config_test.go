@@ -331,6 +331,41 @@ func TestSetGlobalConfigPreservesSMTPRequireTLS(t *testing.T) {
 	}
 }
 
+func TestNewDefaultConfigPreservesHTTPConfig(t *testing.T) {
+	testCases := []struct {
+		name               string
+		httpConfig         *commoncfg.HTTPClientConfig
+		expectedHTTPConfig *commoncfg.HTTPClientConfig
+	}{
+		{
+			name:               "Unset",
+			httpConfig:         nil,
+			expectedHTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: false, EnableHTTP2: true},
+		},
+		{
+			name:               "FollowRedirectsFalse",
+			httpConfig:         &commoncfg.HTTPClientConfig{FollowRedirects: false, EnableHTTP2: true},
+			expectedHTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: false, EnableHTTP2: true},
+		},
+		{
+			name:               "FollowRedirectsTrue",
+			httpConfig:         &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true},
+			expectedHTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			cfg, err := NewDefaultConfig(GlobalConfig{HTTPConfig: testCase.httpConfig}, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, "1")
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedHTTPConfig, cfg.alertmanagerConfig.Global.HTTPConfig)
+
+			require.NoError(t, cfg.SetGlobalConfig(GlobalConfig{HTTPConfig: testCase.httpConfig}))
+			assert.Equal(t, testCase.expectedHTTPConfig, cfg.alertmanagerConfig.Global.HTTPConfig)
+		})
+	}
+}
+
 func newSMTPGlobalConfig() GlobalConfig {
 	return GlobalConfig{
 		SMTPFrom:         "alerts@example.com",
@@ -508,7 +543,7 @@ func TestConfigPreservesGoogleChatConfigs(t *testing.T) {
 
 	// HTTPConfig threaded from Global by applyNativeDefaults.
 	require.NotNil(t, got.GoogleChatConfigs[0].HTTPConfig)
-	assert.False(t, got.GoogleChatConfigs[0].HTTPConfig.FollowRedirects)
+	assert.Same(t, cfg.alertmanagerConfig.Global.HTTPConfig, got.GoogleChatConfigs[0].HTTPConfig)
 
 	reloaded, err := NewConfigFromStoreableConfig(cfg.StoreableConfig())
 	require.NoError(t, err)
@@ -528,43 +563,4 @@ func TestConfigPreservesGoogleChatConfigs(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, updated.GoogleChatConfigs, 1)
 	assert.Equal(t, "Updated", updated.GoogleChatConfigs[0].Title)
-}
-
-func TestCreateReceiverInheritsGlobalHTTPConfigWithoutChangingIt(t *testing.T) {
-	proxyURL, err := url.Parse("https://proxy")
-	require.NoError(t, err)
-
-	globalHTTPConfig := &commoncfg.HTTPClientConfig{
-		BasicAuth:       &commoncfg.BasicAuth{Username: "u", Password: "p"},
-		TLSConfig:       commoncfg.TLSConfig{ServerName: "a"},
-		FollowRedirects: true,
-		EnableHTTP2:     true,
-		ProxyConfig:     commoncfg.ProxyConfig{ProxyURL: commoncfg.URL{URL: proxyURL}},
-		HTTPHeaders:     &commoncfg.Headers{Headers: map[string]commoncfg.Header{"X-Org": {Values: []string{"1"}}}},
-	}
-	expectedHTTPConfig := &commoncfg.HTTPClientConfig{
-		BasicAuth:       globalHTTPConfig.BasicAuth,
-		TLSConfig:       globalHTTPConfig.TLSConfig,
-		FollowRedirects: false,
-		EnableHTTP2:     true,
-		ProxyConfig:     globalHTTPConfig.ProxyConfig,
-		HTTPHeaders:     globalHTTPConfig.HTTPHeaders,
-	}
-
-	cfg, err := NewDefaultConfig(
-		GlobalConfig{HTTPConfig: globalHTTPConfig},
-		RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute},
-		"1",
-	)
-	require.NoError(t, err)
-
-	receiver, err := NewReceiver(`{"name":"jsm","jsmops_configs":[{"api_key":"k"}]}`)
-	require.NoError(t, err)
-	require.NoError(t, cfg.CreateReceiver(receiver))
-
-	got, err := cfg.GetReceiver("jsm")
-	require.NoError(t, err)
-	assert.Equal(t, expectedHTTPConfig, got.JSMOpsConfigs[0].HTTPConfig)
-	assert.True(t, globalHTTPConfig.FollowRedirects)
-	assert.Contains(t, cfg.StoreableConfig().Config, `"follow_redirects":false`)
 }

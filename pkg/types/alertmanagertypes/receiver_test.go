@@ -94,10 +94,3 @@ func TestNewReceiverGoogleChatPreservesUserOverrides(t *testing.T) {
 	assert.Equal(t, "Y", got.Text)
 	assert.True(t, got.SendResolved())
 }
-
-func TestNewReceiverDisablesRedirectsForUnmodelledNotifier(t *testing.T) {
-	receiver, err := NewReceiver(`{"name":"discord","discord_configs":[{"webhook_url":"https://a","http_config":{"follow_redirects":true}}]}`)
-	require.NoError(t, err)
-
-	assert.False(t, receiver.DiscordConfigs[0].HTTPConfig.FollowRedirects)
-}

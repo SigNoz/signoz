@@ -150,31 +150,42 @@ func TestTelegramReceiverWithoutTitleStaysUntitled(t *testing.T) {
 	assert.True(t, spec.(*ChannelTelegramConfig).Title.IsZero())
 }
 
-func TestTelegramDisablesRedirects(t *testing.T) {
+func TestTelegramFollowsRedirectsOnlyWhenGlobalDoes(t *testing.T) {
 	testCases := []struct {
-		name string
-		data string
+		name                    string
+		globalConfig            GlobalConfig
+		spec                    ChannelSpec
+		expectedFollowRedirects bool
 	}{
-		{name: "InheritedFromGlobal", data: `{"name":"channel","telegram_configs":[{"token":"t","chat":1}]}`},
-		{name: "StoredAsTrue", data: `{"name":"channel","telegram_configs":[{"token":"t","chat":1,"http_config":{"follow_redirects":true,"enable_http2":true}}]}`},
+		{
+			name:                    "GlobalDefault",
+			globalConfig:            GlobalConfig{},
+			spec:                    &ChannelTelegramConfig{BotToken: "t", ChatID: 1},
+			expectedFollowRedirects: false,
+		},
+		{
+			name:                    "GlobalEnabled",
+			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
+			spec:                    &ChannelTelegramConfig{BotToken: "t", ChatID: 1},
+			expectedFollowRedirects: true,
+		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			cfg, err := NewConfigFromChannels(
-				GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
-				RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute},
-				Channels{{DisplayName: "channel", Data: testCase.data}},
-				"1",
-			)
+			postable := PostableNotificationChannel{Name: "channel", DisplayName: "channel", Config: ChannelConfig{Kind: ChannelKindTelegram, Spec: testCase.spec}}
+			receiver, err := postable.ToReceiver()
 			require.NoError(t, err)
-			assert.NotContains(t, cfg.StoreableConfig().Config, `"follow_redirects":true`)
+
+			cfg, err := NewDefaultConfig(testCase.globalConfig, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, "1")
+			require.NoError(t, err)
+			require.NoError(t, cfg.CreateReceiverV2(receiver))
 
 			resolved, err := cfg.Resolved()
 			require.NoError(t, err)
-			receiver, err := resolved.GetReceiver("channel")
+			resolvedReceiver, err := resolved.GetReceiver("channel")
 			require.NoError(t, err)
-			assert.False(t, receiver.TelegramConfigs[0].HTTPConfig.FollowRedirects)
+			assert.Equal(t, testCase.expectedFollowRedirects, resolvedReceiver.TelegramConfigs[0].HTTPConfig.FollowRedirects)
 		})
 	}
 }

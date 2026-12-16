@@ -141,13 +141,10 @@ func NewConfigFromStoreableConfig(sc *StoreableConfig) (*Config, error) {
 }
 
 func NewDefaultConfig(globalConfig GlobalConfig, routeConfig RouteConfig, orgID string) (*Config, error) {
-	// Mergo treats an explicit false as zero-value and overwrites it to true, so we save it in smtpRequireTLS and restore the user-specified value.
-	smtpRequireTLS := globalConfig.SMTPRequireTLS
-	err := mergo.Merge(&globalConfig, config.DefaultGlobalConfig())
+	defaultedGlobalConfig, err := newDefaultedGlobalConfig(globalConfig)
 	if err != nil {
 		return nil, err
 	}
-	globalConfig.SMTPRequireTLS = smtpRequireTLS
 
 	route, err := NewRouteFromRouteConfig(nil, routeConfig)
 	if err != nil {
@@ -155,10 +152,30 @@ func NewDefaultConfig(globalConfig GlobalConfig, routeConfig RouteConfig, orgID 
 	}
 
 	return NewConfig(&config.Config{
-		Global:    &globalConfig,
+		Global:    defaultedGlobalConfig,
 		Route:     route,
 		Receivers: []config.Receiver{{Name: DefaultReceiverName}},
 	}, orgID), nil
+}
+
+func newDefaultedGlobalConfig(globalConfig GlobalConfig) (*GlobalConfig, error) {
+	defaults := config.DefaultGlobalConfig()
+	defaults.HTTPConfig.FollowRedirects = false
+
+	// Mergo treats an explicit false as zero-value and overwrites it to true, so we save the user-specified values and restore them.
+	// HTTPConfig is also kept out of the merge because its pointer is shared by every config built from the same global.
+	smtpRequireTLS, httpConfig := globalConfig.SMTPRequireTLS, globalConfig.HTTPConfig
+	globalConfig.HTTPConfig = nil
+	if err := mergo.Merge(&globalConfig, defaults); err != nil {
+		return nil, err
+	}
+
+	globalConfig.SMTPRequireTLS = smtpRequireTLS
+	if httpConfig != nil {
+		globalConfig.HTTPConfig = httpConfig
+	}
+
+	return &globalConfig, nil
 }
 
 func newConfigFromString(s string) (*config.Config, map[string]customReceiverConfigs, error) {
@@ -256,8 +273,11 @@ func (c *Config) Resolved() (*Config, error) {
 	}
 	resolved.applyNativeDefaults()
 
-	for _, receiver := range extendedReceivers(resolved.alertmanagerConfig, resolved.customConfigs) {
-		receiver.disableRedirects()
+	// Only the global config decides this, whatever a channel has stored.
+	httpConfig := alertmanagerConfig.Global.HTTPConfig
+	followRedirects := httpConfig != nil && httpConfig.FollowRedirects
+	for _, receiver := range extendedReceivers(alertmanagerConfig, customConfigs) {
+		receiver.setFollowRedirects(followRedirects)
 	}
 
 	return resolved, nil
@@ -287,15 +307,12 @@ func (c *Config) CopyWithReset() (*Config, error) {
 }
 
 func (c *Config) SetGlobalConfig(globalConfig GlobalConfig) error {
-	// Mergo treats an explicit false as zero-value and overwrites it to true, so we save it in smtpRequireTLS and restore the user-specified value.
-	smtpRequireTLS := globalConfig.SMTPRequireTLS
-	err := mergo.Merge(&globalConfig, config.DefaultGlobalConfig())
+	defaultedGlobalConfig, err := newDefaultedGlobalConfig(globalConfig)
 	if err != nil {
 		return err
 	}
-	globalConfig.SMTPRequireTLS = smtpRequireTLS
 
-	c.alertmanagerConfig.Global = &globalConfig
+	c.alertmanagerConfig.Global = defaultedGlobalConfig
 	c.flush()
 
 	return nil
@@ -473,7 +490,7 @@ func (c *Config) setCustomConfigs(receiver *Receiver) {
 }
 
 func (c *Config) applyNativeDefaults() {
-	if c.alertmanagerConfig.Global == nil || c.alertmanagerConfig.Global.HTTPConfig == nil {
+	if c.alertmanagerConfig.Global == nil {
 		return
 	}
 	httpDefault := c.alertmanagerConfig.Global.HTTPConfig
@@ -481,27 +498,27 @@ func (c *Config) applyNativeDefaults() {
 	for _, custom := range c.customConfigs {
 		for _, gc := range custom.GoogleChat {
 			if gc.HTTPConfig == nil {
-				gc.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
+				gc.HTTPConfig = httpDefault
 			}
 		}
 		for _, jc := range custom.Jira {
 			if jc.HTTPConfig == nil {
-				jc.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
+				jc.HTTPConfig = httpDefault
 			}
 		}
 		for _, jc := range custom.JSMOps {
 			if jc.HTTPConfig == nil {
-				jc.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
+				jc.HTTPConfig = httpDefault
 			}
 		}
 		for _, ic := range custom.IncidentIO {
 			if ic.HTTPConfig == nil {
-				ic.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
+				ic.HTTPConfig = httpDefault
 			}
 		}
 		for _, tc := range custom.Telegram {
 			if tc.HTTPConfig == nil {
-				tc.HTTPConfig = newHTTPConfigWithoutRedirects(httpDefault)
+				tc.HTTPConfig = httpDefault
 			}
 		}
 	}
