@@ -3,10 +3,12 @@ package impluser
 import (
 	"context"
 	"database/sql"
+	"strings"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
+	"github.com/SigNoz/signoz/pkg/parser/filterquery/sqlcompiler"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
@@ -140,6 +142,73 @@ func (store *store) ListUsersByOrgID(ctx context.Context, orgID valuer.UUID) ([]
 	}
 
 	return users, nil
+}
+
+func (store *store) ListUsers(ctx context.Context, orgID valuer.UUID, params *types.ListUsersParams, opts types.ListUsersOptions) ([]*types.User, int64, error) {
+	compiled, err := store.compileListFilter(params.Query)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	sortColumn, err := sortColumnForList(params.Sort)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	type listedUser struct {
+		*types.User `bun:",extend"`
+
+		Total int64 `bun:"total"`
+	}
+
+	rows := make([]*listedUser, 0)
+
+	query := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&rows).
+		ColumnExpr("*").
+		ColumnExpr("COUNT(*) OVER () AS total").
+		Where("users.org_id = ?", orgID)
+
+	if opts.ExcludeRoot {
+		query = query.Where("users.is_root = ?", false)
+	}
+
+	if !compiled.IsEmpty() {
+		query = query.Where(compiled.SQL, compiled.Args...)
+	}
+
+	direction := strings.ToUpper(params.Order.StringValue())
+	query = query.
+		OrderExpr(sortColumn + " " + direction).
+		OrderExpr("users.id " + direction).
+		Limit(params.Limit).
+		Offset(params.Offset)
+
+	if err := query.Scan(ctx); err != nil {
+		return nil, 0, err
+	}
+
+	var total int64
+	if len(rows) > 0 {
+		total = rows[0].Total
+	} else if params.Offset > 0 {
+		matches, err := query.Count(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		total = int64(matches)
+	}
+
+	users := make([]*types.User, len(rows))
+	for index, row := range rows {
+		users[index] = row.User
+	}
+
+	return users, total, nil
 }
 
 func (store *store) DeleteUser(ctx context.Context, orgID string, id string) error {
@@ -559,4 +628,28 @@ func (store *store) GetUsersByOrgIDAndRoleID(ctx context.Context, orgID valuer.U
 	}
 
 	return users, nil
+}
+
+func (store *store) compileListFilter(query string) (*sqlcompiler.Compiled, error) {
+	compiled, errs := sqlcompiler.Compile(query, store.sqlstore.Formatter(), newUserFieldResolver())
+	if len(errs) > 0 {
+		return nil, errors.NewInvalidInputf(types.ErrCodeUserListFilterInvalid, "invalid filter query: %s", strings.Join(errs, "; "))
+	}
+
+	return compiled, nil
+}
+
+func sortColumnForList(sort types.UserListSort) (string, error) {
+	switch sort {
+	case types.UserListSortCreatedAt:
+		return "users.created_at", nil
+	case types.UserListSortUpdatedAt:
+		return "users.updated_at", nil
+	case types.UserListSortName:
+		return "users.display_name", nil
+	case types.UserListSortEmail:
+		return "users.email", nil
+	}
+
+	return "", errors.NewInvalidInputf(types.ErrCodeUserListInvalid, "unsupported sort field %q", sort)
 }

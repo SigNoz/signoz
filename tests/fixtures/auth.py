@@ -33,6 +33,7 @@ USER_VIEWER_EMAIL = "viewer@integration.test"
 USER_VIEWER_PASSWORD = "password123Z$"
 
 USERS_BASE = "/api/v2/users"
+USERS_V3_BASE = "/api/v3/users"
 USER_ROLES_BASE = "/api/v2/user_roles"
 
 

@@ -229,6 +229,8 @@ type UserStore interface {
 	// List users by org.
 	ListUsersByOrgID(ctx context.Context, orgID valuer.UUID) ([]*User, error)
 
+	ListUsers(ctx context.Context, orgID valuer.UUID, params *ListUsersParams, opts ListUsersOptions) ([]*User, int64, error)
+
 	// List users by email and org ids.
 	ListUsersByEmailAndOrgIDs(ctx context.Context, email valuer.Email, orgIDs []valuer.UUID) ([]*User, error)
 

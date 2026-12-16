@@ -54,6 +54,13 @@ func (module *getter) ListUsersByOrgID(ctx context.Context, orgID valuer.UUID) (
 	return users, nil
 }
 
+func (module *getter) ListUsers(ctx context.Context, orgID valuer.UUID, params *types.ListUsersParams) ([]*types.User, int64, error) {
+	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
+	hideRootUsers := module.flagger.BooleanOrEmpty(ctx, flagger.FeatureHideRootUser, evalCtx)
+
+	return module.store.ListUsers(ctx, orgID, params, types.ListUsersOptions{ExcludeRoot: hideRootUsers})
+}
+
 func (module *getter) GetUserByOrgIDAndID(ctx context.Context, orgID valuer.UUID, userID valuer.UUID) (*types.User, error) {
 	return module.store.GetByOrgIDAndID(ctx, orgID, userID)
 }
