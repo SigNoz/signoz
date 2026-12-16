@@ -11,7 +11,6 @@ import {
 	NotificationChannelCreatePermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/notification-channel.permissions';
 import { buildRuleDetachPermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
-import type { UseAuthZResult } from 'lib/authz/hooks/useAuthZ/types';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { formatPermission } from 'lib/authz/hooks/useAuthZ/utils';
 import {
@@ -532,7 +531,7 @@ describe('ThresholdItem', () => {
 				...mockUseAuthZDeny()([]),
 				isLoading: true,
 				permissions: null,
-			} as UseAuthZResult);
+			});
 			renderThresholdItem();
 			await openPicker();
 

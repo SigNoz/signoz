@@ -13,7 +13,7 @@ test.describe('Notification channels — create', () => {
 			await channels.form.pickType('Webhook');
 			await channels.form.fillField(
 				'webhook-url-textbox',
-				'https://example.test/e2e-hook',
+				'https://example.com/e2e-hook',
 			);
 
 			id = await channels.form.saveAndReturnId();

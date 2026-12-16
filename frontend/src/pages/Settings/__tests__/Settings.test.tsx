@@ -1,9 +1,16 @@
 import React from 'react';
+import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import SettingsPage from 'pages/Settings/Settings';
 import type { IAppContext } from 'providers/App/types';
 import { render, screen, within } from 'tests/test-utils';
 import { LicensePlatform } from 'types/api/licensesV3/getActive';
 import { USER_ROLES } from 'types/roles';
+
+jest.mock('hooks/useIsAIAssistantEnabled', () => ({
+	useIsAIAssistantEnabled: jest.fn(),
+}));
+
+const mockUseIsAIAssistantEnabled = jest.mocked(useIsAIAssistantEnabled);
 
 jest.mock('components/MarkdownRenderer/MarkdownRenderer', () => ({
 	__esModule: true,
@@ -26,6 +33,23 @@ const getSelfHostedAdminOverrides = (): any => ({
 });
 
 describe('SettingsPage nav sections', () => {
+	beforeEach(() => {
+		mockUseIsAIAssistantEnabled.mockReturnValue(true);
+	});
+
+	it('hides "ai-connectors" when Noz is disabled', () => {
+		mockUseIsAIAssistantEnabled.mockReturnValue(false);
+
+		render(<SettingsPage />, undefined, {
+			role: USER_ROLES.ADMIN,
+			appContextOverrides: getCloudAdminOverrides(),
+			initialRoute: '/settings',
+		});
+
+		expect(screen.getByTestId('mcp-server')).toBeInTheDocument();
+		expect(screen.queryByTestId('ai-connectors')).not.toBeInTheDocument();
+	});
+
 	describe('Cloud Admin', () => {
 		beforeEach(() => {
 			render(<SettingsPage />, undefined, {
@@ -46,6 +70,7 @@ describe('SettingsPage nav sections', () => {
 			'integrations',
 			'ingestion',
 			'mcp-server',
+			'ai-connectors',
 		])('renders "%s" element', (id) => {
 			expect(screen.getByTestId(id)).toBeInTheDocument();
 		});
@@ -80,8 +105,9 @@ describe('SettingsPage nav sections', () => {
 			},
 		);
 
-		it('renders "mcp-server" element', () => {
+		it('renders "mcp-server" and "ai-connectors" elements', () => {
 			expect(screen.getByTestId('mcp-server')).toBeInTheDocument();
+			expect(screen.getByTestId('ai-connectors')).toBeInTheDocument();
 		});
 	});
 
@@ -101,6 +127,7 @@ describe('SettingsPage nav sections', () => {
 			'sso',
 			'ingestion',
 			'mcp-server',
+			'ai-connectors',
 		])('renders "%s" element', (id) => {
 			expect(screen.getByTestId(id)).toBeInTheDocument();
 		});
