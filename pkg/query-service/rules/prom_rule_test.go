@@ -1591,3 +1591,121 @@ func TestPromRuleEval_RequireMinPoints(t *testing.T) {
 		})
 	}
 }
+
+func TestPromRule_RecoveryTarget(t *testing.T) {
+	// A firing alert whose value drops into the recovery band (between
+	// recoveryTarget and target) must move to recovering, not resolve. PromQL
+	// keeps __name__ on series from plain selectors, and the recovery check must
+	// still find the active alert for them.
+	baseTime := time.Unix(1700000000, 0)
+	evalWindow := valuer.MustParseTextDuration("5m")
+	target := 100.0
+	recoveryTarget := 80.0
+
+	postableRule := ruletypes.PostableRule{
+		AlertName: valuer.NewDisplayName("Test recovery target"),
+		AlertType: ruletypes.AlertTypeMetric,
+		RuleType:  ruletypes.RuleTypeProm,
+		Evaluation: &ruletypes.EvaluationEnvelope{Kind: ruletypes.RollingEvaluation, Spec: ruletypes.RollingWindow{
+			EvalWindow: evalWindow,
+			Frequency:  valuer.MustParseTextDuration("1m"),
+		}},
+		RuleCondition: &ruletypes.RuleCondition{
+			CompositeQuery: &ruletypes.AlertCompositeQuery{
+				QueryType: ruletypes.QueryTypePromQL,
+				Queries: []qbtypes.QueryEnvelope{
+					{
+						Type: qbtypes.QueryTypePromQL,
+						Spec: qbtypes.PromQuery{Query: "test_metric"},
+					},
+				},
+			},
+			Thresholds: &ruletypes.RuleThresholdData{
+				Kind: ruletypes.BasicThresholdKind,
+				Spec: ruletypes.BasicRuleThresholds{{
+					Name:            "critical",
+					TargetValue:     &target,
+					RecoveryTarget:  &recoveryTarget,
+					MatchType:       ruletypes.Last,
+					CompareOperator: ruletypes.ValueIsAbove,
+				}},
+			},
+		},
+	}
+
+	cases := []struct {
+		description string
+		seriesKey   string
+	}{
+		{
+			description: "WithoutMetricName",
+			seriesKey:   `[["instance","a"]]`,
+		},
+		{
+			description: "WithMetricName",
+			seriesKey:   `[["__name__","test_metric"],["instance","a"]]`,
+		},
+	}
+
+	logger := instrumentationtest.New().Logger()
+
+	for _, c := range cases {
+		t.Run(c.description, func(t *testing.T) {
+			t1 := baseTime.Add(5 * time.Minute)
+			t2 := t1.Add(time.Minute)
+
+			telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &queryMatcherAny{})
+
+			calcGrid := func(evalTime time.Time) (int64, int64) {
+				gridEnd := (evalTime.UnixMilli() / 60000) * 60000
+				return gridEnd - evalWindow.Milliseconds(), gridEnd
+			}
+
+			// First eval: value above target, the alert fires.
+			gridStart1, gridEnd1 := calcGrid(t1)
+			grid1 := prometheustest.LastSampleGrid(
+				[]int64{baseTime.Add(2 * time.Minute).UnixMilli(), baseTime.Add(3 * time.Minute).UnixMilli()},
+				[]float64{120, 120},
+				gridStart1, gridEnd1, 60_000, 300_000,
+			)
+			telemetryStore.Mock().
+				ExpectQuery("SELECT gkey").
+				WithArgs("test_metric", nil, nil, "test_metric", nil, nil).
+				WillReturnRows(cmock.NewRows(prometheustest.GridCols, [][]any{{c.seriesKey, grid1}}))
+
+			// Second eval: value between recoveryTarget and target.
+			gridStart2, gridEnd2 := calcGrid(t2)
+			grid2 := prometheustest.LastSampleGrid(
+				[]int64{baseTime.Add(3 * time.Minute).UnixMilli(), baseTime.Add(4 * time.Minute).UnixMilli()},
+				[]float64{90, 90},
+				gridStart2, gridEnd2, 60_000, 300_000,
+			)
+			telemetryStore.Mock().
+				ExpectQuery("SELECT gkey").
+				WithArgs("test_metric", nil, nil, "test_metric", nil, nil).
+				WillReturnRows(cmock.NewRows(prometheustest.GridCols, [][]any{{c.seriesKey, grid2}}))
+
+			promProvider := prometheustest.New(
+				context.Background(),
+				instrumentationtest.New().ToProviderSettings(),
+				prometheus.Config{Timeout: 2 * time.Minute},
+				telemetryStore,
+			)
+
+			rule, err := NewPromRule("some-id", valuer.GenerateUUID(), &postableRule, logger, promProvider, mustParseURL(t, "http://localhost:8080"))
+			require.NoError(t, err)
+
+			_, err = rule.Eval(context.Background(), t1)
+			require.NoError(t, err)
+			active := rule.ActiveAlerts()
+			require.Len(t, active, 1)
+			require.Equal(t, ruletypes.StateFiring, active[0].State)
+
+			_, err = rule.Eval(context.Background(), t2)
+			require.NoError(t, err)
+			active = rule.ActiveAlerts()
+			require.Len(t, active, 1, "alert in the recovery band must stay active")
+			assert.Equal(t, ruletypes.StateRecovering, active[0].State)
+		})
+	}
+}
