@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -13,6 +14,7 @@ import (
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagertemplate"
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/SigNoz/signoz/pkg/types/ruletypes"
 	commoncfg "github.com/prometheus/common/config"
@@ -156,6 +158,23 @@ func TestGoogleChatNilHTTPConfig(t *testing.T) {
 	}, tmpl, slog.New(slog.DiscardHandler), newTestTemplater(tmpl))
 	require.Error(t, err)
 	assert.Nil(t, n)
+}
+
+func TestGoogleChatUsesHTTPClientOptions(t *testing.T) {
+	tmpl := test.CreateTmpl(t)
+	errDial := errors.NewInvalidInputf(errors.CodeInvalidInput, "google chat dial refused")
+
+	n, err := New(&alertmanagertypes.GoogleChatReceiverConfig{
+		HTTPConfig: &commoncfg.HTTPClientConfig{},
+		WebhookURL: secretURLFromString(t, "http://googlechat.example"),
+		Title:      "HighCPU",
+	}, tmpl, slog.New(slog.DiscardHandler), newTestTemplater(tmpl), commoncfg.WithDialContextFunc(func(context.Context, string, string) (net.Conn, error) {
+		return nil, errDial
+	}))
+	require.NoError(t, err)
+
+	_, err = n.Notify(notify.WithGroupKey(context.Background(), "test-googlechat"), newTestAlerts("HighCPU")...)
+	assert.ErrorIs(t, err, errDial)
 }
 
 func TestGoogleChatRetryCodes(t *testing.T) {

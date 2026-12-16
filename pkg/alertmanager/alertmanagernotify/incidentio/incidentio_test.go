@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,6 +14,7 @@ import (
 
 	test "github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify/alertmanagernotifytest"
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagertemplate"
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/prometheus/alertmanager/notify"
 	"github.com/prometheus/alertmanager/types"
@@ -153,6 +155,23 @@ func TestNotifyRateLimitRetries(t *testing.T) {
 	retry, err := newNotifier(t, m).Notify(ctx(), alert(true))
 	require.Error(t, err)
 	assert.True(t, retry)
+}
+
+func TestIncidentIOUsesHTTPClientOptions(t *testing.T) {
+	tmpl := test.CreateTmpl(t)
+	errDial := errors.NewInvalidInputf(errors.CodeInvalidInput, "incident.io dial refused")
+
+	n, err := New(&alertmanagertypes.IncidentIOReceiverConfig{
+		URL:        "http://incidentio.example",
+		Token:      "tok-1",
+		HTTPConfig: &commoncfg.HTTPClientConfig{},
+	}, tmpl, slog.New(slog.DiscardHandler), alertmanagertemplate.New(tmpl, slog.New(slog.DiscardHandler)), commoncfg.WithDialContextFunc(func(context.Context, string, string) (net.Conn, error) {
+		return nil, errDial
+	}))
+	require.NoError(t, err)
+
+	_, err = n.Notify(ctx(), alert(true))
+	assert.ErrorIs(t, err, errDial)
 }
 
 func TestNotifyMergesChannelMetadata(t *testing.T) {
