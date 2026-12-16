@@ -7,8 +7,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/klauspost/compress/gzhttp"
+
+	"github.com/SigNoz/signoz/pkg/errors"
 )
 
 type Compress struct {
