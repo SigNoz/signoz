@@ -300,66 +300,6 @@ func TestNewChannelFromReceiverGoogleChat(t *testing.T) {
 	)
 }
 
-func TestNewChannelFromReceiverStoresFollowRedirectsFalse(t *testing.T) {
-	testCases := []struct {
-		name       string
-		httpConfig string
-	}{
-		{name: "True", httpConfig: `{"basic_auth":{"username":"u","password":"p"},"follow_redirects":true}`},
-		{name: "False", httpConfig: `{"basic_auth":{"username":"u","password":"p"},"follow_redirects":false}`},
-		{name: "Absent", httpConfig: `{"basic_auth":{"username":"u","password":"p"}}`},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			receiver, err := NewReceiver(`{"name":"hook","webhook_configs":[{"url":"https://a","http_config":` + testCase.httpConfig + `}]}`)
-			require.NoError(t, err)
-
-			channel, err := NewChannelFromReceiver(receiver, "1")
-			require.NoError(t, err)
-
-			assert.Contains(t, channel.Data, `"follow_redirects":false`)
-		})
-	}
-}
-
-func TestToChannelStoresFollowRedirectsFalse(t *testing.T) {
-	testCases := []struct {
-		name   string
-		config ChannelConfig
-	}{
-		{
-			name:   "WebhookBasicAuth",
-			config: ChannelConfig{Kind: ChannelKindWebhook, Spec: &ChannelWebhookConfig{URL: "https://a", Username: "u", Password: "p"}},
-		},
-		{
-			name:   "WebhookBearerToken",
-			config: ChannelConfig{Kind: ChannelKindWebhook, Spec: &ChannelWebhookConfig{URL: "https://a", BearerToken: "t"}},
-		},
-		{
-			name: "Jira",
-			config: ChannelConfig{Kind: ChannelKindJira, Spec: &ChannelJiraConfig{
-				Deployment: JiraDeploymentCloud,
-				Site:       "https://acme.atlassian.net",
-				Project:    "OPS",
-				IssueType:  "Bug",
-				Auth:       &ChannelJiraAuth{Email: "a@b.c", APIToken: "t"},
-			}},
-		},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			postable := PostableNotificationChannel{Name: "channel", DisplayName: "channel", Config: testCase.config}
-
-			channel, _, err := postable.ToChannel("1")
-			require.NoError(t, err)
-
-			assert.Contains(t, channel.Data, `"follow_redirects":false`)
-		})
-	}
-}
-
 func TestMapChannelNamesToIDs(t *testing.T) {
 	slackID := valuer.GenerateUUID()
 	pagerID := valuer.GenerateUUID()

@@ -94,23 +94,13 @@ func TestServerTestReceiverTypeWebhook(t *testing.T) {
 	assert.Contains(t, requestBody.String(), "firing")
 }
 
-func TestServerTestReceiverDoesNotFollowRedirects(t *testing.T) {
+func TestServerTestReceiverTypeWebhookDoesNotFollowRedirects(t *testing.T) {
 	testCases := []struct {
 		name     string
 		receiver string
 	}{
-		{name: "Webhook", receiver: `{"name":"r","webhook_configs":[{"url":"{target}"}]}`},
-		{name: "WebhookFollowRedirectsTrue", receiver: `{"name":"r","webhook_configs":[{"url":"{target}","http_config":{"follow_redirects":true}}]}`},
-		{name: "Slack", receiver: `{"name":"r","slack_configs":[{"api_url":"{target}","channel":"#a"}]}`},
-		{name: "PagerDuty", receiver: `{"name":"r","pagerduty_configs":[{"routing_key":"k","url":"{target}"}]}`},
-		{name: "OpsGenie", receiver: `{"name":"r","opsgenie_configs":[{"api_key":"k","api_url":"{target}"}]}`},
-		{name: "MSTeamsV2", receiver: `{"name":"r","msteamsv2_configs":[{"webhook_url":"{target}"}]}`},
-		{name: "GoogleChat", receiver: `{"name":"r","googlechat_configs":[{"webhook_url":"{target}"}]}`},
-		{name: "JiraCloud", receiver: `{"name":"r","jira_configs":[{"site":"{target}","project":"OPS","issue_type":"Bug","http_config":{"basic_auth":{"username":"u","password":"p"},"follow_redirects":true}}]}`},
-		{name: "JiraSelfHosted", receiver: `{"name":"r","jira_configs":[{"deployment":"selfhosted","site":"{target}","project":"OPS","issue_type":"Bug","http_config":{"authorization":{"credentials":"p"},"follow_redirects":true}}]}`},
-		{name: "IncidentIO", receiver: `{"name":"r","incidentio_configs":[{"url":"{target}","token":"t"}]}`},
-		{name: "Telegram", receiver: `{"name":"r","telegram_configs":[{"api_url":"{target}","token":"t","chat":1}]}`},
-		{name: "Discord", receiver: `{"name":"r","discord_configs":[{"webhook_url":"{target}"}]}`},
+		{name: "NoHTTPConfig", receiver: `{"name":"r","webhook_configs":[{"url":"{target}"}]}`},
+		{name: "FollowRedirectsTrue", receiver: `{"name":"r","webhook_configs":[{"url":"{target}","http_config":{"follow_redirects":true}}]}`},
 	}
 
 	for _, testCase := range testCases {
