@@ -33,5 +33,14 @@ def signoz(  # pylint: disable=too-many-arguments,too-many-positional-arguments
             **signoz_smtp_env(maildev),
             "SIGNOZ_ALERTMANAGER_SIGNOZ_GLOBAL_PAGERDUTY__URL": notification_channel.container_configs["8080"].get("/v2/enqueue"),
             "SIGNOZ_ALERTMANAGER_SIGNOZ_GLOBAL_OPSGENIE__API__URL": notification_channel.container_configs["8080"].get("/"),
+            "SIGNOZ_ALERTMANAGER_SIGNOZ_EGRESS_ALLOW__LIST": ",".join(
+                [
+                    notification_channel.container_configs["8080"].address,
+                    "hooks.slack.test",
+                    "jira.integration.test",
+                    "teams.test",
+                    "webhook.test",
+                ]
+            ),
         },
     )
