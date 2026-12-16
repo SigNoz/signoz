@@ -35,9 +35,9 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 	isRawQuery = false,
 	showOnlyWhereClause = false,
 	showTraceOperator = false,
-	version,
 	onSignalSourceChange,
 	signalSourceChangeEnabled = false,
+	logsSourceChangeEnabled = false,
 	savePreviousQuery = false,
 }: QueryBuilderProps): JSX.Element {
 	const {
@@ -235,14 +235,14 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 							isMultiQueryAllowed={isMultiQueryAllowed}
 							showTraceOperator={canShowTraceOperator}
 							hasTraceOperator={hasTraceOperator}
-							version={version}
 							isAvailableToDisable={false}
 							queryVariant={config?.queryVariant || 'dropdown'}
 							showOnlyWhereClause={showOnlyWhereClause}
 							isRawQuery={isRawQuery}
-							signalSource={activeBuilder.queryData[0].source as 'meter' | ''}
+							signalSource={activeBuilder.queryData[0].source}
 							onSignalSourceChange={onSignalSourceChange || ((): void => {})}
 							signalSourceChangeEnabled={signalSourceChangeEnabled}
+							logsSourceChangeEnabled={logsSourceChangeEnabled}
 							queriesCount={1}
 							savePreviousQuery={savePreviousQuery}
 						/>
@@ -255,7 +255,6 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 								query={query}
 								fieldsConfig={fieldsConfig}
 								allowedDataSources={queryDataSources}
-								version={version}
 								isMultiQueryAllowed={isMultiQueryAllowed}
 								isAvailableToDisable={false}
 								showTraceOperator={canShowTraceOperator}
@@ -263,9 +262,10 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 								queryVariant={config?.queryVariant || 'dropdown'}
 								showOnlyWhereClause={showOnlyWhereClause}
 								isRawQuery={isRawQuery}
-								signalSource={query.source as 'meter' | ''}
+								signalSource={query.source}
 								onSignalSourceChange={onSignalSourceChange || ((): void => {})}
 								signalSourceChangeEnabled={signalSourceChangeEnabled}
+								logsSourceChangeEnabled={logsSourceChangeEnabled}
 								queriesCount={activeBuilder.queryData.length}
 								savePreviousQuery={savePreviousQuery}
 							/>

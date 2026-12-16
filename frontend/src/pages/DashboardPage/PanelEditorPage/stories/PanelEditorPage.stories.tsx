@@ -13,6 +13,7 @@ import {
 	openAddColumn,
 	openAIQueryBuilder,
 	openClickHouseQuery,
+	writeClickHouseQuery,
 	openPanelTypeSwitcher,
 	openPromQLQuery,
 	pickHeatmapTracesField,
@@ -59,6 +60,11 @@ export const ClickHouseQuery: Story = {
 	play: openClickHouseQuery,
 };
 
+/** A ClickHouse query written into the tab's editor, highlighted as SQL. */
+export const ClickHouseQueryWritten: Story = {
+	play: writeClickHouseQuery,
+};
+
 /** The PromQL query tab, its query and legend fields empty. */
 export const PromQLQuery: Story = {
 	play: openPromQLQuery,
@@ -75,6 +81,11 @@ export const NewPanel: Story = {
  */
 export const AIQueryBuilder: Story = {
 	play: openAIQueryBuilder,
+};
+
+/** A new time series panel from the AI explorer's Add to dashboard, opened on its AI query. */
+export const AIExplorerExport: Story = {
+	args: { panel: 'new', aiExplorerExport: true },
 };
 
 /** A number panel: one value, formatted, with comparison thresholds. */
@@ -196,6 +207,12 @@ export const ConfigHeatmap: Story = {
 export const HeatmapTracesField: Story = {
 	args: { panel: 'new', newPanelKind: 'heatmap' },
 	play: pickHeatmapTracesField,
+};
+
+/** A new distribution panel's config pane, every section expanded. */
+export const ConfigDistribution: Story = {
+	args: { panel: 'new', newPanelKind: 'distribution' },
+	play: expandConfigSections,
 };
 
 /** A new list panel's config pane, every section expanded. */

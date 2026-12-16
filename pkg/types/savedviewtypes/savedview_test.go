@@ -40,6 +40,7 @@ func TestSourceValidate(t *testing.T) {
 		{name: "metrics", source: SourceMetrics},
 		{name: "meter", source: SourceMeter},
 		{name: "ai_observability", source: SourceAIObservability},
+		{name: "Audit_Valid", source: SourceAudit},
 		{name: "unknown is rejected", source: Source{valuer.NewString("bogus")}, expectError: true},
 	}
 
@@ -293,13 +294,15 @@ func TestNewStatsFromStorableSavedViews(t *testing.T) {
 		{Source: SourceLogs},
 		{Source: SourceLogs},
 		{Source: SourceTraces},
+		{Source: SourceAudit},
 	}
 
 	stats := NewStatsFromStorableSavedViews(storables)
 
-	assert.Equal(t, int64(3), stats["savedview.count"])
+	assert.Equal(t, int64(4), stats["savedview.count"])
 	assert.Equal(t, int64(2), stats["savedview.source.logs.count"])
 	assert.Equal(t, int64(1), stats["savedview.source.traces.count"])
+	assert.Equal(t, int64(1), stats["savedview.source.audit.count"])
 	assert.NotContains(t, stats, "savedview.source.metrics.count")
 }
 

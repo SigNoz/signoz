@@ -9,22 +9,22 @@ import {
 	Querybuildertypesv5QueryEnvelopeFormulaDTOType,
 	Querybuildertypesv5RequestTypeDTO,
 	type QueryRangeV5200,
+	type Querybuildertypesv5DistributionDTO,
 	type Querybuildertypesv5ColumnDescriptorDTO,
 	type Querybuildertypesv5QueryRangeRequestDTO,
 	type Querybuildertypesv5TimeSeriesDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { Warning } from 'types/api';
-import type { MetricRangePayloadV3 } from 'types/api/metrics/getQueryRange';
 import type {
 	ColumnDescriptor,
 	MetricRangePayloadV5,
+	RawRow,
 	RequestType,
 	TimeSeries,
 	TimeSeriesValue,
 } from 'types/api/v5/queryRange';
-import type { Column, SeriesItem } from 'types/api/widgets/getQuery';
 
-/** Typed builders for the query_range response shapes, v5 first then v3. */
+/** Typed builders for the v5 query_range response shapes. */
 
 /** What every builder takes on top of its data: the warning the toolbar reads. */
 interface ResponseOptions {
@@ -124,6 +124,47 @@ export const queryRangeV5ScalarTableResponse = ({
 	};
 };
 
+export interface ScalarQueryResult {
+	queryName: string;
+	/** Group-by columns, in the order each row carries their values. */
+	groupBy?: string[];
+	/** Aggregation columns after the group columns, in the query's order. */
+	aggregations: number;
+	rows: unknown[][];
+}
+
+/**
+ * A scalar answer with one result per query, each keyed by its `queryName`, the
+ * way the backend answers a request that holds several queries.
+ */
+export const queryRangeV5ScalarResultsResponse = (
+	results: ScalarQueryResult[],
+): QueryRangeV5200 => ({
+	status: 'success',
+	data: {
+		type: Querybuildertypesv5RequestTypeDTO.scalar,
+		data: {
+			results: results.map(({ queryName, groupBy = [], aggregations, rows }) => ({
+				queryName,
+				columns: [
+					...groupBy.map((name) => ({
+						name,
+						queryName,
+						columnType: Querybuildertypesv5ColumnTypeDTO.group,
+					})),
+					...Array.from({ length: aggregations }, (_unused, aggregationIndex) => ({
+						name: `__result_${aggregationIndex}`,
+						queryName,
+						aggregationIndex,
+						columnType: Querybuildertypesv5ColumnTypeDTO.aggregation,
+					})),
+				],
+				data: rows,
+			})),
+		},
+	},
+});
+
 export const queryRangeV5EmptyResponse = (
 	queryName = 'A',
 ): MetricRangePayloadV5 => ({
@@ -136,7 +177,7 @@ export const queryRangeV5EmptyResponse = (
 	},
 });
 
-export const queryRangeV5RawResponse = <T>(
+export const queryRangeV5RawResponse = <T extends RawRow['data']>(
 	rows: Array<{ timestamp: string; data: T }>,
 	options: ResponseOptions & {
 		hasMore?: boolean;
@@ -224,96 +265,6 @@ export const queryRangeV5TimeSeriesResponse = (
 			})),
 		},
 		meta: { rowsScanned: 0, bytesScanned: 0, durationMs: 0, stepIntervals: {} },
-	},
-});
-
-/**
- * The v3 shapes, which the legacy dashboard path still answers on: `GridCard`
- * without a `version` prop goes to `/api/v3/query_range` or
- * `/api/v4/query_range` rather than v5.
- */
-export interface QueryRangeV3Body extends MetricRangePayloadV3 {
-	status: string;
-}
-
-export const v3Series = (
-	labels: Record<string, string>,
-	values: SeriesItem['values'],
-): SeriesItem => ({
-	labels,
-	labelsArray: Object.entries(labels).map(([key, value]) => ({ [key]: value })),
-	values,
-});
-
-/** Same wave as `timeSeriesPoints`, in the v3 spelling: values are strings. */
-export const v3TimeSeriesValues = ({
-	start,
-	end,
-	points = 30,
-	base,
-	amplitude,
-	seed = 0,
-}: TimeSeriesPointsOptions): SeriesItem['values'] =>
-	timeSeriesPoints({ start, end, points, base, amplitude, seed }).map(
-		({ timestamp, value }) => ({
-			timestamp,
-			value: String(Number(value.toFixed(4))),
-		}),
-	);
-
-export interface V3TimeSeriesResult {
-	queryName: string;
-	series: SeriesItem[];
-	legend?: string;
-}
-
-export const queryRangeV3TimeSeriesResponse = (
-	results: V3TimeSeriesResult[],
-): QueryRangeV3Body => ({
-	status: 'success',
-	data: {
-		resultType: 'matrix',
-		result: results.map(({ queryName, series, legend }) => ({
-			queryName,
-			legend,
-			series,
-			list: null,
-		})),
-	},
-});
-
-export interface V3TableResult {
-	queryName: string;
-	columns: Column[];
-	rows: Array<Record<string, string | number>>;
-}
-
-export const queryRangeV3TableResponse = (
-	results: V3TableResult[],
-): QueryRangeV3Body => ({
-	status: 'success',
-	data: {
-		resultType: 'table',
-		result: results.map(({ queryName, columns, rows }) => ({
-			queryName,
-			series: null,
-			list: null,
-			table: { columns, rows: rows.map((data) => ({ data })) },
-		})),
-	},
-});
-
-export const queryRangeV3EmptyResponse = (
-	queryNames: string[],
-): QueryRangeV3Body => ({
-	status: 'success',
-	data: {
-		resultType: 'matrix',
-		result: queryNames.map((queryName) => ({
-			queryName,
-			series: [],
-			list: null,
-		})),
 	},
 });
 
@@ -414,6 +365,37 @@ export const queryRangeV5HeatmapResponse = ({
 			durationMs: 0,
 			stepIntervals: { [queryName]: stepSeconds },
 		},
+	},
+});
+
+interface DistributionResponseSpec {
+	/** Ascending bucket upper bounds; each distribution carries one count per bound plus the overflow. */
+	buckets: number[];
+	distributions: Querybuildertypesv5DistributionDTO[];
+	queryName?: string;
+	warning?: Warning;
+}
+
+/** A distribution panel's answer: per-group counts summed over the range. */
+export const queryRangeV5DistributionResponse = ({
+	buckets,
+	distributions,
+	queryName = 'A',
+	warning,
+}: DistributionResponseSpec): QueryRangeV5200 => ({
+	status: 'success',
+	data: {
+		warning,
+		type: Querybuildertypesv5RequestTypeDTO.distribution,
+		data: {
+			results: [
+				{
+					queryName,
+					aggregations: [{ index: 0, meta: { buckets }, distributions }],
+				},
+			],
+		},
+		meta: { rowsScanned: 0, bytesScanned: 0, durationMs: 0 },
 	},
 });
 

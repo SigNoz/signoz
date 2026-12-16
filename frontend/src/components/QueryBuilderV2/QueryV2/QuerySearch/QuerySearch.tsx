@@ -16,6 +16,7 @@ import {
 	startCompletion,
 } from '@codemirror/autocomplete';
 import { javascript } from '@codemirror/lang-javascript';
+import * as Sentry from '@sentry/react';
 import { Color } from '@signozhq/design-tokens';
 import { copilot } from '@uiw/codemirror-theme-copilot';
 import { githubLight } from '@uiw/codemirror-theme-github';
@@ -104,6 +105,8 @@ const stopEventsExtension = EditorView.domEventHandlers({
 		return false;
 	},
 });
+
+const EDITOR_BASIC_SETUP = { lineNumbers: false };
 
 interface QuerySearchProps {
 	placeholder?: string;
@@ -359,9 +362,12 @@ function QuerySearch({
 					metricNamespace,
 				},
 				builderQueryType,
-			);
+			).catch((error: unknown) => {
+				Sentry.captureException(error);
+				return null;
+			});
 
-			if (response.data.keys) {
+			if (response?.data.keys) {
 				const { keys } = response.data;
 				const options = generateOptions(keys);
 				// Deduplicate by full variant identity (name + context + data type), NOT by
@@ -713,14 +719,17 @@ function QuerySearch({
 		}
 	}, []);
 
-	const handleChange = (value: string): void => {
+	const onChangeRef = useRef(onChange);
+	onChangeRef.current = onChange;
+
+	const handleChange = useCallback((value: string): void => {
 		if (isProgrammaticChangeRef.current) {
 			isProgrammaticChangeRef.current = false;
 			return;
 		}
 
-		onChange(value);
-	};
+		onChangeRef.current(value);
+	}, []);
 
 	const handleBlur = (): void => {
 		const currentExpression = getCurrentExpression();
@@ -1474,6 +1483,65 @@ function QuerySearch({
 		};
 	}
 
+	const completionSourceRef = useRef(combinedSuggestions);
+	completionSourceRef.current = combinedSuggestions;
+	const handleRunRef = useRef(handleRun);
+	handleRunRef.current = handleRun;
+
+	// Built once: new extensions reconfigure CodeMirror, which closes the open suggestions.
+	const editorExtensions = useMemo(
+		() => [
+			autocompletion({
+				override: [
+					(context: CompletionContext): CompletionResult | null =>
+						completionSourceRef.current(context),
+				],
+				defaultKeymap: true,
+				closeOnBlur: true,
+				activateOnTyping: true,
+				maxRenderedOptions: 50,
+				addToOptions: [{ render: renderRecentDeleteButton, position: 100 }],
+			}),
+			javascript({ jsx: false, typescript: false }),
+			EditorView.lineWrapping,
+			stopEventsExtension,
+			Prec.highest(
+				keymap.of([
+					...completionKeymap,
+					{
+						key: 'Escape',
+						run: closeCompletion,
+					},
+					{
+						key: 'Enter',
+						preventDefault: true,
+						// Prevent default behavior of Enter to add new line
+						// and instead run a custom action
+						run: (): boolean => true,
+					},
+					{
+						key: 'Mod-Enter',
+						preventDefault: true,
+						// Prevent default behavior of Mod-Enter to add new line
+						// and instead run a custom action
+						// Mod-Enter is usually Ctrl-Enter or Cmd-Enter based on OS
+						run: (): boolean => {
+							handleRunRef.current();
+							return true;
+						},
+					},
+					{
+						key: 'Shift-Enter',
+						preventDefault: true,
+						// Prevent default behavior of Shift-Enter to add new line
+						run: (): boolean => true,
+					},
+				]),
+			),
+		],
+		[],
+	);
+
 	// Effect to handle focus state and trigger suggestions
 	useEffect(() => {
 		const clearTimeout = toggleSuggestions(10);
@@ -1650,56 +1718,9 @@ function QuerySearch({
 							hasErrors: validation.errors.length > 0,
 							hasInitialExpression: isScopedFilter && !showScopeChip,
 						})}
-						extensions={[
-							autocompletion({
-								override: [combinedSuggestions],
-								defaultKeymap: true,
-								closeOnBlur: true,
-								activateOnTyping: true,
-								maxRenderedOptions: 50,
-								addToOptions: [{ render: renderRecentDeleteButton, position: 100 }],
-							}),
-							javascript({ jsx: false, typescript: false }),
-							EditorView.lineWrapping,
-							stopEventsExtension,
-							Prec.highest(
-								keymap.of([
-									...completionKeymap,
-									{
-										key: 'Escape',
-										run: closeCompletion,
-									},
-									{
-										key: 'Enter',
-										preventDefault: true,
-										// Prevent default behavior of Enter to add new line
-										// and instead run a custom action
-										run: (): boolean => true,
-									},
-									{
-										key: 'Mod-Enter',
-										preventDefault: true,
-										// Prevent default behavior of Mod-Enter to add new line
-										// and instead run a custom action
-										// Mod-Enter is usually Ctrl-Enter or Cmd-Enter based on OS
-										run: (): boolean => {
-											handleRun();
-											return true;
-										},
-									},
-									{
-										key: 'Shift-Enter',
-										preventDefault: true,
-										// Prevent default behavior of Shift-Enter to add new line
-										run: (): boolean => true,
-									},
-								]),
-							),
-						]}
+						extensions={editorExtensions}
 						placeholder={placeholder}
-						basicSetup={{
-							lineNumbers: false,
-						}}
+						basicSetup={EDITOR_BASIC_SETUP}
 						onFocus={(): void => {
 							setIsFocused(true);
 						}}

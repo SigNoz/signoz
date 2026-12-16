@@ -1,7 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useMutation } from 'react-query';
-// eslint-disable-next-line no-restricted-imports
-import { useSelector } from 'react-redux';
 import { Loader, Search } from '@signozhq/icons';
 import { Color } from '@signozhq/design-tokens';
 import {
@@ -19,20 +16,13 @@ import { Progress } from '@signozhq/ui/progress';
 import { Typography } from '@signozhq/ui/typography';
 import type { FilterDropdownProps } from 'antd/lib/table/interface';
 import logEvent from 'api/common/logEvent';
-import {
-	getQueueOverview,
-	QueueOverviewResponse,
-} from 'api/messagingQueues/celery/getQueueOverview';
 import { ResizeTable } from 'components/ResizeTable';
 import { LOCALSTORAGE } from 'constants/localStorage';
-import { QueryParams } from 'constants/query';
 import useDragColumns from 'hooks/useDragColumns';
 import { getDraggedColumns } from 'hooks/useDragColumns/utils';
-import useUrlQuery from 'hooks/useUrlQuery';
-import { isEmpty } from 'lodash-es';
-import { AppState } from 'store/reducers';
-import { GlobalReducer } from 'types/reducer/globalTime';
 import { formatNumericValue } from 'utils/numericUtils';
+
+import { useQueueOverview } from './useQueueOverview';
 
 import './CeleryOverviewTable.styles.scss';
 
@@ -277,126 +267,13 @@ function getColumns(data: RowData[]): TableColumnsType<RowData> {
 	];
 }
 
-function getTableData(data: QueueOverviewResponse['data']): RowData[] {
-	if (data?.length === 0) {
-		return [];
-	}
-
-	const columnOrder = [
-		'service_name',
-		'span_name',
-		'messaging_system',
-		'destination',
-		'kind_string',
-		'error_percentage',
-		'p95_latency',
-		'throughput',
-	];
-
-	const tableData: RowData[] =
-		data?.map((row, index: number): RowData => {
-			const rowData: Record<string, string | number> = {};
-			columnOrder.forEach((key) => {
-				const value = row.data[key as keyof typeof row.data];
-				if (typeof value === 'string' || typeof value === 'number') {
-					rowData[key] = value;
-				}
-			});
-			Object.entries(row.data).forEach(([key, value]) => {
-				if (
-					!columnOrder.includes(key) &&
-					(typeof value === 'string' || typeof value === 'number')
-				) {
-					rowData[key] = value;
-				}
-			});
-
-			return {
-				...rowData,
-				key: index,
-			};
-		}) || [];
-
-	return tableData;
-}
-
-type Filter = {
-	key: {
-		key: string;
-		dataType: string;
-	};
-	op: string;
-	value: string[];
-};
-
-type FilterConfig = {
-	paramName: string;
-	operator: string;
-	key: string;
-};
-
-function makeFilters(urlQuery: URLSearchParams): Filter[] {
-	const filterConfigs: FilterConfig[] = [
-		{ paramName: QueryParams.destination, key: 'destination', operator: 'in' },
-		{ paramName: QueryParams.msgSystem, key: 'queue', operator: 'in' },
-		{ paramName: QueryParams.kindString, key: 'kind_string', operator: 'in' },
-		{ paramName: QueryParams.service, key: 'service.name', operator: 'in' },
-		{ paramName: QueryParams.spanName, key: 'name', operator: 'in' },
-	];
-
-	return filterConfigs
-		.map(({ paramName, operator, key }) => {
-			const value = urlQuery.get(paramName);
-			if (!value) {
-				return null;
-			}
-
-			return {
-				key: {
-					key,
-					dataType: 'string',
-				},
-				op: operator,
-				value: value.split(','),
-			};
-		})
-		.filter((filter): filter is Filter => filter !== null);
-}
-
 export default function CeleryOverviewTable({
 	onRowClick,
 }: {
 	onRowClick: (record: RowData) => void;
 }): JSX.Element {
-	const [tableData, setTableData] = useState<RowData[]>([]);
-
-	const { minTime, maxTime } = useSelector<AppState, GlobalReducer>(
-		(state) => state.globalTime,
-	);
-
-	const { mutate: getOverviewData, isLoading } = useMutation(getQueueOverview, {
-		onSuccess: (data) => {
-			if (data?.payload) {
-				setTableData(getTableData(data?.payload));
-			} else if (isEmpty(data?.payload)) {
-				setTableData([]);
-			}
-		},
-	});
-
-	const urlQuery = useUrlQuery();
-	const filters = useMemo(() => makeFilters(urlQuery), [urlQuery]);
-
-	useEffect(() => {
-		getOverviewData({
-			start: minTime,
-			end: maxTime,
-			filters: {
-				items: filters,
-				op: 'AND',
-			},
-		});
-	}, [getOverviewData, minTime, maxTime, filters]);
+	const { data, isFetching: isLoading } = useQueueOverview();
+	const tableData = useMemo(() => data ?? [], [data]);
 
 	const { draggedColumns, onDragColumns } = useDragColumns<RowData>(
 		LOCALSTORAGE.CELERY_OVERVIEW_COLUMNS,

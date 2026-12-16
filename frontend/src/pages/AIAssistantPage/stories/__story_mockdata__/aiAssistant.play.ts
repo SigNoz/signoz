@@ -81,7 +81,7 @@ export const openApprovalDiff = async ({
 		!(
 			showsThread(args) &&
 			args.agent === 'awaiting-approval' &&
-			args.approvalDiff
+			args.approval === 'modify'
 		)
 	) {
 		return;

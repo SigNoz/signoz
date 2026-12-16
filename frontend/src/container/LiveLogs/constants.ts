@@ -3,10 +3,6 @@ import {
 	initialQueryBuilderFormValuesMap,
 } from 'constants/queryBuilder';
 import { ORDERBY_FILTERS } from 'container/QueryBuilder/filters/OrderByFilter/config';
-import {
-	BaseAutocompleteData,
-	DataTypes,
-} from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
 import { LogsAggregatorOperator } from 'types/common/queryBuilder';
 
@@ -44,9 +40,3 @@ export const liveLogsCompositeQuery = constructCompositeQuery({
 	initialQueryData: initialQueryBuilderFormValuesMap.logs,
 	customQueryData: defaultLiveQueryDataConfig,
 });
-
-export const idObject: BaseAutocompleteData = {
-	key: 'id',
-	type: '',
-	dataType: DataTypes.String,
-};

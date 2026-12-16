@@ -1,5 +1,11 @@
 import { rest, server } from 'mocks-server/server';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import InviteMembers from '../InviteMembers';
 import { InviteMembersProps } from '../types';
@@ -64,7 +70,7 @@ describe('InviteMembers - Submission', () => {
 
 			render(
 				<InviteMembers
-					initialRowCount={3}
+					initialRowCount={2}
 					renderFooter={({ submit }): JSX.Element => (
 						<button data-testid="submit-btn" onClick={submit}>
 							Submit
@@ -77,13 +83,11 @@ describe('InviteMembers - Submission', () => {
 			await pickRole(user, 0, 'role-viewer');
 			await enterInviteEmail(user, 1, 'bob@signoz.io');
 			await pickRole(user, 1, 'role-editor');
-			await enterInviteEmail(user, 2, 'charlie@signoz.io');
-			await pickRole(user, 2, 'role-admin');
 
 			await user.click(screen.getByTestId('submit-btn'));
 
 			await waitFor(() => {
-				expect(calls).toHaveLength(3);
+				expect(calls).toHaveLength(2);
 			});
 
 			expect(calls[0]).toMatchObject({
@@ -93,10 +97,6 @@ describe('InviteMembers - Submission', () => {
 			expect(calls[1]).toMatchObject({
 				email: 'bob@signoz.io',
 				userRoles: [{ id: 'role-editor' }],
-			});
-			expect(calls[2]).toMatchObject({
-				email: 'charlie@signoz.io',
-				userRoles: [{ id: 'role-admin' }],
 			});
 		});
 	});
@@ -234,13 +234,74 @@ describe('InviteMembers - Submission', () => {
 			await expect(
 				screen.findByTestId('invite-api-error'),
 			).resolves.toBeInTheDocument();
-			expect(
-				screen.getByText('1 invite(s) sent successfully.'),
-			).toBeInTheDocument();
+			expect(screen.getByTestId('invite-success')).toHaveTextContent(
+				'1 invite(s) sent successfully:alice@signoz.io',
+			);
 			expect(screen.getByText('1 invite(s) failed:')).toBeInTheDocument();
 			expect(
 				screen.getByText('bob@signoz.io: User already exists'),
 			).toBeInTheDocument();
+		});
+	});
+
+	describe('partial success', () => {
+		it('removes invited rows and resends only the failed ones on retry', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const apiCalls: string[] = [];
+
+			server.use(
+				rest.post(CREATE_USER_ENDPOINT, async (req, res, ctx) => {
+					const body = await req.json();
+					apiCalls.push(body.email);
+					if (body.email === 'bob@signoz.io' && apiCalls.length === 2) {
+						return res(
+							ctx.status(409),
+							ctx.json({
+								error: { code: 'already_exists', message: 'User already exists' },
+							}),
+						);
+					}
+					return res(ctx.status(201), ctx.json({ data: { id: 'user-123' } }));
+				}),
+			);
+
+			render(
+				<InviteMembers
+					initialRowCount={2}
+					renderFooter={({ submit }): JSX.Element => (
+						<button data-testid="submit-btn" onClick={submit}>
+							Submit
+						</button>
+					)}
+				/>,
+			);
+
+			await enterInviteEmail(user, 0, 'alice@signoz.io');
+			await pickRole(user, 0, 'role-viewer');
+			await enterInviteEmail(user, 1, 'bob@signoz.io');
+			await pickRole(user, 1, 'role-editor');
+
+			await user.click(screen.getByTestId('submit-btn'));
+			await expect(
+				screen.findByTestId('invite-api-error'),
+			).resolves.toBeInTheDocument();
+
+			const inputs = screen.getAllByTestId(/^invite-email-.*-field$/);
+			expect(inputs).toHaveLength(1);
+			expect(inputs[0]).toHaveValue('bob@signoz.io');
+
+			await user.click(screen.getByTestId('submit-btn'));
+
+			await waitFor(() => {
+				expect(screen.getByTestId('invite-success')).toHaveTextContent(
+					'2 invite(s) sent successfully:alice@signoz.iobob@signoz.io',
+				);
+			});
+			expect(apiCalls).toStrictEqual([
+				'alice@signoz.io',
+				'bob@signoz.io',
+				'bob@signoz.io',
+			]);
 		});
 	});
 

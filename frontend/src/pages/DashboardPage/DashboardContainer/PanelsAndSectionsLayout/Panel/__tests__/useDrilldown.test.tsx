@@ -15,13 +15,8 @@ const mockNavigate = jest.fn();
 const mockGetBuilderQueries = jest.fn();
 const mockGetPanelQueryType = jest.fn();
 let mockResolved = { resolvedQuery: 'RESOLVED_QUERY', isResolving: false };
-let mockDashboardVariables: {
-	hasFieldVariables: boolean;
-	actions: unknown[];
-} = {
-	hasFieldVariables: true,
-	actions: [],
-};
+const SET_ACTION = { fieldName: 'service.name' };
+let mockDashboardVariables: { actions: unknown[] } = { actions: [SET_ACTION] };
 
 // Boundaries tested elsewhere / needing external context — mocked so this suite isolates
 // useDrilldown's orchestration (gating, which menu shows, the View-modal handoff).
@@ -145,10 +140,7 @@ describe('useDrilldown', () => {
 		mockGetBuilderQueries.mockReturnValue([{ name: 'A' }]);
 		mockGetPanelQueryType.mockReturnValue(EQueryType.QUERY_BUILDER);
 		mockResolved = { resolvedQuery: 'RESOLVED_QUERY', isResolving: false };
-		mockDashboardVariables = {
-			hasFieldVariables: true,
-			actions: [],
-		};
+		mockDashboardVariables = { actions: [SET_ACTION] };
 	});
 
 	describe('enableDrillDown', () => {
@@ -167,6 +159,24 @@ describe('useDrilldown', () => {
 			mockGetBuilderQueries.mockReturnValue([]);
 			const { result } = renderHook(() => useDrilldown(tsPanel, 'p1'));
 			expect(result.current.enableDrillDown).toBe(false);
+		});
+
+		it('is false when every builder query is disabled, leaving only formulas to draw', () => {
+			mockGetBuilderQueries.mockReturnValue([
+				{ name: 'A', disabled: true },
+				{ name: 'B', disabled: true },
+			]);
+			const { result } = renderHook(() => useDrilldown(tsPanel, 'p1'));
+			expect(result.current.enableDrillDown).toBe(false);
+		});
+
+		it('is true when at least one builder query is enabled', () => {
+			mockGetBuilderQueries.mockReturnValue([
+				{ name: 'A', disabled: true },
+				{ name: 'B' },
+			]);
+			const { result } = renderHook(() => useDrilldown(tsPanel, 'p1'));
+			expect(result.current.enableDrillDown).toBe(true);
 		});
 
 		it.each([EQueryType.PROM, EQueryType.CLICKHOUSE, undefined])(
@@ -266,7 +276,7 @@ describe('useDrilldown', () => {
 		});
 
 		it('hides the Dashboard Variables entry when there are no group-by fields', () => {
-			mockDashboardVariables = { hasFieldVariables: false, actions: [] };
+			mockDashboardVariables = { actions: [] };
 			const { result } = renderHook(() => useDrilldown(tsPanel, 'p1'));
 			act(() =>
 				result.current.onPanelClick({

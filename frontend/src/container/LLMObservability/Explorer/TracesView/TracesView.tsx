@@ -14,7 +14,6 @@ import logEvent from 'api/common/logEvent';
 import ListViewOrderBy from 'components/OrderBy/ListViewOrderBy';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import { initialQueryAIWithType, PANEL_TYPES } from 'constants/queryBuilder';
@@ -34,6 +33,7 @@ import { Warning } from 'types/api';
 import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
+import AIExplorerActions from '../AIExplorerActions/AIExplorerActions';
 import TraceExplorerControls from '../Controls';
 import {
 	TRACE_VIEW_BUILDER_QUERY_TYPE,
@@ -139,7 +139,6 @@ function TracesView({
 				pagination: paginationQueryData,
 			},
 		},
-		ENTITY_VERSION_V5,
 		{
 			queryKey,
 			enabled: !!stagedQuery && panelType === PANEL_TYPES.TRACE,
@@ -191,6 +190,7 @@ function TracesView({
 		<div className={styles.container}>
 			<div className={styles.actionsContainer}>
 				<div className="trace-explorer-controls">
+					<AIExplorerActions panelType={PANEL_TYPES.TRACE} />
 					<div className={styles.orderByContainer}>
 						<div className={styles.orderByLabel}>
 							Order by <Minus size={14} /> <ArrowUp10 size={14} />

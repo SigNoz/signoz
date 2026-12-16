@@ -140,11 +140,6 @@ export interface ScaleProps {
 	asinhThreshold?: number;
 }
 
-export enum DisconnectedValuesMode {
-	Never = 'never',
-	Threshold = 'threshold',
-}
-
 /**
  * Props for configuring a series
  */

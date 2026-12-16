@@ -63,8 +63,6 @@ export const RULE_STATES = [
 	'nodata',
 ] as const;
 
-export type RuleState = (typeof RULE_STATES)[number];
-
 export const RULE_STATE_CHOICES = ['mixed', ...RULE_STATES] as const;
 
 export type RuleStateChoice = (typeof RULE_STATE_CHOICES)[number];
