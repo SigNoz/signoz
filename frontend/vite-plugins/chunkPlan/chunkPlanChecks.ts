@@ -5,26 +5,22 @@ import { checkMembership } from './checkMembership';
 import { MAX_GRAPH_REQUESTS, PLAN_TARGET } from './constants';
 import { normalizeOutput } from './normalizeOutput';
 import { pageRequests } from './pageRequests';
-import type { PagesCoverage } from './pagesData';
 import { plannedCycles } from './plannedCycles';
-import type { ChunkGraph, ChunkPlan } from './types';
+import type { ChunkGraph, ChunkPlan, PageModules } from './types';
 
 export interface PlannedBuild {
 	root: string;
 	pass1: ChunkGraph;
 	plan: ChunkPlan;
-	coverage: PagesCoverage;
+	pages: PageModules;
 }
 
-const percent = (part: number, whole: number): string =>
-	`${((100 * part) / Math.max(whole, 1)).toFixed(1)}%`;
-
-/** Fails pass 2 when it does not match the plan; warns about pages over budget and stale page data. */
+/** Fails pass 2 when it does not match the plan; warns about pages over budget. */
 export function chunkPlanChecks({
 	root,
 	pass1,
 	plan,
-	coverage,
+	pages,
 }: PlannedBuild): Plugin {
 	return {
 		name: 'signoz:chunk-plan-checks',
@@ -33,11 +29,6 @@ export function chunkPlanChecks({
 			this.info(
 				`chunk plan: ${merged} lazy chunks merged into ${plan.groups.length} groups (target ${PLAN_TARGET}, ${plan.stop})`,
 			);
-			if (coverage.missing) {
-				this.warn(
-					`chunk plan: ${percent(coverage.missing, coverage.total)} of the module ids in pages.json (${coverage.missing} of ${coverage.total}) are not in this build; refresh pages.json`,
-				);
-			}
 			if (plan.stop !== 'target') {
 				this.warn(
 					`chunk plan: stopped (${plan.stop}) before every page reached ${PLAN_TARGET} requests`,
@@ -65,9 +56,7 @@ export function chunkPlanChecks({
 						.join('\n')}`,
 				);
 			}
-			const requests = Object.entries(
-				pageRequests(buildModel(pass2, coverage.pages)),
-			);
+			const requests = Object.entries(pageRequests(buildModel(pass2, pages)));
 			const over = requests
 				.filter(([, count]) => count > MAX_GRAPH_REQUESTS)
 				.map(([page, count]) => `${page} ${count}`);

@@ -5,7 +5,6 @@ import {
 	popcount,
 	setBit,
 } from './bitset';
-import type { ChurnRate } from './churnRates';
 import {
 	CHUNK_RENAME_RATE,
 	CHURN_WEIGHT,
@@ -13,15 +12,10 @@ import {
 	PLAN_PIVOTS,
 	PLAN_TOP_K,
 } from './constants';
+import { largestChunkName, nameGroups } from './groupNames';
 import { MergeState } from './mergeState';
-import { lockOf, nameGroups } from './planLock';
-import type {
-	ChunkModel,
-	ChunkPlan,
-	PlanLock,
-	PlanOptions,
-	PlanStop,
-} from './types';
+import { type ChurnRate, tierRate } from './tierRates';
+import type { ChunkModel, ChunkPlan, PlanOptions, PlanStop } from './types';
 
 interface Search {
 	target: number;
@@ -157,12 +151,12 @@ function nextMerge(
 
 function logSurvival(
 	model: ChunkModel,
-	rate: ChurnRate | undefined,
+	rate: ChurnRate,
 	chunkRenameRate: number,
 ): number[] {
 	return model.keys.map((keys) =>
 		keys.reduce(
-			(sum, key) => sum + Math.log(1 - Math.min(rate?.(key) ?? 0, 0.999)),
+			(sum, key) => sum + Math.log(1 - Math.min(rate(key), 0.999)),
 			Math.log(1 - chunkRenameRate),
 		),
 	);
@@ -172,7 +166,7 @@ function logSurvival(
  * Greedily merges co-loaded lazy chunks until every targeted page makes at most
  * `target` requests, picking the merge with the fewest added bytes plus weighted
  * expected re-downloads per request saved. Dynamic entries are never merged, and no
- * merge may close a cycle. Groups inherit names from `lock`.
+ * merge may close a cycle.
  */
 export function planTarget(model: ChunkModel, options: PlanOptions): ChunkPlan {
 	const {
@@ -181,9 +175,8 @@ export function planTarget(model: ChunkModel, options: PlanOptions): ChunkPlan {
 		pivots = PLAN_PIVOTS,
 		maxIterations = 5000,
 		prefix = PLAN_GROUP_PREFIX,
-		lock = null,
-		rate,
-		lambda = rate ? CHURN_WEIGHT : 0,
+		rate = tierRate,
+		lambda = CHURN_WEIGHT,
 		chunkRenameRate = CHUNK_RENAME_RATE,
 	} = options;
 	const state = new MergeState(model, logSurvival(model, rate, chunkRenameRate));
@@ -203,7 +196,7 @@ export function planTarget(model: ChunkModel, options: PlanOptions): ChunkPlan {
 		}
 		state.merge(merge.a, merge.b);
 	}
-	const groups = planGroups(state, lock, prefix);
+	const groups = planGroups(state, prefix);
 	const requests: Record<string, number> = {};
 	model.pages.forEach((page, p) => {
 		if (page.named) {
@@ -215,16 +208,18 @@ export function planTarget(model: ChunkModel, options: PlanOptions): ChunkPlan {
 
 function planGroups(
 	state: MergeState,
-	lock: PlanLock | null,
 	prefix: string,
-): Pick<ChunkPlan, 'groups' | 'moduleGroup' | 'lock'> {
-	const { keys, anchors } = state.model;
+): Pick<ChunkPlan, 'groups' | 'moduleGroup'> {
+	const { nodes, size } = state.model;
+	const chunkNames = nodes.map((c) => c.name);
 	const raw = state.groups();
-	const named = raw.map((g) => ({
-		keys: g.members.flatMap((i) => keys[i]),
-		anchors: g.members.map((i) => anchors[i]),
-	}));
-	const names = nameGroups(named, lock, prefix);
+	const names = nameGroups(
+		raw.map((g) => ({
+			anchor: largestChunkName(g.members, size, chunkNames),
+			firstFile: g.files[0],
+		})),
+		prefix,
+	);
 	const groups = raw.map((g, k) => ({
 		name: names[k],
 		files: g.files,
@@ -236,11 +231,5 @@ function planGroups(
 			moduleGroup.set(id, group.name);
 		}
 	}
-	return {
-		groups,
-		moduleGroup,
-		lock: lockOf(
-			groups.map((g, k) => ({ name: g.name, anchors: named[k].anchors })),
-		),
-	};
+	return { groups, moduleGroup };
 }

@@ -2,44 +2,46 @@
 
 Rolldown splits the lazy part of the app into about 670 chunks, so a page such as the logs explorer makes over 270 requests on a cold load. The chunk plan merges lazy chunks that the same pages load, so every page stays under `MAX_OBSERVED_REQUESTS` (39) requests in the browser.
 
+The plan is stateless: it is computed from the build's own chunk graph, with no recorded pages, no stored change rates, no name lock and no git history. Two builds of the same tree give the same files.
+
 ## How it works
 
 Production builds (`vite build`) run twice:
 
 1. Pass 1 builds the same config with `write: false` and without the plugins that upload or write files (Sentry, compression, visualizer). `planChunks.ts` turns its output into a chunk graph.
-2. `planTarget.ts` merges lazy chunks greedily until every page (from `pages.json`, or from the chunk graph with [static pages](#static-pages)) makes at most `PLAN_TARGET` requests, first load included. Each step takes the merge with the lowest cost per request saved, weighed over every page that loads either chunk: the bytes it adds to those pages plus `CHURN_WEIGHT` times the bytes it adds to what a returning visitor re-downloads per release (see Cache across releases). First-load chunks and dynamic entries are never merged, and no merge may close an import cycle.
-3. Pass 2 is the real build. `applyChunkPlan.ts` adds one `name()` code-splitting group after the vendor and first-load groups, mapping each planned module to its group (`pm-<id>`, named from `plan.lock.json`), with `includeDependenciesRecursively: false`.
+2. `staticPages.ts` derives the pages from that graph (see Static pages).
+3. `planTarget.ts` merges lazy chunks greedily until every page makes at most `PLAN_TARGET` requests, first load included. Each step takes the merge with the lowest cost per request saved, weighed over every page that loads either chunk: the bytes it adds to those pages plus `CHURN_WEIGHT` times the bytes it adds to what a returning visitor re-downloads per release (see Cache across releases). First-load chunks and dynamic entries are never merged, and no merge may close an import cycle.
+4. Pass 2 is the real build. `applyChunkPlan.ts` adds one `name()` code-splitting group after the vendor and first-load groups, mapping each planned module to its group (`pm-<hash>`, see Group names), with `includeDependenciesRecursively: false`.
 
 Pass 1 adds about 6 s to the build.
-
-## Cache across releases
-
-A merged file is renamed when any of its chunks changes, so the planner keeps chunks that change often out of large files that rarely do. `churn.json` holds how many of the last 20 minor releases changed each file under `src/` and each dependency; a module's chance to change in one release comes from that count (`churnRates.ts`), and every chunk also carries `CHUNK_RENAME_RATE` for renames with no module change (its export or import list).
-
-Group names are import map keys: a group whose name changes renames every chunk that imports it. `plan.lock.json` keeps the names: each group takes the name of the lock group it shares the most modules with, and a group with no match is named from a hash of its modules. The lock stores, per group, the largest module of each merged chunk.
-
-- Builds read the lock and never write it. `SIGNOZ_CHUNK_PLAN=write-lock pnpm build` rewrites it from the plan; do that once per release, so the next release inherits the names.
-- Refresh `churn.json` once per release, from `frontend/` with the release tags fetched: `node vite-plugins/chunkPlan/refreshChurn.ts`.
-
-A missing lock or churn file only costs cache reuse, never correctness.
 
 ## Request target
 
 `PLAN_TARGET` is 37: 39 observed, minus the uPlot stylesheet the app links at runtime on every page, minus one CSS file a large merged group can emit beyond what the planner counts.
 
-## Page audiences
+## Static pages
 
-`pages.json` lists, per page, the modules of every JS chunk a real browser loaded on it: bit `i` of a module's mask means `pages[i]` loads it. Ids are relative to `frontend/`.
+Each route chunk (a dynamic entry that first load imports) is a page. Every chain of nested dynamic entries below it, up to `STATIC_PAGES_DEPTH` levels (2), is one more page: a tab or drawer opens on top of the route, one at a time. Nested entries are found through the static closure of the previous chunk. A chunk with more than `STATIC_PAGES_MAX_FANOUT` dynamic imports is a lookup (icons, a glob of data files), so it adds no pages. A route that another route imports dynamically joins that route's page.
 
-- A module id the build no longer has (a renamed or deleted file) is dropped, and the build warns with the share of ids missing.
-- A chunk no page loads still counts through the dynamic entries that reach it, which weigh in against added bytes but carry no target.
-- With no usable page data at all, every dynamic entry becomes a page with the target.
+The pages are conservative, so they cover pages nobody recorded. Dynamic entries that no page reaches still weigh in against added bytes but carry no target. With no page at all, every dynamic entry becomes a page with the target.
 
-### Static pages
+## Cache across releases
 
-`SIGNOZ_CHUNK_PLAN_PAGES=static[:depth]` derives the pages from the build's own chunk graph and never reads `pages.json`, so the plan needs no recorded input and nothing to refresh (`staticPages.ts`). Each route chunk (a dynamic entry that first load imports) is a page. Every chain of nested dynamic entries below it, up to `depth` levels (default 2), is one more page: a tab or drawer opens on top of the route, one at a time. Nested entries are found through the static closure of the previous chunk. A chunk with more than `STATIC_PAGES_MAX_FANOUT` dynamic imports is a lookup (icons, a glob of data files), so it adds no pages. A route that another route imports dynamically joins that route's page.
+A merged file is renamed when any of its chunks changes, so the planner keeps chunks that change often out of large files that rarely do. A chunk survives a release with probability `(1 - CHUNK_RENAME_RATE)` times the product of `(1 - rate)` over its modules. `CHUNK_RENAME_RATE` (0.5) covers renames with no module change (the chunk's export or import list). The rate of a module comes from its key alone (`tierRates.ts`), the chance that one release changes it:
 
-The pages are conservative, so the plan makes more merges than the recorded one: on the 27 recorded pages the mean gzip load is about 7% higher, every page stays at or under 38 graph requests, and the pages the recording lacks are protected as well. Depth 1 leaves some depth-2 chains over the limit; depth 2 and 3 leave none.
+| module | rate |
+| --- | ---: |
+| npm package | 0.01 |
+| `@signozhq/*` package | 0.15 |
+| `dompurify`, `axios`, `uuid`, `react-router`, `react-resizable-panels` | 0.10 |
+| `src/` file | 0.05 |
+| `src/api/generated/` file | 0.10 |
+
+The values come from the 30 releases between v0.131.1 and main: 299 of 332 bundled packages never changed, `@signozhq/ui` and `design-tokens` changed in 3 releases, the five listed packages in 3 or 4, `src/` files 0.051 times per release and generated files 0.100. They are constants, not read at build time. Change them only with new measurements.
+
+## Group names
+
+Group names are import map keys: a group whose name changes renames every chunk that imports it. A group is named `pm-` plus the first 8 hex digits of the SHA-1 of the name of its largest pass 1 chunk (rendered bytes, ties by name), so it keeps its name while that chunk keeps its name. Groups whose largest chunk has the same name are ordered by that name and then by their first file, and each one after the first rehashes with a counter until its name is free (`groupNames.ts`).
 
 ## Checks
 
@@ -48,19 +50,14 @@ The build fails when:
 - pass 2 emits chunks whose membership differs from the plan (a group split, merged with something else, or a module lost);
 - a chunk holding a planned group sits in a static import cycle.
 
-Group names do not affect these checks. The build warns when a page is over 38 requests in the final graph (39 with the runtime stylesheet), when the planner stops before the target, and when `pages.json` is stale.
+Group names do not affect these checks. The build warns when a page is over 38 requests in the final graph (39 with the runtime stylesheet) and when the planner stops before the target.
 
 ## Turning it off
 
 `SIGNOZ_CHUNK_PLAN=off pnpm build` builds without the plan. Dev, preview and Storybook builds never plan.
 
-## Refreshing pages.json
+## Verifying
 
-The capture scripts live outside the repo for now, in the chunk-cache study's `pages/scripts/`:
-
-1. Start a SigNoz stack with seeded data (`start-stack.sh`, `setup-data.mjs`) and serve a build of this tree from the Go server (`serve-build.sh`).
-2. `record.mjs <label>` visits every page in a fresh browser context and records the chunks it loaded.
-3. `map.mjs runs/<label>/record.json <dump.json>` maps the recorded files to module ids, using the chunk dump of the same build.
-4. `to-repo.mjs <pages.json> <frontend-dir> frontend/vite-plugins/chunkPlan/pages.json` writes this file.
-
-Refresh when the staleness warning reports more than a few percent, or when a page is added.
+- `pnpm jest vite-plugins` runs the planner tests.
+- A build prints `chunk plan: N lazy chunks merged into M groups (target 37, target)` and `chunk plan: pass 2 matches the plan; at most 38 requests per page`, with no planner warning.
+- Two builds of one tree emit the same file names and bytes.

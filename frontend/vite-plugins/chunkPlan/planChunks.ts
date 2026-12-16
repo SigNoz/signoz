@@ -1,27 +1,12 @@
-import { resolve } from 'node:path';
 import type { ConfigEnv, Plugin, Rolldown, UserConfig } from 'vite';
 import { build } from 'vite';
 
-import { buildModel, relativeId } from './buildModel';
+import { buildModel } from './buildModel';
 import { chunkPlanChecks } from './chunkPlanChecks';
-import { churnRates, readChurnFile } from './churnRates';
-import {
-	CHUNK_PLAN_ENV,
-	CHUNK_PLAN_PAGES_ENV,
-	PLAN_TARGET,
-	WRITE_LOCK,
-} from './constants';
+import { CHUNK_PLAN_ENV, PLAN_TARGET, STATIC_PAGES_DEPTH } from './constants';
 import { normalizeOutput } from './normalizeOutput';
-import { type PagesCoverage, pagesCoverage, readPagesFile } from './pagesData';
-import { staticPagesDepth } from './staticPagesDepth';
-import { readLockFile, writeLockFile } from './planLock';
 import { planTarget } from './planTarget';
 import { staticPages } from './staticPages';
-import type { ChunkGraph } from './types';
-
-const PAGES_FILE = resolve(import.meta.dirname, 'pages.json');
-const LOCK_FILE = resolve(import.meta.dirname, 'plan.lock.json');
-const CHURN_FILE = resolve(import.meta.dirname, 'churn.json');
 
 export interface ChunkPlanSetup {
 	groupName: (moduleId: string) => string | null;
@@ -66,19 +51,6 @@ async function pass1Output(
 	return (app ?? outputs[0]).output;
 }
 
-function pageAudiences(pass1: ChunkGraph, root: string): PagesCoverage {
-	const depth = staticPagesDepth(process.env[CHUNK_PLAN_PAGES_ENV]);
-	if (depth !== null) {
-		return { pages: staticPages(pass1, depth), missing: 0, total: 0 };
-	}
-	const buildIds = new Set(
-		pass1.chunks.flatMap((c) =>
-			Object.keys(c.modules).map((id) => relativeId(root, id)),
-		),
-	);
-	return pagesCoverage(readPagesFile(PAGES_FILE), buildIds);
-}
-
 /**
  * Pass 1: builds `config` without writing and plans merges of lazy chunks from the
  * real chunk graph. `config` must leave out plugins with side effects (uploads, files).
@@ -89,17 +61,10 @@ export async function planChunks(
 ): Promise<ChunkPlanSetup> {
 	const root = config.root ?? process.cwd();
 	const pass1 = normalizeOutput(await pass1Output(config, mode, root), root);
-	const coverage = pageAudiences(pass1, root);
-	const plan = planTarget(buildModel(pass1, coverage.pages), {
-		target: PLAN_TARGET,
-		lock: readLockFile(LOCK_FILE),
-		rate: churnRates(readChurnFile(CHURN_FILE)),
-	});
-	if (process.env[CHUNK_PLAN_ENV] === WRITE_LOCK) {
-		writeLockFile(LOCK_FILE, plan.lock);
-	}
+	const pages = staticPages(pass1, STATIC_PAGES_DEPTH);
+	const plan = planTarget(buildModel(pass1, pages), { target: PLAN_TARGET });
 	return {
 		groupName: (moduleId) => plan.moduleGroup.get(moduleId) ?? null,
-		checks: chunkPlanChecks({ root, pass1, plan, coverage }),
+		checks: chunkPlanChecks({ root, pass1, plan, pages }),
 	};
 }

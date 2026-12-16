@@ -25,13 +25,7 @@ export const CHURN_WEIGHT = 30;
 /** Chance a lazy chunk is renamed in a release without a module change (export or import lists). */
 export const CHUNK_RENAME_RATE = 0.5;
 
-/** `SIGNOZ_CHUNK_PLAN=write-lock` rewrites plan.lock.json after planning. */
-export const WRITE_LOCK = 'write-lock';
-
 export const CHUNK_PLAN_ENV = 'SIGNOZ_CHUNK_PLAN';
-
-/** `SIGNOZ_CHUNK_PLAN_PAGES=static[:depth]` derives page audiences from the chunk graph instead of pages.json. */
-export const CHUNK_PLAN_PAGES_ENV = 'SIGNOZ_CHUNK_PLAN_PAGES';
 
 /** Levels of nested dynamic imports a static page follows from its route. */
 export const STATIC_PAGES_DEPTH = 2;
@@ -39,7 +33,7 @@ export const STATIC_PAGES_DEPTH = 2;
 /** A chunk with more dynamic imports than this is a lookup (icons, glob maps): one is loaded, not all. */
 export const STATIC_PAGES_MAX_FANOUT = 8;
 
-/** Pages from pages.json carry the target; dynamic entries only weigh in against waste. */
+/** Static pages carry the target; dynamic entries only weigh in against waste. */
 export const PAGES_AUDIENCE = {
 	pageWeight: 1,
 	routeWeight: 0.1,

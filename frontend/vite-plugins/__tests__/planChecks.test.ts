@@ -1,31 +1,6 @@
 import { checkMembership } from '../chunkPlan/checkMembership';
-import { decodePages, pagesCoverage } from '../chunkPlan/pagesData';
 import { plannedCycles } from '../chunkPlan/plannedCycles';
 import { chunk, graph, ROOT } from './chunkPlanGraph';
-
-describe('pages data', () => {
-	it('decodes a module mask into the pages that load it', () => {
-		expect(
-			decodePages({
-				pages: ['a', 'b'],
-				modules: { 'src/x.ts': 3, 'src/y.ts': 2 },
-			}),
-		).toStrictEqual({ a: ['src/x.ts'], b: ['src/x.ts', 'src/y.ts'] });
-	});
-
-	it('drops ids the build does not have and counts them', () => {
-		const coverage = pagesCoverage(
-			{ a: ['src/x.ts', 'src/gone.ts'], b: ['src/x.ts'] },
-			new Set(['src/x.ts']),
-		);
-
-		expect(coverage).toStrictEqual({
-			pages: { a: ['src/x.ts'], b: ['src/x.ts'] },
-			missing: 1,
-			total: 2,
-		});
-	});
-});
 
 describe('pass 2 checks', () => {
 	const pass1 = graph([chunk('a'), chunk('b'), chunk('c')]);

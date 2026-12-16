@@ -1,8 +1,9 @@
-import type { ChurnRate } from './churnRates';
-import type { PlanLock } from './planLock';
+import type { ChurnRate } from './tierRates';
 
 export interface GraphChunk {
 	fileName: string;
+	/** Rolldown's chunk name: the file name without its content hash. */
+	name: string;
 	isEntry: boolean;
 	isDynamicEntry: boolean;
 	imports: string[];
@@ -34,7 +35,7 @@ export interface ModelPage {
 	/** Indices of the lazy chunks that hold one of the page's modules. */
 	starts: number[];
 	weight: number;
-	/** Named pages come from pages.json or the static page model; the rest are dynamic entries. */
+	/** Named pages come from the static page model; the rest are dynamic entries. */
 	named: boolean;
 	targeted: boolean;
 }
@@ -53,8 +54,6 @@ export interface ChunkModel {
 	firstRequests: number;
 	/** Stable keys of each lazy chunk's modules (see moduleKey). */
 	keys: string[][];
-	/** Key of each lazy chunk's largest module. */
-	anchors: string[];
 }
 
 export interface ModelOptions {
@@ -75,17 +74,13 @@ export interface PlanOptions {
 	pivots?: number;
 	maxIterations?: number;
 	prefix?: string;
-	/** Previous plan: groups inherit its names. */
-	lock?: PlanLock | null;
-	/** Per-release change probability of a module key. */
+	/** Per-release change probability of a module key, `tierRate` by default. */
 	rate?: ChurnRate;
 	/** Weight of expected re-downloaded bytes per release against added bytes per load. */
 	lambda?: number;
 	/** Chance a chunk is renamed in a release with no module change (export or import lists). */
 	chunkRenameRate?: number;
 }
-
-export type { PlanLock };
 
 export interface PlanGroup {
 	name: string;
@@ -102,5 +97,4 @@ export interface ChunkPlan {
 	iterations: number;
 	/** Requests of each named page after the plan, first load included. */
 	requests: Record<string, number>;
-	lock: PlanLock;
 }

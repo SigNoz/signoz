@@ -1,5 +1,5 @@
-import { moduleKey } from './churnRates';
 import { DYNAMIC_AUDIENCE, PAGES_AUDIENCE } from './constants';
+import { moduleKey } from './moduleKey';
 import type {
 	ChunkGraph,
 	ChunkModel,
@@ -114,20 +114,6 @@ export function buildModel(
 	const keys = nodes.map((c) =>
 		Object.keys(c.modules).map((id) => moduleKey(relativeId(graph.root, id))),
 	);
-	const anchors = nodes.map((c, i) => {
-		const lengths = Object.values(c.modules);
-		let best = 0;
-		lengths.forEach((length, j) => {
-			if (
-				length > lengths[best] ||
-				(length === lengths[best] && keys[i][j] < keys[i][best])
-			) {
-				best = j;
-			}
-		});
-		return keys[i][best] ?? c.fileName;
-	});
-
 	const moduleNode = new Map<string, number>();
 	nodes.forEach((c, i) => {
 		for (const id of Object.keys(c.modules)) {
@@ -163,6 +149,5 @@ export function buildModel(
 		pages: [...named, ...dynamic],
 		firstRequests: initial.size + initialCss.size,
 		keys,
-		anchors,
 	};
 }

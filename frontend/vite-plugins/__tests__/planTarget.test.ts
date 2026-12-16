@@ -99,3 +99,100 @@ describe('planTarget', () => {
 		expect(plan.groups.length).toBeGreaterThan(0);
 	});
 });
+
+describe('planTarget group names', () => {
+	const sharedWith = (
+		shared: string[],
+		bigSize = 1000,
+	): ReturnType<typeof graph> =>
+		graph([
+			entry(['r1', 'r2']),
+			route('r1', shared),
+			route('r2', shared),
+			...shared.map((s, i) => chunk(s, { size: i === 0 ? bigSize : 1000 })),
+		]);
+
+	const nameOf = (shared: string[]): string => {
+		const plan = planTarget(buildModel(sharedWith(shared, 9000), PAGES), {
+			target: 3,
+		});
+
+		expect(plan.stop).toBe('target');
+		expect(plan.groups).toHaveLength(1);
+		return plan.groups[0].name;
+	};
+
+	it('names a group after its largest chunk', () => {
+		const name = nameOf(['zbig', 's2', 's3', 's4']);
+
+		expect(name).toMatch(/^pm-[0-9a-f]{8}$/);
+		expect(nameOf(['zbig', 's2', 's3', 's4', 's5'])).toBe(name);
+		expect(nameOf(['zbig', 's2', 'other', 's4'])).toBe(name);
+		expect(nameOf(['zhuge', 's2', 's3', 's4'])).not.toBe(name);
+	});
+
+	it('keeps the name of the group that holds the largest chunk when a release adds a chunk', () => {
+		const planFor = (shared: string[]): ReturnType<typeof planTarget> =>
+			planTarget(buildModel(sharedWith(shared), PAGES), { target: 4 });
+		const nameWithBig = (
+			plan: ReturnType<typeof planTarget>,
+		): string | undefined =>
+			plan.groups.find((g) => g.files.includes('s1.js'))?.name;
+
+		const before = planFor(['s1', 's2', 's3', 's4', 's5']);
+		const after = planFor(['s1', 's2', 's3', 's4', 's5', 's6']);
+
+		expect(after.stop).toBe('target');
+		expect(nameWithBig(before)).toBeDefined();
+		expect(nameWithBig(after)).toBe(nameWithBig(before));
+	});
+});
+
+describe('planTarget with churn', () => {
+	it('merges two stable chunks rather than a stable one with a hot one', () => {
+		// h comes first, so without churn the tie between equal-audience pairs picks h.
+		const g = graph([
+			entry(['r1']),
+			route('r1', ['h', 's1', 's2']),
+			chunk('h'),
+			chunk('s1'),
+			chunk('s2'),
+		]);
+		const rate = (key: string): number => (key === 'src/h.ts' ? 0.5 : 0.01);
+
+		const plan = planTarget(buildModel(g, { p1: ['src/r1.ts'] }), {
+			target: 4,
+			rate,
+			chunkRenameRate: 0,
+		});
+
+		expect(plan.stop).toBe('target');
+		expect(plan.groups.map((group) => group.files)).toStrictEqual([
+			['s1.js', 's2.js'],
+		]);
+	});
+
+	it('merges a src chunk with another src chunk rather than with a volatile package', () => {
+		const keyed = (name: string, id: string) => ({
+			...chunk(name),
+			modules: { [`/repo/${id}`]: 1000 },
+		});
+		const g = graph([
+			entry(['r1']),
+			route('r1', ['pkg', 's1', 's2']),
+			keyed('pkg', 'node_modules/@signozhq/ui/dist/a.js'),
+			chunk('s1'),
+			chunk('s2'),
+		]);
+
+		const plan = planTarget(buildModel(g, { p1: ['src/r1.ts'] }), {
+			target: 4,
+			chunkRenameRate: 0,
+		});
+
+		expect(plan.stop).toBe('target');
+		expect(plan.groups.map((group) => group.files)).toStrictEqual([
+			['s1.js', 's2.js'],
+		]);
+	});
+});

@@ -14,6 +14,7 @@ export function chunk(name: string, spec: ChunkSpec = {}): GraphChunk {
 	const size = spec.size ?? 1000;
 	return {
 		fileName: `${name}.js`,
+		name,
 		isEntry: !!spec.entry,
 		isDynamicEntry: !!spec.dynamicEntry,
 		imports: (spec.imports ?? []).map((f) => `${f}.js`),

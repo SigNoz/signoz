@@ -22,6 +22,7 @@ function toGraphChunk(chunk: Rolldown.OutputChunk): GraphChunk {
 	}
 	return {
 		fileName: chunk.fileName,
+		name: chunk.name,
 		isEntry: chunk.isEntry,
 		isDynamicEntry: chunk.isDynamicEntry,
 		imports: [...chunk.imports],

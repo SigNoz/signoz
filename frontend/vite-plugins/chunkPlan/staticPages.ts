@@ -6,7 +6,7 @@ import type { ChunkGraph, PageModules } from './types';
  * Pages derived from the chunk graph. Each route chunk (a dynamic entry imported by first
  * load) starts a page, and every chain of nested dynamic entries, up to `depth` levels, is
  * one more page: a tab or drawer opens on top of the route, one at a time. A page lists the
- * modules of its chunks, the shape pages.json decodes to.
+ * modules of its chunks.
  */
 export function staticPages(
 	graph: ChunkGraph,
