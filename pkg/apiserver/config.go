@@ -53,7 +53,6 @@ func newConfig() factory.Config {
 				"/api/v1/health",
 				"/api/v1/version",
 				"/",
-				"/assets/",
 			},
 		},
 	}

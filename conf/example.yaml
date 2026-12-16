@@ -165,7 +165,6 @@ apiserver:
       - /api/v1/health
       - /api/v1/version
       - /
-      - /assets/
 
 ##################### Querier #####################
 querier:

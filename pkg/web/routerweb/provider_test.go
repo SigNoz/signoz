@@ -336,3 +336,36 @@ func TestServeCacheControl(t *testing.T) {
 		})
 	}
 }
+
+func TestServeRouteTemplate(t *testing.T) {
+	t.Parallel()
+
+	directory := t.TempDir()
+	require.NoError(t, os.MkdirAll(filepath.Join(directory, "assets"), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "index.html"), []byte("<html>index</html>"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "assets", "x.js"), []byte("console.log('x')"), 0o644))
+
+	routerWeb, err := New(context.Background(), factorytest.NewSettings(), web.Config{Index: "index.html", Directory: directory}, global.Config{ExternalURL: &url.URL{}})
+	require.NoError(t, err)
+
+	templates := make(chan string, 1)
+	router := mux.NewRouter()
+	router.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+			template, _ := mux.CurrentRoute(req).GetPathTemplate()
+			templates <- template
+			next.ServeHTTP(rw, req)
+		})
+	})
+	require.NoError(t, routerWeb.AddToRouter(router))
+
+	for _, path := range []string{"/assets/x.js", "/"} {
+		t.Run(path, func(t *testing.T) {
+			rw := httptest.NewRecorder()
+			router.ServeHTTP(rw, httptest.NewRequest(http.MethodGet, path, nil))
+
+			assert.Equal(t, http.StatusOK, rw.Code)
+			assert.Equal(t, "/", <-templates)
+		})
+	}
+}

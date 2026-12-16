@@ -72,8 +72,9 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 }
 
 func (provider *provider) AddToRouter(router *mux.Router) error {
+	// Registered under "/" so asset requests share the web route template, which logging.excluded_routes names.
 	assetsCache := middleware.NewImmutableCache(assetsMaxAge)
-	err := router.PathPrefix(assetsPathPrefix).
+	err := router.PathPrefix("/").
 		MatcherFunc(provider.matchAsset).
 		Handler(
 			assetsCache.Wrap(http.HandlerFunc(provider.ServeHTTP)),
