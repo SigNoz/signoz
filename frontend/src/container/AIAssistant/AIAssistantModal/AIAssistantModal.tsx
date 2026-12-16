@@ -65,18 +65,29 @@ export default function AIAssistantModal(): JSX.Element | null {
 					});
 					openModal();
 				}
-				return;
-			}
-
-			// Escape — close modal
-			if (e.key === 'Escape' && isOpen) {
-				closeModal();
 			}
 		};
 
 		window.addEventListener('keydown', handleKeyDown);
 		return (): void => window.removeEventListener('keydown', handleKeyDown);
 	}, [isOpen, openModal, closeModal, startNewConversation, pathname]);
+
+	// On <html>, so Escape from outside the modal stops before the drawers' `document` listeners.
+	useEffect(() => {
+		if (!isOpen) {
+			return undefined;
+		}
+		const handleEscape = (e: KeyboardEvent): void => {
+			if (e.key === 'Escape') {
+				e.stopPropagation();
+				closeModal();
+			}
+		};
+
+		const root = document.documentElement;
+		root.addEventListener('keydown', handleEscape);
+		return (): void => root.removeEventListener('keydown', handleEscape);
+	}, [isOpen, closeModal]);
 
 	// ── Handlers ────────────────────────────────────────────────────────────────
 
@@ -104,6 +115,17 @@ export default function AIAssistantModal(): JSX.Element | null {
 		[closeModal],
 	);
 
+	// Bubbling, so pickers and menus inside the modal take Escape first.
+	const handleModalKeyDown = useCallback(
+		(e: React.KeyboardEvent<HTMLDivElement>) => {
+			if (e.key === 'Escape') {
+				e.stopPropagation();
+				closeModal();
+			}
+		},
+		[closeModal],
+	);
+
 	if (!isOpen) {
 		return null;
 	}
@@ -117,6 +139,7 @@ export default function AIAssistantModal(): JSX.Element | null {
 				aria-modal="true"
 				aria-label="Noz"
 				onClick={handleBackdropClick}
+				onKeyDown={handleModalKeyDown}
 			>
 				<div className={styles.modal}>
 					{/* Header */}
