@@ -5,6 +5,7 @@
 
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
+import { NOTIFICATION_TEMPLATE_SEEDS } from '../../mocks';
 import {
 	canDelete,
 	canList,
@@ -385,4 +386,92 @@ export const expectEditPageDenied = async ({
 		UNTIL_LOADED,
 	);
 	await expect(canvas.queryByTestId('template-form')).not.toBeInTheDocument();
+};
+
+const libraryCardIds = (drawer: HTMLElement): string[] =>
+	within(drawer)
+		.queryAllByTestId(/^template-library-card-/)
+		.map((card) => card.getAttribute('data-testid') ?? '');
+
+/** Browse templates opens the drawer listing every saved template. */
+export const browseTemplates = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesNewArgs>): Promise<void> => {
+	if (!showsCreateForm(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await userEvent.click(
+		await canvas.findByTestId('template-browse', undefined, UNTIL_LOADED),
+	);
+	const drawer = await screen.findByTestId(
+		'template-library-drawer',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await waitFor(
+		() =>
+			expect(libraryCardIds(drawer)).toEqual(
+				NOTIFICATION_TEMPLATE_SEEDS.map(({ id }) => `template-library-card-${id}`),
+			),
+		UNTIL_LOADED,
+	);
+};
+
+/** On Edit the drawer lists every template but the one open. */
+export const browseOtherTemplates = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	const template = editedTemplate(args);
+	if (!template || args.dataState !== 'loaded' || !canListTemplate(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await userEvent.click(
+		await canvas.findByTestId('template-browse', undefined, UNTIL_LOADED),
+	);
+	const drawer = await screen.findByTestId(
+		'template-library-drawer',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await waitFor(
+		() =>
+			expect(libraryCardIds(drawer)).toEqual(
+				NOTIFICATION_TEMPLATE_SEEDS.filter(({ id }) => id !== template.id).map(
+					({ id }) => `template-library-card-${id}`,
+				),
+			),
+		UNTIL_LOADED,
+	);
+};
+
+/** The Preview tab renders the saved title and body with sample alerts. */
+export const previewTemplate = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	const template = editedTemplate(args);
+	if (!template || args.dataState !== 'loaded' || !canListTemplate(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await userEvent.click(
+		await canvas.findByTestId(
+			'template-body-tabs-item-preview',
+			undefined,
+			UNTIL_LOADED,
+		),
+	);
+	const [title] = await canvas.findAllByTestId(
+		'template-preview-title',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await expect(title.textContent).not.toContain('$');
 };

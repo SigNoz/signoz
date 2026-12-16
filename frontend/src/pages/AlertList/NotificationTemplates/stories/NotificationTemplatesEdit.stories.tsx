@@ -7,7 +7,9 @@ import {
 	notificationTemplatesEditMocks,
 } from './NotificationTemplatesEdit.stories.mocks';
 import {
+	browseOtherTemplates,
 	expectPrefilledForm,
+	previewTemplate,
 	expectTemplateLoadFailed,
 	expectTemplateLoading,
 } from './__story_mockdata__/notificationTemplates.play';
@@ -60,4 +62,14 @@ export const Missing: Story = {
 	args: { template: MISSING_TEMPLATE },
 	parameters: { allowConsoleErrors: true },
 	play: expectTemplateLoadFailed,
+};
+
+/** Browse templates lists every saved template except the one being edited. */
+export const BrowseTemplates: Story = {
+	play: browseOtherTemplates,
+};
+
+/** The Preview tab: the template rendered with sample alerts, per channel. */
+export const Preview: Story = {
+	play: previewTemplate,
 };
