@@ -61,7 +61,7 @@ function editorState(): ContextStateDTO | null | undefined {
 }
 
 function ThresholdEditor(): JSX.Element {
-	useAlertEditorAssistantContext({ savedQuery });
+	useAlertEditorAssistantContext(savedQuery);
 	return <AlertCondition />;
 }
 

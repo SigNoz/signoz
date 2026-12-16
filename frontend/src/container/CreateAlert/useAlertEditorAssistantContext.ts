@@ -11,11 +11,6 @@ import {
 import { useCreateAlertState } from './context';
 import type { CreateAlertState } from './context/types';
 
-interface UseAlertEditorAssistantContextArgs {
-	/** The rule's query as saved; absent while creating one. */
-	savedQuery?: Query;
-}
-
 // The value input stores text; compare the number the rule saves.
 function withNumericThresholds(
 	state: CreateAlertState | undefined,
@@ -34,10 +29,11 @@ function withNumericThresholds(
 	);
 }
 
-/** Adds the editor's mode and unsaved flag, and the query the preview ran once it differs from the saved rule. */
-export function useAlertEditorAssistantContext({
-	savedQuery,
-}: UseAlertEditorAssistantContextArgs = {}): void {
+/**
+ * Adds the editor's mode and unsaved flag, and the query the preview ran once it differs from the saved rule.
+ * `savedQuery` is absent while creating a rule.
+ */
+export function useAlertEditorAssistantContext(savedQuery?: Query): void {
 	const { currentQuery, stagedQuery } = useQueryBuilder();
 	const {
 		alertState,

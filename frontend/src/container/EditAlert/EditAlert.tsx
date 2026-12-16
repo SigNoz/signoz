@@ -33,7 +33,7 @@ function EditAlert({
 
 	useShareBuilderUrl({ defaultValue: currentQueryToRedirect });
 
-	useAlertEditorAssistantContext({ savedQuery: currentQueryToRedirect });
+	useAlertEditorAssistantContext(currentQueryToRedirect);
 
 	return (
 		<>
