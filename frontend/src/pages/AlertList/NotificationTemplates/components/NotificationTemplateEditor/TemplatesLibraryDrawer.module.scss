@@ -1,0 +1,48 @@
+.content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-8);
+}
+
+.state {
+	display: flex;
+	justify-content: center;
+	padding: var(--spacing-12) 0;
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.card {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+	padding: var(--spacing-6);
+	border: 1px solid var(--l1-border);
+	border-radius: 4px;
+	background: var(--l2-background);
+}
+
+.cardHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+}
+
+.body {
+	max-height: 160px;
+	margin: 0;
+	padding: var(--spacing-4);
+	overflow: auto;
+	border-radius: 4px;
+	background: var(--l1-background);
+	color: var(--l1-foreground);
+	font-family: var(--font-mono, monospace);
+	font-size: 12px;
+	line-height: 18px;
+	white-space: pre-wrap;
+}

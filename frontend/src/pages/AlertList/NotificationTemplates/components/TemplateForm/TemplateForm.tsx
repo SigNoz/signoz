@@ -1,4 +1,4 @@
-import { Controller } from 'react-hook-form';
+import { Controller, useWatch } from 'react-hook-form';
 import { X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
@@ -27,8 +27,10 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 	const {
 		register,
 		control,
+		setValue,
 		formState: { errors },
 	} = form;
+	const title = useWatch({ control, name: 'title' });
 
 	return (
 		<form
@@ -83,6 +85,11 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 							<NotificationTemplateEditor
 								value={field.value}
 								onChange={field.onChange}
+								title={title}
+								templateId={template?.id}
+								onApplyTemplate={(picked): void =>
+									setValue('title', picked.title, { shouldDirty: true })
+								}
 								placeholder="**$rule.name** is $alert.status"
 								testId="template-body"
 							/>
