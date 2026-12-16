@@ -93,7 +93,7 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 
 	cteFragments = append(cteFragments, fmt.Sprintf(
 		"%s AS (SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)",
-		patternsChangesCTE, logstelemetryschema.DBName, logstelemetryschema.LogPatternEvolutionsTableName))
+		patternsChangesCTE, logstelemetryschema.DBName, logstelemetryschema.DistributedLogPatternEvolutionsTableName))
 	cteArgs = append(cteArgs, nil)
 
 	stepNs := uint64(query.StepInterval.Seconds()) * querybuilder.NsToSeconds
@@ -114,7 +114,7 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 		fmt.Sprintf("tupleElement(__trend, 2) AS %s", qbtypes.PatternsColumnTrendCounts),
 	)
 	sb.From(fmt.Sprintf("%s.%s AS m", logstelemetryschema.DBName, logstelemetryschema.DistributedLogPatternMappingsTableName))
-	sb.JoinWithOption(sqlbuilder.LeftJoin, fmt.Sprintf("%s AS c", patternsChangesCTE), "c.from_id = m.pattern_id")
+	sb.JoinWithOption("GLOBAL LEFT", fmt.Sprintf("%s AS c", patternsChangesCTE), "c.from_id = m.pattern_id")
 	mappingsWhere(sb, "m.")
 	sb.Where(fmt.Sprintf("xxHash64(m.log_id) %% %s = 0", rate))
 	sb.GroupBy(qbtypes.PatternsColumnID)
@@ -128,7 +128,7 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 	// templates are written by processing time, so late logs need the next bucket
 	templatesSB := sqlbuilder.NewSelectBuilder()
 	templatesSB.Select("toString(pattern_id) AS id", "any(template) AS template").
-		From(fmt.Sprintf("%s.%s", logstelemetryschema.DBName, logstelemetryschema.LogPatternTemplatesTableName)).
+		From(fmt.Sprintf("%s.%s", logstelemetryschema.DBName, logstelemetryschema.DistributedLogPatternTemplatesTableName)).
 		Where(templatesSB.Between("ts_bucket_start", bucketStart, bucketEnd+logstelemetryschema.PatternBucketSeconds)).
 		GroupBy("pattern_id")
 	templatesSQL, templatesArgs := templatesSB.BuildWithFlavor(sqlbuilder.ClickHouse)

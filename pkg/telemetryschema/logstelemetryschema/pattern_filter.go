@@ -50,13 +50,13 @@ func PatternMappingsWhere(q qbtypes.QueryInfo, patterns []string, sb *sqlbuilder
 		ids[i] = strconv.FormatUint(PatternID(pattern), 10)
 	}
 
-	changes := fmt.Sprintf("(SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)", DBName, LogPatternEvolutionsTableName)
+	changes := fmt.Sprintf("(SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)", DBName, DistributedLogPatternEvolutionsTableName)
 	current := fmt.Sprintf(
 		"SELECT ifNull(nullIf(c.to_id, 0), p.id) FROM (SELECT arrayJoin([%s]) AS id) AS p LEFT JOIN %s AS c ON c.from_id = p.id",
 		strings.Join(ids, ", "), changes)
 
 	conditions := []string{
-		fmt.Sprintf("(pattern_id IN (%s) OR pattern_id IN (SELECT from_id FROM %s WHERE to_id IN (%s)))", current, changes, current),
+		fmt.Sprintf("(pattern_id GLOBAL IN (%s) OR pattern_id GLOBAL IN (SELECT from_id FROM %s WHERE to_id GLOBAL IN (%s)))", current, changes, current),
 	}
 	if q.StartNs != 0 {
 		start := time.Unix(0, int64(q.StartNs))
