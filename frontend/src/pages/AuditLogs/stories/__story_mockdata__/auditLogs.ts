@@ -79,6 +79,30 @@ const PRINCIPALS: Principal[] = [
 	{ id: 'user-003', email: 'carol@acme.com', type: AuditPrincipalType.USER },
 ];
 
+export const PRINCIPAL_DEFAULT = PRINCIPALS.length;
+
+/** Past the first page of a column filter's values, so its Show More has more to load. */
+export const PRINCIPAL_MAX = 60;
+
+/** The named principals first, then generated members. A count of 0 still has one. */
+const principalAt = (index: number, count: number): Principal => {
+	const slot = index % Math.max(count, 1);
+	const ordinal = String(slot + 1).padStart(3, '0');
+	return (
+		PRINCIPALS[slot] ?? {
+			id: `user-${ordinal}`,
+			email: `member-${ordinal}@acme.com`,
+			type: AuditPrincipalType.USER,
+		}
+	);
+};
+
+export const principalEmails = (count: number): string[] =>
+	Array.from(
+		{ length: Math.max(count, 1) },
+		(_unused, index) => principalAt(index, count).email,
+	);
+
 const VERBS = ['create', 'update', 'delete', 'attach', 'detach'] as const;
 
 const RESOURCES = [
@@ -145,8 +169,9 @@ export const auditEvent = (
 	index: number,
 	mix: OutcomeMix,
 	endMilli: number,
+	principals = PRINCIPAL_DEFAULT,
 ): AuditEventRow => {
-	const principal = PRINCIPALS[index % PRINCIPALS.length];
+	const principal = principalAt(index, principals);
 	const verb = VERBS[index % VERBS.length];
 	const resourceKind = RESOURCES[index % RESOURCES.length];
 	const resourceId = `${resourceKind}-${hex(index + 1, 3)}-${hex(index * 7919, 6)}`;
@@ -252,16 +277,18 @@ export const auditLogsResponse = (
 		offset,
 		limit,
 		filterExpression,
+		principals,
 	}: {
 		warning: boolean;
 		endMilli: number;
 		offset: number;
 		limit: number;
 		filterExpression?: string;
+		principals: number;
 	},
 ): MetricRangePayloadV5 => {
 	const rows = Array.from({ length: total }, (_unused, index) =>
-		auditEvent(index, mix, endMilli),
+		auditEvent(index, mix, endMilli, principals),
 	)
 		.filter(auditRowFilter(filterExpression))
 		.slice(offset, offset + limit);
@@ -403,7 +430,6 @@ const STRING_VALUES: Record<string, string[]> = {
 	'signoz.audit.action_category': ['configuration_change', 'access_control'],
 	'signoz.audit.verb': [...VERBS],
 	event_name: VERBS.map((verb) => `signoz.audit.${verb}`),
-	'signoz.principal.email': PRINCIPALS.map(({ email }) => email),
 	'signoz.principal.type': [
 		AuditPrincipalType.USER,
 		AuditPrincipalType.SERVICE_ACCOUNT,
@@ -414,14 +440,16 @@ const STRING_VALUES: Record<string, string[]> = {
 export const auditFieldValuesResponse = (
 	name: string,
 	searchText: string,
+	principals: number,
 ): GetFieldsValues200 => ({
 	status: 'success',
 	data: {
 		complete: true,
 		values: {
-			stringValues: (STRING_VALUES[name] ?? []).filter((value) =>
-				value.toLowerCase().includes(searchText.toLowerCase()),
-			),
+			stringValues: (name === 'signoz.principal.email'
+				? principalEmails(principals)
+				: (STRING_VALUES[name] ?? [])
+			).filter((value) => value.toLowerCase().includes(searchText.toLowerCase())),
 			numberValues: [],
 			relatedValues: [],
 		},

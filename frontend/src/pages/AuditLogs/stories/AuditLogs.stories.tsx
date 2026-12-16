@@ -8,8 +8,10 @@ import {
 	filterEmailColumn,
 	filterEventNameColumn,
 	filterResourceKindColumn,
+	keepOneEmailOfMany,
 	openAuditLogDetails,
 	openEditColumns,
+	showMoreEmails,
 } from './__story_mockdata__/auditLogs.play';
 
 const pageStory = storyMocks(auditLogsMocks, { layout: 'app' });
@@ -109,4 +111,16 @@ export const EmailColumnFilter: Story = {
 /** The resource kind column added and filtered to one kind from its header. */
 export const ResourceKindColumnFilter: Story = {
 	play: filterResourceKindColumn,
+};
+
+/** The email column's filter over 40 principals: ten listed, then ten more from Show More. */
+export const ManyEmailsColumnFilter: Story = {
+	args: { principals: 40 },
+	play: showMoreEmails,
+};
+
+/** One principal kept from the email column's filter: it is ticked on top and the rest stay unticked below. */
+export const OneEmailSelectedColumnFilter: Story = {
+	args: { principals: 40 },
+	play: keepOneEmailOfMany,
 };
