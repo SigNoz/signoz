@@ -6,7 +6,7 @@
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { AuditLogsArgs } from '../AuditLogs.stories.mocks';
-import { auditEvent, auditLogId } from './auditLogs';
+import { auditEvent, auditLogId, auditRowFilter } from './auditLogs';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -96,9 +96,22 @@ interface ColumnFilterStep {
 	value: string;
 }
 
+/** Whether any generated event matches `field in [value]`, through the handler's own filter. */
+const matchesAnyEvent = (
+	args: AuditLogsArgs,
+	field: string,
+	value: string,
+): boolean => {
+	const matches = auditRowFilter(`${field} in ['${value}']`);
+	return Array.from({ length: args.events }, (_unused, index) =>
+		auditEvent(index, args.outcomes, Date.now()),
+	).some(matches);
+};
+
 /**
  * Adds the field's column when the column set lacks it, opens the column's
- * filter, searches, and keeps only `value`.
+ * filter, searches, and keeps only `value`. With no event carrying `value`,
+ * the page lands on its empty state.
  */
 const filterByColumn =
 	({ field, fieldSearch, valueSearch, value }: ColumnFilterStep) =>
@@ -159,16 +172,24 @@ const filterByColumn =
 
 		await waitFor(
 			() =>
-				expect(
-					within(popup).getByTestId(`checkbox-value-row-${value}`),
-				).toHaveAttribute('data-state', 'checked'),
-			untilLoaded,
-		);
-		await waitFor(
-			() =>
 				expect(screen.getByTestId('query-where-clause-editor')).toHaveTextContent(
 					new RegExp(`${field}.*${value}`),
 				),
+			untilLoaded,
+		);
+
+		if (!matchesAnyEvent(args, field, value)) {
+			await expect(
+				await screen.findByTestId('audit-logs-empty', undefined, untilLoaded),
+			).toBeVisible();
+			return;
+		}
+
+		await waitFor(
+			() =>
+				expect(
+					within(popup).getByTestId(`checkbox-value-row-${value}`),
+				).toHaveAttribute('data-state', 'checked'),
 			untilLoaded,
 		);
 		await expect(screen.getByTestId(`${filterTestId}-slot`)).toHaveAttribute(

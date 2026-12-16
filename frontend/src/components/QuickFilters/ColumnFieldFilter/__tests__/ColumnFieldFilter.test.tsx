@@ -1,4 +1,4 @@
-import { PANEL_TYPES } from 'constants/queryBuilder';
+import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 import { Query, TagFilterItem } from 'types/api/queryBuilder/queryBuilderData';
 import {
@@ -26,9 +26,12 @@ const redirectWithQueryBuilderData = jest.fn() as jest.MockedFunction<
 >;
 
 function renderFilter(items: TagFilterItem[] = []): void {
-	const query = {
+	const { logs } = initialQueriesMap;
+	const query: Query = {
+		...logs,
 		builder: {
-			queryData: [{ filters: { items, op: 'AND' }, filter: { expression: '' } }],
+			...logs.builder,
+			queryData: [{ ...logs.builder.queryData[0], filters: { items, op: 'AND' } }],
 		},
 	};
 
@@ -47,7 +50,7 @@ function renderFilter(items: TagFilterItem[] = []): void {
 				panelType: PANEL_TYPES.LIST,
 				lastUsedQuery: 0,
 				redirectWithQueryBuilderData,
-			} as unknown as QueryBuilderContextType,
+			},
 		},
 	);
 }
@@ -62,10 +65,10 @@ describe('ColumnFieldFilter', () => {
 		renderFilter([
 			{
 				id: '1',
-				key: { key: EMAIL },
+				key: { key: EMAIL, type: 'tag' },
 				op: 'in',
 				value: ['alice@acme.com'],
-			} as TagFilterItem,
+			},
 		]);
 
 		expect(screen.getByTestId(`${TEST_ID}-slot`)).toHaveAttribute(
@@ -78,10 +81,10 @@ describe('ColumnFieldFilter', () => {
 		renderFilter([
 			{
 				id: '1',
-				key: { key: 'event_name' },
+				key: { key: 'event_name', type: null },
 				op: 'in',
 				value: ['signoz.audit.create'],
-			} as TagFilterItem,
+			},
 		]);
 
 		expect(screen.getByTestId(`${TEST_ID}-slot`)).toHaveAttribute(
