@@ -22,6 +22,7 @@ import {
 	SIGNAL_LOCKED_TOOLTIP,
 } from './constants';
 import TemplateFormField from './TemplateFormField';
+import { useTemplateBodyVariables } from './useTemplateBodyVariables';
 import { useTemplateForm } from './useTemplateForm';
 
 import styles from './TemplateForm.module.scss';
@@ -44,6 +45,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 	// A managed template only takes `isDefault`, and no template can stop being
 	// the default directly, so a managed default has nothing left to save.
 	const canSave = !(isManaged && template?.isDefault);
+	const { variables, functions } = useTemplateBodyVariables(alertType);
 
 	return (
 		<form
@@ -158,7 +160,8 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 							<NotificationTemplateEditor
 								value={field.value}
 								onChange={field.onChange}
-								alertType={alertType}
+								variables={variables}
+								functions={functions}
 								readOnly={isManaged}
 								placeholder="**$rule.name** is $alert.status"
 								testId="template-body"
