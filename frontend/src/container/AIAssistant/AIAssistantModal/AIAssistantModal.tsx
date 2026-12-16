@@ -65,28 +65,18 @@ export default function AIAssistantModal(): JSX.Element | null {
 					});
 					openModal();
 				}
+				return;
+			}
+
+			// Escape — close modal
+			if (e.key === 'Escape' && isOpen) {
+				closeModal();
 			}
 		};
 
 		window.addEventListener('keydown', handleKeyDown);
 		return (): void => window.removeEventListener('keydown', handleKeyDown);
 	}, [isOpen, openModal, closeModal, startNewConversation, pathname]);
-
-	// Capture, so Escape closes the modal alone and never reaches a drawer behind it.
-	useEffect(() => {
-		if (!isOpen) {
-			return undefined;
-		}
-		const handleEscape = (e: KeyboardEvent): void => {
-			if (e.key === 'Escape') {
-				e.stopPropagation();
-				closeModal();
-			}
-		};
-
-		window.addEventListener('keydown', handleEscape, true);
-		return (): void => window.removeEventListener('keydown', handleEscape, true);
-	}, [isOpen, closeModal]);
 
 	// ── Handlers ────────────────────────────────────────────────────────────────
 

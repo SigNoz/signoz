@@ -4,7 +4,6 @@ import {
 	useEffect,
 	useRef,
 } from 'react';
-import { doesPressKeepPanelsOpen } from 'lib/keepPanelsOpen/utils';
 
 /**
  * Calls `onClose` on any press outside the elements given the returned handler as
@@ -32,7 +31,7 @@ export function useCloseOnOutsidePress(
 		const handlePointerDown = (event: PointerEvent): void => {
 			const timeout = setTimeout(() => {
 				timeouts.delete(timeout);
-				if (insidePress.current !== event && !doesPressKeepPanelsOpen(event)) {
+				if (insidePress.current !== event) {
 					onCloseRef.current();
 				}
 			});

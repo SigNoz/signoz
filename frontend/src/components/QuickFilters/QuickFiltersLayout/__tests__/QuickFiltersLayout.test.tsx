@@ -228,16 +228,12 @@ describe('QuickFiltersLayout', () => {
 			expect(screen.getByTestId('saved-views-panel')).toBeInTheDocument();
 
 			await user.click(screen.getByTestId('page-tab'));
-			await waitFor(() =>
-				expect(screen.queryByTestId('saved-views-panel')).not.toBeInTheDocument(),
-			);
+			expect(screen.queryByTestId('saved-views-panel')).not.toBeInTheDocument();
 			expect(drawer()).not.toHaveClass('isOpen');
 
 			await user.click(await screen.findByTestId('saved-views-name-toggle'));
 			await user.click(screen.getByTestId('page-content'));
-			await waitFor(() =>
-				expect(screen.queryByTestId('saved-views-panel')).not.toBeInTheDocument(),
-			);
+			expect(screen.queryByTestId('saved-views-panel')).not.toBeInTheDocument();
 		});
 
 		it('hands the source to the header and the panel', async () => {

@@ -87,7 +87,6 @@ import {
 	getRemainingDays,
 } from 'utils/timeUtils';
 
-import KeepPanelsOpen from './KeepPanelsOpen/KeepPanelsOpen';
 import { ChildrenContainer, Layout, LayoutContent } from './styles';
 import { getRouteKey } from './utils';
 
@@ -842,20 +841,14 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 							</LayoutContent>
 						</Sentry.ErrorBoundary>
 
-						{isToDisplayLayout && !renderFullScreen && (
-							<KeepPanelsOpen>
-								<BottomStrip />
-							</KeepPanelsOpen>
-						)}
+						{isToDisplayLayout && !renderFullScreen && <BottomStrip />}
 					</div>
 
 					{isLoggedIn && isAIAssistantEnabled && (
 						<Sentry.ErrorBoundary>
 							<Suspense fallback={null}>
-								<KeepPanelsOpen>
-									<AIAssistantPanel />
-									<AIAssistantModal />
-								</KeepPanelsOpen>
+								<AIAssistantPanel />
+								<AIAssistantModal />
 							</Suspense>
 						</Sentry.ErrorBoundary>
 					)}

@@ -1,5 +1,4 @@
 import { useEffect } from 'react';
-import { doesPressKeepPanelsOpen } from 'lib/keepPanelsOpen/utils';
 
 const IGNORED_TARGETS = [
 	'[data-log-detail-ignore="true"]',
@@ -19,10 +18,7 @@ export function useCloseOnOutsideClick(
 		}
 
 		const handleMouseDown = (e: MouseEvent): void => {
-			if (
-				doesPressKeepPanelsOpen(e) ||
-				(e.target instanceof Element && e.target.closest(IGNORED_TARGETS))
-			) {
+			if (e.target instanceof Element && e.target.closest(IGNORED_TARGETS)) {
 				return;
 			}
 			onClose();
