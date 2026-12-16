@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"html/template"
+	"log/slog"
 	"net/http"
 	"os"
 	"path"
@@ -13,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	dictasset "github.com/H4ad/dictasset/packages/go"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/global"
@@ -24,6 +26,9 @@ import (
 const (
 	assetsPathPrefix = "/assets/"
 	assetsMaxAge     = 365 * 24 * time.Hour
+
+	// dictionaryManifest is written by the dictasset build step in CI; local builds do not have it.
+	dictionaryManifest = "dictasset.json"
 )
 
 type provider struct {
@@ -31,6 +36,7 @@ type provider struct {
 	indexContents []byte
 	indexETag     string
 	fileHandler   http.Handler
+	assetsHandler http.Handler
 }
 
 func NewFactory(globalConfig global.Config) factory.ProviderFactory[web.Web, web.Config] {
@@ -67,12 +73,15 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 		Settings: template.JS(settingsJSON),
 	})
 
-	return &provider{
+	provider := &provider{
 		config:        config,
 		indexContents: indexContents,
 		indexETag:     indexETag(indexContents),
 		fileHandler:   newPrecompressedHandler(http.Dir(config.Directory), config.Index),
-	}, nil
+	}
+	provider.assetsHandler = newAssetsHandler(ctx, logger, config.Directory, globalConfig, http.HandlerFunc(provider.ServeHTTP))
+
+	return provider, nil
 }
 
 func (provider *provider) AddToRouter(router *mux.Router) error {
@@ -81,7 +90,7 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	err := router.PathPrefix("/").
 		MatcherFunc(provider.matchAsset).
 		Handler(
-			assetsCache.Wrap(http.HandlerFunc(provider.ServeHTTP)),
+			assetsCache.Wrap(provider.assetsHandler),
 		).GetError()
 	if err != nil {
 		return errors.WrapInternalf(err, errors.CodeInternal, "unable to add web assets to router")
@@ -182,4 +191,23 @@ func matchesIfNoneMatch(values []string, etag string) bool {
 	}
 
 	return false
+}
+
+// newAssetsHandler serves compression dictionary variants (RFC 9842) when the build has a dictasset manifest, and falls back to next otherwise.
+func newAssetsHandler(ctx context.Context, logger *slog.Logger, directory string, globalConfig global.Config, next http.Handler) http.Handler {
+	if _, err := os.Stat(filepath.Join(directory, dictionaryManifest)); err != nil {
+		return next
+	}
+
+	// the router receives paths with the external path already stripped, but browsers match dictionaries against the full URL
+	assets, err := dictasset.Open(os.DirFS(directory), dictasset.Options{
+		PublicBase:  globalConfig.ExternalPathTrailing(),
+		RequestBase: "/",
+	})
+	if err != nil {
+		logger.ErrorContext(ctx, "cannot open compression dictionaries, serving assets without them", errors.Attr(err))
+		return next
+	}
+
+	return assets.Handler(next)
 }

@@ -4,6 +4,8 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
+	"encoding/base64"
+	"encoding/hex"
 	"encoding/json"
 	"io"
 	"maps"
@@ -738,6 +740,92 @@ func TestServeIndexETagChangesWithIndex(t *testing.T) {
 			assert.NotEmpty(t, res.header.Get("ETag"))
 			assert.NotEqual(t, previousETag, res.header.Get("ETag"))
 			assert.Equal(t, testCase.wantBody, strings.TrimSuffix(res.body, "\n"))
+		})
+	}
+}
+
+func TestServeCompressionDictionaries(t *testing.T) {
+	t.Parallel()
+
+	directory := filepath.Join("testdata", "dictionaries")
+	original, err := os.ReadFile(filepath.Join(directory, "assets", "app-Zy9xW7vU.js"))
+	require.NoError(t, err)
+
+	dictionaryHash := "976a9b248360fcb421ae41f227cf3f2cd6a61a46f375ffe40e506525ab5a5071"
+	dictionaryDigest, err := hex.DecodeString(dictionaryHash)
+	require.NoError(t, err)
+	availableDictionary := ":" + base64.StdEncoding.EncodeToString(dictionaryDigest) + ":"
+
+	dcb, err := os.ReadFile(filepath.Join(directory, "assets", "app-Zy9xW7vU.js."+dictionaryHash+".dcb"))
+	require.NoError(t, err)
+	dcz, err := os.ReadFile(filepath.Join(directory, "assets", "app-Zy9xW7vU.js."+dictionaryHash+".dcz"))
+	require.NoError(t, err)
+
+	testCases := []struct {
+		name                    string
+		basePath                string
+		path                    string
+		acceptEncoding          string
+		availableDictionary     string
+		expectedStatus          int
+		expectedContentEncoding string
+		expectedUseAsDictionary string
+		expectedBody            []byte
+	}{
+		{name: "NoDictionary_ServesOriginal_Registers", path: "/assets/app-Zy9xW7vU.js", expectedStatus: http.StatusOK, expectedUseAsDictionary: `match="/assets/app-*.js", match-dest=("script")`, expectedBody: original},
+		{name: "BasePath_NoDictionary_RegistersFullPath", basePath: "/signoz", path: "/assets/app-Zy9xW7vU.js", expectedStatus: http.StatusOK, expectedUseAsDictionary: `match="/signoz/assets/app-*.js", match-dest=("script")`, expectedBody: original},
+		{name: "MatchingDictionary_Dcb", path: "/assets/app-Zy9xW7vU.js", acceptEncoding: "gzip, br, dcb", availableDictionary: availableDictionary, expectedStatus: http.StatusOK, expectedContentEncoding: "dcb", expectedUseAsDictionary: `match="/assets/app-*.js", match-dest=("script")`, expectedBody: dcb},
+		{name: "MatchingDictionary_Dcz", path: "/assets/app-Zy9xW7vU.js", acceptEncoding: "gzip, zstd, dcz", availableDictionary: availableDictionary, expectedStatus: http.StatusOK, expectedContentEncoding: "dcz", expectedUseAsDictionary: `match="/assets/app-*.js", match-dest=("script")`, expectedBody: dcz},
+		{name: "BasePath_MatchingDictionary_Dcb", basePath: "/signoz", path: "/assets/app-Zy9xW7vU.js", acceptEncoding: "dcb", availableDictionary: availableDictionary, expectedStatus: http.StatusOK, expectedContentEncoding: "dcb", expectedUseAsDictionary: `match="/signoz/assets/app-*.js", match-dest=("script")`, expectedBody: dcb},
+		{name: "UnknownDictionary_ServesOriginal", path: "/assets/app-Zy9xW7vU.js", acceptEncoding: "dcb, dcz", availableDictionary: ":" + base64.StdEncoding.EncodeToString(make([]byte, 32)) + ":", expectedStatus: http.StatusOK, expectedUseAsDictionary: `match="/assets/app-*.js", match-dest=("script")`, expectedBody: original},
+		{name: "MatchingDictionary_BrowserAcceptEncoding_NotGzippedAgain", path: "/assets/app-Zy9xW7vU.js", acceptEncoding: "gzip, deflate, br, zstd, dcb, dcz", availableDictionary: availableDictionary, expectedStatus: http.StatusOK, expectedContentEncoding: "dcb", expectedUseAsDictionary: `match="/assets/app-*.js", match-dest=("script")`, expectedBody: dcb},
+		{name: "Sidecar_NotFound", path: "/assets/app-Zy9xW7vU.js." + dictionaryHash + ".dcb", expectedStatus: http.StatusNotFound},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			routerWeb, err := New(
+				context.Background(),
+				factorytest.NewSettings(),
+				web.Config{Index: "index.html", Directory: directory},
+				global.Config{ExternalURL: &url.URL{Path: testCase.basePath}},
+			)
+			require.NoError(t, err)
+
+			router := mux.NewRouter().UseEncodedPath()
+			require.NoError(t, routerWeb.AddToRouter(router))
+
+			handler := middleware.NewCompress().Wrap(router)
+			if testCase.basePath != "" {
+				handler = http.StripPrefix(testCase.basePath, handler)
+			}
+
+			server := httptest.NewServer(handler)
+			t.Cleanup(server.Close)
+
+			req, err := http.NewRequest(http.MethodGet, server.URL+testCase.basePath+testCase.path, nil)
+			require.NoError(t, err)
+			req.Header.Set("Accept-Encoding", testCase.acceptEncoding)
+			if testCase.availableDictionary != "" {
+				req.Header.Set("Available-Dictionary", testCase.availableDictionary)
+			}
+
+			res, err := http.DefaultTransport.RoundTrip(req)
+			require.NoError(t, err)
+			defer func() { _ = res.Body.Close() }()
+
+			body, err := io.ReadAll(res.Body)
+			require.NoError(t, err)
+
+			assert.Equal(t, testCase.expectedStatus, res.StatusCode)
+			if testCase.expectedStatus != http.StatusOK {
+				return
+			}
+
+			assert.Equal(t, testCase.expectedContentEncoding, res.Header.Get("Content-Encoding"))
+			assert.Equal(t, testCase.expectedUseAsDictionary, res.Header.Get("Use-As-Dictionary"))
+			assert.Equal(t, "public,max-age=31536000,immutable", res.Header.Get("Cache-Control"))
+			assert.Equal(t, testCase.expectedBody, body)
 		})
 	}
 }

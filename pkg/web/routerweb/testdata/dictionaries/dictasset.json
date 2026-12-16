@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "path": "assets/app-Zy9xW7vU.js",
+      "family": "assets/app.js",
+      "sha256": "21b9e2dd5260c9a314130f30a370d492cdbc2157c653a9c18100f94bb4c2d580",
+      "variants": [
+        {
+          "encoding": "dcb",
+          "dictionary": "976a9b248360fcb421ae41f227cf3f2cd6a61a46f375ffe40e506525ab5a5071",
+          "path": "assets/app-Zy9xW7vU.js.976a9b248360fcb421ae41f227cf3f2cd6a61a46f375ffe40e506525ab5a5071.dcb",
+          "size": 59
+        },
+        {
+          "encoding": "dcz",
+          "dictionary": "976a9b248360fcb421ae41f227cf3f2cd6a61a46f375ffe40e506525ab5a5071",
+          "path": "assets/app-Zy9xW7vU.js.976a9b248360fcb421ae41f227cf3f2cd6a61a46f375ffe40e506525ab5a5071.dcz",
+          "size": 74
+        }
+      ],
+      "registration": {
+        "match": "assets/app-*.js",
+        "destination": "script"
+      }
+    }
+  ]
+}
