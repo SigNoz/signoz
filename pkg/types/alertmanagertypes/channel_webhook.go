@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"context"
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -46,6 +47,10 @@ func (c ChannelWebhookConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func (c ChannelWebhookConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	return check(ctx, c.URL)
 }
 
 func (c ChannelWebhookConfig) toUndefaultedReceiver(displayName string) (*Receiver, error) {

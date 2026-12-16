@@ -29,6 +29,7 @@ export function useInviteMembers(
 ): UseInviteMembersReturn {
 	const {
 		initialRowCount = 3,
+		minRows = 1,
 		onSuccess,
 		onPartialSuccess,
 		onAllFailed,
@@ -46,6 +47,7 @@ export function useInviteMembers(
 	const [inviteResults, setInviteResults] = useState<InviteResult[] | null>(
 		null,
 	);
+	const [allInvitedEmails, setAllInvitedEmails] = useState<string[]>([]);
 
 	const touchedRows = useMemo(() => rows.filter(isRowTouched), [rows]);
 
@@ -165,6 +167,7 @@ export function useInviteMembers(
 		setHasInvalidEmails(false);
 		setHasInvalidRoles(false);
 		setInviteResults(null);
+		setAllInvitedEmails([]);
 	}, [initialRowCount]);
 
 	const submit = useCallback(async (): Promise<InviteResult[]> => {
@@ -183,23 +186,36 @@ export function useInviteMembers(
 		const results: InviteResult[] = [];
 
 		for (const row of touched) {
+			const email = row.email.trim();
 			try {
 				await createUser({
-					email: row.email.trim(),
+					email,
 					frontendBaseUrl: getBaseUrl(),
 					userRoles: row.roleIds.map((id) => ({ id })),
 				});
-				results.push({ email: row.email, success: true });
+				results.push({ email, success: true });
 			} catch (err) {
 				const apiErr = convertToApiError(err as AxiosError<RenderErrorResponseDTO>);
 				results.push({
-					email: row.email,
+					email,
 					success: false,
 					error: apiErr?.getErrorMessage() ?? 'Unknown error',
 				});
 			}
 		}
 
+		const successInvites = results.filter((r) => r.success).map((r) => r.email);
+		const successInviteSet = new Set(successInvites);
+
+		setRows((prev) => {
+			const pending = prev.filter((r) => !successInviteSet.has(r.email.trim()));
+			const padding = Array.from(
+				{ length: Math.max(minRows - pending.length, 0) },
+				() => createEmptyRow(),
+			);
+			return [...pending, ...padding];
+		});
+		setAllInvitedEmails((prev) => [...prev, ...successInvites]);
 		setInviteResults(results);
 		setIsSubmitting(false);
 
@@ -215,7 +231,7 @@ export function useInviteMembers(
 		}
 
 		return results;
-	}, [validateAllRows, rows, onSuccess, onPartialSuccess, onAllFailed]);
+	}, [validateAllRows, rows, minRows, onSuccess, onPartialSuccess, onAllFailed]);
 
 	const canSubmit = useMemo(
 		() => !isSubmitting && touchedRows.length > 0,
@@ -229,6 +245,7 @@ export function useInviteMembers(
 		hasInvalidRoles,
 		isSubmitting,
 		inviteResults,
+		allInvitedEmails,
 
 		addRow,
 		removeRow,
