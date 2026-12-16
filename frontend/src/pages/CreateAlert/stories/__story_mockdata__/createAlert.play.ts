@@ -300,7 +300,7 @@ export const openTemplatePreview = async ({
 	);
 };
 
-/** Opens the templates drawer from Browse templates. */
+/** Opens the templates drawer: the team's templates, or SigNoz's when it has none. */
 export const openTemplatesLibrary = async ({
 	canvasElement,
 	args,
@@ -325,8 +325,8 @@ export const openTemplatesLibrary = async ({
 		);
 		return;
 	}
-	await screen.findAllByTestId(
-		/^template-library-card-/,
+	await screen.findByTestId(
+		args.teamTemplates ? 'template-library-table' : 'template-library-empty',
 		undefined,
 		untilLoaded,
 	);

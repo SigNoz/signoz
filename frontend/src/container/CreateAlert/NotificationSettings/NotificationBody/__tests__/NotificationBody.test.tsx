@@ -1,4 +1,3 @@
-import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { EditorView } from '@uiw/react-codemirror';
 import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
 import { initialQueriesMap } from 'constants/queryBuilder';
@@ -330,70 +329,81 @@ describe('NotificationBody', () => {
 		).resolves.toBeInTheDocument();
 	});
 
-	it("lists the templates for the rule's signal", async () => {
+	const rowIds = (): string[] =>
+		screen
+			.getAllByTestId(/^template-library-row-[^-]+(-[^-]+)*$/)
+			.map(({ dataset }) => dataset.testid ?? '')
+			.filter((id) => !/-(name|updated)$/.test(id));
+
+	const CUSTOM = NOTIFICATION_TEMPLATE_SEEDS.filter(
+		({ type }) => type === 'custom',
+	);
+	const MANAGED = NOTIFICATION_TEMPLATE_SEEDS.filter(
+		({ type }) => type === 'managed',
+	);
+
+	it("lists the team's templates, last updated first", async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage();
 
 		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
 
-		await screen.findByTestId('template-library-card-default-metrics');
-		expect(
-			screen
-				.getAllByTestId(/^template-library-card-/)
-				.map(({ dataset }) => dataset.testid),
-		).toStrictEqual(
-			NOTIFICATION_TEMPLATE_SEEDS.filter(
-				({ alertType }) => alertType === RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
-			).map(({ id }) => `template-library-card-${id}`),
+		expect(rowIds()).toStrictEqual(
+			[...CUSTOM]
+				.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+				.map(({ id }) => `template-library-row-${id}`),
 		);
 	});
 
-	it("lists every signal's templates under All", async () => {
+	it('filters the templates by the search term', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage();
 
 		await user.click(screen.getByTestId('notification-browse-templates'));
-		await user.click(await screen.findByTestId('template-library-scope-all'));
-
-		await expect(
-			screen.findByTestId('template-library-card-default-logs'),
-		).resolves.toBeInTheDocument();
-	});
-
-	it('filters templates by the search term', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderMessage();
-
-		await user.click(screen.getByTestId('notification-browse-templates'));
-		await screen.findByTestId('template-library-card-default-metrics');
+		await screen.findByTestId('template-library-table');
 		// fireEvent: typing walks the DOM selection APIs the CodeMirror mocks stub out.
 		fireEvent.change(screen.getByTestId('template-library-search-field'), {
 			target: { value: 'pager' },
 		});
 
-		expect(
-			screen
-				.getAllByTestId(/^template-library-card-/)
-				.map(({ dataset }) => dataset.testid),
-		).toStrictEqual(['template-library-card-tpl-oncall-brief']);
+		expect(rowIds()).toStrictEqual(['template-library-row-tpl-oncall-brief']);
 	});
 
-	it('replaces the message with the template used', async () => {
+	it('replaces the message with the body of the row clicked', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage('Old message');
 		await waitFor(() => expect(documentText()).toBe('Old message'));
 
 		await user.click(screen.getByTestId('notification-browse-templates'));
 		fireEvent.click(
-			await screen.findByTestId('template-library-apply-tpl-oncall-brief'),
+			await screen.findByTestId('template-library-row-tpl-oncall-brief-name'),
 		);
 
-		const oncall = NOTIFICATION_TEMPLATE_SEEDS.find(
-			({ id }) => id === 'tpl-oncall-brief',
-		);
+		const oncall = CUSTOM.find(({ id }) => id === 'tpl-oncall-brief');
 		await waitFor(() => expect(documentText()).toBe(oncall?.body));
 		expect(
-			screen.queryByTestId('template-library-card-default-metrics'),
+			screen.queryByTestId('template-library-table'),
 		).not.toBeInTheDocument();
+	});
+
+	it("offers SigNoz's templates when the team has none", async () => {
+		resetMockNotificationTemplates(MANAGED);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('Old message');
+		await waitFor(() => expect(documentText()).toBe('Old message'));
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-empty');
+		expect(
+			screen
+				.getAllByTestId(/^template-library-suggestion-/)
+				.map(({ dataset }) => dataset.testid),
+		).toStrictEqual(MANAGED.map(({ id }) => `template-library-suggestion-${id}`));
+
+		fireEvent.click(
+			screen.getByTestId(`template-library-suggestion-${MANAGED[1].id}`),
+		);
+		await waitFor(() => expect(documentText()).toBe(MANAGED[1].body));
 	});
 });

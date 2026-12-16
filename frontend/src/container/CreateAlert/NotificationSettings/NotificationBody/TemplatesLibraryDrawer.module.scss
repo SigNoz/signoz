@@ -1,22 +1,24 @@
 .content {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-8);
+	gap: var(--spacing-6);
 }
 
-.filters {
+.toolbar {
 	display: flex;
 	align-items: center;
 	gap: var(--spacing-4);
 }
 
-.scope {
-	flex-shrink: 0;
-}
-
 .search {
 	flex: 1;
 	min-width: 0;
+}
+
+.table {
+	border: 1px solid var(--l1-border);
+	border-radius: 4px;
+	overflow: hidden;
 }
 
 .state {
@@ -25,45 +27,83 @@
 	padding: var(--spacing-12) 0;
 }
 
-.list {
+.empty {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-6);
+	gap: var(--spacing-8);
 }
 
-.card {
+.emptyBox {
 	display: flex;
 	flex-direction: column;
+	align-items: center;
 	gap: var(--spacing-4);
-	padding: var(--spacing-6);
-	border: 1px solid var(--l1-border);
+	padding: var(--spacing-16) var(--spacing-12);
+	border: 1px dashed var(--l1-border);
 	border-radius: 4px;
-	background: var(--l2-background);
 }
 
-.cardHeader {
+.emptyIcon {
+	color: var(--l2-foreground);
+}
+
+.emptyActions {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: var(--spacing-4);
+	gap: var(--spacing-8);
+	margin-top: var(--spacing-4);
 }
 
-.badges {
-	display: flex;
-	flex-wrap: wrap;
+.learnMore {
+	display: inline-flex;
+	align-items: center;
 	gap: var(--spacing-2);
 }
 
-.body {
-	max-height: 160px;
-	margin: 0;
-	padding: var(--spacing-4);
-	overflow: auto;
+.divider {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-6);
+	letter-spacing: 0.08em;
+
+	&::before,
+	&::after {
+		content: '';
+		flex: 1;
+		border-top: 1px dotted var(--l1-border);
+	}
+}
+
+.suggestions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.suggestion {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-6);
+	width: 100%;
+	padding: var(--spacing-6) var(--spacing-8);
+	border: 1px solid var(--l1-border);
 	border-radius: 4px;
-	background: var(--l1-background);
+	background: var(--l2-background);
 	color: var(--l1-foreground);
-	font-family: var(--font-mono, monospace);
-	font-size: 12px;
-	line-height: 18px;
-	white-space: pre-wrap;
+	text-align: left;
+	cursor: pointer;
+
+	&:hover,
+	&:focus-visible {
+		border-color: var(--l3-border, var(--l1-border));
+		background: var(--l3-background, var(--l2-background));
+	}
+}
+
+.suggestionText {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+	min-width: 0;
 }

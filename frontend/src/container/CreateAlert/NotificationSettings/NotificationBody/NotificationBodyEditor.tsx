@@ -120,7 +120,6 @@ function NotificationBodyEditor({
 			/>
 			<TemplatesLibraryDrawer
 				open={isLibraryOpen}
-				alertType={rule.alertType}
 				onClose={(): void => setIsLibraryOpen(false)}
 				onApply={onApplyTemplate}
 			/>

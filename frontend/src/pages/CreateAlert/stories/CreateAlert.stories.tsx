@@ -139,9 +139,15 @@ export const MessagePreview: Story = {
 	play: openTemplatePreview,
 };
 
-/** Browse templates: the saved templates for this signal, to start from. */
+/** Browse templates: the team's templates by name and last update. */
 export const BrowseTemplates: Story = {
 	args: { notificationTemplates: true },
+	play: openTemplatesLibrary,
+};
+
+/** Browse templates with no team templates: SigNoz's offered under the empty state. */
+export const BrowseTemplatesEmpty: Story = {
+	args: { notificationTemplates: true, teamTemplates: false },
 	play: openTemplatesLibrary,
 };
 
