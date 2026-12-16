@@ -4,8 +4,11 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { createAlertMocks } from './CreateAlert.stories.mocks';
 import {
+	breakTemplate,
 	enableRepeatNotifications,
 	openMatchTypeTooltip,
+	openTemplatePreview,
+	openTemplatesLibrary,
 	saveValidAlert,
 	sendTestNotification,
 } from './__story_mockdata__/createAlert.play';
@@ -19,7 +22,9 @@ const pageStory = storyMocks(createAlertMocks, { layout: 'app' });
 /**
  * The new rule builder: the query, the condition, the evaluation preview against
  * `query_range`, and the channels to notify. The mode control picks the alert
- * type. Gated on authz permissions.
+ * type. Gated on authz permissions. With `use_notification_template` on, the
+ * message is a template body with Preview and Browse templates; its APIs are
+ * in-memory stand-ins until the backend serves them.
  *
  * Route: `/alerts/new`.
  */
@@ -107,4 +112,53 @@ export const TestNotificationNoAlertsToast: Story = {
  */
 export const RepeatNotifications: Story = {
 	play: enableRepeatNotifications,
+};
+
+/**
+ * With notification templates on: the message is a template body, pre-filled
+ * with the signal's default, and the alert name is the title.
+ */
+export const NotificationTemplates: Story = {
+	args: { notificationTemplates: true },
+};
+
+/**
+ * The first time anyone opens the form with templates on: the dialog saying
+ * the notification is now written on the alert, not on each channel.
+ */
+export const FirstVisitDialog: Story = {
+	args: { notificationTemplates: true, templatesIntro: true },
+};
+
+/**
+ * The message as each routed channel receives it: one body per series, with
+ * the alert name rendered as the title.
+ */
+export const MessagePreview: Story = {
+	args: { notificationTemplates: true },
+	play: openTemplatePreview,
+};
+
+/** Browse templates: the saved templates for this signal, to start from. */
+export const BrowseTemplates: Story = {
+	args: { notificationTemplates: true },
+	play: openTemplatesLibrary,
+};
+
+/**
+ * A misspelt variable underlined as a warning, and an unclosed `if` that keeps
+ * Save and Test Notification disabled.
+ */
+export const TemplateErrors: Story = {
+	args: { notificationTemplates: true },
+	play: breakTemplate,
+};
+
+/**
+ * The template APIs down: the editor offers only the group-by labels, and a
+ * new rule starts with no default message.
+ */
+export const TemplateApisFailing: Story = {
+	args: { notificationTemplates: true, templateApi: 'failing' },
+	parameters: { allowConsoleErrors: true },
 };

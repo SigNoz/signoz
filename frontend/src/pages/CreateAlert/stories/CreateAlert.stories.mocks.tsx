@@ -3,7 +3,11 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import removeLocalStorageKey from 'api/browser/localstorage/remove';
+import setLocalStorageKey from 'api/browser/localstorage/set';
 import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend';
+import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
 import { getCreateAlertLink } from 'container/ExplorerActions/utils';
@@ -15,12 +19,20 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 
 import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
 import {
+	NOTIFICATION_TEMPLATE_SEEDS,
+	resetMockNotificationTemplates,
+} from 'pages/AlertList/NotificationTemplates/mocks';
+import {
 	buildNotificationChannelAttachPermission,
 	NotificationChannelCreatePermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/notification-channel.permissions';
 
 import { grantsAll } from '@/storybook/access/access';
-import { choiceControl, countControl } from '@/storybook/controls/controls';
+import {
+	choiceControl,
+	countControl,
+	toggleControl,
+} from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
@@ -35,6 +47,7 @@ import {
 	notificationChannelsResponse,
 	CHANNEL_MAX,
 } from '../../AlertList/stories/__story_mockdata__/alerts';
+import { notificationTemplateConfig } from '../../AlertList/stories/__story_mockdata__/notificationTemplateFlag';
 import { aiExplorerQuery } from '../../LLMObservability/Explorer/stories/__story_mockdata__/explorer';
 
 /**
@@ -96,6 +109,15 @@ const FORM = 'Create alert · form';
 const TEST_NOTIFICATIONS = ['sent', 'no-alerts'] as const;
 type TestNotification = (typeof TEST_NOTIFICATIONS)[number];
 
+const MESSAGE = 'Create alert · notification message';
+
+const TEMPLATE_APIS = ['ok', 'failing'] as const;
+type TemplateApi = (typeof TEMPLATE_APIS)[number];
+
+/**
+ * The template editor's APIs aren't served yet: the form reads in-memory
+ * stand-ins, so the message controls seed those modules, not msw.
+ */
 export const createAlertMocks = defineStoryMocks({
 	controls: {
 		alertMode: choiceControl<AlertMode>('Alert being created', {
@@ -122,6 +144,31 @@ export const createAlertMocks = defineStoryMocks({
 				'What the test run finds. `sent` raises the success toast, `no-alerts` the error toast saying the condition was not met.',
 			options: TEST_NOTIFICATIONS,
 			value: 'sent',
+		}),
+		notificationTemplates: toggleControl('use_notification_template', {
+			group: MESSAGE,
+			description:
+				'Notification templates: the message becomes a template body with Preview and Browse templates, and the alert name is the title.',
+			value: false,
+		}),
+		templateApi: choiceControl<TemplateApi>('Template APIs', {
+			group: MESSAGE,
+			description:
+				'The variables, preview and templates APIs. `failing` leaves the editor with only group-by label variables, no default body, and an error in Preview and the templates drawer.',
+			options: TEMPLATE_APIS,
+			value: 'ok',
+		}),
+		firingSeries: countControl('Firing series in the preview', {
+			group: MESSAGE,
+			description: 'Bodies the Preview tab renders, one per series.',
+			value: 2,
+			max: 3,
+		}),
+		templatesIntro: toggleControl('First-visit dialog', {
+			group: MESSAGE,
+			description:
+				'The one-time dialog saying notifications are now written on the alert. Off means it has been seen.',
+			value: false,
 		}),
 	},
 	handlers: (values, response) => [
@@ -183,7 +230,20 @@ export const createAlertMocks = defineStoryMocks({
 			),
 		),
 	],
-	config: (values) => ({ route: routeFor(values.alertMode) }),
+	config: (values) => ({
+		route: routeFor(values.alertMode),
+		...notificationTemplateConfig(values.notificationTemplates),
+	}),
+	effect: (values) => {
+		const backend = values.templateApi === 'failing' ? 'error' : 'loaded';
+		resetMockTemplateEditor(backend, values.firingSeries);
+		resetMockNotificationTemplates(NOTIFICATION_TEMPLATE_SEEDS, backend);
+		if (values.templatesIntro) {
+			removeLocalStorageKey(LOCALSTORAGE.NOTIFICATION_TEMPLATES_INTRO_SEEN);
+		} else {
+			setLocalStorageKey(LOCALSTORAGE.NOTIFICATION_TEMPLATES_INTRO_SEEN, 'true');
+		}
+	},
 });
 
 const untilLoaded = { timeout: 15_000 };
