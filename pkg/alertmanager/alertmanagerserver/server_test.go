@@ -13,6 +13,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagerstore/sqlalertmanagerstore"
 	"github.com/SigNoz/signoz/pkg/alertmanager/nfmanager/nfmanagertest"
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory/factorytest"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/sqlstore/sqlstoretest"
@@ -135,6 +136,33 @@ func TestServerPutAlerts(t *testing.T) {
 
 	assert.Equal(t, 1, len(gettableAlerts))
 	assert.Equal(t, gettableAlerts[0].Labels["alertname"], "test-alert")
+	assert.NoError(t, server.Stop(context.Background()))
+}
+
+func TestServerTestReceiverTypeWebhookUsesHTTPClientOptions(t *testing.T) {
+	server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), NewConfig(), "1", alertmanagertypestest.NewStateStore(), nfmanagertest.NewMock(), newTestMaintenanceStore())
+	require.NoError(t, err)
+
+	amConfig, err := alertmanagertypes.NewDefaultConfig(alertmanagertypes.GlobalConfig{}, alertmanagertypes.RouteConfig{GroupInterval: 1 * time.Minute, RepeatInterval: 1 * time.Minute, GroupWait: 1 * time.Minute}, "1")
+	require.NoError(t, err)
+	require.NoError(t, server.SetConfig(context.Background(), amConfig))
+
+	receiver := &alertmanagertypes.Receiver{Receiver: &config.Receiver{
+		Name: "test-receiver",
+		WebhookConfigs: []*config.WebhookConfig{
+			{
+				HTTPConfig: &commoncfg.HTTPClientConfig{},
+				URL:        config.SecretTemplateURL("http://webhook.example"),
+			},
+		},
+	}}
+	errDial := errors.NewInvalidInputf(errors.CodeInvalidInput, "webhook dial refused")
+
+	err = server.TestReceiver(context.Background(), receiver, commoncfg.WithDialContextFunc(func(context.Context, string, string) (net.Conn, error) {
+		return nil, errDial
+	}))
+
+	assert.ErrorIs(t, err, errDial)
 	assert.NoError(t, server.Stop(context.Background()))
 }
 
