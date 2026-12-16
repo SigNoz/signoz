@@ -92,9 +92,13 @@ func TestImmutableCacheOnlyOnSuccess(t *testing.T) {
 	testCases := []struct {
 		name     string
 		status   int
+		encoding string
 		expected string
 	}{
 		{name: "OK", status: http.StatusOK, expected: "public,max-age=31536000,immutable"},
+		{name: "OK_Gzip_Public", status: http.StatusOK, encoding: "gzip", expected: "public,max-age=31536000,immutable"},
+		{name: "OK_Dcb_Private", status: http.StatusOK, encoding: "dcb", expected: "private,max-age=31536000,immutable"},
+		{name: "OK_Dcz_Private", status: http.StatusOK, encoding: "dcz", expected: "private,max-age=31536000,immutable"},
 		{name: "PartialContent", status: http.StatusPartialContent, expected: "public,max-age=31536000,immutable"},
 		{name: "NotModified", status: http.StatusNotModified, expected: "public,max-age=31536000,immutable"},
 		{name: "NotFound", status: http.StatusNotFound, expected: ""},
@@ -106,6 +110,9 @@ func TestImmutableCacheOnlyOnSuccess(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			rw := httptest.NewRecorder()
 			NewImmutableCache(365*24*time.Hour).Wrap(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+				if testCase.encoding != "" {
+					rw.Header().Set("Content-Encoding", testCase.encoding)
+				}
 				rw.WriteHeader(testCase.status)
 			})).ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/", nil))
 

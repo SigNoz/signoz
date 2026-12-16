@@ -10,6 +10,11 @@ import (
 type Cache struct {
 	cacheControl string
 	successOnly  bool
+
+	// dictionaryCacheControl replaces cacheControl on a body compressed against
+	// a dictionary (dcb, dcz). That body depends on Available-Dictionary, which
+	// shared caches may leave out of their key.
+	dictionaryCacheControl string
 }
 
 func NewCache(maxAge time.Duration) *Cache {
@@ -34,8 +39,9 @@ func NewImmutableCache(maxAge time.Duration) *Cache {
 	}
 
 	return &Cache{
-		cacheControl: strings.Join(directives, ","),
-		successOnly:  true,
+		cacheControl:           strings.Join(directives, ","),
+		successOnly:            true,
+		dictionaryCacheControl: strings.Join(append([]string{"private"}, directives[1:]...), ","),
 	}
 }
 
@@ -43,7 +49,7 @@ func (middleware *Cache) Wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		rw.Header().Set("Cache-Control", middleware.cacheControl)
 		if middleware.successOnly {
-			rw = &successCacheWriter{ResponseWriter: rw}
+			rw = &successCacheWriter{ResponseWriter: rw, dictionaryCacheControl: middleware.dictionaryCacheControl}
 		}
 
 		next.ServeHTTP(rw, req)
@@ -54,11 +60,15 @@ func (middleware *Cache) Wrap(next http.Handler) http.Handler {
 // 304, so an error does not outlive the fault behind it.
 type successCacheWriter struct {
 	http.ResponseWriter
+	dictionaryCacheControl string
 }
 
 func (writer *successCacheWriter) WriteHeader(code int) {
-	if code >= http.StatusMultipleChoices && code != http.StatusNotModified {
+	switch encoding := writer.Header().Get("Content-Encoding"); {
+	case code >= http.StatusMultipleChoices && code != http.StatusNotModified:
 		writer.Header().Del("Cache-Control")
+	case writer.dictionaryCacheControl != "" && (encoding == "dcb" || encoding == "dcz"):
+		writer.Header().Set("Cache-Control", writer.dictionaryCacheControl)
 	}
 
 	writer.ResponseWriter.WriteHeader(code)

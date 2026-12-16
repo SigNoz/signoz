@@ -824,7 +824,11 @@ func TestServeCompressionDictionaries(t *testing.T) {
 
 			assert.Equal(t, testCase.expectedContentEncoding, res.Header.Get("Content-Encoding"))
 			assert.Equal(t, testCase.expectedUseAsDictionary, res.Header.Get("Use-As-Dictionary"))
-			assert.Equal(t, "public,max-age=31536000,immutable", res.Header.Get("Cache-Control"))
+			expectedCacheControl := "public,max-age=31536000,immutable"
+			if testCase.expectedContentEncoding != "" {
+				expectedCacheControl = "private,max-age=31536000,immutable"
+			}
+			assert.Equal(t, expectedCacheControl, res.Header.Get("Cache-Control"))
 			assert.Equal(t, testCase.expectedBody, body)
 		})
 	}
