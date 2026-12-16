@@ -2,6 +2,8 @@ blockExoticSubdeps: true
 minimumReleaseAge: 2880 # 2d
 minimumReleaseAgeExclude:
  - '@signozhq/*'
+ # drop once 2 days old (2026-12-17)
+ - 'vite@8.4.4'
 minimumReleaseAgeStrict: true
 # Security floors for vulnerable transitive deps. Where possible, targets are
 # capped to avoid crossing breaking versions (major; and minor for 0.x).
