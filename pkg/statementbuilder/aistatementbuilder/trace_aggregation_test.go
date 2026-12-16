@@ -598,32 +598,35 @@ SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
 }
 
 func TestBuild_TraceAggregationIgnoredIndices(t *testing.T) {
-	for _, tc := range []struct {
+	testCases := []struct {
 		name, configured, filter, want string
 	}{
-		{"preserves other indexes", "idx_name,idx_timestamp", "name = 'POST /mcp'", "idx_name,idx_timestamp,idx_trace_id"},
-		{"no duplicate", "idx_name, idx_trace_id", "trace.llm_call_count >= 2", "idx_name, idx_trace_id"},
-		{"direct trace lookup", "", "trace_id = '0123456789abcdef0123456789abcdef'", ""},
-		{"trace ID and threshold", "", "trace_id IN ('0123456789abcdef0123456789abcdef') AND trace.llm_call_count > 0", ""},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
+		{"OtherIndicesConfigured_PreservesIgnoredIndices", "idx_name,idx_timestamp", "name = 'POST /mcp'", "idx_name,idx_timestamp,idx_trace_id"},
+		{"TraceIDIndexAlreadyIgnored_AvoidsDuplicate", "idx_name, idx_trace_id", "trace.llm_call_count >= 2", "idx_name, idx_trace_id"},
+		{"DirectTraceLookup_KeepsTraceIDIndex", "", "trace_id = '0123456789abcdef0123456789abcdef'", ""},
+		{"TraceIDFilterWithThreshold_KeepsTraceIDIndex", "", "trace_id IN ('0123456789abcdef0123456789abcdef') AND trace.llm_call_count > 0", ""},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
 			cfg := statementbuilder.NewConfig()
-			cfg.IgnoreDataSkippingIndices = tc.configured
+			cfg.IgnoreDataSkippingIndices = testCase.configured
 			b := newTestBuilderWithConfig(t, otelKeysMap(), cfg)
 			stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeTimeSeries, qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
 				Signal:       telemetrytypes.SignalTraces,
 				StepInterval: qbtypes.Step{Duration: time.Minute},
 				Aggregations: []qbtypes.TraceAggregation{{Expression: "sum(trace.input_tokens)"}},
-				Filter:       &qbtypes.Filter{Expression: tc.filter},
+				Filter:       &qbtypes.Filter{Expression: testCase.filter},
 			}, nil)
 			require.NoError(t, err)
 			assert.Contains(t, stmt.Query, "trace_id GLOBAL IN (SELECT trace_id FROM __qualified)")
-			if tc.want == "" {
+			if testCase.want == "" {
 				assert.NotContains(t, stmt.Query, "ignore_data_skipping_indices")
 				return
 			}
 			assert.Contains(t, stmt.Query, "ignore_data_skipping_indices=?")
-			assert.Equal(t, tc.want, stmt.Args[len(stmt.Args)-1])
+			require.NotEmpty(t, stmt.Args)
+			assert.Equal(t, testCase.want, stmt.Args[len(stmt.Args)-1])
 		})
 	}
 }
