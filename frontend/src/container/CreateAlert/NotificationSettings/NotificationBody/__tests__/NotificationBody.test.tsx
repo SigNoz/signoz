@@ -113,8 +113,8 @@ describe('NotificationBody', () => {
 	});
 
 	it('saves each edit as the body', async () => {
-		renderMessage();
-		await waitFor(() => expect(documentText()).toBe(''));
+		renderMessage('down');
+		await waitFor(() => expect(documentText()).toBe('down'));
 
 		act(() => {
 			getView().dispatch({ changes: { from: 0, insert: 'x' } });
@@ -122,7 +122,7 @@ describe('NotificationBody', () => {
 
 		expect(mockSetNotificationSettings).toHaveBeenLastCalledWith({
 			type: 'SET_NOTIFICATION_BODY',
-			payload: 'x',
+			payload: 'xdown',
 		});
 	});
 
@@ -209,30 +209,6 @@ describe('NotificationBody', () => {
 		);
 	});
 
-	it("shows a saved rule's summary and description read-only", () => {
-		renderMessage('', {
-			isEditMode: true,
-			notificationSettings: {
-				...createMockAlertContextState().notificationSettings,
-				description: '',
-				legacyAnnotations: { summary: 'Checkout down', description: 'Old body' },
-			},
-		});
-
-		expect(screen.getByTestId('legacy-annotation-summary')).toHaveTextContent(
-			'Checkout down',
-		);
-		expect(screen.getByTestId('legacy-annotation-description')).toHaveTextContent(
-			'Old body',
-		);
-	});
-
-	it('shows no summary or description on a new rule', () => {
-		renderMessage('', { isEditMode: false });
-
-		expect(screen.queryByTestId('legacy-annotations')).not.toBeInTheDocument();
-	});
-
 	it('turns on sample logs and traces from the switch', () => {
 		renderMessage();
 
@@ -270,9 +246,23 @@ describe('NotificationBody', () => {
 		);
 	});
 
+	it("fills a saved rule with no body with its signal's default", async () => {
+		renderMessage('', { isEditMode: true });
+
+		const metricsDefault = NOTIFICATION_TEMPLATE_SEEDS.find(
+			({ id }) => id === 'default-metrics',
+		);
+		await waitFor(() =>
+			expect(mockSetNotificationSettings).toHaveBeenCalledWith({
+				type: 'SET_NOTIFICATION_BODY',
+				payload: metricsDefault?.body,
+			}),
+		);
+	});
+
 	it('keeps the saved body of an existing rule', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderMessage('');
+		renderMessage('Saved body');
 
 		// Once the API-backed variables show, the template queries have settled.
 		await user.click(screen.getByTestId('markdown-insert-variable'));

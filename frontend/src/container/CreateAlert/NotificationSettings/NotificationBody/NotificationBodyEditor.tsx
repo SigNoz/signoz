@@ -5,7 +5,6 @@ import { Tabs } from '@signozhq/ui/tabs';
 import type { PreviewIssue } from 'api/notificationTemplates/types';
 import { useTemplatePreview } from 'api/notificationTemplates/useTemplatePreview';
 import type { MarkdownEditorHandle } from 'components/MarkdownEditor/types';
-import { useCreateAlertState } from 'container/CreateAlert/context';
 import NotificationTemplateEditor from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/NotificationTemplateEditor';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 
@@ -32,11 +31,9 @@ function NotificationBodyEditor({
 	onChange,
 }: NotificationBodyEditorProps): JSX.Element {
 	const editorRef = useRef<MarkdownEditorHandle>(null);
-	const { isEditMode } = useCreateAlertState();
 	const { rule, ruleWithBody, debouncedBody } = useTemplateRule(value);
 	useDefaultTemplateBody({
 		alertType: rule.alertType,
-		enabled: !isEditMode,
 		value,
 		onChange,
 	});

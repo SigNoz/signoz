@@ -235,11 +235,6 @@ export type EvaluationWindowAction =
 
 export type EvaluationCadenceMode = 'default' | 'custom' | 'rrule';
 
-export interface LegacyAnnotations {
-	summary: string;
-	description: string;
-}
-
 export interface NotificationSettingsState {
 	multipleNotifications: string[] | null;
 	reNotification: {
@@ -252,11 +247,6 @@ export interface NotificationSettingsState {
 	description: string;
 	/** Saved as notificationSettings.notificationBody with notification templates on. */
 	notificationBody: string;
-	/**
-	 * The summary and description a rule was loaded with. With templates on
-	 * they are read-only and saved back unchanged.
-	 */
-	legacyAnnotations: LegacyAnnotations;
 	includeSamples: boolean;
 	routingPolicies: boolean;
 }

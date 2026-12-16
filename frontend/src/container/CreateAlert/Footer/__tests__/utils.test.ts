@@ -777,26 +777,17 @@ describe('Footer utils', () => {
 			});
 		});
 
-		it("saves a loaded rule's summary and description back unchanged", () => {
+		it('drops the summary and description of a loaded rule', () => {
 			const payload = build(
-				{
-					notificationBody: 'New body',
-					legacyAnnotations: { summary: 'Old summary', description: 'Old message' },
-				},
+				{ description: 'Old message', notificationBody: 'New body' },
 				true,
 			);
 
-			expect(payload.annotations).toStrictEqual({
-				summary: 'Old summary',
-				description: 'Old message',
-			});
+			expect(payload.annotations).toBeUndefined();
 		});
 
 		it("leaves a rule without a body on its channels' templates", () => {
-			const payload = build(
-				{ legacyAnnotations: { summary: '', description: 'Old message' } },
-				true,
-			);
+			const payload = build({ description: 'Old message' }, true);
 
 			expect(payload.notificationSettings).toMatchObject({
 				useTemplates: false,

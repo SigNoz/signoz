@@ -226,7 +226,7 @@ describe('CreateAlert utils', () => {
 			});
 		});
 
-		it("loads a templated rule's body and samples beside its annotations", () => {
+		it("loads a templated rule's body and samples", () => {
 			const args: PostableAlertRuleV2 = {
 				...defaultPostableAlertRuleV2,
 				annotations: { description: 'Old message', summary: 'Old summary' },
@@ -240,7 +240,6 @@ describe('CreateAlert utils', () => {
 			expect(getNotificationSettingsStateFromAlertDef(args)).toMatchObject({
 				description: 'Old message',
 				notificationBody: '$labels.service.name is down',
-				legacyAnnotations: { summary: 'Old summary', description: 'Old message' },
 				includeSamples: true,
 			});
 		});
@@ -253,7 +252,6 @@ describe('CreateAlert utils', () => {
 
 			expect(getNotificationSettingsStateFromAlertDef(args)).toMatchObject({
 				notificationBody: '',
-				legacyAnnotations: { summary: 'Old message', description: 'Old message' },
 			});
 		});
 	});
