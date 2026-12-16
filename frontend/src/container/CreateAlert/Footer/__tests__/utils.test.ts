@@ -730,4 +730,78 @@ describe('Footer utils', () => {
 			expect(props.condition.seasonality).toBeUndefined();
 		});
 	});
+
+	describe('notification templates', () => {
+		const build = (
+			settings: Partial<typeof INITIAL_NOTIFICATION_SETTINGS_STATE>,
+			useTemplates: boolean,
+		): ReturnType<typeof buildCreateThresholdAlertRulePayload> =>
+			buildCreateThresholdAlertRulePayload({
+				alertType: AlertTypes.METRICS_BASED_ALERT,
+				basicAlertState: INITIAL_ALERT_STATE,
+				thresholdState: INITIAL_ALERT_THRESHOLD_STATE,
+				advancedOptions: INITIAL_ADVANCED_OPTIONS_STATE,
+				evaluationWindow: INITIAL_EVALUATION_WINDOW_STATE,
+				notificationSettings: {
+					...INITIAL_NOTIFICATION_SETTINGS_STATE,
+					...settings,
+				},
+				query: initialQueriesMap.metrics,
+				useTemplates,
+			});
+
+		it('keeps the message in both annotations and sends no body with templates off', () => {
+			const payload = build(
+				{ description: 'Checkout is down', notificationBody: 'ignored' },
+				false,
+			);
+
+			expect(payload.annotations).toStrictEqual({
+				description: 'Checkout is down',
+				summary: 'Checkout is down',
+			});
+			expect(payload.notificationSettings).not.toHaveProperty('notificationBody');
+		});
+
+		it('sends the body and no annotations for a new rule with templates on', () => {
+			const payload = build(
+				{ notificationBody: '$labels.service.name is down', includeSamples: true },
+				true,
+			);
+
+			expect(payload.annotations).toBeUndefined();
+			expect(payload.notificationSettings).toMatchObject({
+				useTemplates: true,
+				notificationBody: '$labels.service.name is down',
+				includeSamples: true,
+			});
+		});
+
+		it("saves a loaded rule's summary and description back unchanged", () => {
+			const payload = build(
+				{
+					notificationBody: 'New body',
+					legacyAnnotations: { summary: 'Old summary', description: 'Old message' },
+				},
+				true,
+			);
+
+			expect(payload.annotations).toStrictEqual({
+				summary: 'Old summary',
+				description: 'Old message',
+			});
+		});
+
+		it("leaves a rule without a body on its channels' templates", () => {
+			const payload = build(
+				{ legacyAnnotations: { summary: '', description: 'Old message' } },
+				true,
+			);
+
+			expect(payload.notificationSettings).toMatchObject({
+				useTemplates: false,
+				notificationBody: '',
+			});
+		});
+	});
 });

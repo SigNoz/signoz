@@ -674,6 +674,9 @@ describe('CreateAlert Context Utils', () => {
 					conditions: ['firing'],
 				},
 				description: 'Modified description',
+				notificationBody: '',
+				legacyAnnotations: { summary: '', description: '' },
+				includeSamples: false,
 				routingPolicies: true,
 			};
 			const result = notificationSettingsReducer(modifiedState, {
@@ -692,6 +695,9 @@ describe('CreateAlert Context Utils', () => {
 					conditions: ['nodata'],
 				},
 				description: 'New description',
+				notificationBody: '',
+				legacyAnnotations: { summary: '', description: '' },
+				includeSamples: false,
 				routingPolicies: true,
 			};
 			const result = notificationSettingsReducer(

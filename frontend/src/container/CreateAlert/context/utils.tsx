@@ -256,6 +256,10 @@ export const notificationSettingsReducer = (
 			return { ...state, reNotification: action.payload };
 		case 'SET_DESCRIPTION':
 			return { ...state, description: action.payload };
+		case 'SET_NOTIFICATION_BODY':
+			return { ...state, notificationBody: action.payload };
+		case 'SET_INCLUDE_SAMPLES':
+			return { ...state, includeSamples: action.payload };
 		case 'SET_ROUTING_POLICIES':
 			return { ...state, routingPolicies: action.payload };
 		case 'RESET':

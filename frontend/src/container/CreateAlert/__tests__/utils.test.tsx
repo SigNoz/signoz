@@ -225,6 +225,37 @@ describe('CreateAlert utils', () => {
 				},
 			});
 		});
+
+		it("loads a templated rule's body and samples beside its annotations", () => {
+			const args: PostableAlertRuleV2 = {
+				...defaultPostableAlertRuleV2,
+				annotations: { description: 'Old message', summary: 'Old summary' },
+				notificationSettings: {
+					useTemplates: true,
+					notificationBody: '$labels.service.name is down',
+					includeSamples: true,
+				},
+			};
+
+			expect(getNotificationSettingsStateFromAlertDef(args)).toMatchObject({
+				description: 'Old message',
+				notificationBody: '$labels.service.name is down',
+				legacyAnnotations: { summary: 'Old summary', description: 'Old message' },
+				includeSamples: true,
+			});
+		});
+
+		it('leaves the body of a rule saved before templates empty', () => {
+			const args: PostableAlertRuleV2 = {
+				...defaultPostableAlertRuleV2,
+				annotations: { description: 'Old message', summary: 'Old message' },
+			};
+
+			expect(getNotificationSettingsStateFromAlertDef(args)).toMatchObject({
+				notificationBody: '',
+				legacyAnnotations: { summary: 'Old message', description: 'Old message' },
+			});
+		});
 	});
 
 	describe('getAdvancedOptionsStateFromAlertDef', () => {

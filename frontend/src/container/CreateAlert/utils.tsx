@@ -183,6 +183,14 @@ export function getNotificationSettingsStateFromAlertDef(
 	alertDef: PostableAlertRuleV2,
 ): NotificationSettingsState {
 	const description = alertDef.annotations?.description || '';
+	// A rule saved before templates has no body: it stays empty, and the
+	// channels keep their own format, until someone writes one.
+	const notificationBody = alertDef.notificationSettings?.notificationBody || '';
+	const legacyAnnotations = {
+		summary: alertDef.annotations?.summary || '',
+		description,
+	};
+	const includeSamples = alertDef.notificationSettings?.includeSamples ?? false;
 	const multipleNotifications = alertDef.notificationSettings?.groupBy || [];
 	const routingPolicies = alertDef.notificationSettings?.usePolicy || false;
 
@@ -202,6 +210,9 @@ export function getNotificationSettingsStateFromAlertDef(
 	return {
 		...INITIAL_NOTIFICATION_SETTINGS_STATE,
 		description,
+		notificationBody,
+		legacyAnnotations,
+		includeSamples,
 		multipleNotifications,
 		routingPolicies,
 		reNotification: {
