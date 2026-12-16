@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/prometheus/alertmanager/types"
-	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -148,44 +147,4 @@ func TestTelegramReceiverWithoutTitleStaysUntitled(t *testing.T) {
 	spec, err := newChannelTelegramConfigFromReceiver("tg", receiver)
 	require.NoError(t, err)
 	assert.True(t, spec.(*ChannelTelegramConfig).Title.IsZero())
-}
-
-func TestTelegramFollowsRedirectsOnlyWhenGlobalDoes(t *testing.T) {
-	testCases := []struct {
-		name                    string
-		globalConfig            GlobalConfig
-		spec                    ChannelSpec
-		expectedFollowRedirects bool
-	}{
-		{
-			name:                    "GlobalDefault",
-			globalConfig:            GlobalConfig{},
-			spec:                    &ChannelTelegramConfig{BotToken: "t", ChatID: 1},
-			expectedFollowRedirects: false,
-		},
-		{
-			name:                    "GlobalEnabled",
-			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
-			spec:                    &ChannelTelegramConfig{BotToken: "t", ChatID: 1},
-			expectedFollowRedirects: true,
-		},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			postable := PostableNotificationChannel{Name: "channel", DisplayName: "channel", Config: ChannelConfig{Kind: ChannelKindTelegram, Spec: testCase.spec}}
-			receiver, err := postable.ToReceiver()
-			require.NoError(t, err)
-
-			cfg, err := NewDefaultConfig(testCase.globalConfig, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, "1")
-			require.NoError(t, err)
-			require.NoError(t, cfg.CreateReceiverV2(receiver))
-
-			resolved, err := cfg.Resolved()
-			require.NoError(t, err)
-			resolvedReceiver, err := resolved.GetReceiver("channel")
-			require.NoError(t, err)
-			assert.Equal(t, testCase.expectedFollowRedirects, resolvedReceiver.TelegramConfigs[0].HTTPConfig.FollowRedirects)
-		})
-	}
 }

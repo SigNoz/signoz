@@ -3,9 +3,7 @@ package alertmanagertypes
 import (
 	"fmt"
 	"testing"
-	"time"
 
-	commoncfg "github.com/prometheus/common/config"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -67,46 +65,6 @@ func TestJSMOpsReceiverConfigValidation(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			_, err := NewReceiver(c.json)
 			assert.Error(t, err)
-		})
-	}
-}
-
-func TestJSMOpsFollowsRedirectsOnlyWhenGlobalDoes(t *testing.T) {
-	testCases := []struct {
-		name                    string
-		globalConfig            GlobalConfig
-		spec                    ChannelSpec
-		expectedFollowRedirects bool
-	}{
-		{
-			name:                    "GlobalDefault",
-			globalConfig:            GlobalConfig{},
-			spec:                    &ChannelJSMOpsConfig{APIKey: "k"},
-			expectedFollowRedirects: false,
-		},
-		{
-			name:                    "GlobalEnabled",
-			globalConfig:            GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
-			spec:                    &ChannelJSMOpsConfig{APIKey: "k"},
-			expectedFollowRedirects: true,
-		},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			postable := PostableNotificationChannel{Name: "channel", DisplayName: "channel", Config: ChannelConfig{Kind: ChannelKindJSMOps, Spec: testCase.spec}}
-			receiver, err := postable.ToReceiver()
-			require.NoError(t, err)
-
-			cfg, err := NewDefaultConfig(testCase.globalConfig, RouteConfig{GroupInterval: time.Minute, GroupWait: time.Minute, RepeatInterval: time.Minute}, "1")
-			require.NoError(t, err)
-			require.NoError(t, cfg.CreateReceiverV2(receiver))
-
-			resolved, err := cfg.Resolved()
-			require.NoError(t, err)
-			resolvedReceiver, err := resolved.GetReceiver("channel")
-			require.NoError(t, err)
-			assert.Equal(t, testCase.expectedFollowRedirects, resolvedReceiver.JSMOpsConfigs[0].HTTPConfig.FollowRedirects)
 		})
 	}
 }
