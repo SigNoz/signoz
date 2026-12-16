@@ -149,6 +149,15 @@ func TestCompress(t *testing.T) {
 			wantLayers:     0,
 		},
 		{
+			name:           "EventStream_NoAccept_Plain",
+			acceptEncoding: "gzip",
+			contentType:    "text/event-stream; charset=utf-8",
+			status:         http.StatusOK,
+			payload:        large,
+			wantEncoding:   "",
+			wantLayers:     0,
+		},
+		{
 			name:           "PartialContent_Plain",
 			acceptEncoding: "gzip",
 			contentType:    "application/json",
@@ -220,7 +229,7 @@ func TestCompressFlushesStream(t *testing.T) {
 
 	release := make(chan struct{})
 	server := httptest.NewServer(compress.Wrap(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		rw.Header().Set("Content-Type", "text/event-stream")
+		rw.Header().Set("Content-Type", "application/x-ndjson")
 		_, _ = rw.Write([]byte("data: first\n\n"))
 		rw.(http.Flusher).Flush()
 
@@ -278,6 +287,7 @@ func TestCompressEventStreamSendsHeaders(t *testing.T) {
 		{name: "WithParams", accept: "text/event-stream;q=0.9"},
 		{name: "InList_WildcardLast", accept: "text/event-stream, */*;q=0.1"},
 		{name: "InList_WildcardFirst", accept: "application/json, */*;q=0.5 , text/event-stream"},
+		{name: "NoAccept", accept: ""},
 	}
 
 	for _, testCase := range testCases {
@@ -305,7 +315,9 @@ func TestCompressEventStreamSendsHeaders(t *testing.T) {
 
 			req, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL, nil)
 			require.NoError(t, err)
-			req.Header.Set("Accept", testCase.accept)
+			if testCase.accept != "" {
+				req.Header.Set("Accept", testCase.accept)
+			}
 			req.Header.Set("Accept-Encoding", "gzip")
 
 			res, err := newCompressClient().Do(req)
@@ -317,4 +329,29 @@ func TestCompressEventStreamSendsHeaders(t *testing.T) {
 			assert.Empty(t, res.Header.Get("Content-Encoding"))
 		})
 	}
+}
+
+func TestCompressKeepsHijacker(t *testing.T) {
+	t.Parallel()
+
+	hijacked := make(chan bool, 1)
+	server := httptest.NewServer(NewCompress().Wrap(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+		conn, _, err := rw.(http.Hijacker).Hijack()
+		hijacked <- err == nil
+		if err == nil {
+			_ = conn.Close()
+		}
+	})))
+	t.Cleanup(server.Close)
+
+	req, err := http.NewRequest(http.MethodGet, server.URL, nil)
+	require.NoError(t, err)
+	req.Header.Set("Accept-Encoding", "gzip")
+
+	res, err := newCompressClient().Do(req)
+	if err == nil {
+		_ = res.Body.Close()
+	}
+
+	assert.True(t, <-hijacked)
 }
