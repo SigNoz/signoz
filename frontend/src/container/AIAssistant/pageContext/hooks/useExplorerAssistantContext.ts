@@ -5,11 +5,9 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 import { isPreferenceSourcePage } from 'providers/preferences/utils';
 
-import {
-	EXPLORER_VIEWS,
-	toExplorerDataView,
-	toExplorerVisibleFields,
-} from '../utils/explorerViews';
+import { EXPLORER_VIEWS } from '../utils/explorerViews/constants';
+import { toExplorerDataView } from '../utils/explorerViews/toExplorerDataView';
+import { toExplorerVisibleFields } from '../utils/explorerViews/visibleFields';
 import { useAssistantContext } from './useAssistantContext';
 import { useExplorerUrlParams } from './useExplorerUrlParams';
 

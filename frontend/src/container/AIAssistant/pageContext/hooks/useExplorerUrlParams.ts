@@ -10,7 +10,7 @@ import type { Pagination } from 'hooks/queryPagination';
 import { parseAsInteger, useQueryStates } from 'nuqs';
 import { parseAsJsonNoValidate } from 'utils/nuqsParsers';
 
-import type { ListParams } from '../utils/explorerViews';
+import type { ListParams } from '../utils/explorerViews/types';
 
 const EXPLORER_URL_PARAMS = {
 	[QueryParams.activeLogId]: parseAsJsonNoValidate<string>(),
