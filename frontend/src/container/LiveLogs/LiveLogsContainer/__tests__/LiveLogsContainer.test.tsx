@@ -22,15 +22,8 @@ const checkoutQuery: Query = {
 	},
 };
 
-function liveFilter(): unknown {
-	return snapshotAssistantContext({
-		surface: KnownAssistantSurfaceDTO.loglive,
-		activeViewPath: [],
-	})?.state?.dataViews?.[0]?.filter;
-}
-
-function renderLive(): void {
-	render(<LiveLogsContainer />, undefined, {
+function renderLive(): ReturnType<typeof render> {
+	return render(<LiveLogsContainer />, undefined, {
 		queryBuilderOverrides: {
 			currentQuery: checkoutQuery,
 			stagedQuery: checkoutQuery,
@@ -59,13 +52,17 @@ describe('LiveLogsContainer', () => {
 		});
 	});
 
-	it('sends no filter while the stream runs unfiltered, whatever the builder holds', () => {
-		jest
-			.mocked(useEventSource)
-			.mockReturnValue(mockEventSource({ isPlaying: true, streamFilter: '' }));
+	it('resets the stream when live logs is left', () => {
+		const eventSource = mockEventSource({
+			isPlaying: true,
+			streamFilter: CHECKOUT,
+		});
+		jest.mocked(useEventSource).mockReturnValue(eventSource);
+		const { unmount } = renderLive();
+		expect(eventSource.handleResetConnection).not.toHaveBeenCalled();
 
-		renderLive();
+		unmount();
 
-		expect(liveFilter()).toBeUndefined();
+		expect(eventSource.handleResetConnection).toHaveBeenCalledTimes(1);
 	});
 });

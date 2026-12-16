@@ -14,6 +14,7 @@ export function mockEventSource(
 		reconnectDueToError: false,
 		handleStartOpenConnection: jest.fn(),
 		handleCloseConnection: jest.fn(),
+		handleResetConnection: jest.fn(),
 		handleSetInitialLoading: jest.fn(),
 		...state,
 	};

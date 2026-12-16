@@ -1,4 +1,3 @@
-import { OptionFormatTypes } from 'constants/optionsFormatTypes';
 import {
 	initialQueriesMap,
 	initialQueryBuilderFormValuesMap,
@@ -6,8 +5,6 @@ import {
 import { ORDERBY_FILTERS } from 'container/QueryBuilder/filters/OrderByFilter/config';
 import { IBuilderQuery, Query } from 'types/api/queryBuilder/queryBuilderData';
 import { LogsAggregatorOperator } from 'types/common/queryBuilder';
-
-import type { LogsFormatItem } from './types';
 
 export const defaultLiveQueryDataConfig: Partial<IBuilderQuery> = {
 	aggregateOperator: LogsAggregatorOperator.NOOP,
@@ -43,24 +40,3 @@ export const liveLogsCompositeQuery = constructCompositeQuery({
 	initialQueryData: initialQueryBuilderFormValuesMap.logs,
 	customQueryData: defaultLiveQueryDataConfig,
 });
-
-export const LIVE_LOGS_FORMAT_ITEMS: LogsFormatItem[] = [
-	{
-		key: OptionFormatTypes.RAW,
-		label: 'Raw',
-		data: {
-			title: 'max lines per row',
-		},
-	},
-	{
-		key: OptionFormatTypes.LIST,
-		label: 'Default',
-	},
-	{
-		key: OptionFormatTypes.TABLE,
-		label: 'Column',
-		data: {
-			title: 'columns',
-		},
-	},
-];

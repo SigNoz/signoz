@@ -36,9 +36,7 @@ describe('useLiveLogsAssistantContext', () => {
 			);
 
 		renderHook(() =>
-			useLiveLogsAssistantContext({
-				options: { format: 'raw', selectColumns: COLUMNS },
-			}),
+			useLiveLogsAssistantContext({ format: 'raw', selectColumns: COLUMNS }),
 		);
 
 		expect(liveState()?.stream).toBe('active');
@@ -63,9 +61,7 @@ describe('useLiveLogsAssistantContext', () => {
 			.mockReturnValue(mockEventSource({ isPlaying: false, streamFilter: '' }));
 
 		renderHook(() =>
-			useLiveLogsAssistantContext({
-				options: { format: 'list', selectColumns: [] },
-			}),
+			useLiveLogsAssistantContext({ format: 'list', selectColumns: [] }),
 		);
 
 		expect(liveState()?.stream).toBe('paused');

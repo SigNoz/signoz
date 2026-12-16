@@ -4,6 +4,7 @@ import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import FieldsSelector from 'components/FieldsSelector';
+import { LOGS_FORMAT_ITEMS } from 'components/LogsFormatOptionsMenu/constants';
 import LogsFormatOptionsMenu from 'components/LogsFormatOptionsMenu/LogsFormatOptionsMenu';
 import { MAX_LOGS_LIST_SIZE } from 'constants/liveTail';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -19,7 +20,6 @@ import { useEventSource } from 'providers/EventSource';
 import { DataSource, StringOperators } from 'types/common/queryBuilder';
 import { validateQuery } from 'utils/queryValidationUtils';
 
-import { LIVE_LOGS_FORMAT_ITEMS } from '../constants';
 import LiveLogsList from '../LiveLogsList';
 import { ILiveLogsLog } from '../LiveLogsList/types';
 import LiveLogsListChart from '../LiveLogsListChart';
@@ -67,13 +67,14 @@ function LiveLogsContainer({
 	const {
 		handleStartOpenConnection,
 		handleCloseConnection,
+		handleResetConnection,
 		initialLoading,
 		isConnectionLoading,
 		isConnectionError,
 		reconnectDueToError,
 	} = useEventSource();
 
-	useLiveLogsAssistantContext({ options });
+	useLiveLogsAssistantContext(options);
 
 	const compositeQuery = useGetCompositeQueryParam();
 
@@ -201,9 +202,9 @@ function LiveLogsContainer({
 	// clean up the connection when the component unmounts
 	useEffect(
 		() => (): void => {
-			handleCloseConnection();
+			handleResetConnection();
 		},
-		[handleCloseConnection],
+		[handleResetConnection],
 	);
 
 	const handleToggleFrequencyChart = useCallback(() => {
@@ -234,7 +235,7 @@ function LiveLogsContainer({
 					</div>
 
 					<LogsFormatOptionsMenu
-						items={LIVE_LOGS_FORMAT_ITEMS}
+						items={LOGS_FORMAT_ITEMS}
 						selectedOptionFormat={options.format}
 						config={config}
 						onOpenColumns={(): void => setIsFieldsSelectorOpen(true)}
