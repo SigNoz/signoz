@@ -50,9 +50,9 @@ func (handler *precompressedHandler) ServeHTTP(rw http.ResponseWriter, req *http
 		return
 	}
 
-	// A twin whose trailer records another size was not regenerated after its file changed.
+	// A twin older than its file, or whose trailer records another size, was not regenerated after its file changed.
 	plainInfo, err := handler.stat(name)
-	if err != nil || !gzipSizeEquals(file, info.Size(), plainInfo.Size()) {
+	if err != nil || info.ModTime().Before(plainInfo.ModTime()) || !gzipSizeEquals(file, info.Size(), plainInfo.Size()) {
 		handler.next.ServeHTTP(rw, req)
 		return
 	}
