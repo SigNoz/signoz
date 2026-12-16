@@ -94,7 +94,7 @@ func MustNewRegistry() featuretypes.Registry {
 			Kind:           featuretypes.KindBoolean,
 			Stage:          featuretypes.StageExperimental,
 			Description:    "Controls whether ClickHouse SQL queries that fail validation are rejected instead of only logged",
-			DefaultVariant: featuretypes.MustNewName("disabled"),
+			DefaultVariant: featuretypes.MustNewName("enabled"),
 			Variants:       featuretypes.NewBooleanVariants(),
 		},
 	)
