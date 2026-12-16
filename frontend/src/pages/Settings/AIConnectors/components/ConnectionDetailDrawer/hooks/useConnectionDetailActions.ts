@@ -9,7 +9,10 @@ import {
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 import type { UseQueryResult } from 'react-query';
 
-import { AIConnectorEvents } from 'pages/Settings/AIConnectors/events';
+import {
+	AIConnectorEvents,
+	type ConnectorUpdatedEventProps,
+} from 'pages/Settings/AIConnectors/events';
 import {
 	useConnectorConnectionDetail,
 	useDeleteConnectorConnection,
@@ -17,7 +20,6 @@ import {
 	useTestConnectorConnection,
 	useUpdateConnectorConnection,
 } from 'pages/Settings/AIConnectors/hooks/useConnectors';
-import type { ConnectionUpdateAnalytics } from 'pages/Settings/AIConnectors/types';
 
 interface ConnectionDetailActions {
 	detailQuery: UseQueryResult<ConnectionDetailDTO>;
@@ -28,7 +30,7 @@ interface ConnectionDetailActions {
 	runUpdate: (
 		body: UpdateConnectionRequestDTO,
 		successMessage: string,
-		analytics: ConnectionUpdateAnalytics,
+		analytics: ConnectorUpdatedEventProps,
 	) => Promise<boolean>;
 	handleTest: () => Promise<void>;
 	handleRefresh: () => Promise<void>;
@@ -53,7 +55,7 @@ export function useConnectionDetailActions(
 		async (
 			body: UpdateConnectionRequestDTO,
 			successMessage: string,
-			analytics: ConnectionUpdateAnalytics,
+			analytics: ConnectorUpdatedEventProps,
 		): Promise<boolean> => {
 			if (!detail) {
 				return false;

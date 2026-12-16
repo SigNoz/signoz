@@ -1,11 +1,12 @@
 import { useEffect, useRef } from 'react';
 import logEvent from 'api/common/logEvent';
+import type { ROLES } from 'types/roles';
 
 import { AIConnectorEvents } from '../events';
 
 interface PageViewState {
 	isFetching: boolean;
-	role: string;
+	role: ROLES;
 	connectionCount: number | undefined;
 	connectorsDisabled: boolean;
 }

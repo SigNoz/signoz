@@ -11,8 +11,10 @@ import type {
 } from 'api/ai-assistant/connectors.types';
 
 import ConnectionCredentialRotation from './components/ConnectionCredentialRotation/ConnectionCredentialRotation';
-import { AIConnectorUpdateAction } from 'pages/Settings/AIConnectors/events';
-import type { ConnectionUpdateAnalytics } from 'pages/Settings/AIConnectors/types';
+import {
+	AIConnectorUpdateAction,
+	type ConnectorUpdatedEventProps,
+} from 'pages/Settings/AIConnectors/events';
 import { getAuthModeLabel } from 'pages/Settings/AIConnectors/utils';
 import styles from './ConnectionSettingsSection.module.scss';
 
@@ -24,7 +26,7 @@ interface ConnectionSettingsSectionProps {
 	onUpdate: (
 		body: UpdateConnectionRequestDTO,
 		successMessage: string,
-		analytics: ConnectionUpdateAnalytics,
+		analytics: ConnectorUpdatedEventProps,
 	) => Promise<boolean>;
 }
 

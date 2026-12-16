@@ -1,3 +1,10 @@
+import type {
+	BulkToolPolicyActionDTO,
+	ConnectorAuthModeDTO,
+	ConnectorToolPolicyDTO,
+	ConnectorToolSummaryDTO,
+} from 'api/ai-assistant/connectors.types';
+
 // Never send credentials, display names, namespace slugs or routing note text.
 export enum AIConnectorEvents {
 	PageViewed = 'AI Assistant: Connectors page viewed',
@@ -22,3 +29,22 @@ export const AIConnectorUpdateAction = {
 } as const;
 export type AIConnectorUpdateAction =
 	(typeof AIConnectorUpdateAction)[keyof typeof AIConnectorUpdateAction];
+
+type RotateCredentialsAction = typeof AIConnectorUpdateAction.RotateCredentials;
+type SetToolPolicyAction = typeof AIConnectorUpdateAction.SetToolPolicy;
+type BulkToolPolicyAction = typeof AIConnectorUpdateAction.BulkToolPolicy;
+
+export type ConnectorUpdatedEventProps =
+	| {
+			action: Exclude<
+				AIConnectorUpdateAction,
+				RotateCredentialsAction | SetToolPolicyAction | BulkToolPolicyAction
+			>;
+	  }
+	| { action: RotateCredentialsAction; authMode: ConnectorAuthModeDTO }
+	| {
+			action: SetToolPolicyAction;
+			toolName: ConnectorToolSummaryDTO['toolName'];
+			policy: ConnectorToolPolicyDTO;
+	  }
+	| { action: BulkToolPolicyAction; bulkAction: BulkToolPolicyActionDTO };
