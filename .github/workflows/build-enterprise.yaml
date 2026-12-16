@@ -83,14 +83,48 @@ jobs:
       JS_PKG_MANAGER: pnpm
       DOCKER_BUILD: false
       DOCKER_MANIFEST: false
+  js-dictionaries:
+    runs-on: ubuntu-latest
+    needs: [js-build]
+    steps:
+      - name: self-checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: restore-jsbuild
+        uses: actions/cache/restore@v4
+        with:
+          path: frontend/build
+          key: enterprise-jsbuild-${{ github.sha }}
+          fail-on-cache-miss: true
+      - name: fetch-previous-web-builds
+        id: previous-web-builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo 'dirs<<EOF'
+            scripts/web-dictionaries/fetch-previous.sh signoz_linux_amd64 "$RUNNER_TEMP/web-history"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: build-dictionaries
+        uses: H4ad/dictasset@6742135f3aa1a89884f3c507285a2236cfd11f0d # v0.1.0
+        with:
+          out-dir: frontend/build
+          previous: ${{ steps.previous-web-builds.outputs.dirs }}
+      - name: save-jsbuild
+        uses: actions/cache/save@v4
+        with:
+          path: frontend/build
+          key: enterprise-jsbuild-dict-${{ github.sha }}
   go-build:
     uses: signoz/primus.workflows/.github/workflows/go-build.yaml@main
-    needs: [prepare, js-build]
+    needs: [prepare, js-dictionaries]
     secrets: inherit
     with:
       PRIMUS_REF: main
       GO_VERSION: 1.25
-      GO_INPUT_ARTIFACT_CACHE_KEY: enterprise-jsbuild-${{ github.sha }}
+      GO_INPUT_ARTIFACT_CACHE_KEY: enterprise-jsbuild-dict-${{ github.sha }}
       GO_INPUT_ARTIFACT_PATH: frontend/build
       GO_BUILD_CONTEXT: ./cmd/enterprise
       GO_BUILD_FLAGS: >-

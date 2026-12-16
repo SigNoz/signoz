@@ -31,6 +31,21 @@ jobs:
           version: 10
       - name: build-frontend
         run: make js-build
+      - name: fetch-previous-web-builds
+        id: previous-web-builds
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo 'dirs<<EOF'
+            scripts/web-dictionaries/fetch-previous.sh signoz-community_linux_amd64 "$RUNNER_TEMP/web-history"
+            echo 'EOF'
+          } >> "$GITHUB_OUTPUT"
+      - name: build-dictionaries
+        uses: H4ad/dictasset@6742135f3aa1a89884f3c507285a2236cfd11f0d # v0.1.0
+        with:
+          out-dir: frontend/build
+          previous: ${{ steps.previous-web-builds.outputs.dirs }}
       - name: upload-frontend-artifact
         uses: actions/upload-artifact@v4
         with:
