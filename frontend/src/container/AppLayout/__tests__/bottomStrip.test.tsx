@@ -14,11 +14,15 @@ describe('AppLayout bottom strip', () => {
 			}),
 		);
 
-		expect(screen.getByTestId('bottom-strip')).toBeInTheDocument();
+		expect(screen.getByTestId('bottom-strip')).toBeVisible();
 	});
 
-	it('keeps the strip off the other full-screen routes', () => {
-		renderAppLayout({ isLoggedIn: true }, ROUTES.ONBOARDING);
+	it.each([
+		ROUTES.ONBOARDING,
+		ROUTES.GET_STARTED_WITH_CLOUD,
+		buildRoutePath(ROUTES.PUBLIC_DASHBOARD, { dashboardId: 'dashboard-1' }),
+	])('keeps the strip off %s', (route) => {
+		renderAppLayout({ isLoggedIn: true }, route);
 
 		expect(screen.queryByTestId('bottom-strip')).not.toBeInTheDocument();
 	});

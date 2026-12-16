@@ -217,18 +217,24 @@ export const enterInvalidDisconnectThreshold = async ({
 	await screen.findByText(/enter a valid duration/i);
 };
 
+/** Ask Noz is only rendered with Noz on, so it is only awaited then. */
 export const showsBottomStrip = async ({
 	args,
 }: Pick<PlayContext, 'args'>): Promise<void> => {
-	await expect(
-		await screen.findByTestId('bottom-strip', undefined, EDITOR_LOAD),
-	).toBeVisible();
+	const strip = await screen.findByTestId(
+		'bottom-strip',
+		undefined,
+		EDITOR_LOAD,
+	);
+	await expect(strip).toBeVisible();
 
 	if (args.noz) {
-		await screen.findByTestId(
-			'bottom-strip-ask-noz-button',
-			undefined,
-			EDITOR_LOAD,
-		);
+		await expect(
+			await within(strip).findByTestId(
+				'bottom-strip-ask-noz-button',
+				undefined,
+				EDITOR_LOAD,
+			),
+		).toBeVisible();
 	}
 };
