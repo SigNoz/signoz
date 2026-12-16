@@ -8,6 +8,7 @@ interface ChunkSpec {
 	entry?: boolean;
 	dynamicEntry?: boolean;
 	size?: number;
+	modules?: string[];
 }
 
 export function chunk(name: string, spec: ChunkSpec = {}): GraphChunk {
@@ -20,7 +21,9 @@ export function chunk(name: string, spec: ChunkSpec = {}): GraphChunk {
 		imports: (spec.imports ?? []).map((f) => `${f}.js`),
 		dynamicImports: (spec.dynamicImports ?? []).map((f) => `${f}.js`),
 		css: [],
-		modules: { [`${ROOT}/src/${name}.ts`]: size },
+		modules: Object.fromEntries(
+			(spec.modules ?? [`${ROOT}/src/${name}.ts`]).map((id) => [id, size]),
+		),
 		codeLength: size,
 	};
 }

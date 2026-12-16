@@ -1,6 +1,13 @@
 import { relativeId, resolveImports, staticClosure } from './buildModel';
-import { STATIC_PAGES_MAX_FANOUT } from './constants';
-import type { ChunkGraph, PageModules } from './types';
+import { STATIC_PAGES_MAX_FANOUT, STATIC_PAGES_SKIP_NPM } from './constants';
+import { isNpmChunk } from './npmChunk';
+import type { ChunkGraph, GraphChunk, PageModules } from './types';
+
+export interface StaticPagesOptions {
+	maxFanout?: number;
+	/** Do not follow nested dynamic imports into chunks of npm package code only. */
+	skipNpm?: boolean;
+}
 
 /**
  * Pages derived from the chunk graph. Each route chunk (a dynamic entry imported by first
@@ -11,7 +18,10 @@ import type { ChunkGraph, PageModules } from './types';
 export function staticPages(
 	graph: ChunkGraph,
 	depth: number,
-	maxFanout = STATIC_PAGES_MAX_FANOUT,
+	{
+		maxFanout = STATIC_PAGES_MAX_FANOUT,
+		skipNpm = STATIC_PAGES_SKIP_NPM,
+	}: StaticPagesOptions = {},
 ): PageModules {
 	const chunks = resolveImports(graph);
 	const byName = new Map(chunks.map((c) => [c.fileName, c]));
@@ -30,7 +40,12 @@ export function staticPages(
 		for (const file of staticClosure(byName, [from])) {
 			const entries = byName.get(file)?.dynamicImports ?? [];
 			if (entries.length <= maxFanout) {
-				entries.filter((e) => !initial.has(e)).forEach((e) => found.add(e));
+				entries
+					.filter(
+						(e) =>
+							!initial.has(e) && !(skipNpm && isNpmChunk(byName.get(e) as GraphChunk)),
+					)
+					.forEach((e) => found.add(e));
 			}
 		}
 		return [...found];

@@ -30,6 +30,9 @@ export const CHUNK_PLAN_ENV = 'SIGNOZ_CHUNK_PLAN';
 /** Levels of nested dynamic imports a static page follows from its route. */
 export const STATIC_PAGES_DEPTH = 2;
 
+/** A nested dynamic import of a chunk with npm package code only (a highlighter, a locale) starts no page. */
+export const STATIC_PAGES_SKIP_NPM = true;
+
 /** A chunk with more dynamic imports than this is a lookup (icons, glob maps): one is loaded, not all. */
 export const STATIC_PAGES_MAX_FANOUT = 8;
 

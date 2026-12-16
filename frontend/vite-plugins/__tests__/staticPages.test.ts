@@ -1,13 +1,24 @@
 import { buildModel } from '../chunkPlan/buildModel';
 import { planTarget } from '../chunkPlan/planTarget';
 import { staticPages } from '../chunkPlan/staticPages';
-import { chunk, entry, graph, route } from './chunkPlanGraph';
+import { chunk, entry, graph, ROOT, route } from './chunkPlanGraph';
 
 const lazy = (
 	name: string,
 	dynamicImports: string[] = [],
 	imports: string[] = [],
 ) => chunk(name, { dynamicEntry: true, imports, dynamicImports });
+
+const npm = (
+	name: string,
+	dynamicImports: string[] = [],
+	extra: string[] = [],
+) =>
+	chunk(name, {
+		dynamicEntry: true,
+		dynamicImports,
+		modules: [`${ROOT}/node_modules/lib/${name}.js`, ...extra],
+	});
 
 describe('staticPages', () => {
 	it('starts one page per route chunk', () => {
@@ -67,8 +78,10 @@ describe('staticPages', () => {
 			lazy('c'),
 		]);
 
-		expect(Object.keys(staticPages(g, 1, 2))).toStrictEqual(['r1.js']);
-		expect(Object.keys(staticPages(g, 1, 3))).toHaveLength(3);
+		expect(Object.keys(staticPages(g, 1, { maxFanout: 2 }))).toStrictEqual([
+			'r1.js',
+		]);
+		expect(Object.keys(staticPages(g, 1, { maxFanout: 3 }))).toHaveLength(3);
 	});
 
 	it('plans merges for a route and its tab that load together', () => {
@@ -87,5 +100,80 @@ describe('staticPages', () => {
 		expect(dynamic.groups).toStrictEqual([]);
 		expect(plan.stop).toBe('target');
 		expect(plan.requests['r1.js>tab.js']).toBeLessThanOrEqual(8);
+	});
+
+	describe('npm chunks', () => {
+		const g = graph([
+			entry(['r1']),
+			lazy('r1', ['tab', 'highlight']),
+			lazy('tab', ['drawer']),
+			lazy('drawer'),
+			npm('highlight', ['locale']),
+			npm('locale'),
+		]);
+
+		it('does not follow nested entries into chunks of npm code only', () => {
+			expect(Object.keys(staticPages(g, 2))).toStrictEqual([
+				'r1.js>tab.js>drawer.js',
+			]);
+			expect(Object.keys(staticPages(g, 1))).toStrictEqual(['r1.js>tab.js']);
+		});
+
+		it('follows them when the filter is off', () => {
+			expect(Object.keys(staticPages(g, 1, { skipNpm: false }))).toStrictEqual([
+				'r1.js>tab.js',
+				'r1.js>highlight.js',
+			]);
+			expect(Object.keys(staticPages(g, 2, { skipNpm: false }))).toStrictEqual([
+				'r1.js>tab.js>drawer.js',
+				'r1.js>highlight.js>locale.js',
+			]);
+		});
+
+		it('keeps a page whose nested entries are all npm chunks', () => {
+			const only = graph([
+				entry(['r1']),
+				lazy('r1', ['highlight']),
+				npm('highlight'),
+			]);
+
+			expect(Object.keys(staticPages(only, 1))).toStrictEqual(['r1.js']);
+		});
+
+		it('treats virtual helper modules as npm code', () => {
+			const helper = graph([
+				entry(['r1']),
+				lazy('r1', ['highlight']),
+				npm('highlight', [], ['\0vite/preload-helper.js']),
+			]);
+
+			expect(Object.keys(staticPages(helper, 1))).toStrictEqual(['r1.js']);
+		});
+
+		it('does not treat a chunk of virtual helpers only as npm code', () => {
+			const helper = graph([
+				entry(['r1']),
+				lazy('r1', ['tab']),
+				chunk('tab', { dynamicEntry: true, modules: ['\0vite/helper.js'] }),
+			]);
+
+			expect(Object.keys(staticPages(helper, 1))).toStrictEqual(['r1.js>tab.js']);
+		});
+
+		it('does not treat a chunk that mixes npm and app modules as npm code', () => {
+			const mixed = graph([
+				entry(['r1']),
+				lazy('r1', ['tab']),
+				npm('tab', [], [`${ROOT}/src/tab.ts`]),
+			]);
+
+			expect(Object.keys(staticPages(mixed, 1))).toStrictEqual(['r1.js>tab.js']);
+		});
+
+		it('does not skip a route that is a chunk of npm code', () => {
+			const lib = graph([entry(['lib']), npm('lib')]);
+
+			expect(Object.keys(staticPages(lib, 1))).toStrictEqual(['lib.js']);
+		});
 	});
 });
