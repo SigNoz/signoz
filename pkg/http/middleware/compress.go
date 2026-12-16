@@ -1,9 +1,13 @@
 package middleware
 
 import (
+	"bufio"
+	"mime"
+	"net"
 	"net/http"
 	"strings"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/klauspost/compress/gzhttp"
 )
 
@@ -24,30 +28,68 @@ func NewCompress() *Compress {
 }
 
 func (middleware *Compress) Wrap(next http.Handler) http.Handler {
-	compressed := middleware.wrap(next)
-
-	return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		// gzhttp sends no headers until the first body byte, which stalls event streams.
-		if acceptsEventStream(req) {
-			next.ServeHTTP(rw, req)
-			return
-		}
-
-		compressed.ServeHTTP(rw, req)
-	})
+	return middleware.wrap(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+		next.ServeHTTP(&eventStreamWriter{ResponseWriter: rw}, req)
+	}))
 }
 
-func acceptsEventStream(req *http.Request) bool {
-	for _, accept := range req.Header.Values("Accept") {
-		for _, mediaRange := range strings.Split(accept, ",") {
-			mediaType, _, _ := strings.Cut(mediaRange, ";")
-			if strings.EqualFold(strings.TrimSpace(mediaType), "text/event-stream") {
-				return true
-			}
-		}
+// eventStreamWriter sends event streams uncompressed. gzhttp sends no headers
+// until the first body byte and ignores Flush until then, so a stream that
+// flushes before its first event would stall.
+type eventStreamWriter struct {
+	http.ResponseWriter
+	started bool
+}
+
+func (writer *eventStreamWriter) start() {
+	if writer.started {
+		return
 	}
 
-	return false
+	writer.started = true
+	mediaType, _, _ := mime.ParseMediaType(writer.Header().Get("Content-Type"))
+	if mediaType == "text/event-stream" {
+		writer.Header().Set(gzhttp.HeaderNoCompression, "1")
+	}
+}
+
+func (writer *eventStreamWriter) WriteHeader(code int) {
+	if code >= http.StatusOK {
+		writer.start()
+	}
+
+	writer.ResponseWriter.WriteHeader(code)
+}
+
+func (writer *eventStreamWriter) Write(data []byte) (int, error) {
+	writer.start()
+	return writer.ResponseWriter.Write(data)
+}
+
+func (writer *eventStreamWriter) Flush() {
+	writer.start()
+
+	// An empty write makes gzhttp send the headers of an uncompressed response.
+	if len(writer.Header()[gzhttp.HeaderNoCompression]) != 0 {
+		_, _ = writer.ResponseWriter.Write(nil)
+	}
+
+	if flusher, ok := writer.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
+func (writer *eventStreamWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	hijacker, ok := writer.ResponseWriter.(http.Hijacker)
+	if !ok {
+		return nil, nil, errors.NewInternalf(errors.CodeInternal, "cannot cast underlying response writer to Hijacker")
+	}
+
+	return hijacker.Hijack()
+}
+
+func (writer *eventStreamWriter) Unwrap() http.ResponseWriter {
+	return writer.ResponseWriter
 }
 
 func compressibleContentType(contentType string) bool {
