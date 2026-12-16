@@ -331,9 +331,8 @@ describe('NotificationBody', () => {
 
 	const rowIds = (): string[] =>
 		screen
-			.getAllByTestId(/^template-library-row-[^-]+(-[^-]+)*$/)
-			.map(({ dataset }) => dataset.testid ?? '')
-			.filter((id) => !/-(name|updated)$/.test(id));
+			.getAllByTestId(/^template-library-row-/)
+			.map(({ dataset }) => dataset.testid ?? '');
 
 	const CUSTOM = NOTIFICATION_TEMPLATE_SEEDS.filter(
 		({ type }) => type === 'custom',
@@ -377,7 +376,7 @@ describe('NotificationBody', () => {
 
 		await user.click(screen.getByTestId('notification-browse-templates'));
 		fireEvent.click(
-			await screen.findByTestId('template-library-row-tpl-oncall-brief-name'),
+			await screen.findByTestId('template-row-tpl-oncall-brief-name'),
 		);
 
 		const oncall = CUSTOM.find(({ id }) => id === 'tpl-oncall-brief');

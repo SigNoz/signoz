@@ -1,6 +1,6 @@
 import { NOTIFICATION_TEMPLATE_SEEDS } from 'pages/AlertList/NotificationTemplates/mocks';
 
-import { sortTemplates } from '../templatesLibraryTable.config';
+import { sortTemplates } from '../templatesLibraryTable.utils';
 
 const CUSTOM = NOTIFICATION_TEMPLATE_SEEDS.filter(
 	({ type }) => type === 'custom',
