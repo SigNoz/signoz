@@ -37,6 +37,12 @@ var customNotifierIntegrations = []string{
 	telegram.Integration,
 }
 
+func NewReceiverIntegrationsFunc(httpOpts ...commoncfg.HTTPClientOption) alertmanagertypes.ReceiverIntegrationsFunc {
+	return func(nc *alertmanagertypes.Receiver, tmpl *template.Template, logger *slog.Logger, templater alertmanagertypes.Templater) ([]notify.Integration, error) {
+		return NewReceiverIntegrations(nc, tmpl, logger, templater, httpOpts...)
+	}
+}
+
 func NewReceiverIntegrations(nc *alertmanagertypes.Receiver, tmpl *template.Template, logger *slog.Logger, templater alertmanagertypes.Templater, httpOpts ...commoncfg.HTTPClientOption) ([]notify.Integration, error) {
 	upstreamIntegrations, err := receiver.BuildReceiverIntegrations(*nc.Receiver, tmpl, logger, httpOpts...)
 	if err != nil {

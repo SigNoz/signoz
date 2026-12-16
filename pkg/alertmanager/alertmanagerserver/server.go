@@ -360,7 +360,7 @@ func (server *Server) SetConfig(ctx context.Context, alertmanagerConfig *alertma
 
 func (server *Server) TestReceiver(ctx context.Context, receiver *alertmanagertypes.Receiver, httpOpts ...commoncfg.HTTPClientOption) error {
 	testAlert := alertmanagertypes.NewTestAlert(receiver, time.Now(), time.Now())
-	return alertmanagertypes.TestReceiver(ctx, receiver, alertmanagernotify.NewReceiverIntegrations, server.alertmanagerConfig, server.tmpl, server.logger, server.templater, httpOpts, testAlert.Labels, testAlert)
+	return alertmanagertypes.TestReceiver(ctx, receiver, alertmanagernotify.NewReceiverIntegrationsFunc(httpOpts...), server.alertmanagerConfig, server.tmpl, server.logger, server.templater, testAlert.Labels, testAlert)
 }
 
 func (server *Server) TestAlert(ctx context.Context, receiversMap map[*alertmanagertypes.PostableAlert][]string, config *alertmanagertypes.NotificationConfig) error {
@@ -439,12 +439,11 @@ func (server *Server) TestAlert(ctx context.Context, receiversMap map[*alertmana
 				err = alertmanagertypes.TestReceiver(
 					gCtx,
 					receiver,
-					alertmanagernotify.NewReceiverIntegrations,
+					alertmanagernotify.NewReceiverIntegrationsFunc(),
 					server.alertmanagerConfig,
 					server.tmpl,
 					server.logger,
 					server.templater,
-					nil,
 					group.groupLabels,
 					group.alerts...,
 				)
