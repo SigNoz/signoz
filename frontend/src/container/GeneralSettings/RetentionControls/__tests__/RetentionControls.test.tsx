@@ -1,7 +1,7 @@
 import { useQueries } from 'react-query';
 import { render, screen } from 'tests/test-utils';
 
-import GeneralSettings from '../index';
+import RetentionControls from '../RetentionControls';
 
 jest.mock('react-query', () => ({
 	...jest.requireActual('react-query'),
@@ -18,7 +18,7 @@ const baseQueryResult = {
 	refetch: jest.fn(),
 };
 
-describe('GeneralSettings index', () => {
+describe('RetentionControls', () => {
 	it('renders fallback message when logs query fails with a non-APIError', () => {
 		(useQueries as jest.Mock).mockReturnValue([
 			{ ...baseQueryResult },
@@ -34,7 +34,7 @@ describe('GeneralSettings index', () => {
 			{ ...baseQueryResult },
 		]);
 
-		render(<GeneralSettings />);
+		render(<RetentionControls />);
 
 		expect(screen.getByText('something_went_wrong')).toBeInTheDocument();
 	});
