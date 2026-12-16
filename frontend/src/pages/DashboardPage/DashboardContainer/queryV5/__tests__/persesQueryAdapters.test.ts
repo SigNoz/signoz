@@ -3,7 +3,10 @@ import type {
 	Querybuildertypesv5CompositeQueryDTO,
 	Querybuildertypesv5QueryEnvelopeDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { Querybuildertypesv5BucketOptionsLogDTOKind } from 'api/generated/services/sigNoz.schemas';
+import {
+	Querybuildertypesv5BucketOptionsLogDTOKind,
+	TelemetrytypesSourceDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
@@ -425,5 +428,32 @@ describe('persesQueryAdapters', () => {
 			expect(restored.queryType).toBe(EQueryType.QUERY_BUILDER);
 			expect(restored.builder.queryData[0].dataSource).toBe(DataSource.LOGS);
 		});
+
+		it.each([PANEL_TYPES.LIST, PANEL_TYPES.TIME_SERIES])(
+			'preserves the audit source and filter of a %s query',
+			(panelType) => {
+				const expression = "signoz.audit.outcome = 'failure'";
+				const logs = initialQueriesMap[DataSource.LOGS];
+				const original: Query = {
+					...logs,
+					builder: {
+						...logs.builder,
+						queryData: [
+							{
+								...logs.builder.queryData[0],
+								source: TelemetrytypesSourceDTO.audit,
+								filter: { expression },
+							},
+						],
+					},
+				};
+
+				const [restored] = fromPerses(toPerses(original, panelType), panelType)
+					.builder.queryData;
+
+				expect(restored.source).toBe(TelemetrytypesSourceDTO.audit);
+				expect(restored.filter?.expression).toBe(expression);
+			},
+		);
 	});
 });

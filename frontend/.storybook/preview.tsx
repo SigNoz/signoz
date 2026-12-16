@@ -194,10 +194,12 @@ const preview: Preview = {
 						'Settings',
 						[
 							'Workspace',
+							['Overview', 'Authz'],
 							'Account',
 							'Billing',
 							['Overview', 'Authz'],
 							'MCP Server',
+							'AI Connectors',
 							'Roles',
 							'Role Details',
 							'Role Editor',

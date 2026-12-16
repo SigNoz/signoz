@@ -1,6 +1,11 @@
 import { ATTRIBUTE_TYPES } from 'constants/queryBuilder';
-import { DEFAULT_PERCENTILE } from 'lib/query/distributionField';
+import { extractQueryNamesFromExpression } from 'container/WidgetCard/utils';
+import {
+	DEFAULT_PERCENTILE,
+	isLogsOrTraces,
+} from 'lib/query/distributionField';
 import type {
+	IBuilderFormula,
 	IBuilderQuery,
 	Query,
 } from 'types/api/queryBuilder/queryBuilderData';
@@ -27,10 +32,13 @@ const BUCKET_HISTOGRAM_SPACE_AGGREGATION = 'count';
 
 /**
  * A bucket panel (heatmap, distribution) draws against one bucket axis, so the request
- * takes exactly one enabled query and refuses a formula over the buckets. It keeps the
- * first enabled query (the first when none is) and enables it, since a dropped formula
- * may have been the only output. The per-kind cache restores whatever is dropped here
- * if the panel switches back.
+ * takes exactly one enabled output: the first enabled one it can draw (the first query
+ * when none is). A formula reading a logs or traces query is refused, so it never
+ * draws. The result keeps one signal, since the editor reads its controls off the
+ * first query: a drawn logs or traces query stays alone, with no formula; a drawn
+ * metric query or formula keeps the metric queries and formulas, the rest disabled,
+ * and drops the logs and traces queries with the formulas that read them. The
+ * per-kind cache restores whatever is dropped here if the panel switches back.
  *
  * Percentiles go the same way: a histogram bucket panel takes its axis from the `le`
  * labels, so a percentile draws what a count already draws, and the statement builder
@@ -39,26 +47,71 @@ const BUCKET_HISTOGRAM_SPACE_AGGREGATION = 'count';
 export function withSingleBucketQuery(
 	builder: Query['builder'],
 ): Query['builder'] {
-	const [kept] = withSingleEnabledQuery(builder.queryData);
-	if (!kept) {
+	const { queryData, queryFormulas } = builder;
+	if (!queryData.length) {
 		return builder;
 	}
 
+	const eventQueryNames = new Set(
+		queryData
+			.filter((query) => isLogsOrTraces(query.dataSource))
+			.map((query) => query.queryName),
+	);
+	const readsEventQuery = (formula: IBuilderFormula): boolean =>
+		extractQueryNamesFromExpression(formula.expression).some((name) =>
+			eventQueryNames.has(name),
+		);
+	// With no metric query a formula has nothing to draw over, so a query is drawn.
+	const hasMetricQuery = eventQueryNames.size < queryData.length;
+	const outputs = [
+		...queryData.map((query) => ({ disabled: query.disabled, isDrawable: true })),
+		...queryFormulas.map((formula) => ({
+			disabled: formula.disabled,
+			isDrawable: hasMetricQuery && !readsEventQuery(formula),
+		})),
+	];
+	const keptIndex = Math.max(
+		0,
+		outputs.findIndex((output) => output.isDrawable && !output.disabled),
+	);
+	const keptQuery = queryData[keptIndex];
+	const keptFormula = queryFormulas[keptIndex - queryData.length];
+
+	if (keptQuery && isLogsOrTraces(keptQuery.dataSource)) {
+		return {
+			...builder,
+			queryData: [withBucketCount({ ...keptQuery, disabled: false })],
+			queryFormulas: [],
+		};
+	}
+
+	// Only the drawn query takes its axis from `le`; a disabled formula input still
+	// runs as a time series, where its percentile means what it says.
 	return {
 		...builder,
-		queryData: [
-			{
-				...kept,
-				spaceAggregation: withoutPercentile(kept.spaceAggregation),
-				aggregations: kept.aggregations?.map((aggregation) => ({
-					...aggregation,
-					spaceAggregation: withoutPercentile(
-						(aggregation as MetricAggregation).spaceAggregation,
-					),
-				})) as IBuilderQuery['aggregations'],
-			},
-		],
-		queryFormulas: [],
+		queryData: queryData
+			.filter((query) => !isLogsOrTraces(query.dataSource))
+			.map((query) =>
+				query === keptQuery
+					? withBucketCount({ ...query, disabled: false })
+					: { ...query, disabled: true },
+			),
+		queryFormulas: queryFormulas
+			.filter((formula) => !readsEventQuery(formula))
+			.map((formula) => ({ ...formula, disabled: formula !== keptFormula })),
+	};
+}
+
+function withBucketCount(query: IBuilderQuery): IBuilderQuery {
+	return {
+		...query,
+		spaceAggregation: withoutPercentile(query.spaceAggregation),
+		aggregations: query.aggregations?.map((aggregation) => ({
+			...aggregation,
+			spaceAggregation: withoutPercentile(
+				(aggregation as MetricAggregation).spaceAggregation,
+			),
+		})) as IBuilderQuery['aggregations'],
 	};
 }
 

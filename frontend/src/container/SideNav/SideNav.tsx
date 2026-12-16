@@ -37,6 +37,7 @@ import { GlobalShortcuts } from 'constants/shortcuts/globalShortcuts';
 import { USER_PREFERENCES } from 'constants/userPreferences';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import { useKeyboardHotkeys } from 'hooks/hotkeys/useKeyboardHotkeys';
+import { useIsAuditLogsAvailable } from 'hooks/auditLogs/useIsAuditLogsAvailable';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useNotifications } from 'hooks/useNotifications';
@@ -245,6 +246,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		isCommunityUser,
 		isCommunityEnterpriseUser,
 	} = useGetTenantLicense();
+	const isAuditLogsEnabled = useIsAuditLogsAvailable();
 
 	const [licenseTag, setLicenseTag] = useState('');
 	const isAdmin = user.role === USER_ROLES.ADMIN;
@@ -958,8 +960,6 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		isCommunityEnterpriseUser,
 		onSelect: handleSettingsMenuItemClick,
 	});
-
-	const isAuditLogsEnabled = isCloudUser || isEnterpriseSelfHostedUser;
 
 	return (
 		<div className={cx('sidenav-container', isPinned && 'pinned')}>

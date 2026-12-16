@@ -37,6 +37,7 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 	showTraceOperator = false,
 	onSignalSourceChange,
 	signalSourceChangeEnabled = false,
+	logsSourceChangeEnabled = false,
 	savePreviousQuery = false,
 }: QueryBuilderProps): JSX.Element {
 	const {
@@ -241,6 +242,7 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 							signalSource={activeBuilder.queryData[0].source}
 							onSignalSourceChange={onSignalSourceChange || ((): void => {})}
 							signalSourceChangeEnabled={signalSourceChangeEnabled}
+							logsSourceChangeEnabled={logsSourceChangeEnabled}
 							queriesCount={1}
 							savePreviousQuery={savePreviousQuery}
 						/>
@@ -263,6 +265,7 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 								signalSource={query.source}
 								onSignalSourceChange={onSignalSourceChange || ((): void => {})}
 								signalSourceChangeEnabled={signalSourceChangeEnabled}
+								logsSourceChangeEnabled={logsSourceChangeEnabled}
 								queriesCount={activeBuilder.queryData.length}
 								savePreviousQuery={savePreviousQuery}
 							/>

@@ -4,7 +4,10 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
 import AuditLogs from '..';
 import { type AuditLogsArgs, auditLogsMocks } from './AuditLogs.stories.mocks';
-import { openAuditLogDetails } from './__story_mockdata__/auditLogs.play';
+import {
+	openAuditLogDetails,
+	openEditColumns,
+} from './__story_mockdata__/auditLogs.play';
 
 const pageStory = storyMocks(auditLogsMocks, { layout: 'app' });
 
@@ -60,6 +63,11 @@ export const DefaultFormat: Story = {
 	args: { format: 'list' },
 };
 
+/** A saved custom column set, with fields the default columns leave out. */
+export const CustomColumns: Story = {
+	args: { columns: 'custom' },
+};
+
 /** Events in the Raw format. */
 export const RawFormat: Story = {
 	args: { format: 'raw', maxLines: 3 },
@@ -78,4 +86,9 @@ export const LinkedLog: Story = {
 /** A row open in the drawer. */
 export const DetailsDrawer: Story = {
 	play: openAuditLogDetails,
+};
+
+/** The Edit columns drawer open. */
+export const EditColumnsOpen: Story = {
+	play: openEditColumns,
 };

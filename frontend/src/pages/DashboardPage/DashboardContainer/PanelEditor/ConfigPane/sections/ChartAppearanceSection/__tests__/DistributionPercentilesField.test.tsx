@@ -1,5 +1,10 @@
 import type { ComponentProps } from 'react';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import DistributionPercentilesField from '../DistributionPercentilesField';
 import { resolvePercentileItems } from '../percentileOptions';
@@ -31,7 +36,7 @@ describe('DistributionPercentilesField', () => {
 		);
 
 		await userEvent
-			.setup()
+			.setup(NO_DELAY_USER_EVENT)
 			.click(screen.getByTestId('panel-editor-v2-percentile-markers'));
 
 		expect(onChange).toHaveBeenCalledWith({ enabled: false, values: [75] });

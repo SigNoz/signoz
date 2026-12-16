@@ -8,14 +8,18 @@ import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { isEmpty } from 'lodash-es';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import RunQueryBtn from '@/container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
 import { QueryKey, useQueryClient } from 'react-query';
 import { useQueryBuilder } from '@/hooks/queryBuilder/useQueryBuilder';
 import DateTimeSelectionV2 from '@/container/TopNav/DateTimeSelectionV2';
 import DownloadOptionsMenu from '@/components/DownloadOptionsMenu/DownloadOptionsMenu';
 import { DataSource } from '@/types/common/queryBuilder';
-import { AUDIT_FIELD_KEYS } from './constants';
+import useOptionsMenu from '@/container/OptionsMenu/useOptionsMenu';
+import { PANEL_TYPES } from '@/constants/queryBuilder';
+import ExplorerActions from '@/container/ExplorerActions/ExplorerActions';
+import { ExplorerActionsSource } from '@/container/ExplorerActions/utils';
+import { getExportQueryData } from '@/container/LogsExplorerViews/explorerUtils';
 import { QueryResults } from './components/QueryResults';
 import { useAuditLogsQuery } from './hooks/useAuditLogsQuery';
 import { useAuditLogsOptionsStore } from './store/useAuditLogsOptionsStore';
@@ -34,7 +38,16 @@ function AuditLogs(): JSX.Element {
 		(state) => state.setShowQuickFilters,
 	);
 
-	const { handleRunQuery } = useQueryBuilder();
+	const { options } = useOptionsMenu({
+		sourcePage: SavedviewtypesSourceDTO.audit,
+	});
+
+	const { handleRunQuery, stagedQuery } = useQueryBuilder();
+
+	const exportQuery = useMemo(
+		() => getExportQueryData(stagedQuery, PANEL_TYPES.LIST),
+		[stagedQuery],
+	);
 
 	const {
 		logs,
@@ -99,10 +112,14 @@ function AuditLogs(): JSX.Element {
 						</div>
 						<QueryBar />
 						<div className={styles.actionsRow}>
+							<ExplorerActions
+								query={exportQuery}
+								sourcePage={ExplorerActionsSource.AUDIT_LOGS_EXPLORER}
+							/>
 							<OrderBy />
 							<DownloadOptionsMenu
 								dataSource={DataSource.LOGS}
-								selectedColumns={AUDIT_FIELD_KEYS}
+								selectedColumns={options.selectColumns}
 							/>
 							<OptionsMenu />
 						</div>

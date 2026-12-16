@@ -14,14 +14,13 @@ import { Typography } from '@signozhq/ui/typography';
 import PromQLIcon from 'assets/Dashboard/PromQl';
 import { QueryBuilderV2 } from 'components/QueryBuilderV2/QueryBuilderV2';
 import { clearPreviousQuery } from 'components/QueryBuilderV2/QueryV2/previousQuery.utils';
-import { QueryBuilderField } from 'components/QueryBuilderV2/queryBuilderFields.types';
-import { resolveQueryBuilderField } from 'components/QueryBuilderV2/queryBuilderFields.utils';
 import TextToolTip from 'components/TextToolTip';
 import ClickHouseQueryContainer from 'container/QueryBuilder/rawQueryEditors/ClickHouse';
 import PromQLQueryContainer from 'container/QueryBuilder/rawQueryEditors/PromQL';
 import RunQueryBtn from 'container/QueryBuilder/components/RunQueryBtn/RunQueryBtn';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
+import { useIsAuditLogsAvailable } from 'hooks/auditLogs/useIsAuditLogsAvailable';
 import { useSyncQueryBuilderFields } from 'components/QueryBuilderV2/useSyncQueryBuilderFields';
 import { DATA_SOURCE_TO_SIGNAL, DataSource } from 'types/common/queryBuilder';
 
@@ -34,7 +33,6 @@ import type { RenderableQueryPanelDefinition } from '../../Panels/types/panelDef
 import { toPanelType } from '../../Panels/types/panelKind';
 import { isBuilderQueryType } from 'lib/query/builderSlot';
 
-import { withSingleBucketQuery } from '../utils/bucketQuery';
 import { useQueryTypeChange } from './useQueryTypeChange';
 import styles from './PanelEditorQueryBuilder.module.scss';
 
@@ -80,7 +78,7 @@ function PanelEditorQueryBuilder({
 	// Raw rows: the builder drops its aggregation controls, and with them the trace
 	// operator that combines aggregated trace queries (V1 parity).
 	const isRawQuery = isRawRequest(panelDefinition.queryCapabilities);
-	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
+	const { currentQuery } = useQueryBuilder();
 	// Every query of a panel shares a signal, so the first one speaks for all.
 	const signal = currentQuery.builder.queryData[0]?.dataSource;
 	const queryBuilderFields = useMemo(
@@ -92,28 +90,8 @@ function PanelEditorQueryBuilder({
 		[panelDefinition, signal],
 	);
 	const isDarkMode = useIsDarkMode();
+	const isAuditLogsAvailable = useIsAuditLogsAvailable();
 	useSyncQueryBuilderFields(panelDefinition.syncedQueryBuilderFields);
-
-	// A signal switch can hide the extra queries the panel held under its old signal;
-	// the request would still carry them, so the stored builder keeps one.
-	const hidesAdditionalQueries = resolveQueryBuilderField(
-		QueryBuilderField.AdditionalQueries,
-		queryBuilderFields,
-	).hidden;
-
-	useEffect(() => {
-		const { queryData, queryFormulas } = currentQuery.builder;
-		if (
-			!hidesAdditionalQueries ||
-			(queryData.length <= 1 && queryFormulas.length === 0)
-		) {
-			return;
-		}
-		redirectWithQueryBuilderData({
-			...currentQuery,
-			builder: withSingleBucketQuery(currentQuery.builder),
-		});
-	}, [hidesAdditionalQueries, currentQuery, redirectWithQueryBuilderData]);
 
 	// Cleared here, not in QueryBuilderV2: builder panes unmount on every tab switch.
 	useEffect(() => {
@@ -157,6 +135,7 @@ function PanelEditorQueryBuilder({
 							showTraceOperator={!isRawQuery}
 							isRawQuery={isRawQuery}
 							signalSourceChangeEnabled
+							logsSourceChangeEnabled={isAuditLogsAvailable}
 							savePreviousQuery
 						/>
 					</div>
@@ -225,7 +204,14 @@ function PanelEditorQueryBuilder({
 			// QB wants a null data source and AI pins traces: both mounted, they overwrite each other's provider config in a loop.
 			destroyInactiveTabPane: isBuilderQueryType(queryType),
 		}));
-	}, [panelDefinition, queryBuilderFields, panelType, isDarkMode, isRawQuery]);
+	}, [
+		panelDefinition,
+		queryBuilderFields,
+		panelType,
+		isDarkMode,
+		isRawQuery,
+		isAuditLogsAvailable,
+	]);
 
 	return (
 		<div

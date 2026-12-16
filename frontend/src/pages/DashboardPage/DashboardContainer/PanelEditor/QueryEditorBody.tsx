@@ -14,7 +14,10 @@ import {
 	type SectionControls,
 	SectionKind,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
-import { getBuilderQueries } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getBuilderQueries';
+import {
+	getBuilderQueries,
+	resolveSource,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/getBuilderQueries';
 import { useErrorModal } from 'providers/ErrorModalProvider';
 
 import { useDashboardEditContext } from '../hooks/useDashboardEditContext';
@@ -175,12 +178,14 @@ function QueryEditorBody({
 	const listSignal =
 		(getBuilderQueries(spec.queries)[0]?.signal as TelemetrytypesSignalDTO) ||
 		TelemetrytypesSignalDTO.logs;
+	const listSource = resolveSource(spec.queries);
 
 	// Swap the List panel's columns to the new signal's defaults on signal change
 	// (V1 had a per-signal field list; V2 has one `selectFields`).
 	useSwitchColumnsOnSignalChange({
 		enabled: isListPanel,
 		signal: listSignal,
+		source: listSource,
 		spec,
 		onChangeSpec: setSpec,
 	});
@@ -190,6 +195,7 @@ function QueryEditorBody({
 	useSeedNewListColumns({
 		enabled: isNew && isListPanel,
 		signal: listSignal,
+		source: listSource,
 		spec,
 		onChangeSpec: setSpec,
 	});

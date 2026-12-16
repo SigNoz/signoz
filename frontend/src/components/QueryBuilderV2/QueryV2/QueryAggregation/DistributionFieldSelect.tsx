@@ -6,7 +6,10 @@ import { useFieldKeysSuggestion } from 'hooks/querySuggestions/useFieldKeysSugge
 import useDebounce from 'hooks/useDebounce';
 import { getDistributionFieldPlaceholder } from 'lib/query/distributionField';
 import type { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
-import { DATA_SOURCE_TO_SIGNAL } from 'types/common/queryBuilder';
+import {
+	DATA_SOURCE_TO_SIGNAL,
+	QUERY_SOURCE_TO_FIELD_SOURCE,
+} from 'types/common/queryBuilder';
 
 import { toDistributionFieldOptions } from './distributionFieldOptions';
 
@@ -31,6 +34,7 @@ export default function DistributionFieldSelect({
 	} = useFieldKeysSuggestion(
 		{
 			signal: DATA_SOURCE_TO_SIGNAL[queryData.dataSource],
+			source: QUERY_SOURCE_TO_FIELD_SOURCE[queryData.source ?? ''],
 			searchText,
 			fieldDataType: TelemetrytypesFieldDataTypeDTO.number,
 		},

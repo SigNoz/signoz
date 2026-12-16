@@ -22,7 +22,7 @@ export type ComponentTypes =
 /**
  * @deprecated Before adding a new value here, check if what you want to add permission is supported by authz.
  * If so, read AuthZ Guidelines on how to add permission check via AuthZ.
- * If not, you can keep adding to this record.
+ * If not, register the resource in authz first; never add new entries here.
  */
 export const componentPermission: Record<ComponentTypes, ROLES[]> = {
 	create_new_dashboards: ['ADMIN', 'EDITOR'],
@@ -131,6 +131,7 @@ export const routePermission: Record<keyof typeof ROUTES, ROLES[]> = {
 	AI_ASSISTANT: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_ASSISTANT_ICON_PREVIEW: ['ADMIN', 'EDITOR', 'VIEWER'],
 	MCP_SERVER: ['ADMIN', 'EDITOR', 'VIEWER'],
+	AI_CONNECTORS: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_ASSISTANT_BASE: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_ATTRIBUTE_MAPPING: ['ADMIN', 'EDITOR', 'VIEWER'],
 	AI_OBSERVABILITY_BASE: ['ADMIN', 'EDITOR', 'VIEWER'],

@@ -527,5 +527,44 @@ describe('useQueryBuilderOperations - Empty Aggregate Attribute Type', () => {
 				);
 			},
 		);
+
+		it('keeps only the switched query on a distribution panel moving to traces', () => {
+			setupMockQueryBuilder('distribution');
+
+			const result = renderHookWithProps({
+				query: { ...defaultMockQuery, queryName: 'B', disabled: true },
+				index: 1,
+			});
+			act(() => {
+				result.current.handleChangeDataSource(DataSource.TRACES);
+			});
+
+			expect(mockHandleSetQueryData).not.toHaveBeenCalled();
+			const [next] = mockRedirectWithQueryBuilderData.mock.calls[0];
+			expect(next.builder.queryFormulas).toStrictEqual([]);
+			expect(next.builder.queryData).toHaveLength(1);
+			expect(next.builder.queryData[0]).toEqual(
+				expect.objectContaining({
+					queryName: 'B',
+					dataSource: DataSource.TRACES,
+					disabled: false,
+				}),
+			);
+		});
+
+		it('keeps every query on a distribution panel moving to metrics', () => {
+			setupMockQueryBuilder('distribution');
+
+			const result = renderHookWithProps({ index: 1 });
+			act(() => {
+				result.current.handleChangeDataSource(DataSource.METRICS);
+			});
+
+			expect(mockRedirectWithQueryBuilderData).not.toHaveBeenCalled();
+			expect(mockHandleSetQueryData).toHaveBeenLastCalledWith(
+				1,
+				expect.objectContaining({ dataSource: DataSource.METRICS }),
+			);
+		});
 	});
 });

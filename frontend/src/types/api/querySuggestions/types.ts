@@ -37,5 +37,3 @@ export interface QueryKeyRequestProps {
 	metricNamespace?: string;
 	signalSource?: BuilderQuerySource;
 }
-
-export type SignalType = 'traces' | 'logs' | 'metrics';

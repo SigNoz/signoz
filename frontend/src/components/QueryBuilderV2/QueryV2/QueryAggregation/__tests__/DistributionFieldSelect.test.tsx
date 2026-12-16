@@ -103,6 +103,24 @@ describe('DistributionFieldSelect', () => {
 		expect(requests[0].get('signal')).toBe('traces');
 	});
 
+	it('asks for audit fields when the query reads audit logs', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<DistributionFieldSelect
+				queryData={{
+					...(initialQueriesMap.logs.builder.queryData[0] as IBuilderQuery),
+					source: 'audit',
+					aggregations: [{ expression: '' }],
+				}}
+			/>,
+		);
+
+		await user.click(screen.getByTestId('distribution-field-select'));
+
+		await waitFor(() => expect(requests[0]?.get('source')).toBe('audit'));
+		expect(requests[0].get('signal')).toBe('logs');
+	});
+
 	it('replaces the saved field with the newly picked one', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onChange = jest.fn() as jest.MockedFunction<(field: string) => void>;

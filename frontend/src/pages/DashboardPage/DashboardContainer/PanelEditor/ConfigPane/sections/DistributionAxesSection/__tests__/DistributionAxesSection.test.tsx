@@ -1,6 +1,11 @@
 import type { ComponentProps } from 'react';
 import { DashboardtypesDistributionYScaleDTO } from 'api/generated/services/sigNoz.schemas';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import DistributionAxesSection from '../DistributionAxesSection';
 
@@ -19,7 +24,7 @@ describe('DistributionAxesSection', () => {
 	});
 
 	it('writes the x min without dropping the max or the y scale', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onChange = jest.fn() as jest.MockedFunction<
 			ComponentProps<typeof DistributionAxesSection>['onChange']
 		>;
@@ -56,13 +61,15 @@ describe('DistributionAxesSection', () => {
 	});
 
 	it('writes the y scale', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onChange = jest.fn() as jest.MockedFunction<
 			ComponentProps<typeof DistributionAxesSection>['onChange']
 		>;
 		render(<DistributionAxesSection value={undefined} onChange={onChange} />);
 
-		await user.click(screen.getByText('Logarithmic'));
+		await user.click(
+			screen.getByTestId('panel-editor-v2-distribution-y-scale-log'),
+		);
 
 		expect(onChange).toHaveBeenCalledWith({
 			y: { scale: DashboardtypesDistributionYScaleDTO.log },

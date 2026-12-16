@@ -2,6 +2,7 @@ import type {
 	IBuilderQuery,
 	OrderByPayload,
 } from 'types/api/queryBuilder/queryBuilderData';
+import { PANEL_TYPES } from 'constants/queryBuilder';
 import { DataSource } from 'types/common/queryBuilder';
 import type { LogAggregation, TraceAggregation } from 'types/api/v5/queryRange';
 
@@ -31,10 +32,21 @@ const fieldAggregations = (query: IBuilderQuery): FieldAggregation[] =>
 		(aggregation): aggregation is FieldAggregation => 'expression' in aggregation,
 	);
 
-function isLogsOrTraces(
+export function isLogsOrTraces(
 	dataSource: DataSource,
 ): dataSource is DataSource.LOGS | DataSource.TRACES {
 	return dataSource === DataSource.LOGS || dataSource === DataSource.TRACES;
+}
+
+/**
+ * Whether the panel's builder takes one query and no formula under this signal: a
+ * distribution over logs or traces buckets the one field its query names.
+ */
+export function takesSingleBuilderQuery(
+	panelType: string | null | undefined,
+	dataSource: DataSource,
+): boolean {
+	return panelType === PANEL_TYPES.DISTRIBUTION && isLogsOrTraces(dataSource);
 }
 
 /** Whether the query's aggregation is a field rather than a function call. */

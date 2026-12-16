@@ -31,6 +31,7 @@ import { findDataTypeOfOperator } from 'lib/query/findDataTypeOfOperator';
 import {
 	aggregatesDistributionField,
 	setDistributionField,
+	takesSingleBuilderQuery,
 	toDistributionAggregation,
 } from 'lib/query/distributionField';
 import { isEmpty, isEqual } from 'lodash-es';
@@ -436,17 +437,35 @@ export const useQueryOperations: UseQueryOperations = ({
 			newQueryData = newQueryData ? newQueryData : newQuery;
 
 			setOperators(newOperators);
-			handleSetQueryData(
-				index,
-				aggregatesDistributionField(panelType, newQueryData.dataSource)
-					? toDistributionAggregation(newQueryData)
-					: newQueryData,
-			);
+			const nextQuery = aggregatesDistributionField(
+				panelType,
+				newQueryData.dataSource,
+			)
+				? toDistributionAggregation(newQueryData)
+				: newQueryData;
+
+			// The request would still carry the queries the builder hides, so only the
+			// switched query stays.
+			const { queryData, queryFormulas } = currentQuery.builder;
+			const hasOtherQueries = queryData.length > 1 || queryFormulas.length > 0;
+			if (takesSingleBuilderQuery(panelType, nextSource) && hasOtherQueries) {
+				redirectWithQueryBuilderData({
+					...currentQuery,
+					builder: {
+						...currentQuery.builder,
+						queryData: [{ ...nextQuery, disabled: false }],
+						queryFormulas: [],
+					},
+				});
+				return;
+			}
+			handleSetQueryData(index, nextQuery);
 		},
 		[
 			isRawQuery,
 			panelType,
 			query,
+			currentQuery,
 			handleSetQueryData,
 			index,
 			redirectWithQueryBuilderData,

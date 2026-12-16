@@ -1,3 +1,4 @@
+import { TelemetryFieldKey } from 'api/v5/v5';
 import ROUTES from 'constants/routes';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import APIError from 'types/api/error';
@@ -10,13 +11,23 @@ import {
 } from 'tests/test-utils';
 
 import { buildAuditLog } from '../../__tests__/auditLogFixture';
-import { useAuditLogsOptionsStore } from '../../store/useAuditLogsOptionsStore';
+import { seedAuditFormatting } from '../../__tests__/auditFormatting';
 import { QueryResults } from '../QueryResults';
 
 jest.mock('react-use', () => ({
 	...jest.requireActual('react-use'),
 	useCopyToClipboard: (): [unknown, jest.Mock] => [null, jest.fn()],
 }));
+
+const column = (
+	name: string,
+	fieldContext: TelemetryFieldKey['fieldContext'],
+): TelemetryFieldKey => ({
+	name,
+	signal: 'logs',
+	fieldContext,
+	fieldDataType: 'string',
+});
 
 const logs = [
 	buildAuditLog({ id: 'log-1', body: 'first body' }),
@@ -53,12 +64,13 @@ async function clickRow(user: User, rowId: string): Promise<void> {
 	const row = screen.getByTestId(rowId);
 	const isTableRow = rowId.startsWith('audit-logs-table-row');
 	await user.click(
-		isTableRow ? within(row).getByTestId('audit-logs-body-cell') : row,
+		isTableRow ? within(row).getByTestId('audit-logs-time-cell') : row,
 	);
 }
 
 beforeEach(() => {
-	useAuditLogsOptionsStore.setState({ format: 'table', maxLines: 1 });
+	localStorage.clear();
+	seedAuditFormatting({ format: 'table', maxLines: 1 });
 });
 
 describe('QueryResults', () => {
@@ -114,7 +126,7 @@ describe('QueryResults', () => {
 		});
 
 		it('renders a raw row per log in the Raw format', () => {
-			useAuditLogsOptionsStore.setState({ format: 'raw' });
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults();
 
@@ -124,7 +136,7 @@ describe('QueryResults', () => {
 		});
 
 		it('shows the loading footer while the next page loads', () => {
-			useAuditLogsOptionsStore.setState({ format: 'raw' });
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults({ isFetching: true });
 
@@ -132,7 +144,7 @@ describe('QueryResults', () => {
 		});
 
 		it('hides the loading footer when nothing is loading', () => {
-			useAuditLogsOptionsStore.setState({ format: 'raw' });
+			seedAuditFormatting({ format: 'raw' });
 
 			renderResults();
 
@@ -140,7 +152,7 @@ describe('QueryResults', () => {
 		});
 
 		it('renders a list row per log in the Default format', () => {
-			useAuditLogsOptionsStore.setState({ format: 'list' });
+			seedAuditFormatting({ format: 'list' });
 
 			renderResults();
 
@@ -149,8 +161,14 @@ describe('QueryResults', () => {
 			expect(screen.queryByTestId('audit-logs-table')).not.toBeInTheDocument();
 		});
 
-		it('shows the resource fields in the Raw line', () => {
-			useAuditLogsOptionsStore.setState({ format: 'raw' });
+		it('shows the selected resource fields in the Raw line', () => {
+			seedAuditFormatting({
+				format: 'raw',
+				selectColumns: [
+					column('signoz.resource.kind', 'resource'),
+					column('signoz.resource.id', 'resource'),
+				],
+			});
 
 			renderResults();
 
@@ -159,8 +177,11 @@ describe('QueryResults', () => {
 			);
 		});
 
-		it('shows the principal email in the Default format', () => {
-			useAuditLogsOptionsStore.setState({ format: 'list' });
+		it('shows the selected principal email in the Default format', () => {
+			seedAuditFormatting({
+				format: 'list',
+				selectColumns: [column('signoz.principal.email', 'attribute')],
+			});
 
 			renderResults();
 
@@ -179,7 +200,7 @@ describe('QueryResults', () => {
 			'opens the details drawer on a %s row click',
 			async (format, rowId) => {
 				const user = userEvent.setup(NO_DELAY_USER_EVENT);
-				useAuditLogsOptionsStore.setState({ format });
+				seedAuditFormatting({ format: format });
 				renderResults();
 
 				await clickRow(user, rowId);
@@ -201,7 +222,7 @@ describe('QueryResults', () => {
 			'closes the drawer when the open %s row is clicked again',
 			async (format, rowId) => {
 				const user = userEvent.setup(NO_DELAY_USER_EVENT);
-				useAuditLogsOptionsStore.setState({ format });
+				seedAuditFormatting({ format: format });
 				renderResults();
 				await clickRow(user, rowId);
 				await screen.findByTestId('audit-log-detail-drawer');
