@@ -6,6 +6,7 @@ import (
 	"time"
 
 	amConfig "github.com/prometheus/alertmanager/config"
+	commoncfg "github.com/prometheus/common/config"
 	"github.com/prometheus/common/model"
 
 	"github.com/SigNoz/signoz/pkg/alertmanager"
@@ -130,7 +131,7 @@ func (provider *provider) TestReceiver(ctx context.Context, orgID string, receiv
 		return err
 	}
 
-	return provider.service.TestReceiver(ctx, orgID, receiver)
+	return provider.service.TestReceiver(ctx, orgID, receiver, commoncfg.WithDialContextFunc(provider.egressGuard.DialContext))
 }
 
 func (provider *provider) TestAlert(ctx context.Context, orgID string, ruleID string, receiversMap map[*alertmanagertypes.PostableAlert][]string) error {
@@ -382,7 +383,7 @@ func (provider *provider) TestNotificationChannel(ctx context.Context, orgID str
 		return err
 	}
 
-	return provider.service.TestReceiver(ctx, orgID, receiver)
+	return provider.service.TestReceiver(ctx, orgID, receiver, commoncfg.WithDialContextFunc(provider.egressGuard.DialContext))
 }
 
 // RepairNotificationChannel refuses a delete while a route policy still names
