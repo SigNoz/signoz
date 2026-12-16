@@ -34,7 +34,13 @@ export function useTemplateForm(
 
 	const form = useForm<TemplateFormValues>({
 		defaultValues: template
-			? { name: template.name, title: template.title, body: template.body }
+			? {
+					name: template.name,
+					description: template.description,
+					body: template.body,
+					alertType: template.alertType,
+					isDefault: template.isDefault,
+				}
 			: EMPTY_TEMPLATE_FORM,
 		resolver: templateFormResolver,
 	});

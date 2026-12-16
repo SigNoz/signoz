@@ -10,7 +10,9 @@ import {
 } from '../mocks';
 import NotificationTemplatesEdit from '../NotificationTemplatesEdit';
 
-const [, ERROR_RATE] = NOTIFICATION_TEMPLATE_SEEDS;
+const ERROR_RATE = NOTIFICATION_TEMPLATE_SEEDS.find(
+	({ type }) => type === 'custom',
+) as (typeof NOTIFICATION_TEMPLATE_SEEDS)[number];
 
 describe('NotificationTemplatesEdit', () => {
 	beforeAll(() => {
@@ -35,8 +37,8 @@ describe('NotificationTemplatesEdit', () => {
 		await expect(screen.findByTestId('template-name-field')).resolves.toHaveValue(
 			ERROR_RATE.name,
 		);
-		expect(screen.getByTestId('template-title-field')).toHaveValue(
-			ERROR_RATE.title,
+		expect(screen.getByTestId('template-description-field')).toHaveValue(
+			ERROR_RATE.description,
 		);
 		expect(screen.getByTestId('template-edit-header')).toHaveTextContent(
 			ERROR_RATE.name,

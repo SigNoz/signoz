@@ -27,7 +27,7 @@ import { useTemplateDelete } from './hooks/useTemplateDelete';
 import styles from './NotificationTemplates.module.scss';
 import { getTemplateColumns } from './table.config';
 import type { NotificationTemplate } from './types';
-import { filterTemplatesByName, openTemplate } from './utils';
+import { filterTemplates, openTemplate } from './utils';
 
 const openCreate = (): void => navigate(ROUTES.NOTIFICATION_TEMPLATES_NEW);
 const openRow = (template: NotificationTemplate): void =>
@@ -44,7 +44,7 @@ function NotificationTemplates(): JSX.Element {
 	const { data, isLoading, isError, refetch } = useNotificationTemplates();
 	const templates = useMemo(() => data?.data ?? [], [data]);
 	const visibleTemplates = useMemo(
-		() => filterTemplatesByName(templates, searchText),
+		() => filterTemplates(templates, searchText),
 		[templates, searchText],
 	);
 
@@ -135,7 +135,7 @@ function NotificationTemplates(): JSX.Element {
 				</div>
 				<div className={styles.searchInput}>
 					<Input
-						placeholder="Search by template name"
+						placeholder="Search by name or description"
 						value={searchText}
 						onChange={handleSearchChange}
 						disabled={searchLock.disabled}

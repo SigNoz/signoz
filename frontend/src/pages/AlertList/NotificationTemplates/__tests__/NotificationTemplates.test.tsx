@@ -15,8 +15,20 @@ import {
 	resetMockNotificationTemplates,
 } from '../mocks';
 import NotificationTemplates from '../NotificationTemplates';
+import type { NotificationTemplate } from '../types';
 
-const [LATENCY, , K8S] = NOTIFICATION_TEMPLATE_SEEDS;
+const seed = (id: string): NotificationTemplate => {
+	const found = NOTIFICATION_TEMPLATE_SEEDS.find(
+		(template) => template.id === id,
+	);
+	if (!found) {
+		throw new Error(`no seed ${id}`);
+	}
+	return found;
+};
+
+const LATENCY = seed('default-metrics');
+const K8S = seed('tpl-pod-restarts');
 
 describe('NotificationTemplates', () => {
 	beforeEach(() => {
@@ -28,16 +40,53 @@ describe('NotificationTemplates', () => {
 		server.resetHandlers();
 	});
 
-	it('lists every template with its author', async () => {
+	it('lists every template with its signal, description and author', async () => {
 		render(<NotificationTemplates />);
 
 		await expect(
 			screen.findByTestId(`template-row-${LATENCY.id}-name`),
 		).resolves.toHaveTextContent(LATENCY.name);
+		expect(screen.getByTestId(`template-row-${K8S.id}-signal`)).toHaveTextContent(
+			'Metrics',
+		);
+		expect(
+			screen.getByTestId(`template-row-${K8S.id}-description`),
+		).toHaveTextContent(K8S.description);
 		expect(
 			screen.getByTestId(`template-row-${K8S.id}-created-by`),
-		).toHaveTextContent(K8S.createdBy);
-		expect(screen.getByTestId('templates-count')).toHaveTextContent('3');
+		).toHaveTextContent(K8S.createdBy ?? 'missing');
+		expect(screen.getByTestId('templates-count')).toHaveTextContent(
+			String(NOTIFICATION_TEMPLATE_SEEDS.length),
+		);
+	});
+
+	it('marks managed defaults and leaves custom templates unmarked', async () => {
+		render(<NotificationTemplates />);
+
+		await screen.findByTestId(`template-row-${LATENCY.id}-name`);
+		expect(
+			screen.getByTestId(`template-row-${LATENCY.id}-default`),
+		).toBeInTheDocument();
+		expect(
+			screen.getByTestId(`template-row-${LATENCY.id}-managed`),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByTestId(`template-row-${K8S.id}-default`),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId(`template-row-${K8S.id}-managed`),
+		).not.toBeInTheDocument();
+	});
+
+	it('offers no Delete on a managed template', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<NotificationTemplates />);
+
+		await user.click(await screen.findByTestId(`template-actions-${LATENCY.id}`));
+		await screen.findByTestId(`template-actions-${LATENCY.id}-open`);
+		expect(
+			screen.queryByTestId(`template-actions-${LATENCY.id}-delete`),
+		).not.toBeInTheDocument();
 	});
 
 	it('filters the rows by name as the user types', async () => {
@@ -98,6 +147,8 @@ describe('NotificationTemplates', () => {
 				screen.queryByTestId(`template-row-${K8S.id}-name`),
 			).not.toBeInTheDocument(),
 		);
-		expect(screen.getByTestId('templates-count')).toHaveTextContent('2');
+		expect(screen.getByTestId('templates-count')).toHaveTextContent(
+			String(NOTIFICATION_TEMPLATE_SEEDS.length - 1),
+		);
 	});
 });

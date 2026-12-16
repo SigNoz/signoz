@@ -1,3 +1,4 @@
+import { Badge } from '@signozhq/ui/badge';
 import type { TableColumnDef } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
@@ -5,6 +6,7 @@ import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { toRelativeTime } from '../NotificationChannels/utils/relativeTime';
 
 import TemplateActionsMenu from './components/TemplateActionsMenu/TemplateActionsMenu';
+import { SIGNAL_LABEL } from './constants';
 import styles from './table.module.scss';
 import type { NotificationTemplate } from './types';
 
@@ -17,17 +19,68 @@ export function getTemplateColumns(
 			id: 'name',
 			header: 'Name',
 			accessorKey: 'name',
-			width: { default: '100%', min: '220px' },
+			width: { default: '320px', min: '220px' },
 			enableSort: false,
 			enableResize: true,
 			enableRemove: false,
 			enableMove: false,
 			cell: ({ row }): JSX.Element => (
+				<div className={styles.nameCell}>
+					<TanStackTable.Text
+						title={row.name}
+						data-testid={`template-row-${row.id}-name`}
+					>
+						{row.name}
+					</TanStackTable.Text>
+					{row.isDefault && (
+						<Badge
+							variant="outlined"
+							color="primary"
+							testId={`template-row-${row.id}-default`}
+						>
+							Default
+						</Badge>
+					)}
+					{row.type === 'managed' && (
+						<Badge
+							variant="outlined"
+							color="secondary"
+							testId={`template-row-${row.id}-managed`}
+						>
+							Managed
+						</Badge>
+					)}
+				</div>
+			),
+		},
+		{
+			id: 'alertType',
+			header: 'Signal',
+			accessorKey: 'alertType',
+			width: { default: '140px', min: '110px' },
+			enableSort: false,
+			enableResize: true,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
+				<TanStackTable.Text data-testid={`template-row-${row.id}-signal`}>
+					{SIGNAL_LABEL[row.alertType]}
+				</TanStackTable.Text>
+			),
+		},
+		{
+			id: 'description',
+			header: 'Description',
+			accessorKey: 'description',
+			width: { default: '100%', min: '200px' },
+			enableSort: false,
+			enableResize: true,
+			enableMove: false,
+			cell: ({ row }): JSX.Element => (
 				<TanStackTable.Text
-					title={row.name}
-					data-testid={`template-row-${row.id}-name`}
+					title={row.description}
+					data-testid={`template-row-${row.id}-description`}
 				>
-					{row.name}
+					{row.description || '-'}
 				</TanStackTable.Text>
 			),
 		},

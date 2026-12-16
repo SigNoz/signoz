@@ -1,19 +1,33 @@
-/** A notification template as the API is expected to return it. */
+import type { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+
+/** `managed` templates ship with SigNoz and can't be edited or deleted. */
+export type NotificationTemplateType = 'managed' | 'custom';
+
+/** A notification template as `/api/v2/notification_templates` returns it. */
 export interface NotificationTemplate {
 	id: string;
 	name: string;
-	title: string;
+	description: string;
+	/** Markdown with Go template actions, as `notificationSettings.notificationBody`. */
 	body: string;
-	createdBy: string;
+	alertType: RuletypesAlertTypeDTO;
+	type: NotificationTemplateType;
+	/** Pre-fills new rules of its alert type; one per alert type. */
+	isDefault: boolean;
 	createdAt: string;
-	updatedBy: string;
 	updatedAt: string;
+	createdBy?: string;
+	updatedBy?: string;
 }
 
 export type PostableNotificationTemplate = Pick<
 	NotificationTemplate,
-	'name' | 'title' | 'body'
+	'name' | 'description' | 'body' | 'alertType' | 'isDefault'
 >;
+
+export interface ListNotificationTemplatesParams {
+	alertType?: RuletypesAlertTypeDTO;
+}
 
 export interface ListNotificationTemplates200 {
 	data: NotificationTemplate[];
@@ -21,7 +35,7 @@ export interface ListNotificationTemplates200 {
 }
 
 export interface CreateNotificationTemplate201 {
-	data: NotificationTemplate;
+	data: { id: string };
 	status: string;
 }
 
@@ -31,47 +45,3 @@ export interface GetNotificationTemplate200 {
 }
 
 export type UpdateNotificationTemplate200 = GetNotificationTemplate200;
-
-export type NotificationStatus = 'firing' | 'resolved';
-
-export interface TemplatePreviewRequest {
-	title: string;
-	body: string;
-	status: NotificationStatus;
-}
-
-export interface PreviewBody {
-	/** HTML rendered for the channel; sanitise before inserting. */
-	content: string;
-}
-
-export interface PreviewMessage {
-	title: string;
-	/** Empty for channels that show only the title, e.g. PagerDuty. */
-	bodies: PreviewBody[];
-}
-
-export interface PreviewChannel {
-	name: string;
-	type: string;
-	messages: PreviewMessage[];
-}
-
-/** Carries no position: the editor finds `variable` in the text. */
-export interface PreviewIssue {
-	code: string;
-	message: string;
-	variable?: string;
-	channel?: string;
-}
-
-export interface TemplatePreview {
-	channels: PreviewChannel[];
-	errors: PreviewIssue[];
-	warnings: PreviewIssue[];
-}
-
-export interface PreviewNotificationTemplate200 {
-	data: TemplatePreview;
-	status: string;
-}

@@ -33,3 +33,10 @@
 	justify-content: space-between;
 	gap: var(--spacing-4);
 }
+
+.signalRow {
+	display: grid;
+	grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+	align-items: end;
+	gap: var(--spacing-8);
+}

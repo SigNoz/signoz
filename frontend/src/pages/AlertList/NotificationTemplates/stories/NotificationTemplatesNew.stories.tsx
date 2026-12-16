@@ -7,7 +7,6 @@ import {
 	notificationTemplatesNewMocks,
 } from './NotificationTemplatesNew.stories.mocks';
 import {
-	browseTemplates,
 	hideTemplateHelp,
 	insertIfBlock,
 	saveWithoutName,
@@ -19,8 +18,8 @@ const pageStory = storyMocks(notificationTemplatesNewMocks, { layout: 'app' });
 
 /**
  * The new template form: a name, the notification title, and a Markdown body
- * that takes alert template variables such as `$rule.name`. A Preview tab
- * renders it with sample alerts, and Browse templates starts from a saved one.
+ * that takes alert template variables such as `$rule.name`, plus the signal it is
+ * for and whether it pre-fills new rules of that signal.
  *
  * Route: `/alerts/notification-templates/new`.
  */
@@ -52,9 +51,4 @@ export const InsertBlock: Story = {
 /** The body editor with the Template help sidebar closed. */
 export const HelpHidden: Story = {
 	play: hideTemplateHelp,
-};
-
-/** Browse templates: the side drawer listing the saved templates to start from. */
-export const BrowseTemplates: Story = {
-	play: browseTemplates,
 };

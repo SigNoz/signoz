@@ -17,10 +17,19 @@ export const TEMPLATE_HELP_SECTIONS: TemplateHelpSection[] = [
 		id: 'variables',
 		title: 'Variables',
 		items: [
-			{ syntax: '$alert.value', label: 'Value that crossed the threshold' },
-			{ syntax: '$rule.threshold.value', label: 'Configured threshold' },
+			{
+				syntax: '$value',
+				label: 'Value that crossed the threshold ($alert.value)',
+			},
+			{
+				syntax: '$threshold',
+				label: 'Configured threshold ($rule.threshold.value)',
+			},
 			{ syntax: '$labels.<key>', label: 'A label on the alert' },
-			{ syntax: '$log.url', label: 'Logs for the alert window' },
+			{
+				syntax: '$log.url $trace.url $exception.url',
+				label: "The alert's logs, traces or exceptions, by signal",
+			},
 		],
 	},
 	{

@@ -1,4 +1,5 @@
 import { EditorView } from '@uiw/react-codemirror';
+import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
@@ -17,10 +18,24 @@ import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
 } from '../mocks';
+import type { NotificationTemplate } from '../types';
 
 const NAME = 'Disk almost full';
-const TITLE = '{{ .Labels.alertname }} on {{ .Labels.host_name }}';
-const BODY = '*{{ .Labels.alertname }}* is {{ .Status }}';
+const DESCRIPTION = 'Host and mount point';
+const BODY = '**$rule.name** is $alert.status';
+
+const seed = (id: string): NotificationTemplate => {
+	const found = NOTIFICATION_TEMPLATE_SEEDS.find(
+		(template) => template.id === id,
+	);
+	if (!found) {
+		throw new Error(`no seed ${id}`);
+	}
+	return found;
+};
+
+const LOGS_DEFAULT = seed('default-logs');
+const ONCALL_BRIEF = seed('tpl-oncall-brief');
 
 const typeBody = (text: string): void => {
 	const view = EditorView.findFromDOM(screen.getByTestId('template-body'));
@@ -68,30 +83,64 @@ describe('TemplateForm', () => {
 		expect(data).toHaveLength(NOTIFICATION_TEMPLATE_SEEDS.length);
 	});
 
-	it('creates the template with its name, title and body', async () => {
+	it('creates a custom template with the contract fields', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onDone = jest.fn();
 		render(<TemplateForm onDone={onDone} />);
 
 		await user.type(screen.getByTestId('template-name-field'), NAME);
-		await user.click(screen.getByTestId('template-title-field'));
-		await user.paste(TITLE);
+		await user.type(
+			screen.getByTestId('template-description-field'),
+			DESCRIPTION,
+		);
+		// Clicks start a text selection, which the CodeMirror range mock can't take.
+		act(() => screen.getByTestId('template-alert-type').focus());
+		await user.keyboard('{Enter}');
+		const logs = await screen.findByTestId(
+			`template-alert-type-item-${RuletypesAlertTypeDTO.LOGS_BASED_ALERT}`,
+		);
+		act(() => logs.focus());
+		await user.keyboard('{Enter}');
 		typeBody(BODY);
 		await user.click(await waitForSave());
 
 		await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
 		const { data } = await listMockNotificationTemplates();
-		expect(data[0]).toMatchObject({ name: NAME, title: TITLE, body: BODY });
+		expect(data[0]).toMatchObject({
+			name: NAME,
+			description: DESCRIPTION,
+			body: BODY,
+			alertType: RuletypesAlertTypeDTO.LOGS_BASED_ALERT,
+			type: 'custom',
+			isDefault: false,
+		});
+	});
+
+	it('makes a template the default for its signal in place of the old one', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<TemplateForm onDone={jest.fn()} template={ONCALL_BRIEF} />);
+
+		act(() => screen.getByTestId('template-is-default').focus());
+		await user.keyboard(' ');
+		await user.click(await waitForSave());
+
+		await waitFor(async () => {
+			const { data } = await listMockNotificationTemplates({
+				alertType: ONCALL_BRIEF.alertType,
+			});
+			expect(
+				data.filter(({ isDefault }) => isDefault).map(({ id }) => id),
+			).toStrictEqual([ONCALL_BRIEF.id]);
+		});
 	});
 
 	it('updates the template it was opened with', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onDone = jest.fn();
-		const [template] = NOTIFICATION_TEMPLATE_SEEDS;
-		render(<TemplateForm onDone={onDone} template={template} />);
+		render(<TemplateForm onDone={onDone} template={ONCALL_BRIEF} />);
 
 		const name = screen.getByTestId('template-name-field');
-		expect(name).toHaveValue(template.name);
+		expect(name).toHaveValue(ONCALL_BRIEF.name);
 		await user.clear(name);
 		await user.type(name, NAME);
 		await user.click(await waitForSave());
@@ -99,10 +148,18 @@ describe('TemplateForm', () => {
 		await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
 		const { data } = await listMockNotificationTemplates();
 		expect(data).toHaveLength(NOTIFICATION_TEMPLATE_SEEDS.length);
-		expect(data.find(({ id }) => id === template.id)).toMatchObject({
+		expect(data.find(({ id }) => id === ONCALL_BRIEF.id)).toMatchObject({
 			name: NAME,
-			title: template.title,
-			body: template.body,
+			description: ONCALL_BRIEF.description,
+			body: ONCALL_BRIEF.body,
 		});
+	});
+
+	it('shows a managed template read-only, without Save', () => {
+		render(<TemplateForm onDone={jest.fn()} template={LOGS_DEFAULT} />);
+
+		expect(screen.getByTestId('template-managed-callout')).toBeInTheDocument();
+		expect(screen.getByTestId('template-name-field')).toHaveAttribute('readonly');
+		expect(screen.queryByTestId('template-save')).not.toBeInTheDocument();
 	});
 });

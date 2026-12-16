@@ -57,17 +57,21 @@ function TemplateActionsMenu({
 					toast.success('Link copied to clipboard');
 				},
 			},
-			{ type: 'separator', value: 'before-delete' },
-			{
-				type: 'item',
-				value: 'delete',
-				label: 'Delete',
-				testId: `template-actions-${template.id}-delete`,
-				prefix: <Trash2 size={14} />,
-				checks: TEMPLATE_DELETE_CHECKS,
-				danger: true,
-				onClick: (): void => onDelete(template),
-			},
+			...(template.type === 'managed'
+				? []
+				: [
+						{ type: 'separator', value: 'before-delete' } as const,
+						{
+							type: 'item',
+							value: 'delete',
+							label: 'Delete',
+							testId: `template-actions-${template.id}-delete`,
+							prefix: <Trash2 size={14} />,
+							checks: TEMPLATE_DELETE_CHECKS,
+							danger: true,
+							onClick: (): void => onDelete(template),
+						} as const,
+					]),
 		],
 		[template, onDelete, setCopy],
 	);

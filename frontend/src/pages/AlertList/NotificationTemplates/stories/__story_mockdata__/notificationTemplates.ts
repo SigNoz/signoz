@@ -15,12 +15,16 @@ export const TEMPLATE_MAX = 12;
 
 export const MISSING_TEMPLATE = 'missing';
 
+export const CUSTOM_TEMPLATE = 'tpl-oncall-brief';
+
+export const MANAGED_TEMPLATE = 'default-metrics';
+
 export const TEMPLATE_CHOICES = [
 	...NOTIFICATION_TEMPLATE_SEEDS.map(({ id }) => id),
 	MISSING_TEMPLATE,
 ];
 
-/** The seeds first, then numbered copies of them, so every row stays unique. */
+/** The seeds first, then numbered custom copies of them, so every row stays unique. */
 export const notificationTemplates = (count: number): NotificationTemplate[] =>
 	Array.from({ length: count }, (_, index) => {
 		const seed =
@@ -29,7 +33,13 @@ export const notificationTemplates = (count: number): NotificationTemplate[] =>
 
 		return round === 0
 			? seed
-			: { ...seed, id: `${seed.id}-${round}`, name: `${seed.name} ${round + 1}` };
+			: {
+					...seed,
+					id: `${seed.id}-${round}`,
+					name: `${seed.name} ${round + 1}`,
+					type: 'custom',
+					isDefault: false,
+				};
 	});
 
 const { featureFlags: baseFeatureFlags } = createAppContextMock(

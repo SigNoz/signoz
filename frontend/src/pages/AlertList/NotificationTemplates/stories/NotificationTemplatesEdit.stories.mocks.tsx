@@ -17,6 +17,7 @@ import {
 import type { NotificationTemplate } from '../types';
 import { templateEditPath } from '../utils';
 import {
+	CUSTOM_TEMPLATE,
 	MISSING_TEMPLATE,
 	TEMPLATE_CHOICES,
 	templateFeatureFlags,
@@ -30,7 +31,7 @@ export const notificationTemplatesEditMocks = defineStoryMocks({
 			description:
 				'The template the route opens. `missing` is an id the backend does not have.',
 			options: TEMPLATE_CHOICES,
-			value: NOTIFICATION_TEMPLATE_SEEDS[0].id,
+			value: CUSTOM_TEMPLATE,
 		}),
 		dataState: appShellMocks.controls.dataState,
 	},

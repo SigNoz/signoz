@@ -7,13 +7,14 @@ import {
 	notificationTemplatesEditMocks,
 } from './NotificationTemplatesEdit.stories.mocks';
 import {
-	browseOtherTemplates,
 	expectPrefilledForm,
-	previewTemplate,
 	expectTemplateLoadFailed,
 	expectTemplateLoading,
 } from './__story_mockdata__/notificationTemplates.play';
-import { MISSING_TEMPLATE } from './__story_mockdata__/notificationTemplates';
+import {
+	MANAGED_TEMPLATE,
+	MISSING_TEMPLATE,
+} from './__story_mockdata__/notificationTemplates';
 
 import AlertList from '../../index';
 
@@ -44,6 +45,12 @@ export const Default: Story = {
 	play: expectPrefilledForm,
 };
 
+/** A default SigNoz ships: read-only, with no Save. */
+export const Managed: Story = {
+	args: { template: MANAGED_TEMPLATE },
+	play: expectPrefilledForm,
+};
+
 /** The template while its request is in flight. */
 export const Loading: Story = {
 	args: { dataState: 'loading' },
@@ -62,14 +69,4 @@ export const Missing: Story = {
 	args: { template: MISSING_TEMPLATE },
 	parameters: { allowConsoleErrors: true },
 	play: expectTemplateLoadFailed,
-};
-
-/** Browse templates lists every saved template except the one being edited. */
-export const BrowseTemplates: Story = {
-	play: browseOtherTemplates,
-};
-
-/** The Preview tab: the template rendered with sample alerts, per channel. */
-export const Preview: Story = {
-	play: previewTemplate,
 };

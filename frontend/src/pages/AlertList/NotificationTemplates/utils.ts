@@ -7,7 +7,7 @@ import { openInNewTab } from 'utils/navigation';
 import { LIST_NOTIFICATION_TEMPLATES_QUERY_KEY } from './constants';
 import type { NotificationTemplate } from './types';
 
-export const filterTemplatesByName = (
+export const filterTemplates = (
 	templates: NotificationTemplate[],
 	search: string,
 ): NotificationTemplate[] => {
@@ -15,8 +15,8 @@ export const filterTemplatesByName = (
 	if (!needle) {
 		return templates;
 	}
-	return templates.filter((template) =>
-		template.name.toLowerCase().includes(needle),
+	return templates.filter(({ name, description }) =>
+		`${name} ${description}`.toLowerCase().includes(needle),
 	);
 };
 

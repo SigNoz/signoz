@@ -1,16 +1,21 @@
 import { Controller, useWatch } from 'react-hook-form';
-import { X } from '@signozhq/icons';
+import { Info, X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
+import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
+import { Select } from '@signozhq/ui/select';
+import { Switch } from '@signozhq/ui/switch';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 
 import {
+	SIGNAL_LABEL,
 	TEMPLATE_CREATE_CHECKS,
 	TEMPLATE_UPDATE_CHECKS,
 } from '../../constants';
 import type { NotificationTemplate } from '../../types';
 
 import NotificationTemplateEditor from '../NotificationTemplateEditor/NotificationTemplateEditor';
+import { MANAGED_TOOLTIP, SIGNAL_ITEMS } from './constants';
 import TemplateFormField from './TemplateFormField';
 import { useTemplateForm } from './useTemplateForm';
 
@@ -27,10 +32,10 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 	const {
 		register,
 		control,
-		setValue,
 		formState: { errors },
 	} = form;
-	const title = useWatch({ control, name: 'title' });
+	const alertType = useWatch({ control, name: 'alertType' });
+	const isManaged = template?.type === 'managed';
 
 	return (
 		<form
@@ -41,6 +46,17 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 				void onSave();
 			}}
 		>
+			{isManaged && (
+				<Callout
+					color="info"
+					size="sm"
+					icon={<Info />}
+					testId="template-managed-callout"
+				>
+					SigNoz manages this template. It can&apos;t be changed or deleted.
+				</Callout>
+			)}
+
 			<div className={styles.fields}>
 				<TemplateFormField
 					label="Name"
@@ -52,25 +68,72 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					<Input
 						id="template-name"
 						testId="template-name"
-						placeholder="e.g. High latency"
+						placeholder="e.g. Payments on-call"
 						aria-required
+						readOnly={isManaged}
+						readOnlyTooltip={MANAGED_TOOLTIP}
 						{...register('name')}
 					/>
 				</TemplateFormField>
 
 				<TemplateFormField
-					label="Title"
-					htmlFor="template-title"
-					error={errors.title?.message}
-					errorTestId="template-title-error"
+					label="Description"
+					htmlFor="template-description"
+					errorTestId="template-description-error"
 				>
 					<Input
-						id="template-title"
-						testId="template-title"
-						placeholder="[{{ $alert.status | toUpper }}] $rule.name"
-						{...register('title')}
+						id="template-description"
+						testId="template-description"
+						placeholder="e.g. Short body with runbook link"
+						readOnly={isManaged}
+						readOnlyTooltip={MANAGED_TOOLTIP}
+						{...register('description')}
 					/>
 				</TemplateFormField>
+
+				<div className={styles.signalRow}>
+					<TemplateFormField
+						label="Signal"
+						htmlFor="template-alert-type"
+						required
+						errorTestId="template-alert-type-error"
+					>
+						<Controller
+							control={control}
+							name="alertType"
+							render={({ field }): JSX.Element => (
+								<Select
+									id="template-alert-type"
+									items={SIGNAL_ITEMS}
+									value={field.value}
+									placeholder="Select a signal"
+									disabled={isManaged}
+									disabledTooltip={MANAGED_TOOLTIP}
+									onChange={(value: string): void => field.onChange(value)}
+									testId="template-alert-type"
+								/>
+							)}
+						/>
+					</TemplateFormField>
+					<Controller
+						control={control}
+						name="isDefault"
+						render={({ field }): JSX.Element => (
+							<Switch
+								color="primary"
+								textPlacement="right"
+								value={field.value}
+								onChange={field.onChange}
+								disabled={isManaged}
+								disabledTooltip={MANAGED_TOOLTIP}
+								description="Pre-fills the body of new rules, in place of the current default."
+								testId="template-is-default"
+							>
+								{`Default for new ${SIGNAL_LABEL[alertType]} rules`}
+							</Switch>
+						)}
+					/>
+				</div>
 
 				<TemplateFormField
 					label="Body"
@@ -85,11 +148,8 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 							<NotificationTemplateEditor
 								value={field.value}
 								onChange={field.onChange}
-								title={title}
-								templateId={template?.id}
-								onApplyTemplate={(picked): void =>
-									setValue('title', picked.title, { shouldDirty: true })
-								}
+								alertType={alertType}
+								readOnly={isManaged}
 								placeholder="**$rule.name** is $alert.status"
 								testId="template-body"
 							/>
@@ -107,19 +167,21 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					onClick={onDone}
 					testId="template-cancel"
 				>
-					Cancel
+					{isManaged ? 'Close' : 'Cancel'}
 				</Button>
-				<AuthZButton
-					checks={template ? TEMPLATE_UPDATE_CHECKS : TEMPLATE_CREATE_CHECKS}
-					type="submit"
-					variant="solid"
-					color="primary"
-					size="md"
-					loading={isSaving}
-					testId="template-save"
-				>
-					Save Template
-				</AuthZButton>
+				{!isManaged && (
+					<AuthZButton
+						checks={template ? TEMPLATE_UPDATE_CHECKS : TEMPLATE_CREATE_CHECKS}
+						type="submit"
+						variant="solid"
+						color="primary"
+						size="md"
+						loading={isSaving}
+						testId="template-save"
+					>
+						Save Template
+					</AuthZButton>
+				)}
 			</div>
 		</form>
 	);

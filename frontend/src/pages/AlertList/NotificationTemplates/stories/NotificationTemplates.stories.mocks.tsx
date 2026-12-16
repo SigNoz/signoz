@@ -15,7 +15,10 @@ import {
 	TEMPLATE_DELETE_CHECKS,
 	TEMPLATE_LIST_CHECKS,
 } from '../constants';
-import { resetMockNotificationTemplates } from '../mocks';
+import {
+	NOTIFICATION_TEMPLATE_SEEDS,
+	resetMockNotificationTemplates,
+} from '../mocks';
 import type { NotificationTemplate } from '../types';
 import {
 	notificationTemplates,
@@ -34,7 +37,7 @@ export const notificationTemplatesMocks = defineStoryMocks({
 	controls: {
 		templates: countControl('Notification templates', {
 			group: LIST,
-			value: 3,
+			value: NOTIFICATION_TEMPLATE_SEEDS.length,
 			max: TEMPLATE_MAX,
 		}),
 		dataState: appShellMocks.controls.dataState,
@@ -62,6 +65,12 @@ export const canCreate = (args: NotificationTemplatesArgs): boolean =>
 /** The Delete row stays enabled when the check itself fails. */
 export const canDelete = (args: NotificationTemplatesArgs): boolean =>
 	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_DELETE_CHECKS);
+
+/** Managed templates have no Delete, so delete plays target a custom one. */
+export const firstCustomTemplate = (
+	args: NotificationTemplatesArgs,
+): NotificationTemplate | undefined =>
+	listedTemplates(args).find(({ type }) => type === 'custom');
 
 export const listedTemplates = (
 	args: NotificationTemplatesArgs,
