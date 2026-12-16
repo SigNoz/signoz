@@ -13,6 +13,7 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagerstore/sqlalertmanagerstore"
 	"github.com/SigNoz/signoz/pkg/alertmanager/nfmanager/nfmanagertest"
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory/factorytest"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/sqlstore/sqlstoretest"
@@ -88,6 +89,46 @@ func TestServerTestReceiverTypeWebhook(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Contains(t, requestBody.String(), "test-receiver")
 	assert.Contains(t, requestBody.String(), "firing")
+}
+
+func TestServerTestReceiverDialsWithHTTPClientOptions(t *testing.T) {
+	testCases := []struct {
+		name     string
+		receiver string
+	}{
+		{name: "Webhook", receiver: `{"name":"r","webhook_configs":[{"url":"http://webhook.example"}]}`},
+		{name: "Slack", receiver: `{"name":"r","slack_configs":[{"api_url":"http://slack.example","channel":"#a"}]}`},
+		{name: "PagerDuty", receiver: `{"name":"r","pagerduty_configs":[{"routing_key":"k","url":"http://pagerduty.example"}]}`},
+		{name: "OpsGenie", receiver: `{"name":"r","opsgenie_configs":[{"api_key":"k","api_url":"http://opsgenie.example"}]}`},
+		{name: "MSTeamsV2", receiver: `{"name":"r","msteamsv2_configs":[{"webhook_url":"http://msteams.example"}]}`},
+		{name: "GoogleChat", receiver: `{"name":"r","googlechat_configs":[{"webhook_url":"http://googlechat.example"}]}`},
+		{name: "Jira", receiver: `{"name":"r","jira_configs":[{"site":"http://jira.example","project":"OPS","issue_type":"Bug","http_config":{"basic_auth":{"username":"u","password":"p"}}}]}`},
+		{name: "JSMOps", receiver: `{"name":"r","jsmops_configs":[{"api_key":"k"}]}`},
+		{name: "IncidentIO", receiver: `{"name":"r","incidentio_configs":[{"url":"http://incidentio.example","token":"t"}]}`},
+		{name: "Telegram", receiver: `{"name":"r","telegram_configs":[{"api_url":"http://telegram.example","token":"t","chat":1}]}`},
+		{name: "Discord", receiver: `{"name":"r","discord_configs":[{"webhook_url":"http://discord.example"}]}`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), NewConfig(), "1", alertmanagertypestest.NewStateStore(), nfmanagertest.NewMock(), newTestMaintenanceStore())
+			require.NoError(t, err)
+			amConfig, err := alertmanagertypes.NewDefaultConfig(alertmanagertypes.GlobalConfig{}, alertmanagertypes.RouteConfig{GroupInterval: 1 * time.Minute, RepeatInterval: 1 * time.Minute, GroupWait: 1 * time.Minute}, "1")
+			require.NoError(t, err)
+			require.NoError(t, server.SetConfig(context.Background(), amConfig))
+
+			receiver, err := alertmanagertypes.NewReceiver(testCase.receiver)
+			require.NoError(t, err)
+
+			errDial := errors.NewInvalidInputf(errors.CodeInvalidInput, "dial refused")
+			err = server.TestReceiver(context.Background(), receiver, commoncfg.WithDialContextFunc(func(context.Context, string, string) (net.Conn, error) {
+				return nil, errDial
+			}))
+
+			assert.ErrorIs(t, err, errDial)
+			assert.NoError(t, server.Stop(context.Background()))
+		})
+	}
 }
 
 func TestServerPutAlerts(t *testing.T) {
