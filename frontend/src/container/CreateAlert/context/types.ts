@@ -235,6 +235,11 @@ export type EvaluationWindowAction =
 
 export type EvaluationCadenceMode = 'default' | 'custom' | 'rrule';
 
+export interface LegacyAnnotations {
+	summary: string;
+	description: string;
+}
+
 export interface NotificationSettingsState {
 	multipleNotifications: string[] | null;
 	reNotification: {
@@ -243,7 +248,16 @@ export interface NotificationSettingsState {
 		unit: string;
 		conditions: ('firing' | 'nodata')[];
 	};
+	/** The message saved as the description and summary annotations. */
 	description: string;
+	/** Saved as notificationSettings.notificationBody with notification templates on. */
+	notificationBody: string;
+	/**
+	 * The summary and description a rule was loaded with. With templates on
+	 * they are read-only and saved back unchanged.
+	 */
+	legacyAnnotations: LegacyAnnotations;
+	includeSamples: boolean;
 	routingPolicies: boolean;
 }
 
@@ -262,6 +276,8 @@ export type NotificationSettingsAction =
 			};
 	  }
 	| { type: 'SET_DESCRIPTION'; payload: string }
+	| { type: 'SET_NOTIFICATION_BODY'; payload: string }
+	| { type: 'SET_INCLUDE_SAMPLES'; payload: boolean }
 	| { type: 'SET_ROUTING_POLICIES'; payload: boolean }
 	| { type: 'SET_INITIAL_STATE'; payload: NotificationSettingsState }
 	| { type: 'RESET' };

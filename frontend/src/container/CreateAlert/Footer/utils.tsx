@@ -16,6 +16,7 @@ import {
 	AdvancedOptionsState,
 	AlertThresholdOperator,
 	EvaluationWindowState,
+	LegacyAnnotations,
 	NotificationSettingsState,
 } from '../context/types';
 import { BuildCreateAlertRulePayloadArgs } from './types';
@@ -64,9 +65,15 @@ export function validateCreateAlertState(
 	return null;
 }
 
+export const hasLegacyAnnotations = ({
+	summary,
+	description,
+}: LegacyAnnotations): boolean => summary !== '' || description !== '';
+
 // Get notification settings props for create alert api payload
 export function getNotificationSettingsProps(
 	notificationSettings: NotificationSettingsState,
+	useTemplates = false,
 ): PostableAlertRuleV2['notificationSettings'] {
 	const notificationSettingsProps: PostableAlertRuleV2['notificationSettings'] =
 		{
@@ -80,9 +87,34 @@ export function getNotificationSettingsProps(
 				),
 				alertStates: notificationSettings.reNotification.conditions,
 			},
+			...(useTemplates && {
+				// An empty body leaves the rule on its channels' own templates.
+				useTemplates: notificationSettings.notificationBody.trim() !== '',
+				notificationBody: notificationSettings.notificationBody,
+				includeSamples: notificationSettings.includeSamples,
+			}),
 		};
 
 	return notificationSettingsProps;
+}
+
+/**
+ * Without templates the message is both annotations. With them a new rule has
+ * none, and a loaded rule keeps the ones it came with for its channels.
+ */
+export function getAnnotationsProps(
+	notificationSettings: NotificationSettingsState,
+	useTemplates: boolean,
+): PostableAlertRuleV2['annotations'] {
+	if (!useTemplates) {
+		return {
+			description: notificationSettings.description,
+			summary: notificationSettings.description,
+		};
+	}
+	return hasLegacyAnnotations(notificationSettings.legacyAnnotations)
+		? notificationSettings.legacyAnnotations
+		: undefined;
 }
 
 // Get alert on absent props for create alert api payload
@@ -226,6 +258,7 @@ export function buildCreateThresholdAlertRulePayload(
 		advancedOptions,
 		notificationSettings,
 		query: authoredQuery,
+		useTemplates = false,
 	} = args;
 	const query = foldAISlot(authoredQuery);
 
@@ -262,8 +295,10 @@ export function buildCreateThresholdAlertRulePayload(
 		getEnforceMinimumDatapointsProps(advancedOptions);
 
 	// Notification settings
-	const notificationSettingsProps =
-		getNotificationSettingsProps(notificationSettings);
+	const notificationSettingsProps = getNotificationSettingsProps(
+		notificationSettings,
+		useTemplates,
+	);
 
 	// Evaluation
 	const evaluationProps = getEvaluationProps(evaluationWindow, advancedOptions);
@@ -289,10 +324,7 @@ export function buildCreateThresholdAlertRulePayload(
 		},
 		evaluation: evaluationProps,
 		labels: basicAlertState.labels,
-		annotations: {
-			description: notificationSettings.description,
-			summary: notificationSettings.description,
-		},
+		annotations: getAnnotationsProps(notificationSettings, useTemplates),
 		notificationSettings: notificationSettingsProps,
 		schemaVersion: 'v2alpha1',
 	};

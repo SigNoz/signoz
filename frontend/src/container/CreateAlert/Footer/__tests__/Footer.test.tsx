@@ -32,6 +32,19 @@ jest.mock('providers/ErrorModalProvider', () => ({
 }));
 jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 
+jest.mock('hooks/useIsNotificationTemplateEnabled', () => ({
+	useIsNotificationTemplateEnabled: jest.fn(() => false),
+}));
+
+jest.mock('hooks/useDebounce', () => ({
+	__esModule: true,
+	default: <T,>(value: T): T => value,
+}));
+
+const { useIsNotificationTemplateEnabled } = jest.requireMock(
+	'hooks/useIsNotificationTemplateEnabled',
+);
+
 const { useQueryBuilder } = jest.requireMock(
 	'hooks/queryBuilder/useQueryBuilder',
 );
@@ -328,6 +341,59 @@ describe('Footer', () => {
 					'data-denied-permissions',
 				);
 			}
+		});
+	});
+
+	describe('with notification templates on', () => {
+		beforeEach(() => {
+			useIsNotificationTemplateEnabled.mockReturnValue(true);
+		});
+
+		afterEach(() => {
+			useIsNotificationTemplateEnabled.mockReturnValue(false);
+		});
+
+		const withBody = (notificationBody: string): void =>
+			withState({
+				notificationSettings: {
+					...mockAlertContextState.notificationSettings,
+					notificationBody,
+				},
+			});
+
+		it('locks Save and Test while the body has a template error', async () => {
+			withBody('{{ if $alert.is_firing }}down');
+			await renderFooter();
+
+			await waitFor(() => expect(lockOf(SAVE)).toBe('true'));
+			expect(lockOf(TEST)).toBe('true');
+		});
+
+		it('locks Save on a new rule without a body', async () => {
+			withBody('');
+			await renderFooter();
+
+			await waitFor(() => expect(lockOf(SAVE)).toBe('true'));
+		});
+
+		it('saves the body as notificationSettings.notificationBody', async () => {
+			withBody('$labels.service.name is down');
+			await renderFooter();
+
+			await waitFor(() => expect(lockOf(SAVE)).toBe('false'));
+			await user().click(screen.getByTestId(SAVE));
+
+			expect(mockCreateAlertRule).toHaveBeenCalledWith(
+				{
+					data: expect.objectContaining({
+						notificationSettings: expect.objectContaining({
+							useTemplates: true,
+							notificationBody: '$labels.service.name is down',
+						}),
+					}),
+				},
+				expect.anything(),
+			);
 		});
 	});
 

@@ -1,0 +1,112 @@
+.content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+	height: 360px;
+	padding: var(--spacing-6) var(--spacing-8);
+	border-top: 1px solid var(--l1-border);
+	overflow-y: auto;
+}
+
+.empty {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 360px;
+	border-top: 1px solid var(--l1-border);
+}
+
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+}
+
+.issues {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.issue {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+}
+
+.error {
+	flex-shrink: 0;
+	color: var(--bg-cherry-400);
+}
+
+.warning {
+	flex-shrink: 0;
+	color: var(--bg-amber-400);
+}
+
+.messages {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.message {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+	padding: var(--spacing-6);
+	border: 1px solid var(--l1-border);
+	border-radius: 4px;
+	background: var(--l2-background);
+}
+
+.messageHeader {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-4);
+}
+
+.bodyBlock {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--spacing-6);
+}
+
+.body {
+	color: var(--l1-foreground);
+	font-size: 13px;
+	line-height: 20px;
+
+	p,
+	ul,
+	ol,
+	table {
+		margin: 0 0 var(--spacing-4);
+	}
+
+	table {
+		border-collapse: collapse;
+	}
+
+	th,
+	td {
+		padding: var(--spacing-2) var(--spacing-4);
+		border: 1px solid var(--l1-border);
+		text-align: left;
+	}
+
+	a {
+		color: var(--text-robin-400);
+	}
+}

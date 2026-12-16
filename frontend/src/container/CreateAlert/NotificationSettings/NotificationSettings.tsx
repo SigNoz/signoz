@@ -1,6 +1,7 @@
 import { Input } from '@signozhq/ui/input';
 import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
+import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
 
 import { useCreateAlertState } from '../context';
 import {
@@ -10,6 +11,7 @@ import {
 import AdvancedOptionItem from '../EvaluationSettings/AdvancedOptionItem';
 import Stepper from '../Stepper';
 import MultipleNotifications from './MultipleNotifications';
+import NotificationBody from './NotificationBody/NotificationBody';
 import NotificationMessage from './NotificationMessage';
 
 import './styles.scss';
@@ -17,6 +19,7 @@ import './styles.scss';
 function NotificationSettings(): JSX.Element {
 	const { notificationSettings, setNotificationSettings } =
 		useCreateAlertState();
+	const isTemplateEnabled = useIsNotificationTemplateEnabled();
 
 	const repeatNotificationsInput = (
 		<div className="repeat-notifications-input">
@@ -103,7 +106,7 @@ function NotificationSettings(): JSX.Element {
 	return (
 		<div className="notification-settings-container">
 			<Stepper stepNumber={3} label="Notification settings" />
-			<NotificationMessage />
+			{isTemplateEnabled ? <NotificationBody /> : <NotificationMessage />}
 			<div className="notification-settings-content">
 				<MultipleNotifications />
 				<AdvancedOptionItem

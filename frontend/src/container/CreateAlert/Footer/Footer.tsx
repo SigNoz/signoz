@@ -5,6 +5,7 @@ import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { Check, Send, X } from '@signozhq/icons';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -15,6 +16,7 @@ import APIError from 'types/api/error';
 import { isModifierKeyPressed } from 'utils/app';
 
 import { useCreateAlertState } from '../context';
+import useTemplateErrorMessage from '../NotificationSettings/NotificationBody/useTemplateErrorMessage';
 import { WAIT_FOR_SAVE, WAIT_FOR_TEST_NOTIFICATION } from './constants';
 import { useAlertRuleSaveChecks } from './useAlertRuleSaveChecks';
 import { buildCreateAlertRulePayload, validateCreateAlertState } from './utils';
@@ -62,7 +64,9 @@ function Footer(): JSX.Element {
 		safeNavigate('/alerts', { newTab: isModifierKeyPressed(e) });
 	};
 
-	const alertValidationMessage = useMemo(
+	const useTemplates = useIsNotificationTemplateEnabled();
+	const templateErrorMessage = useTemplateErrorMessage(useTemplates);
+	const formValidationMessage = useMemo(
 		() =>
 			validateCreateAlertState({
 				alertType,
@@ -84,6 +88,8 @@ function Footer(): JSX.Element {
 		],
 	);
 
+	const alertValidationMessage = formValidationMessage || templateErrorMessage;
+
 	const handleTestNotification = useCallback((): void => {
 		const payload = buildCreateAlertRulePayload({
 			alertType,
@@ -93,6 +99,7 @@ function Footer(): JSX.Element {
 			evaluationWindow,
 			notificationSettings,
 			query: currentQuery,
+			useTemplates,
 		});
 		testAlertRule(
 			{ data: toPostableRuleDTO(payload) },
@@ -118,6 +125,7 @@ function Footer(): JSX.Element {
 		evaluationWindow,
 		notificationSettings,
 		currentQuery,
+		useTemplates,
 		testAlertRule,
 		handleApiError,
 	]);
@@ -132,6 +140,7 @@ function Footer(): JSX.Element {
 			evaluationWindow,
 			notificationSettings,
 			query: currentQuery,
+			useTemplates,
 		});
 		if (isEditMode) {
 			updateAlertRule(
@@ -170,6 +179,7 @@ function Footer(): JSX.Element {
 		evaluationWindow,
 		notificationSettings,
 		currentQuery,
+		useTemplates,
 		isEditMode,
 		ruleId,
 		updateAlertRule,
