@@ -310,6 +310,17 @@ func parseFragment(sql string) (chparser.Expr, error) {
 	return sel.SelectItems[0].Expr, nil
 }
 
+// A bare value like trace.foo in "name CONTAINS trace.foo" is a KEY token,
+// but only the left side is a field reference. The rewriter validates syntax.
+func AggregationArgumentHasTraceKey(text string) bool {
+	tree, syntaxErrors := parseFilterQuery(text)
+	if len(syntaxErrors) != 0 {
+		return false
+	}
+	hasTrace, _ := classifyKeys(tree, nil)
+	return hasTrace
+}
+
 // ExtractAggregationArguments replaces every argument of an aggregation call with a
 // placeholder kept in arguments, because the ClickHouse parser cannot read
 // the predicates such as EXISTS or CONTAINS, and field keys

@@ -370,13 +370,15 @@ func TestBuild_FullSQL_Scalar_SpanAgg_FilterGrammarPredicate(t *testing.T) {
 			Aggregations: []qbtypes.TraceAggregation{
 				{Expression: "countIf(gen_ai.request.model EXISTS)"},
 				{Expression: "countIf(gen_ai.usage.input_tokens > 0)"},
+				{Expression: "countIf(name CONTAINS trace.foo)"},
 			},
 		}, nil)
 	require.NoError(t, err)
 
 	assertSQLEqual(t, `
 SELECT countIf(attribute_string_gen_ai$$request$$model_exists = true) AS __result_0,
-    countIf((toFloat64(attribute_number_gen_ai$$usage$$input_tokens) > 0 AND attribute_number_gen_ai$$usage$$input_tokens_exists = true)) AS __result_1
+    countIf((toFloat64(attribute_number_gen_ai$$usage$$input_tokens) > 0 AND attribute_number_gen_ai$$usage$$input_tokens_exists = true)) AS __result_1,
+    countIf(LOWER(name) LIKE LOWER('%trace.foo%')) AS __result_2
 FROM signoz_traces.distributed_signoz_index_v3
 WHERE (attribute_string_gen_ai$$request$$model_exists = true OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
   AND timestamp >= '1747947419000000000'

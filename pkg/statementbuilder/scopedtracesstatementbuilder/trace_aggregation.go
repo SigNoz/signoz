@@ -271,15 +271,13 @@ func (v *traceAggVisitor) VisitIdent(i *chparser.Ident) error {
 // to read; a trace-level column in it has no per-trace form.
 func (v *traceAggVisitor) visitFilterGrammarArgument(text string) error {
 	v.hasSpan = true
-	for _, selector := range querybuilder.QueryStringToKeysSelectors(text) {
-		if selector.FieldContext != telemetrytypes.FieldContextTrace {
-			continue
-		}
-		if name, in := v.enclosingCombinator(); in {
-			return errTraceColumnInCombinator(name)
-		}
-		v.hasTrace = true
+	if !querybuilder.AggregationArgumentHasTraceKey(text) {
+		return nil
 	}
+	if name, in := v.enclosingCombinator(); in {
+		return errTraceColumnInCombinator(name)
+	}
+	v.hasTrace = true
 	return nil
 }
 
