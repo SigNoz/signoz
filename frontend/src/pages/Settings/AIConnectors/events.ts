@@ -30,21 +30,25 @@ export const AIConnectorUpdateAction = {
 export type AIConnectorUpdateAction =
 	(typeof AIConnectorUpdateAction)[keyof typeof AIConnectorUpdateAction];
 
-type RotateCredentialsAction = typeof AIConnectorUpdateAction.RotateCredentials;
-type SetToolPolicyAction = typeof AIConnectorUpdateAction.SetToolPolicy;
-type BulkToolPolicyAction = typeof AIConnectorUpdateAction.BulkToolPolicy;
-
 export type ConnectorUpdatedEventProps =
 	| {
 			action: Exclude<
 				AIConnectorUpdateAction,
-				RotateCredentialsAction | SetToolPolicyAction | BulkToolPolicyAction
+				| typeof AIConnectorUpdateAction.RotateCredentials
+				| typeof AIConnectorUpdateAction.SetToolPolicy
+				| typeof AIConnectorUpdateAction.BulkToolPolicy
 			>;
 	  }
-	| { action: RotateCredentialsAction; authMode: ConnectorAuthModeDTO }
 	| {
-			action: SetToolPolicyAction;
+			action: typeof AIConnectorUpdateAction.RotateCredentials;
+			authMode: ConnectorAuthModeDTO;
+	  }
+	| {
+			action: typeof AIConnectorUpdateAction.SetToolPolicy;
 			toolName: ConnectorToolSummaryDTO['toolName'];
 			policy: ConnectorToolPolicyDTO;
 	  }
-	| { action: BulkToolPolicyAction; bulkAction: BulkToolPolicyActionDTO };
+	| {
+			action: typeof AIConnectorUpdateAction.BulkToolPolicy;
+			bulkAction: BulkToolPolicyActionDTO;
+	  };

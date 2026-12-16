@@ -153,7 +153,7 @@ describe('ConnectionDetailDrawer', () => {
 
 	it('does not log an update when the save fails', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onDetailFetch = jest.fn();
+		const onDetailFetch = jest.fn() as jest.MockedFunction<() => void>;
 		server.use(
 			rest.get(CONNECTION_URL, (_req, res, ctx) => {
 				onDetailFetch();
