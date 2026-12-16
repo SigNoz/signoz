@@ -9,6 +9,7 @@ import (
 
 type Cache struct {
 	cacheControl string
+	successOnly  bool
 }
 
 func NewCache(maxAge time.Duration) *Cache {
@@ -34,12 +35,35 @@ func NewImmutableCache(maxAge time.Duration) *Cache {
 
 	return &Cache{
 		cacheControl: strings.Join(directives, ","),
+		successOnly:  true,
 	}
 }
 
 func (middleware *Cache) Wrap(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
 		rw.Header().Set("Cache-Control", middleware.cacheControl)
+		if middleware.successOnly {
+			rw = &successCacheWriter{ResponseWriter: rw}
+		}
+
 		next.ServeHTTP(rw, req)
 	})
+}
+
+// successCacheWriter drops Cache-Control from responses other than a 2xx or a
+// 304, so an error does not outlive the fault behind it.
+type successCacheWriter struct {
+	http.ResponseWriter
+}
+
+func (writer *successCacheWriter) WriteHeader(code int) {
+	if code >= http.StatusMultipleChoices && code != http.StatusNotModified {
+		writer.Header().Del("Cache-Control")
+	}
+
+	writer.ResponseWriter.WriteHeader(code)
+}
+
+func (writer *successCacheWriter) Unwrap() http.ResponseWriter {
+	return writer.ResponseWriter
 }

@@ -85,3 +85,43 @@ func TestCacheControl(t *testing.T) {
 		})
 	}
 }
+
+func TestImmutableCacheOnlyOnSuccess(t *testing.T) {
+	t.Parallel()
+
+	testCases := []struct {
+		name     string
+		status   int
+		expected string
+	}{
+		{name: "OK", status: http.StatusOK, expected: "public,max-age=31536000,immutable"},
+		{name: "PartialContent", status: http.StatusPartialContent, expected: "public,max-age=31536000,immutable"},
+		{name: "NotModified", status: http.StatusNotModified, expected: "public,max-age=31536000,immutable"},
+		{name: "NotFound", status: http.StatusNotFound, expected: ""},
+		{name: "NotAcceptable", status: http.StatusNotAcceptable, expected: ""},
+		{name: "InternalServerError", status: http.StatusInternalServerError, expected: ""},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			rw := httptest.NewRecorder()
+			NewImmutableCache(365*24*time.Hour).Wrap(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+				rw.WriteHeader(testCase.status)
+			})).ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/", nil))
+
+			assert.Equal(t, testCase.status, rw.Code)
+			assert.Equal(t, testCase.expected, rw.Header().Get("Cache-Control"))
+		})
+	}
+}
+
+func TestNoCacheOnEveryStatus(t *testing.T) {
+	t.Parallel()
+
+	rw := httptest.NewRecorder()
+	NewCache(0).Wrap(http.HandlerFunc(func(rw http.ResponseWriter, _ *http.Request) {
+		rw.WriteHeader(http.StatusInternalServerError)
+	})).ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/", nil))
+
+	assert.Equal(t, "max-age=0,no-cache,private,must-revalidate", rw.Header().Get("Cache-Control"))
+}
