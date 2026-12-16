@@ -25,6 +25,10 @@ export function toSortDirection(order: string): SortDirectionDTO {
 	return order === 'asc' ? SortDirectionDTO.asc : SortDirectionDTO.desc;
 }
 
+export function toViewFilter(expression?: string): DataViewDTO['filter'] {
+	return expression ? { expression } : undefined;
+}
+
 export function toListSort(name: string, order: string): DataViewDTO['sort'] {
 	return [{ field: { name }, direction: toSortDirection(order) }];
 }

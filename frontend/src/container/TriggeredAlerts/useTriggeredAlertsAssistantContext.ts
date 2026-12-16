@@ -1,7 +1,10 @@
 import { DataShapeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import { groupLabelFilters } from 'components/Alerts/utils';
 import { valuesClause } from 'components/ListFilter/dsl/filterQuery';
-import { toListSort } from 'container/AIAssistant/pageContext/utils/listViews';
+import {
+	toListSort,
+	toViewFilter,
+} from 'container/AIAssistant/pageContext/utils/listViews';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type { SortState } from 'components/TanStackTableView/types';
 
@@ -45,8 +48,8 @@ export function useTriggeredAlertsAssistantContext({
 						key: KnownDataViewKeyDTO.triggered_alert_list,
 						shape: DataShapeDTO.table,
 						search: search || undefined,
-						filter: filter ? { expression: filter } : undefined,
-						groupBy: groupBy.length ? groupBy.map((name) => ({ name })) : undefined,
+						filter: toViewFilter(filter),
+						groupBy: groupBy.map((name) => ({ name })),
 						sort: toListSort(sort.columnName, sort.order),
 						pagination: { page, pageSize: limit },
 						settings: matchesNone

@@ -2,6 +2,7 @@ import { DataShapeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import {
 	toListSavedView,
 	toListSort,
+	toViewFilter,
 } from 'container/AIAssistant/pageContext/utils/listViews';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 
@@ -37,13 +38,13 @@ export function useAlertRulesListAssistantContext({
 					{
 						key: KnownDataViewKeyDTO.alert_rule_list,
 						shape: DataShapeDTO.table,
-						filter: filter.query ? { expression: filter.query } : undefined,
+						filter: toViewFilter(filter.query),
 						// Recently viewed keeps visit order, whatever the sort.
 						sort: views.clientView
 							? undefined
 							: toListSort(filter.sort, filter.order),
 						pagination: { page, pageSize: limit },
-						settings: settings.length ? settings : undefined,
+						settings,
 						savedView: toListSavedView(views),
 					},
 				],
