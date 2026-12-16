@@ -36,22 +36,17 @@ You are operating within a constrained context window and strict system prompts.
 - When writing code that could need authorization checks, read ./src/lib/authz/README.md
   - A flow that gains a request also gates on that request's permission: a rename that now reads the view first needs `read` as well as `update`.
   - Before viewers can reach a request, check that its response holds no secrets. Credentials are write-only and come back masked.
-  - A new permission gate also updates the role presets (`editor`, `viewer`) in the page's story.
 - Identity keys (legend groups, color groups, CSV headers, React keys) come from structured values, never from joined display text: `['us, east', 'prod']` and `['us', 'east, prod']` both join to `us, east, prod`.
 - A payload saved under another kind or schema copies only the fields that schema accepts, and drops bindings to columns the user removed. The server rejects unknown or stale fields, so the preview works and the save fails.
 - Forms use `react-hook-form` with the `@signozhq/ui` form components (`Form`, `InputField`, `SelectField`), not one `useState` per field.
-- Before writing a hook or helper, check what the component you build on already exports: `TanStackTableView` has `useRecoverFromEmptyPage` for a page left empty by a filter.
-- Code that needs the query a panel sent calls that panel's own builder (`prepareQueryRangePayloadV5`, `getQueryByPanelType`). A rewritten copy misses cases and describes a query that never ran.
-- Product events go through `logEvent` (`api/common/logEvent`), never a vendor SDK.
+- Before writing a hook or helper, check whether the shared component you build on already exports one.
+- Product events go through `logEvent` (`api/common/logEvent`).
 - Read several URL params with one `useQueryStates`, not one hook per param.
 - A hook that returns several values returns a named object, not an array.
 - Let types catch mistakes:
   - Type a map keyed by an enum or union as `Record<Key, Value>`, so a new member fails to compile.
-  - Props that only work together are a union (`querySource` only with `readOnly: true`), not separate optionals.
-  - No `as` casts. Type a callback for what it really receives (`undefined` on clear) and narrow with a type predicate.
-- Hiding a control must not unmount what others still need: a drawer another button opens, an auto-refresh timer.
-- A component that several pages mount leaves page-level effects such as `document.title` to the route's page.
-- A visual diff for a PR covers every story of the page, unchanged ones too, and is linked under Screenshots.
+  - Props that only work together are a union, not separate optionals.
+  - Avoid `as` casts: fix the type, or narrow with a type predicate.
 
 3. CHECKS AT THE GATE: Your internal tools mark file writes as successful even if the code does not compile, so the checks below are required, but only at the gate. The gate is when the user says commit, push, raise or update the PR, mark it ready, or "run checks". Never run them after each edit or between the user's iterations.
 - Between gates, after an edit, run at most the one test file that covers it.
