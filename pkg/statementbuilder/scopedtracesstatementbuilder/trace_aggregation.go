@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -540,7 +541,8 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 		}
 	}
 
-	keys, err := b.fetchKeys(ctx, orgID, append(spanFilterSelectors(spanExpr), groupBySelectors(query.GroupBy)...)...)
+	spanKeys := spanFilterSelectors(spanExpr)
+	keys, err := b.fetchKeys(ctx, orgID, append(spanKeys, groupBySelectors(query.GroupBy)...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -600,12 +602,13 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 		maps.Copy(selected, fp.having.used)
 	}
 
-	// Ungrouped scalars without resource conditions read each selected trace's values
-	// in the selection scan itself. Resource conditions prune that scan to their
-	// fingerprints, and groups or buckets split a trace, so those select first.
-	if qualified && resourcePred == "" && stepSeconds == 0 && len(groupCols) == 0 {
+	// Selection already yields one row per trace. If the scalar only uses trace_id
+	// (e.g. count or rate), even a resource filter needs no second scan. Other
+	// values may need AI spans from services outside the selection.
+	singleScan := qualified && stepSeconds == 0 && len(groupCols) == 0 && (resourcePred == "" || len(needed) == 0)
+	if singleScan {
 		maps.Copy(selected, needed)
-		b.selectTraces(ssc.sb, start, end, ssc.resolved, selected, ssc.maskExpr, fp, "")
+		b.selectTraces(ssc.sb, start, end, ssc.resolved, selected, ssc.maskExpr, fp, resourcePred)
 		perTraceSQL, perTraceArgs := ssc.sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 		cteFragments = append(cteFragments, fmt.Sprintf("__scoped_traces AS (%s)", perTraceSQL))
 		cteArgs = append(cteArgs, perTraceArgs)
@@ -721,6 +724,13 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 	mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 	finalSQL := querybuilder.CombineCTEs(cteFragments) + mainSQL + " SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000"
 	finalArgs := querybuilder.PrependArgs(cteArgs, mainArgs)
+	// ClickHouse can build a Bloom filter per ID in the GLOBAL IN set. Skip
+	// that work only on two-pass aggregations, retaining index pruning for
+	// explicit trace ID filters and other columns such as resource fingerprints.
+	if qualified && !singleScan && !slices.ContainsFunc(spanKeys, isTraceIDSelector) {
+		finalSQL += ", ignore_data_skipping_indices=?"
+		finalArgs = append(finalArgs, b.ignoredIndicesForTraceSet)
+	}
 
 	return &qbtypes.Statement{
 		Query:          finalSQL,
@@ -728,6 +738,24 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 		Warnings:       append(fp.warnings, groupWarnings...),
 		WarningsDocURL: fp.warningsURL,
 	}, nil
+}
+
+func isTraceIDSelector(key *telemetrytypes.FieldKeySelector) bool {
+	return strings.EqualFold(key.Name, "trace_id") || strings.EqualFold(key.Name, "traceID")
+}
+
+// withTraceIDIndex adds the index to the operator's existing ignore list.
+func withTraceIDIndex(configured string) string {
+	const index = "idx_trace_id"
+	if strings.TrimSpace(configured) == "" {
+		return index
+	}
+	for name := range strings.SplitSeq(configured, ",") {
+		if strings.TrimSpace(name) == index {
+			return configured
+		}
+	}
+	return configured + "," + index
 }
 
 // rendered divides a rate aggregation by the interval (step for time series, window

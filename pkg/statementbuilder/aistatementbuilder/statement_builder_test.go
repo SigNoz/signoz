@@ -103,12 +103,17 @@ func newTestBuilder(t *testing.T) qbtypes.StatementBuilder[qbtypes.TraceAggregat
 
 func newTestBuilderWithKeys(t *testing.T, keysMap map[string][]*telemetrytypes.TelemetryFieldKey) qbtypes.StatementBuilder[qbtypes.TraceAggregation] {
 	t.Helper()
+	return newTestBuilderWithConfig(t, keysMap, statementbuilder.Config{SkipResourceFingerprint: statementbuilder.SkipResourceFingerprint{Threshold: 100000}})
+}
+
+func newTestBuilderWithConfig(t *testing.T, keysMap map[string][]*telemetrytypes.TelemetryFieldKey, cfg statementbuilder.Config) qbtypes.StatementBuilder[qbtypes.TraceAggregation] {
+	t.Helper()
 	settings := instrumentationtest.New().ToProviderSettings()
 	mockMetadataStore := telemetrytypestest.NewMockMetadataStore()
 	mockMetadataStore.KeysMap = keysMap
 
 	stmtBuilder, err := NewFactory(nil, mockMetadataStore, nil, flaggertest.New(t)).
-		New(context.Background(), settings, statementbuilder.Config{SkipResourceFingerprint: statementbuilder.SkipResourceFingerprint{Threshold: 100000}})
+		New(context.Background(), settings, cfg)
 	require.NoError(t, err)
 	return stmtBuilder
 }

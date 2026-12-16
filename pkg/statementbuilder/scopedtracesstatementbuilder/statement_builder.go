@@ -35,6 +35,7 @@ type scopedTraceStatementBuilder struct {
 	metadataStore             telemetrytypes.MetadataStore
 	storage                   qbtypes.Storage
 	scope                     TraceScope
+	ignoredIndicesForTraceSet string
 	traceStmtBuilder          qbtypes.StatementBuilder[qbtypes.TraceAggregation]
 	resourceFilterStmtBuilder qbtypes.StatementBuilder[qbtypes.TraceAggregation]
 	fl                        flagger.Flagger
@@ -60,7 +61,7 @@ func NewFactory(
 			if err != nil {
 				return nil, err
 			}
-			return NewScopedTraceStatementBuilder(settings, metadataStore, tracestelemetryschema.NewStorage(schemaMetadataStore), scope, traceStmtBuilder, fl), nil
+			return NewScopedTraceStatementBuilder(settings, metadataStore, tracestelemetryschema.NewStorage(schemaMetadataStore), scope, traceStmtBuilder, fl, cfg.IgnoreDataSkippingIndices), nil
 		},
 	)
 }
@@ -74,6 +75,7 @@ func NewScopedTraceStatementBuilder(
 	scope TraceScope,
 	traceStmtBuilder qbtypes.StatementBuilder[qbtypes.TraceAggregation],
 	fl flagger.Flagger,
+	ignoredIndices string,
 ) qbtypes.StatementBuilder[qbtypes.TraceAggregation] {
 	scopedSettings := factory.NewScopedProviderSettings(settings, "github.com/SigNoz/signoz/pkg/statementbuilder/scopedtracesstatementbuilder")
 
@@ -93,6 +95,7 @@ func NewScopedTraceStatementBuilder(
 		metadataStore:             metadataStore,
 		storage:                   storage,
 		scope:                     scope,
+		ignoredIndicesForTraceSet: withTraceIDIndex(ignoredIndices),
 		traceStmtBuilder:          traceStmtBuilder,
 		resourceFilterStmtBuilder: resourceFilterStmtBuilder,
 		fl:                        fl,

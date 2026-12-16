@@ -129,6 +129,7 @@ func newQueryStack(
 	metadataStore := telemetrymetadata.NewTelemetryMetaStore(settings, telemetryStore, fl)
 
 	cfg := config.Querier.Config
+	cfg.IgnoreDataSkippingIndices = config.TelemetryStore.Clickhouse.QuerySettings.IgnoreDataSkippingIndices
 	schemaMetadataStore := telemetrymetadata.NewSchemaMetadataStore(telemetryStore, cfg.SchemaMetadataStore.CacheTTL)
 	traceStmtBuilder, err := tracesstatementbuilder.NewFactory(telemetryStore, metadataStore, schemaMetadataStore, fl).New(ctx, settings, cfg)
 	if err != nil {

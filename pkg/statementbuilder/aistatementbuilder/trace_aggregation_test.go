@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/statementbuilder"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -213,7 +214,7 @@ GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model
 HAVING __result_0 > 50
 ORDER BY __result_0 desc
 LIMIT 5
-SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
+SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000, ignore_data_skipping_indices='idx_trace_id'
 `, stmt)
 }
 
@@ -423,7 +424,7 @@ __scoped_traces AS (
 SELECT ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count(trace_id) AS __result_1
 FROM __scoped_traces
 GROUP BY ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
-SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
+SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000, ignore_data_skipping_indices='idx_trace_id'
 `, stmt)
 }
 
@@ -596,6 +597,60 @@ SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
 `, stmt)
 }
 
+func TestBuild_TraceAggregationIgnoredIndices(t *testing.T) {
+	for _, tc := range []struct {
+		name, configured, filter, want string
+	}{
+		{"preserves other indexes", "idx_name,idx_timestamp", "name = 'POST /mcp'", "idx_name,idx_timestamp,idx_trace_id"},
+		{"no duplicate", "idx_name, idx_trace_id", "trace.llm_call_count >= 2", "idx_name, idx_trace_id"},
+		{"direct trace lookup", "", "trace_id = '0123456789abcdef0123456789abcdef'", ""},
+		{"trace ID and threshold", "", "trace_id IN ('0123456789abcdef0123456789abcdef') AND trace.llm_call_count > 0", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := statementbuilder.NewConfig()
+			cfg.IgnoreDataSkippingIndices = tc.configured
+			b := newTestBuilderWithConfig(t, otelKeysMap(), cfg)
+			stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeTimeSeries, qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+				Signal:       telemetrytypes.SignalTraces,
+				StepInterval: qbtypes.Step{Duration: time.Minute},
+				Aggregations: []qbtypes.TraceAggregation{{Expression: "sum(trace.input_tokens)"}},
+				Filter:       &qbtypes.Filter{Expression: tc.filter},
+			}, nil)
+			require.NoError(t, err)
+			assert.Contains(t, stmt.Query, "trace_id GLOBAL IN (SELECT trace_id FROM __qualified)")
+			if tc.want == "" {
+				assert.NotContains(t, stmt.Query, "ignore_data_skipping_indices")
+				return
+			}
+			assert.Contains(t, stmt.Query, "ignore_data_skipping_indices=?")
+			assert.Equal(t, tc.want, stmt.Args[len(stmt.Args)-1])
+		})
+	}
+}
+
+func TestBuild_Scalar_ResourceFilterTraceCount(t *testing.T) {
+	b := newTestBuilder(t)
+	q := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+		Signal:       telemetrytypes.SignalTraces,
+		Aggregations: []qbtypes.TraceAggregation{{Expression: "count(trace.trace_id)"}},
+		Filter:       &qbtypes.Filter{Expression: "service.name = 'api' AND name = 'POST /chat' AND trace.llm_call_count > 0"},
+	}
+	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar, q, nil)
+	require.NoError(t, err)
+	sql := normalizeSQL(renderSQL(t, stmt))
+	assert.Contains(t, sql, "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
+	assert.Contains(t, sql, "countIf(name = 'POST /chat') > 0")
+	assert.Contains(t, sql, "llm_call_count > 0")
+	assert.NotContains(t, sql, "__qualified")
+	assert.NotContains(t, sql, "ignore_data_skipping_indices")
+
+	// A second metric may include spans from other services.
+	q.Aggregations = append(q.Aggregations, qbtypes.TraceAggregation{Expression: "sum(trace.input_tokens)"})
+	stmt, err = b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar, q, nil)
+	require.NoError(t, err)
+	assert.Contains(t, renderSQL(t, stmt), "trace_id GLOBAL IN (SELECT trace_id FROM __qualified)")
+}
+
 // Resource conditions on the native path select traces: the __resource_filter CTE prunes
 // the qualification scan by fingerprint, and the per-trace scan reads every in-scope span
 // of the selected traces.
@@ -646,7 +701,7 @@ __scoped_traces AS (
 SELECT avg(output_tokens) AS __result_0
 FROM __scoped_traces
 ORDER BY __result_0 DESC
-SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
+SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000, ignore_data_skipping_indices='idx_trace_id'
 `, stmt)
 }
 
