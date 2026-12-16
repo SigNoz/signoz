@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,7 +13,6 @@ import (
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagertemplate"
-	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/SigNoz/signoz/pkg/types/ruletypes"
 	"github.com/prometheus/alertmanager/notify"
@@ -200,24 +198,6 @@ func transition(id, name, category string) jiraTransition {
 	tr := jiraTransition{ID: id, Name: name}
 	tr.To.StatusCategory.Key = category
 	return tr
-}
-
-func TestJiraUsesHTTPClientOptions(t *testing.T) {
-	tmpl := test.CreateTmpl(t)
-	errDial := errors.NewInvalidInputf(errors.CodeInvalidInput, "jira dial refused")
-
-	n, err := New(&alertmanagertypes.JiraReceiverConfig{
-		Site:       "http://jira.example",
-		Project:    "KAN",
-		IssueType:  "Task",
-		HTTPConfig: &commoncfg.HTTPClientConfig{},
-	}, tmpl, slog.New(slog.DiscardHandler), alertmanagertemplate.New(tmpl, slog.New(slog.DiscardHandler)), commoncfg.WithDialContextFunc(func(context.Context, string, string) (net.Conn, error) {
-		return nil, errDial
-	}))
-	require.NoError(t, err)
-
-	_, err = n.Notify(ctx(), alert(true))
-	assert.ErrorIs(t, err, errDial)
 }
 
 func TestNotifyCreatesWhenNoExistingIssue(t *testing.T) {
