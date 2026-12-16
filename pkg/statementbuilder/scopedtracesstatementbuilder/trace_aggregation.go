@@ -125,27 +125,12 @@ func (b *scopedTraceStatementBuilder) validateGroupBy(query qbtypes.QueryBuilder
 // on the per-trace scan (trace.output_tokens → output_tokens, functions mapped via
 // AggreFuncMap); a pure span-level expression returns isTrace=false for the delegate.
 func rewriteTraceAggregation(expr string, traceCols map[string]struct{}) (*traceAggregation, bool, error) {
-	v := &traceAggVisitor{traceCols: traceCols, used: make(map[string]struct{})}
-	stmts, err := chparser.NewParser("SELECT " + expr).ParseStmts()
+	item, arguments, err := querybuilder.ParseScopedAggregation(expr)
 	if err != nil {
-		// an argument may be in the filter grammar (x EXISTS, key:type), which the
-		// ClickHouse parser cannot read, so parse around the arguments instead
-		v.arguments = make(map[string]string)
-		var skeletonErr error
-		stmts, skeletonErr = chparser.NewParser("SELECT " + querybuilder.ExtractAggregationArguments(expr, v.arguments)).ParseStmts()
-		if skeletonErr != nil {
-			return nil, false, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to parse aggregation expression %q", expr)
-		}
+		return nil, false, err
 	}
-	if len(stmts) == 0 {
-		return nil, false, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
-	}
-	sel, ok := stmts[0].(*chparser.SelectQuery)
-	if !ok || len(sel.SelectItems) == 0 {
-		return nil, false, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
-	}
-
-	if err := sel.SelectItems[0].Accept(v); err != nil {
+	v := &traceAggVisitor{traceCols: traceCols, used: make(map[string]struct{}), arguments: arguments}
+	if err := item.Accept(v); err != nil {
 		return nil, false, err
 	}
 	if !v.hasTrace {
@@ -161,7 +146,7 @@ func rewriteTraceAggregation(expr string, traceCols map[string]struct{}) (*trace
 		return nil, false, errors.NewInvalidInputf(errors.CodeInvalidInput,
 			"aggregation %q combines a rate with another aggregation; the rate interval would divide both, so give each its own aggregation", expr)
 	}
-	return &traceAggregation{expr: chparser.Format(sel.SelectItems[0]), used: v.used, isRate: v.isRate}, true, nil
+	return &traceAggregation{expr: chparser.Format(item), used: v.used, isRate: v.isRate}, true, nil
 }
 
 // traceAggVisitor classifies column references and rewrites trace.-prefixed ones in
@@ -171,9 +156,7 @@ type traceAggVisitor struct {
 	chparser.DefaultASTVisitor
 	traceCols map[string]struct{}
 	used      map[string]struct{}
-	// arguments holds the argument text behind each placeholder, set only when the
-	// expression was parsed around its arguments
-	arguments map[string]string
+	arguments map[string]querybuilder.AggregationArgument
 	stack     []chparser.Expr
 	aggCount  int
 	hasTrace  bool
@@ -252,8 +235,19 @@ func (v *traceAggVisitor) VisitIdent(i *chparser.Ident) error {
 			return nil
 		}
 	}
-	if text, ok := v.arguments[i.Name]; ok {
-		return v.visitFilterGrammarArgument(text)
+	if arg, ok := v.arguments[i.Name]; ok {
+		hasTrace, err := arg.HasTraceKey()
+		if err != nil {
+			return err
+		}
+		if !hasTrace {
+			v.hasSpan = true
+			return nil
+		}
+		if name, in := v.enclosingCombinator(); in {
+			return errTraceColumnInCombinator(name)
+		}
+		return errors.NewInvalidInputf(errors.CodeInvalidInput, "type suffixes are not supported on trace-level aggregation columns")
 	}
 	key := telemetrytypes.GetFieldKeyFromKeyText(i.Name)
 	if key.FieldContext != telemetrytypes.FieldContextTrace || key.Name == "" {
@@ -264,20 +258,6 @@ func (v *traceAggVisitor) VisitIdent(i *chparser.Ident) error {
 		return err
 	}
 	i.Name = key.Name
-	return nil
-}
-
-// visitFilterGrammarArgument classifies an argument left for the span-level delegate
-// to read; a trace-level column in it has no per-trace form.
-func (v *traceAggVisitor) visitFilterGrammarArgument(text string) error {
-	v.hasSpan = true
-	if !querybuilder.AggregationArgumentHasTraceKey(text) {
-		return nil
-	}
-	if name, in := v.enclosingCombinator(); in {
-		return errTraceColumnInCombinator(name)
-	}
-	v.hasTrace = true
 	return nil
 }
 

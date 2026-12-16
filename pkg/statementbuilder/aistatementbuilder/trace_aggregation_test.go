@@ -5,8 +5,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
+	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
+	"github.com/SigNoz/signoz/pkg/statementbuilder"
+	"github.com/SigNoz/signoz/pkg/statementbuilder/tracesstatementbuilder"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -352,6 +357,37 @@ WHERE trace_id GLOBAL IN (SELECT trace_id FROM __trace_scope)
   AND ts_bucket_start <= 1747983448
 ORDER BY __result_0 DESC
 `, stmt)
+}
+
+func TestBuild_SpanAggregationPredicates(t *testing.T) {
+	metadata := telemetrytypestest.NewMockMetadataStore()
+	metadata.KeysMap = otelKeysMap()
+	traces, err := tracesstatementbuilder.NewFactory(nil, metadata, nil, flaggertest.New(t)).
+		New(context.Background(), instrumentationtest.New().ToProviderSettings(), statementbuilder.Config{})
+	require.NoError(t, err)
+	builders := map[string]qbtypes.StatementBuilder[qbtypes.TraceAggregation]{"traces": traces, "ai": newTestBuilder(t)}
+
+	for _, tc := range []struct{ expr, want string }{
+		{"countIf(name = trace.foo)", "countIf(name = 'trace.foo')"},
+		{`countIf(name = "trace.foo")`, "countIf(name = 'trace.foo')"},
+		{"countIf(name = trace.foo AND gen_ai.request.model EXISTS)", "countIf((name = 'trace.foo' AND mapContains(attributes_string, 'gen_ai.request.model')))"},
+		{"sumIf(duration_nano, name = trace.foo)", "sumIf(toFloat64(duration_nano), name = 'trace.foo')"},
+		{"countIf(name LIKE trace.foo)", "countIf(name LIKE 'trace.foo')"},
+		{"sumIf(duration_nano:number, name = trace.foo)", "sumIf(toFloat64(duration_nano), name = 'trace.foo')"},
+		{"countIf(name IN (trace.foo, trace.bar))", "countIf((name = 'trace.foo' OR name = 'trace.bar'))"},
+	} {
+		t.Run(tc.expr, func(t *testing.T) {
+			for name, builder := range builders {
+				stmt, err := builder.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
+					qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+						Signal:       telemetrytypes.SignalTraces,
+						Aggregations: []qbtypes.TraceAggregation{{Expression: tc.expr}},
+					}, nil)
+				require.NoError(t, err, name)
+				assert.Contains(t, renderSQL(t, stmt), tc.want, name)
+			}
+		})
+	}
 }
 
 // A predicate only the filter grammar reads is span-level, so the trace builder

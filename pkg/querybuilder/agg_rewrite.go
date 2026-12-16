@@ -62,26 +62,9 @@ func (r *aggExprRewriter) Rewrite(
 	keys map[string][]*telemetrytypes.TelemetryFieldKey,
 ) (string, []any, []string, error) {
 
-	arguments := map[string]string{}
-	wrapped := fmt.Sprintf("SELECT %s", ExtractAggregationArguments(expr, arguments))
-	p := chparser.NewParser(wrapped)
-	stmts, err := p.ParseStmts()
-
+	item, arguments, err := parseAggregation(expr, nil)
 	if err != nil {
-		return "", nil, nil, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to parse aggregation expression %q", expr)
-	}
-
-	if len(stmts) == 0 {
-		return "", nil, nil, errors.NewInternalf(errors.CodeInternal, "no statements found for %q", expr)
-	}
-
-	sel, ok := stmts[0].(*chparser.SelectQuery)
-	if !ok {
-		return "", nil, nil, errors.NewInternalf(errors.CodeInternal, "expected SelectQuery, got %T", stmts[0])
-	}
-
-	if len(sel.SelectItems) == 0 {
-		return "", nil, nil, errors.NewInternalf(errors.CodeInternal, "no SELECT items for %q", expr)
+		return "", nil, nil, err
 	}
 
 	visitor := &exprVisitor{
@@ -94,14 +77,14 @@ func (r *aggExprRewriter) Rewrite(
 		arguments:      arguments,
 	}
 	// Rewrite the first select item (our expression)
-	if err := sel.SelectItems[0].Accept(visitor); err != nil {
+	if err := item.Accept(visitor); err != nil {
 		return "", nil, nil, err
 	}
 
 	if visitor.isRate {
-		return fmt.Sprintf("%s/%d", chparser.Format(sel.SelectItems[0]), rateInterval), visitor.chArgs, visitor.warnings, nil
+		return fmt.Sprintf("%s/%d", chparser.Format(item), rateInterval), visitor.chArgs, visitor.warnings, nil
 	}
-	return chparser.Format(sel.SelectItems[0]), visitor.chArgs, visitor.warnings, nil
+	return chparser.Format(item), visitor.chArgs, visitor.warnings, nil
 }
 
 // RewriteMulti rewrites a slice of expressions.
@@ -145,7 +128,7 @@ type exprVisitor struct {
 	fieldKeys      map[string][]*telemetrytypes.TelemetryFieldKey
 	fullTextColumn *telemetrytypes.TelemetryFieldKey
 	storage        qbtypes.Storage
-	arguments      map[string]string
+	arguments      map[string]AggregationArgument
 	Modified       bool
 	chArgs         []any
 	warnings       []string
@@ -167,7 +150,7 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 	}
 
 	// count(*) is count()
-	if len(args) == 1 && aggFunc.MinArgs == 0 && v.arguments[chparser.Format(args[0])] == "*" {
+	if len(args) == 1 && aggFunc.MinArgs == 0 && v.arguments[chparser.Format(args[0])].text == "*" {
 		fn.Params.Items.Items = nil
 		args = nil
 	}
@@ -285,11 +268,11 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 }
 
 func (v *exprVisitor) argumentText(name string, arg chparser.Expr) (string, error) {
-	text, ok := v.arguments[chparser.Format(arg)]
+	original, ok := v.arguments[chparser.Format(arg)]
 	if !ok {
 		return "", errors.NewInternalf(errors.CodeInternal, "argument of %q was not extracted before parsing", name)
 	}
-	return text, nil
+	return original.text, nil
 }
 
 // parseFragment parses a SQL expression fragment by wrapping in SELECT.
@@ -310,23 +293,58 @@ func parseFragment(sql string) (chparser.Expr, error) {
 	return sel.SelectItems[0].Expr, nil
 }
 
-// A bare value like trace.foo in "name CONTAINS trace.foo" is a KEY token,
-// but only the left side is a field reference. The rewriter validates syntax.
-func AggregationArgumentHasTraceKey(text string) bool {
-	tree, syntaxErrors := parseFilterQuery(text)
-	if len(syntaxErrors) != 0 {
-		return false
-	}
-	hasTrace, _ := classifyKeys(tree, nil)
-	return hasTrace
+// AggregationArgument preserves the grammar of an extracted argument.
+type AggregationArgument struct {
+	text      string
+	predicate bool
 }
 
-// ExtractAggregationArguments replaces every argument of an aggregation call with a
-// placeholder kept in arguments, because the ClickHouse parser cannot read
-// the predicates such as EXISTS or CONTAINS, and field keys
-// with hyphens or slashes. Unbalanced input is returned unchanged for the
-// parser to reject.
-func ExtractAggregationArguments(expr string, arguments map[string]string) string {
+// ParseScopedAggregation leaves trace columns and arithmetic in the SQL tree for
+// the scoped builder to rewrite. Span keys and *If predicates use the filter grammar.
+func ParseScopedAggregation(expr string) (*chparser.SelectItem, map[string]AggregationArgument, error) {
+	return parseAggregation(expr, func(text string) bool {
+		if !isFieldKey(text) {
+			return true
+		}
+		key := telemetrytypes.GetFieldKeyFromKeyText(text)
+		return key.FieldContext == telemetrytypes.FieldContextTrace && key.FieldDataType == telemetrytypes.FieldDataTypeUnspecified
+	})
+}
+
+func parseAggregation(expr string, keepValue func(string) bool) (*chparser.SelectItem, map[string]AggregationArgument, error) {
+	arguments := make(map[string]AggregationArgument)
+	sql := extractAggregationArguments(expr, arguments, keepValue)
+	stmts, err := chparser.NewParser("SELECT " + sql).ParseStmts()
+	if err != nil {
+		return nil, nil, errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to parse aggregation expression %q", expr)
+	}
+	if len(stmts) == 0 {
+		return nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
+	}
+	sel, ok := stmts[0].(*chparser.SelectQuery)
+	if !ok || len(sel.SelectItems) == 0 {
+		return nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
+	}
+	return sel.SelectItems[0], arguments, nil
+}
+
+// A bare value like trace.foo in "name = trace.foo" is a KEY token,
+// but only the left side is a field reference.
+func (arg AggregationArgument) HasTraceKey() (bool, error) {
+	if !arg.predicate {
+		return telemetrytypes.GetFieldKeyFromKeyText(arg.text).FieldContext == telemetrytypes.FieldContextTrace, nil
+	}
+	tree, _, err := parseSearchExpression(arg.text)
+	if err != nil {
+		return false, err
+	}
+	hasTrace, _ := classifyKeys(tree, nil)
+	return hasTrace, nil
+}
+
+// Predicates always use filter syntax, even when they also parse as SQL.
+// keepValue lets the scoped builder retain SQL expressions in value positions.
+func extractAggregationArguments(expr string, arguments map[string]AggregationArgument, keepValue func(string) bool) string {
 	var out strings.Builder
 	written := 0
 	for i := 0; i < len(expr); i++ {
@@ -350,7 +368,8 @@ func ExtractAggregationArguments(expr string, arguments map[string]string) strin
 		for open < len(expr) && strings.ContainsRune(" \t\r\n", rune(expr[open])) {
 			open++
 		}
-		if _, ok := AggreFuncMap[valuer.NewString(strings.ToLower(expr[i:nameEnd]))]; !ok || open == len(expr) || expr[open] != '(' {
+		agg, ok := AggreFuncMap[valuer.NewString(strings.ToLower(expr[i:nameEnd]))]
+		if !ok || open == len(expr) || expr[open] != '(' {
 			i = nameEnd - 1
 			continue
 		}
@@ -373,8 +392,13 @@ func ExtractAggregationArguments(expr string, arguments map[string]string) strin
 			if text == "" {
 				continue
 			}
+			predicate := agg.FuncCombinator && j == len(bounds)-1
+			if !predicate && keepValue != nil && keepValue(text) {
+				out.WriteString(text)
+				continue
+			}
 			placeholder := fmt.Sprintf("%s%d", argumentPlaceholderPrefix, len(arguments))
-			arguments[placeholder] = text
+			arguments[placeholder] = AggregationArgument{text: text, predicate: predicate}
 			out.WriteString(placeholder)
 		}
 		written = closing
@@ -419,12 +443,16 @@ func scanArguments(expr string, open int) ([]int, int) {
 // fieldKeyFromArgument reads a value argument as a single key of the filter
 // grammar.
 func fieldKeyFromArgument(name string, text string) (telemetrytypes.TelemetryFieldKey, error) {
-	lexer := grammar.NewFilterQueryLexer(antlr.NewInputStream(text))
-	lexer.RemoveErrorListeners()
-	if lexer.NextToken().GetTokenType() != grammar.FilterQueryLexerKEY || lexer.NextToken().GetTokenType() != antlr.TokenEOF {
+	if !isFieldKey(text) {
 		return telemetrytypes.TelemetryFieldKey{}, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid argument for %q: %q is not a field name", name, text)
 	}
 	return telemetrytypes.GetFieldKeyFromKeyText(text), nil
+}
+
+func isFieldKey(text string) bool {
+	lexer := grammar.NewFilterQueryLexer(antlr.NewInputStream(text))
+	lexer.RemoveErrorListeners()
+	return lexer.NextToken().GetTokenType() == grammar.FilterQueryLexerKEY && lexer.NextToken().GetTokenType() == antlr.TokenEOF
 }
 
 // skipQuoted returns the index of the quote closing the one at start, honoring

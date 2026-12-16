@@ -98,17 +98,10 @@ func (p PreparedWhereClause) IsEmpty() bool {
 	return p.WhereClause == nil
 }
 
-// PrepareWhereClause generates a ClickHouse compatible WHERE clause from the filter query.
-func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhereClause, error) {
-
+func parseSearchExpression(query string) (grammar.IQueryContext, *antlr.CommonTokenStream, error) {
 	// Setup the ANTLR parsing pipeline
 	input := antlr.NewInputStream(query)
 	lexer := grammar.NewFilterQueryLexer(input)
-
-	if opts.Builder == nil {
-		sb := sqlbuilder.NewSelectBuilder()
-		opts.Builder = sb
-	}
 
 	// Set up error handling
 	lexerErrorListener := NewErrorListener()
@@ -123,17 +116,6 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 
 	// Parse the query
 	tree := parser.Query()
-
-	// override skipResourceFilter if the expression contains OR
-	for _, tok := range tokens.GetAllTokens() {
-		if tok.GetTokenType() == grammar.FilterQueryParserOR {
-			opts.SkipResourceFilter = false
-			break
-		}
-	}
-	tokens.Reset()
-
-	visitor := newFilterExpressionVisitor(opts)
 
 	// Handle syntax errors
 	if len(parserErrorListener.SyntaxErrors) > 0 {
@@ -150,8 +132,34 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 			}
 		}
 
-		return PreparedWhereClause{}, combinedErrors.WithAdditional(additionals...).WithUrl(searchTroubleshootingGuideURL)
+		return nil, nil, combinedErrors.WithAdditional(additionals...).WithUrl(searchTroubleshootingGuideURL)
 	}
+
+	return tree, tokens, nil
+}
+
+// PrepareWhereClause generates a ClickHouse compatible WHERE clause from the filter query.
+func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhereClause, error) {
+
+	tree, tokens, err := parseSearchExpression(query)
+	if err != nil {
+		return PreparedWhereClause{}, err
+	}
+	if opts.Builder == nil {
+		sb := sqlbuilder.NewSelectBuilder()
+		opts.Builder = sb
+	}
+
+	// override skipResourceFilter if the expression contains OR
+	for _, tok := range tokens.GetAllTokens() {
+		if tok.GetTokenType() == grammar.FilterQueryParserOR {
+			opts.SkipResourceFilter = false
+			break
+		}
+	}
+	tokens.Reset()
+
+	visitor := newFilterExpressionVisitor(opts)
 
 	// Visit the parse tree with our ClickHouse visitor
 	cond := visitor.Visit(tree).(string)
