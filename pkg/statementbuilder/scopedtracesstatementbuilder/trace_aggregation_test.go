@@ -12,7 +12,7 @@ func TestRewriteTraceAggregation(t *testing.T) {
 		"input_tokens": {}, "output_tokens": {}, "total_tokens": {}, "llm_call_count": {}, "max_llm_latency_ns": {},
 	}
 
-	cases := []struct {
+	testCases := []struct {
 		name    string
 		expr    string
 		isTrace bool
@@ -44,12 +44,12 @@ func TestRewriteTraceAggregation(t *testing.T) {
 		{name: "countIf over trace col rejected", expr: "countIf(trace.output_tokens > 1000)", wantErr: "not supported"},
 		{name: "CountIf_TraceKeyExists_Rejected", expr: "countIf(trace.output_tokens EXISTS)", wantErr: "not supported"},
 		{name: "SumIf_TraceValueWithSpanPredicate_Rejected", expr: "sumIf(trace.output_tokens, name CONTAINS trace.foo)", wantErr: "not supported"},
-		{name: "typed trace value in sumIf", expr: "sumIf(trace.output_tokens:number, name = trace.foo)", wantErr: "not supported"},
-		{name: "typed trace value", expr: "sum(trace.output_tokens:number)", wantErr: "type suffixes"},
-		{name: "trace key and bare trace value", expr: "countIf(name = trace.foo OR trace.output_tokens > 0)", wantErr: "not supported"},
-		{name: "trace arithmetic beside span predicate", expr: "sum(trace.output_tokens * 1.5) + countIf(name = trace.foo)", wantErr: "mixes trace-level"},
+		{name: "SumIf_TypedTraceValue_Rejected", expr: "sumIf(trace.output_tokens:number, name = trace.foo)", wantErr: "not supported"},
+		{name: "Sum_TypedTraceValue_Rejected", expr: "sum(trace.output_tokens:number)", wantErr: "type suffixes"},
+		{name: "CountIf_TraceKeyAndBareValue_Rejected", expr: "countIf(name = trace.foo OR trace.output_tokens > 0)", wantErr: "not supported"},
+		{name: "TraceArithmetic_WithSpanPredicate_Rejected", expr: "sum(trace.output_tokens * 1.5) + countIf(name = trace.foo)", wantErr: "mixes trace-level"},
 		{name: "FilterPredicate_WithTraceAggregation_Rejected", expr: "countIf(gen_ai.request.model EXISTS) / count(trace.trace_id)", wantErr: "mixes trace-level"},
-		{name: "malformed predicate", expr: "countIf(name = )", wantErr: "syntax errors"},
+		{name: "CountIf_MalformedPredicate_Rejected", expr: "countIf(name = )", wantErr: "syntax errors"},
 		{name: "CountIf_UnbalancedCall_Rejected", expr: "countIf(gen_ai.request.model EXISTS", wantErr: "expected ')'"},
 		{name: "bare trace col rejected", expr: "trace.output_tokens", wantErr: "must be inside an aggregation function"},
 		{name: "backquoted bare trace col rejected", expr: "`trace.output_tokens`", wantErr: "must be inside an aggregation function"},
@@ -65,23 +65,23 @@ func TestRewriteTraceAggregation(t *testing.T) {
 		{name: "ratio of two rates rejected", expr: "rate_sum(trace.output_tokens)/rate_sum(trace.input_tokens)", wantErr: "combines a rate with another aggregation"},
 	}
 
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			ta, isTrace, err := rewriteTraceAggregation(tc.expr, cols)
-			if tc.wantErr != "" {
-				require.ErrorContains(t, err, tc.wantErr)
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			ta, isTrace, err := rewriteTraceAggregation(testCase.expr, cols)
+			if testCase.wantErr != "" {
+				require.ErrorContains(t, err, testCase.wantErr)
 				return
 			}
 			require.NoError(t, err)
-			require.Equal(t, tc.isTrace, isTrace)
-			if !tc.isTrace {
+			require.Equal(t, testCase.isTrace, isTrace)
+			if !testCase.isTrace {
 				return
 			}
-			assert.Equal(t, tc.want, ta.expr)
-			for _, u := range tc.used {
+			assert.Equal(t, testCase.want, ta.expr)
+			for _, u := range testCase.used {
 				assert.Contains(t, ta.used, u)
 			}
-			assert.Len(t, ta.used, len(tc.used))
+			assert.Len(t, ta.used, len(testCase.used))
 		})
 	}
 }

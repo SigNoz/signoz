@@ -5,6 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
 	"github.com/SigNoz/signoz/pkg/statementbuilder"
@@ -13,8 +16,6 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 // The builder assumes at least one aggregation; request validation is what enforces it.
@@ -367,24 +368,25 @@ func TestBuild_SpanAggregationPredicates(t *testing.T) {
 	require.NoError(t, err)
 	builders := map[string]qbtypes.StatementBuilder[qbtypes.TraceAggregation]{"traces": traces, "ai": newTestBuilder(t)}
 
-	for _, tc := range []struct{ expr, want string }{
-		{"countIf(name = trace.foo)", "countIf(name = 'trace.foo')"},
-		{`countIf(name = "trace.foo")`, "countIf(name = 'trace.foo')"},
-		{"countIf(name = trace.foo AND gen_ai.request.model EXISTS)", "countIf((name = 'trace.foo' AND mapContains(attributes_string, 'gen_ai.request.model')))"},
-		{"sumIf(duration_nano, name = trace.foo)", "sumIf(toFloat64(duration_nano), name = 'trace.foo')"},
-		{"countIf(name LIKE trace.foo)", "countIf(name LIKE 'trace.foo')"},
-		{"sumIf(duration_nano:number, name = trace.foo)", "sumIf(toFloat64(duration_nano), name = 'trace.foo')"},
-		{"countIf(name IN (trace.foo, trace.bar))", "countIf((name = 'trace.foo' OR name = 'trace.bar'))"},
-	} {
-		t.Run(tc.expr, func(t *testing.T) {
+	testCases := []struct{ name, expr, want string }{
+		{"CountIf_BareValue", "countIf(name = trace.foo)", "countIf(name = 'trace.foo')"},
+		{"CountIf_DoubleQuotedValue", `countIf(name = "trace.foo")`, "countIf(name = 'trace.foo')"},
+		{"CountIf_BareValueAndExists", "countIf(name = trace.foo AND gen_ai.request.model EXISTS)", "countIf((name = 'trace.foo' AND mapContains(attributes_string, 'gen_ai.request.model')))"},
+		{"SumIf_BareValue", "sumIf(duration_nano, name = trace.foo)", "sumIf(toFloat64(duration_nano), name = 'trace.foo')"},
+		{"CountIf_Like", "countIf(name LIKE trace.foo)", "countIf(name LIKE 'trace.foo')"},
+		{"SumIf_TypedField", "sumIf(duration_nano:number, name = trace.foo)", "sumIf(toFloat64(duration_nano), name = 'trace.foo')"},
+		{"CountIf_InList", "countIf(name IN (trace.foo, trace.bar))", "countIf((name = 'trace.foo' OR name = 'trace.bar'))"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
 			for name, builder := range builders {
 				stmt, err := builder.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
 					qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
 						Signal:       telemetrytypes.SignalTraces,
-						Aggregations: []qbtypes.TraceAggregation{{Expression: tc.expr}},
+						Aggregations: []qbtypes.TraceAggregation{{Expression: testCase.expr}},
 					}, nil)
 				require.NoError(t, err, name)
-				assert.Contains(t, renderSQL(t, stmt), tc.want, name)
+				assert.Contains(t, renderSQL(t, stmt), testCase.want, name)
 			}
 		})
 	}

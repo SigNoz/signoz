@@ -8,6 +8,9 @@ import (
 	"unicode"
 
 	chparser "github.com/AfterShip/clickhouse-sql-parser/parser"
+	"github.com/antlr4-go/antlr/v4"
+	"github.com/huandu/go-sqlbuilder"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/flagger"
@@ -15,21 +18,43 @@ import (
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/antlr4-go/antlr/v4"
-	"github.com/huandu/go-sqlbuilder"
 )
 
 const argumentPlaceholderPrefix = "__signoz_argument_"
 
-type aggExprRewriter struct {
-	logger         *slog.Logger
-	fullTextColumn *telemetrytypes.TelemetryFieldKey
-	storage        qbtypes.Storage
-	flagger        flagger.Flagger
-	signal         telemetrytypes.Signal
+var _ qbtypes.AggExprRewriter = (*aggExprRewriter)(nil)
+
+// AggregationArgument preserves the grammar of an extracted argument.
+type AggregationArgument struct {
+	text      string
+	predicate bool
 }
 
-var _ qbtypes.AggExprRewriter = (*aggExprRewriter)(nil)
+// A bare value like trace.foo in "name = trace.foo" is a KEY token,
+// but only the left side is a field reference.
+func (arg AggregationArgument) HasTraceKey() (bool, error) {
+	if !arg.predicate {
+		return telemetrytypes.GetFieldKeyFromKeyText(arg.text).FieldContext == telemetrytypes.FieldContextTrace, nil
+	}
+	tree, _, err := parseSearchExpression(arg.text)
+	if err != nil {
+		return false, err
+	}
+	hasTrace, _ := classifyKeys(tree, nil)
+	return hasTrace, nil
+}
+
+// ParseScopedAggregation leaves trace columns and arithmetic in the SQL tree for
+// the scoped builder to rewrite. Span keys and *If predicates use the filter grammar.
+func ParseScopedAggregation(expr string) (*chparser.SelectItem, map[string]AggregationArgument, error) {
+	return parseAggregation(expr, func(text string) bool {
+		if !isFieldKey(text) {
+			return true
+		}
+		key := telemetrytypes.GetFieldKeyFromKeyText(text)
+		return key.FieldContext == telemetrytypes.FieldContextTrace && key.FieldDataType == telemetrytypes.FieldDataTypeUnspecified
+	})
+}
 
 func NewAggExprRewriter(
 	settings factory.ProviderSettings,
@@ -116,23 +141,6 @@ func (r *aggExprRewriter) RewriteMulti(
 		return out, nil, nil, errors.Join(errs...)
 	}
 	return out, chArgsList, warnings, nil
-}
-
-// exprVisitor walks FunctionExpr nodes and resolves and renders their
-// arguments.
-type exprVisitor struct {
-	ctx   context.Context
-	query qbtypes.QueryInfo
-	chparser.DefaultASTVisitor
-	logger         *slog.Logger
-	fieldKeys      map[string][]*telemetrytypes.TelemetryFieldKey
-	fullTextColumn *telemetrytypes.TelemetryFieldKey
-	storage        qbtypes.Storage
-	arguments      map[string]AggregationArgument
-	Modified       bool
-	chArgs         []any
-	warnings       []string
-	isRate         bool
 }
 
 // VisitFunctionExpr is invoked for each function call in the AST.
@@ -267,6 +275,31 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 	return nil
 }
 
+type aggExprRewriter struct {
+	logger         *slog.Logger
+	fullTextColumn *telemetrytypes.TelemetryFieldKey
+	storage        qbtypes.Storage
+	flagger        flagger.Flagger
+	signal         telemetrytypes.Signal
+}
+
+// exprVisitor walks FunctionExpr nodes and resolves and renders their
+// arguments.
+type exprVisitor struct {
+	ctx   context.Context
+	query qbtypes.QueryInfo
+	chparser.DefaultASTVisitor
+	logger         *slog.Logger
+	fieldKeys      map[string][]*telemetrytypes.TelemetryFieldKey
+	fullTextColumn *telemetrytypes.TelemetryFieldKey
+	storage        qbtypes.Storage
+	arguments      map[string]AggregationArgument
+	Modified       bool
+	chArgs         []any
+	warnings       []string
+	isRate         bool
+}
+
 func (v *exprVisitor) argumentText(name string, arg chparser.Expr) (string, error) {
 	original, ok := v.arguments[chparser.Format(arg)]
 	if !ok {
@@ -293,24 +326,6 @@ func parseFragment(sql string) (chparser.Expr, error) {
 	return sel.SelectItems[0].Expr, nil
 }
 
-// AggregationArgument preserves the grammar of an extracted argument.
-type AggregationArgument struct {
-	text      string
-	predicate bool
-}
-
-// ParseScopedAggregation leaves trace columns and arithmetic in the SQL tree for
-// the scoped builder to rewrite. Span keys and *If predicates use the filter grammar.
-func ParseScopedAggregation(expr string) (*chparser.SelectItem, map[string]AggregationArgument, error) {
-	return parseAggregation(expr, func(text string) bool {
-		if !isFieldKey(text) {
-			return true
-		}
-		key := telemetrytypes.GetFieldKeyFromKeyText(text)
-		return key.FieldContext == telemetrytypes.FieldContextTrace && key.FieldDataType == telemetrytypes.FieldDataTypeUnspecified
-	})
-}
-
 func parseAggregation(expr string, keepValue func(string) bool) (*chparser.SelectItem, map[string]AggregationArgument, error) {
 	arguments := make(map[string]AggregationArgument)
 	sql := extractAggregationArguments(expr, arguments, keepValue)
@@ -326,20 +341,6 @@ func parseAggregation(expr string, keepValue func(string) bool) (*chparser.Selec
 		return nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid aggregation expression %q", expr)
 	}
 	return sel.SelectItems[0], arguments, nil
-}
-
-// A bare value like trace.foo in "name = trace.foo" is a KEY token,
-// but only the left side is a field reference.
-func (arg AggregationArgument) HasTraceKey() (bool, error) {
-	if !arg.predicate {
-		return telemetrytypes.GetFieldKeyFromKeyText(arg.text).FieldContext == telemetrytypes.FieldContextTrace, nil
-	}
-	tree, _, err := parseSearchExpression(arg.text)
-	if err != nil {
-		return false, err
-	}
-	hasTrace, _ := classifyKeys(tree, nil)
-	return hasTrace, nil
 }
 
 // Predicates always use filter syntax, even when they also parse as SQL.
