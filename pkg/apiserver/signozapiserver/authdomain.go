@@ -77,7 +77,7 @@ func (provider *provider) addAuthDomainRoutes(router *mux.Router) error {
 				SourceIDs:      coretypes.OneID(coretypes.ResponseJSONPath("data.id")),
 				SourceSelector: coretypes.WildcardSelector,
 				TargetResource: coretypes.ResourceRole,
-				TargetIDs:      authDomainRoleNamesExtractor(),
+				TargetIDs:      provider.authDomainRoleNamesExtractor(),
 				TargetSelector: coretypes.IDSelector,
 			},
 		),
@@ -197,24 +197,6 @@ func (provider *provider) addAuthDomainRoutes(router *mux.Router) error {
 	return nil
 }
 
-// The extracted names are the roles the request body's mapping grants at SSO
-// login — see authDomainEffectiveRoleNames.
-func authDomainRoleNamesExtractor() coretypes.ResourceIDsExtractor {
-	return coretypes.ResourceIDsExtractor{Phase: coretypes.PhaseRequest, Fn: func(ec coretypes.ExtractorContext) ([]string, error) {
-		roleMappingJSON := gjson.GetBytes(ec.RequestBody, "roleMapping")
-		if !roleMappingJSON.Exists() || roleMappingJSON.Type == gjson.Null {
-			return authDomainEffectiveRoleNames(nil), nil
-		}
-
-		roleMapping := new(authtypes.RoleMapping)
-		if err := json.Unmarshal([]byte(roleMappingJSON.Raw), roleMapping); err != nil {
-			return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid role mapping: %v", err)
-		}
-
-		return authDomainEffectiveRoleNames(roleMapping), nil
-	}}
-}
-
 func (provider *provider) authDomainAttachedRoleNamesExtractor() coretypes.ResourceIDsExtractor {
 	return provider.authDomainRoleNamesDiffExtractor(true)
 }
@@ -251,12 +233,12 @@ func (provider *provider) authDomainRoleNamesDiffExtractor(attached bool) corety
 			return nil, err
 		}
 
-		incomingRoleNames, err := authDomainRoleNamesExtractor().Fn(ec)
+		incomingRoleNames, err := provider.authDomainRoleNamesExtractor().Fn(ec)
 		if err != nil {
 			return nil, err
 		}
 
-		attachedRoleNames, detachedRoleNames := diffAuthDomainRoleNames(authDomainEffectiveRoleNames(authDomain.RoleMapping()), incomingRoleNames)
+		attachedRoleNames, detachedRoleNames := provider.diffAuthDomainRoleNames(provider.authDomainEffectiveRoleNames(authDomain.RoleMapping()), incomingRoleNames)
 		if attached {
 			return attachedRoleNames, nil
 		}
@@ -265,8 +247,46 @@ func (provider *provider) authDomainRoleNamesDiffExtractor(attached bool) corety
 	}}
 }
 
+// The extracted names are the roles the request body's mapping grants at SSO
+// login — see authDomainEffectiveRoleNames.
+func (provider *provider) authDomainRoleNamesExtractor() coretypes.ResourceIDsExtractor {
+	return coretypes.ResourceIDsExtractor{Phase: coretypes.PhaseRequest, Fn: func(ec coretypes.ExtractorContext) ([]string, error) {
+		roleMappingJSON := gjson.GetBytes(ec.RequestBody, "roleMapping")
+		if !roleMappingJSON.Exists() || roleMappingJSON.Type == gjson.Null {
+			return provider.authDomainEffectiveRoleNames(nil), nil
+		}
+
+		roleMapping := new(authtypes.RoleMapping)
+		if err := json.Unmarshal([]byte(roleMappingJSON.Raw), roleMapping); err != nil {
+			return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid role mapping: %v", err)
+		}
+
+		return provider.authDomainEffectiveRoleNames(roleMapping), nil
+	}}
+}
+
+// The effective names are the roles a domain grants at SSO login: the mapped
+// roles plus the default (signoz-viewer when unset), or every role when the IDP
+// role attribute is trusted. Never empty — a check with no selectors is forbidden.
+func (provider *provider) authDomainEffectiveRoleNames(roleMapping *authtypes.RoleMapping) []string {
+	if roleMapping == nil {
+		return []string{authtypes.SigNozViewerRoleName}
+	}
+
+	if roleMapping.UseRoleAttribute {
+		return []string{coretypes.WildCardSelectorString}
+	}
+
+	roleNames := roleMapping.RoleNames()
+	if !slices.Contains(roleNames, roleMapping.DefaultRoleName()) {
+		roleNames = append(roleNames, roleMapping.DefaultRoleName())
+	}
+
+	return roleNames
+}
+
 // A wildcard side covers every role, so it never diffs against individual names.
-func diffAuthDomainRoleNames(storedRoleNames, incomingRoleNames []string) (attachedRoleNames, detachedRoleNames []string) {
+func (provider *provider) diffAuthDomainRoleNames(storedRoleNames, incomingRoleNames []string) (attachedRoleNames, detachedRoleNames []string) {
 	storedWildcard := slices.Contains(storedRoleNames, coretypes.WildCardSelectorString)
 	incomingWildcard := slices.Contains(incomingRoleNames, coretypes.WildCardSelectorString)
 
@@ -295,24 +315,4 @@ func diffAuthDomainRoleNames(storedRoleNames, incomingRoleNames []string) (attac
 	}
 
 	return attachedRoleNames, detachedRoleNames
-}
-
-// The effective names are the roles a domain grants at SSO login: the mapped
-// roles plus the default (signoz-viewer when unset), or every role when the IDP
-// role attribute is trusted. Never empty — a check with no selectors is forbidden.
-func authDomainEffectiveRoleNames(roleMapping *authtypes.RoleMapping) []string {
-	if roleMapping == nil {
-		return []string{authtypes.SigNozViewerRoleName}
-	}
-
-	if roleMapping.UseRoleAttribute {
-		return []string{coretypes.WildCardSelectorString}
-	}
-
-	roleNames := roleMapping.RoleNames()
-	if !slices.Contains(roleNames, roleMapping.DefaultRoleName()) {
-		roleNames = append(roleNames, roleMapping.DefaultRoleName())
-	}
-
-	return roleNames
 }
