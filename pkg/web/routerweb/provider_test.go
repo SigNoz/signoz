@@ -866,3 +866,30 @@ func TestServeRouteTemplate(t *testing.T) {
 		})
 	}
 }
+
+func TestServeHidesDictionaryFiles(t *testing.T) {
+	t.Parallel()
+
+	base := startServer(t, web.Config{Index: "index.html", Directory: filepath.Join("testdata", "dictionaries")}, global.Config{ExternalURL: &url.URL{}})
+	sidecar := "/assets/app-Zy9xW7vU.js.976a9b248360fcb421ae41f227cf3f2cd6a61a46f375ffe40e506525ab5a5071.dcb"
+
+	testCases := []struct {
+		name           string
+		path           string
+		expectedStatus int
+	}{
+		{name: "Manifest_NotFound", path: "/dictasset.json", expectedStatus: http.StatusNotFound},
+		{name: "Manifest_MixedCase_NotFound", path: "/DictAsset.json", expectedStatus: http.StatusNotFound},
+		{name: "Sidecar_NotFound", path: sidecar, expectedStatus: http.StatusNotFound},
+		{name: "Root_ServesIndex", path: "/", expectedStatus: http.StatusOK},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			res := sendRequest(t, http.DefaultClient, http.MethodGet, base+testCase.path, nil)
+
+			assert.Equal(t, testCase.expectedStatus, res.status)
+			assert.NotContains(t, res.body, "976a9b248360fcb421ae41f227cf3f2cd6a61a46f375ffe40e506525ab5a5071")
+		})
+	}
+}

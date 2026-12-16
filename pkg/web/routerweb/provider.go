@@ -36,7 +36,7 @@ type provider struct {
 	indexContents []byte
 	indexETag     string
 	fileHandler   http.Handler
-	assetsHandler http.Handler
+	handler       http.Handler
 }
 
 func NewFactory(globalConfig global.Config) factory.ProviderFactory[web.Web, web.Config] {
@@ -79,7 +79,7 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 		indexETag:     indexETag(indexContents),
 		fileHandler:   newPrecompressedHandler(http.Dir(config.Directory), config.Index),
 	}
-	provider.assetsHandler = newAssetsHandler(ctx, logger, config.Directory, globalConfig, http.HandlerFunc(provider.ServeHTTP))
+	provider.handler = newDictionaryHandler(ctx, logger, config.Directory, globalConfig, http.HandlerFunc(provider.ServeHTTP))
 
 	return provider, nil
 }
@@ -90,7 +90,7 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	err := router.PathPrefix("/").
 		MatcherFunc(provider.matchAsset).
 		Handler(
-			assetsCache.Wrap(provider.assetsHandler),
+			assetsCache.Wrap(provider.handler),
 		).GetError()
 	if err != nil {
 		return errors.WrapInternalf(err, errors.CodeInternal, "unable to add web assets to router")
@@ -99,7 +99,7 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	cache := middleware.NewCache(0)
 	err = router.PathPrefix("/").
 		Handler(
-			cache.Wrap(http.HandlerFunc(provider.ServeHTTP)),
+			cache.Wrap(provider.handler),
 		).GetError()
 	if err != nil {
 		return errors.WrapInternalf(err, errors.CodeInternal, "unable to add web to router")
@@ -193,8 +193,9 @@ func matchesIfNoneMatch(values []string, etag string) bool {
 	return false
 }
 
-// newAssetsHandler serves compression dictionary variants (RFC 9842) when the build has a dictasset manifest, and falls back to next otherwise.
-func newAssetsHandler(ctx context.Context, logger *slog.Logger, directory string, globalConfig global.Config, next http.Handler) http.Handler {
+// newDictionaryHandler serves compression dictionary variants (RFC 9842) when the build has a dictasset manifest, and falls back to next otherwise.
+// It also answers 404 for the manifest and the variant files themselves.
+func newDictionaryHandler(ctx context.Context, logger *slog.Logger, directory string, globalConfig global.Config, next http.Handler) http.Handler {
 	if _, err := os.Stat(filepath.Join(directory, dictionaryManifest)); err != nil {
 		return next
 	}
