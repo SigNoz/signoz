@@ -1,9 +1,8 @@
 import { ReactElement } from 'react';
-import { renderHook, waitFor, act } from '@testing-library/react';
 import { useQueryClient } from 'react-query';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import { AllTheProviders } from 'tests/test-utils';
+import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 import {
 	AUTHZ_CHECK_URL,
 	authzMockResponse,
@@ -357,14 +356,11 @@ describe('useAuthZ', () => {
 			wrapper,
 		});
 
-		await waitFor(
-			() => {
-				expect(result1.current.isLoading).toBe(false);
-				expect(result2.current.isLoading).toBe(false);
-				expect(result3.current.isLoading).toBe(false);
-			},
-			{ timeout: 200 },
-		);
+		await waitFor(() => {
+			expect(result1.current.isLoading).toBe(false);
+			expect(result2.current.isLoading).toBe(false);
+			expect(result3.current.isLoading).toBe(false);
+		});
 
 		expect(requestCount).toBe(1);
 		expect(receivedPayloads).toHaveLength(1);
@@ -396,6 +392,40 @@ describe('useAuthZ', () => {
 		});
 	});
 
+	it('should split a single flight into requests the backend accepts', async () => {
+		const permissions = Array.from({ length: 120 }, (_, i) =>
+			buildPermission('read', `role:${i}`),
+		);
+		const payloadSizes: number[] = [];
+
+		server.use(
+			rest.post(AUTHZ_CHECK_URL, async (req, res, ctx) => {
+				const payload = await req.json();
+				payloadSizes.push(payload.length);
+				if (payload.length > 50) {
+					return res(ctx.status(400));
+				}
+				return res(
+					ctx.status(200),
+					ctx.json(
+						authzMockResponse(
+							payload,
+							payload.map(() => true),
+						),
+					),
+				);
+			}),
+		);
+
+		const { result } = renderHook(() => useAuthZ(permissions), { wrapper });
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+
+		expect(result.current.error).toBeNull();
+		expect(result.current.allowed).toBe(true);
+		expect(payloadSizes.sort((a, b) => b - a)).toStrictEqual([50, 50, 20]);
+	});
+
 	it('should create separate batches for calls after single flight window', async () => {
 		const permission1 = buildPermission('read', 'role:*');
 		const permission2 = buildPermission('update', 'role:123');
@@ -421,17 +451,12 @@ describe('useAuthZ', () => {
 			wrapper,
 		});
 
-		await waitFor(
-			() => {
-				expect(result1.current.isLoading).toBe(false);
-			},
-			{ timeout: 200 },
-		);
+		await waitFor(() => {
+			expect(result1.current.isLoading).toBe(false);
+		});
 
 		expect(requestCount).toBe(1);
 		expect(receivedPayloads[0]).toHaveLength(1);
-
-		await new Promise((resolve) => setTimeout(resolve, 100));
 
 		const { result: result2 } = renderHook(() => useAuthZ([permission2]), {
 			wrapper,
@@ -441,13 +466,10 @@ describe('useAuthZ', () => {
 			wrapper,
 		});
 
-		await waitFor(
-			() => {
-				expect(result2.current.isLoading).toBe(false);
-				expect(result3.current.isLoading).toBe(false);
-			},
-			{ timeout: 200 },
-		);
+		await waitFor(() => {
+			expect(result2.current.isLoading).toBe(false);
+			expect(result3.current.isLoading).toBe(false);
+		});
 
 		expect(requestCount).toBe(2);
 		expect(receivedPayloads).toHaveLength(2);
@@ -526,30 +548,22 @@ describe('useAuthZ', () => {
 			wrapper,
 		});
 
-		await waitFor(
-			() => {
-				expect(result1.current.isLoading).toBe(false);
-			},
-			{ timeout: 200 },
-		);
+		await waitFor(() => {
+			expect(result1.current.isLoading).toBe(false);
+		});
 
 		expect(requestCount).toBe(1);
 		expect(result1.current.permissions).toStrictEqual({
 			[permission1]: { isGranted: true },
 		});
 
-		await new Promise((resolve) => setTimeout(resolve, 100));
-
 		const { result: result2 } = renderHook(() => useAuthZ([permission2]), {
 			wrapper,
 		});
 
-		await waitFor(
-			() => {
-				expect(result2.current.isLoading).toBe(false);
-			},
-			{ timeout: 200 },
-		);
+		await waitFor(() => {
+			expect(result2.current.isLoading).toBe(false);
+		});
 
 		expect(requestCount).toBe(2);
 		expect(result1.current.permissions).toStrictEqual({

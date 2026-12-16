@@ -3,10 +3,8 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import type { MessagingQueuesPayloadProps } from 'api/messagingQueues/getConsumerLagDetails';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
 import type { AppState } from 'store/reducers';
-import type { Column } from 'types/api/widgets/getQuery';
 
 export const RELATIVE_TIME: Time = '30m';
 
@@ -102,31 +100,6 @@ export const attributeValues = (
 	attributeKey: string,
 	searchText: string,
 ): string[] => matching(ATTRIBUTE_VALUES[attributeKey] ?? [], searchText);
-
-/**
- * The kafka detail tables all answer on this one shape: a single result whose
- * `table` carries the columns the page turns into headers and the rows it
- * renders. `isValueColumn` is what tells a metric column from a grouping one.
- */
-export const kafkaTableResponse = (
-	columnNames: string[],
-	rows: Array<Record<string, string>>,
-	valueColumns: string[] = [],
-): { status: string; data: MessagingQueuesPayloadProps['payload'] } => {
-	const columns: Column[] = columnNames.map((name) => ({
-		name,
-		queryName: name,
-		isValueColumn: valueColumns.includes(name),
-	}));
-
-	return {
-		status: 'success',
-		data: {
-			resultType: 'table',
-			result: [{ table: { columns, rows: rows.map((data) => ({ data })) } }],
-		},
-	};
-};
 
 /**
  * A metric value derived from the row index rather than random, so a refetch

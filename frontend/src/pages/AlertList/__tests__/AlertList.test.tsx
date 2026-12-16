@@ -1,10 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
 import { mockAppLocation } from 'tests/router-mocks';
 
 import AlertList from '../index';
 
 const ALERTS_PATH = '/alerts';
-const TAB_SELECTOR = '.ant-tabs-tab';
 const LIST_ALERT_RULES_TEXT = 'List Alert Rules Component';
 const TRIGGERED_ALERTS_TEXT = 'Triggered Alerts';
 const ALERT_RULES_TEXT = 'Alert Rules';
@@ -40,6 +39,12 @@ jest.mock('pages/AlertDetails', () => ({
 	__esModule: true,
 	default: function MockAlertDetails(): JSX.Element {
 		return <div>Alert Details Component</div>;
+	},
+}));
+jest.mock('pages/ChannelsNew', () => ({
+	__esModule: true,
+	default: function MockChannelsNew(): JSX.Element {
+		return <div>Channels New Component</div>;
 	},
 }));
 jest.mock('../NotificationChannels/NotificationChannels', () => ({
@@ -85,12 +90,8 @@ const mockQueryParams = (params: Record<string, string | null>): void => {
 	});
 };
 
-const clickTab = (tabText: string): void => {
-	const tab = screen.getByText(tabText).closest(TAB_SELECTOR);
-	if (tab) {
-		fireEvent.click(tab);
-	}
-};
+const clickTab = (tabText: string): Promise<void> =>
+	userEvent.setup().click(screen.getByRole('tab', { name: tabText }));
 
 describe('AlertList', () => {
 	beforeEach(() => {
@@ -138,39 +139,74 @@ describe('AlertList', () => {
 			expect(screen.getByText(LIST_ALERT_RULES_TEXT)).toBeInTheDocument();
 		});
 
-		it('should navigate to TriggeredAlerts tab when clicked', () => {
+		it('should navigate to TriggeredAlerts tab when clicked', async () => {
 			mockQueryParams({ tab: 'AlertRules' });
 			mockLocation(ALERTS_PATH);
 
 			render(<AlertList />);
 
-			clickTab(TRIGGERED_ALERTS_TEXT);
+			await clickTab(TRIGGERED_ALERTS_TEXT);
 
 			expect(mockSafeNavigate).toHaveBeenCalledWith('/alerts?tab=TriggeredAlerts');
 		});
 
-		it('should navigate to AlertRules tab when clicked', () => {
+		it('should navigate to AlertRules tab when clicked', async () => {
 			mockQueryParams({ tab: 'TriggeredAlerts' });
 			mockLocation(ALERTS_PATH);
 
 			render(<AlertList />);
 
-			clickTab(ALERT_RULES_TEXT);
+			await clickTab(ALERT_RULES_TEXT);
 
 			expect(mockSafeNavigate).toHaveBeenCalledWith('/alerts?tab=AlertRules');
 		});
 
-		it('should navigate to Configuration tab with default channels subTab when clicked', () => {
+		it('should navigate to Configuration tab with default channels subTab when clicked', async () => {
 			mockQueryParams({ tab: 'AlertRules' });
 			mockLocation(ALERTS_PATH);
 
 			render(<AlertList />);
 
-			clickTab(CONFIGURATION_TEXT);
+			await clickTab(CONFIGURATION_TEXT);
 
 			expect(mockSafeNavigate).toHaveBeenCalledWith(
 				`/alerts?tab=Configuration&subTab=${CHANNELS_SUB_TAB}`,
 			);
+		});
+
+		it('navigates to the alert rules list when Alert Rules is clicked on a rule details page', async () => {
+			mockQueryParams({ ruleId: 'rule-1' });
+			mockLocation('/alerts/overview');
+
+			render(<AlertList />);
+
+			await clickTab(ALERT_RULES_TEXT);
+
+			expect(mockSafeNavigate).toHaveBeenCalledWith('/alerts?tab=AlertRules');
+		});
+
+		it('navigates to the channels list when Configuration is clicked on a channel page', async () => {
+			mockQueryParams({});
+			mockLocation('/alerts/channels/new');
+
+			render(<AlertList />);
+
+			await clickTab(CONFIGURATION_TEXT);
+
+			expect(mockSafeNavigate).toHaveBeenCalledWith(
+				`/alerts?tab=Configuration&subTab=${CHANNELS_SUB_TAB}`,
+			);
+		});
+
+		it('does not navigate when the active list tab is clicked again', async () => {
+			mockQueryParams({ tab: 'AlertRules' });
+			mockLocation(ALERTS_PATH);
+
+			render(<AlertList />);
+
+			await clickTab(ALERT_RULES_TEXT);
+
+			expect(mockSafeNavigate).not.toHaveBeenCalled();
 		});
 	});
 

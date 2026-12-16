@@ -33,7 +33,7 @@ export function getIntervalUnit(
 	return unit;
 }
 
-/** Fewer intervals than TimelineV2 for a cleaner flamegraph ruler. */
+/** Fewer intervals for a cleaner flamegraph ruler. */
 export function getMinimumIntervalsBasedOnWidth(width: number): number {
 	if (width < 640) {
 		return 3;

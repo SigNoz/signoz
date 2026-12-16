@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import type { ComponentProps } from 'react';
+import { render, screen, userEvent, within } from 'tests/test-utils';
 import {
 	DashboardtypesStackModeDTO,
 	DashboardtypesTimePreferenceDTO,
@@ -30,7 +30,7 @@ jest.mock('pages/DashboardPage/DashboardContainer/Panels/registry', () => ({
 async function pickOption(triggerTestId: string, label: string): Promise<void> {
 	const user = userEvent.setup();
 	const trigger = screen.getByTestId(triggerTestId);
-	await user.click(trigger.querySelector('.ant-select-selector') as HTMLElement);
+	await user.click(within(trigger).getByRole('combobox'));
 	await user.click(await screen.findByRole('option', { name: label }));
 }
 
@@ -163,6 +163,43 @@ describe('VisualizationSection', () => {
 		).not.toBeInTheDocument();
 	});
 
+	it("opens the bucket stack on the kind's seeded default", () => {
+		render(
+			<VisualizationSection
+				value={undefined}
+				defaultValue={{ stack: DashboardtypesStackModeDTO.normal }}
+				controls={{ switchPanelKind: false, bucketStack: true }}
+				onChange={jest.fn()}
+			/>,
+		);
+
+		expect(
+			screen.getByText(
+				'Groups sit on top of each other, so the height shows the bucket total.',
+			),
+		).toBeInTheDocument();
+	});
+
+	it('writes the chosen bucket stack', async () => {
+		const user = userEvent.setup();
+		const onChange = jest.fn() as jest.MockedFunction<
+			ComponentProps<typeof VisualizationSection>['onChange']
+		>;
+		render(
+			<VisualizationSection
+				value={undefined}
+				controls={{ switchPanelKind: false, bucketStack: true }}
+				onChange={onChange}
+			/>,
+		);
+
+		await user.click(screen.getByTestId('panel-editor-v2-bucket-stack-none'));
+
+		expect(onChange).toHaveBeenCalledWith({
+			stack: DashboardtypesStackModeDTO.none,
+		});
+	});
+
 	it('toggles fill spans through onChange', async () => {
 		const user = userEvent.setup();
 		const onChange = jest.fn();
@@ -183,7 +220,7 @@ describe('VisualizationSection', () => {
 	});
 
 	it('renders the type switcher and switches kind when switchPanelKind is set', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		const onChangePanelKind = jest.fn();
 		render(
 			<VisualizationSection

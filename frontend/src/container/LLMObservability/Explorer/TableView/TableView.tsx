@@ -6,12 +6,12 @@ import {
 	useEffect,
 	useMemo,
 } from 'react';
+import { QueryKey } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import Space from 'periscope/components/Space/Space';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import ExportMenu from 'components/ExportMenu/ExportMenu';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { QueryTable } from 'container/QueryTable';
@@ -24,6 +24,8 @@ import { QueryDataV3 } from 'types/api/widgets/getQuery';
 import { DataSource } from 'types/common/queryBuilder';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
+import AIExplorerActions from '../AIExplorerActions/AIExplorerActions';
+
 import './TableView.styles.scss';
 
 function TableView({
@@ -33,7 +35,7 @@ function TableView({
 }: {
 	setWarning: Dispatch<SetStateAction<Warning | undefined>>;
 	setIsLoadingQueries: Dispatch<SetStateAction<boolean>>;
-	queryKeyRef?: MutableRefObject<any>;
+	queryKeyRef?: MutableRefObject<QueryKey | undefined>;
 }): JSX.Element {
 	const { stagedQuery, panelType } = useQueryBuilder();
 
@@ -68,7 +70,6 @@ function TableView({
 				dataSource: 'traces',
 			},
 		},
-		ENTITY_VERSION_V5,
 		{
 			queryKey,
 			enabled: !!stagedQuery && panelType === PANEL_TYPES.TABLE,
@@ -101,14 +102,17 @@ function TableView({
 	return (
 		<Space.Compact block direction="vertical">
 			{isError && error && <ErrorInPlace error={error as APIError} />}
-			{!isError && data && (
+			{!isError && (
 				<div className="traces-table-view-header">
-					<ExportMenu
-						dataSource={DataSource.TRACES}
-						data={data}
-						query={stagedQuery || initialQueriesMap.traces}
-						fileName="ai-traces-table"
-					/>
+					<AIExplorerActions panelType={PANEL_TYPES.TABLE} />
+					{data && (
+						<ExportMenu
+							dataSource={DataSource.TRACES}
+							data={data}
+							query={stagedQuery || initialQueriesMap.traces}
+							fileName="ai-traces-table"
+						/>
+					)}
 				</div>
 			)}
 			{!isError && (

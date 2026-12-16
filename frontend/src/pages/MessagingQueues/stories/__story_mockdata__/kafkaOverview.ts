@@ -3,76 +3,68 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import type { OnboardingStatusResponse } from 'api/messagingQueues/onboarding/getOnboardingStatus';
-import { MessagingQueueHealthCheckService } from 'pages/MessagingQueues/MessagingQueuesUtils';
+import {
+	Querybuildertypesv5QueryEnvelopeBuilderDTOType,
+	type QueryRangeV5200,
+	type Querybuildertypesv5QueryRangeRequestDTO,
+} from 'api/generated/services/sigNoz.schemas';
+
+import { queryRangeV5ScalarResultsResponse } from '@/storybook/msw/__story_mockdata__/queryRange';
 
 export const CONFIGURATION_STATES = ['complete', 'partial', 'missing'] as const;
 
 export type ConfigurationState = (typeof CONFIGURATION_STATES)[number];
 
-/**
- * What each onboarding endpoint checks for. The page never reads the names, so
- * the only thing that matters is that they are the span attributes the kafka
- * instrumentation is supposed to emit.
- */
-const CHECKED_ATTRIBUTES: Record<MessagingQueueHealthCheckService, string[]> = {
-	[MessagingQueueHealthCheckService.Consumers]: [
-		'messaging.system',
-		'messaging.destination.name',
-		'messaging.kafka.consumer.group',
-		'messaging.kafka.message.offset',
-		'messaging.destination.partition.id',
-		'service.name',
-	],
-	[MessagingQueueHealthCheckService.Producers]: [
-		'messaging.system',
-		'messaging.destination.name',
-		'messaging.destination.partition.id',
-		'messaging.message.body.size',
-		'service.name',
-	],
-	[MessagingQueueHealthCheckService.Kafka]: [
-		'kafka.consumer_group.lag',
-		'kafka.partition.current_offset',
-		'kafka.partition.oldest_offset',
-		'kafka.topic.partitions',
-		'kafka.brokers',
-	],
-};
+const SPANS_IN_RANGE = 1200;
 
 /**
- * `'1'` is a checked attribute the backend saw, `'0'` one it did not: the
- * header button counts the zeroes and the checklist tree renders their
- * `error_message` behind the Fix link.
+ * How many spans or metric points one check counts. A check passes on any
+ * count above zero, so `partial` zeroes every third and `missing` all of them
+ * while spans still arrive, which keeps the checklist rather than the no-data row.
  */
-const attributeStatus = (
-	state: ConfigurationState,
-	index: number,
-): '0' | '1' => {
+const checkCount = (state: ConfigurationState, index: number): number => {
 	if (state === 'complete') {
-		return '1';
+		return SPANS_IN_RANGE;
 	}
-
 	if (state === 'missing') {
-		return '0';
+		return 0;
 	}
-
-	return index % 3 === 0 ? '0' : '1';
+	return index % 3 === 0 ? 0 : SPANS_IN_RANGE;
 };
 
+/**
+ * Each health check group is one request: the span groups count every span and
+ * then one count per check, the kafka group counts each metric in its own
+ * query. The first aggregation of a span query is the total, never a check.
+ */
 export const onboardingStatusResponse = (
-	service: MessagingQueueHealthCheckService,
+	body: Querybuildertypesv5QueryRangeRequestDTO,
 	state: ConfigurationState,
-): OnboardingStatusResponse => ({
-	status: 'success',
-	data: CHECKED_ATTRIBUTES[service].map((attribute, index) => {
-		const status = attributeStatus(state, index);
+): QueryRangeV5200 => {
+	let checkIndex = 0;
 
-		return {
-			attribute,
-			status,
-			error_message:
-				status === '0' ? `No span in the selected range carried ${attribute}.` : '',
-		};
-	}),
-});
+	return queryRangeV5ScalarResultsResponse(
+		(body.compositeQuery?.queries ?? []).flatMap((envelope) => {
+			if (
+				envelope.type !==
+				Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query
+			) {
+				return [];
+			}
+			const { spec } = envelope;
+			const aggregations = spec?.aggregations?.length ?? 0;
+			const isTotal = (index: number): boolean =>
+				spec?.signal === 'traces' && !spec.filter && index === 0;
+			const row = Array.from({ length: aggregations }, (_unused, index) => {
+				if (isTotal(index)) {
+					return SPANS_IN_RANGE;
+				}
+				const count = checkCount(state, checkIndex);
+				checkIndex += 1;
+				return count;
+			});
+
+			return [{ queryName: spec?.name ?? '', aggregations, rows: [row] }];
+		}),
+	);
+};

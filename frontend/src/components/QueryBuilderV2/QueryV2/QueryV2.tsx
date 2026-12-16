@@ -8,7 +8,6 @@ import {
 } from 'react';
 import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
 import cx from 'classnames';
-import { ENTITY_VERSION_V4, ENTITY_VERSION_V5 } from 'constants/app';
 import QBEntityOptions from 'container/QueryBuilder/components/QBEntityOptions/QBEntityOptions';
 import { QueryProps } from 'container/QueryBuilder/type';
 import SpanScopeSelector from 'container/QueryBuilder/filters/QueryBuilderSearchV2/SpanScopeSelector';
@@ -29,6 +28,7 @@ import {
 
 import { isScalarPanelType } from './panelTypes';
 import MetricsAggregateSection from './MerticsAggregateSection/MetricsAggregateSection';
+import { LogsSourceSelect } from './LogsSourceSelect/LogsSourceSelect';
 import { MetricsSelect } from './MetricsSelect/MetricsSelect';
 import QueryAddOns from './QueryAddOns/QueryAddOns';
 import QueryAggregation from './QueryAggregation/QueryAggregation';
@@ -42,12 +42,12 @@ export const QueryV2 = forwardRef(function QueryV2(
 		isRawQuery = false,
 		showTraceOperator = false,
 		hasTraceOperator = false,
-		version,
 		showOnlyWhereClause = false,
 		signalSource = '',
 		isMultiQueryAllowed = false,
 		onSignalSourceChange,
 		signalSourceChangeEnabled = false,
+		logsSourceChangeEnabled = false,
 		queriesCount = 1,
 		savePreviousQuery = false,
 		fieldsConfig,
@@ -55,6 +55,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 	}: QueryProps & {
 		onSignalSourceChange: (value: string) => void;
 		signalSourceChangeEnabled: boolean;
+		logsSourceChangeEnabled?: boolean;
 		queriesCount: number;
 		savePreviousQuery: boolean;
 	},
@@ -77,7 +78,6 @@ export const QueryV2 = forwardRef(function QueryV2(
 		index,
 		query,
 		isRawQuery,
-		entityVersion: version,
 		savePreviousQuery,
 	});
 
@@ -193,11 +193,9 @@ export const QueryV2 = forwardRef(function QueryV2(
 									isMetricsDataSource={dataSource === DataSource.METRICS}
 									showFunctions={
 										!functions.hidden &&
-										((version && version === ENTITY_VERSION_V4) ||
-											query.dataSource === DataSource.LOGS ||
+										(query.dataSource === DataSource.LOGS ||
 											query.dataSource === DataSource.METRICS ||
-											hasQueryFunctions ||
-											false)
+											hasQueryFunctions)
 									}
 									areFunctionsDisabled={functions.disabled}
 									functionsDisabledReason={functions.reason}
@@ -225,7 +223,7 @@ export const QueryV2 = forwardRef(function QueryV2(
 								<div className="qb-search-filter-container">
 									<div className="query-search-container">
 										<QuerySearch
-											key={`query-search-${query.queryName}-${query.dataSource}`}
+											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}`}
 											onChange={handleSearchChange}
 											queryData={query}
 											dataSource={dataSource}
@@ -265,7 +263,6 @@ export const QueryV2 = forwardRef(function QueryV2(
 									<MetricsSelect
 										query={query}
 										index={index}
-										version={ENTITY_VERSION_V5}
 										signalSource={signalSource as 'meter' | ''}
 										onSignalSourceChange={onSignalSourceChange}
 										signalSourceChangeEnabled={signalSourceChangeEnabled}
@@ -274,11 +271,17 @@ export const QueryV2 = forwardRef(function QueryV2(
 								</div>
 							)}
 
+							{dataSource === DataSource.LOGS && logsSourceChangeEnabled && (
+								<div className="metrics-container">
+									<LogsSourceSelect query={query} index={index} />
+								</div>
+							)}
+
 							{!showInlineQuerySearch && (
 								<div className="qb-search-filter-container">
 									<div className="query-search-container">
 										<QuerySearch
-											key={`query-search-${query.queryName}-${query.dataSource}`}
+											key={`query-search-${query.queryName}-${query.dataSource}-${signalSource}`}
 											onChange={handleSearchChange}
 											queryData={query}
 											dataSource={dataSource}
@@ -317,7 +320,6 @@ export const QueryV2 = forwardRef(function QueryV2(
 								query={query}
 								index={index}
 								key={`metrics-aggregate-section-${query.queryName}-${query.dataSource}-${signalSource}`}
-								version="v4"
 								fieldsConfig={fieldsConfig}
 							/>
 						)}
@@ -327,7 +329,6 @@ export const QueryV2 = forwardRef(function QueryV2(
 								<QueryAddOns
 									index={index}
 									query={query}
-									version="v3"
 									isRawQuery={isRawQuery}
 									showReduceTo={showReduceTo}
 									panelType={panelType}

@@ -31,8 +31,3 @@ export interface UpdateLimitProps {
 	signal: string;
 	config: LimitSettings;
 }
-
-export interface LimitSuccessProps {
-	status: string;
-	response: unknown;
-}

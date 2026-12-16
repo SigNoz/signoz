@@ -68,7 +68,8 @@ const withQueryKey = <T extends object, K>(
 };
 
 /**
- * This endpoint lists all notification channels for the organization
+ * Deprecated: use GET /api/v2/notification_channels instead. This endpoint lists all notification channels for the organization
+ * @deprecated
  * @summary List notification channels
  */
 export const listChannels = (signal?: AbortSignal) => {
@@ -114,6 +115,7 @@ export type ListChannelsQueryResult = NonNullable<
 export type ListChannelsQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * @deprecated
  * @summary List notification channels
  */
 
@@ -137,6 +139,7 @@ export function useListChannels<
 }
 
 /**
+ * @deprecated
  * @summary List notification channels
  */
 export const invalidateListChannels = async (
@@ -152,7 +155,8 @@ export const invalidateListChannels = async (
 };
 
 /**
- * This endpoint creates a notification channel
+ * Deprecated: use POST /api/v2/notification_channels instead. This endpoint creates a notification channel
+ * @deprecated
  * @summary Create notification channel
  */
 export const createChannel = (
@@ -214,6 +218,7 @@ export type CreateChannelMutationBody =
 export type CreateChannelMutationError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * @deprecated
  * @summary Create notification channel
  */
 export const useCreateChannel = <
@@ -235,7 +240,8 @@ export const useCreateChannel = <
 	return useMutation(getCreateChannelMutationOptions(options));
 };
 /**
- * This endpoint deletes a notification channel by ID
+ * Deprecated: use DELETE /api/v2/notification_channels/{id} instead. This endpoint deletes a notification channel by ID
+ * @deprecated
  * @summary Delete notification channel
  */
 export const deleteChannelByID = (
@@ -293,6 +299,7 @@ export type DeleteChannelByIDMutationResult = NonNullable<
 export type DeleteChannelByIDMutationError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * @deprecated
  * @summary Delete notification channel
  */
 export const useDeleteChannelByID = <
@@ -314,7 +321,8 @@ export const useDeleteChannelByID = <
 	return useMutation(getDeleteChannelByIDMutationOptions(options));
 };
 /**
- * This endpoint returns a notification channel by ID
+ * Deprecated: use GET /api/v2/notification_channels/{id} instead. This endpoint returns a notification channel by ID
+ * @deprecated
  * @summary Get notification channel by ID
  */
 export const getChannelByID = (
@@ -373,6 +381,7 @@ export type GetChannelByIDQueryResult = NonNullable<
 export type GetChannelByIDQueryError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * @deprecated
  * @summary Get notification channel by ID
  */
 
@@ -399,6 +408,7 @@ export function useGetChannelByID<
 }
 
 /**
+ * @deprecated
  * @summary Get notification channel by ID
  */
 export const invalidateGetChannelByID = async (
@@ -415,7 +425,8 @@ export const invalidateGetChannelByID = async (
 };
 
 /**
- * This endpoint updates a notification channel by ID
+ * Deprecated: use PUT /api/v2/notification_channels/{id} instead. This endpoint updates a notification channel by ID
+ * @deprecated
  * @summary Update notification channel
  */
 export const updateChannelByID = (
@@ -487,6 +498,7 @@ export type UpdateChannelByIDMutationBody =
 export type UpdateChannelByIDMutationError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * @deprecated
  * @summary Update notification channel
  */
 export const useUpdateChannelByID = <
@@ -514,7 +526,8 @@ export const useUpdateChannelByID = <
 	return useMutation(getUpdateChannelByIDMutationOptions(options));
 };
 /**
- * This endpoint tests a notification channel by sending a test notification
+ * Deprecated: use POST /api/v2/notification_channels/test instead. This endpoint tests a notification channel by sending a test notification
+ * @deprecated
  * @summary Test notification channel
  */
 export const testChannel = (
@@ -576,6 +589,7 @@ export type TestChannelMutationBody =
 export type TestChannelMutationError = ErrorType<RenderErrorResponseDTO>;
 
 /**
+ * @deprecated
  * @summary Test notification channel
  */
 export const useTestChannel = <

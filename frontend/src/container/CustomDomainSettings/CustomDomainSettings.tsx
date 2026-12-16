@@ -19,6 +19,8 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { useGetHosts, usePutHost } from 'api/generated/services/zeus';
 import { AxiosError } from 'axios';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { DeploymentHostUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/deployment-host.permissions';
 import { useAppContext } from 'providers/App/App';
 import { useTimezone } from 'providers/Timezone';
 
@@ -189,7 +191,10 @@ export default function CustomDomainSettings(): JSX.Element {
 			<div className="custom-domain-card-top">
 				<div className="custom-domain-card-info">
 					{!!workspaceName && (
-						<div className="custom-domain-card-name-row">
+						<div
+							className="custom-domain-card-name-row"
+							data-testid="custom-domain-card-name-row"
+						>
 							<span className="beacon" />
 							<span className="custom-domain-card-org-name">{workspaceName}</span>
 						</div>
@@ -225,18 +230,21 @@ export default function CustomDomainSettings(): JSX.Element {
 					</div>
 				</div>
 
-				<Button
-					disabledTooltip="Wait for the URL update to finish"
+				<AuthZButton
+					checks={[DeploymentHostUpdatePermission]}
+					disabledTooltip={
+						isPollingEnabled ? 'Wait for the URL update to finish' : undefined
+					}
 					size="md"
 					variant="solid"
 					color="secondary"
 					prefix={<FilePenLine size={12} />}
-					disabled={isPollingEnabled}
 					loading={isFetchingHosts}
 					onClick={(): void => setIsEditModalOpen(true)}
+					testId="custom-domain-edit-button"
 				>
 					Edit workspace link
-				</Button>
+				</AuthZButton>
 			</div>
 
 			{isPollingEnabled && (

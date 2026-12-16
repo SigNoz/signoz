@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from 'tests/test-utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { EQueryType } from 'types/common/dashboard';
+import type { IAppContext } from 'providers/App/types';
 
 import { requireQueryPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
 import type { PanelKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelKind';
@@ -50,7 +51,7 @@ const mockUseQueryBuilder = useQueryBuilder as unknown as jest.Mock;
 
 const BUILDER_QUERY = {
 	queryType: EQueryType.QUERY_BUILDER,
-	builder: { queryData: [{ dataSource: 'traces' }] },
+	builder: { queryData: [{ dataSource: 'traces' }], queryFormulas: [] },
 };
 const AI_QUERY = {
 	queryType: EQueryType.AI_QUERY_BUILDER,
@@ -73,8 +74,13 @@ function BuilderHost({ panelKind }: { panelKind: PanelKind }): JSX.Element {
 	);
 }
 
-function renderBuilder(panelKind: string): void {
-	render(<BuilderHost panelKind={panelKind as PanelKind} />);
+function renderBuilder(
+	panelKind: string,
+	appContextOverrides?: Partial<IAppContext>,
+): void {
+	render(<BuilderHost panelKind={panelKind as PanelKind} />, undefined, {
+		appContextOverrides,
+	});
 }
 
 function lastQueryBuilderProps(): {
@@ -83,6 +89,7 @@ function lastQueryBuilderProps(): {
 	showTraceOperator: boolean;
 	fieldsConfig: unknown;
 	allowedDataSources: string[];
+	logsSourceChangeEnabled: boolean;
 } {
 	const calls = mockQueryBuilderV2.mock.calls;
 	return calls[calls.length - 1][0];
@@ -167,11 +174,9 @@ describe('PanelEditorQueryBuilder AI tab', () => {
 		mockBuilder(AI_QUERY);
 		renderBuilder('signoz/TimeSeriesPanel');
 
-		expect(
-			screen
-				.getByTestId(tabId(EQueryType.AI_QUERY_BUILDER))
-				.closest('[role="tab"]'),
-		).toHaveAttribute('aria-selected', 'true');
+		expect(screen.getByRole('tab', { selected: true })).toContainElement(
+			screen.getByTestId(tabId(EQueryType.AI_QUERY_BUILDER)),
+		);
 		expect(lastQueryBuilderProps()).toMatchObject({
 			config: { initialDataSource: 'traces', queryVariant: 'static' },
 			showTraceOperator: false,
@@ -179,7 +184,7 @@ describe('PanelEditorQueryBuilder AI tab', () => {
 	});
 
 	it('seeds an AI traces query when switching to the AI tab', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		mockBuilder(BUILDER_QUERY);
 		renderBuilder('signoz/TimeSeriesPanel');
 
@@ -200,7 +205,7 @@ describe('PanelEditorQueryBuilder AI tab', () => {
 	});
 
 	it('keeps the builder query when returning from ClickHouse', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		const logsQuery = {
 			queryType: EQueryType.QUERY_BUILDER,
 			builder: { queryData: [{ dataSource: 'logs', legend: 'kept' }] },
@@ -216,7 +221,7 @@ describe('PanelEditorQueryBuilder AI tab', () => {
 	});
 
 	it('seeds a default query for the kind when leaving AI for an unused Query Builder', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		mockBuilder(AI_QUERY);
 		renderBuilder('signoz/TimeSeriesPanel');
 
@@ -229,7 +234,7 @@ describe('PanelEditorQueryBuilder AI tab', () => {
 	});
 
 	it("reseeds a Query Builder query this kind can't author when leaving AI", async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		mockBuilder({
 			...AI_QUERY,
 			builder: { queryData: [{ dataSource: 'metrics' }] },
@@ -243,7 +248,7 @@ describe('PanelEditorQueryBuilder AI tab', () => {
 	});
 
 	it("keeps each tab's own query across Query Builder ↔ AI round trips", async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		const logsQuery = {
 			queryType: EQueryType.QUERY_BUILDER,
 			builder: { queryData: [{ dataSource: 'logs' }] },
@@ -304,6 +309,7 @@ describe('PanelEditorQueryBuilder field visibility (driven by the capabilities g
 		expect(lastQueryBuilderProps().fieldsConfig).toStrictEqual({
 			functions: { state: 'hidden' },
 			having: { state: 'hidden' },
+			trace_operator: { state: 'hidden' },
 		});
 	});
 
@@ -327,10 +333,14 @@ describe('PanelEditorQueryBuilder signal dropdown (driven by the capabilities gu
 		});
 	});
 
-	it('offers metrics alone for the Heatmap kind — the only signal with a bucket axis', () => {
+	it('offers every signal for the Heatmap kind', () => {
 		renderBuilder('signoz/HeatmapPanel');
 
-		expect(lastQueryBuilderProps().allowedDataSources).toStrictEqual(['metrics']);
+		expect(lastQueryBuilderProps().allowedDataSources).toStrictEqual([
+			'metrics',
+			'logs',
+			'traces',
+		]);
 	});
 
 	it('offers logs and traces for the List kind, which reads raw rows', () => {
@@ -350,5 +360,27 @@ describe('PanelEditorQueryBuilder signal dropdown (driven by the capabilities gu
 			'logs',
 			'traces',
 		]);
+	});
+});
+
+describe('PanelEditorQueryBuilder audit source', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockUseQueryBuilder.mockReturnValue({
+			currentQuery: BUILDER_QUERY,
+			redirectWithQueryBuilderData: jest.fn(),
+		});
+	});
+
+	it('offers the audit source on an install with audit logs', () => {
+		renderBuilder('signoz/TimeSeriesPanel');
+
+		expect(lastQueryBuilderProps().logsSourceChangeEnabled).toBe(true);
+	});
+
+	it('hides the audit source on an install without audit logs', () => {
+		renderBuilder('signoz/TimeSeriesPanel', { activeLicense: null });
+
+		expect(lastQueryBuilderProps().logsSourceChangeEnabled).toBe(false);
 	});
 });

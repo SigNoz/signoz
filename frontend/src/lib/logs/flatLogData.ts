@@ -1,5 +1,5 @@
 import { defaultTo } from 'lodash-es';
-import { ILog, ILogBody } from 'types/api/logs/log';
+import { ILog } from 'types/api/logs/log';
 
 export function FlatLogData(log: ILog): Record<string, string> {
 	const flattenLogObject: Record<string, string> = {};
@@ -16,28 +16,32 @@ export function FlatLogData(log: ILog): Record<string, string> {
 	return flattenLogObject;
 }
 
-function getBodyFieldValue(body: ILogBody, key: string): unknown {
+function getValueAtPath(source: unknown, key: string): unknown {
 	return key.split('.').reduce<unknown>((acc, segment) => {
 		if (acc && typeof acc === 'object' && !Array.isArray(acc)) {
 			return (acc as Record<string, unknown>)[segment];
 		}
 		return undefined;
-	}, body);
+	}, source);
 }
 
 // Resolve one field for a log list format. A JSON body is checked first (use_json_body
-// only), splitting the key on `.`; otherwise fall back to FlatLogData
-// (attributes/resources/scope/top-level).
+// only), splitting the key on `.`; then FlatLogData (attributes/resources/scope/top-level);
+// then the dotted path from the log root, for nested objects such as `scope.name`.
 export function getLogFieldValue(
 	log: ILog,
 	fieldName: string,
 	isBodyJsonEnabled: boolean,
 ): unknown {
 	if (isBodyJsonEnabled && log.body && typeof log.body === 'object') {
-		const bodyValue = getBodyFieldValue(log.body, fieldName);
+		const bodyValue = getValueAtPath(log.body, fieldName);
 		if (bodyValue !== undefined) {
 			return bodyValue;
 		}
 	}
-	return FlatLogData(log)[fieldName];
+	const flatValue = FlatLogData(log)[fieldName];
+	if (flatValue !== undefined) {
+		return flatValue;
+	}
+	return getValueAtPath(log, fieldName);
 }

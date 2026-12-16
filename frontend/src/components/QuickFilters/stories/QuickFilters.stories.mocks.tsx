@@ -90,6 +90,35 @@ export const handlers = [
 	fieldValuesHandler(['checkout', 'frontend', 'payments']),
 ];
 
+const LONG_FILTER_NAME =
+	'gen_ai.response.tool_calls.0.tool_call.function.arguments';
+
+/** One added and one other filter whose names are wider than the settings panel. */
+export const longFilterNameHandlers = [
+	rest.get('http://localhost/api/v2/quick_filters/logs', (_req, res, ctx) =>
+		res(
+			ctx.status(200),
+			ctx.json(
+				quickFiltersResponse(QuickfiltertypesSourceDTO.logs, [
+					...customFilters,
+					{
+						name: LONG_FILTER_NAME,
+						fieldDataType: TelemetrytypesFieldDataTypeDTO.string,
+						fieldContext: TelemetrytypesFieldContextDTO.attribute,
+					},
+				]),
+			),
+		),
+	),
+	rest.get('http://localhost/api/v1/fields/keys', (_req, res, ctx) =>
+		res(
+			ctx.status(200),
+			ctx.json(fieldKeysResponse([`${LONG_FILTER_NAME}.raw`])),
+		),
+	),
+	...handlers,
+];
+
 export const noSavedFiltersHandler = rest.get(
 	'http://localhost/api/v2/quick_filters/logs',
 	(_req, res, ctx) =>
@@ -112,6 +141,19 @@ export const loadingFiltersHandlers = [
 	rest.get('http://localhost/api/v2/quick_filters/logs', (_req, res, ctx) =>
 		res(ctx.delay('infinite')),
 	),
+];
+
+export const longTitleConfig = [
+	{
+		attributeKey: {
+			dataType: DataTypes.Int64,
+			key: 'http.request.content_length_uncompressed',
+			type: 'tag',
+		},
+		defaultOpen: false,
+		title: 'Http Request Content Length Uncompressed',
+		type: FiltersType.CHECKBOX,
+	},
 ];
 
 export const LONG_FILTER_VALUES = [

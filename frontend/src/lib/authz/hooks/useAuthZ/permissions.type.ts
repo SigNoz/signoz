@@ -4,9 +4,27 @@ export default {
 	data: {
 		resources: [
 			{
+				kind: 'auth-domain',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
+			},
+			{
 				kind: 'dashboard',
 				type: 'metaresource',
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
+				kind: 'deployment-host',
+				type: 'metaresource',
+				allowedVerbs: ['list', 'update'],
 			},
 			{
 				kind: 'factor-api-key',
@@ -17,6 +35,24 @@ export default {
 				kind: 'factor-password',
 				type: 'metaresource',
 				allowedVerbs: ['create', 'list', 'read'],
+			},
+			{
+				kind: 'ingestion-key',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
+			},
+			{
+				kind: 'ingestion-limit',
+				type: 'metaresource',
+				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
 			},
 			{
 				kind: 'license',
@@ -37,9 +73,48 @@ export default {
 				],
 			},
 			{
+				kind: 'planned-maintenance',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
+			},
+			{
 				kind: 'quick-filter',
 				type: 'metaresource',
 				allowedVerbs: ['list', 'read', 'update'],
+			},
+			{
+				kind: 'route-policy',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
+			},
+			{
+				kind: 'rule',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
 			},
 			{
 				kind: 'saved-view',
@@ -50,6 +125,11 @@ export default {
 				kind: 'subscription',
 				type: 'metaresource',
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
+				kind: 'organization',
+				type: 'organization',
+				allowedVerbs: ['read', 'update'],
 			},
 			{
 				kind: 'role',
@@ -77,6 +157,11 @@ export default {
 					'read',
 					'update',
 				],
+			},
+			{
+				kind: 'audit-logs',
+				type: 'telemetryresource',
+				allowedVerbs: ['read'],
 			},
 			{
 				kind: 'logs',
@@ -121,12 +206,13 @@ export default {
 			list: ['metaresource', 'role', 'serviceaccount', 'user'],
 			read: [
 				'metaresource',
+				'organization',
 				'role',
 				'serviceaccount',
 				'telemetryresource',
 				'user',
 			],
-			update: ['metaresource', 'role', 'serviceaccount', 'user'],
+			update: ['metaresource', 'organization', 'role', 'serviceaccount', 'user'],
 		},
 	},
 } as const;

@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/react';
-import { ErrorCodeDTO } from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+import { ErrorCodeDTO } from '@signozhq/noz-client';
 
 import { resolveAssistantError } from './resolveAssistantError';
 

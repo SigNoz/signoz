@@ -8,6 +8,7 @@ import { Button } from 'antd';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageKey from 'api/browser/localstorage/set';
 import CustomTimePicker from 'components/CustomTimePicker/CustomTimePicker';
+import { useGlobalPageTime } from 'container/AIAssistant/pageContext/hooks/useGlobalPageTime';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
@@ -80,6 +81,7 @@ function DateTimeSelection({
 	const { safeNavigate } = useSafeNavigate();
 	const navigationType = useAppNavigationType(); // Returns 'POP' for back/forward navigation
 	const dispatch = useDispatch();
+	useGlobalPageTime(!isModalTimeSelection);
 
 	const { maxTime, minTime, selectedTime } = useSelector<
 		AppState,

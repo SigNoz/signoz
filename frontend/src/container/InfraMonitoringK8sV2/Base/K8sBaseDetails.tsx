@@ -30,7 +30,6 @@ import { INFRA_MONITORING_DETAILS_CACHE_TIME } from 'constants/queryCacheTime';
 
 export type {
 	CustomTab,
-	CustomTabRenderProps,
 	K8sBaseDetailsProps,
 	K8sDetailsCountConfig,
 	K8sDetailsFilters,

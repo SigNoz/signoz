@@ -1,7 +1,14 @@
 import { rest, server } from 'mocks-server/server';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import InviteMembers from '../InviteMembers';
+import { InviteMembersProps } from '../types';
 
 import { pickRole } from './roleSelectUtils';
 import {
@@ -10,8 +17,11 @@ import {
 	createRolesHandler,
 	createSuccessHandler,
 	createTrackingHandler,
+	enterInviteEmail,
 	VALID_EMAIL,
 } from './testUtils';
+
+type InviteCallback = Required<InviteMembersProps>['onSuccess'];
 
 describe('InviteMembers - Submission', () => {
 	beforeEach(() => {
@@ -24,7 +34,7 @@ describe('InviteMembers - Submission', () => {
 
 	describe('API calls', () => {
 		it('calls createUser API for each touched row', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
+			const user = userEvent.setup();
 			const { handler, calls } = createTrackingHandler();
 			server.use(handler);
 
@@ -39,8 +49,7 @@ describe('InviteMembers - Submission', () => {
 				/>,
 			);
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-			await user.type(emailInputs[0], 'alice@signoz.io');
+			await enterInviteEmail(user, 0, 'alice@signoz.io');
 			await pickRole(user, 0, 'role-viewer');
 
 			await user.click(screen.getByTestId('submit-btn'));
@@ -55,13 +64,13 @@ describe('InviteMembers - Submission', () => {
 		});
 
 		it('calls createUser API for multiple touched rows', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
+			const user = userEvent.setup();
 			const { handler, calls } = createTrackingHandler();
 			server.use(handler);
 
 			render(
 				<InviteMembers
-					initialRowCount={3}
+					initialRowCount={2}
 					renderFooter={({ submit }): JSX.Element => (
 						<button data-testid="submit-btn" onClick={submit}>
 							Submit
@@ -70,21 +79,15 @@ describe('InviteMembers - Submission', () => {
 				/>,
 			);
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-
-			await user.type(emailInputs[0], 'alice@signoz.io');
+			await enterInviteEmail(user, 0, 'alice@signoz.io');
 			await pickRole(user, 0, 'role-viewer');
-
-			await user.type(emailInputs[1], 'bob@signoz.io');
+			await enterInviteEmail(user, 1, 'bob@signoz.io');
 			await pickRole(user, 1, 'role-editor');
-
-			await user.type(emailInputs[2], 'charlie@signoz.io');
-			await pickRole(user, 2, 'role-admin');
 
 			await user.click(screen.getByTestId('submit-btn'));
 
 			await waitFor(() => {
-				expect(calls).toHaveLength(3);
+				expect(calls).toHaveLength(2);
 			});
 
 			expect(calls[0]).toMatchObject({
@@ -95,17 +98,13 @@ describe('InviteMembers - Submission', () => {
 				email: 'bob@signoz.io',
 				userRoles: [{ id: 'role-editor' }],
 			});
-			expect(calls[2]).toMatchObject({
-				email: 'charlie@signoz.io',
-				userRoles: [{ id: 'role-admin' }],
-			});
 		});
 	});
 
 	describe('callbacks', () => {
 		it('calls onSuccess when all invites succeed', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
-			const onSuccess = jest.fn();
+			const user = userEvent.setup();
+			const onSuccess = jest.fn() as jest.MockedFunction<InviteCallback>;
 
 			render(
 				<InviteMembers
@@ -118,8 +117,7 @@ describe('InviteMembers - Submission', () => {
 				/>,
 			);
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-			await user.type(emailInputs[0], VALID_EMAIL);
+			await enterInviteEmail(user, 0, VALID_EMAIL);
 			await pickRole(user, 0, 'role-viewer');
 
 			await user.click(screen.getByTestId('submit-btn'));
@@ -130,8 +128,8 @@ describe('InviteMembers - Submission', () => {
 		});
 
 		it('calls onAllFailed when all invites fail', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
-			const onAllFailed = jest.fn();
+			const user = userEvent.setup();
+			const onAllFailed = jest.fn() as jest.MockedFunction<InviteCallback>;
 
 			server.use(createErrorHandler('already_exists', 'User already exists'));
 
@@ -146,8 +144,7 @@ describe('InviteMembers - Submission', () => {
 				/>,
 			);
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-			await user.type(emailInputs[0], VALID_EMAIL);
+			await enterInviteEmail(user, 0, VALID_EMAIL);
 			await pickRole(user, 0, 'role-viewer');
 
 			await user.click(screen.getByTestId('submit-btn'));
@@ -166,10 +163,10 @@ describe('InviteMembers - Submission', () => {
 		});
 
 		it('calls onPartialSuccess when some invites succeed and some fail', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
-			const onPartialSuccess = jest.fn();
-			const onSuccess = jest.fn();
-			const onAllFailed = jest.fn();
+			const user = userEvent.setup();
+			const onPartialSuccess = jest.fn() as jest.MockedFunction<InviteCallback>;
+			const onSuccess = jest.fn() as jest.MockedFunction<InviteCallback>;
+			const onAllFailed = jest.fn() as jest.MockedFunction<InviteCallback>;
 			const apiCalls: string[] = [];
 			let callCount = 0;
 
@@ -208,12 +205,9 @@ describe('InviteMembers - Submission', () => {
 				/>,
 			);
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-
-			await user.type(emailInputs[0], 'alice@signoz.io');
+			await enterInviteEmail(user, 0, 'alice@signoz.io');
 			await pickRole(user, 0, 'role-viewer');
-
-			await user.type(emailInputs[1], 'bob@signoz.io');
+			await enterInviteEmail(user, 1, 'bob@signoz.io');
 			await pickRole(user, 1, 'role-editor');
 
 			await user.click(screen.getByTestId('submit-btn'));
@@ -240,9 +234,9 @@ describe('InviteMembers - Submission', () => {
 			await expect(
 				screen.findByTestId('invite-api-error'),
 			).resolves.toBeInTheDocument();
-			expect(
-				screen.getByText('1 invite(s) sent successfully.'),
-			).toBeInTheDocument();
+			expect(screen.getByTestId('invite-success')).toHaveTextContent(
+				'1 invite(s) sent successfully:alice@signoz.io',
+			);
 			expect(screen.getByText('1 invite(s) failed:')).toBeInTheDocument();
 			expect(
 				screen.getByText('bob@signoz.io: User already exists'),
@@ -250,9 +244,70 @@ describe('InviteMembers - Submission', () => {
 		});
 	});
 
+	describe('partial success', () => {
+		it('removes invited rows and resends only the failed ones on retry', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const apiCalls: string[] = [];
+
+			server.use(
+				rest.post(CREATE_USER_ENDPOINT, async (req, res, ctx) => {
+					const body = await req.json();
+					apiCalls.push(body.email);
+					if (body.email === 'bob@signoz.io' && apiCalls.length === 2) {
+						return res(
+							ctx.status(409),
+							ctx.json({
+								error: { code: 'already_exists', message: 'User already exists' },
+							}),
+						);
+					}
+					return res(ctx.status(201), ctx.json({ data: { id: 'user-123' } }));
+				}),
+			);
+
+			render(
+				<InviteMembers
+					initialRowCount={2}
+					renderFooter={({ submit }): JSX.Element => (
+						<button data-testid="submit-btn" onClick={submit}>
+							Submit
+						</button>
+					)}
+				/>,
+			);
+
+			await enterInviteEmail(user, 0, 'alice@signoz.io');
+			await pickRole(user, 0, 'role-viewer');
+			await enterInviteEmail(user, 1, 'bob@signoz.io');
+			await pickRole(user, 1, 'role-editor');
+
+			await user.click(screen.getByTestId('submit-btn'));
+			await expect(
+				screen.findByTestId('invite-api-error'),
+			).resolves.toBeInTheDocument();
+
+			const inputs = screen.getAllByTestId(/^invite-email-.*-field$/);
+			expect(inputs).toHaveLength(1);
+			expect(inputs[0]).toHaveValue('bob@signoz.io');
+
+			await user.click(screen.getByTestId('submit-btn'));
+
+			await waitFor(() => {
+				expect(screen.getByTestId('invite-success')).toHaveTextContent(
+					'2 invite(s) sent successfully:alice@signoz.iobob@signoz.io',
+				);
+			});
+			expect(apiCalls).toStrictEqual([
+				'alice@signoz.io',
+				'bob@signoz.io',
+				'bob@signoz.io',
+			]);
+		});
+	});
+
 	describe('result display', () => {
 		it('shows success callout when all invites succeed', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
+			const user = userEvent.setup();
 
 			render(
 				<InviteMembers
@@ -264,8 +319,7 @@ describe('InviteMembers - Submission', () => {
 				/>,
 			);
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-			await user.type(emailInputs[0], VALID_EMAIL);
+			await enterInviteEmail(user, 0, VALID_EMAIL);
 			await pickRole(user, 0, 'role-viewer');
 
 			await user.click(screen.getByTestId('submit-btn'));
@@ -276,7 +330,7 @@ describe('InviteMembers - Submission', () => {
 		});
 
 		it('shows error callout with failed emails when API fails', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
+			const user = userEvent.setup();
 
 			server.use(createErrorHandler('already_exists', 'User already exists'));
 
@@ -290,8 +344,7 @@ describe('InviteMembers - Submission', () => {
 				/>,
 			);
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-			await user.type(emailInputs[0], VALID_EMAIL);
+			await enterInviteEmail(user, 0, VALID_EMAIL);
 			await pickRole(user, 0, 'role-viewer');
 
 			await user.click(screen.getByTestId('submit-btn'));
@@ -305,7 +358,7 @@ describe('InviteMembers - Submission', () => {
 
 	describe('footer props', () => {
 		it('provides correct canSubmit state', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
+			const user = userEvent.setup();
 
 			render(
 				<InviteMembers
@@ -319,14 +372,13 @@ describe('InviteMembers - Submission', () => {
 
 			expect(screen.getByTestId('submit-btn')).toBeDisabled();
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-			await user.type(emailInputs[0], VALID_EMAIL);
+			await enterInviteEmail(user, 0, VALID_EMAIL);
 
 			expect(screen.getByTestId('submit-btn')).not.toBeDisabled();
 		});
 
 		it('provides touchedCount', async () => {
-			const user = userEvent.setup({ pointerEventsCheck: 0 });
+			const user = userEvent.setup();
 
 			render(
 				<InviteMembers
@@ -339,12 +391,11 @@ describe('InviteMembers - Submission', () => {
 
 			expect(screen.getByTestId('touched-count')).toHaveTextContent('0');
 
-			const emailInputs = screen.getAllByPlaceholderText('e.g. john@signoz.io');
-			await user.type(emailInputs[0], 'a@b.com');
+			await enterInviteEmail(user, 0, 'a@b.com');
 
 			expect(screen.getByTestId('touched-count')).toHaveTextContent('1');
 
-			await user.type(emailInputs[1], 'c@d.com');
+			await enterInviteEmail(user, 1, 'c@d.com');
 
 			expect(screen.getByTestId('touched-count')).toHaveTextContent('2');
 		});

@@ -1,6 +1,6 @@
 /* eslint-disable import/no-extraneous-dependencies */
 /* eslint-disable sonarjs/cognitive-complexity */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
 	autocompletion,
 	closeCompletion,
@@ -32,10 +32,12 @@ import { Info, TriangleAlert } from '@signozhq/icons';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import {
 	DATA_SOURCE_TO_SIGNAL,
+	QUERY_SOURCE_TO_FIELD_SOURCE,
 	TracesAggregatorOperator,
 } from 'types/common/queryBuilder';
 
 import { useQueryBuilderV2Context } from '../../QueryBuilderV2Context';
+import { useEditorDraft } from '../useEditorDraft';
 
 import './QueryAggregation.styles.scss';
 
@@ -175,20 +177,17 @@ function QueryAggregationSelect({
 		[],
 	);
 
-	const [input, setInput] = useState(
-		formatAggregations(queryData?.aggregations),
-	);
-
-	useEffect(() => {
-		setInput(formatAggregations(queryData?.aggregations));
-	}, [queryData?.aggregations, formatAggregations]);
+	const {
+		draft: input,
+		editorRef,
+		editorProps,
+	} = useEditorDraft(formatAggregations(queryData?.aggregations), onChange);
 
 	const [cursorPos, setCursorPos] = useState(0);
 	const [functionArgPairs, setFunctionArgPairs] = useState<
 		{ func: string; arg: string }[]
 	>([]);
 	const [validationError, setValidationError] = useState<string | null>(null);
-	const editorRef = useRef<EditorView | null>(null);
 	const [isFocused, setIsFocused] = useState(false);
 
 	// Get valid function names (lowercase)
@@ -204,7 +203,7 @@ function QueryAggregationSelect({
 				startCompletion(editorRef.current);
 			}
 		});
-	}, []);
+	}, [editorRef]);
 
 	// Update cursor position on every editor update
 	const handleUpdate = (update: { view: EditorView }): void => {
@@ -326,6 +325,7 @@ function QueryAggregationSelect({
 	const { data: fieldKeys, isLoading: isLoadingFields } = useFieldKeysSuggestion(
 		{
 			signal: DATA_SOURCE_TO_SIGNAL[queryData.dataSource],
+			source: QUERY_SOURCE_TO_FIELD_SOURCE[queryData.source ?? ''],
 			searchText: '',
 			fieldDataType: numericKeysOnly
 				? TelemetrytypesFieldDataTypeDTO.number
@@ -601,11 +601,7 @@ function QueryAggregationSelect({
 	return (
 		<div className="query-aggregation-select-container">
 			<CodeMirror
-				value={input}
-				onChange={(value): void => {
-					setInput(value);
-					onChange?.(value);
-				}}
+				{...editorProps}
 				data-testid="query-aggregation-editor"
 				className={`query-aggregation-select-editor ${
 					validationError ? 'error' : ''
@@ -637,9 +633,6 @@ function QueryAggregationSelect({
 					completionKeymap: true,
 				}}
 				onUpdate={handleUpdate}
-				onCreateEditor={(view: EditorView): void => {
-					editorRef.current = view;
-				}}
 				onFocus={(): void => {
 					setIsFocused(true);
 					safeStartCompletion();

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
 import { render, RenderOptions, RenderResult } from '@testing-library/react';
+import type userEvent from '@testing-library/user-event';
 import { ResourceProvider } from 'hooks/useResourceAttribute';
 import { NuqsAdapter } from 'nuqs/adapters/react-router/v7';
 import { AppContext } from 'providers/App/App';
@@ -18,6 +19,7 @@ import configureStore from 'redux-mock-store';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
 import thunk from 'redux-thunk';
 import store from 'store';
+import { AppState } from 'store/reducers';
 import { QueryBuilderContextType } from 'types/common/queryBuilder';
 
 import { TestRouter } from './router';
@@ -56,9 +58,10 @@ afterEach(() => {
 });
 
 const mockStore = configureStore([thunk]);
-const mockStored = (role?: string): any =>
+const mockStored = (role?: string, reduxState?: Partial<AppState>): any =>
 	mockStore({
 		...store.getState(),
+		...reduxState,
 		app: {
 			...store.getState().app,
 			role, // Use the role provided
@@ -113,9 +116,11 @@ export function AllTheProviders({
 	queryBuilderOverrides,
 	initialRoute,
 	routePath,
+	reduxState,
 }: {
 	children: React.ReactNode;
 	role?: string;
+	reduxState?: Partial<AppState>;
 	appContextOverrides?: Partial<IAppContext>;
 	queryBuilderOverrides?: Partial<QueryBuilderContextType>;
 	initialRoute?: string;
@@ -141,7 +146,7 @@ export function AllTheProviders({
 		<TestRouter initialRoute={initialRoute} routePath={routePath}>
 			<NuqsAdapter>
 				<QueryClientProvider client={queryClient}>
-					<Provider store={mockStored(roleValue)}>
+					<Provider store={mockStored(roleValue, reduxState)}>
 						<AppContext.Provider value={appContextValue}>
 							<ResourceProvider>
 								<ErrorModalProvider>
@@ -166,10 +171,12 @@ AllTheProviders.defaultProps = {
 	queryBuilderOverrides: undefined,
 	initialRoute: undefined,
 	routePath: undefined,
+	reduxState: undefined,
 };
 
 interface ProviderProps {
 	role?: string;
+	reduxState?: Partial<AppState>;
 	appContextOverrides?: Partial<IAppContext>;
 	queryBuilderOverrides?: Partial<QueryBuilderContextType>;
 	initialRoute?: string;
@@ -187,6 +194,7 @@ const customRender = (
 		queryBuilderOverrides,
 		initialRoute = '/',
 		routePath,
+		reduxState,
 	} = providerProps;
 
 	return render(ui, {
@@ -197,6 +205,7 @@ const customRender = (
 				queryBuilderOverrides={queryBuilderOverrides}
 				initialRoute={initialRoute}
 				routePath={routePath}
+				reduxState={reduxState}
 			>
 				{children}
 			</AllTheProviders>
@@ -204,6 +213,15 @@ const customRender = (
 		...options,
 	});
 };
+
+type UserEventOptions = NonNullable<Parameters<typeof userEvent.setup>[0]>;
+
+// The default `delay: 0` still awaits a timer after every key and click.
+// Keep it when a test checks what happens between two actions, such as a
+// debounce per key: with `null` that code runs only after the whole action.
+export const NO_DELAY_USER_EVENT = {
+	delay: null,
+} as const satisfies UserEventOptions;
 
 export * from '@testing-library/react';
 export { default as userEvent } from '@testing-library/user-event';

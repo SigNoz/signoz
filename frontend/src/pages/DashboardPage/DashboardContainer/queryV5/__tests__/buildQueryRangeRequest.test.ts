@@ -477,6 +477,50 @@ describe('extractLegendMap', () => {
 });
 
 describe('hasRunnableQueries', () => {
+	const bucketQuery = (
+		kind: 'heatmap' | 'distribution',
+		signal: string,
+		aggregations: Record<string, unknown>[],
+	): DashboardtypesQueryDTO[] =>
+		compositeQuery([
+			{ type: 'builder_query', spec: { name: 'A', signal, aggregations } },
+		]).map((query) => ({ ...query, kind }) as DashboardtypesQueryDTO);
+
+	it.each([
+		['heatmap', 'logs', [], false],
+		['heatmap', 'traces', [{ expression: ' ' }], false],
+		['heatmap', 'traces', [{ expression: 'duration_nano' }], true],
+		['heatmap', 'metrics', [{ metricName: 'http_latency' }], true],
+		['distribution', 'logs', [], false],
+		['distribution', 'traces', [{ expression: 'duration_nano' }], true],
+	] as const)(
+		'%s over %s with aggregations %j is runnable: %s',
+		(kind, signal, aggregations, runnable) => {
+			expect(
+				hasRunnableQueries(bucketQuery(kind, signal, [...aggregations])),
+			).toBe(runnable);
+		},
+	);
+
+	it('ignores a disabled heatmap query with no field', () => {
+		const queries = compositeQuery([
+			{
+				type: 'builder_query',
+				spec: {
+					name: 'A',
+					signal: 'traces',
+					aggregations: [{ expression: 'duration_nano' }],
+				},
+			},
+			{
+				type: 'builder_query',
+				spec: { name: 'B', signal: 'logs', aggregations: [], disabled: true },
+			},
+		]).map((query) => ({ ...query, kind: 'heatmap' }) as DashboardtypesQueryDTO);
+
+		expect(hasRunnableQueries(queries)).toBe(true);
+	});
+
 	it('false when the panel has no queries', () => {
 		expect(hasRunnableQueries([])).toBe(false);
 	});

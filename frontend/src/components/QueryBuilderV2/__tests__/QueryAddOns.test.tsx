@@ -103,7 +103,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={baseQuery()}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo
 				panelType={PANEL_TYPES.VALUE}
@@ -127,7 +126,6 @@ describe('QueryAddOns', () => {
 					dataSource: DataSource.METRICS,
 					groupBy: ['service.name'],
 				})}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo={false}
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -143,7 +141,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={baseQuery()}
-				version="v5"
 				isRawQuery
 				showReduceTo={false}
 				panelType={PANEL_TYPES.LIST}
@@ -159,7 +156,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={baseQuery({ limit: 5 })}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo={false}
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -193,7 +189,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={baseQuery()}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo={false}
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -215,7 +210,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={baseQuery()}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo={false}
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -237,7 +231,6 @@ describe('QueryAddOns', () => {
 			render(
 				<QueryAddOns
 					query={baseQuery()}
-					version="v5"
 					isRawQuery={false}
 					showReduceTo={false}
 					panelType={PANEL_TYPES.TOP_LIST}
@@ -311,7 +304,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={query}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo={false}
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -332,7 +324,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={baseQuery()}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -348,7 +339,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={baseQuery({ reduceTo: ReduceOperators.SUM })}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -361,7 +351,7 @@ describe('QueryAddOns', () => {
 	});
 
 	it('calls handleSetQueryData when reduce-to value changes', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		const query = baseQuery({
 			reduceTo: ReduceOperators.AVG,
 			aggregations: [
@@ -371,7 +361,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={query}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -423,7 +412,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={query}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo={false}
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -447,7 +435,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={baseQuery()}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo={false}
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -474,7 +461,6 @@ describe('QueryAddOns', () => {
 		render(
 			<QueryAddOns
 				query={query}
-				version="v5"
 				isRawQuery={false}
 				showReduceTo={false}
 				panelType={PANEL_TYPES.TIME_SERIES}
@@ -496,7 +482,6 @@ describe('QueryAddOns', () => {
 			render(
 				<QueryAddOns
 					query={baseQuery({ dataSource: DataSource.METRICS, ...overrides })}
-					version="v5"
 					isRawQuery={false}
 					showReduceTo={false}
 					panelType={PANEL_TYPES.HEATMAP}
@@ -506,8 +491,25 @@ describe('QueryAddOns', () => {
 			);
 		}
 
-		it('is offered on a metrics heatmap only', () => {
+		it('is offered on a metrics heatmap', () => {
 			renderHeatmap();
+
+			expect(
+				screen.getByTestId('query-add-on-bucket_options'),
+			).toBeInTheDocument();
+		});
+
+		it('is offered on a metrics distribution too', () => {
+			render(
+				<QueryAddOns
+					query={baseQuery({ dataSource: DataSource.METRICS })}
+					isRawQuery={false}
+					showReduceTo={false}
+					panelType={PANEL_TYPES.DISTRIBUTION}
+					index={0}
+					isForTraceOperator={false}
+				/>,
+			);
 
 			expect(
 				screen.getByTestId('query-add-on-bucket_options'),
@@ -518,7 +520,6 @@ describe('QueryAddOns', () => {
 			render(
 				<QueryAddOns
 					query={baseQuery({ dataSource: DataSource.METRICS })}
-					version="v5"
 					isRawQuery={false}
 					showReduceTo={false}
 					panelType={PANEL_TYPES.TIME_SERIES}
@@ -532,23 +533,16 @@ describe('QueryAddOns', () => {
 			).not.toBeInTheDocument();
 		});
 
-		it('is not offered on a heatmap over another signal', () => {
-			render(
-				<QueryAddOns
-					query={baseQuery({ dataSource: DataSource.LOGS })}
-					version="v5"
-					isRawQuery={false}
-					showReduceTo={false}
-					panelType={PANEL_TYPES.HEATMAP}
-					index={0}
-					isForTraceOperator={false}
-				/>,
-			);
+		it.each([DataSource.LOGS, DataSource.TRACES])(
+			'is offered on a %s heatmap',
+			(dataSource) => {
+				renderHeatmap({ dataSource });
 
-			expect(
-				screen.queryByTestId('query-add-on-bucket_options'),
-			).not.toBeInTheDocument();
-		});
+				expect(
+					screen.getByTestId('query-add-on-bucket_options'),
+				).toBeInTheDocument();
+			},
+		);
 
 		it.each([ATTRIBUTE_TYPES.HISTOGRAM, ATTRIBUTE_TYPES.EXPONENTIAL_HISTOGRAM])(
 			'is not offered for a %s metric, which carries its own buckets',
@@ -577,12 +571,10 @@ describe('QueryAddOns', () => {
 			);
 		});
 
-		it('shows the server default, log at scale 4, without sending it', async () => {
-			const user = userEvent.setup();
+		it('opens empty on the server default, log at scale 4, without sending it', () => {
 			renderHeatmap();
 
-			await user.click(screen.getByTestId('query-add-on-bucket_options'));
-
+			expect(screen.getByTestId('bucket-options-content')).toBeInTheDocument();
 			expect(screen.getByRole('button', { name: 'Log' })).toHaveAttribute(
 				'aria-pressed',
 				'true',

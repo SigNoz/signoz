@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render } from '@testing-library/react';
+import { screen, userEvent } from 'tests/test-utils';
 import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
@@ -36,6 +36,11 @@ jest.mock('hooks/useSafeNavigate', () => {
 jest.mock('../../store/useDashboardStore', () => ({
 	useDashboardStore: (selector: (s: unknown) => unknown): unknown =>
 		selector({ dashboardId: 'dash-1' }),
+}));
+
+// The suite renders without AppProvider, which the license check reads.
+jest.mock('hooks/auditLogs/useIsAuditLogsAvailable', () => ({
+	useIsAuditLogsAvailable: (): boolean => false,
 }));
 
 function makePromPanel(name: string, promql: string): DashboardtypesPanelDTO {
@@ -149,7 +154,7 @@ const renderHarness = (): void => {
 
 describe('Panel editor route, PromQL panels', () => {
 	it('opens on the edited panel query, not the previously edited one', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0 });
+		const user = userEvent.setup();
 		renderHarness();
 
 		await user.click(screen.getByTestId('edit-a'));

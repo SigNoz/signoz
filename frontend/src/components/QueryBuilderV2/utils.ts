@@ -2,18 +2,12 @@
 import { CharStreams, CommonTokenStream, ParserRuleContext } from 'antlr4';
 import { cloneDeep, isEqual, sortBy } from 'lodash-es';
 import { v4 as uuid } from 'uuid';
-import { createAggregation } from 'api/v5/queryRange/prepareQueryRangePayloadV5';
 import {
 	DEPRECATED_OPERATORS_MAP,
 	OPERATORS,
 	QUERY_BUILDER_FUNCTIONS,
 } from 'constants/antlrQueryConstants';
 import { getOperatorValue } from 'container/QueryBuilder/filters/QueryBuilderSearchV2/utils';
-import {
-	getActiveBuilder,
-	getBuilderSlotKeyForQueryType,
-	isBuilderQueryType,
-} from 'lib/query/builderSlot';
 import FilterQueryLexer from 'parser/FilterQueryLexer';
 import FilterQueryParser, {
 	AndExpressionContext,
@@ -28,8 +22,6 @@ import { IQueryPair } from 'types/antlrQueryTypes';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import {
 	Having,
-	IBuilderQuery,
-	Query,
 	TagFilter,
 	TagFilterItem,
 } from 'types/api/queryBuilder/queryBuilderData';
@@ -978,111 +970,4 @@ export const convertAggregationToExpression = ({
 			...(alias && { alias }),
 		} as LogAggregation,
 	];
-};
-
-function getColId(
-	queryName: string,
-	aggregation: { alias?: string; expression?: string },
-	isMultipleAggregations: boolean,
-): string {
-	if (isMultipleAggregations && aggregation.expression) {
-		return `${queryName}.${aggregation.expression}`;
-	}
-
-	return queryName;
-}
-
-// function to give you label value for query name taking multiaggregation into account
-export function getQueryLabelWithAggregation(
-	queryData: IBuilderQuery[],
-): { label: string; value: string }[] {
-	const labels: { label: string; value: string }[] = [];
-
-	const aggregationPerQuery =
-		queryData.reduce(
-			(acc, query) => {
-				if (query.queryName && query.aggregations?.length) {
-					acc[query.queryName] = createAggregation(query).map((a: any) => ({
-						alias: a.alias,
-						expression: a.expression,
-					}));
-				}
-				return acc;
-			},
-			{} as Record<string, any>,
-		) || {};
-
-	Object.entries(aggregationPerQuery).forEach(([queryName, aggregations]) => {
-		const isMultipleAggregations = aggregations.length > 1;
-
-		aggregations.forEach((agg: any, index: number) => {
-			const columnId = getColId(queryName, agg, isMultipleAggregations);
-
-			// For display purposes, show the aggregation index for multiple aggregations
-			const displayLabel = isMultipleAggregations
-				? `${queryName}.${index}`
-				: queryName;
-
-			labels.push({
-				label: displayLabel,
-				value: columnId, // This matches the ID format used in table columns
-			});
-		});
-	});
-
-	return labels;
-}
-
-export const adjustQueryForV5 = (currentQuery: Query): Query => {
-	if (isBuilderQueryType(currentQuery.queryType)) {
-		const activeBuilder = getActiveBuilder(currentQuery);
-		const newQueryData = activeBuilder.queryData.map((query) => {
-			const aggregations = query.aggregations?.map((aggregation) => {
-				if (query.dataSource === DataSource.METRICS) {
-					const metricAggregation = aggregation as MetricAggregation;
-					return {
-						...aggregation,
-						metricName:
-							metricAggregation.metricName || query.aggregateAttribute?.key || '',
-						timeAggregation:
-							metricAggregation.timeAggregation || query.timeAggregation || '',
-						spaceAggregation:
-							metricAggregation.spaceAggregation || query.spaceAggregation || '',
-						reduceTo: metricAggregation.reduceTo || query.reduceTo || 'avg',
-					};
-				}
-				return aggregation;
-			});
-
-			const {
-				aggregateAttribute: _aggregateAttribute,
-				aggregateOperator: _aggregateOperator,
-				timeAggregation: _timeAggregation,
-				spaceAggregation: _spaceAggregation,
-				reduceTo: _reduceTo,
-				filters: _filters,
-				...retainedQuery
-			} = query;
-
-			const newAggregations =
-				query.dataSource === DataSource.METRICS
-					? (aggregations as MetricAggregation[])
-					: (aggregations as (TraceAggregation | LogAggregation)[]);
-
-			return {
-				...retainedQuery,
-				aggregations: newAggregations,
-			};
-		});
-
-		return {
-			...currentQuery,
-			[getBuilderSlotKeyForQueryType(currentQuery.queryType)]: {
-				...activeBuilder,
-				queryData: newQueryData,
-			},
-		};
-	}
-
-	return currentQuery;
 };
