@@ -10,6 +10,7 @@ from fixtures.logs import Logs
 from fixtures.querier import (
     Aggregation,
     BuilderQuery,
+    OrderBy,
     RequestType,
     TelemetryFieldKey,
     get_all_series,
@@ -143,3 +144,118 @@ def test_logs_time_series_offset_pages_are_disjoint(
 
     # Pages follow the total count over the window: steady (10) first, then spike (6).
     assert pages == [[("steady", [2, 2, 2, 2, 2])], [("spike", [6])]]
+
+
+def test_logs_time_series_max_order_with_and_without_limit(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_logs: Callable[[list[Logs]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    # ERROR has the larger maximum (10 vs 6) but the smaller bucket average (5 vs 6).
+    start = now - timedelta(minutes=2)
+    durations = {"ERROR": [10, 0], "INFO": [6, 6]}
+    insert_logs(
+        [
+            Logs(
+                timestamp=start + timedelta(minutes=i, seconds=10),
+                severity_text=severity,
+                attributes={"duration": duration},
+                body=f"{severity} request {i}",
+            )
+            for severity, values in durations.items()
+            for i, duration in enumerate(values)
+        ]
+    )
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    for limit, offset, expected in [
+        (None, None, ["INFO", "ERROR"]),  # Without a limit, Go still orders by the average of the points.
+        (2, 0, ["ERROR", "INFO"]),
+        (1, 0, ["ERROR"]),
+        (1, 1, ["INFO"]),
+    ]:
+        response = make_query_request(
+            signoz,
+            token,
+            start_ms=int(start.timestamp() * 1000),
+            end_ms=int(now.timestamp() * 1000),
+            request_type=RequestType.TIME_SERIES,
+            queries=[
+                BuilderQuery(
+                    signal="logs",
+                    aggregations=[Aggregation("count()"), Aggregation("max(duration)")],
+                    group_by=[TelemetryFieldKey("severity_text")],
+                    order=[OrderBy(TelemetryFieldKey("__result_1"), "desc")],
+                    step_interval=60,
+                    limit=limit,
+                    offset=offset,
+                ).to_dict()
+            ],
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        aggregations = response.json()["data"]["data"]["results"][0]["aggregations"]
+        assert {agg["index"] for agg in aggregations} == {0, 1}
+        for agg in aggregations:
+            assert [series["labels"][0]["value"] for series in agg["series"]] == expected
+            for series, severity in zip(agg["series"], expected, strict=True):
+                values = [1, 1] if agg["index"] == 0 else durations[severity]
+                points = [(point["timestamp"], point["value"]) for point in series["values"]]
+                # Both limited and unlimited queries return the newest bucket first.
+                assert points == [
+                    (int((start + timedelta(minutes=1)).timestamp() * 1000), values[1]),
+                    (int(start.timestamp() * 1000), values[0]),
+                ]
+
+
+def test_logs_time_series_ties_across_pages(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_logs: Callable[[list[Logs]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    # All counts tie. The explicit severity order comes before the service name tie-breaker.
+    insert_logs(
+        [
+            Logs(
+                timestamp=now - timedelta(seconds=10),
+                resources={"service.name": service},
+                severity_text=severity,
+                body=f"{service} {severity}",
+            )
+            for service, severity in [("worker", "ERROR"), ("api", "INFO"), ("api", "ERROR")]
+        ]
+    )
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+
+    def page(limit: int, offset: int) -> list[tuple[str, str]]:
+        query = BuilderQuery(
+            signal="logs",
+            aggregations=[Aggregation("count()")],
+            group_by=[TelemetryFieldKey("service.name", "string", "resource"), TelemetryFieldKey("severity_text")],
+            order=[OrderBy(TelemetryFieldKey("__result_0"), "desc"), OrderBy(TelemetryFieldKey("severity_text"), "asc")],
+            step_interval=60,
+            limit=limit,
+            offset=offset,
+        )
+        response = make_query_request(
+            signoz,
+            token,
+            start_ms=int((now - timedelta(minutes=1)).timestamp() * 1000),
+            end_ms=int(now.timestamp() * 1000),
+            request_type=RequestType.TIME_SERIES,
+            queries=[query.to_dict()],
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        groups = []
+        for series in get_all_series(response.json(), "A"):
+            labels = {label["key"]["name"]: label["value"] for label in series["labels"]}
+            groups.append((labels["service.name"], labels["severity_text"]))
+            assert [point["value"] for point in series["values"]] == [1]
+        return groups
+
+    expected = [("api", "ERROR"), ("worker", "ERROR"), ("api", "INFO")]
+    assert page(3, 0) == expected
+    for offset, group in enumerate(expected):
+        assert page(1, offset) == [group]

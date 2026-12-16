@@ -2,6 +2,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
+import pytest
+
 from fixtures import types
 from fixtures.audit import AuditLog
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD
@@ -155,11 +157,13 @@ def test_audit_scalar_distinct_principals_by_resource_kind(
     assert {row[0]: row[-1] for row in rows} == {"dashboard": 2, "alert-rule": 1}
 
 
+@pytest.mark.parametrize("limit", [None, 2], ids=["unlimited", "ranked"])
 def test_audit_time_series_count_by_verb(
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
     insert_audit_logs: Callable[[list[AuditLog]], None],
+    limit: int | None,
 ) -> None:
     now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
     one_minute_ago = now - timedelta(minutes=1)
@@ -178,6 +182,7 @@ def test_audit_time_series_count_by_verb(
                 (two_minutes_ago + timedelta(seconds=20), "dash-002", "user-001", "update"),
                 (one_minute_ago + timedelta(seconds=10), "dash-001", "user-002", "update"),
                 (one_minute_ago + timedelta(seconds=30), "dash-002", "user-002", "delete"),
+                (one_minute_ago + timedelta(seconds=40), "dash-003", "user-002", "delete"),
             ]
         ]
     )
@@ -195,18 +200,23 @@ def test_audit_time_series_count_by_verb(
                 source="audit",
                 aggregations=[build_aggregation("count()")],
                 group_by=[build_group_by_field("signoz.audit.verb", "string", "attribute")],
+                limit=limit,
             )
         ],
         request_type=RequestType.TIME_SERIES,
     )
     assert response.status_code == HTTPStatus.OK, response.text
 
-    series_by_verb = index_series_by_label(get_all_series(response.json(), "A"), "signoz.audit.verb")
+    series = get_all_series(response.json(), "A")
+    # Updates lead by total count (3 vs 2), deletes by average per active minute (2 vs 1.5).
+    expected_order = ["update", "delete"] if limit is not None else ["delete", "update"]
+    assert [item["labels"][0]["value"] for item in series] == expected_order
+    series_by_verb = index_series_by_label(series, "signoz.audit.verb")
     counts_by_verb = {verb: {point["timestamp"]: point["value"] for point in series["values"] if point["value"]} for verb, series in series_by_verb.items()}
 
     two_minutes_ago_ms = int(two_minutes_ago.timestamp() * 1000)
     one_minute_ago_ms = int(one_minute_ago.timestamp() * 1000)
     assert counts_by_verb == {
         "update": {two_minutes_ago_ms: 2, one_minute_ago_ms: 1},
-        "delete": {one_minute_ago_ms: 1},
+        "delete": {one_minute_ago_ms: 2},
     }
