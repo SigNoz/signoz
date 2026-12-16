@@ -44,10 +44,6 @@ describe('AlertDetails assistant context', () => {
 		);
 	});
 
-	afterEach(() => {
-		server.resetHandlers();
-	});
-
 	it.each([
 		['/alerts/overview', 'overview'],
 		['/alerts/history', 'history'],

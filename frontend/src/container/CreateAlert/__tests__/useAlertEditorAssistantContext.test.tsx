@@ -9,16 +9,17 @@ import {
 	screen,
 	userEvent,
 	waitFor,
-	within,
 } from 'tests/test-utils';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import type { PostableAlertRuleV2 } from 'types/api/alerts/alertTypes';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
+import AlertCondition from '../AlertCondition';
 import { defaultPostableAlertRuleV2 } from '../constants';
 import { CreateAlertProvider } from '../context';
 import { buildInitialAlertDef } from '../context/utils';
 import CreateAlert from '../CreateAlert';
+import { useAlertEditorAssistantContext } from '../useAlertEditorAssistantContext';
 import { getCreateAlertLocalStateFromAlertDef } from '../utils';
 
 const savedRule: PostableAlertRuleV2 = {
@@ -43,6 +44,10 @@ const savedRule: PostableAlertRuleV2 = {
 };
 
 const savedState = getCreateAlertLocalStateFromAlertDef(savedRule);
+const savedQuery = getEditAlertQuery(
+	savedRule.condition.compositeQuery,
+	AlertTypes.METRICS_BASED_ALERT,
+);
 
 // The editor writes its query to the URL on mount; the test navigation never does, so start there.
 function withQuery(path: string, query: Query): string {
@@ -55,7 +60,12 @@ function editorState(): ContextStateDTO | null | undefined {
 	return snapshot().state;
 }
 
-function renderEditor(): void {
+function ThresholdEditor(): JSX.Element {
+	useAlertEditorAssistantContext({ savedQuery });
+	return <AlertCondition />;
+}
+
+function renderSavedRule(editor: JSX.Element): void {
 	render(
 		<CreateAlertProvider
 			ruleId="r-1"
@@ -63,24 +73,18 @@ function renderEditor(): void {
 			initialAlertType={AlertTypes.METRICS_BASED_ALERT}
 			initialAlertState={savedState}
 		>
-			<EditAlert initialAlert={savedRule} />
+			{editor}
 		</CreateAlertProvider>,
 		undefined,
 		{
-			initialRoute: withQuery(
-				'/alerts/overview?ruleId=r-1',
-				getEditAlertQuery(
-					savedRule.condition.compositeQuery,
-					AlertTypes.METRICS_BASED_ALERT,
-				),
-			),
+			initialRoute: withQuery('/alerts/overview?ruleId=r-1', savedQuery),
 		},
 	);
 }
 
 describe('useAlertEditorAssistantContext', () => {
 	it('sends a saved rule as clean, with no query, once it loads', async () => {
-		renderEditor();
+		renderSavedRule(<EditAlert initialAlert={savedRule} />);
 
 		await waitFor(() =>
 			expect(editorState()).toStrictEqual({
@@ -91,11 +95,9 @@ describe('useAlertEditorAssistantContext', () => {
 
 	it('marks the rule dirty once a threshold is edited', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderEditor();
+		renderSavedRule(<ThresholdEditor />);
 
-		const nameInput = within(
-			await screen.findByTestId('threshold-name-input'),
-		).getByRole('textbox');
+		const nameInput = await screen.findByTestId('threshold-name-input-field');
 		await waitFor(() => expect(nameInput).toHaveValue('page-oncall'));
 		expect(editorState()?.editor).toStrictEqual({ mode: 'edit', dirty: false });
 
@@ -108,18 +110,14 @@ describe('useAlertEditorAssistantContext', () => {
 
 	it('counts a threshold value typed back to the saved one as clean', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderEditor();
+		renderSavedRule(<ThresholdEditor />);
 
-		const valueInput = within(
-			await screen.findByTestId('threshold-value-input'),
-		).getByRole('spinbutton');
+		const valueInput = await screen.findByTestId('threshold-value-input-field');
 		await waitFor(() => expect(valueInput).toHaveValue(80));
 
 		await user.clear(valueInput);
-		await user.type(valueInput, '90');
 		expect(editorState()?.editor?.dirty).toBe(true);
 
-		await user.clear(valueInput);
 		await user.type(valueInput, '80');
 		expect(editorState()?.editor?.dirty).toBe(false);
 	});
