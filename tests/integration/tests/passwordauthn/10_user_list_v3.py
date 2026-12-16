@@ -12,9 +12,7 @@ from fixtures.auth import (
     USER_ADMIN_PASSWORD,
     USERS_BASE,
     USERS_V3_BASE,
-    create_active_user,
 )
-from fixtures.role import find_role_by_name
 
 
 def test_list_users_v3_response_shape(
@@ -39,6 +37,7 @@ def test_list_users_v3_response_shape(
 def test_list_users_v3_filters_sort_and_pagination(
     signoz: types.SigNoz,
     get_token: Callable[[str, str], str],
+    create_user: Callable[..., str],
 ) -> None:
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     headers = {"Authorization": f"Bearer {admin_token}"}
@@ -49,20 +48,13 @@ def test_list_users_v3_filters_sort_and_pagination(
     gamma_email = f"m-gamma+{suffix}@integration.test"
     password = "password123Z$"
 
-    alpha_id = create_active_user(signoz, admin_token, email=alpha_email, role="signoz-viewer", password=password, name=f"Alpha {suffix}")
+    alpha_id = create_user(email=alpha_email, role="signoz-viewer", password=password, name=f"Alpha {suffix}")
     time.sleep(0.02)
 
-    viewer_role_id = find_role_by_name(signoz, admin_token, "signoz-viewer")
-    invite_resp = requests.post(
-        signoz.self.host_configs["8080"].get(USERS_BASE),
-        json={"email": beta_email, "displayName": f"Beta {suffix}", "userRoles": [{"id": viewer_role_id}]},
-        headers=headers,
-        timeout=5,
-    )
-    assert invite_resp.status_code == HTTPStatus.CREATED, invite_resp.text
+    create_user(email=beta_email, role="signoz-viewer", name=f"Beta {suffix}")
     time.sleep(0.02)
 
-    gamma_id = create_active_user(signoz, admin_token, email=gamma_email, role="signoz-viewer", password=password, name=f"Gamma {suffix}")
+    gamma_id = create_user(email=gamma_email, role="signoz-viewer", password=password, name=f"Gamma {suffix}")
     delete_resp = requests.delete(
         signoz.self.host_configs["8080"].get(f"{USERS_BASE}/{gamma_id}"),
         headers=headers,
@@ -200,13 +192,13 @@ def test_list_users_v3_rejects_invalid_params(
 def test_list_users_v3_forbidden_for_non_admin(
     signoz: types.SigNoz,
     get_token: Callable[[str, str], str],
+    create_user: Callable[..., str],
 ) -> None:
-    admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     suffix = secrets.token_hex(4)
     viewer_email = f"viewer+{suffix}@integration.test"
     viewer_password = "password123Z$"
 
-    create_active_user(signoz, admin_token, email=viewer_email, role="signoz-viewer", password=viewer_password, name="v3 viewer")
+    create_user(email=viewer_email, role="signoz-viewer", password=viewer_password, name="v3 viewer")
     viewer_token = get_token(viewer_email, viewer_password)
 
     response = requests.get(
@@ -221,30 +213,43 @@ def test_list_users_v3_hides_root_user(
     signoz: types.SigNoz,
     signoz_hide_root_user: types.SigNoz,
     get_token: Callable[[str, str], str],
+    create_user: Callable[..., str],
 ) -> None:
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     headers = {"Authorization": f"Bearer {admin_token}"}
+    suffix = secrets.token_hex(4)
+    create_user(email=f"nonroot+{suffix}@integration.test", role="signoz-viewer", name="v3 nonroot")
+
+    visible_root_resp = requests.get(
+        signoz.self.host_configs["8080"].get(USERS_V3_BASE),
+        params={"query": f"email = '{USER_ADMIN_EMAIL}'"},
+        headers=headers,
+        timeout=5,
+    )
+    assert visible_root_resp.status_code == HTTPStatus.OK, visible_root_resp.text
+    visible_root_data = visible_root_resp.json()["data"]
+    assert visible_root_data["total"] == 1
+    assert visible_root_data["users"][0]["isRoot"] is True
+
+    hidden_root_resp = requests.get(
+        signoz_hide_root_user.self.host_configs["8080"].get(USERS_V3_BASE),
+        params={"query": f"email = '{USER_ADMIN_EMAIL}'"},
+        headers=headers,
+        timeout=5,
+    )
+    assert hidden_root_resp.status_code == HTTPStatus.OK, hidden_root_resp.text
+    hidden_root_data = hidden_root_resp.json()["data"]
+    assert hidden_root_data["total"] == 0
+    assert hidden_root_data["users"] == []
 
     visible_resp = requests.get(
         signoz.self.host_configs["8080"].get(USERS_V3_BASE),
-        params={"limit": 200},
+        params={"limit": 1, "offset": 0},
         headers=headers,
         timeout=5,
     )
     assert visible_resp.status_code == HTTPStatus.OK, visible_resp.text
-    visible_data = visible_resp.json()["data"]
-    assert any(u["isRoot"] is True for u in visible_data["users"])
-
-    hidden_resp = requests.get(
-        signoz_hide_root_user.self.host_configs["8080"].get(USERS_V3_BASE),
-        params={"limit": 200},
-        headers=headers,
-        timeout=5,
-    )
-    assert hidden_resp.status_code == HTTPStatus.OK, hidden_resp.text
-    hidden_data = hidden_resp.json()["data"]
-    assert all(u["isRoot"] is False for u in hidden_data["users"])
-    assert hidden_data["total"] == visible_data["total"] - 1
+    visible_total = visible_resp.json()["data"]["total"]
 
     page_resp = requests.get(
         signoz_hide_root_user.self.host_configs["8080"].get(USERS_V3_BASE),
@@ -256,4 +261,4 @@ def test_list_users_v3_hides_root_user(
     page_data = page_resp.json()["data"]
     assert len(page_data["users"]) == 1
     assert page_data["users"][0]["isRoot"] is False
-    assert page_data["total"] == hidden_data["total"]
+    assert page_data["total"] == visible_total - 1
