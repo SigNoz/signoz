@@ -31,6 +31,8 @@ function renderFilter(
 	);
 }
 
+type SearchSpy = jest.MockedFunction<(text: string) => void>;
+
 const searchInput = (): HTMLElement =>
 	within(screen.getByTestId('creators')).getByRole('combobox');
 
@@ -66,7 +68,7 @@ describe('MultiSelectFilter', () => {
 
 	it('reports the typed text through onSearch', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onSearch = jest.fn();
+		const onSearch = jest.fn() as SearchSpy;
 		renderFilter({ searchValue: 'ad', onSearch });
 
 		await user.type(searchInput(), 'x');
@@ -76,7 +78,7 @@ describe('MultiSelectFilter', () => {
 
 	it('clears the search when the dropdown closes', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onSearch = jest.fn();
+		const onSearch = jest.fn() as SearchSpy;
 		renderFilter({ searchValue: 'ad', onSearch });
 
 		await user.click(searchInput());

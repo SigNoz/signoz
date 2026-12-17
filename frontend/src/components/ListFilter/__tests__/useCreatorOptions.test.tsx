@@ -85,7 +85,7 @@ describe('useCreatorOptions', () => {
 		expect(useListUsersV3).toHaveBeenLastCalledWith(
 			{
 				...FIRST_PAGE,
-				query: "name CONTAINS 'bo\\'b' OR email CONTAINS 'bo\\'b'",
+				query: "'bo\\'b'",
 			},
 			ENABLED,
 		);

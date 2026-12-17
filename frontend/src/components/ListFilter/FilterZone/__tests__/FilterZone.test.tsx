@@ -56,7 +56,9 @@ describe('FilterZone', () => {
 
 	it('runs the query when a creator is removed with the dropdown closed', async () => {
 		const user = userEvent.setup();
-		const onQueryChange = jest.fn();
+		const onQueryChange = jest.fn() as jest.MockedFunction<
+			(query: string) => void
+		>;
 		render(
 			<FilterZone
 				query="created_by = 'ada@example.com'"
@@ -85,7 +87,9 @@ describe('FilterZone', () => {
 
 	it('passes the creator search through to the Created-by chip', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onCreatorSearch = jest.fn();
+		const onCreatorSearch = jest.fn() as jest.MockedFunction<
+			(text: string) => void
+		>;
 		render(
 			<FilterZone
 				query=""
