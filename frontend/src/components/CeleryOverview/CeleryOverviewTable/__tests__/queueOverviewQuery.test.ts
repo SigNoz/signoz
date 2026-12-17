@@ -8,17 +8,42 @@ import {
 	getQueueOverviewFilterExpression,
 	getQueueOverviewRequest,
 	getQueueOverviewRows,
+	SUPPORTED_MESSAGING_SYSTEMS,
 } from '../queueOverviewQuery';
 
 const { group, aggregation } = Querybuildertypesv5ColumnTypeDTO;
 
 const QUEUE_SPANS =
-	"(messaging.system = 'kafka' OR celery.action EXISTS OR celery.task_name EXISTS)";
+	"(messaging.system IN ['kafka', 'celery', 'aws_sqs', 'aws.sqs', 'gcp_pubsub', 'gcp.pubsub', 'aws_kinesis', 'aws.kinesis', 'redis'] OR celery.action EXISTS OR celery.task_name EXISTS)";
 
 describe('getQueueOverviewFilterExpression', () => {
-	it('keeps only kafka and celery spans when no filter is set', () => {
+	it('includes kafka, celery, AWS SQS, Google Pub/Sub, AWS Kinesis, and Redis when no filter is set', () => {
+		expect(SUPPORTED_MESSAGING_SYSTEMS).toStrictEqual([
+			'kafka',
+			'celery',
+			'aws_sqs',
+			'aws.sqs',
+			'gcp_pubsub',
+			'gcp.pubsub',
+			'aws_kinesis',
+			'aws.kinesis',
+			'redis',
+		]);
 		expect(getQueueOverviewFilterExpression(new URLSearchParams())).toBe(
 			QUEUE_SPANS,
+		);
+	});
+
+	it('filters non-celery queue systems without adding the blank-system celery fallback', () => {
+		const urlQuery = new URLSearchParams({
+			[QueryParams.msgSystem]: 'aws_sqs,gcp_pubsub,aws_kinesis,redis',
+		});
+
+		expect(getQueueOverviewFilterExpression(urlQuery)).toBe(
+			[
+				QUEUE_SPANS,
+				"messaging.system IN ['aws_sqs', 'gcp_pubsub', 'aws_kinesis', 'redis']",
+			].join(' AND '),
 		);
 	});
 
@@ -165,6 +190,110 @@ describe('getQueueOverviewRows', () => {
 				error_percentage: 0,
 				p95_latency: 6000,
 				throughput: 0.5,
+			},
+		]);
+	});
+
+	it('maps AWS SQS, Google Pub/Sub, AWS Kinesis, and Redis spans with destination fallback', () => {
+		const result: Querybuildertypesv5ScalarDataDTO = {
+			queryName: 'A',
+			columns: RESULT_COLUMNS,
+			data: [
+				[
+					'checkout-svc',
+					'orders-queue send',
+					'aws_sqs',
+					'orders-queue',
+					null,
+					'Producer',
+					45e6,
+					100,
+					2,
+					1.5,
+				],
+				[
+					'ingest-svc',
+					'events publish',
+					'gcp_pubsub',
+					'events-topic',
+					null,
+					'Producer',
+					30e6,
+					50,
+					0,
+					0.8,
+				],
+				[
+					'analytics-svc',
+					'clickstream put',
+					'aws_kinesis',
+					null,
+					'clickstream',
+					'Producer',
+					60e6,
+					80,
+					4,
+					2.0,
+				],
+				[
+					'worker-svc',
+					'jobs-stream process',
+					'redis',
+					'jobs-stream',
+					null,
+					'Consumer',
+					12e6,
+					400,
+					0,
+					10.0,
+				],
+			],
+		};
+
+		expect(getQueueOverviewRows(result)).toStrictEqual([
+			{
+				key: 0,
+				service_name: 'checkout-svc',
+				span_name: 'orders-queue send',
+				messaging_system: 'aws_sqs',
+				destination: 'orders-queue',
+				kind_string: 'Producer',
+				error_percentage: 2,
+				p95_latency: 45,
+				throughput: 1.5,
+			},
+			{
+				key: 1,
+				service_name: 'ingest-svc',
+				span_name: 'events publish',
+				messaging_system: 'gcp_pubsub',
+				destination: 'events-topic',
+				kind_string: 'Producer',
+				error_percentage: 0,
+				p95_latency: 30,
+				throughput: 0.8,
+			},
+			{
+				key: 2,
+				service_name: 'analytics-svc',
+				span_name: 'clickstream put',
+				messaging_system: 'aws_kinesis',
+				destination: 'clickstream',
+				kind_string: 'Producer',
+				error_percentage: 5,
+				p95_latency: 60,
+				throughput: 2,
+			},
+			{
+				key: 3,
+				service_name: 'worker-svc',
+				span_name: 'jobs-stream process',
+				messaging_system: 'redis',
+				destination: 'jobs-stream',
+				kind_string: 'Consumer',
+				error_percentage: 0,
+				p95_latency: 12,
+				throughput: 10,
 			},
 		]);
 	});
