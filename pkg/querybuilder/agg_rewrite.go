@@ -143,13 +143,18 @@ func (r *aggExprRewriter) RewriteMulti(
 	return out, chArgsList, warnings, nil
 }
 
-// VisitFunctionExpr is invoked for each function call in the AST.
-func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
-	name := strings.ToLower(fn.Name.Name)
+func LookupAggregationFunction(name string) (AggrFunc, bool) {
+	agg, ok := AggreFuncMap[valuer.NewString(strings.ToLower(name))]
+	return agg, ok
+}
 
-	aggFunc, ok := AggreFuncMap[valuer.NewString(name)]
+// RewriteAggregationFunction validates a call and maps its name to ClickHouse SQL.
+// The returned arguments belong to fn and can be rewritten in place.
+func RewriteAggregationFunction(fn *chparser.FunctionExpr, arguments map[string]AggregationArgument) (AggrFunc, []chparser.Expr, error) {
+	name := fn.Name.Name
+	aggFunc, ok := LookupAggregationFunction(name)
 	if !ok {
-		return errors.NewInvalidInputf(errors.CodeInvalidInput, "unrecognized function: %s", name)
+		return AggrFunc{}, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "unrecognized function: %s", strings.ToLower(name))
 	}
 
 	var args []chparser.Expr
@@ -158,18 +163,29 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 	}
 
 	// count(*) is count()
-	if len(args) == 1 && aggFunc.MinArgs == 0 && v.arguments[chparser.Format(args[0])].text == "*" {
-		fn.Params.Items.Items = nil
-		args = nil
+	if len(args) == 1 && aggFunc.MinArgs == 0 {
+		arg := chparser.Format(args[0])
+		if arg == "*" || arguments[arg].text == "*" {
+			fn.Params.Items.Items = nil
+			args = nil
+		}
 	}
 
 	// if we know aggregation function, we must ensure that the number of arguments is correct
-	if aggFunc.RequireArgs {
-		if len(args) < aggFunc.MinArgs || len(args) > aggFunc.MaxArgs {
-			return errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid number of arguments for %q: %d", name, len(args))
-		}
+	if aggFunc.RequireArgs && (len(args) < aggFunc.MinArgs || len(args) > aggFunc.MaxArgs) {
+		return AggrFunc{}, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "invalid number of arguments for %q: %d", strings.ToLower(name), len(args))
 	}
 	fn.Name.Name = aggFunc.FuncName
+	return aggFunc, args, nil
+}
+
+// VisitFunctionExpr is invoked for each function call in the AST.
+func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
+	name := strings.ToLower(fn.Name.Name)
+	aggFunc, args, err := RewriteAggregationFunction(fn, v.arguments)
+	if err != nil {
+		return err
+	}
 	if aggFunc.Rate {
 		v.isRate = true
 	}
@@ -217,59 +233,34 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 			return err
 		}
 		args[len(args)-1] = parsedPred
-		v.Modified = true
 		v.chArgs = append(v.chArgs, chArgs...)
 
-		// Map each value column argument
-		for i := 0; i < len(args)-1; i++ {
-			origVal, err := v.argumentText(name, args[i])
-			if err != nil {
-				return err
-			}
-			fieldKey, err := fieldKeyFromArgument(name, origVal)
-			if err != nil {
-				return err
-			}
-			expr, warnings, err := ResolveColumn(v.ctx, v.query, v.storage, &fieldKey, dataType, v.fieldKeys)
-			if err != nil {
-				return errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to get table field name for %q", origVal)
-			}
-			v.warnings = append(v.warnings, warnings...)
-			newVal := sqlbuilder.Escape(expr)
-			parsedVal, err := parseFragment(newVal)
-			if err != nil {
-				return err
-			}
-			args[i] = parsedVal
-			v.Modified = true
+		args = args[:len(args)-1]
+	}
+
+	// Map each value column argument. Non-If functions use the entire list.
+	for i, arg := range args {
+		orig, err := v.argumentText(name, arg)
+		if err != nil {
+			return err
 		}
-	} else {
-		// Non-If functions: map every argument as a column/value
-		for i, arg := range args {
-			orig, err := v.argumentText(name, arg)
-			if err != nil {
-				return err
-			}
-			fieldKey, err := fieldKeyFromArgument(name, orig)
-			if err != nil {
-				return err
-			}
-			expr, warnings, err := ResolveColumn(v.ctx, v.query, v.storage, &fieldKey, dataType, v.fieldKeys)
-			if err != nil {
-				return err
-			}
-			v.warnings = append(v.warnings, warnings...)
-			newCol := sqlbuilder.Escape(expr)
-			parsed, err := parseFragment(newCol)
-			if err != nil {
-				return err
-			}
-			args[i] = parsed
-			v.Modified = true
+		fieldKey, err := fieldKeyFromArgument(name, orig)
+		if err != nil {
+			return err
 		}
-		if aggFunc.Rate {
-			v.Modified = true
+		expr, warnings, err := ResolveColumn(v.ctx, v.query, v.storage, &fieldKey, dataType, v.fieldKeys)
+		if err != nil {
+			if aggFunc.FuncCombinator {
+				return errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "failed to get table field name for %q", orig)
+			}
+			return err
 		}
+		v.warnings = append(v.warnings, warnings...)
+		parsed, err := parseFragment(sqlbuilder.Escape(expr))
+		if err != nil {
+			return err
+		}
+		args[i] = parsed
 	}
 
 	return nil
@@ -294,7 +285,6 @@ type exprVisitor struct {
 	fullTextColumn *telemetrytypes.TelemetryFieldKey
 	storage        qbtypes.Storage
 	arguments      map[string]AggregationArgument
-	Modified       bool
 	chArgs         []any
 	warnings       []string
 	isRate         bool
@@ -369,7 +359,7 @@ func extractAggregationArguments(expr string, arguments map[string]AggregationAr
 		for open < len(expr) && strings.ContainsRune(" \t\r\n", rune(expr[open])) {
 			open++
 		}
-		agg, ok := AggreFuncMap[valuer.NewString(strings.ToLower(expr[i:nameEnd]))]
+		agg, ok := LookupAggregationFunction(expr[i:nameEnd])
 		if !ok || open == len(expr) || expr[open] != '(' {
 			i = nameEnd - 1
 			continue

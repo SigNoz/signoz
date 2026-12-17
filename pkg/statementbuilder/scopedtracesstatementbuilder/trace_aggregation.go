@@ -182,7 +182,7 @@ func (v *traceAggVisitor) enclosingCombinator() (string, bool) {
 		if !ok {
 			continue
 		}
-		if agg, known := querybuilder.AggreFuncMap[valuer.NewString(strings.ToLower(fn.Name.Name))]; known && agg.FuncCombinator {
+		if agg, known := querybuilder.LookupAggregationFunction(fn.Name.Name); known && agg.FuncCombinator {
 			return fn.Name.Name, true
 		}
 	}
@@ -197,7 +197,7 @@ func (v *traceAggVisitor) enclosingAggregate() bool {
 		if !ok {
 			continue
 		}
-		if _, known := querybuilder.AggreFuncMap[valuer.NewString(strings.ToLower(fn.Name.Name))]; known {
+		if _, known := querybuilder.LookupAggregationFunction(fn.Name.Name); known {
 			return true
 		}
 	}
@@ -292,17 +292,15 @@ func errTraceColumnInCombinator(name string) error {
 // VisitFunctionExpr validates and maps the function name. Children were already
 // visited (post-order), so classification is complete for this subtree.
 func (v *traceAggVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
-	name := strings.ToLower(fn.Name.Name)
-	aggFunc, ok := querybuilder.AggreFuncMap[valuer.NewString(name)]
-	if !ok {
-		return errors.NewInvalidInputf(errors.CodeInvalidInput, "unrecognized function: %s", name)
+	aggFunc, _, err := querybuilder.RewriteAggregationFunction(fn, v.arguments)
+	if err != nil {
+		return err
 	}
-	if fn.Params != nil && fn.Params.Items != nil && len(fn.Params.Items.Items) > 0 && aggFunc.FuncCombinator {
+	if aggFunc.FuncCombinator {
 		// combinator predicates over span columns stay span-level (countIf(has_error=true))
 		v.hasSpan = true
 		return nil
 	}
-	fn.Name.Name = aggFunc.FuncName
 	v.aggCount++
 	if aggFunc.Rate {
 		v.isRate = true
