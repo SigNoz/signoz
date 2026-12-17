@@ -1,11 +1,12 @@
 import { Dispatch, SetStateAction, useMemo } from 'react';
 import { useQueryClient } from 'react-query';
-import { Button } from '@signozhq/ui/button';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Form, Select } from 'antd';
 import { invalidateListAccounts } from 'api/generated/services/cloudintegration';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import { CloudAccount } from 'container/Integrations/types';
+import { buildCloudIntegrationUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { Save } from '@signozhq/icons';
 
 import { useAccountSettingsModal } from '../../../../../hooks/integration/azure/useAccountSettingsModal';
@@ -67,18 +68,21 @@ function AccountSettingsModal({
 				/>
 			}
 			footerSuffix={
-				<Button
-					disabledTooltip="Change the resource groups first"
+				<AuthZButton
+					checks={[buildCloudIntegrationUpdatePermission(account.id)]}
+					disabledTooltip={
+						isSaveDisabled ? 'Change the resource groups first' : undefined
+					}
 					size="md"
 					variant="solid"
 					color="secondary"
-					disabled={isSaveDisabled}
 					onClick={handleSubmit}
 					loading={isLoading}
 					prefix={<Save size={14} />}
+					testId="azure-update-account-btn"
 				>
 					Update Changes
-				</Button>
+				</AuthZButton>
 			}
 		>
 			<Form
@@ -135,6 +139,7 @@ function AccountSettingsModal({
 						>
 							<Select
 								mode="tags"
+								data-testid="azure-edit-resource-groups-select"
 								value={resourceGroups}
 								onChange={(values): void => {
 									setResourceGroups(values);

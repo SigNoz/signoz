@@ -20,6 +20,7 @@ V3_RULES_URL = "/api/v3/rules"
 RULE_VIEWS_URL = "/api/v2/rule_views"
 DOWNTIME_URL = "/api/v1/downtime_schedules"
 ROUTE_POLICIES_URL = "/api/v1/route_policies"
+CHANNELS_URL = "/api/v2/notification_channels"
 
 _EDITOR_EMAIL = "editor+alertauthz@integration.test"
 _EDITOR_PASSWORD = "password123Z$"
@@ -39,8 +40,8 @@ _EDITOR_RULE = "alert authz editor rule"
 _ACTOR_RULE = "alert authz actor rule"
 _ACTOR_SWAP_RULE = "alert authz actor swap rule"
 
-SEED_CHANNEL = {"name": "alert-authz-channel", "email_configs": [{"to": "alert-authz@integration.test"}]}
-SEED_CHANNEL_ALT = {"name": "alert-authz-channel-alt", "email_configs": [{"to": "alert-authz-alt@integration.test"}]}
+SEED_CHANNEL = {"name": "alert-authz-channel", "config": {"kind": "email", "spec": {"to": "alert-authz@integration.test"}}}
+SEED_CHANNEL_ALT = {"name": "alert-authz-channel-alt", "config": {"kind": "email", "spec": {"to": "alert-authz-alt@integration.test"}}}
 
 ROUTE_POLICY_TEMPLATE = {"expression": 'threshold.name == "critical"', "channels": [SEED_CHANNEL["name"]], "description": "authz coverage policy"}
 
@@ -140,16 +141,16 @@ def test_setup_users_and_channels(
             create_active_user(signoz, admin_token, email=email, role=role, password=password, name=name)
 
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v1/channels"),
+        signoz.self.host_configs["8080"].get(f"{CHANNELS_URL}?limit=200"),
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    existing_channel_names = [channel["name"] for channel in response.json()["data"] or []]
+    existing_channel_names = [channel["displayName"] for channel in response.json()["data"]["channels"]]
     for channel in (SEED_CHANNEL, SEED_CHANNEL_ALT):
         if channel["name"] not in existing_channel_names:
             response = requests.post(
-                signoz.self.host_configs["8080"].get("/api/v1/channels"),
+                signoz.self.host_configs["8080"].get(CHANNELS_URL),
                 json=channel,
                 headers={"Authorization": f"Bearer {admin_token}"},
                 timeout=5,
@@ -1542,15 +1543,15 @@ def test_alert_authz_cleanup(
             assert response.status_code == HTTPStatus.NO_CONTENT, response.text
 
     response = requests.get(
-        signoz.self.host_configs["8080"].get("/api/v1/channels"),
+        signoz.self.host_configs["8080"].get(f"{CHANNELS_URL}?limit=200"),
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK, response.text
-    for channel in response.json()["data"] or []:
-        if channel["name"] in (SEED_CHANNEL["name"], SEED_CHANNEL_ALT["name"]):
+    for channel in response.json()["data"]["channels"]:
+        if channel["displayName"] in (SEED_CHANNEL["name"], SEED_CHANNEL_ALT["name"]):
             response = requests.delete(
-                signoz.self.host_configs["8080"].get(f"/api/v1/channels/{channel['id']}"),
+                signoz.self.host_configs["8080"].get(f"{CHANNELS_URL}/{channel['id']}"),
                 headers={"Authorization": f"Bearer {admin_token}"},
                 timeout=5,
             )

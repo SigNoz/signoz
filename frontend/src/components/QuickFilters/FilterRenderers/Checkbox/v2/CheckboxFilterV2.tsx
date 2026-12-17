@@ -4,6 +4,7 @@ import { Input } from '@signozhq/ui/input';
 import { Skeleton } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { LoaderCircle } from '@signozhq/icons';
+import cx from 'classnames';
 import {
 	IQuickFiltersConfig,
 	QuickFilterChangeEventData,
@@ -41,6 +42,8 @@ interface CheckboxFilterV2Props {
 	onFilterChange?: (query: Query) => void;
 	onQuickFilterChange?: (data: QuickFilterChangeEventData) => void;
 	useFieldApis: QuickFilterCheckboxUseFieldApis;
+	/** Without it the filter is always open and always shows its search box. */
+	collapsible?: boolean;
 }
 
 export default function CheckboxFilterV2(
@@ -52,6 +55,7 @@ export default function CheckboxFilterV2(
 		onFilterChange,
 		onQuickFilterChange,
 		useFieldApis,
+		collapsible = true,
 	} = props;
 	const [searchText, setSearchText] = useState<string>('');
 	const [userToggleState, setUserToggleState] = useState<boolean | null>(null);
@@ -60,12 +64,13 @@ export default function CheckboxFilterV2(
 	const activeQueryIndex = useActiveQueryIndex(quickFilterSource);
 
 	const {
-		isOpen,
+		isOpen: isDisclosureOpen,
 		isSomeFilterPresentForCurrentAttribute,
 		visibleItemsCount,
 		onToggleOpen,
 		onShowMore,
 	} = useCheckboxDisclosure({ filter, activeQueryIndex });
+	const isOpen = !collapsible || isDisclosureOpen;
 
 	// Auto-preserve open state when filter is present
 	useEffect(() => {
@@ -178,6 +183,7 @@ export default function CheckboxFilterV2(
 	// and while a refetch still shows the previous, narrowed results.
 	const wasSearchShown = useRef(false);
 	const isSearchShown =
+		!collapsible ||
 		searchText !== '' ||
 		totalCount > DEFAULT_VISIBLE_ITEMS_COUNT ||
 		(isFetching && wasSearchShown.current);
@@ -185,7 +191,7 @@ export default function CheckboxFilterV2(
 
 	return (
 		<div
-			className={styles.checkboxFilter}
+			className={cx(styles.checkboxFilter, !collapsible && styles.static)}
 			data-testid="checkbox-filter-v2"
 			data-filter-key={filter.attributeKey.key}
 		>
@@ -195,6 +201,7 @@ export default function CheckboxFilterV2(
 				canReset={isSomeFilterPresentForCurrentAttribute}
 				onToggleOpen={handleToggleOpen}
 				onClear={onClear}
+				collapsible={collapsible}
 			/>
 			{isOpen && isLoading && !hasLoadedOnce.current && (
 				<section data-testid="checkbox-filter-skeleton">
@@ -207,6 +214,7 @@ export default function CheckboxFilterV2(
 						<section className={styles.search}>
 							<Input
 								placeholder="Filter values"
+								autoFocus={!collapsible}
 								onChange={(e): void => setSearchTextDebounced(e.target.value)}
 								disabled={isFilterDisabled}
 								disabledTooltip={FILTER_DISABLED_REASON}
