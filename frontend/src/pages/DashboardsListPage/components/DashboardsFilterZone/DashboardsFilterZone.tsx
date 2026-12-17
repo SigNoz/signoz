@@ -3,7 +3,7 @@ import logEvent from 'api/common/logEvent';
 import FilterZone from 'components/ListFilter/FilterZone/FilterZone';
 import type { SuggestionSource } from 'components/ListFilter/dsl/types';
 import type {
-	CreatorOption,
+	CreatorOptionsReturnType,
 	FilterAppliedPayload,
 	FilterAppliedType,
 } from 'components/ListFilter/types';
@@ -15,7 +15,7 @@ import { DASHBOARDS_DSL_GRAMMAR } from '../../list.config';
 
 interface Props {
 	query: string;
-	creatorOptions: CreatorOption[];
+	creator: CreatorOptionsReturnType;
 	source: SuggestionSource;
 	onQueryChange: (value: string) => void;
 	disabled?: boolean;
@@ -23,7 +23,7 @@ interface Props {
 
 function DashboardsFilterZone({
 	query,
-	creatorOptions,
+	creator,
 	source,
 	onQueryChange,
 	disabled = false,
@@ -61,7 +61,10 @@ function DashboardsFilterZone({
 			grammar={DASHBOARDS_DSL_GRAMMAR}
 			testIdPrefix="dashboards"
 			placeholder="DSL Filter — e.g. name CONTAINS 'api' AND env IN ['prod','staging']"
-			creatorOptions={creatorOptions}
+			creatorOptions={creator.options}
+			creatorSearchValue={creator.searchValue}
+			onCreatorSearch={creator.onSearch}
+			isCreatorLoading={creator.isLoading}
 			source={source}
 			disabled={disabled}
 			wrapControl={wrapControl}
