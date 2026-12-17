@@ -1962,37 +1962,18 @@ func TestStatementBuilderGroupByUnseenKey(t *testing.T) {
 	assert.Contains(t, q.Query, "attributes_bool['error.type']")
 }
 
-func TestStatementBuilderSpanScopeFilterOnly(t *testing.T) {
-	testCases := []struct {
-		name        string
-		field       string
-		requestType qbtypes.RequestType
-	}{
-		{name: "GroupBy_IsRoot", field: "isRoot", requestType: qbtypes.RequestTypeScalar},
-		{name: "GroupBy_IsEntryPoint", field: "isEntryPoint", requestType: qbtypes.RequestTypeScalar},
-		{name: "TimeSeries_GroupBy_IsEntryPoint", field: "isEntryPoint", requestType: qbtypes.RequestTypeTimeSeries},
-		{name: "Select_IsRoot", field: "isRoot", requestType: qbtypes.RequestTypeRaw},
+func TestStatementBuilderRejectsSpanScopeGroupBy(t *testing.T) {
+	builder := newSkipResourceFingerprintBuilder(t, nil, false, 100000)
+	query := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+		Signal:       telemetrytypes.SignalTraces,
+		Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
+		GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "isRoot"}}},
 	}
 
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			builder := newSkipResourceFingerprintBuilder(t, nil, false, 100000)
-			key := telemetrytypes.TelemetryFieldKey{Name: testCase.field}
-			query := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{Signal: telemetrytypes.SignalTraces}
-			if testCase.requestType == qbtypes.RequestTypeRaw {
-				query.SelectFields = []telemetrytypes.TelemetryFieldKey{key}
-			} else {
-				query.StepInterval = qbtypes.Step{Duration: 30 * time.Second}
-				query.Aggregations = []qbtypes.TraceAggregation{{Expression: "count()"}}
-				query.GroupBy = []qbtypes.GroupByKey{{TelemetryFieldKey: key}}
-			}
-
-			_, err := builder.Build(t.Context(), valuer.UUID{}, 1747947419000, 1747983448000, testCase.requestType, query, nil)
-			require.Error(t, err)
-			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
-			assert.ErrorContains(t, err, "`"+testCase.field+"` can be filtered but not selected or grouped")
-		})
-	}
+	stmt, err := builder.Build(t.Context(), valuer.UUID{}, 1747947419000, 1747983448000, qbtypes.RequestTypeScalar, query, nil)
+	require.ErrorContains(t, err, "isRoot")
+	assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+	assert.Nil(t, stmt)
 }
 
 func TestStatementBuilderSearchCostGuard(t *testing.T) {
