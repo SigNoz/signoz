@@ -95,6 +95,7 @@ class Logs(ABC):
     timestamp: np.uint64
     observed_timestamp: np.uint64
     id: str
+    event_name: str
     trace_id: str
     span_id: str
     trace_flags: np.uint32
@@ -124,6 +125,7 @@ class Logs(ABC):
         body_v2: str | None = None,
         body_promoted: str | None = None,
         severity_text: str = "INFO",
+        event_name: str = "",
         trace_id: str = "",
         span_id: str = "",
         trace_flags: np.uint32 = 0,
@@ -155,6 +157,7 @@ class Logs(ABC):
 
         # Generate ksuid by using the timestamp
         self.id = str(KsuidMs(datetime=timestamp))
+        self.event_name = event_name
 
         # Initialize trace fields
         self.trace_id = trace_id
@@ -330,6 +333,7 @@ class Logs(ABC):
                 self.timestamp,
                 self.observed_timestamp,
                 self.id,
+                self.event_name,
                 self.trace_id,
                 self.span_id,
                 self.trace_flags,
@@ -362,6 +366,7 @@ class Logs(ABC):
             attributes=data.get("attributes", {}),
             body=data["body"],
             severity_text=data.get("severity_text", "INFO"),
+            event_name=data.get("event_name", ""),
         )
 
     @classmethod
@@ -470,6 +475,7 @@ def insert_logs_to_clickhouse(conn, logs: list[Logs]) -> None:
         "timestamp",
         "observed_timestamp",
         "id",
+        "event_name",
         "trace_id",
         "span_id",
         "trace_flags",
@@ -488,17 +494,17 @@ def insert_logs_to_clickhouse(conn, logs: list[Logs]) -> None:
         "resource",
     ]
 
-    result = conn.query("SELECT count() FROM system.columns WHERE database = 'signoz_logs' AND table = 'logs_v2' AND name = 'body_v2'")
-    has_json_body = result.result_rows[0][0] > 0
+    result = conn.query("SELECT name FROM system.columns WHERE database = 'signoz_logs' AND table = 'logs_v2' AND name IN ('body_v2', 'event_name')")
+    available_columns = {row[0] for row in result.result_rows}
+    missing_cols = set()
+    if "body_v2" not in available_columns:
+        missing_cols.update({"body_v2", "body_promoted"})
+    if "event_name" not in available_columns:
+        missing_cols.add("event_name")
 
-    if has_json_body:
-        column_names = all_column_names
-        data = [log.np_arr() for log in logs]
-    else:
-        json_body_cols = {"body_v2", "body_promoted"}
-        keep_indices = [i for i, c in enumerate(all_column_names) if c not in json_body_cols]
-        column_names = [all_column_names[i] for i in keep_indices]
-        data = [log.np_arr()[keep_indices] for log in logs]
+    keep_indices = [i for i, c in enumerate(all_column_names) if c not in missing_cols]
+    column_names = [all_column_names[i] for i in keep_indices]
+    data = [log.np_arr()[keep_indices] for log in logs]
 
     conn.insert(
         database="signoz_logs",
