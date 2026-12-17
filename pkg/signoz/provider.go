@@ -280,6 +280,9 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddOrgPreferenceTuplesFactory(sqlstore),
 		sqlmigration.NewMigrateMSTeamsDefaultTemplatesFactory(),
 		sqlmigration.NewAddAuditQuickFiltersFactory(),
+		sqlmigration.NewAddNotificationTemplateFactory(sqlstore, sqlschema),
+		sqlmigration.NewAddNotificationTemplateTuplesFactory(sqlstore),
+		sqlmigration.NewAddManagedNotificationTemplatesFactory(),
 	)
 }
 
@@ -384,6 +387,7 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			alertmanagerService,
 			handlers.PrometheusHandler,
 			handlers.LLMPricingRuleHandler,
+			handlers.NotificationTemplateHandler,
 			handlers.TraceDetail,
 			handlers.RulerHandler,
 			rulerService,

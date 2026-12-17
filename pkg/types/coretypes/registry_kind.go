@@ -41,6 +41,7 @@ var Kinds = []Kind{
 	KindTracesField,
 	KindMetricsField,
 	KindLLMPricingRule,
+	KindNotificationTemplate,
 }
 
 var (
@@ -84,4 +85,5 @@ var (
 	KindTracesField                  = MustNewKind("traces-field")
 	KindMetricsField                 = MustNewKind("metrics-field")
 	KindLLMPricingRule               = MustNewKind("llm-pricing-rule")
+	KindNotificationTemplate         = MustNewKind("notification-template")
 )
