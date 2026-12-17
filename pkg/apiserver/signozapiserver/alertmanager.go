@@ -3,6 +3,7 @@ package signozapiserver
 import (
 	"net/http"
 
+	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/http/handler"
 	"github.com/SigNoz/signoz/pkg/ruler"
 	"github.com/SigNoz/signoz/pkg/types"
@@ -13,122 +14,31 @@ import (
 )
 
 func (provider *provider) addAlertmanagerRoutes(router *mux.Router) error {
-	if err := router.Handle("/api/v1/channels", handler.New(provider.authzMiddleware.ViewAccess(provider.alertmanagerHandler.ListChannels), handler.OpenAPIDef{
-		ID:                  "ListChannels",
-		Tags:                []string{"channels"},
-		Summary:             "List notification channels",
-		Description:         "Deprecated: use GET /api/v2/notification_channels instead. This endpoint lists all notification channels for the organization",
-		Request:             nil,
-		RequestContentType:  "",
-		Response:            make([]*alertmanagertypes.Channel, 0),
-		ResponseContentType: "application/json",
-		SuccessStatusCode:   http.StatusOK,
-		ErrorStatusCodes:    []int{},
-		Deprecated:          true,
-		SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
-	})).Methods(http.MethodGet).GetError(); err != nil {
+	if err := router.HandleFunc("/api/v1/channels", provider.authzMiddleware.ViewAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.ListChannels, "use /api/v2/notification_channels"))).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/api/v1/channels/{id}", handler.New(provider.authzMiddleware.ViewAccess(provider.alertmanagerHandler.GetChannelByID), handler.OpenAPIDef{
-		ID:                  "GetChannelByID",
-		Tags:                []string{"channels"},
-		Summary:             "Get notification channel by ID",
-		Description:         "Deprecated: use GET /api/v2/notification_channels/{id} instead. This endpoint returns a notification channel by ID",
-		Request:             nil,
-		RequestContentType:  "",
-		Response:            new(alertmanagertypes.Channel),
-		ResponseContentType: "application/json",
-		SuccessStatusCode:   http.StatusOK,
-		ErrorStatusCodes:    []int{http.StatusNotFound},
-		Deprecated:          true,
-		SecuritySchemes:     newSecuritySchemes(types.RoleViewer),
-	})).Methods(http.MethodGet).GetError(); err != nil {
+	if err := router.HandleFunc("/api/v1/channels/{id}", provider.authzMiddleware.ViewAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.GetChannelByID, "use /api/v2/notification_channels/{id}"))).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/api/v1/channels", handler.New(provider.authzMiddleware.AdminAccess(provider.alertmanagerHandler.CreateChannel), handler.OpenAPIDef{
-		ID:                  "CreateChannel",
-		Tags:                []string{"channels"},
-		Summary:             "Create notification channel",
-		Description:         "Deprecated: use POST /api/v2/notification_channels instead. This endpoint creates a notification channel",
-		Request:             new(alertmanagertypes.PostableChannel),
-		RequestContentType:  "application/json",
-		Response:            new(alertmanagertypes.Channel),
-		ResponseContentType: "application/json",
-		SuccessStatusCode:   http.StatusCreated,
-		ErrorStatusCodes:    []int{http.StatusBadRequest},
-		Deprecated:          true,
-		SecuritySchemes:     newSecuritySchemes(types.RoleAdmin),
-	})).Methods(http.MethodPost).GetError(); err != nil {
+	if err := router.HandleFunc("/api/v1/channels", provider.authzMiddleware.AdminAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.CreateChannel, "use /api/v2/notification_channels"))).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/api/v1/channels/{id}", handler.New(provider.authzMiddleware.AdminAccess(provider.alertmanagerHandler.UpdateChannelByID), handler.OpenAPIDef{
-		ID:                  "UpdateChannelByID",
-		Tags:                []string{"channels"},
-		Summary:             "Update notification channel",
-		Description:         "Deprecated: use PUT /api/v2/notification_channels/{id} instead. This endpoint updates a notification channel by ID",
-		Request:             new(alertmanagertypes.Receiver),
-		RequestContentType:  "application/json",
-		Response:            nil,
-		ResponseContentType: "",
-		SuccessStatusCode:   http.StatusNoContent,
-		ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
-		Deprecated:          true,
-		SecuritySchemes:     newSecuritySchemes(types.RoleAdmin),
-	})).Methods(http.MethodPut).GetError(); err != nil {
+	if err := router.HandleFunc("/api/v1/channels/{id}", provider.authzMiddleware.AdminAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.UpdateChannelByID, "use /api/v2/notification_channels/{id}"))).Methods(http.MethodPut).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/api/v1/channels/{id}", handler.New(provider.authzMiddleware.AdminAccess(provider.alertmanagerHandler.DeleteChannelByID), handler.OpenAPIDef{
-		ID:                  "DeleteChannelByID",
-		Tags:                []string{"channels"},
-		Summary:             "Delete notification channel",
-		Description:         "Deprecated: use DELETE /api/v2/notification_channels/{id} instead. This endpoint deletes a notification channel by ID",
-		Request:             nil,
-		RequestContentType:  "",
-		Response:            nil,
-		ResponseContentType: "",
-		SuccessStatusCode:   http.StatusNoContent,
-		ErrorStatusCodes:    []int{http.StatusNotFound},
-		Deprecated:          true,
-		SecuritySchemes:     newSecuritySchemes(types.RoleAdmin),
-	})).Methods(http.MethodDelete).GetError(); err != nil {
+	if err := router.HandleFunc("/api/v1/channels/{id}", provider.authzMiddleware.AdminAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.DeleteChannelByID, "use /api/v2/notification_channels/{id}"))).Methods(http.MethodDelete).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/api/v1/channels/test", handler.New(provider.authzMiddleware.EditAccess(provider.alertmanagerHandler.TestReceiver), handler.OpenAPIDef{
-		ID:                  "TestChannel",
-		Tags:                []string{"channels"},
-		Summary:             "Test notification channel",
-		Description:         "Deprecated: use POST /api/v2/notification_channels/test instead. This endpoint tests a notification channel by sending a test notification",
-		Request:             new(alertmanagertypes.Receiver),
-		RequestContentType:  "application/json",
-		Response:            nil,
-		ResponseContentType: "",
-		SuccessStatusCode:   http.StatusNoContent,
-		ErrorStatusCodes:    []int{http.StatusBadRequest},
-		Deprecated:          true,
-		SecuritySchemes:     newSecuritySchemes(types.RoleEditor),
-	})).Methods(http.MethodPost).GetError(); err != nil {
+	if err := router.HandleFunc("/api/v1/channels/test", provider.authzMiddleware.EditAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.TestReceiver, "use /api/v2/notification_channels/test"))).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/api/v1/testChannel", handler.New(provider.authzMiddleware.EditAccess(provider.alertmanagerHandler.TestReceiver), handler.OpenAPIDef{
-		ID:                  "TestChannelDeprecated",
-		Tags:                []string{"channels"},
-		Summary:             "Test notification channel (deprecated)",
-		Description:         "Deprecated: use /api/v1/channels/test instead",
-		Request:             new(alertmanagertypes.Receiver),
-		RequestContentType:  "application/json",
-		Response:            nil,
-		ResponseContentType: "",
-		SuccessStatusCode:   http.StatusNoContent,
-		ErrorStatusCodes:    []int{http.StatusBadRequest},
-		Deprecated:          true,
-		SecuritySchemes:     newSecuritySchemes(types.RoleEditor),
-	})).Methods(http.MethodPost).GetError(); err != nil {
+	if err := router.HandleFunc("/api/v1/testChannel", provider.authzMiddleware.EditAccess(provider.gate.On(flagger.FeatureEnableLegacyChannelEndpoints, provider.alertmanagerHandler.TestReceiver, "use /api/v2/notification_channels/test"))).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 

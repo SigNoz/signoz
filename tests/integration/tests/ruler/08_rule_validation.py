@@ -437,7 +437,7 @@ def test_create_rejects_channel_by_name(
     create_notification_channel: Callable[[dict], str],
 ):
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    channel_id = create_notification_channel({"name": f"Rule Validation {time.time_ns()}", "email_configs": [{"to": "rule-validation@integration.test"}]})
+    channel_id = create_notification_channel({"generateName": True, "displayName": f"Rule Validation {time.time_ns()}", "config": {"kind": "email", "spec": {"to": "rule-validation@integration.test"}}})
     channel = requests.get(
         signoz.self.host_configs["8080"].get(f"/api/v2/notification_channels/{channel_id}"),
         headers={"Authorization": f"Bearer {token}"},
