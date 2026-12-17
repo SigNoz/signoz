@@ -605,3 +605,42 @@ func TestBuildRelatedLinkActions(t *testing.T) {
 		})
 	}
 }
+
+func TestSlackChannelFieldsOmitPrivateAnnotations(t *testing.T) {
+	var body map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"ok": true}`))
+	}))
+	defer server.Close()
+
+	u, err := url.Parse(server.URL)
+	require.NoError(t, err)
+	conf := &config.SlackConfig{
+		APIURL:     &config.SecretURL{URL: u},
+		Pretext:    `{{ range .CommonAnnotations.SortedPairs }}{{ .Name }};{{ end }}`,
+		Footer:     `{{ range .Alerts }}{{ range .Annotations.SortedPairs }}{{ .Name }};{{ end }}{{ end }}`,
+		HTTPConfig: &commoncfg.HTTPClientConfig{},
+	}
+	tmpl := test.CreateTmpl(t)
+	notifier, err := New(conf, tmpl, slog.New(slog.DiscardHandler), newTestTemplater(tmpl))
+	require.NoError(t, err)
+
+	alert := &types.Alert{Alert: model.Alert{
+		Labels:      model.LabelSet{"alertname": "HighErrors"},
+		Annotations: model.LabelSet{"summary": "error rate high", "_value": "612", "_title_template": "High errors"},
+		StartsAt:    time.Now(),
+		EndsAt:      time.Now().Add(time.Hour),
+	}}
+	_, err = notifier.Notify(notify.WithGroupKey(context.Background(), "test-group"), alert)
+	require.NoError(t, err)
+
+	attachments, ok := body["attachments"].([]any)
+	require.True(t, ok)
+	require.NotEmpty(t, attachments)
+	first, ok := attachments[0].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "summary;", first["pretext"])
+	assert.Equal(t, "summary;", first["footer"])
+}

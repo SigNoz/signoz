@@ -658,3 +658,39 @@ func readBody(t *testing.T, r *http.Request) string {
 	require.NoError(t, err)
 	return string(body)
 }
+
+func TestOpsGenieChannelFieldsOmitPrivateAnnotations(t *testing.T) {
+	var body map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	defer srv.Close()
+
+	u, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+	tmpl := test.CreateTmpl(t)
+	notifier, err := New(&config.OpsGenieConfig{
+		Message:    `{{ .CommonLabels.alertname }}`,
+		Note:       `{{ range .CommonAnnotations.SortedPairs }}{{ .Name }};{{ end }}`,
+		Details:    map[string]string{"annotations": `{{ range .Alerts }}{{ range .Annotations.SortedPairs }}{{ .Name }};{{ end }}{{ end }}`},
+		APIKey:     "k",
+		APIURL:     &config.URL{URL: u},
+		HTTPConfig: &commoncfg.HTTPClientConfig{},
+	}, tmpl, promslog.NewNopLogger(), newTestTemplater(tmpl), false)
+	require.NoError(t, err)
+
+	alert := &types.Alert{Alert: model.Alert{
+		Labels:      model.LabelSet{"alertname": "HighErrors"},
+		Annotations: model.LabelSet{"summary": "error rate high", "_value": "612"},
+		StartsAt:    time.Now(),
+		EndsAt:      time.Now().Add(time.Hour),
+	}}
+	_, err = notifier.Notify(notify.WithGroupKey(context.Background(), "1"), alert)
+	require.NoError(t, err)
+
+	assert.Equal(t, "summary;", body["note"])
+	details, ok := body["details"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "summary;", details["annotations"])
+}

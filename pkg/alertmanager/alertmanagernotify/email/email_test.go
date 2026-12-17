@@ -1214,3 +1214,96 @@ func TestAppendRelatedLinkButtons(t *testing.T) {
 		})
 	}
 }
+
+func TestPrepareContentLayout(t *testing.T) {
+	startsAt := time.Date(2026, time.December, 2, 8, 30, 0, 0, time.UTC)
+	newAlert := func(service, ruleSource string, endsAt time.Time, annotations model.LabelSet) *types.Alert {
+		annotations[model.LabelName(ruletypes.AnnotationTitleTemplate)] = "High errors in $labels.service"
+		annotations[model.LabelName(ruletypes.AnnotationBodyTemplate)] = "**$labels.service** has errors"
+		return &types.Alert{Alert: model.Alert{
+			Labels:      model.LabelSet{"alertname": "HighErrors", "ruleId": "42", "ruleSource": model.LabelValue(ruleSource), "service": model.LabelValue(service)},
+			Annotations: annotations,
+			StartsAt:    startsAt,
+			EndsAt:      endsAt,
+		}}
+	}
+
+	testCases := []struct {
+		name        string
+		alerts      []*types.Alert
+		contains    []string
+		notContains []string
+	}{
+		{
+			name: "FiringAndResolved_CardsStatusAndButtons",
+			alerts: []*types.Alert{
+				newAlert("checkout", "http://signoz.example/alerts/overview?ruleId=42", time.Now().Add(time.Hour), model.LabelSet{
+					"related_logs":                        "http://signoz.example/logs?q=1",
+					ruletypes.AnnotationRelatedExceptions: "http://signoz.example/exceptions?q=1",
+				}),
+				newAlert("payments", "http://signoz.example/alerts/overview?ruleId=42", time.Date(2026, time.December, 2, 8, 55, 0, 0, time.UTC), model.LabelSet{
+					"related_traces": "http://signoz.example/traces?q=2",
+				}),
+			},
+			contains: []string{
+				">SigNoz<",
+				"High errors in checkout, payments",
+				`<strong style="color:#E5484D">1 firing</strong> · <strong style="color:#30A46C">1 resolved</strong>`,
+				"border-left:4px solid #E5484D",
+				"border-left:4px solid #30A46C",
+				"FIRING</strong> · since Dec 2, 08:30 UTC",
+				"RESOLVED</strong> · since Dec 2, 08:30 UTC · resolved Dec 2, 08:55 UTC",
+				"<strong>checkout</strong> has errors",
+				`href="http://signoz.example/logs?q=1"`, "View Logs",
+				`href="http://signoz.example/exceptions?q=1"`, "View Exceptions",
+				`href="http://signoz.example/traces?q=2"`, "View Traces",
+				`href="http://signoz.example/alerts/history?ruleId=42"`, "View History",
+				`href="http://signoz.example/alerts/overview?ruleId=42"`, "Open Alert",
+			},
+			notContains: []string{"recovering", "_related_exceptions"},
+		},
+		{
+			name:        "NoRuleSource_NoRuleButtons",
+			alerts:      []*types.Alert{newAlert("checkout", "", time.Now().Add(time.Hour), model.LabelSet{})},
+			contains:    []string{"1 firing", "<strong>checkout</strong> has errors"},
+			notContains: []string{"View History", "Open Alert", "View Logs", "resolved"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			tmpl, err := template.FromGlobs([]string{"../../../../templates/alertmanager/*.gotmpl"})
+			require.NoError(t, err)
+			tmpl.ExternalURL, _ = url.Parse("http://am")
+			n := New(&config.EmailConfig{Headers: map[string]string{}}, tmpl, promslog.NewNopLogger(), testTemplater(tmpl))
+
+			_, htmlBody, err := n.prepareContent(context.Background(), testCase.alerts)
+			require.NoError(t, err)
+			for _, needle := range testCase.contains {
+				assert.Contains(t, htmlBody, needle)
+			}
+			for _, needle := range testCase.notContains {
+				assert.NotContains(t, htmlBody, needle)
+			}
+		})
+	}
+}
+
+func TestRuleHistoryURL(t *testing.T) {
+	testCases := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{name: "OverviewURL_SwapsToHistory", input: "http://signoz.example/alerts/overview?ruleId=42", expected: "http://signoz.example/alerts/history?ruleId=42"},
+		{name: "OverviewURLWithBasePath_KeepsBasePath", input: "https://example.com/signoz/alerts/overview?ruleId=7", expected: "https://example.com/signoz/alerts/history?ruleId=7"},
+		{name: "OtherURL_Empty", input: "http://signoz.example/alerts/edit?ruleId=42", expected: ""},
+		{name: "EmptyURL_Empty", input: "", expected: ""},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			assert.Equal(t, testCase.expected, ruleHistoryURL(testCase.input))
+		})
+	}
+}
