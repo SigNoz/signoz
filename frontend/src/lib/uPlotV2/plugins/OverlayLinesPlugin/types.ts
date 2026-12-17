@@ -46,6 +46,8 @@ export interface OverlayLinesPlugin<K extends string, T> {
 	};
 	/** The line or group under the cursor, as the chart's hit resolver reports it. */
 	resolveHit: (u: uPlot) => OverlayLinesHit<K, T> | null;
+	/** uPlot's series focus distance, infinite while a line is hovered so no series focuses. */
+	focusDistance: NonNullable<uPlot.Cursor.Focus['dist']>;
 	/** Replaces the lines; the plot redraws on its own next frame. */
 	setLines: (lines: OverlayLine<T>[]) => void;
 }

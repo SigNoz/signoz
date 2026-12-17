@@ -2,6 +2,7 @@ import cx from 'classnames';
 import type uPlot from 'uplot';
 
 import type { UPlotConfigBuilder } from '../../config/UPlotConfigBuilder';
+import { DEFAULT_FOCUS_PROXIMITY_VALUE } from '../../constants';
 import {
 	groupLines,
 	layoutBadgeRows,
@@ -31,6 +32,8 @@ interface DrawnGroup<T> {
 	element: HTMLDivElement;
 	/** Top, then bottom. */
 	badges: HTMLSpanElement[];
+	/** Measured once: a badge's text never changes, so a redraw need not force layout. */
+	size: { width: number; height: number } | null;
 }
 
 /** Dashes cycle through the member colours, one dash each. */
@@ -120,7 +123,7 @@ function createGroupElement<T>(
 		return badge;
 	});
 
-	return { group, element, badges };
+	return { group, element, badges, size: null };
 }
 
 /**
@@ -141,6 +144,9 @@ export function createOverlayLines<K extends string, T>({
 	const drawn = new Map<string, DrawnGroup<T>>();
 	let hitAreas: Array<OverlayLineHitArea & { group: LineGroup<T> }> = [];
 	let hoveredKey: string | null = null;
+	// One hit test per cursor position: uPlot asks the focus distance once per series,
+	// and the tooltip asks again from several hooks.
+	let lastHit: { left: number; top: number; index: number | null } | null = null;
 
 	function clear(): void {
 		drawn.forEach((entry) => entry.element.remove());
@@ -180,12 +186,15 @@ export function createOverlayLines<K extends string, T>({
 			return entry;
 		});
 
-		const sizes = entries.map(({ badges }) => {
-			const rect = badges[0].getBoundingClientRect();
-			return {
-				width: rect.width || FALLBACK_BADGE_SIZE_PX,
-				height: rect.height || FALLBACK_BADGE_SIZE_PX,
-			};
+		const sizes = entries.map((entry) => {
+			if (!entry.size) {
+				const rect = entry.badges[0].getBoundingClientRect();
+				entry.size = {
+					width: rect.width || FALLBACK_BADGE_SIZE_PX,
+					height: rect.height || FALLBACK_BADGE_SIZE_PX,
+				};
+			}
+			return entry.size;
 		});
 		const rows = layoutBadgeRows(
 			entries.map(({ group }, index) => ({
@@ -196,6 +205,7 @@ export function createOverlayLines<K extends string, T>({
 		);
 		const plotHeight = u.over.clientHeight;
 
+		lastHit = null;
 		hitAreas = entries.map(({ group, element }, index) => {
 			const x = group.px;
 			const { width, height } = sizes[index];
@@ -225,7 +235,14 @@ export function createOverlayLines<K extends string, T>({
 		if (left < 0 || top < 0) {
 			return null;
 		}
-		return resolveLineHit(hitAreas, left, top, hitTolerancePx);
+		if (lastHit?.left !== left || lastHit.top !== top) {
+			lastHit = {
+				left,
+				top,
+				index: resolveLineHit(hitAreas, left, top, hitTolerancePx),
+			};
+		}
+		return lastHit.index;
 	}
 
 	function setHovered(u: uPlot, key: string | null): void {
@@ -281,6 +298,14 @@ export function createOverlayLines<K extends string, T>({
 				},
 			};
 		},
+		focusDistance: (
+			u: uPlot,
+			_seriesIdx: number,
+			_dataIdx: number,
+			valPos: number,
+			curPos: number,
+		): number =>
+			resolveIndex(u) === null ? Math.abs(valPos - curPos) : Infinity,
 		setLines: (next: OverlayLine<T>[]): void => {
 			lines = next;
 			// Same keys can carry new data, so nothing drawn is reused.
@@ -300,4 +325,12 @@ export function applyOverlayLines<K extends string, T>(
 	builder.addHook('draw', plugin.hooks.draw);
 	builder.addHook('setCursor', plugin.hooks.setCursor);
 	builder.addHook('destroy', plugin.hooks.destroy);
+	// Hovering a line should not also highlight the series behind it. The chart's own
+	// proximity stays, including a disabled one.
+	builder.setCursor({
+		focus: {
+			prox: builder.getCursorConfig().focus?.prox ?? DEFAULT_FOCUS_PROXIMITY_VALUE,
+			dist: plugin.focusDistance,
+		},
+	});
 }
