@@ -81,7 +81,8 @@ function SettingsPage(): JSX.Element {
 						item.key === ROUTES.SERVICE_ACCOUNTS_SETTINGS ||
 						item.key === ROUTES.MEMBERS_SETTINGS ||
 						item.key === ROUTES.ORG_SETTINGS ||
-						item.key === ROUTES.INGESTION_SETTINGS
+						item.key === ROUTES.INGESTION_SETTINGS ||
+						item.key === ROUTES.INTEGRATIONS
 							? true
 							: item.isEnabled,
 				}));
@@ -90,9 +91,7 @@ function SettingsPage(): JSX.Element {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
 						isEnabled:
-							item.key === ROUTES.INTEGRATIONS ||
-							item.key === ROUTES.SHORTCUTS ||
-							item.key === ROUTES.MCP_SERVER
+							item.key === ROUTES.SHORTCUTS || item.key === ROUTES.MCP_SERVER
 								? true
 								: item.isEnabled,
 					}));
@@ -102,9 +101,7 @@ function SettingsPage(): JSX.Element {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
 						isEnabled:
-							item.key === ROUTES.INTEGRATIONS ||
-							item.key === ROUTES.SHORTCUTS ||
-							item.key === ROUTES.MCP_SERVER
+							item.key === ROUTES.SHORTCUTS || item.key === ROUTES.MCP_SERVER
 								? true
 								: item.isEnabled,
 					}));
@@ -131,7 +128,8 @@ function SettingsPage(): JSX.Element {
 						item.key === ROUTES.SERVICE_ACCOUNTS_SETTINGS ||
 						item.key === ROUTES.MEMBERS_SETTINGS ||
 						item.key === ROUTES.ORG_SETTINGS ||
-						item.key === ROUTES.INGESTION_SETTINGS
+						item.key === ROUTES.INGESTION_SETTINGS ||
+						item.key === ROUTES.INTEGRATIONS
 							? true
 							: item.isEnabled,
 				}));
@@ -139,20 +137,14 @@ function SettingsPage(): JSX.Element {
 				if (isAdmin) {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
-						isEnabled:
-							item.key === ROUTES.INTEGRATIONS || item.key === ROUTES.MCP_SERVER
-								? true
-								: item.isEnabled,
+						isEnabled: item.key === ROUTES.MCP_SERVER ? true : item.isEnabled,
 					}));
 				}
 
 				if (isEditor) {
 					updatedItems = updatedItems.map((item) => ({
 						...item,
-						isEnabled:
-							item.key === ROUTES.INTEGRATIONS || item.key === ROUTES.MCP_SERVER
-								? true
-								: item.isEnabled,
+						isEnabled: item.key === ROUTES.MCP_SERVER ? true : item.isEnabled,
 					}));
 				}
 
