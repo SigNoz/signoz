@@ -2,14 +2,18 @@ import {
 	useCallback,
 	useEffect,
 	useMemo,
-	useState,
 	type MouseEvent as ReactMouseEvent,
 	type RefObject,
 } from 'react';
-import { useTooltip } from '@visx/tooltip';
-
+import { useStore } from 'zustand';
+import { useShallow } from 'zustand/react/shallow';
+import { createInteractionStore } from 'lib/uPlotV2/interaction/store';
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
-import { PieTooltipData } from 'lib/visualization/charts/Pie/types';
+import {
+	PieHitKind,
+	type PieSliceHit,
+	PieTooltipData,
+} from 'lib/visualization/charts/Pie/types';
 import type { TooltipRow } from 'lib/visualization/tooltip/model';
 import { getSliceDisplayLabel } from 'lib/visualization/charts/Pie/utils/slices';
 
@@ -43,8 +47,9 @@ interface UsePieTooltipResult {
 }
 
 /**
- * The Pie tooltip: follows the cursor over an arc, and pins on a grouped slice's click so its
- * members can be drilled into. Esc or a click outside unpins.
+ * The Pie tooltip on the charts' interaction store: the hovered arc is the hit, the
+ * cursor is the pointer over the svg. A grouped slice's click pins it so its members
+ * can be drilled into; Esc or a click outside unpins.
  */
 export function usePieTooltip({
 	slices,
@@ -53,23 +58,21 @@ export function usePieTooltip({
 	setFocusedKey,
 	onSliceClick,
 }: UsePieTooltipArgs): UsePieTooltipResult {
-	const {
-		tooltipOpen,
-		tooltipLeft,
-		tooltipTop,
-		tooltipData,
-		hideTooltip,
-		showTooltip,
-	} = useTooltip<PieTooltipData>();
-
-	// A grouped slice's click pins its tooltip so its members can be drilled into.
-	const [pinnedSlice, setPinnedSlice] = useState<PieSlice | null>(null);
+	const store = useMemo(createInteractionStore, []);
+	const { hit, cursor, isPinned } = useStore(
+		store,
+		useShallow((s) => ({
+			hit: (s.pinned?.hit ?? s.hit) as PieSliceHit | null,
+			cursor: s.pinned?.cursor ?? s.cursor,
+			isPinned: s.pinned != null,
+		})),
+	);
+	const pinnedSlice = isPinned ? (hit?.data ?? null) : null;
 
 	const unpin = useCallback((): void => {
-		setPinnedSlice(null);
-		hideTooltip();
+		store.setState({ pinned: null, cursor: null, hit: null });
 		setFocusedKey(null);
-	}, [hideTooltip, setFocusedKey]);
+	}, [store, setFocusedKey]);
 
 	// New data replaces the pinned slice, whose members may no longer be drawn.
 	useEffect(() => {
@@ -79,7 +82,7 @@ export function usePieTooltip({
 	}, [slices, pinnedSlice, unpin]);
 
 	useEffect(() => {
-		if (!pinnedSlice) {
+		if (!isPinned) {
 			return undefined;
 		}
 		const onPointerDown = (event: PointerEvent): void => {
@@ -103,7 +106,7 @@ export function usePieTooltip({
 			document.removeEventListener('pointerdown', onPointerDown);
 			document.removeEventListener('keydown', onKeyDown);
 		};
-	}, [pinnedSlice, unpin, chartRef]);
+	}, [isPinned, unpin, chartRef]);
 
 	// Built once per data change, not on every mouse move.
 	const tooltipDataBySlice = useMemo(
@@ -132,38 +135,62 @@ export function usePieTooltip({
 		[slices, formatValue],
 	);
 
-	const handleSliceHover = useCallback(
-		(slice: PieSlice, event: ReactMouseEvent<SVGGElement>): void => {
-			if (pinnedSlice) {
-				return;
-			}
-			const svgRect = event.currentTarget.ownerSVGElement?.getBoundingClientRect();
-			showTooltip({
-				tooltipData: tooltipDataBySlice.get(slice),
-				tooltipTop: event.clientY - (svgRect?.top ?? 0) + TOOLTIP_CURSOR_OFFSET,
-				tooltipLeft: event.clientX - (svgRect?.left ?? 0) + TOOLTIP_CURSOR_OFFSET,
+	const setHover = useCallback(
+		(slice: PieSlice, event: ReactMouseEvent): void => {
+			const svgRect = (
+				event.currentTarget as SVGGElement
+			).ownerSVGElement?.getBoundingClientRect();
+			const previous = store.getState().hit;
+			const key = `slice:${slice.label}`;
+			store.setState({
+				cursor: {
+					left: event.clientX - (svgRect?.left ?? 0) + TOOLTIP_CURSOR_OFFSET,
+					top: event.clientY - (svgRect?.top ?? 0) + TOOLTIP_CURSOR_OFFSET,
+					idx: null,
+					idxs: [],
+					viaSync: false,
+				},
+				hit:
+					previous?.key === key
+						? previous
+						: { kind: PieHitKind.Slice, key, data: slice },
 			});
 			setFocusedKey(slice.label);
 		},
-		[pinnedSlice, showTooltip, setFocusedKey, tooltipDataBySlice],
+		[store, setFocusedKey],
+	);
+
+	const handleSliceHover = useCallback(
+		(slice: PieSlice, event: ReactMouseEvent<SVGGElement>): void => {
+			if (!store.getState().pinned) {
+				setHover(slice, event);
+			}
+		},
+		[store, setHover],
 	);
 
 	const handleSliceLeave = useCallback((): void => {
-		if (pinnedSlice) {
+		if (store.getState().pinned) {
 			return;
 		}
-		hideTooltip();
+		store.setState({ cursor: null, hit: null });
 		setFocusedKey(null);
-	}, [pinnedSlice, hideTooltip, setFocusedKey]);
+	}, [store, setFocusedKey]);
 
 	const handleSliceClick = useCallback(
 		(slice: PieSlice, event: ReactMouseEvent): void => {
 			if (slice.groupedMembers) {
 				if (pinnedSlice === slice) {
 					unpin();
-				} else {
-					setPinnedSlice(slice);
+					return;
 				}
+				// Pins where the hover left the tooltip; a click on another arc while
+				// pinned moves it there first.
+				store.setState({ pinned: null });
+				if (store.getState().hit?.data !== slice) {
+					setHover(slice, event);
+				}
+				store.getState().pin();
 				return;
 			}
 			if (pinnedSlice) {
@@ -171,7 +198,7 @@ export function usePieTooltip({
 			}
 			onSliceClick?.(slice, { x: event.clientX, y: event.clientY });
 		},
-		[pinnedSlice, unpin, onSliceClick],
+		[store, pinnedSlice, unpin, setHover, onSliceClick],
 	);
 
 	const handleMemberClick = useCallback(
@@ -192,11 +219,11 @@ export function usePieTooltip({
 	);
 
 	return {
-		tooltipOpen,
-		tooltipTop,
-		tooltipLeft,
-		tooltipData,
-		isPinned: !!pinnedSlice,
+		tooltipOpen: hit != null,
+		tooltipTop: cursor?.top,
+		tooltipLeft: cursor?.left,
+		tooltipData: hit ? tooltipDataBySlice.get(hit.data) : undefined,
+		isPinned,
 		unpin,
 		handleSliceHover,
 		handleSliceLeave,
