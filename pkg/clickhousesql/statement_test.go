@@ -81,6 +81,20 @@ func TestErrIfStatementIsNotValid_Pass(t *testing.T) {
 		{"GeneratorTableFunctionInCommonTableExpression", "WITH axis AS (SELECT number FROM numbers(31)) SELECT * FROM axis"},
 		{"GeneratorTableFunctionInWhereSubquery", "SELECT * FROM t WHERE a IN (SELECT number FROM numbers(31))"},
 		{"GeneratorTableFunctionInUnion", "SELECT number FROM numbers(31) UNION ALL SELECT number FROM zeros(31)"},
+		{"Prewhere", "SELECT DISTINCT attrs['region'] AS region FROM t PREWHERE env = 'prod' AND metric_name = 'cpu' WHERE notEmpty(region)"},
+		{"ScalarSubqueryCommonTableExpression", "WITH toFloat64OrZero(toString('3')) * 1000 AS threshold, (SELECT tuple(groupArray(a), groupArray(b)) FROM t) AS pairs SELECT transform(c, pairs.1, pairs.2, '') FROM t2 WHERE d > threshold"},
+		{"TupleElementAccess", "SELECT t.2 AS account FROM (SELECT arrayJoin([('prod','1'),('dev','2')]) AS t) WHERE t.1 IN ['prod']"},
+		{"SubscriptOnCall", "SELECT splitByChar('-', 'prod-db-1')[1] AS v"},
+		{"Lambda", "SELECT a FROM t WHERE arrayExists(x -> b LIKE concat('%/', x, '/%'), ['c', 'd'])"},
+		{"CastOperatorOnJSONPath", "SELECT DISTINCT attributes.http.route::String AS route FROM signoz_traces.distributed_signoz_index_v3 WHERE resource.service.namespace::String IN 'shop'"},
+		{"UnionDistinct", "SELECT 'All' AS v UNION DISTINCT SELECT DISTINCT a AS v FROM t"},
+		{"ArrayJoinClause", "SELECT b.1 FROM (SELECT [(1, 2)] AS bs) ARRAY JOIN bs AS b"},
+		{"WindowFrame", "SELECT argMax(a, b) OVER (PARTITION BY c ORDER BY d ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS v FROM t"},
+		{"UnbalancedQuoteInLineComment", "-- the team's values\nSELECT a FROM t"},
+		{"LineCommentMarkerInsideStringLiteral", "SELECT concat('| a | b | |--|--| ', 'x') AS md"},
+		{"SelectWithoutTable", "SELECT if('prod' IN 'prod', '1', '2') AS account"},
+		{"RuleStateHistory", "SELECT DISTINCT rule_name FROM signoz_analytics.distributed_rule_state_history_v0"},
+		{"UnresolvedVariable", "SELECT a FROM t WHERE b IN $service"},
 	}
 
 	for _, testCase := range testCases {

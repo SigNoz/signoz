@@ -80,6 +80,46 @@ func TestRenderVariableValuesQuery(t *testing.T) {
 			body:     `{"query": "SELECT $service, $service_name", "variables": {"service": "a", "service_name": "b"}}`,
 			expected: "SELECT 'a', 'b'",
 		},
+		{
+			name:     "DollarVariable_TimeSuffixes",
+			body:     `{"query": "SELECT a FROM t WHERE ms >= intDiv($start_timestamp_ms, 86400000) AND ns >= $start_timestamp_nano AND s >= $start_timestamp - 1800", "variables": {"start_timestamp": 1700000000, "start_timestamp_ms": 1700000000000, "start_timestamp_nano": 1700000000000000000}}`,
+			expected: "SELECT a FROM t WHERE ms >= intDiv(1700000000000.000000, 86400000) AND ns >= 1700000000000000000.000000 AND s >= 1700000000.000000 - 1800",
+		},
+		{
+			name:     "DollarVariable_DottedNamesSharingPrefix",
+			body:     `{"query": "SELECT $service.name, $service.namespace, $service.name.2", "variables": {"service.name": "a", "service.namespace": "b", "service.name.2": "c"}}`,
+			expected: "SELECT 'a', 'b', 'c'",
+		},
+		{
+			name:     "DollarVariable_DollarDollarColumn",
+			body:     `{"query": "SELECT a FROM t WHERE resource_string_service$$name = $service", "variables": {"service": "api"}}`,
+			expected: "SELECT a FROM t WHERE resource_string_service$$name = 'api'",
+		},
+		{
+			name:     "DollarVariable_DollarInRegex",
+			body:     `{"query": "SELECT a FROM t WHERE match(b, '^([a-z]+)(-[0-9a-f]{8}|$)') AND match(c, '_(dev|prod)$') AND d = $env", "variables": {"env": "prod"}}`,
+			expected: "SELECT a FROM t WHERE match(b, '^([a-z]+)(-[0-9a-f]{8}|$)') AND match(c, '_(dev|prod)$') AND d = 'prod'",
+		},
+		{
+			name:     "DollarVariable_InComment",
+			body:     `{"query": "-- Options for the \"$team\" dropdown\nSELECT a FROM t WHERE b = $team", "variables": {"team": "core"}}`,
+			expected: "-- Options for the \"'core'\" dropdown\nSELECT a FROM t WHERE b = 'core'",
+		},
+		{
+			name:     "DollarVariable_AllGuard",
+			body:     `{"query": "SELECT a FROM t WHERE '__all__' IN ($team) OR team IN ($team)", "variables": {"team": ["core", "infra"]}}`,
+			expected: "SELECT a FROM t WHERE '__all__' IN (['core','infra']) OR team IN (['core','infra'])",
+		},
+		{
+			name:     "DollarVariable_Unset",
+			body:     `{"query": "SELECT a FROM t WHERE b IN $service", "variables": {"env": "prod"}}`,
+			expected: "SELECT a FROM t WHERE b IN $service",
+		},
+		{
+			name:     "TemplateVariable_SpacedAndMixed",
+			body:     `{"query": "SELECT a FROM t WHERE b = {{ .env }} AND c >= $start_timestamp_ms", "variables": {"env": "prod", "start_timestamp_ms": 1700000000000}}`,
+			expected: "SELECT a FROM t WHERE b = 'prod' AND c >= 1700000000000.000000",
+		},
 	}
 
 	for _, testCase := range testCases {
