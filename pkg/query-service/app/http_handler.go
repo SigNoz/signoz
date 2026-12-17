@@ -347,7 +347,7 @@ func (aH *APIHandler) RegisterQueryRangeV4Routes(router *mux.Router, am *middlew
 
 	subRouter := router.PathPrefix("/api/v4").Subrouter()
 	subRouter.HandleFunc("/query_range", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.QueryRangeV4, "use /api/v5/query_range"))).Methods(http.MethodPost)
-	subRouter.HandleFunc("/metric/metric_metadata", am.ViewAccess(aH.getMetricMetadata)).Methods(http.MethodGet)
+	subRouter.HandleFunc("/metric/metric_metadata", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.getMetricMetadata, "use /api/v2/metrics/metadata"))).Methods(http.MethodGet)
 }
 
 // todo(remove): Implemented at render package (github.com/SigNoz/signoz/pkg/http/render) with the new error structure

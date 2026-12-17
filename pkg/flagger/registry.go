@@ -103,7 +103,7 @@ func MustNewRegistry() featuretypes.Registry {
 			Name:           FeatureEnableLegacyQueryEndpoints,
 			Kind:           featuretypes.KindBoolean,
 			Stage:          featuretypes.StageDeprecated,
-			Description:    "Controls whether the deprecated v1, v3 and v4 query and autocomplete endpoints are served",
+			Description:    "Controls whether the deprecated v1, v3 and v4 query, autocomplete and metric metadata endpoints are served",
 			DefaultVariant: featuretypes.MustNewName("disabled"),
 			Variants:       featuretypes.NewBooleanVariants(),
 		},
