@@ -3,7 +3,12 @@ import {
 	TypesUserListSortDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { MembersSort, MemberStatus } from 'container/MembersSettings/utils';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import MembersTable, { MemberRow } from '../MembersTable';
 
@@ -79,7 +84,7 @@ describe('MembersTable', () => {
 		const onRowClick = jest.fn() as jest.MockedFunction<
 			(member: MemberRow) => void
 		>;
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		render(
 			<MembersTable
@@ -99,7 +104,7 @@ describe('MembersTable', () => {
 
 	it('renders DELETED badge and calls onRowClick when a deleted member row is clicked', async () => {
 		const onRowClick = jest.fn();
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const deletedMember: MemberRow = {
 			id: 'user-del',
 			name: 'Dave Deleted',
@@ -134,7 +139,7 @@ describe('MembersTable', () => {
 	});
 
 	it('offers Clear Search when a filter matches nothing', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onClearSearch = jest.fn();
 		render(
 			<MembersTable
@@ -154,7 +159,7 @@ describe('MembersTable', () => {
 	});
 
 	it('keeps the server order when a column header is clicked', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<MembersTable
 				{...defaultProps}
@@ -182,7 +187,7 @@ describe('MembersTable', () => {
 
 	it('flips the order when the sorted column is clicked', async () => {
 		const onSortChange = sortSpy();
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<MembersTable
 				{...defaultProps}
@@ -201,7 +206,7 @@ describe('MembersTable', () => {
 
 	it('sorts Name / Email by email, ascending first', async () => {
 		const onSortChange = sortSpy();
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<MembersTable
 				{...defaultProps}
@@ -220,7 +225,7 @@ describe('MembersTable', () => {
 
 	it('does not report a sort when the page changes', async () => {
 		const onSortChange = sortSpy();
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<MembersTable
 				{...defaultProps}

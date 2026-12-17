@@ -252,11 +252,10 @@ describe('MembersSettings (integration)', () => {
 
 		render(<MembersSettings />);
 
-		await waitFor(() =>
-			expect(
-				within(screen.getByTestId('members-filter-status')).getByRole('combobox'),
-			).toBeDisabled(),
-		);
+		const status = within(
+			await screen.findByTestId('members-filter-status'),
+		).getByRole('combobox');
+		await waitFor(() => expect(status).toBeDisabled());
 		expect(onRequest).not.toHaveBeenCalled();
 	});
 

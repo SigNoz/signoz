@@ -25,8 +25,10 @@ const ADA: TypesUserDTO = {
 	status: 'active',
 };
 
-function answerUsers(users: TypesUserDTO[], total: number): jest.Mock {
-	const onRequest = jest.fn();
+type RequestSpy = jest.MockedFunction<(params: Record<string, string>) => void>;
+
+function answerUsers(users: TypesUserDTO[], total: number): RequestSpy {
+	const onRequest = jest.fn() as RequestSpy;
 	server.use(
 		rest.get(USERS_URL, (req, res, ctx) => {
 			onRequest(Object.fromEntries(req.url.searchParams));
