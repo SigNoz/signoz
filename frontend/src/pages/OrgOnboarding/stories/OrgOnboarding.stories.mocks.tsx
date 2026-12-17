@@ -15,7 +15,7 @@ const QUESTIONNAIRE = 'Onboarding · questionnaire';
 /**
  * The four pages the questionnaire holds in component state. Nothing in the URL
  * says which one is open, so a story reaches one by answering the ones before
- * it; `advanceToQuestionnairePage` in the story file is that walk.
+ * it; `advanceToQuestionnairePage` in the play file is that walk.
  */
 export const QUESTIONNAIRE_PAGES = [
 	'about-your-org',

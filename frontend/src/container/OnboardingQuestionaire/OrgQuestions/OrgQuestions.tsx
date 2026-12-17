@@ -6,6 +6,8 @@ import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { ArrowRight } from '@signozhq/icons';
 
+import { getTimelineQuestion, isSigNozTool } from '../utils';
+
 import '../OnboardingQuestionaire.styles.scss';
 
 export interface OrgDetails {
@@ -29,6 +31,8 @@ const observabilityTools = {
 	AzureAppMonitor: 'Azure App Monitor',
 	GCPNativeO11yTools: 'GCP-native o11y tools',
 	Honeycomb: 'Honeycomb',
+	SigNozSelfHosted: 'SigNoz (self-hosted)',
+	SigNozCloud: 'SigNoz Cloud (another workspace)',
 	None: 'None/Starting fresh',
 	Others: 'Others',
 };
@@ -54,28 +58,27 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		orgDetails?.migrationTimeline || null,
 	);
 
-	const showMigrationQuestion =
-		observabilityTool !== null && observabilityTool !== 'None';
+	const timelineQuestion = getTimelineQuestion(observabilityTool);
+	const showMigrationQuestion = timelineQuestion !== null;
+	// SigNoz already sends OTLP, so its users are not asked.
+	const askOtel = !isSigNozTool(observabilityTool);
+	const resolvedUsesOtel = askOtel ? usesOtel : true;
 
 	const handleNext = (): void => {
 		const usesObservability =
 			!observabilityTool?.includes('None') && observabilityTool !== null;
 
-		logEvent('Org Onboarding: Answered', {
+		const answers: OrgDetails = {
 			usesObservability,
 			observabilityTool,
 			otherTool,
-			usesOtel,
-			migrationTimeline,
-		});
+			usesOtel: resolvedUsesOtel,
+			migrationTimeline: showMigrationQuestion ? migrationTimeline : null,
+		};
 
-		onNext({
-			usesObservability,
-			observabilityTool,
-			otherTool,
-			usesOtel,
-			migrationTimeline,
-		});
+		void logEvent('Org Onboarding: Answered', { ...answers });
+
+		onNext(answers);
 	};
 
 	const isValidUsesObservability = (): boolean => {
@@ -98,7 +101,7 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 			return 'Enter the observability tool you use';
 		}
 		if (showMigrationQuestion && migrationTimeline === null) {
-			return 'Select your migration timeline';
+			return 'Select your timeline';
 		}
 		return 'Tell us if you already use OpenTelemetry';
 	};
@@ -107,14 +110,14 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		const isValidObservability = isValidUsesObservability();
 		const isMigrationValid = !showMigrationQuestion || migrationTimeline !== null;
 
-		if (usesOtel !== null && isValidObservability && isMigrationValid) {
+		if (resolvedUsesOtel !== null && isValidObservability && isMigrationValid) {
 			setIsNextDisabled(false);
 		} else {
 			setIsNextDisabled(true);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
-		usesOtel,
+		resolvedUsesOtel,
 		observabilityTool,
 		otherTool,
 		migrationTimeline,
@@ -126,7 +129,7 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		if (value !== 'Others') {
 			setOtherTool('');
 		}
-		if (value === 'None') {
+		if (getTimelineQuestion(value) === null) {
 			setMigrationTimeline(null);
 		}
 	};
@@ -204,9 +207,7 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 
 					{showMigrationQuestion && (
 						<div className="form-group">
-							<div className="question">
-								What is your timeline for migrating to SigNoz?
-							</div>
+							<div className="question">{timelineQuestion}</div>
 							<RadioGroup
 								color="primary"
 								testId="migration-timeline"
@@ -220,19 +221,21 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 						</div>
 					)}
 
-					<div className="form-group">
-						<div className="question">Do you already use OpenTelemetry?</div>
-						<RadioGroup
-							color="primary"
-							testId="uses-otel"
-							value={usesOtel === true ? 'yes' : usesOtel === false ? 'no' : null}
-							onChange={handleOtelChange}
-							items={[
-								{ value: 'yes', label: 'Yes' },
-								{ value: 'no', label: 'No' },
-							]}
-						/>
-					</div>
+					{askOtel && (
+						<div className="form-group">
+							<div className="question">Do you already use OpenTelemetry?</div>
+							<RadioGroup
+								color="primary"
+								testId="uses-otel"
+								value={usesOtel === true ? 'yes' : usesOtel === false ? 'no' : null}
+								onChange={handleOtelChange}
+								items={[
+									{ value: 'yes', label: 'Yes' },
+									{ value: 'no', label: 'No' },
+								]}
+							/>
+						</div>
+					)}
 				</div>
 
 				<Button

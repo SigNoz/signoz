@@ -34,6 +34,8 @@ export type ObservabilityTool =
 	| 'DataDog'
 	| 'New Relic'
 	| 'Grafana / Prometheus'
+	| 'SigNoz (self-hosted)'
+	| 'SigNoz Cloud (another workspace)'
 	| 'None/Starting fresh';
 
 export type MigrationTimeline =
@@ -44,8 +46,10 @@ export type MigrationTimeline =
 
 export interface OrgAnswers {
 	tool: ObservabilityTool;
+	/** Every tool but SigNoz Cloud is asked for one. */
 	timeline?: MigrationTimeline;
-	usesOtel: boolean;
+	/** Not asked when the tool is a SigNoz option. */
+	usesOtel?: boolean;
 }
 
 export interface SignozAnswers {
@@ -333,7 +337,9 @@ export function onboardingDriver(page: Page): Onboarding {
 				if (timeline) {
 					await onboarding.questionnaire.pickTimeline(timeline);
 				}
-				await onboarding.questionnaire.pickOtel(usesOtel);
+				if (usesOtel !== undefined) {
+					await onboarding.questionnaire.pickOtel(usesOtel);
+				}
 			},
 
 			discovery: () =>
