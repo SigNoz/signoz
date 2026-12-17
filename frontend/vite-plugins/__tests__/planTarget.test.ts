@@ -125,7 +125,7 @@ describe('planTarget group names', () => {
 	it('names a group after its largest chunk', () => {
 		const name = nameOf(['zbig', 's2', 's3', 's4']);
 
-		expect(name).toMatch(/^pm-[0-9a-f]{8}$/);
+		expect(name).toBe('pm-zbig');
 		expect(nameOf(['zbig', 's2', 's3', 's4', 's5'])).toBe(name);
 		expect(nameOf(['zbig', 's2', 'other', 's4'])).toBe(name);
 		expect(nameOf(['zhuge', 's2', 's3', 's4'])).not.toBe(name);

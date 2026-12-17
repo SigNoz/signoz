@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 export interface NamedGroupInput {
 	/** Name of the group's largest pass 1 chunk. */
 	anchor: string;
@@ -7,8 +5,9 @@ export interface NamedGroupInput {
 	firstFile: string;
 }
 
-const hashName = (prefix: string, parts: string[]): string =>
-	prefix + createHash('sha1').update(parts.join('\n')).digest('hex').slice(0, 8);
+/** Keeps the name usable as a file name and an import map key. */
+const groupName = (prefix: string, anchor: string, n: number): string =>
+	prefix + anchor.replace(/[^\w.-]/g, '_') + (n > 1 ? `-${n}` : '');
 
 const compare = (x: string, y: string): number => {
 	if (x === y) {
@@ -32,9 +31,9 @@ export function largestChunkName(
 }
 
 /**
- * Names each group from a hash of its anchor, so a group keeps its import map key while its
- * largest chunk keeps its name. Among groups sharing an anchor, the first by first file keeps
- * the plain hash and the others add a counter.
+ * Names each group after its anchor, so a group keeps its import map key while its largest
+ * chunk keeps its name. Among groups sharing an anchor, the first by first file keeps the plain
+ * name and the others add a counter from 2.
  */
 export function nameGroups(
 	groups: NamedGroupInput[],
@@ -51,9 +50,9 @@ export function nameGroups(
 	const used = new Set<string>();
 	for (const g of order) {
 		const { anchor } = groups[g];
-		let name = hashName(prefix, [anchor]);
-		for (let i = 1; used.has(name); i++) {
-			name = hashName(prefix, [anchor, String(i)]);
+		let name = groupName(prefix, anchor, 1);
+		for (let n = 2; used.has(name); n++) {
+			name = groupName(prefix, anchor, n);
 		}
 		names[g] = name;
 		used.add(name);

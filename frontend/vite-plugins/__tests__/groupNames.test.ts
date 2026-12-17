@@ -21,12 +21,12 @@ describe('nameGroups', () => {
 			'pm-',
 		);
 
-		expect(alone[0]).toMatch(/^pm-[0-9a-f]{8}$/);
+		expect(alone[0]).toBe('pm-Logs');
 		expect(beside[1]).toBe(alone[0]);
 		expect(beside[0]).not.toBe(beside[1]);
 	});
 
-	it('rehashes groups that share an anchor, the one with the later first file first', () => {
+	it('numbers groups that share an anchor, by first file', () => {
 		const groups = [
 			{ anchor: 'Logs', firstFile: 'b.js' },
 			{ anchor: 'Logs', firstFile: 'a.js' },
@@ -35,10 +35,29 @@ describe('nameGroups', () => {
 
 		const names = nameGroups(groups, 'pm-');
 
-		expect(new Set(names).size).toBe(3);
+		expect(names).toStrictEqual(['pm-Logs-2', 'pm-Logs', 'pm-Logs-3']);
 		expect(nameGroups([...groups].reverse(), 'pm-')).toStrictEqual(
 			[...names].reverse(),
 		);
 		expect(nameGroups([groups[1]], 'pm-')[0]).toBe(names[1]);
+	});
+
+	it('replaces characters that do not belong in a file name', () => {
+		expect(
+			nameGroups([{ anchor: 'a b/c+d.e_f-g', firstFile: 'x.js' }], 'pm-'),
+		).toStrictEqual(['pm-a_b_c_d.e_f-g']);
+	});
+
+	it('skips a counter name that another anchor already holds', () => {
+		const names = nameGroups(
+			[
+				{ anchor: 'Logs', firstFile: 'a.js' },
+				{ anchor: 'Logs', firstFile: 'b.js' },
+				{ anchor: 'Logs-2', firstFile: 'c.js' },
+			],
+			'pm-',
+		);
+
+		expect(new Set(names).size).toBe(3);
 	});
 });

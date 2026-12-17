@@ -11,7 +11,7 @@ Production builds (`vite build`) run twice:
 1. Pass 1 builds the same config with `write: false` and without the plugins that upload or write files (Sentry, compression, visualizer). `planChunks.ts` turns its output into a chunk graph.
 2. `staticPages.ts` derives the pages from that graph (see Static pages).
 3. `planTarget.ts` merges lazy chunks greedily until every page makes at most `PLAN_TARGET` requests, first load included. Each step takes the merge with the lowest cost per request saved, weighed over every page that loads either chunk: the bytes it adds to those pages plus `CHURN_WEIGHT` times the bytes it adds to what a returning visitor re-downloads per release (see Cache across releases). First-load chunks and dynamic entries are never merged, and no merge may close an import cycle.
-4. Pass 2 is the real build. `applyChunkPlan.ts` adds one `name()` code-splitting group after the vendor and first-load groups, mapping each planned module to its group (`pm-<hash>`, see Group names), with `includeDependenciesRecursively: false`.
+4. Pass 2 is the real build. `applyChunkPlan.ts` adds one `name()` code-splitting group after the vendor and first-load groups, mapping each planned module to its group (`pm-<largest chunk>`, see Group names), with `includeDependenciesRecursively: false`.
 
 Pass 1 adds about 6 s to the build.
 
@@ -43,7 +43,7 @@ The values come from the 30 releases between v0.131.1 and main: 299 of 332 bundl
 
 ## Group names
 
-Group names are import map keys: a group whose name changes renames every chunk that imports it. A group is named `pm-` plus the first 8 hex digits of the SHA-1 of the name of its largest pass 1 chunk (rendered bytes, ties by name), so it keeps its name while that chunk keeps its name. Groups whose largest chunk has the same name are ordered by that name and then by their first file, and each one after the first rehashes with a counter until its name is free (`groupNames.ts`).
+Group names are import map keys: a group whose name changes renames every chunk that imports it. A group is named `pm-` plus the name of its largest pass 1 chunk (rendered bytes, ties by name), for example `pm-QueryBuilderV2`, so it keeps its name while that chunk keeps its name. Characters other than letters, digits, `_`, `.` and `-` become `_`. Groups whose largest chunk has the same name are ordered by their first file, and each one after the first adds a counter from `-2` until its name is free (`groupNames.ts`).
 
 ## Checks
 
