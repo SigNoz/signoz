@@ -206,6 +206,7 @@ const preview: Preview = {
 							'Members',
 							['Overview', 'Authz'],
 							'Service Accounts',
+							['Overview', 'Authz'],
 							'Ingestion',
 							['Overview', 'Authz'],
 							'Single Sign-on',
