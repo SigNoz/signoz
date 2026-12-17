@@ -10875,6 +10875,33 @@ export enum Querybuildertypesv5QueryTypeDTO {
 	clickhouse_sql = 'clickhouse_sql',
 	promql = 'promql',
 }
+/**
+ * The values of the variables the query refers to, keyed by variable name. Each value is a string, number, boolean or a list of these.
+ */
+export type Querybuildertypesv5VariableValuesRequestDTOVariables = {
+	[key: string]: unknown;
+};
+
+export interface Querybuildertypesv5VariableValuesRequestDTO {
+	/**
+	 * @type string
+	 * @description The ClickHouse SQL statement whose result cells become the variable's values. Other variables written as {{.name}} or $name are substituted before execution.
+	 */
+	query: string;
+	/**
+	 * @type object
+	 * @description The values of the variables the query refers to, keyed by variable name. Each value is a string, number, boolean or a list of these.
+	 */
+	variables?: Querybuildertypesv5VariableValuesRequestDTOVariables;
+}
+
+export interface Querybuildertypesv5VariableValuesResponseDTO {
+	/**
+	 * @type array
+	 */
+	variableValues: unknown[];
+}
+
 export enum QuickfiltertypesSourceDTO {
 	traces = 'traces',
 	logs = 'logs',
@@ -16445,6 +16472,14 @@ export type UnpinDashboardV2PathParameters = {
 export type PinDashboardV2PathParameters = {
 	id: string;
 };
+export type QueryVariableValues200 = {
+	data: Querybuildertypesv5VariableValuesResponseDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type GetHosts200 = {
 	data: ZeustypesGettableHostDTO;
 	/**

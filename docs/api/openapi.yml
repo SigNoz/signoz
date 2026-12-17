@@ -10318,6 +10318,29 @@ components:
       - custom
       - text
       type: string
+    Querybuildertypesv5VariableValuesRequest:
+      properties:
+        query:
+          description: The ClickHouse SQL statement whose result cells become the
+            variable's values. Other variables written as {{.name}} or $name are substituted
+            before execution.
+          type: string
+        variables:
+          additionalProperties: {}
+          description: The values of the variables the query refers to, keyed by variable
+            name. Each value is a string, number, boolean or a list of these.
+          type: object
+      required:
+      - query
+      type: object
+    Querybuildertypesv5VariableValuesResponse:
+      properties:
+        variableValues:
+          items: {}
+          type: array
+      required:
+      - variableValues
+      type: object
     QuickfiltertypesSource:
       enum:
       - traces
@@ -31348,6 +31371,77 @@ paths:
       summary: Updates my password
       tags:
       - users
+      x-signoz-stability: alpha
+  /api/v2/variables/query:
+    post:
+      deprecated: false
+      description: Execute the ClickHouse SQL of a query variable and return its values.
+        Every cell of the result becomes one value.
+      operationId: QueryVariableValues
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Querybuildertypesv5VariableValuesRequest'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Querybuildertypesv5VariableValuesResponse'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - logs:read
+        - traces:read
+        - metrics:read
+        - meter-metrics:read
+      - tokenizer:
+        - logs:read
+        - traces:read
+        - metrics:read
+        - meter-metrics:read
+      summary: Query variable values
+      tags:
+      - querier
       x-signoz-stability: alpha
   /api/v2/zeus/hosts:
     get:
