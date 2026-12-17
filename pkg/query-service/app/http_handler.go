@@ -1174,7 +1174,6 @@ func (aH *APIHandler) RegisterThirdPartyApiRoutes(router *mux.Router, am *middle
 	overviewRouter := thirdPartyApiRouter.PathPrefix("/overview").Subrouter()
 
 	overviewRouter.HandleFunc("/list", am.ViewAccess(aH.getDomainList)).Methods(http.MethodPost)
-	overviewRouter.HandleFunc("/domain", am.ViewAccess(aH.getDomainInfo)).Methods(http.MethodPost)
 }
 
 // RegisterIntegrationRoutes Registers all Integrations
@@ -2440,66 +2439,6 @@ func (aH *APIHandler) getDomainList(w http.ResponseWriter, r *http.Request) {
 
 	// Filter IP addresses if ShowIp is false
 	var finalResult = result
-	if !thirdPartyQueryRequest.ShowIp {
-		filteredResults := thirdpartyapi.FilterResponse([]*qbtypes.QueryRangeResponse{result})
-		if len(filteredResults) > 0 {
-			finalResult = filteredResults[0]
-		}
-	}
-
-	// Send the response
-	aH.Respond(w, finalResult)
-}
-
-// getDomainInfo handles requests for domain information using v5 query builder
-func (aH *APIHandler) getDomainInfo(w http.ResponseWriter, r *http.Request) {
-	// Extract claims from context for organization ID
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	// Parse the request body to get third-party query parameters
-	thirdPartyQueryRequest, apiErr := ParseRequestBody(r)
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse request body", errors.Attr(apiErr))
-		render.Error(w, errors.New(errors.TypeInvalidInput, errors.CodeInvalidInput, apiErr.Error()))
-		return
-	}
-
-	// Build the v5 query range request for domain info
-	queryRangeRequest, err := thirdpartyapi.BuildDomainInfo(thirdPartyQueryRequest)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build domain info query", errors.Attr(err))
-		apiErrObj := errors.New(errors.TypeInvalidInput, errors.CodeInvalidInput, err.Error())
-		render.Error(w, apiErrObj)
-		return
-	}
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getDomainInfo",
-	})
-	// Execute the query using the v5 querier
-	result, err := aH.Signoz.Querier.QueryRange(ctx, orgID, queryRangeRequest)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "query execution failed", errors.Attr(err))
-		apiErrObj := errors.New(errors.TypeInvalidInput, errors.CodeInvalidInput, err.Error())
-		render.Error(w, apiErrObj)
-		return
-	}
-
-	result = thirdpartyapi.FilterIntermediateColumns(result)
-
-	// Filter IP addresses if ShowIp is false
-	var finalResult *qbtypes.QueryRangeResponse = result
 	if !thirdPartyQueryRequest.ShowIp {
 		filteredResults := thirdpartyapi.FilterResponse([]*qbtypes.QueryRangeResponse{result})
 		if len(filteredResults) > 0 {
