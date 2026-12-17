@@ -1,17 +1,14 @@
 import { useState } from 'react';
-import { Color, Spacing } from '@signozhq/design-tokens';
-import { Drawer } from 'antd';
-import { Divider } from '@signozhq/ui/divider';
-import { Typography } from '@signozhq/ui/typography';
+import { Drawer } from '@signozhq/ui/drawer';
 import logEvent from 'api/common/logEvent';
+import CloseOnOutsidePress from 'components/DetailsPanel/CloseOnOutsidePress/CloseOnOutsidePress';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import dayjs from 'dayjs';
-import { useIsDarkMode } from 'hooks/useDarkMode';
-import { X } from '@signozhq/icons';
 import { Widgets } from 'types/api/widgets/widget';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import { DataSource } from 'types/common/queryBuilder';
 
+import CeleryDrawerFacts from '../CeleryDrawerFacts/CeleryDrawerFacts';
 import CeleryTaskGraph from '../CeleryTaskGraph/CeleryTaskGraph';
 import { createFiltersFromData } from '../CeleryUtils';
 import { useNavigateToExplorer } from '../useNavigateToExplorer';
@@ -41,8 +38,6 @@ export default function CeleryTaskDetail({
 	onClose,
 	drawerOpen,
 }: CeleryTaskDetailProps): JSX.Element {
-	const isDarkMode = useIsDarkMode();
-
 	const shouldShowDrawer =
 		!!taskData.entity && !!taskData.timeRange[0] && drawerOpen;
 
@@ -61,93 +56,58 @@ export default function CeleryTaskDetail({
 	const navigateToExplorer = useNavigateToExplorer();
 
 	return (
-		<Drawer
-			width="45%"
-			title={
-				<div>
-					<Typography
-						variant="label"
-						size="large"
-						weight="bold"
-						color="main"
-						as="span"
-						textOverflow="wrap"
-					>{`Details - ${taskData.entity}`}</Typography>
-					<div>
-						<Typography
-							variant="paragraph"
-							size="small"
-							weight="regular"
-							color="secondary"
-							as="span"
-							textOverflow="wrap"
-						>
-							{`${formatTimestamp(startTime)} ${
+		<CloseOnOutsidePress isOpen={shouldShowDrawer} onClose={onClose}>
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				width="wide"
+				title={`Details - ${taskData.entity}`}
+				open={shouldShowDrawer}
+				onClose={onClose}
+				testId="celery-task-details-drawer"
+			>
+				<CeleryDrawerFacts
+					facts={[
+						{
+							key: 'timeRange',
+							value: `${formatTimestamp(startTime)} ${
 								endTime ? `- ${formatTimestamp(endTime)}` : ''
-							}`}
-						</Typography>
-						<Divider orientation="vertical" />
-						<Typography
-							variant="paragraph"
-							size="small"
-							weight="regular"
-							color="secondary"
-							as="span"
-							textOverflow="wrap"
-						>
-							{taskData.value}
-						</Typography>
-					</div>
+							}`,
+						},
+						{ key: 'value', value: taskData.value },
+						{ key: 'total', value: `Total Task: ${totalTask}` },
+					]}
+				/>
+				<div className="celery-task-detail-drawer">
+					<CeleryTaskGraph
+						widgetData={widgetData}
+						getGraphData={getGraphData}
+						panelType={PANEL_TYPES.TABLE}
+						queryEnabled
+						openTracesButton
+						onOpenTraceBtnClick={(rowData): void => {
+							const filters = createFiltersFromData({
+								...rowData,
+								[taskData.entity]: taskData.value,
+							});
+							logEvent('MQ Celery: navigation to trace page', {
+								filters,
+								startTime,
+								endTime,
+								source: widgetData.title,
+							});
+							navigateToExplorer({
+								filters,
+								dataSource: DataSource.TRACES,
+								startTime,
+								endTime,
+							});
+						}}
+						start={startTime}
+						end={endTime}
+					/>
 				</div>
-			}
-			placement="right"
-			onClose={onClose}
-			open={shouldShowDrawer}
-			style={{
-				overscrollBehavior: 'contain',
-				background: isDarkMode ? Color.BG_INK_400 : Color.BG_VANILLA_100,
-			}}
-			className="celery-task-detail-drawer"
-			destroyOnClose
-			closeIcon={<X size={16} style={{ marginTop: Spacing.MARGIN_1 }} />}
-			footer={
-				<Typography
-					variant="paragraph"
-					size="base"
-					weight="regular"
-					color="secondary"
-					as="span"
-					textOverflow="wrap"
-				>{`Total Task: ${totalTask}`}</Typography>
-			}
-		>
-			<CeleryTaskGraph
-				widgetData={widgetData}
-				getGraphData={getGraphData}
-				panelType={PANEL_TYPES.TABLE}
-				queryEnabled
-				openTracesButton
-				onOpenTraceBtnClick={(rowData): void => {
-					const filters = createFiltersFromData({
-						...rowData,
-						[taskData.entity]: taskData.value,
-					});
-					logEvent('MQ Celery: navigation to trace page', {
-						filters,
-						startTime,
-						endTime,
-						source: widgetData.title,
-					});
-					navigateToExplorer({
-						filters,
-						dataSource: DataSource.TRACES,
-						startTime,
-						endTime,
-					});
-				}}
-				start={startTime}
-				end={endTime}
-			/>
-		</Drawer>
+			</Drawer>
+		</CloseOnOutsidePress>
 	);
 }
