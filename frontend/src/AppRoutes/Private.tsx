@@ -2,6 +2,8 @@ import { ReactChild, useMemo } from 'react';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import { useListUsersV3 } from 'api/generated/services/users';
+import { clause } from 'components/ListFilter/dsl/filterQuery';
+import { SIGNOZ_ADMIN_EMAIL } from 'constants/app';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { ORG_PREFERENCES } from 'constants/orgPreferences';
 import ROUTES from 'constants/routes';
@@ -29,7 +31,6 @@ import routes, {
 	ROUTES_REQUIRING_AI_ASSISTANT,
 	SUPPORT_ROUTE,
 } from './routes';
-import { NON_ADMIN_USERS_QUERY } from './constants';
 import { useAuthZ } from '@/lib/authz/hooks/useAuthZ/useAuthZ';
 import { UserListPermission } from '@/lib/authz/hooks/useAuthZ/permissions/user.permissions';
 
@@ -82,7 +83,7 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 	// Without `list:user` the list isn't fetched, so the onboarding redirect is skipped.
 	// One row is enough: only the total is read.
 	const { data: usersData, isFetching: isFetchingUsers } = useListUsersV3(
-		{ query: NON_ADMIN_USERS_QUERY, limit: 1 },
+		{ query: clause('email', '!=', SIGNOZ_ADMIN_EMAIL), limit: 1 },
 		{ query: { enabled: !isEmpty(orgData) && canListUsers } },
 	);
 
