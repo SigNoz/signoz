@@ -83,27 +83,3 @@ export function formatPercentileBadge(group: DistributionPercentile[]): string {
 	const name = formatPercentileName(group[0].percentile);
 	return group.length > 1 ? `${name}+` : name;
 }
-
-/**
- * `p99 ≈ 412 ms` for an estimate; `p90, p99 > 5 s` where only the overflow bound is
- * known. A group shares one spot, but an estimate ending at the overflow edge keeps
- * its own sign: `p90 ≈ 5 s, p99 > 5 s`.
- */
-export function formatPercentileValue(
-	group: DistributionPercentile[],
-	formatBound: (value: number) => string,
-): string {
-	return [false, true]
-		.map((isOverflow) =>
-			group.filter((marker) => marker.isOverflow === isOverflow),
-		)
-		.filter((members) => members.length > 0)
-		.map((members) => {
-			const names = members
-				.map(({ percentile }) => formatPercentileName(percentile))
-				.join(', ');
-			const [{ value, isOverflow }] = members;
-			return `${names} ${isOverflow ? '>' : '≈'} ${formatBound(value)}`;
-		})
-		.join(', ');
-}
