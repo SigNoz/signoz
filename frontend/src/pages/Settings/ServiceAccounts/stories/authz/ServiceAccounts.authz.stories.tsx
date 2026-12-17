@@ -135,8 +135,8 @@ export const NoDetach: Story = {
 };
 
 /**
- * The permission check itself failed. The page treats it as granted rather than
- * locking everyone out.
+ * The permission check itself failed. New Service Account fails open, but the
+ * list reads its own check as denied: the filters lock and the table shows empty.
  */
 export const CheckFailed: Story = {
 	args: { authzState: 'error' },
