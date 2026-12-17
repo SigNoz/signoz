@@ -7779,7 +7779,7 @@ components:
       required:
       - rules
       type: object
-    LogspipelinetypesGettablePipeline:
+    LogpipelinetypesGettableLogPipeline:
       properties:
         createdAt:
           format: date-time
@@ -7796,15 +7796,15 @@ components:
           type: string
         name:
           description: The machine name of the pipeline, a DNS-1123 label unique within
-            the organization.
+            the organization. Immutable after creation.
           type: string
         spec:
           allOf:
-          - $ref: '#/components/schemas/LogspipelinetypesPipelineSpec'
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
           description: What the pipeline does to the logs it selects.
         state:
           allOf:
-          - $ref: '#/components/schemas/LogspipelinetypesState'
+          - $ref: '#/components/schemas/LogpipelinetypesState'
           description: Only an enabled pipeline runs on collectors.
         updatedAt:
           format: date-time
@@ -7814,7 +7814,7 @@ components:
         warnings:
           description: Problems that do not stop the pipeline from being saved.
           items:
-            $ref: '#/components/schemas/LogspipelinetypesWarning'
+            $ref: '#/components/schemas/LogpipelinetypesWarning'
           type: array
       required:
       - id
@@ -7825,7 +7825,7 @@ components:
       - spec
       - warnings
       type: object
-    LogspipelinetypesGettablePipelines:
+    LogpipelinetypesGettableLogPipelines:
       properties:
         orderHash:
           description: Identifies the current order. Send it back when reordering.
@@ -7833,18 +7833,31 @@ components:
         pipelines:
           description: The pipelines, in the order they run.
           items:
-            $ref: '#/components/schemas/LogspipelinetypesGettablePipeline'
+            $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
           type: array
         sync:
           allOf:
-          - $ref: '#/components/schemas/LogspipelinetypesSyncSummary'
+          - $ref: '#/components/schemas/LogpipelinetypesSyncSummary'
           description: Whether the connected collectors run the saved pipelines.
       required:
       - pipelines
       - orderHash
       - sync
       type: object
-    LogspipelinetypesOperator:
+    LogpipelinetypesLogPipelineSpec:
+      properties:
+        description:
+          description: What the pipeline is for.
+          type: string
+        operators:
+          description: The operators, in the order they run. Can be empty.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesOperator'
+          type: array
+      required:
+      - operators
+      type: object
+    LogpipelinetypesOperator:
       properties:
         enabled:
           default: true
@@ -7865,23 +7878,26 @@ components:
       - name
       - spec
       type: object
-    LogspipelinetypesPipelineSpec:
+    LogpipelinetypesPatchableLogPipeline:
       properties:
-        description:
-          description: What the pipeline is for.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: The state to move the pipeline to, enabled or disabled. Set
+            a deleted pipeline to disabled to restore it.
+        updatedAt:
+          description: The updatedAt of the pipeline this change is based on. The
+            request is rejected if the pipeline changed since.
+          format: date-time
           type: string
-        operators:
-          description: The operators, in the order they run. Can be empty.
-          items:
-            $ref: '#/components/schemas/LogspipelinetypesOperator'
-          type: array
       required:
-      - operators
+      - state
+      - updatedAt
       type: object
-    LogspipelinetypesPostablePipeline:
+    LogpipelinetypesPostableLogPipeline:
       properties:
-        afterName:
-          description: The name of the pipeline to place the new one after. Defaults
+        afterId:
+          description: The id of the pipeline to place the new one after. Defaults
             to the last one.
           type: string
         displayName:
@@ -7890,45 +7906,41 @@ components:
         filter:
           description: The expression that selects the logs the pipeline processes.
           type: string
-        generateName:
-          description: When true the server derives name from displayName and appends
-            a random suffix. Defaults to false.
-          type: boolean
         name:
           description: The machine name of the pipeline, a DNS-1123 label (lowercase
             letters, digits and hyphens, at most 63 characters) unique within the
-            organization. The names order and preview are reserved. Required unless
-            generateName is true, in which case it must be empty.
+            organization. Immutable after creation.
           type: string
         spec:
           allOf:
-          - $ref: '#/components/schemas/LogspipelinetypesPipelineSpec'
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
           description: What the pipeline does to the logs it selects.
       required:
+      - name
       - displayName
       - filter
       - spec
       type: object
-    LogspipelinetypesState:
+    LogpipelinetypesState:
       enum:
       - enabled
       - disabled
       - deleted
       type: string
-    LogspipelinetypesSyncState:
+    LogpipelinetypesSyncState:
       enum:
       - applied
       - pending
       - failed
       type: string
-    LogspipelinetypesSyncSummary:
+    LogpipelinetypesSyncSummary:
       properties:
         error:
           description: The error the collector reported. Empty unless state is failed.
           type: string
         state:
           allOf:
-          - $ref: '#/components/schemas/LogspipelinetypesSyncState'
+          - $ref: '#/components/schemas/LogpipelinetypesSyncState'
           description: applied when every connected collector runs the saved pipelines,
             pending when some have yet to get them, failed when a collector rejected
             them.
@@ -7936,7 +7948,7 @@ components:
       - state
       - error
       type: object
-    LogspipelinetypesUpdatablePipeline:
+    LogpipelinetypesUpdatableLogPipeline:
       properties:
         displayName:
           description: The name shown to people.
@@ -7944,13 +7956,9 @@ components:
         filter:
           description: The expression that selects the logs the pipeline processes.
           type: string
-        name:
-          description: The new machine name. It can change only while the pipeline
-            is disabled. Leave it out to keep the current name.
-          type: string
         spec:
           allOf:
-          - $ref: '#/components/schemas/LogspipelinetypesPipelineSpec'
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
           description: The full replacement spec. Fields left out are reset, not preserved.
         updatedAt:
           description: The updatedAt of the pipeline this change is based on. The
@@ -7963,11 +7971,11 @@ components:
       - spec
       - updatedAt
       type: object
-    LogspipelinetypesUpdatablePipelineOrder:
+    LogpipelinetypesUpdatableLogPipelineOrder:
       properties:
-        names:
-          description: The names of all the pipelines that are not deleted, in the
-            order they should run.
+        ids:
+          description: The ids of all the pipelines that are not deleted, in the order
+            they should run.
           items:
             type: string
           type: array
@@ -7976,26 +7984,10 @@ components:
             is rejected if the order changed since.
           type: string
       required:
-      - names
+      - ids
       - orderHash
       type: object
-    LogspipelinetypesUpdatablePipelineState:
-      properties:
-        state:
-          allOf:
-          - $ref: '#/components/schemas/LogspipelinetypesState'
-          description: The state to move the pipeline to. Set a deleted pipeline to
-            disabled to restore it.
-        updatedAt:
-          description: The updatedAt of the pipeline this change is based on. The
-            request is rejected if the pipeline changed since.
-          format: date-time
-          type: string
-      required:
-      - state
-      - updatedAt
-      type: object
-    LogspipelinetypesWarning:
+    LogpipelinetypesWarning:
       properties:
         field:
           description: The path of the field the warning is about, for example spec.operators[0].name.
@@ -22850,12 +22842,12 @@ paths:
       tags:
       - health
       x-signoz-stability: alpha
-  /api/v2/logs/pipelines:
+  /api/v2/log_pipelines:
     get:
       deprecated: false
       description: Returns the pipelines in the order they run, and whether the connected
         collectors run them. Deleted pipelines are returned only with state=deleted.
-      operationId: ListLogsPipelines
+      operationId: ListLogPipelines
       parameters:
       - description: Returns only the pipelines in this state. Defaults to every pipeline
           that is not deleted.
@@ -22863,7 +22855,7 @@ paths:
         name: state
         schema:
           allOf:
-          - $ref: '#/components/schemas/LogspipelinetypesState'
+          - $ref: '#/components/schemas/LogpipelinetypesState'
           description: Returns only the pipelines in this state. Defaults to every
             pipeline that is not deleted.
       responses:
@@ -22873,7 +22865,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/LogspipelinetypesGettablePipelines'
+                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipelines'
                   status:
                     type: string
                 required:
@@ -22899,12 +22891,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenderErrorResponse'
           description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
         "500":
           content:
             application/json:
@@ -22916,27 +22902,26 @@ paths:
         - pipeline:list
       - tokenizer:
         - pipeline:list
-      summary: List logs pipelines
+      summary: List log pipelines
       tags:
-      - logspipelines
+      - logpipelines
       x-signoz-stability: development
     post:
       deprecated: false
       description: Creates a pipeline. It is always created as disabled, so it does
         not reach collectors until its state is set to enabled.
-      operationId: CreateLogsPipeline
+      operationId: CreateLogPipeline
       requestBody:
         content:
           application/json:
             examples:
               parse_json_body:
                 description: Parses the body of the logs of one service into attributes.
-                  The server derives the name from displayName.
                 summary: Parse a JSON body
                 value:
                   displayName: Checkout JSON logs
                   filter: resource["service.name"] == "checkout"
-                  generateName: true
+                  name: checkout-json-logs
                   spec:
                     description: Moves the fields of the JSON body to attributes.
                     operators:
@@ -22947,7 +22932,7 @@ paths:
                         parse_to: attributes
                       type: json_parser
             schema:
-              $ref: '#/components/schemas/LogspipelinetypesPostablePipeline'
+              $ref: '#/components/schemas/LogpipelinetypesPostableLogPipeline'
       responses:
         "201":
           content:
@@ -22955,7 +22940,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/LogspipelinetypesGettablePipeline'
+                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
                   status:
                     type: string
                 required:
@@ -23004,16 +22989,16 @@ paths:
         - pipeline:create
       - tokenizer:
         - pipeline:create
-      summary: Create logs pipeline
+      summary: Create log pipeline
       tags:
-      - logspipelines
+      - logpipelines
       x-signoz-stability: development
-  /api/v2/logs/pipelines/{name}:
+  /api/v2/log_pipelines/{id}:
     delete:
       deprecated: false
       description: Moves a pipeline to the deleted state. Set its state to disabled
         to restore it.
-      operationId: DeleteLogsPipeline
+      operationId: DeleteLogPipeline
       parameters:
       - description: The updatedAt of the pipeline to delete. The request is rejected
           if the pipeline changed since.
@@ -23026,7 +23011,7 @@ paths:
           format: date-time
           type: string
       - in: path
-        name: name
+        name: id
         required: true
         schema:
           type: string
@@ -23074,17 +23059,17 @@ paths:
         - pipeline:delete
       - tokenizer:
         - pipeline:delete
-      summary: Delete logs pipeline
+      summary: Delete log pipeline
       tags:
-      - logspipelines
+      - logpipelines
       x-signoz-stability: development
     get:
       deprecated: false
-      description: Returns one pipeline by name.
-      operationId: GetLogsPipeline
+      description: Returns one pipeline by id.
+      operationId: GetLogPipeline
       parameters:
       - in: path
-        name: name
+        name: id
         required: true
         schema:
           type: string
@@ -23095,7 +23080,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/LogspipelinetypesGettablePipeline'
+                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
                   status:
                     type: string
                 required:
@@ -23103,6 +23088,12 @@ paths:
                 - data
                 type: object
           description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
         "401":
           content:
             application/json:
@@ -23132,18 +23123,95 @@ paths:
         - pipeline:read
       - tokenizer:
         - pipeline:read
-      summary: Get logs pipeline
+      summary: Get log pipeline
       tags:
-      - logspipelines
+      - logpipelines
+      x-signoz-stability: development
+    patch:
+      deprecated: false
+      description: Enables or disables a pipeline, or restores a deleted one, without
+        sending the rest of it. The change reaches collectors at the next sync.
+      operationId: PatchLogPipeline
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogpipelinetypesPatchableLogPipeline'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - pipeline:update
+      - tokenizer:
+        - pipeline:update
+      summary: Patch log pipeline
+      tags:
+      - logpipelines
       x-signoz-stability: development
     put:
       deprecated: false
-      description: Replaces the display name, filter and spec of a pipeline. If the
-        pipeline is enabled, the change reaches collectors at the next sync.
-      operationId: UpdateLogsPipeline
+      description: Replaces the display name, filter and spec of a pipeline. The name
+        and state are left as they are. If the pipeline is enabled, the change reaches
+        collectors at the next sync.
+      operationId: UpdateLogPipeline
       parameters:
       - in: path
-        name: name
+        name: id
         required: true
         schema:
           type: string
@@ -23169,7 +23237,7 @@ paths:
                       type: json_parser
                   updatedAt: "2026-01-02T15:04:05.123456Z"
             schema:
-              $ref: '#/components/schemas/LogspipelinetypesUpdatablePipeline'
+              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipeline'
       responses:
         "200":
           content:
@@ -23177,7 +23245,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/LogspipelinetypesGettablePipeline'
+                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
                   status:
                     type: string
                 required:
@@ -23226,98 +23294,21 @@ paths:
         - pipeline:update
       - tokenizer:
         - pipeline:update
-      summary: Update logs pipeline
+      summary: Update log pipeline
       tags:
-      - logspipelines
+      - logpipelines
       x-signoz-stability: development
-  /api/v2/logs/pipelines/{name}/state:
+  /api/v2/log_pipelines/order:
     put:
       deprecated: false
-      description: Enables, disables, deletes or restores a pipeline. The change reaches
-        collectors at the next sync.
-      operationId: UpdateLogsPipelineState
-      parameters:
-      - in: path
-        name: name
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LogspipelinetypesUpdatablePipelineState'
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    $ref: '#/components/schemas/LogspipelinetypesGettablePipeline'
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: OK
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
-        "409":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Conflict
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - pipeline:update
-      - tokenizer:
-        - pipeline:update
-      summary: Update logs pipeline state
-      tags:
-      - logspipelines
-      x-signoz-stability: development
-  /api/v2/logs/pipelines/order:
-    put:
-      deprecated: false
-      description: Sets the order the pipelines run in. names must list every pipeline
+      description: Sets the order the pipelines run in. ids must list every pipeline
         that is not deleted. The new order reaches collectors at the next sync.
-      operationId: UpdateLogsPipelinesOrder
+      operationId: UpdateLogPipelinesOrder
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/LogspipelinetypesUpdatablePipelineOrder'
+              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipelineOrder'
       responses:
         "204":
           description: No Content
@@ -23362,9 +23353,9 @@ paths:
         - pipeline:update
       - tokenizer:
         - pipeline:update
-      summary: Reorder logs pipelines
+      summary: Reorder log pipelines
       tags:
-      - logspipelines
+      - logpipelines
       x-signoz-stability: development
   /api/v2/metric_reduction_rules:
     get:
