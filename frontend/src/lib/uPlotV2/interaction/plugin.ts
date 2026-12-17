@@ -102,6 +102,9 @@ export interface InteractionPlugin {
 	hooks: InteractionHooks;
 	/** The cursor sync to set on the builder; absent when sync is off. */
 	cursorSync?: uPlot.Cursor.Sync;
+	/** Drops the series resolver. The plot's own destroy does not: a plot is
+	 *  destroyed and recreated when its data empties and refills. */
+	dispose: () => void;
 }
 
 /**
@@ -220,7 +223,6 @@ export function createInteractionPlugin(
 			},
 			destroy: (u): void => {
 				registrations.delete(u);
-				removeSeriesResolver();
 				store.setState({
 					plot: null,
 					cursor: null,
@@ -230,6 +232,7 @@ export function createInteractionPlugin(
 				});
 			},
 		},
+		dispose: removeSeriesResolver,
 		cursorSync:
 			sync && sync.mode !== DashboardCursorSync.None
 				? {

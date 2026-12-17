@@ -104,6 +104,7 @@ export default function TooltipPlugin({
 		}
 		return (): void => {
 			removers.forEach((remove) => remove());
+			plugin.dispose();
 		};
 	}, [config, store, syncMode, syncKey, getPlotInstance]);
 
