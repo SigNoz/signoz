@@ -1,5 +1,7 @@
 import { ApiV2Instance as axios } from 'api';
 import { ErrorResponseHandler } from 'api/ErrorResponseHandler';
+import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
+import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
 import getStartEndRangeTime from 'lib/getStartEndRangeTime';
 import store from 'store';
@@ -42,9 +44,17 @@ const dashboardVariablesQuery = async (
 			payload: response.data.data,
 		};
 	} catch (error) {
-		const formattedError = ErrorResponseHandler(error as AxiosError);
+		const axiosError = error as AxiosError<RenderErrorResponseDTO>;
+		const formattedError = ErrorResponseHandler(axiosError);
 
-		throw { message: 'Error fetching data', details: formattedError };
+		throw {
+			message: 'Error fetching data',
+			details: {
+				...formattedError,
+				error:
+					convertToApiError(axiosError)?.getErrorMessage() ?? formattedError.error,
+			},
+		};
 	}
 };
 
