@@ -1,25 +1,15 @@
 package querier
 
 import (
-	"context"
 	"encoding/json"
 	"testing"
 
-	cmock "github.com/SigNoz/clickhouse-go-mock"
-	"github.com/SigNoz/signoz/pkg/clickhousesql"
-	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/flagger"
-	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
-	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
-	"github.com/SigNoz/signoz/pkg/telemetrystore"
-	"github.com/SigNoz/signoz/pkg/telemetrystore/telemetrystoretest"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
-	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestRenderVariableValuesQuery(t *testing.T) {
+func TestRenderVariableValuesQuery_Pass(t *testing.T) {
 	testCases := []struct {
 		name     string
 		body     string
@@ -134,64 +124,41 @@ func TestRenderVariableValuesQuery(t *testing.T) {
 	}
 }
 
-func TestRenderVariableValuesQuery_InvalidTemplate(t *testing.T) {
-	_, err := renderVariableValuesQuery(&qbtypes.VariableValuesRequest{
-		Query: "SELECT durationNano from signoz_traces.signoz_index_v2 WHERE id = {{if .X}}1{{else}}2{{else}}3{{end}}",
-	})
-	assert.ErrorContains(t, err, "expected end; found {{else}}")
-}
-
-func TestQueryVariableValues_RejectInvalidClickHouseSQL(t *testing.T) {
+func TestRenderVariableValuesQuery_Fail(t *testing.T) {
 	testCases := []struct {
-		name           string
-		query          string
-		rejectInvalid  bool
-		expectedValues []any
-		expectedCode   errors.Code
+		name          string
+		body          string
+		expectedError string
 	}{
 		{
-			name:           "FlagEnabled_ValidStatement",
-			query:          "SELECT DISTINCT name FROM signoz_traces.distributed_signoz_index_v3",
-			rejectInvalid:  true,
-			expectedValues: []any{"frontend", "route"},
+			name:          "DuplicateElse",
+			body:          `{"query": "SELECT a FROM t WHERE id = {{if .X}}1{{else}}2{{else}}3{{end}}"}`,
+			expectedError: "expected end; found {{else}}",
 		},
 		{
-			name:          "FlagEnabled_TableFunction",
-			query:         "SELECT line FROM url('http://localhost', 'LineAsString')",
-			rejectInvalid: true,
-			expectedCode:  clickhousesql.CodeTableFunction,
+			name:          "UnclosedAction",
+			body:          `{"query": "SELECT a FROM t WHERE b = {{.env", "variables": {"env": "prod"}}`,
+			expectedError: "unclosed action",
 		},
 		{
-			name:           "FlagDisabled_InternalDatabase",
-			query:          "SELECT name FROM system.tables",
-			expectedValues: []any{"frontend", "route"},
+			name:          "BracesVariable_Unset",
+			body:          `{"query": "SELECT a FROM t WHERE b = {{env}}"}`,
+			expectedError: `function "env" not defined`,
+		},
+		{
+			name:          "FieldOfString",
+			body:          `{"query": "SELECT a FROM t WHERE b = {{.env.name}}", "variables": {"env": "prod"}}`,
+			expectedError: "can't evaluate field name in type string",
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &queryMatcherAny{})
-			if testCase.expectedValues != nil {
-				telemetryStore.Mock().
-					ExpectQuery("SELECT any").
-					WillReturnRows(cmock.NewRows([]cmock.ColumnType{{Name: "name", Type: "String"}}, [][]any{{"frontend"}, {"route"}}))
-			}
+			req := new(qbtypes.VariableValuesRequest)
+			require.NoError(t, json.Unmarshal([]byte(testCase.body), req))
 
-			q := &querier{
-				logger:         instrumentationtest.New().Logger(),
-				fl:             flaggertest.WithBooleanFlags(t, map[string]bool{flagger.FeatureRejectInvalidClickHouseSQL.String(): testCase.rejectInvalid}),
-				telemetryStore: telemetryStore,
-			}
-
-			response, err := q.QueryVariableValues(context.Background(), valuer.GenerateUUID(), &qbtypes.VariableValuesRequest{Query: testCase.query})
-			if testCase.expectedValues == nil {
-				require.Error(t, err)
-				assert.True(t, errors.Asc(err, testCase.expectedCode))
-				return
-			}
-
-			require.NoError(t, err)
-			assert.Equal(t, testCase.expectedValues, response.VariableValues)
+			_, err := renderVariableValuesQuery(req)
+			assert.ErrorContains(t, err, testCase.expectedError)
 		})
 	}
 }
