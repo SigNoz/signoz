@@ -900,13 +900,9 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 				});
 			},
 
-			// One Noz surface at a time: the list replaces the panel behind it.
 			setHistoryOpen: (open: boolean): void => {
 				set((state) => {
 					state.isHistoryOpen = open;
-					if (open) {
-						state.isDrawerOpen = false;
-					}
 				});
 			},
 
