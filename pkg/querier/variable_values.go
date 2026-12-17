@@ -11,16 +11,25 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/flagger"
+	"github.com/SigNoz/signoz/pkg/types/featuretypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
+	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
-func (q *querier) QueryVariableValues(ctx context.Context, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error) {
+func (q *querier) QueryVariableValues(ctx context.Context, orgID valuer.UUID, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error) {
 	query, err := renderVariableValuesQuery(req)
 	if err != nil {
 		return nil, err
 	}
 
-	clickhousesql.LogIfStatementIsNotValid(ctx, q.logger, query)
+	if q.fl.BooleanOrEmpty(ctx, flagger.FeatureRejectInvalidClickHouseSQL, featuretypes.NewFlaggerEvaluationContext(orgID)) {
+		if err := clickhousesql.ErrIfStatementIsNotValid(query); err != nil {
+			return nil, err
+		}
+	} else {
+		clickhousesql.LogIfStatementIsNotValid(ctx, q.logger, query)
+	}
 
 	rows, err := q.telemetryStore.ClickhouseDB().Query(ctx, query)
 	if err != nil {

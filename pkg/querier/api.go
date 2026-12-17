@@ -299,6 +299,12 @@ func (handler *handler) QueryVariableValues(rw http.ResponseWriter, req *http.Re
 		instrumentationtypes.CodeFunctionName: "QueryVariableValues",
 	})
 
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
 	variableValuesRequest := new(qbtypes.VariableValuesRequest)
 	if err := binding.JSON.BindBody(req.Body, variableValuesRequest); err != nil {
 		render.Error(rw, err)
@@ -310,7 +316,7 @@ func (handler *handler) QueryVariableValues(rw http.ResponseWriter, req *http.Re
 		return
 	}
 
-	variableValuesResponse, err := handler.querier.QueryVariableValues(ctx, variableValuesRequest)
+	variableValuesResponse, err := handler.querier.QueryVariableValues(ctx, valuer.MustNewUUID(claims.OrgID), variableValuesRequest)
 	if err != nil {
 		render.Error(rw, err)
 		return

@@ -14,7 +14,7 @@ type MockQuerier struct {
 	QueryRangeFunc          func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest) (*qbtypes.QueryRangeResponse, error)
 	QueryRawStreamFunc      func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest, client *qbtypes.RawStream)
 	QueryRangePreviewFunc   func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest, opts qbtypes.QueryRangePreviewOptions) (*qbtypes.QueryRangePreviewResponse, error)
-	QueryVariableValuesFunc func(ctx context.Context, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error)
+	QueryVariableValuesFunc func(ctx context.Context, orgID valuer.UUID, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error)
 	CollectFunc             func(ctx context.Context, orgID valuer.UUID) (map[string]any, error)
 }
 
@@ -45,9 +45,9 @@ func (m *MockQuerier) QueryRangePreview(ctx context.Context, orgID valuer.UUID, 
 	return &qbtypes.QueryRangePreviewResponse{}, nil
 }
 
-func (m *MockQuerier) QueryVariableValues(ctx context.Context, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error) {
+func (m *MockQuerier) QueryVariableValues(ctx context.Context, orgID valuer.UUID, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error) {
 	if m.QueryVariableValuesFunc != nil {
-		return m.QueryVariableValuesFunc(ctx, req)
+		return m.QueryVariableValuesFunc(ctx, orgID, req)
 	}
 	return &qbtypes.VariableValuesResponse{}, nil
 }

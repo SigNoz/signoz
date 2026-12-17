@@ -1,10 +1,20 @@
 package querier
 
 import (
+	"context"
 	"encoding/json"
 	"testing"
 
+	cmock "github.com/SigNoz/clickhouse-go-mock"
+	"github.com/SigNoz/signoz/pkg/clickhousesql"
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/flagger"
+	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
+	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
+	"github.com/SigNoz/signoz/pkg/telemetrystore"
+	"github.com/SigNoz/signoz/pkg/telemetrystore/telemetrystoretest"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
+	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -69,4 +79,59 @@ func TestRenderVariableValuesQuery_InvalidTemplate(t *testing.T) {
 		Query: "SELECT durationNano from signoz_traces.signoz_index_v2 WHERE id = {{if .X}}1{{else}}2{{else}}3{{end}}",
 	})
 	assert.ErrorContains(t, err, "expected end; found {{else}}")
+}
+
+func TestQueryVariableValues_RejectInvalidClickHouseSQL(t *testing.T) {
+	testCases := []struct {
+		name           string
+		query          string
+		rejectInvalid  bool
+		expectedValues []any
+		expectedCode   errors.Code
+	}{
+		{
+			name:           "FlagEnabled_ValidStatement",
+			query:          "SELECT DISTINCT name FROM signoz_traces.distributed_signoz_index_v3",
+			rejectInvalid:  true,
+			expectedValues: []any{"frontend", "route"},
+		},
+		{
+			name:          "FlagEnabled_TableFunction",
+			query:         "SELECT line FROM url('http://localhost', 'LineAsString')",
+			rejectInvalid: true,
+			expectedCode:  clickhousesql.CodeTableFunction,
+		},
+		{
+			name:           "FlagDisabled_InternalDatabase",
+			query:          "SELECT name FROM system.tables",
+			expectedValues: []any{"frontend", "route"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &queryMatcherAny{})
+			if testCase.expectedValues != nil {
+				telemetryStore.Mock().
+					ExpectQuery("SELECT any").
+					WillReturnRows(cmock.NewRows([]cmock.ColumnType{{Name: "name", Type: "String"}}, [][]any{{"frontend"}, {"route"}}))
+			}
+
+			q := &querier{
+				logger:         instrumentationtest.New().Logger(),
+				fl:             flaggertest.WithBooleanFlags(t, map[string]bool{flagger.FeatureRejectInvalidClickHouseSQL.String(): testCase.rejectInvalid}),
+				telemetryStore: telemetryStore,
+			}
+
+			response, err := q.QueryVariableValues(context.Background(), valuer.GenerateUUID(), &qbtypes.VariableValuesRequest{Query: testCase.query})
+			if testCase.expectedValues == nil {
+				require.Error(t, err)
+				assert.True(t, errors.Asc(err, testCase.expectedCode))
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, testCase.expectedValues, response.VariableValues)
+		})
+	}
 }
