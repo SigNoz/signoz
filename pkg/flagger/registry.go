@@ -13,6 +13,7 @@ var (
 	FeatureUseTraceAttributesJSON     = featuretypes.MustNewName("use_trace_attributes_json")
 	FeatureUseNotificationTemplate    = featuretypes.MustNewName("use_notification_template")
 	FeatureRejectInvalidClickHouseSQL = featuretypes.MustNewName("reject_invalid_clickhousesql")
+	FeatureEnableLegacyQueryEndpoints = featuretypes.MustNewName("enable_legacy_query_endpoints")
 )
 
 func MustNewRegistry() featuretypes.Registry {
@@ -95,6 +96,14 @@ func MustNewRegistry() featuretypes.Registry {
 			Stage:          featuretypes.StageExperimental,
 			Description:    "Controls whether ClickHouse SQL queries that fail validation are rejected instead of only logged",
 			DefaultVariant: featuretypes.MustNewName("enabled"),
+			Variants:       featuretypes.NewBooleanVariants(),
+		},
+		&featuretypes.Feature{
+			Name:           FeatureEnableLegacyQueryEndpoints,
+			Kind:           featuretypes.KindBoolean,
+			Stage:          featuretypes.StageDeprecated,
+			Description:    "Controls whether the deprecated v1, v3 and v4 query and autocomplete endpoints are served",
+			DefaultVariant: featuretypes.MustNewName("disabled"),
 			Variants:       featuretypes.NewBooleanVariants(),
 		},
 	)
