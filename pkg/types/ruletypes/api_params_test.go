@@ -45,7 +45,7 @@ func TestParseIntoRule(t *testing.T) {
 					"selectedQueryName": "A"
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`),
 			kind:        RuleDataKindJson,
 			expectError: false,
@@ -83,7 +83,7 @@ func TestParseIntoRule(t *testing.T) {
 					"selectedQueryName": "A"
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`),
 			kind:        RuleDataKindJson,
 			expectError: false,
@@ -167,7 +167,7 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 						"frequency": "1m"
 					}
 				},
-				"notificationSettings": {
+				"notificationSettings": {"notificationBody": "$rule.name fired",
 					"renotify": {
 						"enabled": true,
 						"interval": "4h",
@@ -255,7 +255,7 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 						}]
 					}
 				},
-				"notificationSettings": {
+				"notificationSettings": {"notificationBody": "$rule.name fired",
 					"renotify": {
 						"enabled": true,
 						"interval": "4h",
@@ -335,7 +335,7 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 						"frequency": "1m"
 					}
 				},
-				"notificationSettings": {
+				"notificationSettings": {"notificationBody": "$rule.name fired",
 					"renotify": {
 						"enabled": true,
 						"interval": "4h",
@@ -368,7 +368,7 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 100.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`),
 			kind:                RuleDataKindJson,
 			expectValidateError: true,
@@ -394,7 +394,7 @@ func TestParseIntoRuleSchemaVersioning(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 75.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`),
 			kind:                RuleDataKindJson,
 			expectValidateError: true,
@@ -550,7 +550,7 @@ func TestParseIntoRuleMultipleThresholds(t *testing.T) {
 				"frequency": "1m"
 			}
 		},
-		"notificationSettings": {
+		"notificationSettings": {"notificationBody": "$rule.name fired",
 			"renotify": {
 				"enabled": true,
 				"interval": "4h",

@@ -38,6 +38,7 @@ func TestV2RoundTripRolling(t *testing.T) {
 	evaluation := `{"kind": "rolling", "spec": {"evalWindow": "90m", "frequency": "90s"}}`
 	notificationSettings := `{
 		"groupBy": ["service.name", "deployment.environment"],
+		"notificationBody": "$rule.name fired",
 		"renotify": {"enabled": true, "interval": "45m", "alertStates": ["firing", "nodata"]},
 		"usePolicy": true,
 		"newGroupEvalDelay": "10m"
@@ -119,7 +120,7 @@ func TestV2RoundTripCumulative(t *testing.T) {
 			"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 100, "matchType": "at_least_once", "op": "above"}]}
 		},
 		"evaluation": ` + evaluation + `,
-		"notificationSettings": {"usePolicy": false}
+		"notificationSettings": {"notificationBody": "$rule.name fired","usePolicy": false}
 	}`
 
 	body := readBody(t, stored)
@@ -141,7 +142,7 @@ func TestV2MinimalReadShape(t *testing.T) {
 			"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90, "matchType": "at_least_once", "op": "above"}]}
 		},
 		"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-		"notificationSettings": {"usePolicy": false}
+		"notificationSettings": {"notificationBody": "$rule.name fired","usePolicy": false}
 	}`
 
 	body := readBody(t, stored)
@@ -299,7 +300,7 @@ func TestPatchMergePreservesUnpatchedFields(t *testing.T) {
 			"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90, "matchType": "at_least_once", "op": "above"}]}
 		},
 		"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-		"notificationSettings": {"renotify": {"enabled": true, "interval": "30m", "alertStates": ["firing"]}}
+		"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "30m", "alertStates": ["firing"]}}
 	}`
 
 	rule := PostableRule{}
