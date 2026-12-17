@@ -1,9 +1,10 @@
 package querybuilder
 
 const (
-	TrueConditionLiteral  = "true"
-	SkipConditionLiteral  = "__skip__"
-	ErrorConditionLiteral = "__skip_because_of_error__"
+	TrueConditionLiteral    = "true"
+	SkipConditionLiteral    = "__skip__"
+	ErrorConditionLiteral   = "__skip_because_of_error__"
+	RemovedConditionLiteral = "__removed__"
 
 	// BodyFullTextSearchDefaultWarning is emitted when a full-text search or "body" searches are hit
 	// with New JSON Body enhancements.
@@ -14,5 +15,5 @@ const (
 )
 
 var (
-	SkippableConditionLiterals = []string{SkipConditionLiteral, ErrorConditionLiteral}
+	SkippableConditionLiterals = []string{SkipConditionLiteral, ErrorConditionLiteral, RemovedConditionLiteral}
 )

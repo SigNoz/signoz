@@ -43,6 +43,10 @@ type filterExpressionVisitor struct {
 
 	requiresCostGuard bool
 	searchTerms       []SearchTerm
+
+	negated       bool
+	terms         int
+	resourceTerms int
 }
 
 type FilterExprVisitorOpts struct {
@@ -124,15 +128,6 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 	// Parse the query
 	tree := parser.Query()
 
-	// override skipResourceFilter if the expression contains OR
-	for _, tok := range tokens.GetAllTokens() {
-		if tok.GetTokenType() == grammar.FilterQueryParserOR {
-			opts.SkipResourceFilter = false
-			break
-		}
-	}
-	tokens.Reset()
-
 	visitor := newFilterExpressionVisitor(opts)
 
 	// Handle syntax errors
@@ -172,7 +167,7 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 	}
 
 	// Return empty where clause so callers can skip the WHERE clause
-	if cond == "" || cond == SkipConditionLiteral {
+	if cond == "" || cond == SkipConditionLiteral || cond == RemovedConditionLiteral {
 		return PreparedWhereClause{WhereClause: nil, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
 	}
 
@@ -242,11 +237,45 @@ func (v *filterExpressionVisitor) VisitExpression(ctx *grammar.ExpressionContext
 
 // VisitOrExpression handles OR expressions.
 func (v *filterExpressionVisitor) VisitOrExpression(ctx *grammar.OrExpressionContext) any {
-	andExpressions := ctx.AllAndExpression()
+	branches := parseTrees(ctx.AllAndExpression())
+	if v.negated {
+		return v.allOf(branches)
+	}
+	return v.anyOf(branches)
+}
 
-	andExpressionConditions := make([]string, 0, len(andExpressions))
-	for _, expr := range andExpressions {
+// VisitAndExpression handles AND expressions.
+func (v *filterExpressionVisitor) VisitAndExpression(ctx *grammar.AndExpressionContext) any {
+	operands := parseTrees(ctx.AllUnaryExpression())
+	if v.negated {
+		return v.anyOf(operands)
+	}
+	return v.allOf(operands)
+}
+
+func (v *filterExpressionVisitor) anyOf(branches []antlr.ParseTree) string {
+	if len(branches) == 1 || !v.skipResourceFilter {
+		return v.or(branches)
+	}
+	v.skipResourceFilter = false
+	terms, resourceTerms := v.terms, v.resourceTerms
+	result := v.or(branches)
+	v.skipResourceFilter = true
+	if v.terms-terms == v.resourceTerms-resourceTerms {
+		return SkipConditionLiteral
+	}
+	return result
+}
+
+func (v *filterExpressionVisitor) or(branches []antlr.ParseTree) string {
+	andExpressionConditions := make([]string, 0, len(branches))
+	removed := false
+	for _, expr := range branches {
 		if condExpr, ok := v.Visit(expr).(string); ok && condExpr != "" {
+			if condExpr == RemovedConditionLiteral && v.negated {
+				removed = true
+				continue
+			}
 			// In an OR, a single unevaluable branch makes the entire expression unevaluable,
 			// so short-circuit immediately.
 			if slices.Contains(SkippableConditionLiterals, condExpr) {
@@ -256,6 +285,9 @@ func (v *filterExpressionVisitor) VisitOrExpression(ctx *grammar.OrExpressionCon
 		}
 	}
 
+	if len(andExpressionConditions) == 0 && removed {
+		return RemovedConditionLiteral
+	}
 	if len(andExpressionConditions) == 0 {
 		return SkipConditionLiteral
 	}
@@ -267,22 +299,31 @@ func (v *filterExpressionVisitor) VisitOrExpression(ctx *grammar.OrExpressionCon
 	return v.builder.Or(andExpressionConditions...)
 }
 
-// VisitAndExpression handles AND expressions.
-func (v *filterExpressionVisitor) VisitAndExpression(ctx *grammar.AndExpressionContext) any {
-	unaryExpressions := ctx.AllUnaryExpression()
-
-	unaryExpressionConditions := make([]string, 0, len(unaryExpressions))
-	for _, expr := range unaryExpressions {
+func (v *filterExpressionVisitor) allOf(operands []antlr.ParseTree) string {
+	unaryExpressionConditions := make([]string, 0, len(operands))
+	removed, skipped := false, false
+	for _, expr := range operands {
 		if condExpr, ok := v.Visit(expr).(string); ok && condExpr != "" {
+			if condExpr == RemovedConditionLiteral {
+				if v.negated {
+					return condExpr
+				}
+				removed = true
+				continue
+			}
 			// filter out skippable no-op conditions (e.g. non-resource attributes in resource filter)
 			// to avoid producing compound expressions like "(SkipConditionLiteral AND SkipConditionLiteral)"
 			if slices.Contains(SkippableConditionLiterals, condExpr) {
+				skipped = true
 				continue
 			}
 			unaryExpressionConditions = append(unaryExpressionConditions, condExpr)
 		}
 	}
 
+	if len(unaryExpressionConditions) == 0 && removed && !skipped {
+		return RemovedConditionLiteral
+	}
 	// If there are no conditions, return SkipConditionLiteral
 	if len(unaryExpressionConditions) == 0 {
 		return SkipConditionLiteral
@@ -297,17 +338,13 @@ func (v *filterExpressionVisitor) VisitAndExpression(ctx *grammar.AndExpressionC
 
 // VisitUnaryExpression handles NOT expressions.
 func (v *filterExpressionVisitor) VisitUnaryExpression(ctx *grammar.UnaryExpressionContext) any {
-	result := v.Visit(ctx.Primary()).(string)
-
 	// Check if this is a NOT expression
-	if ctx.NOT() != nil {
-		// NOT (skippable) -> propagate the skippable literal unchanged
-		if slices.Contains(SkippableConditionLiterals, result) {
-			return result
-		}
-		return fmt.Sprintf("NOT (%s)", result)
+	if ctx.NOT() == nil {
+		return v.Visit(ctx.Primary())
 	}
-
+	v.negated = !v.negated
+	result := v.Visit(ctx.Primary())
+	v.negated = !v.negated
 	return result
 }
 
@@ -323,7 +360,18 @@ func (v *filterExpressionVisitor) VisitPrimary(ctx *grammar.PrimaryContext) any 
 			return fmt.Sprintf("(%s)", condExpr)
 		}
 		return ErrorConditionLiteral
-	} else if ctx.Comparison() != nil {
+	}
+
+	result := v.visitTerm(ctx)
+	// NOT (skippable) -> propagate the skippable literal unchanged
+	if cond, ok := result.(string); ok && v.negated && !slices.Contains(SkippableConditionLiterals, cond) {
+		return fmt.Sprintf("NOT (%s)", cond)
+	}
+	return result
+}
+
+func (v *filterExpressionVisitor) visitTerm(ctx *grammar.PrimaryContext) any {
+	if ctx.Comparison() != nil {
 		return v.Visit(ctx.Comparison())
 	} else if ctx.FunctionCall() != nil {
 		return v.Visit(ctx.FunctionCall())
@@ -440,7 +488,7 @@ func (v *filterExpressionVisitor) VisitComparison(ctx *grammar.ComparisonContext
 					if varItem.Type == qbtypes.DynamicVariableType {
 						// check if it is special value to skip entire filter, if so skip it
 						if all_, ok := varItem.Value.(string); ok && all_ == "__all__" {
-							return SkipConditionLiteral
+							return RemovedConditionLiteral
 						}
 					}
 					switch varValues := varItem.Value.(type) {
@@ -959,6 +1007,12 @@ func (v *filterExpressionVisitor) compile(resolved qbtypes.Resolved, op qbtypes.
 		v.recordError(err)
 		return nil, false
 	}
+	v.terms++
+	if !resolved.Skipped && len(resolved.Fields) > 0 && !slices.ContainsFunc(resolved.Fields, func(logical *telemetrytypes.LogicalField) bool {
+		return !servedByFingerprint(resolved, logical)
+	}) {
+		v.resourceTerms++
+	}
 	v.addWarnings(warns, resolved.Ambiguous)
 	return conds, true
 }
@@ -1159,4 +1213,12 @@ func groupIntoLogicalFields(requestedName string, familyMode bool, matches []mem
 		})
 	}
 	return fields
+}
+
+func parseTrees[T antlr.ParseTree](items []T) []antlr.ParseTree {
+	trees := make([]antlr.ParseTree, len(items))
+	for i, item := range items {
+		trees[i] = item
+	}
+	return trees
 }

@@ -803,7 +803,8 @@ func (mainStorage) Compile(_ context.Context, _ qbtypes.QueryInfo, logical *tele
 //   - rsbOpts (resourceConditionBuilder): skips full-text; its builder skips function
 //     calls and unknown keys, producing conditions only for resource-context keys.
 //
-//   - sbOpts (conditionBuilder): skips resource-context keys (unless OR is present),
+//   - sbOpts (conditionBuilder): with NOT pushed down, skips resource-context keys
+//     outside OR groups and OR groups made only of them,
 //     evaluates full-text, errors on unknown keys.
 type visitComparisonCase struct {
 	name       string
@@ -972,13 +973,13 @@ func TestVisitComparison_NOT(t *testing.T) {
 			name:    "NOT inside LIKE OR resource",
 			expr:    "x NOT LIKE '%x%' OR y = 'y'",
 			wantRSB: "WHERE (x_cond OR y_cond)",
-			wantSB:  "WHERE (x_cond OR y_cond)",
+			wantSB:  "",
 		},
 		{
 			name:    "NOT at unary level wrapping LIKE OR resource",
 			expr:    "NOT x LIKE '%x%' OR y = 'y'",
 			wantRSB: "WHERE (NOT (x_cond) OR y_cond)",
-			wantSB:  "WHERE (NOT (x_cond) OR y_cond)",
+			wantSB:  "",
 		},
 		{
 			// RSB: a, b → true stripped; NOT(x_cond) remains.
@@ -993,7 +994,7 @@ func TestVisitComparison_NOT(t *testing.T) {
 			name:    "unary NOT wrapping comparison NOT LIKE",
 			expr:    "NOT (a NOT LIKE '%a%')",
 			wantRSB: "",
-			wantSB:  "WHERE NOT ((a_cond))",
+			wantSB:  "WHERE (NOT (a_cond))",
 		},
 	}
 	for _, tt := range tests {
@@ -1020,9 +1021,8 @@ func TestVisitComparison_NOT(t *testing.T) {
 	}
 }
 
-// TestVisitComparison_OR covers OR expressions. PrepareWhereClause auto-resets
-// SkipResourceFilter to false when an OR token is detected in the expression,
-// so resource keys become visible in sbOpts for all cases in this suite.
+// TestVisitComparison_OR covers OR expressions. SB drops an OR group only
+// when every term in it is a resource term, and otherwise keeps it whole.
 func TestVisitComparison_OR(t *testing.T) {
 	rsbOpts, sbOpts := visitComparisonOpts(t)
 	tests := []visitComparisonCase{
@@ -1030,13 +1030,13 @@ func TestVisitComparison_OR(t *testing.T) {
 			name:    "resource OR resource",
 			expr:    "x = 'x' OR y = 'y'",
 			wantRSB: "WHERE (x_cond OR y_cond)",
-			wantSB:  "WHERE (x_cond OR y_cond)",
+			wantSB:  "",
 		},
 		{
 			name:    "three resource keys OR",
 			expr:    "x = 'x' OR y = 'y' OR z = 'z'",
 			wantRSB: "WHERE (x_cond OR y_cond OR z_cond)",
-			wantSB:  "WHERE (x_cond OR y_cond OR z_cond)",
+			wantSB:  "",
 		},
 		{
 			// RSB: attribute → TrueConditionLiteral short-circuits OR.
@@ -1049,25 +1049,25 @@ func TestVisitComparison_OR(t *testing.T) {
 			name:    "AND sub-expression OR resource",
 			expr:    "x = 'x' AND y = 'y' OR z = 'z'",
 			wantRSB: "WHERE ((x_cond AND y_cond) OR z_cond)",
-			wantSB:  "WHERE ((x_cond AND y_cond) OR z_cond)",
+			wantSB:  "",
 		},
 		{
 			name:    "parenthesized OR AND resource",
 			expr:    "(x = 'x' OR y = 'y') AND z = 'z'",
 			wantRSB: "WHERE (((x_cond OR y_cond)) AND z_cond)",
-			wantSB:  "WHERE (((x_cond OR y_cond)) AND z_cond)",
+			wantSB:  "",
 		},
 		{
 			name:    "NOT resource OR resource",
 			expr:    "NOT x = 'x' OR y = 'y'",
 			wantRSB: "WHERE (NOT (x_cond) OR y_cond)",
-			wantSB:  "WHERE (NOT (x_cond) OR y_cond)",
+			wantSB:  "",
 		},
 		{
 			name:    "NOT of parenthesized OR",
 			expr:    "NOT (x = 'x' OR y = 'y')",
-			wantRSB: "WHERE NOT (((x_cond OR y_cond)))",
-			wantSB:  "WHERE NOT (((x_cond OR y_cond)))",
+			wantRSB: "WHERE ((NOT (x_cond) AND NOT (y_cond)))",
+			wantSB:  "",
 		},
 		{
 			// RSB: left (a→true, x_cond) → x_cond; right (b→true, y_cond) → y_cond.
@@ -1091,11 +1091,11 @@ func TestVisitComparison_OR(t *testing.T) {
 			wantSB:  "WHERE (a_cond OR b_cond OR c_cond)",
 		},
 		{
-			// RSB: a→SkipConditionLiteral → OR short-circuits; paren passes through; NOT(SkipConditionLiteral) → SkipConditionLiteral.
+			// NOT is pushed down: NOT a AND NOT b AND NOT x. RSB keeps NOT x_cond; SB drops it.
 			name:    "NOT of three-way OR",
 			expr:    "NOT (a = 'a' OR b = 'b' OR x = 'x')",
-			wantRSB: "",
-			wantSB:  "WHERE NOT (((a_cond OR b_cond OR x_cond)))",
+			wantRSB: "WHERE (NOT (x_cond))",
+			wantSB:  "WHERE ((NOT (a_cond) AND NOT (b_cond)))",
 		},
 	}
 	for _, tt := range tests {
@@ -1226,15 +1226,15 @@ func TestVisitComparison_Parens(t *testing.T) {
 		{
 			name:    "NOT of paren-AND with mixed keys",
 			expr:    "NOT (a = 'a' AND x = 'x')",
-			wantRSB: "WHERE NOT ((x_cond))",
-			wantSB:  "WHERE NOT ((a_cond))",
+			wantRSB: "",
+			wantSB:  "WHERE ((NOT (a_cond) OR NOT (x_cond)))",
 		},
 		{
 			// RSB: left (a OR b)→true stripped by AND; right (x OR y) survives.
 			name:    "two paren-OR groups ANDed",
 			expr:    "(a = 'a' OR b = 'b') AND (x = 'x' OR y = 'y')",
 			wantRSB: "WHERE ((x_cond OR y_cond))",
-			wantSB:  "WHERE (((a_cond OR b_cond)) AND ((x_cond OR y_cond)))",
+			wantSB:  "WHERE ((a_cond OR b_cond))",
 		},
 		{
 			// RSB: left (a OR b)→true → OR short-circuits.
@@ -1248,7 +1248,7 @@ func TestVisitComparison_Parens(t *testing.T) {
 			name:    "paren-OR in middle of three-way AND",
 			expr:    "a = 'a' AND (b = 'b' OR x = 'x') AND y = 'y'",
 			wantRSB: "WHERE y_cond",
-			wantSB:  "WHERE (a_cond AND ((b_cond OR x_cond)) AND y_cond)",
+			wantSB:  "WHERE (a_cond AND ((b_cond OR x_cond)))",
 		},
 		{
 			// Each VisitPrimary(paren) adds one extra "()" layer.
@@ -1258,28 +1258,25 @@ func TestVisitComparison_Parens(t *testing.T) {
 			wantSB:  "",
 		},
 		{
-			// RSB: inner NOT(a→SkipConditionLiteral)→SkipConditionLiteral; paren passes through;
-			//      outer NOT(SkipConditionLiteral)→SkipConditionLiteral.
-			// SB: structural parens accumulate around each NOT.
+			// The two NOTs cancel. RSB: a→SkipConditionLiteral.
 			name:    "double NOT via parens",
 			expr:    "NOT (NOT a = 'a')",
 			wantRSB: "",
-			wantSB:  "WHERE NOT ((NOT (a_cond)))",
+			wantSB:  "WHERE (a_cond)",
 		},
 		{
-			// RSB: all attrs → SkipConditionLiteral filtered from AND → AND returns SkipConditionLiteral;
-			//      paren passes through; NOT(SkipConditionLiteral) → SkipConditionLiteral.
+			// NOT is pushed down: NOT a OR NOT b. RSB: both skipped, so the OR is SkipConditionLiteral.
 			name:    "NOT of parenthesized all-attribute AND",
 			expr:    "NOT (a = 'a' AND b = 'b')",
 			wantRSB: "",
-			wantSB:  "WHERE NOT (((a_cond AND b_cond)))",
+			wantSB:  "WHERE ((NOT (a_cond) OR NOT (b_cond)))",
 		},
 		{
-			// RSB: a→SkipConditionLiteral short-circuits OR; paren passes through; NOT(SkipConditionLiteral)→SkipConditionLiteral.
+			// NOT is pushed down: NOT a AND NOT x. RSB keeps NOT x_cond; SB drops it.
 			name:    "NOT of parenthesized mixed OR attr short-circuits",
 			expr:    "NOT (a = 'a' OR x = 'x')",
-			wantRSB: "",
-			wantSB:  "WHERE NOT (((a_cond OR x_cond)))",
+			wantRSB: "WHERE (NOT (x_cond))",
+			wantSB:  "WHERE (NOT (a_cond))",
 		},
 	}
 	for _, tt := range tests {
@@ -1386,7 +1383,7 @@ func TestVisitComparison_FullText(t *testing.T) {
 			name:    "NOT of paren full-text AND attr",
 			expr:    "NOT ('hello' AND a = 'a')",
 			wantRSB: "",
-			wantSB:  "WHERE NOT (((body_cond AND a_cond)))",
+			wantSB:  "WHERE ((NOT (body_cond) OR NOT (a_cond)))",
 		},
 		{
 			// RSB: NOT(FT→SkipConditionLiteral)→SkipConditionLiteral stripped from AND; x_cond survives.
@@ -1539,10 +1536,17 @@ func TestVisitComparison_AllVariable(t *testing.T) {
 			wantSB:  "WHERE a_cond",
 		},
 		{
-			// __all__→TrueConditionLiteral stripped in AND; y_cond wrapped in paren; NOT wraps.
+			// __all__ is removed before NOT is pushed down: NOT y remains.
 			name:    "NOT of paren with __all__ AND resource",
 			expr:    "NOT (x IN $service AND y = 'y')",
-			wantRSB: "WHERE NOT ((y_cond))",
+			wantRSB: "WHERE (NOT (y_cond))",
+			wantSB:  "",
+		},
+		{
+			// __all__ removes the whole OR, so the NOT has nothing left.
+			name:    "NOT of paren with __all__ OR resource",
+			expr:    "NOT (x IN $service OR y = 'y')",
+			wantRSB: "",
 			wantSB:  "",
 		},
 	}

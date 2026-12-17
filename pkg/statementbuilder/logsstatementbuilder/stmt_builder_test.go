@@ -3,6 +3,7 @@ package logsstatementbuilder
 import (
 	"context"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -1385,6 +1386,43 @@ func TestStatementBuilderHeatmap(t *testing.T) {
 			assert.Equal(t, testCase.expected.Query, statement.Query)
 			assert.Equal(t, testCase.expected.Args, statement.Args)
 			assert.Equal(t, testCase.expected.Warnings, statement.Warnings)
+		})
+	}
+}
+
+func TestResourceConditionsInMainWhere(t *testing.T) {
+	testCases := []struct {
+		name      string
+		filter    string
+		wantCTE   string
+		wantWhere string
+	}{
+		{name: "PureResourceOr_Dropped", filter: "service.name = 'a' OR service.name = 'b'", wantCTE: "((simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?) OR (simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?))", wantWhere: "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter) AND "},
+		{name: "PureResourceOrAndBody_BodyKept", filter: "(service.name = 'c' OR service.name = 'd') AND body CONTAINS 'x'", wantCTE: "(((simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?) OR (simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?)))", wantWhere: "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter) AND LOWER(body) LIKE LOWER(?) AND "},
+		{name: "MixedOr_KeptWhole", filter: "service.name = 'e' OR body CONTAINS 'y'", wantCTE: "", wantWhere: "((resource.`service.name`::String = ? AND resource.`service.name` IS NOT NULL) OR LOWER(body) LIKE LOWER(?)) AND "},
+		{name: "NotOverMixedAnd_KeptWhole", filter: "NOT (service.name = 'f' AND body CONTAINS 'z')", wantCTE: "", wantWhere: "((NOT ((resource.`service.name`::String = ? AND resource.`service.name` IS NOT NULL)) OR NOT (LOWER(body) LIKE LOWER(?)))) AND "},
+		{name: "NotOverPureResource_Dropped", filter: "NOT (service.name = 'g' OR service.name = 'h') AND body CONTAINS 'w'", wantCTE: "((NOT ((simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?)) AND NOT ((simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?))))", wantWhere: "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter) AND LOWER(body) LIKE LOWER(?) AND "},
+		{name: "NestedMixedGroup_KeptWhole", filter: "service.name = 'i' AND (service.name = 'j' OR (service.name = 'k' AND body CONTAINS 'v'))", wantCTE: "((simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?) AND (((simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?) OR ((simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?)))))", wantWhere: "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter) AND (((resource.`service.name`::String = ? AND resource.`service.name` IS NOT NULL) OR (((resource.`service.name`::String = ? AND resource.`service.name` IS NOT NULL) AND LOWER(body) LIKE LOWER(?))))) AND "},
+		{name: "NotOverMixedOr_ResourceTermInCTE", filter: "NOT (service.name = 'm' OR body CONTAINS 'u')", wantCTE: "(NOT ((simpleJSONExtractString(labels, 'service.name') = ? AND labels LIKE ? AND labels LIKE ?)))", wantWhere: "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter) AND (NOT (LOWER(body) LIKE LOWER(?))) AND "},
+	}
+
+	statementBuilder := newSkipResourceFingerprintLogsBuilder(t, nil, false, 0)
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+				Signal: telemetrytypes.SignalLogs,
+				Filter: &qbtypes.Filter{Expression: testCase.filter},
+				Limit:  10,
+			}
+			stmt, err := statementBuilder.Build(context.Background(), valuer.UUID{}, 1747947419000, 1747983448000, qbtypes.RequestTypeRaw, query, nil)
+			require.NoError(t, err)
+			_, cte, _ := strings.Cut(stmt.Query, "signoz_logs.distributed_logs_v2_resource WHERE ")
+			cte, _, _ = strings.Cut(cte, " AND seen_at_ts_bucket_start")
+			assert.Equal(t, testCase.wantCTE, cte)
+			_, mainQuery, found := strings.Cut(stmt.Query, "FROM signoz_logs.distributed_logs_v2 WHERE ")
+			require.True(t, found)
+			where, _, _ := strings.Cut(mainQuery, "timestamp >= ?")
+			assert.Equal(t, testCase.wantWhere, where)
 		})
 	}
 }
