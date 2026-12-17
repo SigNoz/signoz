@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
 	TypesUserListOrderDTO,
 	TypesUserListSortDTO,
@@ -32,7 +32,7 @@ export function useCreatorOptions({
 
 	// Without `list:user` the list isn't fetched: options shrink to "me" and the
 	// page's authors, with bare emails instead of display names.
-	const { data, isFetching } = useListUsersV3(
+	const { data, isFetching, isPreviousData } = useListUsersV3(
 		{
 			limit: CREATOR_OPTIONS_LIMIT,
 			sort: TypesUserListSortDTO.email,
@@ -42,11 +42,20 @@ export function useCreatorOptions({
 		{ query: { enabled: canListUsers, keepPreviousData: true } },
 	);
 
+	// The text the shown response answers. `data` stays the previous response
+	// until the new one lands, so the list (and "me") holds until then too.
+	// Written during render: an effect would paint one frame of mismatched list.
+	const answeredText = useRef('');
+	if (data && !isPreviousData) {
+		answeredText.current = searchText;
+	}
+	const shownText = answeredText.current;
+
 	const options = useMemo<CreatorOption[]>(() => {
 		const users = data?.data.users ?? [];
 		const emails = new Set<string>();
 		// A search shows only its matches; "me" and the page's authors would not match.
-		if (!searchText) {
+		if (!shownText) {
 			if (currentUserEmail) {
 				emails.add(currentUserEmail);
 			}
@@ -68,7 +77,7 @@ export function useCreatorOptions({
 
 		// "Me" first, then the users in the server's order.
 		return [...emails].map((email) => ({ email, label: labelFor(email) }));
-	}, [data, searchText, currentUserEmail, fallbackEmails]);
+	}, [data, shownText, currentUserEmail, fallbackEmails]);
 
 	if (!canListUsers) {
 		return { options };
@@ -77,6 +86,7 @@ export function useCreatorOptions({
 		options,
 		searchValue,
 		onSearch: setSearchValue,
-		isLoading: isFetching,
+		// Spins through the debounce too, so the held list reads as searching.
+		isLoading: isFetching || searchValue.trim() !== searchText,
 	};
 }

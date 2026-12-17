@@ -30,19 +30,25 @@ const ARGS = {
 const FIRST_PAGE = { limit: 50, sort: 'email', order: 'asc' };
 const ENABLED = { query: { enabled: true, keepPreviousData: true } };
 
-function mockUsers(users: TypesUserDTO[]): void {
-	jest.mocked(useListUsersV3).mockReturnValue({
+function usersResult(users: TypesUserDTO[]): ReturnType<typeof useListUsersV3> {
+	return {
 		data: {
 			data: { users, total: users.length, reservedKeywords: [] },
 			status: 'success',
 		},
 		isFetching: false,
-	} as ReturnType<typeof useListUsersV3>);
+		isPreviousData: false,
+	} as ReturnType<typeof useListUsersV3>;
+}
+
+function mockUsers(users: TypesUserDTO[]): void {
+	jest.mocked(useListUsersV3).mockReturnValue(usersResult(users));
 }
 
 describe('useCreatorOptions', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		jest.mocked(useDebounce).mockImplementation((value) => value);
 	});
 
 	it('lists the first page of users by email with display names', async () => {
@@ -86,6 +92,54 @@ describe('useCreatorOptions', () => {
 		expect(result.current.options).toStrictEqual([
 			{ email: 'bob@signoz.io', label: 'Bob (bob@signoz.io)' },
 		]);
+	});
+
+	it('holds the shown list, me included, until the search answers', async () => {
+		server.use(setupAuthzAdmin());
+		const firstPage = usersResult([
+			{ id: '1', email: 'alice@signoz.io', displayName: 'Alice' },
+		]);
+		jest.mocked(useListUsersV3).mockReturnValue(firstPage);
+
+		const { result, rerender } = renderHook(() => useCreatorOptions(ARGS), {
+			wrapper: AllTheProviders,
+		});
+		await waitFor(() => expect(result.current.onSearch).toBeDefined());
+		const shownBefore = result.current.options;
+
+		jest.mocked(useListUsersV3).mockReturnValue({
+			...firstPage,
+			isFetching: true,
+			isPreviousData: true,
+		} as ReturnType<typeof useListUsersV3>);
+		act(() => result.current.onSearch?.('bo'));
+
+		expect(result.current.options).toStrictEqual(shownBefore);
+		expect(result.current.isLoading).toBe(true);
+
+		mockUsers([{ id: '2', email: 'bob@signoz.io', displayName: 'Bob' }]);
+		rerender();
+
+		expect(result.current.options).toStrictEqual([
+			{ email: 'bob@signoz.io', label: 'Bob (bob@signoz.io)' },
+		]);
+		expect(result.current.isLoading).toBe(false);
+	});
+
+	it('reports loading while the typed text waits out the debounce', async () => {
+		server.use(setupAuthzAdmin());
+		mockUsers([{ id: '1', email: 'alice@signoz.io', displayName: 'Alice' }]);
+		jest.mocked(useDebounce).mockImplementation(() => '');
+
+		const { result } = renderHook(() => useCreatorOptions(ARGS), {
+			wrapper: AllTheProviders,
+		});
+		await waitFor(() => expect(result.current.onSearch).toBeDefined());
+
+		act(() => result.current.onSearch?.('bo'));
+
+		expect(result.current.isLoading).toBe(true);
+		expect(useListUsersV3).toHaveBeenLastCalledWith(FIRST_PAGE, ENABLED);
 	});
 
 	it('does not fetch or search without list:user and falls back to me and the page authors', async () => {
