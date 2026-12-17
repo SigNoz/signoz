@@ -1059,11 +1059,13 @@ func (m *Manager) PatchRule(ctx context.Context, ruleStr string, id valuer.UUID)
 		m.logger.ErrorContext(ctx, "failed to unmarshal patched rule with given id", slog.String("rule.id", id.StringValue()), errors.Attr(err))
 		return nil, err
 	}
-	if err := storedRule.Validate(); err != nil {
-		return nil, err
-	}
-	if err := m.validateChannels(ctx, claims.OrgID, storedRule); err != nil {
-		return nil, err
+	if !ruletypes.IsDisablePatch(storedRule, []byte(ruleStr)) {
+		if err := storedRule.Validate(); err != nil {
+			return nil, err
+		}
+		if err := m.validateChannels(ctx, claims.OrgID, storedRule); err != nil {
+			return nil, err
+		}
 	}
 	// deploy or un-deploy task according to patched (new) rule state
 	if err := m.syncRuleStateWithTask(ctx, orgID, taskName, storedRule); err != nil {
