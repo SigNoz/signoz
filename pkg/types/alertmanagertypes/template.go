@@ -23,6 +23,7 @@ func AdditionalFuncMap() tmpltext.FuncMap {
 		},
 		"now":          time.Now,
 		"relatedLinks": resolveRelatedLinksForTemplate,
+		"userLabels":   UserLabels,
 	}
 }
 
