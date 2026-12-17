@@ -2,11 +2,16 @@ import cx from 'classnames';
 import type uPlot from 'uplot';
 
 import type { UPlotConfigBuilder } from '../../config/UPlotConfigBuilder';
-import type { TooltipHit } from '../TooltipPlugin/types';
-import { layoutBadgeRows, resolveLineHit } from './geometry';
+import {
+	groupLines,
+	layoutBadgeRows,
+	resolveLineHit,
+	type LineGroup,
+} from './geometry';
 import type {
 	OverlayLine,
 	OverlayLineHitArea,
+	OverlayLinesHit,
 	OverlayLinesOptions,
 	OverlayLinesPlugin,
 } from './types';
@@ -17,21 +22,92 @@ const DEFAULT_HIT_TOLERANCE_PX = 4;
 const BADGE_GAP_PX = 2;
 /** Before a badge has laid out (and in jsdom), in CSS px. */
 const FALLBACK_BADGE_SIZE_PX = 16;
+const DASH_PX = 3;
+const DASH_GAP_PX = 3;
+const DEFAULT_LINE_COLOR = 'var(--l2-foreground)';
 
-interface DrawnLine<T> {
-	line: OverlayLine<T>;
+interface DrawnGroup<T> {
+	group: LineGroup<T>;
 	element: HTMLDivElement;
 	/** Top, then bottom. */
 	badges: HTMLSpanElement[];
 }
 
-function createLineElement<T>(line: OverlayLine<T>): DrawnLine<T> {
+/** Dashes cycle through the member colours, one dash each. */
+function dashPattern(colors: string[]): { image: string; period: number } {
+	const unit = DASH_PX + DASH_GAP_PX;
+	const stops = colors.map((color, index) => {
+		const start = index * unit;
+		return `${color} ${start}px ${start + DASH_PX}px, transparent ${start + DASH_PX}px ${start + unit}px`;
+	});
+	return {
+		image: `linear-gradient(to bottom, ${stops.join(', ')})`,
+		period: colors.length * unit,
+	};
+}
+
+/** A cluster keeps every member colour as a ring segment; a stack blends them. */
+function shapeFill(colors: string[], isCluster: boolean): string {
+	if (colors.length === 1) {
+		return colors[0];
+	}
+	if (!isCluster) {
+		return `linear-gradient(45deg, ${colors.join(', ')})`;
+	}
+	const slice = 360 / colors.length;
+	const stops = colors.map(
+		(color, index) => `${color} ${index * slice}deg ${(index + 1) * slice}deg`,
+	);
+	return `conic-gradient(from -45deg, ${stops.join(', ')})`;
+}
+
+function createBadge<T>(
+	position: string,
+	text: string | undefined,
+	group: LineGroup<T>,
+): HTMLSpanElement {
+	const badge = document.createElement('span');
+	badge.className = cx(
+		Styles.badge,
+		text ? Styles.pill : Styles.diamond,
+		position,
+	);
+	badge.dataset.testid = 'overlay-badge';
+	if (text) {
+		badge.textContent = text;
+		return badge;
+	}
+	const shape = document.createElement('span');
+	shape.className = Styles.shape;
+	badge.appendChild(shape);
+	if (group.lines.length > 1) {
+		const count = document.createElement('span');
+		count.className = Styles.count;
+		count.textContent = String(group.lines.length);
+		badge.appendChild(count);
+	}
+	return badge;
+}
+
+function createGroupElement<T>(
+	group: LineGroup<T>,
+	text: string | undefined,
+): DrawnGroup<T> {
 	const element = document.createElement('div');
 	element.className = Styles.line;
-	element.dataset.key = line.key;
+	element.dataset.key = group.key;
 	element.dataset.testid = 'overlay-line';
-	if (line.color) {
-		element.style.setProperty('--line-color', line.color);
+	if (group.lines.length > 1) {
+		element.dataset.group = group.isCluster ? 'cluster' : 'stack';
+	}
+
+	const colors = group.lines.map((line) => line.color ?? DEFAULT_LINE_COLOR);
+	element.style.setProperty('--line-color', colors[0]);
+	element.style.setProperty('--shape-fill', shapeFill(colors, group.isCluster));
+	if (colors.length > 1) {
+		const dash = dashPattern(colors);
+		element.style.setProperty('--dash-image', dash.image);
+		element.style.setProperty('--dash-period', `${dash.period}px`);
 	}
 
 	const rule = document.createElement('span');
@@ -39,94 +115,97 @@ function createLineElement<T>(line: OverlayLine<T>): DrawnLine<T> {
 	element.appendChild(rule);
 
 	const badges = [Styles.badgeTop, Styles.badgeBottom].map((position) => {
-		const badge = document.createElement('span');
-		badge.className = cx(
-			Styles.badge,
-			line.label ? Styles.pill : Styles.diamond,
-			position,
-		);
-		badge.dataset.testid = 'overlay-badge';
-		if (line.label) {
-			badge.textContent = line.label;
-		}
+		const badge = createBadge(position, text, group);
 		element.appendChild(badge);
 		return badge;
 	});
 
-	return { line, element, badges };
+	return { group, element, badges };
 }
 
 /**
  * Vertical lines over the plot with a badge at each end, hover styling and a hit
- * resolver, as a DOM layer so the styling comes from the theme tokens.
+ * resolver, as a DOM layer so the styling comes from the theme tokens. Lines at
+ * one value draw as a stack; with `clusterPx`, lines close on screen as a cluster.
  */
 export function createOverlayLines<K extends string, T>({
 	kind,
 	lines: initialLines,
+	label,
+	clusterPx,
 	hitTolerancePx = DEFAULT_HIT_TOLERANCE_PX,
 }: OverlayLinesOptions<K, T>): OverlayLinesPlugin<K, T> {
 	let lines = initialLines;
 	let plot: uPlot | null = null;
 	let layer: HTMLDivElement | null = null;
-	const drawn = new Map<string, DrawnLine<T>>();
-	let hitAreas: Array<OverlayLineHitArea & { line: OverlayLine<T> }> = [];
+	const drawn = new Map<string, DrawnGroup<T>>();
+	let hitAreas: Array<OverlayLineHitArea & { group: LineGroup<T> }> = [];
 	let hoveredKey: string | null = null;
+
+	function clear(): void {
+		drawn.forEach((entry) => entry.element.remove());
+		drawn.clear();
+		hitAreas = [];
+	}
 
 	function render(u: uPlot): void {
 		if (!layer) {
 			return;
 		}
 		const { min = -Infinity, max = Infinity } = u.scales.x;
-		const keys = new Set(lines.map((line) => line.key));
+		const positioned = lines
+			.filter((line) => line.value >= min && line.value <= max)
+			.sort((a, b) => a.value - b.value)
+			.map((line) => ({ ...line, px: u.valToPos(line.value, 'x') }));
+		const groups = groupLines(positioned, clusterPx);
+
+		const keys = new Set(groups.map((group) => group.key));
 		drawn.forEach((entry, key) => {
 			if (!keys.has(key)) {
 				entry.element.remove();
 				drawn.delete(key);
 			}
 		});
-
-		const visible = lines.filter((line) => {
-			let entry = drawn.get(line.key);
+		const entries = groups.map((group) => {
+			let entry = drawn.get(group.key);
 			if (!entry) {
-				entry = createLineElement(line);
-				drawn.set(line.key, entry);
+				entry = createGroupElement(
+					group,
+					label?.(group.lines.map((line) => line.data)),
+				);
+				drawn.set(group.key, entry);
 				layer?.appendChild(entry.element);
 			}
-			const isVisible = line.value >= min && line.value <= max;
-			entry.element.style.display = isVisible ? '' : 'none';
-			return isVisible;
+			entry.group = group;
+			return entry;
 		});
 
-		const positions = visible.map((line) => u.valToPos(line.value, 'x'));
-		const sizes = visible.map((line) => {
-			const rect = (
-				drawn.get(line.key) as DrawnLine<T>
-			).badges[0].getBoundingClientRect();
+		const sizes = entries.map(({ badges }) => {
+			const rect = badges[0].getBoundingClientRect();
 			return {
 				width: rect.width || FALLBACK_BADGE_SIZE_PX,
 				height: rect.height || FALLBACK_BADGE_SIZE_PX,
 			};
 		});
 		const rows = layoutBadgeRows(
-			visible.map((_, index) => ({
-				x: positions[index] - sizes[index].width / 2,
+			entries.map(({ group }, index) => ({
+				x: group.px - sizes[index].width / 2,
 				width: sizes[index].width,
 			})),
 			BADGE_GAP_PX,
 		);
 		const plotHeight = u.over.clientHeight;
 
-		hitAreas = visible.map((line, index) => {
-			const entry = drawn.get(line.key) as DrawnLine<T>;
-			const x = positions[index];
+		hitAreas = entries.map(({ group, element }, index) => {
+			const x = group.px;
 			const { width, height } = sizes[index];
 			const offset = rows[index] * (height + BADGE_GAP_PX);
-			entry.element.style.left = `${x}px`;
-			entry.element.style.setProperty('--badge-offset', `${offset}px`);
+			element.style.left = `${x}px`;
+			element.style.setProperty('--badge-offset', `${offset}px`);
 			const left = x - width / 2;
 			const right = x + width / 2;
 			return {
-				line,
+				group,
 				x,
 				badges: [
 					{ left, right, top: offset, bottom: offset + height },
@@ -177,27 +256,35 @@ export function createOverlayLines<K extends string, T>({
 			draw: render,
 			setCursor: (u: uPlot): void => {
 				const index = resolveIndex(u);
-				setHovered(u, index === null ? null : hitAreas[index].line.key);
+				setHovered(u, index === null ? null : hitAreas[index].group.key);
 			},
 			destroy: (): void => {
+				clear();
 				layer?.remove();
 				layer = null;
 				plot = null;
-				drawn.clear();
-				hitAreas = [];
 				hoveredKey = null;
 			},
 		},
-		resolveHit: (u: uPlot): TooltipHit<K, T> | null => {
+		resolveHit: (u: uPlot): OverlayLinesHit<K, T> | null => {
 			const index = resolveIndex(u);
 			if (index === null) {
 				return null;
 			}
-			const { line } = hitAreas[index];
-			return { kind, key: `${kind}:${line.key}`, data: line.data };
+			const { group } = hitAreas[index];
+			return {
+				kind,
+				key: `${kind}:${group.key}`,
+				data: {
+					members: group.lines.map((line) => line.data),
+					isCluster: group.isCluster,
+				},
+			};
 		},
 		setLines: (next: OverlayLine<T>[]): void => {
 			lines = next;
+			// Same keys can carry new data, so nothing drawn is reused.
+			clear();
 			if (plot) {
 				render(plot);
 			}

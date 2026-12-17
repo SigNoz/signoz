@@ -57,3 +57,68 @@ export function layoutBadgeRows(
 
 	return rows;
 }
+
+export interface PositionedLine<T> {
+	key: string;
+	value: number;
+	px: number;
+	color?: string;
+	data: T;
+}
+
+export interface LineGroup<T> {
+	key: string;
+	px: number;
+	lines: PositionedLine<T>[];
+	isCluster: boolean;
+}
+
+/**
+ * Lines at the same value always stack: no zoom can separate them. With a cluster
+ * threshold, stacks within it of the first stack in a group then merge too; those
+ * split again as the plot zooms. Input must be sorted by value.
+ */
+export function groupLines<T>(
+	lines: PositionedLine<T>[],
+	clusterPx?: number,
+): LineGroup<T>[] {
+	const stacks: Array<{
+		value: number;
+		px: number;
+		lines: PositionedLine<T>[];
+	}> = [];
+	lines.forEach((line) => {
+		const current = stacks[stacks.length - 1];
+		if (current && current.value === line.value) {
+			current.lines.push(line);
+		} else {
+			stacks.push({ value: line.value, px: line.px, lines: [line] });
+		}
+	});
+
+	const clusters: Array<{
+		firstPx: number;
+		lines: PositionedLine<T>[];
+		stackCount: number;
+	}> = [];
+	stacks.forEach((stack) => {
+		const current = clusters[clusters.length - 1];
+		if (
+			current &&
+			clusterPx !== undefined &&
+			stack.px - current.firstPx <= clusterPx
+		) {
+			current.lines.push(...stack.lines);
+			current.stackCount += 1;
+		} else {
+			clusters.push({ firstPx: stack.px, lines: [...stack.lines], stackCount: 1 });
+		}
+	});
+
+	return clusters.map(({ lines: members, stackCount }) => ({
+		key: members.map((line) => line.key).join('+'),
+		px: members.reduce((sum, line) => sum + line.px, 0) / members.length,
+		lines: members,
+		isCluster: stackCount > 1,
+	}));
+}
