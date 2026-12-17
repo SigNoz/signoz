@@ -11,6 +11,10 @@ import (
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
+var (
+	ErrCodeEndpointDisabled = errors.MustNewCode("endpoint_disabled")
+)
+
 type Gate struct {
 	flagger flagger.Flagger
 }
@@ -32,7 +36,7 @@ func (middleware *Gate) On(flag featuretypes.Name, next http.HandlerFunc, sugges
 
 		evalCtx := featuretypes.NewFlaggerEvaluationContext(valuer.MustNewUUID(claims.OrgID))
 		if !middleware.flagger.BooleanOrEmpty(ctx, flag, evalCtx) {
-			render.Error(rw, errors.NewNotFoundf(errors.CodeNotFound, "this endpoint is not available").WithSuggestions(suggestions...))
+			render.Error(rw, errors.NewNotFoundf(ErrCodeEndpointDisabled, "this endpoint is not available").WithSuggestions(suggestions...))
 			return
 		}
 

@@ -6,12 +6,13 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
 
 func TestGateOn(t *testing.T) {
@@ -22,6 +23,7 @@ func TestGateOn(t *testing.T) {
 		suggestions         []string
 		expectedStatus      int
 		expectedCalled      bool
+		expectedCode        string
 		expectedSuggestions []string
 	}{
 		{
@@ -37,17 +39,20 @@ func TestGateOn(t *testing.T) {
 			claims:              &authtypes.Claims{OrgID: valuer.GenerateUUID().StringValue()},
 			suggestions:         []string{"use /api/v1/fields/keys"},
 			expectedStatus:      http.StatusNotFound,
+			expectedCode:        "endpoint_disabled",
 			expectedSuggestions: []string{"use /api/v1/fields/keys"},
 		},
 		{
 			name:                "FlagDefault_WithoutSuggestion_NotFound",
 			claims:              &authtypes.Claims{OrgID: valuer.GenerateUUID().StringValue()},
 			expectedStatus:      http.StatusNotFound,
+			expectedCode:        "endpoint_disabled",
 			expectedSuggestions: []string{},
 		},
 		{
 			name:                "NoClaims_Unauthenticated",
 			expectedStatus:      http.StatusUnauthorized,
+			expectedCode:        "unauthenticated",
 			expectedSuggestions: []string{},
 		},
 	}
@@ -78,10 +83,12 @@ func TestGateOn(t *testing.T) {
 
 			var body struct {
 				Error struct {
+					Code        string   `json:"code"`
 					Suggestions []string `json:"suggestions"`
 				} `json:"error"`
 			}
 			require.NoError(t, json.Unmarshal(rw.Body.Bytes(), &body))
+			assert.Equal(t, testCase.expectedCode, body.Error.Code)
 			assert.Equal(t, testCase.expectedSuggestions, body.Error.Suggestions)
 		})
 	}
