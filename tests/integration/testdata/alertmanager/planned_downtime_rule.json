@@ -64,6 +64,7 @@
     "summary": "High CPU usage"
   },
   "notificationSettings": {
+    "notificationBody": "**$rule.name** is $alert.status: $value (threshold $threshold)",
     "groupBy": [],
     "usePolicy": false,
     "renotify": {

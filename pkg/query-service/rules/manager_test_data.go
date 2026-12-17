@@ -87,7 +87,7 @@ func ThresholdRuleAtLeastOnceValueAbove(target float64, recovery *float64) rulet
 				},
 			},
 		},
-		NotificationSettings: &ruletypes.NotificationSettings{},
+		NotificationSettings: &ruletypes.NotificationSettings{NotificationBody: "$rule.name fired"},
 	}
 }
 
@@ -138,7 +138,7 @@ func BuildPromAtLeastOnceValueAbove(target float64, recovery *float64) ruletypes
 				},
 			},
 		},
-		NotificationSettings: &ruletypes.NotificationSettings{},
+		NotificationSettings: &ruletypes.NotificationSettings{NotificationBody: "$rule.name fired"},
 	}
 }
 

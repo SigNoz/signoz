@@ -14,6 +14,21 @@ import (
 // recipient; the alertmanager reads them off the raw alert before stripping.
 const privateAnnotationPrefix = "_"
 
+// internalLabelNames are the labels the rule engine writes onto alerts for its
+// own use. ruletypes can't be imported here; its tests keep this in sync.
+var internalLabelNames = map[string]struct{}{
+	"__name__":        {},
+	"__temporality__": {},
+	"alertname":       {},
+	"ruleId":          {},
+	"ruleSource":      {},
+	"nodata":          {},
+	"testalert":       {},
+	"threshold.name":  {},
+	"severity":        {},
+	"lastSeen":        {},
+}
+
 // IsPrivateAnnotation reports whether an annotation key is considered
 // private — i.e. internal to alertmanager and should not be rendered in
 // notifications.
@@ -42,6 +57,23 @@ func FilterPublicTemplateData(data *template.Data) {
 	for i := range data.Alerts {
 		data.Alerts[i].Annotations = FilterPublicAnnotations(data.Alerts[i].Annotations)
 	}
+}
+
+func IsInternalLabel(name string) bool {
+	_, ok := internalLabelNames[name]
+	return ok
+}
+
+// UserLabels returns the labels from the query results and the rule's own
+// labels, sorted by name, leaving out the ones the rule engine writes.
+func UserLabels(labels template.KV) template.Pairs {
+	pairs := make(template.Pairs, 0, len(labels))
+	for _, pair := range labels.SortedPairs() {
+		if !IsInternalLabel(pair.Name) {
+			pairs = append(pairs, pair)
+		}
+	}
+	return pairs
 }
 
 // NewRenderedAlerts pairs each alert with its body. bodies is either nil, when
