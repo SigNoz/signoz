@@ -32,6 +32,7 @@ interface MockUPlotInstance {
 	setData: jest.Mock;
 	setSize: jest.Mock;
 	destroy: jest.Mock;
+	batch: jest.Mock;
 }
 
 let instances: MockUPlotInstance[] = [];
@@ -53,6 +54,7 @@ jest.mock('uplot', () => {
 			setData: jest.fn(),
 			setSize: jest.fn(),
 			destroy: jest.fn(),
+			batch: jest.fn((fn: () => void) => fn()),
 		};
 		instances.push(inst);
 		return inst;
@@ -85,6 +87,7 @@ const createMockConfig = (): UPlotConfigBuilder => {
 		getId: jest.fn().mockReturnValue(undefined),
 		getShouldSaveSelectionPreference: jest.fn().mockReturnValue(false),
 		getSeriesSpanGapsOptions: jest.fn().mockReturnValue([]),
+		applyLiveState: jest.fn(),
 	} as unknown as UPlotConfigBuilder;
 };
 
@@ -533,6 +536,50 @@ describe('UPlotChart', () => {
 
 			rerender(
 				<UPlotChart config={config2} data={validData} width={600} height={400} />,
+			);
+
+			expect(mockUPlotConstructor).toHaveBeenCalledTimes(2);
+		});
+
+		it('applies the live state (x window, partial points) with the data in one batch', () => {
+			const config = createMockConfig();
+			const newData: AlignedData = [
+				[4, 5, 6],
+				[40, 50, 60],
+			];
+
+			const { rerender } = render(
+				<UPlotChart config={config} data={validData} width={600} height={400} />,
+				{ wrapper: Wrapper },
+			);
+			const inst = instances[0];
+
+			rerender(
+				<UPlotChart config={config} data={newData} width={600} height={400} />,
+			);
+
+			const { applyLiveState } = config as unknown as {
+				applyLiveState: jest.Mock;
+			};
+			expect(inst.batch).toHaveBeenCalledTimes(1);
+			expect(applyLiveState).toHaveBeenCalledWith(inst);
+			expect(mockUPlotConstructor).toHaveBeenCalledTimes(1);
+		});
+
+		it('recreates the plot for the same config once data returns after an empty phase', () => {
+			const config = createMockConfig();
+
+			const { rerender } = render(
+				<UPlotChart config={config} data={validData} width={600} height={400} />,
+				{ wrapper: Wrapper },
+			);
+			rerender(
+				<UPlotChart config={config} data={emptyData} width={600} height={400} />,
+			);
+			expect(instances[0].destroy).toHaveBeenCalledTimes(1);
+
+			rerender(
+				<UPlotChart config={config} data={validData} width={600} height={400} />,
 			);
 
 			expect(mockUPlotConstructor).toHaveBeenCalledTimes(2);

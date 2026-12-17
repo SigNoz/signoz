@@ -9,6 +9,10 @@ export interface MockUPlotInstance {
 	destroy: jest.Mock;
 	redraw: jest.Mock;
 	setSeries: jest.Mock;
+	setScale: jest.Mock;
+	batch: jest.Mock;
+	/** Real uPlot keeps its own series list; index 0 is the x series. */
+	series: Record<string, unknown>[];
 }
 
 export interface MockUPlotPaths {
@@ -31,6 +35,9 @@ const createMockUPlotInstance = (target?: HTMLElement): MockUPlotInstance => {
 		destroy: jest.fn(),
 		redraw: jest.fn(),
 		setSeries: jest.fn(),
+		setScale: jest.fn(),
+		batch: jest.fn((fn: () => void) => fn()),
+		series: [],
 	};
 };
 

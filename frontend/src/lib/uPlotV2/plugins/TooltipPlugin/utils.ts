@@ -214,3 +214,48 @@ export function buildClickData(event: MouseEvent, plot: uPlot): ChartClickData {
 		...pointer,
 	};
 }
+
+/**
+ * The x value under the cursor: the hovered data point's own x when the plot has
+ * one (so a later redraw can find that point again), else the x at the cursor
+ * pixel. Null when the cursor is off the plot.
+ */
+export function getCursorXValue(plot: uPlot): number | null {
+	const xs = plot.data[0] as ArrayLike<number | null> | null | undefined;
+	const idx = plot.cursor.idx;
+	if (xs && idx != null && xs[idx] != null) {
+		return xs[idx] as number;
+	}
+	const left = plot.cursor.left;
+	if (left == null || left < 0) {
+		return null;
+	}
+	return plot.posToVal(left, 'x');
+}
+
+/**
+ * The x values of a plot whose x axis is not time (histogram bins), copied so a
+ * later setData can be compared against them; null for time plots and plots with
+ * no shared x (scatter).
+ */
+export function getPinnedBins(plot: uPlot): number[] | null {
+	const xs = plot.data[0] as ArrayLike<number> | null | undefined;
+	if (!xs || plot.scales.x?.time) {
+		return null;
+	}
+	return Array.from(xs);
+}
+
+/** Whether a plot's current x values still match the bins captured at pin time. */
+export function hasSameBins(plot: uPlot, bins: number[]): boolean {
+	const xs = plot.data[0] as ArrayLike<number> | null | undefined;
+	if (!xs || xs.length !== bins.length) {
+		return false;
+	}
+	for (let i = 0; i < bins.length; i++) {
+		if (xs[i] !== bins[i]) {
+			return false;
+		}
+	}
+	return true;
+}

@@ -128,9 +128,8 @@ describe('buildBaseConfig', () => {
 		const config = builder.getConfig();
 		expect(config.scales?.x).toBeDefined();
 		expect(config.scales?.x?.time).toBe(true);
-		const range = config.scales?.x?.range;
-		expect(Array.isArray(range)).toBe(true);
-		expect((range as [number, number])[0]).toBe(1000);
+		const range = config.scales?.x?.range as () => [number, number];
+		expect(range()[0]).toBe(1000);
 	});
 
 	it('configures log scale on y axis when widget.isLogScale is true', () => {

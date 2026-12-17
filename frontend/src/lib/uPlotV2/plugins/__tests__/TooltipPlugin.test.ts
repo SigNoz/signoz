@@ -66,6 +66,7 @@ function createFakePlot(): {
 	posToVal: jest.Mock<number, [value: number]>;
 	posToIdx: jest.Mock<number, []>;
 	data: [number[], number[]];
+	scales: { x: { time: boolean } };
 } {
 	const over = document.createElement('div');
 
@@ -80,6 +81,7 @@ function createFakePlot(): {
 		posToVal: jest.fn((value: number) => value),
 		posToIdx: jest.fn(() => 0),
 		data: [[0], [0]],
+		scales: { x: { time: true } },
 	};
 }
 
@@ -165,10 +167,10 @@ describe('TooltipPlugin', () => {
 			const registered = config.registeredHooks.map((h) => h.type);
 			expect(registered).toContain('ready');
 			expect(registered).toContain('init');
-			expect(registered).toContain('setData');
 			expect(registered).toContain('setSeries');
 			expect(registered).toContain('setLegend');
 			expect(registered).toContain('setCursor');
+			expect(registered).toContain('draw');
 		});
 	});
 
@@ -360,7 +362,67 @@ describe('TooltipPlugin', () => {
 			});
 		});
 
-		it('drops a pinned tooltip when the underlying data changes', () => {
+		it('keeps a pinned tooltip and its contents when the data refreshes under it', () => {
+			jest.useFakeTimers();
+			const config = createConfigMock();
+
+			render(
+				React.createElement(TooltipPlugin, {
+					config: config,
+					// Reads the live plot data, as the real tooltips do.
+					render: ({ uPlotInstance }: TooltipRenderArgs) =>
+						React.createElement(
+							'div',
+							null,
+							`value ${String(uPlotInstance.data[1][0])}`,
+						),
+					syncMode: DashboardCursorSync.None,
+					canPinTooltip: true,
+				}),
+			);
+
+			const fakePlot = createFakePlot();
+			fakePlot.data = [[0], [10]];
+
+			act(() => {
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
+				jest.runAllTimers();
+			});
+
+			act(() => {
+				document.body.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: DEFAULT_PIN_TOOLTIP_KEY,
+						bubbles: true,
+					}),
+				);
+				jest.runAllTimers();
+			});
+
+			expect(screen.getByText('value 10')).toBeInTheDocument();
+
+			// A refresh: new data on the same plot, then uPlot re-runs the legend for
+			// the locked cursor, which schedules a render.
+			act(() => {
+				fakePlot.data = [[0], [20]];
+				config.registeredHooks
+					.filter((hook) => hook.type === 'setData')
+					.forEach((hook) => hook.handler(fakePlot));
+				(fakePlot.cursor as { idxs?: number[] }).idxs = [0, 0];
+				getHandler(config, 'setLegend')(fakePlot);
+				jest.runAllTimers();
+			});
+
+			const container = screen.getByTestId('tooltip-plugin-container');
+			expect(container.dataset.pinned === 'true').toBe(true);
+			expect(screen.getByText('value 10')).toBeInTheDocument();
+			expect(screen.queryByText('value 20')).toBeNull();
+
+			jest.useRealTimers();
+		});
+
+		it('moves the locked cursor back onto the pinned point when a redraw shifts the x window', () => {
 			jest.useFakeTimers();
 			const config = createConfigMock();
 
@@ -373,15 +435,201 @@ describe('TooltipPlugin', () => {
 				}),
 			);
 
-			const fakePlot = createFakePlot();
+			// Pixel = x - offset; a refresh moves the window by changing the offset.
+			let offset = 0;
+			const fakePlot = Object.assign(createFakePlot(), {
+				valToPos: jest.fn((value: number) => value - offset),
+				series: [{}, {}],
+			});
+			fakePlot.data = [
+				[40, 50, 60],
+				[1, 2, 3],
+			];
+			(fakePlot.cursor as { idx?: number }).idx = 1;
+			Object.defineProperty(fakePlot.over, 'clientWidth', { value: 100 });
 
 			act(() => {
 				getHandler(config, 'init')(fakePlot);
 				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
 				jest.runAllTimers();
 			});
+			act(() => {
+				document.body.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: DEFAULT_PIN_TOOLTIP_KEY,
+						bubbles: true,
+					}),
+				);
+				jest.runAllTimers();
+			});
+			fakePlot.setCursor.mockClear();
 
-			// Pin via keyboard.
+			// Pinned at x = 50 (cursor.left 50). The window moves 20 to the right.
+			offset = 20;
+			act(() => {
+				getHandler(config, 'draw')(fakePlot);
+				jest.runAllTimers();
+			});
+
+			expect(fakePlot.setCursor).toHaveBeenCalledWith({ left: 30, top: 50 });
+			expect(
+				screen.getByTestId('tooltip-plugin-container').dataset.pinned === 'true',
+			).toBe(true);
+
+			jest.useRealTimers();
+		});
+
+		it('keeps the cursor on the pinned series value so that series stays focused', () => {
+			jest.useFakeTimers();
+			const config = createConfigMock();
+
+			render(
+				React.createElement(TooltipPlugin, {
+					config: config,
+					render: () => React.createElement('div', null, 'tooltip-body'),
+					syncMode: DashboardCursorSync.None,
+					canPinTooltip: true,
+				}),
+			);
+
+			// x pixel = x - offset; y pixel = 100 - value.
+			let offset = 0;
+			const fakePlot = Object.assign(createFakePlot(), {
+				valToPos: jest.fn((value: number, scale: string) =>
+					scale === 'x' ? value - offset : 100 - value,
+				),
+				valToIdx: jest.fn(() => 1),
+				series: [{}, { scale: 'y' }, { scale: 'y' }],
+			});
+			fakePlot.data = [
+				[40, 50, 60],
+				[1, 2, 3],
+			];
+			(fakePlot.data as unknown[])[2] = [5, 6, 7];
+			Object.assign(fakePlot.cursor, { idx: 1, focus: { prox: 30 } });
+			Object.defineProperty(fakePlot.over, 'clientWidth', { value: 100 });
+
+			act(() => {
+				getHandler(config, 'init')(fakePlot);
+				// Series 2 is focused when the tooltip is pinned.
+				getHandler(config, 'setSeries')(fakePlot, 2, { focus: true });
+				jest.runAllTimers();
+			});
+			act(() => {
+				document.body.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: DEFAULT_PIN_TOOLTIP_KEY,
+						bubbles: true,
+					}),
+				);
+				jest.runAllTimers();
+			});
+			fakePlot.setCursor.mockClear();
+
+			// A refresh: the window moves and series 2's value at the point becomes 30.
+			offset = 20;
+			(fakePlot.data as unknown[])[2] = [5, 30, 7];
+			act(() => {
+				getHandler(config, 'draw')(fakePlot);
+				jest.runAllTimers();
+			});
+
+			expect(fakePlot.setCursor).toHaveBeenCalledWith({ left: 30, top: 70 });
+
+			jest.useRealTimers();
+		});
+
+		it('keeps the cursor height when the chart picks its focus from the cursor position itself', () => {
+			jest.useFakeTimers();
+			const config = createConfigMock();
+
+			render(
+				React.createElement(TooltipPlugin, {
+					config: config,
+					render: () => React.createElement('div', null, 'tooltip-body'),
+					syncMode: DashboardCursorSync.None,
+					canPinTooltip: true,
+				}),
+			);
+
+			// x pixel = x - offset; y pixel = 100 - value.
+			let offset = 0;
+			const fakePlot = Object.assign(createFakePlot(), {
+				valToPos: jest.fn((value: number, scale: string) =>
+					scale === 'x' ? value - offset : 100 - value,
+				),
+				valToIdx: jest.fn(() => 1),
+				series: [{}, { scale: 'y' }, { scale: 'y' }],
+			});
+			fakePlot.data = [
+				[40, 50, 60],
+				[1, 2, 3],
+			];
+			(fakePlot.data as unknown[])[2] = [5, 6, 7];
+			Object.assign(fakePlot.cursor, { idx: 1, focus: { prox: -1 } });
+			Object.defineProperty(fakePlot.over, 'clientWidth', { value: 100 });
+
+			act(() => {
+				getHandler(config, 'init')(fakePlot);
+				// Series 2 is focused when the tooltip is pinned.
+				getHandler(config, 'setSeries')(fakePlot, 2, { focus: true });
+				jest.runAllTimers();
+			});
+			act(() => {
+				document.body.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: DEFAULT_PIN_TOOLTIP_KEY,
+						bubbles: true,
+					}),
+				);
+				jest.runAllTimers();
+			});
+			fakePlot.setCursor.mockClear();
+
+			// A refresh: the window moves and series 2's value at the point becomes 30.
+			offset = 20;
+			(fakePlot.data as unknown[])[2] = [5, 30, 7];
+			act(() => {
+				getHandler(config, 'draw')(fakePlot);
+				jest.runAllTimers();
+			});
+
+			// Heatmap and distribution charts turn uPlot's focus off: the old height is kept.
+			expect(fakePlot.setCursor).toHaveBeenCalledWith({ left: 30, top: 50 });
+
+			jest.useRealTimers();
+		});
+
+		it('drops the pin once the pinned point has left the x window', () => {
+			jest.useFakeTimers();
+			const config = createConfigMock();
+
+			render(
+				React.createElement(TooltipPlugin, {
+					config: config,
+					render: () => React.createElement('div', null, 'tooltip-body'),
+					syncMode: DashboardCursorSync.None,
+					canPinTooltip: true,
+				}),
+			);
+
+			let offset = 0;
+			const fakePlot = Object.assign(createFakePlot(), {
+				valToPos: jest.fn((value: number) => value - offset),
+				series: [{}, {}],
+			});
+			fakePlot.data = [
+				[40, 50, 60],
+				[1, 2, 3],
+			];
+			(fakePlot.cursor as { idx?: number }).idx = 1;
+			Object.defineProperty(fakePlot.over, 'clientWidth', { value: 100 });
+
+			act(() => {
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
+				jest.runAllTimers();
+			});
 			act(() => {
 				document.body.dispatchEvent(
 					new KeyboardEvent('keydown', {
@@ -392,20 +640,138 @@ describe('TooltipPlugin', () => {
 				jest.runAllTimers();
 			});
 
-			expect(
-				screen.getByTestId('tooltip-plugin-container').dataset.pinned === 'true',
-			).toBe(true);
-
-			// Simulate data update – should dismiss the pinned tooltip.
+			offset = 80;
 			act(() => {
-				getHandler(config, 'setData')(fakePlot);
+				getHandler(config, 'draw')(fakePlot);
 				jest.runAllTimers();
 			});
 
-			const container = screen.getByTestId('tooltip-plugin-container');
-			expect(container).toBeInTheDocument();
-			expect(container.getAttribute('aria-hidden')).toBe('true');
-			expect(container.dataset.pinned === 'true').toBe(false);
+			expect(
+				screen.getByTestId('tooltip-plugin-container').dataset.pinned === 'true',
+			).toBe(false);
+
+			jest.useRealTimers();
+		});
+
+		it.each([
+			[
+				'keeps the pin when a refresh leaves the bins as they were',
+				[40, 50, 60],
+				true,
+			],
+			[
+				'drops the pin when a refresh re-bins a non-time plot',
+				[30, 50, 70],
+				false,
+			],
+		])('%s', (_name, nextBins, stillPinned) => {
+			jest.useFakeTimers();
+			const config = createConfigMock();
+
+			render(
+				React.createElement(TooltipPlugin, {
+					config: config,
+					render: () => React.createElement('div', null, 'tooltip-body'),
+					syncMode: DashboardCursorSync.None,
+					canPinTooltip: true,
+				}),
+			);
+
+			// A histogram: x is bucket values, not time.
+			const fakePlot = Object.assign(createFakePlot(), {
+				valToPos: jest.fn((value: number) => value),
+				series: [{}, {}],
+			});
+			fakePlot.scales.x.time = false;
+			fakePlot.data = [
+				[40, 50, 60],
+				[1, 2, 3],
+			];
+			(fakePlot.cursor as { idx?: number }).idx = 1;
+			Object.defineProperty(fakePlot.over, 'clientWidth', { value: 100 });
+
+			act(() => {
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
+				jest.runAllTimers();
+			});
+			act(() => {
+				document.body.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: DEFAULT_PIN_TOOLTIP_KEY,
+						bubbles: true,
+					}),
+				);
+				jest.runAllTimers();
+			});
+
+			act(() => {
+				fakePlot.data = [nextBins as number[], [4, 5, 6]];
+				getHandler(config, 'draw')(fakePlot);
+				jest.runAllTimers();
+			});
+
+			expect(
+				screen.getByTestId('tooltip-plugin-container').dataset.pinned === 'true',
+			).toBe(stillPinned);
+
+			jest.useRealTimers();
+		});
+
+		it('builds fresh contents again once a frozen tooltip is unpinned', () => {
+			jest.useFakeTimers();
+			const config = createConfigMock();
+
+			render(
+				React.createElement(TooltipPlugin, {
+					config: config,
+					render: ({ uPlotInstance }: TooltipRenderArgs) =>
+						React.createElement(
+							'div',
+							null,
+							`value ${String(uPlotInstance.data[1][0])}`,
+						),
+					syncMode: DashboardCursorSync.None,
+					canPinTooltip: true,
+				}),
+			);
+
+			const fakePlot = createFakePlot();
+			fakePlot.data = [[0], [10]];
+			const pressPinKey = (): void => {
+				document.body.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: DEFAULT_PIN_TOOLTIP_KEY,
+						bubbles: true,
+					}),
+				);
+			};
+
+			act(() => {
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
+				jest.runAllTimers();
+			});
+			act(() => {
+				pressPinKey();
+				jest.runAllTimers();
+			});
+			act(() => {
+				fakePlot.data = [[0], [20]];
+				pressPinKey();
+				jest.runAllTimers();
+			});
+
+			// Hover again after unpinning: the tooltip reads the current data.
+			act(() => {
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
+				jest.runAllTimers();
+			});
+
+			expect(
+				screen.getByTestId('tooltip-plugin-container').dataset.pinned === 'true',
+			).toBe(false);
+			expect(screen.getByText('value 20')).toBeInTheDocument();
 
 			jest.useRealTimers();
 		});

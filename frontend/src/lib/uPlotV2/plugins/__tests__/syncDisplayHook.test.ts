@@ -29,6 +29,9 @@ function makeController(): TooltipControllerState {
 		windowWidth: 1024,
 		windowHeight: 768,
 		pendingPinnedUpdate: false,
+		pinnedXValue: null,
+		pinnedSeriesIndex: null,
+		pinnedBins: null,
 	};
 }
 

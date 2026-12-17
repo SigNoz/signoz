@@ -7,11 +7,14 @@ import {
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
 import type { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
+import { useStableChartConfig } from 'lib/uPlotV2/hooks/useStableChartConfig';
 import type { ScatterPointLabel } from 'lib/uPlotV2/plugins/ScatterPlugin/types';
 import type { ScatterPointClick } from 'lib/visualization/charts/types';
 import Scatter from 'lib/visualization/charts/Scatter/Scatter';
+import type { BuildScatterConfigArgs } from 'lib/visualization/charts/Scatter/types';
 import {
 	buildScatterConfig,
+	getScatterConfigStructure,
 	prepareScatterChartData,
 } from 'lib/visualization/charts/Scatter/utils';
 import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
@@ -93,10 +96,10 @@ function ScatterPlotPanelRenderer({
 			? scatterData
 			: undefined;
 
-	const config = useMemo(
+	const configArgs = useMemo<BuildScatterConfigArgs | undefined>(
 		() =>
 			readyData
-				? buildScatterConfig({
+				? {
 						id: panelId,
 						series: readyData.series,
 						isDarkMode,
@@ -116,7 +119,7 @@ function ScatterPlotPanelRenderer({
 						decimalPrecision,
 						selectionPreferencesSource: resolveSelectionPreferencesSource(panelMode),
 						shouldSaveSelectionPreference: shouldSaveSelectionPreference(panelMode),
-					})
+					}
 				: undefined,
 		[
 			readyData,
@@ -130,6 +133,14 @@ function ScatterPlotPanelRenderer({
 			decimalPrecision,
 			panelMode,
 		],
+	);
+
+	// One builder per chart structure (series identity, axis transforms, styling): a
+	// refresh that moves points without changing those reaches the live plot through
+	// setData instead of rebuilding it.
+	const config = useStableChartConfig(
+		() => (configArgs ? buildScatterConfig(configArgs) : undefined),
+		configArgs ? getScatterConfigStructure(configArgs) : undefined,
 	);
 
 	const chartData = useMemo(

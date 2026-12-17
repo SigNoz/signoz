@@ -31,6 +31,11 @@ function sameConfig(prev: UPlotChartProps, next: UPlotChartProps): boolean {
 	return isEqual(next.config, prev.config);
 }
 
+type TrackedProps = Pick<
+	UPlotChartProps,
+	'config' | 'data' | 'width' | 'height'
+>;
+
 /**
  * Plot component for rendering uPlot charts using the builder pattern
  * Manages uPlot instance lifecycle and handles updates efficiently
@@ -51,7 +56,7 @@ export default function UPlotChart({
 	// The container the live plot was created on. React detaches `containerRef`
 	// before effect cleanups run, so destroy clears this one, not the ref.
 	const plotHostRef = useRef<HTMLDivElement | null>(null);
-	const prevPropsRef = useRef<UPlotChartProps | null>(null);
+	const prevPropsRef = useRef<TrackedProps | null>(null);
 
 	/**
 	 * Destroy the existing plot instance if present.
@@ -147,7 +152,7 @@ export default function UPlotChart({
 	 */
 	useEffect(() => {
 		const prevProps = prevPropsRef.current;
-		const currentProps = { config, data, width, height };
+		const currentProps: TrackedProps = { config, data, width, height };
 
 		// First render - initialize
 		if (!prevProps) {
@@ -176,14 +181,27 @@ export default function UPlotChart({
 			});
 		}
 
-		// Reinitialize if config changed or if the plot was orphaned (container changed)
-		if (!sameConfig(prevProps, currentProps) || isPlotOrphaned) {
+		// Reinitialize if config changed, if the plot was orphaned (container changed), or
+		// if there is no plot yet, e.g. it was destroyed while the data was empty and the
+		// same (stable) config now has data again.
+		if (
+			!sameConfig(prevProps, currentProps) ||
+			isPlotOrphaned ||
+			!plotInstanceRef.current
+		) {
 			createPlot();
 		}
-		// Update data if only data changed
-		else if (!sameData(prevProps, currentProps) && plotInstanceRef.current) {
+		// Same structure: update the live plot in place. A refresh (new response, new time
+		// window) lands here when the renderer keeps its config builder across refreshes;
+		// the renderer has already put the new window etc. on the builder (`updateLiveState`).
+		else if (!sameData(prevProps, currentProps)) {
+			const plot = plotInstanceRef.current;
 			const preparedData = prepareAlignedData({ data, config });
-			plotInstanceRef.current.setData(preparedData as AlignedData);
+			// One commit for the new data and the new x window.
+			plot.batch(() => {
+				plot.setData(preparedData as AlignedData);
+				config.applyLiveState(plot);
+			});
 		}
 
 		prevPropsRef.current = currentProps;
