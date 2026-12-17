@@ -1,11 +1,9 @@
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanelWrapperProps } from 'container/WidgetCard/Panels/panelWrapper.types';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
-import {
-	IRenderTooltipFooterArgs,
-	LegendPosition,
-} from 'lib/uPlotV2/components/types';
+import { LegendPosition } from 'lib/uPlotV2/components/types';
 import {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
@@ -22,7 +20,6 @@ import { PanelMode } from 'lib/visualization/panels/types';
 import { prepareBarPanelConfig } from 'container/WidgetCard/Panels/BarPanel/utils';
 
 import 'container/WidgetCard/Panels/Panel.styles.scss';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { prepareChartData } from 'lib/uPlotV2/utils/dataUtils';
 import { StackMode } from 'lib/uPlotV2/config/types';
 
@@ -141,15 +138,6 @@ function BarPanel(props: PanelWrapperProps): JSX.Element {
 		uPlotRef.current = plot;
 	}, []);
 
-	const renderTooltipFooter = useCallback(
-		({ isPinned, dismiss }: IRenderTooltipFooterArgs) => {
-			return (
-				<TooltipFooter id={widget.id} isPinned={isPinned} dismiss={dismiss} />
-			);
-		},
-		[],
-	);
-
 	return (
 		<div className="panel-container" ref={graphRef}>
 			{containerDimensions.width > 0 && containerDimensions.height > 0 && (
@@ -172,7 +160,7 @@ function BarPanel(props: PanelWrapperProps): JSX.Element {
 					timezone={timezone}
 					syncMode={syncMode}
 					syncFilterMode={SyncTooltipFilterMode.Filtered}
-					renderTooltipFooter={renderTooltipFooter}
+					tooltipHint={DRILLDOWN_HINT}
 				>
 					<ContextMenu
 						coordinates={coordinates}

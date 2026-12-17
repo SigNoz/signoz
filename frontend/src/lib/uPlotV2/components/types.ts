@@ -1,15 +1,8 @@
 import { ReactNode } from 'react';
-import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
-import { PrecisionOption } from 'components/Graph/types';
 import uPlot from 'uplot';
 
 import { UPlotConfigBuilder } from '../config/UPlotConfigBuilder';
 import { LegendItem } from '../config/types';
-import { HeatmapSeries, HeatmapYAxis } from '../plugins/HeatmapPlugin/types';
-import type {
-	ScatterChannels,
-	ScatterPointLabel,
-} from '../plugins/ScatterPlugin/types';
 import type { Hit } from '../interaction/types';
 import { SyncTooltipFilterMode } from '../interaction/types';
 
@@ -84,65 +77,6 @@ export interface TooltipRenderArgs {
 	unstackedData?: uPlot.AlignedData;
 }
 
-export interface IRenderTooltipFooterArgs {
-	pinKey?: string;
-	isPinned: boolean;
-	dismiss: () => void;
-}
-
-export interface BaseTooltipProps {
-	id: string;
-	showTooltipHeader?: boolean;
-	canPinTooltip?: boolean;
-	yAxisUnit?: string;
-	decimalPrecision?: PrecisionOption;
-	content?: TooltipContentItem[];
-	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => ReactNode;
-	timezone?: Timezone;
-}
-
-export interface TimeSeriesTooltipProps
-	extends BaseTooltipProps, TooltipRenderArgs {}
-
-export interface BarTooltipProps extends BaseTooltipProps, TooltipRenderArgs {
-	isStackedBarChart?: boolean;
-}
-
-export interface HistogramTooltipProps
-	extends BaseTooltipProps, TooltipRenderArgs {}
-
-/** Not part of `TooltipProps`: it renders its own container, since none of its
- *  states is the flat series list the shared `Tooltip` draws. */
-export interface HeatmapTooltipProps
-	extends BaseTooltipProps, TooltipRenderArgs {
-	yAxis: HeatmapYAxis;
-	/** Column width in seconds. */
-	step: number;
-	/** Needed to break a summed cell down by contribution. */
-	series: HeatmapSeries[];
-	/** Groups the legend has enabled; the cell sums exactly these. */
-	visibleGroups: string[];
-	/** Same colour the legend and the densest cells use. */
-	groupColor: string;
-	/** What the bucket axis measures, e.g. `Traces · duration_nano`. */
-	bucketLabel?: string;
-}
-
-export interface ScatterTooltipProps
-	extends BaseTooltipProps, TooltipRenderArgs {
-	channels: ScatterChannels;
-	/** The group values behind a point, e.g. `service.name` → `cart`. */
-	resolvePointGroupValues?: (
-		seriesIndex: number,
-		dataIndex: number,
-	) => ScatterPointLabel[];
-}
-
-export type TooltipProps =
-	| TimeSeriesTooltipProps
-	| BarTooltipProps
-	| HistogramTooltipProps;
-
 export enum LegendPosition {
 	BOTTOM = 'bottom',
 	RIGHT = 'right',
@@ -198,17 +132,4 @@ export interface UPlotLegendProps {
 	config: UPlotConfigBuilder;
 	averageLegendWidth?: number;
 	showSearch?: boolean;
-}
-
-export interface TooltipContentItem {
-	label: string;
-	value: number;
-	tooltipValue: string;
-	color: string;
-	isActive: boolean;
-	/** Synced receiver series whose metric matches the source's focused series
-	 * on the shared groupBy keys, in 'all' filter mode. List rendering uses this
-	 * to apply the active highlight to matching rows while non-matching rows
-	 * stay dimmed. */
-	isHighlighted?: boolean;
 }

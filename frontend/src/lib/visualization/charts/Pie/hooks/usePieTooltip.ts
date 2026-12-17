@@ -10,6 +10,7 @@ import { useTooltip } from '@visx/tooltip';
 
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
 import { PieTooltipData } from 'lib/visualization/charts/Pie/types';
+import type { TooltipRow } from 'lib/visualization/tooltip/model';
 import { getSliceDisplayLabel } from 'lib/visualization/charts/Pie/utils/slices';
 
 // Keeps the cursor off the tooltip so it never steals the hover.
@@ -38,7 +39,7 @@ interface UsePieTooltipResult {
 	) => void;
 	handleSliceLeave: () => void;
 	handleSliceClick: (slice: PieSlice, event: ReactMouseEvent) => void;
-	handleMemberClick: (index: number, event: ReactMouseEvent) => void;
+	handleMemberClick: (row: TooltipRow, event: ReactMouseEvent) => void;
 }
 
 /**
@@ -112,18 +113,18 @@ export function usePieTooltip({
 					slice,
 					{
 						slice: {
+							id: 'slice',
 							label: getSliceDisplayLabel(slice),
-							value: slice.value,
-							tooltipValue: formatValue(slice.value),
+							value: formatValue(slice.value),
 							color: slice.color,
-							isActive: true,
+							active: true,
 						},
-						groupedMembers: slice.groupedMembers?.map((member) => ({
+						groupedMembers: slice.groupedMembers?.map((member, index) => ({
+							id: `member-${index}`,
 							label: member.label,
-							value: member.value,
-							tooltipValue: formatValue(member.value),
+							value: formatValue(member.value),
 							color: member.color,
-							isActive: false,
+							data: member,
 						})),
 					},
 				]),
@@ -174,8 +175,8 @@ export function usePieTooltip({
 	);
 
 	const handleMemberClick = useCallback(
-		(index: number, event: ReactMouseEvent): void => {
-			const member = pinnedSlice?.groupedMembers?.[index];
+		(row: TooltipRow, event: ReactMouseEvent): void => {
+			const member = pinnedSlice ? (row.data as PieSlice) : undefined;
 			const tooltipRect = (event.currentTarget as Element)
 				.closest('[data-pie-tooltip]')
 				?.getBoundingClientRect();

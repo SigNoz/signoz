@@ -1,12 +1,11 @@
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 import { useCallback, useMemo, useRef } from 'react';
 import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
 import ChartManager from 'lib/visualization/components/ChartManager/ChartManager';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { PanelMode } from 'lib/visualization/panels/types';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
-import { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
 import { StackMode } from 'lib/uPlotV2/config/types';
 import {
 	flattenTimeSeries,
@@ -151,18 +150,6 @@ function BarPanelRenderer({
 		],
 	);
 
-	const renderTooltipFooter = useCallback(
-		({ isPinned, dismiss }: IRenderTooltipFooterArgs) => (
-			<TooltipFooter
-				id={panelId}
-				isPinned={isPinned}
-				canDrilldown={!!enableDrillDown}
-				dismiss={dismiss}
-			/>
-		),
-		[panelId, enableDrillDown],
-	);
-
 	// Keying on sync prefs forces a full chart teardown/re-mount so stale sync
 	// settings aren't inherited — the only way to fully reset the uPlot instance.
 	const key = `${dashboardPreference?.syncMode}-${dashboardPreference?.syncFilterMode}`;
@@ -223,7 +210,7 @@ function BarPanelRenderer({
 						stack={
 							spec.visualization?.stackedBarChart ? StackMode.Normal : StackMode.None
 						}
-						renderTooltipFooter={renderTooltipFooter}
+						tooltipHint={enableDrillDown ? DRILLDOWN_HINT : undefined}
 						onClick={enableDrillDown ? handleChartClick : undefined}
 					/>
 				)}
