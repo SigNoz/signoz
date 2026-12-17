@@ -168,18 +168,51 @@ describe('Tooltip', () => {
 		expect(screen.queryByText(unexpectedTitle)).not.toBeInTheDocument();
 	});
 
-	it('renders single active item in header only, without a list', () => {
+	it('renders a single series as the only row of the list', () => {
 		const uPlotInstance = createUPlotInstance(null);
 		const content = [createTooltipContent({ isActive: true })];
 
 		renderTooltip({ uPlotInstance, content });
 
-		// Active item is shown in the header, not duplicated in a list
-		expect(screen.queryByTestId('uplot-tooltip-list')).toBeNull();
-		expect(screen.getByTestId('uplot-tooltip-pinned')).toBeInTheDocument();
-		const pinnedContent = screen.getByTestId('uplot-tooltip-pinned-content');
-		expect(pinnedContent).toHaveTextContent('Series A');
-		expect(pinnedContent).toHaveTextContent('10');
+		const rows = screen.getAllByTestId('uplot-tooltip-item-content');
+		expect(rows).toHaveLength(1);
+		expect(rows[0]).toHaveTextContent('Series A');
+		expect(rows[0]).toHaveTextContent('10');
+	});
+
+	it('lists the active series first, then the rest in their given order', () => {
+		const uPlotInstance = createUPlotInstance(null);
+		const content = [
+			createTooltipContent({ label: 'Series B', isActive: false }),
+			createTooltipContent({ label: 'Series C', isActive: false }),
+			createTooltipContent({ label: 'Series A', isActive: true }),
+		];
+
+		renderTooltip({ uPlotInstance, content });
+
+		expect(
+			screen
+				.getAllByTestId('uplot-tooltip-item')
+				.map((row) => [row.dataset.isActive, row.textContent?.replace('10', '')]),
+		).toStrictEqual([
+			['true', 'Series A'],
+			['false', 'Series B'],
+			['false', 'Series C'],
+		]);
+	});
+
+	it('heads with the window the point covers when there is a next point', () => {
+		const uPlotInstance = {
+			data: [[0, 120], []],
+			cursor: { idx: 0 },
+		} as unknown as uPlot;
+
+		renderTooltip({ uPlotInstance, content: [createTooltipContent()] });
+
+		// 1970-01-01, so both ends carry the date; the window ends a second early.
+		expect(
+			screen.getByTestId('uplot-tooltip-header-container'),
+		).toHaveTextContent('Jan 01 1970 00:00:00 – 00:01:59');
 	});
 
 	it('renders list when multiple series are present', () => {

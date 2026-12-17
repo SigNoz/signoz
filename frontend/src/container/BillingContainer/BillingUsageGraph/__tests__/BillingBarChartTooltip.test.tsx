@@ -7,6 +7,7 @@ import { BillingBarChartTooltip } from '../BillingBarChartTooltip';
 
 // Mock buildTooltipContent so tests don't depend on uPlot stacking math
 jest.mock('lib/uPlotV2/components/Tooltip/utils', () => ({
+	...jest.requireActual('lib/uPlotV2/components/Tooltip/utils'),
 	buildTooltipContent: jest.fn().mockReturnValue([
 		{
 			label: 'Logs',

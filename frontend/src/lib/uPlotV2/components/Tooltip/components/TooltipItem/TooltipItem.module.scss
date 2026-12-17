@@ -1,47 +1,60 @@
-.uplotTooltipItem {
+.row {
 	display: flex;
 	align-items: center;
 	gap: var(--spacing-2);
-	padding: 6px;
-	opacity: 0.7;
-	font-weight: 400;
+	min-height: 27px;
+	padding: 3px var(--spacing-2);
+	border-radius: var(--radius);
+	box-sizing: border-box;
+	opacity: 0.55;
+	transition:
+		opacity 0.2s ease,
+		background-color 0.2s ease;
 
+	// The active row sits on a wash of its own colour; the others recede.
 	&[data-is-active='true'] {
 		opacity: 1;
-		font-weight: 700;
+		background-color: color-mix(
+			in srgb,
+			var(--series-color) 16%,
+			var(--l2-background)
+		);
+
+		.label {
+			color: color-mix(in srgb, var(--series-color) 76%, var(--l2-foreground));
+		}
 	}
 }
 
 // Matches the legend row's marker.
-.uplotTooltipItemMarker {
-	border-radius: var(--radius);
-	border-style: solid;
-	border-width: 1.5px;
-	width: 12px;
-	height: 12px;
-	box-sizing: border-box;
+.swatch {
 	flex-shrink: 0;
+	width: 10px;
+	height: 10px;
+	border-radius: 2px;
+	background: var(--series-color);
 }
 
-.uplotTooltipItemContent {
-	width: 100%;
-	min-width: 0;
+.content {
 	display: flex;
+	flex: 1 1 auto;
 	align-items: center;
-	gap: var(--spacing-2);
 	justify-content: space-between;
+	gap: var(--spacing-4);
+	min-width: 0;
 }
 
 // The legend's mono type; the container's Inter stays for the header.
-.uplotTooltipItemLabel,
-.uplotTooltipItemValue {
+.label,
+.value {
 	font-family: var(--code-small-400-font-family);
 	font-size: var(--code-small-400-font-size);
 	letter-spacing: -0.01em;
 }
 
-.uplotTooltipItemLabel {
+.label {
 	min-width: 0;
+	color: var(--l2-foreground);
 	// Not `anywhere`, which drops min-content to one character and lets a wide
 	// value squeeze the label into a mid-word break.
 	white-space: normal;
@@ -52,15 +65,10 @@
 	overflow: hidden;
 }
 
-.uplotTooltipItemValue {
-	white-space: nowrap;
+.value {
 	flex: 0 0 auto;
-}
-
-.uplotTooltipItemContentSeparator {
-	flex: 1 1 24px;
-	border-width: 0.5px;
-	border-style: dashed;
-	min-width: 24px;
-	opacity: 0.5;
+	font-weight: 600;
+	color: var(--l1-foreground);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
 }

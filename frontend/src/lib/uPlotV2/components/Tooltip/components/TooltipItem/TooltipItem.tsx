@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+
 import { TooltipContentItem } from '../../../types';
 
 import Styles from './TooltipItem.module.scss';
@@ -10,6 +12,7 @@ interface TooltipItemProps {
 	contentTestId?: string;
 }
 
+/** One series row: swatch, label, value. The active row is tinted in its colour. */
 export default function TooltipItem({
 	item,
 	isItemActive,
@@ -19,29 +22,21 @@ export default function TooltipItem({
 }: TooltipItemProps): JSX.Element {
 	return (
 		<div
-			className={Styles.uplotTooltipItem}
+			className={Styles.row}
+			style={{ '--series-color': item.color } as CSSProperties}
 			data-is-active={isItemActive}
 			data-testid={containerTestId}
 		>
-			<div
-				className={Styles.uplotTooltipItemMarker}
-				style={{ borderColor: item.color, backgroundColor: item.color }}
+			<span
+				className={Styles.swatch}
 				data-is-legend-marker={true}
 				data-testid={markerTestId}
 			/>
-			<div
-				className={Styles.uplotTooltipItemContent}
-				style={{ color: item.color }}
-				data-testid={contentTestId}
-			>
-				<span className={Styles.uplotTooltipItemLabel} title={item.label}>
+			<div className={Styles.content} data-testid={contentTestId}>
+				<span className={Styles.label} title={item.label}>
 					{item.label}
 				</span>
-				<span
-					className={Styles.uplotTooltipItemContentSeparator}
-					style={{ borderColor: item.color }}
-				/>
-				<span className={Styles.uplotTooltipItemValue}>{item.tooltipValue}</span>
+				<span className={Styles.value}>{item.tooltipValue}</span>
 			</div>
 		</div>
 	);

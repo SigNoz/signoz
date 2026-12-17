@@ -52,7 +52,7 @@ export default function TooltipFooter({
 								<span className={Styles.pointerKey} aria-hidden="true">
 									<MousePointerClick size={12} />
 								</span>
-								<span>Click to drilldown</span>
+								<span>Click for more options</span>
 							</div>
 						)}
 						{canPin && (

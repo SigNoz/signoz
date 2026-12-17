@@ -16,7 +16,7 @@ describe('TooltipFooter', () => {
 		it('renders the drilldown and pin hints by default', () => {
 			render(<TooltipFooter {...defaultProps} />);
 
-			expect(screen.getByText('Click to drilldown')).toBeInTheDocument();
+			expect(screen.getByText('Click for more options')).toBeInTheDocument();
 			expect(screen.getByText('to pin the tooltip')).toBeInTheDocument();
 			expect(screen.getByTestId('uplot-tooltip-pin-key')).toHaveAttribute(
 				'data-key',
@@ -27,14 +27,14 @@ describe('TooltipFooter', () => {
 		it('hides the drilldown hint when canDrilldown is false', () => {
 			render(<TooltipFooter {...defaultProps} canDrilldown={false} />);
 
-			expect(screen.queryByText('Click to drilldown')).not.toBeInTheDocument();
+			expect(screen.queryByText('Click for more options')).not.toBeInTheDocument();
 			expect(screen.getByText('to pin the tooltip')).toBeInTheDocument();
 		});
 
 		it('hides the pin hint when canPin is false', () => {
 			render(<TooltipFooter {...defaultProps} canPin={false} />);
 
-			expect(screen.getByText('Click to drilldown')).toBeInTheDocument();
+			expect(screen.getByText('Click for more options')).toBeInTheDocument();
 			expect(screen.queryByText('to pin the tooltip')).not.toBeInTheDocument();
 		});
 
@@ -81,7 +81,7 @@ describe('TooltipFooter', () => {
 		it('hides the drilldown and pin-instruction hints', () => {
 			render(<TooltipFooter {...defaultProps} isPinned />);
 
-			expect(screen.queryByText('Click to drilldown')).not.toBeInTheDocument();
+			expect(screen.queryByText('Click for more options')).not.toBeInTheDocument();
 			expect(screen.queryByText('to pin the tooltip')).not.toBeInTheDocument();
 		});
 

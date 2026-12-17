@@ -67,8 +67,6 @@ export function BillingBarChartTooltip({
 		});
 	}, [uPlotInstance, seriesIndex, dataIndexes, billingApiResponse]);
 
-	const activeItem = content.find((item) => item.isActive) ?? null;
-
 	return (
 		<div
 			className={cx(TooltipStyles.container, {
@@ -80,11 +78,9 @@ export function BillingBarChartTooltip({
 				uPlotInstance={uPlotInstance}
 				showTooltipHeader
 				isPinned={isPinned}
-				activeItem={null}
 				headerRowClassName={Styles.headerRow}
 				dateFormat={DATE_TIME_FORMATS.MONTH_DATE}
 			/>
-			{activeItem != null && <span className={TooltipStyles.divider} />}
 			<div className={Styles.itemList} data-testid="uplot-tooltip-list">
 				{content.map((item) => (
 					<TooltipItem key={item.label} item={item} isItemActive={item.isActive} />

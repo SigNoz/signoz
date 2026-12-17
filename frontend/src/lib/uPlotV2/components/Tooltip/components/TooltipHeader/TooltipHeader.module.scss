@@ -1,16 +1,20 @@
-.headerContainer {
-	display: flex;
-	flex-direction: column;
-}
-
 .headerRow {
-	padding: var(--spacing-8) var(--spacing-8) 0 var(--spacing-8);
-	font-size: var(--label-base-500-font-size);
-	font-weight: 500;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--spacing-2);
+	min-height: 34px;
+	padding: var(--spacing-4) var(--spacing-6);
+	box-sizing: border-box;
+	border-bottom: 1px solid var(--l2-border);
+}
+
+.window {
+	font-family: var(--code-small-400-font-family);
+	font-size: var(--code-small-400-font-size);
+	font-weight: 500;
+	color: var(--muted-foreground);
+	white-space: nowrap;
 }
 
 .headerEnd {
@@ -22,8 +26,4 @@
 .partialLabel {
 	font-style: italic;
 	opacity: 0.7;
-}
-
-.pinnedItem {
-	padding: var(--spacing-4);
 }

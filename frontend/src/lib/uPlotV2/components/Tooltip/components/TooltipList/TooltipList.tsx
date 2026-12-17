@@ -28,6 +28,8 @@ const LIST_VERTICAL_PADDING = 16;
 interface TooltipListProps {
 	id: string;
 	content: TooltipContentItem[];
+	/** Tints the active row. Off where the caller shows the active item above the list. */
+	highlightActive?: boolean;
 	/** Makes each row a button. */
 	onItemClick?: (index: number, event: ReactMouseEvent) => void;
 }
@@ -35,6 +37,7 @@ interface TooltipListProps {
 export default function TooltipList({
 	id,
 	content,
+	highlightActive = false,
 	onItemClick,
 }: TooltipListProps): JSX.Element {
 	const isDarkMode = useIsDarkMode();
@@ -73,7 +76,12 @@ export default function TooltipList({
 				totalListHeightChanged={setTotalListHeight}
 				itemContent={(index, item): JSX.Element => {
 					const row = (
-						<TooltipItem item={item} isItemActive={item.isHighlighted === true} />
+						<TooltipItem
+							item={item}
+							isItemActive={
+								(highlightActive && item.isActive) || item.isHighlighted === true
+							}
+						/>
 					);
 					return onItemClick ? (
 						<button

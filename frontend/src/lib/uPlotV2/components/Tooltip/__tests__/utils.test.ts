@@ -8,6 +8,8 @@ import {
 	FALLBACK_SERIES_COLOR,
 	getTooltipBaseValue,
 	resolveSeriesColor,
+	formatTooltipWindow,
+	resolveTooltipWindow,
 } from '../utils';
 
 jest.mock('components/Graph/yAxisConfig', () => ({
@@ -328,5 +330,44 @@ describe('Tooltip utils', () => {
 
 			expect(result.map((item) => item.value)).toStrictEqual([4, 3, 2, 1]);
 		});
+	});
+});
+
+describe('resolveTooltipWindow', () => {
+	it('runs to the next point', () => {
+		expect(resolveTooltipWindow([0, 60, 120], 0)).toStrictEqual({
+			start: 0,
+			end: 60,
+		});
+	});
+
+	it('gives the last point the step before it', () => {
+		expect(resolveTooltipWindow([0, 60, 120], 2)).toStrictEqual({
+			start: 120,
+			end: 180,
+		});
+	});
+
+	it('leaves a lone point with no end', () => {
+		expect(resolveTooltipWindow([30], 0)).toStrictEqual({ start: 30, end: null });
+		expect(resolveTooltipWindow([30], 1)).toBeNull();
+	});
+});
+
+describe('formatTooltipWindow', () => {
+	it('ends a second early, and repeats the date only across midnight', () => {
+		const start = Date.UTC(2020, 0, 1, 23, 59, 0) / 1000;
+		expect(formatTooltipWindow(start, start + 30, 'UTC')).toBe(
+			'Jan 01 2020 23:59:00 – 23:59:29',
+		);
+		expect(formatTooltipWindow(start, start + 120, 'UTC')).toBe(
+			'Jan 01 2020 23:59:00 – Jan 02 2020 00:00:59',
+		);
+	});
+
+	it('names a lone point by its start alone', () => {
+		expect(formatTooltipWindow(Date.UTC(2020, 0, 1) / 1000, null, 'UTC')).toBe(
+			'Jan 01 2020 00:00:00',
+		);
 	});
 });
