@@ -1,5 +1,4 @@
 import secrets
-import time
 from collections.abc import Callable
 from http import HTTPStatus
 
@@ -49,11 +48,7 @@ def test_list_users_v3_filters_sort_and_pagination(
     password = "password123Z$"
 
     alpha_id = create_user(email=alpha_email, role="signoz-viewer", password=password, name=f"Alpha {suffix}")
-    time.sleep(0.02)
-
     create_user(email=beta_email, role="signoz-viewer", name=f"Beta {suffix}")
-    time.sleep(0.02)
-
     gamma_id = create_user(email=gamma_email, role="signoz-viewer", password=password, name=f"Gamma {suffix}")
     delete_resp = requests.delete(
         signoz.self.host_configs["8080"].get(f"{USERS_BASE}/{gamma_id}"),
@@ -112,7 +107,6 @@ def test_list_users_v3_filters_sort_and_pagination(
     assert response.status_code == HTTPStatus.OK, response.text
     assert [u["email"] for u in response.json()["data"]["users"]] == [gamma_email, beta_email, alpha_email]
 
-    time.sleep(0.02)
     update_resp = requests.put(
         signoz.self.host_configs["8080"].get(f"{USERS_BASE}/{alpha_id}"),
         json={"displayName": f"Alpha Updated {suffix}"},
