@@ -1,7 +1,8 @@
 import { within } from 'tests/test-utils';
 import type uPlot from 'uplot';
 
-import { createOverlayLines } from '../overlayLinesPlugin';
+import { UPlotConfigBuilder } from '../../../config/UPlotConfigBuilder';
+import { applyOverlayLines, createOverlayLines } from '../overlayLinesPlugin';
 import type { OverlayLine } from '../types';
 
 const PLOT_WIDTH = 300;
@@ -230,5 +231,33 @@ describe('createOverlayLines', () => {
 
 		plugin.hooks.destroy(plot);
 		expect(within(over).queryByTestId('overlay-lines')).not.toBeInTheDocument();
+	});
+
+	it('keeps every series out of focus while a line is hovered', () => {
+		const { plot, plugin } = mount({ left: 103, top: 80 });
+		const builder = new UPlotConfigBuilder({ id: 'overlay' });
+		applyOverlayLines(builder, plugin);
+		const dist = builder.getConfig().cursor?.focus?.dist;
+
+		expect(dist?.(plot, 1, 0, 50, 60)).toBe(Infinity);
+		Object.assign(plot.cursor, { left: 150, top: 80 });
+		expect(dist?.(plot, 1, 0, 50, 60)).toBe(10);
+	});
+
+	it('leaves a chart that disabled series focus disabled', () => {
+		const { plugin } = mount();
+		const builder = new UPlotConfigBuilder({ id: 'overlay' });
+		builder.setCursor({ focus: { prox: -1 } });
+		applyOverlayLines(builder, plugin);
+
+		expect(builder.getConfig().cursor?.focus?.prox).toBe(-1);
+	});
+
+	it('re-tests the cursor after the lines move', () => {
+		const { plot, plugin } = mount({ left: 103, top: 80 });
+
+		expect(plugin.resolveHit(plot)?.key).toBe('line:a');
+		plugin.setLines([{ key: 'z', value: 250, data: { percentile: 1 } }]);
+		expect(plugin.resolveHit(plot)).toBeNull();
 	});
 });
