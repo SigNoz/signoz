@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -159,6 +160,7 @@ func TestRenderVariableValuesQuery_Fail(t *testing.T) {
 
 			_, err := renderVariableValuesQuery(req)
 			assert.ErrorContains(t, err, testCase.expectedError)
+			assert.True(t, errors.Asc(err, qbtypes.ErrCodeVariableQueryInvalidTemplate))
 		})
 	}
 }

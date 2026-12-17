@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/SigNoz/signoz/pkg/errors"
 )
 
 func TestVariableValuesRequest_Validate(t *testing.T) {
@@ -31,6 +33,7 @@ func TestVariableValuesRequest_Validate(t *testing.T) {
 				return
 			}
 			assert.ErrorContains(t, err, testCase.expectedError)
+			assert.True(t, errors.Asc(err, ErrCodeVariableQueryEmpty))
 		})
 	}
 }

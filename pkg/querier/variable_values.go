@@ -54,7 +54,7 @@ func (q *querier) QueryVariableValues(ctx context.Context, orgID valuer.UUID, re
 			case *string, *int8, *int16, *int32, *int64, *uint8, *uint16, *uint32, *uint64, *float32, *float64, *time.Time, *bool:
 				values = append(values, reflect.ValueOf(cell).Elem().Interface())
 			default:
-				return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported type %s for column %q", columnTypes[i].DatabaseTypeName(), columnTypes[i].Name())
+				return nil, errors.NewInvalidInputf(qbtypes.ErrCodeVariableQueryUnsupportedColumnType, "unsupported type %s for column %q", columnTypes[i].DatabaseTypeName(), columnTypes[i].Name())
 			}
 		}
 	}
@@ -80,12 +80,12 @@ func renderVariableValuesQuery(req *qbtypes.VariableValuesRequest) (string, erro
 
 	tmpl, err := template.New("variable-values").Parse(query)
 	if err != nil {
-		return "", errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "cannot parse variables in query: %s", err.Error())
+		return "", errors.WrapInvalidInputf(err, qbtypes.ErrCodeVariableQueryInvalidTemplate, "cannot parse variables in query: %s", err.Error())
 	}
 
 	var rendered bytes.Buffer
 	if err := tmpl.Execute(&rendered, literals); err != nil {
-		return "", errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "cannot substitute variables in query: %s", err.Error())
+		return "", errors.WrapInvalidInputf(err, qbtypes.ErrCodeVariableQueryInvalidTemplate, "cannot substitute variables in query: %s", err.Error())
 	}
 
 	// Longest first, so that $service does not replace the start of $service_name.
