@@ -144,6 +144,7 @@ export function createInitialViewState(): TooltipViewState {
  */
 export function createLayoutObserver(
 	layoutRef: React.MutableRefObject<TooltipLayoutInfo | undefined>,
+	onResize?: () => void,
 ): TooltipLayoutInfo {
 	const layout: TooltipLayoutInfo = {
 		width: 0,
@@ -162,6 +163,7 @@ export function createLayoutObserver(
 					current.height = entry.contentRect.height;
 				}
 			}
+			onResize?.();
 		}),
 	};
 	return layout;
@@ -220,4 +222,13 @@ export function buildClickData(
 		hit,
 		...pointer,
 	};
+}
+
+/** A text field or editable region: keystrokes there are typing, not shortcuts. */
+export function isEditableTarget(target: EventTarget | null): boolean {
+	return (
+		target instanceof HTMLElement &&
+		(target.isContentEditable ||
+			['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+	);
 }

@@ -116,6 +116,7 @@ export function buildTooltipContent({
 			if (isSync) {
 				items.push({
 					label: String(seriesItem.label ?? ''),
+					seriesIndex,
 					value: 0,
 					tooltipValue: 'No Data',
 					color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
@@ -138,6 +139,7 @@ export function buildTooltipContent({
 		if (Number.isFinite(baseValue) && baseValue !== null) {
 			items.push({
 				label: String(seriesItem.label ?? ''),
+				seriesIndex,
 				value: baseValue,
 				tooltipValue: getToolTipValue(baseValue, yAxisUnit, decimalPrecision),
 				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
@@ -147,6 +149,7 @@ export function buildTooltipContent({
 		} else if (isSync) {
 			items.push({
 				label: String(seriesItem.label ?? ''),
+				seriesIndex,
 				value: 0,
 				tooltipValue: 'No Data',
 				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),

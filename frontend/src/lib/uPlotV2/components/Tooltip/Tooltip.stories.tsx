@@ -35,6 +35,8 @@ interface TooltipStoryProps {
 	isPinned: boolean;
 	canDrilldown: boolean;
 	longLabels: boolean;
+	/** Docked: a stand-in for the panel's drilldown actions under the list. */
+	withActions: boolean;
 }
 
 function buildContent({
@@ -62,6 +64,7 @@ function TooltipStory(props: TooltipStoryProps): JSX.Element {
 			<Tooltip
 				id="tooltip-story"
 				uPlotInstance={plot}
+				hit={{ kind: 'series', key: 'series', data: {} }}
 				dataIndexes={[]}
 				seriesIndex={props.activeRow}
 				isPinned={props.isPinned}
@@ -69,6 +72,22 @@ function TooltipStory(props: TooltipStoryProps): JSX.Element {
 				viaSync={false}
 				timezone={{ value: 'UTC', name: 'UTC', offset: '0', searchIndex: '0' }}
 				content={buildContent(props)}
+				renderTooltipActions={
+					props.withActions
+						? ({ seriesLabel }): JSX.Element => (
+								<div
+									style={{
+										padding: 8,
+										borderTop: '1px solid var(--l2-border)',
+										fontSize: 12,
+										color: 'var(--muted-foreground)',
+									}}
+								>
+									Actions for {seriesLabel} render here
+								</div>
+							)
+						: undefined
+				}
 				renderTooltipFooter={({ isPinned, dismiss }): JSX.Element => (
 					<TooltipFooter
 						id="tooltip-story"
@@ -92,6 +111,7 @@ const meta = {
 		isPinned: false,
 		canDrilldown: true,
 		longLabels: false,
+		withActions: false,
 	},
 	argTypes: {
 		rows: { control: { type: 'range', min: 1, max: 40, step: 1 } },
@@ -114,6 +134,11 @@ export const ActiveInTheMiddle: Story = {
 /** Pinned: the badge in the header and the unpin hints in the footer. */
 export const Pinned: Story = {
 	args: { isPinned: true },
+};
+
+/** Docked by a click: the filter above the list, rows that move the focus, the actions below. */
+export const Docked: Story = {
+	args: { isPinned: true, withActions: true, rows: 12 },
 };
 
 /** Forty series: the list scrolls within its height. */

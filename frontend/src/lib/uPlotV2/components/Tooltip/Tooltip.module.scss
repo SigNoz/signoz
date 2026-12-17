@@ -19,3 +19,9 @@
 	height: 1px;
 	background-color: var(--l2-border);
 }
+
+.empty {
+	padding: var(--spacing-5) var(--spacing-6);
+	color: var(--muted-foreground);
+	font-size: var(--code-small-400-font-size);
+}

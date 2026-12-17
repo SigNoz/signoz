@@ -369,3 +369,87 @@ describe('Tooltip header status pill', () => {
 		expect(screen.queryByTestId('uplot-tooltip-status')).not.toBeInTheDocument();
 	});
 });
+
+describe('Tooltip docked', () => {
+	const docked = (
+		props: Partial<TooltipTestProps> = {},
+	): { setSeries: jest.Mock; renderActions: jest.Mock } => {
+		const setSeries = jest.fn();
+		const renderActions = jest.fn(() => <div data-testid="actions" />);
+		const uPlotInstance = {
+			data: [[100, 160], []],
+			cursor: { idx: 0 },
+			setSeries,
+		} as unknown as uPlot;
+		renderTooltip({
+			uPlotInstance,
+			isPinned: true,
+			seriesIndex: 2,
+			dataIndexes: [null, 0, 0],
+			content: [
+				createTooltipContent({
+					label: 'frontend',
+					seriesIndex: 1,
+					isActive: false,
+				}),
+				createTooltipContent({
+					label: 'cart',
+					seriesIndex: 2,
+					color: '#0f0',
+					isActive: true,
+				}),
+			],
+			renderTooltipActions: renderActions,
+			...props,
+		});
+		return { setSeries, renderActions };
+	};
+
+	it('filters the rows by the search term', async () => {
+		docked();
+
+		await userEvent.type(screen.getByTestId('uplot-tooltip-search'), 'FRONT');
+
+		expect(
+			screen
+				.getAllByTestId('uplot-tooltip-item-content')
+				.map((r) => r.textContent),
+		).toStrictEqual(['frontend10']);
+	});
+
+	it('says so when no row matches', async () => {
+		docked();
+
+		await userEvent.type(screen.getByTestId('uplot-tooltip-search'), 'zzz');
+
+		expect(screen.getByTestId('uplot-tooltip-empty')).toBeInTheDocument();
+	});
+
+	it('moves the focus to a clicked row', async () => {
+		const { setSeries } = docked();
+
+		await userEvent.click(screen.getAllByTestId('uplot-tooltip-item-button')[1]);
+
+		expect(setSeries).toHaveBeenCalledWith(1, { focus: true });
+	});
+
+	it('renders the actions for the active series at the pinned point', () => {
+		const { renderActions } = docked();
+
+		expect(screen.getByTestId('actions')).toBeInTheDocument();
+		expect(renderActions).toHaveBeenCalledWith(
+			expect.objectContaining({
+				seriesIndex: 2,
+				xValue: 100,
+				seriesColor: '#0f0',
+			}),
+		);
+	});
+
+	it('offers neither search nor actions while only hovering', () => {
+		const { renderActions } = docked({ isPinned: false });
+
+		expect(screen.queryByTestId('uplot-tooltip-search')).not.toBeInTheDocument();
+		expect(renderActions).not.toHaveBeenCalled();
+	});
+});

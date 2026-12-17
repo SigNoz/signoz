@@ -2,6 +2,7 @@ import uPlot from 'uplot';
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PrecisionOption } from 'components/Graph/types';
 import {
+	IRenderTooltipActionsArgs,
 	IRenderTooltipFooterArgs,
 	LegendConfig,
 	LegendPosition,
@@ -48,6 +49,8 @@ interface BaseChartProps {
 	decimalPrecision?: PrecisionOption;
 	pinnedTooltipElement?: (clickData: ChartClickData) => React.ReactNode;
 	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => React.ReactNode;
+	/** Rendered inside the docked tooltip, under the list: actions for the active series. */
+	renderTooltipActions?: (args: IRenderTooltipActionsArgs) => React.ReactNode;
 	customTooltip?: (props: TooltipRenderArgs) => React.ReactNode;
 	tooltipPortalRoot?: HTMLElement | null;
 	/** Replaces the config-driven legend, for charts whose legend lists something

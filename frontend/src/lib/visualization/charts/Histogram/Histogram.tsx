@@ -29,6 +29,7 @@ export default function Histogram(props: HistogramChartProps): JSX.Element {
 				decimalPrecision: rest.decimalPrecision,
 				canPinTooltip: rest.canPinTooltip,
 				renderTooltipFooter: rest.renderTooltipFooter,
+				renderTooltipActions: rest.renderTooltipActions,
 			};
 			return <HistogramTooltip {...tooltipProps} />;
 		},
@@ -38,6 +39,7 @@ export default function Histogram(props: HistogramChartProps): JSX.Element {
 			rest.decimalPrecision,
 			rest.canPinTooltip,
 			rest.renderTooltipFooter,
+			rest.renderTooltipActions,
 		],
 	);
 

@@ -93,6 +93,17 @@ export interface IRenderTooltipFooterArgs {
 	dismiss: () => void;
 }
 
+/** What a docked tooltip's actions are about: the active series at the pinned point. */
+export interface IRenderTooltipActionsArgs {
+	seriesIndex: number | null;
+	/** The active series as the tooltip names it. */
+	seriesLabel: string;
+	/** The active series' x value at the pinned point; seconds on a time axis. */
+	xValue: number | null;
+	seriesColor?: string;
+	dismiss: () => void;
+}
+
 export interface BaseTooltipProps {
 	id: string;
 	showTooltipHeader?: boolean;
@@ -101,6 +112,8 @@ export interface BaseTooltipProps {
 	decimalPrecision?: PrecisionOption;
 	content?: TooltipContentItem[];
 	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => ReactNode;
+	/** Rendered under the list while the tooltip is docked: the actions for the active series. */
+	renderTooltipActions?: (args: IRenderTooltipActionsArgs) => ReactNode;
 	timezone?: Timezone;
 }
 
@@ -208,6 +221,8 @@ export interface TooltipContentItem {
 	value: number;
 	tooltipValue: string;
 	color: string;
+	/** uPlot's 1-based series index, for moving the focus to this row. */
+	seriesIndex?: number;
 	isActive: boolean;
 	/** Synced receiver series whose metric matches the source's focused series
 	 * on the shared groupBy keys, in 'all' filter mode. List rendering uses this

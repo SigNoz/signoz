@@ -139,6 +139,9 @@ export interface TooltipControllerState {
 	focusedSeriesIndex: number | null;
 	/** What the cursor is over; null shows no tooltip. Frozen while pinned. */
 	hit: TooltipHit | null;
+	/** Where the tooltip was last placed, in viewport px; a docked tooltip that grows re-fits here. */
+	clientX: number;
+	clientY: number;
 	/** Receiver-side series filtering for Tooltip sync mode.
 	 * null  = no filtering (source panel or no groupBy configured)
 	 * []    = no matching series found → hide the synced tooltip

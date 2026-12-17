@@ -1,0 +1,29 @@
+.search {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	padding: var(--spacing-2) var(--spacing-4);
+	border-bottom: 1px solid var(--l2-border);
+	color: var(--muted-foreground);
+	cursor: text;
+}
+
+.icon {
+	flex-shrink: 0;
+}
+
+.input {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding: var(--spacing-1) 0;
+	border: 0;
+	background: transparent;
+	color: var(--l1-foreground);
+	font-family: var(--code-small-400-font-family);
+	font-size: var(--code-small-400-font-size);
+	outline: none;
+
+	&::placeholder {
+		color: var(--muted-foreground);
+	}
+}

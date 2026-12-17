@@ -38,6 +38,7 @@ export default function BarChart(props: BarChartProps): JSX.Element {
 				decimalPrecision: rest.decimalPrecision,
 				canPinTooltip: rest.canPinTooltip,
 				renderTooltipFooter: rest.renderTooltipFooter,
+				renderTooltipActions: rest.renderTooltipActions,
 			};
 			return <BarChartTooltip {...tooltipProps} />;
 		},
@@ -48,6 +49,7 @@ export default function BarChart(props: BarChartProps): JSX.Element {
 			rest.decimalPrecision,
 			rest.canPinTooltip,
 			rest.renderTooltipFooter,
+			rest.renderTooltipActions,
 		],
 	);
 

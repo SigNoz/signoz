@@ -33,6 +33,8 @@ export function createInitialControllerState(): TooltipControllerState {
 		seriesIndexes: [],
 		focusedSeriesIndex: null,
 		hit: null,
+		clientX: 0,
+		clientY: 0,
 		syncedSeriesIndexes: null,
 		cursorDrivenBySync: false,
 		plotWithinViewport: false,
@@ -167,10 +169,10 @@ export function createSetCursorHandler(
 	syncTooltipWithDashboard: boolean,
 ): (u: uPlot) => void {
 	return (u: uPlot): void => {
-		const { controller, layoutRef, containerRef } = ctx;
+		const { controller } = ctx;
 		controller.cursorDrivenBySync = u.cursor.event == null;
 
-		// A chart's targets (markers) move with the cursor, not with series focus.
+		// A chart's targets (lines) move with the cursor, not with series focus.
 		if (refreshHit(ctx, u)) {
 			updateHoverState(controller, syncTooltipWithDashboard);
 			ctx.scheduleRender();
@@ -185,45 +187,55 @@ export function createSetCursorHandler(
 			return;
 		}
 
-		const clientX = u.rect.left + left;
-		const clientY = u.rect.top + top;
-		const layout = layoutRef.current;
-		if (!layout) {
-			return;
-		}
-
-		const { width: layoutWidth, height: layoutHeight } = layout;
-		const offsets = calculateTooltipOffset(
-			clientX,
-			clientY,
-			layoutWidth,
-			layoutHeight,
-			controller.horizontalOffset,
-			controller.verticalOffset,
-			controller.windowWidth,
-			controller.windowHeight,
-		);
-
-		controller.horizontalOffset = offsets.horizontalOffset;
-		controller.verticalOffset = offsets.verticalOffset;
-
-		const transform = buildTransform(
-			clientX,
-			clientY,
-			controller.horizontalOffset,
-			controller.verticalOffset,
-		);
-
-		// If the DOM node is mounted we move it directly to avoid
-		// going through React; otherwise we cache the transform in
-		// controller.style and ask the plugin to re‑render.
-		if (containerRef.current) {
-			containerRef.current.style.transform = transform;
-		} else {
-			controller.style = { ...controller.style, transform };
-			ctx.scheduleRender();
-		}
+		placeTooltip(ctx, u.rect.left + left, u.rect.top + top);
 	};
+}
+
+/** Puts the tooltip beside `(clientX, clientY)`, flipped to stay in the viewport. */
+export function placeTooltip(
+	ctx: TooltipControllerContext,
+	clientX: number,
+	clientY: number,
+): void {
+	const { controller, layoutRef, containerRef } = ctx;
+	const layout = layoutRef.current;
+	if (!layout) {
+		return;
+	}
+	controller.clientX = clientX;
+	controller.clientY = clientY;
+
+	const { width: layoutWidth, height: layoutHeight } = layout;
+	const offsets = calculateTooltipOffset(
+		clientX,
+		clientY,
+		layoutWidth,
+		layoutHeight,
+		controller.horizontalOffset,
+		controller.verticalOffset,
+		controller.windowWidth,
+		controller.windowHeight,
+	);
+
+	controller.horizontalOffset = offsets.horizontalOffset;
+	controller.verticalOffset = offsets.verticalOffset;
+
+	const transform = buildTransform(
+		clientX,
+		clientY,
+		controller.horizontalOffset,
+		controller.verticalOffset,
+	);
+
+	// If the DOM node is mounted we move it directly to avoid
+	// going through React; otherwise we cache the transform in
+	// controller.style and ask the plugin to re‑render.
+	if (containerRef.current) {
+		containerRef.current.style.transform = transform;
+	} else {
+		controller.style = { ...controller.style, transform };
+		ctx.scheduleRender();
+	}
 }
 
 export function createSetLegendHandler(

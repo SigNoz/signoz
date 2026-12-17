@@ -12,6 +12,7 @@ import {
 	createSetSeriesHandler,
 	getPlot,
 	isScrollEventInPlot,
+	placeTooltip,
 	updatePlotVisibility,
 	updateWindowSize,
 } from './tooltipController';
@@ -29,6 +30,7 @@ import {
 	buildClickData,
 	createInitialViewState,
 	createLayoutObserver,
+	isEditableTarget,
 } from './utils';
 import { Events } from 'constants/events';
 
@@ -91,7 +93,6 @@ export default function TooltipPlugin({
 
 	useLayoutEffect((): (() => void) => {
 		layoutRef.current?.observer.disconnect();
-		layoutRef.current = createLayoutObserver(layoutRef);
 
 		// Controller holds the mutable interaction state for this tooltip
 		// instance. It is intentionally *not* React state so uPlot hooks
@@ -314,6 +315,10 @@ export default function TooltipPlugin({
 		//             from other handlers since we do not call stopPropagation).
 		//   pinKey  — toggles: pins when hovering+unpinned, unpins when pinned.
 		const handleKeyDown = (event: KeyboardEvent): void => {
+			// Typing in the docked tooltip's search must not toggle the pin.
+			if (isEditableTarget(event.target)) {
+				return;
+			}
 			// Escape: release-only (never toggles on).
 			if (event.key === 'Escape') {
 				if (controller.pinned) {
@@ -426,6 +431,13 @@ export default function TooltipPlugin({
 			scheduleRender,
 			dismissTooltip,
 		};
+
+		// A docked tooltip grows as its actions unfold; keep it in the viewport.
+		layoutRef.current = createLayoutObserver(layoutRef, (): void => {
+			if (controller.pinned) {
+				placeTooltip(ctx, controller.clientX, controller.clientY);
+			}
+		});
 
 		const handleSetSeries = createSetSeriesHandler(ctx, syncTooltipWithDashboard);
 		const handleSetLegend = createSetLegendHandler(ctx, syncTooltipWithDashboard);

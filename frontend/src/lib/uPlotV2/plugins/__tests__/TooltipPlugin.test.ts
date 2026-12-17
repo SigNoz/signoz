@@ -678,6 +678,29 @@ describe('TooltipPlugin', () => {
 			jest.useRealTimers();
 		});
 
+		it('ignores the pin key typed into a text field', async () => {
+			const config = createConfigMock();
+			renderAndActivateHover(config, undefined, { canPinTooltip: true });
+			const input = document.createElement('input');
+			document.body.appendChild(input);
+
+			act(() => {
+				input.dispatchEvent(
+					new KeyboardEvent('keydown', {
+						key: DEFAULT_PIN_TOOLTIP_KEY,
+						bubbles: true,
+					}),
+				);
+			});
+
+			await waitFor(() => {
+				expect(screen.getByTestId('tooltip-plugin-container').dataset.pinned).toBe(
+					'false',
+				);
+			});
+			input.remove();
+		});
+
 		it('does not unpin on Escape when tooltip is not pinned', () => {
 			const config = createConfigMock();
 			renderAndActivateHover(config, undefined, { canPinTooltip: true });

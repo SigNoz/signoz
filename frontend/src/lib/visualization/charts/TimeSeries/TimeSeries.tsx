@@ -30,6 +30,7 @@ export default function TimeSeries(props: TimeSeriesChartProps): JSX.Element {
 				decimalPrecision: rest.decimalPrecision,
 				canPinTooltip: rest.canPinTooltip,
 				renderTooltipFooter: rest.renderTooltipFooter,
+				renderTooltipActions: rest.renderTooltipActions,
 			};
 			return <TimeSeriesTooltip {...tooltipProps} />;
 		},
@@ -40,6 +41,7 @@ export default function TimeSeries(props: TimeSeriesChartProps): JSX.Element {
 			rest.decimalPrecision,
 			rest.canPinTooltip,
 			rest.renderTooltipFooter,
+			rest.renderTooltipActions,
 		],
 	);
 
