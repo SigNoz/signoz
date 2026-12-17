@@ -9,6 +9,7 @@ import ROUTES from 'constants/routes';
 import { Maximize2, Minus, X } from '@signozhq/icons';
 
 import logEvent from 'api/common/logEvent';
+import { TOOLTIP_PIN_EXEMPT_PROPS } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import ConversationView from '../ConversationView';
 import { AIAssistantEvents, AIAssistantOpenSource } from '../events';
@@ -117,6 +118,7 @@ export default function AIAssistantModal(): JSX.Element | null {
 				aria-modal="true"
 				aria-label="Noz"
 				onClick={handleBackdropClick}
+				{...TOOLTIP_PIN_EXEMPT_PROPS}
 			>
 				<div className={styles.modal}>
 					{/* Header */}
@@ -163,6 +165,7 @@ export default function AIAssistantModal(): JSX.Element | null {
 									size="sm"
 									icon
 									color="secondary"
+									testId="ai-assistant-modal-minimize"
 									onClick={minimizeModal}
 									aria-label="Minimize to side panel"
 								>

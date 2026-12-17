@@ -4,6 +4,7 @@ import { Rnd } from 'react-rnd';
 
 import './FloatingPanel.styles.scss';
 import type { Obstacle } from 'lib/obstacles/types';
+import { TOOLTIP_PIN_EXEMPT_PROPS } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { useAvoidObstacles } from './useAvoidObstacles';
 import { useKeepInViewport } from './useKeepInViewport';
 
@@ -23,6 +24,8 @@ export interface FloatingPanelProps {
 	keepInViewport?: boolean;
 	/** Slides the panel clear of these while they show; keep the array stable across renders. */
 	avoid?: Obstacle[];
+	/** Using, dragging or resizing the panel leaves a pinned chart tooltip pinned. */
+	keepTooltipPinned?: boolean;
 }
 
 function FloatingPanel({
@@ -37,6 +40,7 @@ function FloatingPanel({
 	className,
 	keepInViewport = false,
 	avoid,
+	keepTooltipPinned = false,
 }: FloatingPanelProps): JSX.Element | null {
 	const rndRef = useRef<Rnd>(null);
 	const viewport = useKeepInViewport(rndRef, isOpen && keepInViewport);
@@ -67,6 +71,7 @@ function FloatingPanel({
 			className={`floating-panel ${className || ''}`}
 			enableResizing={enableResizing}
 			data-testid="floating-panel"
+			{...(keepTooltipPinned ? TOOLTIP_PIN_EXEMPT_PROPS : {})}
 		>
 			<div className="floating-panel__inner">{children}</div>
 		</Rnd>,

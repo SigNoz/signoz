@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { TOOLTIP_PIN_EXEMPT_PROPS } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 import AskNoz from './AskNoz/AskNoz';
 import LeftSlot from './LeftSlot/LeftSlot';
@@ -60,7 +61,7 @@ function BottomStrip(): JSX.Element {
 				<div className={styles.left}>
 					<LeftSlot />
 				</div>
-				<div className={styles.right}>
+				<div className={styles.right} {...TOOLTIP_PIN_EXEMPT_PROPS}>
 					<div className={styles.chats}>
 						<NozActiveChat />
 					</div>

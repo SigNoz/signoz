@@ -111,13 +111,17 @@ export default function AIAssistantPanel(): JSX.Element | null {
 				minHeight={Math.min(PANEL_MIN_HEIGHT, availableHeight)}
 				enableResizing={PANEL_RESIZE_EDGES}
 				keepInViewport
+				keepTooltipPinned
 				avoid={PANEL_AVOID}
 				defaultPosition={{
 					x: window.innerWidth - panelWidth - PANEL_MARGIN,
 					y: PANEL_MARGIN + availableHeight - panelHeight,
 				}}
 			>
-				<div className={`${styles.header} floating-panel__drag-handle`}>
+				<div
+					className={`${styles.header} floating-panel__drag-handle`}
+					data-testid="ai-assistant-panel-header"
+				>
 					<div className={styles.title}>
 						{chatTitle && (
 							<Typography
