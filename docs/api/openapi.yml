@@ -2203,6 +2203,13 @@ components:
           type: array
       required:
       - id
+      - displayName
+      - email
+      - orgId
+      - isRoot
+      - status
+      - createdAt
+      - updatedAt
       type: object
     CloudintegrationtypesAWSAccountConfig:
       properties:
@@ -14424,6 +14431,13 @@ components:
           type: string
       required:
       - id
+      - displayName
+      - email
+      - orgId
+      - isRoot
+      - status
+      - createdAt
+      - updatedAt
       type: object
     TypesUserListDSLKey:
       enum:
