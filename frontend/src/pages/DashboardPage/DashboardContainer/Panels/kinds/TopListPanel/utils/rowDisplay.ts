@@ -1,5 +1,5 @@
 import type { PrecisionOption } from 'components/Graph/types';
-import type { TooltipCardRow } from 'lib/uPlotV2/components/Tooltip/components/TooltipCard/TooltipCard';
+import type { TooltipRow } from 'lib/visualization/tooltip/model';
 
 import type { PanelThreshold } from '../../../types/threshold';
 import { resolveActiveThreshold } from '../../../utils/evaluateThresholds';
@@ -86,17 +86,17 @@ interface TooltipContentOptions {
 export function getTooltipContent(
 	row: TopListRow,
 	{ valueName, unit, precision, showShare }: TooltipContentOptions,
-): { rows: TooltipCardRow[]; mutedRows: TooltipCardRow[] } {
-	const rows: TooltipCardRow[] = [
+): { rows: TooltipRow[]; mutedRows: TooltipRow[] } {
+	const rows: TooltipRow[] = [
 		{
-			key: 'value',
+			id: 'value',
 			label: valueName,
 			value: formatRowValue(row, unit, precision),
 		},
 	];
 	if (showShare && row.share !== null) {
 		rows.push({
-			key: 'share',
+			id: 'share',
 			label: 'Share of listed total',
 			value: formatShare(row.share),
 		});
@@ -108,7 +108,7 @@ export function getTooltipContent(
 		rows,
 		mutedRows: isLabelTheGroup
 			? []
-			: groups.map(([key, value]) => ({ key, label: key, value })),
+			: groups.map(([key, value]) => ({ id: key, label: key, value })),
 	};
 }
 

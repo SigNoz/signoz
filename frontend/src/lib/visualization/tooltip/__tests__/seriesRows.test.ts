@@ -83,11 +83,10 @@ describe('buildSeriesRows', () => {
 		(getToolTipValue as jest.Mock).mockClear();
 	});
 
-	it('lists the shown series largest first, marks the active one and skips hidden ones', () => {
+	it('lists the shown series largest first and skips hidden ones', () => {
 		const rows = buildSeriesRows({
 			u: plotWith([[0], [10], [20], [30]], SERIES),
 			dataIndexes: [null, 0, 0, 0],
-			activeSeriesIndex: 2,
 			yAxisUnit: 'ms',
 		});
 
@@ -98,7 +97,7 @@ describe('buildSeriesRows', () => {
 				value: 'formatted-20',
 				color: 'color-2',
 				seriesIndex: 2,
-				active: true,
+				active: false,
 			},
 			{
 				id: 'series-1',
@@ -115,7 +114,6 @@ describe('buildSeriesRows', () => {
 		const rows = buildSeriesRows({
 			u: plotWith([[0], [42], [Infinity]], SERIES.slice(0, 3)),
 			dataIndexes: [null, 0, null],
-			activeSeriesIndex: 1,
 		});
 
 		expect(rows.map((row) => row.label)).toStrictEqual(['A']);
@@ -132,7 +130,6 @@ describe('buildSeriesRows', () => {
 				SERIES.slice(0, 2),
 			),
 			dataIndexes: [null, 1],
-			activeSeriesIndex: null,
 			format,
 		});
 
@@ -145,7 +142,6 @@ describe('buildSeriesRows', () => {
 		const filtered = buildSeriesRows({
 			u,
 			dataIndexes: [null, 0, null],
-			activeSeriesIndex: null,
 			syncedSeriesIndexes: [2],
 		});
 		expect(filtered).toStrictEqual([
@@ -163,7 +159,6 @@ describe('buildSeriesRows', () => {
 		const all = buildSeriesRows({
 			u: plotWith([[0], [10], [20]], SERIES.slice(0, 3)),
 			dataIndexes: [null, 0, 0],
-			activeSeriesIndex: null,
 			syncedSeriesIndexes: [2],
 			syncFilterMode: SyncTooltipFilterMode.All,
 		});

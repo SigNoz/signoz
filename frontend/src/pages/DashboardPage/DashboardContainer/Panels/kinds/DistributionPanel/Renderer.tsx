@@ -1,9 +1,8 @@
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 import { useCallback, useMemo, useRef } from 'react';
 import type { DashboardtypesDistributionPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import Distribution from 'lib/visualization/charts/Distribution/Distribution';
 import type { DistributionBarClick } from 'lib/visualization/charts/Distribution/types';
-import { IRenderTooltipFooterArgs } from 'lib/uPlotV2/components/types';
-import TooltipFooter from 'lib/visualization/panels/components/TooltipFooter';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { getDistributionResults } from 'pages/DashboardPage/DashboardContainer/queryV5/v5ResponseData';
@@ -81,18 +80,6 @@ function DistributionPanelRenderer({
 		[onClick, queryName, builderQueries, data.requestPayload],
 	);
 
-	const renderTooltipFooter = useCallback(
-		({ isPinned, dismiss }: IRenderTooltipFooterArgs) => (
-			<TooltipFooter
-				id={panelId}
-				isPinned={isPinned}
-				canDrilldown={!!enableDrillDown}
-				dismiss={dismiss}
-			/>
-		),
-		[panelId, enableDrillDown],
-	);
-
 	const hasBars = buckets.length > 0 && series.length > 0;
 
 	return (
@@ -121,7 +108,7 @@ function DistributionPanelRenderer({
 						customColors={spec.legend?.customColors ?? undefined}
 						percentiles={percentiles}
 						canPinTooltip
-						renderTooltipFooter={renderTooltipFooter}
+						tooltipHint={enableDrillDown ? DRILLDOWN_HINT : undefined}
 						onBarClick={enableDrillDown && onClick ? handleBarClick : undefined}
 						legendPosition={resolveLegendPosition(spec.legend?.position)}
 						isDarkMode={isDarkMode}

@@ -1,10 +1,9 @@
 import { useCallback, useRef } from 'react';
 import ChartWrapper from 'lib/visualization/charts/ChartWrapper/ChartWrapper';
-import ScatterTooltip from 'lib/uPlotV2/components/Tooltip/ScatterTooltip';
-import {
-	ScatterTooltipProps,
-	TooltipRenderArgs,
-} from 'lib/uPlotV2/components/types';
+import { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
+import ScatterTooltip, {
+	type ScatterTooltipProps,
+} from 'lib/visualization/tooltip/scatter/ScatterTooltip';
 import { getSeriesStroke } from 'lib/uPlotV2/plugins/ScatterPlugin/scatterPlugin';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { ScatterChartProps } from 'lib/visualization/charts/types';
@@ -61,12 +60,12 @@ export default function Scatter(props: ScatterChartProps): JSX.Element {
 			}
 			const tooltipProps: ScatterTooltipProps = {
 				...args,
-				id: rest.config.getId(),
 				channels,
 				resolvePointGroupValues,
 				decimalPrecision: rest.decimalPrecision,
-				canPinTooltip: rest.canPinTooltip,
-				renderTooltipFooter: rest.renderTooltipFooter,
+				canPin: rest.canPinTooltip,
+				pinKey: rest.pinKey,
+				hint: rest.tooltipHint,
 			};
 			return <ScatterTooltip {...tooltipProps} />;
 		},
@@ -74,10 +73,10 @@ export default function Scatter(props: ScatterChartProps): JSX.Element {
 			customTooltip,
 			channels,
 			resolvePointGroupValues,
-			rest.config,
 			rest.decimalPrecision,
 			rest.canPinTooltip,
-			rest.renderTooltipFooter,
+			rest.pinKey,
+			rest.tooltipHint,
 		],
 	);
 

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import ChartWrapper from 'lib/visualization/charts/ChartWrapper/ChartWrapper';
 import ColorBar from 'lib/uPlotV2/components/ColorBar/ColorBar';
 import Legend from 'lib/uPlotV2/components/Legend/Legend';
-import HeatmapTooltip from 'lib/uPlotV2/components/Tooltip/components/HeatmapTooltip/HeatmapTooltip';
+import HeatmapTooltip from 'lib/visualization/tooltip/heatmap/HeatmapTooltip';
 import {
 	LegendPosition,
 	TooltipRenderArgs,
@@ -81,7 +81,7 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 		maxTimeScale,
 		onDragSelect,
 		onCellClick,
-		renderTooltipFooter,
+		tooltipHint,
 		tooltipPortalRoot,
 		layoutChildren,
 		'data-testid': testId,
@@ -245,7 +245,6 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 		(args: TooltipRenderArgs): React.ReactNode => (
 			<HeatmapTooltip
 				{...args}
-				id={id}
 				yAxis={yAxis}
 				step={grid.step}
 				series={series}
@@ -255,12 +254,12 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 				decimalPrecision={boundaryPrecision}
 				timezone={timezone}
 				bucketLabel={bucketLabel}
-				canPinTooltip={canPinTooltip}
-				renderTooltipFooter={renderTooltipFooter}
+				canPin={canPinTooltip}
+				pinKey={pinKey}
+				hint={tooltipHint}
 			/>
 		),
 		[
-			id,
 			yAxis,
 			grid.step,
 			series,
@@ -271,7 +270,8 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 			timezone,
 			bucketLabel,
 			canPinTooltip,
-			renderTooltipFooter,
+			pinKey,
+			tooltipHint,
 		],
 	);
 
@@ -341,7 +341,7 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 			yAxisUnit={yAxisUnit}
 			decimalPrecision={decimalPrecision}
 			customTooltip={renderTooltip}
-			renderTooltipFooter={renderTooltipFooter}
+			tooltipHint={tooltipHint}
 			tooltipPortalRoot={tooltipPortalRoot}
 			contentFooter={visualMap}
 			layoutChildren={layoutChildren}

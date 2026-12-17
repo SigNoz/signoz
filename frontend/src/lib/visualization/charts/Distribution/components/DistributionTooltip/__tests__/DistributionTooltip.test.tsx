@@ -8,25 +8,6 @@ import type uPlot from 'uplot';
 
 import DistributionTooltip from '../DistributionTooltip';
 
-// Virtuoso only renders a window in jsdom; render every row.
-jest.mock('react-virtuoso', () => ({
-	Virtuoso: ({
-		data,
-		itemContent,
-		'data-testid': testId,
-	}: {
-		data: unknown[];
-		itemContent: (index: number, item: unknown) => React.ReactNode;
-		'data-testid'?: string;
-	}): JSX.Element => (
-		<div data-testid={testId}>
-			{data.map((item, index) => (
-				// eslint-disable-next-line react/no-array-index-key
-				<div key={index}>{itemContent(index, item)}</div>
-			))}
-		</div>
-	),
-}));
 import type { DistributionTooltipProps } from '../types';
 
 // Buckets ≤ 10, (10, 20], (20, 40], > 40 in slots [0, 1] … [3, 4].
@@ -57,7 +38,6 @@ function renderTooltip(
 ): void {
 	render(
 		<DistributionTooltip
-			id="panel-1"
 			uPlotInstance={uPlotInstance}
 			isPinned={false}
 			dismiss={jest.fn()}
@@ -96,17 +76,17 @@ const overOther = (): uPlot => plotAt(1.5, 7);
 
 describe('DistributionTooltip', () => {
 	const listRows = (): string[] =>
-		within(screen.getByTestId('uplot-tooltip-list'))
-			.getAllByTestId('uplot-tooltip-item-content')
+		within(screen.getByTestId('chart-tooltip-rows'))
+			.getAllByTestId('chart-tooltip-row')
 			.map((row) => row.textContent ?? '');
 
 	it('names the bucket under the cursor and its total', () => {
 		renderTooltip(plotAt(1.5, 2));
 
-		expect(screen.getByTestId('distribution-tooltip-range')).toHaveTextContent(
+		expect(screen.getByTestId('chart-tooltip-summary-label')).toHaveTextContent(
 			'10 ms – 20 ms',
 		);
-		expect(screen.getByTestId('distribution-tooltip-total')).toHaveTextContent(
+		expect(screen.getByTestId('chart-tooltip-summary-value')).toHaveTextContent(
 			'10',
 		);
 	});
@@ -114,7 +94,7 @@ describe('DistributionTooltip', () => {
 	it('puts the hovered group above the list, which runs largest first, with full labels', () => {
 		renderTooltip(plotAt(1.5, 2));
 
-		expect(screen.getByTestId('distribution-tooltip-active')).toHaveTextContent(
+		expect(screen.getByTestId('chart-tooltip-active')).toHaveTextContent(
 			'{service.name="cart"}4',
 		);
 		expect(listRows()).toStrictEqual([
@@ -130,10 +110,8 @@ describe('DistributionTooltip', () => {
 			counts: [counts[0]],
 		});
 
-		expect(screen.getByTestId('distribution-tooltip-active')).toHaveTextContent(
-			'A4',
-		);
-		expect(screen.queryByTestId('uplot-tooltip-list')).not.toBeInTheDocument();
+		expect(screen.getByTestId('chart-tooltip-active')).toHaveTextContent('A4');
+		expect(screen.queryByTestId('chart-tooltip-rows')).not.toBeInTheDocument();
 	});
 
 	it('renders nothing off the plot', () => {
@@ -145,7 +123,7 @@ describe('DistributionTooltip', () => {
 	it('lists the groups Other sums while Other is hovered', () => {
 		renderTooltip(overOther(), withOther);
 
-		expect(screen.getByTestId('distribution-tooltip-active')).toHaveTextContent(
+		expect(screen.getByTestId('chart-tooltip-active')).toHaveTextContent(
 			'Other (2)6',
 		);
 		expect(listRows()).toStrictEqual([
@@ -168,12 +146,12 @@ describe('DistributionTooltip', () => {
 			onOtherMemberClick,
 		});
 
-		expect(screen.getByTestId('grouped-tooltip-footer')).toHaveTextContent(
+		expect(screen.getByTestId('chart-tooltip-footer')).toHaveTextContent(
 			'Click a series to drilldown',
 		);
 		await userEvent
 			.setup()
-			.click(screen.getAllByTestId('uplot-tooltip-item-button')[1]);
+			.click(screen.getAllByTestId('chart-tooltip-row-button')[1]);
 
 		expect(dismiss).toHaveBeenCalledTimes(1);
 		expect(onOtherMemberClick).toHaveBeenCalledWith(5, { x: 0, y: 0 });
@@ -185,11 +163,11 @@ describe('DistributionTooltip', () => {
 			onOtherMemberClick: jest.fn(),
 		});
 
-		expect(screen.getByTestId('grouped-tooltip-footer')).toHaveTextContent(
+		expect(screen.getByTestId('chart-tooltip-footer')).toHaveTextContent(
 			'Click to pin, then pick a series',
 		);
 		expect(
-			screen.queryByTestId('uplot-tooltip-item-button'),
+			screen.queryByTestId('chart-tooltip-row-button'),
 		).not.toBeInTheDocument();
 	});
 });

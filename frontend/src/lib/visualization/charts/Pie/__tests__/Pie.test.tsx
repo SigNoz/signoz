@@ -163,7 +163,7 @@ describe('Pie', () => {
 
 		renderPie();
 		await user.hover(arcGroups()[0]);
-		expect(screen.queryByTestId('grouped-tooltip-footer')).toBeNull();
+		expect(screen.queryByTestId('chart-tooltip-footer')).toBeNull();
 	});
 
 	it('does not re-render the legend while the tooltip follows the cursor', async () => {
@@ -194,7 +194,7 @@ describe('Pie', () => {
 			...members,
 		];
 		const tooltipList = (): HTMLElement =>
-			screen.getByTestId('uplot-tooltip-list');
+			screen.getByTestId('chart-tooltip-rows');
 		const tooltip = (): HTMLElement => screen.getByTestId('pie-tooltip');
 
 		let user: ReturnType<typeof userEvent.setup>;
@@ -263,14 +263,14 @@ describe('Pie', () => {
 			await hoverOther();
 
 			expect(
-				within(tooltipList()).getAllByTestId('uplot-tooltip-item'),
+				within(tooltipList()).getAllByTestId('chart-tooltip-row'),
 			).toHaveLength(12);
 			expect(within(tooltipList()).getByText('svc-11')).toBeInTheDocument();
 			expect(
 				screen.getByText('Click to pin, then pick a series'),
 			).toBeInTheDocument();
-			expect(screen.queryByTestId('uplot-tooltip-item-button')).toBeNull();
-			expect(screen.queryByTestId('uplot-tooltip-status')).toBeNull();
+			expect(screen.queryByTestId('chart-tooltip-row-button')).toBeNull();
+			expect(screen.queryByTestId('chart-tooltip-status')).toBeNull();
 		});
 
 		it('follows the cursor until pinned', async () => {
@@ -298,7 +298,7 @@ describe('Pie', () => {
 			await user.unhover(otherArc);
 
 			expect(onSliceClick).not.toHaveBeenCalled();
-			expect(screen.getByTestId('uplot-tooltip-status')).toBeInTheDocument();
+			expect(screen.getByTestId('chart-tooltip-status')).toBeInTheDocument();
 			expect(screen.getByText('12 series')).toBeInTheDocument();
 			expect(screen.getByText('Click a series to drilldown')).toBeInTheDocument();
 
@@ -309,7 +309,7 @@ describe('Pie', () => {
 
 			// The drill-down menu opens where the pinned tooltip was, not at the row.
 			expect(onSliceClick).toHaveBeenCalledWith(members[3], { x: 40, y: 70 });
-			expect(screen.queryByTestId('uplot-tooltip-list')).toBeNull();
+			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
 		});
 
 		it('unpins on Escape, a click outside and the Unpin button', async () => {
@@ -317,15 +317,15 @@ describe('Pie', () => {
 
 			await user.click(await hoverOther());
 			await user.keyboard('{Escape}');
-			expect(screen.queryByTestId('uplot-tooltip-list')).toBeNull();
+			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
 
 			await user.click(await hoverOther());
 			await user.click(document.body);
-			expect(screen.queryByTestId('uplot-tooltip-list')).toBeNull();
+			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
 
 			await user.click(await hoverOther());
-			await user.click(screen.getByTestId('grouped-tooltip-unpin'));
-			expect(screen.queryByTestId('uplot-tooltip-list')).toBeNull();
+			await user.click(screen.getByTestId('chart-tooltip-unpin'));
+			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
 		});
 
 		it('unpins when a click lands on another pie', async () => {
@@ -341,7 +341,7 @@ describe('Pie', () => {
 
 			await user.click(arcGroups('other-pie')[0]);
 
-			expect(screen.queryByTestId('uplot-tooltip-list')).toBeNull();
+			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
 		});
 
 		it('drops the pinned tooltip when new data arrives', async () => {
@@ -352,7 +352,7 @@ describe('Pie', () => {
 
 			rerender(<Pie data={[...GROUPED]} isDarkMode={false} data-testid="pie" />);
 
-			expect(screen.queryByTestId('uplot-tooltip-list')).toBeNull();
+			expect(screen.queryByTestId('chart-tooltip-rows')).toBeNull();
 		});
 
 		it('pins without drill-down targets when drill-down is off', async () => {
@@ -360,8 +360,8 @@ describe('Pie', () => {
 
 			await user.click(await hoverOther());
 
-			expect(screen.queryByTestId('uplot-tooltip-item-button')).toBeNull();
-			expect(screen.getByTestId('grouped-tooltip-unpin')).toBeInTheDocument();
+			expect(screen.queryByTestId('chart-tooltip-row-button')).toBeNull();
+			expect(screen.getByTestId('chart-tooltip-unpin')).toBeInTheDocument();
 		});
 	});
 });

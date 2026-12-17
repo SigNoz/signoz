@@ -264,7 +264,6 @@ export default function Pie({
 						data-testid="pie-tooltip"
 					>
 						<PieTooltipContent
-							id={id ?? ''}
 							data={tooltipData}
 							isPinned={isPinned}
 							canDrilldown={!!onSliceClick}

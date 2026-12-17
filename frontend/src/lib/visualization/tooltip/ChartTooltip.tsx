@@ -48,6 +48,48 @@ const PinnedBadge = (): JSX.Element => (
 	</Badge>
 );
 
+const Caption = ({
+	children,
+	testId,
+}: {
+	children: ReactNode;
+	testId?: string;
+}): JSX.Element => (
+	<Typography
+		variant="uppercase"
+		size="small"
+		weight="regular"
+		color="secondary"
+		as="span"
+		display="block"
+		textOverflow="ellipsis"
+		testId={testId}
+	>
+		{children}
+	</Typography>
+);
+
+const SummaryText = ({
+	children,
+	testId,
+}: {
+	children: ReactNode;
+	testId: string;
+}): JSX.Element => (
+	<Typography
+		variant="code"
+		size="small"
+		weight="bold"
+		color="main"
+		as="span"
+		textOverflow="visible"
+		tabularNumbers
+		testId={testId}
+	>
+		{children}
+	</Typography>
+);
+
 function matchesQuery(row: TooltipRow, query: string): boolean {
 	const needle = query.trim().toLowerCase();
 	return needle === '' || row.label.toLowerCase().includes(needle);
@@ -99,19 +141,35 @@ export default function ChartTooltip({
 									style={{ backgroundColor: header.color, borderColor: header.color }}
 								/>
 							)}
-							<span
-								className={Styles.title}
-								title={header.title}
-								data-testid="chart-tooltip-title"
-							>
-								{header.title}
+							<span className={Styles.title} title={header.title}>
+								<Typography
+									variant="label"
+									size="base"
+									weight="medium"
+									color="main"
+									as="span"
+									display="block"
+									textOverflow="ellipsis"
+									tabularNumbers
+									testId="chart-tooltip-title"
+								>
+									{header.title}
+								</Typography>
 							</span>
 							{(header.partial || isPinned) && (
 								<span className={Styles.headerEnd}>
 									{header.partial && (
-										<span className={Styles.partial} data-testid="chart-tooltip-partial">
+										<Typography
+											variant="label"
+											size="small"
+											weight="regular"
+											color="secondary"
+											as="span"
+											textOverflow="visible"
+											testId="chart-tooltip-partial"
+										>
 											(partial)
-										</span>
+										</Typography>
 									)}
 									{isPinned && <PinnedBadge />}
 								</span>
@@ -119,8 +177,19 @@ export default function ChartTooltip({
 						</div>
 					)}
 					{header?.subtitle && (
-						<div className={Styles.subtitle} data-testid="chart-tooltip-subtitle">
-							{header.subtitle}
+						<div className={Styles.subtitle}>
+							<Typography
+								variant="code"
+								size="small"
+								weight="regular"
+								color="secondary"
+								as="span"
+								display="block"
+								textOverflow="wrap"
+								testId="chart-tooltip-subtitle"
+							>
+								{header.subtitle}
+							</Typography>
 						</div>
 					)}
 					{header?.filter && (
@@ -130,14 +199,28 @@ export default function ChartTooltip({
 							data-testid="chart-tooltip-filter"
 						>
 							<span className={Styles.filterMarker} />
-							<span className={Styles.filterLabel}>{header.filter.label}</span>
+							<Typography
+								variant="code"
+								size="small"
+								weight="regular"
+								color="inherit"
+								as="span"
+								display="block"
+								textOverflow="ellipsis"
+							>
+								{header.filter.label}
+							</Typography>
 						</div>
 					)}
 					{summary && (
 						<div className={Styles.summary}>
-							<span data-testid="chart-tooltip-summary-label">{summary.label}</span>
+							<SummaryText testId="chart-tooltip-summary-label">
+								{summary.label}
+							</SummaryText>
 							<span className={Styles.summarySeparator} />
-							<span data-testid="chart-tooltip-summary-value">{summary.value}</span>
+							<SummaryText testId="chart-tooltip-summary-value">
+								{summary.value}
+							</SummaryText>
 							{!header && isPinned && <PinnedBadge />}
 						</div>
 					)}
@@ -161,17 +244,14 @@ export default function ChartTooltip({
 					section.rows.length > 0 && (
 						<div key={section.id} className={Styles.section}>
 							{section.title && (
-								<div
-									className={Styles.sectionTitle}
-									data-testid="chart-tooltip-section"
-								>
-									{section.title}
+								<div className={Styles.sectionTitle}>
+									<Caption testId="chart-tooltip-section">{section.title}</Caption>
 								</div>
 							)}
 							{section.columns && (
 								<div className={Styles.columns} data-testid="chart-tooltip-columns">
-									<span>{section.columns[0]}</span>
-									<span>{section.columns[1]}</span>
+									<Caption>{section.columns[0]}</Caption>
+									<Caption>{section.columns[1]}</Caption>
 								</div>
 							)}
 							<TooltipRowList rows={section.rows} onRowClick={onRowClick} />

@@ -73,7 +73,6 @@ export type SeriesValueFormatter = (
 export interface SeriesRowsArgs {
 	u: uPlot;
 	dataIndexes: Array<number | null>;
-	activeSeriesIndex: number | null;
 	unstackedData?: AlignedData;
 	isStackedBarChart?: boolean;
 	yAxisUnit?: string;
@@ -83,13 +82,12 @@ export interface SeriesRowsArgs {
 	format?: SeriesValueFormatter;
 }
 
-/** Each shown series' row at the cursor, largest value first. On a synced
- *  cursor the matched series read `No Data` where they have none, so a gap
- *  reads as a gap and not as a missing series. */
+/** Each shown series' row at the cursor, largest value first; the sync matches
+ *  are marked active. On a synced cursor the matched series read `No Data`
+ *  where they have none, so a gap reads as a gap and not as a missing series. */
 export function buildSeriesRows({
 	u,
 	dataIndexes,
-	activeSeriesIndex,
 	unstackedData,
 	isStackedBarChart,
 	yAxisUnit = '',
@@ -137,7 +135,7 @@ export function buildSeriesRows({
 				row: {
 					...base,
 					value: format(value, seriesIndex, dataIndex),
-					active: seriesIndex === activeSeriesIndex || highlighted,
+					active: highlighted,
 				},
 			});
 		} else if (isSync) {

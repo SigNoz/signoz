@@ -5,8 +5,6 @@
 	--gutter: 14px;
 	--row-inset: 6px;
 
-	font-family: 'Inter';
-	font-size: 12px;
 	background: var(--l2-background);
 	-webkit-font-smoothing: antialiased;
 	color: var(--l2-foreground);
@@ -38,17 +36,11 @@
 	align-items: center;
 	gap: var(--spacing-3);
 	padding: var(--spacing-8) var(--gutter) 0;
-	font-size: var(--label-base-500-font-size);
-	font-weight: 500;
-	font-variant-numeric: tabular-nums;
 }
 
 .title {
 	flex: 1;
 	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
 }
 
 .headerEnd {
@@ -58,17 +50,8 @@
 	flex-shrink: 0;
 }
 
-.partial {
-	font-style: italic;
-	opacity: 0.7;
-}
-
 .subtitle {
 	padding: var(--spacing-2) var(--gutter) 0;
-	font-family: var(--font-mono);
-	font-size: var(--font-size-xs);
-	color: var(--muted-foreground);
-	overflow-wrap: anywhere;
 }
 
 .filter {
@@ -89,27 +72,12 @@
 	flex-shrink: 0;
 }
 
-.filterLabel {
-	font-family: var(--code-small-400-font-family);
-	font-size: var(--code-small-400-font-size);
-	letter-spacing: -0.01em;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
 .summary {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--spacing-2);
 	padding: var(--spacing-5) var(--gutter);
-	font-family: var(--code-small-600-font-family);
-	font-size: var(--code-small-600-font-size);
-	font-weight: 700;
-	letter-spacing: -0.01em;
-	color: var(--popover-foreground);
-	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
 }
 
@@ -144,11 +112,6 @@
 .sectionTitle,
 .columns {
 	padding: var(--spacing-4) var(--gutter) 0;
-	font-family: var(--code-small-400-font-family);
-	font-size: 10px;
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--muted-foreground);
 }
 
 .columns {
@@ -164,6 +127,10 @@
 	gap: var(--spacing-2);
 	padding: var(--spacing-4) calc(var(--gutter) - var(--row-inset))
 		var(--spacing-6);
+	max-height: 300px;
+	overflow-y: auto;
+
+	@include custom-scrollbar;
 }
 
 .virtualRows {
@@ -191,8 +158,6 @@
 	border-radius: var(--radius);
 	background: none;
 	color: inherit;
-	font: inherit;
-	text-align: left;
 	cursor: pointer;
 
 	&:hover {
@@ -207,17 +172,11 @@
 	padding: var(--row-inset);
 	border-radius: var(--radius);
 	opacity: 0.7;
-	font-weight: 400;
-	font-family: var(--code-small-400-font-family);
-	font-size: var(--code-small-400-font-size);
-	letter-spacing: -0.01em;
-	font-variant-numeric: tabular-nums;
 	color: var(--l1-foreground);
 }
 
 .rowActive {
 	opacity: 1;
-	font-weight: 700;
 	background: var(--l3-background);
 }
 
@@ -237,26 +196,16 @@
 
 .rowLabel {
 	min-width: 0;
-	white-space: normal;
-	overflow-wrap: break-word;
-	display: -webkit-box;
-	-webkit-line-clamp: 3;
-	-webkit-box-orient: vertical;
-	overflow: hidden;
 }
 
 .rowValue {
 	flex: 0 0 auto;
-	white-space: nowrap;
-	text-align: right;
+	max-width: 60%;
 }
 
 .rowExtra {
 	flex: 0 0 auto;
 	min-width: 34px;
-	text-align: right;
-	white-space: nowrap;
-	color: var(--muted-foreground);
 }
 
 .actions {

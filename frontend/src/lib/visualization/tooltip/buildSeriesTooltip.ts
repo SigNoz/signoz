@@ -5,6 +5,7 @@ import type { TooltipModel, TooltipSection } from './model';
 import { buildSeriesRows, type SeriesRowsArgs } from './seriesRows';
 
 export interface SeriesTooltipArgs extends SeriesRowsArgs {
+	activeSeriesIndex: number | null;
 	/** IANA zone the header's time is shown in. */
 	timezone: string;
 	/** Histogram has no time axis, so it shows no header. */
@@ -42,15 +43,15 @@ export function buildSeriesTooltip({
 	showHeader = true,
 	dateFormat,
 	hint,
+	activeSeriesIndex,
 	...rowArgs
 }: SeriesTooltipArgs): TooltipModel {
 	const { u } = rowArgs;
 	const rows = buildSeriesRows(rowArgs);
 	const active =
-		rowArgs.activeSeriesIndex == null
+		activeSeriesIndex == null
 			? null
-			: (rows.find((row) => row.seriesIndex === rowArgs.activeSeriesIndex) ??
-				null);
+			: (rows.find((row) => row.seriesIndex === activeSeriesIndex) ?? null);
 
 	const cursorIdx = u.cursor.idx;
 	const timestamp = cursorIdx == null ? undefined : u.data[0]?.[cursorIdx];
