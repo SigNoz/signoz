@@ -87,15 +87,32 @@ function focusedLabels(u: uPlot): Record<string, string> | null {
 		: ((u.series[index] as ExtendedSeries).metric ?? null);
 }
 
+export interface InteractionHooks {
+	init: (u: uPlot) => void;
+	setSeries: (u: uPlot, seriesIndex: number | null, opts: uPlot.Series) => void;
+	setCursor: (u: uPlot) => void;
+	setLegend: (u: uPlot) => void;
+	setData: (u: uPlot) => void;
+	destroy: (u: uPlot) => void;
+}
+
+export interface InteractionPlugin {
+	/** Added through the builder's live hooks object, so they reach a plot that
+	 *  already exists; uPlot copies a plugin's hooks only at construction. */
+	hooks: InteractionHooks;
+	/** The cursor sync to set on the builder; absent when sync is off. */
+	cursorSync?: uPlot.Cursor.Sync;
+}
+
 /**
- * The one uPlot plugin that knows what is under the cursor. It snapshots the
- * cursor, asks the resolvers, tracks focus and pin, and on a synced cursor
+ * The one set of uPlot hooks that knows what is under the cursor. It snapshots
+ * the cursor, asks the resolvers, tracks focus and pin, and on a synced cursor
  * matches this chart's series against the source's. Everything else reads the store.
  */
 export function createInteractionPlugin(
 	store: InteractionStore,
 	{ sync }: InteractionPluginOptions = {},
-): uPlot.Plugin {
+): InteractionPlugin {
 	let source: uPlot | null = null;
 	let applyingSyncFocus = false;
 	let yCrosshair: HTMLElement | null = null;
@@ -213,24 +230,19 @@ export function createInteractionPlugin(
 				});
 			},
 		},
-		opts:
+		cursorSync:
 			sync && sync.mode !== DashboardCursorSync.None
-				? (_u, opts): void => {
-						opts.cursor = {
-							...opts.cursor,
-							sync: {
-								key: sync.key,
-								scales:
-									sync.mode === DashboardCursorSync.Crosshair ? ['x', 'y'] : ['x', null],
-								filters: {
-									// uPlot hands over the source plot before applying its cursor.
-									sub: (_type, src): boolean => {
-										source = src;
-										return true;
-									},
-								},
+				? {
+						key: sync.key,
+						scales:
+							sync.mode === DashboardCursorSync.Crosshair ? ['x', 'y'] : ['x', null],
+						filters: {
+							// uPlot hands over the source plot before applying its cursor.
+							sub: (_type, src): boolean => {
+								source = src;
+								return true;
 							},
-						};
+						},
 					}
 				: undefined,
 	};

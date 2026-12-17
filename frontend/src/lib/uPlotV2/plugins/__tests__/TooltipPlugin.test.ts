@@ -1,9 +1,16 @@
 import React from 'react';
-import { act, render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	act,
+	render as renderBare,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 import type uPlot from 'uplot';
 
 import { TooltipRenderArgs } from '../../components/types';
 import { UPlotConfigBuilder } from '../../config/UPlotConfigBuilder';
+import { PlotContextProvider, usePlotContext } from '../../context/PlotContext';
 import TooltipPlugin from '../TooltipPlugin/TooltipPlugin';
 import {
 	DashboardCursorSync,
@@ -17,15 +24,21 @@ import {
 
 type HookHandler = (...args: never[]) => void;
 
-/** Captures the interaction plugin the tooltip registers, with its remover. */
+/** Captures the hooks the tooltip registers, with their removers. */
 class TestConfigBuilder extends UPlotConfigBuilder {
-	public plugins_: uPlot.Plugin[] = [];
+	public registeredHooks: { type: string; handler: HookHandler }[] = [];
 
 	public removeCallbacks: jest.Mock[] = [];
 
-	public addPlugin(plugin: uPlot.Plugin): () => void {
-		this.plugins_.push(plugin);
-		const remove = jest.fn(super.addPlugin(plugin));
+	public addHook<T extends keyof uPlot.Hooks.Defs>(
+		type: T,
+		hook: uPlot.Hooks.Defs[T],
+	): () => void {
+		this.registeredHooks.push({
+			type: String(type),
+			handler: hook as HookHandler,
+		});
+		const remove = jest.fn(super.addHook(type, hook));
 		this.removeCallbacks.push(remove);
 		return remove;
 	}
@@ -37,30 +50,16 @@ function createConfigMock(): ConfigMock {
 	return new TestConfigBuilder({ id: 'test-widget' });
 }
 
-function getPlugin(config: ConfigMock): uPlot.Plugin {
-	const plugin = config.plugins_.at(-1);
-	if (!plugin) {
-		throw new Error('No plugin was registered on config');
-	}
-	return plugin;
-}
-
 function getHandler(config: ConfigMock, hookName: string): HookHandler {
-	const hooks = getPlugin(config).hooks as unknown as Record<
-		string,
-		HookHandler
-	>;
-	const handler = hooks[hookName];
-	if (!handler) {
-		throw new Error(`Hook "${hookName}" was not registered on the plugin`);
+	const entry = config.registeredHooks.find((h) => h.type === hookName);
+	if (!entry) {
+		throw new Error(`Hook "${hookName}" was not registered on config`);
 	}
-	return handler;
+	return entry.handler;
 }
 
 function syncOptions(config: ConfigMock): uPlot.Cursor.Sync | undefined {
-	const opts = { cursor: {} } as uPlot.Options;
-	getPlugin(config).opts?.({} as uPlot, opts);
-	return opts.cursor?.sync;
+	return config.getCursorConfig().sync;
 }
 
 interface FakePlot {
@@ -96,6 +95,25 @@ function createFakePlot(): FakePlot {
 		data: [[0], [0]],
 	};
 }
+
+/** Registers a plot on the context before the tooltip mounts, as a hot reload would find it. */
+function LatePlot({ plot }: { plot: FakePlot }): null {
+	const { setPlotContextInitialState } = usePlotContext();
+	setPlotContextInitialState({ uPlotInstance: plot as unknown as uPlot });
+	return null;
+}
+
+/** The tooltip always lives inside a chart's plot context. */
+const inPlotContext = (ui: React.ReactElement): React.ReactElement =>
+	React.createElement(PlotContextProvider, null, ui);
+const render = (ui: React.ReactElement): ReturnType<typeof renderBare> => {
+	const result = renderBare(inPlotContext(ui));
+	return {
+		...result,
+		rerender: (next: React.ReactElement): void =>
+			result.rerender(inPlotContext(next)),
+	};
+};
 
 function pressKey(key: string): void {
 	act(() => {
@@ -185,7 +203,7 @@ describe('TooltipPlugin', () => {
 			expect(screen.queryByTestId('tooltip-plugin-container')).toBeNull();
 		});
 
-		it('registers one interaction plugin with the cursor hooks', () => {
+		it('registers the interaction hooks on the builder', () => {
 			const config = createConfigMock();
 			render(
 				React.createElement(TooltipPlugin, {
@@ -194,8 +212,7 @@ describe('TooltipPlugin', () => {
 					syncMode: DashboardCursorSync.None,
 				}),
 			);
-			expect(config.plugins_).toHaveLength(1);
-			expect(Object.keys(getPlugin(config).hooks)).toEqual(
+			expect(config.registeredHooks.map((h) => h.type)).toEqual(
 				expect.arrayContaining([
 					'init',
 					'setData',
@@ -634,6 +651,33 @@ describe('TooltipPlugin', () => {
 			expect(
 				syncOptions(renderSynced(DashboardCursorSync.Tooltip, false)),
 			).toBeUndefined();
+		});
+
+		it('attaches to a plot that already exists', () => {
+			const config = createConfigMock();
+			const fakePlot = createFakePlot();
+			render(
+				React.createElement(
+					PlotContextProvider,
+					null,
+					React.createElement(LatePlot, { plot: fakePlot }),
+					React.createElement(TooltipPlugin, {
+						config,
+						render: () => React.createElement('div', null, 'tooltip-body'),
+						syncMode: DashboardCursorSync.None,
+					}),
+				),
+			);
+			act(() => {
+				getHandler(config, 'setSeries')(
+					fakePlot as never,
+					1 as never,
+					{
+						focus: true,
+					} as never,
+				);
+			});
+			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
 		});
 
 		it('hides a synced hover unless the mode is Tooltip and the receiver has a match', () => {
