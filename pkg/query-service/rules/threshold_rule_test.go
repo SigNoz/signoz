@@ -2289,3 +2289,132 @@ func TestThresholdEval_RequireMinPoints(t *testing.T) {
 		})
 	}
 }
+
+func TestThresholdRuleEval_RecoveryTarget_ActiveAlerts(t *testing.T) {
+	target := 200.0
+	recoveryTarget := 100.0
+
+	postableRule := ruletypes.PostableRule{
+		AlertName: valuer.NewDisplayName("Recovery test"),
+		AlertType: ruletypes.AlertTypeMetric,
+		RuleType:  ruletypes.RuleTypeThreshold,
+		Evaluation: &ruletypes.EvaluationEnvelope{Kind: ruletypes.RollingEvaluation, Spec: ruletypes.RollingWindow{
+			EvalWindow: valuer.MustParseTextDuration("5m"),
+			Frequency:  valuer.MustParseTextDuration("1m"),
+		}},
+		RuleCondition: &ruletypes.RuleCondition{
+			CompositeQuery: &ruletypes.AlertCompositeQuery{
+				QueryType: ruletypes.QueryTypeBuilder,
+				Queries: []qbtypes.QueryEnvelope{{
+					Type: qbtypes.QueryTypeBuilder,
+					Spec: qbtypes.QueryBuilderQuery[qbtypes.MetricAggregation]{
+						Name:         "A",
+						StepInterval: qbtypes.Step{Duration: time.Minute},
+						Aggregations: []qbtypes.MetricAggregation{
+							{
+								MetricName:       "signoz_calls_total",
+								Temporality:      metrictypes.Delta,
+								TimeAggregation:  metrictypes.TimeAggregationRate,
+								SpaceAggregation: metrictypes.SpaceAggregationSum,
+							},
+						},
+						Signal: telemetrytypes.SignalMetrics,
+					},
+				}},
+			},
+			Thresholds: &ruletypes.RuleThresholdData{
+				Kind: ruletypes.BasicThresholdKind,
+				Spec: ruletypes.BasicRuleThresholds{
+					{
+						Name:            "critical",
+						TargetValue:     &target,
+						RecoveryTarget:  &recoveryTarget,
+						MatchType:       ruletypes.AtleastOnce,
+						CompareOperator: ruletypes.ValueIsAbove,
+					},
+				},
+			},
+		},
+	}
+
+	firstEvalTime := time.Now()
+	secondEvalTime := firstEvalTime.Add(time.Minute)
+
+	testCases := []struct {
+		name           string
+		firstEvalRows  [][]any
+		secondEvalRows [][]any
+		expectedStates map[string]ruletypes.AlertState
+	}{
+		{
+			name:           "ActiveAlert_ValueBetweenRecoveryAndTarget_Recovering",
+			firstEvalRows:  [][]any{{250.0, "checkout", firstEvalTime}},
+			secondEvalRows: [][]any{{150.0, "checkout", secondEvalTime}},
+			expectedStates: map[string]ruletypes.AlertState{"checkout": ruletypes.StateRecovering},
+		},
+		{
+			name:           "NoActiveAlert_ValueBetweenRecoveryAndTarget_NoAlert",
+			firstEvalRows:  [][]any{{50.0, "cart", firstEvalTime}},
+			secondEvalRows: [][]any{{150.0, "cart", secondEvalTime}},
+			expectedStates: map[string]ruletypes.AlertState{},
+		},
+		{
+			name:           "ActiveAlert_ValueAboveTarget_Firing",
+			firstEvalRows:  [][]any{{250.0, "inventory", firstEvalTime}},
+			secondEvalRows: [][]any{{260.0, "inventory", secondEvalTime}},
+			expectedStates: map[string]ruletypes.AlertState{"inventory": ruletypes.StateFiring},
+		},
+		{
+			name: "MixedSeries_ValueBetweenRecoveryAndTarget_OnlyActiveSeriesRecovering",
+			firstEvalRows: [][]any{
+				{250.0, "payments", firstEvalTime},
+				{50.0, "search", firstEvalTime},
+				{300.0, "shipping", firstEvalTime},
+			},
+			secondEvalRows: [][]any{
+				{150.0, "payments", secondEvalTime},
+				{150.0, "search", secondEvalTime},
+				{180.0, "shipping", secondEvalTime},
+			},
+			expectedStates: map[string]ruletypes.AlertState{
+				"payments": ruletypes.StateRecovering,
+				"shipping": ruletypes.StateRecovering,
+			},
+		},
+	}
+
+	cols := []cmock.ColumnType{
+		{Name: "value", Type: "Float64"},
+		{Name: "key", Type: "String"},
+		{Name: "ts", Type: "DateTime"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &queryMatcherAny{})
+			for _, rows := range [][][]any{testCase.firstEvalRows, testCase.secondEvalRows} {
+				telemetryStore.Mock().
+					ExpectQuery("SELECT any").
+					WithArgs(nil, nil, nil, nil, nil, nil, nil).
+					WillReturnRows(cmock.NewRows(cols, rows))
+			}
+
+			querier, mockMetadataStore := prepareQuerierForMetrics(t, telemetryStore)
+			mockMetadataStore.TypeMap["signoz_calls_total"] = metrictypes.SumType
+
+			rule, err := NewThresholdRule(valuer.GenerateUUID().StringValue(), valuer.GenerateUUID(), &postableRule, querier, instrumentationtest.New().Logger(), mustParseURL(t, "http://localhost:8080"))
+			require.NoError(t, err)
+
+			_, err = rule.Eval(context.Background(), firstEvalTime)
+			require.NoError(t, err)
+			_, err = rule.Eval(context.Background(), secondEvalTime)
+			require.NoError(t, err)
+
+			actualStates := map[string]ruletypes.AlertState{}
+			for _, alert := range rule.Active {
+				actualStates[alert.QueryResultLabels.Map()["key"]] = alert.State
+			}
+			assert.Equal(t, testCase.expectedStates, actualStates)
+		})
+	}
+}
