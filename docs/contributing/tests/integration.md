@@ -2,6 +2,12 @@
 
 SigNoz uses integration tests to verify that different components work together correctly in a real environment. These tests run against actual services (ClickHouse, PostgreSQL, SigNoz, Zeus mock, Keycloak, etc.) spun up as containers, so suites exercise the same code paths production does.
 
+## Query regressions
+
+When a change affects the results or errors returned by `/api/v5/query_range`, add or extend a test in the matching `tests/integration/tests/querier*` suite. Send the request through `make_query_request` and check the returned data or the HTTP status, error code and message.
+
+For example, if a trace field supports filtering but rejects grouping, verify that filtering returns the expected spans and grouping returns HTTP 400. Reuse existing coverage for either case.
+
 ## How to set up the integration test environment?
 
 ### Prerequisites
