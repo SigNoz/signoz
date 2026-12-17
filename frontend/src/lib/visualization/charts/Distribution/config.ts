@@ -19,7 +19,7 @@ import uPlot from 'uplot';
 
 import { withOpacity } from './colors';
 import { resolveNearestSeries, thinLabelledSplits } from './layout';
-import { formatPercentileBadge, groupPercentileMarkers } from './percentiles';
+import { formatPercentileBadge, formatPercentileName } from './percentiles';
 import {
 	DistributionBarsLayout,
 	DistributionHit,
@@ -198,18 +198,20 @@ export function buildDistributionConfig({
 		series: null,
 		focused: null,
 	};
-	// One line per group of percentiles sharing a spot.
+	// Percentiles sharing a spot stack into one line, badged by the lowest.
 	const percentileLines = createOverlayLines<
 		DistributionHitKind.Percentile,
-		DistributionPercentileHit['data']
+		DistributionPercentile
 	>({
 		kind: DistributionHitKind.Percentile,
-		lines: groupPercentileMarkers(markers).map((group) => ({
-			key: String(group[0].axisValue),
-			value: group[0].axisValue,
-			label: formatPercentileBadge(group),
-			data: { group },
-		})),
+		lines: [...markers]
+			.sort((a, b) => a.percentile - b.percentile)
+			.map((marker) => ({
+				key: formatPercentileName(marker.percentile),
+				value: marker.axisValue,
+				data: marker,
+			})),
+		label: formatPercentileBadge,
 	});
 	const isDimmed = (seriesIndex: number): boolean =>
 		hover.series !== null && hover.series !== seriesIndex;

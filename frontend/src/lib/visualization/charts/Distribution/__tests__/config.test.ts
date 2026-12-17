@@ -131,8 +131,8 @@ describe('buildDistributionConfig tooltip hit', () => {
 
 		expect(config.getTooltipHitResolver()?.(u)).toStrictEqual({
 			kind: DistributionHitKind.Percentile,
-			key: 'percentile:1.5',
-			data: { group: [p50] },
+			key: 'percentile:p50',
+			data: { members: [p50], isCluster: false },
 		});
 		run(hooks.setCursor);
 		expect(setSeries).not.toHaveBeenCalled();

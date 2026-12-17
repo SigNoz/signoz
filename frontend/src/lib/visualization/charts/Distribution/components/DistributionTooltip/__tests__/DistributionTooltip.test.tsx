@@ -142,10 +142,11 @@ describe('DistributionTooltip', () => {
 			kind: DistributionHitKind.Percentile,
 			key: 'percentile:0',
 			data: {
-				group: [
+				members: [
 					{ percentile: 90, value: 38, axisValue: 3.9, isOverflow: false },
 					{ percentile: 99, value: 40, axisValue: 4, isOverflow: true },
 				],
+				isCluster: false,
 			},
 		});
 

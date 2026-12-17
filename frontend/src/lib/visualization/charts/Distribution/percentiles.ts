@@ -59,25 +59,6 @@ export function formatPercentileName(percentile: number): string {
 	return `p${Number(percentile.toFixed(3))}`;
 }
 
-/**
- * Markers that fall on the same spot, sharing one badge: the percentiles landing
- * in overflow all sit on its edge. Each group is in ascending percentile order.
- */
-export function groupPercentileMarkers(
-	markers: DistributionPercentile[],
-): DistributionPercentile[][] {
-	const groups = new Map<number, DistributionPercentile[]>();
-	markers.forEach((marker) => {
-		groups.set(marker.axisValue, [
-			...(groups.get(marker.axisValue) ?? []),
-			marker,
-		]);
-	});
-	return [...groups.values()].map((group) =>
-		[...group].sort((a, b) => a.percentile - b.percentile),
-	);
-}
-
 /** `p90` for one marker; `p90+` for a group, starting at its lowest percentile. */
 export function formatPercentileBadge(group: DistributionPercentile[]): string {
 	const name = formatPercentileName(group[0].percentile);
