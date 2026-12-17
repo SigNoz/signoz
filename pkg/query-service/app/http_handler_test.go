@@ -2,13 +2,18 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/query-service/interfaces"
 	"github.com/SigNoz/signoz/pkg/query-service/model"
+	"github.com/SigNoz/signoz/pkg/types/authtypes"
+	"github.com/SigNoz/signoz/pkg/types/retentiontypes"
 )
 
 func TestPrepareQuery(t *testing.T) {
@@ -128,5 +133,109 @@ func TestPrepareQuery(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// POST /api/v2/settings/ttl previously accepted payloads that decode to a
+// zero-value CustomRetentionTTLParams (e.g. the snake_case shape returned by
+// GET, or defaultTTLDays <= 0) and wrote _retention_days DEFAULT 0 to
+// ClickHouse, expiring new log rows immediately. The handler must reject
+// these with 400 before the reader is ever called (the reader is nil here,
+// so reaching it would panic).
+func TestSetCustomRetentionTTLRejectsInvalidPayload(t *testing.T) {
+	handler := &APIHandler{}
+
+	testCases := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "snake_case payload from GET response shape",
+			body: `{"type":"logs","default_ttl_days":15,"ttl_conditions":[]}`,
+		},
+		{
+			name: "zero defaultTTLDays",
+			body: `{"type":"logs","defaultTTLDays":0}`,
+		},
+		{
+			name: "negative defaultTTLDays",
+			body: `{"type":"logs","defaultTTLDays":-5}`,
+		},
+		{
+			name: "missing type",
+			body: `{"defaultTTLDays":15}`,
+		},
+		{
+			name: "unsupported type",
+			body: `{"type":"traces","defaultTTLDays":15}`,
+		},
+		{
+			name: "unknown field",
+			body: `{"type":"logs","defaultTTLDays":15,"unexpected":true}`,
+		},
+		{
+			name: "trailing JSON",
+			body: `{"type":"logs","defaultTTLDays":15}{"type":"logs","defaultTTLDays":30}`,
+		},
+		{
+			name: "cold volume without duration",
+			body: `{"type":"logs","defaultTTLDays":30,"coldStorageVolume":"s3"}`,
+		},
+		{
+			name: "cold duration without volume",
+			body: `{"type":"logs","defaultTTLDays":30,"coldStorageDurationDays":7}`,
+		},
+		{
+			name: "cold duration not less than default",
+			body: `{"type":"logs","defaultTTLDays":30,"coldStorageVolume":"s3","coldStorageDurationDays":30}`,
+		},
+		{
+			name: "non-positive rule TTL",
+			body: `{"type":"logs","defaultTTLDays":30,"ttlConditions":[{"conditions":[{"key":"service.name","values":["web"]}],"ttlDays":0}]}`,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			req := httptest.NewRequest(http.MethodPost, "/api/v2/settings/ttl", strings.NewReader(tc.body))
+			req = req.WithContext(authtypes.NewContextWithClaims(req.Context(), authtypes.Claims{OrgID: "test-org"}))
+			w := httptest.NewRecorder()
+
+			handler.setCustomRetentionTTL(w, req)
+
+			if w.Code != http.StatusBadRequest {
+				t.Errorf("expected status %d, got %d (body: %s)", http.StatusBadRequest, w.Code, w.Body.String())
+			}
+			if tc.name == "snake_case payload from GET response shape" && !strings.Contains(w.Body.String(), "default_ttl_days") {
+				t.Errorf("expected error to name the unsupported field, got body: %s", w.Body.String())
+			}
+		})
+	}
+}
+
+type fakeRetentionReader struct {
+	interfaces.Reader
+	err error
+}
+
+func (f *fakeRetentionReader) SetTTLV2(context.Context, string, *retentiontypes.CustomRetentionTTLParams) (*retentiontypes.CustomRetentionTTLResponse, error) {
+	return nil, f.err
+}
+
+func TestSetCustomRetentionTTLPreservesConflictStatus(t *testing.T) {
+	handler := &APIHandler{
+		reader: &fakeRetentionReader{
+			err: errors.Newf(errors.TypeAlreadyExists, errors.CodeAlreadyExists, "custom retention TTL is already running"),
+		},
+	}
+
+	req := httptest.NewRequest(http.MethodPost, "/api/v2/settings/ttl", strings.NewReader(`{"type":"logs","defaultTTLDays":30}`))
+	req = req.WithContext(authtypes.NewContextWithClaims(req.Context(), authtypes.Claims{OrgID: "test-org"}))
+	w := httptest.NewRecorder()
+
+	handler.setCustomRetentionTTL(w, req)
+
+	if w.Code != http.StatusConflict {
+		t.Errorf("expected status %d, got %d (body: %s)", http.StatusConflict, w.Code, w.Body.String())
 	}
 }

@@ -164,6 +164,39 @@ type CustomRetentionTTLParams struct {
 	ToColdStorageDurationDays int64                 `json:"coldStorageDurationDays,omitempty"`
 }
 
+// Validate rejects retention requests that cannot be applied safely. A zero or
+// negative TTL expires rows on write, so it must never reach ClickHouse.
+func (p *CustomRetentionTTLParams) Validate() error {
+	if p == nil {
+		return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "retention payload is required")
+	}
+	if p.Type != LogsTTL {
+		return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "type must be %q, got %q", LogsTTL, p.Type)
+	}
+	if p.DefaultTTLDays <= 0 {
+		return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "defaultTTLDays should be a positive integer, got %d", p.DefaultTTLDays)
+	}
+	for i, rule := range p.TTLConditions {
+		if rule.TTLDays <= 0 {
+			return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "ttlConditions[%d].ttlDays should be a positive integer, got %d", i, rule.TTLDays)
+		}
+	}
+	if p.ToColdStorageDurationDays < 0 {
+		return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "coldStorageDurationDays should not be negative, got %d", p.ToColdStorageDurationDays)
+	}
+	if p.ColdStorageVolume != "" {
+		if p.ToColdStorageDurationDays <= 0 {
+			return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "coldStorageDurationDays should be a positive integer when coldStorageVolume is set, got %d", p.ToColdStorageDurationDays)
+		}
+		if p.ToColdStorageDurationDays >= int64(p.DefaultTTLDays) {
+			return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "coldStorageDurationDays (%d) must be less than defaultTTLDays (%d)", p.ToColdStorageDurationDays, p.DefaultTTLDays)
+		}
+	} else if p.ToColdStorageDurationDays != 0 {
+		return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "coldStorageDurationDays should be 0 when coldStorageVolume is empty, got %d", p.ToColdStorageDurationDays)
+	}
+	return nil
+}
+
 type GetTTLParams struct {
 	Type string
 }
