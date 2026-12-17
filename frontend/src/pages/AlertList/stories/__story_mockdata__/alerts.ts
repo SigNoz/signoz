@@ -376,6 +376,7 @@ const buildRule = (index: number, shape: RuleShape): RuletypesRuleDTO => {
 		updatedBy: 'grace@signoz.io',
 		schemaVersion: RuletypesRuleDTOSchemaVersion.v2alpha1,
 		notificationSettings: {
+			notificationBody: '**$rule.name** is $alert.status',
 			groupBy: ['alertname'],
 			usePolicy: false,
 			renotify: { enabled: false, interval: '30m0s' },

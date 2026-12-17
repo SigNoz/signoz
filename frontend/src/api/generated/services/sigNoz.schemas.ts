@@ -13339,9 +13339,9 @@ export interface RuletypesNotificationSettingsDTO {
 	newGroupEvalDelay?: string;
 	/**
 	 * @type string
-	 * @description The notification body, markdown rendered as a template with variables such as $labels.service.name and $alert.value. The alert name is the notification title. Channels fall back to their own body when it is empty.
+	 * @description The notification body, markdown rendered as a template with variables such as $labels.service.name and $alert.value. The alert name is the notification title.
 	 */
-	notificationBody?: string;
+	notificationBody: string;
 	/**
 	 * @description Whether and how often to re-send a notification for an alert that stays active.
 	 */

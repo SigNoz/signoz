@@ -63,7 +63,11 @@ const make = (
 		kind: RuletypesEvaluationRollingDTOKind.rolling,
 		spec: { evalWindow: '5m0s', frequency: '1m0s' },
 	},
-	notificationSettings: { usePolicy: false, renotify: { enabled: false } },
+	notificationSettings: {
+		notificationBody: '**$rule.name** is $alert.status',
+		usePolicy: false,
+		renotify: { enabled: false },
+	},
 	...overrides,
 });
 
