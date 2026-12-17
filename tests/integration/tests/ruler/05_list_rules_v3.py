@@ -14,6 +14,7 @@ SEED_CHANNEL_NAME = "list-rules-v3-channel"
 EVALUATION = {"kind": "rolling", "spec": {"evalWindow": "5m0s", "frequency": "1m"}}
 
 NOTIFICATION_SETTINGS = {
+    "notificationBody": "**$rule.name** is $alert.status: $value (threshold $threshold)",
     "groupBy": [],
     "usePolicy": False,
     "renotify": {"enabled": False, "interval": "30m", "alertStates": []},

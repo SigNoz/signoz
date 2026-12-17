@@ -60,6 +60,7 @@
     "summary": "This alert is fired when the defined metric (current value: {{$value}}) crosses the threshold ({{$threshold}})"
   },
   "notificationSettings": {
+    "notificationBody": "**$rule.name** is $alert.status: $value (threshold $threshold)",
     "groupBy": [],
     "usePolicy": false,
     "renotify": {

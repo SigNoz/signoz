@@ -42,10 +42,10 @@
   "labels": {},
   "annotations": {
     "description": "This alert is fired when the defined metric (current value: {{$value}}) crosses the threshold ({{$threshold}})",
-    "summary": "This alert is fired when the defined metric (current value: {{$value}}) crosses the threshold ({{$threshold}})",
-    "_body_template": "Rule body for $alertname at severity $severity"
+    "summary": "This alert is fired when the defined metric (current value: {{$value}}) crosses the threshold ({{$threshold}})"
   },
   "notificationSettings": {
+    "notificationBody": "Rule body for $alertname at severity $severity",
     "groupBy": [],
     "usePolicy": false,
     "renotify": {

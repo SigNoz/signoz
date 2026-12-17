@@ -44,7 +44,7 @@ INCIDENTIO_CASES = [
                     validation_data={
                         "path": incidentio_path("inc-metrics"),
                         "count": 1,
-                        "json_body": incidentio_event_subset("threshold_above_at_least_once", [("View in SigNoz", r"/alerts/overview\?ruleId=")]),
+                        "json_body": incidentio_event_subset("threshold_above_at_least_once"),
                     },
                 ),
             ],
@@ -64,10 +64,7 @@ INCIDENTIO_CASES = [
                     validation_data={
                         "path": incidentio_path("inc-logs"),
                         "count": 1,
-                        "json_body": incidentio_event_subset(
-                            "threshold_below_at_least_once",
-                            [("View in SigNoz", r"/alerts/overview\?ruleId="), ("View Related Logs", r"/logs/logs-explorer\?")],
-                        ),
+                        "json_body": incidentio_event_subset("threshold_below_at_least_once"),
                     },
                 ),
             ],

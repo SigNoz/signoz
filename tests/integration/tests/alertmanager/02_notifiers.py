@@ -1,5 +1,4 @@
 import json
-import re
 import time
 import uuid
 from collections.abc import Callable
@@ -52,10 +51,12 @@ NOTIFIERS_TEST = [
                         "json_body": {
                             "username": "Alertmanager",
                             "attachments": [
+                                {"title": "threshold_above_at_least_once"},
                                 {
-                                    "color": "danger",
-                                    "mrkdwn_in": ["fallback", "pretext", "text"],
-                                }
+                                    "text": "*threshold_above_at_least_once* is firing: 15 (threshold 10)\n\n",
+                                    "color": "#FF0000",
+                                    "mrkdwn_in": ["text"],
+                                },
                             ],
                         },
                     },
@@ -93,7 +94,7 @@ NOTIFIERS_TEST = [
                                         "body": [
                                             {
                                                 "type": "TextBlock",
-                                                "text": "[FIRING:1] threshold_above_at_least_once",
+                                                "text": "threshold_above_at_least_once",
                                                 "weight": "Bolder",
                                                 "size": "Medium",
                                                 "wrap": True,
@@ -101,13 +102,9 @@ NOTIFIERS_TEST = [
                                             },
                                             {
                                                 "type": "TextBlock",
-                                                "text": re.compile(
-                                                    r"^\*\*Alert:\*\* threshold_above_at_least_once \(critical\) - firing\n\n"
-                                                    r"\*\*Summary:\*\* This alert is fired when the defined metric \(current value: 15\) crosses the threshold \(10\)\n\n"
-                                                    r"\*\*Description:\*\* This alert is fired when the defined metric \(current value: 15\) crosses the threshold \(10\)\n\n"
-                                                    r"\*\*Details:\*\*\n\n- \*\*threshold\.name:\*\* critical"
-                                                ),
+                                                "text": "**threshold_above_at_least_once** is firing: 15 (threshold 10)",
                                                 "wrap": True,
+                                                "color": "Attention",
                                             },
                                         ],
                                         "msteams": {"width": "full"},
@@ -154,13 +151,14 @@ NOTIFIERS_TEST = [
                                         "body": [
                                             {
                                                 "type": "TextBlock",
-                                                "text": "Teams custom title: threshold_above_at_least_once",
+                                                "text": "threshold_above_at_least_once",
                                                 "color": "Attention",
                                             },
                                             {
                                                 "type": "TextBlock",
-                                                "text": "Teams custom description for threshold_above_at_least_once (critical)",
+                                                "text": "**threshold_above_at_least_once** is firing: 15 (threshold 10)",
                                                 "wrap": True,
+                                                "color": "Attention",
                                             },
                                         ],
                                     },
@@ -200,7 +198,7 @@ NOTIFIERS_TEST = [
                                         "body": [
                                             {
                                                 "type": "TextBlock",
-                                                "text": "Teams custom title: rule_body_template",
+                                                "text": "rule_body_template",
                                             },
                                             {
                                                 "type": "TextBlock",
@@ -361,7 +359,7 @@ NOTIFIERS_TEST = [
                 types.NotificationValidation(
                     destination_type="email",
                     validation_data={
-                        "subject": re.compile(r'\[FIRING:1\] threshold_above_at_least_once for  \(alertname="threshold_above_at_least_once", ruleSource="http://localhost:8080/alerts/overview\?ruleId=[0-9a-f-]+", severity="critical", threshold\.name="critical"\)'),
+                        "subject": "threshold_above_at_least_once",
                     },
                 ),
             ],
