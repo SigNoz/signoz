@@ -331,7 +331,7 @@ describe('NotificationBody', () => {
 		({ type }) => type === 'managed',
 	);
 
-	it("lists the team's templates, last updated first", async () => {
+	it("lists the team's templates with their descriptions, last updated first", async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage();
 
@@ -343,6 +343,10 @@ describe('NotificationBody', () => {
 				.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 				.map(({ id }) => `template-library-row-${id}`),
 		);
+		const [first] = CUSTOM;
+		expect(
+			screen.getByTestId(`template-row-${first.id}-description`),
+		).toHaveTextContent(first.description);
 	});
 
 	it('filters the templates by the search term', async () => {

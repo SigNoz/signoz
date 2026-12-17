@@ -73,7 +73,7 @@ const signalColumn: TemplateColumn = {
 	),
 };
 
-const descriptionColumn: TemplateColumn = {
+export const templateDescriptionColumn: TemplateColumn = {
 	id: 'description',
 	header: 'Description',
 	accessorKey: 'description',
@@ -167,7 +167,7 @@ export function getTemplateColumns(
 	return [
 		templateNameColumn(),
 		signalColumn,
-		descriptionColumn,
+		templateDescriptionColumn,
 		createdByColumn,
 		templateTimeColumn(
 			'createdAt',

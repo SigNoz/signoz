@@ -42,13 +42,15 @@ export function useTemplateForm(
 					description: template.description ?? '',
 					body: template.body,
 					alertType: template.alertType,
-					isDefault: template.isDefault,
 				}
 			: EMPTY_TEMPLATE_FORM,
 		resolver: templateFormResolver,
 	});
 
-	const onSave = form.handleSubmit(async (values) => {
+	const onSave = form.handleSubmit(async (formValues) => {
+		// Only SigNoz's managed templates are defaults until the contract says how
+		// a custom one takes over; an edit keeps whatever the template had.
+		const values = { ...formValues, isDefault: template?.isDefault ?? false };
 		const verb = template ? 'update' : 'create';
 		try {
 			if (template) {

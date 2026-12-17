@@ -78,31 +78,33 @@ describe('NotificationTemplates', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it('offers no Delete on a managed template', async () => {
+	it('offers View but no Edit or Delete on a managed template', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
 
 		await user.click(await screen.findByTestId(`template-actions-${LATENCY.id}`));
 		await screen.findByTestId(`template-actions-${LATENCY.id}-open`);
 		expect(
+			screen.queryByTestId(`template-actions-${LATENCY.id}-edit`),
+		).not.toBeInTheDocument();
+		expect(
 			screen.queryByTestId(`template-actions-${LATENCY.id}-delete`),
 		).not.toBeInTheDocument();
 	});
 
-	it('hides a column picked off in the Columns menu', async () => {
+	it('opens a custom template from Edit in its actions menu', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
 
-		await screen.findByTestId(`template-row-${K8S.id}-created-by`);
-		await user.click(screen.getByTestId('templates-columns'));
-		await user.click(
-			await screen.findByTestId('templates-columns-column-createdBy'),
-		);
-
+		await user.click(await screen.findByTestId(`template-actions-${K8S.id}`));
+		const edit = await screen.findByTestId(`template-actions-${K8S.id}-edit`);
 		await waitFor(() =>
-			expect(
-				screen.queryByTestId(`template-row-${K8S.id}-created-by`),
-			).not.toBeInTheDocument(),
+			expect(edit).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(edit);
+
+		expect(getCurrentLocation().pathname).toBe(
+			`/alerts/notification-templates/edit/${K8S.id}`,
 		);
 	});
 
