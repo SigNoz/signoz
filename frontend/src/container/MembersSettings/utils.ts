@@ -48,8 +48,8 @@ export function toMemberRow(user: TypesUserDTO): MemberRow {
 	return {
 		id: user.id,
 		name: user.displayName,
-		email: user.email ?? '',
-		status: toMemberStatus(user.status ?? ''),
+		email: user.email,
+		status: toMemberStatus(user.status),
 		joinedOn: toISOString(user.createdAt),
 		updatedAt: toISOString(user.updatedAt),
 	};

@@ -23,6 +23,10 @@ const ADA: TypesUserDTO = {
 	displayName: 'Ada',
 	email: 'ada@signoz.io',
 	status: 'active',
+	createdAt: '2026-01-02T03:04:05Z',
+	updatedAt: '2026-01-02T03:04:05Z',
+	orgId: 'org-1',
+	isRoot: false,
 };
 
 type RequestSpy = jest.MockedFunction<(params: Record<string, string>) => void>;

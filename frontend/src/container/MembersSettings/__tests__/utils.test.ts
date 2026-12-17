@@ -23,6 +23,8 @@ describe('toMemberRow', () => {
 			status: 'pending_invite',
 			createdAt: '2026-01-02T03:04:05Z',
 			updatedAt: '2026-02-03T04:05:06Z',
+			orgId: 'org-1',
+			isRoot: false,
 		};
 
 		expect(toMemberRow(user)).toStrictEqual({
@@ -35,15 +37,19 @@ describe('toMemberRow', () => {
 		});
 	});
 
-	it('fills what the API leaves out', () => {
-		expect(toMemberRow({ id: 'u2' })).toStrictEqual({
-			id: 'u2',
-			name: undefined,
-			email: '',
-			status: MemberStatus.Anonymous,
-			joinedOn: null,
-			updatedAt: null,
-		});
+	it('marks a status it does not know as anonymous', () => {
+		expect(
+			toMemberRow({
+				id: 'u2',
+				displayName: '',
+				email: 'bo@signoz.io',
+				status: 'archived',
+				createdAt: '2026-01-02T03:04:05Z',
+				updatedAt: '2026-01-02T03:04:05Z',
+				orgId: 'org-1',
+				isRoot: false,
+			}).status,
+		).toBe(MemberStatus.Anonymous);
 	});
 });
 
