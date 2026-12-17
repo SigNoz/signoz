@@ -31381,6 +31381,20 @@ paths:
       requestBody:
         content:
           application/json:
+            examples:
+              dependent_variables:
+                summary: Services in the selected environments that report the selected
+                  metric
+                value:
+                  query: SELECT DISTINCT JSONExtractString(labels, 'service.name')
+                    AS service FROM signoz_metrics.distributed_time_series_v4_1day
+                    WHERE metric_name = {{.metric_name}} AND JSONExtractString(labels,
+                    'deployment.environment') IN {{.environment}}
+                  variables:
+                    environment:
+                    - production
+                    - staging
+                    metric_name: http.server.request.duration
             schema:
               $ref: '#/components/schemas/Querybuildertypesv5VariableValuesRequest'
       responses:
