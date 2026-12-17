@@ -31,6 +31,7 @@ import LogsExplorerTable from 'container/LogsExplorerTable';
 import {
 	getExportQueryData,
 	getFrequencyChartData,
+	getFrequencyChartTotal,
 	getListQuery,
 	getQueryByPanelType,
 } from 'container/LogsExplorerViews/explorerUtils';
@@ -349,6 +350,16 @@ function LogsExplorerViewsContainer({
 		return isGroupByExist ? data.payload.data.result : firstPayloadQueryArray;
 	}, [stagedQuery, selectedPanelType, data, listChartData, listQuery]);
 
+	// A copied log link bounds the chart at that log, so its total would not be
+	// the number of logs that match the query.
+	const logsCount = useMemo(() => {
+		const series = listChartData?.payload?.data?.result;
+		if (activeLogId || !series) {
+			return undefined;
+		}
+		return getFrequencyChartTotal(series);
+	}, [activeLogId, listChartData]);
+
 	useEffect(() => {
 		if (
 			isLoading ||
@@ -388,6 +399,10 @@ function LogsExplorerViewsContainer({
 						listQuery={listQuery}
 						showFrequencyChart={showFrequencyChart}
 						handleToggleFrequencyChart={handleToggleFrequencyChart}
+						logsCount={logsCount}
+						isLogsCountLoading={
+							!activeLogId && (isFetchingListChartData || isLoadingListChartData)
+						}
 						orderBy={orderBy}
 						onOrderChange={handleOrderChange}
 						explorerActions={explorerActions}
