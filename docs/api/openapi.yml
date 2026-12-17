@@ -10322,8 +10322,8 @@ components:
       properties:
         query:
           description: The ClickHouse SQL statement whose result cells become the
-            variable's values. Other variables written as {{.name}} or $name are substituted
-            before execution.
+            variable's values. Other variables written as {{name}}, {{.name}}, [[name]]
+            or $name are substituted before execution.
           type: string
         variables:
           additionalProperties: {}

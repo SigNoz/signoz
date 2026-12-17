@@ -10885,7 +10885,7 @@ export type Querybuildertypesv5VariableValuesRequestDTOVariables = {
 export interface Querybuildertypesv5VariableValuesRequestDTO {
 	/**
 	 * @type string
-	 * @description The ClickHouse SQL statement whose result cells become the variable's values. Other variables written as {{.name}} or $name are substituted before execution.
+	 * @description The ClickHouse SQL statement whose result cells become the variable's values. Other variables written as {{name}}, {{.name}}, [[name]] or $name are substituted before execution.
 	 */
 	query: string;
 	/**
