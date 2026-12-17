@@ -1,0 +1,65 @@
+import { type MouseEvent as ReactMouseEvent, useState } from 'react';
+import { Virtuoso } from 'react-virtuoso';
+
+import type { TooltipRow } from './model';
+import TooltipRowView from './TooltipRowView';
+
+import Styles from './ChartTooltip.module.scss';
+
+/** Past this many rows the list virtualises and scrolls. */
+const VIRTUAL_ROWS = 15;
+const ROW_HEIGHT = 30;
+const LIST_MAX_HEIGHT = 300;
+
+interface TooltipRowListProps {
+	rows: TooltipRow[];
+	onRowClick?: (row: TooltipRow, event: ReactMouseEvent) => void;
+}
+
+export default function TooltipRowList({
+	rows,
+	onRowClick,
+}: TooltipRowListProps): JSX.Element {
+	const [measuredHeight, setMeasuredHeight] = useState(0);
+
+	const renderRow = (row: TooltipRow): JSX.Element => {
+		const view = <TooltipRowView row={row} />;
+		return onRowClick ? (
+			<button
+				type="button"
+				className={Styles.rowButton}
+				data-testid="chart-tooltip-row-button"
+				onClick={(event): void => onRowClick(row, event)}
+			>
+				{view}
+			</button>
+		) : (
+			view
+		);
+	};
+
+	if (rows.length <= VIRTUAL_ROWS) {
+		return (
+			<div className={Styles.rows} data-testid="chart-tooltip-rows">
+				{rows.map((row) => (
+					<div key={row.id}>{renderRow(row)}</div>
+				))}
+			</div>
+		);
+	}
+
+	const height = Math.ceil(
+		Math.min(measuredHeight || rows.length * ROW_HEIGHT, LIST_MAX_HEIGHT),
+	);
+	return (
+		<Virtuoso
+			className={Styles.virtualRows}
+			data-testid="chart-tooltip-rows"
+			data={rows}
+			style={{ height }}
+			totalListHeightChanged={setMeasuredHeight}
+			computeItemKey={(_, row): string => row.id}
+			itemContent={(_, row): JSX.Element => renderRow(row)}
+		/>
+	);
+}
