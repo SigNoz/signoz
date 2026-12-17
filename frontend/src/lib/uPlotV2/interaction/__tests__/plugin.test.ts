@@ -1,6 +1,10 @@
 import type uPlot from 'uplot';
 
-import { createInteractionPlugin, getInteractionStore } from '../plugin';
+import {
+	createInteractionPlugin,
+	getInteractionStore,
+	type InteractionPlugin,
+} from '../plugin';
 import { createInteractionStore } from '../store';
 import {
 	DashboardCursorSync,
@@ -54,7 +58,7 @@ function mount(
 	store: ReturnType<typeof createInteractionStore>;
 	hooks: Hooks;
 	plot: FakePlot;
-	plugin: uPlot.Plugin;
+	plugin: InteractionPlugin;
 } {
 	const store = createInteractionStore();
 	const plugin = createInteractionPlugin(store, options);
@@ -178,32 +182,22 @@ describe('createInteractionPlugin', () => {
 				},
 				plot,
 			);
-			const opts = { cursor: {} } as uPlot.Options;
-			mounted.plugin.opts?.(mounted.plot as never, opts);
-			const sub = opts.cursor?.sync?.filters?.sub;
+			const sub = mounted.plugin.cursorSync?.filters?.sub;
 			if (!sub) {
 				throw new Error('sync filter not installed');
 			}
 			return { ...mounted, sub };
 		}
 
-		it('configures uPlot cursor sync per mode', () => {
-			const tooltip = mountSynced(DashboardCursorSync.Tooltip, {
-				yAxisUnit: 'ms',
-			});
-			const opts = { cursor: {} } as uPlot.Options;
-			tooltip.plugin.opts?.(tooltip.plot as never, opts);
-			expect(opts.cursor?.sync).toMatchObject({
-				key: 'dash',
-				scales: ['x', null],
-			});
-
-			const crosshair = mountSynced(DashboardCursorSync.Crosshair, {
-				yAxisUnit: 'ms',
-			});
-			crosshair.plugin.opts?.(crosshair.plot as never, opts);
-			expect(opts.cursor?.sync).toMatchObject({ scales: ['x', 'y'] });
-
+		it('describes uPlot cursor sync per mode', () => {
+			expect(
+				mountSynced(DashboardCursorSync.Tooltip, { yAxisUnit: 'ms' }).plugin
+					.cursorSync,
+			).toMatchObject({ key: 'dash', scales: ['x', null] });
+			expect(
+				mountSynced(DashboardCursorSync.Crosshair, { yAxisUnit: 'ms' }).plugin
+					.cursorSync,
+			).toMatchObject({ scales: ['x', 'y'] });
 			expect(
 				createInteractionPlugin(createInteractionStore(), {
 					sync: {
@@ -211,7 +205,7 @@ describe('createInteractionPlugin', () => {
 						mode: DashboardCursorSync.None,
 						getMeta: (): undefined => undefined,
 					},
-				}).opts,
+				}).cursorSync,
 			).toBeUndefined();
 		});
 

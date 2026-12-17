@@ -14,6 +14,7 @@ import { useShallow } from 'zustand/react/shallow';
 import logEvent from 'api/common/logEvent';
 import { Events } from 'constants/events';
 
+import { usePlotContext } from '../../context/PlotContext';
 import { createInteractionPlugin } from '../../interaction/plugin';
 import { createInteractionStore } from '../../interaction/store';
 import {
@@ -70,22 +71,41 @@ export default function TooltipPlugin({
 			document.body,
 	);
 
+	const { getPlotInstance } = usePlotContext();
+
 	useLayoutEffect((): (() => void) => {
 		const syncable =
 			syncMode !== DashboardCursorSync.None && config.scales[0]?.props.time;
-		return config.addPlugin(
-			createInteractionPlugin(store, {
-				sync: syncable
-					? {
-							key: syncKey,
-							mode: syncMode,
-							getMeta: (): TooltipPluginProps['syncMetadata'] =>
-								propsRef.current.syncMetadata,
-						}
-					: undefined,
-			}),
-		);
-	}, [config, store, syncMode, syncKey]);
+		const plugin = createInteractionPlugin(store, {
+			sync: syncable
+				? {
+						key: syncKey,
+						mode: syncMode,
+						getMeta: (): TooltipPluginProps['syncMetadata'] =>
+							propsRef.current.syncMetadata,
+					}
+				: undefined,
+		});
+		if (plugin.cursorSync) {
+			config.setCursor({ sync: plugin.cursorSync });
+		}
+		const removers = [
+			config.addHook('init', plugin.hooks.init),
+			config.addHook('setSeries', plugin.hooks.setSeries),
+			config.addHook('setCursor', plugin.hooks.setCursor),
+			config.addHook('setLegend', plugin.hooks.setLegend),
+			config.addHook('setData', plugin.hooks.setData),
+			config.addHook('destroy', plugin.hooks.destroy),
+		];
+		// A plot that already exists fires no init for a late subscriber.
+		const livePlot = getPlotInstance();
+		if (livePlot) {
+			plugin.hooks.init(livePlot);
+		}
+		return (): void => {
+			removers.forEach((remove) => remove());
+		};
+	}, [config, store, syncMode, syncKey, getPlotInstance]);
 
 	const view = useStore(
 		store,
