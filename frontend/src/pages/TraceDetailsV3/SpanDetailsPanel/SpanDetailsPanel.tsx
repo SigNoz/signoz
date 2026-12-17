@@ -30,7 +30,6 @@ import {
 } from 'pages/TraceDetailsV3/utils';
 import { DataViewer } from 'periscope/components/DataViewer';
 import { FloatingPanel } from 'periscope/components/FloatingPanel';
-import { getLeafKeyFromPath } from 'periscope/components/PrettyView/utils';
 import { useMeasure } from 'react-use';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
@@ -44,7 +43,10 @@ import {
 	VISIBLE_ACTIONS,
 } from './constants';
 import DockModeSwitcher from './DockModeSwitcher';
-import { useSpanAttributeActions } from './hooks/useSpanAttributeActions';
+import {
+	getSpanActionKey,
+	useSpanAttributeActions,
+} from './hooks/useSpanAttributeActions';
 import { useTracePinnedFields } from './hooks/useTracePinnedFields';
 import Events from './Events/Events';
 import OpenInLogsExplorer from './SpanLogs/OpenInLogsExplorer';
@@ -115,7 +117,7 @@ function SpanDetailsContent({
 	);
 
 	// Map span attribute actions to PrettyView actions format.
-	// Use the last key in fieldKeyPath (the actual attribute key), not the full display path.
+	// Scope fields keep their scope. prefix or drop scope.attributes.
 	const prettyViewCustomActions = useMemo(
 		() =>
 			spanAttributeActions.map((action) => ({
@@ -128,9 +130,9 @@ function SpanDetailsContent({
 					fieldKeyPath: (string | number)[];
 					fieldValue: unknown;
 				}): void => {
-					const leafKey = getLeafKeyFromPath(context.fieldKeyPath, context.fieldKey);
+					const actionKey = getSpanActionKey(context.fieldKeyPath, context.fieldKey);
 					action.callback({
-						key: leafKey,
+						key: actionKey,
 						value: String(context.fieldValue),
 					});
 				},

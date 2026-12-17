@@ -1,3 +1,5 @@
+import type { SpantypesScopeDTO } from 'api/generated/services/sigNoz.schemas';
+
 export interface GetTraceV4PayloadProps {
 	traceId: string;
 	selectedSpanId: string;
@@ -49,6 +51,7 @@ export interface SpanV3 {
 	// Attributes & Resources
 	attributes: Record<string, any>;
 	resource: Record<string, string>;
+	scope?: SpantypesScopeDTO;
 
 	// Events
 	events: EventV3[];
