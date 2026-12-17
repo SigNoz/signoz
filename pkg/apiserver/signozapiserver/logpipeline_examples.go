@@ -7,7 +7,7 @@ func postableLogPipelineExamples() []handler.OpenAPIExample {
 		{
 			Name:        "parse_json_body",
 			Summary:     "Parse a JSON body",
-			Description: "Parses the body of the logs of one service into attributes.",
+			Description: "Parses the body of the logs of one service into attributes. The server derives the name from displayName.",
 			Value: map[string]any{
 				"name":        "checkout-json-logs",
 				"displayName": "Checkout JSON logs",

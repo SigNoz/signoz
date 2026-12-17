@@ -31,6 +31,8 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 		{name: "Valid", change: func(*PostableLogPipeline) {}},
 		{name: "NoOperators_Valid", change: func(p *PostableLogPipeline) { p.Spec.Operators = []Operator{} }},
 		{name: "LongestName_Valid", change: func(p *PostableLogPipeline) { p.Name = strings.Repeat("a", 63) }},
+		{name: "GenerateName_Valid", change: func(p *PostableLogPipeline) { p.Name, p.GenerateName = "", true }},
+		{name: "NameAndGenerateName", change: func(p *PostableLogPipeline) { p.GenerateName = true }, errMsg: "name: must be empty"},
 		{name: "NoName", change: func(p *PostableLogPipeline) { p.Name = "" }, errMsg: "name: is required"},
 		{name: "NameTooLong", change: func(p *PostableLogPipeline) { p.Name = strings.Repeat("a", 64) }, errMsg: "name: must be no more than 63"},
 		{name: "NameNotDNSLabel", change: func(p *PostableLogPipeline) { p.Name = "My LogPipeline" }, errMsg: "name: a lowercase RFC 1123 label"},

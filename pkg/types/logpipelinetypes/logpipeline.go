@@ -48,11 +48,12 @@ type GettableLogPipelines struct {
 }
 
 type PostableLogPipeline struct {
-	Name        string          `json:"name" required:"true" description:"The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation."`
-	DisplayName string          `json:"displayName" required:"true" description:"The name shown to people."`
-	Filter      string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
-	Spec        LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
-	AfterID     valuer.UUID     `json:"afterId" description:"The id of the pipeline to place the new one after. Defaults to the last one."`
+	Name         string          `json:"name" description:"The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation. Required unless generateName is true, in which case it must be empty."`
+	GenerateName bool            `json:"generateName" description:"When true the server derives name from displayName and appends a random suffix. Defaults to false."`
+	DisplayName  string          `json:"displayName" required:"true" description:"The name shown to people."`
+	Filter       string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Spec         LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
+	AfterID      valuer.UUID     `json:"afterId" description:"The id of the pipeline to place the new one after. Defaults to the last one."`
 }
 
 type UpdatableLogPipeline struct {
@@ -81,8 +82,13 @@ type DeleteLogPipelineParams struct {
 }
 
 func (postable *PostableLogPipeline) Validate() error {
-	if err := validateName(postable.Name); err != nil {
-		return err
+	if postable.GenerateName && postable.Name != "" {
+		return newInvalidInputf("name: must be empty when generateName is true")
+	}
+	if !postable.GenerateName {
+		if err := validateName(postable.Name); err != nil {
+			return err
+		}
 	}
 
 	return validateContent(postable.DisplayName, postable.Filter, postable.Spec)
