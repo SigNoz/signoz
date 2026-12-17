@@ -8,6 +8,7 @@ import { DetailsHeader, DetailsPanelDrawer } from 'components/DetailsPanel';
 import { HeaderAction } from 'components/DetailsPanel/DetailsHeader/DetailsHeader';
 import HeaderActions from 'components/DetailsPanel/DetailsHeader/HeaderActions';
 import { DetailsPanelState } from 'components/DetailsPanel/types';
+import { renderOldNameBadge } from 'components/Semconv/renderOldNameBadge';
 import { QueryParams } from 'constants/query';
 import {
 	initialQueryBuilderFormValuesMap,
@@ -336,6 +337,7 @@ function SpanDetailsContent({
 							visibleActions: VISIBLE_ACTIONS,
 							pinnedFieldsValue,
 							onPinnedFieldsChange,
+							labelSuffixRenderer: renderOldNameBadge,
 						}}
 					/>
 				</>
