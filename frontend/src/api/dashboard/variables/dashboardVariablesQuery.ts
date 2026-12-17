@@ -8,7 +8,6 @@ import { Props } from 'types/api/dashboard/variables/query';
 
 const dashboardVariablesQuery = async (
 	props: Props,
-	signal?: AbortSignal,
 ): Promise<(string | number)[]> => {
 	try {
 		const { globalTime } = store.getState();
@@ -26,10 +25,10 @@ const dashboardVariablesQuery = async (
 			end_timestamp: parseInt(end, 10),
 		};
 
-		const response = await queryVariableValues(
-			{ ...props, variables: { ...props.variables, ...timeVariables } },
-			signal,
-		);
+		const response = await queryVariableValues({
+			...props,
+			variables: { ...props.variables, ...timeVariables },
+		});
 
 		return response.data.variableValues as (string | number)[];
 	} catch (error) {
