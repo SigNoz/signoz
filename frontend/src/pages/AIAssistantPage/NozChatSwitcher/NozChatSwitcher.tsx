@@ -179,7 +179,7 @@ function NozChatSwitcher({
 				nativeButton
 				side="bottom"
 				align="start"
-				width={269}
+				width="max(269px, var(--anchor-width))"
 				aria-label="Switch chat"
 				testId="noz-chat-switcher"
 			>
