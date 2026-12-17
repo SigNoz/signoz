@@ -21,8 +21,8 @@ type VariableValuesResponse struct {
 	VariableValues []any `json:"variableValues" required:"true" nullable:"false"`
 }
 
-func (r *VariableValuesRequest) Validate() error {
-	if strings.TrimSpace(r.Query) == "" {
+func (request *VariableValuesRequest) Validate() error {
+	if strings.TrimSpace(request.Query) == "" {
 		return errors.NewInvalidInputf(ErrCodeVariableQueryEmpty, "query is required")
 	}
 
