@@ -250,6 +250,9 @@ export function createOverlayLines<K extends string, T>({
 			return;
 		}
 		hoveredKey = key;
+		if (layer) {
+			layer.dataset.hovered = String(key !== null);
+		}
 		drawn.forEach((entry, entryKey) => {
 			entry.element.dataset.hovered = String(entryKey === key);
 		});
@@ -268,6 +271,9 @@ export function createOverlayLines<K extends string, T>({
 				layer = document.createElement('div');
 				layer.className = Styles.layer;
 				layer.dataset.testid = 'overlay-lines';
+				const veil = document.createElement('div');
+				veil.className = Styles.veil;
+				layer.appendChild(veil);
 				u.over.appendChild(layer);
 			},
 			draw: render,
