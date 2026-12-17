@@ -2,6 +2,7 @@ import { within } from 'tests/test-utils';
 import type uPlot from 'uplot';
 
 import { createOverlayLines } from '../overlayLinesPlugin';
+import type { OverlayLine } from '../types';
 
 const PLOT_WIDTH = 300;
 const PLOT_HEIGHT = 200;
@@ -29,37 +30,51 @@ function createFakePlot(cursor = { left: -10, top: -10 }): {
 	return { plot: plot as unknown as uPlot, over, crosshair };
 }
 
-const LINES = [
-	{ key: 'a', value: 100, label: 'p50', data: { percentile: 50 } },
+interface Percentile {
+	percentile: number;
+	label?: string;
+}
+
+const LINES: OverlayLine<Percentile>[] = [
+	{ key: 'a', value: 100, data: { percentile: 50, label: 'p50' } },
 	{ key: 'b', value: 220, data: { percentile: 99 } },
-	{ key: 'off', value: 400, label: 'p99', data: { percentile: 99 } },
+	{ key: 'off', value: 400, data: { percentile: 99, label: 'p99' } },
 ];
 
-function mount(cursor?: { left: number; top: number }): ReturnType<
-	typeof createFakePlot
-> & {
-	plugin: ReturnType<typeof createOverlayLines<'line', { percentile: number }>>;
+/** Labelled by the first member; a group of unlabelled lines draws a diamond. */
+const label = (members: Percentile[]): string | undefined => members[0].label;
+
+function mount(
+	cursor?: { left: number; top: number },
+	options: { lines?: OverlayLine<Percentile>[]; clusterPx?: number } = {},
+): ReturnType<typeof createFakePlot> & {
+	plugin: ReturnType<typeof createOverlayLines<'line', Percentile>>;
 } {
 	const fake = createFakePlot(cursor);
-	const plugin = createOverlayLines({ kind: 'line', lines: LINES });
+	const plugin = createOverlayLines({
+		kind: 'line',
+		lines: options.lines ?? LINES,
+		label,
+		clusterPx: options.clusterPx,
+	});
 	plugin.hooks.init(fake.plot);
 	plugin.hooks.draw(fake.plot);
 	return { ...fake, plugin };
 }
 
+const lineKeys = (over: HTMLElement): Array<string | undefined> =>
+	within(over)
+		.getAllByTestId('overlay-line')
+		.map((line) => line.dataset.key);
+
 describe('createOverlayLines', () => {
-	it('draws each line in the x range at its position, and hides the rest', () => {
+	it('draws each line in the x range at its position, and leaves out the rest', () => {
 		const { over } = mount();
 
 		const lines = within(over).getAllByTestId('overlay-line');
-		expect(lines.map((line) => line.dataset.key)).toStrictEqual([
-			'a',
-			'b',
-			'off',
-		]);
+		expect(lines.map((line) => line.dataset.key)).toStrictEqual(['a', 'b']);
 		expect(lines[0].style.left).toBe('100px');
 		expect(lines[1].style.left).toBe('220px');
-		expect(lines[2].style.display).toBe('none');
 	});
 
 	it('labels a line with text pills at both ends, and an unlabelled one with diamonds', () => {
@@ -84,7 +99,7 @@ describe('createOverlayLines', () => {
 		expect(plugin.resolveHit(plot)).toStrictEqual({
 			kind: 'line',
 			key: 'line:a',
-			data: { percentile: 50 },
+			data: { members: [{ percentile: 50, label: 'p50' }], isCluster: false },
 		});
 	});
 
@@ -122,34 +137,96 @@ describe('createOverlayLines', () => {
 		const rect = jest
 			.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
 			.mockReturnValue({ width: 20, height: 16 } as DOMRect);
-		const fake = createFakePlot();
-		const plugin = createOverlayLines({
-			kind: 'line',
+		const { over } = mount(undefined, {
 			lines: [
-				{ key: 'a', value: 100, label: 'p50', data: null },
-				{ key: 'b', value: 110, label: 'p90', data: null },
+				{ key: 'a', value: 100, data: { percentile: 50, label: 'p50' } },
+				{ key: 'b', value: 110, data: { percentile: 90, label: 'p90' } },
 			],
 		});
-		plugin.hooks.init(fake.plot);
-		plugin.hooks.draw(fake.plot);
 
-		const [a, b] = within(fake.over).getAllByTestId('overlay-line');
+		const [a, b] = within(over).getAllByTestId('overlay-line');
 		expect(a.style.getPropertyValue('--badge-offset')).toBe('0px');
 		expect(b.style.getPropertyValue('--badge-offset')).toBe('18px');
 		rect.mockRestore();
+	});
+
+	it('draws lines at one value as a stack: one element, a count, blended colours, every member on the hit', () => {
+		const { plot, plugin, over } = mount(
+			{ left: 100, top: 50 },
+			{
+				lines: [
+					{ key: 'a', value: 100, color: 'red', data: { percentile: 90 } },
+					{ key: 'b', value: 100, color: 'blue', data: { percentile: 99 } },
+				],
+			},
+		);
+
+		expect(lineKeys(over)).toStrictEqual(['a+b']);
+		const [stack] = within(over).getAllByTestId('overlay-line');
+		expect(stack.dataset.group).toBe('stack');
+		expect(stack.style.getPropertyValue('--line-color')).toBe('red');
+		expect(stack.style.getPropertyValue('--shape-fill')).toBe(
+			'linear-gradient(45deg, red, blue)',
+		);
+		expect(stack.style.getPropertyValue('--dash-period')).toBe('12px');
+		expect(within(stack).getAllByTestId('overlay-badge')[0].textContent).toBe(
+			'2',
+		);
+		expect(plugin.resolveHit(plot)).toStrictEqual({
+			kind: 'line',
+			key: 'line:a+b',
+			data: {
+				members: [{ percentile: 90 }, { percentile: 99 }],
+				isCluster: false,
+			},
+		});
+	});
+
+	it('clusters lines within the threshold on screen, ringed by their colours', () => {
+		const { plot, plugin, over } = mount(
+			{ left: 105, top: 50 },
+			{
+				clusterPx: 24,
+				lines: [
+					{ key: 'a', value: 100, color: 'red', data: { percentile: 90 } },
+					{ key: 'b', value: 110, color: 'blue', data: { percentile: 99 } },
+					{ key: 'c', value: 200, data: { percentile: 50, label: 'p50' } },
+				],
+			},
+		);
+
+		expect(lineKeys(over)).toStrictEqual(['a+b', 'c']);
+		const [cluster, single] = within(over).getAllByTestId('overlay-line');
+		expect(cluster.dataset.group).toBe('cluster');
+		expect(cluster.style.left).toBe('105px');
+		expect(cluster.style.getPropertyValue('--shape-fill')).toBe(
+			'conic-gradient(from -45deg, red 0deg 180deg, blue 180deg 360deg)',
+		);
+		expect(single.dataset.group).toBeUndefined();
+		expect(plugin.resolveHit(plot)?.data).toStrictEqual({
+			members: [{ percentile: 90 }, { percentile: 99 }],
+			isCluster: true,
+		});
+	});
+
+	it('keeps nearby lines apart without a threshold', () => {
+		const { over } = mount(undefined, {
+			lines: [
+				{ key: 'a', value: 100, data: { percentile: 90 } },
+				{ key: 'b', value: 110, data: { percentile: 99 } },
+			],
+		});
+
+		expect(lineKeys(over)).toStrictEqual(['a', 'b']);
 	});
 
 	it('replaces the lines in place and removes the layer on destroy', () => {
 		const { plot, plugin, over } = mount();
 
 		plugin.setLines([
-			{ key: 'c', value: 50, label: 'p10', data: { percentile: 10 } },
+			{ key: 'c', value: 50, data: { percentile: 10, label: 'p10' } },
 		]);
-		expect(
-			within(over)
-				.getAllByTestId('overlay-line')
-				.map((line) => line.dataset.key),
-		).toStrictEqual(['c']);
+		expect(lineKeys(over)).toStrictEqual(['c']);
 
 		plugin.hooks.destroy(plot);
 		expect(within(over).queryByTestId('overlay-lines')).not.toBeInTheDocument();
