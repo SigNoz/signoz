@@ -213,23 +213,15 @@ export default function Distribution({
 		onClick: handleClick,
 		shouldPinOnClick,
 		onOtherMemberClick,
-	} = useDistributionBarClick({
-		xAxis,
-		layout,
-		drawn,
-		series,
-		colors,
-		onBarClick,
-	});
+	} = useDistributionBarClick({ drawn, series, colors, onBarClick });
 
 	const renderTooltip = useCallback(
 		(args: TooltipRenderArgs): React.ReactNode => (
 			<DistributionTooltip
-				uPlotInstance={args.uPlotInstance}
+				hit={args.hit}
 				isPinned={args.isPinned}
 				dismiss={args.dismiss}
 				xAxis={xAxis}
-				layout={layout}
 				labels={drawn.labels}
 				colors={drawn.colors}
 				counts={drawn.counts}
@@ -243,7 +235,6 @@ export default function Distribution({
 		),
 		[
 			xAxis,
-			layout,
 			drawn,
 			otherMembers,
 			onOtherMemberClick,
