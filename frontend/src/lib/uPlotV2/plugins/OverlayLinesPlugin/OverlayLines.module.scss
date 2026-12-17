@@ -10,10 +10,20 @@
 	bottom: 0;
 	width: 0;
 	--line-color: var(--l2-foreground);
+	// Dashes are 3px on, 3px off; a group's cycle through its member colours, one dash each.
+	--dash-period: 6px;
+	--dash-image: linear-gradient(
+		to bottom,
+		var(--line-color) 0 3px,
+		transparent 3px var(--dash-period)
+	);
+	--shape-fill: var(--line-color);
+	--shape-size: 9px;
 }
 
-// Dashes cycle through 3px on, 3px off; marching moves them one period per step.
-$dash-period: 6px;
+.line[data-group] {
+	--shape-size: 15px;
+}
 
 .rule {
 	position: absolute;
@@ -22,12 +32,8 @@ $dash-period: 6px;
 	left: -0.5px;
 	width: 1px;
 	opacity: 0.45;
-	background-image: linear-gradient(
-		to bottom,
-		var(--line-color) 0 3px,
-		transparent 3px $dash-period
-	);
-	background-size: 1px $dash-period;
+	background-image: var(--dash-image);
+	background-size: 1px var(--dash-period);
 	background-repeat: repeat-y;
 	transition: opacity 0.2s ease;
 }
@@ -61,14 +67,50 @@ $dash-period: 6px;
 	background: var(--l2-background);
 }
 
-// Rotated around its centre, so it is placed by that centre rather than its top edge.
+// The square rotates inside an unrotated box, so the count stays upright.
 .diamond {
-	width: 9px;
-	height: 9px;
+	display: grid;
+	place-items: center;
+	width: var(--shape-size);
+	height: var(--shape-size);
+}
+
+.diamond > * {
+	grid-area: 1 / 1;
+}
+
+.shape {
+	position: relative;
+	width: 100%;
+	height: 100%;
 	border-radius: 1.5px;
-	background: var(--line-color);
+	background: var(--shape-fill);
 	box-shadow: 0 0 0 2px var(--l2-background);
-	transform: translate(-50%, 0) rotate(45deg);
+	transform: rotate(45deg);
+	transition: transform 0.25s ease;
+}
+
+// A cluster's ring of member colours around a core in the surface colour.
+.line[data-group='cluster'] .shape::after {
+	content: '';
+	position: absolute;
+	inset: 2px;
+	border-radius: 1px;
+	background: var(--l2-background);
+}
+
+.count {
+	position: relative;
+	font-family: var(--code-small-600-font-family);
+	font-size: 9px;
+	font-weight: 600;
+	line-height: 1;
+	color: var(--l2-foreground);
+}
+
+// A stack's count sits on its blended fill.
+.line[data-group='stack'] .count {
+	color: var(--l2-background);
 }
 
 .badgeTop {
@@ -88,8 +130,8 @@ $dash-period: 6px;
 	filter: drop-shadow(0 0 3px var(--line-color));
 }
 
-.line[data-hovered='true'] .diamond {
-	transform: translate(-50%, 0) rotate(45deg) scale(1.15);
+.line[data-hovered='true'] .shape {
+	transform: rotate(45deg) scale(1.15);
 }
 
 @keyframes march {
@@ -98,7 +140,7 @@ $dash-period: 6px;
 	}
 
 	to {
-		background-position: 0 $dash-period;
+		background-position: 0 var(--dash-period);
 	}
 }
 

@@ -1,4 +1,4 @@
-import { layoutBadgeRows, resolveLineHit } from '../geometry';
+import { groupLines, layoutBadgeRows, resolveLineHit } from '../geometry';
 
 describe('resolveLineHit', () => {
 	const areas = [
@@ -51,5 +51,39 @@ describe('layoutBadgeRows', () => {
 				4,
 			),
 		).toStrictEqual([0, 0, 1]);
+	});
+});
+
+describe('groupLines', () => {
+	const line = (
+		key: string,
+		value: number,
+		px = value,
+	): {
+		key: string;
+		value: number;
+		px: number;
+		data: string;
+	} => ({ key, value, px, data: key });
+
+	it('stacks lines at the same value, whatever the threshold', () => {
+		const groups = groupLines([line('a', 100), line('b', 100), line('c', 150)]);
+
+		expect(groups.map((group) => group.key)).toStrictEqual(['a+b', 'c']);
+		expect(groups[0].isCluster).toBe(false);
+	});
+
+	it('clusters stacks within the threshold of the first one, measured on screen', () => {
+		const groups = groupLines(
+			[line('a', 100), line('b', 110), line('c', 123), line('d', 125)],
+			24,
+		);
+
+		expect(groups.map((group) => group.key)).toStrictEqual(['a+b+c', 'd']);
+		expect(groups[0]).toMatchObject({ isCluster: true, px: 111 });
+	});
+
+	it('leaves nearby lines apart without a threshold', () => {
+		expect(groupLines([line('a', 100), line('b', 110)])).toHaveLength(2);
 	});
 });
