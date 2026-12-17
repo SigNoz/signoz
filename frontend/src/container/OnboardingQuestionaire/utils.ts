@@ -1,5 +1,10 @@
 const SIGNOZ_TOOLS = new Set(['SigNozSelfHosted', 'SigNozCloud']);
 
+const PRIOR_SIGNOZ_USAGE_BY_TOOL: Record<string, string> = {
+	SigNozSelfHosted: 'runsSelfHosted',
+	SigNozCloud: 'usesSigNozCloud',
+};
+
 const TIMELINE_QUESTION_BY_TOOL: Record<string, string | null> = {
 	SigNozCloud: null,
 	SigNozSelfHosted: 'When do you plan to move to SigNoz Cloud?',
@@ -11,6 +16,13 @@ const DEFAULT_TIMELINE_QUESTION =
 
 export function isSigNozTool(tool: string | null | undefined): boolean {
 	return !!tool && SIGNOZ_TOOLS.has(tool);
+}
+
+/** The answer to "Have you used SigNoz before?" that the current tool already gives, if any. */
+export function getPriorSignozUsageFromTool(
+	tool: string | null | undefined,
+): string | null {
+	return (tool && PRIOR_SIGNOZ_USAGE_BY_TOOL[tool]) || null;
 }
 
 /** The timeline question for `tool`, or null when it is not asked: no tool yet, or already on SigNoz Cloud. */

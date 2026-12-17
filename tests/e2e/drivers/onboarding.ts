@@ -44,15 +44,29 @@ export type MigrationTimeline =
 	| 'Greater than 3 months'
 	| 'Just exploring';
 
+export type Role =
+	| 'Platform or SRE'
+	| 'Backend or full-stack engineer'
+	| 'Engineering manager'
+	| 'Founder or CTO'
+	| 'Other';
+
 export interface OrgAnswers {
 	tool: ObservabilityTool;
 	/** Every tool but SigNoz Cloud is asked for one. */
 	timeline?: MigrationTimeline;
 	/** Not asked when the tool is a SigNoz option. */
 	usesOtel?: boolean;
+	role: Role;
 }
 
+export type PriorSignozUsage =
+	| 'Yes, I tried self-hosting it before'
+	| "No, but I've read about it or seen a demo"
+	| 'No, this is my first look';
+
 export interface SignozAnswers {
+	priorUsage: PriorSignozUsage;
 	discovery: string;
 	interests: string[];
 }
@@ -109,7 +123,9 @@ export interface Onboarding {
 		pickTool(tool: ObservabilityTool): Promise<void>;
 		pickTimeline(timeline: MigrationTimeline): Promise<void>;
 		pickOtel(uses: boolean): Promise<void>;
+		pickRole(role: Role): Promise<void>;
 		answerOrg(answers: OrgAnswers): Promise<void>;
+		pickPriorUsage(usage: PriorSignozUsage): Promise<void>;
 		discovery(): Locator;
 		interest(label: string): Locator;
 		answerSignoz(answers: SignozAnswers): Promise<void>;
@@ -332,7 +348,13 @@ export function onboardingDriver(page: Page): Onboarding {
 					.click();
 			},
 
-			answerOrg: async ({ tool, timeline, usesOtel }) => {
+			pickRole: async (role) => {
+				await questionnaireRoot()
+					.getByRole('radio', { name: role, exact: true })
+					.click();
+			},
+
+			answerOrg: async ({ tool, timeline, usesOtel, role }) => {
 				await onboarding.questionnaire.pickTool(tool);
 				if (timeline) {
 					await onboarding.questionnaire.pickTimeline(timeline);
@@ -340,14 +362,22 @@ export function onboardingDriver(page: Page): Onboarding {
 				if (usesOtel !== undefined) {
 					await onboarding.questionnaire.pickOtel(usesOtel);
 				}
+				await onboarding.questionnaire.pickRole(role);
 			},
 
 			discovery: () =>
 				questionnaireRoot().getByPlaceholder(/^e\.g\., I asked ChatGPT/),
+			pickPriorUsage: async (usage) => {
+				await questionnaireRoot()
+					.getByRole('radio', { name: usage, exact: true })
+					.click();
+			},
+
 			interest: (label) =>
 				questionnaireRoot().getByRole('checkbox', { name: label, exact: true }),
 
-			answerSignoz: async ({ discovery, interests }) => {
+			answerSignoz: async ({ priorUsage, discovery, interests }) => {
+				await onboarding.questionnaire.pickPriorUsage(priorUsage);
 				await onboarding.questionnaire.discovery().fill(discovery);
 				for (const label of interests) {
 					await onboarding.questionnaire.interest(label).click();

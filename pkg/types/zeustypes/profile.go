@@ -10,4 +10,6 @@ type PostableProfile struct {
 	NumberOfHosts                int64    `json:"number_of_hosts" required:"true"`
 	WhereDidYouDiscoverSigNoz    string   `json:"where_did_you_discover_signoz" required:"true"`
 	TimelineForMigratingToSigNoz string   `json:"timeline_for_migrating_to_signoz" required:"true"`
+	PriorSigNozUsage             string   `json:"prior_signoz_usage" required:"true"`
+	Role                         string   `json:"role" required:"true"`
 }

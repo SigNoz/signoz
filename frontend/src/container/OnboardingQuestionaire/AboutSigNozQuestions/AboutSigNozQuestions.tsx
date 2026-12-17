@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Checkbox } from '@signozhq/ui/checkbox';
 import { Input } from '@signozhq/ui/input';
+import { RadioGroup } from '@signozhq/ui/radio-group';
 import logEvent from 'api/common/logEvent';
 import { ArrowRight } from '@signozhq/icons';
 import { useAppContext } from 'providers/App/App';
@@ -11,6 +12,7 @@ import { OnboardingQuestionHeader } from '../OnboardingQuestionHeader';
 import '../OnboardingQuestionaire.styles.scss';
 
 export interface SignozDetails {
+	priorSignozUsage: string | null;
 	interestInSignoz: string[] | null;
 	otherInterestInSignoz: string | null;
 	discoverSignoz: string | null;
@@ -19,8 +21,16 @@ export interface SignozDetails {
 interface AboutSigNozQuestionsProps {
 	signozDetails: SignozDetails;
 	setSignozDetails: (details: SignozDetails) => void;
+	/** Set when the tool picked on the first page already answers "Have you used SigNoz before?", which is then not asked. */
+	priorSignozUsageFromTool: string | null;
 	onNext: () => void;
 }
+
+const priorSignozUsageOptions: Record<string, string> = {
+	triedSelfHosted: 'Yes, I tried self-hosting it before',
+	knowsOfSigNoz: "No, but I've read about it or seen a demo",
+	firstLook: 'No, this is my first look',
+};
 
 const interestedInOptions: Record<string, string> = {
 	loweringCosts: 'Lowering observability costs',
@@ -53,10 +63,14 @@ function seededShuffle<T>(array: T[], seed: string): T[] {
 export function AboutSigNozQuestions({
 	signozDetails,
 	setSignozDetails,
+	priorSignozUsageFromTool,
 	onNext,
 }: AboutSigNozQuestionsProps): JSX.Element {
 	const { versionData } = useAppContext();
 
+	const [priorSignozUsage, setPriorSignozUsage] = useState<string | null>(
+		signozDetails?.priorSignozUsage || null,
+	);
 	const [interestInSignoz, setInterestInSignoz] = useState<string[]>(
 		signozDetails?.interestInSignoz || [],
 	);
@@ -68,6 +82,9 @@ export function AboutSigNozQuestions({
 	);
 	const [isNextDisabled, setIsNextDisabled] = useState<boolean>(true);
 
+	const askPriorSignozUsage = priorSignozUsageFromTool === null;
+	const resolvedPriorSignozUsage = priorSignozUsageFromTool ?? priorSignozUsage;
+
 	const shuffledOptionKeys = useMemo(
 		() =>
 			seededShuffle(Object.keys(interestedInOptions), versionData?.version ?? ''),
@@ -76,6 +93,7 @@ export function AboutSigNozQuestions({
 
 	useEffect((): void => {
 		if (
+			resolvedPriorSignozUsage !== null &&
 			discoverSignoz !== '' &&
 			interestInSignoz.length > 0 &&
 			(!interestInSignoz.includes('Others') || otherInterestInSignoz !== '')
@@ -84,7 +102,12 @@ export function AboutSigNozQuestions({
 		} else {
 			setIsNextDisabled(true);
 		}
-	}, [interestInSignoz, otherInterestInSignoz, discoverSignoz]);
+	}, [
+		resolvedPriorSignozUsage,
+		interestInSignoz,
+		otherInterestInSignoz,
+		discoverSignoz,
+	]);
 
 	const handleInterestChange = (option: string, checked: boolean): void => {
 		if (checked) {
@@ -101,6 +124,9 @@ export function AboutSigNozQuestions({
 		};
 
 	const getNextDisabledReason = (): string => {
+		if (resolvedPriorSignozUsage === null) {
+			return 'Tell us if you have used SigNoz before';
+		}
 		if (discoverSignoz === '') {
 			return 'Tell us how you first came across SigNoz';
 		}
@@ -112,12 +138,14 @@ export function AboutSigNozQuestions({
 
 	const handleOnNext = (): void => {
 		setSignozDetails({
+			priorSignozUsage: resolvedPriorSignozUsage,
 			discoverSignoz,
 			interestInSignoz,
 			otherInterestInSignoz,
 		});
 
-		logEvent('Org Onboarding: Answered', {
+		void logEvent('Org Onboarding: Answered', {
+			priorSignozUsage: resolvedPriorSignozUsage,
 			discoverSignoz,
 			interestInSignoz,
 			otherInterestInSignoz,
@@ -135,6 +163,22 @@ export function AboutSigNozQuestions({
 
 			<div className="questions-form-container">
 				<div className="questions-form">
+					{askPriorSignozUsage && (
+						<div className="form-group">
+							<div className="question">Have you used SigNoz before?</div>
+							<RadioGroup
+								color="primary"
+								textOverflow="wrap"
+								testId="prior-signoz-usage"
+								value={priorSignozUsage}
+								onChange={setPriorSignozUsage}
+								items={Object.entries(priorSignozUsageOptions).map(
+									([value, label]) => ({ value, label }),
+								)}
+							/>
+						</div>
+					)}
+
 					<div className="form-group">
 						<div className="question">How did you first come across SigNoz?</div>
 
@@ -142,7 +186,6 @@ export function AboutSigNozQuestions({
 							testId="discover-signoz-input"
 							placeholder="e.g., I asked ChatGPT for Datadog alternatives, searched Google for “OpenTelemetry tools,” saw a Reddit or LinkedIn post, or heard about it from a colleague."
 							value={discoverSignoz}
-							autoFocus
 							rows={4}
 							enterKeyHint="enter"
 							onChange={(e): void => setDiscoverSignoz(e.target.value)}

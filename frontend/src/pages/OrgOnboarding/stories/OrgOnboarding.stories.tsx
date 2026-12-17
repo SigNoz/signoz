@@ -9,6 +9,7 @@ import {
 	answeredAboutSigNoz,
 	answeredAboutYourOrgAsSelfHosted,
 	answeredAboutYourOrg,
+	walkAsSelfHostedUser,
 	walkToPage,
 } from './__story_mockdata__/orgOnboarding.play';
 
@@ -58,6 +59,12 @@ export const AboutSigNoz: Story = {
 export const AboutSigNozAnswered: Story = {
 	args: { page: 'about-signoz' },
 	play: answeredAboutSigNoz,
+};
+
+/** The workspace page for a self-hosted SigNoz user, who is not asked whether they used SigNoz before. */
+export const AboutSigNozSelfHostedUser: Story = {
+	args: { page: 'about-signoz' },
+	play: walkAsSelfHostedUser,
 };
 
 /** The scale the workspace expects, which is what sizes the plan they are offered. */

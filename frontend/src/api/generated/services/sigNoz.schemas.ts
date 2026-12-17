@@ -15586,9 +15586,17 @@ export interface ZeustypesPostableProfileDTO {
 	 */
 	number_of_services: number;
 	/**
+	 * @type string
+	 */
+	prior_signoz_usage: string;
+	/**
 	 * @type array,null
 	 */
 	reasons_for_interest_in_signoz: string[] | null;
+	/**
+	 * @type string
+	 */
+	role: string;
 	/**
 	 * @type string
 	 */

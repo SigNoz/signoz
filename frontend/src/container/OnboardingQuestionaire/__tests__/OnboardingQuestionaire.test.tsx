@@ -69,9 +69,11 @@ const EMPTY_ORG_DETAILS: OrgDetails = {
 	otherTool: '',
 	usesOtel: null,
 	migrationTimeline: null,
+	role: null,
 };
 
 const EMPTY_SIGNOZ_DETAILS: SignozDetails = {
+	priorSignozUsage: null,
 	interestInSignoz: [],
 	otherInterestInSignoz: '',
 	discoverSignoz: '',
@@ -90,11 +92,15 @@ function renderOrgQuestions(orgDetails: Partial<OrgDetails> = {}): void {
 	);
 }
 
-function renderAboutSigNoz(signozDetails: Partial<SignozDetails> = {}): void {
+function renderAboutSigNoz(
+	signozDetails: Partial<SignozDetails> = {},
+	priorSignozUsageFromTool: string | null = null,
+): void {
 	render(
 		<AboutSigNozQuestions
 			signozDetails={{ ...EMPTY_SIGNOZ_DETAILS, ...signozDetails }}
 			setSignozDetails={jest.fn()}
+			priorSignozUsageFromTool={priorSignozUsageFromTool}
 			onNext={jest.fn()}
 		/>,
 	);
@@ -117,10 +123,14 @@ async function completeStep1(user: User): Promise<void> {
 	await user.click(screen.getByTestId('observability-tool-item-DataDog'));
 	await user.click(screen.getByTestId('uses-otel-item-yes'));
 	await user.click(screen.getByTestId('migration-timeline-item-justExploring'));
+	await user.click(screen.getByTestId('role-item-engineer'));
 	await user.click(screen.getByTestId('org-questions-next'));
 }
 
 async function completeStep2(user: User): Promise<void> {
+	await user.click(
+		await screen.findByTestId('prior-signoz-usage-item-triedSelfHosted'),
+	);
 	await user.type(
 		await screen.findByTestId('discover-signoz-input-field'),
 		'Found via Google',
@@ -189,6 +199,7 @@ describe('OnboardingQuestionaire Component', () => {
 			await user.click(
 				screen.getByTestId('migration-timeline-item-justExploring'),
 			);
+			await user.click(screen.getByTestId('role-item-platformSre'));
 
 			expect(screen.getByTestId('org-questions-next')).not.toHaveAttribute(
 				'aria-disabled',
@@ -262,6 +273,10 @@ describe('OnboardingQuestionaire Component', () => {
 			const user = userEvent.setup();
 			renderAboutSigNoz();
 
+			await user.click(
+				screen.getByTestId('prior-signoz-usage-item-triedSelfHosted'),
+			);
+
 			const discoverInput = screen.getByTestId('discover-signoz-input-field');
 			expect(discoverInput.getAttribute('placeholder')).toMatch(
 				/^e\.g\., I asked ChatGPT/,
@@ -308,13 +323,34 @@ describe('OnboardingQuestionaire Component', () => {
 
 			expect(screen.queryByTestId('uses-otel')).not.toBeInTheDocument();
 			expect(screen.queryByTestId('migration-timeline')).not.toBeInTheDocument();
+
+			await user.click(screen.getByTestId('role-item-engineeringManager'));
+
 			expect(screen.getByTestId('org-questions-next')).not.toHaveAttribute(
 				'aria-disabled',
 				'true',
 			);
 		});
 
-		it('sends OpenTelemetry as used for a self-hosted SigNoz user', async () => {
+		it('does not ask about prior SigNoz use when the first page already answered it', async () => {
+			const user = userEvent.setup();
+			renderAboutSigNoz({}, 'usesSigNozCloud');
+
+			expect(screen.queryByTestId('prior-signoz-usage')).not.toBeInTheDocument();
+
+			await user.type(
+				screen.getByTestId('discover-signoz-input-field'),
+				'Found via Google',
+			);
+			await user.click(screen.getByTestId('interest-loweringCosts'));
+
+			expect(screen.getByTestId('about-signoz-next')).not.toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
+		});
+
+		it('sends the answers a self-hosted SigNoz user is not asked', async () => {
 			const user = userEvent.setup();
 			let profileBody: Record<string, unknown> | undefined;
 			server.use(
@@ -333,12 +369,14 @@ describe('OnboardingQuestionaire Component', () => {
 			await user.click(
 				screen.getByTestId('migration-timeline-item-oneToThreeMonths'),
 			);
+			await user.click(screen.getByTestId('role-item-platformSre'));
 			await user.click(screen.getByTestId('org-questions-next'));
 
 			await user.type(
 				await screen.findByTestId('discover-signoz-input-field'),
 				'Found via Google',
 			);
+			expect(screen.queryByTestId('prior-signoz-usage')).not.toBeInTheDocument();
 			await user.click(screen.getByTestId('interest-loweringCosts'));
 			await user.click(screen.getByTestId('about-signoz-next'));
 			await user.click(await screen.findByTestId('optimise-needs-do-later'));
@@ -348,6 +386,8 @@ describe('OnboardingQuestionaire Component', () => {
 				existing_observability_tool: 'SigNozSelfHosted',
 				uses_otel: true,
 				timeline_for_migrating_to_signoz: 'oneToThreeMonths',
+				prior_signoz_usage: 'runsSelfHosted',
+				role: 'platformSre',
 			});
 		});
 	});
@@ -424,10 +464,14 @@ describe('OnboardingQuestionaire Component', () => {
 				screen.getByTestId('migration-timeline-item-justExploring'),
 			);
 			await user.click(screen.getByTestId('uses-otel-item-yes'));
+			await user.click(screen.getByTestId('role-item-engineer'));
 			await user.click(screen.getByTestId('org-questions-next'));
 
+			await user.click(
+				await screen.findByTestId('prior-signoz-usage-item-knowsOfSigNoz'),
+			);
 			await user.type(
-				await screen.findByTestId('discover-signoz-input-field'),
+				screen.getByTestId('discover-signoz-input-field'),
 				'Found via Google',
 			);
 			await user.click(screen.getByTestId('interest-loweringCosts'));
@@ -452,6 +496,8 @@ describe('OnboardingQuestionaire Component', () => {
 				existing_observability_tool: 'Dynatrace',
 				where_did_you_discover_signoz: 'Found via Google',
 				timeline_for_migrating_to_signoz: 'justExploring',
+				prior_signoz_usage: 'knowsOfSigNoz',
+				role: 'engineer',
 				reasons_for_interest_in_signoz: ['loweringCosts', 'Better pricing'],
 				logs_scale_per_day_in_gb: 10000,
 				number_of_hosts: 10000,
@@ -684,6 +730,15 @@ describe('OnboardingQuestionaire Component', () => {
 				},
 				'Enter the observability tool you use',
 			],
+			[
+				'the role is missing',
+				{
+					observabilityTool: 'DataDog',
+					migrationTimeline: 'justExploring',
+					usesOtel: false,
+				},
+				'Select your role',
+			],
 		])(
 			'step 1 explains why Next is disabled when %s',
 			async (_, details, reason) => {
@@ -702,6 +757,7 @@ describe('OnboardingQuestionaire Component', () => {
 			renderOrgQuestions({
 				observabilityTool: 'DataDog',
 				migrationTimeline: 'justExploring',
+				role: 'engineer',
 			});
 
 			await user.click(screen.getByTestId('uses-otel-item-no'));
@@ -718,6 +774,7 @@ describe('OnboardingQuestionaire Component', () => {
 				observabilityTool: 'Others',
 				migrationTimeline: 'justExploring',
 				usesOtel: false,
+				role: 'engineer',
 			});
 
 			await user.type(screen.getByTestId('other-tool-input-field'), 'Dynatrace');
@@ -729,15 +786,24 @@ describe('OnboardingQuestionaire Component', () => {
 		});
 
 		it.each<[string, Partial<SignozDetails>, string]>([
-			['nothing is answered', {}, 'Tell us how you first came across SigNoz'],
+			['nothing is answered', {}, 'Tell us if you have used SigNoz before'],
+			[
+				'the discovery answer is missing',
+				{ priorSignozUsage: 'firstLook' },
+				'Tell us how you first came across SigNoz',
+			],
 			[
 				'no interest is chosen',
-				{ discoverSignoz: 'Found via Google' },
+				{ priorSignozUsage: 'firstLook', discoverSignoz: 'Found via Google' },
 				'Select what got you interested in SigNoz',
 			],
 			[
 				'the other interest is not described',
-				{ discoverSignoz: 'Found via Google', interestInSignoz: ['Others'] },
+				{
+					priorSignozUsage: 'firstLook',
+					discoverSignoz: 'Found via Google',
+					interestInSignoz: ['Others'],
+				},
 				'Describe what got you interested in SigNoz',
 			],
 		])(
@@ -756,6 +822,7 @@ describe('OnboardingQuestionaire Component', () => {
 		it('step 2 enables Next once the other interest is described', async () => {
 			const user = userEvent.setup();
 			renderAboutSigNoz({
+				priorSignozUsage: 'firstLook',
 				discoverSignoz: 'Found via Google',
 				interestInSignoz: ['Others'],
 			});
@@ -800,6 +867,7 @@ describe('OnboardingQuestionaire Component', () => {
 				screen.getByTestId('migration-timeline-item-justExploring'),
 			);
 			await user.click(screen.getByTestId('uses-otel-item-no'));
+			await user.click(screen.getByTestId('role-item-founderCto'));
 			await user.click(screen.getByTestId('org-questions-next'));
 			await completeStep2(user);
 

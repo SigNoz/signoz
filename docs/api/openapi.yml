@@ -14458,11 +14458,15 @@ components:
         number_of_services:
           format: int64
           type: integer
+        prior_signoz_usage:
+          type: string
         reasons_for_interest_in_signoz:
           items:
             type: string
           nullable: true
           type: array
+        role:
+          type: string
         timeline_for_migrating_to_signoz:
           type: string
         uses_otel:
@@ -14479,6 +14483,8 @@ components:
       - number_of_hosts
       - where_did_you_discover_signoz
       - timeline_for_migrating_to_signoz
+      - prior_signoz_usage
+      - role
       type: object
   securitySchemes:
     api_key:
