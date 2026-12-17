@@ -68,7 +68,7 @@ function QueryViewModalBody({
 		buildSaveSpec,
 		applyDrilldownQuery,
 	} = useViewPanelMode({ panel, panelId, time: timeOverride, draftApi });
-	useViewPanelAssistantPath({
+	const onPinChange = useViewPanelAssistantPath({
 		panel,
 		panelId,
 		draft,
@@ -195,6 +195,7 @@ function QueryViewModalBody({
 					onCloseStandaloneView={onClose}
 					onClick={drilldown.onPanelClick}
 					enableDrillDown={drilldown.enableDrillDown}
+					onPinChange={onPinChange}
 					hideHeader
 				/>
 			</div>

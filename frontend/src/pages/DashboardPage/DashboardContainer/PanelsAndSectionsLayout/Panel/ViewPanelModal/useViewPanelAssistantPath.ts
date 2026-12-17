@@ -1,15 +1,17 @@
+import { useState } from 'react';
 import { KnownDataViewKeyDTO } from '@signozhq/noz-client';
-import {
-	type DashboardtypesPanelDTO,
-	DashboardtypesSourceDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
-import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
+import { useIsSystemDashboard } from 'pages/DashboardPage/DashboardContainer/hooks/useIsSystemDashboard';
 import type { PanelQueryTimeOverride } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
+import type {
+	PanelPin,
+	PinChange,
+} from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import {
 	hasPanelQueryChanged,
 	toPanelNode,
@@ -27,19 +29,17 @@ interface UseViewPanelAssistantPathArgs {
 	timeWindow: PanelQueryTimeOverride;
 }
 
-/** Adds the panel open in View; its query and window only where the model can't read them off the dashboard. */
+/** Adds the panel open in View; its query and window only where the model can't read them off the dashboard. Returns the chart's pin handler. */
 export function useViewPanelAssistantPath({
 	panel,
 	panelId,
 	draft,
 	interval,
 	timeWindow,
-}: UseViewPanelAssistantPathArgs): void {
+}: UseViewPanelAssistantPathArgs): PinChange {
+	const [pin, setPin] = useState<PanelPin | null>(null);
 	const pageTime = useGlobalTime((state) => state.selectedTime);
-	// The model can't fetch a system dashboard, so its panels always send their query.
-	const isSystem =
-		useDashboardFetchRequired().dashboard.source ===
-		DashboardtypesSourceDTO.system;
+	const isSystem = useIsSystemDashboard();
 
 	useAssistantContext({
 		path: () => [
@@ -51,9 +51,11 @@ export function useViewPanelAssistantPath({
 					sendQuery:
 						isSystem || hasPanelQueryChanged(panel.spec.queries, draft.spec.queries),
 					time: toViewTimeRange(interval, timeWindow, pageTime),
+					point: pin?.point,
 				},
 			}),
 		],
 		focused: true,
 	});
+	return setPin;
 }

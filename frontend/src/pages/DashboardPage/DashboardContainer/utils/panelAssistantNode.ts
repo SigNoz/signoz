@@ -2,6 +2,7 @@ import {
 	type ContextNodeDTO,
 	type DataViewDTO,
 	type EditorStateDTO,
+	type SeriesPointSelectionDTO,
 	type TimeRangeDTO,
 	KnownDataViewKeyDTO,
 } from '@signozhq/noz-client';
@@ -32,6 +33,8 @@ export interface PanelViewInput {
 	sendQuery: boolean;
 	/** The view's own window, when it differs from the page's. */
 	time?: TimeRangeDTO;
+	/** The pinned tooltip's point. */
+	point?: SeriesPointSelectionDTO;
 }
 
 export interface PanelNodeInput {
@@ -60,7 +63,7 @@ function panelSignal(queries: DashboardtypesQueryDTO[]): string | undefined {
 
 function toPanelDataView(
 	spec: DashboardtypesPanelSpecDTO,
-	{ key, sendQuery, time }: PanelViewInput,
+	{ key, sendQuery, time, point }: PanelViewInput,
 ): DataViewDTO {
 	const panelType = toPanelType(spec.plugin.kind);
 	const queries = sendQuery ? toQueryEnvelopes(spec.queries) : [];
@@ -71,6 +74,7 @@ function toPanelDataView(
 		unit: panelUnit(spec),
 		focused: true,
 		time,
+		selections: point ? [point] : undefined,
 		query: queries.length
 			? {
 					compositeQuery: { queries },
