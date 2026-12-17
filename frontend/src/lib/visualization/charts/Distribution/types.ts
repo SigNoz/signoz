@@ -94,19 +94,6 @@ export function isDistributionHit(hit: TooltipHit): hit is DistributionHit {
 	);
 }
 
-export interface HitRect {
-	left: number;
-	right: number;
-	top: number;
-	bottom: number;
-}
-
-/** A drawn marker's hover targets, in CSS pixels relative to the plot. */
-export interface PercentileMarkerHitArea {
-	x: number;
-	badges: HitRect[];
-}
-
 export interface UseDistributionBarClickArgs {
 	xAxis: DistributionXAxis;
 	layout: DistributionBarsLayout;

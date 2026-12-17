@@ -1,5 +1,8 @@
 import { StackMode } from 'lib/uPlotV2/config/types';
-import type { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
+import type {
+	UPlotConfigBuilder as Builder,
+	UPlotConfigBuilder,
+} from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type uPlot from 'uplot';
 
 import { resolveDistributionBars, resolveDistributionXAxis } from '../layout';
@@ -13,7 +16,10 @@ const counts = [
 	[0, 6, 0, 0],
 ];
 
-function buildConfig(drawnCounts = counts): UPlotConfigBuilder {
+function buildConfig(
+	drawnCounts = counts,
+	markers: Parameters<typeof buildDistributionConfig>[0]['markers'] = [],
+): UPlotConfigBuilder {
 	return buildDistributionConfig({
 		id: 'panel-1',
 		xAxis,
@@ -28,13 +34,14 @@ function buildConfig(drawnCounts = counts): UPlotConfigBuilder {
 		stack: StackMode.Normal,
 		isLogY: false,
 		isDarkMode: true,
-		markers: [],
+		markers,
 	});
 }
 
+/** The chart's own hook; the overlay lines plugin registers its hook first. */
 function setCursorHook(drawnCounts = counts): (u: uPlot) => void {
-	const [hook] = buildConfig(drawnCounts).getConfig().hooks?.setCursor ?? [];
-	return hook as (u: uPlot) => void;
+	const hooks = buildConfig(drawnCounts).getConfig().hooks?.setCursor ?? [];
+	return hooks[hooks.length - 1] as (u: uPlot) => void;
 }
 
 /** Pixels are values, so the cursor sits at `(left, top)` in scale space. */
@@ -102,6 +109,33 @@ describe('buildDistributionConfig tooltip hit', () => {
 
 	it('resolves nothing off the plot', () => {
 		expect(resolve(-1, 8)).toBeNull();
+	});
+
+	it('resolves a percentile line over a bucket, and no group with it', () => {
+		const p50 = { percentile: 50, value: 15, axisValue: 1.5, isOverflow: false };
+		const config: Builder = buildConfig(counts, [p50]);
+		const { u, setSeries } = plotAt(1.5, 8);
+		const over = document.createElement('div');
+		Object.defineProperty(over, 'clientHeight', { value: 100 });
+		Object.assign(u, {
+			over,
+			root: document.createElement('div'),
+			scales: { x: { min: 0, max: 4 } },
+			valToPos: (value: number): number => value,
+		});
+		const hooks = config.getConfig().hooks ?? {};
+		const run = (list: unknown[] = []): void =>
+			list.forEach((hook) => (hook as (plot: uPlot) => void)(u));
+		run(hooks.init);
+		run(hooks.draw);
+
+		expect(config.getTooltipHitResolver()?.(u)).toStrictEqual({
+			kind: DistributionHitKind.Percentile,
+			key: 'percentile:1.5',
+			data: { group: [p50] },
+		});
+		run(hooks.setCursor);
+		expect(setSeries).not.toHaveBeenCalled();
 	});
 });
 
