@@ -39,14 +39,14 @@ func TestGateOn(t *testing.T) {
 			claims:              &authtypes.Claims{OrgID: valuer.GenerateUUID().StringValue()},
 			suggestions:         []string{"use /api/v1/fields/keys"},
 			expectedStatus:      http.StatusNotFound,
-			expectedCode:        "endpoint_disabled",
+			expectedCode:        "gate_closed",
 			expectedSuggestions: []string{"use /api/v1/fields/keys"},
 		},
 		{
 			name:                "FlagDefault_WithoutSuggestion_NotFound",
 			claims:              &authtypes.Claims{OrgID: valuer.GenerateUUID().StringValue()},
 			expectedStatus:      http.StatusNotFound,
-			expectedCode:        "endpoint_disabled",
+			expectedCode:        "gate_closed",
 			expectedSuggestions: []string{},
 		},
 		{

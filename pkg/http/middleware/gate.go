@@ -12,7 +12,7 @@ import (
 )
 
 var (
-	ErrCodeEndpointDisabled = errors.MustNewCode("endpoint_disabled")
+	ErrCodeGateClosed = errors.MustNewCode("gate_closed")
 )
 
 type Gate struct {
@@ -36,7 +36,7 @@ func (middleware *Gate) On(flag featuretypes.Name, next http.HandlerFunc, sugges
 
 		evalCtx := featuretypes.NewFlaggerEvaluationContext(valuer.MustNewUUID(claims.OrgID))
 		if !middleware.flagger.BooleanOrEmpty(ctx, flag, evalCtx) {
-			render.Error(rw, errors.NewNotFoundf(ErrCodeEndpointDisabled, "this endpoint is not available").WithSuggestions(suggestions...))
+			render.Error(rw, errors.NewNotFoundf(ErrCodeGateClosed, "this endpoint is not available").WithSuggestions(suggestions...))
 			return
 		}
 
