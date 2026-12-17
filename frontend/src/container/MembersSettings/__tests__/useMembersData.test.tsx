@@ -1,0 +1,111 @@
+import type { TypesUserDTO } from 'api/generated/services/sigNoz.schemas';
+import { rest, server } from 'mocks-server/server';
+import { AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
+
+import { MEMBERS_DEFAULT_QUERY } from '../list.config';
+import { useMembersData } from '../useMembersData';
+import { MemberStatus } from '../utils';
+
+const USERS_URL = 'http://localhost/api/v3/users';
+
+const ADA: TypesUserDTO = {
+	id: 'u1',
+	displayName: 'Ada',
+	email: 'ada@signoz.io',
+	status: 'active',
+};
+
+function answerUsers(users: TypesUserDTO[], total: number): jest.Mock {
+	const onRequest = jest.fn();
+	server.use(
+		rest.get(USERS_URL, (req, res, ctx) => {
+			onRequest(Object.fromEntries(req.url.searchParams));
+			return res(
+				ctx.status(200),
+				ctx.json({
+					status: 'success',
+					data: { users, total, reservedKeywords: ['email', 'name'] },
+				}),
+			);
+		}),
+	);
+	return onRequest;
+}
+
+function answerError(status: number, code: string, message: string): void {
+	server.use(
+		rest.get(USERS_URL, (_req, res, ctx) =>
+			res(
+				ctx.status(status),
+				ctx.json({ status: 'error', error: { code, message } }),
+			),
+		),
+	);
+}
+
+describe('useMembersData', () => {
+	it('requests the page and the query, and returns rows and the total', async () => {
+		const onRequest = answerUsers([ADA], 21);
+
+		const { result } = renderHook(
+			() =>
+				useMembersData({ query: MEMBERS_DEFAULT_QUERY, page: 2, enabled: true }),
+			{ wrapper: AllTheProviders },
+		);
+
+		await waitFor(() => expect(result.current.total).toBe(21));
+		expect(onRequest).toHaveBeenCalledWith({
+			limit: '20',
+			offset: '20',
+			query: MEMBERS_DEFAULT_QUERY,
+		});
+		expect(result.current.members).toStrictEqual([
+			expect.objectContaining({
+				id: 'u1',
+				name: 'Ada',
+				status: MemberStatus.Active,
+			}),
+		]);
+		expect(result.current.reservedKeywords).toStrictEqual(['email', 'name']);
+	});
+
+	it('leaves out an empty query', async () => {
+		const onRequest = answerUsers([], 0);
+
+		renderHook(() => useMembersData({ query: '', page: 1, enabled: true }), {
+			wrapper: AllTheProviders,
+		});
+
+		await waitFor(() => expect(onRequest).toHaveBeenCalled());
+		expect(onRequest).toHaveBeenCalledWith({ limit: '20', offset: '0' });
+	});
+
+	it('reports a rejected filter as a query error, not a failure', async () => {
+		answerError(400, 'user_list_filter_invalid', 'invalid filter query: foo');
+
+		const { result } = renderHook(
+			() => useMembersData({ query: "foo = 'x'", page: 1, enabled: true }),
+			{ wrapper: AllTheProviders },
+		);
+
+		await waitFor(() =>
+			expect(result.current.queryError).toBe('invalid filter query: foo'),
+		);
+		expect(result.current.isError).toBe(false);
+		expect(result.current.members).toStrictEqual([]);
+		expect(result.current.total).toBe(0);
+	});
+
+	it('reports any other error as a failure', async () => {
+		answerError(500, 'internal', 'boom');
+
+		const { result } = renderHook(
+			() =>
+				useMembersData({ query: MEMBERS_DEFAULT_QUERY, page: 1, enabled: true }),
+			{ wrapper: AllTheProviders },
+		);
+
+		await waitFor(() => expect(result.current.isError).toBe(true));
+		expect(result.current.queryError).toBeNull();
+	});
+});
