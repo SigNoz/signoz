@@ -3,7 +3,6 @@ import {
 	computeDistributionPercentiles,
 	formatPercentileBadge,
 	formatPercentileName,
-	formatPercentileValue,
 	groupPercentileMarkers,
 } from '../percentiles';
 
@@ -71,7 +70,6 @@ describe('formatPercentileName', () => {
 });
 
 describe('percentile marker groups', () => {
-	const formatBound = (value: number): string => `${value} ms`;
 	const p50 = { percentile: 50, value: 15, axisValue: 1.5, isOverflow: false };
 	const p99 = { percentile: 99, value: 40, axisValue: 3, isOverflow: true };
 	const p90 = { percentile: 90, value: 40, axisValue: 3, isOverflow: true };
@@ -86,20 +84,5 @@ describe('percentile marker groups', () => {
 	it('names a group by its lowest percentile', () => {
 		expect(formatPercentileBadge([p50])).toBe('p50');
 		expect(formatPercentileBadge([p90, p99])).toBe('p90+');
-	});
-
-	it('shows the estimate, or the overflow bound once for the group', () => {
-		expect(formatPercentileValue([p50], formatBound)).toBe('p50 ≈ 15 ms');
-		expect(formatPercentileValue([p90, p99], formatBound)).toBe(
-			'p90, p99 > 40 ms',
-		);
-	});
-
-	it('keeps an estimate ending at the overflow edge apart from the overflow', () => {
-		const p90AtEdge = { ...p90, isOverflow: false };
-
-		expect(formatPercentileValue([p90AtEdge, p99], formatBound)).toBe(
-			'p90 ≈ 40 ms, p99 > 40 ms',
-		);
 	});
 });

@@ -245,7 +245,6 @@ export function buildDistributionConfig({
 		markerHitAreas = drawPercentileMarkers(
 			uPlotInstance,
 			plotMarkers,
-			formatBound,
 			isDarkMode,
 			hover.marker,
 		);
