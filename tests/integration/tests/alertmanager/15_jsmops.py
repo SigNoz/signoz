@@ -46,7 +46,7 @@ JSMOPS_CASES = [
                     validation_data={
                         "path": f"{JSMOPS_API_BASE}/v2/alerts",
                         "count": 1,
-                        "json_body": jsmops_alert_subset("threshold_above_at_least_once", [("View in SigNoz", r"/alerts/overview\?ruleId=")]),
+                        "json_body": jsmops_alert_subset("threshold_above_at_least_once"),
                     },
                 ),
                 types.NotificationValidation(
@@ -71,10 +71,7 @@ JSMOPS_CASES = [
                     validation_data={
                         "path": f"{JSMOPS_API_BASE}/v2/alerts",
                         "count": 1,
-                        "json_body": jsmops_alert_subset(
-                            "threshold_below_at_least_once",
-                            [("View in SigNoz", r"/alerts/overview\?ruleId="), ("View Related Logs", r"/logs/logs-explorer\?")],
-                        ),
+                        "json_body": jsmops_alert_subset("threshold_below_at_least_once"),
                     },
                 ),
             ],

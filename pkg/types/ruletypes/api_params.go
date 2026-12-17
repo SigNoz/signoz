@@ -110,6 +110,8 @@ type NotificationSettings struct {
 	Renotify          *Renotify           `json:"renotify,omitempty" description:"Whether and how often to re-send a notification for an alert that stays active."`
 	UsePolicy         bool                `json:"usePolicy" description:"When true, alerts are routed by the organisation level notification policies instead of the channels named on the thresholds. Defaults to false."`
 	NewGroupEvalDelay valuer.TextDuration `json:"newGroupEvalDelay,omitzero" description:"A grace period, as a Go duration such as 2m, during which a newly seen label group is excluded from evaluation. Applies to metric rules only; log and trace rules are never delayed. A group whose values are not yet known is evaluated immediately."`
+	NotificationBody  string              `json:"notificationBody" required:"true" description:"The notification body, markdown rendered as a template with variables such as $labels.service.name and $alert.value. The alert name is the notification title."`
+	IncludeSamples    bool                `json:"includeSamples,omitempty" description:"Whether notifications include sample data from the alert window. Not read yet. Defaults to false."`
 }
 
 type Renotify struct {
@@ -516,6 +518,9 @@ func (r *PostableRule) validateV2Alpha1() []error {
 		errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput,
 			"notificationSettings: field is required for schemaVersion %q", SchemaVersionV2Alpha1))
 	} else {
+		if strings.TrimSpace(r.NotificationSettings.NotificationBody) == "" {
+			errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput, "notificationSettings.notificationBody: field is required"))
+		}
 		if r.NotificationSettings.Renotify != nil && r.NotificationSettings.Renotify.Enabled && !r.NotificationSettings.Renotify.ReNotifyInterval.IsPositive() {
 			errs = append(errs, errors.NewInvalidInputf(errors.CodeInvalidInput,
 				"notificationSettings.renotify.interval: must be a positive duration when renotify is enabled"))

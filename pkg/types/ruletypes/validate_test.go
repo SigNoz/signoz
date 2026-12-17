@@ -52,7 +52,7 @@ func validV2Alpha1Builder() string {
 			"kind": "rolling",
 			"spec": {"evalWindow": "5m", "frequency": "1m"}
 		},
-		"notificationSettings": {
+		"notificationSettings": {"notificationBody": "$rule.name fired",
 			"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}
 		}
 	}`
@@ -84,7 +84,7 @@ func validV2Alpha1Promql() string {
 			"kind": "rolling",
 			"spec": {"evalWindow": "5m", "frequency": "1m"}
 		},
-		"notificationSettings": {
+		"notificationSettings": {"notificationBody": "$rule.name fired",
 			"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}
 		}
 	}`
@@ -654,7 +654,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"compositeQuery": {"queryType": "builder", "panelType": "graph", "queries": [{"type": "builder_query", "spec": {"name": "A", "signal": "metrics", "aggregations": [{"metricName": "cpu", "spaceAggregation": "p50"}], "stepInterval": "5m"}}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "condition.thresholds",
@@ -668,7 +668,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"compositeQuery": {"queryType": "builder", "panelType": "graph", "queries": [{"type": "builder_query", "spec": {"name": "A", "signal": "metrics", "aggregations": [{"metricName": "cpu", "spaceAggregation": "p50"}], "stepInterval": "5m"}}]},
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 				},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "evaluation",
@@ -699,7 +699,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 		// 			"target": 10.0
 		// 		},
 		// 		"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-		// 		"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+		// 		"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 		// 	}`,
 		// 	wantErr:   true,
 		// 	errSubstr: "condition.target",
@@ -714,7 +714,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 		// 			"op": "1"
 		// 		},
 		// 		"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-		// 		"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+		// 		"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 		// 	}`,
 		// 	wantErr:   true,
 		// 	errSubstr: "condition.op",
@@ -729,7 +729,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 		// 			"matchType": "1"
 		// 		},
 		// 		"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-		// 		"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+		// 		"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 		// 	}`,
 		// 	wantErr:   true,
 		// 	errSubstr: "condition.matchType",
@@ -763,7 +763,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"compositeQuery": {"queryType": "promql", "panelType": "graph", "queries": [{"type": "promql", "spec": {"name": "A", "query": "up == 0", "disabled": false}}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr: true,
 		},
@@ -779,7 +779,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "0s", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "0s", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "renotify",
@@ -794,7 +794,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": false}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": false}}
 			}`,
 		},
 		{
@@ -807,7 +807,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["invalid_state"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["invalid_state"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "alert state",
@@ -824,7 +824,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "", "target": 90.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "threshold name",
@@ -839,7 +839,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "target",
@@ -854,7 +854,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "bad"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "condition.op",
@@ -869,7 +869,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "bad", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "condition.matchType",
@@ -884,7 +884,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "at_least_once", "op": "above"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 		},
 		{
@@ -897,7 +897,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "advanced", "spec": []}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "threshold",
@@ -914,7 +914,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "0s", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "evalWindow",
@@ -929,7 +929,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "0s"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "frequency",
@@ -944,7 +944,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 				},
 				"evaluation": {"kind": "custom", "spec": {}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "evaluation",
@@ -960,7 +960,7 @@ func TestValidate_V2Alpha1(t *testing.T) {
 					"compositeQuery": {"queryType": "promql", "panelType": "graph", "queries": [{"type": "promql", "spec": {"name": "A", "query": "", "disabled": false}}]}
 				},
 				"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-				"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+				"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 			}`,
 			wantErr:   true,
 			errSubstr: "query",
@@ -1215,7 +1215,7 @@ func TestValidate_V2Alpha1_CumulativeEvaluation(t *testing.T) {
 				"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 			},
 			"evaluation": ` + evalJSON + `,
-			"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+			"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 		}`
 	}
 
@@ -1301,7 +1301,7 @@ func TestValidate_V2Alpha1_MultipleThresholds(t *testing.T) {
 				]}
 			},
 			"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-			"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+			"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 		}`
 		_, err := unmarshalAndValidate(j)
 		if err != nil {
@@ -1321,7 +1321,7 @@ func TestValidate_V2Alpha1_MultipleThresholds(t *testing.T) {
 				]}
 			},
 			"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-			"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
+			"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ["firing"]}}
 		}`
 		_, err := unmarshalAndValidate(j)
 		if err != nil {
@@ -1341,7 +1341,7 @@ func TestValidate_V2Alpha1_NotificationStates(t *testing.T) {
 				"thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 90.0, "matchType": "1", "op": "1"}]}
 			},
 			"evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "1m"}},
-			"notificationSettings": {"renotify": {"enabled": true, "interval": "4h", "alertStates": ` + states + `}}
+			"notificationSettings": {"notificationBody": "$rule.name fired","renotify": {"enabled": true, "interval": "4h", "alertStates": ` + states + `}}
 		}`
 	}
 

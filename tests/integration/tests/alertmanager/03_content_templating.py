@@ -1,5 +1,4 @@
 import json
-import re
 import time
 import uuid
 from collections.abc import Callable
@@ -57,17 +56,13 @@ CONTENT_TEMPLATING_TEST = [
                                         "body": [
                                             {
                                                 "type": "TextBlock",
-                                                "text": "[FIRING:1] content_templating_metrics",
+                                                "text": "content_templating_metrics",
                                             },
                                             {
                                                 "type": "TextBlock",
-                                                "text": re.compile(
-                                                    r"^\*\*Alert:\*\* content_templating_metrics \(critical\) - firing\n\n"
-                                                    r"\*\*Summary:\*\* High container memory in production/checkout-7d9c8b5f4-x2k9p\n\n"
-                                                    r"\*\*Description:\*\* Container checkout in pod checkout-7d9c8b5f4-x2k9p \(production\) exceeded memory threshold\n\n"
-                                                    r"\*\*Details:\*\*\n\n- \*\*container:\*\* checkout\n- \*\*namespace:\*\* production\n"
-                                                    r"- \*\*node:\*\* ip-10-0-1-23\n- \*\*pod:\*\* checkout-7d9c8b5f4-x2k9p\n- \*\*threshold\.name:\*\* critical$"
-                                                ),
+                                                "text": "**content_templating_metrics** is firing: 130 (threshold 100)",
+                                                "wrap": True,
+                                                "color": "Attention",
                                             },
                                         ],
                                     },
@@ -180,10 +175,13 @@ CONTENT_TEMPLATING_TEST = [
                         "json_body": {
                             "username": "Alertmanager",
                             "attachments": [
+                                {"title": "content_templating_logs"},
                                 {
-                                    "color": "danger",
-                                    "mrkdwn_in": ["fallback", "pretext", "text"],
-                                }
+                                    "text": "*content_templating_logs* is firing: 1 (threshold 0)\n\n",
+                                    "color": "#FF0000",
+                                    "mrkdwn_in": ["text"],
+                                    "actions": [{"type": "button", "text": "View Related Logs"}],
+                                },
                             ],
                         },
                     },
@@ -212,10 +210,12 @@ CONTENT_TEMPLATING_TEST = [
                         "json_body": {
                             "username": "Alertmanager",
                             "attachments": [
+                                {"title": "content_templating_metrics"},
                                 {
-                                    "color": "danger",
-                                    "mrkdwn_in": ["fallback", "pretext", "text"],
-                                }
+                                    "text": "*content_templating_metrics* is firing: 130 (threshold 100)\n\n",
+                                    "color": "#FF0000",
+                                    "mrkdwn_in": ["text"],
+                                },
                             ],
                         },
                     },

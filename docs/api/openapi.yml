@@ -12136,11 +12136,20 @@ components:
             type: string
           nullable: true
           type: array
+        includeSamples:
+          description: Whether notifications include sample data from the alert window.
+            Not read yet. Defaults to false.
+          type: boolean
         newGroupEvalDelay:
           description: A grace period, as a Go duration such as 2m, during which a
             newly seen label group is excluded from evaluation. Applies to metric
             rules only; log and trace rules are never delayed. A group whose values
             are not yet known is evaluated immediately.
+          type: string
+        notificationBody:
+          description: The notification body, markdown rendered as a template with
+            variables such as $labels.service.name and $alert.value. The alert name
+            is the notification title.
           type: string
         renotify:
           allOf:
@@ -12152,6 +12161,8 @@ components:
             policies instead of the channels named on the thresholds. Defaults to
             false.
           type: boolean
+      required:
+      - notificationBody
       type: object
     RuletypesPanelType:
       enum:
@@ -27118,6 +27129,8 @@ paths:
                   notificationSettings:
                     groupBy:
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27184,6 +27197,8 @@ paths:
                     groupBy:
                     - k8s.pod.name
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27255,6 +27270,8 @@ paths:
                   labels:
                     severity: warning
                   notificationSettings:
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27310,6 +27327,8 @@ paths:
                     groupBy:
                     - group
                     - topic
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27401,6 +27420,8 @@ paths:
                     groupBy:
                     - k8s.namespace.name
                     - k8s.persistentvolumeclaim.name
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27469,6 +27490,8 @@ paths:
                     groupBy:
                     - k8s.pod.name
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27565,6 +27588,8 @@ paths:
                     - service.name
                     - deployment.environment
                     newGroupEvalDelay: 2m
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27666,6 +27691,8 @@ paths:
                   notificationSettings:
                     groupBy:
                     - topic
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27755,6 +27782,8 @@ paths:
                     groupBy:
                     - service.name
                     - http.route
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -27823,6 +27852,8 @@ paths:
                     groupBy:
                     - service.name
                     - http.route
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28087,6 +28118,8 @@ paths:
                   notificationSettings:
                     groupBy:
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28153,6 +28186,8 @@ paths:
                     groupBy:
                     - k8s.pod.name
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28224,6 +28259,8 @@ paths:
                   labels:
                     severity: warning
                   notificationSettings:
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28279,6 +28316,8 @@ paths:
                     groupBy:
                     - group
                     - topic
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28370,6 +28409,8 @@ paths:
                     groupBy:
                     - k8s.namespace.name
                     - k8s.persistentvolumeclaim.name
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28438,6 +28479,8 @@ paths:
                     groupBy:
                     - k8s.pod.name
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28534,6 +28577,8 @@ paths:
                     - service.name
                     - deployment.environment
                     newGroupEvalDelay: 2m
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28635,6 +28680,8 @@ paths:
                   notificationSettings:
                     groupBy:
                     - topic
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28724,6 +28771,8 @@ paths:
                     groupBy:
                     - service.name
                     - http.route
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28792,6 +28841,8 @@ paths:
                     groupBy:
                     - service.name
                     - http.route
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -28961,6 +29012,8 @@ paths:
                   notificationSettings:
                     groupBy:
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29027,6 +29080,8 @@ paths:
                     groupBy:
                     - k8s.pod.name
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29098,6 +29153,8 @@ paths:
                   labels:
                     severity: warning
                   notificationSettings:
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29153,6 +29210,8 @@ paths:
                     groupBy:
                     - group
                     - topic
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29244,6 +29303,8 @@ paths:
                     groupBy:
                     - k8s.namespace.name
                     - k8s.persistentvolumeclaim.name
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29312,6 +29373,8 @@ paths:
                     groupBy:
                     - k8s.pod.name
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29408,6 +29471,8 @@ paths:
                     - service.name
                     - deployment.environment
                     newGroupEvalDelay: 2m
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29509,6 +29574,8 @@ paths:
                   notificationSettings:
                     groupBy:
                     - topic
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29598,6 +29665,8 @@ paths:
                     groupBy:
                     - service.name
                     - http.route
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -29666,6 +29735,8 @@ paths:
                     groupBy:
                     - service.name
                     - http.route
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -30630,6 +30701,8 @@ paths:
                   notificationSettings:
                     groupBy:
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -30696,6 +30769,8 @@ paths:
                     groupBy:
                     - k8s.pod.name
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -30767,6 +30842,8 @@ paths:
                   labels:
                     severity: warning
                   notificationSettings:
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -30822,6 +30899,8 @@ paths:
                     groupBy:
                     - group
                     - topic
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -30913,6 +30992,8 @@ paths:
                     groupBy:
                     - k8s.namespace.name
                     - k8s.persistentvolumeclaim.name
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -30981,6 +31062,8 @@ paths:
                     groupBy:
                     - k8s.pod.name
                     - deployment.environment
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -31077,6 +31160,8 @@ paths:
                     - service.name
                     - deployment.environment
                     newGroupEvalDelay: 2m
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -31178,6 +31263,8 @@ paths:
                   notificationSettings:
                     groupBy:
                     - topic
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -31267,6 +31354,8 @@ paths:
                     groupBy:
                     - service.name
                     - http.route
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing
@@ -31335,6 +31424,8 @@ paths:
                     groupBy:
                     - service.name
                     - http.route
+                    notificationBody: '**$rule.name** ($rule.severity) is $alert.status.
+                      The value is **$value**, breaching the **$threshold** threshold.'
                     renotify:
                       alertStates:
                       - firing

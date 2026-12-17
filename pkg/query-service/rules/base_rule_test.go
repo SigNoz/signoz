@@ -889,43 +889,60 @@ func TestExpandAnnotations(t *testing.T) {
 func TestAlertAnnotations(t *testing.T) {
 	recoveryTarget := 400.0
 	testCases := []struct {
-		name      string
-		alertType ruletypes.AlertType
-		smpl      ruletypes.Sample
-		want      map[string]string
+		name             string
+		alertType        ruletypes.AlertType
+		notificationBody string
+		smpl             ruletypes.Sample
+		want             map[string]string
 	}{
 		{
 			name: "Firing_AddsValueAndThreshold",
 			smpl: ruletypes.Sample{},
-			want: map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms"},
+			want: map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationTitleTemplate: "High errors on $labels.service.name"},
 		},
 		{
 			name: "Recovering_AddsValueThresholdAndRecoveringFlag",
 			smpl: ruletypes.Sample{IsRecovering: true},
-			want: map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationIsRecovering: "true"},
+			want: map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationIsRecovering: "true", ruletypes.AnnotationTitleTemplate: "High errors on $labels.service.name"},
 		},
 		{
 			name: "OperatorAndRecoveryTarget_AddsLiteralOpAndRecoveryThreshold",
 			smpl: ruletypes.Sample{CompareOperator: ruletypes.ValueIsAboveSymbol, RecoveryTarget: &recoveryTarget, TargetUnit: "ms"},
-			want: map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationCompareOp: "above", ruletypes.AnnotationRecoveryThreshold: "400 ms"},
+			want: map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationCompareOp: "above", ruletypes.AnnotationRecoveryThreshold: "400 ms", ruletypes.AnnotationTitleTemplate: "High errors on $labels.service.name"},
 		},
 		{
 			name:      "MatchTypeAndAlertType_AddsLiteralMatchTypeAndSignal",
 			alertType: ruletypes.AlertTypeLogs,
 			smpl:      ruletypes.Sample{MatchType: ruletypes.OnAverageShort},
-			want:      map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationMatchType: "on_average", ruletypes.AnnotationRuleType: "logs"},
+			want:      map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationMatchType: "on_average", ruletypes.AnnotationRuleType: "logs", ruletypes.AnnotationTitleTemplate: "High errors on $labels.service.name"},
 		},
 		{
 			name:      "MissingData_OmitsValueAndThreshold_KeepsRuleType",
 			alertType: ruletypes.AlertTypeMetric,
 			smpl:      ruletypes.Sample{IsMissing: true, CompareOperator: ruletypes.ValueIsAbove, MatchType: ruletypes.AtleastOnce, RecoveryTarget: &recoveryTarget},
-			want:      map[string]string{"summary": "high errors", ruletypes.AnnotationRuleType: "metrics"},
+			want:      map[string]string{"summary": "high errors", ruletypes.AnnotationRuleType: "metrics", ruletypes.AnnotationTitleTemplate: "[No data] High errors on $labels.service.name"},
+		},
+		{
+			name:             "WithBody_AddsTitleAndBody",
+			notificationBody: "$alert.value errors",
+			smpl:             ruletypes.Sample{},
+			want:             map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationTitleTemplate: "High errors on $labels.service.name", ruletypes.AnnotationBodyTemplate: "$alert.value errors"},
+		},
+		{
+			name: "WithoutBody_AddsTitleOnly",
+			smpl: ruletypes.Sample{},
+			want: map[string]string{"summary": "high errors", ruletypes.AnnotationValue: "523 ms", ruletypes.AnnotationThresholdValue: "500 ms", ruletypes.AnnotationTitleTemplate: "High errors on $labels.service.name"},
+		},
+		{
+			name: "MissingData_PrefixesTitle",
+			smpl: ruletypes.Sample{IsMissing: true},
+			want: map[string]string{"summary": "high errors", ruletypes.AnnotationTitleTemplate: "[No data] High errors on $labels.service.name"},
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			rule := &BaseRule{typ: testCase.alertType, annotations: ruletypes.FromMap(map[string]string{"summary": "high errors"}), ruleCondition: &ruletypes.RuleCondition{CompositeQuery: &ruletypes.AlertCompositeQuery{Unit: "ms"}}}
+			rule := &BaseRule{name: "High errors on $labels.service.name", typ: testCase.alertType, notificationBody: testCase.notificationBody, annotations: ruletypes.FromMap(map[string]string{"summary": "high errors"}), ruleCondition: &ruletypes.RuleCondition{CompositeQuery: &ruletypes.AlertCompositeQuery{Unit: "ms"}}}
 			expand := func(text string) string { return text }
 
 			assert.Equal(t, testCase.want, rule.AlertAnnotations(expand, testCase.smpl, "523 ms", "500 ms").Map())
