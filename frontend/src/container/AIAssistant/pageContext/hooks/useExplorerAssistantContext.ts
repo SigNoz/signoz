@@ -1,26 +1,15 @@
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
-import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { useActiveSavedView } from 'container/SavedViews/hooks/useActiveSavedView';
-import {
-	TRACES_TABLE_DEFAULT_LIMIT,
-	TRACES_TABLE_PAGE_SIZE_KEY,
-	TRACES_TABLE_QUERY_PARAMS,
-} from 'container/TracesExplorer/TracesTable/constants';
-import { usePreferredPageSize } from 'components/TanStackTableView/usePreferredPageSize.store';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
-import type { Pagination } from 'hooks/queryPagination';
-import useUrlQueryData from 'hooks/useUrlQueryData';
 import { usePreferenceContext } from 'providers/preferences/context/PreferenceContextProvider';
 import { isPreferenceSourcePage } from 'providers/preferences/utils';
 
-import {
-	EXPLORER_VIEWS,
-	toExplorerDataView,
-	toExplorerVisibleFields,
-} from '../utils/explorerViews';
+import { EXPLORER_VIEWS } from '../utils/explorerViews/constants';
+import { toExplorerDataView } from '../utils/explorerViews/toExplorerDataView';
+import { toExplorerVisibleFields } from '../utils/explorerViews/visibleFields';
 import { useAssistantContext } from './useAssistantContext';
+import { useExplorerUrlParams } from './useExplorerUrlParams';
 
 interface UseExplorerAssistantContextOptions {
 	/** Off while another view, such as live logs, replaces the explorer. */
@@ -41,28 +30,7 @@ export function useExplorerAssistantContext(
 		? (preferences[source].preferences?.columns ?? [])
 		: [];
 	const viewPanelType = panelType ?? PANEL_TYPES.LIST;
-	const { queryData: activeLogId } = useUrlQueryData<string | null>(
-		QueryParams.activeLogId,
-		null,
-	);
-	const { queryData: pageSize } = useUrlQueryData<number>(
-		QueryParams.pageSize,
-		DEFAULT_PER_PAGE_VALUE,
-	);
-	const { queryData: pagination } = useUrlQueryData<Pagination | undefined>(
-		QueryParams.pagination,
-	);
-	const [preferredTracesLimit] = usePreferredPageSize(
-		TRACES_TABLE_PAGE_SIZE_KEY,
-	);
-	const { queryData: tracesPage } = useUrlQueryData<number>(
-		TRACES_TABLE_QUERY_PARAMS.page,
-		1,
-	);
-	const { queryData: tracesLimit } = useUrlQueryData<number>(
-		TRACES_TABLE_QUERY_PARAMS.limit,
-		preferredTracesLimit ?? TRACES_TABLE_DEFAULT_LIMIT,
-	);
+	const urlParams = useExplorerUrlParams();
 
 	useAssistantContext({
 		state: () => {
@@ -77,16 +45,7 @@ export function useExplorerAssistantContext(
 						view: explorerView,
 						panelType: viewPanelType,
 						stagedQuery: sendQuery ? stagedQuery : null,
-						list: {
-							activeLogId,
-							pageSize,
-							pagination,
-							tracesTablePage: {
-								offset: (tracesPage - 1) * tracesLimit,
-								limit: tracesLimit,
-							},
-							columns,
-						},
+						list: { ...urlParams, columns },
 						visibleFields: showsColumns
 							? toExplorerVisibleFields(explorerView, viewPanelType, columns)
 							: undefined,

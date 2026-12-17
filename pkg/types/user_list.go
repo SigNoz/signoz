@@ -51,6 +51,10 @@ type ListableUsers struct {
 	ReservedKeywords []UserListDSLKey `json:"reservedKeywords" required:"true" nullable:"false" description:"The filter keys the query accepts."`
 }
 
+func NewListUsersOptions(excludeRoot bool) ListUsersOptions {
+	return ListUsersOptions{ExcludeRoot: excludeRoot}
+}
+
 func NewListableUsers(users []*User, total int64) *ListableUsers {
 	if users == nil {
 		users = make([]*User, 0)

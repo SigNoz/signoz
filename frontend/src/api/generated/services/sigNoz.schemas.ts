@@ -3893,15 +3893,15 @@ export interface AuthtypesUserWithRolesDTO {
 	 * @type string
 	 * @format date-time
 	 */
-	createdAt?: string;
+	createdAt: string;
 	/**
 	 * @type string
 	 */
-	displayName?: string;
+	displayName: string;
 	/**
 	 * @type string
 	 */
-	email?: string;
+	email: string;
 	/**
 	 * @type string
 	 */
@@ -3909,20 +3909,20 @@ export interface AuthtypesUserWithRolesDTO {
 	/**
 	 * @type boolean
 	 */
-	isRoot?: boolean;
+	isRoot: boolean;
 	/**
 	 * @type string
 	 */
-	orgId?: string;
+	orgId: string;
 	/**
 	 * @type string
 	 */
-	status?: string;
+	status: string;
 	/**
 	 * @type string
 	 * @format date-time
 	 */
-	updatedAt?: string;
+	updatedAt: string;
 	/**
 	 * @type array,null
 	 */
@@ -15401,15 +15401,15 @@ export interface TypesUserDTO {
 	 * @type string
 	 * @format date-time
 	 */
-	createdAt?: string;
+	createdAt: string;
 	/**
 	 * @type string
 	 */
-	displayName?: string;
+	displayName: string;
 	/**
 	 * @type string
 	 */
-	email?: string;
+	email: string;
 	/**
 	 * @type string
 	 */
@@ -15417,20 +15417,20 @@ export interface TypesUserDTO {
 	/**
 	 * @type boolean
 	 */
-	isRoot?: boolean;
+	isRoot: boolean;
 	/**
 	 * @type string
 	 */
-	orgId?: string;
+	orgId: string;
 	/**
 	 * @type string
 	 */
-	status?: string;
+	status: string;
 	/**
 	 * @type string
 	 * @format date-time
 	 */
-	updatedAt?: string;
+	updatedAt: string;
 }
 
 export interface TypesListableUsersDTO {

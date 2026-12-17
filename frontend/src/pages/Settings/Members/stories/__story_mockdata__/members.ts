@@ -73,6 +73,7 @@ const user = (index: number, status: UserApiStatus): TypesUserDTO => {
 		displayName: name,
 		email: emailFor(name),
 		orgId: 'story-org',
+		isRoot: false,
 		status,
 		createdAt: new Date(JOINED_AT - index * DAY).toISOString(),
 		updatedAt: new Date(JOINED_AT - index * DAY + 3600_000).toISOString(),
