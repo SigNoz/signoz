@@ -26,3 +26,15 @@ func (SyncState) Enum() []any {
 		SyncStateFailed,
 	}
 }
+
+// NewSyncSummary reports enabled pipelines as pending, since nothing sends them
+// to collectors yet.
+func NewSyncSummary(pipelines []*LogPipeline) SyncSummary {
+	for _, pipeline := range pipelines {
+		if pipeline.State == StateEnabled {
+			return SyncSummary{State: SyncStatePending}
+		}
+	}
+
+	return SyncSummary{State: SyncStateApplied}
+}
