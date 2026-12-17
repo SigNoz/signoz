@@ -26,8 +26,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/inframonitoring/implinframonitoring"
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule"
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule/impllmpricingrule"
-	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
-	"github.com/SigNoz/signoz/pkg/modules/logspipeline/impllogspipeline"
+	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
+	"github.com/SigNoz/signoz/pkg/modules/logpipeline/impllogpipeline"
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule/implmetricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
@@ -64,7 +64,7 @@ import (
 
 type Handlers struct {
 	SavedView               savedview.Handler
-	LogsPipeline            logspipeline.Handler
+	LogPipeline             logpipeline.Handler
 	Apdex                   apdex.Handler
 	Dashboard               dashboard.Handler
 	QuickFilter             quickfilter.Handler
@@ -119,7 +119,7 @@ func NewHandlers(
 ) Handlers {
 	return Handlers{
 		SavedView:               implsavedview.NewHandler(modules.SavedView),
-		LogsPipeline:            impllogspipeline.NewHandler(modules.LogsPipeline),
+		LogPipeline:             impllogpipeline.NewHandler(modules.LogPipeline),
 		Apdex:                   implapdex.NewHandler(modules.Apdex),
 		Dashboard:               impldashboard.NewHandler(modules.Dashboard, providerSettings, authz),
 		QuickFilter:             implquickfilter.NewHandler(modules.QuickFilter),

@@ -1,4 +1,4 @@
-package impllogspipeline
+package impllogpipeline
 
 import (
 	"context"
@@ -7,9 +7,9 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/http/render"
-	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
+	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
-	"github.com/SigNoz/signoz/pkg/types/logspipelinetypes"
+	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/gorilla/mux"
 )
@@ -17,10 +17,10 @@ import (
 const requestTimeout = 10 * time.Second
 
 type handler struct {
-	module logspipeline.Module
+	module logpipeline.Module
 }
 
-func NewHandler(module logspipeline.Module) logspipeline.Handler {
+func NewHandler(module logpipeline.Module) logpipeline.Handler {
 	return &handler{module: module}
 }
 
@@ -34,7 +34,7 @@ func (handler *handler) List(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	in := new(logspipelinetypes.ListPipelinesParams)
+	in := new(logpipelinetypes.ListLogPipelinesParams)
 	if err := binding.Query.BindQuery(req.URL.Query(), in); err != nil {
 		render.Error(rw, err)
 		return
@@ -63,7 +63,13 @@ func (handler *handler) Get(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	out, err := handler.module.Get(ctx, valuer.MustNewUUID(claims.OrgID), mux.Vars(req)["name"])
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	out, err := handler.module.Get(ctx, valuer.MustNewUUID(claims.OrgID), id)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -82,7 +88,7 @@ func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	in := new(logspipelinetypes.PostablePipeline)
+	in := new(logpipelinetypes.PostableLogPipeline)
 	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return
@@ -111,7 +117,13 @@ func (handler *handler) Update(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	in := new(logspipelinetypes.UpdatablePipeline)
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	in := new(logpipelinetypes.UpdatableLogPipeline)
 	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return
@@ -121,7 +133,7 @@ func (handler *handler) Update(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	out, err := handler.module.Update(ctx, valuer.MustNewUUID(claims.OrgID), mux.Vars(req)["name"], claims.Email, in)
+	out, err := handler.module.Update(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -130,7 +142,7 @@ func (handler *handler) Update(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusOK, out)
 }
 
-func (handler *handler) UpdateState(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) Patch(rw http.ResponseWriter, req *http.Request) {
 	ctx, cancel := context.WithTimeout(req.Context(), requestTimeout)
 	defer cancel()
 
@@ -140,7 +152,13 @@ func (handler *handler) UpdateState(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	in := new(logspipelinetypes.UpdatablePipelineState)
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	in := new(logpipelinetypes.PatchableLogPipeline)
 	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return
@@ -150,7 +168,7 @@ func (handler *handler) UpdateState(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	out, err := handler.module.UpdateState(ctx, valuer.MustNewUUID(claims.OrgID), mux.Vars(req)["name"], claims.Email, in)
+	out, err := handler.module.Patch(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -169,7 +187,13 @@ func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	in := new(logspipelinetypes.DeletePipelineParams)
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	in := new(logpipelinetypes.DeleteLogPipelineParams)
 	if err := binding.Query.BindQuery(req.URL.Query(), in); err != nil {
 		render.Error(rw, err)
 		return
@@ -179,7 +203,7 @@ func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if err := handler.module.Delete(ctx, valuer.MustNewUUID(claims.OrgID), mux.Vars(req)["name"], claims.Email, in.UpdatedAt); err != nil {
+	if err := handler.module.Delete(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in.UpdatedAt); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -197,7 +221,7 @@ func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	in := new(logspipelinetypes.UpdatablePipelineOrder)
+	in := new(logpipelinetypes.UpdatableLogPipelineOrder)
 	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
 		render.Error(rw, err)
 		return

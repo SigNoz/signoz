@@ -2,23 +2,23 @@ package signozapiserver
 
 import "github.com/SigNoz/signoz/pkg/http/handler"
 
-func postableLogsPipelineExamples() []handler.OpenAPIExample {
+func postableLogPipelineExamples() []handler.OpenAPIExample {
 	return []handler.OpenAPIExample{
 		{
 			Name:        "parse_json_body",
 			Summary:     "Parse a JSON body",
-			Description: "Parses the body of the logs of one service into attributes. The server derives the name from displayName.",
+			Description: "Parses the body of the logs of one service into attributes.",
 			Value: map[string]any{
-				"generateName": true,
-				"displayName":  "Checkout JSON logs",
-				"filter":       `resource["service.name"] == "checkout"`,
-				"spec":         logsPipelineExampleSpec(),
+				"name":        "checkout-json-logs",
+				"displayName": "Checkout JSON logs",
+				"filter":      `resource["service.name"] == "checkout"`,
+				"spec":        logPipelineExampleSpec(),
 			},
 		},
 	}
 }
 
-func updatableLogsPipelineExamples() []handler.OpenAPIExample {
+func updatableLogPipelineExamples() []handler.OpenAPIExample {
 	return []handler.OpenAPIExample{
 		{
 			Name:        "replace_filter",
@@ -27,14 +27,14 @@ func updatableLogsPipelineExamples() []handler.OpenAPIExample {
 			Value: map[string]any{
 				"displayName": "Checkout JSON logs",
 				"filter":      `resource["service.name"] == "checkout-v2"`,
-				"spec":        logsPipelineExampleSpec(),
+				"spec":        logPipelineExampleSpec(),
 				"updatedAt":   "2026-01-02T15:04:05.123456Z",
 			},
 		},
 	}
 }
 
-func logsPipelineExampleSpec() map[string]any {
+func logPipelineExampleSpec() map[string]any {
 	return map[string]any{
 		"description": "Moves the fields of the JSON body to attributes.",
 		"operators": []any{

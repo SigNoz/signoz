@@ -1,4 +1,4 @@
-package logspipelinetypes
+package logpipelinetypes
 
 import (
 	"bytes"
