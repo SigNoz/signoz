@@ -15,16 +15,18 @@ export default function TooltipSearch({
 }: TooltipSearchProps): JSX.Element {
 	return (
 		<div className={Styles.search}>
-			<Input
-				variant="unstyled"
-				size="sm"
-				prefix={<Search size={14} />}
-				placeholder="Search time series..."
-				aria-label="Search time series"
-				value={value}
-				onChange={(event): void => onChange(event.target.value)}
-				testId="chart-tooltip-search"
-			/>
+			<div className={Styles.searchInner}>
+				<Input
+					variant="unstyled"
+					size="sm"
+					prefix={<Search size={14} />}
+					placeholder="Search time series..."
+					aria-label="Search time series"
+					value={value}
+					onChange={(event): void => onChange(event.target.value)}
+					testId="chart-tooltip-search"
+				/>
+			</div>
 		</div>
 	);
 }

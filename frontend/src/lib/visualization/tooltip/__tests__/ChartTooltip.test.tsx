@@ -51,33 +51,20 @@ describe('ChartTooltip', () => {
 		);
 	});
 
-	it('badges a pinned tooltip in the header, or on the summary when there is no header', () => {
-		const { unmount } = render(
+	it('marks a pinned tooltip on the root', () => {
+		render(
 			<ChartTooltip
 				model={{ header: { title: 'now' }, sections: [] }}
 				isPinned
 				onDismiss={jest.fn()}
 			/>,
 		);
-		expect(screen.getByTestId('chart-tooltip-status')).toHaveTextContent(
-			'Pinned',
-		);
 		expect(screen.getByTestId('uplot-tooltip-container')).toHaveAttribute(
 			'data-pinned',
 			'true',
 		);
-		unmount();
-
-		renderTooltip(
-			{ summary: { label: '10 ms – 20 ms', value: '10' }, sections: [] },
-			{ isPinned: true },
-		);
-		expect(screen.getByTestId('chart-tooltip-status')).toBeInTheDocument();
-		expect(screen.getByTestId('chart-tooltip-summary-value')).toHaveTextContent(
-			'10',
-		);
+		expect(screen.queryByTestId('chart-tooltip-status')).not.toBeInTheDocument();
 	});
-
 	it('floats the hovered row to the top and leaves it out of the list below', () => {
 		renderTooltip({
 			active: row('cart', { value: '4' }),

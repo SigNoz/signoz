@@ -5,8 +5,6 @@ import {
 	useState,
 } from 'react';
 import cx from 'classnames';
-import { Pin } from '@signozhq/icons';
-import { Badge } from '@signozhq/ui/badge';
 import { Typography } from '@signozhq/ui/typography';
 
 import { type TooltipModel, type TooltipRow, rowCount } from './model';
@@ -36,17 +34,6 @@ export interface ChartTooltipProps {
 	testId?: string;
 	className?: string;
 }
-
-const PinnedBadge = (): JSX.Element => (
-	<Badge
-		variant="outlined"
-		color="primary"
-		prefix={<Pin size={10} />}
-		testId="chart-tooltip-status"
-	>
-		Pinned
-	</Badge>
-);
 
 /** The mono, muted text of the strip on top. */
 const StripText = ({
@@ -135,7 +122,7 @@ export default function ChartTooltip({
 
 	return (
 		<div
-			className={cx(Styles.container, className, { [Styles.pinned]: isPinned })}
+			className={cx(Styles.container, className)}
 			data-pinned={isPinned}
 			data-testid={testId}
 		>
@@ -153,7 +140,6 @@ export default function ChartTooltip({
 					{header.partial && (
 						<StripText testId="chart-tooltip-partial">(partial)</StripText>
 					)}
-					{isPinned && <PinnedBadge />}
 				</div>
 			)}
 			{header?.subtitle && (
@@ -218,7 +204,6 @@ export default function ChartTooltip({
 					>
 						{summary.value}
 					</Typography>
-					{!hasStrip && isPinned && <PinnedBadge />}
 				</div>
 			)}
 

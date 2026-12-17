@@ -13,10 +13,6 @@
 	box-shadow: var(--shadow-tooltip);
 	color: var(--l2-foreground);
 	overflow: hidden;
-
-	&.pinned {
-		border-color: var(--ring);
-	}
 }
 
 // The strip on top: the time window, or a card's title.
@@ -35,9 +31,22 @@
 	min-width: 0;
 }
 
+// The lines under the strip take the strip's padding, so they read as one more row.
 .subtitle,
 .filter,
-.summary,
+.summary {
+	padding: var(--spacing-4) var(--spacing-6);
+}
+
+.subtitle {
+	padding-bottom: var(--spacing-1);
+
+	+ .filter,
+	+ .summary {
+		padding-top: 0;
+	}
+}
+
 .caption,
 .columns {
 	padding: var(--spacing-2) var(--spacing-6);
@@ -71,9 +80,29 @@
 	padding-bottom: 0;
 }
 
+// Unfolds from the strip when the tooltip pins, as the prototype's docked search does.
 .search {
+	display: grid;
+	grid-template-rows: 1fr;
+	animation: unfold 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+.searchInner {
+	min-height: 0;
+	overflow: hidden;
 	border-bottom: 1px solid var(--l2-border);
 	padding: var(--spacing-2) var(--spacing-4);
+}
+
+@keyframes unfold {
+	from {
+		grid-template-rows: 0fr;
+		opacity: 0;
+	}
 }
 
 // About seven and a half rows while hovering; once pinned, taller and scrolling.
@@ -105,9 +134,20 @@
 	padding: var(--spacing-4);
 }
 
-// The hovered row is the first row of the list, not a block of its own.
-.active + .section .rows {
-	padding-top: 0;
+// As tall as the strip on its own; the first row of the list when one follows.
+.active {
+	padding-block: var(--spacing-2);
+
+	&:not(:last-child) {
+		padding-bottom: 2px;
+	}
+}
+
+.active + .section {
+	.rows,
+	.virtualRows :global(div[data-viewport-type='element']) {
+		padding-top: 0;
+	}
 }
 
 .virtualRows {
@@ -154,10 +194,9 @@
 	color: var(--l2-foreground);
 }
 
-// A faint wash of the series' own colour, and its label lifted toward white.
+// The hovered row's label, lifted from the series' colour toward white.
 .rowActive {
 	opacity: 1;
-	background: color-mix(in srgb, var(--series-color) 16%, transparent);
 	color: color-mix(in srgb, var(--series-color) 76%, var(--l1-foreground));
 }
 
