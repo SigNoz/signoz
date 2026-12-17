@@ -1,4 +1,5 @@
 import { Badge } from '@signozhq/ui/badge';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import type { TableColumnDef } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
@@ -7,6 +8,10 @@ import { toRelativeTime } from '../NotificationChannels/utils/relativeTime';
 
 import TemplateActionsMenu from './components/TemplateActionsMenu/TemplateActionsMenu';
 import { SIGNAL_LABEL } from './constants';
+import {
+	DEFAULT_BADGE_TOOLTIP,
+	MANAGED_BADGE_TOOLTIP,
+} from './table.constants';
 import styles from './table.module.scss';
 import type { NotificationTemplate } from './types';
 
@@ -37,22 +42,30 @@ export const templateNameColumn = ({
 				{row.name}
 			</TanStackTable.Text>
 			{row.isDefault && (
-				<Badge
-					variant="outlined"
-					color="primary"
-					testId={`template-row-${row.id}-default`}
-				>
-					Default
-				</Badge>
+				<Tooltip title={DEFAULT_BADGE_TOOLTIP(row.alertType)}>
+					<span>
+						<Badge
+							variant="outlined"
+							color="primary"
+							testId={`template-row-${row.id}-default`}
+						>
+							Default
+						</Badge>
+					</span>
+				</Tooltip>
 			)}
 			{row.type === 'managed' && (
-				<Badge
-					variant="outlined"
-					color="secondary"
-					testId={`template-row-${row.id}-managed`}
-				>
-					Managed
-				</Badge>
+				<Tooltip title={MANAGED_BADGE_TOOLTIP}>
+					<span>
+						<Badge
+							variant="outlined"
+							color="secondary"
+							testId={`template-row-${row.id}-managed`}
+						>
+							Managed
+						</Badge>
+					</span>
+				</Tooltip>
 			)}
 		</div>
 	),

@@ -4,9 +4,11 @@ import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
 import { Select } from '@signozhq/ui/select';
+import { Switch } from '@signozhq/ui/switch';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 
 import {
+	SIGNAL_LABEL,
 	TEMPLATE_CREATE_CHECKS,
 	TEMPLATE_UPDATE_CHECKS,
 } from '../../constants';
@@ -115,6 +117,24 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 							)}
 						/>
 					</TemplateFormField>
+					<Controller
+						control={control}
+						name="isDefault"
+						render={({ field }): JSX.Element => (
+							<Switch
+								color="primary"
+								textPlacement="right"
+								value={field.value}
+								onChange={field.onChange}
+								disabled={isManaged}
+								disabledTooltip={MANAGED_TOOLTIP}
+								description="Pre-fills the body of new rules, in place of the current default."
+								testId="template-is-default"
+							>
+								{`Default for new ${SIGNAL_LABEL[alertType]} rules`}
+							</Switch>
+						)}
+					/>
 				</div>
 
 				<TemplateFormField

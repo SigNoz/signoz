@@ -83,7 +83,7 @@ describe('TemplateForm', () => {
 		expect(data).toHaveLength(NOTIFICATION_TEMPLATE_SEEDS.length);
 	});
 
-	it('creates a custom template with the contract fields, not as a default', async () => {
+	it('creates a custom template with the contract fields', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onDone = jest.fn();
 		render(<TemplateForm onDone={onDone} />);
@@ -113,6 +113,24 @@ describe('TemplateForm', () => {
 			alertType: RuletypesAlertTypeDTO.LOGS_BASED_ALERT,
 			type: 'custom',
 			isDefault: false,
+		});
+	});
+
+	it('makes a template the default for its signal in place of the old one', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<TemplateForm onDone={jest.fn()} template={ONCALL_BRIEF} />);
+
+		act(() => screen.getByTestId('template-is-default').focus());
+		await user.keyboard(' ');
+		await user.click(await waitForSave());
+
+		await waitFor(async () => {
+			const { data } = await listMockNotificationTemplates({
+				alertType: ONCALL_BRIEF.alertType,
+			});
+			expect(
+				data.filter(({ isDefault }) => isDefault).map(({ id }) => id),
+			).toStrictEqual([ONCALL_BRIEF.id]);
 		});
 	});
 
