@@ -1,7 +1,7 @@
-import { ReactChild, useCallback, useMemo } from 'react';
+import { ReactChild, useMemo } from 'react';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
-import { useListUsers } from 'api/generated/services/users';
+import { useListUsersV3 } from 'api/generated/services/users';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { ORG_PREFERENCES } from 'constants/orgPreferences';
 import ROUTES from 'constants/routes';
@@ -29,6 +29,7 @@ import routes, {
 	ROUTES_REQUIRING_AI_ASSISTANT,
 	SUPPORT_ROUTE,
 } from './routes';
+import { NON_ADMIN_USERS_QUERY } from './constants';
 import { useAuthZ } from '@/lib/authz/hooks/useAuthZ/useAuthZ';
 import { UserListPermission } from '@/lib/authz/hooks/useAuthZ/permissions/user.permissions';
 
@@ -79,21 +80,11 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 	const canListUsers = authzPermission?.[UserListPermission]?.isGranted ?? false;
 
 	// Without `list:user` the list isn't fetched, so the onboarding redirect is skipped.
-	const { data: usersData, isFetching: isFetchingUsers } = useListUsers({
-		query: {
-			enabled: !isEmpty(orgData) && canListUsers,
-		},
-	});
-
-	const checkFirstTimeUser = useCallback((): boolean => {
-		const users = usersData?.data || [];
-
-		const remainingUsers = (Array.isArray(users) ? users : []).filter(
-			(u) => !isSignozAdminEmail(u.email),
-		);
-
-		return remainingUsers.length === 1;
-	}, [usersData?.data]);
+	// One row is enough: only the total is read.
+	const { data: usersData, isFetching: isFetchingUsers } = useListUsersV3(
+		{ query: NON_ADMIN_USERS_QUERY, limit: 1 },
+		{ query: { enabled: !isEmpty(orgData) && canListUsers } },
+	);
 
 	// Handle old routes - redirect to new routes
 	const isOldRoute = oldRoutes.indexOf(pathname) > -1;
@@ -212,7 +203,7 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 			isWorkspaceBlocked || isWorkspaceSuspended || isWorkspaceAccessRestricted;
 
 		if (!hasWorkspaceIssue) {
-			const isFirstUser = checkFirstTimeUser();
+			const isFirstUser = usersData.data.total === 1;
 			if (
 				isFirstUser &&
 				!isSignozAdminEmail(user.email) &&
