@@ -11,6 +11,7 @@ import { useViewPanelStore } from 'pages/DashboardPage/DashboardContainer/store/
 import { useOpenPanelEditor } from 'pages/DashboardPage/DashboardContainer/hooks/useOpenPanelEditor';
 
 import { useDrilldown } from '../hooks/useDrilldown';
+import { useTooltipDrilldown } from '../hooks/useTooltipDrilldown';
 import { usePanelInteractions } from '../hooks/usePanelInteractions';
 import ViewPanelModalHeader from './ViewPanelModalHeader';
 import { useViewPanelMode } from './useViewPanelMode';
@@ -80,6 +81,11 @@ function QueryViewModalBody({
 	// Grid drill-down, but filter-by-value / breakout refine this view in place. Drills the draft
 	// so it reflects in-modal edits (and the click's time range follows the per-view window).
 	const drilldown = useDrilldown(draft, panelId, {
+		openDrilldownView: applyDrilldownQuery,
+	});
+	const tooltipDrilldown = useTooltipDrilldown({
+		panel: draft,
+		panelId,
 		openDrilldownView: applyDrilldownQuery,
 	});
 
@@ -187,6 +193,7 @@ function QueryViewModalBody({
 					onCloseStandaloneView={onClose}
 					onClick={drilldown.onPanelClick}
 					enableDrillDown={drilldown.enableDrillDown}
+					tooltipDrilldown={drilldown.enableDrillDown ? tooltipDrilldown : undefined}
 					hideHeader
 				/>
 			</div>

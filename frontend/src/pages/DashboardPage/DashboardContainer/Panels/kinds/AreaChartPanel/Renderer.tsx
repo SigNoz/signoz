@@ -17,6 +17,7 @@ import { useTimezone } from 'providers/Timezone';
 
 import NoData from '../../components/NoData/NoData';
 import { useGroupByPerQuery } from '../../hooks/useGroupByPerQuery';
+import { useSeriesTooltipDrilldown } from '../../hooks/useSeriesTooltipDrilldown';
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import {
@@ -24,14 +25,11 @@ import {
 	resolveLegendPosition,
 	resolveStackMode,
 } from '../../utils/chartAppearance/resolvers';
-import { stepClickTimeRange } from '../../utils/drilldown/chartClickTimeRange';
-import { enrichChartClick } from '../../utils/drilldown/enrichChartClick';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { sortSeriesByMeanDesc } from '../../utils/sortSeriesByMean';
 
 import { buildAreaChartConfig } from './utils/buildConfig';
-import { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 function AreaChartPanelRenderer({
 	panelId,
@@ -39,12 +37,12 @@ function AreaChartPanelRenderer({
 	data,
 	isFetching,
 	refetch,
-	onClick,
 	onDragSelect,
 	dashboardPreference,
 	panelMode,
 	onCloseStandaloneView,
 	enableDrillDown,
+	tooltipDrilldown,
 }: PanelRendererProps<'signoz/AreaChartPanel'>): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 	const containerDimensions = useResizeObserver(graphRef);
@@ -168,31 +166,12 @@ function AreaChartPanelRenderer({
 	// settings aren't inherited — the only way to fully reset the uPlot instance.
 	const key = `${dashboardPreference?.syncMode}-${dashboardPreference?.syncFilterMode}`;
 
-	const handleChartClick = useCallback(
-		(args: ChartClickData): void => {
-			if (!onClick) {
-				return;
-			}
-			const payload = enrichChartClick({
-				clickData: args,
-				series: flatSeries,
-				builderQueries,
-			});
-			if (!payload) {
-				return;
-			}
-			const timeRange = stepClickTimeRange({
-				clickedDataTimestamp: args.clickedDataTimestamp,
-				queryName: payload.context.queryName,
-				builderQueries,
-				stepInterval: getExecStats(data.response)?.stepIntervals?.[
-					payload.context.queryName
-				],
-			});
-			onClick({ ...payload, context: { ...payload.context, timeRange } });
-		},
-		[onClick, flatSeries, builderQueries, data.response],
-	);
+	const tooltipDrilldownProps = useSeriesTooltipDrilldown({
+		tooltipDrilldown: enableDrillDown ? tooltipDrilldown : undefined,
+		series: flatSeries,
+		builderQueries,
+		response: data.response,
+	});
 
 	return (
 		<div
@@ -223,7 +202,7 @@ function AreaChartPanelRenderer({
 						syncFilterMode={dashboardPreference?.syncFilterMode}
 						stack={resolveStackMode(spec.visualization?.stack)}
 						renderTooltipFooter={renderTooltipFooter}
-						onClick={enableDrillDown ? handleChartClick : undefined}
+						{...tooltipDrilldownProps}
 					/>
 				)}
 		</div>

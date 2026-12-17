@@ -33,6 +33,10 @@ jest.mock('../PanelActionsMenu/PanelActionsMenu', () => ({
 	__esModule: true,
 	default: (): JSX.Element => <div data-testid="panel-actions-menu" />,
 }));
+jest.mock('../hooks/useTooltipDrilldown', () => ({
+	...jest.requireActual('../hooks/useTooltipDrilldown'),
+	useTooltipDrilldown: (): unknown => ({ renderActions: (): null => null }),
+}));
 jest.mock('../hooks/useDrilldown', () => ({
 	useDrilldown: (): unknown => ({
 		onPanelClick: jest.fn(),

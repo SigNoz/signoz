@@ -47,6 +47,7 @@ interface PanelBodyProps {
 	onClick?: AnyPanelInteractionProps['onClick'];
 	/** Gate for the drill-down menu — kind supported and the panel has a builder query. */
 	enableDrillDown?: boolean;
+	tooltipDrilldown?: BaseRendererProps['tooltipDrilldown'];
 }
 
 /**
@@ -71,6 +72,7 @@ function PanelBody({
 	onCloseStandaloneView,
 	onClick,
 	enableDrillDown = false,
+	tooltipDrilldown,
 }: PanelBodyProps): JSX.Element {
 	// A retained response (keepPreviousData) counts as data only if its type matches the current
 	// request — else a prior panel kind's response (time_series → raw) flashes NoData on switch.
@@ -130,6 +132,7 @@ function PanelBody({
 				onDragSelect={onDragSelect}
 				panelMode={panelMode}
 				enableDrillDown={enableDrillDown}
+				tooltipDrilldown={tooltipDrilldown}
 				onClick={onClick}
 				dashboardPreference={dashboardPreference}
 				searchTerm={searchTerm}

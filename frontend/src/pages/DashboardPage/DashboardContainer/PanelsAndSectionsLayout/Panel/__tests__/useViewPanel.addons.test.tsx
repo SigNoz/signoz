@@ -104,6 +104,10 @@ jest.mock(
 		},
 );
 
+jest.mock('../hooks/useTooltipDrilldown', () => ({
+	...jest.requireActual('../hooks/useTooltipDrilldown'),
+	useTooltipDrilldown: (): unknown => ({ renderActions: (): null => null }),
+}));
 jest.mock('../hooks/useDrilldown', () => ({
 	useDrilldown: (): unknown => ({
 		enableDrillDown: false,

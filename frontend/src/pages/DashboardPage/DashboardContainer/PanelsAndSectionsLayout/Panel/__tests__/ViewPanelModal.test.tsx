@@ -88,6 +88,10 @@ jest.mock('../ViewPanelModal/useViewPanelMode', () => ({
 // (useDrilldown.test.tsx) and pulls in router/redux/react-query; stub it so this
 // suite only asserts that the modal arms the preview and renders the menu host.
 const mockOnPanelClick = jest.fn();
+jest.mock('../hooks/useTooltipDrilldown', () => ({
+	...jest.requireActual('../hooks/useTooltipDrilldown'),
+	useTooltipDrilldown: (): unknown => ({ renderActions: (): null => null }),
+}));
 jest.mock('../hooks/useDrilldown', () => ({
 	useDrilldown: (): unknown => ({
 		enableDrillDown: true,

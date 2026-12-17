@@ -3,6 +3,8 @@ import type {
 	DashboardtypesPanelPluginDTO,
 	DashboardtypesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import type { ReactNode } from 'react';
+import type { IRenderTooltipActionsArgs } from 'lib/uPlotV2/components/types';
 import type {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
@@ -13,8 +15,18 @@ import type {
 	PanelQueryData,
 } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
+import type { DrilldownContext } from './drilldown';
 import type { PanelInteractionMap } from './interactions';
 import type { PanelKind } from './panelKind';
+
+/** What the docked tooltip is about, resolved by the renderer that drew it. */
+export interface TooltipActionsRenderArgs extends IRenderTooltipActionsArgs {
+	context: DrilldownContext | null;
+}
+
+export interface TooltipDrilldownRendererProps {
+	renderActions: (args: TooltipActionsRenderArgs) => ReactNode;
+}
 
 /** Dashboard-wide rendering preferences propagated to every panel renderer. */
 export interface DashboardPreference {
@@ -41,6 +53,8 @@ export interface BaseRendererProps {
 	refetch?: () => void;
 	/** Gate for the drill-down right-click menu. Off by default in V2. */
 	enableDrillDown?: boolean;
+	/** Drilldown inside the docked tooltip; a chart renderer adds the series' context. */
+	tooltipDrilldown?: TooltipDrilldownRendererProps;
 	/** Render context (dashboard widget vs. standalone vs. editor); see PanelMode. */
 	panelMode: PanelMode;
 	/** Dashboard-level preferences propagated to every panel; shell resolves, renderer consumes. */

@@ -11,6 +11,7 @@ import { usePanelQuery } from 'pages/DashboardPage/DashboardContainer/hooks/useP
 
 import type { PanelActionsConfig } from './Panel';
 import { useDrilldown } from './hooks/useDrilldown';
+import { useTooltipDrilldown } from './hooks/useTooltipDrilldown';
 import { usePanelInteractions } from './hooks/usePanelInteractions';
 import PanelBody from './PanelBody/PanelBody';
 import PanelHeader from './PanelHeader/PanelHeader';
@@ -64,6 +65,7 @@ function QueryPanelContent({
 
 	const { onDragSelect, dashboardPreference } = usePanelInteractions();
 	const drilldown = useDrilldown(panel, panelId);
+	const tooltipDrilldown = useTooltipDrilldown({ panel, panelId });
 
 	return (
 		<>
@@ -97,6 +99,7 @@ function QueryPanelContent({
 				pagination={pagination}
 				onClick={drilldown.onPanelClick}
 				enableDrillDown={drilldown.enableDrillDown}
+				tooltipDrilldown={drilldown.enableDrillDown ? tooltipDrilldown : undefined}
 			/>
 			<ContextMenu {...drilldown.contextMenuProps} />
 		</>
