@@ -2,9 +2,12 @@ package impllogspipeline
 
 import (
 	"context"
+	"time"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
+	"github.com/SigNoz/signoz/pkg/types/logspipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -47,4 +50,32 @@ func (m *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any
 		"logs_pipeline.total.count":   result.Total,
 		"logs_pipeline.enabled.count": result.Enabled,
 	}, nil
+}
+
+func (m *module) List(_ context.Context, _ valuer.UUID, _ *logspipelinetypes.ListPipelinesParams) (*logspipelinetypes.GettablePipelines, error) {
+	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "listing logs pipelines is not implemented yet")
+}
+
+func (m *module) Get(_ context.Context, _ valuer.UUID, _ string) (*logspipelinetypes.GettablePipeline, error) {
+	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "getting a logs pipeline is not implemented yet")
+}
+
+func (m *module) Create(_ context.Context, _ valuer.UUID, _ string, _ *logspipelinetypes.PostablePipeline) (*logspipelinetypes.GettablePipeline, error) {
+	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "creating a logs pipeline is not implemented yet")
+}
+
+func (m *module) Update(_ context.Context, _ valuer.UUID, _ string, _ string, _ *logspipelinetypes.UpdatablePipeline) (*logspipelinetypes.GettablePipeline, error) {
+	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "updating a logs pipeline is not implemented yet")
+}
+
+func (m *module) UpdateState(_ context.Context, _ valuer.UUID, _ string, _ string, _ *logspipelinetypes.UpdatablePipelineState) (*logspipelinetypes.GettablePipeline, error) {
+	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "updating the state of a logs pipeline is not implemented yet")
+}
+
+func (m *module) Delete(_ context.Context, _ valuer.UUID, _ string, _ string, _ time.Time) error {
+	return errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "deleting a logs pipeline is not implemented yet")
+}
+
+func (m *module) UpdateOrder(_ context.Context, _ valuer.UUID, _ string, _ *logspipelinetypes.UpdatablePipelineOrder) error {
+	return errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "reordering logs pipelines is not implemented yet")
 }
