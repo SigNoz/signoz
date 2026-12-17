@@ -1,10 +1,18 @@
-const SIGNOZ_TOOLS = new Set(['SigNozSelfHosted', 'SigNozCloud']);
+import { ObservabilityTool } from './constants';
 
-const TIMELINE_QUESTION_BY_TOOL: Record<string, string | null> = {
-	SigNozCloud: null,
-	SigNozSelfHosted: 'When do you plan to move to SigNoz Cloud?',
-	None: 'When do you want this running in production?',
-};
+const SIGNOZ_TOOLS: ReadonlySet<string> = new Set<ObservabilityTool>([
+	'SigNozSelfHosted',
+	'SigNozCloud',
+]);
+
+const TIMELINE_QUESTION_BY_TOOL: ReadonlyMap<string, string | null> = new Map<
+	ObservabilityTool,
+	string | null
+>([
+	['SigNozCloud', null],
+	['SigNozSelfHosted', 'When do you plan to move to SigNoz Cloud?'],
+	['None', 'When do you want this running in production?'],
+]);
 
 const DEFAULT_TIMELINE_QUESTION =
 	'What is your timeline for migrating to SigNoz?';
@@ -20,8 +28,8 @@ export function getTimelineQuestion(
 	if (!tool) {
 		return null;
 	}
-	if (tool in TIMELINE_QUESTION_BY_TOOL) {
-		return TIMELINE_QUESTION_BY_TOOL[tool];
+	if (TIMELINE_QUESTION_BY_TOOL.has(tool)) {
+		return TIMELINE_QUESTION_BY_TOOL.get(tool) ?? null;
 	}
 	return DEFAULT_TIMELINE_QUESTION;
 }

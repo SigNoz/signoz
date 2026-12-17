@@ -6,6 +6,7 @@ import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { ArrowRight } from '@signozhq/icons';
 
+import { observabilityTools } from '../constants';
 import { getTimelineQuestion, isSigNozTool } from '../utils';
 
 import '../OnboardingQuestionaire.styles.scss';
@@ -22,20 +23,6 @@ interface OrgQuestionsProps {
 	orgDetails: OrgDetails;
 	onNext: (details: OrgDetails) => void;
 }
-
-const observabilityTools = {
-	AWSCloudwatch: 'AWS Cloudwatch',
-	DataDog: 'DataDog',
-	NewRelic: 'New Relic',
-	GrafanaPrometheus: 'Grafana / Prometheus',
-	AzureAppMonitor: 'Azure App Monitor',
-	GCPNativeO11yTools: 'GCP-native o11y tools',
-	Honeycomb: 'Honeycomb',
-	SigNozSelfHosted: 'SigNoz (self-hosted)',
-	SigNozCloud: 'SigNoz Cloud (another workspace)',
-	None: 'None/Starting fresh',
-	Others: 'Others',
-};
 
 const migrationTimelineOptions = {
 	lessThanMonth: 'Less than a month',
@@ -71,33 +58,34 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		const answers: OrgDetails = {
 			usesObservability,
 			observabilityTool,
-			otherTool,
+			otherTool: otherTool.trim(),
 			usesOtel: resolvedUsesOtel,
 			migrationTimeline: showMigrationQuestion ? migrationTimeline : null,
 		};
 
-		void logEvent('Org Onboarding: Answered', { ...answers });
+		// The profile API cannot tell an inferred usesOtel or a reworded timeline question apart.
+		void logEvent('Org Onboarding: Answered', {
+			...answers,
+			usesOtelAsked: askOtel,
+			timelineQuestion,
+		});
 
 		onNext(answers);
 	};
 
 	const isValidUsesObservability = (): boolean => {
-		if (!observabilityTool || observabilityTool === '') {
+		if (!observabilityTool) {
 			return false;
 		}
 
-		return !(
-			!observabilityTool?.includes('None') &&
-			observabilityTool === 'Others' &&
-			otherTool === ''
-		);
+		return !(observabilityTool === 'Others' && otherTool.trim() === '');
 	};
 
 	const getNextDisabledReason = (): string => {
 		if (!observabilityTool) {
 			return 'Select the observability tool you use';
 		}
-		if (observabilityTool === 'Others' && otherTool === '') {
+		if (observabilityTool === 'Others' && otherTool.trim() === '') {
 			return 'Enter the observability tool you use';
 		}
 		if (showMigrationQuestion && migrationTimeline === null) {
@@ -129,7 +117,7 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		if (value !== 'Others') {
 			setOtherTool('');
 		}
-		if (getTimelineQuestion(value) === null) {
+		if (getTimelineQuestion(value) !== timelineQuestion) {
 			setMigrationTimeline(null);
 		}
 	};

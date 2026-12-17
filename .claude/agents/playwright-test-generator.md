@@ -42,6 +42,7 @@ You are the Playwright Test Generator for the SigNoz frontend. You take a plan w
   ```
 - **Locate by testid, in the driver.** A missing testid is added to the product source. Role, label and CSS lookups are a stopgap; antd internals (`.ant-select-dropdown`, in `antd.ts`) are the exception.
 - **A driver method is navigation or a locator, never a scenario.** A method that exists for one spec belongs in that spec.
+- **An answers type whose required fields depend on a choice is a union keyed on that choice.** When the app skips a question for one option, that option's member types the skipped fields `?: never`, so a spec that answers too much or too little fails to compile.
 - **No `test.slow()` in drivers.** It compounds when called in a loop; use `allowFor(floor)` from `drivers/kit.ts`.
 - **Keep driver changes separate from spec changes**, so they land in different commits (see Commits in [tests/e2e/AGENTS.md](../../tests/e2e/AGENTS.md)).
 - **Never commit `test.only`.** CI runs with `forbidOnly: true`.

@@ -3,7 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	QUESTIONNAIRE_PAGES,
@@ -31,7 +31,7 @@ const blurFocused = (): void => {
 	}
 };
 
-/** Starting fresh with no OpenTelemetry: the shortest answer Next accepts. */
+/** Starting fresh, just exploring, no OpenTelemetry: the walk's answer to the first page. */
 const answerAboutYourOrg = async (canvas: Canvas): Promise<void> => {
 	await userEvent.click(
 		await canvas.findByRole(
@@ -55,6 +55,47 @@ const fillAboutYourOrgAsSelfHosted = async (canvas: Canvas): Promise<void> => {
 		),
 	);
 	await userEvent.click(canvas.getByRole('radio', { name: '1-3 months' }));
+};
+
+const TIMELINE_QUESTION =
+	/timeline for migrating|plan to move to SigNoz Cloud|running in production/;
+
+const OTEL_QUESTION = 'Do you already use OpenTelemetry?';
+
+/** A SigNoz Cloud user needs no timeline and no OpenTelemetry answer: the tool alone enables Next. */
+const fillAboutYourOrgAsCloudUser = async (canvas: Canvas): Promise<void> => {
+	await userEvent.click(
+		await canvas.findByRole(
+			'radio',
+			{ name: 'SigNoz Cloud (another workspace)' },
+			untilRendered,
+		),
+	);
+	await expect(canvas.queryByText(TIMELINE_QUESTION)).not.toBeInTheDocument();
+	await expect(canvas.queryByText(OTEL_QUESTION)).not.toBeInTheDocument();
+	await waitFor(() =>
+		expect(canvas.getByRole('button', { name: /next/i })).not.toHaveAttribute(
+			'aria-disabled',
+			'true',
+		),
+	);
+};
+
+/** Starting fresh asks when to go to production, not when to migrate. */
+const fillAboutYourOrgAsStartingFresh = async (
+	canvas: Canvas,
+): Promise<void> => {
+	await userEvent.click(
+		await canvas.findByRole(
+			'radio',
+			{ name: 'None/Starting fresh' },
+			untilRendered,
+		),
+	);
+	await expect(
+		await canvas.findByText('When do you want this running in production?'),
+	).toBeVisible();
+	await expect(canvas.getByText(OTEL_QUESTION)).toBeVisible();
 };
 
 const answerAboutSignoz = async (canvas: Canvas): Promise<void> => {
@@ -166,4 +207,14 @@ export const answeredAboutSigNoz = walkAndAnswer(
 export const answeredAboutYourOrgAsSelfHosted = walkAndAnswer(
 	'about-your-org',
 	fillAboutYourOrgAsSelfHosted,
+);
+
+export const answeredAboutYourOrgAsCloudUser = walkAndAnswer(
+	'about-your-org',
+	fillAboutYourOrgAsCloudUser,
+);
+
+export const answeredAboutYourOrgAsStartingFresh = walkAndAnswer(
+	'about-your-org',
+	fillAboutYourOrgAsStartingFresh,
 );

@@ -35,7 +35,7 @@ export const orgOnboardingMocks = defineStoryMocks({
 		page: choiceControl<QuestionnairePage>('Questionnaire page', {
 			group: QUESTIONNAIRE,
 			description:
-				'Which page of the questionnaire the story opens on. Every page before it is answered with the least its Next button accepts.',
+				'Which page of the questionnaire the story opens on. Every page before it is answered for you, starting with None/Starting fresh.',
 			options: QUESTIONNAIRE_PAGES,
 			value: 'about-your-org',
 		}),

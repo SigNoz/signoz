@@ -7,8 +7,10 @@ import OrgOnboarding from '../OrgOnboarding';
 import { orgOnboardingMocks } from './OrgOnboarding.stories.mocks';
 import {
 	answeredAboutSigNoz,
-	answeredAboutYourOrgAsSelfHosted,
 	answeredAboutYourOrg,
+	answeredAboutYourOrgAsCloudUser,
+	answeredAboutYourOrgAsSelfHosted,
+	answeredAboutYourOrgAsStartingFresh,
 	walkToPage,
 } from './__story_mockdata__/orgOnboarding.play';
 
@@ -47,6 +49,18 @@ export const AboutYourOrgAnswered: Story = {
 export const AboutYourOrgSelfHostedUser: Story = {
 	args: { page: 'about-your-org' },
 	play: answeredAboutYourOrgAsSelfHosted,
+};
+
+/** The first page for a user of another SigNoz Cloud workspace: no timeline and no OpenTelemetry question, so the tool alone enables Next. */
+export const AboutYourOrgCloudUser: Story = {
+	args: { page: 'about-your-org' },
+	play: answeredAboutYourOrgAsCloudUser,
+};
+
+/** The first page for a team starting fresh: the timeline asks when it should run in production, and OpenTelemetry is asked. */
+export const AboutYourOrgStartingFresh: Story = {
+	args: { page: 'about-your-org' },
+	play: answeredAboutYourOrgAsStartingFresh,
 };
 
 /** Why the workspace is here: how they found SigNoz, and what they came for. */

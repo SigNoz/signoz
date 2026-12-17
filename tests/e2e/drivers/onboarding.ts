@@ -29,14 +29,19 @@ export const GET_STARTED_PATH = '/get-started-with-signoz-cloud';
 
 const ORG_ONBOARDING = 'org_onboarding';
 
-export type ObservabilityTool =
+type SigNozCloudTool = 'SigNoz Cloud (another workspace)';
+type SigNozSelfHostedTool = 'SigNoz (self-hosted)';
+type OtherTool =
 	| 'AWS Cloudwatch'
 	| 'DataDog'
 	| 'New Relic'
 	| 'Grafana / Prometheus'
-	| 'SigNoz (self-hosted)'
-	| 'SigNoz Cloud (another workspace)'
 	| 'None/Starting fresh';
+
+export type ObservabilityTool =
+	| OtherTool
+	| SigNozSelfHostedTool
+	| SigNozCloudTool;
 
 export type MigrationTimeline =
 	| 'Less than a month'
@@ -44,13 +49,23 @@ export type MigrationTimeline =
 	| 'Greater than 3 months'
 	| 'Just exploring';
 
-export interface OrgAnswers {
-	tool: ObservabilityTool;
-	/** Every tool but SigNoz Cloud is asked for one. */
-	timeline?: MigrationTimeline;
-	/** Not asked when the tool is a SigNoz option. */
-	usesOtel?: boolean;
-}
+/** What the questionnaire asks depends on the tool picked, so the required answers follow it. */
+export type OrgAnswers =
+	| {
+			tool: SigNozCloudTool;
+			timeline?: never;
+			usesOtel?: never;
+	  }
+	| {
+			tool: SigNozSelfHostedTool;
+			timeline: MigrationTimeline;
+			usesOtel?: never;
+	  }
+	| {
+			tool: OtherTool;
+			timeline: MigrationTimeline;
+			usesOtel: boolean;
+	  };
 
 export interface SignozAnswers {
 	discovery: string;
