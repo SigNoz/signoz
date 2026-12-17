@@ -137,10 +137,10 @@ describe('DistributionTooltip', () => {
 		expect(listRows()).toHaveLength(2);
 	});
 
-	it('lists the percentiles sharing a marker, estimates and overflow apart', () => {
+	it('lists the percentiles sharing a line, estimates and overflow apart', () => {
 		renderTooltip({
-			kind: DistributionHitKind.Marker,
-			key: 'marker:0',
+			kind: DistributionHitKind.Percentile,
+			key: 'percentile:0',
 			data: {
 				group: [
 					{ percentile: 90, value: 38, axisValue: 3.9, isOverflow: false },
@@ -150,11 +150,11 @@ describe('DistributionTooltip', () => {
 		});
 
 		expect(
-			screen.getByTestId('distribution-marker-tooltip-title'),
+			screen.getByTestId('distribution-percentile-tooltip-title'),
 		).toHaveTextContent('p90+');
 		expect(
 			screen
-				.getAllByTestId('distribution-marker-tooltip-row')
+				.getAllByTestId('distribution-percentile-tooltip-row')
 				.map((row) => row.textContent),
 		).toStrictEqual(['p90≈ 38 ms', 'p99> 40 ms']);
 		expect(screen.queryByTestId('distribution-tooltip')).not.toBeInTheDocument();

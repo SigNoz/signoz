@@ -67,7 +67,7 @@ export interface DistributionPercentile {
 
 export enum DistributionHitKind {
 	Bucket = 'bucket',
-	Marker = 'marker',
+	Percentile = 'percentile',
 }
 
 export type DistributionBucketHit = TooltipHit<
@@ -79,18 +79,18 @@ export type DistributionBucketHit = TooltipHit<
 	}
 >;
 
-/** The markers sharing one spot (see `groupPercentileMarkers`). */
-export type DistributionMarkerHit = TooltipHit<
-	DistributionHitKind.Marker,
+/** The percentiles sharing one line (see `groupPercentileMarkers`). */
+export type DistributionPercentileHit = TooltipHit<
+	DistributionHitKind.Percentile,
 	{ group: DistributionPercentile[] }
 >;
 
-export type DistributionHit = DistributionBucketHit | DistributionMarkerHit;
+export type DistributionHit = DistributionBucketHit | DistributionPercentileHit;
 
 export function isDistributionHit(hit: TooltipHit): hit is DistributionHit {
 	return (
 		hit.kind === DistributionHitKind.Bucket ||
-		hit.kind === DistributionHitKind.Marker
+		hit.kind === DistributionHitKind.Percentile
 	);
 }
 

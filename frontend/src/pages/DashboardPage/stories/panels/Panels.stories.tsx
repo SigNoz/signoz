@@ -16,7 +16,7 @@ import DashboardPage from '../../DashboardPage';
 
 import { panelsMocks } from './Panels.stories.mocks';
 import {
-	playDistributionMarkerTooltip,
+	playDistributionPercentileTooltip,
 	playDistributionTooltip,
 	playLegendRight,
 	playListJsonBody,
@@ -205,10 +205,10 @@ export const DistributionTooltip: Story = {
 	play: playDistributionTooltip,
 };
 
-/** The tooltip over a percentile marker: the percentiles sharing its line and their values. */
-export const DistributionMarkerTooltip: Story = {
+/** The tooltip over a percentile line: the percentiles sharing it and their values. */
+export const DistributionPercentileTooltip: Story = {
 	args: { kind: 'Distribution', stack: StackMode.normal },
-	play: playDistributionMarkerTooltip,
+	play: playDistributionPercentileTooltip,
 };
 
 /** Fourteen services stacked: every one drawn, with no Other. */
