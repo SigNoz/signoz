@@ -43,21 +43,56 @@ const hasKeys = (args: ServiceAccountsArgs): boolean =>
 
 const isOff = (element: HTMLElement): boolean =>
 	element.hasAttribute('disabled') ||
-	element.getAttribute('aria-disabled') === 'true';
+	element.getAttribute('aria-disabled') === 'true' ||
+	element.getAttribute('data-disabled') === 'true';
+
+/** An `AuthZButton` marks itself busy until its check answers. */
+const isPending = (element: HTMLElement): boolean =>
+	element.getAttribute('aria-busy') === 'true';
+
+interface GateOptions {
+	/** The page turns the control off for another reason too, such as Save on an untouched form. */
+	offAnyway?: boolean;
+}
 
 /**
- * A denied control names what it is missing and is turned off. The message alone
- * is not enough: the page reads the same either way.
+ * Once the check answers, a denied control names what it is missing and is
+ * turned off, and an allowed one can be used. The message alone is not enough:
+ * the page reads the same either way. The control is looked up on every try:
+ * a denied one remounts inside its tooltip, so an early lookup goes stale.
  */
-const expectGate = (element: HTMLElement, allowed: boolean): Promise<void> =>
+const expectGate = (
+	locate: () => HTMLElement,
+	allowed: boolean,
+	{ offAnyway = false }: GateOptions = {},
+): Promise<void> =>
 	waitFor(async () => {
+		const element = locate();
+
+		await expect(isPending(element)).toBe(false);
 		if (allowed) {
 			await expect(element).not.toHaveAttribute('data-denied-permissions');
+			if (!offAnyway) {
+				await expect(isOff(element)).toBe(false);
+			}
 			return;
 		}
 		await expect(element).toHaveAttribute('data-denied-permissions');
 		await expect(isOff(element)).toBe(true);
 	}, untilLoaded);
+
+const UNTOUCHED_FORM: GateOptions = { offAnyway: true };
+
+/** `@signozhq/ui` Input takes the denial on its wrapper, not the `<input>`. */
+const nameField = (): HTMLElement => {
+	const field = screen
+		.getByPlaceholderText('Enter name')
+		.closest<HTMLElement>('[data-slot="input"]');
+	if (!field) {
+		throw new Error('the name input has no wrapper yet');
+	}
+	return field;
+};
 
 const findDenialFor = (root: HTMLElement, kind: string): Promise<void> =>
 	waitFor(
@@ -80,11 +115,8 @@ export const checkListAccess = async ({
 	const canvas = within(canvasElement);
 	const allowed = canListAccounts(args);
 
-	await expectGate(
-		await canvas.findByTestId('sa-search-zone', undefined, untilLoaded),
-		allowed,
-	);
-	await expectGate(canvas.getByTestId('sa-filter-zone'), allowed);
+	await expectGate(() => canvas.getByTestId('sa-search-zone'), allowed);
+	await expectGate(() => canvas.getByTestId('sa-filter-zone'), allowed);
 
 	if (allowed) {
 		if (args.accounts > 0) {
@@ -104,11 +136,7 @@ export const checkCreateAccess = async ({
 		return;
 	}
 	await expectGate(
-		await within(canvasElement).findByTestId(
-			'new-sa-btn',
-			undefined,
-			untilLoaded,
-		),
+		() => within(canvasElement).getByTestId('new-sa-btn'),
 		canCreateAccount(args),
 	);
 };
@@ -122,8 +150,9 @@ export const checkCreateDialogAccess = async ({
 	const allowed = canCreateAccount(args);
 
 	await expectGate(
-		await screen.findByTestId('create-sa-submit-btn', undefined, untilLoaded),
+		() => screen.getByTestId('create-sa-submit-btn'),
 		allowed,
+		UNTOUCHED_FORM,
 	);
 	if (allowed) {
 		await screen.findByTestId('create-sa-name-input', undefined, untilLoaded);
@@ -138,8 +167,9 @@ export const checkReadAccess = async ({ args }: PlayContext): Promise<void> => {
 		return;
 	}
 	await expectGate(
-		await screen.findByTestId('sa-save-btn', undefined, untilLoaded),
+		() => screen.getByTestId('sa-save-btn'),
 		canSaveAccount(args, ACCOUNT),
+		UNTOUCHED_FORM,
 	);
 
 	if (canReadAccount(args, ACCOUNT)) {
@@ -156,13 +186,11 @@ export const checkUpdateAccess = async ({
 	if (!drawerIsLive(args) || !canReadAccount(args, ACCOUNT)) {
 		return;
 	}
+	await expectGate(nameField, canRenameAccount(args, ACCOUNT));
 	await expectGate(
-		await screen.findByPlaceholderText('Enter name', undefined, untilLoaded),
-		canRenameAccount(args, ACCOUNT),
-	);
-	await expectGate(
-		screen.getByTestId('sa-save-btn'),
+		() => screen.getByTestId('sa-save-btn'),
 		canSaveAccount(args, ACCOUNT),
+		UNTOUCHED_FORM,
 	);
 };
 
@@ -173,7 +201,7 @@ export const checkDeleteAccess = async ({
 		return;
 	}
 	await expectGate(
-		await screen.findByTestId('sa-delete-btn', undefined, untilLoaded),
+		() => screen.getByTestId('sa-delete-btn'),
 		canDeleteAccount(args, ACCOUNT),
 	);
 };
@@ -201,7 +229,7 @@ export const checkAddKeyAccess = async ({
 		return;
 	}
 	await expectGate(
-		await screen.findByTestId('sa-add-key-btn', undefined, untilLoaded),
+		() => screen.getByTestId('sa-add-key-btn'),
 		canAddKey(args, ACCOUNT),
 	);
 };
@@ -212,14 +240,11 @@ export const checkRevokeKeyAccess = async ({
 	if (!hasKeys(args)) {
 		return;
 	}
-	const row = await screen.findByTestId(
-		`keys-tab-row-${KEY}`,
-		undefined,
-		untilLoaded,
-	);
-
 	await expectGate(
-		within(row).getByTestId('keys-tab-revoke-btn'),
+		() =>
+			within(screen.getByTestId(`keys-tab-row-${KEY}`)).getByTestId(
+				'keys-tab-revoke-btn',
+			),
 		canRevokeKey(args, ACCOUNT, KEY),
 	);
 };
@@ -238,8 +263,9 @@ export const checkKeyUpdateAccess = async ({
 	const allowed = canUpdateKey(args, KEY);
 
 	await expectGate(
-		within(modal).getByRole('button', { name: 'Save Changes' }),
+		() => within(modal).getByRole('button', { name: 'Save Changes' }),
 		allowed,
+		UNTOUCHED_FORM,
 	);
 	await waitFor(
 		() =>
@@ -250,7 +276,7 @@ export const checkKeyUpdateAccess = async ({
 	);
 };
 
-/** A failed check is treated as granted rather than locking everyone out. */
+/** New Service Account treats a failed check as granted. */
 export const checkFailsOpen = async ({
 	canvasElement,
 	args,
@@ -258,12 +284,5 @@ export const checkFailsOpen = async ({
 	if (args.authzState !== 'error') {
 		return;
 	}
-	const create = await within(canvasElement).findByTestId(
-		'new-sa-btn',
-		undefined,
-		untilLoaded,
-	);
-
-	await expect(create).not.toHaveAttribute('data-denied-permissions');
-	await expect(isOff(create)).toBe(false);
+	await expectGate(() => within(canvasElement).getByTestId('new-sa-btn'), true);
 };
