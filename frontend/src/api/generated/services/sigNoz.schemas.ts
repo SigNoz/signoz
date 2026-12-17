@@ -3605,6 +3605,7 @@ export enum CoretypesKindDTO {
 	'traces-field' = 'traces-field',
 	'metrics-field' = 'metrics-field',
 	'llm-pricing-rule' = 'llm-pricing-rule',
+	'notification-template' = 'notification-template',
 }
 export enum CoretypesTypeDTO {
 	user = 'user',
@@ -11805,6 +11806,104 @@ export interface MetricsexplorertypesUpdateMetricMetadataRequestDTO {
 	unit: string;
 }
 
+export enum RuletypesAlertTypeDTO {
+	METRIC_BASED_ALERT = 'METRIC_BASED_ALERT',
+	TRACES_BASED_ALERT = 'TRACES_BASED_ALERT',
+	LOGS_BASED_ALERT = 'LOGS_BASED_ALERT',
+	EXCEPTIONS_BASED_ALERT = 'EXCEPTIONS_BASED_ALERT',
+	AI_TRACES_BASED_ALERT = 'AI_TRACES_BASED_ALERT',
+}
+export enum NotificationtemplatetypesTemplateTypeDTO {
+	managed = 'managed',
+	custom = 'custom',
+}
+export interface NotificationtemplatetypesNotificationTemplateDTO {
+	alertType: RuletypesAlertTypeDTO;
+	/**
+	 * @type string
+	 * @description Markdown with template variables, the same format as a rule's notificationBody.
+	 */
+	body: string;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	createdBy?: string;
+	/**
+	 * @type string
+	 */
+	description?: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type boolean
+	 * @description Whether the template pre-fills new rules of its alert type. Exactly one template per alert type is the default.
+	 */
+	isDefault: boolean;
+	/**
+	 * @type string
+	 */
+	name: string;
+	/**
+	 * @description managed templates ship with SigNoz and are read-only except for isDefault; custom templates are created by users.
+	 */
+	type: NotificationtemplatetypesTemplateTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+	/**
+	 * @type string
+	 */
+	updatedBy?: string;
+}
+
+export interface NotificationtemplatetypesPostableNotificationTemplateDTO {
+	alertType: RuletypesAlertTypeDTO;
+	/**
+	 * @type string
+	 */
+	body: string;
+	/**
+	 * @type string
+	 */
+	description?: string;
+	/**
+	 * @type boolean
+	 */
+	isDefault?: boolean;
+	/**
+	 * @type string
+	 */
+	name: string;
+}
+
+export interface NotificationtemplatetypesUpdatableNotificationTemplateDTO {
+	/**
+	 * @type string
+	 */
+	body: string;
+	/**
+	 * @type string
+	 */
+	description?: string;
+	/**
+	 * @type boolean
+	 */
+	isDefault?: boolean;
+	/**
+	 * @type string
+	 */
+	name: string;
+}
+
 export interface PreferencetypesValueDTO {
 	[key: string]: unknown;
 }
@@ -12934,13 +13033,6 @@ export interface RuletypesAlertCompositeQueryDTO {
 	unit?: string;
 }
 
-export enum RuletypesAlertTypeDTO {
-	METRIC_BASED_ALERT = 'METRIC_BASED_ALERT',
-	TRACES_BASED_ALERT = 'TRACES_BASED_ALERT',
-	LOGS_BASED_ALERT = 'LOGS_BASED_ALERT',
-	EXCEPTIONS_BASED_ALERT = 'EXCEPTIONS_BASED_ALERT',
-	AI_TRACES_BASED_ALERT = 'AI_TRACES_BASED_ALERT',
-}
 export enum RuletypesMatchTypeDTO {
 	at_least_once = 'at_least_once',
 	all_the_times = 'all_the_times',
@@ -16217,6 +16309,57 @@ export type GetLLMPricingRule200 = {
 
 export type ListUnmappedLLMModels200 = {
 	data: LlmpricingruletypesGettableUnmappedModelsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListNotificationTemplatesParams = {
+	/**
+	 * @description undefined
+	 */
+	alertType?: RuletypesAlertTypeDTO;
+};
+
+export type ListNotificationTemplates200 = {
+	/**
+	 * @type array,null
+	 */
+	data: NotificationtemplatetypesNotificationTemplateDTO[] | null;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateNotificationTemplate201 = {
+	data: NotificationtemplatetypesNotificationTemplateDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type DeleteNotificationTemplatePathParameters = {
+	id: string;
+};
+export type GetNotificationTemplatePathParameters = {
+	id: string;
+};
+export type GetNotificationTemplate200 = {
+	data: NotificationtemplatetypesNotificationTemplateDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type UpdateNotificationTemplatePathParameters = {
+	id: string;
+};
+export type UpdateNotificationTemplate200 = {
+	data: NotificationtemplatetypesNotificationTemplateDTO;
 	/**
 	 * @type string
 	 */

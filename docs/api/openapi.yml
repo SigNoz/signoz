@@ -3961,6 +3961,7 @@ components:
       - traces-field
       - metrics-field
       - llm-pricing-rule
+      - notification-template
       type: string
     CoretypesObject:
       properties:
@@ -9765,6 +9766,83 @@ components:
     ModelLabelSet:
       additionalProperties:
         type: string
+      type: object
+    NotificationtemplatetypesNotificationTemplate:
+      properties:
+        alertType:
+          $ref: '#/components/schemas/RuletypesAlertType'
+        body:
+          description: Markdown with template variables, the same format as a rule's
+            notificationBody.
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        description:
+          type: string
+        id:
+          type: string
+        isDefault:
+          description: Whether the template pre-fills new rules of its alert type.
+            Exactly one template per alert type is the default.
+          type: boolean
+        name:
+          type: string
+        type:
+          allOf:
+          - $ref: '#/components/schemas/NotificationtemplatetypesTemplateType'
+          description: managed templates ship with SigNoz and are read-only except
+            for isDefault; custom templates are created by users.
+        updatedAt:
+          format: date-time
+          type: string
+        updatedBy:
+          type: string
+      required:
+      - id
+      - name
+      - body
+      - alertType
+      - type
+      - isDefault
+      type: object
+    NotificationtemplatetypesPostableNotificationTemplate:
+      properties:
+        alertType:
+          $ref: '#/components/schemas/RuletypesAlertType'
+        body:
+          type: string
+        description:
+          type: string
+        isDefault:
+          type: boolean
+        name:
+          type: string
+      required:
+      - name
+      - body
+      - alertType
+      type: object
+    NotificationtemplatetypesTemplateType:
+      enum:
+      - managed
+      - custom
+      type: string
+    NotificationtemplatetypesUpdatableNotificationTemplate:
+      properties:
+        body:
+          type: string
+        description:
+          type: string
+        isDefault:
+          type: boolean
+        name:
+          type: string
+      required:
+      - name
+      - body
       type: object
     PreferencetypesPreference:
       properties:
@@ -17183,6 +17261,316 @@ paths:
       summary: List unmapped models
       tags:
       - llmpricingrules
+      x-signoz-stability: alpha
+  /api/v1/notification_templates:
+    get:
+      deprecated: false
+      description: Returns the org's managed and custom notification templates, optionally
+        filtered by alert type.
+      operationId: ListNotificationTemplates
+      parameters:
+      - in: query
+        name: alertType
+        schema:
+          $ref: '#/components/schemas/RuletypesAlertType'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/NotificationtemplatetypesNotificationTemplate'
+                    nullable: true
+                    type: array
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - notification-template:list
+      - tokenizer:
+        - notification-template:list
+      summary: List notification templates
+      tags:
+      - notificationtemplates
+      x-signoz-stability: alpha
+    post:
+      deprecated: false
+      description: Creates a custom notification template. With isDefault, it replaces
+        the current default of its alert type.
+      operationId: CreateNotificationTemplate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationtemplatetypesPostableNotificationTemplate'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NotificationtemplatetypesNotificationTemplate'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - notification-template:create
+      - tokenizer:
+        - notification-template:create
+      summary: Create a notification template
+      tags:
+      - notificationtemplates
+      x-signoz-stability: alpha
+  /api/v1/notification_templates/{id}:
+    delete:
+      deprecated: false
+      description: Deletes a custom notification template. When it was the default,
+        the managed template of its alert type becomes the default. Managed templates
+        can't be deleted.
+      operationId: DeleteNotificationTemplate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - notification-template:delete
+      - tokenizer:
+        - notification-template:delete
+      summary: Delete a notification template
+      tags:
+      - notificationtemplates
+      x-signoz-stability: alpha
+    get:
+      deprecated: false
+      description: Returns a notification template by ID.
+      operationId: GetNotificationTemplate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NotificationtemplatetypesNotificationTemplate'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - notification-template:read
+      - tokenizer:
+        - notification-template:read
+      summary: Get a notification template
+      tags:
+      - notificationtemplates
+      x-signoz-stability: alpha
+    put:
+      deprecated: false
+      description: Replaces a notification template. Managed templates take only isDefault
+        and ignore the other fields. Setting isDefault replaces the current default
+        of the alert type; unsetting it on the current default is rejected.
+      operationId: UpdateNotificationTemplate
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationtemplatetypesUpdatableNotificationTemplate'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/NotificationtemplatetypesNotificationTemplate'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - notification-template:update
+      - tokenizer:
+        - notification-template:update
+      summary: Update a notification template
+      tags:
+      - notificationtemplates
       x-signoz-stability: alpha
   /api/v1/org/preferences:
     get:
