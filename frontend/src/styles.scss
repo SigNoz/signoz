@@ -846,7 +846,7 @@ notifications	-  2050
 }
 
 body.bottom-strip-on {
-	// Drawers have no prop for this yet (SigNoz/uforge-pod#6475).
+	// TODO(tewarig): remove once the @signozhq/ui Drawer has a prop for this (SigNoz/uforge-pod#6475).
 	--drawer-viewport-inset: 0 0 var(--bottom-strip-height, 0px);
 
 	// Pylon re-shows its own launcher when the chat window opens, so
