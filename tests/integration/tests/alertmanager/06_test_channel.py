@@ -54,17 +54,8 @@ def test_webhook_notification_channel(
     # Call test API for the notification channel
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     response = requests.post(
-        url=signoz.self.host_configs["8080"].get("/api/v1/testChannel"),
-        json={
-            "name": notification_channel_name,
-            "webhook_configs": [
-                {
-                    "send_resolved": True,
-                    "url": webhook_endpoint,
-                    "http_config": {},
-                }
-            ],
-        },
+        url=signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": {"kind": "webhook", "spec": {"url": webhook_endpoint, "sendResolved": True}}},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=5,
     )
