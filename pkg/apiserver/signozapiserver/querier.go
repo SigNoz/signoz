@@ -651,5 +651,35 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 		return err
 	}
 
+	if err := router.Handle("/api/v2/variables/query", handler.New(
+		provider.authzMiddleware.CheckResources(provider.querierHandler.QueryVariableValues, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
+		handler.OpenAPIDef{
+			ID:                  "QueryVariableValues",
+			Tags:                []string{"querier"},
+			Summary:             "Query variable values",
+			Description:         "Execute the ClickHouse SQL of a query variable and return its values. Every cell of the result becomes one value.",
+			Request:             new(qbtypes.VariableValuesRequest),
+			RequestContentType:  "application/json",
+			Response:            new(qbtypes.VariableValuesResponse),
+			ResponseContentType: "application/json",
+			SuccessStatusCode:   http.StatusOK,
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
+			SecuritySchemes: newScopedSecuritySchemes([]string{
+				coretypes.ResourceTelemetryResourceLogs.Scope(coretypes.VerbRead),
+				coretypes.ResourceTelemetryResourceTraces.Scope(coretypes.VerbRead),
+				coretypes.ResourceTelemetryResourceMetrics.Scope(coretypes.VerbRead),
+				coretypes.ResourceTelemetryResourceMeterMetrics.Scope(coretypes.VerbRead),
+			}),
+		},
+		handler.WithResourceDefs(handler.TelemetryResourceDef{
+			Verb:      coretypes.VerbRead,
+			Category:  coretypes.ActionCategoryDataAccess,
+			Selector:  querybuilder.TelemetrySelector,
+			Resources: querybuilder.ClickHouseSQLResources,
+		}),
+	)).Methods(http.MethodPost).GetError(); err != nil {
+		return err
+	}
+
 	return nil
 }

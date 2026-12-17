@@ -1,12 +1,10 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 
-	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/modules/thirdpartyapi"
@@ -16,11 +14,9 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
-	"text/template"
 	"time"
 
 	"github.com/prometheus/prometheus/promql"
@@ -41,7 +37,6 @@ import (
 	"github.com/SigNoz/signoz/pkg/query-service/app/logs"
 	logsv3 "github.com/SigNoz/signoz/pkg/query-service/app/logs/v3"
 	logsv4 "github.com/SigNoz/signoz/pkg/query-service/app/logs/v4"
-	"github.com/SigNoz/signoz/pkg/query-service/app/metrics"
 	metricsv3 "github.com/SigNoz/signoz/pkg/query-service/app/metrics/v3"
 	"github.com/SigNoz/signoz/pkg/query-service/app/querier"
 	querierV2 "github.com/SigNoz/signoz/pkg/query-service/app/querier/v2"
@@ -362,8 +357,6 @@ func (aH *APIHandler) RegisterRoutes(router *mux.Router, am *middleware.AuthZ) {
 	router.HandleFunc("/api/v1/query_range", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.queryRangeMetrics, "use /prometheus/api/v1/query_range"))).Methods(http.MethodGet)
 	router.HandleFunc("/api/v1/query", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.queryMetrics, "use /prometheus/api/v1/query"))).Methods(http.MethodGet)
 
-	router.HandleFunc("/api/v2/variables/query", am.ViewAccess(aH.queryDashboardVarsV2)).Methods(http.MethodPost)
-
 	router.HandleFunc("/api/v1/event", am.ViewAccess(aH.registerEvent)).Methods(http.MethodPost)
 
 	router.HandleFunc("/api/v1/services", am.ViewAccess(aH.getServices)).Methods(http.MethodPost) // Deprecated Usage, use the below endpoint /v2/services
@@ -477,88 +470,6 @@ func (aH *APIHandler) PopulateTemporality(ctx context.Context, orgID valuer.UUID
 		}
 	}
 	return nil
-}
-
-func prepareQuery(r *http.Request) (string, error) {
-	var postData *model.DashboardVars
-
-	if err := json.NewDecoder(r.Body).Decode(&postData); err != nil {
-		return "", fmt.Errorf("failed to decode request body: %v", err)
-	}
-
-	query := strings.TrimSpace(postData.Query)
-
-	if query == "" {
-		return "", fmt.Errorf("query is required")
-	}
-
-	notAllowedOps := []string{
-		"alter table",
-		"drop table",
-		"truncate table",
-		"drop database",
-		"drop view",
-		"drop function",
-	}
-
-	for _, op := range notAllowedOps {
-		if strings.Contains(strings.ToLower(query), op) {
-			return "", fmt.Errorf("operation %s is not allowed", op)
-		}
-	}
-
-	vars := make(map[string]string)
-	for k, v := range postData.Variables {
-		vars[k] = metrics.FormattedValue(v)
-	}
-	tmpl := template.New("dashboard-vars")
-	tmpl, tmplErr := tmpl.Parse(query)
-	if tmplErr != nil {
-		return "", tmplErr
-	}
-	var queryBuf bytes.Buffer
-	tmplErr = tmpl.Execute(&queryBuf, vars)
-	if tmplErr != nil {
-		return "", tmplErr
-	}
-
-	query = queryBuf.String()
-
-	// Now handle $var replacements (simple string replace)
-	keys := make([]string, 0, len(vars))
-	for k := range vars {
-		keys = append(keys, k)
-	}
-
-	sort.Slice(keys, func(i, j int) bool {
-		return len(keys[i]) > len(keys[j])
-	})
-
-	newQuery := query
-	for _, k := range keys {
-		placeholder := "$" + k
-		v := vars[k]
-		newQuery = strings.ReplaceAll(newQuery, placeholder, v)
-	}
-
-	return newQuery, nil
-}
-
-func (aH *APIHandler) queryDashboardVarsV2(w http.ResponseWriter, r *http.Request) {
-	query, err := prepareQuery(r)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: err}, nil)
-		return
-	}
-
-	clickhousesql.LogIfStatementIsNotValid(r.Context(), aH.logger, query)
-
-	dashboardVars, err := aH.reader.QueryDashboardVars(r.Context(), query)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: err}, nil)
-		return
-	}
-	aH.Respond(w, dashboardVars)
 }
 
 func (aH *APIHandler) queryRangeMetrics(w http.ResponseWriter, r *http.Request) {

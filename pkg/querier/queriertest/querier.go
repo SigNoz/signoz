@@ -11,10 +11,11 @@ import (
 // MockQuerier implements querier.Querier for testing. Each behavior can be
 // overridden via a function field; unset fields return empty, non-error values.
 type MockQuerier struct {
-	QueryRangeFunc        func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest) (*qbtypes.QueryRangeResponse, error)
-	QueryRawStreamFunc    func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest, client *qbtypes.RawStream)
-	QueryRangePreviewFunc func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest, opts qbtypes.QueryRangePreviewOptions) (*qbtypes.QueryRangePreviewResponse, error)
-	CollectFunc           func(ctx context.Context, orgID valuer.UUID) (map[string]any, error)
+	QueryRangeFunc          func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest) (*qbtypes.QueryRangeResponse, error)
+	QueryRawStreamFunc      func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest, client *qbtypes.RawStream)
+	QueryRangePreviewFunc   func(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest, opts qbtypes.QueryRangePreviewOptions) (*qbtypes.QueryRangePreviewResponse, error)
+	QueryVariableValuesFunc func(ctx context.Context, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error)
+	CollectFunc             func(ctx context.Context, orgID valuer.UUID) (map[string]any, error)
 }
 
 var _ querier.Querier = (*MockQuerier)(nil)
@@ -42,6 +43,13 @@ func (m *MockQuerier) QueryRangePreview(ctx context.Context, orgID valuer.UUID, 
 		return m.QueryRangePreviewFunc(ctx, orgID, req, opts)
 	}
 	return &qbtypes.QueryRangePreviewResponse{}, nil
+}
+
+func (m *MockQuerier) QueryVariableValues(ctx context.Context, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error) {
+	if m.QueryVariableValuesFunc != nil {
+		return m.QueryVariableValuesFunc(ctx, req)
+	}
+	return &qbtypes.VariableValuesResponse{}, nil
 }
 
 func (m *MockQuerier) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {

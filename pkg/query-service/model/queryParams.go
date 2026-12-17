@@ -25,11 +25,6 @@ const (
 	ResourceTagMapCol = "resourceTagsMap"
 )
 
-type DashboardVars struct {
-	Query     string                 `json:"query"`
-	Variables map[string]interface{} `json:"variables,omitempty"`
-}
-
 // Metric auto complete types
 type metricTags map[string]string
 

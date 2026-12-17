@@ -44,6 +44,8 @@ type Querier interface {
 	statsreporter.StatsCollector
 	// QueryRangePreview validates and renders the queries without executing them.
 	QueryRangePreview(ctx context.Context, orgID valuer.UUID, req *qbtypes.QueryRangeRequest, opts qbtypes.QueryRangePreviewOptions) (*qbtypes.QueryRangePreviewResponse, error)
+	// QueryVariableValues runs a variable's ClickHouse SQL and flattens every cell of the result into one list.
+	QueryVariableValues(ctx context.Context, req *qbtypes.VariableValuesRequest) (*qbtypes.VariableValuesResponse, error)
 }
 
 type querier struct {
