@@ -1,50 +1,33 @@
 import {
 	RuletypesAlertStateDTO,
-	type RulestatehistorytypesGettableRuleStateHistoryDTO,
+	type RulestatehistorytypesGettableRuleStateWindowDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { FeatureKeys } from 'constants/features';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import { featureFlagsWith, render, screen } from 'tests/test-utils';
+import {
+	featureFlagsWith,
+	render,
+	screen,
+	waitForElementToBeRemoved,
+} from 'tests/test-utils';
 
 import AlertCurrentState from '../AlertCurrentState';
 
 const HOUR = 60 * 60 * 1000;
+const OVERALL_STATUS_URL =
+	'http://localhost/api/v2/rules/rule-1/history/overall_status';
 
-const firedItem = (
-	unixMilli: number,
-): RulestatehistorytypesGettableRuleStateHistoryDTO => ({
-	ruleId: 'rule-1',
-	ruleName: 'High error rate',
-	fingerprint: 1,
-	labels: [],
-	overallState: RuletypesAlertStateDTO.firing,
-	overallStateChanged: true,
-	state: RuletypesAlertStateDTO.firing,
-	stateChanged: true,
-	unixMilli,
-	value: 1,
+const band = (
+	state: RuletypesAlertStateDTO,
+	hoursAgo: number,
+): RulestatehistorytypesGettableRuleStateWindowDTO => ({
+	state,
+	start: Date.now() - hoursAgo * HOUR,
+	end: Date.now() - (hoursAgo - 1) * HOUR,
 });
 
-function renderWithTimeline(
-	items: RulestatehistorytypesGettableRuleStateHistoryDTO[],
-): URLSearchParams[] {
-	const requests: URLSearchParams[] = [];
-	server.use(
-		rest.get(
-			'http://localhost/api/v2/rules/rule-1/history/timeline',
-			(req, res, ctx) => {
-				requests.push(req.url.searchParams);
-				return res(
-					ctx.status(200),
-					ctx.json({
-						status: 'success',
-						data: { items, total: items.length, nextCursor: '' },
-					}),
-				);
-			},
-		),
-	);
+function renderState(): void {
 	render(
 		<AlertCurrentState ruleId="rule-1" state={RuletypesAlertStateDTO.firing} />,
 		undefined,
@@ -54,12 +37,27 @@ function renderWithTimeline(
 			},
 		},
 	);
-	return requests;
+}
+
+function renderWithWindows(
+	windows: RulestatehistorytypesGettableRuleStateWindowDTO[],
+): void {
+	server.use(
+		rest.get(OVERALL_STATUS_URL, (_req, res, ctx) =>
+			res(ctx.status(200), ctx.json({ status: 'success', data: windows })),
+		),
+	);
+	renderState();
 }
 
 describe('AlertCurrentState', () => {
 	it('says how long ago the rule last fired', async () => {
-		const requests = renderWithTimeline([firedItem(Date.now() - 2 * HOUR)]);
+		renderWithWindows([
+			band(RuletypesAlertStateDTO.firing, 5),
+			band(RuletypesAlertStateDTO.inactive, 4),
+			band(RuletypesAlertStateDTO.firing, 2),
+			band(RuletypesAlertStateDTO.inactive, 1),
+		]);
 
 		await expect(
 			screen.findByTestId('alert-last-fired'),
@@ -67,15 +65,10 @@ describe('AlertCurrentState', () => {
 		expect(screen.getByTestId('alert-current-state-badge')).toHaveTextContent(
 			/^\s*Firing$/,
 		);
-		expect({
-			state: requests[0].get('state'),
-			limit: requests[0].get('limit'),
-			order: requests[0].get('order'),
-		}).toStrictEqual({ state: 'firing', limit: '1', order: 'desc' });
 	});
 
 	it('shows a skeleton until the last fired time loads', async () => {
-		renderWithTimeline([firedItem(Date.now() - 2 * HOUR)]);
+		renderWithWindows([band(RuletypesAlertStateDTO.firing, 2)]);
 
 		expect(screen.getByTestId('alert-last-fired-skeleton')).toBeInTheDocument();
 		expect(screen.queryByTestId('alert-last-fired')).not.toBeInTheDocument();
@@ -87,10 +80,24 @@ describe('AlertCurrentState', () => {
 	});
 
 	it('says the rule has not fired in the lookback window', async () => {
-		renderWithTimeline([]);
+		renderWithWindows([band(RuletypesAlertStateDTO.inactive, 2)]);
 
 		await expect(
 			screen.findByTestId('alert-last-fired'),
 		).resolves.toHaveTextContent(/^Not fired in the last 30 days$/);
+	});
+
+	it('says nothing about the last firing when the lookup fails', async () => {
+		server.use(
+			rest.get(OVERALL_STATUS_URL, (_req, res, ctx) =>
+				res(ctx.status(500), ctx.json({ status: 'error' })),
+			),
+		);
+		renderState();
+
+		await waitForElementToBeRemoved(() =>
+			screen.queryByTestId('alert-last-fired-skeleton'),
+		);
+		expect(screen.queryByTestId('alert-last-fired')).not.toBeInTheDocument();
 	});
 });

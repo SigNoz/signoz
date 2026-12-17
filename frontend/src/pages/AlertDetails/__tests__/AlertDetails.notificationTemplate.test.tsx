@@ -26,15 +26,9 @@ const renderDetails = (isFlagOn: boolean): void => {
 			res(ctx.status(200), ctx.json({ status: 'success', data: RULE })),
 		),
 		rest.get(
-			`http://localhost/api/v2/rules/${RULE.id}/history/timeline`,
+			`http://localhost/api/v2/rules/${RULE.id}/history/overall_status`,
 			(_req, res, ctx) =>
-				res(
-					ctx.status(200),
-					ctx.json({
-						status: 'success',
-						data: { items: [], total: 0, nextCursor: '' },
-					}),
-				),
+				res(ctx.status(200), ctx.json({ status: 'success', data: [] })),
 		),
 	);
 	render(<AlertDetailsPage />, undefined, {

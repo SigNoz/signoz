@@ -22,7 +22,7 @@ function AlertCurrentState({
 	ruleId,
 	state,
 }: AlertCurrentStateProps): JSX.Element {
-	const { lastFiredAt, isLoading } = useAlertLastFired(ruleId);
+	const { lastFiredAt, isLoading, isError } = useAlertLastFired(ruleId);
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 
 	return (
@@ -30,9 +30,10 @@ function AlertCurrentState({
 			{state && (
 				<AlertState state={state} showLabel testId="alert-current-state-badge" />
 			)}
-			{isLoading ? (
+			{isLoading && (
 				<Skeleton.Input testId="alert-last-fired-skeleton" size="sm" width={140} />
-			) : (
+			)}
+			{!isLoading && !isError && (
 				<span className={styles.lastFired} data-testid="alert-last-fired">
 					{lastFiredAt ? (
 						<Tooltip

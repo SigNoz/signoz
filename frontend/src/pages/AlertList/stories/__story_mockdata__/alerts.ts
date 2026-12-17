@@ -25,7 +25,7 @@ import {
 	type AlertmanagertypesDeprecatedGettableAlertDTO,
 	type GetAlerts200,
 	type GetRuleByID200,
-	type GetRuleHistoryTimeline200,
+	type GetRuleHistoryOverallStatus200,
 	type RenderErrorResponseDTO,
 	type Querybuildertypesv5FunctionDTO,
 	type RuletypesAlertCompositeQueryDTO,
@@ -425,32 +425,30 @@ export const LAST_FIRED_CHOICES = ['2h-ago', 'never'] as const;
 
 export type LastFiredChoice = (typeof LAST_FIRED_CHOICES)[number];
 
-/** What the header's last-fired lookup (`state=firing&limit=1`) finds. */
-export const lastFiredTimelineResponse = (
-	ruleId: string,
+/**
+ * What the header's last-fired lookup reads from the rule's overall state: one
+ * firing band two hours back, or none.
+ */
+export const lastFiredOverallStatusResponse = (
 	lastFired: LastFiredChoice,
-): GetRuleHistoryTimeline200 => {
-	const items =
-		lastFired === 'never'
-			? []
-			: [
-					{
-						ruleId,
-						ruleName: FIRST_RULE_NAME,
-						fingerprint: 100_000,
-						labels: [],
-						overallState: RuletypesAlertStateDTO.firing,
-						overallStateChanged: true,
-						state: RuletypesAlertStateDTO.firing,
-						stateChanged: true,
-						unixMilli: new Date().getTime() - 2 * HOUR,
-						value: 92.5,
-					},
-				];
+	{ start, end }: { start: number; end: number },
+): GetRuleHistoryOverallStatus200 => {
+	const firedAt = new Date().getTime() - 2 * HOUR;
 
 	return {
 		status: 'success',
-		data: { items, total: items.length, nextCursor: '' },
+		data:
+			lastFired === 'never'
+				? [{ state: RuletypesAlertStateDTO.inactive, start, end }]
+				: [
+						{ state: RuletypesAlertStateDTO.inactive, start, end: firedAt },
+						{
+							state: RuletypesAlertStateDTO.firing,
+							start: firedAt,
+							end: firedAt + HOUR,
+						},
+						{ state: RuletypesAlertStateDTO.inactive, start: firedAt + HOUR, end },
+					],
 	};
 };
 

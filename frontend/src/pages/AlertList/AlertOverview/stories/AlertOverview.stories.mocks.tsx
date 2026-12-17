@@ -26,7 +26,7 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	alertRuleByIdResponse,
-	lastFiredTimelineResponse,
+	lastFiredOverallStatusResponse,
 	notificationChannelsResponse,
 	notificationTemplateFlags,
 	CHANNEL_MAX,
@@ -124,9 +124,12 @@ export const alertOverviewMocks = defineStoryMocks({
 		),
 
 		rest.get(
-			'http://localhost/api/v2/rules/:id/history/timeline',
+			'http://localhost/api/v2/rules/:id/history/overall_status',
 			response.json((req) =>
-				lastFiredTimelineResponse(String(req.params.id), values.lastFired),
+				lastFiredOverallStatusResponse(values.lastFired, {
+					start: Number(req.url.searchParams.get('start')),
+					end: Number(req.url.searchParams.get('end')),
+				}),
 			),
 		),
 

@@ -3,7 +3,6 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { RuletypesAlertStateDTO } from 'api/generated/services/sigNoz.schemas';
 import { TIMELINE_TABLE_PAGE_SIZE } from 'container/AlertHistory/constants';
 import { rest } from 'msw';
 
@@ -34,7 +33,6 @@ import {
 
 import {
 	alertRuleByIdResponse,
-	lastFiredTimelineResponse,
 	notificationChannelsResponse,
 	notificationTemplateFlags,
 	CHANNEL_MAX,
@@ -49,11 +47,6 @@ const DAY = 24 * 60 * 60 * 1000;
 
 const HISTORY_RANGES = ['relative-6h', 'custom-2d'] as const;
 type HistoryRange = (typeof HISTORY_RANGES)[number];
-
-/** The header's last-fired lookup, beside the table's own timeline request. */
-const isLastFiredLookup = (req: { url: URL }): boolean =>
-	req.url.searchParams.get('state') === RuletypesAlertStateDTO.firing &&
-	req.url.searchParams.get('limit') === '1';
 
 const STATISTICS = 'Alert history · statistics';
 const TIMELINE = 'Alert history · timeline';
@@ -162,19 +155,14 @@ export const alertHistoryMocks = defineStoryMocks({
 		rest.get(
 			'http://localhost/api/v2/rules/:id/history/timeline',
 			response.json((req) =>
-				isLastFiredLookup(req)
-					? lastFiredTimelineResponse(
-							String(req.params.id),
-							values.timelineEntries > 0 ? '2h-ago' : 'never',
-						)
-					: ruleHistoryTimelineResponse({
-							total: values.timelineEntries,
-							limit: TIMELINE_TABLE_PAGE_SIZE,
-							end: windowOf(req).end,
-							ruleId: String(req.params.id),
-							ruleName: FIRST_RULE_NAME,
-							relatedExplorer: values.relatedExplorer,
-						}),
+				ruleHistoryTimelineResponse({
+					total: values.timelineEntries,
+					limit: TIMELINE_TABLE_PAGE_SIZE,
+					end: windowOf(req).end,
+					ruleId: String(req.params.id),
+					ruleName: FIRST_RULE_NAME,
+					relatedExplorer: values.relatedExplorer,
+				}),
 			),
 		),
 
