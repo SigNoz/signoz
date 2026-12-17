@@ -13339,9 +13339,9 @@ export interface RuletypesNotificationSettingsDTO {
 	newGroupEvalDelay?: string;
 	/**
 	 * @type string
-	 * @description The notification body template, read when useTemplates is true. Channels fall back to their own body when it is empty.
+	 * @description The notification body, markdown rendered as a template with variables such as $labels.service.name and $alert.value. The alert name is the notification title.
 	 */
-	notificationBody?: string;
+	notificationBody: string;
 	/**
 	 * @description Whether and how often to re-send a notification for an alert that stays active.
 	 */
@@ -13351,11 +13351,6 @@ export interface RuletypesNotificationSettingsDTO {
 	 * @description When true, alerts are routed by the organisation level notification policies instead of the channels named on the thresholds. Defaults to false.
 	 */
 	usePolicy?: boolean;
-	/**
-	 * @type boolean
-	 * @description When true, the alert name is the notification title and notificationBody the body, both rendered as templates with variables such as $labels.service.name and $alert.value. When false, channels use their own title and body. Defaults to false.
-	 */
-	useTemplates?: boolean;
 }
 
 /**

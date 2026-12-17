@@ -58,6 +58,7 @@
     "summary": "p90 latency exceeded threshold on $service_name"
   },
   "notificationSettings": {
+    "notificationBody": "**$rule.name** is $alert.status: $value (threshold $threshold)",
     "groupBy": [],
     "usePolicy": false,
     "renotify": {

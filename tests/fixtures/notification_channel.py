@@ -225,12 +225,12 @@ def googlechat_card_subset(alertname: str, buttons: list[tuple[str, str]]) -> di
     button's text AND deep-link url (as a regex), so a broken link is caught too.
     buttons: list of (text, url_regex)."""
     return {
-        "text": f"[FIRING:1] {alertname}",
+        "text": alertname,
         "cardsV2": [
             {
                 "cardId": "signoz-alert",
                 "card": {
-                    "header": {"title": f"[FIRING:1] {alertname}"},
+                    "header": {"title": alertname},
                     "sections": [
                         # firing banner
                         {"widgets": [{"textParagraph": {"text": re.compile("FIRING")}}]},
@@ -296,20 +296,15 @@ def incidentio_retry_mappings(path: str) -> list[Mapping]:
     ]
 
 
-def incidentio_event_subset(alertname: str, links: list[tuple[str, str]]) -> dict:
+def incidentio_event_subset(alertname: str) -> dict:
     """An alert-event subset asserting title, firing status, dedup key, SigNoz
-    source_url, metadata labels, and each markdown link's text AND url (as a
-    regex), so a broken link is caught too. links: (text, url_regex) pairs in
-    default-template order (View in SigNoz -> related logs -> related traces)."""
-    description = "(?s)" + re.escape(f"**Alert:** {alertname}")
-    for text, url in links:
-        description += rf".*\[{re.escape(text)}\]\([^)]*{url}"
+    source_url, metadata labels, and the rule body as markdown."""
     return {
-        "title": f"[FIRING:1] {alertname}",
+        "title": alertname,
         "status": "firing",
         "deduplication_key": re.compile(r".+"),
         "source_url": re.compile(r"/alerts/overview\?ruleId="),
-        "description": re.compile(description),
+        "description": re.compile("^" + re.escape(f"**{alertname}** is firing: ")),
         "metadata": {"alertname": alertname},
     }
 
@@ -375,13 +370,10 @@ def telegram_retry_mappings(path: str) -> list[Mapping]:
     ]
 
 
-def telegram_message_subset(alertname: str, links: list[tuple[str, str]]) -> dict:
-    """links: (text, href_regex) pairs in default-template order (View in
-    SigNoz -> related logs -> related traces). telebot sends every param as a
-    string."""
-    text = "(?s)" + re.escape(f"<b>[FIRING:1] {alertname}</b>") + ".*" + re.escape(f"<b>Alert:</b> {alertname}")
-    for label, href in links:
-        text += rf".*<a href=\"[^\"]*{href}[^\"]*\">{re.escape(label)}</a>"
+def telegram_message_subset(alertname: str) -> dict:
+    """The bold title, then the rule body as Telegram HTML. telebot sends every
+    param as a string."""
+    text = "^" + re.escape(f"<b>{alertname}</b>\n\n<b>{alertname}</b> is firing: ")
     return {
         "chat_id": str(TELEGRAM_CHAT_ID),
         "parse_mode": "HTML",
@@ -576,21 +568,16 @@ def jsmops_retry_create_mappings() -> list[Mapping]:
     ]
 
 
-def jsmops_alert_subset(alertname: str, links: list[tuple[str, str]]) -> dict:
+def jsmops_alert_subset(alertname: str) -> dict:
     """A created-alert subset asserting message, alias, source, default tags,
-    details labels, and the HTML description: the rendered bold Alert run plus
-    each link's anchor (href as a regex), so a broken link is caught too.
-    links: (text, url_regex) pairs in default-template order."""
-    description = "(?s)" + re.escape("<strong>Alert:</strong>")
-    for text, url in links:
-        description += rf'.*<a href="[^"]*{url}[^"]*"[^>]*>{re.escape(text)}</a>'
+    details labels, and the rule body as the HTML description."""
     return {
         "alias": re.compile(r".+"),
-        "message": f"[FIRING:1] {alertname}",
+        "message": alertname,
         "source": "SigNoz",
         "tags": ["signoz"],
         "details": {"alertname": alertname},
-        "description": re.compile(description),
+        "description": re.compile("^" + re.escape(f"<div><p><strong>{alertname}</strong> is firing: ")),
     }
 
 
@@ -599,15 +586,15 @@ def jira_issue_subset(alertname: str, links: list[tuple[str, str]]) -> dict:
     the rendered alert text, and each deep-link's text AND url (as a regex), so
     a broken link is caught too. links: (text, url_regex) pairs."""
     # the ADF renderer splits text nodes at underscores, so the alertname never
-    # sits in one node; the summary pins it exactly, the body asserts the
-    # rendered "Alert:" strong run followed by the name's first fragment
+    # sits in one node; the summary pins it exactly, the body asserts the bold
+    # name's first fragment followed by the rest of the rule body
     description_content = [
         {"type": "panel", "attrs": {"panelType": "error"}},
         {
             "type": "paragraph",
             "content": [
-                {"type": "text", "text": "Alert:", "marks": [{"type": "strong"}]},
-                {"type": "text", "text": re.compile(re.escape(alertname.split("_", maxsplit=1)[0]))},
+                {"type": "text", "text": re.compile("^" + re.escape(alertname.split("_", maxsplit=1)[0])), "marks": [{"type": "strong"}]},
+                {"type": "text", "text": re.compile(r"^ is firing: ")},
             ],
         },
     ]
@@ -622,7 +609,7 @@ def jira_issue_subset(alertname: str, links: list[tuple[str, str]]) -> dict:
         "fields": {
             "project": {"key": "OPS"},
             "issuetype": {"name": "Task"},
-            "summary": f"[FIRING:1] {alertname}",
+            "summary": alertname,
             "labels": ["signoz-alert", re.compile(r"ALERT\{")],
             "description": {"type": "doc", "version": 1, "content": description_content},
         },

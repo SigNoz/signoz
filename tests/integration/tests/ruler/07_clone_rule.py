@@ -44,6 +44,7 @@ SOURCE_RULE = {
     "disabled": True,
     "evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m0s", "frequency": "1m"}},
     "notificationSettings": {
+        "notificationBody": "**$rule.name** is $alert.status: $value (threshold $threshold)",
         "groupBy": [],
         "usePolicy": False,
         "renotify": {"enabled": False, "interval": "30m", "alertStates": []},

@@ -2,6 +2,8 @@ package signozapiserver
 
 import "github.com/SigNoz/signoz/pkg/http/handler"
 
+const exampleNotificationBody = "**$rule.name** ($rule.severity) is $alert.status. The value is **$value**, breaching the **$threshold** threshold."
+
 // postableRuleExamples returns example payloads attached to every rule-write
 // endpoint. They cover each alert type, rule type, and composite-query shape.
 func postableRuleExamples() []handler.OpenAPIExample {
@@ -73,8 +75,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("15m", "1m"),
 				"notificationSettings": map[string]any{
-					"groupBy":  []any{"k8s.pod.name", "deployment.environment"},
-					"renotify": renotify("4h", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"groupBy":          []any{"k8s.pod.name", "deployment.environment"},
+					"renotify":         renotify("4h", "firing"),
 				},
 				"labels": map[string]any{"severity": "critical", "team": "platform"},
 				"annotations": map[string]any{
@@ -155,8 +158,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("30m", "5m"),
 				"notificationSettings": map[string]any{
-					"groupBy":  []any{"k8s.namespace.name", "k8s.persistentvolumeclaim.name"},
-					"renotify": renotify("2h", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"groupBy":          []any{"k8s.namespace.name", "k8s.persistentvolumeclaim.name"},
+					"renotify":         renotify("2h", "firing"),
 				},
 				"labels": map[string]any{"severity": "critical"},
 				"annotations": map[string]any{
@@ -206,8 +210,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("10m", "1m"),
 				"notificationSettings": map[string]any{
-					"groupBy":  []any{"group", "topic"},
-					"renotify": renotify("1h", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"groupBy":          []any{"group", "topic"},
+					"renotify":         renotify("1h", "firing"),
 				},
 				"labels": map[string]any{"severity": "critical"},
 				"annotations": map[string]any{
@@ -270,7 +275,8 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("24h", "3h"),
 				"notificationSettings": map[string]any{
-					"renotify": renotify("4h", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"renotify":         renotify("4h", "firing"),
 				},
 				"labels": map[string]any{"severity": "warning"},
 				"annotations": map[string]any{
@@ -327,8 +333,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("5m", "1m"),
 				"notificationSettings": map[string]any{
-					"groupBy":  []any{"k8s.pod.name", "deployment.environment"},
-					"renotify": renotify("15m", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"groupBy":          []any{"k8s.pod.name", "deployment.environment"},
+					"renotify":         renotify("15m", "firing"),
 				},
 				"labels": map[string]any{"severity": "critical", "team": "payments"},
 				"annotations": map[string]any{
@@ -403,8 +410,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("5m", "1m"),
 				"notificationSettings": map[string]any{
-					"groupBy":  []any{"deployment.environment"},
-					"renotify": renotify("30m", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"groupBy":          []any{"deployment.environment"},
+					"renotify":         renotify("30m", "firing"),
 				},
 				"labels": map[string]any{"severity": "critical", "team": "payments"},
 				"annotations": map[string]any{
@@ -463,8 +471,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("5m", "1m"),
 				"notificationSettings": map[string]any{
-					"groupBy":  []any{"service.name", "http.route"},
-					"renotify": renotify("30m", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"groupBy":          []any{"service.name", "http.route"},
+					"renotify":         renotify("30m", "firing"),
 				},
 				"labels": map[string]any{"severity": "warning", "team": "search"},
 				"annotations": map[string]any{
@@ -545,8 +554,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("5m", "1m"),
 				"notificationSettings": map[string]any{
-					"groupBy":  []any{"service.name", "http.route"},
-					"renotify": renotify("15m", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"groupBy":          []any{"service.name", "http.route"},
+					"renotify":         renotify("15m", "firing"),
 				},
 				"labels": map[string]any{"severity": "critical", "team": "search"},
 				"annotations": map[string]any{
@@ -635,8 +645,9 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("5m", "1m"),
 				"notificationSettings": map[string]any{
-					"groupBy":  []any{"topic"},
-					"renotify": renotify("15m", "firing"),
+					"notificationBody": exampleNotificationBody,
+					"groupBy":          []any{"topic"},
+					"renotify":         renotify("15m", "firing"),
 				},
 				"labels": map[string]any{"team": "data-platform"},
 				"annotations": map[string]any{
@@ -717,6 +728,7 @@ func postableRuleExamples() []handler.OpenAPIExample {
 				},
 				"evaluation": rolling("5m", "1m"),
 				"notificationSettings": map[string]any{
+					"notificationBody":  exampleNotificationBody,
 					"groupBy":           []any{"service.name", "deployment.environment"},
 					"newGroupEvalDelay": "2m",
 					"usePolicy":         false,

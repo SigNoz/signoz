@@ -74,7 +74,7 @@ RULE_TEMPLATE = {
     "labels": {"severity": "critical"},
     "annotations": {"summary": "s", "description": "d"},
     "evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m0s", "frequency": "1m"}},
-    "notificationSettings": {"groupBy": [], "usePolicy": False, "renotify": {"enabled": False, "interval": "30m", "alertStates": []}},
+    "notificationSettings": {"notificationBody": "**$rule.name** is $alert.status: $value (threshold $threshold)", "groupBy": [], "usePolicy": False, "renotify": {"enabled": False, "interval": "30m", "alertStates": []}},
     "schemaVersion": "v2alpha1",
 }
 
