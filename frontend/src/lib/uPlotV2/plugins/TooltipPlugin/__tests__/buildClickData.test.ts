@@ -13,6 +13,8 @@ const event = {
 	clientY: 220,
 } as MouseEvent;
 
+const hit = { kind: 'marker', key: 'marker:0', data: { label: 'p99' } };
+
 describe('buildClickData', () => {
 	it('skips the x-index lookups on a faceted plot, which has no shared x series', () => {
 		const posToIdx = jest.fn(() => {
@@ -24,11 +26,12 @@ describe('buildClickData', () => {
 			posToIdx,
 		} as unknown as uPlot;
 
-		expect(buildClickData(event, plot)).toStrictEqual({
+		expect(buildClickData(event, plot, hit)).toStrictEqual({
 			xValue: 20,
 			yValue: 40,
 			focusedSeries: null,
 			clickedDataTimestamp: 20,
+			hit,
 			mouseX: 10,
 			mouseY: 20,
 			absoluteMouseX: 110,
@@ -44,9 +47,10 @@ describe('buildClickData', () => {
 			posToIdx: (): number => 1,
 		} as unknown as uPlot;
 
-		expect(buildClickData(event, plot)).toMatchObject({
+		expect(buildClickData(event, plot, hit)).toMatchObject({
 			focusedSeries: { seriesIndex: 1 },
 			clickedDataTimestamp: 200,
+			hit,
 		});
 	});
 });

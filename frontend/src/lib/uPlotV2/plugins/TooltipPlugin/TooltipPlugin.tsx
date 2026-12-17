@@ -190,6 +190,7 @@ export default function TooltipPlugin({
 			const isPinnedBeforeDismiss = controller.pinned;
 			controller.pinned = false;
 			controller.hoverActive = false;
+			controller.hit = null;
 			controller.clickData = null;
 			const plot = getPlot(controller);
 			if (plot) {
@@ -202,7 +203,8 @@ export default function TooltipPlugin({
 		// delegating to the caller-provided `render` function.
 		function createTooltipContents(): React.ReactNode {
 			const plot = getPlot(controller);
-			if (!controller.hoverActive || !plot) {
+			const { hit } = controller;
+			if (!controller.hoverActive || !plot || !hit) {
 				return null;
 			}
 			const filterMode =
@@ -221,6 +223,7 @@ export default function TooltipPlugin({
 			}
 			return renderRef.current({
 				uPlotInstance: plot,
+				hit,
 				dataIndexes: controller.seriesIndexes,
 				seriesIndex: controller.focusedSeriesIndex,
 				isPinned: controller.pinned,
@@ -337,11 +340,8 @@ export default function TooltipPlugin({
 
 			// Toggle on: P pressed while hovering.
 			const plot = getPlot(controller);
-			if (
-				!plot ||
-				!controller.hoverActive ||
-				controller.focusedSeriesIndex == null
-			) {
+			const { hit } = controller;
+			if (!plot || !controller.hoverActive || hit == null) {
 				return;
 			}
 
@@ -360,7 +360,7 @@ export default function TooltipPlugin({
 				offsetY: cursorTop,
 			} as unknown as MouseEvent;
 
-			controller.clickData = buildClickData(syntheticEvent, plot);
+			controller.clickData = buildClickData(syntheticEvent, plot, hit);
 			controller.pinned = true;
 			logEvent(Events.TOOLTIP_PINNED, {
 				id: config.getId(),
@@ -371,16 +371,10 @@ export default function TooltipPlugin({
 		// Forward overlay clicks to the consumer-provided onClick callback.
 		const handleOverClick = (event: MouseEvent): void => {
 			const plot = getPlot(controller);
-			/**
-			 * Only trigger onClick if the click happened on the plot overlay and there is a focused series.
-			 * It also ensures that clicks only trigger onClick when there is a relevant data point (i.e. a focused series) to provide context for the click.
-			 */
-			if (
-				plot &&
-				event.target === plot.over &&
-				controller.focusedSeriesIndex != null
-			) {
-				const clickData = buildClickData(event, plot);
+			const { hit } = controller;
+			// Only a click on the overlay with something under the cursor has context.
+			if (plot && event.target === plot.over && hit != null) {
+				const clickData = buildClickData(event, plot, hit);
 				if (canPinTooltip && shouldPinOnClickRef.current?.(clickData)) {
 					controller.clickData = clickData;
 					controller.pinned = true;
@@ -424,6 +418,7 @@ export default function TooltipPlugin({
 			rafId,
 			updateState,
 			renderRef,
+			resolveHit: config.getTooltipHitResolver(),
 			syncMode,
 			syncKey,
 			canPinTooltip,
@@ -434,7 +429,7 @@ export default function TooltipPlugin({
 
 		const handleSetSeries = createSetSeriesHandler(ctx, syncTooltipWithDashboard);
 		const handleSetLegend = createSetLegendHandler(ctx, syncTooltipWithDashboard);
-		const handleSetCursor = createSetCursorHandler(ctx);
+		const handleSetCursor = createSetCursorHandler(ctx, syncTooltipWithDashboard);
 
 		handleWindowResize();
 		const removeReadyHook = config.addHook('ready', (): void =>

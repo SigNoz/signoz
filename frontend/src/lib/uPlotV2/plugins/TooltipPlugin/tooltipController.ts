@@ -1,7 +1,12 @@
 import { isEqual } from 'lodash-es';
 import uPlot from 'uplot';
 
-import { TooltipControllerContext, TooltipControllerState } from './types';
+import {
+	SeriesHit,
+	TooltipControllerContext,
+	TooltipControllerState,
+	TooltipHitKind,
+} from './types';
 import {
 	buildTransform,
 	calculateTooltipOffset,
@@ -27,6 +32,7 @@ export function createInitialControllerState(): TooltipControllerState {
 		verticalOffset: 0,
 		seriesIndexes: [],
 		focusedSeriesIndex: null,
+		hit: null,
 		syncedSeriesIndexes: null,
 		cursorDrivenBySync: false,
 		plotWithinViewport: false,
@@ -96,7 +102,46 @@ export function shouldShowTooltipForSync(
 export function shouldShowTooltipForInteraction(
 	controller: TooltipControllerState,
 ): boolean {
-	return controller.focusedSeriesIndex != null;
+	return controller.hit != null;
+}
+
+/** The focused series as a hit; under sync, the cursor's index with no focus. */
+export function resolveSeriesHit(
+	controller: TooltipControllerState,
+): SeriesHit | null {
+	const {
+		focusedSeriesIndex,
+		seriesIndexes,
+		cursorDrivenBySync,
+		isAnySeriesActive,
+	} = controller;
+	if (focusedSeriesIndex == null && !(cursorDrivenBySync && isAnySeriesActive)) {
+		return null;
+	}
+	return {
+		kind: TooltipHitKind.Series,
+		key: `series:${focusedSeriesIndex ?? ''}:${seriesIndexes.join(',')}`,
+		data: { seriesIndex: focusedSeriesIndex, dataIndexes: seriesIndexes },
+	};
+}
+
+/**
+ * Re-resolves what the cursor is over; returns whether it changed. Frozen while
+ * pinned, as the cursor is. A synced cursor never consults the chart's resolver,
+ * so receivers only ever see series hits. A chart resolving nothing falls back to
+ * the focused series, so lines drawn over a series chart leave its hover intact.
+ */
+export function refreshHit(ctx: TooltipControllerContext, u: uPlot): boolean {
+	const { controller, resolveHit } = ctx;
+	if (controller.pinned) {
+		return false;
+	}
+	const hit =
+		(resolveHit && !controller.cursorDrivenBySync ? resolveHit(u) : null) ??
+		resolveSeriesHit(controller);
+	const changed = hit?.key !== controller.hit?.key;
+	controller.hit = hit;
+	return changed;
 }
 
 export function updateHoverState(
@@ -119,16 +164,23 @@ export function updateHoverState(
 
 export function createSetCursorHandler(
 	ctx: TooltipControllerContext,
+	syncTooltipWithDashboard: boolean,
 ): (u: uPlot) => void {
 	return (u: uPlot): void => {
 		const { controller, layoutRef, containerRef } = ctx;
 		controller.cursorDrivenBySync = u.cursor.event == null;
 
+		// A chart's targets (markers) move with the cursor, not with series focus.
+		if (refreshHit(ctx, u)) {
+			updateHoverState(controller, syncTooltipWithDashboard);
+			ctx.scheduleRender();
+		}
+
 		if (!controller.hoverActive) {
 			return;
 		}
 
-		const { left = -10, top = -10 } = u.cursor;
+		const { left = -10, top = -10 } = controller.hit?.anchor ?? u.cursor;
 		if (left < 0 && top < 0) {
 			return;
 		}
@@ -199,6 +251,7 @@ export function createSetLegendHandler(
 		controller.seriesIndexes = newSeriesIndexes;
 		controller.isAnySeriesActive = isAnySeriesActive;
 		controller.cursorDrivenBySync = u.cursor.event == null;
+		const hitChanged = refreshHit(ctx, u);
 
 		const previousHover = controller.hoverActive;
 		updateHoverState(controller, syncTooltipWithDashboard);
@@ -208,7 +261,12 @@ export function createSetLegendHandler(
 			controller.cursorDrivenBySync !== previousCursorDrivenBySync;
 
 		// Only schedule when legend data, hover state, or sync‑driven state has changed
-		if (seriesIndexesChanged || hoverStateChanged || cursorDrivenBySyncChanged) {
+		if (
+			seriesIndexesChanged ||
+			hitChanged ||
+			hoverStateChanged ||
+			cursorDrivenBySyncChanged
+		) {
 			ctx.scheduleRender();
 		}
 	};
@@ -228,6 +286,7 @@ export function createSetSeriesHandler(
 		// logic even when the tooltip is being synced externally.
 		controller.focusedSeriesIndex = seriesIdx ?? null;
 		controller.cursorDrivenBySync = u.cursor.event == null;
+		refreshHit(ctx, u);
 		updateHoverState(controller, syncTooltipWithDashboard);
 		ctx.scheduleRender();
 	};

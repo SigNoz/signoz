@@ -1,5 +1,8 @@
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
-import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import {
+	TooltipHitKind,
+	type ChartClickData,
+} from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import type {
 	PanelSeries,
 	PanelTable,
@@ -41,6 +44,7 @@ function chartClick(
 	return {
 		xValue: 0,
 		yValue: 0,
+		hit: { kind: TooltipHitKind.Series, key: 'series', data: {} },
 		focusedSeries,
 		clickedDataTimestamp: 1_700_000_000,
 		mouseX: 10,
