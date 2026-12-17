@@ -7,12 +7,6 @@ import {
 } from 'components/ListFilter/dsl/filterQuery';
 import { toISOString } from 'utils/app';
 
-export enum FilterMode {
-	All = 'all',
-	Invited = 'invited',
-	Deleted = 'deleted',
-}
-
 export enum MemberStatus {
 	Active = 'Active',
 	Invited = 'Invited',

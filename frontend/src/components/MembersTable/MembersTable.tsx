@@ -1,6 +1,7 @@
 import type React from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Table, Tooltip } from 'antd';
+import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState/NoResultsEmptyState';
 import type { ColumnsType, SorterResult } from 'antd/es/table/interface';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { MemberStatus } from 'container/MembersSettings/utils';
@@ -23,7 +24,9 @@ interface MembersTableProps {
 	total: number;
 	currentPage: number;
 	pageSize: number;
-	searchQuery: string;
+	// The list is narrowed past its default view, so an empty page is "no matches".
+	isFiltered: boolean;
+	onClearSearch: () => void;
 	onPageChange: (page: number) => void;
 	onRowClick?: (member: MemberRow) => void;
 	onSortChange?: (
@@ -83,11 +86,7 @@ function StatusBadge({ status }: { status: MemberRow['status'] }): JSX.Element {
 	);
 }
 
-function MembersEmptyState({
-	searchQuery,
-}: {
-	searchQuery: string;
-}): JSX.Element {
+function MembersEmptyState(): JSX.Element {
 	return (
 		<div className="members-empty-state">
 			<span
@@ -97,13 +96,7 @@ function MembersEmptyState({
 			>
 				🧐
 			</span>
-			{searchQuery ? (
-				<p className="members-empty-state__text">
-					No results for <strong>{searchQuery}</strong>
-				</p>
-			) : (
-				<p className="members-empty-state__text">No members found</p>
-			)}
+			<p className="members-empty-state__text">No members found</p>
 		</div>
 	);
 }
@@ -114,7 +107,8 @@ function MembersTable({
 	total,
 	currentPage,
 	pageSize,
-	searchQuery,
+	isFiltered,
+	onClearSearch,
 	onPageChange,
 	onRowClick,
 	onSortChange,
@@ -137,7 +131,6 @@ function MembersTable({
 			title: 'Name / Email',
 			dataIndex: 'name',
 			key: 'name',
-			sorter: (a, b): number => a.email.localeCompare(b.email),
 			render: (_, record): JSX.Element => (
 				<NameEmailCell name={record.name} email={record.email} />
 			),
@@ -149,7 +142,6 @@ function MembersTable({
 			width: 100,
 			align: 'right' as const,
 			className: 'member-status-cell',
-			sorter: (a, b): number => a.status.localeCompare(b.status),
 			render: (status: MemberRow['status']): JSX.Element => (
 				<StatusBadge status={status} />
 			),
@@ -160,18 +152,6 @@ function MembersTable({
 			key: 'joinedOn',
 			width: 250,
 			align: 'right' as const,
-			sorter: (a, b): number => {
-				if (!a.joinedOn && !b.joinedOn) {
-					return 0;
-				}
-				if (!a.joinedOn) {
-					return 1;
-				}
-				if (!b.joinedOn) {
-					return -1;
-				}
-				return new Date(a.joinedOn).getTime() - new Date(b.joinedOn).getTime();
-			},
 			render: (joinedOn: string | null): JSX.Element => {
 				const formatted = formatJoinedOn(joinedOn);
 				const isDash = formatted === '—';
@@ -239,7 +219,16 @@ function MembersTable({
 				}}
 				showSorterTooltip={false}
 				locale={{
-					emptyText: <MembersEmptyState searchQuery={searchQuery} />,
+					emptyText: isFiltered ? (
+						<NoResultsEmptyState
+							title="No matching members"
+							subtitle="No members match your search. Try adjusting your search criteria."
+							onClear={onClearSearch}
+							clearButtonText="Clear Search"
+						/>
+					) : (
+						<MembersEmptyState />
+					),
 				}}
 				className="members-table"
 			/>

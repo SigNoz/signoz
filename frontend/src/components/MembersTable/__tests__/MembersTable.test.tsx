@@ -33,7 +33,8 @@ const defaultProps = {
 	total: 2,
 	currentPage: 1,
 	pageSize: 20,
-	searchQuery: '',
+	isFiltered: false,
+	onClearSearch: jest.fn(),
 	onPageChange: jest.fn(),
 	onRowClick: jest.fn(),
 };
@@ -113,19 +114,49 @@ describe('MembersTable', () => {
 		);
 	});
 
-	it('shows "No members found" empty state when no data and no search query', () => {
-		render(<MembersTable {...defaultProps} data={[]} total={0} searchQuery="" />);
+	it('shows "No members found" when the default view is empty', () => {
+		render(<MembersTable {...defaultProps} data={[]} total={0} />);
 
 		expect(screen.getByText('No members found')).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('no-results-empty-state'),
+		).not.toBeInTheDocument();
 	});
 
-	it('shows "No results for X" when no data and a search query is set', () => {
+	it('offers Clear Search when a filter matches nothing', async () => {
+		const user = userEvent.setup();
+		const onClearSearch = jest.fn();
 		render(
-			<MembersTable {...defaultProps} data={[]} total={0} searchQuery="unknown" />,
+			<MembersTable
+				{...defaultProps}
+				data={[]}
+				total={0}
+				isFiltered
+				onClearSearch={onClearSearch}
+			/>,
 		);
 
-		expect(screen.getByText(/No results for/i)).toBeInTheDocument();
-		expect(screen.getByText('unknown')).toBeInTheDocument();
+		expect(screen.getByTestId('no-results-title')).toHaveTextContent(
+			'No matching members',
+		);
+		await user.click(screen.getByTestId('no-results-clear-button'));
+		expect(onClearSearch).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the server order when a column header is clicked', async () => {
+		const user = userEvent.setup();
+		render(
+			<MembersTable
+				{...defaultProps}
+				data={[mockActiveMembers[1], mockActiveMembers[0]]}
+			/>,
+		);
+
+		await user.click(screen.getByText('Name / Email'));
+
+		expect(
+			screen.getAllByText(/@signoz\.io$/).map((cell) => cell.textContent),
+		).toStrictEqual(['bob@signoz.io', 'alice@signoz.io']);
 	});
 
 	it('hides pagination when total does not exceed pageSize', () => {
