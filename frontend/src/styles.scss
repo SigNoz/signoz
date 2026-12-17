@@ -846,6 +846,9 @@ notifications	-  2050
 }
 
 body.bottom-strip-on {
+	// TODO(tewarig): remove once the @signozhq/ui Drawer has a prop for this (SigNoz/uforge-pod#6475).
+	--drawer-viewport-inset: 0 0 var(--bottom-strip-height, 0px);
+
 	// Pylon re-shows its own launcher when the chat window opens, so
 	// `hideChatBubble` cannot hold it down.
 	.PylonChat-bubbleFrameContainer {
