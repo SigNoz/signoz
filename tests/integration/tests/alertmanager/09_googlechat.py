@@ -119,11 +119,11 @@ def test_googlechat_notifier(  # pylint: disable=too-many-arguments,too-many-pos
     channel_name = str(uuid.uuid4())
     path = gc_test_case.notification_expectation.notification_validations[0].validation_data["path"]
 
-    channel_config = update_raw_channel_config(gc_test_case.channel_config, channel_name, notification_channel)
+    channel_config = update_raw_channel_config(gc_test_case.channel_config, notification_channel)
 
     make_http_mocks(notification_channel, googlechat_ok_mappings(path))
 
-    create_notification_channel(channel_config)
+    create_notification_channel({"name": channel_name, "config": channel_config})
     wait_for_alertmanager_sync(signoz, get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD), notification_channel)
 
     insert_alert_data(gc_test_case.alert_data, base_time=datetime.now(tz=UTC) - timedelta(minutes=5))
@@ -149,11 +149,11 @@ def test_googlechat_retry_429_then_200(  # pylint: disable=too-many-arguments,to
     channel_name = str(uuid.uuid4())
     path = "/v1/spaces/gc-retry/messages"
 
-    channel_config = update_raw_channel_config(googlechat_config("gc-retry"), channel_name, notification_channel)
+    channel_config = update_raw_channel_config(googlechat_config("gc-retry"), notification_channel)
 
     make_http_mocks(notification_channel, googlechat_retry_mappings(path))
 
-    create_notification_channel(channel_config)
+    create_notification_channel({"name": channel_name, "config": channel_config})
     wait_for_alertmanager_sync(signoz, get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD), notification_channel)
 
     insert_alert_data([types.AlertData(type="metrics", data_path=METRICS_DATA)], base_time=datetime.now(tz=UTC) - timedelta(minutes=5))
