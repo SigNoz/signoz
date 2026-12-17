@@ -654,12 +654,25 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 	if err := router.Handle("/api/v2/variables/query", handler.New(
 		provider.authzMiddleware.CheckResources(provider.querierHandler.QueryVariableValues, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
-			ID:                  "QueryVariableValues",
-			Tags:                []string{"querier"},
-			Summary:             "Query variable values",
-			Description:         "Execute the ClickHouse SQL of a query variable and return its values. Every cell of the result becomes one value.",
-			Request:             new(qbtypes.VariableValuesRequest),
-			RequestContentType:  "application/json",
+			ID:                 "QueryVariableValues",
+			Tags:               []string{"querier"},
+			Summary:            "Query variable values",
+			Description:        "Execute the ClickHouse SQL of a query variable and return its values. Every cell of the result becomes one value.",
+			Request:            new(qbtypes.VariableValuesRequest),
+			RequestContentType: "application/json",
+			RequestExamples: []handler.OpenAPIExample{
+				{
+					Name:    "dependent_variables",
+					Summary: "Services in the selected environments that report the selected metric",
+					Value: map[string]any{
+						"query": "SELECT DISTINCT JSONExtractString(labels, 'service.name') AS service FROM signoz_metrics.distributed_time_series_v4_1day WHERE metric_name = {{.metric_name}} AND JSONExtractString(labels, 'deployment.environment') IN {{.environment}}",
+						"variables": map[string]any{
+							"metric_name": "http.server.request.duration",
+							"environment": []any{"production", "staging"},
+						},
+					},
+				},
+			},
 			Response:            new(qbtypes.VariableValuesResponse),
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
