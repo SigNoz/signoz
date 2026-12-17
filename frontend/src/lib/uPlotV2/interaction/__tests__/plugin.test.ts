@@ -1,0 +1,257 @@
+import type uPlot from 'uplot';
+
+import { createInteractionPlugin, getInteractionStore } from '../plugin';
+import { createInteractionStore } from '../store';
+import {
+	DashboardCursorSync,
+	type Hit,
+	HitKind,
+	type InteractionPluginOptions,
+} from '../types';
+
+interface FakePlot {
+	cursor: {
+		event: object | null;
+		left: number;
+		top: number;
+		idx: number | null;
+		idxs: Array<number | null>;
+	};
+	series: Array<{
+		label?: string;
+		metric?: Record<string, string>;
+		show?: boolean;
+	}>;
+	root: HTMLDivElement;
+	yCrosshair: HTMLDivElement;
+	over: HTMLDivElement;
+	setSeries: jest.Mock;
+}
+
+function createFakePlot(
+	series: FakePlot['series'] = [{}, { label: 'a' }, { label: 'b' }],
+): FakePlot {
+	const root = document.createElement('div');
+	const yCrosshair = document.createElement('div');
+	yCrosshair.className = 'u-cursor-y';
+	root.append(yCrosshair);
+	return {
+		cursor: { event: {}, left: 10, top: 10, idx: 2, idxs: [null, 2, 2] },
+		series,
+		root,
+		yCrosshair,
+		over: document.createElement('div'),
+		setSeries: jest.fn(),
+	};
+}
+
+type Hooks = Record<string, (...args: never[]) => void>;
+
+function mount(
+	options?: InteractionPluginOptions,
+	plot = createFakePlot(),
+): {
+	store: ReturnType<typeof createInteractionStore>;
+	hooks: Hooks;
+	plot: FakePlot;
+	plugin: uPlot.Plugin;
+} {
+	const store = createInteractionStore();
+	const plugin = createInteractionPlugin(store, options);
+	const hooks = plugin.hooks as unknown as Hooks;
+	hooks.init(plot as never);
+	return { store, hooks, plot, plugin };
+}
+
+describe('createInteractionPlugin', () => {
+	it('registers the plot on init and clears everything on destroy', () => {
+		const { store, hooks, plot } = mount();
+		expect(store.getState().plot).toBe(plot);
+		expect(getInteractionStore(plot as never)).toBe(store);
+
+		hooks.setSeries(plot as never, 1 as never, { focus: true } as never);
+		expect(store.getState().hit).not.toBeNull();
+
+		hooks.destroy(plot as never);
+		expect(getInteractionStore(plot as never)).toBeUndefined();
+		expect(store.getState()).toMatchObject({
+			plot: null,
+			cursor: null,
+			hit: null,
+			pinned: null,
+		});
+	});
+
+	it('resolves the focused series under an on-plot cursor and nothing off the plot', () => {
+		const { store, hooks, plot } = mount();
+
+		hooks.setSeries(plot as never, 1 as never, { focus: true } as never);
+		expect(store.getState().focus).toStrictEqual({
+			seriesIndex: 1,
+			by: 'cursor',
+		});
+		expect(store.getState().hit).toStrictEqual({
+			kind: HitKind.Series,
+			key: 'series:1',
+			data: { seriesIndex: 1 },
+		});
+
+		plot.cursor.left = -10;
+		plot.cursor.top = -10;
+		hooks.setCursor(plot as never);
+		expect(store.getState().hit).toBeNull();
+	});
+
+	it('re-resolves when a chart focuses a series from its own cursor hook', () => {
+		const { store, hooks, plot } = mount();
+		// uPlot's own focus pass found nothing, then the chart's hook picked a row.
+		hooks.setCursor(plot as never);
+		expect(store.getState().hit).toBeNull();
+
+		hooks.setSeries(plot as never, 2 as never, { focus: true } as never);
+		expect(store.getState().hit).toMatchObject({ key: 'series:2' });
+
+		hooks.setSeries(plot as never, null as never, { focus: true } as never);
+		expect(store.getState().hit).toBeNull();
+	});
+
+	it('lets a higher-priority resolver answer first', () => {
+		const { store, hooks, plot } = mount();
+		const mark: Hit = { kind: 'mark', key: 'mark:1', data: null };
+		store.getState().addResolver({ priority: 100, resolve: (): Hit => mark });
+
+		hooks.setSeries(plot as never, 1 as never, { focus: true } as never);
+		expect(store.getState().hit).toBe(mark);
+	});
+
+	it('keeps the hit object and the idxs array while the cursor stays on the same points', () => {
+		const { store, hooks, plot } = mount();
+		hooks.setSeries(plot as never, 1 as never, { focus: true } as never);
+		const before = store.getState();
+
+		plot.cursor.left = 11;
+		hooks.setCursor(plot as never);
+		hooks.setLegend(plot as never);
+		const after = store.getState();
+
+		expect(after.cursor?.left).toBe(11);
+		expect(after.cursor?.idxs).toBe(before.cursor?.idxs);
+		expect(after.hit).toBe(before.hit);
+	});
+
+	it('ignores the cursor while pinned and drops the pin on new data', () => {
+		const { store, hooks, plot } = mount();
+		hooks.setSeries(plot as never, 1 as never, { focus: true } as never);
+		store.getState().pin();
+
+		plot.cursor.left = 50;
+		hooks.setCursor(plot as never);
+		hooks.setSeries(plot as never, 2 as never, { focus: true } as never);
+		expect(store.getState().cursor?.left).toBe(10);
+		expect(store.getState().focus.seriesIndex).toBe(1);
+
+		hooks.setData(plot as never);
+		expect(store.getState().pinned).toBeNull();
+	});
+
+	describe('sync', () => {
+		const groupByService = { A: [{ key: 'service' }] };
+
+		function mountSynced(
+			mode: DashboardCursorSync,
+			meta: { yAxisUnit: string },
+			plot?: FakePlot,
+		): ReturnType<typeof mount> & { sub: uPlot.Cursor.Sync.Filter } {
+			const mounted = mount(
+				{
+					sync: {
+						key: 'dash',
+						mode,
+						getMeta: (): {
+							yAxisUnit: string;
+							groupByPerQuery: typeof groupByService;
+						} => ({
+							...meta,
+							groupByPerQuery: groupByService,
+						}),
+					},
+				},
+				plot,
+			);
+			const opts = { cursor: {} } as uPlot.Options;
+			mounted.plugin.opts?.(mounted.plot as never, opts);
+			const sub = opts.cursor?.sync?.filters?.sub;
+			if (!sub) {
+				throw new Error('sync filter not installed');
+			}
+			return { ...mounted, sub };
+		}
+
+		it('configures uPlot cursor sync per mode', () => {
+			const tooltip = mountSynced(DashboardCursorSync.Tooltip, {
+				yAxisUnit: 'ms',
+			});
+			const opts = { cursor: {} } as uPlot.Options;
+			tooltip.plugin.opts?.(tooltip.plot as never, opts);
+			expect(opts.cursor?.sync).toMatchObject({
+				key: 'dash',
+				scales: ['x', null],
+			});
+
+			const crosshair = mountSynced(DashboardCursorSync.Crosshair, {
+				yAxisUnit: 'ms',
+			});
+			crosshair.plugin.opts?.(crosshair.plot as never, opts);
+			expect(opts.cursor?.sync).toMatchObject({ scales: ['x', 'y'] });
+
+			expect(
+				createInteractionPlugin(createInteractionStore(), {
+					sync: {
+						key: 'dash',
+						mode: DashboardCursorSync.None,
+						getMeta: (): undefined => undefined,
+					},
+				}).opts,
+			).toBeUndefined();
+		});
+
+		it('matches a receiver against the source chart it was handed by uPlot', () => {
+			const source = mountSynced(
+				DashboardCursorSync.Tooltip,
+				{ yAxisUnit: 'ms' },
+				createFakePlot([
+					{},
+					{ label: 'frontend', metric: { service: 'frontend' } },
+				]),
+			);
+			source.hooks.setSeries(
+				source.plot as never,
+				1 as never,
+				{ focus: true } as never,
+			);
+
+			const receiverPlot = createFakePlot([
+				{},
+				{ label: 'checkout', metric: { service: 'checkout' } },
+				{ label: 'frontend', metric: { service: 'frontend' } },
+			]);
+			receiverPlot.cursor.event = null;
+			const receiver = mountSynced(
+				DashboardCursorSync.Tooltip,
+				{ yAxisUnit: 'bytes' },
+				receiverPlot,
+			);
+
+			receiver.sub('mousemove', source.plot as never, 10, 10, 100, 100, 0);
+			receiver.hooks.setCursor(receiverPlot as never);
+
+			expect(receiver.store.getState().sync).toStrictEqual({
+				show: true,
+				matchedSeries: [2],
+			});
+			expect(receiverPlot.setSeries).toHaveBeenCalledWith(2, { focus: true });
+			expect(receiverPlot.yCrosshair.style.display).toBe('none');
+			expect(receiver.store.getState().cursor?.viaSync).toBe(true);
+		});
+	});
+});
