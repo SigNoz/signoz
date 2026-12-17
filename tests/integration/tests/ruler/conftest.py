@@ -28,7 +28,6 @@ def signoz(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         pytestconfig=pytestconfig,
         cache_key="signoz_ruler",
         env_overrides={
-            "SIGNOZ_FLAGGER_CONFIG_BOOLEAN_ENABLE__LEGACY__CHANNEL__ENDPOINTS": True,
             "SIGNOZ_ALERTMANAGER_SIGNOZ_EGRESS_ALLOW__LIST": notification_channel.container_configs["8080"].address,
         },
     )
