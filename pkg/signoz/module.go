@@ -24,6 +24,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer/implmetricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/notificationtemplate"
+	"github.com/SigNoz/signoz/pkg/modules/notificationtemplate/implnotificationtemplate"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/organization/implorganization"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
@@ -94,6 +96,7 @@ type Modules struct {
 	TraceDetail          tracedetail.Module
 	SpanMapper           spanmapper.Module
 	LLMPricingRule       llmpricingrule.Module
+	NotificationTemplate notificationtemplate.Module
 	Tag                  tag.Module
 }
 
@@ -127,7 +130,8 @@ func NewModules(
 	spanMapper spanmapper.Module,
 ) Modules {
 	quickfilter := implquickfilter.NewModule(implquickfilter.NewStore(sqlstore))
-	orgSetter := implorganization.NewSetter(implorganization.NewStore(sqlstore), alertmanager, quickfilter, dashboard, spanMapper)
+	notificationTemplate := implnotificationtemplate.NewModule(implnotificationtemplate.NewStore(sqlstore))
+	orgSetter := implorganization.NewSetter(implorganization.NewStore(sqlstore), alertmanager, quickfilter, dashboard, spanMapper, notificationTemplate)
 	// Cleanup callbacks from other modules, invoked when a user is deleted.
 	onDeleteUser := []user.OnDeleteUser{
 		dashboard.DeletePreferencesForUser,
@@ -166,5 +170,6 @@ func NewModules(
 		SpanMapper:           spanMapper,
 		LLMPricingRule:       impllmpricingrule.NewModule(impllmpricingrule.NewStore(sqlstore), querier, telemetryMetadataStore, providerSettings),
 		Tag:                  tagModule,
+		NotificationTemplate: notificationTemplate,
 	}
 }
