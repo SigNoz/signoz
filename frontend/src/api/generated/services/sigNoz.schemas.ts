@@ -15273,12 +15273,6 @@ export type CreateIngestionKeyLimit201 = {
 	status: string;
 };
 
-export type DeleteIngestionKeyLimitPathParameters = {
-	limitId: string;
-};
-export type UpdateIngestionKeyLimitPathParameters = {
-	limitId: string;
-};
 export type SearchIngestionKeysParams = {
 	/**
 	 * @type string
