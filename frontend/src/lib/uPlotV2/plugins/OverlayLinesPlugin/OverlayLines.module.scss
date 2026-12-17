@@ -1,0 +1,109 @@
+.layer {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+}
+
+.line {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 0;
+	--line-color: var(--l2-foreground);
+}
+
+// Dashes cycle through 3px on, 3px off; marching moves them one period per step.
+$dash-period: 6px;
+
+.rule {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: -0.5px;
+	width: 1px;
+	opacity: 0.45;
+	background-image: linear-gradient(
+		to bottom,
+		var(--line-color) 0 3px,
+		transparent 3px $dash-period
+	);
+	background-size: 1px $dash-period;
+	background-repeat: repeat-y;
+	transition: opacity 0.2s ease;
+}
+
+.line[data-hovered='true'] .rule {
+	opacity: 0.95;
+	animation: march 0.25s linear infinite;
+}
+
+.badge {
+	position: absolute;
+	left: 0;
+	box-sizing: border-box;
+	transform: translateX(-50%);
+	white-space: nowrap;
+	transition:
+		filter 0.25s ease,
+		background-color 0.15s ease,
+		color 0.15s ease;
+}
+
+.pill {
+	padding: 3px 5px;
+	border: 1px solid var(--line-color);
+	border-radius: 3px;
+	font-family: var(--code-small-600-font-family);
+	font-size: 9px;
+	font-weight: 600;
+	line-height: 1;
+	color: var(--line-color);
+	background: var(--l2-background);
+}
+
+// Rotated around its centre, so it is placed by that centre rather than its top edge.
+.diamond {
+	width: 9px;
+	height: 9px;
+	border-radius: 1.5px;
+	background: var(--line-color);
+	box-shadow: 0 0 0 2px var(--l2-background);
+	transform: translate(-50%, 0) rotate(45deg);
+}
+
+.badgeTop {
+	top: var(--badge-offset, 0);
+}
+
+.badgeBottom {
+	bottom: var(--badge-offset, 0);
+}
+
+.line[data-hovered='true'] .pill {
+	color: var(--l2-background);
+	background: var(--line-color);
+}
+
+.line[data-hovered='true'] .badge {
+	filter: drop-shadow(0 0 3px var(--line-color));
+}
+
+.line[data-hovered='true'] .diamond {
+	transform: translate(-50%, 0) rotate(45deg) scale(1.15);
+}
+
+@keyframes march {
+	from {
+		background-position: 0 0;
+	}
+
+	to {
+		background-position: 0 $dash-period;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.line[data-hovered='true'] .rule {
+		animation: none;
+	}
+}
