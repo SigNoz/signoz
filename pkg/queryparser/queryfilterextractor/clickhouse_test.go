@@ -181,6 +181,25 @@ func TestClickHouseFilterExtractor_GroupByColumns(t *testing.T) {
 				{Name: "ts", Alias: "", OriginExpr: "toStartOfInterval(toDateTime(intDiv(unix_milli, 1000)), toIntervalSecond(60))", OriginField: ""},
 			},
 		},
+		{
+			name: "15 - Group by aliases of map columns",
+			query: `
+			SELECT
+				toStartOfInterval(fromUnixTimestamp64Nano(timestamp), INTERVAL 1 MINUTE) AS ts,
+				resources_string['service.name'] AS svc,
+				attributes_string['http.method'] AS method,
+				toFloat64(count()) AS value
+			FROM signoz_logs.distributed_logs_v2
+			WHERE severity_text = 'ERROR'
+			GROUP BY ts, svc, method
+			`,
+			wantMetrics: []string{},
+			wantGroupByColumns: []ColumnInfo{
+				{Name: "svc", Alias: "", OriginExpr: "resources_string['service.name']", OriginField: "service.name"},
+				{Name: "method", Alias: "", OriginExpr: "attributes_string['http.method']", OriginField: "http.method"},
+				{Name: "ts", Alias: "", OriginExpr: "toStartOfInterval(fromUnixTimestamp64Nano(timestamp), INTERVAL 1 MINUTE)", OriginField: ""},
+			},
+		},
 	}
 
 	for _, tt := range tests {

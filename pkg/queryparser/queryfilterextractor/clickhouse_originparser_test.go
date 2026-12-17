@@ -43,6 +43,33 @@ func TestExtractOriginField(t *testing.T) {
 			expected: "", // Nested JSON extraction should return blank
 		},
 
+		// Map access - should return the key, the same way JSON extraction does
+		{
+			name:     "Map access on resources",
+			query:    `SELECT resources_string['service.name']`,
+			expected: "service.name",
+		},
+		{
+			name:     "Map access on attributes with alias",
+			query:    `SELECT attributes_string['http.method'] AS method`,
+			expected: "http.method",
+		},
+		{
+			name:     "Map access with function wrapper",
+			query:    `SELECT lower(attributes_string['http.method'])`,
+			expected: "http.method",
+		},
+		{
+			name:     "Multiple map accesses",
+			query:    `SELECT concat(resources_string['service.name'], attributes_string['http.method'])`,
+			expected: "", // Multiple keys: service.name and http.method
+		},
+		{
+			name:     "Array access by index",
+			query:    `SELECT tags[1]`,
+			expected: "", // Only a string key names a field
+		},
+
 		// Nested functions - should return the deepest column
 		{
 			name:     "Nested time functions with column",
