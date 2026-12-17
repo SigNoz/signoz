@@ -31,6 +31,7 @@ def signoz(  # pylint: disable=too-many-arguments,too-many-positional-arguments
         cache_key="signoz_alertmanager",
         env_overrides={
             **signoz_smtp_env(maildev),
+            "SIGNOZ_FLAGGER_CONFIG_BOOLEAN_ENABLE__LEGACY__CHANNEL__ENDPOINTS": True,
             "SIGNOZ_ALERTMANAGER_SIGNOZ_GLOBAL_PAGERDUTY__URL": notification_channel.container_configs["8080"].get("/v2/enqueue"),
             "SIGNOZ_ALERTMANAGER_SIGNOZ_GLOBAL_OPSGENIE__API__URL": notification_channel.container_configs["8080"].get("/"),
             "SIGNOZ_ALERTMANAGER_SIGNOZ_EGRESS_ALLOW__LIST": ",".join(
