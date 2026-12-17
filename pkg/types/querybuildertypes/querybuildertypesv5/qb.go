@@ -98,11 +98,10 @@ type Read struct {
 	// native type alone. A time column would collapse to seconds. A metrics
 	// label already reads as String.
 	KeepType bool
-	// FilterOnly: the key filters but cannot be selected or grouped. Today
-	// that is a body JSON path when the JSON body flag is off: the legacy
-	// string body has no column read for a path. A select field, group by,
-	// order by, or aggregation drops such a candidate, and errors only when
-	// none remains.
+	// FilterOnly marks keys without a column read, such as span scope
+	// selectors and JSON paths on a legacy string log body. Selection,
+	// grouping, ordering and aggregation skip these candidates and fail
+	// only when none remain.
 	FilterOnly bool
 }
 
