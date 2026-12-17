@@ -341,6 +341,23 @@ describe('getSanitizedLogBody', () => {
 		expect(result).toContain('World');
 	});
 
+	it('should preserve Windows path escape sequences in field values', () => {
+		const paths = [
+			String.raw`C:\temp\build.log`,
+			String.raw`C:\new\file.go`,
+			String.raw`C:\Users\vscode\file.ts`,
+			String.raw`C:\reports\v1\data.csv`,
+		];
+
+		for (const path of paths) {
+			const result = getSanitizedLogBody(path, {
+				shouldEscapeHtml: true,
+				shouldUnescape: false,
+			});
+			expect(result).toContain(path);
+		}
+	});
+
 	it('should handle empty string input', () => {
 		const result = getSanitizedLogBody('');
 		expect(result).toBe('');

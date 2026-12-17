@@ -48,7 +48,10 @@ function LogGeneralField({
 }: LogFieldProps): JSX.Element {
 	const html = useMemo(
 		() => ({
-			__html: getSanitizedLogBody(fieldValue, { shouldEscapeHtml: true }),
+			__html: getSanitizedLogBody(fieldValue, {
+				shouldEscapeHtml: true,
+				shouldUnescape: false,
+			}),
 		}),
 		[fieldValue],
 	);
