@@ -86,6 +86,19 @@ describe('createInteractionPlugin', () => {
 		});
 	});
 
+	it('keeps resolving after the plot is destroyed and created again', () => {
+		const { store, hooks, plot, plugin } = mount();
+		hooks.destroy(plot as never);
+		expect(store.getState().plot).toBeNull();
+
+		hooks.init(plot as never);
+		hooks.setSeries(plot as never, 1 as never, { focus: true } as never);
+		expect(store.getState().hit).toMatchObject({ key: 'series:1' });
+
+		plugin.dispose();
+		expect(store.getState().resolvers).toStrictEqual([]);
+	});
+
 	it('resolves the focused series under an on-plot cursor and nothing off the plot', () => {
 		const { store, hooks, plot } = mount();
 
