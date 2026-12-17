@@ -1,7 +1,8 @@
-import { fireEvent, render } from '@testing-library/react';
+import { act, fireEvent, render } from '@testing-library/react';
 import { MessageContext } from 'api/ai-assistant/chat';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import { VariantContext } from 'container/AIAssistant/VariantContext';
+import { navigate } from 'lib/router/navigation';
 import { TestRouter } from 'tests/router';
 import { screen } from 'tests/test-utils';
 
@@ -127,6 +128,7 @@ const CONVERSATION_ID = 'conv-1';
 
 function renderView(variant: 'panel' | 'page' | 'modal'): {
 	getByTestId: (id: string) => HTMLElement;
+	unmount: () => void;
 } {
 	return render(
 		<TestRouter initialRoute="/dashboard/dashboard-123">
@@ -294,5 +296,38 @@ describe('ConversationView — Snake on the empty state', () => {
 		expect(getByTestId('chat-input')).toHaveAttribute('data-disabled', 'false');
 		expect(getByTestId('chat-input')).toHaveAttribute('data-placeholder', '');
 		expect(getByTestId('chat-input')).toHaveAttribute('data-focus-request', '1');
+	});
+});
+
+describe('ConversationView — live replies', () => {
+	// Virtuoso is mocked to render nothing, like a reply below the fold.
+	it.each([
+		[
+			'the chat is closed',
+			(view: ReturnType<typeof renderView>) => view.unmount(),
+		],
+		['the page changes', () => navigate('/logs/logs-explorer')],
+	])('expire when %s before their chips mount', (_, leave) => {
+		useAIAssistantStore.setState({
+			conversations: {
+				[CONVERSATION_ID]: {
+					id: CONVERSATION_ID,
+					messages: [
+						{ id: 'reply', role: 'assistant', content: 'Done', createdAt: 1 },
+					],
+					createdAt: 1,
+					updatedAt: 1,
+				},
+			},
+			streams: {},
+			loadingThreadIds: [],
+		});
+		const view = renderView('panel');
+		act(() => useAIAssistantStore.setState({ liveReplyIds: ['reply'] }));
+		expect(useAIAssistantStore.getState().liveReplyIds).toStrictEqual(['reply']);
+
+		act(() => leave(view));
+
+		expect(useAIAssistantStore.getState().liveReplyIds).toStrictEqual([]);
 	});
 });

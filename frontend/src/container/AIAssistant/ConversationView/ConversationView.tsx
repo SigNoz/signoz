@@ -76,6 +76,13 @@ export default function ConversationView({
 		}
 	}, [hasUnreadReply, conversationId, markReplyRead]);
 
+	const expireLiveReplies = useAIAssistantStore((s) => s.expireLiveReplies);
+	// The list is virtualized: a reply below the fold never mounts its chips, which expire it otherwise.
+	useEffect(
+		() => expireLiveReplies,
+		[conversationId, location.pathname, expireLiveReplies],
+	);
+
 	// Auto-derived contexts come from the route the user is currently looking
 	// at (dashboard detail, service metrics, an explorer, …). Skip when the
 	// user is on the standalone AI Assistant page — there's no "underlying"

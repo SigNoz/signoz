@@ -663,7 +663,7 @@ export interface AIAssistantStore {
 	/** Thread ids whose finished reply no open view has shown yet, oldest first; persisted. */
 	unreadReplyIds: string[];
 
-	/** Message ids of replies that finished while their chat was open over the page; not persisted. */
+	/** Replies that finished in an open chat and may still auto-apply their filters; not persisted. */
 	liveReplyIds: string[];
 
 	/**
@@ -692,6 +692,7 @@ export interface AIAssistantStore {
 	setActiveConversation: (id: string) => void;
 	clearConversation: (id: string) => void;
 	markReplyRead: (id: string) => void;
+	expireLiveReplies: () => void;
 	archiveConversation: (id: string) => void;
 	restoreConversation: (id: string) => void;
 	renameConversation: (id: string, title: string) => Promise<void>;
@@ -1128,6 +1129,12 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			markReplyRead: (id: string): void => {
 				set((state) => {
 					dropUnreadReply(state, id);
+				});
+			},
+
+			expireLiveReplies: (): void => {
+				set((state) => {
+					state.liveReplyIds = [];
 				});
 			},
 

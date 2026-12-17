@@ -389,6 +389,7 @@ export default function ActionsSection({
 	const isLiveReply = useAIAssistantStore((s) =>
 		s.liveReplyIds.includes(messageId),
 	);
+	const expireLiveReplies = useAIAssistantStore((s) => s.expireLiveReplies);
 	const { threadId, page, mode } = useAIAssistantAnalyticsContext();
 	const { redirectWithQueryBuilderData, handleSetQueryData } = useQueryBuilder();
 	const dispatch = useDispatch();
@@ -408,8 +409,8 @@ export default function ActionsSection({
 	// user is currently on (logs/traces/metrics explorer). Same code path as
 	// the manual click below — just fired automatically once. The chip stays
 	// clickable as a fallback for the off-page case. Dedupes via a module-
-	// level set so re-renders / re-mounts don't re-fire. Old chats don't
-	// auto-apply: opening one must not replace the user's filters.
+	// level set so re-renders / re-mounts don't re-fire. A reply gets one
+	// chance, on the page it finished on, so an old chat never auto-applies.
 	useEffect(() => {
 		if (!isLiveReply) {
 			return;
@@ -436,9 +437,11 @@ export default function ActionsSection({
 				setCustomTimeRange,
 			});
 		});
+		expireLiveReplies();
 	}, [
 		actions,
 		isLiveReply,
+		expireLiveReplies,
 		pathname,
 		redirectWithQueryBuilderData,
 		handleSetQueryData,
