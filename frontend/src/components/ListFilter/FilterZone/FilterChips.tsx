@@ -16,12 +16,19 @@ export type CreatedByProps =
 			onCreatedByChange: (emails: string[]) => void;
 			// Run a Created-by change made with the dropdown closed.
 			onCreatedByCommit: (emails: string[]) => void;
+			// Searching creators on the server; see MultiSelectFilter.
+			creatorSearchValue?: string;
+			onCreatorSearch?: (text: string) => void;
+			isCreatorLoading?: boolean;
 	  }
 	| {
 			creatorOptions?: undefined;
 			createdBy?: undefined;
 			onCreatedByChange?: undefined;
 			onCreatedByCommit?: undefined;
+			creatorSearchValue?: undefined;
+			onCreatorSearch?: undefined;
+			isCreatorLoading?: undefined;
 	  };
 
 type Props = CreatedByProps & {
@@ -64,6 +71,9 @@ function FilterChips(props: Props): JSX.Element {
 					onChange={props.onCreatedByChange}
 					onCommit={props.onCreatedByCommit}
 					onDropdownVisibleChange={runOnClose}
+					searchValue={props.creatorSearchValue}
+					onSearch={props.onCreatorSearch}
+					loading={props.isCreatorLoading}
 				/>
 			)}
 			<Select

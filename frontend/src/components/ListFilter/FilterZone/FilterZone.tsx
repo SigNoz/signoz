@@ -25,6 +25,10 @@ interface Props {
 	testIdPrefix: string;
 	// Omitted when the entity has no creator, which drops the Created-by chip.
 	creatorOptions?: CreatorOption[];
+	// Searching creators on the server; only with creatorOptions.
+	creatorSearchValue?: string;
+	onCreatorSearch?: (text: string) => void;
+	isCreatorLoading?: boolean;
 	source: SuggestionSource;
 	// Commit (run) the draft — the only path that triggers a fetch.
 	onQueryChange: (value: string) => void;
@@ -58,6 +62,9 @@ function FilterZone({
 	grammar,
 	testIdPrefix,
 	creatorOptions,
+	creatorSearchValue,
+	onCreatorSearch,
+	isCreatorLoading,
 	source,
 	onQueryChange,
 	placeholder,
@@ -97,6 +104,9 @@ function FilterZone({
 				createdBy: reflected.createdBy,
 				onCreatedByChange: handleCreatedByChange,
 				onCreatedByCommit: handleCreatedByCommit,
+				creatorSearchValue,
+				onCreatorSearch,
+				isCreatorLoading,
 			}
 		: {};
 
