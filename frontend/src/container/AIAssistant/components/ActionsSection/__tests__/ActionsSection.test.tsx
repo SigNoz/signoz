@@ -221,6 +221,31 @@ describe('ActionsSection apply_filter', () => {
 		expect(redirectWithQueryBuilderData).toHaveBeenCalledTimes(1);
 	});
 
+	it('leaves the explorer alone when a reply that finished on another page is reopened there', () => {
+		useAIAssistantStore.setState({ liveReplyIds: ['message-off-page'] });
+		const redirectWithQueryBuilderData = jest.fn() as jest.MockedFunction<
+			QueryBuilderContextType['redirectWithQueryBuilderData']
+		>;
+		const reply = (
+			<ActionsSection
+				actions={[countByServiceAction('Apply after leaving Home')]}
+				messageId="message-off-page"
+			/>
+		);
+		const { unmount } = render(reply, undefined, { initialRoute: ROUTES.HOME });
+		unmount();
+
+		render(reply, undefined, {
+			initialRoute: ROUTES.LOGS_EXPLORER,
+			queryBuilderOverrides: {
+				redirectWithQueryBuilderData,
+				handleSetQueryData: jest.fn(),
+			},
+		});
+
+		expect(redirectWithQueryBuilderData).not.toHaveBeenCalled();
+	});
+
 	it('switches the open explorer to the Table view when applied on it', async () => {
 		useAIAssistantStore.setState({ liveReplyIds: ['message-2'] });
 		const redirectWithQueryBuilderData = jest.fn() as jest.MockedFunction<
