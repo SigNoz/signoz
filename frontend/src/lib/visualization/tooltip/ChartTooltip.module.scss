@@ -1,57 +1,46 @@
 @use '../../../styles/scrollbar' as *;
 
-// Sections own the padding so the footer spans edge to edge.
+// The prototype's panel: a translucent level-3 surface over a blur, on the tokens.
 .container {
-	--gutter: 14px;
-	--row-inset: 6px;
-
-	background: var(--l2-background);
-	-webkit-font-smoothing: antialiased;
-	color: var(--l2-foreground);
-	border-radius: 6px;
-	border: 1px solid var(--l2-border);
 	display: flex;
 	flex-direction: column;
 	min-width: 220px;
+	background: var(--l3-background-30);
+	backdrop-filter: blur(80px);
+	-webkit-backdrop-filter: blur(80px);
+	border: 1px solid var(--l2-border);
+	border-radius: var(--radius-2);
+	box-shadow: var(--shadow-tooltip);
+	color: var(--l2-foreground);
+	overflow: hidden;
 
 	&.pinned {
 		border-color: var(--ring);
 	}
 }
 
-.divider {
-	display: block;
-	width: 100%;
-	height: 1px;
-	background-color: var(--l2-border);
-}
-
-.identity {
-	display: flex;
-	flex-direction: column;
-}
-
-.header {
+// The strip on top: the time window, or a card's title.
+.strip {
 	display: flex;
 	align-items: center;
-	gap: var(--spacing-3);
-	padding: var(--spacing-8) var(--gutter) 0;
+	gap: var(--spacing-2);
+	min-height: 34px;
+	padding: var(--spacing-4) var(--spacing-6);
+	border-bottom: 1px solid var(--l2-border);
+	box-sizing: border-box;
 }
 
-.title {
+.stripTitle {
 	flex: 1;
 	min-width: 0;
 }
 
-.headerEnd {
-	display: flex;
-	align-items: center;
-	gap: var(--spacing-2);
-	flex-shrink: 0;
-}
-
-.subtitle {
-	padding: var(--spacing-2) var(--gutter) 0;
+.subtitle,
+.filter,
+.summary,
+.caption,
+.columns {
+	padding: var(--spacing-2) var(--spacing-6);
 }
 
 .filter {
@@ -59,49 +48,48 @@
 	align-items: center;
 	gap: var(--spacing-2);
 	min-width: 0;
-	padding: var(--spacing-3) var(--gutter) 0;
-}
-
-.filterMarker {
-	width: 12px;
-	height: 12px;
-	border-radius: var(--radius);
-	border: 1.5px solid currentColor;
-	background: currentColor;
-	box-sizing: border-box;
-	flex-shrink: 0;
 }
 
 .summary {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
-	gap: var(--spacing-2);
-	padding: var(--spacing-5) var(--gutter);
+	gap: var(--spacing-4);
+	border-bottom: 1px solid var(--l2-border);
 	white-space: nowrap;
 }
 
-.summarySeparator,
-.rowSeparator {
-	flex: 1 1 24px;
-	border-width: 0.5px;
-	border-style: dashed;
-	border-color: currentColor;
-	min-width: 24px;
-	opacity: 0.5;
+.columns {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-2);
+	padding-bottom: 0;
 }
 
-.rowGap {
-	flex: 1 1 24px;
-	min-width: 16px;
-}
-
-.active {
-	padding: var(--spacing-4);
+.caption {
+	padding-bottom: 0;
 }
 
 .search {
-	margin: var(--spacing-4) var(--gutter) 0;
+	border-bottom: 1px solid var(--l2-border);
+	padding: var(--spacing-2) var(--spacing-4);
+}
+
+// About seven and a half rows while hovering; once pinned, taller and scrolling.
+.body {
+	display: flex;
+	flex-direction: column;
+	max-height: 234px;
+	overflow: hidden;
+}
+
+.bodyPinned {
+	max-height: 350px;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	@include custom-scrollbar;
 }
 
 .section {
@@ -109,41 +97,29 @@
 	flex-direction: column;
 }
 
-.sectionTitle,
-.columns {
-	padding: var(--spacing-4) var(--gutter) 0;
-}
-
-.columns {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: var(--spacing-2);
-}
-
+.active,
 .rows {
 	display: flex;
 	flex-direction: column;
-	gap: var(--spacing-2);
-	padding: var(--spacing-4) calc(var(--gutter) - var(--row-inset))
-		var(--spacing-6);
-	max-height: 300px;
-	overflow-y: auto;
+	gap: 2px;
+	padding: var(--spacing-4);
+}
 
-	@include custom-scrollbar;
+// The hovered row is the first row of the list, not a block of its own.
+.active + .section .rows {
+	padding-top: 0;
 }
 
 .virtualRows {
 	width: 100%;
-	margin-bottom: var(--spacing-6);
 
 	:global(div[data-viewport-type='element']) {
 		left: 0;
 		box-sizing: border-box;
-		padding: var(--spacing-4) calc(var(--gutter) - var(--row-inset)) 0;
+		padding: var(--spacing-4);
 
 		[data-test-id='virtuoso-item-list'] > * + * {
-			margin-top: var(--spacing-2);
+			margin-top: 2px;
 		}
 	}
 
@@ -155,7 +131,7 @@
 	width: 100%;
 	padding: 0;
 	border: none;
-	border-radius: var(--radius);
+	border-radius: var(--radius-2);
 	background: none;
 	color: inherit;
 	cursor: pointer;
@@ -168,43 +144,55 @@
 .row {
 	display: flex;
 	align-items: center;
-	gap: var(--spacing-2);
-	padding: var(--row-inset);
-	border-radius: var(--radius);
-	opacity: 0.7;
-	color: var(--l1-foreground);
+	justify-content: space-between;
+	gap: var(--spacing-4);
+	min-height: 27px;
+	padding: 3px var(--spacing-3);
+	border-radius: var(--radius-2);
+	box-sizing: border-box;
+	opacity: 0.55;
+	color: var(--l2-foreground);
 }
 
+// A faint wash of the series' own colour, and its label lifted toward white.
 .rowActive {
 	opacity: 1;
-	background: var(--l3-background);
+	background: color-mix(in srgb, var(--series-color) 16%, transparent);
+	color: color-mix(in srgb, var(--series-color) 76%, var(--l1-foreground));
 }
 
 .rowMuted {
-	color: var(--l3-foreground);
+	opacity: 0.55;
 }
 
-.marker {
-	width: 12px;
-	height: 12px;
-	border-radius: var(--radius);
-	border-style: solid;
-	border-width: 1.5px;
-	box-sizing: border-box;
+.rowStart {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
+	min-width: 0;
+}
+
+.rowEnd {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-2);
 	flex-shrink: 0;
+	max-width: 60%;
+}
+
+.swatch {
+	flex-shrink: 0;
+	width: 10px;
+	height: 10px;
+	border-radius: calc(var(--radius-2) / 2);
+	background: var(--series-color, currentColor);
 }
 
 .rowLabel {
 	min-width: 0;
 }
 
-.rowValue {
-	flex: 0 0 auto;
-	max-width: 60%;
-}
-
 .rowExtra {
-	flex: 0 0 auto;
 	min-width: 34px;
 }
 

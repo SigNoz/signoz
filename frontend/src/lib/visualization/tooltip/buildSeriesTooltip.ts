@@ -1,8 +1,8 @@
 import type { ExtendedSeries } from 'lib/uPlotV2/config/types';
-import { formatTimestampOmittingTodaysDate } from 'utils/timeUtils';
 
 import type { TooltipModel, TooltipSection } from './model';
 import { buildSeriesRows, type SeriesRowsArgs } from './seriesRows';
+import { formatTooltipWindow, resolveTooltipWindow } from './window';
 
 export interface SeriesTooltipArgs extends SeriesRowsArgs {
 	activeSeriesIndex: number | null;
@@ -37,7 +37,8 @@ function sectionsByScale(
 	return sections;
 }
 
-/** The tooltip of a chart with one row per series at a shared x. */
+/** The tooltip of a chart with one row per series at a shared x: the window
+ *  the point covers on top, the hovered series first. */
 export function buildSeriesTooltip({
 	timezone,
 	showHeader = true,
@@ -54,29 +55,24 @@ export function buildSeriesTooltip({
 			: (rows.find((row) => row.seriesIndex === activeSeriesIndex) ?? null);
 
 	const cursorIdx = u.cursor.idx;
-	const timestamp = cursorIdx == null ? undefined : u.data[0]?.[cursorIdx];
-	const header =
-		showHeader && timestamp != null
-			? {
-					title: formatTimestampOmittingTodaysDate(
-						timestamp * 1000,
-						timezone,
-						dateFormat,
-					),
-					partial: u.series.some(
-						(series: ExtendedSeries) =>
-							series.show && series.partialTimestamps?.has(timestamp),
-					),
-				}
-			: undefined;
-
-	// A lone row that is the active one collapses into it.
-	const listed = rows.length === 1 && active ? [] : rows;
+	const window =
+		showHeader && cursorIdx != null && u.data[0]
+			? resolveTooltipWindow(u.data[0], cursorIdx)
+			: null;
+	const header = window
+		? {
+				title: formatTooltipWindow(window.start, window.end, timezone, dateFormat),
+				partial: u.series.some(
+					(series: ExtendedSeries) =>
+						series.show && series.partialTimestamps?.has(window.start),
+				),
+			}
+		: undefined;
 
 	return {
 		header,
 		active,
-		sections: sectionsByScale(u, listed),
+		sections: sectionsByScale(u, rows),
 		footer: hint ? { hint } : undefined,
 	};
 }

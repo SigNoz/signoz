@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import cx from 'classnames';
 import { Typography } from '@signozhq/ui/typography';
 
@@ -5,76 +6,71 @@ import type { TooltipRow } from './model';
 
 import Styles from './ChartTooltip.module.scss';
 
-/** One row: a marker and dashed rule in the row's colour when it has one, else a plain pair. */
+/** One row: a swatch in the row's colour, its label, and the value at the end. */
 export default function TooltipRowView({
 	row,
 }: {
 	row: TooltipRow;
 }): JSX.Element {
-	const weight = row.active ? 'bold' : 'regular';
 	return (
 		<div
 			className={cx(Styles.row, {
 				[Styles.rowActive]: row.active,
 				[Styles.rowMuted]: row.muted,
 			})}
-			style={{ color: row.color }}
+			style={{ '--series-color': row.color } as CSSProperties}
 			data-active={row.active === true}
 			data-testid="chart-tooltip-row"
 		>
-			{row.color && (
-				<span
-					className={Styles.marker}
-					style={{ backgroundColor: row.color, borderColor: row.color }}
-					data-is-legend-marker={true}
-				/>
-			)}
-			<span className={Styles.rowLabel} title={row.label}>
-				<Typography
-					variant="code"
-					size="small"
-					weight={weight}
-					color="inherit"
-					as="span"
-					display="block"
-					textOverflow="wrap"
-				>
-					{row.label}
-				</Typography>
+			<span className={Styles.rowStart}>
+				{row.color && (
+					<span className={Styles.swatch} data-is-legend-marker={true} />
+				)}
+				<span className={Styles.rowLabel} title={row.label}>
+					<Typography
+						variant="label"
+						size="base"
+						weight="medium"
+						color="inherit"
+						as="span"
+						display="block"
+						textOverflow="ellipsis"
+					>
+						{row.label}
+					</Typography>
+				</span>
 			</span>
-			<span className={row.color ? Styles.rowSeparator : Styles.rowGap} />
-			<span className={Styles.rowValue}>
+			<span className={Styles.rowEnd}>
 				<Typography
-					variant="code"
-					size="small"
-					weight={weight}
-					color="inherit"
+					variant="label"
+					size="base"
+					weight="bold"
+					color={row.muted ? 'secondary' : 'main'}
 					as="span"
 					display="block"
 					textOverflow="ellipsis"
-					align="end"
 					tabularNumbers
 				>
 					{row.value}
 				</Typography>
+				{row.extra != null && (
+					<span className={Styles.rowExtra} data-testid="chart-tooltip-row-extra">
+						<Typography
+							variant="label"
+							size="base"
+							weight="regular"
+							color="secondary"
+							as="span"
+							display="block"
+							textOverflow="ellipsis"
+							align="end"
+							tabularNumbers
+						>
+							{row.extra}
+						</Typography>
+					</span>
+				)}
 			</span>
-			{row.extra != null && (
-				<span className={Styles.rowExtra} data-testid="chart-tooltip-row-extra">
-					<Typography
-						variant="code"
-						size="small"
-						weight="regular"
-						color="secondary"
-						as="span"
-						display="block"
-						textOverflow="ellipsis"
-						align="end"
-						tabularNumbers
-					>
-						{row.extra}
-					</Typography>
-				</span>
-			)}
 		</div>
 	);
 }

@@ -202,13 +202,13 @@ const expectTooltipFor = async (
 	// a drawn group, or over Other the groups Other sums.
 	const active = within(tooltip).getByTestId('chart-tooltip-active');
 	const isOverOther = (active.textContent ?? '').startsWith('Other');
-	// A lone group collapses into the row above the divider, as in the time-series tooltip.
+	// The hovered group floats to the top; the list holds the rest. A lone group is the top alone.
 	const list = within(tooltip).queryByTestId('chart-tooltip-rows');
 	if (!list) {
 		await expect(drawnGroups).toBe(1);
 		return;
 	}
-	const listed = isOverOther ? args.series - (drawnGroups - 1) : drawnGroups;
+	const listed = isOverOther ? args.series - (drawnGroups - 1) : drawnGroups - 1;
 	// The list renders only the rows in view, so a longer one is checked in part.
 	const isWhollyRendered = listed <= TOOLTIP_ROWS_IN_VIEW;
 	// Virtuoso draws one row, measures it, then the rest.
@@ -231,7 +231,9 @@ const expectTooltipFor = async (
 	await expect(rowCounts).toStrictEqual([...rowCounts].sort((a, b) => b - a));
 	// Rows carry each series' full label, as the legend and time-series tooltip do.
 	if (isWhollyRendered && !isOverOther) {
-		await expect([...rowLabels].sort()).toStrictEqual(
+		const activeLabel =
+			active.querySelector('[title]')?.getAttribute('title') ?? '';
+		await expect([...rowLabels, activeLabel].sort()).toStrictEqual(
 			plot.series
 				.slice(1)
 				.map((series) => String(series.label))

@@ -78,7 +78,7 @@ describe('ChartTooltip', () => {
 		);
 	});
 
-	it('puts the active row above the divider and the sections below it', () => {
+	it('floats the hovered row to the top and leaves it out of the list below', () => {
 		renderTooltip({
 			active: row('cart', { value: '4' }),
 			sections: [
@@ -93,7 +93,7 @@ describe('ChartTooltip', () => {
 		const rows = within(screen.getByTestId('chart-tooltip-rows')).getAllByTestId(
 			'chart-tooltip-row',
 		);
-		expect(rows.map((r) => r.textContent)).toStrictEqual(['checkout6', 'cart4']);
+		expect(rows.map((r) => r.textContent)).toStrictEqual(['checkout6']);
 	});
 
 	it('draws column headings, section titles and a row extra', () => {
@@ -132,20 +132,26 @@ describe('ChartTooltip', () => {
 		);
 	});
 
-	it('offers a filter once pinned with many rows, and says when nothing matches', async () => {
+	it('offers a search once pinned with many rows, and says when nothing matches', async () => {
 		const rows = Array.from({ length: 12 }, (_, i) => row(`svc-${i}`));
 		renderTooltip({ sections: [{ id: 's', rows }] }, { isPinned: true });
 		const user = userEvent.setup();
 
-		await user.type(screen.getByPlaceholderText('Filter rows'), 'svc-1');
+		await user.type(
+			screen.getByPlaceholderText('Search time series...'),
+			'svc-1',
+		);
 		expect(screen.getAllByTestId('chart-tooltip-row')).toHaveLength(3);
 
-		await user.clear(screen.getByPlaceholderText('Filter rows'));
-		await user.type(screen.getByPlaceholderText('Filter rows'), 'nothing');
+		await user.clear(screen.getByPlaceholderText('Search time series...'));
+		await user.type(
+			screen.getByPlaceholderText('Search time series...'),
+			'nothing',
+		);
 		expect(screen.getByTestId('chart-tooltip-empty')).toBeInTheDocument();
 	});
 
-	it('shows no filter while hovering', () => {
+	it('shows no search while hovering', () => {
 		const rows = Array.from({ length: 12 }, (_, i) => row(`svc-${i}`));
 		renderTooltip({ sections: [{ id: 's', rows }] });
 

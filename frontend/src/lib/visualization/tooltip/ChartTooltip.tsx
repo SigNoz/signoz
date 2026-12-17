@@ -17,7 +17,7 @@ import TooltipSearch from './TooltipSearch';
 
 import Styles from './ChartTooltip.module.scss';
 
-/** Past this many rows a pinned tooltip offers a filter. */
+/** Past this many rows a pinned tooltip offers a search. */
 const SEARCHABLE_ROWS = 10;
 
 export interface ChartTooltipProps {
@@ -28,7 +28,7 @@ export interface ChartTooltipProps {
 	onDismiss: () => void;
 	/** Makes every row a button. */
 	onRowClick?: (row: TooltipRow, event: ReactMouseEvent) => void;
-	/** A filter over the rows. Defaults to a pinned tooltip with many rows. */
+	/** A search over the rows. Defaults to a pinned tooltip with many rows. */
 	searchable?: boolean;
 	/** Rendered between the rows and the footer: a pinned tooltip's actions. */
 	actions?: ReactNode;
@@ -48,6 +48,29 @@ const PinnedBadge = (): JSX.Element => (
 	</Badge>
 );
 
+/** The mono, muted text of the strip on top. */
+const StripText = ({
+	children,
+	testId,
+}: {
+	children: ReactNode;
+	testId?: string;
+}): JSX.Element => (
+	<Typography
+		variant="code"
+		size="small"
+		weight="medium"
+		color="secondary"
+		as="span"
+		display="block"
+		textOverflow="ellipsis"
+		tabularNumbers
+		testId={testId}
+	>
+		{children}
+	</Typography>
+);
+
 const Caption = ({
 	children,
 	testId,
@@ -63,27 +86,6 @@ const Caption = ({
 		as="span"
 		display="block"
 		textOverflow="ellipsis"
-		testId={testId}
-	>
-		{children}
-	</Typography>
-);
-
-const SummaryText = ({
-	children,
-	testId,
-}: {
-	children: ReactNode;
-	testId: string;
-}): JSX.Element => (
-	<Typography
-		variant="code"
-		size="small"
-		weight="bold"
-		color="main"
-		as="span"
-		textOverflow="visible"
-		tabularNumbers
 		testId={testId}
 	>
 		{children}
@@ -112,18 +114,24 @@ export default function ChartTooltip({
 	const [query, setQuery] = useState('');
 	const totalRows = rowCount(model);
 	const showSearch = searchable ?? (isPinned && totalRows > SEARCHABLE_ROWS);
+	// The hovered row floats to the top, so it leaves the list it came from.
 	const sections = useMemo(
 		() =>
-			showSearch && query
-				? model.sections.map((section) => ({
-						...section,
-						rows: section.rows.filter((row) => matchesQuery(row, query)),
-					}))
-				: model.sections,
-		[model.sections, showSearch, query],
+			model.sections
+				.map((section) => ({
+					...section,
+					rows: section.rows.filter(
+						(row) =>
+							row.id !== active?.id && (!showSearch || matchesQuery(row, query)),
+					),
+				}))
+				.filter((section) => section.rows.length > 0),
+		[model.sections, active, showSearch, query],
 	);
-	const hasRows = sections.some((section) => section.rows.length > 0);
-	const showIdentity = header != null || summary != null;
+	const showActive =
+		active != null && (!showSearch || matchesQuery(active, query));
+	const hasRows = sections.length > 0;
+	const hasStrip = header != null;
 
 	return (
 		<div
@@ -131,149 +139,133 @@ export default function ChartTooltip({
 			data-pinned={isPinned}
 			data-testid={testId}
 		>
-			{showIdentity && (
-				<div className={Styles.identity}>
-					{header && (
-						<div className={Styles.header}>
-							{header.color && (
-								<span
-									className={Styles.marker}
-									style={{ backgroundColor: header.color, borderColor: header.color }}
-								/>
-							)}
-							<span className={Styles.title} title={header.title}>
-								<Typography
-									variant="label"
-									size="base"
-									weight="medium"
-									color="main"
-									as="span"
-									display="block"
-									textOverflow="ellipsis"
-									tabularNumbers
-									testId="chart-tooltip-title"
-								>
-									{header.title}
-								</Typography>
-							</span>
-							{(header.partial || isPinned) && (
-								<span className={Styles.headerEnd}>
-									{header.partial && (
-										<Typography
-											variant="label"
-											size="small"
-											weight="regular"
-											color="secondary"
-											as="span"
-											textOverflow="visible"
-											testId="chart-tooltip-partial"
-										>
-											(partial)
-										</Typography>
-									)}
-									{isPinned && <PinnedBadge />}
-								</span>
-							)}
-						</div>
+			{hasStrip && (
+				<div className={Styles.strip}>
+					{header.color && (
+						<span
+							className={Styles.swatch}
+							style={{ backgroundColor: header.color }}
+						/>
 					)}
-					{header?.subtitle && (
-						<div className={Styles.subtitle}>
-							<Typography
-								variant="code"
-								size="small"
-								weight="regular"
-								color="secondary"
-								as="span"
-								display="block"
-								textOverflow="wrap"
-								testId="chart-tooltip-subtitle"
-							>
-								{header.subtitle}
-							</Typography>
-						</div>
+					<span className={Styles.stripTitle} title={header.title}>
+						<StripText testId="chart-tooltip-title">{header.title}</StripText>
+					</span>
+					{header.partial && (
+						<StripText testId="chart-tooltip-partial">(partial)</StripText>
 					)}
-					{header?.filter && (
-						<div
-							className={Styles.filter}
-							style={{ color: header.filter.color }}
-							data-testid="chart-tooltip-filter"
-						>
-							<span className={Styles.filterMarker} />
-							<Typography
-								variant="code"
-								size="small"
-								weight="regular"
-								color="inherit"
-								as="span"
-								display="block"
-								textOverflow="ellipsis"
-							>
-								{header.filter.label}
-							</Typography>
-						</div>
-					)}
-					{summary && (
-						<div className={Styles.summary}>
-							<SummaryText testId="chart-tooltip-summary-label">
-								{summary.label}
-							</SummaryText>
-							<span className={Styles.summarySeparator} />
-							<SummaryText testId="chart-tooltip-summary-value">
-								{summary.value}
-							</SummaryText>
-							{!header && isPinned && <PinnedBadge />}
-						</div>
-					)}
+					{isPinned && <PinnedBadge />}
 				</div>
 			)}
-
-			{active && (
-				<div className={Styles.active} data-testid="chart-tooltip-active">
-					<TooltipRowView row={{ ...active, active: true }} />
+			{header?.subtitle && (
+				<div className={Styles.subtitle}>
+					<Typography
+						variant="code"
+						size="small"
+						weight="regular"
+						color="secondary"
+						as="span"
+						display="block"
+						textOverflow="wrap"
+						testId="chart-tooltip-subtitle"
+					>
+						{header.subtitle}
+					</Typography>
 				</div>
 			)}
-
-			{(showIdentity || active) && (hasRows || showSearch) && (
-				<span className={Styles.divider} />
+			{header?.filter && (
+				<div
+					className={Styles.filter}
+					style={{ color: header.filter.color }}
+					data-testid="chart-tooltip-filter"
+				>
+					<span className={Styles.swatch} />
+					<Typography
+						variant="label"
+						size="base"
+						weight="medium"
+						color="inherit"
+						as="span"
+						display="block"
+						textOverflow="ellipsis"
+					>
+						{header.filter.label}
+					</Typography>
+				</div>
+			)}
+			{summary && (
+				<div className={Styles.summary}>
+					<Typography
+						variant="label"
+						size="base"
+						weight="bold"
+						color="main"
+						as="span"
+						textOverflow="visible"
+						tabularNumbers
+						testId="chart-tooltip-summary-label"
+					>
+						{summary.label}
+					</Typography>
+					<Typography
+						variant="label"
+						size="base"
+						weight="bold"
+						color="main"
+						as="span"
+						textOverflow="visible"
+						tabularNumbers
+						testId="chart-tooltip-summary-value"
+					>
+						{summary.value}
+					</Typography>
+					{!hasStrip && isPinned && <PinnedBadge />}
+				</div>
 			)}
 
 			{showSearch && <TooltipSearch value={query} onChange={setQuery} />}
 
-			{sections.map(
-				(section) =>
-					section.rows.length > 0 && (
-						<div key={section.id} className={Styles.section}>
-							{section.title && (
-								<div className={Styles.sectionTitle}>
-									<Caption testId="chart-tooltip-section">{section.title}</Caption>
-								</div>
-							)}
-							{section.columns && (
-								<div className={Styles.columns} data-testid="chart-tooltip-columns">
-									<Caption>{section.columns[0]}</Caption>
-									<Caption>{section.columns[1]}</Caption>
-								</div>
-							)}
-							<TooltipRowList rows={section.rows} onRowClick={onRowClick} />
-						</div>
-					),
-			)}
-
-			{showSearch && !hasRows && (
-				<Typography
-					variant="paragraph"
-					size="small"
-					weight="regular"
-					color="secondary"
-					as="div"
-					textOverflow="wrap"
-					paddingX={4}
-					paddingY={3}
-					testId="chart-tooltip-empty"
-				>
-					No series match
-				</Typography>
-			)}
+			<div className={cx(Styles.body, { [Styles.bodyPinned]: isPinned })}>
+				{showActive && (
+					<div className={Styles.active} data-testid="chart-tooltip-active">
+						<TooltipRowView row={{ ...active, active: true }} />
+					</div>
+				)}
+				{sections.map((section) => (
+					<div key={section.id} className={Styles.section}>
+						{section.title && (
+							<div className={Styles.caption}>
+								<Caption testId="chart-tooltip-section">{section.title}</Caption>
+							</div>
+						)}
+						{section.columns && (
+							<div className={Styles.columns} data-testid="chart-tooltip-columns">
+								<Caption>{section.columns[0]}</Caption>
+								<Caption>{section.columns[1]}</Caption>
+							</div>
+						)}
+						<TooltipRowList
+							rows={section.rows}
+							isPinned={isPinned}
+							onRowClick={onRowClick}
+						/>
+					</div>
+				))}
+				{showSearch && !hasRows && !showActive && (
+					<Typography
+						variant="label"
+						size="base"
+						weight="regular"
+						color="secondary"
+						as="div"
+						textOverflow="wrap"
+						paddingX={6}
+						paddingY={5}
+						testId="chart-tooltip-empty"
+					>
+						No matching time series
+					</Typography>
+				)}
+			</div>
 
 			{actions && (
 				<div className={Styles.actions} data-testid="chart-tooltip-actions">

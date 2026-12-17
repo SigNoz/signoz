@@ -8,6 +8,7 @@ interface TooltipSearchProps {
 	onChange: (value: string) => void;
 }
 
+/** A borderless field in its own strip, as the docked prototype draws it. */
 export default function TooltipSearch({
 	value,
 	onChange,
@@ -15,10 +16,11 @@ export default function TooltipSearch({
 	return (
 		<div className={Styles.search}>
 			<Input
+				variant="unstyled"
 				size="sm"
-				prefix={<Search size={12} />}
-				placeholder="Filter rows"
-				aria-label="Filter rows"
+				prefix={<Search size={14} />}
+				placeholder="Search time series..."
+				aria-label="Search time series"
 				value={value}
 				onChange={(event): void => onChange(event.target.value)}
 				testId="chart-tooltip-search"

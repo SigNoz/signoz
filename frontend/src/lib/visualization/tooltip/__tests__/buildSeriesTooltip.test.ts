@@ -35,6 +35,7 @@ describe('buildSeriesTooltip', () => {
 			...base,
 			u: plot(1, [{ label: 'A' }, { label: 'B' }], [1, 2]),
 		});
+		// A lone point has no window, so the strip names the instant.
 		expect(dated.header?.title).toBe(
 			dayjs(1000).tz('UTC').format(DATE_TIME_FORMATS.MONTH_DATETIME_SECONDS),
 		);
@@ -67,7 +68,7 @@ describe('buildSeriesTooltip', () => {
 		expect(model.footer).toBeUndefined();
 	});
 
-	it('lifts the active series above the list, and a lone active row collapses into it', () => {
+	it('names the active series, which the surface floats to the top', () => {
 		const two = buildSeriesTooltip({
 			...base,
 			u: plot(1, [{ label: 'A' }, { label: 'B' }], [1, 2]),
@@ -86,7 +87,7 @@ describe('buildSeriesTooltip', () => {
 			timezone: 'UTC',
 		});
 		expect(one.active?.label).toBe('A');
-		expect(one.sections).toStrictEqual([]);
+		expect(one.sections[0].rows.map((row) => row.label)).toStrictEqual(['A']);
 	});
 
 	it('groups rows into a titled section per scale when series use more than one', () => {

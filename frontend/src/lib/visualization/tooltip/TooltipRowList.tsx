@@ -6,18 +6,22 @@ import TooltipRowView from './TooltipRowView';
 
 import Styles from './ChartTooltip.module.scss';
 
-/** Past this many rows the list virtualises and scrolls. */
+/** Past this many rows the list virtualises. */
 const VIRTUAL_ROWS = 15;
-const ROW_HEIGHT = 30;
-const LIST_MAX_HEIGHT = 300;
+const ROW_HEIGHT = 29;
+/** About seven and a half rows while hovering; more once pinned, and it scrolls. */
+const HOVER_MAX_HEIGHT = 234;
+const PINNED_MAX_HEIGHT = 350;
 
 interface TooltipRowListProps {
 	rows: TooltipRow[];
+	isPinned: boolean;
 	onRowClick?: (row: TooltipRow, event: ReactMouseEvent) => void;
 }
 
 export default function TooltipRowList({
 	rows,
+	isPinned,
 	onRowClick,
 }: TooltipRowListProps): JSX.Element {
 	const [measuredHeight, setMeasuredHeight] = useState(0);
@@ -49,7 +53,10 @@ export default function TooltipRowList({
 	}
 
 	const height = Math.ceil(
-		Math.min(measuredHeight || rows.length * ROW_HEIGHT, LIST_MAX_HEIGHT),
+		Math.min(
+			measuredHeight || rows.length * ROW_HEIGHT,
+			isPinned ? PINNED_MAX_HEIGHT : HOVER_MAX_HEIGHT,
+		),
 	);
 	return (
 		<Virtuoso

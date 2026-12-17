@@ -97,10 +97,7 @@ describe('DistributionTooltip', () => {
 		expect(screen.getByTestId('chart-tooltip-active')).toHaveTextContent(
 			'{service.name="cart"}4',
 		);
-		expect(listRows()).toStrictEqual([
-			'{service.name="checkout"}6',
-			'{service.name="cart"}4',
-		]);
+		expect(listRows()).toStrictEqual(['{service.name="checkout"}6']);
 	});
 
 	it('shows a single group only above the divider, as the time-series tooltip does', () => {
