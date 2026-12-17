@@ -59,12 +59,13 @@ func (c ChannelWebhookConfig) toUndefaultedReceiver(displayName string) (*Receiv
 		URL:            config.SecretTemplateURL(c.URL),
 	}
 
-	// Seeded from upstream's default rather than a zero value: FollowRedirects
-	// and EnableHTTP2 marshal unconditionally, so a zero value would persist
-	// them as false and read back as a config ChannelWebhookConfig cannot represent.
+	// Seeded from upstream's default rather than a zero value: EnableHTTP2
+	// marshals unconditionally, so a zero value would persist it as false and
+	// read back as a config ChannelWebhookConfig cannot represent.
 	switch {
 	case c.Username != "" || c.Password != "":
 		httpConfig := commoncfg.DefaultHTTPClientConfig
+		httpConfig.FollowRedirects = false
 		httpConfig.BasicAuth = &commoncfg.BasicAuth{
 			Username: c.Username,
 			Password: commoncfg.Secret(c.Password),
@@ -72,6 +73,7 @@ func (c ChannelWebhookConfig) toUndefaultedReceiver(displayName string) (*Receiv
 		webhook.HTTPConfig = &httpConfig
 	case c.BearerToken != "":
 		httpConfig := commoncfg.DefaultHTTPClientConfig
+		httpConfig.FollowRedirects = false
 		httpConfig.Authorization = &commoncfg.Authorization{
 			Type:        bearerAuthorizationType,
 			Credentials: commoncfg.Secret(c.BearerToken),
