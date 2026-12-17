@@ -207,7 +207,7 @@ function DashboardsList(): JSX.Element {
 				.filter((email): email is string => !!email),
 		[rawDashboards],
 	);
-	const creatorOptions = useCreatorOptions({
+	const creator = useCreatorOptions({
 		currentUserEmail: user.email,
 		fallbackEmails: pageAuthorEmails,
 	});
@@ -236,10 +236,10 @@ function DashboardsList(): JSX.Element {
 			reservedKeys: response?.data?.reservedKeywords,
 			dynamicKeys: Array.from(dynamicKeys),
 			valuesByKey,
-			creatorEmails: creatorOptions.map((o) => o.email),
+			creatorEmails: creator.options.map((o) => o.email),
 			currentUserEmail: user.email,
 		};
-	}, [availableTags, creatorOptions, response, user.email]);
+	}, [availableTags, creator.options, response, user.email]);
 
 	const [isCreateOpen, setIsCreateOpen] = useState(false);
 	const visibleColumns = useDashboardsListVisibleColumnsStore(
@@ -340,7 +340,7 @@ function DashboardsList(): JSX.Element {
 						/>
 						<DashboardsFilterZone
 							query={query}
-							creatorOptions={creatorOptions}
+							creator={creator}
 							source={source}
 							disabled={!canList}
 							onQueryChange={handleQueryChange}

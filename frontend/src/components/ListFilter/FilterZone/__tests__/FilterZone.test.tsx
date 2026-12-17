@@ -1,5 +1,10 @@
-import userEvent from '@testing-library/user-event';
-import { render, screen, within } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	within,
+} from 'tests/test-utils';
 
 import type { DslGrammar } from '../../dsl/types';
 import FilterZone from '../FilterZone';
@@ -51,7 +56,9 @@ describe('FilterZone', () => {
 
 	it('runs the query when a creator is removed with the dropdown closed', async () => {
 		const user = userEvent.setup();
-		const onQueryChange = jest.fn();
+		const onQueryChange = jest.fn() as jest.MockedFunction<
+			(query: string) => void
+		>;
 		render(
 			<FilterZone
 				query="created_by = 'ada@example.com'"
@@ -76,5 +83,33 @@ describe('FilterZone', () => {
 		).toHaveAttribute('aria-expanded', 'false');
 
 		expect(onQueryChange).toHaveBeenCalledWith('');
+	});
+
+	it('passes the creator search through to the Created-by chip', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onCreatorSearch = jest.fn() as jest.MockedFunction<
+			(text: string) => void
+		>;
+		render(
+			<FilterZone
+				query=""
+				grammar={grammar}
+				testIdPrefix="things"
+				creatorOptions={[{ email: 'ada@example.com', label: 'Ada' }]}
+				creatorSearchValue="ad"
+				onCreatorSearch={onCreatorSearch}
+				source={source}
+				onQueryChange={jest.fn()}
+			/>,
+		);
+		const creatorInput = within(
+			screen.getByTestId('things-filter-created-by'),
+		).getByRole('combobox');
+
+		expect(creatorInput).toHaveValue('ad');
+
+		await user.type(creatorInput, 'x');
+
+		expect(onCreatorSearch).toHaveBeenLastCalledWith('adx');
 	});
 });

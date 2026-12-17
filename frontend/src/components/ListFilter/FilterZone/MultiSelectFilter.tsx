@@ -1,7 +1,8 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ConfigProvider, Select } from 'antd';
 import { Checkbox } from '@signozhq/ui/checkbox';
 import cx from 'classnames';
+import { difference } from 'lodash-es';
 
 import styles from './FilterZone.module.scss';
 
@@ -26,6 +27,11 @@ interface Props {
 	onCommit: (values: string[]) => void;
 	onDropdownVisibleChange?: (open: boolean) => void;
 	disabled?: boolean;
+	// With `onSearch` the caller searches: it owns the text and returns the
+	// matching options, which are shown as given. Without it, options filter locally.
+	searchValue?: string;
+	onSearch?: (text: string) => void;
+	loading?: boolean;
 }
 
 function MultiSelectFilter({
@@ -37,8 +43,24 @@ function MultiSelectFilter({
 	onCommit,
 	onDropdownVisibleChange,
 	disabled = false,
+	searchValue,
+	onSearch,
+	loading = false,
 }: Props): JSX.Element {
 	const [isOpen, setIsOpen] = useState(false);
+	const isServerSearch = onSearch !== undefined;
+
+	// Search results can leave out a selected value; list it so it can be unticked.
+	const shownOptions = useMemo((): MultiSelectFilterOption[] => {
+		if (!isServerSearch) {
+			return options;
+		}
+		const missing = difference(
+			value,
+			options.map((option) => option.value),
+		).map((selected) => ({ value: selected, label: selected }));
+		return [...options, ...missing];
+	}, [isServerSearch, options, value]);
 
 	const handleChange = useCallback(
 		(next: string[]): void => {
@@ -54,9 +76,12 @@ function MultiSelectFilter({
 	const handleDropdownVisibleChange = useCallback(
 		(nextOpen: boolean): void => {
 			setIsOpen(nextOpen);
+			if (!nextOpen) {
+				onSearch?.('');
+			}
 			onDropdownVisibleChange?.(nextOpen);
 		},
-		[onDropdownVisibleChange],
+		[onDropdownVisibleChange, onSearch],
 	);
 
 	return (
@@ -69,8 +94,13 @@ function MultiSelectFilter({
 				placeholder={placeholder}
 				aria-label={placeholder}
 				value={value}
-				options={options}
-				optionFilterProp="label"
+				options={shownOptions}
+				optionFilterProp={isServerSearch ? undefined : 'label'}
+				filterOption={isServerSearch ? false : undefined}
+				searchValue={searchValue}
+				onSearch={onSearch}
+				autoClearSearchValue={!isServerSearch}
+				loading={loading}
 				maxTagCount={1}
 				menuItemSelectedIcon={null}
 				data-testid={testId}

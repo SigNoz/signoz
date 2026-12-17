@@ -137,7 +137,7 @@ function ListAlertRules(): JSX.Element {
 	);
 	const total = clientRules ? clientRules.length : fetchedTotal;
 
-	const { creatorOptions, source } = useAlertRulesFilterSource({
+	const { creator, source } = useAlertRulesFilterSource({
 		rules,
 		labels,
 		reservedKeywords,
@@ -285,7 +285,7 @@ function ListAlertRules(): JSX.Element {
 					<AlertRulesFilterZone
 						query={filter.query}
 						states={filter.states}
-						creatorOptions={creatorOptions}
+						creator={creator}
 						source={source}
 						onQueryChange={submitQuery}
 						onStatesChange={changeStates}

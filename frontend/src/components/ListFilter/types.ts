@@ -3,6 +3,14 @@ export interface CreatorOption {
 	label: string;
 }
 
+export interface CreatorOptionsReturnType {
+	options: CreatorOption[];
+	// Set only with `list:user`; without them the options filter locally.
+	searchValue?: string;
+	onSearch?: (text: string) => void;
+	isLoading?: boolean;
+}
+
 export type FilterAppliedType = 'createdBy' | 'updatedWindow';
 
 // Analytics payload for a chip change (`valueCount` for Created by).
