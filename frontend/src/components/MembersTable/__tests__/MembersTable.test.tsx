@@ -103,7 +103,9 @@ describe('MembersTable', () => {
 	});
 
 	it('renders DELETED badge and calls onRowClick when a deleted member row is clicked', async () => {
-		const onRowClick = jest.fn();
+		const onRowClick = jest.fn() as jest.MockedFunction<
+			(member: MemberRow) => void
+		>;
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const deletedMember: MemberRow = {
 			id: 'user-del',
@@ -140,7 +142,7 @@ describe('MembersTable', () => {
 
 	it('offers Clear Search when a filter matches nothing', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onClearSearch = jest.fn();
+		const onClearSearch = jest.fn() as jest.MockedFunction<() => void>;
 		render(
 			<MembersTable
 				{...defaultProps}
