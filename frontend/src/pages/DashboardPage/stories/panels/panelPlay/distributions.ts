@@ -240,6 +240,65 @@ const expectTooltipFor = async (
 	}
 };
 
+const nextFrame = (): Promise<void> =>
+	new Promise((resolve) => requestAnimationFrame(() => resolve()));
+
+/**
+ * Sweeps the pointer along the top of the plot until a percentile marker's tooltip
+ * shows: where the lines fall depends on the data, and only the chart knows.
+ */
+export const expectDistributionMarkerTooltip = async (
+	root: HTMLElement,
+	args: PanelPlayArgs,
+): Promise<void> => {
+	if (
+		args.kind !== 'Distribution' ||
+		!args.percentiles ||
+		args.dataState !== 'loaded' ||
+		args.bucketSource === 'no field' ||
+		!hasData(args)
+	) {
+		return;
+	}
+	let plot: uPlot | undefined;
+	await waitFor(async () => {
+		plot = findPlot(root);
+		await expect(plot).toBeDefined();
+	}, PANEL_LOAD);
+	const { over } = plot as uPlot;
+	const rect = over.getBoundingClientRect();
+	const clientY = rect.top + 6;
+	over.dispatchEvent(
+		new MouseEvent('mouseenter', { bubbles: true, clientX: rect.left, clientY }),
+	);
+	let tooltip: HTMLElement | null = null;
+	// A marker registers within 4 px of its line; the tooltip renders a frame later.
+	for (let x = 2; x < rect.width && tooltip === null; x += 4) {
+		over.dispatchEvent(
+			new MouseEvent('mousemove', {
+				bubbles: true,
+				clientX: rect.left + x,
+				clientY,
+			}),
+		);
+		await nextFrame();
+		await nextFrame();
+		tooltip = document.querySelector(
+			'[data-testid="distribution-marker-tooltip"]',
+		);
+	}
+	await expect(tooltip).not.toBeNull();
+	const card = tooltip as HTMLElement;
+	await expect(
+		within(card).getByTestId('distribution-marker-tooltip-title'),
+	).toHaveTextContent(/^p\d+\+?$/);
+	const rows = within(card)
+		.getAllByTestId('distribution-marker-tooltip-row')
+		.map((row) => row.textContent ?? '');
+	await expect(rows.length).toBeGreaterThan(0);
+	rows.forEach((row) => expect(row).toMatch(/^p\d+[≈>] /));
+};
+
 /**
  * Hovers the (100 ms, 250 ms] bucket, then the overflow one. Only a drawn
  * Distribution has a tooltip to check.
