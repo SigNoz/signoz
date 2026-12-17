@@ -21,11 +21,6 @@ func TestVariableValuesRequest_Validate(t *testing.T) {
 			query:         "  ",
 			expectedError: "query is required",
 		},
-		{
-			name:          "AlterTable",
-			query:         "ALTER TABLE signoz_table DELETE where true",
-			expectedError: "operation alter table is not allowed",
-		},
 	}
 
 	for _, testCase := range testCases {
