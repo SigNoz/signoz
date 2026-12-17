@@ -7,7 +7,7 @@ import (
 )
 
 type VariableValuesRequest struct {
-	Query     string         `json:"query" required:"true" description:"The ClickHouse SQL statement whose result cells become the variable's values. Other variables written as {{.name}} or $name are substituted before execution."`
+	Query     string         `json:"query" required:"true" description:"The ClickHouse SQL statement whose result cells become the variable's values. Other variables written as {{name}}, {{.name}}, [[name]] or $name are substituted before execution."`
 	Variables map[string]any `json:"variables,omitempty" description:"The values of the variables the query refers to, keyed by variable name. Each value is a string, number, boolean or a list of these."`
 }
 

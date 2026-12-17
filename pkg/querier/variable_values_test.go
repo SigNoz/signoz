@@ -56,6 +56,26 @@ func TestRenderVariableValuesQuery(t *testing.T) {
 			expected: "SELECT body FROM table Where id = 'abc' AND elapsed_time >= 1.240000 AND serviceName IN ['cart','checkout']",
 		},
 		{
+			name:     "BracesVariable",
+			body:     `{"query": "SELECT name FROM table WHERE env = {{env}}", "variables": {"env": "prod"}}`,
+			expected: "SELECT name FROM table WHERE env = 'prod'",
+		},
+		{
+			name:     "BracketsVariable",
+			body:     `{"query": "SELECT name FROM table WHERE env = [[env]]", "variables": {"env": "prod"}}`,
+			expected: "SELECT name FROM table WHERE env = 'prod'",
+		},
+		{
+			name:     "DollarVariable",
+			body:     `{"query": "SELECT name FROM table WHERE env = $env", "variables": {"env": "prod"}}`,
+			expected: "SELECT name FROM table WHERE env = 'prod'",
+		},
+		{
+			name:     "TemplateVariable",
+			body:     `{"query": "SELECT name FROM table WHERE env = {{.env}}", "variables": {"env": "prod"}}`,
+			expected: "SELECT name FROM table WHERE env = 'prod'",
+		},
+		{
 			name:     "DollarVariable_LongestNameFirst",
 			body:     `{"query": "SELECT $service, $service_name", "variables": {"service": "a", "service_name": "b"}}`,
 			expected: "SELECT 'a', 'b'",

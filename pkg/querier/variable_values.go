@@ -72,7 +72,13 @@ func renderVariableValuesQuery(req *qbtypes.VariableValuesRequest) (string, erro
 		literals[name] = clickhousesql.Literal(value)
 	}
 
-	tmpl, err := template.New("variable-values").Parse(strings.TrimSpace(req.Query))
+	// {{name}} does not parse as a Go template, so it becomes [[name]], which is replaced below.
+	query := strings.TrimSpace(req.Query)
+	for name := range literals {
+		query = strings.ReplaceAll(query, "{{"+name+"}}", "[["+name+"]]")
+	}
+
+	tmpl, err := template.New("variable-values").Parse(query)
 	if err != nil {
 		return "", errors.WrapInvalidInputf(err, errors.CodeInvalidInput, "cannot parse variables in query: %s", err.Error())
 	}
@@ -91,8 +97,9 @@ func renderVariableValuesQuery(req *qbtypes.VariableValuesRequest) (string, erro
 		return len(names[i]) > len(names[j])
 	})
 
-	query := rendered.String()
+	query = rendered.String()
 	for _, name := range names {
+		query = strings.ReplaceAll(query, "[["+name+"]]", literals[name])
 		query = strings.ReplaceAll(query, "$"+name, literals[name])
 	}
 
