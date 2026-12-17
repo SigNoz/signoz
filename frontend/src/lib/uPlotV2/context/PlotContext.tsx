@@ -22,6 +22,8 @@ export interface PlotContextInitialState {
 }
 export interface IPlotContext {
 	setPlotContextInitialState: (state: PlotContextInitialState) => void;
+	/** The live plot, for something that mounts after it was created. */
+	getPlotInstance: () => uPlot | null;
 	onToggleSeriesVisibility: (seriesIndex: number) => void;
 	onToggleSeriesOnOff: (seriesIndex: number) => void;
 	/** Show this series alone. */
@@ -244,10 +246,16 @@ export const PlotContextProvider = ({
 		);
 	}, []);
 
+	const getPlotInstance = useCallback(
+		(): uPlot | null => uPlotInstanceRef.current,
+		[],
+	);
+
 	const value = useMemo(
 		() => ({
 			onToggleSeriesVisibility,
 			setPlotContextInitialState,
+			getPlotInstance,
 			onToggleSeriesOnOff,
 			onShowOnlySeries,
 			onShowAllSeries,
@@ -258,6 +266,7 @@ export const PlotContextProvider = ({
 		[
 			onToggleSeriesVisibility,
 			setPlotContextInitialState,
+			getPlotInstance,
 			onToggleSeriesOnOff,
 			onShowOnlySeries,
 			onShowAllSeries,

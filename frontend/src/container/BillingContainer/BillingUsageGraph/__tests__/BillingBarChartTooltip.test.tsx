@@ -75,6 +75,7 @@ const baseTooltipArgs = {
 	viaSync: false,
 	seriesIndex: 1,
 	dataIndexes: [null, 0, 0],
+	hit: { kind: 'series', key: 'series:1', data: { seriesIndex: 1 } },
 };
 
 describe('BillingBarChartTooltip', () => {

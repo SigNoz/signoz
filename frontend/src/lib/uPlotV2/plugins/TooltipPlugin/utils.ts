@@ -1,11 +1,9 @@
-import { getFocusedSeriesAtPosition } from 'lib/uPlotLib/plugins/onClickPlugin';
+import type uPlot from 'uplot';
 
-import {
-	TOOLTIP_OFFSET,
-	ChartClickData,
-	TooltipLayoutInfo,
-	TooltipViewState,
-} from './types';
+import type { CursorSnapshot } from '../../interaction/types';
+import { TOOLTIP_OFFSET, type ChartClickData } from './types';
+
+const WINDOW_OFFSET = 16;
 
 export function isPlotInViewport(
 	rect: uPlot.BBox,
@@ -112,77 +110,96 @@ export function buildTransform(
 	return `translateX(${translateX}px) ${reflectX} translateY(${translateY}px) ${reflectY}`;
 }
 
-/**
- * React view state for the tooltip.
- *
- * This is the minimal data needed to render:
- * - current position / CSS style
- * - whether the tooltip is visible or pinned
- * - the React node to show as contents
- * - the associated uPlot instance (for children)
- *
- * All interaction logic lives in the controller; that logic calls
- * `updateState` to push the latest snapshot into React.
- */
-export function createInitialViewState(): TooltipViewState {
-	return {
-		style: { transform: '', pointerEvents: 'none' },
-		isHovering: false,
-		isPinned: false,
-		contents: null,
-		hasPlot: false,
-		dismiss: (): void => {},
-		clickData: null,
-	};
+export interface TooltipLayout {
+	width: number;
+	height: number;
+}
+
+/** Which side of the anchor the tooltip sits on; remembered so it doesn't
+ *  flip back and forth at the edge. */
+export interface TooltipSide {
+	horizontalOffset: number;
+	verticalOffset: number;
+}
+
+/** Moves the tooltip next to a plot-relative anchor, flipping away from the
+ *  viewport edges. Written to the DOM directly: it runs on every cursor move. */
+export function placeTooltip(
+	element: HTMLElement,
+	plot: uPlot,
+	anchor: { left: number; top: number },
+	layout: TooltipLayout,
+	side: TooltipSide,
+): void {
+	const rect = plot.rect ?? plot.over.getBoundingClientRect();
+	const clientX = rect.left + anchor.left;
+	const clientY = rect.top + anchor.top;
+	const offsets = calculateTooltipOffset(
+		clientX,
+		clientY,
+		layout.width,
+		layout.height,
+		side.horizontalOffset,
+		side.verticalOffset,
+		window.innerWidth - WINDOW_OFFSET,
+		window.innerHeight - WINDOW_OFFSET,
+	);
+	side.horizontalOffset = offsets.horizontalOffset;
+	side.verticalOffset = offsets.verticalOffset;
+	element.style.transform = buildTransform(
+		clientX,
+		clientY,
+		side.horizontalOffset,
+		side.verticalOffset,
+	);
+}
+
+export function isWindowShowingPlot(plot: uPlot): boolean {
+	return isPlotInViewport(
+		plot.rect ?? plot.over.getBoundingClientRect(),
+		window.innerWidth - WINDOW_OFFSET,
+		window.innerHeight - WINDOW_OFFSET,
+	);
+}
+
+/** Typing in a field inside the tooltip must not trigger its shortcuts. */
+export function isEditableTarget(target: EventTarget | null): boolean {
+	return (
+		target instanceof HTMLElement &&
+		(target.isContentEditable ||
+			target.closest('input, textarea, select, [contenteditable="true"]') != null)
+	);
+}
+
+function resolveStroke(plot: uPlot, seriesIndex: number): string {
+	const { stroke } = plot.series[seriesIndex];
+	return String(
+		typeof stroke === 'function' ? stroke(plot, seriesIndex) : stroke,
+	);
 }
 
 /**
- * Creates and wires a ResizeObserver that keeps track of the rendered
- * tooltip size. This is used by the controller to place the tooltip
- * on the correct side of the cursor and avoid clipping the viewport.
+ * The click as the chart hosts have always received it, from the cursor
+ * snapshot and the focused series at the time of the click.
  */
-export function createLayoutObserver(
-	layoutRef: React.MutableRefObject<TooltipLayoutInfo | undefined>,
-): TooltipLayoutInfo {
-	const layout: TooltipLayoutInfo = {
-		width: 0,
-		height: 0,
-		observer: new ResizeObserver((entries) => {
-			const current = layoutRef.current;
-			if (!current) {
-				return;
-			}
-			for (const entry of entries) {
-				if (entry.borderBoxSize?.length) {
-					current.width = entry.borderBoxSize[0].inlineSize;
-					current.height = entry.borderBoxSize[0].blockSize;
-				} else {
-					current.width = entry.contentRect.width;
-					current.height = entry.contentRect.height;
-				}
-			}
-		}),
-	};
-	return layout;
-}
-
-/**
- * Resolves a ChartClickData snapshot from a MouseEvent (real or synthetic)
- * and the current uPlot instance. Shared by the overlay click handler and the
- * keyboard-pin handler (which synthesises an event from the cursor position).
- */
-export function buildClickData(event: MouseEvent, plot: uPlot): ChartClickData {
-	const xValue = plot.posToVal(event.offsetX, 'x');
-	const yValue = plot.posToVal(event.offsetY, 'y');
+export function buildClickData(
+	plot: uPlot,
+	cursor: CursorSnapshot,
+	seriesIndex: number | null,
+): ChartClickData {
+	const xValue = plot.posToVal(cursor.left, 'x');
+	const yValue = plot.posToVal(cursor.top, 'y');
+	const rect = plot.rect ?? plot.over.getBoundingClientRect();
 	const pointer = {
-		mouseX: event.offsetX,
-		mouseY: event.offsetY,
-		absoluteMouseX: event.clientX,
-		absoluteMouseY: event.clientY,
+		mouseX: cursor.left,
+		mouseY: cursor.top,
+		absoluteMouseX: rect.left + cursor.left,
+		absoluteMouseY: rect.top + cursor.top,
 	};
+	const xSeries = plot.data[0];
 
-	// Faceted (scatter): no shared x, so `posToIdx` would throw.
-	if (plot.data[0] == null) {
+	// Faceted (scatter): no shared x, so there is no timestamp column to read.
+	if (xSeries == null) {
 		return {
 			xValue,
 			yValue,
@@ -192,25 +209,18 @@ export function buildClickData(event: MouseEvent, plot: uPlot): ChartClickData {
 		};
 	}
 
-	const focusedSeries = getFocusedSeriesAtPosition(event, plot);
+	const dataIndex = cursor.idx ?? -1;
+	const clickedDataTimestamp = xSeries[dataIndex] ?? xValue;
+	const value = seriesIndex == null ? null : plot.data[seriesIndex]?.[dataIndex];
+	const focusedSeries =
+		seriesIndex != null && typeof value === 'number'
+			? {
+					seriesIndex,
+					seriesName: plot.series[seriesIndex].label ?? `Series ${seriesIndex}`,
+					value,
+					color: resolveStroke(plot, seriesIndex),
+				}
+			: null;
 
-	const dataIndex = plot.posToIdx(event.offsetX);
-	let clickedDataTimestamp = xValue;
-	const xSeriesData = plot.data[0];
-	if (
-		xSeriesData &&
-		dataIndex >= 0 &&
-		dataIndex < xSeriesData.length &&
-		xSeriesData[dataIndex] !== undefined
-	) {
-		clickedDataTimestamp = xSeriesData[dataIndex];
-	}
-
-	return {
-		xValue,
-		yValue,
-		focusedSeries,
-		clickedDataTimestamp,
-		...pointer,
-	};
+	return { xValue, yValue, focusedSeries, clickedDataTimestamp, ...pointer };
 }

@@ -1,30 +1,26 @@
 import type uPlot from 'uplot';
 
+import type { CursorSnapshot } from '../../../interaction/types';
 import { buildClickData } from '../utils';
 
-jest.mock('lib/uPlotLib/plugins/onClickPlugin', () => ({
-	getFocusedSeriesAtPosition: jest.fn(() => ({ seriesIndex: 1 })),
-}));
-
-const event = {
-	offsetX: 10,
-	offsetY: 20,
-	clientX: 110,
-	clientY: 220,
-} as MouseEvent;
+const cursor: CursorSnapshot = {
+	left: 10,
+	top: 20,
+	idx: 1,
+	idxs: [null, 1],
+	viaSync: false,
+};
+const rect = { left: 100, top: 200 };
 
 describe('buildClickData', () => {
-	it('skips the x-index lookups on a faceted plot, which has no shared x series', () => {
-		const posToIdx = jest.fn(() => {
-			throw new Error('faceted data[0] is null');
-		});
+	it('skips the timestamp lookups on a faceted plot, which has no shared x series', () => {
 		const plot = {
 			data: [null],
+			rect,
 			posToVal: (pos: number): number => pos * 2,
-			posToIdx,
 		} as unknown as uPlot;
 
-		expect(buildClickData(event, plot)).toStrictEqual({
+		expect(buildClickData(plot, cursor, 1)).toStrictEqual({
 			xValue: 20,
 			yValue: 40,
 			focusedSeries: null,
@@ -34,19 +30,28 @@ describe('buildClickData', () => {
 			absoluteMouseX: 110,
 			absoluteMouseY: 220,
 		});
-		expect(posToIdx).not.toHaveBeenCalled();
 	});
 
 	it('resolves the focused series and clicked timestamp on an aligned plot', () => {
 		const plot = {
-			data: [[100, 200, 300]],
+			data: [
+				[100, 200, 300],
+				[1, 2, 3],
+			],
+			rect,
+			series: [{}, { label: 'cart', stroke: (): string => '#f00' }],
 			posToVal: (pos: number): number => pos,
-			posToIdx: (): number => 1,
 		} as unknown as uPlot;
 
-		expect(buildClickData(event, plot)).toMatchObject({
-			focusedSeries: { seriesIndex: 1 },
+		expect(buildClickData(plot, cursor, 1)).toMatchObject({
+			focusedSeries: {
+				seriesIndex: 1,
+				seriesName: 'cart',
+				value: 2,
+				color: '#f00',
+			},
 			clickedDataTimestamp: 200,
 		});
+		expect(buildClickData(plot, cursor, null).focusedSeries).toBeNull();
 	});
 });
