@@ -16,6 +16,7 @@ const DOCLINKS = {
 		'https://signoz.io/docs/userguide/write-a-metrics-clickhouse-query/',
 	AGENT_SKILL_INSTALL:
 		'https://signoz.io/docs/ai/agent-skills/#install-the-plugin',
+	DASHBOARD_INTERACTIVITY: 'https://signoz.io/docs/dashboards/interactivity/',
 };
 
 export default DOCLINKS;
