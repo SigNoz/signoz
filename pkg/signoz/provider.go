@@ -283,6 +283,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddNotificationTemplateFactory(sqlstore, sqlschema),
 		sqlmigration.NewAddNotificationTemplateTuplesFactory(sqlstore),
 		sqlmigration.NewAddManagedNotificationTemplatesFactory(),
+		sqlmigration.NewFillRuleNotificationBodyFactory(sqlstore),
 	)
 }
 
