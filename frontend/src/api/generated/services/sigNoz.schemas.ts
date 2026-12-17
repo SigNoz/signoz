@@ -9504,10 +9504,15 @@ export interface LogpipelinetypesPostableLogPipelineDTO {
 	 */
 	filter: string;
 	/**
-	 * @type string
-	 * @description The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation.
+	 * @type boolean
+	 * @description When true the server derives name from displayName and appends a random suffix. Defaults to false.
 	 */
-	name: string;
+	generateName?: boolean;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation. Required unless generateName is true, in which case it must be empty.
+	 */
+	name?: string;
 	/**
 	 * @description What the pipeline does to the logs it selects.
 	 */
