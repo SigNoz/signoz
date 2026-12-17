@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -89,6 +91,57 @@ func TestServerTestReceiverTypeWebhook(t *testing.T) {
 	assert.NoError(t, err)
 	assert.Contains(t, requestBody.String(), "test-receiver")
 	assert.Contains(t, requestBody.String(), "firing")
+}
+
+func TestServerTestReceiverTypeWebhookFollowsRedirectsOnlyWhenGlobalDoes(t *testing.T) {
+	testCases := []struct {
+		name             string
+		globalConfig     alertmanagertypes.GlobalConfig
+		expectedPass     bool
+		expectedFollowed int32
+	}{
+		{
+			name:             "GlobalDefault",
+			globalConfig:     NewConfig().Global,
+			expectedPass:     false,
+			expectedFollowed: 0,
+		},
+		{
+			name:             "GlobalEnabled",
+			globalConfig:     alertmanagertypes.GlobalConfig{HTTPConfig: &commoncfg.HTTPClientConfig{FollowRedirects: true, EnableHTTP2: true}},
+			expectedPass:     true,
+			expectedFollowed: 1,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var redirected, followed atomic.Int32
+			destination := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { followed.Add(1) }))
+			defer destination.Close()
+			target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				redirected.Add(1)
+				http.Redirect(w, r, destination.URL, http.StatusTemporaryRedirect)
+			}))
+			defer target.Close()
+
+			server, err := New(context.Background(), slog.New(slog.DiscardHandler), prometheus.NewRegistry(), NewConfig(), "1", alertmanagertypestest.NewStateStore(), nfmanagertest.NewMock(), newTestMaintenanceStore())
+			require.NoError(t, err)
+			amConfig, err := alertmanagertypes.NewDefaultConfig(testCase.globalConfig, alertmanagertypes.RouteConfig{GroupInterval: 1 * time.Minute, RepeatInterval: 1 * time.Minute, GroupWait: 1 * time.Minute}, "1")
+			require.NoError(t, err)
+			require.NoError(t, server.SetConfig(context.Background(), amConfig))
+
+			testable := alertmanagertypes.TestableNotificationChannel{Config: alertmanagertypes.ChannelConfig{Kind: alertmanagertypes.ChannelKindWebhook, Spec: &alertmanagertypes.ChannelWebhookConfig{URL: target.URL}}}
+			receiver, err := testable.ToReceiver()
+			require.NoError(t, err)
+
+			err = server.TestReceiver(context.Background(), receiver)
+			assert.Equal(t, testCase.expectedPass, err == nil)
+			assert.Equal(t, int32(1), redirected.Load())
+			assert.Equal(t, testCase.expectedFollowed, followed.Load())
+			assert.NoError(t, server.Stop(context.Background()))
+		})
+	}
 }
 
 func TestServerPutAlerts(t *testing.T) {

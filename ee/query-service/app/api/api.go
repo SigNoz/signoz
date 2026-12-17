@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/SigNoz/signoz/ee/query-service/usage"
+	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/global"
 	"github.com/SigNoz/signoz/pkg/http/middleware"
 	baseapp "github.com/SigNoz/signoz/pkg/query-service/app"
@@ -71,7 +72,8 @@ func (ah *APIHandler) RegisterRoutes(router *mux.Router, am *middleware.AuthZ) {
 	router.HandleFunc("/api/v1/version", am.OpenAccess(ah.getVersion)).Methods(http.MethodGet)
 
 	// v4
-	router.HandleFunc("/api/v4/query_range", am.ViewAccess(ah.queryRangeV4)).Methods(http.MethodPost)
+	gate := middleware.NewGate(ah.Signoz.Flagger)
+	router.HandleFunc("/api/v4/query_range", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, ah.queryRangeV4, "use /api/v5/query_range"))).Methods(http.MethodPost)
 
 	ah.APIHandler.RegisterRoutes(router, am)
 

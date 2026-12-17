@@ -85,7 +85,6 @@ func rejectUnsupportedHTTPConfig(channelName string, httpConfig *commoncfg.HTTPC
 		{"proxy_from_environment", httpConfig.ProxyFromEnvironment},
 		{"http_headers", httpConfig.HTTPHeaders != nil},
 		{"tls_config", httpConfig.TLSConfig != (commoncfg.TLSConfig{})},
-		{"follow_redirects", !httpConfig.FollowRedirects},
 		{"enable_http2", !httpConfig.EnableHTTP2},
 	} {
 		if field.isFieldConfigured {

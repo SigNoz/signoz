@@ -33,8 +33,6 @@ func TestErrIfStatementIsNotValid_Pass(t *testing.T) {
 		{"UnrelatedSetting", "SELECT * FROM t SETTINGS max_threads = 4"},
 		{"TerminatedBlockComment", "SELECT /* keep me */ count() FROM t"},
 		{"BlockCommentMarkerInsideStringLiteral", "SELECT count() FROM t WHERE body = '/* not a comment'"},
-		// Looped forever before v0.5.2.
-		{"TrailingUnterminatedBlockComment", "SELECT count() FROM t /* unterminated"},
 		// Keyed on the database, not on the table name.
 		{"TableNamedSystemInTelemetryDatabase", "SELECT * FROM signoz_logs.system"},
 		{"SignedLiteralAfterClosingParenSpaced", "SELECT (toUnixTimestamp(now()) - 3600)*1000000000"},
@@ -109,6 +107,8 @@ func TestErrIfStatementIsNotValid_Fail(t *testing.T) {
 	}{
 		{"Empty", "", CodeNotSingleStatement},
 		{"UnterminatedBlockCommentOnly", "/* x", CodeUnparseable},
+		// Looped forever before v0.5.2.
+		{"TrailingUnterminatedBlockComment", "SELECT count() FROM t /* unterminated", CodeUnparseable},
 		{"Unparseable", "SELECT FROM WHERE", CodeUnparseable},
 		{"MultipleStatements", "SELECT 1; DROP TABLE signoz_logs.logs_v2", CodeNotSingleStatement},
 		{"Drop", "DROP TABLE signoz_logs.logs_v2", CodeNotSelect},
