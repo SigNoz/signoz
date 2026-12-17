@@ -4,11 +4,29 @@
 	pointer-events: none;
 }
 
+// Veils the plot while a line is hovered, so the line and its badges stand out.
+.veil {
+	position: absolute;
+	inset: 0;
+	background: var(--l2-background);
+	opacity: 0;
+	transition: opacity 0.2s ease;
+}
+
+.layer[data-hovered='true'] .veil {
+	opacity: 0.6;
+}
+
+.layer[data-hovered='true'] .line:not([data-hovered='true']) {
+	opacity: 0.35;
+}
+
 .line {
 	position: absolute;
 	top: 0;
 	bottom: 0;
 	width: 0;
+	transition: opacity 0.2s ease;
 	--line-color: var(--l2-foreground);
 	// Dashes are 3px on, 3px off; a group's cycle through its member colours, one dash each.
 	--dash-period: 6px;

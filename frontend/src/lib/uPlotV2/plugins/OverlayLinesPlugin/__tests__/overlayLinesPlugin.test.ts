@@ -127,11 +127,18 @@ describe('createOverlayLines', () => {
 		expect(b.dataset.hovered).toBe('true');
 		expect(a.dataset.hovered).toBe('false');
 		expect(crosshair.style.visibility).toBe('hidden');
+		// The layer's flag veils the plot and fades the other lines.
+		expect(within(over).getByTestId('overlay-lines').dataset.hovered).toBe(
+			'true',
+		);
 
 		Object.assign(plot.cursor, { left: 150, top: 50 });
 		plugin.hooks.setCursor(plot);
 		expect(b.dataset.hovered).toBe('false');
 		expect(crosshair.style.visibility).toBe('');
+		expect(within(over).getByTestId('overlay-lines').dataset.hovered).toBe(
+			'false',
+		);
 	});
 
 	it('stacks badges that would overlap into rows', () => {
