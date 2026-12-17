@@ -236,6 +236,9 @@ alertmanager:
     global:
       # ResolveTimeout is the time after which an alert is declared resolved if it has not been updated.
       resolve_timeout: 5m
+      http_config:
+        # Whether notification channels follow HTTP redirects. A redirect target is not checked against the egress deny list.
+        follow_redirects: false
     route:
       # GroupByStr is the list of labels to group alerts by.
       group_by:

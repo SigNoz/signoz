@@ -329,12 +329,13 @@ describe('transformTransactionGroupsToResourcePermissions', () => {
 	it('returns all resources from RESOURCE_ORDER even with empty transaction groups', () => {
 		const result = transformTransactionGroupsToResourcePermissions([]);
 
-		expect(result).toHaveLength(24);
+		expect(result).toHaveLength(25);
 		expect(result.map((r) => r.resourceKind)).toStrictEqual([
 			'rule',
 			'factor-api-key',
 			'audit-logs',
 			'auth-domain',
+			'cloud-integration',
 			'dashboard',
 			'ingestion-key',
 			'ingestion-limit',
@@ -435,12 +436,13 @@ describe('createEmptyRolePermissions', () => {
 	it('creates permissions for all resources in RESOURCE_ORDER', () => {
 		const result = createEmptyRolePermissions();
 
-		expect(result).toHaveLength(24);
+		expect(result).toHaveLength(25);
 		expect(result.map((r) => r.resourceKind)).toStrictEqual([
 			'rule',
 			'factor-api-key',
 			'audit-logs',
 			'auth-domain',
+			'cloud-integration',
 			'dashboard',
 			'ingestion-key',
 			'ingestion-limit',

@@ -176,7 +176,7 @@ const preview: Preview = {
 							],
 						],
 						'Integrations',
-						['List', 'Details', 'Cloud Account'],
+						['List', 'Details', 'Cloud Account', ['Overview', 'Authz']],
 						'Exceptions',
 						['List', 'Detail'],
 						'External APIs',

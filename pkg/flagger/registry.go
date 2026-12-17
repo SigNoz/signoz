@@ -3,16 +3,18 @@ package flagger
 import "github.com/SigNoz/signoz/pkg/types/featuretypes"
 
 var (
-	FeatureUseSpanMetrics             = featuretypes.MustNewName("use_span_metrics")
-	FeatureHideRootUser               = featuretypes.MustNewName("hide_root_user")
-	FeaturePutMetersInZeus            = featuretypes.MustNewName("put_meters_in_zeus")
-	FeatureUseMeterReporter           = featuretypes.MustNewName("use_meter_reporter")
-	FeatureUseJSONBody                = featuretypes.MustNewName("use_json_body")
-	FeatureEnableMetricsReduction     = featuretypes.MustNewName("enable_metrics_reduction")
-	FeatureResolveSemconvFamilies     = featuretypes.MustNewName("resolve_semconv_families")
-	FeatureUseTraceAttributesJSON     = featuretypes.MustNewName("use_trace_attributes_json")
-	FeatureUseNotificationTemplate    = featuretypes.MustNewName("use_notification_template")
-	FeatureRejectInvalidClickHouseSQL = featuretypes.MustNewName("reject_invalid_clickhousesql")
+	FeatureUseSpanMetrics               = featuretypes.MustNewName("use_span_metrics")
+	FeatureHideRootUser                 = featuretypes.MustNewName("hide_root_user")
+	FeaturePutMetersInZeus              = featuretypes.MustNewName("put_meters_in_zeus")
+	FeatureUseMeterReporter             = featuretypes.MustNewName("use_meter_reporter")
+	FeatureUseJSONBody                  = featuretypes.MustNewName("use_json_body")
+	FeatureEnableMetricsReduction       = featuretypes.MustNewName("enable_metrics_reduction")
+	FeatureResolveSemconvFamilies       = featuretypes.MustNewName("resolve_semconv_families")
+	FeatureUseTraceAttributesJSON       = featuretypes.MustNewName("use_trace_attributes_json")
+	FeatureUseNotificationTemplate      = featuretypes.MustNewName("use_notification_template")
+	FeatureRejectInvalidClickHouseSQL   = featuretypes.MustNewName("reject_invalid_clickhousesql")
+	FeatureEnableLegacyQueryEndpoints   = featuretypes.MustNewName("enable_legacy_query_endpoints")
+	FeatureEnableLegacyChannelEndpoints = featuretypes.MustNewName("enable_legacy_channel_endpoints")
 )
 
 func MustNewRegistry() featuretypes.Registry {
@@ -94,6 +96,22 @@ func MustNewRegistry() featuretypes.Registry {
 			Kind:           featuretypes.KindBoolean,
 			Stage:          featuretypes.StageExperimental,
 			Description:    "Controls whether ClickHouse SQL queries that fail validation are rejected instead of only logged",
+			DefaultVariant: featuretypes.MustNewName("enabled"),
+			Variants:       featuretypes.NewBooleanVariants(),
+		},
+		&featuretypes.Feature{
+			Name:           FeatureEnableLegacyQueryEndpoints,
+			Kind:           featuretypes.KindBoolean,
+			Stage:          featuretypes.StageDeprecated,
+			Description:    "Controls whether the deprecated v1, v3 and v4 query, autocomplete and metric metadata endpoints are served",
+			DefaultVariant: featuretypes.MustNewName("disabled"),
+			Variants:       featuretypes.NewBooleanVariants(),
+		},
+		&featuretypes.Feature{
+			Name:           FeatureEnableLegacyChannelEndpoints,
+			Kind:           featuretypes.KindBoolean,
+			Stage:          featuretypes.StageDeprecated,
+			Description:    "Controls whether the deprecated v1 notification channel endpoints are served",
 			DefaultVariant: featuretypes.MustNewName("disabled"),
 			Variants:       featuretypes.NewBooleanVariants(),
 		},
