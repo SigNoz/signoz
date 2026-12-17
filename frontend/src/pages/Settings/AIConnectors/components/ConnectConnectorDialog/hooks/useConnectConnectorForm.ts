@@ -140,7 +140,7 @@ export function useConnectConnectorForm(
 				connectorKey: entry.connectorKey,
 				authMode: selectedRecipe.mode,
 				providerSite: providerSite || undefined,
-				errorCode: resolved.code,
+				errorCode: resolved.code ?? 'unknown',
 			});
 			setErrorMessage(resolved.message);
 		}

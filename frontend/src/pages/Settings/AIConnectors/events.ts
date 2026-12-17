@@ -16,39 +16,37 @@ export enum AIConnectorEvents {
 	Requested = 'AI Assistant: Connector requested',
 }
 
-export const AIConnectorUpdateAction = {
-	Enable: 'enable',
-	Pause: 'pause',
-	EnableResources: 'enable_resources',
-	DisableResources: 'disable_resources',
-	SaveRoutingNote: 'save_routing_note',
-	ClearRoutingNote: 'clear_routing_note',
-	RotateCredentials: 'rotate_credentials',
-	SetToolPolicy: 'set_tool_policy',
-	BulkToolPolicy: 'bulk_tool_policy',
-} as const;
-export type AIConnectorUpdateAction =
-	(typeof AIConnectorUpdateAction)[keyof typeof AIConnectorUpdateAction];
+export enum AIConnectorUpdateAction {
+	Enable = 'enable',
+	Pause = 'pause',
+	EnableResources = 'enable_resources',
+	DisableResources = 'disable_resources',
+	SaveRoutingNote = 'save_routing_note',
+	ClearRoutingNote = 'clear_routing_note',
+	RotateCredentials = 'rotate_credentials',
+	SetToolPolicy = 'set_tool_policy',
+	BulkToolPolicy = 'bulk_tool_policy',
+}
 
 export type ConnectorUpdatedEventProps =
 	| {
 			action: Exclude<
 				AIConnectorUpdateAction,
-				| typeof AIConnectorUpdateAction.RotateCredentials
-				| typeof AIConnectorUpdateAction.SetToolPolicy
-				| typeof AIConnectorUpdateAction.BulkToolPolicy
+				| AIConnectorUpdateAction.RotateCredentials
+				| AIConnectorUpdateAction.SetToolPolicy
+				| AIConnectorUpdateAction.BulkToolPolicy
 			>;
 	  }
 	| {
-			action: typeof AIConnectorUpdateAction.RotateCredentials;
+			action: AIConnectorUpdateAction.RotateCredentials;
 			authMode: ConnectorAuthModeDTO;
 	  }
 	| {
-			action: typeof AIConnectorUpdateAction.SetToolPolicy;
+			action: AIConnectorUpdateAction.SetToolPolicy;
 			toolName: ConnectorToolSummaryDTO['toolName'];
 			policy: ConnectorToolPolicyDTO;
 	  }
 	| {
-			action: typeof AIConnectorUpdateAction.BulkToolPolicy;
+			action: AIConnectorUpdateAction.BulkToolPolicy;
 			bulkAction: BulkToolPolicyActionDTO;
 	  };

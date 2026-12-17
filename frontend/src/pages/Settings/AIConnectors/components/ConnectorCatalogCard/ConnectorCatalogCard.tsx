@@ -22,6 +22,14 @@ export default function ConnectorCatalogCard({
 	connectedCount,
 	onConnect,
 }: ConnectorCatalogCardProps): JSX.Element {
+	const handleConnectClick = (): void => {
+		void logEvent(AIConnectorEvents.ConnectDialogOpened, {
+			connectorKey: entry.connectorKey,
+			connectedCount,
+		});
+		onConnect(entry);
+	};
+
 	return (
 		<article
 			className={styles.card}
@@ -92,13 +100,7 @@ export default function ConnectorCatalogCard({
 						color="primary"
 						prefix={<Plus size={14} />}
 						testId={`connect-${entry.connectorKey}-button`}
-						onClick={(): void => {
-							void logEvent(AIConnectorEvents.ConnectDialogOpened, {
-								connectorKey: entry.connectorKey,
-								connectedCount,
-							});
-							onConnect(entry);
-						}}
+						onClick={handleConnectClick}
 					>
 						Connect
 					</Button>

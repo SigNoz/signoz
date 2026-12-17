@@ -236,6 +236,31 @@ describe('ConnectionDetailDrawer', () => {
 		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(/billing-team/);
 	});
 
+	it('logs a cleared routing note', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.clear(
+			await screen.findByTestId('drawer-routing-note-input-field'),
+		);
+		await user.click(await screen.findByTestId('drawer-save-note-button'));
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'clear_routing_note',
+					},
+				],
+			]),
+		);
+	});
+
 	it('applies a bulk policy action from the Bulk actions menu', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onPatch = recordPatch();
@@ -250,6 +275,30 @@ describe('ConnectionDetailDrawer', () => {
 				{ bulkToolPolicy: BulkToolPolicyActionDTO.auto_read_only },
 				IF_MATCH_GENERATION,
 			),
+		);
+	});
+
+	it('logs a bulk policy action', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		recordPatch();
+
+		renderDrawer();
+
+		await user.click(await screen.findByTestId('bulk-policy-menu'));
+		await user.click(await screen.findByTestId('bulk-policy-auto_read_only'));
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Updated)).toStrictEqual([
+				[
+					AIConnectorEvents.Updated,
+					{
+						connectorKey: 'datadog',
+						connectionId: CONNECTION_ID,
+						action: 'bulk_tool_policy',
+						bulkAction: BulkToolPolicyActionDTO.auto_read_only,
+					},
+				],
+			]),
 		);
 	});
 
