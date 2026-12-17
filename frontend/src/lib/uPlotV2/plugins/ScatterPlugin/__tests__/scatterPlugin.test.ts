@@ -160,6 +160,29 @@ describe('createScatterPlugin', () => {
 		expect(plugin.getHit()).toMatchObject({ seriesIndex: 2, dataIndex: 0 });
 	});
 
+	it('resolves the hit as a point while the cursor still reports it', () => {
+		const plugin = createScatterPlugin();
+		const u = createFakePlot({
+			series: [{ xs: [80], ys: [80] }],
+			cursor: { left: 80, top: 20 },
+		});
+		drawAll(u, plugin);
+		const idxs = scan(u, plugin);
+		const cursor = { left: 80, top: 20, idx: null, idxs, viaSync: false };
+
+		expect(plugin.hitResolver.resolve(u, cursor, {} as never)).toMatchObject({
+			key: 'point:1:0',
+			data: { seriesIndex: 1, dataIndex: 0 },
+		});
+		expect(
+			plugin.hitResolver.resolve(
+				u,
+				{ ...cursor, idxs: [null, null] },
+				{} as never,
+			),
+		).toBeNull();
+	});
+
 	it('returns null for every series when the cursor is off the plot or off any disc', () => {
 		const plugin = createScatterPlugin();
 		const u = createFakePlot({
