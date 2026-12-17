@@ -680,6 +680,38 @@ describe('TooltipPlugin', () => {
 			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
 		});
 
+		it('does not pin a crosshair-synced chart with the pin key', () => {
+			const config = createConfigMock();
+			config.addScale({ scaleKey: 'x', time: true });
+			render(
+				React.createElement(TooltipPlugin, {
+					config,
+					render: () => React.createElement('div', null, 'tooltip-body'),
+					syncMode: DashboardCursorSync.Crosshair,
+					canPinTooltip: true,
+				}),
+			);
+			const source = createFakePlot();
+			const receiver = createFakePlot();
+			receiver.cursor.event = null;
+			act(() => {
+				getHandler(config, 'init')(receiver as never);
+				syncOptions(config)?.filters?.sub?.(
+					'mousemove',
+					source as never,
+					0,
+					0,
+					0,
+					0,
+					0,
+				);
+				getHandler(config, 'setCursor')(receiver as never);
+			});
+			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
+
+			expect(container().dataset.pinned).toBe('false');
+		});
+
 		it('hides a synced hover unless the mode is Tooltip and the receiver has a match', () => {
 			const config = renderSynced(DashboardCursorSync.Crosshair);
 			const fakePlot = createFakePlot();

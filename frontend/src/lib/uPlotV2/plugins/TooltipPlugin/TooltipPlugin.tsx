@@ -195,7 +195,11 @@ export default function TooltipPlugin({
 				return;
 			}
 			const { cursor } = state;
-			if (state.hit && cursor && cursor.left >= 0 && cursor.top >= 0) {
+			// A crosshair-synced chart has a hit but shows no tooltip to pin.
+			const showing =
+				!cursor?.viaSync ||
+				(syncMode === DashboardCursorSync.Tooltip && state.sync?.show === true);
+			if (state.hit && cursor && cursor.left >= 0 && cursor.top >= 0 && showing) {
 				pin();
 			}
 		};
@@ -203,7 +207,7 @@ export default function TooltipPlugin({
 		return (): void => {
 			document.removeEventListener('keydown', onKeyDown, true);
 		};
-	}, [canPinTooltip, pinKey, store, dismiss, pin]);
+	}, [canPinTooltip, pinKey, syncMode, store, dismiss, pin]);
 
 	useEffect((): (() => void) | undefined => {
 		if (!plot || !hasClickHandler) {
