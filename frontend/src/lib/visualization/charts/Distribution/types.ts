@@ -1,5 +1,6 @@
 import type { VariableWidthBar } from 'lib/uPlotV2/paths/variableWidthBars';
 import type { HeatmapYAxis } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
+import type { OverlayLinesHit } from 'lib/uPlotV2/plugins/OverlayLinesPlugin/types';
 import type {
 	ChartClickData,
 	TooltipHit,
@@ -79,10 +80,10 @@ export type DistributionBucketHit = TooltipHit<
 	}
 >;
 
-/** The percentiles sharing one line (see `groupPercentileMarkers`). */
-export type DistributionPercentileHit = TooltipHit<
+/** The percentiles sharing one line, lowest first. */
+export type DistributionPercentileHit = OverlayLinesHit<
 	DistributionHitKind.Percentile,
-	{ group: DistributionPercentile[] }
+	DistributionPercentile
 >;
 
 export type DistributionHit = DistributionBucketHit | DistributionPercentileHit;

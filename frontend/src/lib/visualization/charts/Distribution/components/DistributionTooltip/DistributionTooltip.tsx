@@ -93,9 +93,9 @@ export default function DistributionTooltip({
 	if (hit.kind === DistributionHitKind.Percentile) {
 		return (
 			<TooltipCard
-				title={formatPercentileBadge(hit.data.group)}
+				title={formatPercentileBadge(hit.data.members)}
 				color="currentColor"
-				rows={hit.data.group.map((percentile) => {
+				rows={hit.data.members.map((percentile) => {
 					const name = formatPercentileName(percentile.percentile);
 					return {
 						key: name,

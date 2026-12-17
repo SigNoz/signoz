@@ -3,7 +3,6 @@ import {
 	computeDistributionPercentiles,
 	formatPercentileBadge,
 	formatPercentileName,
-	groupPercentileMarkers,
 } from '../percentiles';
 
 // Buckets ≤ 10, (10, 20], (20, 40], > 40 in slots [0, 1] … [3, 4].
@@ -73,13 +72,6 @@ describe('percentile marker groups', () => {
 	const p50 = { percentile: 50, value: 15, axisValue: 1.5, isOverflow: false };
 	const p99 = { percentile: 99, value: 40, axisValue: 3, isOverflow: true };
 	const p90 = { percentile: 90, value: 40, axisValue: 3, isOverflow: true };
-
-	it('groups markers on the same spot, lowest percentile first', () => {
-		expect(groupPercentileMarkers([p50, p99, p90])).toStrictEqual([
-			[p50],
-			[p90, p99],
-		]);
-	});
 
 	it('names a group by its lowest percentile', () => {
 		expect(formatPercentileBadge([p50])).toBe('p50');
