@@ -107,6 +107,8 @@ describe('MembersSettings (integration)', () => {
 		expect(onRequest).toHaveBeenLastCalledWith({
 			limit: '20',
 			offset: '0',
+			sort: 'created_at',
+			order: 'desc',
 			query: MEMBERS_DEFAULT_QUERY,
 		});
 	});
@@ -131,6 +133,8 @@ describe('MembersSettings (integration)', () => {
 			expect(onRequest).toHaveBeenLastCalledWith({
 				limit: '20',
 				offset: '0',
+				sort: 'created_at',
+				order: 'desc',
 				query: "status IN ['active', 'pending_invite', 'deleted']",
 			}),
 		);
@@ -152,9 +156,28 @@ describe('MembersSettings (integration)', () => {
 			expect(onRequest).toHaveBeenLastCalledWith({
 				limit: '20',
 				offset: '20',
+				sort: 'created_at',
+				order: 'desc',
 				query: MEMBERS_DEFAULT_QUERY,
 			}),
 		);
+	});
+
+	it('sends the sort and order from the URL', async () => {
+		const onRequest = answerUsers();
+
+		render(<MembersSettings />, undefined, {
+			initialRoute: '/settings/members?sort=email&order=asc',
+		});
+
+		await screen.findByText('Alice Smith');
+		expect(onRequest).toHaveBeenLastCalledWith({
+			limit: '20',
+			offset: '0',
+			sort: 'email',
+			order: 'asc',
+			query: MEMBERS_DEFAULT_QUERY,
+		});
 	});
 
 	it('shows a rejected filter in place of the table', async () => {
@@ -195,6 +218,8 @@ describe('MembersSettings (integration)', () => {
 			expect(onRequest).toHaveBeenLastCalledWith({
 				limit: '20',
 				offset: '0',
+				sort: 'created_at',
+				order: 'desc',
 				query: MEMBERS_DEFAULT_QUERY,
 			}),
 		);

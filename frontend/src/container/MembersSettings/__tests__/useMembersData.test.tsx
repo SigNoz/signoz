@@ -1,12 +1,22 @@
-import type { TypesUserDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	TypesUserListOrderDTO,
+	TypesUserListSortDTO,
+	type TypesUserDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { rest, server } from 'mocks-server/server';
 import { AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 
+import { MEMBERS_DEFAULT_ORDER, MEMBERS_DEFAULT_SORT } from '../constants';
 import { MEMBERS_DEFAULT_QUERY } from '../list.config';
 import { useMembersData } from '../useMembersData';
 import { MemberStatus } from '../utils';
 
 const USERS_URL = 'http://localhost/api/v3/users';
+
+const DEFAULT_SORT = {
+	sort: MEMBERS_DEFAULT_SORT,
+	order: MEMBERS_DEFAULT_ORDER,
+};
 
 const ADA: TypesUserDTO = {
 	id: 'u1',
@@ -44,12 +54,18 @@ function answerError(status: number, code: string, message: string): void {
 }
 
 describe('useMembersData', () => {
-	it('requests the page and the query, and returns rows and the total', async () => {
+	it('requests the page, the query and the sort, and returns rows and the total', async () => {
 		const onRequest = answerUsers([ADA], 21);
 
 		const { result } = renderHook(
 			() =>
-				useMembersData({ query: MEMBERS_DEFAULT_QUERY, page: 2, enabled: true }),
+				useMembersData({
+					query: MEMBERS_DEFAULT_QUERY,
+					page: 2,
+					sort: TypesUserListSortDTO.email,
+					order: TypesUserListOrderDTO.asc,
+					enabled: true,
+				}),
 			{ wrapper: AllTheProviders },
 		);
 
@@ -57,6 +73,8 @@ describe('useMembersData', () => {
 		expect(onRequest).toHaveBeenCalledWith({
 			limit: '20',
 			offset: '20',
+			sort: 'email',
+			order: 'asc',
 			query: MEMBERS_DEFAULT_QUERY,
 		});
 		expect(result.current.members).toStrictEqual([
@@ -72,19 +90,33 @@ describe('useMembersData', () => {
 	it('leaves out an empty query', async () => {
 		const onRequest = answerUsers([], 0);
 
-		renderHook(() => useMembersData({ query: '', page: 1, enabled: true }), {
-			wrapper: AllTheProviders,
-		});
+		renderHook(
+			() => useMembersData({ query: '', page: 1, ...DEFAULT_SORT, enabled: true }),
+			{
+				wrapper: AllTheProviders,
+			},
+		);
 
 		await waitFor(() => expect(onRequest).toHaveBeenCalled());
-		expect(onRequest).toHaveBeenCalledWith({ limit: '20', offset: '0' });
+		expect(onRequest).toHaveBeenCalledWith({
+			limit: '20',
+			offset: '0',
+			sort: 'created_at',
+			order: 'desc',
+		});
 	});
 
 	it('reports a rejected filter as a query error, not a failure', async () => {
 		answerError(400, 'user_list_filter_invalid', 'invalid filter query: foo');
 
 		const { result } = renderHook(
-			() => useMembersData({ query: "foo = 'x'", page: 1, enabled: true }),
+			() =>
+				useMembersData({
+					query: "foo = 'x'",
+					page: 1,
+					...DEFAULT_SORT,
+					enabled: true,
+				}),
 			{ wrapper: AllTheProviders },
 		);
 
@@ -101,7 +133,12 @@ describe('useMembersData', () => {
 
 		const { result } = renderHook(
 			() =>
-				useMembersData({ query: MEMBERS_DEFAULT_QUERY, page: 1, enabled: true }),
+				useMembersData({
+					query: MEMBERS_DEFAULT_QUERY,
+					page: 1,
+					...DEFAULT_SORT,
+					enabled: true,
+				}),
 			{ wrapper: AllTheProviders },
 		);
 

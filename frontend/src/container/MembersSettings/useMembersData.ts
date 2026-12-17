@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
-import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
+import type {
+	RenderErrorResponseDTO,
+	TypesUserListOrderDTO,
+	TypesUserListSortDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { useListUsersV3 } from 'api/generated/services/users';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import type { MemberRow } from 'components/MembersTable/MembersTable';
@@ -14,6 +18,8 @@ import { toMemberRow } from './utils';
 interface UseMembersDataArgs {
 	query: string;
 	page: number;
+	sort: TypesUserListSortDTO;
+	order: TypesUserListOrderDTO;
 	enabled: boolean;
 }
 
@@ -31,12 +37,16 @@ interface MembersData {
 export function useMembersData({
 	query,
 	page,
+	sort,
+	order,
 	enabled,
 }: UseMembersDataArgs): MembersData {
 	const { data, isFetching, isError, error } = useListUsersV3(
 		{
 			limit: MEMBERS_PAGE_SIZE,
 			offset: Math.max(0, page - 1) * MEMBERS_PAGE_SIZE,
+			sort,
+			order,
 			...(query ? { query } : {}),
 		},
 		{ query: { enabled, keepPreviousData: true } },

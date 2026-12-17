@@ -43,8 +43,16 @@ function MembersSettings(): JSX.Element {
 	const canListUsers =
 		!!authzError || (authzPermissions?.[UserListPermission]?.isGranted ?? false);
 
-	const { page, setPage, search, setSearch, isInviteOpen, setIsInviteOpen } =
-		useMembersQueryParams();
+	const {
+		page,
+		setPage,
+		search,
+		setSearch,
+		sort,
+		order,
+		isInviteOpen,
+		setIsInviteOpen,
+	} = useMembersQueryParams();
 
 	const {
 		members,
@@ -54,7 +62,13 @@ function MembersSettings(): JSX.Element {
 		isError,
 		error,
 		queryError,
-	} = useMembersData({ query: search, page, enabled: canListUsers });
+	} = useMembersData({
+		query: search,
+		page,
+		sort,
+		order,
+		enabled: canListUsers,
+	});
 	const controlsDisabled = !canListUsers || isAuthZLoading;
 
 	useRecoverFromEmptyPage({
