@@ -178,10 +178,26 @@ describe('TooltipPlugin', () => {
 			);
 		});
 
-		it('shows nothing when the chart resolves no hit', () => {
+		it('shows nothing when the chart resolves no hit and no series is focused', () => {
 			renderWithResolver(null);
 
 			expect(screen.queryByText('marker')).not.toBeInTheDocument();
+		});
+
+		it('falls back to the focused series when the chart resolves no hit', () => {
+			const { config, fakePlot, renderFn } = renderWithResolver(null);
+
+			act(() => {
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
+			});
+
+			expect(screen.getByText('series')).toBeInTheDocument();
+			expect(renderFn).toHaveBeenLastCalledWith(
+				expect.objectContaining({
+					hit: expect.objectContaining({ kind: 'series' }),
+					seriesIndex: 1,
+				}),
+			);
 		});
 
 		it('passes the hit to onClick', () => {

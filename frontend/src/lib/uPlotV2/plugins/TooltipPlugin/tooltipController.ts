@@ -128,7 +128,8 @@ export function resolveSeriesHit(
 /**
  * Re-resolves what the cursor is over; returns whether it changed. Frozen while
  * pinned, as the cursor is. A synced cursor never consults the chart's resolver,
- * so receivers only ever see series hits.
+ * so receivers only ever see series hits. A chart resolving nothing falls back to
+ * the focused series, so lines drawn over a series chart leave its hover intact.
  */
 export function refreshHit(ctx: TooltipControllerContext, u: uPlot): boolean {
 	const { controller, resolveHit } = ctx;
@@ -136,9 +137,8 @@ export function refreshHit(ctx: TooltipControllerContext, u: uPlot): boolean {
 		return false;
 	}
 	const hit =
-		resolveHit && !controller.cursorDrivenBySync
-			? resolveHit(u)
-			: resolveSeriesHit(controller);
+		(resolveHit && !controller.cursorDrivenBySync ? resolveHit(u) : null) ??
+		resolveSeriesHit(controller);
 	const changed = hit?.key !== controller.hit?.key;
 	controller.hit = hit;
 	return changed;
