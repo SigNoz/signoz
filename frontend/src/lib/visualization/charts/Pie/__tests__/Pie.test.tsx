@@ -270,7 +270,10 @@ describe('Pie', () => {
 				screen.getByText('Click to pin, then pick a series'),
 			).toBeInTheDocument();
 			expect(screen.queryByTestId('chart-tooltip-row-button')).toBeNull();
-			expect(screen.queryByTestId('chart-tooltip-status')).toBeNull();
+			expect(screen.getByTestId('pie-tooltip-body')).toHaveAttribute(
+				'data-pinned',
+				'false',
+			);
 		});
 
 		it('follows the cursor until pinned', async () => {
@@ -298,7 +301,10 @@ describe('Pie', () => {
 			await user.unhover(otherArc);
 
 			expect(onSliceClick).not.toHaveBeenCalled();
-			expect(screen.getByTestId('chart-tooltip-status')).toBeInTheDocument();
+			expect(screen.getByTestId('pie-tooltip-body')).toHaveAttribute(
+				'data-pinned',
+				'true',
+			);
 			expect(screen.getByText('12 series')).toBeInTheDocument();
 			expect(screen.getByText('Click a series to drilldown')).toBeInTheDocument();
 
