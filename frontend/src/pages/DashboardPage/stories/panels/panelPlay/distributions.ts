@@ -244,10 +244,10 @@ const nextFrame = (): Promise<void> =>
 	new Promise((resolve) => requestAnimationFrame(() => resolve()));
 
 /**
- * Sweeps the pointer along the top of the plot until a percentile marker's tooltip
+ * Sweeps the pointer along the top of the plot until a percentile line's tooltip
  * shows: where the lines fall depends on the data, and only the chart knows.
  */
-export const expectDistributionMarkerTooltip = async (
+export const expectDistributionPercentileTooltip = async (
 	root: HTMLElement,
 	args: PanelPlayArgs,
 ): Promise<void> => {
@@ -272,7 +272,7 @@ export const expectDistributionMarkerTooltip = async (
 		new MouseEvent('mouseenter', { bubbles: true, clientX: rect.left, clientY }),
 	);
 	let tooltip: HTMLElement | null = null;
-	// A marker registers within 4 px of its line; the tooltip renders a frame later.
+	// A line registers within 4 px; the tooltip renders a frame later.
 	for (let x = 2; x < rect.width && tooltip === null; x += 4) {
 		over.dispatchEvent(
 			new MouseEvent('mousemove', {
@@ -284,16 +284,16 @@ export const expectDistributionMarkerTooltip = async (
 		await nextFrame();
 		await nextFrame();
 		tooltip = document.querySelector(
-			'[data-testid="distribution-marker-tooltip"]',
+			'[data-testid="distribution-percentile-tooltip"]',
 		);
 	}
 	await expect(tooltip).not.toBeNull();
 	const card = tooltip as HTMLElement;
 	await expect(
-		within(card).getByTestId('distribution-marker-tooltip-title'),
+		within(card).getByTestId('distribution-percentile-tooltip-title'),
 	).toHaveTextContent(/^p\d+\+?$/);
 	const rows = within(card)
-		.getAllByTestId('distribution-marker-tooltip-row')
+		.getAllByTestId('distribution-percentile-tooltip-row')
 		.map((row) => row.textContent ?? '');
 	await expect(rows.length).toBeGreaterThan(0);
 	rows.forEach((row) => expect(row).toMatch(/^p\d+[≈>] /));

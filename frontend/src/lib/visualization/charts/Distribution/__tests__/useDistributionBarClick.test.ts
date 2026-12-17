@@ -57,7 +57,7 @@ describe('useDistributionBarClick', () => {
 		expect(result.current.shouldPinOnClick?.(clickAt(1.5, 2))).toBe(false);
 	});
 
-	it('ignores a click on a marker', () => {
+	it('ignores a click on a percentile line', () => {
 		const onBarClick = jest.fn() as jest.MockedFunction<
 			NonNullable<UseDistributionBarClickArgs['onBarClick']>
 		>;
@@ -71,15 +71,15 @@ describe('useDistributionBarClick', () => {
 				onBarClick,
 			}),
 		);
-		const onMarker = {
+		const onPercentile = {
 			...clickAt(1.5, 2),
-			hit: { kind: DistributionHitKind.Marker, key: 'marker:0', data: {} },
+			hit: { kind: DistributionHitKind.Percentile, key: 'percentile:0', data: {} },
 		};
 
-		result.current.onClick?.(onMarker);
+		result.current.onClick?.(onPercentile);
 
 		expect(onBarClick).not.toHaveBeenCalled();
-		expect(result.current.shouldPinOnClick?.(onMarker)).toBe(false);
+		expect(result.current.shouldPinOnClick?.(onPercentile)).toBe(false);
 	});
 
 	it('drills into a drawn group, never into Other', () => {

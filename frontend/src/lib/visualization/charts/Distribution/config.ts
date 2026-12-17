@@ -274,8 +274,8 @@ export function buildDistributionConfig({
 		const { bucket, marker, series } = resolveHover(uPlotInstance);
 		if (marker !== null) {
 			return {
-				kind: DistributionHitKind.Marker,
-				key: `marker:${marker}`,
+				kind: DistributionHitKind.Percentile,
+				key: `percentile:${marker}`,
 				data: { group: plotMarkers[marker] },
 			};
 		}

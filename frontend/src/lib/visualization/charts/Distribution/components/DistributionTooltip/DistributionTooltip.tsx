@@ -21,7 +21,7 @@ import Styles from './DistributionTooltip.module.scss';
 /**
  * Over a bucket, laid out like the time-series tooltip: the hovered group above the
  * divider, every group below it, largest first. Over Other, the list is the groups
- * Other sums, as on Pie. Over a marker, the percentiles sharing that spot.
+ * Other sums, as on Pie. Over a percentile line, the percentiles sharing it.
  */
 export default function DistributionTooltip({
 	id,
@@ -90,23 +90,23 @@ export default function DistributionTooltip({
 		[content, dismiss, onOtherMemberClick],
 	);
 
-	if (hit.kind === DistributionHitKind.Marker) {
+	if (hit.kind === DistributionHitKind.Percentile) {
 		return (
 			<TooltipCard
 				title={formatPercentileBadge(hit.data.group)}
 				color="currentColor"
-				rows={hit.data.group.map((marker) => {
-					const name = formatPercentileName(marker.percentile);
+				rows={hit.data.group.map((percentile) => {
+					const name = formatPercentileName(percentile.percentile);
 					return {
 						key: name,
 						label: name,
-						value: `${marker.isOverflow ? '>' : '≈'} ${formatBound(marker.value)}`,
+						value: `${percentile.isOverflow ? '>' : '≈'} ${formatBound(percentile.value)}`,
 					};
 				})}
 				isPinned={isPinned}
-				// The footer's click hint describes bars; a marker click does nothing yet.
+				// The footer's click hint describes bars; a percentile line click does nothing yet.
 				footer={isPinned ? renderTooltipFooter?.({ isPinned, dismiss }) : undefined}
-				testId="distribution-marker-tooltip"
+				testId="distribution-percentile-tooltip"
 			/>
 		);
 	}
