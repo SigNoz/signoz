@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import type { SortState } from 'components/TanStackTableView/types';
 import TemplatesTable from 'pages/AlertList/NotificationTemplates/components/TemplatesTable/TemplatesTable';
 import {
+	templateDescriptionColumn,
 	templateNameColumn,
 	templateTimeColumn,
 } from 'pages/AlertList/NotificationTemplates/table.config';
@@ -19,7 +20,7 @@ interface TemplatesLibraryTableProps {
 	onApply: (template: NotificationTemplate) => void;
 }
 
-/** Templates by name and last update; a row click uses that template. */
+/** Templates by name, description and last update; a row click uses that template. */
 function TemplatesLibraryTable({
 	templates,
 	onApply,
@@ -32,6 +33,7 @@ function TemplatesLibraryTable({
 	const columns = useMemo(
 		() => [
 			templateNameColumn({ enableSort: true }),
+			templateDescriptionColumn,
 			templateTimeColumn(
 				'updatedAt',
 				'Last Updated',

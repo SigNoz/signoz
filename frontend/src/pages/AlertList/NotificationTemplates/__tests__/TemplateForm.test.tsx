@@ -14,10 +14,10 @@ import {
 
 import TemplateForm from '../components/TemplateForm/TemplateForm';
 import {
-	mockNotificationTemplates,
+	listMockNotificationTemplates,
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
-} from 'mocks-server/__mockdata__/notificationTemplates';
+} from '../mocks';
 import type { NotificationTemplate } from '../types';
 
 const NAME = 'Disk almost full';
@@ -36,7 +36,6 @@ const seed = (id: string): NotificationTemplate => {
 
 const LOGS_DEFAULT = seed('default-logs');
 const ONCALL_BRIEF = seed('tpl-oncall-brief');
-const PAYMENTS_ONCALL = seed('tpl-payments-oncall');
 
 const typeBody = (text: string): void => {
 	const view = EditorView.findFromDOM(screen.getByTestId('template-body'));
@@ -80,12 +79,11 @@ describe('TemplateForm', () => {
 			screen.findByTestId('template-name-error'),
 		).resolves.toHaveTextContent('Template name is required');
 		expect(onDone).not.toHaveBeenCalled();
-		expect(mockNotificationTemplates()).toHaveLength(
-			NOTIFICATION_TEMPLATE_SEEDS.length,
-		);
+		const { data } = await listMockNotificationTemplates();
+		expect(data).toHaveLength(NOTIFICATION_TEMPLATE_SEEDS.length);
 	});
 
-	it('creates a custom template with the contract fields', async () => {
+	it('creates a custom template with the contract fields, not as a default', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onDone = jest.fn();
 		render(<TemplateForm onDone={onDone} />);
@@ -107,7 +105,8 @@ describe('TemplateForm', () => {
 		await user.click(await waitForSave());
 
 		await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-		expect(mockNotificationTemplates()[0]).toMatchObject({
+		const { data } = await listMockNotificationTemplates();
+		expect(data[0]).toMatchObject({
 			name: NAME,
 			description: DESCRIPTION,
 			body: BODY,
@@ -115,26 +114,6 @@ describe('TemplateForm', () => {
 			type: 'custom',
 			isDefault: false,
 		});
-	});
-
-	it('makes a template the default for its signal in place of the old one', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(<TemplateForm onDone={jest.fn()} template={ONCALL_BRIEF} />);
-
-		act(() => screen.getByTestId('template-is-default').focus());
-		await user.keyboard(' ');
-		await user.click(await waitForSave());
-
-		await waitFor(() =>
-			expect(
-				mockNotificationTemplates()
-					.filter(
-						({ alertType, isDefault }) =>
-							isDefault && alertType === ONCALL_BRIEF.alertType,
-					)
-					.map(({ id }) => id),
-			).toStrictEqual([ONCALL_BRIEF.id]),
-		);
 	});
 
 	it('updates the template it was opened with', async () => {
@@ -149,7 +128,7 @@ describe('TemplateForm', () => {
 		await user.click(await waitForSave());
 
 		await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
-		const data = mockNotificationTemplates();
+		const { data } = await listMockNotificationTemplates();
 		expect(data).toHaveLength(NOTIFICATION_TEMPLATE_SEEDS.length);
 		expect(data.find(({ id }) => id === ONCALL_BRIEF.id)).toMatchObject({
 			name: NAME,
@@ -158,47 +137,11 @@ describe('TemplateForm', () => {
 		});
 	});
 
-	it('keeps the signal of a saved template', () => {
-		render(<TemplateForm onDone={jest.fn()} template={ONCALL_BRIEF} />);
-
-		expect(screen.getByTestId('template-alert-type')).toHaveAttribute(
-			'aria-disabled',
-			'true',
-		);
-	});
-
-	it('shows a managed default read-only, without Save', () => {
+	it('shows a managed template read-only, without Save', () => {
 		render(<TemplateForm onDone={jest.fn()} template={LOGS_DEFAULT} />);
 
-		expect(screen.getByTestId('template-managed-callout')).toHaveTextContent(
-			"SigNoz manages this template. It can't be edited or deleted.",
-		);
+		expect(screen.getByTestId('template-managed-callout')).toBeInTheDocument();
 		expect(screen.getByTestId('template-name-field')).toHaveAttribute('readonly');
 		expect(screen.queryByTestId('template-save')).not.toBeInTheDocument();
-	});
-
-	it('makes a managed template the default again', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const replaced = { ...LOGS_DEFAULT, isDefault: false };
-		resetMockNotificationTemplates([
-			replaced,
-			{ ...PAYMENTS_ONCALL, isDefault: true },
-		]);
-		render(<TemplateForm onDone={jest.fn()} template={replaced} />);
-		expect(screen.getByTestId('template-managed-callout')).toHaveTextContent(
-			'only made the default',
-		);
-
-		act(() => screen.getByTestId('template-is-default').focus());
-		await user.keyboard(' ');
-		await user.click(await waitForSave());
-
-		await waitFor(() =>
-			expect(
-				mockNotificationTemplates()
-					.filter(({ isDefault }) => isDefault)
-					.map(({ id }) => id),
-			).toStrictEqual([LOGS_DEFAULT.id]),
-		);
 	});
 });

@@ -4,6 +4,7 @@ import {
 	Ellipsis,
 	Expand,
 	Link2,
+	PenLine,
 	SquareArrowOutUpRight,
 	Trash2,
 } from '@signozhq/icons';
@@ -13,7 +14,10 @@ import AuthZDropdown from 'lib/authz/components/AuthZDropdown/AuthZDropdown';
 import type { AuthZDropdownItemType } from 'lib/authz/components/AuthZDropdown/types';
 import { getAbsoluteUrl } from 'utils/basePath';
 
-import { templateDeleteChecks } from '../../constants';
+import {
+	TEMPLATE_DELETE_CHECKS,
+	TEMPLATE_UPDATE_CHECKS,
+} from '../../constants';
 import type { NotificationTemplate } from '../../types';
 import { openTemplate, templateEditPath } from '../../utils';
 
@@ -30,16 +34,29 @@ function TemplateActionsMenu({
 }: TemplateActionsMenuProps): JSX.Element {
 	const [, setCopy] = useCopyToClipboard();
 
+	const isManaged = template.type === 'managed';
+
 	const menuItems = useMemo<AuthZDropdownItemType[]>(
 		() => [
-			{
-				type: 'item',
-				value: 'open',
-				label: 'View',
-				testId: `template-actions-${template.id}-open`,
-				prefix: <Expand size={14} />,
-				onClick: (): void => openTemplate(template.id),
-			},
+			// Both open the template's page; a managed one opens read-only.
+			isManaged
+				? {
+						type: 'item',
+						value: 'open',
+						label: 'View',
+						testId: `template-actions-${template.id}-open`,
+						prefix: <Expand size={14} />,
+						onClick: (): void => openTemplate(template.id),
+					}
+				: {
+						type: 'item',
+						value: 'edit',
+						label: 'Edit',
+						testId: `template-actions-${template.id}-edit`,
+						prefix: <PenLine size={14} />,
+						checks: TEMPLATE_UPDATE_CHECKS,
+						onClick: (): void => openTemplate(template.id),
+					},
 			{
 				type: 'item',
 				value: 'open-new-tab',
@@ -57,7 +74,7 @@ function TemplateActionsMenu({
 					toast.success('Link copied to clipboard');
 				},
 			},
-			...(template.type === 'managed'
+			...(isManaged
 				? []
 				: [
 						{ type: 'separator', value: 'before-delete' } as const,
@@ -67,13 +84,13 @@ function TemplateActionsMenu({
 							label: 'Delete',
 							testId: `template-actions-${template.id}-delete`,
 							prefix: <Trash2 size={14} />,
-							checks: templateDeleteChecks(template.id),
+							checks: TEMPLATE_DELETE_CHECKS,
 							danger: true,
 							onClick: (): void => onDelete(template),
 						} as const,
 					]),
 		],
-		[template, onDelete, setCopy],
+		[template, isManaged, onDelete, setCopy],
 	);
 
 	return (

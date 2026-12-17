@@ -4,23 +4,16 @@ import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
 import { Select } from '@signozhq/ui/select';
-import { Switch } from '@signozhq/ui/switch';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 
 import {
-	SIGNAL_LABEL,
 	TEMPLATE_CREATE_CHECKS,
-	templateUpdateChecks,
+	TEMPLATE_UPDATE_CHECKS,
 } from '../../constants';
 import type { NotificationTemplate } from '../../types';
 
 import NotificationTemplateEditor from '../NotificationTemplateEditor/NotificationTemplateEditor';
-import {
-	DEFAULT_LOCKED_TOOLTIP,
-	MANAGED_TOOLTIP,
-	SIGNAL_ITEMS,
-	SIGNAL_LOCKED_TOOLTIP,
-} from './constants';
+import { MANAGED_TOOLTIP, SIGNAL_ITEMS } from './constants';
 import TemplateFormField from './TemplateFormField';
 import { useTemplateBodyVariables } from './useTemplateBodyVariables';
 import { useTemplateForm } from './useTemplateForm';
@@ -42,9 +35,6 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 	} = form;
 	const alertType = useWatch({ control, name: 'alertType' });
 	const isManaged = template?.type === 'managed';
-	// A managed template only takes `isDefault`, and no template can stop being
-	// the default directly, so a managed default has nothing left to save.
-	const canSave = !(isManaged && template?.isDefault);
 	const { variables, functions } = useTemplateBodyVariables(alertType);
 
 	return (
@@ -63,9 +53,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					icon={<Info />}
 					testId="template-managed-callout"
 				>
-					{template?.isDefault
-						? "SigNoz manages this template. It can't be edited or deleted."
-						: "SigNoz manages this template. It can't be edited or deleted, only made the default."}
+					SigNoz manages this template. It can&apos;t be changed or deleted.
 				</Callout>
 			)}
 
@@ -119,32 +107,14 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 									items={SIGNAL_ITEMS}
 									value={field.value}
 									placeholder="Select a signal"
-									disabled={!!template}
-									disabledTooltip={isManaged ? MANAGED_TOOLTIP : SIGNAL_LOCKED_TOOLTIP}
+									disabled={isManaged}
+									disabledTooltip={MANAGED_TOOLTIP}
 									onChange={(value: string): void => field.onChange(value)}
 									testId="template-alert-type"
 								/>
 							)}
 						/>
 					</TemplateFormField>
-					<Controller
-						control={control}
-						name="isDefault"
-						render={({ field }): JSX.Element => (
-							<Switch
-								color="primary"
-								textPlacement="right"
-								value={field.value}
-								onChange={field.onChange}
-								disabled={template?.isDefault}
-								disabledTooltip={DEFAULT_LOCKED_TOOLTIP}
-								description="Pre-fills the body of new rules, in place of the current default."
-								testId="template-is-default"
-							>
-								{`Default for new ${SIGNAL_LABEL[alertType]} rules`}
-							</Switch>
-						)}
-					/>
 				</div>
 
 				<TemplateFormField
@@ -180,13 +150,11 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					onClick={onDone}
 					testId="template-cancel"
 				>
-					{canSave ? 'Cancel' : 'Close'}
+					{isManaged ? 'Close' : 'Cancel'}
 				</Button>
-				{canSave && (
+				{!isManaged && (
 					<AuthZButton
-						checks={
-							template ? templateUpdateChecks(template.id) : TEMPLATE_CREATE_CHECKS
-						}
+						checks={template ? TEMPLATE_UPDATE_CHECKS : TEMPLATE_CREATE_CHECKS}
 						type="submit"
 						variant="solid"
 						color="primary"

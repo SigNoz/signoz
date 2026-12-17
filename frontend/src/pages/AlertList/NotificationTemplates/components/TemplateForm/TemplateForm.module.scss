@@ -35,8 +35,5 @@
 }
 
 .signalRow {
-	display: grid;
-	grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-	align-items: end;
-	gap: var(--spacing-8);
+	max-width: 320px;
 }
