@@ -179,7 +179,7 @@ describe('heatmap renderer — draw', () => {
 });
 
 describe('heatmap renderer — hover', () => {
-	it('focuses the hovered row and reports the cell under the cursor', () => {
+	it('reports the cell under the cursor and resolves it as the hit', () => {
 		const onHoverChange = jest.fn();
 		const hooks = createHooks(onHoverChange);
 		// Left third of the plot is column 0; the top third is the overflow row.
@@ -189,7 +189,14 @@ describe('heatmap renderer — hover', () => {
 		hooks.setCursor(plot);
 
 		expect(onHoverChange).toHaveBeenCalledWith({ row: 2, column: 0, count: 7 });
-		expect(setSeries).toHaveBeenCalledWith(3, { focus: true });
+		expect(
+			hooks.hitResolver.resolve(plot, {} as never, {} as never),
+		).toMatchObject({ key: 'cell:2:0:7', data: { row: 2, column: 0, count: 7 } });
+		expect(setSeries).not.toHaveBeenCalled();
+
+		plot.cursor.left = -10;
+		hooks.setCursor(plot);
+		expect(hooks.hitResolver.resolve(plot, {} as never, {} as never)).toBeNull();
 	});
 
 	it('reports a data gap as a null count instead of zero', () => {
@@ -265,10 +272,10 @@ describe('heatmap renderer — hover', () => {
 		});
 	});
 
-	it('releases focus and hides the overlay when the cursor leaves', () => {
+	it('drops the cell and hides the overlay when the cursor leaves', () => {
 		const onHoverChange = jest.fn();
 		const hooks = createHooks(onHoverChange);
-		const { plot, over, setSeries } = createFakePlot({ left: 10, top: 10 });
+		const { plot, over } = createFakePlot({ left: 10, top: 10 });
 
 		hooks.init(plot);
 		hooks.setCursor(plot);
@@ -279,7 +286,6 @@ describe('heatmap renderer — hover', () => {
 		hooks.setCursor(plot);
 
 		expect(onHoverChange).toHaveBeenLastCalledWith(null);
-		expect(setSeries).toHaveBeenLastCalledWith(null, { focus: true });
 		expect(within(over).getByTestId('heatmap-hover-overlay').style.display).toBe(
 			'none',
 		);
