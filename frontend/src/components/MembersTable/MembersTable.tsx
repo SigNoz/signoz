@@ -2,9 +2,18 @@ import type React from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Table, Tooltip } from 'antd';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState/NoResultsEmptyState';
-import type { ColumnsType, SorterResult } from 'antd/es/table/interface';
+import type {
+	TypesUserListOrderDTO,
+	TypesUserListSortDTO,
+} from 'api/generated/services/sigNoz.schemas';
+import type { ColumnsType, SortOrder } from 'antd/es/table/interface';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
-import { MemberStatus } from 'container/MembersSettings/utils';
+import {
+	MembersSort,
+	MemberStatus,
+	toColumnSortOrder,
+	toSortParams,
+} from 'container/MembersSettings/utils';
 import { useTimezone } from 'providers/Timezone';
 
 import './MembersTable.styles.scss';
@@ -29,10 +38,13 @@ interface MembersTableProps {
 	onClearSearch: () => void;
 	onPageChange: (page: number) => void;
 	onRowClick?: (member: MemberRow) => void;
-	onSortChange?: (
-		sorter: SorterResult<MemberRow> | SorterResult<MemberRow>[],
-	) => void;
+	sort: TypesUserListSortDTO;
+	order: TypesUserListOrderDTO;
+	onSortChange: (next: MembersSort) => void;
 }
+
+// No third "unsorted" click: the list always has a server sort.
+const SORT_DIRECTIONS: SortOrder[] = ['ascend', 'descend', 'ascend'];
 
 function NameEmailCell({
 	name,
@@ -111,6 +123,8 @@ function MembersTable({
 	onClearSearch,
 	onPageChange,
 	onRowClick,
+	sort,
+	order,
 	onSortChange,
 }: MembersTableProps): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
@@ -131,6 +145,8 @@ function MembersTable({
 			title: 'Name / Email',
 			dataIndex: 'name',
 			key: 'name',
+			sorter: true,
+			sortOrder: toColumnSortOrder('name', sort, order),
 			render: (_, record): JSX.Element => (
 				<NameEmailCell name={record.name} email={record.email} />
 			),
@@ -151,6 +167,8 @@ function MembersTable({
 			dataIndex: 'joinedOn',
 			key: 'joinedOn',
 			width: 250,
+			sorter: true,
+			sortOrder: toColumnSortOrder('joinedOn', sort, order),
 			align: 'right' as const,
 			render: (joinedOn: string | null): JSX.Element => {
 				const formatted = formatJoinedOn(joinedOn);
@@ -210,14 +228,14 @@ function MembersTable({
 						style: isClickable ? { cursor: 'pointer' } : undefined,
 					};
 				}}
-				onChange={(_, __, sorter): void => {
-					if (onSortChange) {
-						onSortChange(
-							sorter as SorterResult<MemberRow> | SorterResult<MemberRow>[],
-						);
+				onChange={(_, __, sorter, extra): void => {
+					if (extra.action !== 'sort' || Array.isArray(sorter)) {
+						return;
 					}
+					onSortChange(toSortParams(sorter));
 				}}
-				showSorterTooltip={false}
+				sortDirections={SORT_DIRECTIONS}
+				showSorterTooltip={true}
 				locale={{
 					emptyText: isFiltered ? (
 						<NoResultsEmptyState

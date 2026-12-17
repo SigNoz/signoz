@@ -1,4 +1,8 @@
-import { MemberStatus } from 'container/MembersSettings/utils';
+import {
+	TypesUserListOrderDTO,
+	TypesUserListSortDTO,
+} from 'api/generated/services/sigNoz.schemas';
+import { MembersSort, MemberStatus } from 'container/MembersSettings/utils';
 import { render, screen, userEvent } from 'tests/test-utils';
 
 import MembersTable, { MemberRow } from '../MembersTable';
@@ -37,7 +41,13 @@ const defaultProps = {
 	onClearSearch: jest.fn(),
 	onPageChange: jest.fn(),
 	onRowClick: jest.fn(),
+	sort: TypesUserListSortDTO.created_at,
+	order: TypesUserListOrderDTO.desc,
+	onSortChange: jest.fn(),
 };
+
+const sortSpy = (): jest.MockedFunction<(next: MembersSort) => void> =>
+	jest.fn() as jest.MockedFunction<(next: MembersSort) => void>;
 
 describe('MembersTable', () => {
 	beforeEach(() => {
@@ -157,6 +167,73 @@ describe('MembersTable', () => {
 		expect(
 			screen.getAllByText(/@signoz\.io$/).map((cell) => cell.textContent),
 		).toStrictEqual(['bob@signoz.io', 'alice@signoz.io']);
+	});
+
+	it('marks the column the list is sorted by', () => {
+		render(<MembersTable {...defaultProps} data={mockActiveMembers} />);
+
+		expect(
+			screen.getByRole('columnheader', { name: /Joined On/ }),
+		).toHaveAttribute('aria-sort', 'descending');
+		expect(
+			screen.getByRole('columnheader', { name: /Name \/ Email/ }),
+		).not.toHaveAttribute('aria-sort');
+	});
+
+	it('flips the order when the sorted column is clicked', async () => {
+		const onSortChange = sortSpy();
+		const user = userEvent.setup();
+		render(
+			<MembersTable
+				{...defaultProps}
+				data={mockActiveMembers}
+				onSortChange={onSortChange}
+			/>,
+		);
+
+		await user.click(screen.getByText('Joined On'));
+
+		expect(onSortChange).toHaveBeenCalledWith({
+			sort: TypesUserListSortDTO.created_at,
+			order: TypesUserListOrderDTO.asc,
+		});
+	});
+
+	it('sorts Name / Email by email, ascending first', async () => {
+		const onSortChange = sortSpy();
+		const user = userEvent.setup();
+		render(
+			<MembersTable
+				{...defaultProps}
+				data={mockActiveMembers}
+				onSortChange={onSortChange}
+			/>,
+		);
+
+		await user.click(screen.getByText('Name / Email'));
+
+		expect(onSortChange).toHaveBeenCalledWith({
+			sort: TypesUserListSortDTO.email,
+			order: TypesUserListOrderDTO.asc,
+		});
+	});
+
+	it('does not report a sort when the page changes', async () => {
+		const onSortChange = sortSpy();
+		const user = userEvent.setup();
+		render(
+			<MembersTable
+				{...defaultProps}
+				data={mockActiveMembers}
+				total={45}
+				onSortChange={onSortChange}
+			/>,
+		);
+
+		await user.click(screen.getByTitle('2'));
+
+		expect(defaultProps.onPageChange).toHaveBeenCalledWith(2, 20);
+		expect(onSortChange).not.toHaveBeenCalled();
 	});
 
 	it('hides pagination when total does not exceed pageSize', () => {

@@ -23,6 +23,7 @@ import { toAPIError } from 'utils/errorUtils';
 import { MEMBERS_PAGE_SIZE } from './constants';
 import { MEMBERS_DEFAULT_QUERY, MEMBERS_DSL_GRAMMAR } from './list.config';
 import MembersStatusFilter from './MembersStatusFilter';
+import type { MembersSort } from './utils';
 import { useMembersData } from './useMembersData';
 import { useMembersQueryParams } from './useMembersQueryParams';
 
@@ -49,7 +50,9 @@ function MembersSettings(): JSX.Element {
 		search,
 		setSearch,
 		sort,
+		setSort,
 		order,
+		setOrder,
 		isInviteOpen,
 		setIsInviteOpen,
 	} = useMembersQueryParams();
@@ -102,6 +105,15 @@ function MembersSettings(): JSX.Element {
 	const handleClearSearch = useCallback((): void => {
 		handleQueryChange(MEMBERS_DEFAULT_QUERY);
 	}, [handleQueryChange]);
+
+	const handleSortChange = useCallback(
+		(next: MembersSort): void => {
+			void setSort(next.sort);
+			void setOrder(next.order);
+			void setPage(1);
+		},
+		[setSort, setOrder, setPage],
+	);
 
 	const handlePageChange = useCallback(
 		(next: number): void => {
@@ -192,6 +204,9 @@ function MembersSettings(): JSX.Element {
 						isFiltered={search !== MEMBERS_DEFAULT_QUERY}
 						onClearSearch={handleClearSearch}
 						onPageChange={handlePageChange}
+						sort={sort}
+						order={order}
+						onSortChange={handleSortChange}
 						onRowClick={setSelectedMember}
 					/>
 				)}

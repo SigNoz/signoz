@@ -1,4 +1,9 @@
-import type { TypesUserDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	TypesUserListOrderDTO,
+	type TypesUserDTO,
+	type TypesUserListSortDTO,
+} from 'api/generated/services/sigNoz.schemas';
+import type { SorterResult, SortOrder } from 'antd/es/table/interface';
 import type { MemberRow } from 'components/MembersTable/MembersTable';
 import {
 	reflectedValues,
@@ -6,6 +11,12 @@ import {
 	valuesClause,
 } from 'components/ListFilter/dsl/filterQuery';
 import { toISOString } from 'utils/app';
+
+import {
+	MEMBERS_COLUMN_SORT,
+	MEMBERS_DEFAULT_ORDER,
+	MEMBERS_DEFAULT_SORT,
+} from './constants';
 
 export enum MemberStatus {
 	Active = 'Active',
@@ -52,4 +63,37 @@ export function statusesOfQuery(query: string): string[] {
 
 export function withStatuses(query: string, statuses: string[]): string {
 	return spliceClause(query, 'status', valuesClause('status', statuses));
+}
+
+export interface MembersSort {
+	sort: TypesUserListSortDTO;
+	order: TypesUserListOrderDTO;
+}
+
+export function toColumnSortOrder(
+	columnKey: string,
+	sort: TypesUserListSortDTO,
+	order: TypesUserListOrderDTO,
+): SortOrder {
+	if (MEMBERS_COLUMN_SORT[columnKey] !== sort) {
+		return null;
+	}
+	return order === TypesUserListOrderDTO.asc ? 'ascend' : 'descend';
+}
+
+// A column with no API sort, or a cleared sort, falls back to the default.
+export function toSortParams({
+	columnKey,
+	order,
+}: SorterResult<MemberRow>): MembersSort {
+	const sort =
+		columnKey === undefined ? undefined : MEMBERS_COLUMN_SORT[String(columnKey)];
+	if (!sort || !order) {
+		return { sort: MEMBERS_DEFAULT_SORT, order: MEMBERS_DEFAULT_ORDER };
+	}
+	return {
+		sort,
+		order:
+			order === 'ascend' ? TypesUserListOrderDTO.asc : TypesUserListOrderDTO.desc,
+	};
 }

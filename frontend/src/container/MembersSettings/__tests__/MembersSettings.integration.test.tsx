@@ -180,6 +180,27 @@ describe('MembersSettings (integration)', () => {
 		});
 	});
 
+	it('sorts on the server from the first page when a header is clicked', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onRequest = answerUsers(mockUsers, 45);
+		render(<MembersSettings />, undefined, {
+			initialRoute: '/settings/members?page=2',
+		});
+		await screen.findByText('Alice Smith');
+
+		await user.click(screen.getByText('Name / Email'));
+
+		await waitFor(() =>
+			expect(onRequest).toHaveBeenLastCalledWith({
+				limit: '20',
+				offset: '0',
+				sort: 'email',
+				order: 'asc',
+				query: MEMBERS_DEFAULT_QUERY,
+			}),
+		);
+	});
+
 	it('shows a rejected filter in place of the table', async () => {
 		server.use(
 			rest.get(USERS_ENDPOINT, (_req, res, ctx) =>

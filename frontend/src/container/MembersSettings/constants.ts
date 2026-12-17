@@ -23,3 +23,11 @@ export const MEMBERS_SORT_COLUMNS = Object.values(TypesUserListSortDTO);
 export const MEMBERS_SORT_ORDERS = Object.values(TypesUserListOrderDTO);
 export const MEMBERS_DEFAULT_SORT = TypesUserListSortDTO.created_at;
 export const MEMBERS_DEFAULT_ORDER = TypesUserListOrderDTO.desc;
+
+// Invites have no name, so the Name / Email column sorts by email, which every row has.
+export const MEMBERS_COLUMN_SORT: Readonly<
+	Record<string, TypesUserListSortDTO>
+> = {
+	name: TypesUserListSortDTO.email,
+	joinedOn: TypesUserListSortDTO.created_at,
+};

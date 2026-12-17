@@ -1,10 +1,16 @@
-import type { TypesUserDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	TypesUserListOrderDTO,
+	TypesUserListSortDTO,
+	type TypesUserDTO,
+} from 'api/generated/services/sigNoz.schemas';
 
 import { MEMBERS_DEFAULT_QUERY } from '../list.config';
 import {
 	MemberStatus,
 	statusesOfQuery,
+	toColumnSortOrder,
 	toMemberRow,
+	toSortParams,
 	withStatuses,
 } from '../utils';
 
@@ -71,5 +77,62 @@ describe('withStatuses', () => {
 
 	it('drops the status term when no status is picked', () => {
 		expect(withStatuses(MEMBERS_DEFAULT_QUERY, [])).toBe('');
+	});
+});
+
+describe('toColumnSortOrder', () => {
+	it('marks the column the list is sorted by', () => {
+		expect(
+			toColumnSortOrder(
+				'name',
+				TypesUserListSortDTO.email,
+				TypesUserListOrderDTO.asc,
+			),
+		).toBe('ascend');
+		expect(
+			toColumnSortOrder(
+				'joinedOn',
+				TypesUserListSortDTO.created_at,
+				TypesUserListOrderDTO.desc,
+			),
+		).toBe('descend');
+	});
+
+	it('leaves every other column unmarked', () => {
+		expect(
+			toColumnSortOrder(
+				'name',
+				TypesUserListSortDTO.created_at,
+				TypesUserListOrderDTO.desc,
+			),
+		).toBeNull();
+	});
+});
+
+describe('toSortParams', () => {
+	it('maps a column sort to the API sort', () => {
+		expect(toSortParams({ columnKey: 'name', order: 'ascend' })).toStrictEqual({
+			sort: TypesUserListSortDTO.email,
+			order: TypesUserListOrderDTO.asc,
+		});
+		expect(
+			toSortParams({ columnKey: 'joinedOn', order: 'descend' }),
+		).toStrictEqual({
+			sort: TypesUserListSortDTO.created_at,
+			order: TypesUserListOrderDTO.desc,
+		});
+	});
+
+	it('falls back to newest first for a cleared sort or an unsortable column', () => {
+		const newestFirst = {
+			sort: TypesUserListSortDTO.created_at,
+			order: TypesUserListOrderDTO.desc,
+		};
+		expect(toSortParams({ columnKey: 'name', order: null })).toStrictEqual(
+			newestFirst,
+		);
+		expect(toSortParams({ columnKey: 'status', order: 'ascend' })).toStrictEqual(
+			newestFirst,
+		);
 	});
 });
