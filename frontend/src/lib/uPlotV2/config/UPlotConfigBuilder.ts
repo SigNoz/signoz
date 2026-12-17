@@ -174,7 +174,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	}
 
 	/** What the cursor is over, for charts whose targets are not uPlot series
-	 *  (markers, cells). Unset, the tooltip follows the focused series. */
+	 *  (lines, cells). Unset, or resolving nothing, the tooltip follows the focused series. */
 	setTooltipHitResolver(resolver: TooltipHitResolver): void {
 		this.tooltipHitResolver = resolver;
 	}
