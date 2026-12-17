@@ -5,6 +5,7 @@ import {
 	StackMode,
 } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
+import { HitPriority } from 'lib/uPlotV2/interaction/types';
 import { createVariableWidthBarsPathBuilder } from 'lib/uPlotV2/paths/variableWidthBars';
 import {
 	createBucketValueFormatter,
@@ -22,7 +23,9 @@ import {
 import { resolveNearestSeries, thinLabelledSplits } from './layout';
 import { groupPercentileMarkers } from './percentiles';
 import {
+	type DistributionBarHit,
 	DistributionBarsLayout,
+	DistributionHitKind,
 	DistributionPercentile,
 	DistributionXAxis,
 	PercentileMarkerHitArea,
@@ -99,7 +102,7 @@ export function buildDistributionConfig({
 }: BuildDistributionConfigArgs): UPlotConfigBuilder {
 	const builder = new UPlotConfigBuilder({ id });
 	// uPlot's focus picks the series nearest in value, meaningless for stacked bars; the
-	// setCursor hook focuses the one under the cursor itself. Alpha 1 leaves the
+	// setCursor hook finds the one under the cursor itself. Alpha 1 leaves the
 	// dimming to the bar fills.
 	builder.setFocus({ alpha: 1 });
 	// The x range is pinned to the buckets, so a drag-zoom would only flash a box.
@@ -192,12 +195,13 @@ export function buildDistributionConfig({
 		return hatchPattern;
 	};
 
-	// Read by every series' fill on each draw; a change redraws the paths.
+	// Read by every series' fill on each draw; a change redraws the paths. `bucket`
+	// is what the hit resolver reports: null off the plot and over a marker.
 	const hover: {
+		bucket: number | null;
 		series: number | null;
-		focused: number | null;
 		marker: number | null;
-	} = { series: null, focused: null, marker: null };
+	} = { bucket: null, series: null, marker: null };
 	const plotMarkers = groupPercentileMarkers(
 		markers.filter(
 			({ axisValue }) => axisValue >= xAxis.min && axisValue <= xAxis.max,
@@ -249,8 +253,8 @@ export function buildDistributionConfig({
 		);
 	});
 
-	// Registered as a hook, not a plugin, so it runs before TooltipPlugin's: the tooltip
-	// only shows for a focused series, and must find it focused when it positions.
+	// Registered as a hook, not a plugin, so it runs before the interaction plugin's,
+	// which asks the resolver for what this pass found.
 	builder.addHook('setCursor', (uPlotInstance: uPlot): void => {
 		const { left = -1, top = -1 } = uPlotInstance.cursor;
 		const isOnPlot = left >= 0 && top >= 0;
@@ -264,17 +268,11 @@ export function buildDistributionConfig({
 			bucket === null || marker !== null
 				? null
 				: resolveNearestSeries(layout, bucket, x, uPlotInstance.posToVal(top, 'y'));
-		// An empty bucket still gets a tooltip, as a bar chart's zero column does; with no
-		// nearest group to name, the first stands in.
-		const isEmptyBucket = bucket !== null && marker === null && hovered === null;
-		const focused = isEmptyBucket && labels.length > 0 ? 0 : hovered;
+		// An empty bucket still gets a tooltip, as a bar chart's zero column does, as
+		// long as some group is drawn.
+		hover.bucket =
+			marker === null && (hovered !== null || labels.length > 0) ? bucket : null;
 
-		if (focused !== hover.focused) {
-			hover.focused = focused;
-			uPlotInstance.setSeries(focused === null ? null : focused + 1, {
-				focus: true,
-			});
-		}
 		if (marker !== hover.marker) {
 			// The crosshair would cut through the marker's badges.
 			uPlotInstance.root
@@ -288,6 +286,18 @@ export function buildDistributionConfig({
 			hover.marker = marker;
 			uPlotInstance.redraw(true, false);
 		}
+	});
+
+	builder.addHitResolver({
+		priority: HitPriority.Chart,
+		resolve: (): DistributionBarHit | null =>
+			hover.bucket === null
+				? null
+				: {
+						kind: DistributionHitKind.Bar,
+						key: `bar:${hover.bucket}:${hover.series ?? 'none'}`,
+						data: { bucket: hover.bucket, series: hover.series },
+					},
 	});
 
 	return builder;

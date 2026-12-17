@@ -3,6 +3,7 @@ import uPlot, { Series } from 'uplot';
 import { DEFAULT_FOCUS_PROXIMITY_VALUE } from '../../constants';
 import { PlotMode } from '../../config/types';
 import type { UPlotConfigBuilder } from '../../config/UPlotConfigBuilder';
+import { type HitResolver, HitPriority } from '../../interaction/types';
 import { Quadtree } from '../../utils/quadtree';
 import {
 	resolveHit,
@@ -14,7 +15,9 @@ import {
 	DEFAULT_HOVER_TOLERANCE_PX,
 	DEFAULT_SCATTER_POINT_SIZE,
 	ScatterHit,
+	ScatterHitKind,
 	ScatterPluginOptions,
+	type ScatterPointHit,
 	ScatterSeriesData,
 } from './types';
 
@@ -55,6 +58,8 @@ export interface ScatterPlugin {
 		destroy: (u: uPlot) => void;
 	};
 	getHit: () => ScatterHit | null;
+	/** The hovered point, for the interaction store. */
+	hitResolver: HitResolver;
 }
 
 export function createScatterPlugin({
@@ -211,6 +216,18 @@ export function createScatterPlugin({
 			},
 		},
 		getHit: (): ScatterHit | null => hit,
+		hitResolver: {
+			priority: HitPriority.Chart,
+			// uPlot skips `dataIdx` once the cursor leaves, so the last hit would linger.
+			resolve: (_u, cursor): ScatterPointHit | null =>
+				hit && cursor.idxs[hit.seriesIndex] === hit.dataIndex
+					? {
+							kind: ScatterHitKind.Point,
+							key: `point:${hit.seriesIndex}:${hit.dataIndex}`,
+							data: { seriesIndex: hit.seriesIndex, dataIndex: hit.dataIndex },
+						}
+					: null,
+		},
 	};
 }
 
@@ -222,4 +239,5 @@ export function applyScatterPlugin(
 	builder.setCursor(plugin.cursor);
 	builder.addHook('drawClear', plugin.hooks.drawClear);
 	builder.addHook('destroy', plugin.hooks.destroy);
+	builder.addHitResolver(plugin.hitResolver);
 }

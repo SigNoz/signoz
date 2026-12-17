@@ -3,6 +3,7 @@ import { getToolTipValue } from 'components/Graph/yAxisConfig';
 import type {
 	ScatterChannel,
 	ScatterChannels,
+	ScatterPointHit,
 	ScatterPointLabel,
 	ScatterSeriesData,
 } from 'lib/uPlotV2/plugins/ScatterPlugin/types';
@@ -21,20 +22,16 @@ export interface ScatterHoveredPoint {
 	size: number | null;
 }
 
+/** The hit point with what the card shows about it. */
 export function resolveHoveredPoint(
 	u: uPlot,
-	seriesIndex: number | null,
-	dataIndexes: Array<number | null>,
+	{ seriesIndex, dataIndex }: ScatterPointHit['data'],
 ): ScatterHoveredPoint | null {
-	if (seriesIndex == null || seriesIndex < 1) {
-		return null;
-	}
-	const dataIndex = dataIndexes[seriesIndex];
 	const series = u.series[seriesIndex];
 	const columns = u.data[seriesIndex] as unknown as
 		| ScatterSeriesData
 		| undefined;
-	if (dataIndex == null || !series || !columns) {
+	if (!series || !columns) {
 		return null;
 	}
 	const x = columns[0][dataIndex];
@@ -99,8 +96,7 @@ export function buildChannelRows(
 
 export interface ScatterTooltipArgs {
 	u: uPlot;
-	seriesIndex: number | null;
-	dataIndexes: Array<number | null>;
+	point: ScatterPointHit['data'];
 	channels: ScatterChannels;
 	/** The group values behind a point, e.g. `service.name` → `cart`. */
 	resolvePointGroupValues?: (
@@ -114,14 +110,13 @@ export interface ScatterTooltipArgs {
 /** A point's card: its series as the title, its channels, then what names it. */
 export function buildScatterTooltip({
 	u,
-	seriesIndex,
-	dataIndexes,
+	point: hitPoint,
 	channels,
 	resolvePointGroupValues,
 	decimalPrecision,
 	hint,
 }: ScatterTooltipArgs): TooltipModel | null {
-	const point = resolveHoveredPoint(u, seriesIndex, dataIndexes);
+	const point = resolveHoveredPoint(u, hitPoint);
 	if (!point) {
 		return null;
 	}

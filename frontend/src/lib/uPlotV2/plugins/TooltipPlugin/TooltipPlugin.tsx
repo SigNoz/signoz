@@ -19,6 +19,7 @@ import { createInteractionPlugin } from '../../interaction/plugin';
 import { createInteractionStore } from '../../interaction/store';
 import {
 	DashboardCursorSync,
+	type HitResolver,
 	SyncTooltipFilterMode,
 } from '../../interaction/types';
 import { DEFAULT_PIN_TOOLTIP_KEY, TooltipPluginProps } from './types';
@@ -107,6 +108,31 @@ export default function TooltipPlugin({
 			plugin.dispose();
 		};
 	}, [config, store, syncMode, syncKey, getPlotInstance]);
+
+	// The chart's resolvers, kept in step with the builder as they come and go.
+	useLayoutEffect((): (() => void) => {
+		const registered = new Map<HitResolver, () => void>();
+		const sync = (): void => {
+			const current = config.getHitResolvers();
+			registered.forEach((remove, resolver) => {
+				if (!current.includes(resolver)) {
+					remove();
+					registered.delete(resolver);
+				}
+			});
+			current.forEach((resolver) => {
+				if (!registered.has(resolver)) {
+					registered.set(resolver, store.getState().addResolver(resolver));
+				}
+			});
+		};
+		sync();
+		const unsubscribe = config.onHitResolversChange(sync);
+		return (): void => {
+			unsubscribe();
+			registered.forEach((remove) => remove());
+		};
+	}, [config, store]);
 
 	const view = useStore(
 		store,
@@ -222,6 +248,7 @@ export default function TooltipPlugin({
 				plot,
 				state.cursor,
 				state.focus.seriesIndex,
+				state.hit,
 			);
 			const current = propsRef.current;
 			if (canPinTooltip && current.shouldPinOnClick?.(clickData)) {
@@ -328,7 +355,9 @@ export default function TooltipPlugin({
 
 	const pinnedClickData = useMemo(
 		() =>
-			plot && pinned ? buildClickData(plot, pinned.cursor, view.focusIndex) : null,
+			plot && pinned
+				? buildClickData(plot, pinned.cursor, view.focusIndex, pinned.hit)
+				: null,
 		// Frozen with the pin: focus is ignored while pinned.
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[plot, pinned],

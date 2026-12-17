@@ -31,8 +31,10 @@ const plot = {
 } as unknown as uPlot;
 
 describe('resolveHoveredPoint', () => {
-	it('reads the focused series at its own data index', () => {
-		expect(resolveHoveredPoint(plot, 1, [null, 1, null])).toStrictEqual({
+	it('reads the hit series at its data index', () => {
+		expect(
+			resolveHoveredPoint(plot, { seriesIndex: 1, dataIndex: 1 }),
+		).toStrictEqual({
 			seriesIndex: 1,
 			dataIndex: 1,
 			label: 'cart',
@@ -44,18 +46,25 @@ describe('resolveHoveredPoint', () => {
 	});
 
 	it('carries the size column when present and resolves function strokes', () => {
-		expect(resolveHoveredPoint(plot, 1, [null, 0, null])?.size).toBe(5);
-		expect(resolveHoveredPoint(plot, 2, [null, null, 0])).toMatchObject({
+		expect(
+			resolveHoveredPoint(plot, { seriesIndex: 1, dataIndex: 0 })?.size,
+		).toBe(5);
+		expect(
+			resolveHoveredPoint(plot, { seriesIndex: 2, dataIndex: 0 }),
+		).toMatchObject({
 			label: 'checkout',
 			color: '#00ff00',
 			size: null,
 		});
 	});
 
-	it('is null without a focused series or an index for it', () => {
-		expect(resolveHoveredPoint(plot, null, [null, 0, null])).toBeNull();
-		expect(resolveHoveredPoint(plot, 0, [0, 0, null])).toBeNull();
-		expect(resolveHoveredPoint(plot, 1, [null, null, null])).toBeNull();
+	it('is null for a series or index the plot does not have', () => {
+		expect(
+			resolveHoveredPoint(plot, { seriesIndex: 0, dataIndex: 0 }),
+		).toBeNull();
+		expect(
+			resolveHoveredPoint(plot, { seriesIndex: 1, dataIndex: 5 }),
+		).toBeNull();
 	});
 });
 
@@ -111,8 +120,7 @@ describe('buildScatterTooltip', () => {
 	it('titles the card with the series, lists the channels, then the muted group values', () => {
 		const model = buildScatterTooltip({
 			u: plot,
-			seriesIndex: 1,
-			dataIndexes: [null, 1, null],
+			point: { seriesIndex: 1, dataIndex: 1 },
 			channels: { x: { label: 'x' }, y: { label: 'y' } },
 			resolvePointGroupValues: () => [{ key: 'service.name', value: 'cart' }],
 			hint: 'Click to drilldown',
@@ -135,8 +143,7 @@ describe('buildScatterTooltip', () => {
 		expect(
 			buildScatterTooltip({
 				u: plot,
-				seriesIndex: null,
-				dataIndexes: [],
+				point: { seriesIndex: 3, dataIndex: 0 },
 				channels: { x: { label: 'x' }, y: { label: 'y' } },
 			}),
 		).toBeNull();

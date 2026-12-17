@@ -1,6 +1,10 @@
 import type uPlot from 'uplot';
 
-import type { CursorSnapshot } from '../../../interaction/types';
+import {
+	type CursorSnapshot,
+	type Hit,
+	HitKind,
+} from '../../../interaction/types';
 import { buildClickData } from '../utils';
 
 const cursor: CursorSnapshot = {
@@ -11,6 +15,11 @@ const cursor: CursorSnapshot = {
 	viaSync: false,
 };
 const rect = { left: 100, top: 200 };
+const hit: Hit = {
+	kind: HitKind.Series,
+	key: 'series:1',
+	data: { seriesIndex: 1 },
+};
 
 describe('buildClickData', () => {
 	it('skips the timestamp lookups on a faceted plot, which has no shared x series', () => {
@@ -20,7 +29,8 @@ describe('buildClickData', () => {
 			posToVal: (pos: number): number => pos * 2,
 		} as unknown as uPlot;
 
-		expect(buildClickData(plot, cursor, 1)).toStrictEqual({
+		expect(buildClickData(plot, cursor, 1, hit)).toStrictEqual({
+			hit,
 			xValue: 20,
 			yValue: 40,
 			focusedSeries: null,
@@ -43,7 +53,8 @@ describe('buildClickData', () => {
 			posToVal: (pos: number): number => pos,
 		} as unknown as uPlot;
 
-		expect(buildClickData(plot, cursor, 1)).toMatchObject({
+		expect(buildClickData(plot, cursor, 1, hit)).toMatchObject({
+			hit,
 			focusedSeries: {
 				seriesIndex: 1,
 				seriesName: 'cart',
@@ -52,6 +63,6 @@ describe('buildClickData', () => {
 			},
 			clickedDataTimestamp: 200,
 		});
-		expect(buildClickData(plot, cursor, null).focusedSeries).toBeNull();
+		expect(buildClickData(plot, cursor, null, hit).focusedSeries).toBeNull();
 	});
 });

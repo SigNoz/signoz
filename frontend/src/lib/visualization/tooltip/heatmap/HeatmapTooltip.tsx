@@ -1,6 +1,10 @@
 import { useMemo } from 'react';
 import type { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
+import {
+	type HeatmapCellHit,
+	HeatmapHitKind,
+} from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import { useTimezone } from 'providers/Timezone';
 
 import ChartTooltip from '../ChartTooltip';
@@ -11,8 +15,8 @@ import {
 
 export interface HeatmapTooltipProps
 	extends
-		Pick<TooltipRenderArgs, 'uPlotInstance' | 'isPinned' | 'dismiss'>,
-		Omit<HeatmapTooltipArgs, 'u' | 'timezone'> {
+		Pick<TooltipRenderArgs, 'uPlotInstance' | 'hit' | 'isPinned' | 'dismiss'>,
+		Omit<HeatmapTooltipArgs, 'u' | 'cell' | 'timezone'> {
 	timezone?: Timezone;
 	canPin?: boolean;
 	pinKey?: string;
@@ -20,6 +24,7 @@ export interface HeatmapTooltipProps
 
 export default function HeatmapTooltip({
 	uPlotInstance,
+	hit,
 	isPinned,
 	dismiss,
 	timezone,
@@ -30,8 +35,8 @@ export default function HeatmapTooltip({
 }: HeatmapTooltipProps): JSX.Element | null {
 	const { timezone: userTimezone } = useTimezone();
 	const resolvedTimezone = timezone?.value ?? userTimezone.value;
-	// uPlot mutates the same instance on every move; the cursor is the dependency.
-	const { left = -10, top = -10 } = uPlotInstance.cursor;
+	const cell =
+		hit.kind === HeatmapHitKind.Cell ? (hit as HeatmapCellHit).data : null;
 	const {
 		yAxis,
 		step,
@@ -45,24 +50,25 @@ export default function HeatmapTooltip({
 
 	const model = useMemo(
 		() =>
-			buildHeatmapTooltip({
-				u: uPlotInstance,
-				yAxis,
-				step,
-				series,
-				visibleGroups,
-				groupColor,
-				bucketLabel,
-				yAxisUnit,
-				decimalPrecision,
-				timezone: resolvedTimezone,
-				hint: isPinned ? undefined : hint,
-			}),
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+			cell
+				? buildHeatmapTooltip({
+						u: uPlotInstance,
+						cell,
+						yAxis,
+						step,
+						series,
+						visibleGroups,
+						groupColor,
+						bucketLabel,
+						yAxisUnit,
+						decimalPrecision,
+						timezone: resolvedTimezone,
+						hint: isPinned ? undefined : hint,
+					})
+				: null,
 		[
 			uPlotInstance,
-			left,
-			top,
+			cell,
 			yAxis,
 			step,
 			series,

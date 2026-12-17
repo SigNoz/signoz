@@ -1,9 +1,14 @@
-import { type HitResolver, HitKind, type SeriesHit } from './types';
+import {
+	type HitResolver,
+	HitKind,
+	HitPriority,
+	type SeriesHit,
+} from './types';
 
 /** The fallback every chart gets: the focused series, or on a synced cursor
  *  any series with a point under it. */
 export const seriesHitResolver: HitResolver = {
-	priority: 0,
+	priority: HitPriority.Series,
 	resolve(_u, cursor, state): SeriesHit | null {
 		if (cursor.left < 0 || cursor.top < 0) {
 			return null;

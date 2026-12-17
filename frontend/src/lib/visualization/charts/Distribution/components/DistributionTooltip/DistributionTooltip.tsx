@@ -1,14 +1,11 @@
 import { useCallback, useMemo } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
-import {
-	formatRowLabel,
-	resolveRowIndex,
-} from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
+import { formatRowLabel } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
 import { groupedHint } from 'lib/visualization/tooltip/hints';
 import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/model';
 
-import { resolveNearestSeries } from '../../layout';
+import { type DistributionBarHit, DistributionHitKind } from '../../types';
 import {
 	buildDistributionTooltipRows,
 	buildOtherMemberRows,
@@ -18,13 +15,11 @@ import { DistributionTooltipProps } from './types';
 /**
  * Laid out like the time-series tooltip: the hovered group above the divider, every
  * group below it, largest first. Over Other, the list is the groups Other sums, as
- * on Pie. The bucket comes from the live cursor, not uPlot's `cursor.idx`: that
- * snaps to the nearest bucket centre, which on uneven widths is often the neighbour.
+ * on Pie.
  */
 export default function DistributionTooltip({
-	uPlotInstance,
+	hit,
 	xAxis,
-	layout,
 	labels,
 	colors,
 	counts,
@@ -37,28 +32,10 @@ export default function DistributionTooltip({
 	pinKey,
 	hint,
 }: DistributionTooltipProps): JSX.Element | null {
-	// Read outside the memo: uPlot mutates the same instance on every move.
-	const { left = -10, top = -10 } = uPlotInstance.cursor;
-
-	const hover = useMemo(() => {
-		if (left < 0 || top < 0) {
-			return null;
-		}
-		const x = uPlotInstance.posToVal(left, 'x');
-		const bucket = resolveRowIndex(xAxis.edges, x);
-		if (bucket === null) {
-			return null;
-		}
-		return {
-			bucket,
-			series: resolveNearestSeries(
-				layout,
-				bucket,
-				x,
-				uPlotInstance.posToVal(top, 'y'),
-			),
-		};
-	}, [left, top, uPlotInstance, xAxis, layout]);
+	const hover =
+		hit.kind === DistributionHitKind.Bar
+			? (hit as DistributionBarHit).data
+			: null;
 
 	// Other is drawn last.
 	const otherIndex = otherMembers.length > 0 ? labels.length - 1 : null;

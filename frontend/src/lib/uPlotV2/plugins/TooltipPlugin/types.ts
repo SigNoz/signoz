@@ -5,6 +5,7 @@ import type { TooltipRenderArgs } from '../../components/types';
 import type { UPlotConfigBuilder } from '../../config/UPlotConfigBuilder';
 import {
 	DashboardCursorSync,
+	type Hit,
 	SyncTooltipFilterMode,
 } from '../../interaction/types';
 
@@ -41,6 +42,8 @@ export interface TooltipPluginProps {
 }
 
 export interface ChartClickData {
+	/** What was under the cursor, as the chart resolved it. */
+	hit: Hit;
 	xValue: number;
 	yValue: number;
 	focusedSeries: {

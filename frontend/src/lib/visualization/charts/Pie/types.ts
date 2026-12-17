@@ -4,6 +4,8 @@
  * (PieSlice, PieChartProps) live in the parent charts/types.ts.
  */
 
+import type { Hit } from 'lib/uPlotV2/interaction/types';
+import type { PieSlice } from 'lib/visualization/charts/types';
 import type { TooltipRow } from 'lib/visualization/tooltip/model';
 
 export interface ScaledFontSizeArgs {
@@ -38,6 +40,13 @@ export interface ParsedRgb {
 	g: number;
 	b: number;
 }
+
+export enum PieHitKind {
+	Slice = 'pie-slice',
+}
+
+/** The hovered arc, Other included. */
+export type PieSliceHit = Hit<PieHitKind.Slice, PieSlice>;
 
 /** Resolved tooltip payload shown when a slice is hovered. */
 export interface PieTooltipData {
