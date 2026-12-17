@@ -15,6 +15,7 @@ import {
 	QUESTIONS,
 } from '../__story_mockdata__/aiAssistant';
 import {
+	dismissPage,
 	expandActivity,
 	expandSingleStep,
 	openApprovalDiff,
@@ -24,6 +25,7 @@ import {
 	openNegativeFeedback,
 	openPanel,
 	pickContexts,
+	pickToMentionLimit,
 	scrollToTop,
 	typeDraft,
 } from '../__story_mockdata__/aiAssistantPanel.play';
@@ -41,7 +43,7 @@ const pageStory = storyMocks(aiAssistantMocks, {
  * Noz in the floating panel the bottom strip's Ask Noz opens beside any page: the
  * thread, composer and cards of the Noz page at panel width.
  *
- * Route: every page inside the app shell; these stories use `/home`.
+ * Route: every page inside the app shell; these stories use `/home`, which has no page pill.
  */
 const meta = {
 	title: 'Pages/Noz/Panel',
@@ -153,6 +155,17 @@ export const AddContext: Story = {
 
 export const PickedContexts: Story = {
 	play: pickContexts,
+};
+
+/** Eight dashboards picked, the most one message carries; the rest are off, with a tooltip saying so. */
+export const MentionLimit: Story = {
+	play: pickToMentionLimit,
+};
+
+/** The page pill removed, so the next message goes without the page. */
+export const DismissedPage: Story = {
+	parameters: { signoz: { route: ROUTES.ALL_DASHBOARD } },
+	play: dismissPage,
 };
 
 export const SentContexts: Story = {

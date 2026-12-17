@@ -1,8 +1,9 @@
-import type { PageContextDTO } from '@signozhq/noz-client';
+import type { ContextTargetRefDTO, PageContextDTO } from '@signozhq/noz-client';
 import * as Sentry from '@sentry/react';
 import { create } from 'zustand';
 
 import { buildPageContext } from '../utils/buildPageContext';
+import { isValidKey } from '../utils/cleanFields';
 import type {
 	AssistantContextGetter,
 	AssistantPageInput,
@@ -14,14 +15,49 @@ interface AssistantContextState {
 	getters: Map<string, AssistantContextGetter>;
 	/** The owner whose path the user is working in. */
 	focusedId: string | null;
+	/** Each owner's root, kept live for the composer's page pill. */
+	roots: Map<string, ContextTargetRefDTO>;
 }
 
 export const usePageContextStore = create<AssistantContextState>()(() => ({
 	getters: new Map(),
 	focusedId: null,
+	roots: new Map(),
 }));
 
-/** Returns the cleanup; it removes only this getter, never a later one under the same id. */
+/** Keeps the owner's place, so a name that loads later doesn't reorder the roots. */
+export function setAssistantRoot(id: string, root: ContextTargetRefDTO): void {
+	usePageContextStore.setState((state) => ({
+		roots: new Map(state.roots).set(id, root),
+	}));
+}
+
+export function clearAssistantRoot(id: string): void {
+	usePageContextStore.setState((state) => {
+		if (!state.roots.has(id)) {
+			return state;
+		}
+		const roots = new Map(state.roots);
+		roots.delete(id);
+		return { roots };
+	});
+}
+
+/** The root the page pill shows, picked as Send picks it: the focused owner's, else the last to register. */
+export function selectAssistantRoot({
+	getters,
+	roots,
+	focusedId,
+}: AssistantContextState): ContextTargetRefDTO | null {
+	const owners = [...getters.keys()].filter((id) => {
+		const root = roots.get(id);
+		return root && isValidKey(root.kind);
+	});
+	const owner = owners.find((id) => id === focusedId) ?? owners.at(-1);
+	return owner === undefined ? null : (roots.get(owner) ?? null);
+}
+
+/** Returns the cleanup; it removes only this getter and its root, never a later one under the same id. */
 export function registerAssistantContext(
 	id: string,
 	getter: AssistantContextGetter,
@@ -36,8 +72,11 @@ export function registerAssistantContext(
 			}
 			const getters = new Map(state.getters);
 			getters.delete(id);
+			const roots = new Map(state.roots);
+			roots.delete(id);
 			return {
 				getters,
+				roots,
 				focusedId: state.focusedId === id ? null : state.focusedId,
 			};
 		});

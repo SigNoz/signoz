@@ -3,6 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { MAX_MENTIONS } from 'container/AIAssistant/components/ChatInput/contextPicker';
 import { AT_BOTTOM_THRESHOLD_PX } from 'container/AIAssistant/components/VirtualizedMessages/constants';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
@@ -359,4 +360,56 @@ export const renameConversation = async ({
 	}, /^Rename$/);
 	await userEvent.click(screen.getByText('Rename'));
 	await within(canvasElement).findByDisplayValue(THREAD_TITLE);
+};
+
+/** Picks the most dashboards one message carries and hovers the next, whose tooltip says why it is off. */
+export const pickToMentionLimit = async (
+	context: PlayContext,
+): Promise<void> => {
+	if (!composerFree(context.args)) {
+		return;
+	}
+
+	await openContextPicker(context);
+	const options = await waitFor(() => {
+		const found = screen.getAllByTestId(/^ai-context-option-Dashboards-/);
+		if (found.length <= MAX_MENTIONS) {
+			throw new Error(`The picker lists ${found.length} dashboards`);
+		}
+		return found;
+	}, untilLoaded);
+	for (const option of options.slice(0, MAX_MENTIONS)) {
+		await userEvent.click(option);
+	}
+
+	const next = options[MAX_MENTIONS];
+	await expect(next).toHaveAttribute('aria-disabled', 'true');
+	await userEvent.hover(next);
+	await waitFor(async () => {
+		const [tooltip] = await screen.findAllByText(
+			`Up to ${MAX_MENTIONS} per message`,
+		);
+		await expect(tooltip).toBeVisible();
+	});
+};
+
+/** Removes the page pill, so the next message goes without the page. */
+export const dismissPage = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!composerFree(args)) {
+		return;
+	}
+
+	await userEvent.click(
+		await within(canvasElement).findByTestId(
+			'ai-page-pill-remove',
+			undefined,
+			untilLoaded,
+		),
+	);
+	await waitFor(() =>
+		expect(within(canvasElement).queryByTestId('ai-page-pill')).toBeNull(),
+	);
 };
