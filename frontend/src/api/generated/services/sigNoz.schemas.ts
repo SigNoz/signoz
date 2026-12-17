@@ -9328,6 +9328,238 @@ export interface LlmpricingruletypesUpdatableLLMPricingRulesDTO {
 	rules: LlmpricingruletypesUpdatableLLMPricingRuleDTO[] | null;
 }
 
+/**
+ * The settings of the operator. Its fields depend on type.
+ */
+export type LogspipelinetypesOperatorDTOSpec = { [key: string]: unknown };
+
+export interface LogspipelinetypesOperatorDTO {
+	/**
+	 * @type boolean
+	 * @description A disabled operator is saved but skipped. Defaults to true.
+	 */
+	enabled?: boolean;
+	/**
+	 * @type string
+	 * @description The name of the operator, unique within the pipeline.
+	 */
+	name: string;
+	/**
+	 * @type object
+	 * @description The settings of the operator. Its fields depend on type.
+	 */
+	spec: LogspipelinetypesOperatorDTOSpec;
+	/**
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	type: string;
+}
+
+export interface LogspipelinetypesPipelineSpecDTO {
+	/**
+	 * @type string
+	 * @description What the pipeline is for.
+	 */
+	description?: string;
+	/**
+	 * @type array
+	 * @description The operators, in the order they run. Can be empty.
+	 */
+	operators: LogspipelinetypesOperatorDTO[];
+}
+
+export enum LogspipelinetypesStateDTO {
+	enabled = 'enabled',
+	disabled = 'disabled',
+	deleted = 'deleted',
+}
+export interface LogspipelinetypesWarningDTO {
+	/**
+	 * @type string
+	 * @description The path of the field the warning is about, for example spec.operators[0].name.
+	 */
+	field: string;
+	/**
+	 * @type string
+	 * @description What is wrong with the field.
+	 */
+	message: string;
+}
+
+export interface LogspipelinetypesGettablePipelineDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	createdBy?: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label unique within the organization.
+	 */
+	name: string;
+	/**
+	 * @description What the pipeline does to the logs it selects.
+	 */
+	spec: LogspipelinetypesPipelineSpecDTO;
+	/**
+	 * @description Only an enabled pipeline runs on collectors.
+	 */
+	state: LogspipelinetypesStateDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+	/**
+	 * @type string
+	 */
+	updatedBy?: string;
+	/**
+	 * @type array
+	 * @description Problems that do not stop the pipeline from being saved.
+	 */
+	warnings: LogspipelinetypesWarningDTO[];
+}
+
+export enum LogspipelinetypesSyncStateDTO {
+	applied = 'applied',
+	pending = 'pending',
+	failed = 'failed',
+}
+export interface LogspipelinetypesSyncSummaryDTO {
+	/**
+	 * @type string
+	 * @description The error the collector reported. Empty unless state is failed.
+	 */
+	error: string;
+	/**
+	 * @description applied when every connected collector runs the saved pipelines, pending when some have yet to get them, failed when a collector rejected them.
+	 */
+	state: LogspipelinetypesSyncStateDTO;
+}
+
+export interface LogspipelinetypesGettablePipelinesDTO {
+	/**
+	 * @type string
+	 * @description Identifies the current order. Send it back when reordering.
+	 */
+	orderHash: string;
+	/**
+	 * @type array
+	 * @description The pipelines, in the order they run.
+	 */
+	pipelines: LogspipelinetypesGettablePipelineDTO[];
+	/**
+	 * @description Whether the connected collectors run the saved pipelines.
+	 */
+	sync: LogspipelinetypesSyncSummaryDTO;
+}
+
+export interface LogspipelinetypesPostablePipelineDTO {
+	/**
+	 * @type string
+	 * @description The name of the pipeline to place the new one after. Defaults to the last one.
+	 */
+	afterName?: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type boolean
+	 * @description When true the server derives name from displayName and appends a random suffix. Defaults to false.
+	 */
+	generateName?: boolean;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. The names order and preview are reserved. Required unless generateName is true, in which case it must be empty.
+	 */
+	name?: string;
+	/**
+	 * @description What the pipeline does to the logs it selects.
+	 */
+	spec: LogspipelinetypesPipelineSpecDTO;
+}
+
+export interface LogspipelinetypesUpdatablePipelineDTO {
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type string
+	 * @description The new machine name. It can change only while the pipeline is disabled. Leave it out to keep the current name.
+	 */
+	name?: string;
+	/**
+	 * @description The full replacement spec. Fields left out are reset, not preserved.
+	 */
+	spec: LogspipelinetypesPipelineSpecDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since.
+	 */
+	updatedAt: string;
+}
+
+export interface LogspipelinetypesUpdatablePipelineOrderDTO {
+	/**
+	 * @type array
+	 * @description The names of all the pipelines that are not deleted, in the order they should run.
+	 */
+	names: string[];
+	/**
+	 * @type string
+	 * @description The orderHash of the list this change is based on. The request is rejected if the order changed since.
+	 */
+	orderHash: string;
+}
+
+export interface LogspipelinetypesUpdatablePipelineStateDTO {
+	/**
+	 * @description The state to move the pipeline to. Set a deleted pipeline to disabled to restore it.
+	 */
+	state: LogspipelinetypesStateDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since.
+	 */
+	updatedAt: string;
+}
+
 export enum MetricreductionruletypesAssetTypeDTO {
 	dashboard = 'dashboard',
 	alert_rule = 'alert_rule',
@@ -15472,6 +15704,74 @@ export type ListStatefulSets200 = {
 
 export type Livez200 = {
 	data: FactoryResponseDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListLogsPipelinesParams = {
+	/**
+	 * @description Returns only the pipelines in this state. Defaults to every pipeline that is not deleted.
+	 */
+	state?: LogspipelinetypesStateDTO;
+};
+
+export type ListLogsPipelines200 = {
+	data: LogspipelinetypesGettablePipelinesDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateLogsPipeline201 = {
+	data: LogspipelinetypesGettablePipelineDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type DeleteLogsPipelinePathParameters = {
+	name: string;
+};
+export type DeleteLogsPipelineParams = {
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description The updatedAt of the pipeline to delete. The request is rejected if the pipeline changed since.
+	 */
+	updatedAt: string;
+};
+
+export type GetLogsPipelinePathParameters = {
+	name: string;
+};
+export type GetLogsPipeline200 = {
+	data: LogspipelinetypesGettablePipelineDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type UpdateLogsPipelinePathParameters = {
+	name: string;
+};
+export type UpdateLogsPipeline200 = {
+	data: LogspipelinetypesGettablePipelineDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type UpdateLogsPipelineStatePathParameters = {
+	name: string;
+};
+export type UpdateLogsPipelineState200 = {
+	data: LogspipelinetypesGettablePipelineDTO;
 	/**
 	 * @type string
 	 */
