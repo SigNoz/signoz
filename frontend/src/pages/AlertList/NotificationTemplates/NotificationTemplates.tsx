@@ -7,7 +7,7 @@ import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorEmptyState from 'components/Alerts/ErrorEmptyState';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState';
-import TanStackTable from 'components/TanStackTableView';
+import TanStackTable, { ColumnSelector } from 'components/TanStackTableView';
 import ROUTES from 'constants/routes';
 import { useUrlSearchState } from 'hooks/useUrlSearchState';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -34,6 +34,8 @@ const openRow = (template: NotificationTemplate): void =>
 	openTemplate(template.id);
 const openRowInNewTab = (template: NotificationTemplate): void =>
 	openTemplate(template.id, { newTab: true });
+
+const COLUMN_STORAGE_KEY = 'notification-templates-columns';
 
 function NotificationTemplates(): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
@@ -86,7 +88,7 @@ function NotificationTemplates(): JSX.Element {
 				getRowTestId={(row): string => `template-row-${row.id}`}
 				onRowClick={openRow}
 				onRowClickNewTab={openRowInNewTab}
-				columnStorageKey="notification-templates-columns"
+				columnStorageKey={COLUMN_STORAGE_KEY}
 				enableAlternatingRowColors
 				disableVirtualScroll
 				plainTextCellLineClamp={1}
@@ -121,6 +123,13 @@ function NotificationTemplates(): JSX.Element {
 						)}
 					</div>
 					<div className={styles.grow} />
+					{templates.length > 0 && (
+						<ColumnSelector
+							columns={columns}
+							storageKey={COLUMN_STORAGE_KEY}
+							testId="templates-columns"
+						/>
+					)}
 					<AuthZButton
 						checks={TEMPLATE_CREATE_CHECKS}
 						variant="solid"
