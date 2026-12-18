@@ -8,6 +8,7 @@ import {
 	type CursorSnapshot,
 	DashboardCursorSync,
 	type Hit,
+	HitPriority,
 	type InteractionPluginOptions,
 	type InteractionSyncOptions,
 	type SyncMeta,
@@ -31,6 +32,31 @@ const registrations = new WeakMap<uPlot, Registration>();
 
 export function getInteractionStore(u: uPlot): InteractionStore | undefined {
 	return registrations.get(u)?.store;
+}
+
+/**
+ * Whether an overlay answers for the live cursor. uPlot's series focus and a
+ * chart's own cursor hook ask it, so hovering a mark highlights no series.
+ */
+export function isOverlayUnderCursor(u: uPlot): boolean {
+	const store = registrations.get(u)?.store;
+	const { left = -10, top = -10, idx = null } = u.cursor;
+	if (!store || left < 0 || top < 0) {
+		return false;
+	}
+	const state = store.getState();
+	const cursor: CursorSnapshot = {
+		left,
+		top,
+		idx,
+		idxs: u.cursor.idxs ?? [],
+		viaSync: false,
+	};
+	return state.resolvers.some(
+		(resolver) =>
+			resolver.priority >= HitPriority.Overlay &&
+			resolver.resolve(u, cursor, state) !== null,
+	);
 }
 
 function sameIdxs(
@@ -102,6 +128,9 @@ export interface InteractionPlugin {
 	hooks: InteractionHooks;
 	/** The cursor sync to set on the builder; absent when sync is off. */
 	cursorSync?: uPlot.Cursor.Sync;
+	/** uPlot's series focus distance to set on the builder: infinite while an
+	 *  overlay is under the cursor, so no series focuses behind a mark. */
+	focusDistance: NonNullable<uPlot.Cursor.Focus['dist']>;
 	/** Drops the series resolver and the store subscription. The plot's own
 	 *  destroy does not: a plot is destroyed and recreated when its data empties
 	 *  and refills. */
@@ -244,6 +273,8 @@ export function createInteractionPlugin(
 			unsubscribeResolvers();
 			removeSeriesResolver();
 		},
+		focusDistance: (u, _seriesIdx, _dataIdx, valPos, curPos): number =>
+			isOverlayUnderCursor(u) ? Infinity : Math.abs(valPos - curPos),
 		cursorSync:
 			sync && sync.mode !== DashboardCursorSync.None
 				? {
