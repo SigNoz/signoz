@@ -3,7 +3,10 @@ import { Y_AXIS_UNIT_NAMES } from 'components/YAxisUnitSelector/constants';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 
 import { getChartManagerColumns } from 'lib/visualization/components/ChartManager/getChartMangerColumns';
-import { ExtendedChartDataset } from 'lib/visualization/components/ChartManager/utils';
+import {
+	ExtendedChartDataset,
+	getTableColumnTitle,
+} from 'lib/visualization/components/ChartManager/utils';
 
 const createMockDataset = (
 	index: number,
@@ -119,6 +122,25 @@ describe('getChartManagerColumns', () => {
 		expect(avgCol!.title).toBe('Avg');
 		expect(renderFn!(10, rows[1], 1)).toBe('10 ms');
 		expect(renderFn!(10, rows[2], 2)).toBe('10 req/s');
+	});
+
+	it('titles the columns in the secondary unit when every row is on that axis', () => {
+		const rows = [
+			createMockDataset(0, { label: 'Time' }),
+			createMockDataset(1, { scale: 'y:rate' }),
+		];
+		const columns = getChartManagerColumns({
+			tableDataSet: rows,
+			graphVisibilityState,
+			onToggleSeriesOnOff,
+			onToggleSeriesVisibility,
+			yAxisUnit: 'ms',
+			scaleFormats: { y: { unit: 'ms' }, 'y:rate': { unit: 'reqps' } },
+		});
+
+		expect(columns.find((c) => c.key === 'avg')!.title).toBe(
+			getTableColumnTitle('Avg', 'reqps'),
+		);
 	});
 
 	it('numeric column render formats zero when value is undefined', () => {

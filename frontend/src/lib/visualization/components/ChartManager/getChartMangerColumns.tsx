@@ -44,7 +44,8 @@ export function getChartManagerColumns({
 	const rowUnits = new Set(
 		tableDataSet.slice(1).map((record) => formatOf(record).unit),
 	);
-	const titleUnit = rowUnits.size > 1 ? undefined : yAxisUnit;
+	const [sharedUnit] = rowUnits;
+	const titleUnit = rowUnits.size === 1 ? sharedUnit : undefined;
 	const renderValue = (
 		value: number | undefined,
 		record: ExtendedChartDataset,
