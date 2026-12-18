@@ -147,7 +147,8 @@ function TopList({
 			<ol
 				ref={tooltip.listRef}
 				data-testid="top-list"
-				className={styles.list}
+				className={cx(styles.list, { [styles.inert]: tooltip.isPinned })}
+				data-pinned={tooltip.isPinned}
 				style={listStyle}
 			>
 				<TopListHeader

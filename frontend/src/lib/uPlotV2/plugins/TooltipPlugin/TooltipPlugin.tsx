@@ -193,10 +193,13 @@ export default function TooltipPlugin({
 		[store],
 	);
 
-	// uPlot stops moving its cursor while locked, so the crosshair stays put.
+	// While pinned the plot is inert: uPlot's lock holds the crosshair, and with no
+	// pointer events it neither highlights nor drag-selects. A press on it lands
+	// outside the tooltip, which lets go.
 	useEffect((): void => {
 		if (plot) {
 			plot.cursor._lock = isPinned;
+			plot.over.style.pointerEvents = isPinned ? 'none' : '';
 		}
 	}, [plot, isPinned]);
 

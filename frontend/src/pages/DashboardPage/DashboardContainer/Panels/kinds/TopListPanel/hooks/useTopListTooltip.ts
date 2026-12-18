@@ -61,7 +61,6 @@ export function useTopListTooltip(): TopListTooltip {
 	boundsRef.current = containerBounds;
 	const pinnedRef = useRef(isPinned);
 	pinnedRef.current = isPinned;
-	const listElementRef = useRef<HTMLElement | null>(null);
 	const tooltipElementRef = useRef<HTMLElement | null>(null);
 
 	const place = useCallback(
@@ -118,16 +117,9 @@ export function useTopListTooltip(): TopListTooltip {
 			return undefined;
 		}
 		const onPointerDown = (event: PointerEvent): void => {
-			const target = event.target as Node | null;
-			const onRow =
-				target instanceof Element &&
-				target.closest('[data-row-index]') !== null &&
-				listElementRef.current?.contains(target);
-			// A row click re-pins on that row through its own handler.
-			if (tooltipElementRef.current?.contains(target) || onRow) {
-				return;
+			if (!tooltipElementRef.current?.contains(event.target as Node)) {
+				dismiss();
 			}
-			dismiss();
 		};
 		const onKeyDown = (event: KeyboardEvent): void => {
 			if (event.key === 'Escape') {
@@ -141,14 +133,6 @@ export function useTopListTooltip(): TopListTooltip {
 			document.removeEventListener('keydown', onKeyDown);
 		};
 	}, [isPinned, dismiss]);
-
-	const listRef = useCallback(
-		(element: HTMLElement | null): void => {
-			listElementRef.current = element;
-			containerRef(element);
-		},
-		[containerRef],
-	);
 
 	const tooltipRef = useCallback((element: HTMLElement | null): void => {
 		tooltipElementRef.current = element;
@@ -164,7 +148,7 @@ export function useTopListTooltip(): TopListTooltip {
 		hideOffRow,
 		pin,
 		dismiss,
-		listRef,
+		listRef: containerRef,
 		tooltipRef,
 		TooltipInPortal,
 	};

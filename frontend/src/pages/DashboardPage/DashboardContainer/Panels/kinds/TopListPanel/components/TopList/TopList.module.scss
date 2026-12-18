@@ -65,3 +65,9 @@
 .pinned {
 	pointer-events: auto;
 }
+
+// While a row's tooltip is pinned the list ignores the pointer: a press lands
+// outside the tooltip and lets go.
+.inert {
+	pointer-events: none;
+}

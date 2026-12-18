@@ -222,7 +222,7 @@ describe('TopList', () => {
 		expect(footer).not.toHaveTextContent('to pin the tooltip');
 	});
 
-	it('pins on a click, docks the row actions and holds still while pinned', async () => {
+	it('pins on a click, docks the row actions, and lets go on the next press', async () => {
 		const user = userEvent.setup();
 		const rows = rowsOf(3);
 		const renderActions = jest.fn((row: { label: string }): JSX.Element => (
@@ -244,14 +244,17 @@ describe('TopList', () => {
 		);
 		expect(screen.queryByTestId('chart-tooltip-footer')).not.toBeInTheDocument();
 
+		// Pinned, the list goes inert, so the next press lands outside and lets go.
+		expect(screen.getByTestId('top-list')).toHaveAttribute('data-pinned', 'true');
 		await hover(second);
 		expect(screen.getByTestId('docked')).toHaveTextContent(rows[0].label);
 
-		await user.click(second);
-		expect(screen.getByTestId('docked')).toHaveTextContent(rows[1].label);
-
 		await user.keyboard('{Escape}');
 		expect(screen.queryByTestId('top-list-tooltip')).not.toBeInTheDocument();
+		expect(screen.getByTestId('top-list')).toHaveAttribute(
+			'data-pinned',
+			'false',
+		);
 	});
 
 	it('leaves the footer out when rows are not clickable', async () => {

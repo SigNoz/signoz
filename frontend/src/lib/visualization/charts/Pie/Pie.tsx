@@ -207,7 +207,13 @@ export default function Pie({
 		>
 			<div className={styles.pieChartContainer} style={{ width, height }}>
 				{size > 0 && (
-					<svg width={width} height={height} ref={containerRef}>
+					<svg
+						width={width}
+						height={height}
+						ref={containerRef}
+						// Inert while pinned: a press lands outside the tooltip and lets go.
+						style={{ pointerEvents: isPinned ? 'none' : undefined }}
+					>
 						<Group top={height / 2} left={width / 2}>
 							<VisxPie
 								data={visibleData}

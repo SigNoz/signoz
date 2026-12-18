@@ -237,7 +237,7 @@ export default function GeoMap({
 			>
 				<div
 					ref={canvasRef}
-					className={styles.canvas}
+					className={cx(styles.canvas, { [styles.inert]: pinned })}
 					data-testid="geo-map-canvas"
 				/>
 				{status !== 'ready' && <MapStatus status={status} onRetry={retry} />}
