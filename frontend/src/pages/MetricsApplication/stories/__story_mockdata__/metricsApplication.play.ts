@@ -3,7 +3,15 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { screen, userEvent, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
+
+import {
+	clickPlot,
+	expectTooltipShown,
+	hoverPlot,
+	waitForChart,
+} from '@/storybook/play/chartTooltip';
+import { CHART_LOAD } from '@/storybook/play/constants';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -42,4 +50,31 @@ export const openApDexSettings = async ({
 
 	await userEvent.click(trigger);
 	await screen.findByText(/apdex threshold/i);
+};
+
+/** Clicks the latency chart: the menu opens at the point and the tooltip stays unpinned. */
+export const openLatencyMenu = async ({
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	const plot = await waitForChart(
+		within(canvasElement).getByTestId('service_latency'),
+	);
+	hoverPlot(plot, 0.6, 0.5);
+	const tooltip = await expectTooltipShown();
+	clickPlot(plot, 0.6, 0.5);
+	await screen.findByText('View in Traces', {}, CHART_LOAD);
+	await waitFor(() => expect(tooltip).toHaveAttribute('data-pinned', 'false'));
+};
+
+/** Hovers the loaded apdex chart: a formula alone offers no actions, so no hint. */
+export const hoverApdexWithoutHint = async ({
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	const card = await within(canvasElement).findByTestId('apdex', {}, CHART_LOAD);
+	const plot = await waitForChart(card);
+	hoverPlot(plot, 0.3, 0.5);
+	const tooltip = await expectTooltipShown();
+	await expect(
+		within(tooltip).queryByTestId('chart-tooltip-footer'),
+	).not.toBeInTheDocument();
 };

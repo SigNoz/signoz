@@ -31,6 +31,7 @@ export const filterProvider: ActionProvider = (context, env) => {
 				SUPPORTED_OPERATORS[operator as keyof typeof SUPPORTED_OPERATORS];
 			return {
 				id: `filter:${operator}`,
+				testId: `drilldown-filter-${operator}`,
 				label: supported.label,
 				icon: supported.icon,
 				run: (): void => {

@@ -31,7 +31,7 @@ function ApDexApplication({
 
 	if (isLoading || isRefetching) {
 		return (
-			<Card data-testid="service_apdex">
+			<Card>
 				<Spinner height="40vh" tip="Loading..." />
 			</Card>
 		);

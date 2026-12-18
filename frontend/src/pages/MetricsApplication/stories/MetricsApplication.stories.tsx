@@ -1,22 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import ROUTES from 'constants/routes';
-import { expect, screen, waitFor, within } from 'storybook/test';
 import { renderAtRoute } from '@/storybook/renderAtRoute';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
-import { CHART_LOAD } from '@/storybook/play/constants';
-import {
-	clickPlot,
-	expectTooltipShown,
-	hoverPlot,
-	waitForChart,
-} from '@/storybook/play/chartTooltip';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import MetricsApplication from '../MetricsApplication';
 import {
+	hoverApdexWithoutHint,
 	openApDexSettings,
 	openDownloadMenu,
+	openLatencyMenu,
 } from './__story_mockdata__/metricsApplication.play';
 import { metricsApplicationMocks } from './MetricsApplication.stories.mocks';
 
@@ -56,16 +50,7 @@ export const Default: Story = {};
  * tooltip is not pinned under it.
  */
 export const LatencyChartMenu: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		const plot = await waitForChart(
-			within(canvasElement).getByTestId('service_latency'),
-		);
-		hoverPlot(plot, 0.6, 0.5);
-		const tooltip = await expectTooltipShown();
-		clickPlot(plot, 0.6, 0.5);
-		await screen.findByText('View in Traces', {}, CHART_LOAD);
-		await waitFor(() => expect(tooltip).toHaveAttribute('data-pinned', 'false'));
-	},
+	play: openLatencyMenu,
 };
 
 /**
@@ -73,16 +58,7 @@ export const LatencyChartMenu: Story = {
  * carries no hint.
  */
 export const ApdexTooltip: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		const plot = await waitForChart(
-			within(canvasElement).getByTestId('service_apdex'),
-		);
-		hoverPlot(plot, 0.3, 0.5);
-		const tooltip = await expectTooltipShown();
-		await expect(
-			within(tooltip).queryByTestId('chart-tooltip-footer'),
-		).not.toBeInTheDocument();
-	},
+	play: hoverApdexWithoutHint,
 };
 
 /**
