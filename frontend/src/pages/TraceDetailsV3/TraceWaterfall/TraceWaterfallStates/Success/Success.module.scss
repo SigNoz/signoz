@@ -35,6 +35,24 @@
 	flex-direction: column;
 }
 
+// Hosts without antd's reset (the explorer span drawer) default to content-box,
+// which widens the padded rows and bars past the ruler.
+.splitPanel,
+.sidebarHeader,
+.timelineHeader,
+.sidebar,
+.treeCell,
+.statusCell,
+.timelineRow,
+.treeConnector,
+.subtreeCountSlot,
+.rowActions,
+.spanDuration,
+.spanBar,
+.eventDot {
+	box-sizing: border-box;
+}
+
 .splitPanel {
 	flex: 1;
 	min-height: 0;
@@ -61,11 +79,6 @@
 	// Matches the body `.sidebar` border-right so the span-name / timeline
 	// divider is continuous from the top of the container through the ruler.
 	border-right: 1px solid var(--l2-border);
-}
-
-.resizeHandleHeader {
-	width: 4px;
-	flex-shrink: 0;
 }
 
 .statusHeader {
@@ -422,14 +435,23 @@
 	cursor: pointer;
 }
 
+$span-bar-padding-x: 8px;
+$span-bar-border-width: 1px;
+
 .spanBar {
 	position: absolute;
+	// Padding and border set a minimum width; shift short bars near the
+	// trace end left so they don't overflow the track.
+	left: min(
+		var(--span-left),
+		calc(100% - #{2 * ($span-bar-padding-x + $span-bar-border-width)})
+	);
 	height: 18px;
 	top: 3px;
 	border-radius: 2px;
 	display: flex;
 	align-items: center;
-	padding: 0 8px;
+	padding: 0 $span-bar-padding-x;
 	overflow: hidden;
 	cursor: pointer;
 	white-space: nowrap;
@@ -437,7 +459,7 @@
 	// the darkened light-mode fill. See SpanDuration in Success.tsx.
 	color: var(--span-text-color);
 	background-color: var(--span-color);
-	border: 1px solid transparent;
+	border: $span-bar-border-width solid transparent;
 }
 
 .spanInfo {

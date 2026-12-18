@@ -20,6 +20,10 @@ type UseListViewInfiniteQueryResult = {
 	rows: TracesTableRow[];
 	warning: Warning | undefined;
 	isLoading: boolean;
+	/** Disabled before its first fetch: no staged query yet, or the time range still loading. */
+	isIdle: boolean;
+	/** A new query is loading; `rows` stay empty until it answers. */
+	isNewQueryLoading: boolean;
 	isFetching: boolean;
 	isError: boolean;
 	error: Error | null;
@@ -36,6 +40,7 @@ export function useListViewInfiniteQuery({
 	const {
 		data,
 		isLoading,
+		isIdle,
 		isFetching,
 		isFetchingNextPage,
 		isError,
@@ -100,6 +105,8 @@ export function useListViewInfiniteQuery({
 		rows,
 		warning: data?.pages[data.pages.length - 1]?.warning,
 		isLoading,
+		isIdle,
+		isNewQueryLoading: !keepRows,
 		isFetching,
 		isError,
 		error: error as Error | null,

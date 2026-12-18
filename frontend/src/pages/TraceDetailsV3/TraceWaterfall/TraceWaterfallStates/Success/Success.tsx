@@ -5,6 +5,7 @@ import {
 	SetStateAction,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -25,8 +26,7 @@ import TimelineV3 from 'components/TimelineV3/TimelineV3';
 import { convertTimeToRelevantUnit } from 'utils/traceUtils';
 import { useCopySpanLink } from 'hooks/trace/useCopySpanLink';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { useSelectedSpanId } from 'pages/TraceDetailsV3/hooks/useSelectedSpanId';
 import { colorToRgb } from 'lib/uPlotLib/utils/generateColor';
 import {
 	ChevronDown,
@@ -450,8 +450,8 @@ export const SpanDuration = memo(function SpanDuration({
 				className={styles.spanBar}
 				style={
 					{
-						left: `${leftOffset}%`,
 						width: `${width}%`,
+						'--span-left': `${leftOffset}%`,
 						'--span-color': effectiveColor,
 						'--span-color-rgb': rgbColor,
 						'--span-text-color': spanTextColor,
@@ -583,10 +583,20 @@ function Success(props: ISuccessProps): JSX.Element {
 			if (hoverDelayTimerRef.current) {
 				clearTimeout(hoverDelayTimerRef.current);
 			}
-			hoverDelayTimerRef.current = setTimeout(
-				() => hoverCard.showAt(row, span),
-				SPAN_HOVER_CARD_DELAY_MS,
-			);
+			hoverDelayTimerRef.current = setTimeout(() => {
+				// A deep tree is wider than its scrolled column, so the row runs on under the
+				// timeline; the card goes beside the part of the row on screen. A rect, not
+				// the row: a refetch remounts the rows, and a removed row measures at 0,0.
+				const rect = row.getBoundingClientRect();
+				const columnRight =
+					row.closest(`.${styles.sidebar}`)?.getBoundingClientRect().right ??
+					rect.right;
+				const right = Math.min(rect.right, columnRight);
+				hoverCard.showAt(
+					new DOMRect(rect.left, rect.top, right - rect.left, rect.height),
+					span,
+				);
+			}, SPAN_HOVER_CARD_DELAY_MS);
 		},
 		[applyHoverClass, hoverCard],
 	);
@@ -609,6 +619,12 @@ function Success(props: ISuccessProps): JSX.Element {
 		},
 		[],
 	);
+
+	// New spans (an expand, a collapse or a window fetch) replace the rows, and a card left on a
+	// removed row is placed at 0,0. Closed before paint so that frame never shows.
+	useLayoutEffect(() => {
+		handleRowMouseLeave();
+	}, [spans, handleRowMouseLeave]);
 
 	const handleCollapseUncollapse = useCallback(
 		(spanId: string, collapse: boolean) => {
@@ -696,19 +712,16 @@ function Success(props: ISuccessProps): JSX.Element {
 		setSelectedSpanToAddToFunnel(span);
 	}, []);
 
-	const { safeNavigate } = useSafeNavigate();
+	const [selectedSpanId, setSelectedSpanId] = useSelectedSpanId();
 
 	const handleSpanClick = useCallback(
 		(span: SpanV3): void => {
 			setSelectedSpan(span);
-			const params = getUnstableCurrentSearchParams();
-			if (span?.span_id) {
-				params.set('spanId', span?.span_id);
+			if (span?.span_id && span.span_id !== selectedSpanId) {
+				setSelectedSpanId(span.span_id);
 			}
-
-			safeNavigate({ search: params.toString() }, { replace: true });
 		},
-		[setSelectedSpan, safeNavigate],
+		[setSelectedSpan, selectedSpanId, setSelectedSpanId],
 	);
 
 	// Left side columns using TanStack React Table (extensible for future columns)
@@ -868,7 +881,6 @@ function Success(props: ISuccessProps): JSX.Element {
 						className={styles.sidebarHeader}
 						style={{ width: sidebarWidth, flexShrink: 0 }}
 					/>
-					<div className={styles.resizeHandleHeader} />
 					<div className={styles.statusHeader} />
 					<div className={styles.timelineHeader}>
 						<TimelineV3
