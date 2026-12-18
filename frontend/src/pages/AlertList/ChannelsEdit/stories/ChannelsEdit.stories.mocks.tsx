@@ -29,6 +29,10 @@ import {
 	type WebhookAuthChoice,
 } from '../../stories/__story_mockdata__/alerts';
 import {
+	notificationTemplateConfig,
+	notificationTemplateControl,
+} from '../../stories/__story_mockdata__/notificationTemplateFlag';
+import {
 	recordChannelTestRequest,
 	resetChannelTestRequests,
 } from './__story_mockdata__/channelsEdit';
@@ -77,6 +81,7 @@ export const channelsEditMocks = defineStoryMocks({
 			options: CHANNEL_ACTION_OUTCOMES,
 			value: 'succeeds',
 		}),
+		notificationTemplates: notificationTemplateControl,
 	},
 	handlers: (values, response) => [
 		rest.get(
@@ -112,7 +117,10 @@ export const channelsEditMocks = defineStoryMocks({
 				: resolveChannelActionSuccess,
 		),
 	],
-	config: () => ({ route: `/alerts/channels/edit/${STORY_CHANNEL_ID}` }),
+	config: (values) => ({
+		route: `/alerts/channels/edit/${STORY_CHANNEL_ID}`,
+		...notificationTemplateConfig(values.notificationTemplates),
+	}),
 	effect: () => resetChannelTestRequests(),
 });
 

@@ -3,19 +3,31 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { Input as AntdInput } from 'antd';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 import PagerDetails from './PagerDetails';
 
 const { TextArea } = AntdInput;
 
 interface PagerFormProps {
 	readOnly: boolean;
+	hideTemplateFields: boolean;
 }
 
-function PagerForm({ readOnly }: PagerFormProps): JSX.Element {
+function PagerForm({
+	readOnly,
+	hideTemplateFields,
+}: PagerFormProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateHidden = useTemplateFieldVisibility(
+		ChannelKind.pagerduty,
+		hideTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -37,26 +49,28 @@ function PagerForm({ readOnly }: PagerFormProps): JSX.Element {
 					/>
 				</FormField>
 
-				<FormField
-					help={t('help_pager_description')}
-					label={t('field_pager_description')}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								rows={4}
-								placeholder={t('placeholder_pager_description')}
-								data-testid="pager-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
-						)}
-					/>
-				</FormField>
+				{!isTemplateHidden('description') && (
+					<FormField
+						help={t('help_pager_description')}
+						label={t('field_pager_description')}
+						error={errors.description?.message}
+					>
+						<Controller
+							control={control}
+							name="description"
+							render={({ field }): JSX.Element => (
+								<TextArea
+									rows={4}
+									placeholder={t('placeholder_pager_description')}
+									data-testid="pager-description-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly}
+								/>
+							)}
+						/>
+					</FormField>
+				)}
 
 				<FormField
 					help={t('help_pager_severity')}

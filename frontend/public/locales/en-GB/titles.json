@@ -20,6 +20,8 @@
 	"ALL_CHANNELS": "SigNoz | All Channels",
 	"CHANNELS_NEW": "SigNoz | New Channel",
 	"CHANNELS_EDIT": "SigNoz | Edit Channel",
+	"NOTIFICATION_TEMPLATES_NEW": "SigNoz | New Notification Template",
+	"NOTIFICATION_TEMPLATES_EDIT": "SigNoz | Edit Notification Template",
 	"ALL_ERROR": "SigNoz | All Errors",
 	"ERROR_DETAIL": "SigNoz | Error Detail",
 	"VERSION": "SigNoz | Version",

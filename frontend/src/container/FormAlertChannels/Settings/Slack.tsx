@@ -3,9 +3,13 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { Input as AntdInput } from 'antd';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 import SlackActions from './SlackActions';
 import SlackFields from './SlackFields';
 
@@ -13,10 +17,15 @@ const { TextArea } = AntdInput;
 
 interface SlackProps {
 	readOnly: boolean;
+	hideTemplateFields: boolean;
 }
 
-function Slack({ readOnly }: SlackProps): JSX.Element {
+function Slack({ readOnly, hideTemplateFields }: SlackProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateHidden = useTemplateFieldVisibility(
+		ChannelKind.slack,
+		hideTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -49,21 +58,23 @@ function Slack({ readOnly }: SlackProps): JSX.Element {
 			</FormCard>
 
 			<FormCard title={t('section_message')}>
-				<FormField label={t('field_slack_title')} error={errors.title?.message}>
-					<Controller
-						control={control}
-						name="title"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								data-testid="title-textarea"
-								rows={4}
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
-						)}
-					/>
-				</FormField>
+				{!isTemplateHidden('title') && (
+					<FormField label={t('field_slack_title')} error={errors.title?.message}>
+						<Controller
+							control={control}
+							name="title"
+							render={({ field }): JSX.Element => (
+								<TextArea
+									data-testid="title-textarea"
+									rows={4}
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly}
+								/>
+							)}
+						/>
+					</FormField>
+				)}
 
 				<FormField
 					label={t('field_slack_title_link')}
@@ -72,24 +83,26 @@ function Slack({ readOnly }: SlackProps): JSX.Element {
 					<Input {...register('titleLink')} testId="title-link-textbox" />
 				</FormField>
 
-				<FormField
-					label={t('field_slack_description')}
-					error={errors.text?.message}
-				>
-					<Controller
-						control={control}
-						name="text"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								placeholder={t('placeholder_slack_description')}
-								data-testid="description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
-						)}
-					/>
-				</FormField>
+				{!isTemplateHidden('text') && (
+					<FormField
+						label={t('field_slack_description')}
+						error={errors.text?.message}
+					>
+						<Controller
+							control={control}
+							name="text"
+							render={({ field }): JSX.Element => (
+								<TextArea
+									placeholder={t('placeholder_slack_description')}
+									data-testid="description-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly}
+								/>
+							)}
+						/>
+					</FormField>
+				)}
 			</FormCard>
 
 			<FormCard

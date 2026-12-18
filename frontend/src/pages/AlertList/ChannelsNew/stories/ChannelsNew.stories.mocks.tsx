@@ -8,12 +8,17 @@ import { rest } from 'msw';
 import { choiceControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { MockResolver } from '@/storybook/msw/types';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	CHANNEL_ACTION_OUTCOMES,
 	channelActionError,
 	type ChannelActionOutcome,
 } from '../../stories/__story_mockdata__/alerts';
+import {
+	notificationTemplateConfig,
+	notificationTemplateControl,
+} from '../../stories/__story_mockdata__/notificationTemplateFlag';
 
 const ACTIONS = 'Channel · actions';
 const ROUTE = 'Channel · route';
@@ -54,6 +59,7 @@ export const channelsNewMocks = defineStoryMocks({
 			options: URL_KINDS,
 			value: 'none',
 		}),
+		notificationTemplates: notificationTemplateControl,
 	},
 	handlers: (values) => [
 		rest.post(
@@ -67,9 +73,12 @@ export const channelsNewMocks = defineStoryMocks({
 		),
 	],
 	config: (values) => ({
+		...notificationTemplateConfig(values.notificationTemplates),
 		route:
 			values.kindInUrl === 'none'
 				? '/alerts/channels/new'
 				: `/alerts/channels/new?kind=${values.kindInUrl}`,
 	}),
 });
+
+export type ChannelsNewArgs = PageStoryArgs<typeof channelsNewMocks>;

@@ -202,6 +202,32 @@ type SpecFieldsComplete = {
 type NothingMissing<T extends Record<keyof T, never>> = T;
 export type SpecFieldsAreExhaustive = NothingMissing<SpecFieldsComplete>;
 
+/** Fields owned by Notification Templates once `use_notification_template` is on. */
+export const TEMPLATE_FIELDS = {
+	[ChannelKind.slack]: ['title', 'text'],
+	[ChannelKind.webhook]: [],
+	[ChannelKind.email]: [],
+	[ChannelKind.pagerduty]: ['description'],
+	[ChannelKind.opsgenie]: ['message', 'description'],
+	[ChannelKind.msteams]: ['title', 'text'],
+	[ChannelKind.googlechat]: ['title', 'text'],
+	[ChannelKind.jira]: ['description'],
+	[ChannelKind.jsmops]: ['message', 'description'],
+	[ChannelKind.incidentio]: ['title', 'description'],
+	[ChannelKind.telegram]: ['title', 'message'],
+} as const satisfies {
+	[K in ChannelKind]: readonly (typeof SPEC_FIELDS)[K][number][];
+};
+
+export type TemplateField = (typeof TEMPLATE_FIELDS)[ChannelKind][number];
+
+export function isTemplateField(
+	kind: ChannelKind,
+	field: TemplateField,
+): boolean {
+	return (TEMPLATE_FIELDS[kind] as readonly TemplateField[]).includes(field);
+}
+
 export function toChannelConfig(
 	kind: ChannelKind,
 	values: ChannelFormValues,

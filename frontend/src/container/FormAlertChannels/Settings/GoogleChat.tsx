@@ -3,18 +3,30 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { Input as AntdInput } from 'antd';
 
-import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
+import {
+	ChannelKind,
+	ChannelSpecFormValues,
+} from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
+import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 
 const { TextArea } = AntdInput;
 
 interface GoogleChatProps {
 	readOnly: boolean;
+	hideTemplateFields: boolean;
 }
 
-function GoogleChat({ readOnly }: GoogleChatProps): JSX.Element {
+function GoogleChat({
+	readOnly,
+	hideTemplateFields,
+}: GoogleChatProps): JSX.Element {
 	const { t } = useTranslation('channels');
+	const isTemplateHidden = useTemplateFieldVisibility(
+		ChannelKind.googlechat,
+		hideTemplateFields,
+	);
 	const {
 		register,
 		control,
@@ -37,41 +49,45 @@ function GoogleChat({ readOnly }: GoogleChatProps): JSX.Element {
 					/>
 				</FormField>
 
-				<FormField label={t('field_slack_title')} error={errors.title?.message}>
-					<Controller
-						control={control}
-						name="title"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={4}
-								data-testid="title-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
-					/>
-				</FormField>
+				{!isTemplateHidden('title') && (
+					<FormField label={t('field_slack_title')} error={errors.title?.message}>
+						<Controller
+							control={control}
+							name="title"
+							render={({ field }): JSX.Element => (
+								<TextArea
+									disabled={readOnly}
+									rows={4}
+									data-testid="title-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+								/>
+							)}
+						/>
+					</FormField>
+				)}
 
-				<FormField
-					label={t('field_slack_description')}
-					error={errors.text?.message}
-				>
-					<Controller
-						control={control}
-						name="text"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={4}
-								data-testid="description-textarea"
-								placeholder={t('placeholder_slack_description')}
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
-					/>
-				</FormField>
+				{!isTemplateHidden('text') && (
+					<FormField
+						label={t('field_slack_description')}
+						error={errors.text?.message}
+					>
+						<Controller
+							control={control}
+							name="text"
+							render={({ field }): JSX.Element => (
+								<TextArea
+									disabled={readOnly}
+									rows={4}
+									data-testid="description-textarea"
+									placeholder={t('placeholder_slack_description')}
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+								/>
+							)}
+						/>
+					</FormField>
+				)}
 			</FormCard>
 		</>
 	);
