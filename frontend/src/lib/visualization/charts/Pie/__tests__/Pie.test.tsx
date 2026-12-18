@@ -10,7 +10,7 @@ jest.mock('hooks/useDimensions', () => ({
 	useResizeObserver: jest.fn().mockReturnValue({ width: 400, height: 300 }),
 }));
 
-jest.mock('components/Graph/yAxisConfig', () => ({
+jest.mock('lib/visualization/format/yAxisConfig', () => ({
 	getYAxisFormattedValue: jest.fn((value: string) => value),
 }));
 

@@ -161,7 +161,6 @@ export function prepareHistogramPanelConfig({
 		softMax: widget.softMax ?? undefined,
 		isLogScale: widget.isLogScale,
 		isDarkMode,
-		apiResponse,
 		panelMode,
 		panelType: PANEL_TYPES.HISTOGRAM,
 	});

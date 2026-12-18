@@ -4,7 +4,7 @@ import { Group } from '@visx/group';
 import { Pie as VisxPie } from '@visx/shape';
 import { useTooltipInPortal } from '@visx/tooltip';
 import cx from 'classnames';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
 import { useResizeObserver } from 'hooks/useDimensions';
 import Legend from 'lib/uPlotV2/components/Legend/Legend';
 import { LegendPosition } from 'lib/uPlotV2/components/types';

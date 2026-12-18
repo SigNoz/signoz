@@ -27,7 +27,7 @@ import { useCopySpanLink } from 'hooks/trace/useCopySpanLink';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
-import { colorToRgb } from 'lib/uPlotLib/utils/generateColor';
+import { colorToRgb } from 'lib/uPlotV2/utils/generateColor';
 import {
 	ChevronDown,
 	ChevronRight,

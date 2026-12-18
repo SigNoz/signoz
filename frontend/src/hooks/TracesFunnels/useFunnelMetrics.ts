@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
 import { MetricItem } from 'pages/TracesFunnelDetails/components/FunnelResults/FunnelMetricsTable';
 import { useFunnelContext } from 'pages/TracesFunnels/FunnelContext';
 import { LatencyOptions } from 'types/api/traceFunnels';

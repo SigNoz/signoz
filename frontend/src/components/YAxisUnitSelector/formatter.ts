@@ -1,6 +1,9 @@
 import { formattedValueToString, getValueFormat } from '@grafana/data';
-import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
-import { formatDecimalWithLeadingZeros } from 'components/Graph/utils';
+import {
+	PrecisionOption,
+	PrecisionOptionsEnum,
+} from 'lib/visualization/format/precision';
+import { formatDecimalWithLeadingZeros } from 'lib/visualization/format/decimals';
 import {
 	AdditionalLabelsMappingForGrafanaUnits,
 	CUSTOM_SCALING_FAMILIES,

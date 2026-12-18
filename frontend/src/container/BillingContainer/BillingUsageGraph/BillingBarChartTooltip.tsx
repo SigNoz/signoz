@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
-import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
 import { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 import SeriesTooltip from 'lib/visualization/tooltip/SeriesTooltip';
 import type { SeriesValueFormatter } from 'lib/visualization/tooltip/seriesRows';

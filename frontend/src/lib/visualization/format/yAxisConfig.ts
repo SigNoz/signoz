@@ -5,13 +5,14 @@ import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 import { isUniversalUnit } from 'components/YAxisUnitSelector/utils';
 import { isNaN } from 'lodash-es';
 
-import { formatUniversalUnit } from '../YAxisUnitSelector/formatter';
+import { formatUniversalUnit } from 'components/YAxisUnitSelector/formatter';
+
+import { formatDecimalWithLeadingZeros } from './decimals';
 import {
 	DEFAULT_SIGNIFICANT_DIGITS,
 	PrecisionOption,
 	PrecisionOptionsEnum,
-} from './types';
-import { formatDecimalWithLeadingZeros } from './utils';
+} from './precision';
 
 /**
  * Formats a Y-axis value based on a given format string.

@@ -6,7 +6,7 @@ import {
 	Querybuildertypesv5BucketOptionsLogDTOKind,
 	Querybuildertypesv5BucketsKindDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
 
 import {
 	DEFAULT_NUM_BUCKETS,

@@ -13,7 +13,10 @@ import {
 	type DashboardtypesStackModeDTO,
 	type Querybuildertypesv5BucketOptionsDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
+import {
+	PrecisionOption,
+	PrecisionOptionsEnum,
+} from 'lib/visualization/format/precision';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 import { FillMode, StackMode } from 'lib/uPlotV2/config/types';
 import { clampColorSteps } from 'lib/visualization/colorRamp/colorScale';

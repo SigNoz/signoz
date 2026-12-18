@@ -6,7 +6,7 @@ import { MAX_QUERY_RETRIES } from 'constants/reactQuery';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { themeColors } from 'constants/theme';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { generateColor } from 'lib/uPlotLib/utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 
 import { INITIAL_INSPECT_METRICS_OPTIONS } from './constants';
 import {

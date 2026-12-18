@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from 'tests/test-utils';
 import { PieSlice } from 'lib/visualization/charts/types';
 import PieArc from 'lib/visualization/charts/Pie/components/PieArc/PieArc';
 
-jest.mock('components/Graph/yAxisConfig', () => ({
+jest.mock('lib/visualization/format/yAxisConfig', () => ({
 	// Echo the raw value so assertions are deterministic.
 	getYAxisFormattedValue: jest.fn((value: string) => value),
 }));

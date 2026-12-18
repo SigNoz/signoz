@@ -1,4 +1,4 @@
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 import { prepareScalarTables } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables';
 import type {
 	PanelQueryData,

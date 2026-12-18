@@ -3,7 +3,9 @@ import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { getLegend } from 'lib/dashboard/getQueryResults';
 import getLabelName from 'lib/getLabelName';
-import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
+import onClickPlugin, {
+	OnClickPluginOpts,
+} from 'lib/uPlotLib/plugins/onClickPlugin';
 import { DrawStyle } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { get } from 'lodash-es';
@@ -52,9 +54,7 @@ export function prepareBarPanelConfig({
 		softMax: widget.softMax ?? undefined,
 		isLogScale: widget.isLogScale,
 		isDarkMode,
-		onClick,
 		onDragSelect,
-		apiResponse,
 		timezone,
 		panelMode,
 		panelType: PANEL_TYPES.BAR,
@@ -62,6 +62,8 @@ export function prepareBarPanelConfig({
 		maxTimeScale,
 		stepInterval: minStepInterval,
 	});
+
+	builder.addPlugin(onClickPlugin({ onClick, apiResponse }));
 
 	if (!(apiResponse && apiResponse?.data?.result)) {
 		// if no data, return the builder without adding any series

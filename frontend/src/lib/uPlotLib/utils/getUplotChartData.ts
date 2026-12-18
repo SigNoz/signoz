@@ -5,7 +5,7 @@ import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import { QueryData } from 'types/api/widgets/getQuery';
 
 import { normalizePlotValue } from './dataUtils';
-import { generateColor } from './generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 
 function getXAxisTimestamps(seriesList: QueryData[]): number[] {
 	const timestamps = new Set<number>();

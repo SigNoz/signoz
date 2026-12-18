@@ -71,6 +71,7 @@ export default function Distribution({
 	legendPosition = LegendPosition.BOTTOM,
 	showTooltip = true,
 	canPinTooltip = false,
+	onTooltipPinChange,
 	tooltipHint,
 	tooltipPortalRoot,
 	layoutChildren,
@@ -317,6 +318,7 @@ export default function Distribution({
 			legendLabels={labels}
 			showTooltip={showTooltip}
 			canPinTooltip={canPinTooltip}
+			onTooltipPinChange={onTooltipPinChange}
 			decimalPrecision={decimalPrecision}
 			customTooltip={renderTooltip}
 			onClick={handleClick}

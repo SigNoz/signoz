@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
 import type { TooltipModel } from 'lib/visualization/tooltip/model';
 

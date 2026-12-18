@@ -7,7 +7,7 @@ import {
 	ScatterHoveredPoint,
 } from '../buildScatterTooltip';
 
-jest.mock('components/Graph/yAxisConfig', () => ({
+jest.mock('lib/visualization/format/yAxisConfig', () => ({
 	getToolTipValue: jest.fn((value: number | string, unit?: string) =>
 		`${value} ${unit ?? ''}`.trim(),
 	),

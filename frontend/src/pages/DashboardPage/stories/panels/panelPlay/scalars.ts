@@ -1,4 +1,4 @@
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
 import { expect, waitFor, within } from 'storybook/test';
 
 import {

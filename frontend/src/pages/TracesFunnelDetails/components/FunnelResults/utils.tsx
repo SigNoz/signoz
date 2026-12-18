@@ -1,5 +1,5 @@
 import { AppLink } from 'lib/router/AppLink';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
 
 export const topTracesTableColumns = [
 	{

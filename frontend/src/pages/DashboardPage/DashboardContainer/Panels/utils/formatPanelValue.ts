@@ -1,5 +1,5 @@
-import type { PrecisionOption } from 'components/Graph/types';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
+import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
 
 import { groupThousands } from './groupThousands';
 
