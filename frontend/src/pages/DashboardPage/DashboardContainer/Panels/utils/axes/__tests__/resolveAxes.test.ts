@@ -150,16 +150,17 @@ describe('resolveAxes', () => {
 });
 
 describe('resolveSeriesScaleKey', () => {
-	const builderQueries = [
-		{ name: 'A', aggregations: [{ expression: 'count()' }] },
+	const builderQueries: BuilderQuery[] = [
+		{ signal: 'traces', name: 'A', aggregations: [{ expression: 'count()' }] },
 		{
+			signal: 'traces',
 			name: 'C',
 			aggregations: [
 				{ expression: 'count()' },
 				{ expression: 'p99(duration_ms)' },
 			],
 		},
-	] as unknown as BuilderQuery[];
+	];
 	const seriesScaleKeys = buildSeriesScaleKeys({ secondary });
 	const seriesOf = (queryName: string, aggregationIndex = 0): PanelSeries => ({
 		queryName,

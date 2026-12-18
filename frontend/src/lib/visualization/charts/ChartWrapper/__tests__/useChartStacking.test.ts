@@ -77,7 +77,7 @@ describe('useChartStacking', () => {
 			{ props: { scaleKey: 'y:lat' } },
 			{ props: { scaleKey: 'y:lat' } },
 		];
-		const wide = [[1], [30], [10], [3], [1]] as unknown as uPlot.AlignedData;
+		const wide: uPlot.AlignedData = [[1], [30], [10], [3], [1]];
 		const { result } = renderHook(() => useChartStacking({ data: wide, config }));
 
 		expect(result.current).toStrictEqual([[1], [40], [10], [100], [25]]);

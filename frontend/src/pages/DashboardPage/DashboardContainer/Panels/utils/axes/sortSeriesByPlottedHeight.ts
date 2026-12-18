@@ -4,9 +4,9 @@ import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import type { PanelSeries } from '../../../queryV5/types';
 import { seriesKey, sortSeriesByMeanDesc } from '../sortSeriesByMean';
+import { PRIMARY_SCALE_KEY } from './constants';
 import {
 	buildSeriesScaleKeys,
-	PRIMARY_SCALE_KEY,
 	resolveSeriesScaleKey,
 	secondaryScaleKey,
 } from './resolveAxes';

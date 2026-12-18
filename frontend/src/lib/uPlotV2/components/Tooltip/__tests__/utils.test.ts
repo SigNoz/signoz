@@ -308,18 +308,16 @@ describe('Tooltip utils', () => {
 				{ label: 'B', show: true, scale: 'y:lat' },
 				{ label: 'C', show: true, scale: 'y' },
 			] as Series[];
-			const uPlotInstance = {
-				data: [],
-				cursor: { idx: 0 },
+			const uPlotInstance: Partial<uPlot> = {
 				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
-			} as unknown as uPlot;
+			};
 
 			const result = buildTooltipContent({
 				data,
 				series,
 				dataIndexes: [null, 0, 0, 0],
 				activeSeriesIndex: null,
-				uPlotInstance,
+				uPlotInstance: uPlotInstance as uPlot,
 				yAxisUnit: '',
 				scaleFormats: {
 					y: { unit: 'reqps' },
@@ -337,6 +335,35 @@ describe('Tooltip utils', () => {
 				'reqps',
 				undefined,
 				'Latency',
+			]);
+		});
+
+		it('keeps a synced row with no data under its own axis', () => {
+			const series = [
+				{ label: 'x', show: true },
+				{ label: 'A', show: true, scale: 'y' },
+				{ label: 'B', show: true, scale: 'y:lat' },
+			] as Series[];
+			const uPlotInstance: Partial<uPlot> = {
+				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
+			};
+
+			const result = buildTooltipContent({
+				data: [[0], [10], [20]],
+				series,
+				dataIndexes: [null, 0, null],
+				activeSeriesIndex: null,
+				uPlotInstance: uPlotInstance as uPlot,
+				yAxisUnit: '',
+				scaleFormats: { y: { unit: 'reqps' }, 'y:lat': { label: 'Latency' } },
+				syncedSeriesIndexes: [1, 2],
+			});
+
+			expect(
+				result.map((item) => [item.label, item.tooltipValue, item.groupLabel]),
+			).toStrictEqual([
+				['A', 'formatted-10', 'reqps'],
+				['B', 'No Data', 'Latency'],
 			]);
 		});
 

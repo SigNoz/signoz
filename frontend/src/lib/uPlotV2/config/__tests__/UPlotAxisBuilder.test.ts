@@ -464,14 +464,9 @@ describe('UPlotAxisBuilder out-of-range splits', () => {
 		const config = new UPlotAxisBuilder(
 			createAxisProps({ scaleKey: 'y:lat', yAxisUnit: 'ms' }),
 		).getConfig();
-		const scales = {
-			'y:lat': { min: 0, max: 100 },
-		} as unknown as uPlot['scales'];
+		const plot: Partial<uPlot> = { scales: { 'y:lat': { min: 0, max: 100 } } };
 
-		(config.values as (u: uPlot, t: number[]) => string[])(
-			{ scales } as unknown as uPlot,
-			[50],
-		);
+		(config.values as (u: uPlot, t: number[]) => string[])(plot as uPlot, [50]);
 
 		expect(getToolTipValue).toHaveBeenCalledWith('50', 'ms', undefined);
 		expect(typeof config.size).toBe('function');
