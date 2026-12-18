@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider as ReduxProvider } from 'react-redux';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import configureStore from 'redux-mock-store';
 import appStore from 'store';
@@ -12,6 +13,7 @@ import { TestRouter } from 'tests/router';
 
 import ViewPanelModal from '../ViewPanelModal/ViewPanelModal';
 import { useViewPanel } from '../hooks/useViewPanel';
+import { dashboardFetch } from './dashboardFetchFixture';
 
 // CodeMirror (the where-clause editor) needs real DOM measurement APIs.
 beforeAll(() => {
@@ -104,6 +106,9 @@ jest.mock(
 		},
 );
 
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
+);
 jest.mock('../hooks/useDrilldown', () => ({
 	useDrilldown: (): unknown => ({
 		enableDrillDown: false,
@@ -227,6 +232,10 @@ const renderHarness = (): void => {
 // QueryAddOns picks which rows are visible once on mount and never re-seeds, so unlike
 // the field values these never recover from a context swap that lands after mount.
 describe('View modal, builder add-on rows', () => {
+	beforeEach(() => {
+		jest.mocked(useDashboardFetchRequired).mockReturnValue(dashboardFetch());
+	});
+
 	it('shows the opened panel add-ons, not the previous panel ones', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderHarness();
