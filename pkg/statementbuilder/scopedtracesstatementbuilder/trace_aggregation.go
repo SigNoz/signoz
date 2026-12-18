@@ -730,7 +730,8 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 	// ClickHouse can build a Bloom filter per ID in the GLOBAL IN set. Skip
 	// that work only on two-pass aggregations, retaining index pruning for
 	// explicit trace ID filters and other columns such as resource fingerprints.
-	if qualified && !singleScan && !(fp.hasSpanFilter && slices.ContainsFunc(spanKeys, isTraceIDSelector)) {
+	hasTraceIDFilter := fp.hasSpanFilter && slices.ContainsFunc(spanKeys, isTraceIDSelector)
+	if qualified && !singleScan && !hasTraceIDFilter {
 		finalSQL += ", ignore_data_skipping_indices=?"
 		finalArgs = append(finalArgs, b.ignoredIndicesForTraceSet)
 	}
