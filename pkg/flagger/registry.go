@@ -10,6 +10,7 @@ var (
 	FeatureUseJSONBody                  = featuretypes.MustNewName("use_json_body")
 	FeatureEnableMetricsReduction       = featuretypes.MustNewName("enable_metrics_reduction")
 	FeatureResolveSemconvFamilies       = featuretypes.MustNewName("resolve_semconv_families")
+	FeatureResolveSemconvMetricFamilies = featuretypes.MustNewName("resolve_semconv_metric_families")
 	FeatureUseTraceAttributesJSON       = featuretypes.MustNewName("use_trace_attributes_json")
 	FeatureUseNotificationTemplate      = featuretypes.MustNewName("use_notification_template")
 	FeatureRejectInvalidClickHouseSQL   = featuretypes.MustNewName("reject_invalid_clickhousesql")
@@ -71,7 +72,15 @@ func MustNewRegistry() featuretypes.Registry {
 			Name:           FeatureResolveSemconvFamilies,
 			Kind:           featuretypes.KindBoolean,
 			Stage:          featuretypes.StageExperimental,
-			Description:    "Controls whether trace, log, and metric queries resolve a semantic-convention name to all the spellings of its family",
+			Description:    "Controls whether trace, log, and metric queries resolve a semantic-convention attribute name to all the spellings of its family",
+			DefaultVariant: featuretypes.MustNewName("disabled"),
+			Variants:       featuretypes.NewBooleanVariants(),
+		},
+		&featuretypes.Feature{
+			Name:           FeatureResolveSemconvMetricFamilies,
+			Kind:           featuretypes.KindBoolean,
+			Stage:          featuretypes.StageExperimental,
+			Description:    "Controls whether metric queries read every metric name of a semantic-convention metric family",
 			DefaultVariant: featuretypes.MustNewName("disabled"),
 			Variants:       featuretypes.NewBooleanVariants(),
 		},
