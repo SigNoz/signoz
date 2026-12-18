@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"go.opentelemetry.io/collector/pdata/ptrace"
 )
 
 const (
@@ -289,6 +291,10 @@ func (skeleton *TraceSkeleton) serviceStats() []TraceServiceStats {
 		}
 		services[position].SpanCount++
 		services[position].OwnTimeNano += skeleton.ownTime[i]
+		kind := skeleton.stringTable[skeleton.kinds[i]]
+		if kind != ptrace.SpanKindClient.String() && kind != ptrace.SpanKindProducer.String() {
+			services[position].OwnTimeExcludingOutboundNano += skeleton.ownTime[i]
+		}
 		if skeleton.hasError[i] {
 			services[position].ErrorSpanCount++
 		}
