@@ -7,9 +7,15 @@ import { expect, screen, userEvent, waitFor } from 'storybook/test';
 
 import {
 	expandSection,
+	hasSecondaryAxes,
 	openConfigSelect,
 	pickSegment,
+	type PanelEditorArgs,
 } from '../PanelEditorPage.stories.mocks';
+
+interface PanelEditorPlayContext {
+	args: PanelEditorArgs;
+}
 
 export const openTimePreference = async (): Promise<void> => {
 	await openConfigSelect('panel-editor-v2-time-preference');
@@ -42,6 +48,17 @@ export const pickMismatchedUnit = async (): Promise<void> => {
 export const openAxes = async (): Promise<void> => {
 	await expandSection('Axes');
 	await screen.findByTestId('panel-editor-v2-log-scale');
+};
+
+export const addSecondaryAxis = async ({
+	args,
+}: PanelEditorPlayContext): Promise<void> => {
+	if (!hasSecondaryAxes(args)) {
+		return;
+	}
+	await openAxes();
+	await userEvent.click(screen.getByTestId('panel-editor-v2-add-axis'));
+	await screen.findByTestId('secondary-axis-dialog');
 };
 
 export const pickLogScale = async (): Promise<void> => {
