@@ -2,7 +2,7 @@ import { DataShapeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import type { GetRuleHistoryTimelineParams } from 'api/generated/services/sigNoz.schemas';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import {
-	toListSort,
+	toViewSort,
 	toViewFilter,
 } from 'container/AIAssistant/pageContext/utils/listViews';
 import { TIMELINE_TABLE_PAGE_SIZE } from 'container/AlertHistory/constants';
@@ -25,7 +25,7 @@ export function useAlertHistoryAssistantContext({
 					shape: DataShapeDTO.table,
 					filter: toViewFilter(filterExpression),
 					// The STATE header toggles the order, but the API sorts by time.
-					sort: order ? toListSort('unixMilli', order) : undefined,
+					sort: order ? toViewSort('unixMilli', order) : undefined,
 					pagination: { page, pageSize: TIMELINE_TABLE_PAGE_SIZE },
 					settings: state ? [{ name: 'state', value: state }] : undefined,
 				},

@@ -2,7 +2,7 @@ import { DataShapeDTO, KnownDataViewKeyDTO } from '@signozhq/noz-client';
 import { groupLabelFilters } from 'components/Alerts/utils';
 import { valuesClause } from 'components/ListFilter/dsl/filterQuery';
 import {
-	toListSort,
+	toViewSort,
 	toViewFilter,
 } from 'container/AIAssistant/pageContext/utils/listViews';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
@@ -50,7 +50,7 @@ export function useTriggeredAlertsAssistantContext({
 						search: search || undefined,
 						filter: toViewFilter(filter),
 						groupBy: groupBy.map((name) => ({ name })),
-						sort: toListSort(sort.columnName, sort.order),
+						sort: toViewSort(sort.columnName, sort.order),
 						pagination: { page, pageSize: limit },
 						settings: matchesNone
 							? [{ name: 'invalid_label_filters', value: labelFilters }]
