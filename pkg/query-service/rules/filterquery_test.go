@@ -393,6 +393,56 @@ func TestCompileBareLabelKeys(t *testing.T) {
 	})
 }
 
+func TestCompileDollarSignLabelKeys(t *testing.T) {
+	runCompileCases(t, []compileCase{
+		{
+			subtestName:       "LabelExists_DollarDigitKeptLiteral",
+			dslQueryToCompile: "labels.a$0 EXISTS",
+			expectedSQL:       `json_extract("rule"."data", '$.labels."a$0"') IS NOT NULL`,
+		},
+		{
+			subtestName:       "LabelNotExists_DollarDigitKeptLiteral",
+			dslQueryToCompile: "labels.b$1 NOT EXISTS",
+			expectedSQL:       `json_extract("rule"."data", '$.labels."b$1"') IS NULL`,
+		},
+		{
+			subtestName:       "BareKeyExists_DollarDigitKeptLiteral",
+			dslQueryToCompile: "env$0 EXISTS",
+			expectedSQL:       `json_extract("rule"."data", '$.labels."env$0"') IS NOT NULL`,
+		},
+		{
+			subtestName:       "LabelLike_DollarBraceKeptLiteral",
+			dslQueryToCompile: "labels.c${0} LIKE 'prod%'",
+			expectedSQL:       `COALESCE(json_extract("rule"."data", '$.labels."c${0}"'), '') LIKE ? ESCAPE '\'`,
+			expectedArgs:      []any{"prod%"},
+		},
+		{
+			subtestName:       "LabelILike_DoubleDollarKeptLiteral",
+			dslQueryToCompile: "labels.d$$e ILIKE 'Stage%'",
+			expectedSQL:       `lower(COALESCE(json_extract("rule"."data", '$.labels."d$$e"'), '')) LIKE LOWER(?) ESCAPE '\'`,
+			expectedArgs:      []any{"Stage%"},
+		},
+		{
+			subtestName:       "LabelContains_DollarDigitKeptLiteral",
+			dslQueryToCompile: "labels.f$0 CONTAINS 'pay'",
+			expectedSQL:       `COALESCE(json_extract("rule"."data", '$.labels."f$0"'), '') LIKE ? ESCAPE '\'`,
+			expectedArgs:      []any{"%pay%"},
+		},
+		{
+			subtestName:       "LabelNotContains_DollarDigitKeptLiteral",
+			dslQueryToCompile: "labels.g$0 NOT CONTAINS 'dev'",
+			expectedSQL:       `COALESCE(json_extract("rule"."data", '$.labels."g$0"'), '') NOT LIKE ? ESCAPE '\'`,
+			expectedArgs:      []any{"%dev%"},
+		},
+		{
+			subtestName:       "LabelEquals_DollarDigitKeptLiteral",
+			dslQueryToCompile: "labels.h$0 = 'infra'",
+			expectedSQL:       `COALESCE(json_extract("rule"."data", '$.labels."h$0"'), '') = ?`,
+			expectedArgs:      []any{"infra"},
+		},
+	})
+}
+
 func TestCompileReservedLabelCollisions(t *testing.T) {
 	runCompileCases(t, []compileCase{
 		{
