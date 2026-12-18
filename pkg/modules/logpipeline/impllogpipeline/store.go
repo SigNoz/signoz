@@ -2,6 +2,8 @@ package impllogpipeline
 
 import (
 	"context"
+	"database/sql"
+	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
@@ -30,6 +32,22 @@ func (store *store) Create(ctx context.Context, pipeline *logpipelinetypes.LogPi
 		NewInsert().
 		Model(pipeline).
 		Exec(ctx)
+	if err != nil {
+		return store.sqlstore.WrapAlreadyExistsErrf(err, logpipelinetypes.ErrCodeLogPipelineNameTaken, "log pipeline with name %s already exists", pipeline.Name)
+	}
+
+	return nil
+}
+
+func (store *store) Append(ctx context.Context, pipeline *logpipelinetypes.LogPipeline) error {
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewInsert().
+		Model(pipeline).
+		Value("position", "(SELECT COUNT(*) FROM log_pipeline WHERE org_id = ?)", pipeline.OrgID).
+		Returning("position").
+		Scan(ctx)
 	if err != nil {
 		return store.sqlstore.WrapAlreadyExistsErrf(err, logpipelinetypes.ErrCodeLogPipelineNameTaken, "log pipeline with name %s already exists", pipeline.Name)
 	}
@@ -71,37 +89,65 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID) ([]*logpipeline
 	return pipelines, nil
 }
 
-func (store *store) Update(ctx context.Context, pipeline *logpipelinetypes.LogPipeline) error {
-	_, err := store.
+func (store *store) Update(ctx context.Context, pipeline *logpipelinetypes.LogPipeline, previousUpdatedAt time.Time, columns ...string) error {
+	err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewUpdate().
 		Model(pipeline).
-		ExcludeColumn("id", "org_id", "name", "created_at", "created_by").
+		Column(append(columns, "updated_at", "updated_by")...).
 		Where("org_id = ?", pipeline.OrgID).
 		Where("id = ?", pipeline.ID).
-		Exec(ctx)
+		Where("updated_at = ?", previousUpdatedAt.UTC()).
+		Returning("*").
+		Scan(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		if _, err := store.Get(ctx, pipeline.OrgID, pipeline.ID); err != nil {
+			return err
+		}
+
+		return logpipelinetypes.NewErrLogPipelineStale(pipeline.ID)
+	}
 	if err != nil {
-		return store.sqlstore.WrapAlreadyExistsErrf(err, logpipelinetypes.ErrCodeLogPipelineNameTaken, "log pipeline with name %s already exists", pipeline.Name)
+		return errors.WrapInternalf(err, errors.CodeInternal, "error in updating log pipeline")
 	}
 
 	return nil
 }
 
-func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+func (store *store) UpdatePosition(ctx context.Context, pipeline *logpipelinetypes.LogPipeline) error {
 	_, err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewUpdate().
+		Model(pipeline).
+		Column("position").
+		Where("org_id = ?", pipeline.OrgID).
+		Where("id = ?", pipeline.ID).
+		Exec(ctx)
+	if err != nil {
+		return errors.WrapInternalf(err, errors.CodeInternal, "error in moving log pipeline")
+	}
+
+	return nil
+}
+
+func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (int, error) {
+	var position int
+	err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewDelete().
 		Model((*logpipelinetypes.LogPipeline)(nil)).
 		Where("org_id = ?", orgID).
 		Where("id = ?", id).
-		Exec(ctx)
+		Returning("position").
+		Scan(ctx, &position)
 	if err != nil {
-		return errors.WrapInternalf(err, errors.CodeInternal, "error in deleting log pipeline")
+		return 0, store.sqlstore.WrapNotFoundErrf(err, logpipelinetypes.ErrCodeLogPipelineNotFound, "log pipeline %s not found", id.StringValue())
 	}
 
-	return nil
+	return position, nil
 }
 
 func (store *store) ShiftPositions(ctx context.Context, orgID valuer.UUID, from int, delta int) error {
