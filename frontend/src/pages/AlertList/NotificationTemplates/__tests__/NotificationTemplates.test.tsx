@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@signozhq/ui/tooltip';
 import ROUTES from 'constants/routes';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { getCurrentLocation } from 'lib/router/navigation';
@@ -15,6 +16,10 @@ import {
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import NotificationTemplates from '../NotificationTemplates';
+import {
+	DEFAULT_BADGE_TOOLTIP,
+	MANAGED_BADGE_TOOLTIP,
+} from '../table.constants';
 import type { NotificationTemplate } from '../types';
 
 const seed = (id: string): NotificationTemplate => {
@@ -78,15 +83,52 @@ describe('NotificationTemplates', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it('offers no Delete on a managed template', async () => {
+	it.each([
+		['default', DEFAULT_BADGE_TOOLTIP(LATENCY.alertType)],
+		['managed', MANAGED_BADGE_TOOLTIP],
+	])('explains the %s badge in its tooltip', async (badge, text) => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<TooltipProvider delay={0}>
+				<NotificationTemplates />
+			</TooltipProvider>,
+		);
+
+		await user.hover(
+			await screen.findByTestId(`template-row-${LATENCY.id}-${badge}`),
+		);
+
+		expect((await screen.findAllByText(text))[0]).toBeInTheDocument();
+	});
+
+	it('offers View but no Edit or Delete on a managed template', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
 
 		await user.click(await screen.findByTestId(`template-actions-${LATENCY.id}`));
 		await screen.findByTestId(`template-actions-${LATENCY.id}-open`);
 		expect(
+			screen.queryByTestId(`template-actions-${LATENCY.id}-edit`),
+		).not.toBeInTheDocument();
+		expect(
 			screen.queryByTestId(`template-actions-${LATENCY.id}-delete`),
 		).not.toBeInTheDocument();
+	});
+
+	it('opens a custom template from Edit in its actions menu', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<NotificationTemplates />);
+
+		await user.click(await screen.findByTestId(`template-actions-${K8S.id}`));
+		const edit = await screen.findByTestId(`template-actions-${K8S.id}-edit`);
+		await waitFor(() =>
+			expect(edit).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(edit);
+
+		expect(getCurrentLocation().pathname).toBe(
+			`/alerts/notification-templates/edit/${K8S.id}`,
+		);
 	});
 
 	it('hides a column picked off in the Columns menu', async () => {

@@ -8,6 +8,7 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { filterTemplates } from '../../utils';
 import {
 	canDelete,
+	canUpdate,
 	firstCustomTemplate,
 	canList,
 	listedTemplates,
@@ -234,14 +235,15 @@ const openRowActions = async (
 			UNTIL_LOADED,
 		),
 	);
+	// A custom row opens with Edit, a managed one with View.
 	await screen.findByTestId(
-		`template-actions-${templateId}-open`,
+		new RegExp(`^template-actions-${templateId}-(edit|open)$`),
 		undefined,
 		UNTIL_LOADED,
 	);
 };
 
-/** A custom row's actions: View, Open in New Tab, Copy Link and Delete. */
+/** A custom row's actions: Edit, Open in New Tab, Copy Link and Delete. */
 export const openActionsMenu = async ({
 	canvasElement,
 	args,
@@ -257,6 +259,10 @@ export const openActionsMenu = async ({
 		(await screen.findAllByText('Open in New Tab'))[0],
 	).toBeInTheDocument();
 	await expect((await screen.findAllByText('Copy Link'))[0]).toBeInTheDocument();
+	await expectLocked(
+		screen.getByTestId(`template-actions-${target.id}-edit`),
+		!canUpdate(args, target),
+	);
 	await expectLocked(
 		screen.getByTestId(`template-actions-${target.id}-delete`),
 		!canDelete(args, target),

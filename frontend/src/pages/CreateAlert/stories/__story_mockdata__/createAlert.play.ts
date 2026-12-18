@@ -3,6 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { EditorView } from '@uiw/react-codemirror';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
@@ -251,4 +252,130 @@ export const expectNoChannelCreateLink = async ({
 	await expect(
 		screen.queryByTestId('channels-not-found-create'),
 	).not.toBeInTheDocument();
+};
+
+/** The template editor exists only behind the flag, and only on a rule form. */
+const showsTemplateEditor = (args: CreateAlertArgs): boolean =>
+	args.notificationTemplates && args.alertMode !== 'select-type';
+
+/**
+ * Routes the rule to a channel, then opens Preview: one body per series, or
+ * the error when the template APIs fail.
+ */
+export const openTemplatePreview = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!showsTemplateEditor(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await fillValidAlert(canvasElement);
+	await userEvent.click(
+		await canvas.findByTestId(
+			'notification-template-tabs-item-preview',
+			undefined,
+			untilLoaded,
+		),
+	);
+
+	if (args.templateApi === 'failing') {
+		await canvas.findByText(
+			/preview couldn.t be rendered/i,
+			undefined,
+			untilLoaded,
+		);
+		return;
+	}
+	if (args.firingSeries === 0) {
+		return;
+	}
+	await waitFor(
+		() =>
+			expect(canvas.getAllByTestId('template-preview-body')).toHaveLength(
+				args.firingSeries,
+			),
+		untilLoaded,
+	);
+};
+
+/** Opens the templates drawer: the team's templates, or SigNoz's when it has none. */
+export const openTemplatesLibrary = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!showsTemplateEditor(args)) {
+		return;
+	}
+
+	await userEvent.click(
+		await within(canvasElement).findByTestId(
+			'notification-browse-templates',
+			undefined,
+			untilLoaded,
+		),
+	);
+
+	if (args.templateApi === 'failing') {
+		await screen.findByText(
+			/templates couldn.t be loaded/i,
+			undefined,
+			untilLoaded,
+		);
+		return;
+	}
+	await screen.findByTestId(
+		args.teamTemplates ? 'template-library-table' : 'template-library-empty',
+		undefined,
+		untilLoaded,
+	);
+};
+
+/**
+ * Appends a misspelt variable and an unclosed `if` to the message: the
+ * variable is underlined as a warning, and the error blocks Save.
+ */
+export const breakTemplate = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!showsTemplateEditor(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await fillValidAlert(canvasElement);
+
+	const editor = await canvas.findByTestId(
+		'notification-body-markdown',
+		undefined,
+		untilLoaded,
+	);
+	// user-event can't place the caret inside CodeMirror's contenteditable, so
+	// the text goes in as a typed transaction at the end of the message.
+	const view = EditorView.findFromDOM(editor);
+	if (!view) {
+		throw new Error('notification message editor not mounted');
+	}
+	view.dispatch({
+		changes: {
+			from: view.state.doc.length,
+			insert: '\n$servce {{ if $alert.is_firing }}',
+		},
+		userEvent: 'input.type',
+	});
+
+	if (args.templateApi === 'failing') {
+		return;
+	}
+	await canvas.findByTitle(/Missing on every alert/, undefined, untilLoaded);
+	await waitFor(
+		() =>
+			expect(canvas.getByTestId('save-alert-rule-button')).toHaveAttribute(
+				'aria-disabled',
+				'true',
+			),
+		untilLoaded,
+	);
 };

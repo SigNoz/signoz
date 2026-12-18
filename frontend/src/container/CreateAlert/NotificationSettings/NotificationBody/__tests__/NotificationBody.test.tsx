@@ -1,0 +1,378 @@
+import { EditorView } from '@uiw/react-codemirror';
+import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
+import { initialQueriesMap } from 'constants/queryBuilder';
+import * as createAlertContext from 'container/CreateAlert/context';
+import {
+	INITIAL_ALERT_THRESHOLD_STATE,
+	INITIAL_CRITICAL_THRESHOLD,
+} from 'container/CreateAlert/context/constants';
+import type { ICreateAlertContextProps } from 'container/CreateAlert/context/types';
+import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
+import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend';
+import {
+	NOTIFICATION_TEMPLATE_SEEDS,
+	resetMockNotificationTemplates,
+} from 'mocks-server/__mockdata__/notificationTemplates';
+import { EXAMPLE_TEMPLATES } from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/templateHelp';
+import {
+	act,
+	fireEvent,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
+
+import NotificationBody from '../NotificationBody';
+import {
+	DEFAULT_TEMPLATE_SORT,
+	sortTemplates,
+} from '../templatesLibraryTable.utils';
+
+beforeAll(() => {
+	mockCodeMirrorDomApis();
+});
+
+jest.mock('hooks/useDebounce', () => ({
+	__esModule: true,
+	default: <T,>(value: T): T => value,
+}));
+
+jest.mock('hooks/useDarkMode', () => ({
+	useIsDarkMode: (): boolean => true,
+}));
+
+const metricsQuery = initialQueriesMap.metrics;
+const mockQueryWithGroupBy = {
+	...metricsQuery,
+	builder: {
+		...metricsQuery.builder,
+		queryData: [
+			{
+				...metricsQuery.builder.queryData[0],
+				groupBy: [{ key: 'service.name', type: 'resource' }],
+			},
+		],
+	},
+};
+
+jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
+	useQueryBuilder: (): { currentQuery: typeof mockQueryWithGroupBy } => ({
+		currentQuery: mockQueryWithGroupBy,
+	}),
+}));
+
+const mockSetNotificationSettings = jest.fn();
+
+// Edit mode by default: a new rule is pre-filled with the default body.
+function renderMessage(
+	notificationBody = '',
+	overrides: Partial<ICreateAlertContextProps> = { isEditMode: true },
+): void {
+	jest.spyOn(createAlertContext, 'useCreateAlertState').mockReturnValue(
+		createMockAlertContextState({
+			notificationSettings: {
+				...createMockAlertContextState().notificationSettings,
+				notificationBody,
+			},
+			setNotificationSettings: mockSetNotificationSettings,
+			...overrides,
+		}),
+	);
+	render(<NotificationBody />);
+}
+
+const routedToSlack = {
+	isEditMode: true,
+	thresholdState: {
+		...INITIAL_ALERT_THRESHOLD_STATE,
+		thresholds: [{ ...INITIAL_CRITICAL_THRESHOLD, channels: ['ops-slack'] }],
+	},
+};
+
+const getView = (): EditorView => {
+	const view = EditorView.findFromDOM(
+		screen.getByTestId('notification-body-markdown'),
+	);
+	if (!view) {
+		throw new Error('editor view not mounted');
+	}
+	return view;
+};
+
+const documentText = (): string => getView().state.doc.toString();
+
+describe('NotificationBody', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		resetMockTemplateEditor();
+		resetMockNotificationTemplates();
+	});
+
+	it('shows the saved body in the editor', async () => {
+		renderMessage('Existing message');
+
+		await waitFor(() => expect(documentText()).toBe('Existing message'));
+	});
+
+	it('saves each edit as the body', async () => {
+		renderMessage('down');
+		await waitFor(() => expect(documentText()).toBe('down'));
+
+		act(() => {
+			getView().dispatch({ changes: { from: 0, insert: 'x' } });
+		});
+
+		expect(mockSetNotificationSettings).toHaveBeenLastCalledWith({
+			type: 'SET_NOTIFICATION_BODY',
+			payload: 'xdown',
+		});
+	});
+
+	it('inserts a helper block with its condition selected', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('template-insert-block'));
+		// fireEvent: userEvent's pointer path walks DOM selection APIs the
+		// CodeMirror mocks stub out.
+		fireEvent.click(await screen.findByTestId('template-block-if'));
+
+		await waitFor(() =>
+			expect(documentText()).toBe('{{ if $alert.is_firing }}\n\n{{ end }}'),
+		);
+		const { from, to } = getView().state.selection.main;
+		expect(documentText().slice(from, to)).toBe('$alert.is_firing');
+	});
+
+	it('inserts the picked example from the help sidebar', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('template-add-example'));
+		fireEvent.click(
+			await screen.findByTestId('template-example-firing-vs-resolved'),
+		);
+
+		const example = EXAMPLE_TEMPLATES.find(
+			({ id }) => id === 'firing-vs-resolved',
+		);
+		await waitFor(() => expect(documentText()).toBe(example?.text));
+	});
+
+	it('offers the query group-by keys as label variables', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('markdown-insert-variable'));
+
+		await expect(
+			screen.findByTestId('markdown-variable-labels.service.name'),
+		).resolves.toHaveTextContent('$labels.service.nameLABEL');
+	});
+
+	it('lists the variables the variables API returns', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('markdown-insert-variable'));
+
+		await expect(
+			screen.findByTestId('markdown-variable-alert.fingerprint'),
+		).resolves.toHaveTextContent('$alert.fingerprintALERT');
+	});
+
+	it('underlines a variable the preview reports as unknown', async () => {
+		renderMessage('Hello $servce');
+
+		await expect(
+			screen.findByTitle('Missing on every alert; shown as <unknown/missing>'),
+		).resolves.toHaveTextContent('$servce');
+	});
+
+	it('suggests variables when $ is typed', async () => {
+		renderMessage();
+		// Autocomplete reads the variables once the API has answered.
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		await user.click(screen.getByTestId('markdown-insert-variable'));
+		await screen.findByTestId('markdown-variable-alert.fingerprint');
+		await user.keyboard('{Escape}');
+
+		act(() => {
+			getView().dispatch({
+				changes: { from: 0, insert: '$' },
+				selection: { anchor: 1 },
+				userEvent: 'input.type',
+			});
+		});
+
+		// The completion list is CodeMirror's markup, with no test ID of ours.
+		await expect(screen.findByRole('listbox')).resolves.toHaveTextContent(
+			'$labels.service.name',
+		);
+	});
+
+	it('turns on sample logs and traces from the switch', () => {
+		renderMessage();
+
+		// fireEvent: userEvent's pointer path walks DOM selection APIs the
+		// CodeMirror mocks stub out.
+		fireEvent.click(screen.getByTestId('notification-include-samples'));
+
+		expect(mockSetNotificationSettings).toHaveBeenLastCalledWith({
+			type: 'SET_INCLUDE_SAMPLES',
+			payload: true,
+		});
+	});
+
+	it('hides the help sidebar from the toolbar toggle', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+		expect(screen.getByTestId('template-help-sidebar')).toBeInTheDocument();
+
+		await user.click(screen.getByTestId('template-help-toggle'));
+
+		expect(screen.queryByTestId('template-help-sidebar')).not.toBeInTheDocument();
+	});
+
+	it('keeps the saved body of an existing rule', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('Saved body');
+
+		// Once the API-backed variables show, the template queries have settled.
+		await user.click(screen.getByTestId('markdown-insert-variable'));
+		await screen.findByTestId('markdown-variable-alert.fingerprint');
+
+		expect(mockSetNotificationSettings).not.toHaveBeenCalled();
+	});
+
+	it('previews one rendered body per firing series', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('$labels.service.name at $alert.value', routedToSlack);
+
+		await user.click(
+			screen.getByTestId('notification-template-tabs-item-preview'),
+		);
+
+		const bodies = await screen.findAllByTestId('template-preview-body');
+		expect(bodies.map((body) => body.textContent)).toStrictEqual([
+			'checkout at 2.41',
+			'payments at 3.08',
+		]);
+	});
+
+	it('previews the resolved branch from the status toggle', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage(
+			'{{ if $alert.is_firing }}down{{ else }}up{{ end }}',
+			routedToSlack,
+		);
+
+		await user.click(
+			screen.getByTestId('notification-template-tabs-item-preview'),
+		);
+		await screen.findAllByTestId('template-preview-body');
+		await user.click(screen.getByTestId('template-preview-status-resolved'));
+
+		await waitFor(() =>
+			expect(
+				screen.getAllByTestId('template-preview-body').map((b) => b.textContent),
+			).toStrictEqual(['up', 'up']),
+		);
+	});
+
+	it('says when the rule notifies no channel', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('Hello');
+
+		await user.click(
+			screen.getByTestId('notification-template-tabs-item-preview'),
+		);
+
+		await expect(
+			screen.findByTestId('template-preview-no-channels'),
+		).resolves.toBeInTheDocument();
+	});
+
+	const rowIds = (): string[] =>
+		screen
+			.getAllByTestId(/^template-library-row-/)
+			.map(({ dataset }) => dataset.testid ?? '');
+
+	const CUSTOM = NOTIFICATION_TEMPLATE_SEEDS.filter(
+		({ type }) => type === 'custom',
+	);
+	const MANAGED = NOTIFICATION_TEMPLATE_SEEDS.filter(
+		({ type }) => type === 'managed',
+	);
+
+	it('lists custom and managed templates with their descriptions, last updated first', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+
+		expect(rowIds()).toStrictEqual(
+			sortTemplates(NOTIFICATION_TEMPLATE_SEEDS, DEFAULT_TEMPLATE_SORT).map(
+				({ id }) => `template-library-row-${id}`,
+			),
+		);
+		const [first] = CUSTOM;
+		expect(
+			screen.getByTestId(`template-row-${first.id}-description`),
+		).toHaveTextContent(first.description ?? '');
+	});
+
+	it('filters the templates by the search term', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+		// fireEvent: typing walks the DOM selection APIs the CodeMirror mocks stub out.
+		fireEvent.change(screen.getByTestId('template-library-search-field'), {
+			target: { value: 'pager' },
+		});
+
+		expect(rowIds()).toStrictEqual(['template-library-row-tpl-oncall-brief']);
+	});
+
+	it('replaces the message with the body of the row clicked', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('Old message');
+		await waitFor(() => expect(documentText()).toBe('Old message'));
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		fireEvent.click(
+			await screen.findByTestId('template-row-tpl-oncall-brief-name'),
+		);
+
+		const oncall = CUSTOM.find(({ id }) => id === 'tpl-oncall-brief');
+		await waitFor(() => expect(documentText()).toBe(oncall?.body));
+		expect(
+			screen.queryByTestId('template-library-table'),
+		).not.toBeInTheDocument();
+	});
+
+	it("offers SigNoz's templates when the team has none", async () => {
+		resetMockNotificationTemplates(MANAGED);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('Old message');
+		await waitFor(() => expect(documentText()).toBe('Old message'));
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-empty');
+		expect(
+			screen
+				.getAllByTestId(/^template-library-suggestion-/)
+				.map(({ dataset }) => dataset.testid),
+		).toStrictEqual(MANAGED.map(({ id }) => `template-library-suggestion-${id}`));
+
+		fireEvent.click(
+			screen.getByTestId(`template-library-suggestion-${MANAGED[1].id}`),
+		);
+		await waitFor(() => expect(documentText()).toBe(MANAGED[1].body));
+	});
+});

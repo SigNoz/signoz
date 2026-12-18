@@ -17,4 +17,6 @@ export interface BuildCreateAlertRulePayloadArgs {
 	evaluationWindow: EvaluationWindowState;
 	notificationSettings: NotificationSettingsState;
 	query: Query;
+	/** Notification templates on: the body is the whole message, with no annotations. */
+	templatesEnabled?: boolean;
 }

@@ -65,7 +65,7 @@ export const NoResults: Story = {
 	play: searchWithoutMatch,
 };
 
-/** A row's actions menu: View, Open in New Tab, Copy Link and Delete. */
+/** A row's actions menu: Edit, Open in New Tab, Copy Link and Delete. */
 export const ActionsMenu: Story = {
 	play: openActionsMenu,
 };
