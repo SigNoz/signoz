@@ -38,14 +38,16 @@ export default function PanelActions({
 	}, []);
 
 	const header = useMemo<ActionListHeader>(() => {
+		const { signal } = context;
 		if (context.cell?.kind === 'group') {
-			return { label: `Filter by ${context.cell.key}` };
+			return { label: `Filter by ${context.cell.key}`, signal };
 		}
 		return {
 			label:
 				context.label ||
 				getAggregateColumnHeader(env.query, context.queryName).aggregations,
 			color: context.color,
+			signal,
 		};
 	}, [context, env.query]);
 

@@ -1,6 +1,8 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { ArrowLeft } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
+import type { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
+import { capitalize } from 'lodash-es';
 
 import type { Action } from '../types';
 import ActionDivider from './ActionDivider';
@@ -16,6 +18,8 @@ export interface ActionListHeader {
 	label: ReactNode;
 	/** Tints the label and swatch: the clicked series' colour. */
 	color?: string;
+	/** What the clicked item is drawn from, named above the label. */
+	signal?: TelemetrytypesSignalDTO;
 }
 
 interface ActionListProps {
@@ -77,21 +81,37 @@ export default function ActionList({
 			data-testid="chart-tooltip-action-list"
 		>
 			<div className={styles.heading}>
-				{header.color && <span className={styles.swatch} aria-hidden="true" />}
-				<span className={styles.headingLabel}>
+				{header.signal && (
 					<Typography
 						variant="label"
-						size="base"
-						weight="medium"
-						color="inherit"
+						size="small"
+						weight="regular"
+						color="secondary"
 						as="span"
 						display="block"
 						textOverflow="ellipsis"
-						testId="chart-tooltip-action-label"
+						testId="chart-tooltip-action-signal"
 					>
-						{header.label}
+						{capitalize(header.signal)}
 					</Typography>
-				</span>
+				)}
+				<div className={styles.headingRow}>
+					{header.color && <span className={styles.swatch} aria-hidden="true" />}
+					<span className={styles.headingLabel}>
+						<Typography
+							variant="label"
+							size="base"
+							weight="medium"
+							color="inherit"
+							as="span"
+							display="block"
+							textOverflow="ellipsis"
+							testId="chart-tooltip-action-label"
+						>
+							{header.label}
+						</Typography>
+					</span>
+				</div>
 			</div>
 			<ActionDivider />
 			<div className={styles.list}>
