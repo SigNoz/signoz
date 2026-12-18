@@ -131,6 +131,23 @@ describe('NotificationTemplates', () => {
 		);
 	});
 
+	it('hides a column picked off in the Columns menu', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<NotificationTemplates />);
+
+		await screen.findByTestId(`template-row-${K8S.id}-created-by`);
+		await user.click(screen.getByTestId('templates-columns'));
+		await user.click(
+			await screen.findByTestId('templates-columns-column-createdBy'),
+		);
+
+		await waitFor(() =>
+			expect(
+				screen.queryByTestId(`template-row-${K8S.id}-created-by`),
+			).not.toBeInTheDocument(),
+		);
+	});
+
 	it('filters the rows by name as the user types', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
