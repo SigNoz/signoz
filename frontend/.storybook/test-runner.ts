@@ -3,10 +3,6 @@ import type { TestRunnerConfig } from '@storybook/test-runner';
 import type { Page, Request } from 'playwright';
 
 const IGNORED_MESSAGES = [
-	// `preview-head.html` swaps a local stylesheet in for Google Fonts, but the
-	// browser still warns on the real cross-origin one it briefly requests
-	// before msw starts (no CORS headers), regardless of story content.
-	/Can't access cssRules/,
 	// React and antd route dev-only warnings (missing keys, DOM nesting, API
 	// deprecations) through `console.error` under this prefix; app-wide and
 	// tracked separately from story regressions.

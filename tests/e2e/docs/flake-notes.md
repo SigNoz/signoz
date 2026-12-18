@@ -309,9 +309,9 @@ itself failed 1 of 30 locally before and 0 of 30 after.
 `AppLayout` asks `cms.signoz.cloud` for the changelog on every logged-in page
 load. When that request fails with a CORS or network error the console gets two
 errors, which failed `query-builder/url` TC-03 once in the merge queue. The
-chromium project now fails its DNS the same way it does for Google Fonts, so no
-spec depends on an external service: a `/home` load logs no console error and the
-request fails with `ERR_NAME_NOT_RESOLVED`, where before it reached the CMS.
+chromium project now fails its DNS, so no spec depends on an external
+service: a `/home` load logs no console error and the request fails with
+`ERR_NAME_NOT_RESOLVED`, where before it reached the CMS.
 
 ## Services overview 400s were a product race, fixed on main
 
