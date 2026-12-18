@@ -88,6 +88,16 @@ pnpm test
 pnpm tsc --noEmit
 ```
 
+CSS module imports are typed from the stylesheet through the content mappers in
+`tsconfig.json`, so a class missing from the `.module.scss` fails the type check.
+Run `tsc` through `pnpm tsc`, which adds the required `--runExternalCode` flag.
+For the same types in the editor:
+
+- VS Code: install the
+  [TypeScript 7](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview)
+  extension, run "TypeScript: Enable TypeScript 7" and trust the workspace.
+- WebStorm 2026.3 or later: no setup, it uses the project's TypeScript 7.1.
+
 ## Storybook
 
 ```bash

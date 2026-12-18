@@ -12,6 +12,7 @@
     "test:storybook": "bash scripts/test-storybook.sh",
     "scaffold": "node .claude/skills/scaffold-feature/scaffold.mjs",
     "build": "vite build",
+    "tsc": "tsc --runExternalCode",
     "preview": "vite preview",
     "prettify": "oxfmt",
     "fmt": "oxfmt --check",
@@ -194,6 +195,7 @@
     "@types/topojson-client": "3.1.5",
     "@types/topojson-specification": "1.0.5",
     "@typescript/typescript6": "6.0.2",
+    "css-modules-content-mapper": "1.0.1",
     "esbuild": "0.28.1",
     "eslint-plugin-sonarjs": "4.0.2",
     "husky": "^9.1.7",
@@ -211,21 +213,19 @@
     "react-resizable": "3.0.4",
     "redux-mock-store": "1.5.4",
     "sass": "1.97.3",
+    "sass-content-mapper": "1.0.0",
     "storybook": "10.6.3",
     "stylelint": "17.15.0",
     "topojson-server": "3.0.1",
     "topojson-simplify": "3.0.3",
     "ts-jest": "29.4.15",
-    "typescript-plugin-css-modules": "5.3.0",
     "use-sync-external-store": "1.6.0",
     "vite-plugin-checker": "1.0.0",
     "vite-plugin-compression": "0.5.1"
   },
   "lint-staged": {
-    "*.(js|jsx|ts|tsx)": [
-      "sh -c tsc --noEmit"
-    ],
     "*.(js|jsx|ts|tsx|scss|css)": [
+      "sh -c 'tsc --noEmit --runExternalCode'",
       "oxlint --fix --quiet --no-error-on-unmatched-pattern",
       "oxfmt --write"
     ],

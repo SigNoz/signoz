@@ -13,6 +13,8 @@
     ".storybook/public/**"
   ],
   "ignoreDependencies": [
-    "@typescript/typescript6"
+    "@typescript/typescript6",
+    "css-modules-content-mapper",
+    "sass-content-mapper"
   ]
 }
