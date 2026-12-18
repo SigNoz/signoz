@@ -8,15 +8,14 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { toSharedSignal } from 'container/AIAssistant/pageContext/utils/signals';
 import { foldAISlot } from 'lib/query/builderSlot';
 import { isEqual } from 'lodash-es';
+import type { ICompositeMetricQuery } from 'types/api/alerts/compositeQuery';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { EQueryType } from 'types/common/dashboard';
 import type { DataSource } from 'types/common/queryBuilder';
 
 import { buildAlertCompositeQuery } from './Footer/utils';
 
-type QueryEnvelopes = ReturnType<typeof buildAlertCompositeQuery>['queries'];
-
-function toQueryEnvelopes(query: Query): QueryEnvelopes {
+function toQueryEnvelopes(query: Query): ICompositeMetricQuery['queries'] {
 	return buildAlertCompositeQuery(query).queries;
 }
 
