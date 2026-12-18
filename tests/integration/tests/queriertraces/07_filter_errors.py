@@ -62,3 +62,27 @@ def test_traces_reject_group_by_span_scope(
     error = response.json()["error"]
     assert error["code"] == "invalid_input"
     assert error["message"] == f"`{field}` can be filtered but not selected or grouped"
+
+
+@pytest.mark.parametrize("field", ["attributes", "attributes_promoted", "resource", "scope"])
+def test_traces_reject_select_whole_map_column(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    field: str,
+) -> None:
+    now = datetime.now(tz=UTC)
+    query = BuilderQuery(signal="traces", limit=5, select_fields=[TelemetryFieldKey("name"), TelemetryFieldKey(field)])
+    response = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        start_ms=int((now - timedelta(minutes=5)).timestamp() * 1000),
+        end_ms=int(now.timestamp() * 1000),
+        request_type=RequestType.RAW,
+        queries=[query.to_dict()],
+    )
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
+    error = response.json()["error"]
+    assert error["code"] == "invalid_input"
+    assert error["message"] == f"`{field}` is a map of keys and cannot be used as a field"
+    assert error["suggestions"] == ["use one of its keys with a context prefix, for example `attribute.http.route`, `resource.service.name`, or `scope.name`"]

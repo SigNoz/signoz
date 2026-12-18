@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/stretchr/testify/assert"
@@ -155,6 +156,32 @@ func TestGetFieldKeyName(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, tc.expectedResult, read.SQL)
 			}
+		})
+	}
+}
+
+func TestResolveColumnRejectsWholeMapColumn(t *testing.T) {
+	testCases := []struct {
+		name            string
+		column          string
+		expectedMessage string
+	}{
+		{name: "Attributes", column: "attributes", expectedMessage: "`attributes` is a map of keys and cannot be used as a field"},
+		{name: "AttributesPromoted", column: "attributes_promoted", expectedMessage: "`attributes_promoted` is a map of keys and cannot be used as a field"},
+		{name: "Resource", column: "resource", expectedMessage: "`resource` is a map of keys and cannot be used as a field"},
+		{name: "Scope", column: "scope", expectedMessage: "`scope` is a map of keys and cannot be used as a field"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			key := telemetrytypes.TelemetryFieldKey{Name: testCase.column}
+			_, _, err := querybuilder.ResolveColumn(context.Background(), qbtypes.QueryInfo{}, NewStorage(nil), &key, telemetrytypes.FieldDataTypeUnspecified, nil)
+
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+			rendered := errors.AsJSON(err)
+			assert.Equal(t, testCase.expectedMessage, rendered.Message)
+			assert.Equal(t, []string{"use one of its keys with a context prefix, for example `attribute.http.route`, `resource.service.name`, or `scope.name`"}, rendered.Suggestions)
 		})
 	}
 }

@@ -278,6 +278,9 @@ func (m *storage) resolveColumnExprs(
 				expr, existExpr := AttributeJSONValueExpr(path, key.FieldDataType)
 				exprs = append(exprs, expr)
 				existExprs = append(existExprs, existExpr)
+			case telemetrytypes.FieldContextSpan:
+				return nil, nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "`%s` is a map of keys and cannot be used as a field", key.Name).
+					WithSuggestions("use one of its keys with a context prefix, for example `attribute.http.route`, `resource.service.name`, or `scope.name`")
 			default:
 				return nil, nil, nil, errors.NewInternalf(errors.CodeInternal, "only resource, scope and attribute context fields are supported for json columns, got %s", key.FieldContext.String)
 			}
