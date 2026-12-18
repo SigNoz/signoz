@@ -602,7 +602,9 @@ func TestBuild_TraceAggregationIgnoredIndices(t *testing.T) {
 		name, configured, filter, want string
 	}{
 		{"OtherIndicesConfigured_PreservesIgnoredIndices", "idx_name,idx_timestamp", "name = 'POST /mcp'", "idx_name,idx_timestamp,idx_trace_id"},
+		{"TrailingCommaConfigured_AvoidsEmptyEntry", "idx_name,", "name = 'POST /mcp'", "idx_name,idx_trace_id"},
 		{"TraceIDIndexAlreadyIgnored_AvoidsDuplicate", "idx_name, idx_trace_id", "trace.llm_call_count >= 2", "idx_name, idx_trace_id"},
+		{"AttributeTraceID_IgnoresTraceIDIndex", "", "attribute.trace_id = '0123456789abcdef0123456789abcdef'", "idx_trace_id"},
 		{"DirectTraceLookup_KeepsTraceIDIndex", "", "trace_id = '0123456789abcdef0123456789abcdef'", ""},
 		{"TraceIDFilterWithThreshold_KeepsTraceIDIndex", "", "trace_id IN ('0123456789abcdef0123456789abcdef') AND trace.llm_call_count > 0", ""},
 	}

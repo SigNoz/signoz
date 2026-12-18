@@ -471,7 +471,7 @@ def test_ai_scalar_group_order_limit(
     assert [(row[0], float(row[-1])) for row in data] == [("gpt-4o", pytest.approx(400)), ("gpt-4o-mini", pytest.approx(50))], data
 
 
-@pytest.mark.parametrize("span_filter", ["", "name = 'POST /api/chat'"])
+@pytest.mark.parametrize("span_filter", ["", "name = 'POST /api/chat'"], ids=["unfiltered", "span_filter"])
 def test_ai_timeseries_span_time_bucketing(
     span_filter: str,
     signoz: types.SigNoz,

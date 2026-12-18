@@ -592,11 +592,14 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 	if err != nil {
 		return nil, err
 	}
-	ssc, err := b.newScanContext(ctx, orgID, start, end, keys, selectSB, fp.hasSpanFilter)
-	if err != nil {
-		return nil, err
-	}
 	qualified := fp.hasSpanFilter || fp.having != nil || resourcePred != ""
+	var ssc *scanContext
+	if qualified {
+		ssc, err = b.newScanContext(ctx, orgID, start, end, keys, selectSB, fp.hasSpanFilter)
+		if err != nil {
+			return nil, err
+		}
+	}
 	selected := make(map[string]struct{})
 	if fp.having != nil {
 		maps.Copy(selected, fp.having.used)
@@ -727,7 +730,7 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 	// ClickHouse can build a Bloom filter per ID in the GLOBAL IN set. Skip
 	// that work only on two-pass aggregations, retaining index pruning for
 	// explicit trace ID filters and other columns such as resource fingerprints.
-	if qualified && !singleScan && !slices.ContainsFunc(spanKeys, isTraceIDSelector) {
+	if qualified && !singleScan && !(fp.hasSpanFilter && slices.ContainsFunc(spanKeys, isTraceIDSelector)) {
 		finalSQL += ", ignore_data_skipping_indices=?"
 		finalArgs = append(finalArgs, b.ignoredIndicesForTraceSet)
 	}
@@ -741,13 +744,17 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 }
 
 func isTraceIDSelector(key *telemetrytypes.FieldKeySelector) bool {
+	if key.FieldContext != telemetrytypes.FieldContextUnspecified && key.FieldContext != telemetrytypes.FieldContextSpan {
+		return false
+	}
 	return strings.EqualFold(key.Name, "trace_id") || strings.EqualFold(key.Name, "traceID")
 }
 
 // withTraceIDIndex adds the index to the operator's existing ignore list.
 func withTraceIDIndex(configured string) string {
 	const index = "idx_trace_id"
-	if strings.TrimSpace(configured) == "" {
+	trimmed := strings.TrimRight(strings.TrimSpace(configured), ", ")
+	if trimmed == "" {
 		return index
 	}
 	for name := range strings.SplitSeq(configured, ",") {
@@ -755,7 +762,7 @@ func withTraceIDIndex(configured string) string {
 			return configured
 		}
 	}
-	return configured + "," + index
+	return trimmed + "," + index
 }
 
 // rendered divides a rate aggregation by the interval (step for time series, window
