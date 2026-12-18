@@ -14,7 +14,7 @@ import {
 	type PieSliceHit,
 	PieTooltipData,
 } from 'lib/visualization/charts/Pie/types';
-import type { TooltipRow } from 'lib/visualization/tooltip/model';
+import type { TooltipRow } from 'lib/visualization/tooltip/types';
 import { getSliceDisplayLabel } from 'lib/visualization/charts/Pie/utils/slices';
 
 // Keeps the cursor off the tooltip so it never steals the hover.

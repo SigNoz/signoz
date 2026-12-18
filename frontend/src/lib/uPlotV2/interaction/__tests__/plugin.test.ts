@@ -290,5 +290,40 @@ describe('createInteractionPlugin', () => {
 			expect(receiverPlot.yCrosshair.style.display).toBe('none');
 			expect(receiver.store.getState().cursor?.viaSync).toBe(true);
 		});
+
+		it('keeps the same sync state while the source stays on the same series', () => {
+			const source = mountSynced(
+				DashboardCursorSync.Tooltip,
+				{ yAxisUnit: 'ms' },
+				createFakePlot([
+					{},
+					{ label: 'frontend', metric: { service: 'frontend' } },
+				]),
+			);
+			source.hooks.setSeries(
+				source.plot as never,
+				1 as never,
+				{ focus: true } as never,
+			);
+			const receiverPlot = createFakePlot([
+				{},
+				{ label: 'frontend', metric: { service: 'frontend' } },
+			]);
+			receiverPlot.cursor.event = null;
+			const receiver = mountSynced(
+				DashboardCursorSync.Tooltip,
+				{ yAxisUnit: 'ms' },
+				receiverPlot,
+			);
+
+			receiver.sub('mousemove', source.plot as never, 10, 10, 100, 100, 0);
+			receiver.hooks.setCursor(receiverPlot as never);
+			const first = receiver.store.getState().sync;
+			receiverPlot.cursor.left = 20;
+			receiver.sub('mousemove', source.plot as never, 20, 10, 100, 100, 0);
+			receiver.hooks.setCursor(receiverPlot as never);
+
+			expect(receiver.store.getState().sync).toBe(first);
+		});
 	});
 });

@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import cx from 'classnames';
 import { Typography } from '@signozhq/ui/typography';
 
-import type { TooltipRow } from './model';
+import type { TooltipRow } from './types';
 
 import Styles from './ChartTooltip.module.scss';
 

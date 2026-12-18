@@ -1,4 +1,4 @@
-import type { TooltipRow } from 'lib/visualization/tooltip/model';
+import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 import { DistributionOtherMember } from './types';
 

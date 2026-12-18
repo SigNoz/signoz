@@ -1,7 +1,7 @@
 import { useMemo, type MouseEvent as ReactMouseEvent } from 'react';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
-import { groupedHint } from 'lib/visualization/tooltip/hints';
-import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/model';
+import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
+import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
 import { PieTooltipData } from 'lib/visualization/charts/Pie/types';
 
