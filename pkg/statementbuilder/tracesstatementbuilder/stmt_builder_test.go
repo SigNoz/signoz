@@ -1962,6 +1962,20 @@ func TestStatementBuilderGroupByUnseenKey(t *testing.T) {
 	assert.Contains(t, q.Query, "attributes_bool['error.type']")
 }
 
+func TestStatementBuilderRejectsSpanScopeGroupBy(t *testing.T) {
+	builder := newSkipResourceFingerprintBuilder(t, nil, false, 100000)
+	query := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+		Signal:       telemetrytypes.SignalTraces,
+		Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
+		GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "isRoot"}}},
+	}
+
+	stmt, err := builder.Build(t.Context(), valuer.UUID{}, 1747947419000, 1747983448000, qbtypes.RequestTypeScalar, query, nil)
+	require.ErrorContains(t, err, "isRoot")
+	assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+	assert.Nil(t, stmt)
+}
+
 func TestStatementBuilderSearchCostGuard(t *testing.T) {
 	testCases := []struct {
 		name        string
