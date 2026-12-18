@@ -22,8 +22,10 @@ You are operating within a constrained context window and strict system prompts.
 - Avoid larger files >300 LOC, split them into smaller components, and extract behaviors in custom hooks, eg: use<Component>Callbacks
 - Any API call needed must be performed via react-query.
   - Find under src/api/generated if the generated hook/types exists.
+  - A query key that isn't generated comes from `REACT_QUERY_KEY` (`src/constants/reactQueryKeys.ts`), never an inline string.
 - Always add data-testid or testId (if supported) to critical/behavioral components like inputs, buttons, etc...
   - When creating test, these IDs should be used instead of finding by role.
+  - Renaming or removing an ID also updates the story plays and e2e drivers that wait for it.
 - Never create barrel files.
 - When writing new css, prefer CSS Modules
   - Use ./docs/css-modules-guide.md as reference on how to write good CSS Modules.
@@ -35,6 +37,12 @@ You are operating within a constrained context window and strict system prompts.
   - A flow that gains a request also gates on that request's permission: a rename that now reads the view first needs `read` as well as `update`.
 - Identity keys (legend groups, color groups, CSV headers, React keys) come from structured values, never from joined display text: `['us, east', 'prod']` and `['us', 'east, prod']` both join to `us, east, prod`.
 - A payload saved under another kind or schema copies only the fields that schema accepts, and drops bindings to columns the user removed. The server rejects unknown or stale fields, so the preview works and the save fails.
+- Forms use `react-hook-form` with the `@signozhq/ui` form components (`Form`, `InputField`, `SelectField`), not one `useState` per field.
+- Before writing a hook or helper, check whether the shared component you build on already exports one.
+- Let types catch mistakes:
+  - Type a map keyed by an enum or union as `Record<Key, Value>`, so a new member fails to compile.
+  - Props that only work together are a union, not separate optionals.
+  - Avoid `as` casts: fix the type, or narrow with a type predicate.
 
 3. CHECKS AT THE GATE: Your internal tools mark file writes as successful even if the code does not compile, so the checks below are required, but only at the gate. The gate is when the user says commit, push, raise or update the PR, mark it ready, or "run checks". Never run them after each edit or between the user's iterations.
 - Between gates, after an edit, run at most the one test file that covers it.
@@ -49,6 +57,7 @@ At the gate, you are FORBIDDEN from reporting a task as complete until you have:
 - For e2e, run only the specs you added or changed: the stack is heavy. Leave the full jest and e2e suites to CI unless the user asks.
 - For every test you added or changed, revert the change it covers and confirm the test fails, and that each test runs under 500 ms (`pnpm jest <file> --verbose`)
 - On a stacked branch (`gh stack`), run `pnpm tsgo --noEmit` on every branch above it before pushing: a renamed prop or moved export breaks them
+- If the change can alter what a page renders, run `sbshot-visual-diff` before marking the PR ready
 - Fixed ALL resulting errors
 
 4. BEHAVIOR CHANGE DETECTION: When modifying existing behavior:
