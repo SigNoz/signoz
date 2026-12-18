@@ -1,4 +1,4 @@
-import { NOTIFICATION_TEMPLATE_SEEDS } from 'pages/AlertList/NotificationTemplates/mocks';
+import { NOTIFICATION_TEMPLATE_SEEDS } from 'mocks-server/__mockdata__/notificationTemplates';
 
 import { sortTemplates } from '../templatesLibraryTable.utils';
 

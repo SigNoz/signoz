@@ -1,16 +1,19 @@
 import { useEffect, useRef } from 'react';
-import type { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import { useNotificationTemplates } from 'pages/AlertList/NotificationTemplates/hooks/useNotificationTemplates';
+import type { AlertTypes } from 'types/api/alerts/alertTypes';
+import { useListNotificationTemplates } from 'api/generated/services/notificationtemplates';
+
+import { TEMPLATE_ALERT_TYPE } from './constants';
 
 interface DefaultTemplateBodyArgs {
-	alertType: RuletypesAlertTypeDTO;
+	alertType: AlertTypes;
 	value: string;
 	onChange: (value: string) => void;
 }
 
 /**
  * Fills a rule that opens with no body, new or saved, with its signal's
- * default. When the signal changes, the body follows only while it is still
+ * default. Runs with notification templates off too: the API needs a body.
+ * When the signal changes, the body follows only while it is still
  * an untouched default.
  */
 function useDefaultTemplateBody({
@@ -20,8 +23,10 @@ function useDefaultTemplateBody({
 }: DefaultTemplateBodyArgs): void {
 	const appliedDefault = useRef<string>();
 	const openedEmpty = useRef(value === '');
-	const { data } = useNotificationTemplates({ alertType });
-	const defaultBody = data?.data.find(({ isDefault }) => isDefault)?.body;
+	const { data } = useListNotificationTemplates({
+		alertType: TEMPLATE_ALERT_TYPE[alertType],
+	});
+	const defaultBody = data?.data?.find(({ isDefault }) => isDefault)?.body;
 
 	useEffect(() => {
 		if (defaultBody === undefined) {

@@ -64,8 +64,8 @@ function Footer(): JSX.Element {
 		safeNavigate('/alerts', { newTab: isModifierKeyPressed(e) });
 	};
 
-	const useTemplates = useIsNotificationTemplateEnabled();
-	const templateErrorMessage = useTemplateErrorMessage(useTemplates);
+	const templatesEnabled = useIsNotificationTemplateEnabled();
+	const templateErrorMessage = useTemplateErrorMessage(templatesEnabled);
 	const formValidationMessage = useMemo(
 		() =>
 			validateCreateAlertState({
@@ -99,7 +99,7 @@ function Footer(): JSX.Element {
 			evaluationWindow,
 			notificationSettings,
 			query: currentQuery,
-			useTemplates,
+			templatesEnabled,
 		});
 		testAlertRule(
 			{ data: toPostableRuleDTO(payload) },
@@ -125,7 +125,7 @@ function Footer(): JSX.Element {
 		evaluationWindow,
 		notificationSettings,
 		currentQuery,
-		useTemplates,
+		templatesEnabled,
 		testAlertRule,
 		handleApiError,
 	]);
@@ -140,7 +140,7 @@ function Footer(): JSX.Element {
 			evaluationWindow,
 			notificationSettings,
 			query: currentQuery,
-			useTemplates,
+			templatesEnabled,
 		});
 		if (isEditMode) {
 			updateAlertRule(
@@ -179,7 +179,7 @@ function Footer(): JSX.Element {
 		evaluationWindow,
 		notificationSettings,
 		currentQuery,
-		useTemplates,
+		templatesEnabled,
 		isEditMode,
 		ruleId,
 		updateAlertRule,

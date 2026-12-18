@@ -14,7 +14,9 @@ export const sortTemplates = (
 ): NotificationTemplate[] => {
 	const direction = order === 'asc' ? 1 : -1;
 	const valueOf = (template: NotificationTemplate): string =>
-		columnName === 'name' ? template.name.toLowerCase() : template.updatedAt;
+		columnName === 'name'
+			? template.name.toLowerCase()
+			: (template.updatedAt ?? '');
 	return [...templates].sort(
 		(a, b) => direction * valueOf(a).localeCompare(valueOf(b)),
 	);

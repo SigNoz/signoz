@@ -231,7 +231,6 @@ describe('CreateAlert utils', () => {
 				...defaultPostableAlertRuleV2,
 				annotations: { description: 'Old message', summary: 'Old summary' },
 				notificationSettings: {
-					useTemplates: true,
 					notificationBody: '$labels.service.name is down',
 					includeSamples: true,
 				},

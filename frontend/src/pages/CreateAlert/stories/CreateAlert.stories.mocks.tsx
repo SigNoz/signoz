@@ -21,7 +21,7 @@ import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
-} from 'pages/AlertList/NotificationTemplates/mocks';
+} from 'mocks-server/__mockdata__/notificationTemplates';
 import {
 	buildNotificationChannelAttachPermission,
 	NotificationChannelCreatePermission,

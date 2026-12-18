@@ -12,7 +12,7 @@ import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
-} from 'pages/AlertList/NotificationTemplates/mocks';
+} from 'mocks-server/__mockdata__/notificationTemplates';
 import { EXAMPLE_TEMPLATES } from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/templateHelp';
 import {
 	act,
@@ -25,6 +25,10 @@ import {
 } from 'tests/test-utils';
 
 import NotificationBody from '../NotificationBody';
+import {
+	DEFAULT_TEMPLATE_SORT,
+	sortTemplates,
+} from '../templatesLibraryTable.utils';
 
 beforeAll(() => {
 	mockCodeMirrorDomApis();
@@ -232,34 +236,6 @@ describe('NotificationBody', () => {
 		expect(screen.queryByTestId('template-help-sidebar')).not.toBeInTheDocument();
 	});
 
-	it("pre-fills a new rule with its signal's default body", async () => {
-		renderMessage('', { isEditMode: false });
-
-		const metricsDefault = NOTIFICATION_TEMPLATE_SEEDS.find(
-			({ id }) => id === 'default-metrics',
-		);
-		await waitFor(() =>
-			expect(mockSetNotificationSettings).toHaveBeenCalledWith({
-				type: 'SET_NOTIFICATION_BODY',
-				payload: metricsDefault?.body,
-			}),
-		);
-	});
-
-	it("fills a saved rule with no body with its signal's default", async () => {
-		renderMessage('', { isEditMode: true });
-
-		const metricsDefault = NOTIFICATION_TEMPLATE_SEEDS.find(
-			({ id }) => id === 'default-metrics',
-		);
-		await waitFor(() =>
-			expect(mockSetNotificationSettings).toHaveBeenCalledWith({
-				type: 'SET_NOTIFICATION_BODY',
-				payload: metricsDefault?.body,
-			}),
-		);
-	});
-
 	it('keeps the saved body of an existing rule', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage('Saved body');
@@ -339,14 +315,14 @@ describe('NotificationBody', () => {
 		await screen.findByTestId('template-library-table');
 
 		expect(rowIds()).toStrictEqual(
-			[...NOTIFICATION_TEMPLATE_SEEDS]
-				.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-				.map(({ id }) => `template-library-row-${id}`),
+			sortTemplates(NOTIFICATION_TEMPLATE_SEEDS, DEFAULT_TEMPLATE_SORT).map(
+				({ id }) => `template-library-row-${id}`,
+			),
 		);
 		const [first] = CUSTOM;
 		expect(
 			screen.getByTestId(`template-row-${first.id}-description`),
-		).toHaveTextContent(first.description);
+		).toHaveTextContent(first.description ?? '');
 	});
 
 	it('filters the templates by the search term', async () => {

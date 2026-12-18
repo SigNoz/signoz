@@ -387,7 +387,6 @@ describe('Footer', () => {
 				{
 					data: expect.objectContaining({
 						notificationSettings: expect.objectContaining({
-							useTemplates: true,
 							notificationBody: '$labels.service.name is down',
 						}),
 					}),

@@ -10,7 +10,6 @@ import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates
 
 import TemplatePreviewPanel from './TemplatePreviewPanel';
 import TemplatesLibraryDrawer from './TemplatesLibraryDrawer';
-import useDefaultTemplateBody from './useDefaultTemplateBody';
 import useRuleTemplateVariables from './useRuleTemplateVariables';
 import useTemplateRule from './useTemplateRule';
 
@@ -32,11 +31,6 @@ function NotificationBodyEditor({
 }: NotificationBodyEditorProps): JSX.Element {
 	const editorRef = useRef<MarkdownEditorHandle>(null);
 	const { rule, ruleWithBody, debouncedBody } = useTemplateRule(value);
-	useDefaultTemplateBody({
-		alertType: rule.alertType,
-		value,
-		onChange,
-	});
 	const { menuVariables, variables, functions } = useRuleTemplateVariables(rule);
 	const hasBody = debouncedBody.trim() !== '';
 	const { data: preview } = useTemplatePreview(

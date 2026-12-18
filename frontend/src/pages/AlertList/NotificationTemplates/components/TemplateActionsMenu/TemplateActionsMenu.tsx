@@ -14,10 +14,7 @@ import AuthZDropdown from 'lib/authz/components/AuthZDropdown/AuthZDropdown';
 import type { AuthZDropdownItemType } from 'lib/authz/components/AuthZDropdown/types';
 import { getAbsoluteUrl } from 'utils/basePath';
 
-import {
-	TEMPLATE_DELETE_CHECKS,
-	TEMPLATE_UPDATE_CHECKS,
-} from '../../constants';
+import { templateDeleteChecks, templateUpdateChecks } from '../../constants';
 import type { NotificationTemplate } from '../../types';
 import { openTemplate, templateEditPath } from '../../utils';
 
@@ -54,7 +51,7 @@ function TemplateActionsMenu({
 						label: 'Edit',
 						testId: `template-actions-${template.id}-edit`,
 						prefix: <PenLine size={14} />,
-						checks: TEMPLATE_UPDATE_CHECKS,
+						checks: templateUpdateChecks(template.id),
 						onClick: (): void => openTemplate(template.id),
 					},
 			{
@@ -84,7 +81,7 @@ function TemplateActionsMenu({
 							label: 'Delete',
 							testId: `template-actions-${template.id}-delete`,
 							prefix: <Trash2 size={14} />,
-							checks: TEMPLATE_DELETE_CHECKS,
+							checks: templateDeleteChecks(template.id),
 							danger: true,
 							onClick: (): void => onDelete(template),
 						} as const,

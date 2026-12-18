@@ -1,7 +1,4 @@
-import type {
-	RuletypesNotificationSettingsDTO,
-	RuletypesPostableRuleDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { RuletypesPostableRuleDTO } from 'api/generated/services/sigNoz.schemas';
 
 /*
  * The template editor APIs as agreed in the notification templates contract.
@@ -9,19 +6,7 @@ import type {
  * OpenAPI spec carries them.
  */
 
-/** The rule fields from pulse-pod#638, until main's generated client has them. */
-export interface TemplateNotificationSettings extends RuletypesNotificationSettingsDTO {
-	useTemplates?: boolean;
-	notificationBody?: string;
-	includeSamples?: boolean;
-}
-
-export interface TemplateRule extends Omit<
-	RuletypesPostableRuleDTO,
-	'notificationSettings'
-> {
-	notificationSettings: TemplateNotificationSettings;
-}
+export type TemplateRule = RuletypesPostableRuleDTO;
 
 export interface ApiEnvelope<T> {
 	status: 'success';

@@ -67,29 +67,23 @@ export function validateCreateAlertState(
 // Get notification settings props for create alert api payload
 export function getNotificationSettingsProps(
 	notificationSettings: NotificationSettingsState,
-	useTemplates = false,
 ): PostableAlertRuleV2['notificationSettings'] {
-	const notificationSettingsProps: PostableAlertRuleV2['notificationSettings'] =
-		{
-			groupBy: notificationSettings.multipleNotifications || [],
-			usePolicy: notificationSettings.routingPolicies,
-			renotify: {
-				enabled: notificationSettings.reNotification.enabled,
-				interval: getFormattedTimeValue(
-					notificationSettings.reNotification.value,
-					notificationSettings.reNotification.unit,
-				),
-				alertStates: notificationSettings.reNotification.conditions,
-			},
-			...(useTemplates && {
-				// An empty body leaves the rule on its channels' own templates.
-				useTemplates: notificationSettings.notificationBody.trim() !== '',
-				notificationBody: notificationSettings.notificationBody,
-				includeSamples: notificationSettings.includeSamples,
-			}),
-		};
-
-	return notificationSettingsProps;
+	return {
+		groupBy: notificationSettings.multipleNotifications || [],
+		usePolicy: notificationSettings.routingPolicies,
+		renotify: {
+			enabled: notificationSettings.reNotification.enabled,
+			interval: getFormattedTimeValue(
+				notificationSettings.reNotification.value,
+				notificationSettings.reNotification.unit,
+			),
+			alertStates: notificationSettings.reNotification.conditions,
+		},
+		// Required by the API, flag or not: with templates off the body is the
+		// saved one or the signal's default, kept but not shown.
+		notificationBody: notificationSettings.notificationBody,
+		includeSamples: notificationSettings.includeSamples,
+	};
 }
 
 /**
@@ -98,9 +92,9 @@ export function getNotificationSettingsProps(
  */
 export function getAnnotationsProps(
 	notificationSettings: NotificationSettingsState,
-	useTemplates: boolean,
+	templatesEnabled: boolean,
 ): PostableAlertRuleV2['annotations'] {
-	if (!useTemplates) {
+	if (!templatesEnabled) {
 		return {
 			description: notificationSettings.description,
 			summary: notificationSettings.description,
@@ -250,7 +244,7 @@ export function buildCreateThresholdAlertRulePayload(
 		advancedOptions,
 		notificationSettings,
 		query: authoredQuery,
-		useTemplates = false,
+		templatesEnabled = false,
 	} = args;
 	const query = foldAISlot(authoredQuery);
 
@@ -287,10 +281,8 @@ export function buildCreateThresholdAlertRulePayload(
 		getEnforceMinimumDatapointsProps(advancedOptions);
 
 	// Notification settings
-	const notificationSettingsProps = getNotificationSettingsProps(
-		notificationSettings,
-		useTemplates,
-	);
+	const notificationSettingsProps =
+		getNotificationSettingsProps(notificationSettings);
 
 	// Evaluation
 	const evaluationProps = getEvaluationProps(evaluationWindow, advancedOptions);
@@ -316,7 +308,7 @@ export function buildCreateThresholdAlertRulePayload(
 		},
 		evaluation: evaluationProps,
 		labels: basicAlertState.labels,
-		annotations: getAnnotationsProps(notificationSettings, useTemplates),
+		annotations: getAnnotationsProps(notificationSettings, templatesEnabled),
 		notificationSettings: notificationSettingsProps,
 		schemaVersion: 'v2alpha1',
 	};

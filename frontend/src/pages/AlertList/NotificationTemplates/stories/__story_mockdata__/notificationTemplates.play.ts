@@ -261,7 +261,7 @@ export const openActionsMenu = async ({
 	await expect((await screen.findAllByText('Copy Link'))[0]).toBeInTheDocument();
 	await expectLocked(
 		screen.getByTestId(`template-actions-${target.id}-edit`),
-		!canUpdate(args),
+		!canUpdate(args, target),
 	);
 	await expectLocked(
 		screen.getByTestId(`template-actions-${target.id}-delete`),
