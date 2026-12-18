@@ -1,5 +1,6 @@
 import {
 	DashboardtypesLineStyleDTO,
+	DashboardtypesSecondaryAxisSideDTO,
 	type DashboardtypesTimeSeriesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
@@ -104,6 +105,8 @@ describe('buildTimeSeriesConfig partial buckets', () => {
 	});
 });
 
+const LEFT = DashboardtypesSecondaryAxisSideDTO.left;
+
 describe('buildTimeSeriesConfig secondary axes', () => {
 	it('draws a series named by a secondary axis on that scale with the axis appearance', () => {
 		const spec = {
@@ -139,7 +142,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		expect(plot.axes?.map((axis) => [axis.scale, axis.side])).toStrictEqual([
 			['x', 2],
 			['y', 3],
-			['y:lat', 3],
+			['y:lat', 1],
 		]);
 		expect(plot.axes?.[2].grid?.show).toBe(false);
 		expect(Object.keys(plot.scales ?? {})).toStrictEqual(['x', 'y', 'y:lat']);
@@ -207,8 +210,8 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		const spec = {
 			axes: {
 				secondary: [
-					{ id: 'lat', label: 'Latency', series: ['B'] },
-					{ id: 'pct', series: ['C'] },
+					{ id: 'lat', label: 'Latency', series: ['B'], side: LEFT },
+					{ id: 'pct', series: ['C'], side: LEFT },
 				],
 			},
 		} as DashboardtypesTimeSeriesPanelSpecDTO;
@@ -227,15 +230,15 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		});
 		// Every axis sits on the left: the primary and the first secondary have one outside them.
 		const plot = config.getConfig();
-		const fakeInstance = {
-			axes: plot.axes,
-			ctx: { font: '', measureText: (): { width: number } => ({ width: 0 }) },
-		} as unknown as uPlot;
+		// Without a font the labels add no width, leaving only the margins to compare.
+		const fakeInstance: Partial<uPlot> = {
+			axes: (plot.axes ?? []).map(({ font: _font, ...axis }) => axis),
+		};
 		const widths = (plot.axes ?? [])
 			.slice(1)
 			.map((axis, index) =>
 				typeof axis.size === 'function'
-					? axis.size(fakeInstance, ['1'], index + 1, 0)
+					? axis.size(fakeInstance as uPlot, ['1'], index + 1, 0)
 					: axis.size,
 			);
 
