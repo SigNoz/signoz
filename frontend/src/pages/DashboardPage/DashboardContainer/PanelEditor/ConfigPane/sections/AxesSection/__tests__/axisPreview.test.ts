@@ -5,12 +5,12 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 
 import {
-	PREVIEW,
 	previewPath,
 	previewPlot,
 	previewSeries,
 	previewTicks,
 } from '../axisPreview';
+import { PREVIEW } from '../axisPreviewConstants';
 
 describe('axisPreview', () => {
 	it('labels three ticks across the soft range in the axis unit and decimals', () => {

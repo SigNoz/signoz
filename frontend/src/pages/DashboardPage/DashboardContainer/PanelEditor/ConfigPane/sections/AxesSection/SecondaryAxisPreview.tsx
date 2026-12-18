@@ -6,8 +6,8 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import type { PanelChartAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 
+import { PREVIEW } from './axisPreviewConstants';
 import {
-	PREVIEW,
 	previewPath,
 	previewPlot,
 	previewSeries,
