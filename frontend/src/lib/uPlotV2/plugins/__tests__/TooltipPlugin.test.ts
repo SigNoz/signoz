@@ -8,6 +8,8 @@ import {
 } from 'tests/test-utils';
 import type uPlot from 'uplot';
 
+import { createTestPlot, rectAt } from '../../__tests__/fixtures/testPlot';
+
 import { TooltipRenderArgs } from '../../components/types';
 import { UPlotConfigBuilder } from '../../config/UPlotConfigBuilder';
 import { PlotContextProvider, usePlotContext } from '../../context/PlotContext';
@@ -62,44 +64,37 @@ function syncOptions(config: ConfigMock): uPlot.Cursor.Sync | undefined {
 	return config.getCursorConfig().sync;
 }
 
-interface FakePlot {
-	over: HTMLDivElement;
-	root: HTMLDivElement;
-	rect: { left: number; top: number; width: number; height: number };
-	setCursor: jest.Mock<void, [uPlot.Cursor]>;
-	setSeries: jest.Mock;
-	cursor: {
-		event: Record<string, unknown> | null;
-		left: number;
-		top: number;
-		idx: number;
-		idxs: Array<number | null>;
-		_lock?: boolean;
-	};
-	series: Array<{ label?: string; stroke?: string }>;
-	posToVal: jest.Mock<number, [value: number]>;
-	data: [number[], number[]];
+function createFakePlot() {
+	return Object.assign(
+		createTestPlot({
+			over: document.createElement('div'),
+			root: document.createElement('div'),
+			rect: rectAt(0, 0),
+			// On-plot coordinates, so the pin guards pass. No event means a synced move.
+			cursor: {
+				event: new MouseEvent('mousemove'),
+				left: 50,
+				top: 50,
+				idx: 0,
+				idxs: [null, 0],
+			},
+			series: [{}, { label: 'a', stroke: '#f00' }],
+			data: [[0], [0]],
+		}),
+		{
+			setCursor: jest.fn<void, [uPlot.Cursor]>(),
+			setSeries: jest.fn(),
+			posToVal: jest.fn((value: number) => value),
+		},
+	);
 }
 
-function createFakePlot(): FakePlot {
-	return {
-		over: document.createElement('div'),
-		root: document.createElement('div'),
-		rect: { left: 0, top: 0, width: 100, height: 100 },
-		setCursor: jest.fn(),
-		setSeries: jest.fn(),
-		// On-plot coordinates, so the pin guards pass.
-		cursor: { event: {}, left: 50, top: 50, idx: 0, idxs: [null, 0] },
-		series: [{}, { label: 'a', stroke: '#f00' }],
-		posToVal: jest.fn((value: number) => value),
-		data: [[0], [0]],
-	};
-}
+type FakePlot = ReturnType<typeof createFakePlot>;
 
 /** Registers a plot on the context before the tooltip mounts, as a hot reload would find it. */
-function LatePlot({ plot }: { plot: FakePlot }): null {
+function LatePlot({ plot }: { plot: uPlot }): null {
 	const { setPlotContextInitialState } = usePlotContext();
-	setPlotContextInitialState({ uPlotInstance: plot as unknown as uPlot });
+	setPlotContextInitialState({ uPlotInstance: plot });
 	return null;
 }
 
@@ -325,6 +320,34 @@ describe('TooltipPlugin', () => {
 		});
 	});
 
+	describe('hover grace', () => {
+		it('keeps the last body up through a brief gap, then hides it', () => {
+			jest.useFakeTimers();
+			const config = createConfigMock();
+			const fakePlot = renderAndActivateHover(config);
+			expect(container().getAttribute('aria-hidden')).toBe('false');
+
+			act(() => {
+				fakePlot.cursor.left = -10;
+				fakePlot.cursor.top = -10;
+				getHandler(config, 'setSeries')(
+					fakePlot as never,
+					null as never,
+					{ focus: true } as never,
+				);
+				getHandler(config, 'setCursor')(fakePlot as never);
+			});
+			expect(container().getAttribute('aria-hidden')).toBe('false');
+			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
+
+			act(() => {
+				jest.runAllTimers();
+			});
+			expect(container().getAttribute('aria-hidden')).toBe('true');
+			jest.useRealTimers();
+		});
+	});
+
 	describe('pin behaviour', () => {
 		it('pins with the pin key while hovering and locks the uPlot cursor', () => {
 			const config = createConfigMock();
@@ -413,9 +436,11 @@ describe('TooltipPlugin', () => {
 
 			act(() => {
 				document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
-				jest.runAllTimers();
 			});
 			expect(container().dataset.pinned).toBe('false');
+			act(() => {
+				jest.runAllTimers();
+			});
 			expect(container().getAttribute('aria-hidden')).toBe('true');
 
 			other.remove();
@@ -693,7 +718,7 @@ describe('TooltipPlugin', () => {
 			);
 			const source = createFakePlot();
 			const receiver = createFakePlot();
-			receiver.cursor.event = null;
+			receiver.cursor.event = undefined;
 			act(() => {
 				getHandler(config, 'init')(receiver as never);
 				syncOptions(config)?.filters?.sub?.(
@@ -715,7 +740,7 @@ describe('TooltipPlugin', () => {
 		it('hides a synced hover unless the mode is Tooltip and the receiver has a match', () => {
 			const config = renderSynced(DashboardCursorSync.Crosshair);
 			const fakePlot = createFakePlot();
-			fakePlot.cursor.event = null;
+			fakePlot.cursor.event = undefined;
 			act(() => {
 				getHandler(config, 'init')(fakePlot as never);
 				getHandler(config, 'setCursor')(fakePlot as never);
