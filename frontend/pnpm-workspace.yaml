@@ -2,6 +2,9 @@ blockExoticSubdeps: true
 minimumReleaseAge: 2880 # 2d
 minimumReleaseAgeExclude:
  - '@signozhq/*'
+ # drop after 2026-12-20 13:00 UTC
+ - 'typescript@7.1.2'
+ - '@typescript/typescript-*'
 minimumReleaseAgeStrict: true
 # Security floors for vulnerable transitive deps. Where possible, targets are
 # capped to avoid crossing breaking versions (major; and minor for 0.x).

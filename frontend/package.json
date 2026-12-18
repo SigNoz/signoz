@@ -134,7 +134,7 @@
     "timestamp-nano": "^1.0.0",
     "topojson-client": "3.1.0",
     "translation-resilience": "^0.2.0",
-    "typescript": "7.1.0-beta",
+    "typescript": "7.1.2",
     "uplot": "1.6.31",
     "uuid": "14.0.1",
     "vite": "8.3.8",
