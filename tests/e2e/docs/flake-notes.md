@@ -242,22 +242,13 @@ NoData. When several people share a stack, run with `--no-deps`.
 
 `apply` retypes inside `toPass` until the editor text equals the expression, because the caret can jump after mount and rotate typed characters (`8s.pod.name...k`). The Volume Control tab ignores the URL range and uses 15m, so the label-picker spec reseeds the gauge right before opening the tab; the worker seed can be older than 15m under load.
 
-## The Apdex panel's metadata 500 lands after the panels render
+## The AI observability overview's 400s land after the marker renders
 
-The service Overview's Apdex card mounts once its settings load, and only then
-asks `/metric/metric_metadata` for `signoz_latency.bucket`. The stack never
-ingests that metric and the endpoint answers 500 rather than 404, so whether a
-spec saw the error depended on whether the response beat its last assertion. In
-three full passes at four workers, `services/list` TC-02 failed all three and
-`app-shell/routes` TC-03 two. They now drop that one URL (`withoutMissingMetadata`,
-`allowFailures`), which the console watcher can match because a failed load's
-entry ends with its URL. The axios error the DB Call and External tabs log for it
-names no URL, so `withoutMissingMetadata` drops it only once the 500 was seen.
-
-`app-shell/routes` TC-19 has the same shape: the AI observability overview's
-dashboard toolbar asks for the public meta and an authz check under the
-synthetic id `useSystemDashboard` assigns, both answer 400, and the probe failed
-one pass in three.
+The overview's dashboard toolbar asks for the public meta and an authz check
+under the synthetic id `useSystemDashboard` assigns, and both answer 400. Whether
+`app-shell/routes` TC-19 saw them depended on whether the responses beat its last
+assertion, and the probe failed one pass in three. It allows those two URLs
+(`allowFailures`).
 
 ## Traces never finish writing under Node 26
 
@@ -331,8 +322,8 @@ kept a copy of its query in state and refreshed it one render late, so when the
 top-level operations arrived the latency chart first sent the previous query with
 `name in []`. [#13722](https://github.com/SigNoz/signoz/pull/13722) sends the
 widget query directly. The specs needed no change: the six runs after it (60
-jobs) had no such 400, and a pinned local shard 10 passes. Do not widen
-`withoutMissingMetadata` to hide a 400 on `query_range`.
+jobs) had no such 400, and a pinned local shard 10 passes. Do not filter a 400 on
+`query_range` out of these specs.
 
 ## wheelTo retries a wheel the page drops
 

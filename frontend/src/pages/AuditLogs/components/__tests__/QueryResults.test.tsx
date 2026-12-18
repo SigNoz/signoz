@@ -47,6 +47,7 @@ function renderResults(
 				logs={logs}
 				isLoading={false}
 				isFetching={false}
+				isPreviousData={false}
 				isError={false}
 				error={null}
 				onEndReached={jest.fn()}
@@ -112,7 +113,19 @@ describe('QueryResults', () => {
 		it('keeps showing the loaded logs while the next page loads', () => {
 			renderResults({ isFetching: true });
 
-			expect(screen.getByTestId('audit-logs-results')).toBeInTheDocument();
+			expect(screen.getByTestId('audit-logs-results')).toHaveAttribute(
+				'aria-busy',
+				'false',
+			);
+		});
+
+		it('marks the previous rows busy while a changed query loads', () => {
+			renderResults({ isFetching: true, isPreviousData: true });
+
+			expect(screen.getByTestId('audit-logs-results')).toHaveAttribute(
+				'aria-busy',
+				'true',
+			);
 		});
 	});
 

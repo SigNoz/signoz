@@ -17,6 +17,8 @@ You are operating within a constrained context window and strict system prompts.
 - No helper functions in the same file of the component, use utils.ts or specialized file.
 - Custom hooks must be stored in their own file, near where to the component it's being used.
 - If file has more than 3 types declarations, create one file just to store the types.
+- Never export constants and functions from the same file. Constants go in `constants.ts`, types in `types.ts`, functions in `utils.ts` or a file named after what they do. When a file covers several domains, make it a folder with one file per domain.
+  - Exception: a Zustand store file exports the store and its standalone actions together.
 - Avoid larger files >300 LOC, split them into smaller components, and extract behaviors in custom hooks, eg: use<Component>Callbacks
 - Any API call needed must be performed via react-query.
   - Find under src/api/generated if the generated hook/types exists.

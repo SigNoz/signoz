@@ -62,6 +62,38 @@ describe('CheckboxFilterV2Header', () => {
 		});
 	});
 
+	describe('not collapsible', () => {
+		it('is not a button', () => {
+			render(
+				<CheckboxFilterV2Header {...defaultProps} isOpen collapsible={false} />,
+			);
+
+			const header = screen.getByTestId('checkbox-filter-header');
+			expect(header).not.toHaveAttribute('role');
+			expect(header).not.toHaveAttribute('tabindex');
+		});
+
+		it('does not toggle on click or keys', async () => {
+			const user = userEvent.setup();
+			const onToggleOpen = jest.fn();
+			render(
+				<CheckboxFilterV2Header
+					{...defaultProps}
+					isOpen
+					collapsible={false}
+					onToggleOpen={onToggleOpen}
+				/>,
+			);
+
+			const header = screen.getByTestId('checkbox-filter-header');
+			await user.click(header);
+			header.focus();
+			await user.keyboard('{Enter} ');
+
+			expect(onToggleOpen).not.toHaveBeenCalled();
+		});
+	});
+
 	describe('interactions', () => {
 		it('calls onToggleOpen on header click', async () => {
 			const user = userEvent.setup();
