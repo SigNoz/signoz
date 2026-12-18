@@ -3219,7 +3219,7 @@ export interface Querybuildertypesv5FilterDTO {
 }
 
 /**
- * The argument value as a number, string or boolean, for example the threshold for cutOffMin or the duration for timeShift.
+ * The argument value as a number, string or boolean, for example the threshold for cutoffmin or the duration for timeshift.
  */
 export type Querybuildertypesv5FunctionArgDTOValue = number | string;
 
@@ -3230,7 +3230,7 @@ export interface Querybuildertypesv5FunctionArgDTO {
 	 */
 	name?: string;
 	/**
-	 * @description The argument value as a number, string or boolean, for example the threshold for cutOffMin or the duration for timeShift.
+	 * @description The argument value as a number, string or boolean, for example the threshold for cutoffmin or the duration for timeshift.
 	 */
 	value?: Querybuildertypesv5FunctionArgDTOValue;
 }
@@ -3258,11 +3258,11 @@ export enum Querybuildertypesv5FunctionNameDTO {
 export interface Querybuildertypesv5FunctionDTO {
 	/**
 	 * @type array,null
-	 * @description The function arguments; which ones are required depends on the function, for example a threshold for the cutOff and clamp functions.
+	 * @description Arguments depend on the function. For example, supply a threshold for cutoffmin or clampmax and a duration in seconds for timeshift.
 	 */
 	args?: Querybuildertypesv5FunctionArgDTO[] | null;
 	/**
-	 * @description The function to apply, such as cutOffMin, cutOffMax, clampMin, clampMax, absolute, runningDiff, log2, log10, cumulativeSum, ewma3, ewma5, ewma7, median3, median5, median7, timeShift, anomaly or fillZero.
+	 * @description Use a lowercase name from the enum. Supported functions include cutoffmin, cutoffmax, clampmin, clampmax, absolute, runningdiff, log2, log10, cumulativesum, ewma3, ewma5, ewma7, median3, median5, median7, timeshift, anomaly and fillzero.
 	 */
 	name?: Querybuildertypesv5FunctionNameDTO;
 }
@@ -3490,7 +3490,7 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
 	 * @type array,null
-	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly.
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
@@ -3889,7 +3889,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
 	 * @type array,null
-	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly.
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
@@ -4069,7 +4069,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
 	 * @type array,null
-	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly.
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
@@ -4168,7 +4168,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
 	 * @type array,null
-	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly.
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
@@ -6654,7 +6654,7 @@ export interface DashboardtypesListedDashboardForUserV2DTO {
 	image?: string;
 	/**
 	 * @type boolean
-	 * @description Whether the dashboard is still in the v1 schema. It is listed but cannot be fetched or edited through the v2 endpoints.
+	 * @description Whether SigNoz returned a fallback summary because it could not decode the v2 definition, often due to v1 data. Migrate or repair the dashboard before reading or editing it through v2.
 	 */
 	legacy: boolean;
 	/**
@@ -6751,7 +6751,7 @@ export interface DashboardtypesListedDashboardV2DTO {
 	image?: string;
 	/**
 	 * @type boolean
-	 * @description Whether the dashboard is still in the v1 schema. It is listed but cannot be fetched or edited through the v2 endpoints.
+	 * @description Whether SigNoz returned a fallback summary because it could not decode the v2 definition, often due to v1 data. Migrate or repair the dashboard before reading or editing it through v2.
 	 */
 	legacy: boolean;
 	/**
@@ -11547,12 +11547,12 @@ export interface RuletypesNotificationSettingsDTO {
 }
 
 /**
- * Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels.
+ * Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name.
  */
 export type RuletypesPostableRuleDTOAnnotations = { [key: string]: string };
 
 /**
- * Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored.
+ * Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored.
  */
 export type RuletypesPostableRuleDTOLabels = { [key: string]: string };
 
@@ -11646,7 +11646,7 @@ export interface RuletypesPostableRuleDTO {
 	alertType: RuletypesAlertTypeDTO;
 	/**
 	 * @type object
-	 * @description Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels.
+	 * @description Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name.
 	 */
 	annotations?: RuletypesPostableRuleDTOAnnotations;
 	/**
@@ -11669,7 +11669,7 @@ export interface RuletypesPostableRuleDTO {
 	evaluation: RuletypesEvaluationEnvelopeDTO;
 	/**
 	 * @type object
-	 * @description Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored.
+	 * @description Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored.
 	 */
 	labels?: RuletypesPostableRuleDTOLabels;
 	/**
@@ -11697,12 +11697,12 @@ export interface RuletypesPostableRuleViewDTO {
 }
 
 /**
- * Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels.
+ * Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name.
  */
 export type RuletypesRuleDTOAnnotations = { [key: string]: string };
 
 /**
- * Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored.
+ * Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored.
  */
 export type RuletypesRuleDTOLabels = { [key: string]: string };
 
@@ -11724,7 +11724,7 @@ export interface RuletypesRuleDTO {
 	alertType: RuletypesAlertTypeDTO;
 	/**
 	 * @type object
-	 * @description Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels.
+	 * @description Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name.
 	 */
 	annotations?: RuletypesRuleDTOAnnotations;
 	/**
@@ -11761,7 +11761,7 @@ export interface RuletypesRuleDTO {
 	id: string;
 	/**
 	 * @type object
-	 * @description Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored.
+	 * @description Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored.
 	 */
 	labels?: RuletypesRuleDTOLabels;
 	/**
