@@ -493,6 +493,64 @@ describe('useAIAssistantStore — unread replies', () => {
 	});
 });
 
+describe('useAIAssistantStore — live replies', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		useAIAssistantStore.setState((s) => {
+			s.conversations = {};
+			s.streams = {};
+			s.activeConversationId = null;
+			s.liveReplyIds = [];
+			s.isDrawerOpen = false;
+			s.isModalOpen = false;
+		});
+		chat.createThread.mockResolvedValue('thread-live');
+		chat.sendMessage.mockResolvedValue('exec');
+	});
+
+	// `beforeReply` runs after the question is sent and before its reply finishes.
+	async function ask(beforeReply: () => void): Promise<void> {
+		chat.streamEvents.mockImplementationOnce(
+			async function* reply(): AsyncGenerator<SSEEvent> {
+				beforeReply();
+				yield {
+					type: 'message',
+					executionId: 'exec',
+					messageId: 'm-live',
+					delta: 'Done',
+					done: true,
+				};
+			},
+		);
+		useAIAssistantStore.getState().openDrawer();
+		await useAIAssistantStore.getState().sendMessage('hi');
+		expect(lastMessage('thread-live').id).toBe('m-live');
+	}
+
+	it('records a reply that finishes while its chat is open', async () => {
+		await ask(() => undefined);
+
+		expect(useAIAssistantStore.getState().liveReplyIds).toStrictEqual(['m-live']);
+	});
+
+	it.each([
+		[
+			'the panel is minimized',
+			(): void => useAIAssistantStore.getState().closeDrawer(),
+		],
+		[
+			'another chat is open',
+			(): void => {
+				useAIAssistantStore.getState().startNewConversation();
+			},
+		],
+	])('does not record a reply that finishes while %s', async (_, leaveChat) => {
+		await ask(leaveChat);
+
+		expect(useAIAssistantStore.getState().liveReplyIds).toStrictEqual([]);
+	});
+});
+
 describe('useAIAssistantStore — loading threads', () => {
 	const detail = (threadId: string): ThreadDetailResponse => ({
 		threadId,
@@ -605,7 +663,7 @@ describe('history list', () => {
 		});
 	});
 
-	it('closes the panel when it opens', () => {
+	it('keeps the panel open when it opens', () => {
 		useAIAssistantStore.setState((s) => {
 			s.isDrawerOpen = true;
 		});
@@ -614,7 +672,7 @@ describe('history list', () => {
 
 		const { isHistoryOpen, isDrawerOpen } = useAIAssistantStore.getState();
 		expect(isHistoryOpen).toBe(true);
-		expect(isDrawerOpen).toBe(false);
+		expect(isDrawerOpen).toBe(true);
 	});
 
 	it.each([

@@ -507,6 +507,7 @@ export default function ChatInput({
 	const handleKeyDown = useCallback(
 		(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
 			if (e.key === 'Escape' && isContextPickerOpen) {
+				e.stopPropagation();
 				contextPicker.close();
 				return;
 			}

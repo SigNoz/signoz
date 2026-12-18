@@ -10,7 +10,7 @@ import {
 import { Conversation } from 'container/AIAssistant/types';
 import { ChatSupportState, useChatSupport } from 'hooks/useChatSupport';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
-import { render, screen, userEvent } from 'tests/test-utils';
+import { render, screen, userEvent, within } from 'tests/test-utils';
 
 import SupportButton from '../../SupportButton/SupportButton';
 import NozHistory from '../NozHistory';
@@ -107,18 +107,19 @@ describe('NozHistory', () => {
 			expect(screen.queryByTestId(SLOT)).not.toBeInTheDocument();
 		});
 
-		it('closes the panel behind it when opened, leaving only the list', async () => {
+		it('opens in its own layer and keeps the panel behind it open', async () => {
 			const user = userEvent.setup({ pointerEventsCheck: 0 });
 			seed([THREADS.checkout], { isDrawerOpen: true });
 
 			render(<NozHistory />);
 			await user.click(screen.getByTestId('noz-history-trigger'));
 
-			const rows = await screen.findAllByTestId('noz-history-item');
+			const layer = within(screen.getByTestId('noz-history-layer'));
+			const rows = await layer.findAllByTestId('noz-history-item');
 			expect(rows.map((row) => row.textContent)).toStrictEqual([
 				'Checkout p99 regression4m',
 			]);
-			expect(useAIAssistantStore.getState().isDrawerOpen).toBe(false);
+			expect(useAIAssistantStore.getState().isDrawerOpen).toBe(true);
 		});
 	});
 
