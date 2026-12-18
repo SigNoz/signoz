@@ -3,7 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { pagesRoles, type RolesArgs } from '../Roles.stories.mocks';
 
@@ -23,7 +23,13 @@ export const goToSecondPage = async ({
 	const canvas = within(canvasElement);
 
 	await userEvent.click(
-		await canvas.findByTitle('Next Page', undefined, { timeout: 15_000 }),
+		await canvas.findByTestId('roles-pagination-next', undefined, {
+			timeout: 15_000,
+		}),
 	);
-	await canvas.findByText(/^21 — /);
+	await waitFor(() =>
+		expect(canvas.getByTestId('roles-pagination-total')).toHaveTextContent(
+			/^21 — /,
+		),
+	);
 };
