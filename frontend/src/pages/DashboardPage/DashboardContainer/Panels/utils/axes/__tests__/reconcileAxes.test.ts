@@ -14,14 +14,14 @@ jest.mock(
 	() => ({ getQueryColumnKeys: jest.fn() }),
 );
 
-const specWithAxes = (series: string[]): DashboardtypesPanelSpecDTO =>
-	({
-		queries: [],
-		plugin: {
-			kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
-			spec: { axes: { secondary: [{ id: 'lat', series }] } },
-		},
-	}) as unknown as DashboardtypesPanelSpecDTO;
+const specWithAxes = (series: string[]): DashboardtypesPanelSpecDTO => ({
+	display: { name: '' },
+	queries: [],
+	plugin: {
+		kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
+		spec: { axes: { secondary: [{ id: 'lat', series }] } },
+	},
+});
 
 describe('dropDanglingThresholdAxes', () => {
 	it('moves a threshold naming a removed axis to the primary axis and leaves the rest', () => {
@@ -39,6 +39,14 @@ describe('dropDanglingThresholdAxes', () => {
 			{ value: 2, color: 'red', axis: '' },
 			{ value: 3, color: 'red' },
 		]);
+	});
+
+	it("keeps Scatter's x and y thresholds", () => {
+		const thresholds = [{ value: 1, color: 'red', axis: 'x' }];
+
+		expect(dropDanglingThresholdAxes(thresholds, undefined)).toStrictEqual(
+			thresholds,
+		);
 	});
 });
 

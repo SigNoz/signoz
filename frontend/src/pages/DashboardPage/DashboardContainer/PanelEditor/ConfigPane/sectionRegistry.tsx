@@ -228,8 +228,16 @@ export const SECTION_REGISTRY: {
 		Component: ThresholdsSection,
 		get: (spec): AnyThreshold[] | undefined =>
 			getPluginSlice<AnyThreshold[]>(spec, 'thresholds'),
+		// A threshold draft opened before its axis was removed must not bring the id back.
 		update: (spec, thresholds): PanelSpec =>
-			updatePluginSlice(spec, 'thresholds', thresholds),
+			updatePluginSlice(
+				spec,
+				'thresholds',
+				dropDanglingThresholdAxes(
+					thresholds as DashboardtypesAxisThresholdDTO[] | undefined,
+					getPluginSlice<PanelAxesSlice>(spec, 'axes'),
+				),
+			),
 	},
 };
 
