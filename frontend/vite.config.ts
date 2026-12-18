@@ -224,6 +224,16 @@ export default defineConfig(({ mode }): UserConfig => {
 			open: true,
 			port: 3301,
 			host: true,
+			watch: {
+				ignored: [
+					'**/.agent/**',
+					'**/.sbshot/**',
+					'**/.story-shots/**',
+					'**/storybook-static/**',
+					'**/build/**',
+					'**/.yalc/**',
+				],
+			},
 		},
 		preview: {
 			port: 3301,
