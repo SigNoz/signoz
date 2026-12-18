@@ -85,4 +85,7 @@ def test_traces_reject_select_whole_map_column(
     error = response.json()["error"]
     assert error["code"] == "invalid_input"
     assert error["message"] == f"`{field}` is a map of keys and cannot be used as a field"
-    assert error["suggestions"] == ["use one of its keys with a context prefix, for example `attribute.http.route`, `resource.service.name`, or `scope.name`"]
+    assert error["suggestions"] == [
+        "use one of its keys with a context prefix, for example `attribute.http.route`, `resource.service.name`, or `scope.name`",
+        "leave `selectFields` empty to return every key of each span",
+    ]
