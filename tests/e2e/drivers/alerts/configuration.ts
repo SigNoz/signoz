@@ -129,9 +129,10 @@ export function plannedDowntimeDriver(page: Page): PlannedDowntime {
 			const select = downtime.rulePicker();
 			await select.click();
 			await select.locator('input[role="combobox"]').fill(name);
+			// Options stay disabled while their authz check runs; antd drops a click on one.
 			await page
 				.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
-				.locator('.ant-select-item-option')
+				.locator('.ant-select-item-option:not(.ant-select-item-option-disabled)')
 				.filter({ hasText: name })
 				.first()
 				.click();

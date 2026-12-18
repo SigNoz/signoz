@@ -97,6 +97,30 @@ describe('getChartManagerColumns', () => {
 		expect(output).toBe('123.45 ms');
 	});
 
+	it('formats each row in its own scale unit and drops the unit from mixed headers', () => {
+		const rows = [
+			createMockDataset(0, { label: 'Time' }),
+			createMockDataset(1, { scale: 'y' }),
+			createMockDataset(2, { scale: 'y:rate' }),
+		];
+		const columns = getChartManagerColumns({
+			tableDataSet: rows,
+			graphVisibilityState,
+			onToggleSeriesOnOff,
+			onToggleSeriesVisibility,
+			yAxisUnit: 'ms',
+			scaleFormats: { y: { unit: 'ms' }, 'y:rate': { unit: 'reqps' } },
+		});
+
+		const avgCol = columns.find((c) => c.key === 'avg');
+		const renderFn = avgCol?.render as
+			| ((val: number, record: ExtendedChartDataset, index: number) => string)
+			| undefined;
+		expect(avgCol!.title).toBe('Avg');
+		expect(renderFn!(10, rows[1], 1)).toBe('10 ms');
+		expect(renderFn!(10, rows[2], 2)).toBe('10 req/s');
+	});
+
 	it('numeric column render formats zero when value is undefined', () => {
 		const columns = getChartManagerColumns({
 			tableDataSet,

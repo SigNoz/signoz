@@ -18,6 +18,7 @@ import { useTimezone } from 'providers/Timezone';
 
 import NoData from '../../components/NoData/NoData';
 import { useGroupByPerQuery } from '../../hooks/useGroupByPerQuery';
+import { usePanelPinChange } from '../../hooks/usePanelPinChange';
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import {
@@ -45,6 +46,7 @@ function BarPanelRenderer({
 	panelMode,
 	onCloseStandaloneView,
 	enableDrillDown,
+	onPinChange,
 }: PanelRendererProps<'signoz/BarChartPanel'>): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 	const containerDimensions = useResizeObserver(graphRef);
@@ -82,6 +84,11 @@ function BarPanelRenderer({
 			),
 		[data.response, data.legendMap, builderQueries, spec.axes],
 	);
+
+	const handlePinChange = usePanelPinChange({
+		onPinChange,
+		series: flatSeries,
+	});
 
 	const config = useMemo(
 		() =>
@@ -227,6 +234,7 @@ function BarPanelRenderer({
 						}
 						renderTooltipFooter={renderTooltipFooter}
 						onClick={enableDrillDown ? handleChartClick : undefined}
+						onPinChange={handlePinChange}
 					/>
 				)}
 		</div>

@@ -1,15 +1,16 @@
-import type uPlot from 'uplot';
+import {
+	axisBaselineDrawHook,
+	type BaselinePlot,
+} from '../axisBaselineDrawHook';
 
-import { axisBaselineDrawHook } from '../axisBaselineDrawHook';
-
-function createPlot(axes: object[]): {
-	plot: uPlot;
+function createPlot(axes: BaselinePlot['axes']): {
+	plot: BaselinePlot;
 	moveTo: jest.Mock;
 	lineTo: jest.Mock;
 } {
 	const moveTo = jest.fn();
 	const lineTo = jest.fn();
-	const plot = {
+	const plot: BaselinePlot = {
 		axes,
 		bbox: { left: 100, top: 10, width: 400, height: 200 },
 		ctx: {
@@ -19,12 +20,14 @@ function createPlot(axes: object[]): {
 			stroke: jest.fn(),
 			moveTo,
 			lineTo,
+			strokeStyle: '',
+			lineWidth: 1,
 		},
-	} as unknown as uPlot;
+	};
 	return { plot, moveTo, lineTo };
 }
 
-const xAxis = {
+const xAxis: BaselinePlot['axes'][number] = {
 	side: 2,
 	show: true,
 	border: { show: true, stroke: '#333', width: 1 },

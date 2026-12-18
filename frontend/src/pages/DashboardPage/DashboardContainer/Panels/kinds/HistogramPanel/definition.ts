@@ -3,7 +3,7 @@ import { BarChart } from '@signozhq/icons';
 
 import type { PanelDefinition } from '../../types/panelDefinition';
 import { QueryTypeKind } from '../../types/panelCapabilities';
-import QueryBuilderEditorPane from 'pages/DashboardPage/DashboardContainer/PanelEditor/PanelEditorQueryBuilder/QueryBuilderEditorPane';
+import HistogramEditorPane from './HistogramEditorPane';
 import Renderer from './Renderer';
 import { sections } from './sections';
 import {
@@ -16,8 +16,9 @@ export const definition: PanelDefinition<'signoz/HistogramPanel'> = {
 	displayName: 'Histogram',
 	mode: 'query',
 	icon: BarChart,
+	isRetired: true,
 	Renderer,
-	EditorPane: QueryBuilderEditorPane,
+	EditorPane: HistogramEditorPane,
 	sections,
 	supportedQueryTypesKindMap: {
 		[EQueryType.QUERY_BUILDER]: {

@@ -499,6 +499,23 @@ describe('QueryAddOns', () => {
 			).toBeInTheDocument();
 		});
 
+		it('is offered on a metrics distribution too', () => {
+			render(
+				<QueryAddOns
+					query={baseQuery({ dataSource: DataSource.METRICS })}
+					isRawQuery={false}
+					showReduceTo={false}
+					panelType={PANEL_TYPES.DISTRIBUTION}
+					index={0}
+					isForTraceOperator={false}
+				/>,
+			);
+
+			expect(
+				screen.getByTestId('query-add-on-bucket_options'),
+			).toBeInTheDocument();
+		});
+
 		it('is not offered on other panel types', () => {
 			render(
 				<QueryAddOns
@@ -554,12 +571,10 @@ describe('QueryAddOns', () => {
 			);
 		});
 
-		it('shows the server default, log at scale 4, without sending it', async () => {
-			const user = userEvent.setup();
+		it('opens empty on the server default, log at scale 4, without sending it', () => {
 			renderHeatmap();
 
-			await user.click(screen.getByTestId('query-add-on-bucket_options'));
-
+			expect(screen.getByTestId('bucket-options-content')).toBeInTheDocument();
 			expect(screen.getByRole('button', { name: 'Log' })).toHaveAttribute(
 				'aria-pressed',
 				'true',

@@ -103,6 +103,24 @@ describe('DistributionFieldSelect', () => {
 		expect(requests[0].get('signal')).toBe('traces');
 	});
 
+	it('asks for audit fields when the query reads audit logs', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<DistributionFieldSelect
+				queryData={{
+					...(initialQueriesMap.logs.builder.queryData[0] as IBuilderQuery),
+					source: 'audit',
+					aggregations: [{ expression: '' }],
+				}}
+			/>,
+		);
+
+		await user.click(screen.getByTestId('distribution-field-select'));
+
+		await waitFor(() => expect(requests[0]?.get('source')).toBe('audit'));
+		expect(requests[0].get('signal')).toBe('logs');
+	});
+
 	it('replaces the saved field with the newly picked one', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onChange = jest.fn() as jest.MockedFunction<(field: string) => void>;
@@ -125,10 +143,11 @@ describe('DistributionFieldSelect', () => {
 		expect(onChange).toHaveBeenCalledWith('attribute.quantity');
 	});
 
-	it('only offers listed fields: typed text is a filter, not a value', async () => {
+	it('accepts a typed field the keys do not list', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<(field: string) => void>;
 		render(
-			<DistributionFieldSelect queryData={tracesQuery('')} onChange={jest.fn()} />,
+			<DistributionFieldSelect queryData={tracesQuery('')} onChange={onChange} />,
 		);
 
 		await user.click(screen.getByTestId('distribution-field-select'));
@@ -137,13 +156,12 @@ describe('DistributionFieldSelect', () => {
 		);
 		await user.type(
 			screen.getByTestId('distribution-field-select-search'),
-			'no_such_field',
+			'attribute.bytes',
 		);
+		await screen.findByTestId('distribution-field-select-create');
+		await user.keyboard('{Enter}');
 
-		await screen.findByText('No numeric fields');
-		expect(
-			screen.queryByTestId('distribution-field-select-item-no_such_field'),
-		).not.toBeInTheDocument();
+		expect(onChange).toHaveBeenCalledWith('attribute.bytes');
 	});
 
 	it('searches the server for typed text, past the listed fields', async () => {

@@ -22,7 +22,6 @@ import type {
 	CreateIngestionKeyLimit201,
 	CreateIngestionKeyLimitPathParameters,
 	CreateIngestionLimit201,
-	DeleteIngestionKeyLimitPathParameters,
 	DeleteIngestionKeyPathParameters,
 	DeleteIngestionLimitPathParameters,
 	GatewaytypesDeprecatedPostableIngestionKeyLimitDTO,
@@ -40,7 +39,6 @@ import type {
 	RenderErrorResponseDTO,
 	SearchIngestionKeys200,
 	SearchIngestionKeysParams,
-	UpdateIngestionKeyLimitPathParameters,
 	UpdateIngestionKeyPathParameters,
 	UpdateIngestionLimitPathParameters,
 } from '../sigNoz.schemas';
@@ -734,190 +732,6 @@ export const useCreateIngestionKeyLimit = <
 	TContext
 > => {
 	return useMutation(getCreateIngestionKeyLimitMutationOptions(options));
-};
-/**
- * This endpoint deletes an ingestion key limit
- * @deprecated
- * @summary Delete limit for the ingestion key
- */
-export const deleteIngestionKeyLimit = (
-	{ limitId }: DeleteIngestionKeyLimitPathParameters,
-	signal?: AbortSignal,
-) => {
-	return GeneratedAPIInstance<void>({
-		url: `/api/v2/gateway/ingestion_keys/limits/${limitId}`,
-		method: 'DELETE',
-		signal,
-	});
-};
-
-export const getDeleteIngestionKeyLimitMutationOptions = <
-	TError = ErrorType<RenderErrorResponseDTO>,
-	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteIngestionKeyLimit>>,
-		TError,
-		{ pathParams: DeleteIngestionKeyLimitPathParameters },
-		TContext
-	>;
-}): UseMutationOptions<
-	Awaited<ReturnType<typeof deleteIngestionKeyLimit>>,
-	TError,
-	{ pathParams: DeleteIngestionKeyLimitPathParameters },
-	TContext
-> => {
-	const mutationKey = ['deleteIngestionKeyLimit'];
-	const { mutation: mutationOptions } = options
-		? options.mutation &&
-			'mutationKey' in options.mutation &&
-			options.mutation.mutationKey
-			? options
-			: { ...options, mutation: { ...options.mutation, mutationKey } }
-		: { mutation: { mutationKey } };
-
-	const mutationFn: MutationFunction<
-		Awaited<ReturnType<typeof deleteIngestionKeyLimit>>,
-		{ pathParams: DeleteIngestionKeyLimitPathParameters }
-	> = (props) => {
-		const { pathParams } = props ?? {};
-
-		return deleteIngestionKeyLimit(pathParams);
-	};
-
-	return { mutationFn, ...mutationOptions };
-};
-
-export type DeleteIngestionKeyLimitMutationResult = NonNullable<
-	Awaited<ReturnType<typeof deleteIngestionKeyLimit>>
->;
-
-export type DeleteIngestionKeyLimitMutationError =
-	ErrorType<RenderErrorResponseDTO>;
-
-/**
- * @deprecated
- * @summary Delete limit for the ingestion key
- */
-export const useDeleteIngestionKeyLimit = <
-	TError = ErrorType<RenderErrorResponseDTO>,
-	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof deleteIngestionKeyLimit>>,
-		TError,
-		{ pathParams: DeleteIngestionKeyLimitPathParameters },
-		TContext
-	>;
-}): UseMutationResult<
-	Awaited<ReturnType<typeof deleteIngestionKeyLimit>>,
-	TError,
-	{ pathParams: DeleteIngestionKeyLimitPathParameters },
-	TContext
-> => {
-	return useMutation(getDeleteIngestionKeyLimitMutationOptions(options));
-};
-/**
- * This endpoint updates an ingestion key limit.
- * @deprecated
- * @summary Update limit for the ingestion key
- */
-export const updateIngestionKeyLimit = (
-	{ limitId }: UpdateIngestionKeyLimitPathParameters,
-	gatewaytypesUpdatableIngestionKeyLimitDTO?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>,
-	signal?: AbortSignal,
-) => {
-	return GeneratedAPIInstance<void>({
-		url: `/api/v2/gateway/ingestion_keys/limits/${limitId}`,
-		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		data: gatewaytypesUpdatableIngestionKeyLimitDTO,
-		signal,
-	});
-};
-
-export const getUpdateIngestionKeyLimitMutationOptions = <
-	TError = ErrorType<RenderErrorResponseDTO>,
-	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateIngestionKeyLimit>>,
-		TError,
-		{
-			pathParams: UpdateIngestionKeyLimitPathParameters;
-			data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
-		},
-		TContext
-	>;
-}): UseMutationOptions<
-	Awaited<ReturnType<typeof updateIngestionKeyLimit>>,
-	TError,
-	{
-		pathParams: UpdateIngestionKeyLimitPathParameters;
-		data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
-	},
-	TContext
-> => {
-	const mutationKey = ['updateIngestionKeyLimit'];
-	const { mutation: mutationOptions } = options
-		? options.mutation &&
-			'mutationKey' in options.mutation &&
-			options.mutation.mutationKey
-			? options
-			: { ...options, mutation: { ...options.mutation, mutationKey } }
-		: { mutation: { mutationKey } };
-
-	const mutationFn: MutationFunction<
-		Awaited<ReturnType<typeof updateIngestionKeyLimit>>,
-		{
-			pathParams: UpdateIngestionKeyLimitPathParameters;
-			data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
-		}
-	> = (props) => {
-		const { pathParams, data } = props ?? {};
-
-		return updateIngestionKeyLimit(pathParams, data);
-	};
-
-	return { mutationFn, ...mutationOptions };
-};
-
-export type UpdateIngestionKeyLimitMutationResult = NonNullable<
-	Awaited<ReturnType<typeof updateIngestionKeyLimit>>
->;
-export type UpdateIngestionKeyLimitMutationBody =
-	| BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>
-	| undefined;
-export type UpdateIngestionKeyLimitMutationError =
-	ErrorType<RenderErrorResponseDTO>;
-
-/**
- * @deprecated
- * @summary Update limit for the ingestion key
- */
-export const useUpdateIngestionKeyLimit = <
-	TError = ErrorType<RenderErrorResponseDTO>,
-	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof updateIngestionKeyLimit>>,
-		TError,
-		{
-			pathParams: UpdateIngestionKeyLimitPathParameters;
-			data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
-	Awaited<ReturnType<typeof updateIngestionKeyLimit>>,
-	TError,
-	{
-		pathParams: UpdateIngestionKeyLimitPathParameters;
-		data?: BodyType<GatewaytypesUpdatableIngestionKeyLimitDTO>;
-	},
-	TContext
-> => {
-	return useMutation(getUpdateIngestionKeyLimitMutationOptions(options));
 };
 /**
  * This endpoint returns the ingestion keys for a workspace

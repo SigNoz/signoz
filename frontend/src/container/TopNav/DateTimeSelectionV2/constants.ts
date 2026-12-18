@@ -136,8 +136,6 @@ export const getOptions = (routes: string): Option[] => {
 	return Options;
 };
 
-export const routesToHideBreadCrumbs = [ROUTES.SUPPORT, ROUTES.ALL_DASHBOARD];
-
 export const routesToSkip = [
 	ROUTES.HOME,
 	ROUTES.SETTINGS,
@@ -152,6 +150,7 @@ export const routesToSkip = [
 	ROUTES.MEMBERS_SETTINGS,
 	ROUTES.SERVICE_ACCOUNTS_SETTINGS,
 	ROUTES.MCP_SERVER,
+	ROUTES.AI_CONNECTORS,
 	ROUTES.INGESTION_SETTINGS,
 	ROUTES.ERROR_DETAIL,
 	ROUTES.LOGS_PIPELINES,
@@ -201,6 +200,7 @@ export const routesToSkip = [
 	ROUTES.AI_OBSERVABILITY_CONFIGURATION,
 	ROUTES.AI_OBSERVABILITY_ATTRIBUTE_MAPPING,
 	ROUTES.AI_OBSERVABILITY_EXPLORER,
+	ROUTES.AUDIT_LOGS,
 ];
 
 export const routesToDisable = [ROUTES.LOGS_EXPLORER];

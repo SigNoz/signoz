@@ -1,12 +1,10 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
 
-	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/modules/thirdpartyapi"
@@ -16,11 +14,9 @@ import (
 	"net/http"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 	"sync"
-	"text/template"
 	"time"
 
 	"github.com/prometheus/prometheus/promql"
@@ -38,11 +34,9 @@ import (
 
 	traceFunnelsModule "github.com/SigNoz/signoz/pkg/modules/tracefunnel"
 	"github.com/SigNoz/signoz/pkg/query-service/agentConf"
-	queues2 "github.com/SigNoz/signoz/pkg/query-service/app/integrations/messagingQueues/queues"
 	"github.com/SigNoz/signoz/pkg/query-service/app/logs"
 	logsv3 "github.com/SigNoz/signoz/pkg/query-service/app/logs/v3"
 	logsv4 "github.com/SigNoz/signoz/pkg/query-service/app/logs/v4"
-	"github.com/SigNoz/signoz/pkg/query-service/app/metrics"
 	metricsv3 "github.com/SigNoz/signoz/pkg/query-service/app/metrics/v3"
 	"github.com/SigNoz/signoz/pkg/query-service/app/querier"
 	querierV2 "github.com/SigNoz/signoz/pkg/query-service/app/querier/v2"
@@ -62,7 +56,6 @@ import (
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	traceFunnels "github.com/SigNoz/signoz/pkg/types/tracefunneltypes"
 
-	"github.com/SigNoz/signoz/pkg/query-service/app/integrations/messagingQueues/kafka"
 	"github.com/SigNoz/signoz/pkg/query-service/app/logparsingpipeline"
 	"github.com/SigNoz/signoz/pkg/query-service/interfaces"
 	"github.com/SigNoz/signoz/pkg/query-service/model"
@@ -320,32 +313,36 @@ func writeHttpResponse(w http.ResponseWriter, data interface{}) {
 }
 
 func (aH *APIHandler) RegisterQueryRangeV3Routes(router *mux.Router, am *middleware.AuthZ) {
+	gate := middleware.NewGate(aH.Signoz.Flagger)
+
 	subRouter := router.PathPrefix("/api/v3").Subrouter()
 	subRouter.HandleFunc("/autocomplete/aggregate_attributes", am.ViewAccess(
-		withCacheControl(AutoCompleteCacheControlAge, aH.autocompleteAggregateAttributes))).Methods(http.MethodGet)
+		gate.On(flagger.FeatureEnableLegacyQueryEndpoints, withCacheControl(AutoCompleteCacheControlAge, aH.autocompleteAggregateAttributes), "use /api/v2/metrics", "use /api/v1/fields/keys"))).Methods(http.MethodGet)
 	subRouter.HandleFunc("/autocomplete/attribute_keys", am.ViewAccess(
-		withCacheControl(AutoCompleteCacheControlAge, aH.autoCompleteAttributeKeys))).Methods(http.MethodGet)
+		gate.On(flagger.FeatureEnableLegacyQueryEndpoints, withCacheControl(AutoCompleteCacheControlAge, aH.autoCompleteAttributeKeys), "use /api/v1/fields/keys"))).Methods(http.MethodGet)
 	subRouter.HandleFunc("/autocomplete/attribute_values", am.ViewAccess(
-		withCacheControl(AutoCompleteCacheControlAge, aH.autoCompleteAttributeValues))).Methods(http.MethodGet)
+		gate.On(flagger.FeatureEnableLegacyQueryEndpoints, withCacheControl(AutoCompleteCacheControlAge, aH.autoCompleteAttributeValues), "use /api/v1/fields/values"))).Methods(http.MethodGet)
 
 	// autocomplete with filters using new endpoints
 	// Note: eventually all autocomplete APIs should be migrated to new endpoint with appropriate filters, deprecating the older ones
 
-	subRouter.HandleFunc("/auto_complete/attribute_values", am.ViewAccess(aH.autoCompleteAttributeValuesPost)).Methods(http.MethodPost)
+	subRouter.HandleFunc("/auto_complete/attribute_values", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.autoCompleteAttributeValuesPost, "use /api/v1/fields/values"))).Methods(http.MethodPost)
 
-	subRouter.HandleFunc("/query_range", am.ViewAccess(aH.QueryRangeV3)).Methods(http.MethodPost)
-	subRouter.HandleFunc("/query_range/format", am.ViewAccess(aH.QueryRangeV3Format)).Methods(http.MethodPost)
+	subRouter.HandleFunc("/query_range", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.QueryRangeV3, "use /api/v5/query_range"))).Methods(http.MethodPost)
+	subRouter.HandleFunc("/query_range/format", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.QueryRangeV3Format))).Methods(http.MethodPost)
 
-	subRouter.HandleFunc("/filter_suggestions", am.ViewAccess(aH.getQueryBuilderSuggestions)).Methods(http.MethodGet)
+	subRouter.HandleFunc("/filter_suggestions", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.getQueryBuilderSuggestions, "use /api/v1/fields/keys"))).Methods(http.MethodGet)
 
 	// live logs
 	subRouter.HandleFunc("/logs/livetail", am.ViewAccess(aH.Signoz.Handlers.QuerierHandler.QueryRawStream)).Methods(http.MethodGet)
 }
 
 func (aH *APIHandler) RegisterQueryRangeV4Routes(router *mux.Router, am *middleware.AuthZ) {
+	gate := middleware.NewGate(aH.Signoz.Flagger)
+
 	subRouter := router.PathPrefix("/api/v4").Subrouter()
-	subRouter.HandleFunc("/query_range", am.ViewAccess(aH.QueryRangeV4)).Methods(http.MethodPost)
-	subRouter.HandleFunc("/metric/metric_metadata", am.ViewAccess(aH.getMetricMetadata)).Methods(http.MethodGet)
+	subRouter.HandleFunc("/query_range", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.QueryRangeV4, "use /api/v5/query_range"))).Methods(http.MethodPost)
+	subRouter.HandleFunc("/metric/metric_metadata", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.getMetricMetadata, "use /api/v2/metrics/metadata"))).Methods(http.MethodGet)
 }
 
 // todo(remove): Implemented at render package (github.com/SigNoz/signoz/pkg/http/render) with the new error structure
@@ -355,10 +352,10 @@ func (aH *APIHandler) Respond(w http.ResponseWriter, data interface{}) {
 
 // RegisterRoutes registers routes for this handler on the given router
 func (aH *APIHandler) RegisterRoutes(router *mux.Router, am *middleware.AuthZ) {
-	router.HandleFunc("/api/v1/query_range", am.ViewAccess(aH.queryRangeMetrics)).Methods(http.MethodGet)
-	router.HandleFunc("/api/v1/query", am.ViewAccess(aH.queryMetrics)).Methods(http.MethodGet)
+	gate := middleware.NewGate(aH.Signoz.Flagger)
 
-	router.HandleFunc("/api/v2/variables/query", am.ViewAccess(aH.queryDashboardVarsV2)).Methods(http.MethodPost)
+	router.HandleFunc("/api/v1/query_range", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.queryRangeMetrics, "use /prometheus/api/v1/query_range"))).Methods(http.MethodGet)
+	router.HandleFunc("/api/v1/query", am.ViewAccess(gate.On(flagger.FeatureEnableLegacyQueryEndpoints, aH.queryMetrics, "use /prometheus/api/v1/query"))).Methods(http.MethodGet)
 
 	router.HandleFunc("/api/v1/event", am.ViewAccess(aH.registerEvent)).Methods(http.MethodPost)
 
@@ -371,7 +368,6 @@ func (aH *APIHandler) RegisterRoutes(router *mux.Router, am *middleware.AuthZ) {
 	router.HandleFunc("/api/v1/service/top_level_operations", am.ViewAccess(aH.getServicesTopLevelOps)).Methods(http.MethodPost)
 
 	router.HandleFunc("/api/v2/service/entry_point_operations", am.ViewAccess(aH.Signoz.Handlers.Services.GetEntryPointOperations)).Methods(http.MethodPost)
-	router.HandleFunc("/api/v1/service/entry_point_operations", am.ViewAccess(aH.getEntryPointOps)).Methods(http.MethodPost)
 	router.HandleFunc("/api/v1/traces/{traceId}", am.ViewAccess(aH.SearchTraces)).Methods(http.MethodGet)
 	router.HandleFunc("/api/v1/usage", am.ViewAccess(aH.getUsage)).Methods(http.MethodGet)
 	router.HandleFunc("/api/v1/dependency_graph", am.ViewAccess(aH.dependencyGraph)).Methods(http.MethodPost)
@@ -397,11 +393,6 @@ func (aH *APIHandler) RegisterRoutes(router *mux.Router, am *middleware.AuthZ) {
 	router.HandleFunc("/api/v1/nextPrevErrorIDs", am.ViewAccess(aH.getNextPrevErrorIDs)).Methods(http.MethodGet)
 
 	router.HandleFunc("/api/v1/disks", am.ViewAccess(aH.getDisks)).Methods(http.MethodGet)
-
-	// Quick Filters (v1 routes serve the legacy v3 shape; v2 lives in signozapiserver)
-	router.HandleFunc("/api/v1/orgs/me/filters", am.ViewAccess(aH.Signoz.Handlers.QuickFilter.GetQuickFilters)).Methods(http.MethodGet)
-	router.HandleFunc("/api/v1/orgs/me/filters/{signal}", am.ViewAccess(aH.Signoz.Handlers.QuickFilter.GetSourceFilters)).Methods(http.MethodGet)
-	router.HandleFunc("/api/v1/orgs/me/filters", am.AdminAccess(aH.Signoz.Handlers.QuickFilter.UpdateQuickFilters)).Methods(http.MethodPut)
 
 	router.HandleFunc("/api/v1/register", am.OpenAccess(aH.registerUser)).Methods(http.MethodPost)
 
@@ -479,88 +470,6 @@ func (aH *APIHandler) PopulateTemporality(ctx context.Context, orgID valuer.UUID
 		}
 	}
 	return nil
-}
-
-func prepareQuery(r *http.Request) (string, error) {
-	var postData *model.DashboardVars
-
-	if err := json.NewDecoder(r.Body).Decode(&postData); err != nil {
-		return "", fmt.Errorf("failed to decode request body: %v", err)
-	}
-
-	query := strings.TrimSpace(postData.Query)
-
-	if query == "" {
-		return "", fmt.Errorf("query is required")
-	}
-
-	notAllowedOps := []string{
-		"alter table",
-		"drop table",
-		"truncate table",
-		"drop database",
-		"drop view",
-		"drop function",
-	}
-
-	for _, op := range notAllowedOps {
-		if strings.Contains(strings.ToLower(query), op) {
-			return "", fmt.Errorf("operation %s is not allowed", op)
-		}
-	}
-
-	vars := make(map[string]string)
-	for k, v := range postData.Variables {
-		vars[k] = metrics.FormattedValue(v)
-	}
-	tmpl := template.New("dashboard-vars")
-	tmpl, tmplErr := tmpl.Parse(query)
-	if tmplErr != nil {
-		return "", tmplErr
-	}
-	var queryBuf bytes.Buffer
-	tmplErr = tmpl.Execute(&queryBuf, vars)
-	if tmplErr != nil {
-		return "", tmplErr
-	}
-
-	query = queryBuf.String()
-
-	// Now handle $var replacements (simple string replace)
-	keys := make([]string, 0, len(vars))
-	for k := range vars {
-		keys = append(keys, k)
-	}
-
-	sort.Slice(keys, func(i, j int) bool {
-		return len(keys[i]) > len(keys[j])
-	})
-
-	newQuery := query
-	for _, k := range keys {
-		placeholder := "$" + k
-		v := vars[k]
-		newQuery = strings.ReplaceAll(newQuery, placeholder, v)
-	}
-
-	return newQuery, nil
-}
-
-func (aH *APIHandler) queryDashboardVarsV2(w http.ResponseWriter, r *http.Request) {
-	query, err := prepareQuery(r)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: err}, nil)
-		return
-	}
-
-	clickhousesql.LogIfStatementIsNotValid(r.Context(), aH.logger, query)
-
-	dashboardVars, err := aH.reader.QueryDashboardVars(r.Context(), query)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: err}, nil)
-		return
-	}
-	aH.Respond(w, dashboardVars)
 }
 
 func (aH *APIHandler) queryRangeMetrics(w http.ResponseWriter, r *http.Request) {
@@ -710,29 +619,6 @@ func (aH *APIHandler) getTopOperations(w http.ResponseWriter, r *http.Request) {
 
 	aH.WriteJSON(w, r, result)
 
-}
-
-func (aH *APIHandler) getEntryPointOps(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID := valuer.MustNewUUID(claims.OrgID)
-
-	query, err := parseGetTopOperationsRequest(r)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	result, apiErr := aH.reader.GetEntryPointOperations(r.Context(), orgID, query)
-	if apiErr != nil {
-		render.Error(w, apiErr)
-		return
-	}
-
-	render.Success(w, http.StatusOK, result)
 }
 
 func (aH *APIHandler) getUsage(w http.ResponseWriter, r *http.Request) {
@@ -1085,6 +971,15 @@ func (aH *APIHandler) getFeatureFlags(w http.ResponseWriter, r *http.Request) {
 		Route:      "",
 	})
 
+	useNotificationTemplate := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureUseNotificationTemplate, evalCtx)
+	featureSet = append(featureSet, &licensetypes.Feature{
+		Name:       valuer.NewString(flagger.FeatureUseNotificationTemplate.String()),
+		Active:     useNotificationTemplate,
+		Usage:      0,
+		UsageLimit: -1,
+		Route:      "",
+	})
+
 	aH.Respond(w, featureSet)
 }
 
@@ -1162,48 +1057,6 @@ func (aH *APIHandler) WriteJSON(w http.ResponseWriter, r *http.Request, response
 	w.Write(resp)
 }
 
-// RegisterMessagingQueuesRoutes adds messaging-queues routes
-func (aH *APIHandler) RegisterMessagingQueuesRoutes(router *mux.Router, am *middleware.AuthZ) {
-
-	// Main messaging queues router
-	messagingQueuesRouter := router.PathPrefix("/api/v1/messaging-queues").Subrouter()
-
-	// Queue Overview route
-	messagingQueuesRouter.HandleFunc("/queue-overview", am.ViewAccess(aH.getQueueOverview)).Methods(http.MethodPost)
-
-	// -------------------------------------------------
-	// Kafka-specific routes
-	kafkaRouter := messagingQueuesRouter.PathPrefix("/kafka").Subrouter()
-
-	onboardingRouter := kafkaRouter.PathPrefix("/onboarding").Subrouter()
-
-	onboardingRouter.HandleFunc("/producers", am.ViewAccess(aH.onboardProducers)).Methods(http.MethodPost)
-	onboardingRouter.HandleFunc("/consumers", am.ViewAccess(aH.onboardConsumers)).Methods(http.MethodPost)
-	onboardingRouter.HandleFunc("/kafka", am.ViewAccess(aH.onboardKafka)).Methods(http.MethodPost)
-
-	partitionLatency := kafkaRouter.PathPrefix("/partition-latency").Subrouter()
-
-	partitionLatency.HandleFunc("/overview", am.ViewAccess(aH.getPartitionOverviewLatencyData)).Methods(http.MethodPost)
-	partitionLatency.HandleFunc("/consumer", am.ViewAccess(aH.getConsumerPartitionLatencyData)).Methods(http.MethodPost)
-
-	consumerLagRouter := kafkaRouter.PathPrefix("/consumer-lag").Subrouter()
-
-	consumerLagRouter.HandleFunc("/producer-details", am.ViewAccess(aH.getProducerData)).Methods(http.MethodPost)
-	consumerLagRouter.HandleFunc("/consumer-details", am.ViewAccess(aH.getConsumerData)).Methods(http.MethodPost)
-	consumerLagRouter.HandleFunc("/network-latency", am.ViewAccess(aH.getNetworkData)).Methods(http.MethodPost)
-
-	topicThroughput := kafkaRouter.PathPrefix("/topic-throughput").Subrouter()
-
-	topicThroughput.HandleFunc("/producer", am.ViewAccess(aH.getProducerThroughputOverview)).Methods(http.MethodPost)
-	topicThroughput.HandleFunc("/producer-details", am.ViewAccess(aH.getProducerThroughputDetails)).Methods(http.MethodPost)
-	topicThroughput.HandleFunc("/consumer", am.ViewAccess(aH.getConsumerThroughputOverview)).Methods(http.MethodPost)
-	topicThroughput.HandleFunc("/consumer-details", am.ViewAccess(aH.getConsumerThroughputDetails)).Methods(http.MethodPost)
-
-	spanEvaluation := kafkaRouter.PathPrefix("/span").Subrouter()
-
-	spanEvaluation.HandleFunc("/evaluation", am.ViewAccess(aH.getProducerConsumerEval)).Methods(http.MethodPost)
-}
-
 // RegisterThirdPartyApiRoutes adds third-party-api integration routes
 func (aH *APIHandler) RegisterThirdPartyApiRoutes(router *mux.Router, am *middleware.AuthZ) {
 
@@ -1214,1055 +1067,6 @@ func (aH *APIHandler) RegisterThirdPartyApiRoutes(router *mux.Router, am *middle
 	overviewRouter := thirdPartyApiRouter.PathPrefix("/overview").Subrouter()
 
 	overviewRouter.HandleFunc("/list", am.ViewAccess(aH.getDomainList)).Methods(http.MethodPost)
-	overviewRouter.HandleFunc("/domain", am.ViewAccess(aH.getDomainInfo)).Methods(http.MethodPost)
-}
-
-// not using md5 hashing as the plain string would work
-func uniqueIdentifier(params []string, separator string) string {
-	return strings.Join(params, separator)
-}
-
-func (aH *APIHandler) onboardProducers(
-
-	w http.ResponseWriter, r *http.Request,
-
-) {
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	chq, err := kafka.BuildClickHouseQuery(messagingQueue, kafka.KafkaQueue, "onboard_producers")
-
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build clickhouse query for onboard producers", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	results, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, err)
-		return
-	}
-
-	var entries []kafka.OnboardingResponse
-
-	for _, result := range results {
-
-		for key, value := range result.Data {
-			var message, attribute, status string
-
-			intValue := int(*value.(*uint8))
-
-			if key == "entries" {
-				attribute = "telemetry ingestion"
-				if intValue != 0 {
-					entries = nil
-					entry := kafka.OnboardingResponse{
-						Attribute: attribute,
-						Message:   "No data available in the given time range",
-						Status:    "0",
-					}
-					entries = append(entries, entry)
-					break
-				} else {
-					status = "1"
-				}
-			} else if key == "queue" {
-				attribute = "messaging.system"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.system attribute is not present or not equal to kafka in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "kind" {
-				attribute = "kind"
-				if intValue != 0 {
-					status = "0"
-					message = "check if your producer spans has kind=4 as attribute"
-				} else {
-					status = "1"
-				}
-			} else if key == "destination" {
-				attribute = "messaging.destination.name"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.destination.name attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "partition" {
-				attribute = "messaging.destination.partition.id"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.destination.partition.id attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			}
-
-			entry := kafka.OnboardingResponse{
-				Attribute: attribute,
-				Message:   message,
-				Status:    status,
-			}
-
-			entries = append(entries, entry)
-		}
-	}
-
-	sort.Slice(entries, func(i, j int) bool {
-		return entries[i].Attribute < entries[j].Attribute
-	})
-
-	aH.Respond(w, entries)
-}
-
-func (aH *APIHandler) onboardConsumers(
-
-	w http.ResponseWriter, r *http.Request,
-
-) {
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	chq, err := kafka.BuildClickHouseQuery(messagingQueue, kafka.KafkaQueue, "onboard_consumers")
-
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build clickhouse query for onboard consumers", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	result, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, err)
-		return
-	}
-
-	var entries []kafka.OnboardingResponse
-
-	for _, result := range result {
-		for key, value := range result.Data {
-			var message, attribute, status string
-
-			intValue := int(*value.(*uint8))
-
-			if key == "entries" {
-				attribute = "telemetry ingestion"
-				if intValue != 0 {
-					entries = nil
-					entry := kafka.OnboardingResponse{
-						Attribute: attribute,
-						Message:   "No data available in the given time range",
-						Status:    "0",
-					}
-					entries = append(entries, entry)
-					break
-				} else {
-					status = "1"
-				}
-			} else if key == "queue" {
-				attribute = "messaging.system"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.system attribute is not present or not equal to kafka in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "kind" {
-				attribute = "kind"
-				if intValue != 0 {
-					status = "0"
-					message = "check if your consumer spans has kind=5 as attribute"
-				} else {
-					status = "1"
-				}
-			} else if key == "destination" {
-				attribute = "messaging.destination.name"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.destination.name attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "partition" {
-				attribute = "messaging.destination.partition.id"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.destination.partition.id attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "svc" {
-				attribute = "service_name"
-				if intValue != 0 {
-					status = "0"
-					message = "service_name attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "cgroup" {
-				attribute = "messaging.kafka.consumer.group"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.kafka.consumer.group attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "bodysize" {
-				attribute = "messaging.message.body.size"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.message.body.size attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "clientid" {
-				attribute = "messaging.client_id"
-				if intValue != 0 {
-					status = "0"
-					message = "messaging.client_id attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			} else if key == "instanceid" {
-				attribute = "service.instance.id"
-				if intValue != 0 {
-					status = "0"
-					message = "service.instance.id attribute is not present in your spans"
-				} else {
-					status = "1"
-				}
-			}
-
-			entry := kafka.OnboardingResponse{
-				Attribute: attribute,
-				Message:   message,
-				Status:    status,
-			}
-			entries = append(entries, entry)
-		}
-	}
-
-	sort.Slice(entries, func(i, j int) bool {
-		return entries[i].Attribute < entries[j].Attribute
-	})
-
-	aH.Respond(w, entries)
-}
-
-func (aH *APIHandler) onboardKafka(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	queryRangeParams, err := kafka.BuildBuilderQueriesKafkaOnboarding(messagingQueue)
-
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build kafka onboarding queries", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "onboardKafka",
-	})
-
-	results, errQueriesByName, err := aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-
-	var entries []kafka.OnboardingResponse
-
-	var fetchLatencyState, consumerLagState bool
-
-	for _, result := range results {
-		for _, series := range result.Series {
-			for _, point := range series.Points {
-				pointValue := point.Value
-				if pointValue > 0 {
-					if result.QueryName == "fetch_latency" {
-						fetchLatencyState = true
-						break
-					}
-					if result.QueryName == "consumer_lag" {
-						consumerLagState = true
-						break
-					}
-				}
-
-			}
-		}
-	}
-	var kafkaConsumerFetchLatencyAvg string = "kafka.consumer.fetch_latency_avg"
-	var kafkaConsumerLag string = "kafka.consumer_group.lag"
-
-	if !fetchLatencyState && !consumerLagState {
-		entries = append(entries, kafka.OnboardingResponse{
-			Attribute: "telemetry ingestion",
-			Message:   "No data available in the given time range",
-			Status:    "0",
-		})
-	}
-
-	if !fetchLatencyState {
-
-		entries = append(entries, kafka.OnboardingResponse{
-			Attribute: kafkaConsumerFetchLatencyAvg,
-			Message:   "Metric kafka_consumer_fetch_latency_avg is not present in the given time range.",
-			Status:    "0",
-		})
-	} else {
-		entries = append(entries, kafka.OnboardingResponse{
-			Attribute: kafkaConsumerFetchLatencyAvg,
-			Status:    "1",
-		})
-	}
-
-	if !consumerLagState {
-		entries = append(entries, kafka.OnboardingResponse{
-			Attribute: kafkaConsumerLag,
-			Message:   "Metric kafka_consumer_group_lag is not present in the given time range.",
-			Status:    "0",
-		})
-	} else {
-		entries = append(entries, kafka.OnboardingResponse{
-			Attribute: kafkaConsumerLag,
-			Status:    "1",
-		})
-	}
-
-	aH.Respond(w, entries)
-}
-
-func (aH *APIHandler) getNetworkData(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	attributeCache := &kafka.Clients{
-		Hash: make(map[string]struct{}),
-	}
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	queryRangeParams, err := kafka.BuildQRParamsWithCache(messagingQueue, "throughput", attributeCache)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for throughput", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getNetworkData",
-	})
-
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-
-	for _, res := range result {
-		for _, series := range res.Series {
-			clientID, clientIDOk := series.Labels["client_id"]
-			serviceInstanceID, serviceInstanceIDOk := series.Labels["service_instance_id"]
-			serviceName, serviceNameOk := series.Labels["service_name"]
-			params := []string{clientID, serviceInstanceID, serviceName}
-			hashKey := uniqueIdentifier(params, "#")
-			_, ok := attributeCache.Hash[hashKey]
-			if clientIDOk && serviceInstanceIDOk && serviceNameOk && !ok {
-				attributeCache.Hash[hashKey] = struct{}{}
-				attributeCache.ClientID = append(attributeCache.ClientID, clientID)
-				attributeCache.ServiceInstanceID = append(attributeCache.ServiceInstanceID, serviceInstanceID)
-				attributeCache.ServiceName = append(attributeCache.ServiceName, serviceName)
-			}
-		}
-	}
-
-	queryRangeParams, err = kafka.BuildQRParamsWithCache(messagingQueue, "fetch-latency", attributeCache)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for fetch latency", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for fetch latency", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	resultFetchLatency, errQueriesByNameFetchLatency, err := aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByNameFetchLatency)
-		return
-	}
-
-	latencyColumn := &v3.Result{QueryName: "latency"}
-	var latencySeries []*v3.Series
-	for _, res := range resultFetchLatency {
-		for _, series := range res.Series {
-			clientID, clientIDOk := series.Labels["client_id"]
-			serviceInstanceID, serviceInstanceIDOk := series.Labels["service_instance_id"]
-			serviceName, serviceNameOk := series.Labels["service_name"]
-			params := []string{clientID, serviceInstanceID, serviceName}
-			hashKey := uniqueIdentifier(params, "#")
-			_, ok := attributeCache.Hash[hashKey]
-			if clientIDOk && serviceInstanceIDOk && serviceNameOk && ok {
-				latencySeries = append(latencySeries, series)
-			}
-		}
-	}
-
-	latencyColumn.Series = latencySeries
-	result = append(result, latencyColumn)
-
-	resultFetchLatency = postprocess.TransformToTableForBuilderQueries(result, queryRangeParams)
-
-	resp := v3.QueryRangeResponse{
-		Result: resultFetchLatency,
-	}
-	aH.Respond(w, resp)
-}
-
-func (aH *APIHandler) getProducerData(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	// parse the query params to retrieve the messaging queue struct
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getProducerData",
-	})
-	kafkaSpanEval := aH.Signoz.Flagger.BooleanOrEmpty(ctx, flagger.FeatureKafkaSpanEval, evalCtx)
-
-	queryRangeParams, err := kafka.BuildQueryRangeParams(messagingQueue, "producer", kafkaSpanEval)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for producer", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for producer", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-	result = postprocess.TransformToTableForClickHouseQueries(result)
-
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
-}
-
-func (aH *APIHandler) getConsumerData(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
-	kafkaSpanEval := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureKafkaSpanEval, evalCtx)
-
-	queryRangeParams, err := kafka.BuildQueryRangeParams(messagingQueue, "consumer", kafkaSpanEval)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for consumer", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for consumer", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getConsumerData",
-	})
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-	result = postprocess.TransformToTableForClickHouseQueries(result)
-
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
-}
-
-// s1
-func (aH *APIHandler) getPartitionOverviewLatencyData(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
-	kafkaSpanEval := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureKafkaSpanEval, evalCtx)
-
-	queryRangeParams, err := kafka.BuildQueryRangeParams(messagingQueue, "producer-topic-throughput", kafkaSpanEval)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for producer topic throughput", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for producer topic throughput", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getPartitionOverviewLatencyData",
-	})
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-	result = postprocess.TransformToTableForClickHouseQueries(result)
-
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
-}
-
-// s1
-func (aH *APIHandler) getConsumerPartitionLatencyData(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
-	kafkaSpanEval := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureKafkaSpanEval, evalCtx)
-
-	queryRangeParams, err := kafka.BuildQueryRangeParams(messagingQueue, "consumer_partition_latency", kafkaSpanEval)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for consumer partition latency", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for consumer partition latency", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getConsumerPartitionLatencyData",
-	})
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-	result = postprocess.TransformToTableForClickHouseQueries(result)
-
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
-}
-
-// s3 p overview
-// fetch traces
-// cache attributes
-// fetch byte rate metrics
-func (aH *APIHandler) getProducerThroughputOverview(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	attributeCache := &kafka.Clients{
-		Hash: make(map[string]struct{}),
-	}
-
-	producerQueryRangeParams, err := kafka.BuildQRParamsWithCache(messagingQueue, "producer-throughput-overview", attributeCache)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for producer throughput overview", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(producerQueryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for producer throughput overview", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getProducerThroughputOverview",
-	})
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, producerQueryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-
-	for _, res := range result {
-		for _, series := range res.Series {
-			serviceName, serviceNameOk := series.Labels["service_name"]
-			topicName, topicNameOk := series.Labels["topic"]
-			params := []string{serviceName, topicName}
-			hashKey := uniqueIdentifier(params, "#")
-			_, ok := attributeCache.Hash[hashKey]
-			if topicNameOk && serviceNameOk && !ok {
-				attributeCache.Hash[hashKey] = struct{}{}
-				attributeCache.TopicName = append(attributeCache.TopicName, topicName)
-				attributeCache.ServiceName = append(attributeCache.ServiceName, serviceName)
-			}
-		}
-	}
-
-	queryRangeParams, err := kafka.BuildQRParamsWithCache(messagingQueue, "producer-throughput-overview-byte-rate", attributeCache)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for producer throughput byte rate", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for producer throughput byte rate", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	resultFetchLatency, errQueriesByNameFetchLatency, err := aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByNameFetchLatency)
-		return
-	}
-
-	byteRateColumn := &v3.Result{QueryName: "byte_rate"}
-	var byteRateSeries []*v3.Series
-	for _, res := range resultFetchLatency {
-		for _, series := range res.Series {
-			topic, topicOk := series.Labels["topic"]
-			serviceName, serviceNameOk := series.Labels["service_name"]
-			params := []string{serviceName, topic}
-			hashKey := uniqueIdentifier(params, "#")
-			_, ok := attributeCache.Hash[hashKey]
-			if topicOk && serviceNameOk && ok {
-				byteRateSeries = append(byteRateSeries, series)
-			}
-		}
-	}
-
-	byteRateColumn.Series = byteRateSeries
-	var latencyColumnResult []*v3.Result
-	latencyColumnResult = append(latencyColumnResult, byteRateColumn)
-
-	resultFetchLatency = postprocess.TransformToTableForBuilderQueries(latencyColumnResult, queryRangeParams)
-
-	result = postprocess.TransformToTableForClickHouseQueries(result)
-
-	result = append(result, resultFetchLatency[0])
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
-}
-
-// s3 p details
-func (aH *APIHandler) getProducerThroughputDetails(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
-	kafkaSpanEval := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureKafkaSpanEval, evalCtx)
-
-	queryRangeParams, err := kafka.BuildQueryRangeParams(messagingQueue, "producer-throughput-details", kafkaSpanEval)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for producer throughput details", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for producer throughput details", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getProducerThroughputDetails",
-	})
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-	result = postprocess.TransformToTableForClickHouseQueries(result)
-
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
-}
-
-// s3 c overview
-func (aH *APIHandler) getConsumerThroughputOverview(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
-	kafkaSpanEval := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureKafkaSpanEval, evalCtx)
-
-	queryRangeParams, err := kafka.BuildQueryRangeParams(messagingQueue, "consumer-throughput-overview", kafkaSpanEval)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for consumer throughput overview", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for consumer throughput overview", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getConsumerThroughputOverview",
-	})
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-	result = postprocess.TransformToTableForClickHouseQueries(result)
-
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
-}
-
-// s3 c details
-func (aH *APIHandler) getConsumerThroughputDetails(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
-	kafkaSpanEval := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureKafkaSpanEval, evalCtx)
-
-	queryRangeParams, err := kafka.BuildQueryRangeParams(messagingQueue, "consumer-throughput-details", kafkaSpanEval)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for consumer throughput details", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for consumer throughput details", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getConsumerThroughputDetails",
-	})
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-	result = postprocess.TransformToTableForClickHouseQueries(result)
-
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
-}
-
-// s4
-// needs logic to parse duration
-// needs logic to get the percentage
-// show 10 traces
-func (aH *APIHandler) getProducerConsumerEval(w http.ResponseWriter, r *http.Request) {
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	messagingQueue, apiErr := ParseKafkaQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse kafka queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	evalCtx := featuretypes.NewFlaggerEvaluationContext(orgID)
-	kafkaSpanEval := aH.Signoz.Flagger.BooleanOrEmpty(r.Context(), flagger.FeatureKafkaSpanEval, evalCtx)
-
-	queryRangeParams, err := kafka.BuildQueryRangeParams(messagingQueue, "producer-consumer-eval", kafkaSpanEval)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build query range params for producer consumer eval", errors.Attr(err))
-		RespondError(w, &model.ApiError{
-			Typ: model.ErrorBadData,
-			Err: err,
-		}, nil)
-		return
-	}
-
-	if err := validateQueryRangeParamsV3(queryRangeParams); err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to validate query range params for producer consumer eval", errors.Attr(err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	var result []*v3.Result
-	var errQueriesByName map[string]error
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getProducerConsumerEval",
-	})
-	result, errQueriesByName, err = aH.querierV2.QueryRange(ctx, orgID, queryRangeParams)
-	if err != nil {
-		apiErrObj := &model.ApiError{Typ: model.ErrorBadData, Err: err}
-		RespondError(w, apiErrObj, errQueriesByName)
-		return
-	}
-
-	resp := v3.QueryRangeResponse{
-		Result: result,
-	}
-	aH.Respond(w, resp)
 }
 
 // RegisterIntegrationRoutes Registers all Integrations
@@ -2604,10 +1408,8 @@ func (aH *APIHandler) UninstallIntegration(w http.ResponseWriter, r *http.Reques
 // logs
 func (aH *APIHandler) RegisterLogsRoutes(router *mux.Router, am *middleware.AuthZ) {
 	subRouter := router.PathPrefix("/api/v1/logs").Subrouter()
-	subRouter.HandleFunc("", am.ViewAccess(aH.getLogs)).Methods(http.MethodGet)
 	subRouter.HandleFunc("/fields", am.ViewAccess(aH.logFields)).Methods(http.MethodGet)
 	subRouter.HandleFunc("/fields", am.EditAccess(aH.logFieldUpdate)).Methods(http.MethodPost)
-	subRouter.HandleFunc("/aggregate", am.ViewAccess(aH.logAggregate)).Methods(http.MethodGet)
 
 	// log pipelines
 	subRouter.HandleFunc("/pipelines/preview", am.ViewAccess(aH.PreviewLogsPipelinesHandler)).Methods(http.MethodPost)
@@ -2645,14 +1447,6 @@ func (aH *APIHandler) logFieldUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	aH.WriteJSON(w, r, field)
-}
-
-func (aH *APIHandler) getLogs(w http.ResponseWriter, r *http.Request) {
-	aH.WriteJSON(w, r, map[string]interface{}{"results": []interface{}{}})
-}
-
-func (aH *APIHandler) logAggregate(w http.ResponseWriter, r *http.Request) {
-	aH.WriteJSON(w, r, model.GetLogsAggregatesResponse{})
 }
 
 func parseAgentConfigVersion(r *http.Request) (int, error) {
@@ -3480,33 +2274,6 @@ func (aH *APIHandler) updateTraceField(w http.ResponseWriter, r *http.Request) {
 	aH.WriteJSON(w, r, field)
 }
 
-func (aH *APIHandler) getQueueOverview(w http.ResponseWriter, r *http.Request) {
-
-	queueListRequest, apiErr := ParseQueueBody(r)
-
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse queue body", errors.Attr(apiErr.Err))
-		RespondError(w, apiErr, nil)
-		return
-	}
-
-	chq, err := queues2.BuildOverviewQuery(queueListRequest)
-
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build queue overview query", errors.Attr(err))
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error building clickhouse query: %v", err)}, nil)
-		return
-	}
-
-	results, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-	if err != nil {
-		RespondError(w, model.BadRequest(err), nil)
-		return
-	}
-
-	aH.Respond(w, results)
-}
-
 func (aH *APIHandler) getDomainList(w http.ResponseWriter, r *http.Request) {
 	// Extract claims from context for organization ID
 	claims, err := authtypes.ClaimsFromContext(r.Context())
@@ -3566,66 +2333,6 @@ func (aH *APIHandler) getDomainList(w http.ResponseWriter, r *http.Request) {
 	aH.Respond(w, finalResult)
 }
 
-// getDomainInfo handles requests for domain information using v5 query builder
-func (aH *APIHandler) getDomainInfo(w http.ResponseWriter, r *http.Request) {
-	// Extract claims from context for organization ID
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	orgID, err := valuer.NewUUID(claims.OrgID)
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	// Parse the request body to get third-party query parameters
-	thirdPartyQueryRequest, apiErr := ParseRequestBody(r)
-	if apiErr != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to parse request body", errors.Attr(apiErr))
-		render.Error(w, errors.New(errors.TypeInvalidInput, errors.CodeInvalidInput, apiErr.Error()))
-		return
-	}
-
-	// Build the v5 query range request for domain info
-	queryRangeRequest, err := thirdpartyapi.BuildDomainInfo(thirdPartyQueryRequest)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "failed to build domain info query", errors.Attr(err))
-		apiErrObj := errors.New(errors.TypeInvalidInput, errors.CodeInvalidInput, err.Error())
-		render.Error(w, apiErrObj)
-		return
-	}
-
-	ctx := ctxtypes.NewContextWithCommentVals(r.Context(), map[string]string{
-		instrumentationtypes.CodeNamespace:    "app",
-		instrumentationtypes.CodeFunctionName: "getDomainInfo",
-	})
-	// Execute the query using the v5 querier
-	result, err := aH.Signoz.Querier.QueryRange(ctx, orgID, queryRangeRequest)
-	if err != nil {
-		aH.logger.ErrorContext(r.Context(), "query execution failed", errors.Attr(err))
-		apiErrObj := errors.New(errors.TypeInvalidInput, errors.CodeInvalidInput, err.Error())
-		render.Error(w, apiErrObj)
-		return
-	}
-
-	result = thirdpartyapi.FilterIntermediateColumns(result)
-
-	// Filter IP addresses if ShowIp is false
-	var finalResult *qbtypes.QueryRangeResponse = result
-	if !thirdPartyQueryRequest.ShowIp {
-		filteredResults := thirdpartyapi.FilterResponse([]*qbtypes.QueryRangeResponse{result})
-		if len(filteredResults) > 0 {
-			finalResult = filteredResults[0]
-		}
-	}
-
-	// Send the response
-	aH.Respond(w, finalResult)
-}
-
 // RegisterTraceFunnelsRoutes adds trace funnels routes
 func (aH *APIHandler) RegisterTraceFunnelsRoutes(router *mux.Router, am *middleware.AuthZ) {
 	// Main trace funnels router
@@ -3653,247 +2360,12 @@ func (aH *APIHandler) RegisterTraceFunnelsRoutes(router *mux.Router, am *middlew
 		Methods(http.MethodPut)
 
 	// Analytics endpoints
-	traceFunnelsRouter.HandleFunc("/{funnel_id}/analytics/validate", am.ViewAccess(aH.handleValidateTraces)).Methods("POST")
-	traceFunnelsRouter.HandleFunc("/{funnel_id}/analytics/overview", am.ViewAccess(aH.handleFunnelAnalytics)).Methods("POST")
-	traceFunnelsRouter.HandleFunc("/{funnel_id}/analytics/steps", am.ViewAccess(aH.handleStepAnalytics)).Methods("POST")
-	traceFunnelsRouter.HandleFunc("/{funnel_id}/analytics/steps/overview", am.ViewAccess(aH.handleFunnelStepAnalytics)).Methods("POST")
-	traceFunnelsRouter.HandleFunc("/{funnel_id}/analytics/slow-traces", am.ViewAccess(aH.handleFunnelSlowTraces)).Methods("POST")
-	traceFunnelsRouter.HandleFunc("/{funnel_id}/analytics/error-traces", am.ViewAccess(aH.handleFunnelErrorTraces)).Methods("POST")
-
-	// Analytics endpoints
 	traceFunnelsRouter.HandleFunc("/analytics/validate", am.ViewAccess(aH.handleValidateTracesWithPayload)).Methods("POST")
 	traceFunnelsRouter.HandleFunc("/analytics/overview", am.ViewAccess(aH.handleFunnelAnalyticsWithPayload)).Methods("POST")
 	traceFunnelsRouter.HandleFunc("/analytics/steps", am.ViewAccess(aH.handleStepAnalyticsWithPayload)).Methods("POST")
 	traceFunnelsRouter.HandleFunc("/analytics/steps/overview", am.ViewAccess(aH.handleFunnelStepAnalyticsWithPayload)).Methods("POST")
 	traceFunnelsRouter.HandleFunc("/analytics/slow-traces", am.ViewAccess(aH.handleFunnelSlowTracesWithPayload)).Methods("POST")
 	traceFunnelsRouter.HandleFunc("/analytics/error-traces", am.ViewAccess(aH.handleFunnelErrorTracesWithPayload)).Methods("POST")
-}
-
-func (aH *APIHandler) handleValidateTraces(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	funnelID := vars["funnel_id"]
-
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	funnel, err := aH.Signoz.Modules.TraceFunnel.Get(r.Context(), valuer.MustNewUUID(funnelID), valuer.MustNewUUID(claims.OrgID))
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorNotFound, Err: fmt.Errorf("funnel not found: %v", err)}, nil)
-		return
-	}
-
-	var timeRange traceFunnels.TimeRange
-	if err := json.NewDecoder(r.Body).Decode(&timeRange); err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: fmt.Errorf("error decoding time range: %v", err)}, nil)
-		return
-	}
-
-	if len(funnel.Steps) < 2 {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: fmt.Errorf("funnel must have at least 2 steps")}, nil)
-		return
-	}
-
-	chq, err := traceFunnelsModule.ValidateTraces(funnel, timeRange)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error building clickhouse query: %v", err)}, nil)
-		return
-	}
-
-	results, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error converting clickhouse results to list: %v", err)}, nil)
-		return
-	}
-	aH.Respond(w, results)
-}
-
-func (aH *APIHandler) handleFunnelAnalytics(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	funnelID := vars["funnel_id"]
-
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	funnel, err := aH.Signoz.Modules.TraceFunnel.Get(r.Context(), valuer.MustNewUUID(funnelID), valuer.MustNewUUID(claims.OrgID))
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorNotFound, Err: fmt.Errorf("funnel not found: %v", err)}, nil)
-		return
-	}
-
-	var stepTransition traceFunnels.StepTransitionRequest
-	if err := json.NewDecoder(r.Body).Decode(&stepTransition); err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: fmt.Errorf("error decoding time range: %v", err)}, nil)
-		return
-	}
-
-	chq, err := traceFunnelsModule.GetFunnelAnalytics(funnel, stepTransition.TimeRange)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error building clickhouse query: %v", err)}, nil)
-		return
-	}
-
-	results, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error converting clickhouse results to list: %v", err)}, nil)
-		return
-	}
-	aH.Respond(w, results)
-}
-
-func (aH *APIHandler) handleFunnelStepAnalytics(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	funnelID := vars["funnel_id"]
-
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	funnel, err := aH.Signoz.Modules.TraceFunnel.Get(r.Context(), valuer.MustNewUUID(funnelID), valuer.MustNewUUID(claims.OrgID))
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorNotFound, Err: fmt.Errorf("funnel not found: %v", err)}, nil)
-		return
-	}
-
-	var stepTransition traceFunnels.StepTransitionRequest
-	if err := json.NewDecoder(r.Body).Decode(&stepTransition); err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: fmt.Errorf("error decoding time range: %v", err)}, nil)
-		return
-	}
-
-	chq, err := traceFunnelsModule.GetFunnelStepAnalytics(funnel, stepTransition.TimeRange, stepTransition.StepStart, stepTransition.StepEnd)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error building clickhouse query: %v", err)}, nil)
-		return
-	}
-
-	results, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error converting clickhouse results to list: %v", err)}, nil)
-		return
-	}
-	aH.Respond(w, results)
-}
-
-func (aH *APIHandler) handleStepAnalytics(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	funnelID := vars["funnel_id"]
-
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	funnel, err := aH.Signoz.Modules.TraceFunnel.Get(r.Context(), valuer.MustNewUUID(funnelID), valuer.MustNewUUID(claims.OrgID))
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorNotFound, Err: fmt.Errorf("funnel not found: %v", err)}, nil)
-		return
-	}
-
-	var timeRange traceFunnels.TimeRange
-	if err := json.NewDecoder(r.Body).Decode(&timeRange); err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: fmt.Errorf("error decoding time range: %v", err)}, nil)
-		return
-	}
-
-	chq, err := traceFunnelsModule.GetStepAnalytics(funnel, timeRange)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error building clickhouse query: %v", err)}, nil)
-		return
-	}
-
-	results, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error converting clickhouse results to list: %v", err)}, nil)
-		return
-	}
-	aH.Respond(w, results)
-}
-
-func (aH *APIHandler) handleFunnelSlowTraces(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	funnelID := vars["funnel_id"]
-
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	funnel, err := aH.Signoz.Modules.TraceFunnel.Get(r.Context(), valuer.MustNewUUID(funnelID), valuer.MustNewUUID(claims.OrgID))
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorNotFound, Err: fmt.Errorf("funnel not found: %v", err)}, nil)
-		return
-	}
-
-	var req traceFunnels.StepTransitionRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: fmt.Errorf("invalid request body: %v", err)}, nil)
-		return
-	}
-
-	chq, err := traceFunnelsModule.GetSlowestTraces(funnel, req.TimeRange, req.StepStart, req.StepEnd)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error building clickhouse query: %v", err)}, nil)
-		return
-	}
-
-	results, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error converting clickhouse results to list: %v", err)}, nil)
-		return
-	}
-	aH.Respond(w, results)
-}
-
-func (aH *APIHandler) handleFunnelErrorTraces(w http.ResponseWriter, r *http.Request) {
-	vars := mux.Vars(r)
-	funnelID := vars["funnel_id"]
-
-	claims, err := authtypes.ClaimsFromContext(r.Context())
-
-	if err != nil {
-		render.Error(w, err)
-		return
-	}
-
-	funnel, err := aH.Signoz.Modules.TraceFunnel.Get(r.Context(), valuer.MustNewUUID(funnelID), valuer.MustNewUUID(claims.OrgID))
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorNotFound, Err: fmt.Errorf("funnel not found: %v", err)}, nil)
-		return
-	}
-
-	var req traceFunnels.StepTransitionRequest
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorBadData, Err: fmt.Errorf("invalid request body: %v", err)}, nil)
-		return
-	}
-
-	chq, err := traceFunnelsModule.GetErroredTraces(funnel, req.TimeRange, req.StepStart, req.StepEnd)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error building clickhouse query: %v", err)}, nil)
-		return
-	}
-
-	results, err := aH.reader.GetListResultV3(r.Context(), chq.Query)
-	if err != nil {
-		RespondError(w, &model.ApiError{Typ: model.ErrorInternal, Err: fmt.Errorf("error converting clickhouse results to list: %v", err)}, nil)
-		return
-	}
-	aH.Respond(w, results)
 }
 
 func (aH *APIHandler) handleValidateTracesWithPayload(w http.ResponseWriter, r *http.Request) {

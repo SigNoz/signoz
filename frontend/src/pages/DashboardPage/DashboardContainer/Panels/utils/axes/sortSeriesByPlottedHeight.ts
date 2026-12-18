@@ -4,7 +4,12 @@ import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import type { PanelSeries } from '../../../queryV5/types';
 import { seriesKey, sortSeriesByMeanDesc } from '../sortSeriesByMean';
-import { buildSeriesScaleKeys, resolveSeriesScaleKey } from './resolveAxes';
+import {
+	buildSeriesScaleKeys,
+	PRIMARY_SCALE_KEY,
+	resolveSeriesScaleKey,
+	secondaryScaleKey,
+} from './resolveAxes';
 
 const seriesMax = (series: PanelSeries): number =>
 	series.values.reduce(
@@ -15,7 +20,7 @@ const seriesMax = (series: PanelSeries): number =>
 
 /**
  * `sortSeriesByMeanDesc` for a panel with secondary axes: each mean is taken as a
- * share of its axis's data range, so uPlot paints the series that reaches highest on
+ * share of its axis's range (its data, or its soft max when higher), so uPlot paints the series that reaches highest on
  * its own axis first and the shorter ones over it, whichever axis they are on.
  */
 export function sortSeriesByPlottedHeight(
@@ -33,7 +38,14 @@ export function sortSeriesByPlottedHeight(
 			resolveSeriesScaleKey(entry, builderQueries, seriesScaleKeys),
 		]),
 	);
-	const rangeByScale = new Map<string, number>();
+	// An axis reaches at least its soft max, so a series under it plots shorter.
+	const rangeByScale = new Map<string, number>([
+		[PRIMARY_SCALE_KEY, axes?.softMax ?? 0],
+		...(axes?.secondary ?? []).map((axis): [string, number] => [
+			secondaryScaleKey(axis.id),
+			axis.softMax ?? 0,
+		]),
+	]);
 	series.forEach((entry) => {
 		const scaleKey = scaleKeyOf.get(entry) ?? '';
 		rangeByScale.set(

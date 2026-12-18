@@ -109,6 +109,8 @@ export default function ChartManager({
 		});
 	}, [tableDataSet, filterValue]);
 
+	const scaleFormats = useMemo(() => config.getScaleFormats(), [config]);
+
 	const columns = useMemo(
 		() =>
 			getChartManagerColumns({
@@ -118,6 +120,7 @@ export default function ChartManager({
 				onToggleSeriesVisibility,
 				yAxisUnit,
 				decimalPrecision,
+				scaleFormats,
 			}),
 		[
 			tableDataSet,
@@ -126,6 +129,7 @@ export default function ChartManager({
 			onToggleSeriesVisibility,
 			yAxisUnit,
 			decimalPrecision,
+			scaleFormats,
 		],
 	);
 

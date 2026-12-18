@@ -10,10 +10,9 @@ import ViewsRailGuard from 'components/ListViews/ViewsRail/ViewsRailGuard';
 import TanStackTable from 'components/TanStackTableView';
 import { useCalculatedPageSize } from 'components/TanStackTableView/useCalculatedPageSize';
 import { useTableParams } from 'components/TanStackTableView/useTableParams';
-import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import PermissionDeniedCallout from 'lib/authz/components/PermissionDeniedCallout/PermissionDeniedCallout';
-import { RuleListPermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
+import { RuleListChecks } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { useAppContext } from 'providers/App/App';
 import { useTimezone } from 'providers/Timezone';
@@ -51,11 +50,9 @@ const CLIENT_VIEW_LIMIT = 200;
 
 const DEFAULT_PAGE = 1;
 const DEFAULT_LIMIT = 10;
-const RULE_LIST_CHECKS = [RuleListPermission];
 
 function ListAlertRules(): JSX.Element {
 	const { user } = useAppContext();
-	const { isCloudUser } = useGetTenantLicense();
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 
 	const { containerRef, calculatedPageSize } = useCalculatedPageSize({
@@ -76,7 +73,7 @@ function ListAlertRules(): JSX.Element {
 	const { filter, applyFilter, submitQuery, changeStates, changeSort } =
 		useAlertRulesListFilter({ orderBy, setOrderBy, setPage });
 
-	const listAccess = useAuthZ(RULE_LIST_CHECKS);
+	const listAccess = useAuthZ(RuleListChecks);
 	const ruleViews = useAlertRuleViews({
 		filter,
 		applyFilter,
@@ -91,7 +88,7 @@ function ListAlertRules(): JSX.Element {
 	}, [setRailCollapsed, railCollapsed]);
 	const guardViewsRail = useCallback(
 		(content: ReactElement): ReactElement => (
-			<ViewsRailGuard checks={RULE_LIST_CHECKS} shouldRenderUntilDenied>
+			<ViewsRailGuard checks={RuleListChecks} shouldRenderUntilDenied>
 				{content}
 			</ViewsRailGuard>
 		),
@@ -206,11 +203,7 @@ function ListAlertRules(): JSX.Element {
 	const listContent = isError ? (
 		<ErrorEmptyState title="Failed to load alert rules" onRefresh={refetch} />
 	) : isEmptyDueToFilters && queryError ? (
-		<InvalidQueryState
-			errorMessage={queryError}
-			isCloudUser={!!isCloudUser}
-			testIdPrefix="alert-rules"
-		/>
+		<InvalidQueryState errorMessage={queryError} testIdPrefix="alert-rules" />
 	) : isEmptyDueToFilters ? (
 		<NoResultsEmptyState
 			title={noResults.title}
@@ -295,7 +288,7 @@ function ListAlertRules(): JSX.Element {
 
 				<div ref={containerRef} className={styles.tableContainer}>
 					<AuthZGuardContent
-						checks={RULE_LIST_CHECKS}
+						checks={RuleListChecks}
 						fallback={({ deniedPermissions }): JSX.Element => (
 							<PermissionDeniedCallout
 								deniedPermissions={deniedPermissions}

@@ -1,10 +1,6 @@
 import { getTopOperationList } from './__mocks__/getTopOperation';
 import { TopOperationList } from './TopOperationsTable';
-import {
-	convertedTracesToDownloadData,
-	getErrorRate,
-	getNearestHighestBucketValue,
-} from './utils';
+import { convertedTracesToDownloadData, getErrorRate } from './utils';
 
 describe('Error Rate', () => {
 	it('should return correct error rate', () => {
@@ -24,22 +20,6 @@ describe('Error Rate', () => {
 	it('should handle zero calls', () => {
 		const list = getTopOperationList({ errorCount: 0, numCalls: 0 });
 		expect(getErrorRate(list)).toBe(0);
-	});
-});
-
-describe('getNearestHighestBucketValue', () => {
-	it('should return nearest higher bucket value', () => {
-		expect(getNearestHighestBucketValue(50, [10, 20, 30, 40, 60, 70])).toBe('60');
-	});
-
-	it('should return +Inf for value higher than any bucket', () => {
-		expect(getNearestHighestBucketValue(80, [10, 20, 30, 40, 60, 70])).toBe(
-			'+Inf',
-		);
-	});
-
-	it('should return the first bucket for value lower than all buckets', () => {
-		expect(getNearestHighestBucketValue(5, [10, 20, 30, 40, 60, 70])).toBe('10');
 	});
 });
 

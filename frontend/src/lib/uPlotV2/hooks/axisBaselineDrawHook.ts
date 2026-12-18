@@ -3,6 +3,23 @@ import uPlot, { type Axis } from 'uplot';
 /** uPlot keeps each laid-out axis's slot on the axis object, in CSS pixels. */
 type LaidOutAxis = Axis & { _pos?: number; _size?: number; _show?: boolean };
 
+/** The part of a uPlot instance the hook reads. */
+export type BaselinePlot = {
+	axes: LaidOutAxis[];
+	bbox: uPlot.BBox;
+	ctx: Pick<
+		CanvasRenderingContext2D,
+		| 'save'
+		| 'restore'
+		| 'beginPath'
+		| 'moveTo'
+		| 'lineTo'
+		| 'stroke'
+		| 'strokeStyle'
+		| 'lineWidth'
+	>;
+};
+
 const RIGHT = 1;
 const LEFT = 3;
 
@@ -11,8 +28,8 @@ const LEFT = 3;
  * axes stacked beside the plot read as attached to it. uPlot draws only each axis's
  * own edge line, which leaves the outer ones floating. Styled like the x axis border.
  */
-export function axisBaselineDrawHook(plot: uPlot): void {
-	const axes = plot.axes as LaidOutAxis[];
+export function axisBaselineDrawHook(plot: BaselinePlot): void {
+	const { axes } = plot;
 	const xAxis = axes[0];
 	const border = xAxis?.border;
 	if (!border || border.show === false || typeof border.stroke !== 'string') {
