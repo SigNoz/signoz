@@ -14,6 +14,21 @@ import (
 // recipient; the alertmanager reads them off the raw alert before stripping.
 const privateAnnotationPrefix = "_"
 
+// internalLabelNames are the labels the rule engine writes onto alerts for its
+// own use. ruletypes can't be imported here; its tests keep this in sync.
+var internalLabelNames = map[string]struct{}{
+	"__name__":        {},
+	"__temporality__": {},
+	"alertname":       {},
+	"ruleId":          {},
+	"ruleSource":      {},
+	"nodata":          {},
+	"testalert":       {},
+	"threshold.name":  {},
+	"severity":        {},
+	"lastSeen":        {},
+}
+
 // IsPrivateAnnotation reports whether an annotation key is considered
 // private — i.e. internal to alertmanager and should not be rendered in
 // notifications.
@@ -33,6 +48,23 @@ func FilterPublicAnnotations(kv template.KV) template.KV {
 		out[k] = v
 	}
 	return out
+}
+
+func IsInternalLabel(name string) bool {
+	_, ok := internalLabelNames[name]
+	return ok
+}
+
+// UserLabels returns the labels from the query results and the rule's own
+// labels, sorted by name, leaving out the ones the rule engine writes.
+func UserLabels(labels template.KV) template.Pairs {
+	pairs := make(template.Pairs, 0, len(labels))
+	for _, pair := range labels.SortedPairs() {
+		if !IsInternalLabel(pair.Name) {
+			pairs = append(pairs, pair)
+		}
+	}
+	return pairs
 }
 
 // ExpandRequest carries the title/body templates and their defaults handed to
@@ -76,8 +108,14 @@ type AlertData struct {
 	Rule        RuleInfo    `json:"rule"        mapstructure:"rule"`
 	Log         LinkInfo    `json:"log"         mapstructure:"log"`
 	Trace       LinkInfo    `json:"trace"       mapstructure:"trace"`
+	Exception   LinkInfo    `json:"exception"   mapstructure:"exception"`
 	Labels      template.KV `json:"labels"      mapstructure:"labels"`
 	Annotations template.KV `json:"annotations" mapstructure:"annotations"`
+
+	// Value and Threshold back the $value and $threshold shortcuts for
+	// $alert.value and $rule.threshold.value.
+	Value     string `json:"value"     mapstructure:"value"`
+	Threshold string `json:"threshold" mapstructure:"threshold"`
 }
 
 // AlertInfo holds the per-alert state and timing data.
@@ -93,6 +131,7 @@ type AlertInfo struct {
 	IsResolved    bool      `json:"isResolved"    mapstructure:"is_resolved"`
 	IsMissingData bool      `json:"isMissingData" mapstructure:"is_missing_data"`
 	IsRecovering  bool      `json:"isRecovering"  mapstructure:"is_recovering"`
+	IsTest        bool      `json:"isTest"        mapstructure:"is_test"`
 }
 
 // RuleInfo holds the rule metadata extracted from well-known labels and
@@ -102,18 +141,20 @@ type RuleInfo struct {
 	ID        string    `json:"id"        mapstructure:"id"`
 	URL       string    `json:"url"       mapstructure:"url"`
 	Severity  string    `json:"severity"  mapstructure:"severity"`
+	Type      string    `json:"type"      mapstructure:"type"`
 	MatchType string    `json:"matchType" mapstructure:"match_type"`
 	Threshold Threshold `json:"threshold" mapstructure:"threshold"`
 }
 
 // Threshold describes the breach condition.
 type Threshold struct {
-	Value string `json:"value" mapstructure:"value"`
-	Op    string `json:"op"    mapstructure:"op"`
+	Value         string `json:"value"         mapstructure:"value"`
+	Op            string `json:"op"            mapstructure:"op"`
+	RecoveryValue string `json:"recoveryValue" mapstructure:"recovery_value"`
 }
 
-// LinkInfo groups a single URL so templates can reference $log.url and
-// $trace.url uniformly.
+// LinkInfo groups a single URL so templates can reference $log.url,
+// $trace.url and $exception.url uniformly.
 type LinkInfo struct {
 	URL string `json:"url" mapstructure:"url"`
 }
@@ -137,8 +178,10 @@ type NotificationTemplateData struct {
 // NotificationAlert holds the aggregate alert fields available to title
 // templates (counts, overall status, receiver).
 type NotificationAlert struct {
-	Receiver      string `json:"receiver"      mapstructure:"receiver"`
-	Status        string `json:"status"        mapstructure:"status"`
-	TotalFiring   int    `json:"totalFiring"   mapstructure:"total_firing"`
-	TotalResolved int    `json:"totalResolved" mapstructure:"total_resolved"`
+	Receiver        string `json:"receiver"        mapstructure:"receiver"`
+	Status          string `json:"status"          mapstructure:"status"`
+	TotalFiring     int    `json:"totalFiring"     mapstructure:"total_firing"`
+	TotalRecovering int    `json:"totalRecovering" mapstructure:"total_recovering"`
+	TotalResolved   int    `json:"totalResolved"   mapstructure:"total_resolved"`
+	IsTest          bool   `json:"isTest"          mapstructure:"is_test"`
 }
