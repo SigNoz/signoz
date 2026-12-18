@@ -132,7 +132,8 @@ export function groupPoints<T>(
 	});
 
 	return clusters.map(({ points: members, stackCount }) => ({
-		key: members.map((point) => point.key).join('+'),
+		// Encoded, not joined: a stack of `a` and `b` must not match a mark named `a+b`.
+		key: JSON.stringify(members.map((point) => point.key)),
 		px: members.reduce((sum, point) => sum + point.px, 0) / members.length,
 		points: members,
 		isCluster: stackCount > 1,
