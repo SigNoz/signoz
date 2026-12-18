@@ -137,8 +137,8 @@ export const savePassword = async ({
 	await userEvent.click(save);
 	if (args.passwordUpdate === 'loading') {
 		await expectSaving(save, [
-			screen.getByTestId('current-password-textbox'),
-			screen.getByTestId('new-password-textbox'),
+			screen.getByTestId('current-password-textbox-field'),
+			screen.getByTestId('new-password-textbox-field'),
 		]);
 	}
 	if (args.passwordUpdate === 'success') {
