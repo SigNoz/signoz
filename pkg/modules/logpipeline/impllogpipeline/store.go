@@ -7,7 +7,6 @@ import (
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/uptrace/bun/dialect"
 )
 
 type store struct {
@@ -18,25 +17,8 @@ func NewStore(sqlstore sqlstore.SQLStore) logpipelinetypes.Store {
 	return &store{sqlstore: sqlstore}
 }
 
-func (store *store) RunInTx(ctx context.Context, orgID valuer.UUID, cb func(ctx context.Context) error) error {
+func (store *store) RunInTx(ctx context.Context, cb func(ctx context.Context) error) error {
 	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
-		// SQLite runs one write transaction at a time and has no row locks.
-		if store.sqlstore.BunDBCtx(ctx).Dialect().Name() != dialect.SQLite {
-			var lockedID string
-			err := store.
-				sqlstore.
-				BunDBCtx(ctx).
-				NewSelect().
-				Table("organizations").
-				Column("id").
-				Where("id = ?", orgID).
-				For("NO KEY UPDATE").
-				Scan(ctx, &lockedID)
-			if err != nil {
-				return errors.WrapInternalf(err, errors.CodeInternal, "error in locking the log pipelines of the organization")
-			}
-		}
-
 		return cb(ctx)
 	})
 }

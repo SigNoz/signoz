@@ -89,7 +89,7 @@ func (m *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*l
 
 func (m *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	var pipeline *logpipelinetypes.LogPipeline
-	err := m.store.RunInTx(ctx, orgID, func(ctx context.Context) error {
+	err := m.store.RunInTx(ctx, func(ctx context.Context) error {
 		ordered, err := m.store.List(ctx, orgID)
 		if err != nil {
 			return err
@@ -116,7 +116,7 @@ func (m *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string
 
 func (m *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	var pipeline *logpipelinetypes.LogPipeline
-	err := m.store.RunInTx(ctx, orgID, func(ctx context.Context) error {
+	err := m.store.RunInTx(ctx, func(ctx context.Context) error {
 		var err error
 		pipeline, err = m.store.Get(ctx, orgID, id)
 		if err != nil {
@@ -138,7 +138,7 @@ func (m *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, 
 
 func (m *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	var pipeline *logpipelinetypes.LogPipeline
-	err := m.store.RunInTx(ctx, orgID, func(ctx context.Context) error {
+	err := m.store.RunInTx(ctx, func(ctx context.Context) error {
 		var err error
 		pipeline, err = m.store.Get(ctx, orgID, id)
 		if err != nil {
@@ -159,7 +159,7 @@ func (m *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, u
 }
 
 func (m *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
-	return m.store.RunInTx(ctx, orgID, func(ctx context.Context) error {
+	return m.store.RunInTx(ctx, func(ctx context.Context) error {
 		pipeline, err := m.store.Get(ctx, orgID, id)
 		if err != nil {
 			return err
@@ -174,7 +174,7 @@ func (m *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) 
 }
 
 func (m *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {
-	return m.store.RunInTx(ctx, orgID, func(ctx context.Context) error {
+	return m.store.RunInTx(ctx, func(ctx context.Context) error {
 		ordered, err := m.store.List(ctx, orgID)
 		if err != nil {
 			return err
