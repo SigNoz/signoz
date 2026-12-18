@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useWindowSize } from 'react-use';
+import { useMeasure } from 'react-use';
 import { Group } from '@visx/group';
 import { Treemap } from '@visx/hierarchy';
 import { Select, Skeleton, Tooltip } from 'antd';
@@ -34,16 +34,11 @@ function MetricsTreemapInternal({
 	data,
 	viewType,
 	openMetricDetails,
+	containerWidth,
 }: MetricsTreemapInternalProps): JSX.Element {
-	const { width: windowWidth } = useWindowSize();
-
 	const treemapWidth = useMemo(
-		() =>
-			Math.max(
-				windowWidth - TREEMAP_MARGINS.LEFT - TREEMAP_MARGINS.RIGHT - 70,
-				300,
-			),
-		[windowWidth],
+		() => Math.max(containerWidth, 300),
+		[containerWidth],
 	);
 
 	const treemapData = useMemo(() => {
@@ -187,6 +182,7 @@ function MetricsTreemap({
 	openMetricDetails,
 	setHeatmapView,
 }: MetricsTreemapProps): JSX.Element {
+	const [containerRef, { width: containerWidth }] = useMeasure<HTMLDivElement>();
 	return (
 		<div
 			className="metrics-treemap-container"
@@ -220,14 +216,17 @@ function MetricsTreemap({
 					disabled={isLoading}
 				/>
 			</div>
-			<MetricsTreemapInternal
-				isLoading={isLoading}
-				isError={isError}
-				error={error}
-				data={data}
-				viewType={viewType}
-				openMetricDetails={openMetricDetails}
-			/>
+			<div ref={containerRef} style={{ width: '100%', minWidth: 0 }}>
+				<MetricsTreemapInternal
+					isLoading={isLoading}
+					isError={isError}
+					error={error}
+					data={data}
+					viewType={viewType}
+					openMetricDetails={openMetricDetails}
+					containerWidth={containerWidth}
+				/>
+			</div>
 		</div>
 	);
 }
