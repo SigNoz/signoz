@@ -279,6 +279,7 @@ func (m *storage) resolveColumnExprs(
 				exprs = append(exprs, expr)
 				existExprs = append(existExprs, existExpr)
 			case telemetrytypes.FieldContextSpan:
+				// Fallback gives a bare name that matches a column the span context
 				return nil, nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "`%s` is a map of keys and cannot be used as a field", key.Name).
 					WithSuggestions("use one of its keys with a context prefix, for example `attribute.http.route`, `resource.service.name`, or `scope.name`")
 			default:
