@@ -77,6 +77,16 @@ describe('groupPoints', () => {
 		data: key,
 	});
 
+	it('keeps a stack apart from a single mark whose key looks like the joined pair', () => {
+		const groups = groupPoints([
+			point('a', 10),
+			point('b', 10),
+			point('a+b', 50),
+		]);
+		const keys = groups.map((group) => group.key);
+		expect(new Set(keys).size).toBe(keys.length);
+	});
+
 	it('stacks points at the same value, whatever the threshold', () => {
 		const groups = groupPoints([
 			point('a', 100),
@@ -84,7 +94,10 @@ describe('groupPoints', () => {
 			point('c', 150),
 		]);
 
-		expect(groups.map((group) => group.key)).toStrictEqual(['a+b', 'c']);
+		expect(groups.map((group) => group.key)).toStrictEqual([
+			'["a","b"]',
+			'["c"]',
+		]);
 		expect(groups[0].isCluster).toBe(false);
 	});
 
@@ -94,7 +107,10 @@ describe('groupPoints', () => {
 			24,
 		);
 
-		expect(groups.map((group) => group.key)).toStrictEqual(['a+b+c', 'd']);
+		expect(groups.map((group) => group.key)).toStrictEqual([
+			'["a","b","c"]',
+			'["d"]',
+		]);
 		expect(groups[0]).toMatchObject({ isCluster: true, px: 111 });
 	});
 
