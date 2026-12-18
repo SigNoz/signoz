@@ -227,8 +227,8 @@ type TimeSeriesPanelSpec struct {
 	Thresholds      []AxisThreshold           `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
 }
 
-func (s TimeSeriesPanelSpec) validate() error {
-	return validateAxes(s.Axes, s.Thresholds, true)
+func (spec TimeSeriesPanelSpec) validate() error {
+	return validateAxes(spec.Axes, spec.Thresholds, true)
 }
 
 type TimeSeriesChartAppearance struct {
@@ -247,8 +247,8 @@ type BarChartPanelSpec struct {
 	Thresholds    []AxisThreshold       `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
 }
 
-func (s BarChartPanelSpec) validate() error {
-	return validateAxes(s.Axes, s.Thresholds, false)
+func (spec BarChartPanelSpec) validate() error {
+	return validateAxes(spec.Axes, spec.Thresholds, false)
 }
 
 type AreaChartPanelSpec struct {
@@ -260,8 +260,8 @@ type AreaChartPanelSpec struct {
 	Thresholds      []AxisThreshold        `json:"thresholds" validate:"dive" description:"Horizontal reference lines drawn at fixed values, each on the primary axis or a secondary axis it names."`
 }
 
-func (s AreaChartPanelSpec) validate() error {
-	return validateAxes(s.Axes, s.Thresholds, true)
+func (spec AreaChartPanelSpec) validate() error {
+	return validateAxes(spec.Axes, spec.Thresholds, true)
 }
 
 // AreaChartAppearance repeats the line-drawing fields rather than embedding
@@ -1238,18 +1238,18 @@ func (AxisSide) Enum() []any {
 	return []any{AxisSideLeft, AxisSideRight}
 }
 
-func (as AxisSide) ValueOrDefault() string {
-	if as.IsZero() {
+func (side AxisSide) ValueOrDefault() string {
+	if side.IsZero() {
 		return AxisSideLeft.StringValue()
 	}
-	return as.StringValue()
+	return side.StringValue()
 }
 
-func (as AxisSide) MarshalJSON() ([]byte, error) {
-	return json.Marshal(as.ValueOrDefault())
+func (side AxisSide) MarshalJSON() ([]byte, error) {
+	return json.Marshal(side.ValueOrDefault())
 }
 
-func (as *AxisSide) UnmarshalJSON(data []byte) error {
+func (side *AxisSide) UnmarshalJSON(data []byte) error {
 	var v string
 	if err := json.Unmarshal(data, &v); err != nil {
 		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "invalid axis side: must be a string, one of `left` or `right`")
@@ -1257,7 +1257,7 @@ func (as *AxisSide) UnmarshalJSON(data []byte) error {
 	val := AxisSide{valuer.NewString(v)}
 	switch val {
 	case AxisSideLeft, AxisSideRight:
-		*as = val
+		*side = val
 		return nil
 	default:
 		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid axis side %q: must be `left` or `right`", v)
@@ -1277,18 +1277,18 @@ func (SecondaryAxisSide) Enum() []any {
 	return []any{SecondaryAxisSideRight, SecondaryAxisSideLeft}
 }
 
-func (ss SecondaryAxisSide) ValueOrDefault() string {
-	if ss.IsZero() {
+func (side SecondaryAxisSide) ValueOrDefault() string {
+	if side.IsZero() {
 		return SecondaryAxisSideRight.StringValue()
 	}
-	return ss.StringValue()
+	return side.StringValue()
 }
 
-func (ss SecondaryAxisSide) MarshalJSON() ([]byte, error) {
-	return json.Marshal(ss.ValueOrDefault())
+func (side SecondaryAxisSide) MarshalJSON() ([]byte, error) {
+	return json.Marshal(side.ValueOrDefault())
 }
 
-func (ss *SecondaryAxisSide) UnmarshalJSON(data []byte) error {
+func (side *SecondaryAxisSide) UnmarshalJSON(data []byte) error {
 	var v string
 	if err := json.Unmarshal(data, &v); err != nil {
 		return errors.WrapInvalidInputf(err, ErrCodeDashboardInvalidInput, "invalid secondary axis side: must be a string, one of `right` or `left`")
@@ -1296,7 +1296,7 @@ func (ss *SecondaryAxisSide) UnmarshalJSON(data []byte) error {
 	val := SecondaryAxisSide{valuer.NewString(v)}
 	switch val {
 	case SecondaryAxisSideRight, SecondaryAxisSideLeft:
-		*ss = val
+		*side = val
 		return nil
 	default:
 		return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "invalid secondary axis side %q: must be `right` or `left`", v)
