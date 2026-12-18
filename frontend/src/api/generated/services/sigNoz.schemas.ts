@@ -9372,7 +9372,6 @@ export interface LogpipelinetypesLogPipelineSpecDTO {
 export enum LogpipelinetypesStateDTO {
 	enabled = 'enabled',
 	disabled = 'disabled',
-	deleted = 'deleted',
 }
 export interface LogpipelinetypesWarningDTO {
 	/**
@@ -9476,7 +9475,7 @@ export interface LogpipelinetypesGettableLogPipelinesDTO {
 
 export interface LogpipelinetypesPatchableLogPipelineDTO {
 	/**
-	 * @description The state to move the pipeline to, enabled or disabled. Set a deleted pipeline to disabled to restore it.
+	 * @description The state to move the pipeline to.
 	 */
 	state: LogpipelinetypesStateDTO;
 	/**
@@ -9545,7 +9544,7 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 export interface LogpipelinetypesUpdatableLogPipelineOrderDTO {
 	/**
 	 * @type array
-	 * @description The ids of all the pipelines that are not deleted, in the order they should run.
+	 * @description The ids of all the pipelines, in the order they should run.
 	 */
 	ids: string[];
 	/**
@@ -15707,7 +15706,7 @@ export type Livez200 = {
 
 export type ListLogPipelinesParams = {
 	/**
-	 * @description Returns only the pipelines in this state. Defaults to every pipeline that is not deleted.
+	 * @description Returns only the pipelines in this state. Defaults to every pipeline.
 	 */
 	state?: LogpipelinetypesStateDTO;
 };
@@ -15731,15 +15730,6 @@ export type CreateLogPipeline201 = {
 export type DeleteLogPipelinePathParameters = {
 	id: string;
 };
-export type DeleteLogPipelineParams = {
-	/**
-	 * @type string
-	 * @format date-time
-	 * @description The updatedAt of the pipeline to delete. The request is rejected if the pipeline changed since.
-	 */
-	updatedAt: string;
-};
-
 export type GetLogPipelinePathParameters = {
 	id: string;
 };

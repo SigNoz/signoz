@@ -7883,8 +7883,7 @@ components:
         state:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesState'
-          description: The state to move the pipeline to, enabled or disabled. Set
-            a deleted pipeline to disabled to restore it.
+          description: The state to move the pipeline to.
         updatedAt:
           description: The updatedAt of the pipeline this change is based on. The
             request is rejected if the pipeline changed since.
@@ -7929,7 +7928,6 @@ components:
       enum:
       - enabled
       - disabled
-      - deleted
       type: string
     LogpipelinetypesSyncState:
       enum:
@@ -7978,8 +7976,7 @@ components:
     LogpipelinetypesUpdatableLogPipelineOrder:
       properties:
         ids:
-          description: The ids of all the pipelines that are not deleted, in the order
-            they should run.
+          description: The ids of all the pipelines, in the order they should run.
           items:
             type: string
           type: array
@@ -22850,18 +22847,17 @@ paths:
     get:
       deprecated: false
       description: Returns the pipelines in the order they run, and whether the connected
-        collectors run them. Deleted pipelines are returned only with state=deleted.
+        collectors run them.
       operationId: ListLogPipelines
       parameters:
-      - description: Returns only the pipelines in this state. Defaults to every pipeline
-          that is not deleted.
+      - description: Returns only the pipelines in this state. Defaults to every pipeline.
         in: query
         name: state
         schema:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesState'
           description: Returns only the pipelines in this state. Defaults to every
-            pipeline that is not deleted.
+            pipeline.
       responses:
         "200":
           content:
@@ -23001,20 +22997,9 @@ paths:
   /api/v2/log_pipelines/{id}:
     delete:
       deprecated: false
-      description: Moves a pipeline to the deleted state. Set its state to disabled
-        to restore it.
+      description: Deletes a pipeline. The change reaches collectors at the next sync.
       operationId: DeleteLogPipeline
       parameters:
-      - description: The updatedAt of the pipeline to delete. The request is rejected
-          if the pipeline changed since.
-        in: query
-        name: updatedAt
-        required: true
-        schema:
-          description: The updatedAt of the pipeline to delete. The request is rejected
-            if the pipeline changed since.
-          format: date-time
-          type: string
       - in: path
         name: id
         required: true
@@ -23047,12 +23032,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenderErrorResponse'
           description: Not Found
-        "409":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Conflict
         "500":
           content:
             application/json:
@@ -23134,8 +23113,8 @@ paths:
       x-signoz-stability: development
     patch:
       deprecated: false
-      description: Enables or disables a pipeline, or restores a deleted one, without
-        sending the rest of it. The change reaches collectors at the next sync.
+      description: Enables or disables a pipeline without sending the rest of it.
+        The change reaches collectors at the next sync.
       operationId: PatchLogPipeline
       parameters:
       - in: path
@@ -23306,8 +23285,8 @@ paths:
   /api/v2/log_pipelines/order:
     put:
       deprecated: false
-      description: Sets the order the pipelines run in. ids must list every pipeline
-        that is not deleted. The new order reaches collectors at the next sync.
+      description: Sets the order the pipelines run in. ids must list every pipeline.
+        The new order reaches collectors at the next sync.
       operationId: UpdateLogPipelinesOrder
       requestBody:
         content:

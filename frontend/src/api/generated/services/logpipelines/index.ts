@@ -19,7 +19,6 @@ import type {
 
 import type {
 	CreateLogPipeline201,
-	DeleteLogPipelineParams,
 	DeleteLogPipelinePathParameters,
 	GetLogPipeline200,
 	GetLogPipelinePathParameters,
@@ -60,7 +59,7 @@ const withQueryKey = <T extends object, K>(
 };
 
 /**
- * Returns the pipelines in the order they run, and whether the connected collectors run them. Deleted pipelines are returned only with state=deleted.
+ * Returns the pipelines in the order they run, and whether the connected collectors run them.
  * @summary List log pipelines
  */
 export const listLogPipelines = (
@@ -240,18 +239,16 @@ export const useCreateLogPipeline = <
 	return useMutation(getCreateLogPipelineMutationOptions(options));
 };
 /**
- * Moves a pipeline to the deleted state. Set its state to disabled to restore it.
+ * Deletes a pipeline. The change reaches collectors at the next sync.
  * @summary Delete log pipeline
  */
 export const deleteLogPipeline = (
 	{ id }: DeleteLogPipelinePathParameters,
-	params: DeleteLogPipelineParams,
 	signal?: AbortSignal,
 ) => {
 	return GeneratedAPIInstance<void>({
 		url: `/api/v2/log_pipelines/${id}`,
 		method: 'DELETE',
-		params,
 		signal,
 	});
 };
@@ -263,19 +260,13 @@ export const getDeleteLogPipelineMutationOptions = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteLogPipeline>>,
 		TError,
-		{
-			pathParams: DeleteLogPipelinePathParameters;
-			params: DeleteLogPipelineParams;
-		},
+		{ pathParams: DeleteLogPipelinePathParameters },
 		TContext
 	>;
 }): UseMutationOptions<
 	Awaited<ReturnType<typeof deleteLogPipeline>>,
 	TError,
-	{
-		pathParams: DeleteLogPipelinePathParameters;
-		params: DeleteLogPipelineParams;
-	},
+	{ pathParams: DeleteLogPipelinePathParameters },
 	TContext
 > => {
 	const mutationKey = ['deleteLogPipeline'];
@@ -289,14 +280,11 @@ export const getDeleteLogPipelineMutationOptions = <
 
 	const mutationFn: MutationFunction<
 		Awaited<ReturnType<typeof deleteLogPipeline>>,
-		{
-			pathParams: DeleteLogPipelinePathParameters;
-			params: DeleteLogPipelineParams;
-		}
+		{ pathParams: DeleteLogPipelinePathParameters }
 	> = (props) => {
-		const { pathParams, params } = props ?? {};
+		const { pathParams } = props ?? {};
 
-		return deleteLogPipeline(pathParams, params);
+		return deleteLogPipeline(pathParams);
 	};
 
 	return { mutationFn, ...mutationOptions };
@@ -318,19 +306,13 @@ export const useDeleteLogPipeline = <
 	mutation?: UseMutationOptions<
 		Awaited<ReturnType<typeof deleteLogPipeline>>,
 		TError,
-		{
-			pathParams: DeleteLogPipelinePathParameters;
-			params: DeleteLogPipelineParams;
-		},
+		{ pathParams: DeleteLogPipelinePathParameters },
 		TContext
 	>;
 }): UseMutationResult<
 	Awaited<ReturnType<typeof deleteLogPipeline>>,
 	TError,
-	{
-		pathParams: DeleteLogPipelinePathParameters;
-		params: DeleteLogPipelineParams;
-	},
+	{ pathParams: DeleteLogPipelinePathParameters },
 	TContext
 > => {
 	return useMutation(getDeleteLogPipelineMutationOptions(options));
@@ -437,7 +419,7 @@ export const invalidateGetLogPipeline = async (
 };
 
 /**
- * Enables or disables a pipeline, or restores a deleted one, without sending the rest of it. The change reaches collectors at the next sync.
+ * Enables or disables a pipeline without sending the rest of it. The change reaches collectors at the next sync.
  * @summary Patch log pipeline
  */
 export const patchLogPipeline = (
@@ -635,7 +617,7 @@ export const useUpdateLogPipeline = <
 	return useMutation(getUpdateLogPipelineMutationOptions(options));
 };
 /**
- * Sets the order the pipelines run in. ids must list every pipeline that is not deleted. The new order reaches collectors at the next sync.
+ * Sets the order the pipelines run in. ids must list every pipeline. The new order reaches collectors at the next sync.
  * @summary Reorder log pipelines
  */
 export const updateLogPipelinesOrder = (
