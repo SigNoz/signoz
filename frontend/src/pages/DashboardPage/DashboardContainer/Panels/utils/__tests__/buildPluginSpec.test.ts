@@ -1,4 +1,5 @@
 import {
+	DashboardtypesAxisSideDTO,
 	DashboardtypesComparisonOperatorDTO,
 	DashboardtypesFillModeDTO,
 	DashboardtypesHeatmapYScaleDTO,
@@ -316,6 +317,20 @@ describe('buildPluginSpec', () => {
 
 			expect(buildPluginSpec(sections, { oldSpec }).axes).toStrictEqual({
 				isLogScale: true,
+			});
+		});
+
+		it('carries the primary side and title with the side control', () => {
+			const sections: SectionConfig[] = [
+				{ kind: SectionKind.Axes, controls: { side: true } },
+			];
+			const oldSpec = oldSpecWith({
+				axes: { side: DashboardtypesAxisSideDTO.right, label: 'Traffic' },
+			});
+
+			expect(buildPluginSpec(sections, { oldSpec }).axes).toStrictEqual({
+				side: DashboardtypesAxisSideDTO.right,
+				label: 'Traffic',
 			});
 		});
 

@@ -313,6 +313,7 @@ const SECTION_SEEDS: SectionSeeds = {
 				...(controls.logScale &&
 					old.isLogScale !== undefined && { isLogScale: old.isLogScale }),
 				...(controls.side && old.side && { side: old.side }),
+				...(controls.side && old.label && { label: old.label }),
 				// The appearance override rides along even where the kind ignores it
 				// (Bar), so switching back restores it; a percent stack the kind rejects
 				// becomes a normal one.
