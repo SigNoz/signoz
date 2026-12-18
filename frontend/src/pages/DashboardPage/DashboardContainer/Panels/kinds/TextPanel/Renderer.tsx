@@ -17,8 +17,11 @@ import { useOverflowBelow } from '../../hooks/useOverflowBelow';
 
 import styles from './Renderer.module.scss';
 
-const HORIZONTAL_ALIGN_CLASS: Record<DashboardtypesTextAlignDTO, string> = {
-	[DashboardtypesTextAlignDTO.left]: styles.alignLeft,
+const HORIZONTAL_ALIGN_CLASS: Record<
+	DashboardtypesTextAlignDTO,
+	string | undefined
+> = {
+	[DashboardtypesTextAlignDTO.left]: undefined,
 	[DashboardtypesTextAlignDTO.center]: styles.alignCenter,
 	[DashboardtypesTextAlignDTO.right]: styles.alignRight,
 };
