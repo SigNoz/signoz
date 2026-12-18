@@ -1,5 +1,6 @@
 import { TableColumnType as ColumnType } from 'antd';
 import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
+import type { ScaleFormat } from 'lib/uPlotV2/config/types';
 import CustomCheckBox from 'lib/visualization/components/ChartManager/CustomCheckBox';
 
 import { SeriesLabel } from 'lib/visualization/components/ChartManager/SeriesLabel';
@@ -14,8 +15,11 @@ export interface GetChartManagerColumnsParams {
 	graphVisibilityState: boolean[];
 	onToggleSeriesOnOff: (index: number) => void;
 	onToggleSeriesVisibility: (index: number) => void;
+	/** Unit for a row whose scale is missing from `scaleFormats`. */
 	yAxisUnit?: string;
 	decimalPrecision?: PrecisionOption;
+	/** Unit and decimals per value scale (`UPlotConfigBuilder.getScaleFormats`); each row formats in its own. */
+	scaleFormats?: Record<string, ScaleFormat>;
 }
 
 export function getChartManagerColumns({
@@ -25,7 +29,33 @@ export function getChartManagerColumns({
 	onToggleSeriesVisibility,
 	yAxisUnit,
 	decimalPrecision = PrecisionOptionsEnum.TWO,
+	scaleFormats,
 }: GetChartManagerColumnsParams): ColumnType<ExtendedChartDataset>[] {
+	const formatOf = (record: ExtendedChartDataset): ScaleFormat => {
+		const format = scaleFormats?.[record.scale ?? ''];
+		return format
+			? {
+					unit: format.unit,
+					decimalPrecision: format.decimalPrecision ?? decimalPrecision,
+				}
+			: { unit: yAxisUnit, decimalPrecision };
+	};
+	// Headers carry the unit only while every row shares it.
+	const rowUnits = new Set(
+		tableDataSet.slice(1).map((record) => formatOf(record).unit),
+	);
+	const titleUnit = rowUnits.size > 1 ? undefined : yAxisUnit;
+	const renderValue = (
+		value: number | undefined,
+		record: ExtendedChartDataset,
+	): string => {
+		const format = formatOf(record);
+		return formatTableValueWithUnit(
+			value ?? 0,
+			format.unit,
+			format.decimalPrecision,
+		);
+	};
 	return [
 		{
 			title: '',
@@ -55,36 +85,32 @@ export function getChartManagerColumns({
 			),
 		},
 		{
-			title: getTableColumnTitle('Avg', yAxisUnit),
+			title: getTableColumnTitle('Avg', titleUnit),
 			width: 90,
 			dataIndex: 'avg',
 			key: 'avg',
-			render: (val: number | undefined): string =>
-				formatTableValueWithUnit(val ?? 0, yAxisUnit, decimalPrecision),
+			render: renderValue,
 		},
 		{
-			title: getTableColumnTitle('Sum', yAxisUnit),
+			title: getTableColumnTitle('Sum', titleUnit),
 			width: 90,
 			dataIndex: 'sum',
 			key: 'sum',
-			render: (val: number | undefined): string =>
-				formatTableValueWithUnit(val ?? 0, yAxisUnit, decimalPrecision),
+			render: renderValue,
 		},
 		{
-			title: getTableColumnTitle('Max', yAxisUnit),
+			title: getTableColumnTitle('Max', titleUnit),
 			width: 90,
 			dataIndex: 'max',
 			key: 'max',
-			render: (val: number | undefined): string =>
-				formatTableValueWithUnit(val ?? 0, yAxisUnit, decimalPrecision),
+			render: renderValue,
 		},
 		{
-			title: getTableColumnTitle('Min', yAxisUnit),
+			title: getTableColumnTitle('Min', titleUnit),
 			width: 90,
 			dataIndex: 'min',
 			key: 'min',
-			render: (val: number | undefined): string =>
-				formatTableValueWithUnit(val ?? 0, yAxisUnit, decimalPrecision),
+			render: renderValue,
 		},
 	];
 }
