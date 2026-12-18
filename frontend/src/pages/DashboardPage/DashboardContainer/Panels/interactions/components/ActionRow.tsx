@@ -35,6 +35,7 @@ export default function ActionRow({
 			className={styles.row}
 			disabled={disabled || loading}
 			onClick={onClick}
+			data-testid={testId}
 		>
 			<span className={styles.rowStart}>
 				{(icon || loading) && (
@@ -50,7 +51,6 @@ export default function ActionRow({
 					as="span"
 					display="block"
 					textOverflow="ellipsis"
-					testId={testId}
 				>
 					{label}
 				</Typography>

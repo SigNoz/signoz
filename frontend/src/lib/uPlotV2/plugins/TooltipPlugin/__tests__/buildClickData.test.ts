@@ -1,5 +1,4 @@
-import type uPlot from 'uplot';
-
+import { createTestPlot, rectAt } from '../../../__tests__/fixtures/testPlot';
 import {
 	type CursorSnapshot,
 	type Hit,
@@ -14,7 +13,7 @@ const cursor: CursorSnapshot = {
 	idxs: [null, 1],
 	viaSync: false,
 };
-const rect = { left: 100, top: 200 };
+const rect = rectAt(100, 200);
 const hit: Hit = {
 	kind: HitKind.Series,
 	key: 'series:1',
@@ -23,11 +22,12 @@ const hit: Hit = {
 
 describe('buildClickData', () => {
 	it('skips the timestamp lookups on a faceted plot, which has no shared x series', () => {
-		const plot = {
-			data: [null],
+		const plot = createTestPlot({
 			rect,
 			posToVal: (pos: number): number => pos * 2,
-		} as unknown as uPlot;
+		});
+		// A faceted plot has no shared x series, which AlignedData cannot express.
+		Reflect.set(plot, 'data', [null]);
 
 		expect(buildClickData(plot, cursor, 1, hit)).toStrictEqual({
 			hit,
@@ -43,7 +43,7 @@ describe('buildClickData', () => {
 	});
 
 	it('resolves the focused series and clicked timestamp on an aligned plot', () => {
-		const plot = {
+		const plot = createTestPlot({
 			data: [
 				[100, 200, 300],
 				[1, 2, 3],
@@ -51,7 +51,7 @@ describe('buildClickData', () => {
 			rect,
 			series: [{}, { label: 'cart', stroke: (): string => '#f00' }],
 			posToVal: (pos: number): number => pos,
-		} as unknown as uPlot;
+		});
 
 		expect(buildClickData(plot, cursor, 1, hit)).toMatchObject({
 			hit,

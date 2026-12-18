@@ -4,8 +4,9 @@ import {
 	type ReactNode,
 } from 'react';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
-import { DRILLDOWN_HINT, groupedHint } from 'lib/visualization/tooltip/hints';
-import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/model';
+import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
+import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
+import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
 import { PieTooltipData } from 'lib/visualization/charts/Pie/types';
 

@@ -1,4 +1,5 @@
-import { holdRowOrder, rowOrder, type TooltipModel } from '../model';
+import { holdRowOrder, rowOrder } from '../model';
+import type { TooltipModel } from '../types';
 
 const row = (id: string): { id: string; label: string; value: string } => ({
 	id,

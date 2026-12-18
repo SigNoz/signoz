@@ -6,7 +6,8 @@ import { useTimezone } from 'providers/Timezone';
 
 import { buildSeriesTooltip } from './buildSeriesTooltip';
 import ChartTooltip from './ChartTooltip';
-import { holdRowOrder, rowOrder, type TooltipModel } from './model';
+import { holdRowOrder, rowOrder } from './model';
+import type { TooltipModel } from './types';
 import type { SeriesValueFormatter } from './seriesRows';
 
 export interface SeriesTooltipProps extends TooltipRenderArgs {

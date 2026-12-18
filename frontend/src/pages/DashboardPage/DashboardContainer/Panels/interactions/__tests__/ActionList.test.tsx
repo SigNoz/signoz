@@ -1,4 +1,4 @@
-import { render, screen, userEvent, within } from 'tests/test-utils';
+import { render, screen, userEvent } from 'tests/test-utils';
 
 import ActionList from '../components/ActionList';
 import type { Action } from '../types';
@@ -10,7 +10,11 @@ jest.mock('../components/BreakoutPicker', () => ({
 	}: {
 		onPick: (groupBy: { key: string }) => void;
 	}): JSX.Element => (
-		<button type="button" onClick={(): void => onPick({ key: 'host.name' })}>
+		<button
+			type="button"
+			data-testid="breakout-option"
+			onClick={(): void => onPick({ key: 'host.name' })}
+		>
 			host.name
 		</button>
 	),
@@ -91,9 +95,33 @@ describe('ActionList', () => {
 
 		await user.click(screen.getByTestId('drilldown-breakout'));
 		expect(screen.getByTestId('drilldown-breakout-back')).toBeInTheDocument();
-		await user.click(screen.getByRole('button', { name: 'host.name' }));
+		await user.click(screen.getByTestId('breakout-option'));
 
 		expect(onPick).toHaveBeenCalledWith({ key: 'host.name' });
+	});
+
+	it("runs the current series' breakout after another series is picked", async () => {
+		const user = userEvent.setup();
+		const breakoutFor = (onPick: jest.Mock): Action[] => [
+			{
+				id: 'breakout',
+				testId: 'drilldown-breakout',
+				label: 'Breakout by ..',
+				breakout: { queryData: {} as never, onPick },
+			},
+		];
+		const first = jest.fn();
+		const second = jest.fn();
+		const { rerender } = render(
+			<ActionList header={header} actions={breakoutFor(first)} />,
+		);
+		await user.click(screen.getByTestId('drilldown-breakout'));
+
+		rerender(<ActionList header={header} actions={breakoutFor(second)} />);
+		await user.click(screen.getByTestId('breakout-option'));
+
+		expect(second).toHaveBeenCalledWith({ key: 'host.name' });
+		expect(first).not.toHaveBeenCalled();
 	});
 
 	it('disables a loading or disabled action, with its reason as a tooltip', async () => {
@@ -115,11 +143,8 @@ describe('ActionList', () => {
 			/>,
 		);
 
-		const list = screen.getByTestId('chart-tooltip-action-list');
-		const buttons = within(list).getAllByRole('button');
-		expect(
-			buttons.map((button) => button.hasAttribute('disabled')),
-		).toStrictEqual([true, true]);
+		expect(screen.getByTestId('loading')).toBeDisabled();
+		expect(screen.getByTestId('blocked')).toBeDisabled();
 		await userEvent.setup().click(screen.getByTestId('blocked'));
 		expect(run).not.toHaveBeenCalled();
 	});

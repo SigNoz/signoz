@@ -1,11 +1,13 @@
 import { type CSSProperties, type ReactNode, useState } from 'react';
 import { ArrowLeft } from '@signozhq/icons';
-import { Divider } from '@signozhq/ui/divider';
 import { Typography } from '@signozhq/ui/typography';
 
 import type { Action } from '../types';
+import ActionDivider from './ActionDivider';
+import ActionEntry from './ActionEntry';
 import ActionRow from './ActionRow';
 import BreakoutPicker from './BreakoutPicker';
+import { findAction } from './findAction';
 
 import styles from './ActionList.module.scss';
 
@@ -21,36 +23,6 @@ interface ActionListProps {
 	actions: Action[];
 }
 
-function Rule(): JSX.Element {
-	return (
-		<div className={styles.divider}>
-			<Divider />
-		</div>
-	);
-}
-
-function Row({
-	action,
-	onOpen,
-}: {
-	action: Action;
-	onOpen: (action: Action) => void;
-}): JSX.Element {
-	const opensStack = !!(action.children || action.breakout);
-	return (
-		<ActionRow
-			label={action.label}
-			icon={action.icon}
-			opensStack={opensStack}
-			loading={action.state === 'loading'}
-			disabled={action.state === 'disabled'}
-			disabledReason={action.disabledReason}
-			onClick={(): void => (opensStack ? onOpen(action) : action.run?.())}
-			testId={action.testId}
-		/>
-	);
-}
-
 /**
  * The one list of a panel's actions, docked under a pinned tooltip or in a context
  * menu. An entry with children or a breakout picker opens as a stack with a back
@@ -60,8 +32,12 @@ export default function ActionList({
 	header,
 	actions,
 }: ActionListProps): JSX.Element {
-	const [opened, setOpened] = useState<Action | null>(null);
-	const back = (): void => setOpened(null);
+	// The id, not the action: picking another series rebuilds the actions, and an
+	// open stack must run the new series' callbacks.
+	const [openedId, setOpenedId] = useState<string | null>(null);
+	const opened = openedId === null ? null : findAction(actions, openedId);
+	const open = (action: Action): void => setOpenedId(action.id);
+	const back = (): void => setOpenedId(null);
 
 	if (opened) {
 		return (
@@ -76,7 +52,7 @@ export default function ActionList({
 					onClick={back}
 					testId={`drilldown-${opened.id}-back`}
 				/>
-				<Rule />
+				<ActionDivider />
 				{opened.breakout ? (
 					<BreakoutPicker
 						queryData={opened.breakout.queryData}
@@ -85,7 +61,7 @@ export default function ActionList({
 				) : (
 					<div className={styles.list}>
 						{opened.children?.map((action) => (
-							<Row key={action.id} action={action} onOpen={setOpened} />
+							<ActionEntry key={action.id} action={action} onOpen={open} />
 						))}
 					</div>
 				)}
@@ -117,10 +93,12 @@ export default function ActionList({
 					</Typography>
 				</span>
 			</div>
-			<Rule />
-			{actions.map((action) => (
-				<Row key={action.id} action={action} onOpen={setOpened} />
-			))}
+			<ActionDivider />
+			<div className={styles.list}>
+				{actions.map((action) => (
+					<ActionEntry key={action.id} action={action} onOpen={open} />
+				))}
+			</div>
 		</div>
 	);
 }

@@ -1,7 +1,7 @@
 import { render, screen, userEvent, within } from 'tests/test-utils';
 
 import ChartTooltip from '../ChartTooltip';
-import type { TooltipModel, TooltipRow } from '../model';
+import type { TooltipModel, TooltipRow } from '../types';
 
 const row = (id: string, overrides: Partial<TooltipRow> = {}): TooltipRow => ({
 	id,

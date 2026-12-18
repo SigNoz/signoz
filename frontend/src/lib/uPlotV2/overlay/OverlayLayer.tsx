@@ -9,7 +9,6 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import cx from 'classnames';
-import { Typography } from '@signozhq/ui/typography';
 import { useStore } from 'zustand';
 import type uPlot from 'uplot';
 
@@ -17,170 +16,27 @@ import { usePlotContext } from '../context/PlotContext';
 import { getInteractionStore } from '../interaction/plugin';
 import { createInteractionStore } from '../interaction/store';
 import { type HitResolver, HitPriority } from '../interaction/types';
+import Badge from './Badge';
 import {
-	groupPoints,
-	layoutBadgeRows,
-	type PositionedPoint,
-	resolveOverlayHit,
-} from './geometry';
-import {
-	isOverlayRange,
-	type OverlayHit,
-	type OverlayHitArea,
-	type OverlayItem,
-	type OverlayLayerProps,
+	BADGE_GAP_PX,
+	DEFAULT_HIT_TOLERANCE_PX,
+	DEFAULT_LINE_COLOR,
+	FALLBACK_BADGE_SIZE_PX,
+} from './constants';
+import { layoutBadgeRows, resolveOverlayHit } from './geometry';
+import { dashPattern, layoutGroups, shapeFill } from './layout';
+import type {
+	DrawnGroup,
+	OverlayHit,
+	OverlayHitArea,
+	OverlayLayerProps,
+	Size,
 } from './types';
 
 import Styles from './OverlayLayer.module.scss';
 
-const DEFAULT_HIT_TOLERANCE_PX = 4;
-const BADGE_GAP_PX = 2;
-/** Before a badge has laid out (and in jsdom), in CSS px. */
-const FALLBACK_BADGE_SIZE_PX = 16;
-const DASH_PX = 3;
-const DASH_GAP_PX = 3;
-const DEFAULT_LINE_COLOR = 'var(--l2-foreground)';
-
 /** Stands in while the plot has no interaction store, so nothing is ever hovered. */
 const IDLE_STORE = createInteractionStore();
-
-interface Size {
-	width: number;
-	height: number;
-}
-
-/** One drawn element: a point, a stack or cluster of points, or a range. */
-interface DrawnGroup<T> {
-	key: string;
-	px: number;
-	/** A range's extent on screen. */
-	span?: [number, number];
-	members: Array<OverlayItem<T>>;
-	isCluster: boolean;
-}
-
-/** Dashes cycle through the member colours, one dash each. */
-function dashPattern(colors: string[]): { image: string; period: number } {
-	const unit = DASH_PX + DASH_GAP_PX;
-	const stops = colors.map((color, index) => {
-		const start = index * unit;
-		return `${color} ${start}px ${start + DASH_PX}px, transparent ${start + DASH_PX}px ${start + unit}px`;
-	});
-	return {
-		image: `linear-gradient(to bottom, ${stops.join(', ')})`,
-		period: colors.length * unit,
-	};
-}
-
-/** A cluster keeps every member colour as a ring segment; a stack blends them. */
-function shapeFill(colors: string[], isCluster: boolean): string {
-	if (colors.length === 1) {
-		return colors[0];
-	}
-	if (!isCluster) {
-		return `linear-gradient(45deg, ${colors.join(', ')})`;
-	}
-	const slice = 360 / colors.length;
-	const stops = colors.map(
-		(color, index) => `${color} ${index * slice}deg ${(index + 1) * slice}deg`,
-	);
-	return `conic-gradient(from -45deg, ${stops.join(', ')})`;
-}
-
-/** Items inside the x window, points stacked and clustered, in screen order. */
-function layoutGroups<T>(
-	u: uPlot,
-	items: OverlayItem<T>[],
-	clusterPx: number | undefined,
-): DrawnGroup<T>[] {
-	const { min = -Infinity, max = Infinity } = u.scales.x;
-	const toPx = (value: number): number => u.valToPos(value, 'x');
-	const points: PositionedPoint<OverlayItem<T>>[] = [];
-	const ranges: DrawnGroup<T>[] = [];
-	items.forEach((item) => {
-		if (isOverlayRange(item)) {
-			if (item.to >= min && item.from <= max) {
-				const span: [number, number] = [
-					toPx(Math.max(item.from, min)),
-					toPx(Math.min(item.to, max)),
-				];
-				ranges.push({
-					key: item.key,
-					px: (span[0] + span[1]) / 2,
-					span,
-					members: [item],
-					isCluster: false,
-				});
-			}
-		} else if (item.at >= min && item.at <= max) {
-			points.push({
-				key: item.key,
-				value: item.at,
-				px: toPx(item.at),
-				data: item,
-			});
-		}
-	});
-	points.sort((a, b) => a.value - b.value);
-	const groups = groupPoints(points, clusterPx).map((group): DrawnGroup<T> => ({
-		key: group.key,
-		px: group.px,
-		members: group.points.map((point) => point.data),
-		isCluster: group.isCluster,
-	}));
-	return [...groups, ...ranges];
-}
-
-function Badge({
-	position,
-	text,
-	count,
-	measure,
-}: {
-	position: string;
-	text: string | undefined;
-	count: number;
-	measure?: (element: HTMLSpanElement | null) => void;
-}): JSX.Element {
-	return (
-		<span
-			ref={measure}
-			className={cx(Styles.badge, text ? Styles.pill : Styles.diamond, position)}
-			data-testid="overlay-badge"
-		>
-			{text ? (
-				<Typography
-					variant="code"
-					size="small"
-					weight="medium"
-					color="inherit"
-					as="span"
-					textOverflow="visible"
-				>
-					{text}
-				</Typography>
-			) : (
-				<>
-					<span className={Styles.shape} />
-					{count > 1 && (
-						<span className={Styles.count}>
-							<Typography
-								variant="code"
-								size="small"
-								weight="medium"
-								color="inherit"
-								as="span"
-								textOverflow="visible"
-							>
-								{count}
-							</Typography>
-						</span>
-					)}
-				</>
-			)}
-		</span>
-	);
-}
 
 /**
  * Marks over the plot, on the x scale: points as dashed lines with a badge at each
@@ -207,11 +63,12 @@ export default function OverlayLayer<K extends string, T>({
 	const areasRef = useRef<Array<OverlayHitArea & { group: DrawnGroup<T> }>>([]);
 	// One hit test per cursor position: uPlot asks the focus distance once per
 	// series, and the chart's hook and the tooltip ask again.
-	const lastHitRef = useRef<{
-		left: number;
-		top: number;
-		index: number | null;
-	} | null>(null);
+	const lastHitRef = useRef({
+		valid: false,
+		left: 0,
+		top: 0,
+		index: null as number | null,
+	});
 
 	useLayoutEffect((): (() => void) => {
 		const removers = [
@@ -223,39 +80,6 @@ export default function OverlayLayer<K extends string, T>({
 		setPlot(getPlotInstance());
 		return (): void => removers.forEach((remove) => remove());
 	}, [config, getPlotInstance]);
-
-	const resolver = useMemo<HitResolver>(
-		() => ({
-			priority: HitPriority.Overlay,
-			resolve: (_u, cursor): OverlayHit<K, T> | null => {
-				const { left, top } = cursor;
-				const last = lastHitRef.current;
-				const index =
-					last && last.left === left && last.top === top
-						? last.index
-						: resolveOverlayHit(areasRef.current, left, top, hitTolerancePx);
-				lastHitRef.current = { left, top, index };
-				if (index === null) {
-					return null;
-				}
-				const { group } = areasRef.current[index];
-				return {
-					kind,
-					key: `${kind}:${group.key}`,
-					data: {
-						members: group.members.map((item) => item.data),
-						isCluster: group.isCluster,
-					},
-				};
-			},
-		}),
-		[kind, hitTolerancePx],
-	);
-
-	useLayoutEffect(
-		(): (() => void) => config.addHitResolver(resolver),
-		[config, resolver],
-	);
 
 	const store = (plot && getInteractionStore(plot)) || IDLE_STORE;
 	const hoveredKey = useStore(store, (state): string | null => {
@@ -279,9 +103,57 @@ export default function OverlayLayer<K extends string, T>({
 		[plot, items, clusterPx, version],
 	);
 
+	const resolver = useMemo<HitResolver>(
+		() => ({
+			priority: HitPriority.Overlay,
+			resolve: (_u, cursor): OverlayHit<K, T> | null => {
+				const { left, top } = cursor;
+				const last = lastHitRef.current;
+				let index: number | null;
+				if (last.valid && last.left === left && last.top === top) {
+					({ index } = last);
+				} else {
+					index = resolveOverlayHit(areasRef.current, left, top, hitTolerancePx);
+					last.valid = true;
+					last.left = left;
+					last.top = top;
+					last.index = index;
+				}
+				if (index === null) {
+					return null;
+				}
+				const { group } = areasRef.current[index];
+				return {
+					kind,
+					key: `${kind}:${group.key}`,
+					data: {
+						members: group.members.map((item) => item.data),
+						isCluster: group.isCluster,
+					},
+				};
+			},
+		}),
+		// A new resolver per layout makes the store ask again, so marks that change
+		// under a still cursor update its card.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+		[kind, hitTolerancePx, groups],
+	);
+
+	useLayoutEffect(
+		(): (() => void) => config.addHitResolver(resolver),
+		[config, resolver],
+	);
+
 	// A badge is measured once: its text never changes, so a relayout forces no layout.
 	useLayoutEffect((): void => {
 		let measured = false;
+		// Cluster keys come and go with zoom and data; drop the ones no longer drawn.
+		const drawn = new Set(groups.map(({ key }) => key));
+		sizesRef.current.forEach((_, key) => {
+			if (!drawn.has(key)) {
+				sizesRef.current.delete(key);
+			}
+		});
 		groups.forEach(({ key }) => {
 			const element = badgeRefs.current.get(key);
 			if (element && !sizesRef.current.has(key)) {
@@ -317,7 +189,7 @@ export default function OverlayLayer<K extends string, T>({
 		BADGE_GAP_PX,
 	);
 	const plotHeight = plot.over.clientHeight;
-	lastHitRef.current = null;
+	lastHitRef.current.valid = false;
 	areasRef.current = groups.map((group, index) => {
 		const { width, height } = sizes[index];
 		const offset = rows[index] * (height + BADGE_GAP_PX);

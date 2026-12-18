@@ -3,7 +3,7 @@ import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
 import { SyncTooltipFilterMode } from 'lib/uPlotV2/interaction/types';
 import uPlot, { AlignedData, Series } from 'uplot';
 
-import type { TooltipRow } from './model';
+import type { TooltipRow } from './types';
 
 export const FALLBACK_SERIES_COLOR = '#000000';
 const NO_DATA = 'No Data';
