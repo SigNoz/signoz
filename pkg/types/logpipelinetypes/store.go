@@ -7,8 +7,7 @@ import (
 )
 
 type Store interface {
-	// RunInTx runs cb in a transaction that other RunInTx calls of the org wait for.
-	RunInTx(ctx context.Context, orgID valuer.UUID, cb func(ctx context.Context) error) error
+	RunInTx(ctx context.Context, cb func(ctx context.Context) error) error
 
 	Create(ctx context.Context, pipeline *LogPipeline) error
 
