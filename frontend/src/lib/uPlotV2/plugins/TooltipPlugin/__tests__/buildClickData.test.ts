@@ -65,4 +65,22 @@ describe('buildClickData', () => {
 		});
 		expect(buildClickData(plot, cursor, null, hit).focusedSeries).toBeNull();
 	});
+
+	it("reads the focused series' own nearest point when the shared index is a gap", () => {
+		const plot = createTestPlot({
+			data: [
+				[100, 200, 300],
+				[1, null, 3],
+			],
+			rect,
+			series: [{}, { label: 'cart', stroke: (): string => '#f00' }],
+			posToVal: (pos: number): number => pos,
+		});
+		const onGap = { ...cursor, idx: 1, idxs: [null, 2] };
+
+		expect(buildClickData(plot, onGap, 1, hit)).toMatchObject({
+			focusedSeries: { seriesIndex: 1, value: 3 },
+			clickedDataTimestamp: 300,
+		});
+	});
 });

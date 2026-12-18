@@ -202,7 +202,10 @@ export function buildClickData(
 		};
 	}
 
-	const dataIndex = cursor.idx ?? -1;
+	// The series' own nearest point: on a gappy series the shared index can land
+	// on a gap, and the tooltip rows already read this one.
+	const dataIndex =
+		(seriesIndex == null ? null : cursor.idxs[seriesIndex]) ?? cursor.idx ?? -1;
 	const clickedDataTimestamp = xSeries[dataIndex] ?? xValue;
 	const value = seriesIndex == null ? null : plot.data[seriesIndex]?.[dataIndex];
 	const focusedSeries =
