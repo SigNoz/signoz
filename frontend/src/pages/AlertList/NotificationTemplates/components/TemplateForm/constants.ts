@@ -8,3 +8,7 @@ export const SIGNAL_ITEMS: SelectItemType[] = (
 ).map(([value, label]) => ({ type: 'item', value, label }));
 
 export const MANAGED_TOOLTIP = 'Managed by SigNoz';
+export const SIGNAL_LOCKED_TOOLTIP =
+	"A template's signal can't change after it's created";
+export const DEFAULT_LOCKED_TOOLTIP =
+	'Make another template the default to change this';

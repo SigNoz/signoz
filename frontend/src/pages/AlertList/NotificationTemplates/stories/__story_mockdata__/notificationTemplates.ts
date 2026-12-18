@@ -3,12 +3,13 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { NotificationtemplatetypesTemplateTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import { FeatureKeys } from 'constants/features';
 import { createAppContextMock } from 'tests/fixtures/appContextMock';
 import type { FeatureFlagProps } from 'types/api/features/getFeaturesFlags';
 import { USER_ROLES } from 'types/roles';
 
-import { NOTIFICATION_TEMPLATE_SEEDS } from '../../mocks';
+import { NOTIFICATION_TEMPLATE_SEEDS } from 'mocks-server/__mockdata__/notificationTemplates';
 import type { NotificationTemplate } from '../../types';
 
 export const TEMPLATE_MAX = 12;
@@ -37,7 +38,7 @@ export const notificationTemplates = (count: number): NotificationTemplate[] =>
 					...seed,
 					id: `${seed.id}-${round}`,
 					name: `${seed.name} ${round + 1}`,
-					type: 'custom',
+					type: NotificationtemplatetypesTemplateTypeDTO.custom,
 					isDefault: false,
 				};
 	});

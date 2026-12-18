@@ -3,11 +3,14 @@ import { useQueryClient } from 'react-query';
 import { Typography } from '@signozhq/ui/typography';
 import { useDeleteConfirm } from 'components/DeleteConfirmModal/useDeleteConfirm';
 import styles from 'components/DeleteConfirmModal/DeleteConfirmModal.module.scss';
+import {
+	invalidateListNotificationTemplates,
+	useDeleteNotificationTemplate,
+} from 'api/generated/services/notificationtemplates';
 import { useNotifications } from 'hooks/useNotifications';
 
 import type { NotificationTemplate } from '../types';
-import { invalidateListNotificationTemplates } from '../utils';
-import { useDeleteNotificationTemplate } from './useDeleteNotificationTemplate';
+import { templateErrorMessage } from '../utils';
 
 export interface TemplateDeleteState {
 	/** Must be rendered by the caller for the confirmation to appear. */
@@ -57,7 +60,7 @@ export function useTemplateDelete(): TemplateDeleteState {
 				} catch (error) {
 					notifications.error({
 						message: 'Failed to delete template',
-						description: (error as Error).message,
+						description: templateErrorMessage(error),
 					});
 				}
 			},

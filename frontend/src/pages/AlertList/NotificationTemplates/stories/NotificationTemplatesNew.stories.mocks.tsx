@@ -10,7 +10,7 @@ import { grantsAll } from '@/storybook/access/access';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { TEMPLATE_CREATE_CHECKS } from '../constants';
-import { resetMockNotificationTemplates } from '../mocks';
+import { resetMockNotificationTemplates } from 'mocks-server/__mockdata__/notificationTemplates';
 import { templateFeatureFlags } from './__story_mockdata__/notificationTemplates';
 
 /** Saving writes to the in-memory backend, so there is no request to mock. */

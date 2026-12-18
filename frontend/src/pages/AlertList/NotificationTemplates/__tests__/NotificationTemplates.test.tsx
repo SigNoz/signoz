@@ -13,7 +13,7 @@ import {
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
-} from '../mocks';
+} from 'mocks-server/__mockdata__/notificationTemplates';
 import NotificationTemplates from '../NotificationTemplates';
 import type { NotificationTemplate } from '../types';
 
@@ -51,7 +51,7 @@ describe('NotificationTemplates', () => {
 		);
 		expect(
 			screen.getByTestId(`template-row-${K8S.id}-description`),
-		).toHaveTextContent(K8S.description);
+		).toHaveTextContent(K8S.description ?? '');
 		expect(
 			screen.getByTestId(`template-row-${K8S.id}-created-by`),
 		).toHaveTextContent(K8S.createdBy ?? 'missing');

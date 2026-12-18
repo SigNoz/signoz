@@ -12,13 +12,14 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	NOTIFICATION_TEMPLATES_LIST_ROUTE,
 	TEMPLATE_CREATE_CHECKS,
-	TEMPLATE_DELETE_CHECKS,
 	TEMPLATE_LIST_CHECKS,
+	templateDeleteChecks,
+	templateUpdateChecks,
 } from '../constants';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
-} from '../mocks';
+} from 'mocks-server/__mockdata__/notificationTemplates';
 import type { NotificationTemplate } from '../types';
 import {
 	notificationTemplates,
@@ -29,9 +30,9 @@ import {
 const LIST = 'Templates · list';
 
 /**
- * There is no templates endpoint yet: the page reads an in-memory backend, so
- * the controls seed that module rather than answer a request. `dataState` is
- * the global Data control, read here so loading and failed reach it too.
+ * The shared msw handlers answer `/api/v1/notification_templates` from an
+ * in-memory store that keeps writes, so the controls seed that store. `dataState`
+ * is the global Data control, read here so loading and failed reach it too.
  */
 export const notificationTemplatesMocks = defineStoryMocks({
 	controls: {
@@ -62,9 +63,21 @@ export const canList = (args: NotificationTemplatesArgs): boolean =>
 export const canCreate = (args: NotificationTemplatesArgs): boolean =>
 	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_CREATE_CHECKS);
 
+/** The Edit row stays enabled when the check itself fails. */
+export const canUpdate = (
+	args: NotificationTemplatesArgs,
+	template: NotificationTemplate,
+): boolean =>
+	args.authzState === 'error' ||
+	grantsAll(args, ...templateUpdateChecks(template.id));
+
 /** The Delete row stays enabled when the check itself fails. */
-export const canDelete = (args: NotificationTemplatesArgs): boolean =>
-	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_DELETE_CHECKS);
+export const canDelete = (
+	args: NotificationTemplatesArgs,
+	template: NotificationTemplate,
+): boolean =>
+	args.authzState === 'error' ||
+	grantsAll(args, ...templateDeleteChecks(template.id));
 
 /** Managed templates have no Delete, so delete plays target a custom one. */
 export const firstCustomTemplate = (

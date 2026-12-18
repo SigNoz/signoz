@@ -259,7 +259,7 @@ export const openActionsMenu = async ({
 	await expect((await screen.findAllByText('Copy Link'))[0]).toBeInTheDocument();
 	await expectLocked(
 		screen.getByTestId(`template-actions-${target.id}-delete`),
-		!canDelete(args),
+		!canDelete(args, target),
 	);
 };
 
@@ -269,7 +269,7 @@ export const deleteTemplate = async ({
 	args,
 }: PlayContext<NotificationTemplatesArgs>): Promise<void> => {
 	const target = firstCustomTemplate(args);
-	if (!target || !canDelete(args)) {
+	if (!target || !canDelete(args, target)) {
 		return;
 	}
 
@@ -304,7 +304,7 @@ export const expectDeleteLocked = async ({
 	await openRowActions(canvasElement, target.id);
 	await expectLocked(
 		screen.getByTestId(`template-actions-${target.id}-delete`),
-		!canDelete(args),
+		!canDelete(args, target),
 	);
 };
 
@@ -323,12 +323,15 @@ export const expectPrefilledForm = async ({
 		await canvas.findByTestId('template-name-field', undefined, UNTIL_LOADED),
 	).toHaveValue(template.name);
 	await expect(canvas.getByTestId('template-description-field')).toHaveValue(
-		template.description,
+		template.description ?? '',
 	);
 	if (template.type === 'managed') {
 		await expect(
 			canvas.getByTestId('template-managed-callout'),
 		).toBeInTheDocument();
+	}
+	// A managed default takes nothing an edit could change, so it has no Save.
+	if (template.type === 'managed' && template.isDefault) {
 		await expect(canvas.queryByTestId('template-save')).not.toBeInTheDocument();
 		return;
 	}

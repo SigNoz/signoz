@@ -1,3 +1,4 @@
+import { useListNotificationTemplates } from 'api/generated/services/notificationtemplates';
 import { useMemo } from 'react';
 import { Plus, Search } from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
@@ -22,7 +23,6 @@ import {
 	TEMPLATE_LIST_CHECKS,
 	TEMPLATE_SEARCH_KEY,
 } from './constants';
-import { useNotificationTemplates } from './hooks/useNotificationTemplates';
 import { useTemplateDelete } from './hooks/useTemplateDelete';
 import styles from './NotificationTemplates.module.scss';
 import { getTemplateColumns } from './table.config';
@@ -41,7 +41,7 @@ function NotificationTemplates(): JSX.Element {
 	const { searchText, handleSearchChange, clearSearch } =
 		useUrlSearchState(TEMPLATE_SEARCH_KEY);
 
-	const { data, isLoading, isError, refetch } = useNotificationTemplates();
+	const { data, isLoading, isError, refetch } = useListNotificationTemplates();
 	const templates = useMemo(() => data?.data ?? [], [data]);
 	const visibleTemplates = useMemo(
 		() => filterTemplates(templates, searchText),

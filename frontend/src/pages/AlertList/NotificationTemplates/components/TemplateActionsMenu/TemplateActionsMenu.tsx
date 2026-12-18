@@ -13,7 +13,7 @@ import AuthZDropdown from 'lib/authz/components/AuthZDropdown/AuthZDropdown';
 import type { AuthZDropdownItemType } from 'lib/authz/components/AuthZDropdown/types';
 import { getAbsoluteUrl } from 'utils/basePath';
 
-import { TEMPLATE_DELETE_CHECKS } from '../../constants';
+import { templateDeleteChecks } from '../../constants';
 import type { NotificationTemplate } from '../../types';
 import { openTemplate, templateEditPath } from '../../utils';
 
@@ -67,7 +67,7 @@ function TemplateActionsMenu({
 							label: 'Delete',
 							testId: `template-actions-${template.id}-delete`,
 							prefix: <Trash2 size={14} />,
-							checks: TEMPLATE_DELETE_CHECKS,
+							checks: templateDeleteChecks(template.id),
 							danger: true,
 							onClick: (): void => onDelete(template),
 						} as const,

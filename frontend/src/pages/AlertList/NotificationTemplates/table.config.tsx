@@ -112,12 +112,17 @@ export function getTemplateColumns(
 			cell: ({ row }): JSX.Element => (
 				<TanStackTable.HoverTooltip
 					rowId={row.id}
-					title={formatTimezoneAdjustedTimestamp(
-						row.createdAt,
-						DATE_TIME_FORMATS.DASH_DATETIME,
-					)}
+					title={
+						row.createdAt &&
+						formatTimezoneAdjustedTimestamp(
+							row.createdAt,
+							DATE_TIME_FORMATS.DASH_DATETIME,
+						)
+					}
 				>
-					<span className={styles.timeText}>{toRelativeTime(row.createdAt)}</span>
+					<span className={styles.timeText}>
+						{row.createdAt ? toRelativeTime(row.createdAt) : '-'}
+					</span>
 				</TanStackTable.HoverTooltip>
 			),
 		},

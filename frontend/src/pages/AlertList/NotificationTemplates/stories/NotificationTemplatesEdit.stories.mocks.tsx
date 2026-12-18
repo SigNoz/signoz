@@ -9,11 +9,11 @@ import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import { appShellMocks } from '@/storybook/globals/appShellMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import { TEMPLATE_LIST_CHECKS, TEMPLATE_UPDATE_CHECKS } from '../constants';
+import { templateReadChecks, templateUpdateChecks } from '../constants';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
-} from '../mocks';
+} from 'mocks-server/__mockdata__/notificationTemplates';
 import type { NotificationTemplate } from '../types';
 import { templateEditPath } from '../utils';
 import {
@@ -23,7 +23,7 @@ import {
 	templateFeatureFlags,
 } from './__story_mockdata__/notificationTemplates';
 
-/** Like the list, the page reads the in-memory backend, so the controls seed it. */
+/** Like the list, the page reads the msw store, so the controls seed it. */
 export const notificationTemplatesEditMocks = defineStoryMocks({
 	controls: {
 		template: choiceControl('Template', {
@@ -49,13 +49,15 @@ export type NotificationTemplatesEditArgs = PageStoryArgs<
 >;
 
 export const canListTemplate = (args: NotificationTemplatesEditArgs): boolean =>
-	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_LIST_CHECKS);
+	args.authzState === 'error' ||
+	grantsAll(args, ...templateReadChecks(args.template));
 
 /** `AuthZButton` leaves Save enabled when the check itself fails. */
 export const canUpdateTemplate = (
 	args: NotificationTemplatesEditArgs,
 ): boolean =>
-	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_UPDATE_CHECKS);
+	args.authzState === 'error' ||
+	grantsAll(args, ...templateUpdateChecks(args.template));
 
 export const editedTemplate = (
 	args: NotificationTemplatesEditArgs,

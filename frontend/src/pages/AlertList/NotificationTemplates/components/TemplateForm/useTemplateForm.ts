@@ -1,12 +1,15 @@
 import { useQueryClient } from 'react-query';
 import { useForm, UseFormReturn } from 'react-hook-form';
+import {
+	invalidateGetNotificationTemplate,
+	invalidateListNotificationTemplates,
+	useCreateNotificationTemplate,
+	useUpdateNotificationTemplate,
+} from 'api/generated/services/notificationtemplates';
 import { useNotifications } from 'hooks/useNotifications';
 
-import { useCreateNotificationTemplate } from '../../hooks/useCreateNotificationTemplate';
-import { useUpdateNotificationTemplate } from '../../hooks/useUpdateNotificationTemplate';
-import { notificationTemplateQueryKey } from '../../constants';
 import type { NotificationTemplate } from '../../types';
-import { invalidateListNotificationTemplates } from '../../utils';
+import { templateErrorMessage } from '../../utils';
 
 import {
 	EMPTY_TEMPLATE_FORM,
@@ -36,7 +39,7 @@ export function useTemplateForm(
 		defaultValues: template
 			? {
 					name: template.name,
-					description: template.description,
+					description: template.description ?? '',
 					body: template.body,
 					alertType: template.alertType,
 					isDefault: template.isDefault,
@@ -49,10 +52,9 @@ export function useTemplateForm(
 		const verb = template ? 'update' : 'create';
 		try {
 			if (template) {
-				await updateTemplate({ pathParams: { id: template.id }, data: values });
-				await queryClient.invalidateQueries({
-					queryKey: notificationTemplateQueryKey(template.id),
-				});
+				const { alertType: _alertType, ...updatable } = values;
+				await updateTemplate({ pathParams: { id: template.id }, data: updatable });
+				await invalidateGetNotificationTemplate(queryClient, { id: template.id });
 			} else {
 				await createTemplate({ data: values });
 			}
@@ -65,7 +67,7 @@ export function useTemplateForm(
 		} catch (error) {
 			notifications.error({
 				message: `Failed to ${verb} template`,
-				description: (error as Error).message,
+				description: templateErrorMessage(error),
 			});
 		}
 	});

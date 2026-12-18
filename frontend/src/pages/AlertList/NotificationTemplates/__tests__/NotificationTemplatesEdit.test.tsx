@@ -7,7 +7,7 @@ import { render, screen } from 'tests/test-utils';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
-} from '../mocks';
+} from 'mocks-server/__mockdata__/notificationTemplates';
 import NotificationTemplatesEdit from '../NotificationTemplatesEdit';
 
 const ERROR_RATE = NOTIFICATION_TEMPLATE_SEEDS.find(
@@ -38,7 +38,7 @@ describe('NotificationTemplatesEdit', () => {
 			ERROR_RATE.name,
 		);
 		expect(screen.getByTestId('template-description-field')).toHaveValue(
-			ERROR_RATE.description,
+			ERROR_RATE.description ?? '',
 		);
 		expect(screen.getByTestId('template-edit-header')).toHaveTextContent(
 			ERROR_RATE.name,
