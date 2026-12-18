@@ -14,7 +14,7 @@ import {
 import type uPlot from 'uplot';
 import 'utils/timeUtils';
 
-import type { TooltipModel, TooltipRow } from '../model';
+import type { TooltipModel, TooltipRow } from '../types';
 
 /** Rows shown either side of the hovered one. */
 const NEIGHBOUR_SPAN = 2;

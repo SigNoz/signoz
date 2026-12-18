@@ -1,6 +1,6 @@
 import type { ExtendedSeries } from 'lib/uPlotV2/config/types';
 
-import type { TooltipModel, TooltipSection } from './model';
+import type { TooltipModel, TooltipSection } from './types';
 import { buildSeriesRows, type SeriesRowsArgs } from './seriesRows';
 import { formatTooltipWindow, resolveTooltipWindow } from './window';
 

@@ -5,8 +5,8 @@ import {
 	resolveRowIndex,
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
-import { groupedHint } from 'lib/visualization/tooltip/hints';
-import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/model';
+import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
+import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
 import { resolveNearestSeries } from '../../layout';
 import {

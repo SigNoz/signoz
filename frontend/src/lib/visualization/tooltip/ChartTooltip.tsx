@@ -7,11 +7,16 @@ import {
 import cx from 'classnames';
 import { Typography } from '@signozhq/ui/typography';
 
-import { type TooltipModel, type TooltipRow, rowCount } from './model';
+import { rowCount } from './model';
+import type { TooltipModel, TooltipRow } from './types';
 import TooltipFooter from './TooltipFooter';
 import TooltipRowList from './TooltipRowList';
 import TooltipRowView from './TooltipRowView';
 import TooltipSearch from './TooltipSearch';
+
+import Caption from './Caption';
+import { matchesQuery } from './matchesQuery';
+import StripText from './StripText';
 
 import Styles from './ChartTooltip.module.scss';
 
@@ -33,55 +38,6 @@ export interface ChartTooltipProps {
 	/** The root's test id; the parts' ids are fixed. */
 	testId?: string;
 	className?: string;
-}
-
-/** The mono, muted text of the strip on top. */
-const StripText = ({
-	children,
-	testId,
-}: {
-	children: ReactNode;
-	testId?: string;
-}): JSX.Element => (
-	<Typography
-		variant="code"
-		size="small"
-		weight="medium"
-		color="secondary"
-		as="span"
-		display="block"
-		textOverflow="ellipsis"
-		tabularNumbers
-		testId={testId}
-	>
-		{children}
-	</Typography>
-);
-
-const Caption = ({
-	children,
-	testId,
-}: {
-	children: ReactNode;
-	testId?: string;
-}): JSX.Element => (
-	<Typography
-		variant="uppercase"
-		size="small"
-		weight="regular"
-		color="secondary"
-		as="span"
-		display="block"
-		textOverflow="ellipsis"
-		testId={testId}
-	>
-		{children}
-	</Typography>
-);
-
-function matchesQuery(row: TooltipRow, query: string): boolean {
-	const needle = query.trim().toLowerCase();
-	return needle === '' || row.label.toLowerCase().includes(needle);
 }
 
 /** The one tooltip surface: draws whatever model a chart builds. */

@@ -4,7 +4,7 @@
  * (PieSlice, PieChartProps) live in the parent charts/types.ts.
  */
 
-import type { TooltipRow } from 'lib/visualization/tooltip/model';
+import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 export interface ScaledFontSizeArgs {
 	text: string;

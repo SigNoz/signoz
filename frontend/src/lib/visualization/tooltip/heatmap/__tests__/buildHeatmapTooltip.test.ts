@@ -5,7 +5,7 @@ import {
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import type uPlot from 'uplot';
 
-import type { TooltipModel } from '../../model';
+import type { TooltipModel } from '../../types';
 
 import {
 	buildBucketRows,
