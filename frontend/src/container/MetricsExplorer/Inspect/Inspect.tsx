@@ -28,6 +28,7 @@ import {
 	MetricInspectionAction,
 } from './types';
 import { useInspectMetrics } from './useInspectMetrics';
+import { useMetricAssistantPath } from '../useMetricAssistantPath';
 
 import './Inspect.styles.scss';
 
@@ -106,6 +107,7 @@ function Inspect({
 		timeAggregatedSeriesMap,
 		reset,
 	} = useInspectMetrics(appliedMetricName);
+	useMetricAssistantPath(appliedMetricName);
 
 	const [isCancelled, setIsCancelled] = useState(false);
 
