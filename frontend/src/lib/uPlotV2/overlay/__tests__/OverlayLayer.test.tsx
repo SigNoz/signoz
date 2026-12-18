@@ -9,6 +9,7 @@ import { createInteractionStore } from '../../interaction/store';
 import type { CursorSnapshot, Hit } from '../../interaction/types';
 import OverlayLayer from '../OverlayLayer';
 import type { OverlayItem } from '../types';
+import { createTestPlot } from '../../__tests__/fixtures/testPlot';
 
 /** Pixels are values: the x scale runs 0–200 over 200 CSS px. */
 function createFakePlot(): uPlot {
@@ -19,14 +20,14 @@ function createFakePlot(): uPlot {
 	root.append(crosshair);
 	const over = document.createElement('div');
 	Object.defineProperty(over, 'clientHeight', { value: 100 });
-	return {
+	return createTestPlot({
 		root,
 		over,
 		scales: { x: { min: 0, max: 200 } },
 		valToPos: (value: number): number => value,
 		cursor: { left: -10, top: -10, idxs: [] },
 		series: [{}],
-	} as unknown as uPlot;
+	});
 }
 
 const ITEMS: OverlayItem<string>[] = [
@@ -139,6 +140,32 @@ describe('OverlayLayer', () => {
 			store.setState({ hit: null });
 		});
 		expect(stack).toHaveAttribute('data-hovered', 'false');
+	});
+
+	it('hands the store a new resolver when the marks move, so it asks again', () => {
+		const plot = createFakePlot();
+		const config = new UPlotConfigBuilder({ id: 'panel-1' });
+		createInteractionPlugin(createInteractionStore()).hooks.init(plot);
+		const ui = (items: OverlayItem<string>[]): React.ReactElement => (
+			<PlotContextProvider>
+				<OverlayLayer config={config} kind="mark" items={items} />
+			</PlotContextProvider>
+		);
+		const { rerender } = render(ui(ITEMS));
+		act(() => {
+			config
+				.getConfig()
+				.hooks?.init?.forEach((hook) => hook?.(plot, {} as never, []));
+		});
+		const listener = jest.fn();
+		config.onHitResolversChange(listener);
+		const [before] = config.getHitResolvers();
+
+		rerender(ui(ITEMS.map((item) => ({ ...item, key: `${item.key}-next` }))));
+
+		expect(config.getHitResolvers()).toHaveLength(1);
+		expect(config.getHitResolvers()[0]).not.toBe(before);
+		expect(listener).toHaveBeenCalled();
 	});
 
 	it('removes its resolver and hooks on unmount', () => {

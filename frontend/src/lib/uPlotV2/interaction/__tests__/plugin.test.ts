@@ -138,6 +138,23 @@ describe('createInteractionPlugin', () => {
 		expect(isOverlayUnderCursor(plot as never)).toBe(false);
 	});
 
+	it('asks an overlay once per cursor position, however many series ask', () => {
+		const { store, plot, plugin } = mount();
+		const resolve = jest.fn(() => ({ kind: 'mark', key: 'mark:1', data: null }));
+		store.getState().addResolver({ priority: HitPriority.Overlay, resolve });
+		// Adding it under a still cursor resolves once on its own.
+		resolve.mockClear();
+
+		[1, 2].forEach((seriesIdx) =>
+			plugin.focusDistance(plot as never, seriesIdx, 2, 10, 25),
+		);
+		expect(resolve).toHaveBeenCalledTimes(1);
+
+		plot.cursor.left = 30;
+		plugin.focusDistance(plot as never, 1, 2, 10, 25);
+		expect(resolve).toHaveBeenCalledTimes(2);
+	});
+
 	it('re-resolves when a chart focuses a series from its own cursor hook', () => {
 		const { store, hooks, plot } = mount();
 		// uPlot's own focus pass found nothing, then the chart's hook picked a row.

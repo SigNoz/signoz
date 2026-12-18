@@ -9,6 +9,7 @@ import {
 	DashboardCursorSync,
 	type Hit,
 	HitPriority,
+	type HitResolver,
 	type InteractionPluginOptions,
 	type InteractionSyncOptions,
 	type SyncMeta,
@@ -34,6 +35,12 @@ export function getInteractionStore(u: uPlot): InteractionStore | undefined {
 	return registrations.get(u)?.store;
 }
 
+/** The last answer per plot: uPlot asks the focus distance once per series. */
+const overlayAnswers = new WeakMap<
+	uPlot,
+	{ left: number; top: number; resolvers: HitResolver[]; answer: boolean }
+>();
+
 /**
  * Whether an overlay answers for the live cursor. uPlot's series focus and a
  * chart's own cursor hook ask it, so hovering a mark highlights no series.
@@ -45,6 +52,20 @@ export function isOverlayUnderCursor(u: uPlot): boolean {
 		return false;
 	}
 	const state = store.getState();
+	const { resolvers } = state;
+	// Sorted by descending priority, so no overlay means nothing to ask.
+	if ((resolvers[0]?.priority ?? -1) < HitPriority.Overlay) {
+		return false;
+	}
+	const last = overlayAnswers.get(u);
+	if (
+		last &&
+		last.left === left &&
+		last.top === top &&
+		last.resolvers === resolvers
+	) {
+		return last.answer;
+	}
 	const cursor: CursorSnapshot = {
 		left,
 		top,
@@ -52,11 +73,13 @@ export function isOverlayUnderCursor(u: uPlot): boolean {
 		idxs: u.cursor.idxs ?? [],
 		viaSync: false,
 	};
-	return state.resolvers.some(
+	const answer = resolvers.some(
 		(resolver) =>
 			resolver.priority >= HitPriority.Overlay &&
 			resolver.resolve(u, cursor, state) !== null,
 	);
+	overlayAnswers.set(u, { left, top, resolvers, answer });
+	return answer;
 }
 
 function sameIdxs(
