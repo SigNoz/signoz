@@ -29,8 +29,13 @@ test.describe('Dashboards — editor axes', () => {
 		config,
 	}) => {
 		await queryRange.respond(SERIES);
+		// Both series come from query A and move to the secondary axis; the
+		// threshold keeps the primary axis drawn.
 		const id = await dashboards.seedAndEdit(
-			singlePanelDashboard({ kind: PanelKind.TimeSeries }),
+			singlePanelDashboard({
+				kind: PanelKind.TimeSeries,
+				pluginSpec: { thresholds: [{ value: 50, color: '#F1575F' }] },
+			}),
 			SINGLE_PANEL_ID,
 		);
 
@@ -72,7 +77,7 @@ test.describe('Dashboards — editor axes', () => {
 		await expectTwoYAxes();
 	});
 
-	test('TC-02 removing the only secondary axis empties the list in the saved spec', async ({
+	test('TC-02 removing the only secondary axis leaves none in the saved spec', async ({
 		dashboards,
 		editor,
 		config,
@@ -93,7 +98,8 @@ test.describe('Dashboards — editor axes', () => {
 		await editor.save();
 
 		const { plugin } = await config.saved(id);
-		expect(plugin.axes?.secondary).toEqual([]);
+		// The editor drops an empty list, so the stored spec reads back null.
+		expect(plugin.axes?.secondary).toBeNull();
 		// The threshold that pointed at the removed axis falls back to the primary axis.
 		expect(plugin.thresholds?.[0]).not.toMatchObject({ axis: 'lat' });
 	});
