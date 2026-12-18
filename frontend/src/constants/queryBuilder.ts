@@ -25,7 +25,6 @@ import {
 	BoolOperators,
 	DataSource,
 	LogsAggregatorOperator,
-	MeterAggregateOperator,
 	MetricAggregateOperator,
 	NumberOperators,
 	QueryBuilderData,
@@ -41,10 +40,7 @@ import {
 	meterAggregateOperatorOptions,
 	metricAggregateOperatorOptions,
 	metricsGaugeAggregateOperatorOptions,
-	metricsGaugeSpaceAggregateOperatorOptions,
-	metricsHistogramSpaceAggregateOperatorOptions,
 	metricsSumAggregateOperatorOptions,
-	metricsSumSpaceAggregateOperatorOptions,
 	tracesAggregateOperatorOptions,
 } from './queryBuilderOperators';
 
@@ -54,6 +50,7 @@ export const MAX_QUERIES = 26;
 export const TRACE_OPERATOR_QUERY_NAME = 'Trace Operator';
 
 export const idDivider = '--';
+
 export const baseAutoCompleteIdKeysOrder: (keyof Omit<
 	BaseAutocompleteData,
 	'id' | 'isIndexed'
@@ -76,13 +73,6 @@ export const mapOfOperators = {
 export const metricsOperatorsByType = {
 	Sum: metricsSumAggregateOperatorOptions,
 	Gauge: metricsGaugeAggregateOperatorOptions,
-};
-
-export const metricsSpaceAggregationOperatorsByType = {
-	Sum: metricsSumSpaceAggregateOperatorOptions,
-	Gauge: metricsGaugeSpaceAggregateOperatorOptions,
-	Histogram: metricsHistogramSpaceAggregateOperatorOptions,
-	ExponentialHistogram: metricsHistogramSpaceAggregateOperatorOptions,
 };
 
 export const REDUCE_TO_VALUES: SelectOption<ReduceOperators, string>[] = [
@@ -154,39 +144,6 @@ const initialQueryBuilderFormTracesValues: IBuilderQuery = {
 	aggregateOperator: TracesAggregatorOperator.COUNT,
 	aggregations: [{ expression: 'count() ' }],
 	dataSource: DataSource.TRACES,
-};
-
-export const initialQueryBuilderFormMeterValues: IBuilderQuery = {
-	dataSource: DataSource.METRICS,
-	queryName: createNewBuilderItemName({ existNames: [], sourceNames: alphabet }),
-	aggregateOperator: MeterAggregateOperator.COUNT,
-	aggregateAttribute: initialAutocompleteData,
-	timeAggregation: MeterAggregateOperator.RATE,
-	spaceAggregation: MeterAggregateOperator.SUM,
-	filter: { expression: '' },
-	aggregations: [
-		{
-			metricName: '',
-			temporality: '',
-			timeAggregation: MeterAggregateOperator.AVG,
-			spaceAggregation: MeterAggregateOperator.SUM,
-			reduceTo: ReduceOperators.AVG,
-		},
-	],
-	functions: [],
-	filters: { items: [], op: 'AND' },
-	expression: createNewBuilderItemName({
-		existNames: [],
-		sourceNames: alphabet,
-	}),
-	disabled: false,
-	stepInterval: null,
-	having: [],
-	limit: null,
-	orderBy: [],
-	groupBy: [],
-	legend: '',
-	reduceTo: ReduceOperators.AVG,
 };
 
 export const initialQueryBuilderFormValuesMap: Record<
@@ -313,14 +270,11 @@ export enum PANEL_TYPES {
 	PIE = 'pie',
 	HISTOGRAM = 'histogram',
 	HEATMAP = 'heatmap',
+	DISTRIBUTION = 'distribution',
 	GEO_MAP = 'geo_map',
 	TOP_LIST = 'top_list',
 	TEXT = 'text',
 	EMPTY_WIDGET = 'EMPTY_WIDGET',
-}
-
-export enum PANEL_GROUP_TYPES {
-	ROW = 'row',
 }
 
 export enum ATTRIBUTE_TYPES {
@@ -360,8 +314,6 @@ export function toAttributeType(
 	}
 	return METRIC_TYPE_TO_ATTRIBUTE_TYPE[metricType] || '';
 }
-
-export type IQueryBuilderState = 'search';
 
 export const QUERY_BUILDER_SEARCH_VALUES = {
 	MULTIPLY: 'MULTIPLY_VALUE',
@@ -404,18 +356,6 @@ export const INFRA_SHORT_TO_LONG_OPERATOR_MAP: Record<string, string> = {
 	NREGEX: 'NOT_REGEX',
 	NEXISTS: 'NOT_EXISTS',
 	NCONTAINS: 'NOT_CONTAINS',
-};
-
-/**
- * Maps long-form operators to short-form for InfraMonitoring API.
- */
-export const INFRA_LONG_TO_SHORT_OPERATOR_MAP: Record<string, string> = {
-	NOT_IN: 'NIN',
-	NOT_LIKE: 'NLIKE',
-	NOT_ILIKE: 'NOTILIKE',
-	NOT_REGEX: 'NREGEX',
-	NOT_EXISTS: 'NEXISTS',
-	NOT_CONTAINS: 'NCONTAINS',
 };
 
 export const QUERY_BUILDER_OPERATORS_BY_TYPES = {

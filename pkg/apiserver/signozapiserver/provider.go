@@ -58,6 +58,7 @@ type provider struct {
 	httpServer                 *httpserver.Server
 	healthyC                   chan struct{}
 	authzMiddleware            *middleware.AuthZ
+	gate                       *middleware.Gate
 	authzService               authz.AuthZ
 	orgHandler                 organization.Handler
 	userHandler                user.Handler
@@ -114,6 +115,7 @@ func NewFactory(
 	preferenceHandler preference.Handler,
 	globalHandler global.Handler,
 	promoteHandler promote.Handler,
+	flagger flagger.Flagger,
 	flaggerHandler flagger.Handler,
 	dashboardModule dashboard.Module,
 	dashboardHandler dashboard.Handler,
@@ -169,6 +171,7 @@ func NewFactory(
 			preferenceHandler,
 			globalHandler,
 			promoteHandler,
+			flagger,
 			flaggerHandler,
 			dashboardModule,
 			dashboardHandler,
@@ -226,6 +229,7 @@ func newProvider(
 	preferenceHandler preference.Handler,
 	globalHandler global.Handler,
 	promoteHandler promote.Handler,
+	flagger flagger.Flagger,
 	flaggerHandler flagger.Handler,
 	dashboardModule dashboard.Module,
 	dashboardHandler dashboard.Handler,
@@ -320,6 +324,7 @@ func newProvider(
 	}
 
 	provider.authzMiddleware = middleware.NewAuthZ(settings.Logger(), orgGetter, authzService)
+	provider.gate = middleware.NewGate(flagger)
 
 	router.Use(middleware.NewRecovery(settings.Logger()).Wrap)
 	router.Use(middleware.NewOtel("apiserver", providerSettings.MeterProvider, providerSettings.TracerProvider).Wrap)

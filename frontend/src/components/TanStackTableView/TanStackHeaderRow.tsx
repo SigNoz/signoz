@@ -223,6 +223,7 @@ function TanStackHeaderRow<TData>({
 								: String(column.header || '').replace(/^\w/, (c) => c.toUpperCase())}
 					</span>
 				)}
+				{column.headerFilter?.()}
 				{isColumnRemovable && (
 					<Popover
 						nativeButton={false}

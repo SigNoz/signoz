@@ -18,6 +18,7 @@ import {
 	openPromQLQuery,
 	pickHeatmapTracesField,
 	saveAndExpectToast,
+	showsBottomStrip,
 } from './__story_mockdata__/panelEditor.play';
 
 import PanelEditorPage from '../PanelEditorPage';
@@ -68,6 +69,12 @@ export const ClickHouseQueryWritten: Story = {
 /** The PromQL query tab, its query and legend fields empty. */
 export const PromQLQuery: Story = {
 	play: openPromQLQuery,
+};
+
+/** The bottom strip under the editor, with Ask Noz and Support on its right. */
+export const BottomStrip: Story = {
+	args: { noz: true, support: 'pylon' },
+	play: showsBottomStrip,
 };
 
 /** The create route, seeding an unsaved panel of the chosen kind. */
@@ -207,6 +214,12 @@ export const ConfigHeatmap: Story = {
 export const HeatmapTracesField: Story = {
 	args: { panel: 'new', newPanelKind: 'heatmap' },
 	play: pickHeatmapTracesField,
+};
+
+/** A new distribution panel's config pane, every section expanded. */
+export const ConfigDistribution: Story = {
+	args: { panel: 'new', newPanelKind: 'distribution' },
+	play: expandConfigSections,
 };
 
 /** A new list panel's config pane, every section expanded. */

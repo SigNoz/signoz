@@ -17,6 +17,7 @@ import { useTimezone } from 'providers/Timezone';
 
 import NoData from '../../components/NoData/NoData';
 import { useGroupByPerQuery } from '../../hooks/useGroupByPerQuery';
+import { usePanelPinChange } from '../../hooks/usePanelPinChange';
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import {
@@ -44,6 +45,7 @@ function TimeSeriesPanelRenderer({
 	panelMode,
 	onCloseStandaloneView,
 	enableDrillDown,
+	onPinChange,
 }: PanelRendererProps<'signoz/TimeSeriesPanel'>): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 	const containerDimensions = useResizeObserver(graphRef);
@@ -82,6 +84,11 @@ function TimeSeriesPanelRenderer({
 			),
 		[data.response, data.legendMap, builderQueries, spec.axes],
 	);
+
+	const handlePinChange = usePanelPinChange({
+		onPinChange,
+		series: flatSeries,
+	});
 
 	const config = useMemo(
 		() =>
@@ -224,6 +231,7 @@ function TimeSeriesPanelRenderer({
 						syncFilterMode={dashboardPreference?.syncFilterMode}
 						renderTooltipFooter={renderTooltipFooter}
 						onClick={enableDrillDown ? handleChartClick : undefined}
+						onPinChange={handlePinChange}
 					/>
 				)}
 		</div>

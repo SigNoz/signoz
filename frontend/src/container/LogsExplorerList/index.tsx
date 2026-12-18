@@ -16,7 +16,7 @@ import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 import RawLogView from 'components/Logs/RawLogView';
 import { useLogsTableColumns } from 'components/Logs/TableView/useLogsTableColumns';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
-import Spinner from 'components/Spinner';
+import { LogsLoadingFooter } from 'components/Logs/LogsLoadingFooter/LogsLoadingFooter';
 import type { TanStackTableHandle } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
@@ -51,9 +51,6 @@ import {
 import styles from './LogsExplorerList.module.scss';
 import './LogsExplorerList.style.scss';
 
-function Footer(): JSX.Element {
-	return <Spinner height={20} tip="Getting Logs" />;
-}
 function LogsExplorerList({
 	isLoading,
 	isFetching,
@@ -195,7 +192,7 @@ function LogsExplorerList({
 	const renderContent = useMemo(() => {
 		const components = isLoading
 			? {
-					Footer,
+					Footer: LogsLoadingFooter,
 				}
 			: {};
 

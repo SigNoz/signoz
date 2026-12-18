@@ -1690,3 +1690,84 @@ func TestMetricAggregationValidateForTypeAndTemporality(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateBucketCountingFormulaInputs(t *testing.T) {
+	logsQuery := func(name string, expression string, disabled bool) QueryEnvelope {
+		return QueryEnvelope{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{
+			Name:         name,
+			Signal:       telemetrytypes.SignalLogs,
+			Disabled:     disabled,
+			Aggregations: []LogAggregation{{Expression: expression}},
+		}}
+	}
+	metricsQuery := func(name string, metricName string) QueryEnvelope {
+		return QueryEnvelope{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[MetricAggregation]{
+			Name:     name,
+			Signal:   telemetrytypes.SignalMetrics,
+			Disabled: true,
+			Aggregations: []MetricAggregation{{
+				MetricName:       metricName,
+				Temporality:      metrictypes.Delta,
+				TimeAggregation:  metrictypes.TimeAggregationRate,
+				SpaceAggregation: metrictypes.SpaceAggregationSum,
+			}},
+		}}
+	}
+
+	testCases := []struct {
+		name            string
+		queries         []QueryEnvelope
+		expression      string
+		formulaDisabled bool
+		expectedErr     string
+	}{
+		{
+			name:       "MetricsInputs_Valid",
+			queries:    []QueryEnvelope{metricsQuery("A", "http_requests_total"), metricsQuery("B", "http_errors_total")},
+			expression: "B / A",
+		},
+		{
+			name:            "DisabledFormulaOverDrawnLogsQuery_Valid",
+			queries:         []QueryEnvelope{logsQuery("A", "attribute.quantity", false)},
+			expression:      "A * 2",
+			formulaDisabled: true,
+		},
+		{
+			name:        "LogsBareField_Rejected",
+			queries:     []QueryEnvelope{logsQuery("A", "attribute.quantity", true), logsQuery("B", "attribute.code.lineno", true)},
+			expression:  "A + B",
+			expectedErr: `formula "F1" reads logs or traces query "A", but logs and traces heatmaps do not support formulas`,
+		},
+		{
+			name:        "LogsAggregation_Rejected",
+			queries:     []QueryEnvelope{logsQuery("A", "avg(attribute.quantity)", true)},
+			expression:  "A * 2",
+			expectedErr: `formula "F1" reads logs or traces query "A"`,
+		},
+		{
+			name:        "LowercaseReferenceToLogs_Rejected",
+			queries:     []QueryEnvelope{metricsQuery("A", "http_requests_total"), logsQuery("B", "count()", true)},
+			expression:  "A / b",
+			expectedErr: `formula "F1" reads logs or traces query "B"`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			req := &QueryRangeRequest{
+				RequestType: RequestTypeDistribution,
+				CompositeQuery: CompositeQuery{Queries: append(testCase.queries,
+					QueryEnvelope{Type: QueryTypeFormula, Spec: QueryBuilderFormula{Name: "F1", Expression: testCase.expression, Disabled: testCase.formulaDisabled}},
+				)},
+			}
+
+			err := req.validateBucketCounting()
+			if testCase.expectedErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErr)
+		})
+	}
+}

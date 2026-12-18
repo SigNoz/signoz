@@ -10,6 +10,7 @@ import {
 	copyLogDetailsLink,
 	copyLogLinkFromRow,
 	dirtyQuickFiltersSettings,
+	frequencyChartStartsAtZero,
 	openDownloadMenu,
 	openEditColumns,
 	openFormatFontSize,
@@ -63,6 +64,15 @@ type Story = StoryObj<LogsArgs>;
  * header above the filters.
  */
 export const Default: Story = {};
+
+/**
+ * Logs of one severity with a count in every bucket: the frequency chart's bars
+ * rise from zero, so each one shows its whole count.
+ */
+export const SingleSeverity: Story = {
+	args: { severities: ['INFO'] },
+	play: frequencyChartStartsAtZero,
+};
 
 /** A workspace with logs ingesting but nothing matching the query. */
 export const NoLogs: Story = {
