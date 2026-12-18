@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
 import { Input } from '@signozhq/ui/input';
 import { Button, Select, Tooltip } from 'antd';
+import AuthZSelect from 'lib/authz/components/AuthZSelect/AuthZSelect';
 import { Typography } from '@signozhq/ui/typography';
 import { CircleX, Trash } from '@signozhq/icons';
-import { useAppContext } from 'providers/App/App';
+import NotificationChannelsNotFound from 'components/NotificationChannelsNotFound/NotificationChannelsNotFound';
 
 import { useCreateAlertState } from '../context';
 import { AlertThresholdOperator } from '../context/types';
 import { normalizeOperator } from '../utils';
 import { ThresholdItemProps } from './types';
-import { NotificationChannelsNotFoundContent } from './utils';
+import { useAlertRuleChannelAccess } from './useAlertRuleChannelAccess';
 
 function ThresholdItem({
 	threshold,
@@ -23,8 +24,13 @@ function ThresholdItem({
 	isLoadingChannels,
 	isAnomaly = false,
 }: ThresholdItemProps): JSX.Element {
-	const { user } = useAppContext();
 	const { thresholdState, notificationSettings } = useCreateAlertState();
+	const { options: channelOptions, onPickerVisibleChange } =
+		useAlertRuleChannelAccess(
+			threshold,
+			channels,
+			`threshold-${threshold.label}-channel-option`,
+		);
 	const [showRecoveryThreshold, setShowRecoveryThreshold] = useState(false);
 
 	const yAxisUnitSelect = useMemo(() => {
@@ -92,6 +98,7 @@ function ThresholdItem({
 				<div className="threshold-indicator">
 					<div
 						className="threshold-dot"
+						data-testid="threshold-dot"
 						style={{ backgroundColor: threshold.color }}
 					/>
 				</div>
@@ -102,17 +109,44 @@ function ThresholdItem({
 						onChange={(e): void =>
 							updateThreshold(threshold.id, 'label', e.target.value)
 						}
-						style={{ width: 200 }}
-						data-testid="threshold-name-input"
+						width={200}
+						testId="threshold-name-input"
 					/>
 					{isAnomaly ? (
-						<Typography.Text className="sentence-text">at</Typography.Text>
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="secondary"
+							as="p"
+							textOverflow="wrap"
+						>
+							at
+						</Typography>
 					) : (
 						<>
-							<Typography.Text className="sentence-text">on value</Typography.Text>
-							<Typography.Text className="sentence-text highlighted-text">
-								{getOperatorSymbol()}
-							</Typography.Text>
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="secondary"
+								as="p"
+								textOverflow="wrap"
+							>
+								on value
+							</Typography>
+							<span className="sentence-text highlighted-text">
+								<Typography
+									variant="paragraph"
+									size="base"
+									weight="bold"
+									color="inherit"
+									as="span"
+									textOverflow="wrap"
+								>
+									{getOperatorSymbol()}
+								</Typography>
+							</span>
 						</>
 					)}
 					<Input
@@ -121,31 +155,45 @@ function ThresholdItem({
 						onChange={(e): void =>
 							updateThreshold(threshold.id, 'thresholdValue', e.target.value)
 						}
-						style={{ width: 100 }}
+						width={100}
 						type="number"
-						data-testid="threshold-value-input"
+						testId="threshold-value-input"
 					/>
 					{isAnomaly ? (
-						<Typography.Text className="sentence-text">deviations</Typography.Text>
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="secondary"
+							as="p"
+							textOverflow="wrap"
+						>
+							deviations
+						</Typography>
 					) : (
 						yAxisUnitSelect
 					)}
 					{!notificationSettings.routingPolicies && (
 						<>
-							<Typography.Text className="sentence-text">send to</Typography.Text>
-							<Select
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="secondary"
+								as="p"
+								textOverflow="wrap"
+							>
+								send to
+							</Typography>
+							<AuthZSelect
 								value={threshold.channels}
 								onChange={(value): void =>
 									updateThreshold(threshold.id, 'channels', value)
 								}
 								data-testid="threshold-notification-channel-select"
 								style={{ width: 350 }}
-								options={channels.map((channel) => ({
-									value: channel.name,
-									label: channel.name,
-									'data-testid': `threshold-notification-channel-option-${threshold.label}`,
-								}))}
-								mode="multiple"
+								options={channelOptions}
+								onDropdownVisibleChange={onPickerVisibleChange}
 								placeholder="Select notification channels"
 								showSearch
 								maxTagCount={2}
@@ -153,32 +201,35 @@ function ThresholdItem({
 									`+${omittedValues.length} more`
 								}
 								maxTagTextLength={10}
-								filterOption={(input, option): boolean =>
-									option?.label?.toLowerCase().includes(input.toLowerCase()) || false
-								}
 								status={isErrorChannels ? 'error' : undefined}
 								disabled={isLoadingChannels}
 								notFoundContent={
-									<NotificationChannelsNotFoundContent
-										user={user}
-										refreshChannels={refreshChannels}
-									/>
+									<NotificationChannelsNotFound onRefresh={refreshChannels} />
 								}
 							/>
 						</>
 					)}
 					{showRecoveryThreshold && (
 						<>
-							<Typography.Text className="sentence-text">recover on</Typography.Text>
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="secondary"
+								as="p"
+								textOverflow="wrap"
+							>
+								recover on
+							</Typography>
 							<Input
 								placeholder="Enter recovery threshold value"
 								value={threshold.recoveryThresholdValue ?? ''}
 								onChange={(e): void =>
 									updateThreshold(threshold.id, 'recoveryThresholdValue', e.target.value)
 								}
-								style={{ width: 100 }}
+								width={100}
 								type="number"
-								data-testid="recovery-threshold-value-input"
+								testId="recovery-threshold-value-input"
 							/>
 							<Tooltip title="Remove recovery threshold">
 								<Button

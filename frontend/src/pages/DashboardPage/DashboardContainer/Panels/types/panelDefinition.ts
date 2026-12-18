@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import type { StoreApi } from 'zustand';
 import {
 	type DashboardtypesPanelDTO,
 	type DashboardtypesPanelSpecDTO,
@@ -12,8 +13,9 @@ import type { PanelKind } from './panelKind';
 import type { SyncedQueryBuilderField } from 'components/QueryBuilderV2/queryBuilderFields.types';
 import type {
 	PanelQueryCapabilities,
+	QueryBuilderFieldsBySignal,
 	QueryBuilderFieldsConfig,
-	SupportedQueryModesKindMap,
+	SupportedQueryTypesKindMap,
 } from './panelCapabilities';
 import type {
 	BaseRendererProps,
@@ -79,6 +81,8 @@ export interface PanelDefinitionBase<K extends PanelKind = PanelKind> {
 	kind: K;
 	displayName: string;
 	icon: PanelIcon;
+	/** Still renders saved panels, but is offered only to a panel already of this kind. */
+	isRetired?: boolean;
 	sections: SectionConfig[];
 	actions: PanelActionCapabilities;
 }
@@ -99,8 +103,6 @@ export interface QueryEditorPaneProps {
 	panelDefinition: RenderableQueryPanelDefinition;
 	signal: TelemetrytypesSignalDTO;
 	isLoadingQueries: boolean;
-	/** Switch authoring tab (Query Builder / AI / ClickHouse / PromQL), owned by the host. */
-	onChangeQueryMode: (key: string) => void;
 	onStageRunQuery: () => void;
 	onCancelQuery: () => void;
 	/** Pin the tabs row to the pane top; the View modal opts out. */
@@ -108,6 +110,11 @@ export interface QueryEditorPaneProps {
 	spec: DashboardtypesPanelSpecDTO;
 	onChangeSpec: (spec: DashboardtypesPanelSpecDTO) => void;
 }
+
+export type WarningSourceStore = Pick<
+	StoreApi<unknown>,
+	'getState' | 'getInitialState' | 'subscribe'
+>;
 
 /**
  * A kind that renders from a query. Declares its whole query surface here, so a
@@ -122,8 +129,9 @@ export interface QueryPanelDefinition<
 	/** Lower editor pane — the shared query-builder pane, or a kind wrapper of it. */
 	EditorPane: ComponentType<QueryEditorPaneProps>;
 	/** Authoring modes (Query Builder / ClickHouse / PromQL / AI) and the signals each accepts. */
-	supportedQueryModesKindMap: SupportedQueryModesKindMap;
+	supportedQueryTypesKindMap: SupportedQueryTypesKindMap;
 	queryBuilderFields: QueryBuilderFieldsConfig;
+	queryBuilderFieldsBySignal?: QueryBuilderFieldsBySignal;
 	/** How this kind's query-range request is shaped (request type, paging, result formatting). */
 	queryCapabilities: PanelQueryCapabilities;
 	/** Builder fields kept equal across queries: an edit to one query copies to the rest. */
@@ -133,6 +141,8 @@ export interface QueryPanelDefinition<
 		panel: PanelOfKind<K>,
 		data: PanelQueryData,
 	) => PanelStatusDetail | null;
+	/** State outside the panel that `getDataWarning` reads; the warning recomputes when it changes. */
+	dataWarningSource?: WarningSourceStore;
 	/** Reconciles the kind's options with the queries a save carries. */
 	reconcileWithQueries?: (
 		spec: DashboardtypesPanelSpecDTO,

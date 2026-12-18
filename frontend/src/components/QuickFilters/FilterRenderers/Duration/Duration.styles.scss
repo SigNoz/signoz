@@ -8,7 +8,7 @@
 	}
 
 	.ant-collapse-expand-icon {
-		padding-right: 9px !important;
+		padding-right: var(--spacing-3) !important;
 	}
 
 	.duration-reset {
@@ -24,17 +24,6 @@
 		opacity: 1;
 		transform: translateX(0);
 		pointer-events: auto;
-	}
-
-	.ant-collapse-header-text {
-		color: var(--l2-foreground);
-		font-family: Inter;
-		font-size: 14px;
-		font-style: normal;
-		font-weight: 400;
-		line-height: 18px;
-		letter-spacing: -0.07px;
-		text-transform: capitalize;
 	}
 
 	.duration-inputs {
@@ -76,45 +65,6 @@
 	background-color: var(--l1-border);
 	margin: 0;
 	border-color: var(--l1-border);
-}
-
-.filter-header {
-	padding: 16px 8px 16px 12px;
-	.filter-title {
-		display: flex;
-		gap: 6px;
-
-		.ant-typography {
-			color: var(--l2-foreground);
-			font-family: Inter;
-			font-size: 14px;
-			font-style: normal;
-			font-weight: 400;
-			line-height: 18px;
-			letter-spacing: -0.07px;
-		}
-	}
-
-	.sync-icon {
-		background-color: var(--l1-background);
-		border: 0;
-		box-shadow: none;
-		padding: 8px;
-	}
-
-	.arrow-icon {
-		background-color: var(--l1-background);
-		border: 0;
-		box-shadow: none;
-		padding-top: 8px;
-
-		.anticon-vertical-align-top {
-			svg {
-				width: 16px;
-				height: 16px;
-			}
-		}
-	}
 }
 
 .section-body-header {

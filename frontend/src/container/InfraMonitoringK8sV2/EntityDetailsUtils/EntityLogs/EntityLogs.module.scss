@@ -60,14 +60,9 @@
 			background: var(--primary);
 		}
 
-		:global(.ant-row) {
+		:global(.raw-log-row) {
 			width: fit-content;
 		}
-	}
-
-	.skeletonContainer {
-		height: 100%;
-		padding: 16px;
 	}
 }
 

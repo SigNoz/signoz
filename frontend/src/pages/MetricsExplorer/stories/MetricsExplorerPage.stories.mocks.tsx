@@ -35,6 +35,7 @@ import {
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { dashboardsForUserResponse } from '@/storybook/msw/__story_mockdata__/dashboards';
+import { getToastText } from '@/storybook/play/toastText';
 import {
 	fieldKeysResponse,
 	fieldValuesResponse,
@@ -566,15 +567,16 @@ export const saveUnit = async (
 		{ timeout: 15000 },
 	);
 
-	await userEvent.click(within(selector).getByRole('combobox'));
-	await userEvent.keyboard('bytes');
-	const bytes = await screen.findByText('Bytes (B)');
-
+	await userEvent.click(selector);
+	await userEvent.type(
+		await screen.findByTestId('y-axis-unit-selector-search'),
+		'bytes',
+	);
 	await userEvent.click(
-		(bytes.closest('.ant-select-item-option') as HTMLElement | null) ?? bytes,
+		await screen.findByTestId('y-axis-unit-selector-item-By'),
 	);
 	await userEvent.click(await screen.findByRole('button', { name: 'Yes' }));
 	if (expected) {
-		await waitFor(() => expect(screen.getByText(expected)).toBeVisible());
+		await waitFor(() => expect(getToastText(expected)).toBeVisible());
 	}
 };

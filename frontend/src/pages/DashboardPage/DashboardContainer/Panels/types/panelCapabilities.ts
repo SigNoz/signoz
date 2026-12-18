@@ -1,10 +1,35 @@
+import { EQueryType } from 'types/common/dashboard';
 import {
 	Querybuildertypesv5RequestTypeDTO,
 	type TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import type { QueryMode } from 'types/api/queryBuilder/queryBuilderData';
 
-export type { QueryBuilderFieldsConfig } from 'components/QueryBuilderV2/queryBuilderFields.types';
+import type { QueryBuilderFieldsConfig } from 'components/QueryBuilderV2/queryBuilderFields.types';
+import { mergeQueryBuilderFieldsConfig } from 'components/QueryBuilderV2/queryBuilderFields.utils';
+
+export type { QueryBuilderFieldsConfig };
+
+/** Narrowing applied over a kind's `queryBuilderFields` while the builder points at that signal. */
+export type QueryBuilderFieldsBySignal = Partial<
+	Record<TelemetrytypesSignalDTO, QueryBuilderFieldsConfig>
+>;
+
+/** A kind's builder narrowing with its `signal` overrides on top. */
+export function getQueryBuilderFields(
+	{
+		queryBuilderFields,
+		queryBuilderFieldsBySignal,
+	}: {
+		queryBuilderFields: QueryBuilderFieldsConfig;
+		queryBuilderFieldsBySignal?: QueryBuilderFieldsBySignal;
+	},
+	signal?: TelemetrytypesSignalDTO,
+): QueryBuilderFieldsConfig | undefined {
+	return mergeQueryBuilderFieldsConfig(
+		queryBuilderFields,
+		signal ? queryBuilderFieldsBySignal?.[signal] : undefined,
+	);
+}
 
 /**
  * How a kind's query-range request is shaped. Declared per-kind in
@@ -44,24 +69,24 @@ export function isRawRequest(capabilities: PanelQueryCapabilities): boolean {
 	return capabilities.requestType === Querybuildertypesv5RequestTypeDTO.raw;
 }
 
-export enum QueryModeKind {
+export enum QueryTypeKind {
 	SIGNAL = 'signal',
 	SIGNAL_LESS = 'signal-less',
 }
 
-export type QueryModeCapability =
-	| { kind: QueryModeKind.SIGNAL; signals: TelemetrytypesSignalDTO[] }
-	| { kind: QueryModeKind.SIGNAL_LESS };
+export type QueryTypeCapability =
+	| { kind: QueryTypeKind.SIGNAL; signals: TelemetrytypesSignalDTO[] }
+	| { kind: QueryTypeKind.SIGNAL_LESS };
 
-export type SupportedQueryModesKindMap = Partial<
-	Record<QueryMode, QueryModeCapability>
+export type SupportedQueryTypesKindMap = Partial<
+	Record<EQueryType, QueryTypeCapability>
 >;
 
-/** Signals `mode` accepts; empty for a signal-less or undeclared mode. */
-export function getQueryModeSignals(
-	modes: SupportedQueryModesKindMap | undefined,
-	mode: QueryMode,
+/** Signals `queryType` accepts; empty for a signal-less or undeclared query type. */
+export function getQueryTypeSignals(
+	queryTypes: SupportedQueryTypesKindMap | undefined,
+	queryType: EQueryType,
 ): TelemetrytypesSignalDTO[] {
-	const capability = modes?.[mode];
-	return capability?.kind === QueryModeKind.SIGNAL ? capability.signals : [];
+	const capability = queryTypes?.[queryType];
+	return capability?.kind === QueryTypeKind.SIGNAL ? capability.signals : [];
 }

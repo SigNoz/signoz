@@ -9,6 +9,7 @@ import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { getIsQueryModified } from 'lib/query/panelQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
+import { getActiveBuilder } from 'lib/query/builderSlot';
 import { isEqual } from 'lodash-es';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -109,11 +110,16 @@ export function usePanelEditorQuerySync({
 	const queryRef = useRef(currentQuery);
 	queryRef.current = currentQuery;
 
-	// Re-commit on a query-type/datasource switch so the preview refetches. Skip
-	// mount: the initial query is synced into the draft by the staged-query effect below.
+	// Re-commit on a query-type/datasource/source switch so the preview refetches and
+	// what reads the draft (List columns) follows. Skip mount: the initial query is
+	// synced into the draft by the staged-query effect below.
+	const activeBuilderQueryData = getActiveBuilder(currentQuery).queryData;
 	const dataSources = useMemo(
-		() => (currentQuery.builder?.queryData ?? []).map((q) => q.dataSource),
-		[currentQuery.builder],
+		() =>
+			(activeBuilderQueryData ?? []).map(
+				(q) => `${q.dataSource}:${q.source ?? ''}`,
+			),
+		[activeBuilderQueryData],
 	);
 	const dataSourceSignature = dataSources.join(',');
 	const prevDataSourcesRef = useRef(dataSources);

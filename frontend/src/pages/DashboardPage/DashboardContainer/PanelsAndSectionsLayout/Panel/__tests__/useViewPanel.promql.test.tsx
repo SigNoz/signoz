@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render } from '@testing-library/react';
+import { screen, userEvent, NO_DELAY_USER_EVENT } from 'tests/test-utils';
 import type { ReactElement } from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider as ReduxProvider } from 'react-redux';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { useDashboardFetchRequired } from 'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired';
 import { QueryBuilderProvider } from 'providers/QueryBuilder';
 import configureStore from 'redux-mock-store';
 import appStore from 'store';
@@ -12,6 +13,7 @@ import { TestRouter } from 'tests/router';
 
 import ViewPanelModal from '../ViewPanelModal/ViewPanelModal';
 import { useViewPanel } from '../hooks/useViewPanel';
+import { dashboardFetch } from './dashboardFetchFixture';
 
 // jest.config maps the real hook to a no-op mock; this suite needs real navigation.
 jest.mock('hooks/useSafeNavigate', () => {
@@ -53,6 +55,9 @@ jest.mock(
 		},
 );
 
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/hooks/useDashboardFetchRequired',
+);
 jest.mock('../hooks/useDrilldown', () => ({
 	useDrilldown: (): unknown => ({
 		enableDrillDown: false,
@@ -80,6 +85,11 @@ jest.mock(
 			return <div data-testid="view-panel-header" />;
 		},
 );
+
+// The suite renders without AppProvider, which the license check reads.
+jest.mock('hooks/auditLogs/useIsAuditLogsAvailable', () => ({
+	useIsAuditLogsAvailable: (): boolean => false,
+}));
 
 function makePromPanel(name: string, promql: string): DashboardtypesPanelDTO {
 	return {
@@ -156,8 +166,12 @@ const renderHarness = (): void => {
 };
 
 describe('View modal, PromQL panels', () => {
+	beforeEach(() => {
+		jest.mocked(useDashboardFetchRequired).mockReturnValue(dashboardFetch());
+	});
+
 	it('shows the opened panel query, not the previously viewed one', async () => {
-		const user = userEvent.setup({ pointerEventsCheck: 0, delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderHarness();
 
 		await user.click(screen.getByTestId('open-a'));

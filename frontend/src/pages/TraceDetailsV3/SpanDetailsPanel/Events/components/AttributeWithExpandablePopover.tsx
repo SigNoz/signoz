@@ -1,5 +1,5 @@
 import { Button } from '@signozhq/ui/button';
-import { Popover, Tooltip } from 'antd';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { Typography } from '@signozhq/ui/typography';
 import { Fullscreen } from '@signozhq/icons';
 
@@ -18,36 +18,62 @@ function AttributeWithExpandablePopover({
 	attributeValue,
 	onExpand,
 }: AttributeWithExpandablePopoverProps): JSX.Element {
-	const popoverContent = (
-		<div className={popoverStyles.popover}>
-			<pre className={popoverStyles.preview}>{attributeValue}</pre>
-			<Button
-				variant="solid"
-				color="primary"
-				onClick={(): void => onExpand(attributeKey, attributeValue)}
-				size="sm"
-				prefix={<Fullscreen size={14} />}
-			>
-				Expand
-			</Button>
-		</div>
-	);
+	const preview = usePopoverHandle();
 
 	return (
 		<div className={styles.attributeContainer} key={attributeKey}>
-			<Tooltip title={attributeKey}>
-				<Typography.Text className={styles.attributeKey} truncate={1}>
-					{attributeKey}
-				</Typography.Text>
-			</Tooltip>
+			<Typography
+				variant="paragraph"
+				size="base"
+				weight="regular"
+				color="secondary"
+				as="p"
+				textOverflow="ellipsis"
+			>
+				{attributeKey}
+			</Typography>
 
 			<div className={styles.wrapper}>
-				<Popover content={popoverContent} trigger="hover" placement="topRight">
-					<Typography.Text className={styles.attributeValue} truncate={1}>
+				<Popover.Trigger handle={preview} preview nativeButton={false}>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="main"
+						as="p"
+						textOverflow="hidden"
+					>
 						{attributeValue}
-					</Typography.Text>
-				</Popover>
+					</Typography>
+				</Popover.Trigger>
 			</div>
+
+			<Popover
+				handle={preview}
+				side="top"
+				align="end"
+				maxWidth="50vw"
+				testId="span-event-attribute-preview"
+			>
+				<div className={popoverStyles.popover}>
+					<pre className={popoverStyles.preview}>{attributeValue}</pre>
+					<div className={popoverStyles.actions}>
+						<Button
+							variant="solid"
+							color="primary"
+							size="sm"
+							prefix={<Fullscreen size={14} />}
+							testId="span-event-attribute-expand"
+							onClick={(): void => {
+								preview.close();
+								onExpand(attributeKey, attributeValue);
+							}}
+						>
+							Expand
+						</Button>
+					</div>
+				</div>
+			</Popover>
 		</div>
 	);
 }

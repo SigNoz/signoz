@@ -150,16 +150,10 @@ export function useFetchedVariableOptions(
 		},
 	);
 
-	const queryOptions = useMemo(() => {
-		const data = queryResult.data;
-		if (!data || data.statusCode !== 200 || !data.payload) {
-			return [] as string[];
-		}
-		return sortValuesByOrder(
-			data.payload.variableValues ?? [],
-			variable.sort,
-		).map(String);
-	}, [queryResult.data, variable.sort]);
+	const queryOptions = useMemo(
+		() => sortValuesByOrder(queryResult.data ?? [], variable.sort).map(String),
+		[queryResult.data, variable.sort],
+	);
 
 	const dynamicOptions = useMemo(() => {
 		const data = dynamicResult.data?.data;

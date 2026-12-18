@@ -9,10 +9,12 @@ from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD
 from fixtures.querier import (
     RequestType,
     assert_distribution_sums_heatmap,
+    build_formula_query,
     build_heatmap_query,
     build_linear_bucket_options,
     build_log_bucket_options,
     get_buckets,
+    get_error_message,
     get_heatmap_columns,
     make_query_request,
 )
@@ -111,3 +113,73 @@ def test_span_attribute_heatmap(
     buckets = get_buckets(data, "A")
     assert buckets == pytest.approx([0.0, 10.0, 20.0, 30.0, 40.0, 50.0])
     assert [sum(column["values"][slot] for column in get_heatmap_columns(data, "A")) for slot in range(len(buckets) + 1)] == [0, 3, 0, 0, 0, 2, 1]
+
+
+@pytest.mark.parametrize("disabled_expression", ["db.rows_returned", "count()"], ids=["bare_field", "aggregation"])
+def test_disabled_query_without_formula(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+    disabled_expression: str,
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    insert_traces(
+        [
+            Traces(
+                timestamp=now - timedelta(minutes=2, seconds=index),
+                duration=duration,
+                trace_id=TraceIdGenerator.trace_id(),
+                span_id=TraceIdGenerator.span_id(),
+                name="SELECT carts",
+                kind=TracesKind.SPAN_KIND_CLIENT,
+                resources={"service.name": "heatmap-disabled-input"},
+                attributes={"db.rows_returned": 5},
+            )
+            for index, duration in enumerate([timedelta(milliseconds=5), timedelta(seconds=1)])
+        ]
+    )
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms = int((now - timedelta(minutes=5)).timestamp() * 1000)
+    end_ms = int(now.timestamp() * 1000)
+    drawn = build_heatmap_query("A", "traces", "duration_nano", filter_expression="service.name = 'heatmap-disabled-input'", bucket_options=build_log_bucket_options(0))
+    alone = make_query_request(signoz, token, start_ms, end_ms, [drawn], request_type=RequestType.HEATMAP)
+    assert alone.status_code == HTTPStatus.OK, alone.text
+
+    # no formula reads the disabled query, so it does not run
+    queries = [drawn, build_heatmap_query("B", "traces", disabled_expression, filter_expression="service.name = 'heatmap-disabled-input'", disabled=True)]
+    response = make_query_request(signoz, token, start_ms, end_ms, queries, request_type=RequestType.HEATMAP)
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert_distribution_sums_heatmap(signoz, token, start_ms, end_ms, queries, response)
+
+    data = response.json()
+    assert [result["queryName"] for result in data["data"]["data"]["results"]] == ["A"]
+    assert get_buckets(data, "A") == pytest.approx(get_buckets(alone.json(), "A"))
+    assert [column["values"] for column in get_heatmap_columns(data, "A")] == [column["values"] for column in get_heatmap_columns(alone.json(), "A")]
+
+
+@pytest.mark.parametrize("request_type", [RequestType.HEATMAP, RequestType.DISTRIBUTION], ids=["heatmap", "distribution"])
+@pytest.mark.parametrize("expression", ["duration_nano", "avg(duration_nano)"], ids=["bare_field", "aggregation"])
+def test_formula_over_traces_query(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    expression: str,
+    request_type: str,
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    response = make_query_request(
+        signoz,
+        token,
+        int((now - timedelta(minutes=5)).timestamp() * 1000),
+        int(now.timestamp() * 1000),
+        [
+            build_heatmap_query("A", "traces", expression, disabled=True),
+            build_formula_query("F1", "A * 2"),
+        ],
+        request_type=request_type,
+    )
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
+    assert 'formula "F1" reads logs or traces query "A", but logs and traces heatmaps do not support formulas' in get_error_message(response.json())

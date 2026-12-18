@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import { apiDriver } from '../api';
+import { inputField } from '../input';
 
 import { ALERTS_LIST_PATH } from './constants';
 
@@ -128,9 +129,10 @@ export function plannedDowntimeDriver(page: Page): PlannedDowntime {
 			const select = downtime.rulePicker();
 			await select.click();
 			await select.locator('input[role="combobox"]').fill(name);
+			// Options stay disabled while their authz check runs; antd drops a click on one.
 			await page
 				.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden)')
-				.locator('.ant-select-item-option')
+				.locator('.ant-select-item-option:not(.ant-select-item-option-disabled)')
 				.filter({ hasText: name })
 				.first()
 				.click();
@@ -146,7 +148,7 @@ export function plannedDowntimeDriver(page: Page): PlannedDowntime {
 		},
 
 		search: async (name) => {
-			await page.getByTestId('planned-downtime-search').fill(name);
+			await inputField(page, 'planned-downtime-search').fill(name);
 		},
 
 		row: (name) => page.locator('tbody tr').filter({ hasText: name }),
@@ -260,7 +262,7 @@ export function routingPoliciesDriver(page: Page): RoutingPolicies {
 		},
 
 		search: async (name) => {
-			await page.getByTestId('routing-policies-search').fill(name);
+			await inputField(page, 'routing-policies-search').fill(name);
 		},
 
 		row: (name) => page.locator('tbody tr').filter({ hasText: name }),

@@ -12,19 +12,6 @@
 	position: relative;
 	overflow-y: auto;
 
-	:global(.periscope-btn) {
-		&.ghost:not(:disabled) {
-			border: none;
-			background: transparent;
-
-			&:hover {
-				background: transparent;
-				color: var(--bg-robin-500) !important;
-				font-weight: 500;
-			}
-		}
-	}
-
 	&::-webkit-scrollbar {
 		width: 8px;
 		height: 8px;
@@ -48,14 +35,6 @@
 	width: 280px;
 	min-width: 280px;
 	border-right: 1px solid var(--l1-border);
-}
-
-.quickFiltersContainerHeader {
-	padding: 8px;
-	border-bottom: 1px solid var(--l1-border);
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
 }
 
 .listContainer {
@@ -108,15 +87,6 @@
 	}
 }
 
-.sectionLabel {
-	font-size: var(--periscope-font-size-small);
-	font-weight: var(--font-weight-semibold);
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
-	color: var(--l3-foreground);
-	white-space: nowrap;
-}
-
 .sectionLine {
 	flex: 1;
 	height: 1px;
@@ -151,7 +121,7 @@
 		background-color 0.2s ease,
 		color 0.2s ease;
 	color: var(--l2-foreground);
-	font-size: var(--periscope-font-size-base);
+	font-size: var(--label-base-400-font-size);
 	--typography-color: var(--l1-foreground);
 
 	&:hover:not(.categoryItemSelected) {

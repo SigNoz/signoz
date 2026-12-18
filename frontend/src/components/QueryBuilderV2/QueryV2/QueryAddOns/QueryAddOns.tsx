@@ -5,6 +5,7 @@ import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Tooltip, TooltipProvider } from '@signozhq/ui/tooltip';
 import InputWithLabel from 'components/InputWithLabel/InputWithLabel';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 import { GroupByFilter } from 'container/QueryBuilder/filters/GroupByFilter/GroupByFilter';
 import { OrderByFilter } from 'container/QueryBuilder/filters/OrderByFilter/OrderByFilter';
 import { ReduceToFilter } from 'container/QueryBuilder/filters/ReduceToFilter/ReduceToFilter';
@@ -12,7 +13,13 @@ import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useQueryOperations } from 'hooks/queryBuilder/useQueryBuilderOperations';
 import { get, isEmpty } from 'lodash-es';
 import { ChevronUp } from '@signozhq/icons';
-import { Querybuildertypesv5BucketOptionsDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	Querybuildertypesv5BucketOptionsDTO,
+	Querybuildertypesv5QueryEnvelopeBuilderDTOType,
+	Querybuildertypesv5QueryEnvelopeFormulaDTOType,
+	Querybuildertypesv5QueryEnvelopeTraceOperatorDTOType,
+} from 'api/generated/services/sigNoz.schemas';
+import { isLoneBuilderQuery } from 'lib/query/builderEnvelope';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { MetricAggregation } from 'types/api/v5/queryRange';
 import { DataSource, ReduceOperators } from 'types/common/queryBuilder';
@@ -47,7 +54,6 @@ import './QueryAddOns.styles.scss';
 
 function QueryAddOns({
 	query,
-	version,
 	isRawQuery,
 	showReduceTo,
 	panelType,
@@ -56,7 +62,6 @@ function QueryAddOns({
 	isForTraceOperator = false,
 }: {
 	query: IBuilderQuery;
-	version: string;
 	isRawQuery: boolean;
 	showReduceTo: boolean;
 	panelType: PANEL_TYPES | null;
@@ -72,7 +77,6 @@ function QueryAddOns({
 	const { handleChangeQueryData } = useQueryOperations({
 		index,
 		query,
-		entityVersion: '',
 		isForTraceOperator,
 	});
 
@@ -99,9 +103,11 @@ function QueryAddOns({
 		}
 
 		if (
-			panelType === PANEL_TYPES.HEATMAP &&
-			query.dataSource === DataSource.METRICS &&
-			!HISTOGRAM_ATTRIBUTE_TYPES.has(query.aggregateAttribute?.type ?? '')
+			isBucketPanelType(panelType) &&
+			!(
+				query.dataSource === DataSource.METRICS &&
+				HISTOGRAM_ATTRIBUTE_TYPES.has(query.aggregateAttribute?.type ?? '')
+			)
 		) {
 			addOns = [...addOns, BUCKET_OPTIONS];
 		}
@@ -147,10 +153,34 @@ function QueryAddOns({
 		[resolvedFields],
 	);
 
+	// A panel's default limit applies only to a lone query: per-query limits can keep
+	// different groups and break a formula's join.
+	const isLoneQuery = useMemo(
+		() =>
+			isLoneBuilderQuery([
+				...(currentQuery.builder?.queryData ?? [query]).map((data) => ({
+					type:
+						data.builderQueryType ??
+						Querybuildertypesv5QueryEnvelopeBuilderDTOType.builder_query,
+				})),
+				...(currentQuery.builder?.queryFormulas ?? []).map(() => ({
+					type: Querybuildertypesv5QueryEnvelopeFormulaDTOType.builder_formula,
+				})),
+				...(currentQuery.builder?.queryTraceOperator ?? []).map(() => ({
+					type:
+						Querybuildertypesv5QueryEnvelopeTraceOperatorDTOType.builder_trace_operator,
+				})),
+			]),
+		[currentQuery.builder, query],
+	);
+
 	const placeholderOf = useCallback(
 		(key: InputAddOnField): string =>
-			resolvedFields.get(key)?.placeholder ?? ADD_ON_DEFINITIONS[key].placeholder,
-		[resolvedFields],
+			(key === QueryBuilderField.Limit && !isLoneQuery
+				? undefined
+				: resolvedFields.get(key)?.placeholder) ??
+			ADD_ON_DEFINITIONS[key].placeholder,
+		[resolvedFields, isLoneQuery],
 	);
 
 	const isDisabled = useCallback(
@@ -172,13 +202,16 @@ function QueryAddOns({
 			initializedRef.current = true;
 
 			// Initial seeding from query values on mount. A disabled field never opens.
+			// Bucket options open even when empty: they are what makes a bucket panel.
 			setSelectedViews(
 				offeredAddOns.filter((addOn) => {
 					const resolved = resolvedFields.get(addOn.key);
 
 					return (
 						resolved?.pinned ||
-						(hasValue(get(query, addOn.queryPath)) && !resolved?.disabled)
+						((hasValue(get(query, addOn.queryPath)) ||
+							addOn.key === QueryBuilderField.BucketOptions) &&
+							!resolved?.disabled)
 					);
 				}),
 			);
@@ -401,11 +434,10 @@ function QueryAddOns({
 									</Tooltip>
 									<div className="input">
 										<OrderByFilter
-											entityVersion={version}
 											query={query}
 											onChange={handleChangeOrderByKeys}
 											isRawQuery={isRawQuery}
-											isNewQueryV2
+											panelType={panelType ?? undefined}
 											placeholder={placeholderOf(QueryBuilderField.OrderBy)}
 										/>
 									</div>
@@ -468,7 +500,10 @@ function QueryAddOns({
 						{selectedViews.find(
 							(view) => view.key === QueryBuilderField.BucketOptions,
 						) && (
-							<div className="add-on-content" data-testid="bucket-options-content">
+							<div
+								className="add-on-content full-row"
+								data-testid="bucket-options-content"
+							>
 								<BucketOptions
 									bucketOptions={query.bucketOptions}
 									unit={currentQuery.unit}

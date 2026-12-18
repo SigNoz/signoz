@@ -1,7 +1,8 @@
-import { useState } from 'react';
-import { Tooltip } from '@signozhq/ui/tooltip';
+import type { KeyboardEvent } from 'react';
+import { useCallback } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import { ChevronDown, ChevronRight, Undo2 } from '@signozhq/icons';
+import cx from 'classnames';
 
 import { SectionActionButton } from '../../shared/SectionActionButton/SectionActionButton';
 
@@ -13,6 +14,8 @@ interface CheckboxFilterHeaderProps {
 	canReset: boolean;
 	onToggleOpen: () => void;
 	onClear: () => void;
+	/** Without it the header is a plain title: no chevron and no toggle. */
+	collapsible?: boolean;
 }
 
 export function CheckboxFilterV2Header({
@@ -21,42 +24,47 @@ export function CheckboxFilterV2Header({
 	canReset,
 	onToggleOpen,
 	onClear,
+	collapsible = true,
 }: CheckboxFilterHeaderProps): JSX.Element {
-	const [isTitleTruncated, setIsTitleTruncated] = useState(false);
-
-	const measureTitle = (el: HTMLElement | null): void => {
-		if (el) {
-			setIsTitleTruncated(el.scrollWidth > el.clientWidth);
-		}
-	};
-
-	const titleText = (
-		<Typography.Text ref={measureTitle} className={styles.title}>
-			{title}
-		</Typography.Text>
+	const handleKeyDown = useCallback(
+		(e: KeyboardEvent<HTMLElement>): void => {
+			if (e.key === 'Enter' || e.key === ' ') {
+				onToggleOpen();
+			}
+		},
+		[onToggleOpen],
 	);
 
 	return (
 		<section
-			role="button"
-			tabIndex={0}
-			className={styles.header}
-			onClick={onToggleOpen}
-			onKeyDown={(e): void => {
-				if (e.key === 'Enter' || e.key === ' ') {
-					onToggleOpen();
-				}
-			}}
+			role={collapsible ? 'button' : undefined}
+			tabIndex={collapsible ? 0 : undefined}
+			className={cx(styles.header, !collapsible && styles.static)}
+			onClick={collapsible ? onToggleOpen : undefined}
+			onKeyDown={collapsible ? handleKeyDown : undefined}
 			data-testid="checkbox-filter-header"
 			data-state={isOpen ? 'open' : 'closed'}
 		>
 			<section className={styles.leftAction}>
-				{isOpen ? (
-					<ChevronDown size={13} cursor="pointer" />
-				) : (
-					<ChevronRight size={13} cursor="pointer" />
-				)}
-				<Tooltip title={isTitleTruncated ? title : undefined}>{titleText}</Tooltip>
+				{collapsible &&
+					(isOpen ? (
+						<ChevronDown size={13} cursor="pointer" />
+					) : (
+						<ChevronRight size={13} cursor="pointer" />
+					))}
+				<Typography
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="secondary"
+					as="span"
+					display="inline-block"
+					minWidth={0}
+					textOverflow="ellipsis"
+					textTransform="capitalize"
+				>
+					{title}
+				</Typography>
 			</section>
 			{isOpen && canReset && (
 				<section className={styles.rightAction}>

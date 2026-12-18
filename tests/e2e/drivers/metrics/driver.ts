@@ -8,6 +8,8 @@ import {
 
 import { antdDriver } from '../antd';
 import { apiDriver } from '../api';
+import { comboboxAt } from '../combobox';
+import { inputField } from '../input';
 import {
 	createDashboard,
 	dashboardsDriver,
@@ -289,14 +291,9 @@ export function metricsDriver(page: Page): Metrics {
 		setTemporality: (label) =>
 			pickSingle(page, page.getByTestId('temporality-select'), label),
 		setUnit: (label) =>
-			pickSingle(
-				page,
-				page.getByTestId('unit-select'),
-				label,
-				label.split(' ')[0],
-			),
+			comboboxAt(page, page.getByTestId('unit-select')).pick(label),
 		setDescription: async (text) => {
-			await page.getByTestId('description-input').fill(text);
+			await inputField(page, 'description-input').fill(text);
 		},
 
 		value: (field) =>

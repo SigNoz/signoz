@@ -1,7 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { toast } from '@signozhq/ui/sonner';
+import { render } from '@testing-library/react';
+import { screen, userEvent, waitFor } from 'tests/test-utils';
+import { toast } from '@signozhq/ui/toast';
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { getSupportedSignals } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
 import { getPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
@@ -60,9 +62,8 @@ jest.mock('../hooks/usePanelEditorQuerySync', () => ({
 }));
 
 const mockUseTypeSwitch = jest.fn();
-jest.mock('../hooks/usePanelKindAndQueryModeSwitch', () => ({
-	usePanelKindAndQueryModeSwitch: (args: unknown): unknown =>
-		mockUseTypeSwitch(args),
+jest.mock('../hooks/usePanelKindChange', () => ({
+	usePanelKindChange: (args: unknown): unknown => mockUseTypeSwitch(args),
 }));
 
 jest.mock('../hooks/usePanelEditorSave', () => ({
@@ -106,22 +107,20 @@ jest.mock(
 
 jest.mock('@signozhq/ui/resizable', () => ({
 	__esModule: true,
-	ResizablePanelGroup: ({
-		children,
+	Resizable: ({
+		items,
 	}: {
-		children: React.ReactNode;
-	}): JSX.Element => <div>{children}</div>,
-	ResizablePanel: ({ children }: { children: React.ReactNode }): JSX.Element => (
-		<div>{children}</div>
+		items: Array<{ value: string; children: React.ReactNode }>;
+	}): JSX.Element => (
+		<div>
+			{items.map(({ value, children }) => (
+				<div key={value}>{children}</div>
+			))}
+		</div>
 	),
-	ResizableHandle: (): null => null,
-	useDefaultLayout: (): unknown => ({
-		defaultLayout: undefined,
-		onLayoutChanged: jest.fn(),
-	}),
 }));
-jest.mock('@signozhq/ui/sonner', () => ({
-	toast: { success: jest.fn(), error: jest.fn() },
+jest.mock('@signozhq/ui/toast', () => ({
+	toast: { success: jest.fn(), danger: jest.fn() },
 }));
 const mockShowErrorModal = jest.fn();
 jest.mock('providers/ErrorModalProvider', () => ({
@@ -374,7 +373,7 @@ describe('PanelEditorContainer composition', () => {
 		await userEvent.click(screen.getByTestId('editor-save'));
 
 		await waitFor(() => expect(mockShowErrorModal).toHaveBeenCalledWith(failure));
-		expect(toast.error).not.toHaveBeenCalled();
+		expect(toast.danger).not.toHaveBeenCalled();
 	});
 
 	it('marks the saved panel to be scrolled into view on the dashboard', async () => {
@@ -430,5 +429,29 @@ describe('PanelEditorContainer composition', () => {
 	it('omits the list-columns editor for non-list panels', () => {
 		setup(makePanel('signoz/TimeSeriesPanel'));
 		expect(screen.queryByTestId('list-columns')).not.toBeInTheDocument();
+	});
+
+	it('adds the panel being edited to the assistant page with the unsaved flag the header shows', () => {
+		setup(makePanel('signoz/TimeSeriesPanel'), undefined, { isSpecDirty: true });
+
+		expect(mockHeaderProps).toHaveBeenCalledWith(
+			expect.objectContaining({ isDirty: true }),
+		);
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.dashboardpaneleditor,
+				activeViewPath: [],
+			})?.activePaths?.[0].nodes[0],
+		).toStrictEqual({
+			target: {
+				kind: 'dashboard_panel',
+				resourceId: 'panel-1',
+				resourceName: 'CPU',
+			},
+			state: {
+				editor: { mode: 'edit', dirty: true },
+				dataViews: [{ key: 'panel_preview', shape: 'timeseries', focused: true }],
+			},
+		});
 	});
 });

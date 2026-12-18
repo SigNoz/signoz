@@ -11,7 +11,14 @@ import { server } from 'mocks-server/server';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
 import { rest } from 'msw';
 import store from 'store';
-import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
+import {
+	render,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+	NO_DELAY_USER_EVENT,
+} from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import AllErrors from '../index';
@@ -32,7 +39,7 @@ jest.mock('container/TopNav/DateTimeSelectionV2', () => ({
 const listErrorsURL = `${ENVIRONMENT.baseURL}/api/v1/listErrors`;
 const countErrorsURL = `${ENVIRONMENT.baseURL}/api/v1/countErrors`;
 
-const listErrorsSpy = jest.fn();
+const listErrorsSpy = jest.fn() as jest.MockedFunction<(body: unknown) => void>;
 
 const lastNavigatedFilterItems = (): unknown => {
 	const { calls } = safeNavigateMock.mock;
@@ -54,7 +61,7 @@ const KEPT_FILTER_ITEMS = [
 describe('Exceptions page - run query', () => {
 	beforeEach(() => {
 		const state = store.getState();
-		(useSelector as jest.Mock).mockImplementation((selector) =>
+		jest.mocked(useSelector).mockImplementation((selector) =>
 			selector({
 				...state,
 				globalTime: { ...state.globalTime, loading: false },
@@ -85,10 +92,11 @@ describe('Exceptions page - run query', () => {
 	};
 
 	it('keeps the filter items in the query when Run Query is clicked', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		await renderWithFilter();
 
-		await user.click(screen.getByRole('button', { name: /run query/i }));
+		// The button reads Cancel while the list is still fetching.
+		await user.click(await screen.findByTestId('explorer-run-query-btn'));
 
 		await waitFor(() =>
 			expect(lastNavigatedFilterItems()).toStrictEqual(KEPT_FILTER_ITEMS),
@@ -96,12 +104,12 @@ describe('Exceptions page - run query', () => {
 	});
 
 	it('keeps the filter items in the query on Ctrl+Enter in the search bar', async () => {
-		const user = userEvent.setup({ delay: null });
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		await renderWithFilter();
 
-		await user.click(
-			within(screen.getByTestId('qb-search-select')).getByRole('combobox'),
-		);
+		within(screen.getByTestId('qb-search-select'))
+			.getByRole('combobox', { hidden: true })
+			.focus();
 		await user.keyboard('{Control>}{Enter}{/Control}');
 
 		await waitFor(() =>

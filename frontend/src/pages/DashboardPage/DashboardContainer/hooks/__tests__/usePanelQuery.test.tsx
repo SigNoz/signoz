@@ -4,6 +4,7 @@ import { act, renderHook } from '@testing-library/react';
 import {
 	type DashboardtypesPanelDTO,
 	Querybuildertypesv5RequestTypeDTO,
+	type QueryRangeV5200,
 } from 'api/generated/services/sigNoz.schemas';
 import type { PanelQueryCapabilities } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelCapabilities';
 import {
@@ -11,6 +12,8 @@ import {
 	DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED,
 } from 'constants/queryCacheTime';
 
+import type { QueryRunner } from '../../store/slices/editContextSlice';
+import { useDashboardStore } from '../../store/useDashboardStore';
 import { usePanelQuery } from '../usePanelQuery';
 import { useGetQueryRangeV5 } from '../useGetQueryRangeV5';
 
@@ -597,5 +600,58 @@ describe('usePanelQuery', () => {
 			const [{ cacheTime }] = mockUseGetQueryRangeV5.mock.calls[0];
 			expect(cacheTime).toBe(DASHBOARD_CACHE_TIME_ON_REFRESH_ENABLED);
 		});
+	});
+
+	describe('with a host query runner', () => {
+		const run: jest.MockedFunction<QueryRunner['run']> = jest.fn();
+		run.mockResolvedValue({ status: 'success', data: {} } as QueryRangeV5200);
+		const runner: QueryRunner = { key: 'public:abc', run };
+
+		beforeEach(() => {
+			useDashboardStore.getState().setEditContext({
+				dashboardId: 'd1',
+				refetch: jest.fn(),
+				queryRunner: runner,
+			});
+		});
+
+		afterEach(() => {
+			useDashboardStore
+				.getState()
+				.setEditContext({ dashboardId: '', refetch: jest.fn() });
+		});
+
+		it('keys the cache by the runner and runs the query through it with the panel id', async () => {
+			renderHook(() =>
+				usePanelQuery({
+					panel: builderPanel(),
+					panelId: 'p1',
+					queryCapabilities: TIME_SERIES_CAPABILITIES,
+				}),
+			);
+			const [{ queryKey, runQueryRange, requestPayload }] =
+				mockUseGetQueryRangeV5.mock.calls[0];
+
+			expect(queryKey).toContain('public:abc');
+			await runQueryRange(requestPayload);
+			expect(runner.run).toHaveBeenCalledWith({
+				panelId: 'p1',
+				requestPayload,
+				signal: undefined,
+			});
+		});
+	});
+
+	it('runs on query_range when no host runner is set', () => {
+		renderHook(() =>
+			usePanelQuery({
+				panel: builderPanel(),
+				panelId: 'p1',
+				queryCapabilities: TIME_SERIES_CAPABILITIES,
+			}),
+		);
+		const [{ runQueryRange }] = mockUseGetQueryRangeV5.mock.calls[0];
+
+		expect(runQueryRange).toBeUndefined();
 	});
 });

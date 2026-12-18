@@ -3,7 +3,6 @@
 	flex-direction: column;
 	height: 100%;
 	width: 100%;
-	background: var(--l0-background);
 }
 
 .header {
@@ -33,17 +32,6 @@
 	width: 24px;
 }
 
-.brandName {
-	font-weight: 600;
-}
-
-.title {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	color: var(--text-vanilla-400);
-}
-
 .headerRight {
 	display: flex;
 	align-items: center;
@@ -65,6 +53,5 @@
 
 .sectionTitle {
 	padding: 8px 4px 0;
-	font-weight: 600;
 	color: var(--text-vanilla-400);
 }

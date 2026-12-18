@@ -1,6 +1,8 @@
 package alertmanagertypes
 
 import (
+	"context"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
@@ -22,9 +24,7 @@ const (
 {{ if .Annotations.summary }}<b>Summary:</b> {{ .Annotations.summary | html }}
 {{ end }}{{ if .Annotations.description }}<b>Description:</b> {{ .Annotations.description | html }}
 {{ end }}{{ if .GeneratorURL }}<a href="{{ .GeneratorURL | html }}">View in SigNoz</a>
-{{ end }}{{ if .Annotations.related_logs }}<a href="{{ .Annotations.related_logs | html }}">View related logs</a>
-{{ end }}{{ if .Annotations.related_traces }}<a href="{{ .Annotations.related_traces | html }}">View related traces</a>
-{{ end }}
+{{ end }}{{ template "signoz.relatedLinks.html" . }}
 {{ end }}`
 )
 
@@ -76,6 +76,14 @@ func (c ChannelTelegramConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func (c ChannelTelegramConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	if c.APIURL.IsZero() {
+		return nil
+	}
+
+	return check(ctx, c.APIURL.StringValue())
 }
 
 func (c ChannelTelegramConfig) toUndefaultedReceiver(displayName string) (*Receiver, error) {

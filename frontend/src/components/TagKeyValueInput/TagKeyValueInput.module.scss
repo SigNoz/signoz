@@ -18,20 +18,6 @@
 .input {
 	flex: 1;
 	min-width: 120px;
-	border: none;
-	background: transparent;
 
-	&::placeholder {
-		color: var(--l3-foreground);
-	}
-}
-
-.editInput {
-	width: 160px;
-	height: 24px;
-}
-
-.error {
-	color: var(--bg-cherry-500);
-	font-size: 12px;
+	--input-hover-border-color: transparent;
 }

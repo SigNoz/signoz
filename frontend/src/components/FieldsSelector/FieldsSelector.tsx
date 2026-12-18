@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { toast } from '@signozhq/ui/sonner';
+import { toast } from '@signozhq/ui/toast';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import useDebouncedFn from 'hooks/useDebouncedFunction';
@@ -140,13 +140,14 @@ function FieldsSelectorContent({
 					<X className={styles.closeIcon} size={16} onClick={onClose} />
 				</div>
 
-				<section>
+				<section className={styles.searchInput}>
 					<Input
-						className={styles.searchInput}
 						type="text"
+						size="lg"
 						value={inputValue}
 						placeholder="Search for a field..."
 						onChange={handleInputChange}
+						testId="fields-selector-search"
 					/>
 				</section>
 
@@ -187,6 +188,7 @@ function FieldsSelectorContent({
 							color="primary"
 							onClick={handleSave}
 							prefix={<Check width={14} height={14} />}
+							testId="fields-selector-save"
 						>
 							Save changes
 						</Button>

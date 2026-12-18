@@ -8,6 +8,7 @@ export enum AlertTypes {
 	LOGS_BASED_ALERT = 'LOGS_BASED_ALERT',
 	TRACES_BASED_ALERT = 'TRACES_BASED_ALERT',
 	EXCEPTIONS_BASED_ALERT = 'EXCEPTIONS_BASED_ALERT',
+	AI_TRACES_BASED_ALERT = 'AI_TRACES_BASED_ALERT',
 }
 
 export interface BasicThreshold {
@@ -68,16 +69,6 @@ export interface PostableAlertRuleV2 {
 	};
 	state?: string;
 	disabled?: boolean;
-}
-
-export interface AlertRuleV2 extends PostableAlertRuleV2 {
-	schemaVersion: string;
-	state: string;
-	disabled: boolean;
-	createAt: string;
-	createBy: string;
-	updateAt: string;
-	updateBy: string;
 }
 
 export const NEW_ALERT_SCHEMA_VERSION = 'v2alpha1';

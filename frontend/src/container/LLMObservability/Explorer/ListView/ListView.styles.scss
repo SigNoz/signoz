@@ -12,23 +12,11 @@
 		.order-by-label {
 			color: var(--muted-foreground);
 			font-size: 12px;
-			font-style: normal;
-			font-weight: 400;
 			line-height: 16px; /* 133.333% */
 
 			display: flex;
 			align-items: center;
 			gap: 4px;
-		}
-
-		.order-by-select {
-			width: 100px;
-
-			.ant-select-selector {
-				border: none;
-				box-shadow: none;
-				background-color: transparent;
-			}
 		}
 	}
 }

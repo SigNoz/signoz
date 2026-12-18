@@ -8,7 +8,6 @@ import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { uniqBy } from 'lodash-es';
@@ -206,7 +205,6 @@ function Filters({
 				],
 			},
 		},
-		ENTITY_VERSION_V5,
 		{
 			queryKey: [committedExpression, traceID, startTime, endTime],
 			enabled: isFilterActive,
@@ -243,12 +241,22 @@ function Filters({
 			className={styles.highlightErrorsToggle}
 			data-testid="highlight-errors-toggle"
 		>
-			<Typography.Text>Highlight errors</Typography.Text>
+			<Typography
+				variant="paragraph"
+				size="base"
+				weight="regular"
+				color="inherit"
+				as="span"
+				textOverflow="visible"
+			>
+				Highlight errors
+			</Typography>
 			<Switch
 				textPlacement="right"
 				color="danger"
 				value={isHighlightErrors}
 				onChange={handleToggleHighlightErrors}
+				testId="highlight-errors-switch"
 			/>
 		</div>
 	);
@@ -285,7 +293,16 @@ function Filters({
 				expression ? (
 					<div className={styles.pillPopover}>
 						<div className={styles.pillPopoverHeader}>
-							<Typography.Text>Search query</Typography.Text>
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
+								Search query
+							</Typography>
 							<CopyButton value={expression} size={12} />
 						</div>
 						<div className={styles.pillPopoverExpression}>{expression}</div>

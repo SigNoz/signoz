@@ -2,14 +2,6 @@
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
-	max-height: 60vh;
-	overflow-y: auto;
-}
-
-.intro {
-	color: var(--l2-foreground);
-	font-size: 13px;
-	line-height: 1.5;
 }
 
 .rows {
@@ -38,7 +30,6 @@
 .sourceLabel {
 	color: var(--l1-foreground);
 	font-weight: 600;
-	font-size: 13px;
 }
 
 .kindTag {
@@ -58,24 +49,11 @@
 	gap: 4px;
 }
 
-.fieldLabel {
-	color: var(--l2-foreground);
-	font-size: 11px;
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-}
-
 .textArea {
-	font-family: var(--font-mono, monospace);
+	font-family: var(--code-small-400-font-family);
 	font-size: 12px;
 }
 
 .disabled {
 	opacity: 0.6;
-}
-
-.footer {
-	display: flex;
-	justify-content: flex-end;
-	gap: 8px;
 }

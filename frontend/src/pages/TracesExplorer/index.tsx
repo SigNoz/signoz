@@ -11,9 +11,13 @@ import { QuickFiltersSource } from 'components/QuickFilters/types';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
+import { useExplorerAssistantContext } from 'container/AIAssistant/pageContext/hooks/useExplorerAssistantContext';
 import { usePageActions } from 'container/AIAssistant/pageActions/usePageActions';
 import ExplorerActions from 'container/ExplorerActions/ExplorerActions';
-import { getExportPanelType } from 'container/ExplorerActions/utils';
+import {
+	ExplorerActionsSource,
+	getExportPanelType,
+} from 'container/ExplorerActions/utils';
 import { useOptionsMenu } from 'container/OptionsMenu';
 import LeftToolbarActions from 'container/QueryBuilder/components/ToolbarActions/LeftToolbarActions';
 import RightToolbarActions from 'container/QueryBuilder/components/ToolbarActions/RightToolbarActions';
@@ -70,6 +74,7 @@ function TracesExplorer(): JSX.Element {
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
+	useExplorerAssistantContext(SavedviewtypesSourceDTO.traces);
 
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
@@ -204,7 +209,7 @@ function TracesExplorer(): JSX.Element {
 			<ExplorerActions
 				query={stagedQuery ? exportDefaultQuery : null}
 				dashboardQuery={stagedQuery ? exportDashboardQuery : null}
-				sourcepage={DataSource.TRACES}
+				sourcePage={ExplorerActionsSource.TRACES_EXPLORER}
 			/>
 		),
 		[stagedQuery, exportDefaultQuery, exportDashboardQuery],

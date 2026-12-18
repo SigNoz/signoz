@@ -1,10 +1,12 @@
 import { ChangeEvent, useCallback, useMemo, useState } from 'react';
-import { Col, Input, Row, Select } from 'antd';
+import { Input, Select } from 'antd';
+import Col from 'periscope/components/Col/Col';
+import Row from 'periscope/components/Row/Row';
 import InputWithLabel from 'components/InputWithLabel/InputWithLabel';
 import BucketOptions from 'components/QueryBuilderV2/QueryV2/QueryAddOns/BucketOptions/BucketOptions';
 import { parseLimit, sanitizeLimit } from 'components/QueryBuilderV2/utils';
 import { LEGEND } from 'constants/global';
-import { PANEL_TYPES } from 'constants/queryBuilder';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 // ** Hooks
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useQueryOperations } from 'hooks/queryBuilder/useQueryBuilderOperations';
@@ -38,7 +40,6 @@ export function Formula({
 		index,
 		query,
 		formula,
-		entityVersion: '',
 	});
 
 	const [isCollapse, setIsCollapsed] = useState(false);
@@ -113,7 +114,11 @@ export function Formula({
 	);
 
 	return (
-		<Row gutter={[0, 15]} data-testid={`formula-${formula.queryName}`}>
+		<Row
+			gutter={[0, 15]}
+			className="formula-row"
+			data-testid={`formula-${formula.queryName}`}
+		>
 			<QBEntityOptions
 				isCollapsed={isCollapse}
 				showFunctions={false}
@@ -127,7 +132,7 @@ export function Formula({
 
 			{!isCollapse && (
 				<Row gutter={[0, 15]} className="formula-container">
-					<Col span={24}>
+					<Col span={24} className="formula-item">
 						<Input.TextArea
 							name="expression"
 							className="formula-expression"
@@ -139,7 +144,7 @@ export function Formula({
 							rows={2}
 						/>
 					</Col>
-					<Col span={24}>
+					<Col span={24} className="formula-item">
 						<Input
 							name="legend"
 							className="formula-legend"
@@ -151,7 +156,7 @@ export function Formula({
 						/>
 					</Col>
 					{isQBV2 && (
-						<Col span={24}>
+						<Col span={24} className="formula-item">
 							<div className="formula-qbv2-container">
 								<div className="periscope-input-with-label">
 									<div className="label">Order By</div>
@@ -180,10 +185,10 @@ export function Formula({
 							</div>
 						</Col>
 					)}
-					{/* A heatmap draws its one enabled query, which is the formula when its
-					    inputs are disabled — so the formula states its own bucket axis. */}
-					{isQBV2 && panelType === PANEL_TYPES.HEATMAP && (
-						<Col span={24}>
+					{/* A heatmap or distribution draws its one enabled query, which is the formula
+					    when its inputs are disabled — so the formula states its own bucket axis. */}
+					{isQBV2 && isBucketPanelType(panelType) && (
+						<Col span={24} className="formula-item">
 							<BucketOptions
 								bucketOptions={formula.bucketOptions}
 								unit={currentQuery.unit}

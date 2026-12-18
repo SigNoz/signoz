@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, Info } from '@signozhq/icons';
 import {
-	Button,
 	DatePicker,
-	Flex,
 	Form,
 	FormInstance,
 	Input,
@@ -28,14 +26,13 @@ import type {
 import { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
-import {
-	ModalButtonWrapper,
-	ModalTitle,
-} from 'container/PipelinePage/PipelineListsView/styles';
+import { ModalButtonWrapper } from 'container/PipelinePage/PipelineListsView/styles';
 import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
 import { useNotifications } from 'hooks/useNotifications';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import AuthZSelect from 'lib/authz/components/AuthZSelect/AuthZSelect';
 import { defaultTo, isEmpty } from 'lodash-es';
 import { useErrorModal } from 'providers/ErrorModalProvider';
 import APIError from 'types/api/error';
@@ -54,6 +51,7 @@ import {
 } from './PlannedDowntimeutils';
 
 import './PlannedDowntime.styles.scss';
+import { usePlannedDowntimeFormPermissions } from './usePlannedDowntimeFormPermissions';
 import { RadioGroup } from '@signozhq/ui/radio-group';
 
 dayjs.locale('en');
@@ -142,9 +140,25 @@ export function PlannedDowntimeForm(
 	const { notifications } = useNotifications();
 	const { showErrorModal } = useErrorModal();
 
+	const {
+		isReadOnly,
+		readOnlyReason,
+		saveChecks,
+		ruleOptions,
+		getRuleLockReason,
+		ruleListDenial,
+		onPickerVisibleChange,
+	} = usePlannedDowntimeFormPermissions({
+		initialValues,
+		isEditMode,
+		alertOptions,
+		isAllRules: alertRuleScope === 'all',
+		selectedRules: selectedTags,
+	});
+
 	const requiredFieldRule = [{ required: true }];
 
-	const datePickerFooter = (mode: any): any =>
+	const datePickerFooter = (mode: string): JSX.Element | null =>
 		mode === 'time' ? (
 			<span style={{ color: 'gray' }}>Please select the time</span>
 		) : null;
@@ -270,7 +284,10 @@ export function PlannedDowntimeForm(
 		setSelectedTags(newTags);
 	};
 
-	const formattedInitialValues = useMemo((): PlannedDowntimeFormData => {
+	const formattedInitialValues = useMemo((): Omit<
+		PlannedDowntimeFormData,
+		'alertRules'
+	> => {
 		const { schedule } = initialValues;
 		const initialAlertIds = initialValues.alertIds || [];
 
@@ -278,7 +295,6 @@ export function PlannedDowntimeForm(
 			name: defaultTo(initialValues.name, ''),
 			alertRuleScope:
 				isEditMode && initialAlertIds.length === 0 ? 'all' : 'specific',
-			alertRules: getAlertOptionsFromIds(initialAlertIds, alertOptions),
 			startTime: schedule?.startTime
 				? dayjs(schedule.startTime).tz(schedule.timezone)
 				: null,
@@ -295,13 +311,23 @@ export function PlannedDowntimeForm(
 			timezone: schedule?.timezone as string,
 			scope: initialValues.scope || '',
 		};
-	}, [initialValues, isEditMode, alertOptions]);
+	}, [initialValues, isEditMode]);
+
+	const initialAlertRules = useMemo(
+		() =>
+			getAlertOptionsFromIds(initialValues.alertIds || [], alertOptions, isError),
+		[initialValues.alertIds, alertOptions, isError],
+	);
 
 	useEffect(() => {
-		setSelectedTags(formattedInitialValues.alertRules);
 		setAlertRuleScope(formattedInitialValues.alertRuleScope);
 		form.setFieldsValue({ ...formattedInitialValues });
-	}, [form, formattedInitialValues, initialValues]);
+	}, [form, formattedInitialValues]);
+
+	useEffect(() => {
+		setSelectedTags(initialAlertRules);
+		form.setFieldValue(alertRuleFormName, initialAlertRules);
+	}, [form, initialAlertRules]);
 
 	const startTimeText = useMemo((): string => {
 		const startTime = formData.startTime;
@@ -344,9 +370,17 @@ export function PlannedDowntimeForm(
 	return (
 		<Modal
 			title={
-				<ModalTitle level={4}>
+				<Typography
+					variant="label"
+					size="large"
+					weight="bold"
+					color="inherit"
+					as="h4"
+					marginY={4}
+					textOverflow="wrap"
+				>
 					{isEditMode ? 'Edit planned downtime' : 'New planned downtime'}
-				</ModalTitle>
+				</Typography>
 			}
 			centered
 			open={isOpen}
@@ -359,6 +393,7 @@ export function PlannedDowntimeForm(
 				form={form}
 				layout="vertical"
 				className="createForm"
+				disabled={isReadOnly}
 				onFinish={onFinish}
 				onValuesChange={(): void => {
 					setRecurrenceType(form.getFieldValue('recurrence')?.repeatType as string);
@@ -368,7 +403,7 @@ export function PlannedDowntimeForm(
 				autoComplete="off"
 			>
 				<Form.Item label="Name" name="name" rules={requiredFieldRule}>
-					<Input placeholder="e.g. Upgrade downtime" />
+					<Input data-testid="downtime-name" placeholder="e.g. Upgrade downtime" />
 				</Form.Item>
 				<Form.Item
 					label="Starts from"
@@ -462,7 +497,16 @@ export function PlannedDowntimeForm(
 					<div className="scheduleTimeInfoText">{endTimeText}</div>
 				)}
 				<div>
-					<Typography>Silence Alerts</Typography>
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="inherit"
+						as="span"
+						textOverflow="wrap"
+					>
+						Silence Alerts
+					</Typography>
 					<Form.Item
 						name="alertRuleScope"
 						initialValue="specific"
@@ -470,6 +514,9 @@ export function PlannedDowntimeForm(
 					>
 						<RadioGroup
 							color="primary"
+							testId="planned-downtime-alert-scope"
+							readOnly={isReadOnly}
+							readOnlyTooltip={readOnlyReason}
 							items={[
 								{ value: 'all', label: 'All alert rules' },
 								{ value: 'specific', label: 'Specific alert rules' },
@@ -480,9 +527,10 @@ export function PlannedDowntimeForm(
 						<>
 							<Form.Item noStyle shouldUpdate>
 								<AlertRuleTags
-									closable
+									closable={!isReadOnly}
 									selectedTags={selectedTags}
 									handleClose={handleClose}
+									getLockReason={getRuleLockReason}
 								/>
 							</Form.Item>
 							<Form.Item
@@ -502,22 +550,20 @@ export function PlannedDowntimeForm(
 									},
 								]}
 							>
-								<Select
+								<AuthZSelect
 									placeholder="Search for alert rules or groups..."
-									mode="multiple"
 									status={isError ? 'error' : undefined}
 									loading={isLoading}
 									tagRender={noTagRenderer}
 									onChange={handleAlertRulesChange}
 									showSearch
-									options={alertOptions}
-									filterOption={(input, option): boolean =>
-										(option?.label as string)
-											?.toLowerCase()
-											?.includes(input.toLowerCase())
-									}
+									options={ruleOptions}
+									data-testid="downtime-alert-rules"
+									onDropdownVisibleChange={onPickerVisibleChange}
 									notFoundContent={
-										isLoading ? (
+										ruleListDenial ? (
+											<span data-testid="downtime-rules-denied">{ruleListDenial}</span>
+										) : isLoading ? (
 											<span>
 												<Spin size="small" /> Loading...
 											</span>
@@ -525,13 +571,7 @@ export function PlannedDowntimeForm(
 											<span>No alert available.</span>
 										)
 									}
-								>
-									{alertOptions?.map((option) => (
-										<Select.Option key={option.value} value={option.value}>
-											{option.label}
-										</Select.Option>
-									))}
-								</Select>
+								/>
 							</Form.Item>
 						</>
 					)}
@@ -568,19 +608,19 @@ export function PlannedDowntimeForm(
 				</Form.Item>
 				<Form.Item style={{ marginBottom: 0 }}>
 					<ModalButtonWrapper>
-						<Button
-							key="submit"
-							type="primary"
-							htmlType="submit"
+						<AuthZButton
+							checks={saveChecks}
+							size="md"
+							variant="solid"
+							color="primary"
+							type="submit"
 							onClick={handleOk}
 							loading={saveLoading || isLoading}
-							className="downtime-schedule-btn"
+							prefix={<Check size={16} />}
+							testId="downtime-save"
 						>
-							<Flex align="center" gap={4}>
-								<Check size={16} />
-								{isEditMode ? 'Update downtime schedule' : 'Add downtime schedule'}
-							</Flex>
-						</Button>
+							{isEditMode ? 'Update downtime schedule' : 'Add downtime schedule'}
+						</AuthZButton>
 					</ModalButtonWrapper>
 				</Form.Item>
 			</Form>

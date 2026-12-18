@@ -8,7 +8,8 @@
 	background-color: var(--l1-background);
 	border-top: 1px solid var(--l1-border);
 	padding: 12px;
-	z-index: 1000;
+	// Below FloatingPanel (999), so the Noz panel stacks over the footer.
+	z-index: 998;
 	box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
 	display: flex;
 	justify-content: space-between;
@@ -32,6 +33,7 @@
 	}
 }
 
-body.ai-assistant-panel-open .create-alert-v2-footer {
-	right: var(--ai-assistant-panel-width, 380px);
+// A pinned side nav is 240px wide, not the collapsed one the left offset clears.
+.app-layout.side-nav-pinned .create-alert-v2-footer {
+	left: 240px;
 }

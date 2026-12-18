@@ -2,20 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { useCopyToClipboard } from 'react-use';
 import cx from 'classnames';
 import { Button } from '@signozhq/ui/button';
-import {
-	Dialog,
-	DialogCloseButton,
-	DialogContent,
-	DialogHeader,
-	DialogSubtitle,
-	DialogTitle,
-} from '@signozhq/ui/dialog';
+import { Dialog } from '@signozhq/ui/dialog';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Tooltip } from '@signozhq/ui/tooltip';
+import { Typography } from '@signozhq/ui/typography';
 import type {
 	ApprovalEventDTO,
 	ApprovalEventDTODiff,
-} from 'api/ai-assistant/sigNozAIAssistantAPI.schemas';
+} from '@signozhq/noz-client';
 import {
 	Check,
 	Columns2,
@@ -26,9 +20,14 @@ import {
 	WrapText,
 	X,
 } from '@signozhq/icons';
+import ConnectorLogo from 'components/ConnectorLogo/ConnectorLogo';
 
 import { useAIAssistantStore } from '../../store/useAIAssistantStore';
 
+import {
+	extractConnectorApprovalPayload,
+	isConnectorWriteApproval,
+} from './utils';
 import styles from './ApprovalCard.module.scss';
 
 interface ApprovalCardProps {
@@ -85,19 +84,92 @@ export default function ApprovalCard({
 		);
 	}
 
+	const connectorWrite = isConnectorWriteApproval(approval);
+	const connectorPayload = connectorWrite
+		? extractConnectorApprovalPayload(approval.diff)
+		: null;
+	const connectorName = connectorPayload?.connector.displayName;
+	const connectorTool =
+		connectorPayload?.connector.toolName ?? approval.resourceType;
+	const resourceBadgeLabel = connectorName
+		? `${connectorName} · ${connectorTool}`
+		: `${approval.actionType} · ${approval.resourceType}`;
+	const hasStandardDiff =
+		!connectorWrite &&
+		Boolean(
+			approval.diff &&
+			(approval.diff.before !== undefined || approval.diff.after !== undefined),
+		);
+
 	return (
-		<div className={styles.card}>
+		<div
+			className={cx(styles.card, {
+				[styles.inline]: !approval.diff && !connectorWrite,
+			})}
+			data-testid="approval-card"
+		>
 			<div className={styles.header}>
-				<Shield size={13} className={styles.shieldIcon} />
-				<span className={styles.headerLabel}>Action requires approval</span>
-				<span className={styles.resourceBadge}>
-					{approval.actionType} · {approval.resourceType}
+				{connectorWrite && connectorPayload?.connector.connectorKey ? (
+					<ConnectorLogo
+						iconKey={connectorPayload.connector.connectorKey}
+						size={16}
+						testId="approval-connector-logo"
+					/>
+				) : (
+					<Shield size={16} className={styles.shieldIcon} />
+				)}
+				<span className={styles.headerLabel} data-testid="approval-header-label">
+					{connectorWrite
+						? 'External connector action requires approval'
+						: 'Action requires approval'}
+				</span>
+				<span
+					className={styles.resourceBadge}
+					data-testid="approval-resource-badge"
+				>
+					{resourceBadgeLabel}
 				</span>
 			</div>
 
-			<p className={styles.summary}>{approval.summary}</p>
+			<p className={styles.summary} data-testid="approval-summary">
+				{approval.summary}
+			</p>
 
-			{approval.diff && (
+			{connectorWrite && connectorPayload && (
+				<div
+					className={styles.diffSection}
+					data-testid="approval-connector-preview"
+				>
+					<div className={styles.diffHeader}>
+						<span className={styles.diffHeaderLabel}>Arguments (redacted)</span>
+					</div>
+					<div className={styles.connectorArgsJson}>
+						<Typography
+							as="code"
+							variant="code"
+							size="small"
+							weight="regular"
+							color="secondary"
+							textOverflow="visible"
+						>
+							{JSON.stringify(connectorPayload.arguments ?? {}, null, 2)}
+						</Typography>
+					</div>
+					<Typography
+						as="p"
+						variant="paragraph"
+						size="small"
+						weight="regular"
+						color="tertiary"
+						textOverflow="wrap"
+						testId="approval-connector-note"
+					>
+						Runs on the external system and cannot be undone from SigNoz.
+					</Typography>
+				</div>
+			)}
+
+			{hasStandardDiff && approval.diff && (
 				<div className={styles.diffSection}>
 					<div className={styles.diffHeader}>
 						<span className={styles.diffHeaderLabel}>Diff</span>
@@ -118,99 +190,93 @@ export default function ApprovalCard({
 				</div>
 			)}
 
-			<Dialog open={diffExpanded} onOpenChange={setDiffExpanded}>
-				<DialogContent
-					className={styles.diffDialog}
-					style={{ width: '80vw', maxWidth: '80vw', height: '70vh' }}
-					// Skip auto-focus — otherwise the first Copy button opens its tooltip on dialog open.
-					onOpenAutoFocus={(e): void => e.preventDefault()}
-				>
-					<DialogHeader>
-						<DialogTitle>Approval diff</DialogTitle>
-						<DialogSubtitle>
-							{approval.actionType} · {approval.resourceType}
-						</DialogSubtitle>
-					</DialogHeader>
-					<div className={styles.diffModalBody}>
-						<p className={styles.diffModalSummary}>{approval.summary}</p>
-						<div className={styles.diffToolbarRow}>
-							<ToggleGroup
-								variant="outlined"
-								color="secondary"
-								type="single"
-								size="sm"
-								value={viewMode}
-								onChange={(next: string): void => {
-									// Radix `single` group can emit '' when the active item
-									// is clicked again — preserve the current mode.
-									if (next === 'split' || next === 'unified') {
-										setViewMode(next);
-									}
-								}}
-								items={[
-									{
-										value: 'split',
-										'aria-label': 'Split view',
-										label: <Columns2 size={12} />,
-									},
-									{
-										value: 'unified',
-										'aria-label': 'Unified view',
-										label: <List size={12} />,
-									},
-								]}
-							/>
-							<ToggleGroup
-								variant="outlined"
-								color="secondary"
-								type="multiple"
-								size="sm"
-								value={wrapText ? ['wrap'] : []}
-								onChange={(next: string[]): void => setWrapText(next.includes('wrap'))}
-								items={[
-									{
-										value: 'wrap',
-										'aria-label': wrapText ? 'Disable text wrap' : 'Wrap long lines',
-										label: <WrapText size={12} />,
-									},
-								]}
-							/>
-						</div>
-						{approval.diff && (
-							<DiffView
-								diff={approval.diff}
-								expanded
-								wrapText={wrapText}
-								viewMode={viewMode}
-							/>
-						)}
+			<Dialog
+				open={diffExpanded}
+				onClose={(): void => setDiffExpanded(false)}
+				title="Approval diff"
+				description={`${approval.actionType} · ${approval.resourceType}`}
+				width="full"
+			>
+				<div className={styles.diffModalBody}>
+					<p className={styles.diffModalSummary}>{approval.summary}</p>
+					<div className={styles.diffToolbarRow}>
+						<ToggleGroup
+							variant="outlined"
+							color="secondary"
+							type="single"
+							size="sm"
+							value={viewMode}
+							onChange={(next: string): void => {
+								// Radix `single` group can emit '' when the active item
+								// is clicked again — preserve the current mode.
+								if (next === 'split' || next === 'unified') {
+									setViewMode(next);
+								}
+							}}
+							items={[
+								{
+									value: 'split',
+									'aria-label': 'Split view',
+									label: <Columns2 size={12} />,
+								},
+								{
+									value: 'unified',
+									'aria-label': 'Unified view',
+									label: <List size={12} />,
+								},
+							]}
+						/>
+						<ToggleGroup
+							variant="outlined"
+							color="secondary"
+							type="multiple"
+							size="sm"
+							value={wrapText ? ['wrap'] : []}
+							onChange={(next: string[]): void => setWrapText(next.includes('wrap'))}
+							items={[
+								{
+									value: 'wrap',
+									'aria-label': wrapText ? 'Disable text wrap' : 'Wrap long lines',
+									label: <WrapText size={12} />,
+								},
+							]}
+						/>
 					</div>
-					<DialogCloseButton onClick={(): void => setDiffExpanded(false)} />
-				</DialogContent>
+					{approval.diff && (
+						<DiffView
+							diff={approval.diff}
+							expanded
+							wrapText={wrapText}
+							viewMode={viewMode}
+						/>
+					)}
+				</div>
 			</Dialog>
 
 			<div className={styles.actions}>
 				<Button
 					disabledTooltip="Wait for the response to finish"
-					color="primary"
-					variant="solid"
-					size="sm"
-					onClick={handleApprove}
-					disabled={isStreaming}
-					prefix={<Check />}
-				>
-					Approve
-				</Button>
-				<Button
-					disabledTooltip="Wait for the response to finish"
 					variant="outlined"
-					size="sm"
+					size="md"
 					color="secondary"
 					onClick={handleReject}
 					disabled={isStreaming}
 					prefix={<X />}
+					testId="approval-reject-button"
 				>
 					Reject
+				</Button>
+				<Button
+					disabledTooltip="Wait for the response to finish"
+					color="primary"
+					variant="solid"
+					size="md"
+					onClick={handleApprove}
+					disabled={isStreaming}
+					prefix={<Check />}
+					testId="approval-approve-button"
+				>
+					Approve
 				</Button>
 			</div>
 		</div>

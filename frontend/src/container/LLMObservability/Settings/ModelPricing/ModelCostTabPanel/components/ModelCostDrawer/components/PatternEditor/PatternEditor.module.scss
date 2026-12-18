@@ -6,10 +6,6 @@
 	composes: drawerSection from '../../shared.module.scss';
 }
 
-.help {
-	composes: help from '../../shared.module.scss';
-}
-
 .patternBox {
 	display: flex;
 	flex-direction: column;
@@ -23,21 +19,6 @@
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--spacing-4) var(--spacing-3);
-}
-
-.patternChipRemove {
-	background: transparent;
-	border: none;
-	padding: 0;
-	margin-left: 2px;
-	cursor: pointer;
-	color: inherit;
-	display: inline-flex;
-	align-items: center;
-
-	&:hover {
-		color: var(--accent-cherry);
-	}
 }
 
 .patternAdd {

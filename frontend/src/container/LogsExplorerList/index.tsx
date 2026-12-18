@@ -2,7 +2,7 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react';
 import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCopyToClipboard } from 'react-use';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
-import { toast } from '@signozhq/ui/sonner';
+import { toast } from '@signozhq/ui/toast';
 import { Card } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
@@ -16,7 +16,7 @@ import { getLogIndicatorType } from 'components/Logs/LogStateIndicator/utils';
 import RawLogView from 'components/Logs/RawLogView';
 import { useLogsTableColumns } from 'components/Logs/TableView/useLogsTableColumns';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
-import Spinner from 'components/Spinner';
+import { LogsLoadingFooter } from 'components/Logs/LogsLoadingFooter/LogsLoadingFooter';
 import type { TanStackTableHandle } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
@@ -51,9 +51,6 @@ import {
 import styles from './LogsExplorerList.module.scss';
 import './LogsExplorerList.style.scss';
 
-function Footer(): JSX.Element {
-	return <Spinner height={20} tip="Getting Logs" />;
-}
 function LogsExplorerList({
 	isLoading,
 	isFetching,
@@ -195,7 +192,7 @@ function LogsExplorerList({
 	const renderContent = useMemo(() => {
 		const components = isLoading
 			? {
-					Footer,
+					Footer: LogsLoadingFooter,
 				}
 			: {};
 
@@ -272,6 +269,7 @@ function LogsExplorerList({
 			>
 				<OverlayScrollbar isVirtuoso>
 					<Virtuoso
+						data-testid="logs-list-virtuoso-scroller"
 						key={activeLogIndex || 'logs-virtuoso'}
 						ref={ref as React.Ref<VirtuosoHandle>}
 						initialTopMostItemIndex={activeLogIndex !== -1 ? activeLogIndex : 0}
@@ -379,17 +377,15 @@ function LogsExplorerList({
 						{renderContent}
 					</InfinityWrapperStyled>
 
-					{selectedTab && activeLog && (
-						<LogDetail
-							selectedTab={selectedTab}
-							log={activeLog}
-							onClose={handleCloseLogDetail}
-							handleChangeSelectedView={handleChangeSelectedView}
-							logs={logs}
-							onNavigateLog={handleSetActiveLog}
-							onScrollToLog={handleScrollToLog}
-						/>
-					)}
+					<LogDetail
+						selectedTab={selectedTab}
+						log={activeLog}
+						onClose={handleCloseLogDetail}
+						handleChangeSelectedView={handleChangeSelectedView}
+						logs={logs}
+						onNavigateLog={handleSetActiveLog}
+						onScrollToLog={handleScrollToLog}
+					/>
 				</>
 			)}
 		</div>

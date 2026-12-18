@@ -1,13 +1,5 @@
 .meter-explorer-container {
 	.meter-explorer-content-section {
-		// Meant to fix the query builder colors
-		--input-background: var(--l2-background);
-		--input-hover-background: var(--l2-background);
-		--input-focus-background: var(--l2-background);
-		--input-border-color: var(--l2-border);
-		--input-hover-border-color: var(--internal-ant-border-color-hover);
-		--input-focus-border-color: var(--internal-ant-border-color-hover);
-
 		.explore-header {
 			display: flex;
 			align-items: center;
@@ -34,31 +26,6 @@
 
 			.rc-virtual-list-holder {
 				height: 150px;
-			}
-		}
-
-		.explore-tabs {
-			margin: 15px 0;
-			.tab {
-				background-color: var(--l1-background);
-				border-color: var(--l1-border);
-				width: 180px;
-				padding: 16px 0;
-				display: flex;
-				justify-content: center;
-				align-items: center;
-			}
-
-			.tab:first-of-type {
-				border-top-left-radius: 2px;
-			}
-
-			.tab:last-of-type {
-				border-top-right-radius: 2px;
-			}
-
-			.selected-view {
-				background: var(--l1-background);
 			}
 		}
 
@@ -91,16 +58,10 @@
 
 	.dashboards-popover {
 		border: 1px solid var(--bg-sienna-500);
-		.ant-typography {
-			color: var(--bg-sienna-500);
-		}
 	}
 
 	.alerts-popover {
 		border: 1px solid var(--bg-sakura-500);
-		.ant-typography {
-			color: var(--bg-sakura-500);
-		}
 	}
 }
 
@@ -112,11 +73,4 @@
 	width: 100%;
 	height: 100%;
 	gap: 16px;
-
-	.no-data-text {
-		color: var(--muted-foreground);
-		font-size: 14px;
-		line-height: 20px;
-		text-align: center;
-	}
 }

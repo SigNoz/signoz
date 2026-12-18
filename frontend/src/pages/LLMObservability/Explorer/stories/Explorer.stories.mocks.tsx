@@ -16,6 +16,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { fieldValuesResponse } from '@/storybook/msw/__story_mockdata__/fields';
 import {
 	queryRangeV5RawResponse,
@@ -28,7 +29,6 @@ import {
 // same endpoints for the same shapes and answers from the traces builders.
 import {
 	exportDashboardsResponse,
-	traceAttributeValuesResponse,
 	traceFieldKeysResponse,
 	traceFieldValues,
 	traceQuickFiltersResponse,
@@ -131,13 +131,6 @@ export const llmExplorerMocks = defineStoryMocks({
 		),
 
 		rest.get(
-			'http://localhost/api/v3/autocomplete/attribute_values',
-			response.json((req) =>
-				traceAttributeValuesResponse(req.url.searchParams.get('attributeKey')),
-			),
-		),
-
-		rest.get(
 			'http://localhost/api/v2/users/me/dashboards',
 			response.json(exportDashboardsResponse),
 		),
@@ -206,3 +199,5 @@ export const llmExplorerMocks = defineStoryMocks({
 	],
 	config: (values) => ({ route: explorerRoute(values.view) }),
 });
+
+export type LLMExplorerArgs = PageStoryArgs<typeof llmExplorerMocks>;

@@ -7,8 +7,19 @@ import {
 
 import { antdDriver } from './antd';
 import { apiDriver } from './api';
+import { withAuthFlows } from './auth-flows';
 import type { ConsoleWatch } from './console';
-import { driver, kit, seeded, type Layer, type WorkerLayer } from './kit';
+import { inputField } from './input';
+import {
+	driver,
+	guestDriver,
+	kit,
+	seeded,
+	type Layer,
+	type WorkerLayer,
+} from './kit';
+import { withSettings } from './settings/driver';
+import { toastByText } from './toast';
 
 /**
  * The integrations surface: the list, a built-in integration's detail page, and
@@ -185,8 +196,7 @@ export function integrationsDriver(page: Page): Integrations {
 				.catch(() => undefined);
 		},
 
-		toast: (text) =>
-			page.locator('[data-sonner-toast]').filter({ hasText: text }),
+		toast: (text) => toastByText(page, text),
 
 		unexpectedFailures: (noise) =>
 			noise.failedResponses.filter((entry) => {
@@ -278,6 +288,22 @@ export interface Cloud {
 	/** The title of the dashboard a card opened. */
 	dashboardTitle(): Locator;
 	waitingCallout(): Locator;
+	/** The permission callout a denied guard renders in place of its content. */
+	deniedCallout(): Locator;
+	/**
+	 * The side nav's Integrations entry. A collapsed nav lists only the active
+	 * More item: call `expandNav` first.
+	 */
+	integrationsNavItem(): Locator;
+	expandNav(): Promise<void>;
+	/**
+	 * Moves the pointer off the side nav. Left hovered, the expanded nav covers
+	 * the services list.
+	 */
+	parkPointer(): Promise<void>;
+	disconnectButton(): Locator;
+	/** Update Changes in the edit drawer. */
+	updateAccountButton(): Locator;
 	/** Disconnect from the edit drawer. Resolves the DELETE. */
 	disconnect(): Promise<Response>;
 
@@ -407,7 +433,9 @@ export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 		editAccount: async () => {
 			await cloud.editAccountButton().click();
 			await expect(
-				page.getByRole('dialog').filter({ hasText: 'Account Settings' }),
+				page.locator('[data-slot="drawer-popup"]').filter({
+					hasText: 'Account Settings',
+				}),
 			).toBeVisible();
 		},
 
@@ -441,10 +469,30 @@ export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 
 		waitingCallout: () => page.getByTestId('cloud-connect-waiting'),
 
+		deniedCallout: () => page.getByTestId('permission-denied-callout'),
+		integrationsNavItem: () => page.getByTestId('nav-item-integrations'),
+		expandNav: async () => {
+			await page.getByTestId('sidenav').hover();
+			await expect(page.getByTestId('sidenav')).toHaveAttribute(
+				'data-collapsed',
+				'false',
+			);
+		},
+		parkPointer: async () => {
+			const viewport = page.viewportSize() ?? { width: 1280, height: 720 };
+			await page.mouse.move(viewport.width - 10, viewport.height - 10);
+		},
+		disconnectButton: () => page.getByTestId('cloud-disconnect-account-btn'),
+		updateAccountButton: () => page.getByTestId(`${provider}-update-account-btn`),
+
+		// A gated button ignores clicks while its permission check runs, and
+		// `dispatchEvent` skips Playwright's wait for it to enable.
 		disconnect: async () => {
-			await page
-				.getByTestId('cloud-disconnect-account-btn')
-				.dispatchEvent('click');
+			await expect(cloud.disconnectButton()).not.toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
+			await cloud.disconnectButton().dispatchEvent('click');
 			const deleted = page.waitForResponse(
 				isCall('DELETE', new RegExp(`^${base}/accounts/[^/]+$`)),
 			);
@@ -526,15 +574,19 @@ export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 				const updated = page.waitForResponse(
 					isCall('PUT', new RegExp(`^${base}/accounts/[^/]+$`)),
 				);
-				await page.getByTestId('aws-update-account-btn').dispatchEvent('click');
+				await expect(cloud.updateAccountButton()).not.toHaveAttribute(
+					'aria-disabled',
+					'true',
+				);
+				await cloud.updateAccountButton().dispatchEvent('click');
 				return updated;
 			},
 		},
 
 		gcp: {
 			fill: async ({ name, projectId, region, projectIds }) => {
-				await page.getByTestId('gcp-account-name-input').fill(name);
-				await page.getByTestId('gcp-deployment-project-id-input').fill(projectId);
+				await inputField(page, 'gcp-account-name-input').fill(name);
+				await inputField(page, 'gcp-deployment-project-id-input').fill(projectId);
 				await page.getByTestId('gcp-deployment-region-select').click();
 				await page.getByText(region, { exact: true }).click();
 				const projects = page.getByTestId('gcp-project-ids-select');
@@ -559,7 +611,7 @@ export function cloudDriver(page: Page, provider: CloudProvider): Cloud {
 				];
 				for (const [testId, value] of secrets) {
 					// A backend-provided secret renders read-only under the same testid.
-					const input = page.locator(`input[data-testid="${testId}"]`);
+					const input = inputField(page, testId);
 					// eslint-disable-next-line no-await-in-loop
 					if (await input.isVisible()) {
 						// eslint-disable-next-line no-await-in-loop
@@ -595,6 +647,16 @@ export const withCloud: Layer<{
 	cloud: (provider: CloudProvider) => Cloud;
 }> = driver(
 	'cloud',
+	({ page }) =>
+		(provider: CloudProvider) =>
+			cloudDriver(page, provider),
+);
+
+/** The cloud pages bound to the logged-out `guestPage`, for a signed-in member. */
+export const withGuestCloud: Layer<{
+	guestCloud: (provider: CloudProvider) => Cloud;
+}> = guestDriver(
+	'guestCloud',
 	({ page }) =>
 		(provider: CloudProvider) =>
 			cloudDriver(page, provider),
@@ -636,8 +698,17 @@ export const withOwnedIntegration: WorkerLayer<{ ownedIntegration: string }> =
 		async ({ page, value }) => integrationsDriver(page).uninstallViaApi(value),
 	);
 
-/** The integrations `test`. */
-export const test = withOwnedIntegration(
-	withAwsAccount(withIntegrations(withCloud(kit))),
+/**
+ * The integrations `test`. `authFlows` and `guestCloud` drive a guest context,
+ * for signing in as a member with a custom role.
+ */
+export const test = withAuthFlows(
+	withSettings(
+		withGuestCloud(
+			withOwnedIntegration(withAwsAccount(withIntegrations(withCloud(kit)))),
+		),
+	),
 );
 export { expect } from './kit';
+export { createGrantedUser } from './settings/seeds';
+export { grantAll } from './settings/driver';

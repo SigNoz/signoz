@@ -1,14 +1,15 @@
 import { Dispatch, SetStateAction, useMemo } from 'react';
 import { useQueryClient } from 'react-query';
 import { Save } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
-import { DrawerWrapper } from '@signozhq/ui/drawer';
+import { Drawer } from '@signozhq/ui/drawer';
 import { Form } from 'antd';
 import { invalidateListAccounts } from 'api/generated/services/cloudintegration';
 import { CloudintegrationtypesGCPConnectionMethodDTO } from 'api/generated/services/sigNoz.schemas';
 import { INTEGRATION_TYPES } from 'container/Integrations/constants';
 import { CloudAccount } from 'container/Integrations/types';
 import { useAccountSettingsDrawer } from 'hooks/integration/gcp/useAccountSettingsDrawer';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { buildCloudIntegrationUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/cloud-integration.permissions';
 
 import RemoveIntegrationAccount from '../../RemoveAccount/RemoveIntegrationAccount';
 import ProjectIdsInput from '../ProjectIdsInput';
@@ -47,48 +48,50 @@ function AccountSettingsDrawer({
 		gcpConfig?.connection_method ===
 		CloudintegrationtypesGCPConnectionMethodDTO.agent;
 
-	return (
-		<DrawerWrapper
-			open={true}
-			title="Account Settings"
-			direction="right"
-			showCloseButton
-			onOpenChange={(open): void => {
-				if (!open) {
-					handleClose();
-				}
+	const removeAccount = (
+		<RemoveIntegrationAccount
+			accountId={account?.id}
+			onRemoveIntegrationAccountSuccess={(): void => {
+				void invalidateListAccounts(queryClient, {
+					cloudProvider: INTEGRATION_TYPES.GCP,
+				});
+				setActiveAccount(null);
+				handleClose();
 			}}
+			cloudProvider={INTEGRATION_TYPES.GCP}
+			gcpConnectionMethod={gcpConfig?.connection_method}
+		/>
+	);
+
+	return (
+		<Drawer
+			type="task"
+			stack="overlay"
+			open
+			onClose={handleClose}
+			title="Account Settings"
 			width="wide"
-			footer={
-				<div className={styles.footer}>
-					<RemoveIntegrationAccount
-						accountId={account?.id}
-						onRemoveIntegrationAccountSuccess={(): void => {
-							void invalidateListAccounts(queryClient, {
-								cloudProvider: INTEGRATION_TYPES.GCP,
-							});
-							setActiveAccount(null);
-							handleClose();
-						}}
-						cloudProvider={INTEGRATION_TYPES.GCP}
-						gcpConnectionMethod={gcpConfig?.connection_method}
-					/>
-					{!isAgentAccount && (
-						<Button
-							disabledTooltip="Change the project IDs first"
-							size="md"
-							variant="solid"
-							color="secondary"
-							disabled={isSaveDisabled}
-							onClick={handleSubmit}
-							loading={isLoading}
-							prefix={<Save size={14} />}
-							testId="gcp-update-account-btn"
-						>
-							Update Changes
-						</Button>
-					)}
-				</div>
+			footerPrefix={isAgentAccount ? undefined : removeAccount}
+			footerSuffix={
+				isAgentAccount ? (
+					removeAccount
+				) : (
+					<AuthZButton
+						checks={[buildCloudIntegrationUpdatePermission(account.id)]}
+						disabledTooltip={
+							isSaveDisabled ? 'Change the project IDs first' : undefined
+						}
+						size="md"
+						variant="solid"
+						color="secondary"
+						onClick={handleSubmit}
+						loading={isLoading}
+						prefix={<Save size={14} />}
+						testId="gcp-update-account-btn"
+					>
+						Update Changes
+					</AuthZButton>
+				)
 			}
 		>
 			<Form
@@ -170,7 +173,7 @@ function AccountSettingsDrawer({
 					</div>
 				</div>
 			</Form>
-		</DrawerWrapper>
+		</Drawer>
 	);
 }
 

@@ -22,7 +22,6 @@ import type {
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
-import type { IAttributeValuesResponse } from 'types/api/queryBuilder/getAttributesValues';
 import type { FunnelData } from 'types/api/traceFunnels';
 import type { RawRow } from 'types/api/v5/queryRange';
 
@@ -107,6 +106,15 @@ const SPANS: SpanShape[] = [
 		failing: false,
 	},
 ];
+
+export const ORDERS_OPERATION = 'POST /api/orders';
+
+/** Rows the list needs before the span the drawer stories open is on it. */
+export const ORDERS_SPAN_ROWS =
+	SPANS.findIndex(({ operation }) => operation === ORDERS_OPERATION) + 1;
+
+export const spanOperationAt = (index: number): string =>
+	SPANS[index % SPANS.length].operation;
 
 const TRACE_SERVICE_NAMES = SPANS.map(({ service }) => service);
 
@@ -440,21 +448,6 @@ const FIELD_VALUES: Record<string, string[]> = {
 
 export const traceFieldValues = (name: string | null): string[] =>
 	FIELD_VALUES[name ?? ''] ?? [];
-
-/**
- * The quick-filter checkboxes read values off the v3 autocomplete endpoint
- * rather than `/fields/values`, so both answer from the same catalogue.
- */
-export const traceAttributeValuesResponse = (
-	attributeKey: string | null,
-): { status: string; data: IAttributeValuesResponse } => ({
-	status: 'success',
-	data: {
-		stringAttributeValues: traceFieldValues(attributeKey),
-		numberAttributeValues: null,
-		boolAttributeValues: null,
-	},
-});
 
 const VIEW_NAMES = [
 	'Failing checkouts',

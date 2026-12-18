@@ -2,6 +2,16 @@
 
 SigNoz uses integration tests to verify that different components work together correctly in a real environment. These tests run against actual services (ClickHouse, PostgreSQL, SigNoz, Zeus mock, Keycloak, etc.) spun up as containers, so suites exercise the same code paths production does.
 
+## When to write integration tests?
+
+- When a change affects externally observable behavior, including API responses or error handling, add or extend integration tests in the relevant test suite.
+- For bug fixes, include a regression test that fails before the fix and passes after it.
+- Cover both successful and error scenarios where applicable.
+- Verify the expected response data, HTTP status, and error details.
+- Reuse existing test helpers, fixtures, and coverage where possible.
+
+For example, when a change affects the results or errors returned by `/api/v5/query_range`, add or extend a test in the matching `tests/integration/tests/querier*` suite and send the request through `make_query_request`. If a trace field supports filtering but rejects grouping, verify that filtering returns the expected spans and grouping returns HTTP 400.
+
 ## How to set up the integration test environment?
 
 ### Prerequisites
@@ -124,11 +134,11 @@ tests/
 │       ├── alerts/
 │       │   ├── 01_*.py      # numbered suite files
 │       │   └── conftest.py  # optional suite-local fixtures
-│       ├── auditquerier/
 │       ├── cloudintegrations/
 │       ├── dashboard/
 │       ├── passwordauthn/
 │       ├── querier/
+│       ├── querieraudit/
 │       └── ...
 └── e2e/                     # Playwright suite (see docs/contributing/tests/e2e.md)
 ```
@@ -256,7 +266,7 @@ Tests can be configured using pytest options:
 - `--sqlite-mode` — SQLite journal mode: `delete` or `wal` (default: `delete`). Only relevant when `--sqlstore-provider=sqlite`.
 - `--postgres-version` — PostgreSQL version (default: `15`)
 - `--clickhouse-version` — ClickHouse version, also used for ClickHouse Keeper (default: `25.12.5`)
-- `--schema-migrator-version` — SigNoz schema migrator version (default: `v0.144.9`)
+- `--signoz-otel-collector-version`: SigNoz OTel collector version, used to run the ClickHouse migrations (default: `v0.144.16-rc.1`)
 - `--with-web` — Build the frontend into the SigNoz image (required for e2e)
 
 Example:

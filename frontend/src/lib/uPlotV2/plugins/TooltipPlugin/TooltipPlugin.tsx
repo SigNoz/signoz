@@ -51,6 +51,8 @@ export default function TooltipPlugin({
 	canPinTooltip = false,
 	pinKey = DEFAULT_PIN_TOOLTIP_KEY,
 	onClick,
+	shouldPinOnClick,
+	onPinChange,
 	portalRoot: portalRootProp,
 }: TooltipPluginProps): JSX.Element | null {
 	const containerRef = useRef<HTMLDivElement>(null);
@@ -59,6 +61,10 @@ export default function TooltipPlugin({
 	const layoutRef = useRef<TooltipLayoutInfo>();
 	const renderRef = useRef(render);
 	renderRef.current = render;
+	const shouldPinOnClickRef = useRef(shouldPinOnClick);
+	shouldPinOnClickRef.current = shouldPinOnClick;
+	const onPinChangeRef = useRef(onPinChange);
+	onPinChangeRef.current = onPinChange;
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
 		portalRootProp ??
 			(document.fullscreenElement as HTMLElement) ??
@@ -99,11 +105,13 @@ export default function TooltipPlugin({
 		/**
 		 * Plot lifecycle and GC: viewState uses hasPlot (boolean), not the plot
 		 * reference; clearPlotReferences runs in cleanup so
-		 * detached canvases can be garbage collected.
+		 * detached canvases can be garbage collected. It resets the whole view,
+		 * since the rendered contents hold the plot and a pin it had must not
+		 * outlive it.
 		 */
 		const clearPlotReferences = (): void => {
 			controller.plot = null;
-			updateState({ hasPlot: false });
+			setState(createInitialViewState);
 		};
 
 		const syncTooltipWithDashboard = syncMode === DashboardCursorSync.Tooltip;
@@ -132,9 +140,9 @@ export default function TooltipPlugin({
 			const target = event.target as Node;
 			if (!containerRef.current?.contains(target)) {
 				// Don't dismiss if the click landed inside any other pinned tooltip.
-				const isInsideAnyPinnedTooltip =
+				const shouldKeepPinned =
 					(target as Element).closest?.('[data-pinned="true"]') != null;
-				if (!isInsideAnyPinnedTooltip) {
+				if (!shouldKeepPinned) {
 					dismissTooltip();
 				}
 			}
@@ -173,12 +181,16 @@ export default function TooltipPlugin({
 			}
 		}
 
+		let isPinReported = false;
+
 		// Centralised helper that applies all side effects that depend
 		// on whether the tooltip is currently pinned.
 		function applyPinnedSideEffects(): void {
 			updatePointerEvents();
 			updateCursorLock();
 			toggleOutsideListeners(controller.pinned);
+			isPinReported = controller.pinned;
+			onPinChangeRef.current?.(controller.pinned ? controller.clickData : null);
 		}
 
 		// Hide the tooltip and reset the uPlot cursor. This is used
@@ -378,6 +390,15 @@ export default function TooltipPlugin({
 				controller.focusedSeriesIndex != null
 			) {
 				const clickData = buildClickData(event, plot);
+				if (canPinTooltip && shouldPinOnClickRef.current?.(clickData)) {
+					controller.clickData = clickData;
+					controller.pinned = true;
+					logEvent(Events.TOOLTIP_PINNED, {
+						id: config.getId(),
+					});
+					scheduleRender(true);
+					return;
+				}
 				onClick?.(clickData);
 			}
 		};
@@ -388,7 +409,7 @@ export default function TooltipPlugin({
 		const handleInit = (u: uPlot): void => {
 			controller.plot = u;
 			updateState({ hasPlot: true });
-			if (onClick) {
+			if (onClick || shouldPinOnClick) {
 				overClickHandler = handleOverClick;
 				u.over.addEventListener('click', overClickHandler);
 			}
@@ -449,6 +470,9 @@ export default function TooltipPlugin({
 				document.removeEventListener('keydown', handleKeyDown, true);
 			}
 			cancelPendingRender();
+			if (isPinReported) {
+				onPinChangeRef.current?.(null);
+			}
 			removeReadyHook();
 			removeInitHook();
 			removeSetDataHook();

@@ -3,7 +3,6 @@ import hashlib
 import json
 import re
 import time
-import uuid
 from collections.abc import Callable
 from http import HTTPStatus
 from pathlib import Path
@@ -96,77 +95,77 @@ def rewrite_channel_as_legacy_receiver(signoz: types.SigNoz, channel_id: str, re
 Default notification channel configs shared across alertmanager tests.
 """
 slack_default_config = {
-    # channel name configured on runtime
-    "slack_configs": [
-        {
-            "api_url": "services/TEAM_ID/BOT_ID/TOKEN_ID",  # base_url configured on runtime
-            "title": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} for {{ .CommonLabels.job }}\n {{- if gt (len .CommonLabels) (len .GroupLabels) -}}\n {{" "}}(\n {{- with .CommonLabels.Remove .GroupLabels.Names }}\n {{- range $index, $label := .SortedPairs -}}\n {{ if $index }}, {{ end }}\n {{- $label.Name }}="{{ $label.Value -}}"\n {{- end }}\n {{- end -}}\n )\n {{- end }}',
-            "text": '{{ range .Alerts -}}\r\n *Alert:* {{ .Labels.alertname }}{{ if .Labels.severity }} - {{ .Labels.severity }}{{ end }}\r\n\r\n *Summary:* {{ .Annotations.summary }}\r\n *Description:* {{ .Annotations.description }}\r\n *RelatedLogs:* {{ if gt (len .Annotations.related_logs) 0 -}} View in <{{ .Annotations.related_logs }}|logs explorer> {{- end}}\r\n *RelatedTraces:* {{ if gt (len .Annotations.related_traces) 0 -}} View in <{{ .Annotations.related_traces }}|traces explorer> {{- end}}\r\n\r\n *Details:*\r\n {{ range .Labels.SortedPairs -}}\r\n   {{- if ne .Name "ruleId" -}}\r\n \u2022 *{{ .Name }}:* {{ .Value }}\r\n   {{ end -}}\r\n {{ end -}}\r\n{{ end }}',
-        }
-    ],
+    "kind": "slack",
+    "spec": {
+        "apiUrl": "services/TEAM_ID/BOT_ID/TOKEN_ID",  # base_url configured on runtime
+        "title": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} for {{ .CommonLabels.job }}\n {{- if gt (len .CommonLabels) (len .GroupLabels) -}}\n {{" "}}(\n {{- with .CommonLabels.Remove .GroupLabels.Names }}\n {{- range $index, $label := .SortedPairs -}}\n {{ if $index }}, {{ end }}\n {{- $label.Name }}="{{ $label.Value -}}"\n {{- end }}\n {{- end -}}\n )\n {{- end }}',
+        "text": '{{ range .Alerts -}}\r\n *Alert:* {{ .Labels.alertname }}{{ if .Labels.severity }} - {{ .Labels.severity }}{{ end }}\r\n\r\n *Summary:* {{ .Annotations.summary }}\r\n *Description:* {{ .Annotations.description }}\r\n {{ template "signoz.relatedLinks.slack" . }}\r\n\r\n *Details:*\r\n {{ range .Labels.SortedPairs -}}\r\n   {{- if ne .Name "ruleId" -}}\r\n \u2022 *{{ .Name }}:* {{ .Value }}\r\n   {{ end -}}\r\n {{ end -}}\r\n{{ end }}',
+    },
 }
 
 msteams_default_config = {
-    "msteamsv2_configs": [
-        {
-            "webhook_url": "msteams/webhook_url",  # base_url configured on runtime
-            "title": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} for {{ .CommonLabels.job }}\n {{- if gt (len .CommonLabels) (len .GroupLabels) -}}\n {{" "}}(\n {{- with .CommonLabels.Remove .GroupLabels.Names }}\n {{- range $index, $label := .SortedPairs -}}\n {{ if $index }}, {{ end }}\n {{- $label.Name }}="{{ $label.Value -}}"\n {{- end }}\n {{- end -}}\n )\n {{- end }}',
-            "text": '{{ range .Alerts -}}\r\n *Alert:* {{ .Labels.alertname }}{{ if .Labels.severity }} - {{ .Labels.severity }}{{ end }}\r\n\r\n *Summary:* {{ .Annotations.summary }}\r\n *Description:* {{ .Annotations.description }}\r\n *RelatedLogs:* {{ if gt (len .Annotations.related_logs) 0 -}} View in <{{ .Annotations.related_logs }}|logs explorer> {{- end}}\r\n *RelatedTraces:* {{ if gt (len .Annotations.related_traces) 0 -}} View in <{{ .Annotations.related_traces }}|traces explorer> {{- end}}\r\n\r\n *Details:*\r\n {{ range .Labels.SortedPairs -}}\r\n   {{- if ne .Name "ruleId" -}}\r\n \u2022 *{{ .Name }}:* {{ .Value }}\r\n   {{ end -}}\r\n {{ end -}}\r\n{{ end }}',
-        }
-    ],
+    "kind": "msteams",
+    "spec": {
+        "webhookUrl": "msteams/webhook_url",  # base_url configured on runtime
+    },
+}
+
+msteams_custom_text_config = {
+    "kind": "msteams",
+    "spec": {
+        "webhookUrl": "msteams/custom_text_webhook_url",  # base_url configured on runtime
+        "title": "Teams custom title: {{ .CommonLabels.alertname }}",
+        "text": "Teams custom description for {{ range .Alerts }}{{ .Labels.alertname }} ({{ .Labels.severity }}){{ end }}",
+    },
 }
 
 pagerduty_default_config = {
-    "pagerduty_configs": [
-        {
-            "routing_key": "PagerDutyRoutingKey",
-            "url": "v2/enqueue",  # base_url configured on runtime
-            "client": "SigNoz Alert Manager",
-            "client_url": "https://enter-signoz-host-n-port-here/alerts",
-            "description": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} for {{ .CommonLabels.job }}\n\t{{- if gt (len .CommonLabels) (len .GroupLabels) -}}\n\t {{" "}}(\n\t {{- with .CommonLabels.Remove .GroupLabels.Names }}\n\t\t{{- range $index, $label := .SortedPairs -}}\n\t\t {{ if $index }}, {{ end }}\n\t\t {{- $label.Name }}="{{ $label.Value -}}"\n\t\t{{- end }}\n\t {{- end -}}\n\t )\n\t{{- end }}',
-            "details": {
-                "firing": '{{ template "pagerduty.default.instances" .Alerts.Firing }}',
-                "num_firing": "{{ .Alerts.Firing | len }}",
-                "num_resolved": "{{ .Alerts.Resolved | len }}",
-                "resolved": '{{ template "pagerduty.default.instances" .Alerts.Resolved }}',
-            },
-            "source": "SigNoz Alert Manager",
-            "severity": "{{ (index .Alerts 0).Labels.severity }}",
-        }
-    ],
+    "kind": "pagerduty",
+    "spec": {
+        "routingKey": "PagerDutyRoutingKey",
+        "url": "v2/enqueue",  # base_url configured on runtime
+        "client": "SigNoz Alert Manager",
+        "clientUrl": "https://enter-signoz-host-n-port-here/alerts",
+        "description": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} for {{ .CommonLabels.job }}\n\t{{- if gt (len .CommonLabels) (len .GroupLabels) -}}\n\t {{" "}}(\n\t {{- with .CommonLabels.Remove .GroupLabels.Names }}\n\t\t{{- range $index, $label := .SortedPairs -}}\n\t\t {{ if $index }}, {{ end }}\n\t\t {{- $label.Name }}="{{ $label.Value -}}"\n\t\t{{- end }}\n\t {{- end -}}\n\t )\n\t{{- end }}',
+        "details": {
+            "firing": '{{ template "pagerduty.default.instances" .Alerts.Firing }}',
+            "num_firing": "{{ .Alerts.Firing | len }}",
+            "num_resolved": "{{ .Alerts.Resolved | len }}",
+            "resolved": '{{ template "pagerduty.default.instances" .Alerts.Resolved }}',
+        },
+        "source": "SigNoz Alert Manager",
+        "severity": "{{ (index .Alerts 0).Labels.severity }}",
+    },
 }
 
 opsgenie_default_config = {
-    "opsgenie_configs": [
-        {
-            "api_key": "OpsGenieAPIKey",
-            "api_url": "/",  # base_url configured on runtime
-            "description": '{{ if gt (len .Alerts.Firing) 0 -}}\r\n\tAlerts Firing:\r\n\t{{ range .Alerts.Firing }}\r\n\t - Message: {{ .Annotations.description }}\r\n\tLabels:\r\n\t{{ range .Labels.SortedPairs -}}\r\n\t\t{{- if ne .Name "ruleId" }}   - {{ .Name }} = {{ .Value }}\r\n\t{{ end -}}\r\n\t{{- end }}   Annotations:\r\n\t{{ range .Annotations.SortedPairs }}   - {{ .Name }} = {{ .Value }}\r\n\t{{ end }}   Source: {{ .GeneratorURL }}\r\n\t{{ end }}\r\n{{- end }}\r\n{{ if gt (len .Alerts.Resolved) 0 -}}\r\n\tAlerts Resolved:\r\n\t{{ range .Alerts.Resolved }}\r\n\t - Message: {{ .Annotations.description }}\r\n\tLabels:\r\n\t{{ range .Labels.SortedPairs -}}\r\n\t\t{{- if ne .Name "ruleId" }}   - {{ .Name }} = {{ .Value }}\r\n\t{{ end -}}\r\n\t{{- end }}   Annotations:\r\n\t{{ range .Annotations.SortedPairs }}   - {{ .Name }} = {{ .Value }}\r\n\t{{ end }}   Source: {{ .GeneratorURL }}\r\n\t{{ end }}\r\n{{- end }}',
-            "priority": '{{ if eq (index .Alerts 0).Labels.severity "critical" }}P1{{ else if eq (index .Alerts 0).Labels.severity "warning" }}P2{{ else if eq (index .Alerts 0).Labels.severity "info" }}P3{{ else }}P4{{ end }}',
-            "message": "{{ .CommonLabels.alertname }}",
-            "details": {},
-        }
-    ],
+    "kind": "opsgenie",
+    "spec": {
+        "apiKey": "OpsGenieAPIKey",
+        "apiUrl": "/",  # base_url configured on runtime
+        "description": '{{ if gt (len .Alerts.Firing) 0 -}}\r\n\tAlerts Firing:\r\n\t{{ range .Alerts.Firing }}\r\n\t - Message: {{ .Annotations.description }}\r\n\tLabels:\r\n\t{{ range .Labels.SortedPairs -}}\r\n\t\t{{- if ne .Name "ruleId" }}   - {{ .Name }} = {{ .Value }}\r\n\t{{ end -}}\r\n\t{{- end }}   Annotations:\r\n\t{{ range .Annotations.SortedPairs }}   - {{ .Name }} = {{ .Value }}\r\n\t{{ end }}   Source: {{ .GeneratorURL }}\r\n\t{{ end }}\r\n{{- end }}\r\n{{ if gt (len .Alerts.Resolved) 0 -}}\r\n\tAlerts Resolved:\r\n\t{{ range .Alerts.Resolved }}\r\n\t - Message: {{ .Annotations.description }}\r\n\tLabels:\r\n\t{{ range .Labels.SortedPairs -}}\r\n\t\t{{- if ne .Name "ruleId" }}   - {{ .Name }} = {{ .Value }}\r\n\t{{ end -}}\r\n\t{{- end }}   Annotations:\r\n\t{{ range .Annotations.SortedPairs }}   - {{ .Name }} = {{ .Value }}\r\n\t{{ end }}   Source: {{ .GeneratorURL }}\r\n\t{{ end }}\r\n{{- end }}',
+        "priority": '{{ if eq (index .Alerts 0).Labels.severity "critical" }}P1{{ else if eq (index .Alerts 0).Labels.severity "warning" }}P2{{ else if eq (index .Alerts 0).Labels.severity "info" }}P3{{ else }}P4{{ end }}',
+        "message": "{{ .CommonLabels.alertname }}",
+        "details": {},
+    },
 }
 
 webhook_default_config = {
-    "webhook_configs": [
-        {
-            "url": "webhook/webhook_url",  # base_url configured on runtime
-        }
-    ],
+    "kind": "webhook",
+    "spec": {
+        "url": "webhook/webhook_url",  # base_url configured on runtime
+    },
 }
 
 email_default_config = {
-    "email_configs": [
-        {
-            "to": "test@example.com",
-            "html": '<html><body>{{ range .Alerts -}}\r\n *Alert:* {{ .Labels.alertname }}{{ if .Labels.severity }} - {{ .Labels.severity }}{{ end }}\r\n\r\n *Summary:* {{ .Annotations.summary }}\r\n *Description:* {{ .Annotations.description }}\r\n *RelatedLogs:* {{ if gt (len .Annotations.related_logs) 0 -}} View in <{{ .Annotations.related_logs }}|logs explorer> {{- end}}\r\n *RelatedTraces:* {{ if gt (len .Annotations.related_traces) 0 -}} View in <{{ .Annotations.related_traces }}|traces explorer> {{- end}}\r\n\r\n *Details:*\r\n {{ range .Labels.SortedPairs -}}\r\n   {{- if ne .Name "ruleId" -}}\r\n \u2022 *{{ .Name }}:* {{ .Value }}\r\n   {{ end -}}\r\n {{ end -}}\r\n{{ end }}</body></html>',
-            "headers": {
-                "Subject": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} for {{ .CommonLabels.job }}\n {{- if gt (len .CommonLabels) (len .GroupLabels) -}}\n {{" "}}(\n {{- with .CommonLabels.Remove .GroupLabels.Names }}\n {{- range $index, $label := .SortedPairs -}}\n {{ if $index }}, {{ end }}\n {{- $label.Name }}="{{ $label.Value -}}"\n {{- end }}\n {{- end -}}\n )\n {{- end }}'
-            },
-        }
-    ],
+    "kind": "email",
+    "spec": {
+        "to": "test@example.com",
+        "html": '<html><body>{{ range .Alerts -}}\r\n *Alert:* {{ .Labels.alertname }}{{ if .Labels.severity }} - {{ .Labels.severity }}{{ end }}\r\n\r\n *Summary:* {{ .Annotations.summary }}\r\n *Description:* {{ .Annotations.description }}\r\n {{ template "signoz.relatedLinks.slack" . }}\r\n\r\n *Details:*\r\n {{ range .Labels.SortedPairs -}}\r\n   {{- if ne .Name "ruleId" -}}\r\n \u2022 *{{ .Name }}:* {{ .Value }}\r\n   {{ end -}}\r\n {{ end -}}\r\n{{ end }}</body></html>',
+        "headers": {
+            "Subject": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }} for {{ .CommonLabels.job }}\n {{- if gt (len .CommonLabels) (len .GroupLabels) -}}\n {{" "}}(\n {{- with .CommonLabels.Remove .GroupLabels.Names }}\n {{- range $index, $label := .SortedPairs -}}\n {{ if $index }}, {{ end }}\n {{- $label.Name }}="{{ $label.Value -}}"\n {{- end }}\n {{- end -}}\n )\n {{- end }}'
+        },
+    },
 }
 
 
@@ -175,11 +174,10 @@ def googlechat_config(space: str) -> dict:
     omitted so the backend applies its default templates. The host is injected at
     runtime by update_raw_channel_config."""
     return {
-        "googlechat_configs": [
-            {
-                "webhook_url": f"/v1/spaces/{space}/messages",  # host set on runtime
-            }
-        ],
+        "kind": "googlechat",
+        "spec": {
+            "webhookUrl": f"/v1/spaces/{space}/messages",  # host set on runtime
+        },
     }
 
 
@@ -248,12 +246,11 @@ def incidentio_config(source_id: str) -> dict:
     are omitted so the backend applies its default templates. The host is injected
     at runtime by update_raw_channel_config."""
     return {
-        "incidentio_configs": [
-            {
-                "url": incidentio_path(source_id),  # host set on runtime
-                "token": INCIDENTIO_TEST_TOKEN,
-            }
-        ],
+        "kind": "incidentio",
+        "spec": {
+            "url": incidentio_path(source_id),  # host set on runtime
+            "token": INCIDENTIO_TEST_TOKEN,
+        },
     }
 
 
@@ -318,8 +315,7 @@ def telegram_path(bot: str) -> str:
 
 
 def telegram_channel(name: str, bot: str, notification_channel: types.TestContainerDocker) -> dict:
-    """The bot token keys the WireMock path. v2 only: v1 keeps upstream's
-    default message template instead of SigNoz's."""
+    """The bot token keys the WireMock path."""
     return {
         "name": name,
         "config": {
@@ -395,18 +391,18 @@ JIRA_SELFHOSTED_SEARCH_PATH = "/search"
 def jira_config(**overrides) -> dict:
     """Jira channel config with personal API token auth. Summary/description are
     omitted so the backend applies its default templates; overrides lay extra
-    receiver fields on top. The site is injected at runtime by
+    spec fields on top. The site is injected at runtime by
     update_raw_channel_config."""
     return {
-        "jira_configs": [
-            {
-                "site": "",  # set on runtime
-                "project": "OPS",
-                "issue_type": "Task",
-                "http_config": {"basic_auth": {"username": JIRA_TEST_EMAIL, "password": JIRA_TEST_TOKEN}},
-                **overrides,
-            }
-        ],
+        "kind": "jira",
+        "spec": {
+            "deployment": "cloud",
+            "site": "",  # set on runtime
+            "project": "OPS",
+            "issueType": "Task",
+            "auth": {"email": JIRA_TEST_EMAIL, "apiToken": JIRA_TEST_TOKEN},
+            **overrides,
+        },
     }
 
 
@@ -415,16 +411,15 @@ def jira_selfhosted_config(**overrides) -> dict:
     header against the v2 API. The site is injected at runtime by
     update_raw_channel_config."""
     return {
-        "jira_configs": [
-            {
-                "deployment": "selfhosted",
-                "site": "",  # set on runtime
-                "project": "OPS",
-                "issue_type": "Task",
-                "http_config": {"authorization": {"type": "Bearer", "credentials": JIRA_TEST_PAT}},
-                **overrides,
-            }
-        ],
+        "kind": "jira",
+        "spec": {
+            "deployment": "selfhosted",
+            "site": "",  # set on runtime
+            "project": "OPS",
+            "issueType": "Task",
+            "auth": {"pat": JIRA_TEST_PAT},
+            **overrides,
+        },
     }
 
 
@@ -523,14 +518,13 @@ JSMOPS_NOTES_PATH_PATTERN = f"{JSMOPS_API_BASE}/v2/alerts/[a-f0-9]+/notes"
 
 def jsmops_config(**overrides) -> dict:
     """JSM Ops channel config. Message/description/tags are omitted so the
-    backend applies its defaults; overrides lay extra receiver fields on top."""
+    backend applies its defaults; overrides lay extra spec fields on top."""
     return {
-        "jsmops_configs": [
-            {
-                "api_key": JSMOPS_TEST_API_KEY,
-                **overrides,
-            }
-        ],
+        "kind": "jsmops",
+        "spec": {
+            "apiKey": JSMOPS_TEST_API_KEY,
+            **overrides,
+        },
     }
 
 
@@ -716,7 +710,7 @@ def create_notification_channel(
 
     def _create_notification_channel(channel_config: dict) -> str:
         response = requests.post(
-            signoz.self.host_configs["8080"].get("/api/v1/channels"),
+            signoz.self.host_configs["8080"].get("/api/v2/notification_channels"),
             json=channel_config,
             headers={"Authorization": f"Bearer {admin_token}"},
             timeout=5,
@@ -730,7 +724,7 @@ def create_notification_channel(
 
     for channel_id in channel_ids:
         response = requests.delete(
-            signoz.self.host_configs["8080"].get(f"/api/v1/channels/{channel_id}"),
+            signoz.self.host_configs["8080"].get(f"/api/v2/notification_channels/{channel_id}"),
             headers={"Authorization": f"Bearer {admin_token}"},
             timeout=5,
         )
@@ -744,10 +738,7 @@ def cleanup_notification_channels(
     create_user_admin: None,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
 ) -> Callable[[], list]:
-    """Yields a list to append channel IDs to; each is deleted on teardown.
-
-    Deletion goes through v1, which owns the same rows as v2.
-    """
+    """Yields a list to append channel IDs to; each is deleted on teardown."""
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
     channel_ids = []
@@ -756,7 +747,7 @@ def cleanup_notification_channels(
 
     for channel_id in channel_ids:
         response = requests.delete(
-            signoz.self.host_configs["8080"].get(f"/api/v1/channels/{channel_id}"),
+            signoz.self.host_configs["8080"].get(f"/api/v2/notification_channels/{channel_id}"),
             headers={"Authorization": f"Bearer {admin_token}"},
             timeout=5,
         )
@@ -768,28 +759,24 @@ def cleanup_notification_channels(
 def create_webhook_notification_channel(
     signoz: types.SigNoz,
     create_user_admin: None,  # pylint: disable=unused-argument
+    notification_channel: types.TestContainerDocker,
     get_token: Callable[[str, str], str],
-) -> Callable[[str, str, dict, bool], str]:
+) -> Callable[[str, str, bool], str]:
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    # The ruler drops alerts put before the org's alertmanager registers and resends only after a minute.
+    wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     # function to create notification channel
     def _create_webhook_notification_channel(
         channel_name: str,
         webhook_url: str,
-        http_config: dict = {},
         send_resolved: bool = True,
     ) -> str:
         response = requests.post(
-            signoz.self.host_configs["8080"].get("/api/v1/channels"),
+            signoz.self.host_configs["8080"].get("/api/v2/notification_channels"),
             json={
                 "name": channel_name,
-                "webhook_configs": [
-                    {
-                        "send_resolved": send_resolved,
-                        "url": webhook_url,
-                        "http_config": http_config,
-                    }
-                ],
+                "config": {"kind": "webhook", "spec": {"url": webhook_url, "sendResolved": send_resolved}},
             },
             headers={"Authorization": f"Bearer {admin_token}"},
             timeout=5,
@@ -805,19 +792,16 @@ def create_webhook_notification_channel(
 def wait_for_alertmanager_sync(signoz: types.SigNoz, token: str, notification_channel: types.TestContainerDocker, wait_seconds: int = 60) -> None:
     """Polls until the org's alertmanager server is registered (one poll tick).
 
-    channels/test 404s until then, before reaching any notifier. The sentinel
-    receiver posts to its own unstubbed wiremock path, so request journals
+    notification_channels/test 404s until then, before reaching any notifier. The
+    sentinel channel posts to its own unstubbed wiremock path, so request journals
     asserted by tests stay clean."""
-    sentinel = {
-        "name": str(uuid.uuid4()),
-        "webhook_configs": [{"url": notification_channel.container_configs["8080"].get("/org-registration-sentinel")}],
-    }
+    sentinel = {"kind": "webhook", "spec": {"url": notification_channel.container_configs["8080"].get("/org-registration-sentinel")}}
     deadline = time.time() + wait_seconds
     last = None
     while time.time() < deadline:
         last = requests.post(
-            signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-            json=sentinel,
+            signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+            json={"config": sentinel},
             headers={"Authorization": f"Bearer {token}"},
             timeout=30,
         )
@@ -827,13 +811,13 @@ def wait_for_alertmanager_sync(signoz: types.SigNoz, token: str, notification_ch
     raise AssertionError(f"org alertmanager did not register within {wait_seconds}s, last response: {last.status_code} {last.text}")
 
 
-def send_test_notification(signoz: types.SigNoz, token: str, receiver: dict, wait_seconds: int = 90) -> None:
+def send_test_notification(signoz: types.SigNoz, token: str, channel_config: dict, wait_seconds: int = 90) -> None:
     deadline = time.time() + wait_seconds
     last = None
     while time.time() < deadline:
         last = requests.post(
-            signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-            json=receiver,
+            signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+            json={"config": channel_config},
             headers={"Authorization": f"Bearer {token}"},
             timeout=30,
         )

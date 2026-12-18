@@ -1,9 +1,15 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
+import {
+	checkDomainAccess,
+	copyLicenseKey,
+	openAddCreditCardFromConflict,
+	openCustomDomainMenu,
+	updateCustomDomain,
+} from './__story_mockdata__/workspace.play';
 import { workspaceMocks } from './Workspace.stories.mocks';
 
 import SettingsPage from '../../Settings';
@@ -18,8 +24,8 @@ const pageStory = storyMocks(workspaceMocks, { layout: 'app' });
  * Route: `/settings`.
  */
 const meta = {
-	title: 'Pages/Settings/Workspace',
-	tags: ['play'],
+	title: 'Pages/Settings/Workspace/Overview',
+	tags: ['authz', 'play'],
 	component: SettingsPage,
 	...pageStory,
 	parameters: { ...pageStory.parameters },
@@ -34,6 +40,15 @@ type Story = StoryObj<WorkspaceArgs>;
  * and how long each signal is kept before it is dropped.
  */
 export const Default: Story = {};
+
+/**
+ * A cloud viewer: the workspace URL card is read-only, with "Edit workspace link"
+ * disabled because only an admin updates deployment hosts.
+ */
+export const Viewer: Story = {
+	args: { access: 'viewer' },
+	play: checkDomainAccess,
+};
 
 /**
  * The same tab on a self-hosted instance, where retention is the org's to change:
@@ -51,6 +66,20 @@ export const RetentionPending: Story = {
 	args: { license: 'enterprise', retentionStatus: 'pending' },
 };
 
+/**
+ * A user whose only role is a custom one granting read on the license. The
+ * retention and disks endpoints answer 403 on their managed-role check, so the
+ * Retention Controls card carries the error while the license row stays.
+ */
+export const NoManagedRole: Story = {
+	args: {
+		access: 'custom',
+		permissions: ['read:license'],
+		retentionAccess: 'forbidden',
+	},
+	parameters: { allowConsoleErrors: true },
+};
+
 /** An instance with no object storage attached: nothing can be moved to S3. */
 export const NoColdStorage: Story = {
 	args: { license: 'enterprise', coldStorage: false },
@@ -61,16 +90,7 @@ export const NoColdStorage: Story = {
  * of them is the active one.
  */
 export const CustomDomainMenu: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByTestId(
-				'custom-domain-menu-trigger',
-				{},
-				{ timeout: 10000 },
-			),
-		);
-		await screen.findByRole('menu');
-	},
+	play: openCustomDomainMenu,
 };
 
 /**
@@ -79,38 +99,21 @@ export const CustomDomainMenu: Story = {
  * instead.
  */
 export const CustomDomainUpdatedToast: Story = {
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByRole(
-				'button',
-				{ name: /edit workspace link/i },
-				{ timeout: 10000 },
-			),
-		);
-		const input = await screen.findByRole('textbox');
-		await userEvent.clear(input);
-		await userEvent.type(input, 'watchers');
-		await userEvent.click(
-			await screen.findByRole('button', { name: /apply changes/i }),
-		);
-		if (args.domainUpdate === 'success') {
-			await waitFor(() =>
-				expect(screen.getByText(/workspace url is being updated/i)).toBeVisible(),
-			);
-		}
-	},
+	play: updateCustomDomain,
+};
+
+/**
+ * A workspace link change the instance refuses with a 409: the edit modal swaps
+ * Apply Changes for Contact Support, which on a cloud trial without a card opens
+ * the Add Credit Card modal.
+ */
+export const CustomDomainConflictAddCard: Story = {
+	args: { domainUpdate: 'error', support: 'add-card' },
+	parameters: { allowConsoleErrors: true },
+	play: openAddCreditCardFromConflict,
 };
 
 /** The license key copied: the toast confirming it. */
 export const LicenseKeyCopiedToast: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByTestId(
-				'license-key-row-copy-btn',
-				{},
-				{ timeout: 10000 },
-			),
-		);
-		await screen.findByText(/license key copied to clipboard/i);
-	},
+	play: copyLicenseKey,
 };

@@ -65,28 +65,6 @@
 .valid-format-error {
 	margin-top: 4px;
 	color: var(--bg-cherry-400) !important;
-	font-size: 13px !important;
-	font-weight: 400 !important;
-}
-
-.info-text {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	padding: 4px;
-	cursor: default;
-	color: var(--l2-foreground) !important;
-	font-size: 14px;
-	font-style: normal;
-	font-weight: 400;
-	line-height: normal;
-	letter-spacing: 0.14px;
-}
-
-.info-text:hover {
-	&.ant-btn-text {
-		background-color: unset !important;
-	}
 }
 
 .date-time-popover__footer {
@@ -104,15 +82,11 @@
 			gap: 6px;
 
 			.timezone__name {
-				font-size: 12px;
-				line-height: 16px;
 				color: var(--bg-robin-400);
 				font-weight: 500;
 			}
 
 			.timezone__separator {
-				font-size: 12px;
-				line-height: 16px;
 				color: var(--bg-robin-300);
 				font-weight: 500;
 			}
@@ -228,10 +202,6 @@
 	border-radius: 2px;
 	background: color-mix(in srgb, var(--bg-robin-200) 4%, transparent);
 	color: var(--l1-foreground);
-	font-size: 12px;
-	font-weight: 400;
-	line-height: 16px;
-	letter-spacing: -0.06px;
 	cursor: pointer;
 	height: 20px;
 	width: 20px;

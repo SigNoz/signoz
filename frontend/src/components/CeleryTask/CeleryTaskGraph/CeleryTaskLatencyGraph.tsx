@@ -1,7 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
-import { Col, Row } from 'antd';
+import Col from 'periscope/components/Col/Col';
+import Row from 'periscope/components/Row/Row';
 import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import logEvent from 'api/common/logEvent';
@@ -27,7 +28,10 @@ import {
 	getFiltersFromQueryParams,
 } from '../CeleryUtils';
 import { useNavigateToExplorer } from '../useNavigateToExplorer';
-import { celeryTaskLatencyWidgetData } from './CeleryTaskGraphUtils';
+import {
+	celeryTaskLatencyWidgetData,
+	getClickedSeries,
+} from './CeleryTaskGraphUtils';
 
 import './CeleryTaskGraph.style.scss';
 
@@ -128,13 +132,12 @@ function CeleryTaskLatencyGraph({
 
 	const onGraphClick = useCallback(
 		(type: string): OnClickPluginOpts['onClick'] =>
-			(xValue, yValue, mouseX, mouseY, data): Promise<void> => {
-				const [firstDataPoint] = Object.entries(data || {});
-				const [entity, value] = firstDataPoint;
-				setEntityData({
-					entity,
-					value,
-				});
+			(xValue, yValue, mouseX, mouseY, data, queryData): Promise<void> => {
+				const clickedSeries = getClickedSeries(data, queryData);
+				if (!clickedSeries) {
+					return Promise.resolve();
+				}
+				setEntityData(clickedSeries);
 
 				return onGraphClickHandler(xValue, yValue, mouseX, mouseY, type);
 			},

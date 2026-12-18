@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Skeleton } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { LoaderCircle } from '@signozhq/icons';
+import cx from 'classnames';
 import {
 	IQuickFiltersConfig,
 	QuickFilterChangeEventData,
@@ -11,6 +13,7 @@ import {
 } from 'components/QuickFilters/types';
 import { DEBOUNCE_DELAY } from 'constants/queryBuilderFilterConfig';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { getActiveBuilder } from 'lib/query/builderSlot';
 import useDebouncedFn from 'hooks/useDebouncedFunction';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -19,7 +22,9 @@ import useActiveQueryIndex from 'components/QuickFilters/hooks/useActiveQueryInd
 import { DEFAULT_VISIBLE_ITEMS_COUNT } from '../constants';
 import useCheckboxDisclosure from '../useCheckboxDisclosure';
 import useCheckboxFilterActions from '../useCheckboxFilterActions';
-import useCheckboxFilterState from '../useCheckboxFilterState';
+import useCheckboxFilterState, {
+	FILTER_DISABLED_REASON,
+} from '../useCheckboxFilterState';
 import { useFieldValues } from './useFieldValues';
 import { useExistingQuery } from './useExistingQuery';
 import { isKeyMatch } from '../utils';
@@ -37,6 +42,8 @@ interface CheckboxFilterV2Props {
 	onFilterChange?: (query: Query) => void;
 	onQuickFilterChange?: (data: QuickFilterChangeEventData) => void;
 	useFieldApis: QuickFilterCheckboxUseFieldApis;
+	/** Without it the filter is always open and always shows its search box. */
+	collapsible?: boolean;
 }
 
 export default function CheckboxFilterV2(
@@ -48,6 +55,7 @@ export default function CheckboxFilterV2(
 		onFilterChange,
 		onQuickFilterChange,
 		useFieldApis,
+		collapsible = true,
 	} = props;
 	const [searchText, setSearchText] = useState<string>('');
 	const [userToggleState, setUserToggleState] = useState<boolean | null>(null);
@@ -56,12 +64,13 @@ export default function CheckboxFilterV2(
 	const activeQueryIndex = useActiveQueryIndex(quickFilterSource);
 
 	const {
-		isOpen,
+		isOpen: isDisclosureOpen,
 		isSomeFilterPresentForCurrentAttribute,
 		visibleItemsCount,
 		onToggleOpen,
 		onShowMore,
 	} = useCheckboxDisclosure({ filter, activeQueryIndex });
+	const isOpen = !collapsible || isDisclosureOpen;
 
 	// Auto-preserve open state when filter is present
 	useEffect(() => {
@@ -128,18 +137,15 @@ export default function CheckboxFilterV2(
 		onToggleOpen();
 	};
 
+	const activeQueryData = currentQuery
+		? getActiveBuilder(currentQuery).queryData
+		: undefined;
 	const currentFilterOp = useMemo(() => {
-		const filterSync = currentQuery?.builder.queryData?.[
-			activeQueryIndex
-		]?.filters?.items.find((item) =>
-			isKeyMatch(item.key?.key, filter.attributeKey.key),
+		const filterSync = activeQueryData?.[activeQueryIndex]?.filters?.items.find(
+			(item) => isKeyMatch(item.key?.key, filter.attributeKey.key),
 		);
 		return filterSync?.op;
-	}, [
-		currentQuery?.builder.queryData,
-		activeQueryIndex,
-		filter.attributeKey.key,
-	]);
+	}, [activeQueryData, activeQueryIndex, filter.attributeKey.key]);
 
 	const isNotInOperator = NON_SELECTED_OPERATORS.includes(currentFilterOp || '');
 
@@ -177,6 +183,7 @@ export default function CheckboxFilterV2(
 	// and while a refetch still shows the previous, narrowed results.
 	const wasSearchShown = useRef(false);
 	const isSearchShown =
+		!collapsible ||
 		searchText !== '' ||
 		totalCount > DEFAULT_VISIBLE_ITEMS_COUNT ||
 		(isFetching && wasSearchShown.current);
@@ -184,7 +191,7 @@ export default function CheckboxFilterV2(
 
 	return (
 		<div
-			className={styles.checkboxFilter}
+			className={cx(styles.checkboxFilter, !collapsible && styles.static)}
 			data-testid="checkbox-filter-v2"
 			data-filter-key={filter.attributeKey.key}
 		>
@@ -194,9 +201,10 @@ export default function CheckboxFilterV2(
 				canReset={isSomeFilterPresentForCurrentAttribute}
 				onToggleOpen={handleToggleOpen}
 				onClear={onClear}
+				collapsible={collapsible}
 			/>
 			{isOpen && isLoading && !hasLoadedOnce.current && (
-				<section>
+				<section data-testid="checkbox-filter-skeleton">
 					<Skeleton paragraph={{ rows: 4 }} />
 				</section>
 			)}
@@ -206,9 +214,11 @@ export default function CheckboxFilterV2(
 						<section className={styles.search}>
 							<Input
 								placeholder="Filter values"
+								autoFocus={!collapsible}
 								onChange={(e): void => setSearchTextDebounced(e.target.value)}
 								disabled={isFilterDisabled}
-								data-testid="checkbox-filter-search"
+								disabledTooltip={FILTER_DISABLED_REASON}
+								testId="checkbox-filter-search"
 								suffix={
 									isFetching ? (
 										<LoaderCircle
@@ -250,20 +260,31 @@ export default function CheckboxFilterV2(
 									: 'checkbox-filter-empty'
 							}
 						>
-							<Typography.Text>No values found</Typography.Text>
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
+								No values found
+							</Typography>
 						</section>
 					)}
 
 					{visibleItemsCount < totalCount &&
 						!(searchText && (isLoading || isFetching)) && (
 							<section className={styles.showMore}>
-								<Typography.Text
-									className={styles.showMoreText}
+								<Button
+									variant="link"
+									color="primary"
+									size="md"
 									onClick={onShowMore}
-									data-testid="checkbox-filter-show-more"
+									testId="checkbox-filter-show-more"
 								>
 									Show More...
-								</Typography.Text>
+								</Button>
 							</section>
 						)}
 				</>

@@ -18,6 +18,7 @@ import {
 	useAccumulatedTags,
 } from '../../hooks/useAccumulatedTags';
 import { useActiveView } from '../../hooks/useActiveView';
+import { useDashboardListAssistantContext } from '../../hooks/useDashboardListAssistantContext';
 import { useDashboardViewCtx } from '../../hooks/useDashboardViewCtx';
 import { useCreatorOptions } from 'components/ListFilter/useCreatorOptions';
 import { useDashboardFilters } from '../../hooks/useDashboardFilters';
@@ -35,12 +36,13 @@ import DashboardsFilterZone from '../DashboardsFilterZone/DashboardsFilterZone';
 import NewDashboardModal from '../NewDashboardModal/NewDashboardModal';
 import type { ReactElement } from 'react';
 import ListCommandHeader from 'components/ListViews/ListCommandHeader/ListCommandHeader';
+import ListHeaderZone from 'components/ListViews/ListHeaderZone/ListHeaderZone';
 import ListStatusBar from 'components/ListViews/ListStatusBar/ListStatusBar';
 import type { ViewSaveMode } from 'components/ListViews/types';
 import ViewsRail from 'components/ListViews/ViewsRail/ViewsRail';
+import ViewsRailGuard from 'components/ListViews/ViewsRail/ViewsRailGuard';
 import DashboardsResults from './DashboardsResults';
 import NewDashboardButton from './NewDashboardButton';
-import ViewsRailGuard from './ViewsRailGuard';
 import WorkspaceEmptyState from './WorkspaceEmptyState';
 
 import styles from './DashboardsList.module.scss';
@@ -66,6 +68,7 @@ function DashboardsList(): JSX.Element {
 
 	const {
 		activeViewId,
+		activeView,
 		builtinViews,
 		customViews,
 		customViewsLoading,
@@ -87,6 +90,15 @@ function DashboardsList(): JSX.Element {
 		setSortColumn,
 		setSortOrder,
 		canListDashboards: canList,
+	});
+
+	const pageSize = clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE;
+
+	useDashboardListAssistantContext({
+		filter: { query, sort: sortColumn, order: sortOrder },
+		page,
+		pageSize,
+		views: { activeViewId, activeView, isCustomActive, isModified, clientView },
 	});
 
 	const railCollapsed = useDashboardViewsStore((s) => s.railCollapsed);
@@ -132,7 +144,7 @@ function DashboardsList(): JSX.Element {
 	}, [setRailCollapsed, railCollapsed]);
 	const guardViewsRail = useCallback(
 		(content: ReactElement): ReactElement => (
-			<ViewsRailGuard>{content}</ViewsRailGuard>
+			<ViewsRailGuard checks={LIST_CHECKS}>{content}</ViewsRailGuard>
 		),
 		[],
 	);
@@ -151,10 +163,10 @@ function DashboardsList(): JSX.Element {
 			query: query || undefined,
 			sort: sortColumn,
 			order: sortOrder,
-			limit: clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE,
+			limit: pageSize,
 			offset: clientView ? 0 : (page - 1) * PAGE_SIZE,
 		}),
-		[query, sortColumn, sortOrder, page, clientView],
+		[query, sortColumn, sortOrder, page, clientView, pageSize],
 	);
 
 	const {
@@ -316,6 +328,7 @@ function DashboardsList(): JSX.Element {
 				onDelete={handleRemoveView}
 				onRename={renameView}
 				testIdPrefix="dashboards"
+				viewNamePlaceholder="e.g. Prod dashboards"
 				deleteDescription="This removes the saved view. Your dashboards are not affected."
 				guard={guardViewsRail}
 				onViewSaved={logViewSaved}
@@ -324,59 +337,62 @@ function DashboardsList(): JSX.Element {
 			/>
 			<div className={styles.main}>
 				<div className={styles.mainScroll}>
+					<ListHeaderZone testId="dashboards-header-zone">
+						<ListCommandHeader
+							label={activeLabel}
+							count={total}
+							isCountLoading={isFetching}
+							isModified={isModified}
+							action={
+								isWorkspaceEmpty ? undefined : (
+									<NewDashboardButton onClick={openCreate} />
+								)
+							}
+						/>
+						<DashboardsFilterZone
+							query={query}
+							creatorOptions={creatorOptions}
+							source={source}
+							disabled={!canList}
+							onQueryChange={handleQueryChange}
+						/>
+					</ListHeaderZone>
 					{isWorkspaceEmpty ? (
 						<WorkspaceEmptyState onCreate={openCreate} />
 					) : (
-						<>
-							<div className={styles.headerZone}>
-								<ListCommandHeader
-									label={activeLabel}
-									count={total}
-									isModified={isModified}
-									action={<NewDashboardButton onClick={openCreate} />}
-								/>
-								<DashboardsFilterZone
-									query={query}
-									creatorOptions={creatorOptions}
-									source={source}
-									disabled={!canList}
-									onQueryChange={handleQueryChange}
-								/>
-							</div>
-							<div className={styles.viewContent}>
-								{/* Fails closed, unlike the guard's default: the fetch is
+						<div className={styles.viewContent}>
+							{/* Fails closed, unlike the guard's default: the fetch is
 								    already gated on the same check, so falling open would
 								    render the table shell with nothing in it and no reason
 								    given. */}
-								<AuthZGuardContent checks={LIST_CHECKS} onFailRenderContent={false}>
-									<DashboardsResults
-										isLoading={isLoading}
-										hasError={!!error}
-										isCloudUser={!!isCloudUser}
-										onRetry={(): void => {
-											void refetch();
-										}}
-										errorHttpStatus={errorHttpStatus}
-										errorMessage={errorMessage}
-										dashboards={dashboards}
-										activeViewId={activeViewId}
-										searchValue={query}
-										hasFilters={!filtersEmpty}
-										sortColumn={sortColumn}
-										onSortChange={onSortChange}
-										sortOrder={sortOrder}
-										onOrderChange={onOrderChange}
-										page={page}
-										pageSize={clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE}
-										total={total}
-										onPageChange={setPage}
-										showUpdatedAt={visibleColumns.updatedAt}
-										showUpdatedBy={visibleColumns.updatedBy}
-										loading={isFetching}
-									/>
-								</AuthZGuardContent>
-							</div>
-						</>
+							<AuthZGuardContent checks={LIST_CHECKS} onFailRenderContent={false}>
+								<DashboardsResults
+									isLoading={isLoading}
+									hasError={!!error}
+									isCloudUser={!!isCloudUser}
+									onRetry={(): void => {
+										void refetch();
+									}}
+									errorHttpStatus={errorHttpStatus}
+									errorMessage={errorMessage}
+									dashboards={dashboards}
+									activeViewId={activeViewId}
+									searchValue={query}
+									hasFilters={!filtersEmpty}
+									sortColumn={sortColumn}
+									onSortChange={onSortChange}
+									sortOrder={sortOrder}
+									onOrderChange={onOrderChange}
+									page={page}
+									pageSize={pageSize}
+									total={total}
+									onPageChange={setPage}
+									showUpdatedAt={visibleColumns.updatedAt}
+									showUpdatedBy={visibleColumns.updatedBy}
+									loading={isFetching}
+								/>
+							</AuthZGuardContent>
+						</div>
 					)}
 				</div>
 				<ListStatusBar
