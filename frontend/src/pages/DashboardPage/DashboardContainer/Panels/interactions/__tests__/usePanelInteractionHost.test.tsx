@@ -1,4 +1,4 @@
-import { act, render, renderHook, screen } from 'tests/test-utils';
+import { act, render, renderHook, screen, waitFor } from 'tests/test-utils';
 import {
 	type DashboardtypesPanelDTO,
 	TelemetrytypesSignalDTO,
@@ -131,5 +131,21 @@ describe('usePanelInteractionHost', () => {
 			screen.getByTestId('panel-actions').click();
 		});
 		expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument();
+	});
+
+	it('closes the menu when the page scrolls, since it would stay behind', async () => {
+		render(<Host />);
+		await act(async () => {
+			screen.getByTestId('open').click();
+		});
+		await screen.findByTestId('panel-actions');
+
+		await act(async () => {
+			window.dispatchEvent(new Event('scroll'));
+		});
+
+		await waitFor(() =>
+			expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument(),
+		);
 	});
 });

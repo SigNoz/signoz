@@ -1,4 +1,10 @@
-import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import {
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from 'react';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { isBuilderQueryType } from 'lib/query/builderSlot';
@@ -54,8 +60,31 @@ export function usePanelInteractionHost(
 	const [menuContext, setMenuContext] = useState<InteractionContext | null>(
 		null,
 	);
-	const menuHandle = usePopoverHandle();
+	const [isMenuOpen, setMenuOpen] = useState(false);
+	const menuHandle = usePopoverHandle(setMenuOpen);
 	const closeMenu = useCallback((): void => menuHandle.close(), [menuHandle]);
+
+	// The menu sits at a viewport point, so a scroll or resize would leave it behind
+	// the panel it belongs to. Scrolling inside the menu, such as its breakout list,
+	// keeps it.
+	useEffect((): (() => void) | undefined => {
+		if (!isMenuOpen) {
+			return undefined;
+		}
+		const onScroll = (event: Event): void => {
+			const target = event.target as Element | null;
+			if (target?.closest?.('[data-testid="panel-action-menu"]')) {
+				return;
+			}
+			closeMenu();
+		};
+		window.addEventListener('scroll', onScroll, true);
+		window.addEventListener('resize', closeMenu);
+		return (): void => {
+			window.removeEventListener('scroll', onScroll, true);
+			window.removeEventListener('resize', closeMenu);
+		};
+	}, [isMenuOpen, closeMenu]);
 	const openView = options?.openView;
 
 	const interactions = useMemo<PanelInteractions | undefined>(
