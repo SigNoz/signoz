@@ -220,7 +220,7 @@
     "topojson-simplify": "3.0.3",
     "ts-jest": "29.4.15",
     "use-sync-external-store": "1.6.0",
-    "vite-plugin-checker": "1.0.0",
+    "vite-plugin-checker": "1.1.0",
     "vite-plugin-compression": "0.5.1"
   },
   "lint-staged": {

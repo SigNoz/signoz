@@ -96,7 +96,7 @@ overrides:
  '@types/node': '$@types/node'
 patchedDependencies:
  # passes --runExternalCode to tsc so the dev checker loads the tsconfig content mappers
- vite-plugin-checker@1.0.0: patches/vite-plugin-checker@1.0.0.patch
+ vite-plugin-checker@1.1.0: patches/vite-plugin-checker@1.1.0.patch
 trustPolicy: no-downgrade
 trustPolicyExclude:
  - 'semver@6.3.1 || 5.7.2'
