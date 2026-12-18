@@ -171,6 +171,11 @@ describe('filterProvider', () => {
 		expect(filterProvider(context(), fakeEnv())).toStrictEqual([]);
 		const inside = collectActions(cell, fakeEnv());
 		expect(inside.every((action) => action.id.startsWith('filter:'))).toBe(true);
+		expect(
+			inside.every(
+				(action) => action.testId === `drilldown-${action.id.replace(':', '-')}`,
+			),
+		).toBe(true);
 	});
 });
 
