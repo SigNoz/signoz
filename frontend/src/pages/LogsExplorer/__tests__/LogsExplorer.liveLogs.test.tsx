@@ -2,7 +2,7 @@ import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import * as panelTypesQueryParamHooks from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
-import { getSurface } from 'container/AIAssistant/pageContext/utils/routeSurfaces';
+import { getSurface } from 'container/AIAssistant/pageContext/utils/routeSurfaces/getSurface';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';

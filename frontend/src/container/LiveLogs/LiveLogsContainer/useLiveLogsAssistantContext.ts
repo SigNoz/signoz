@@ -4,7 +4,7 @@ import {
 	KnownDataSignalDTO,
 	KnownDataViewKeyDTO,
 } from '@signozhq/noz-client';
-import { toVisibleFields } from 'container/AIAssistant/pageContext/utils/explorerViews';
+import { toVisibleFields } from 'container/AIAssistant/pageContext/utils/explorerViews/visibleFields';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type { OptionsQuery } from 'container/OptionsMenu/types';
 import { useEventSource } from 'providers/EventSource';
