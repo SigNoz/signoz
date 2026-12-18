@@ -43,8 +43,7 @@ def test_ai_scalar_trace_level_aggregations(
     assert value("count(trace.trace_id)") == 2
     assert value("max(trace.total_tokens)") == pytest.approx(330)
     assert value("p50(trace.output_tokens)") == pytest.approx(200)  # AggreFuncMap -> quantile(0.50)
-    # arithmetic inside one function and between functions
-    assert value("avg(trace.output_tokens + trace.input_tokens)") == pytest.approx(220)
+    # arithmetic between functions
     assert value("sum(trace.output_tokens)/count(trace.trace_id)") == pytest.approx(200)
     assert value("count()") == 2  # the two LLM spans; roots are not gen_ai
     assert value("sum(gen_ai.usage.output_tokens)") == pytest.approx(400)
@@ -513,6 +512,10 @@ def test_ai_aggregation_rejections(
 
     # a per-trace column has no form inside a combinator predicate, in either grammar
     expect_bad_request(ai_aggregation_query(service, "countIf(trace.llm_call_count EXISTS)"), "over trace-level (trace.) columns is not supported")
+
+    # arithmetic inside an aggregation argument is rejected consistently with logs and traces
+    expect_bad_request(ai_aggregation_query(service, "avg(trace.output_tokens + trace.input_tokens)"), "is not a field name")
+    expect_bad_request(ai_aggregation_query(service, "sum(trace.output_tokens * 1.5)"), "is not a field name")
 
     # a bare per-trace column would emit one row per trace instead of one aggregated row
     expect_bad_request(ai_aggregation_query(service, "trace.output_tokens"), "must be inside an aggregation function")

@@ -98,46 +98,6 @@ func (p PreparedWhereClause) IsEmpty() bool {
 	return p.WhereClause == nil
 }
 
-func parseSearchExpression(query string) (grammar.IQueryContext, *antlr.CommonTokenStream, error) {
-	// Setup the ANTLR parsing pipeline
-	input := antlr.NewInputStream(query)
-	lexer := grammar.NewFilterQueryLexer(input)
-
-	// Set up error handling
-	lexerErrorListener := NewErrorListener()
-	lexer.RemoveErrorListeners()
-	lexer.AddErrorListener(lexerErrorListener)
-
-	tokens := antlr.NewCommonTokenStream(lexer, 0)
-	parserErrorListener := NewErrorListener()
-	parser := grammar.NewFilterQueryParser(tokens)
-	parser.RemoveErrorListeners()
-	parser.AddErrorListener(parserErrorListener)
-
-	// Parse the query
-	tree := parser.Query()
-
-	// Handle syntax errors
-	if len(parserErrorListener.SyntaxErrors) > 0 {
-		combinedErrors := errors.Newf(
-			errors.TypeInvalidInput,
-			errors.CodeInvalidInput,
-			"Found %d syntax errors while parsing the search expression.",
-			len(parserErrorListener.SyntaxErrors),
-		)
-		additionals := make([]string, 0, len(parserErrorListener.SyntaxErrors))
-		for _, err := range parserErrorListener.SyntaxErrors {
-			if err.Error() != "" {
-				additionals = append(additionals, err.Error())
-			}
-		}
-
-		return nil, nil, combinedErrors.WithAdditional(additionals...).WithUrl(searchTroubleshootingGuideURL)
-	}
-
-	return tree, tokens, nil
-}
-
 // PrepareWhereClause generates a ClickHouse compatible WHERE clause from the filter query.
 func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhereClause, error) {
 
@@ -187,6 +147,46 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 	whereClause := sqlbuilder.NewWhereClause().AddWhereExpr(visitor.builder.Args, cond)
 
 	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
+}
+
+func parseSearchExpression(query string) (grammar.IQueryContext, *antlr.CommonTokenStream, error) {
+	// Setup the ANTLR parsing pipeline
+	input := antlr.NewInputStream(query)
+	lexer := grammar.NewFilterQueryLexer(input)
+
+	// Set up error handling
+	lexerErrorListener := NewErrorListener()
+	lexer.RemoveErrorListeners()
+	lexer.AddErrorListener(lexerErrorListener)
+
+	tokens := antlr.NewCommonTokenStream(lexer, 0)
+	parserErrorListener := NewErrorListener()
+	parser := grammar.NewFilterQueryParser(tokens)
+	parser.RemoveErrorListeners()
+	parser.AddErrorListener(parserErrorListener)
+
+	// Parse the query
+	tree := parser.Query()
+
+	// Handle syntax errors
+	if len(parserErrorListener.SyntaxErrors) > 0 {
+		combinedErrors := errors.Newf(
+			errors.TypeInvalidInput,
+			errors.CodeInvalidInput,
+			"Found %d syntax errors while parsing the search expression.",
+			len(parserErrorListener.SyntaxErrors),
+		)
+		additionals := make([]string, 0, len(parserErrorListener.SyntaxErrors))
+		for _, err := range parserErrorListener.SyntaxErrors {
+			if err.Error() != "" {
+				additionals = append(additionals, err.Error())
+			}
+		}
+
+		return nil, nil, combinedErrors.WithAdditional(additionals...).WithUrl(searchTroubleshootingGuideURL)
+	}
+
+	return tree, tokens, nil
 }
 
 // Visit dispatches to the specific visit method based on node type.
