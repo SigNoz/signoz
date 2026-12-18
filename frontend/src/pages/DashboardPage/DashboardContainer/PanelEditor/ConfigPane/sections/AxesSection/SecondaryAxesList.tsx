@@ -6,7 +6,6 @@ import {
 	DashboardtypesSecondaryAxisSideDTO,
 	DashboardtypesStackModeDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { v4 as uuid } from 'uuid';
 
 import ConfigField from '../../controls/ConfigField/ConfigField';
 import type { ConfigTileItem } from '../../controls/ConfigTiles/ConfigTiles';
@@ -19,6 +18,7 @@ import {
 	SAME_UNIT_LABEL_HINT,
 	TOO_MANY_AXES_HINT,
 } from './options';
+import { hasUnlabelledSameUnit, newAxisId } from './secondaryAxes';
 import SecondaryAxisDialog from './SecondaryAxisDialog';
 import SecondaryAxisFields from './SecondaryAxisFields';
 
@@ -39,28 +39,10 @@ interface SecondaryAxesListProps extends FieldResetProps {
 	onChange: (next: DashboardtypesSecondaryAxisDTO[]) => void;
 }
 
-/** Ids only need to be unique within the panel; thresholds refer to them. */
-const newAxisId = (): string => uuid().slice(0, 8);
-
 const SIDE_LABEL: Record<DashboardtypesSecondaryAxisSideDTO, string> = {
 	[DashboardtypesSecondaryAxisSideDTO.left]: 'Left',
 	[DashboardtypesSecondaryAxisSideDTO.right]: 'Right',
 };
-
-/** Whether two axes share a unit while either has no label to tell them apart. */
-function hasUnlabelledSameUnit(
-	axes: Array<{ unit?: string; label?: string }>,
-): boolean {
-	const byUnit = new Map<string, Array<{ label?: string }>>();
-	axes.forEach((axis) => {
-		if (axis.unit) {
-			byUnit.set(axis.unit, [...(byUnit.get(axis.unit) ?? []), axis]);
-		}
-	});
-	return [...byUnit.values()].some(
-		(sameUnit) => sameUnit.length > 1 && sameUnit.some((axis) => !axis.label),
-	);
-}
 
 /**
  * The `axes.secondary` list: one summary row per axis, each edited in a dialog. Edits
