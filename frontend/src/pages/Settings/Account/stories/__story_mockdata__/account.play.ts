@@ -51,7 +51,7 @@ const openResetPassword = async (
 		),
 	);
 	const current = await screen.findByTestId(
-		'current-password-textbox',
+		'current-password-textbox-field',
 		undefined,
 		untilLoaded,
 	);
@@ -66,7 +66,10 @@ const fillPasswords = async (
 	newPassword: string,
 ): Promise<void> => {
 	await userEvent.type(await openResetPassword(canvasElement), CURRENT_PASSWORD);
-	await userEvent.type(screen.getByTestId('new-password-textbox'), newPassword);
+	await userEvent.type(
+		screen.getByTestId('new-password-textbox-field'),
+		newPassword,
+	);
 };
 
 /** Off either way a button library turns one off: the attribute or the ARIA state. */
@@ -168,10 +171,6 @@ export const revealCurrentPassword = async ({
 	const current = await openResetPassword(canvasElement);
 
 	await userEvent.type(current, CURRENT_PASSWORD);
-	await userEvent.click(
-		within(
-			current.closest('.current-password-input') as HTMLElement,
-		).getByLabelText(/eye/i),
-	);
+	await userEvent.click(screen.getByTestId('current-password-textbox-toggle'));
 	await waitFor(() => expect(current).toHaveAttribute('type', 'text'));
 };
