@@ -6,6 +6,9 @@ import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { ArrowRight } from '@signozhq/icons';
 
+import { observabilityTools } from '../constants';
+import { getTimelineQuestion, isSigNozTool } from '../utils';
+
 import '../OnboardingQuestionaire.styles.scss';
 
 export interface OrgDetails {
@@ -20,18 +23,6 @@ interface OrgQuestionsProps {
 	orgDetails: OrgDetails;
 	onNext: (details: OrgDetails) => void;
 }
-
-const observabilityTools = {
-	AWSCloudwatch: 'AWS Cloudwatch',
-	DataDog: 'DataDog',
-	NewRelic: 'New Relic',
-	GrafanaPrometheus: 'Grafana / Prometheus',
-	AzureAppMonitor: 'Azure App Monitor',
-	GCPNativeO11yTools: 'GCP-native o11y tools',
-	Honeycomb: 'Honeycomb',
-	None: 'None/Starting fresh',
-	Others: 'Others',
-};
 
 const migrationTimelineOptions = {
 	lessThanMonth: 'Less than a month',
@@ -54,51 +45,51 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		orgDetails?.migrationTimeline || null,
 	);
 
-	const showMigrationQuestion =
-		observabilityTool !== null && observabilityTool !== 'None';
+	const timelineQuestion = getTimelineQuestion(observabilityTool);
+	const showMigrationQuestion = timelineQuestion !== null;
+	// SigNoz already sends OTLP, so its users are not asked.
+	const askOtel = !isSigNozTool(observabilityTool);
+	const resolvedUsesOtel = askOtel ? usesOtel : true;
 
 	const handleNext = (): void => {
 		const usesObservability =
 			!observabilityTool?.includes('None') && observabilityTool !== null;
 
-		logEvent('Org Onboarding: Answered', {
+		const answers: OrgDetails = {
 			usesObservability,
 			observabilityTool,
-			otherTool,
-			usesOtel,
-			migrationTimeline,
+			otherTool: otherTool.trim(),
+			usesOtel: resolvedUsesOtel,
+			migrationTimeline: showMigrationQuestion ? migrationTimeline : null,
+		};
+
+		// The profile API cannot tell an inferred usesOtel or a reworded timeline question apart.
+		void logEvent('Org Onboarding: Answered', {
+			...answers,
+			usesOtelAsked: askOtel,
+			timelineQuestion,
 		});
 
-		onNext({
-			usesObservability,
-			observabilityTool,
-			otherTool,
-			usesOtel,
-			migrationTimeline,
-		});
+		onNext(answers);
 	};
 
 	const isValidUsesObservability = (): boolean => {
-		if (!observabilityTool || observabilityTool === '') {
+		if (!observabilityTool) {
 			return false;
 		}
 
-		return !(
-			!observabilityTool?.includes('None') &&
-			observabilityTool === 'Others' &&
-			otherTool === ''
-		);
+		return !(observabilityTool === 'Others' && otherTool.trim() === '');
 	};
 
 	const getNextDisabledReason = (): string => {
 		if (!observabilityTool) {
 			return 'Select the observability tool you use';
 		}
-		if (observabilityTool === 'Others' && otherTool === '') {
+		if (observabilityTool === 'Others' && otherTool.trim() === '') {
 			return 'Enter the observability tool you use';
 		}
 		if (showMigrationQuestion && migrationTimeline === null) {
-			return 'Select your migration timeline';
+			return 'Select your timeline';
 		}
 		return 'Tell us if you already use OpenTelemetry';
 	};
@@ -107,14 +98,14 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		const isValidObservability = isValidUsesObservability();
 		const isMigrationValid = !showMigrationQuestion || migrationTimeline !== null;
 
-		if (usesOtel !== null && isValidObservability && isMigrationValid) {
+		if (resolvedUsesOtel !== null && isValidObservability && isMigrationValid) {
 			setIsNextDisabled(false);
 		} else {
 			setIsNextDisabled(true);
 		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [
-		usesOtel,
+		resolvedUsesOtel,
 		observabilityTool,
 		otherTool,
 		migrationTimeline,
@@ -126,7 +117,7 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 		if (value !== 'Others') {
 			setOtherTool('');
 		}
-		if (value === 'None') {
+		if (getTimelineQuestion(value) !== timelineQuestion) {
 			setMigrationTimeline(null);
 		}
 	};
@@ -204,9 +195,7 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 
 					{showMigrationQuestion && (
 						<div className="form-group">
-							<div className="question">
-								What is your timeline for migrating to SigNoz?
-							</div>
+							<div className="question">{timelineQuestion}</div>
 							<RadioGroup
 								color="primary"
 								testId="migration-timeline"
@@ -220,19 +209,21 @@ function OrgQuestions({ orgDetails, onNext }: OrgQuestionsProps): JSX.Element {
 						</div>
 					)}
 
-					<div className="form-group">
-						<div className="question">Do you already use OpenTelemetry?</div>
-						<RadioGroup
-							color="primary"
-							testId="uses-otel"
-							value={usesOtel === true ? 'yes' : usesOtel === false ? 'no' : null}
-							onChange={handleOtelChange}
-							items={[
-								{ value: 'yes', label: 'Yes' },
-								{ value: 'no', label: 'No' },
-							]}
-						/>
-					</div>
+					{askOtel && (
+						<div className="form-group">
+							<div className="question">Do you already use OpenTelemetry?</div>
+							<RadioGroup
+								color="primary"
+								testId="uses-otel"
+								value={usesOtel === true ? 'yes' : usesOtel === false ? 'no' : null}
+								onChange={handleOtelChange}
+								items={[
+									{ value: 'yes', label: 'Yes' },
+									{ value: 'no', label: 'No' },
+								]}
+							/>
+						</div>
+					)}
 				</div>
 
 				<Button

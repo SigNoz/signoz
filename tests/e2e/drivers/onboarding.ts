@@ -29,12 +29,19 @@ export const GET_STARTED_PATH = '/get-started-with-signoz-cloud';
 
 const ORG_ONBOARDING = 'org_onboarding';
 
-export type ObservabilityTool =
+type SigNozCloudTool = 'SigNoz Cloud (another workspace)';
+type SigNozSelfHostedTool = 'SigNoz (self-hosted)';
+type OtherTool =
 	| 'AWS Cloudwatch'
 	| 'DataDog'
 	| 'New Relic'
 	| 'Grafana / Prometheus'
 	| 'None/Starting fresh';
+
+export type ObservabilityTool =
+	| OtherTool
+	| SigNozSelfHostedTool
+	| SigNozCloudTool;
 
 export type MigrationTimeline =
 	| 'Less than a month'
@@ -42,11 +49,23 @@ export type MigrationTimeline =
 	| 'Greater than 3 months'
 	| 'Just exploring';
 
-export interface OrgAnswers {
-	tool: ObservabilityTool;
-	timeline?: MigrationTimeline;
-	usesOtel: boolean;
-}
+/** What the questionnaire asks depends on the tool picked, so the required answers follow it. */
+export type OrgAnswers =
+	| {
+			tool: SigNozCloudTool;
+			timeline?: never;
+			usesOtel?: never;
+	  }
+	| {
+			tool: SigNozSelfHostedTool;
+			timeline: MigrationTimeline;
+			usesOtel?: never;
+	  }
+	| {
+			tool: OtherTool;
+			timeline: MigrationTimeline;
+			usesOtel: boolean;
+	  };
 
 export interface SignozAnswers {
 	discovery: string;
@@ -333,7 +352,9 @@ export function onboardingDriver(page: Page): Onboarding {
 				if (timeline) {
 					await onboarding.questionnaire.pickTimeline(timeline);
 				}
-				await onboarding.questionnaire.pickOtel(usesOtel);
+				if (usesOtel !== undefined) {
+					await onboarding.questionnaire.pickOtel(usesOtel);
+				}
 			},
 
 			discovery: () =>
