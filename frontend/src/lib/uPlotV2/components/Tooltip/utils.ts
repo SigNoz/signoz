@@ -74,6 +74,7 @@ function noDataItem(
 		label: String(seriesItem.label ?? ''),
 		value: 0,
 		tooltipValue: 'No Data',
+		scaleKey: seriesItem.scale,
 		color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
 		isActive: false,
 		isHighlighted,
