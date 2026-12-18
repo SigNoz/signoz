@@ -225,6 +225,17 @@ describe('TooltipPlugin', () => {
 		});
 	});
 
+	it('sets the overlay-aware focus distance on the builder', () => {
+		const config = createConfigMock();
+		render(
+			React.createElement(TooltipPlugin, {
+				config,
+				render: () => null,
+			}),
+		);
+		expect(config.getCursorConfig().focus?.dist).toEqual(expect.any(Function));
+	});
+
 	describe('tooltip rendering', () => {
 		it('renders contents into a portal on document.body when hover is active', () => {
 			const config = createConfigMock();

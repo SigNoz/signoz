@@ -1,7 +1,10 @@
 import { expect, within } from 'storybook/test';
 
 import type { PanelPlayArgs } from './args';
-import { expectDistributionTooltip } from './distributions';
+import {
+	expectDistributionTooltip,
+	expectPercentileTooltip,
+} from './distributions';
 import { expectPanel } from './expectPanel';
 import { filterLegend, searchTable } from './interactions';
 import { walkListPages } from './list';
@@ -71,4 +74,12 @@ export const playDistributionTooltip: PanelPlay = async ({
 }) => {
 	await expectPanel(canvasElement, args);
 	await expectDistributionTooltip(canvasElement, args);
+};
+
+export const playPercentileTooltip: PanelPlay = async ({
+	canvasElement,
+	args,
+}) => {
+	await expectPanel(canvasElement, args);
+	await expectPercentileTooltip(canvasElement, args);
 };

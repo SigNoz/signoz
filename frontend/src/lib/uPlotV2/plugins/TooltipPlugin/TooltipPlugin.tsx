@@ -14,6 +14,7 @@ import { useShallow } from 'zustand/react/shallow';
 import logEvent from 'api/common/logEvent';
 import { Events } from 'constants/events';
 
+import { DEFAULT_FOCUS_PROXIMITY_VALUE } from '../../constants';
 import { usePlotContext } from '../../context/PlotContext';
 import { createInteractionPlugin } from '../../interaction/plugin';
 import { createInteractionStore } from '../../interaction/store';
@@ -87,9 +88,14 @@ export default function TooltipPlugin({
 					}
 				: undefined,
 		});
-		if (plugin.cursorSync) {
-			config.setCursor({ sync: plugin.cursorSync });
-		}
+		config.setCursor({
+			// The chart's own proximity stays, a disabled one included.
+			focus: {
+				prox: config.getCursorConfig().focus?.prox ?? DEFAULT_FOCUS_PROXIMITY_VALUE,
+				dist: plugin.focusDistance,
+			},
+			...(plugin.cursorSync && { sync: plugin.cursorSync }),
+		});
 		const removers = [
 			config.addHook('init', plugin.hooks.init),
 			config.addHook('setSeries', plugin.hooks.setSeries),

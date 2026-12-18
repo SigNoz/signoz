@@ -8,6 +8,8 @@ import {
 import { createBucketValueFormatter } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import type { LegendItem } from 'lib/uPlotV2/config/types';
 import { StackMode } from 'lib/uPlotV2/config/types';
+import OverlayLayer from 'lib/uPlotV2/overlay/OverlayLayer';
+import type { OverlayPoint } from 'lib/uPlotV2/overlay/types';
 import ChartWrapper from 'lib/visualization/charts/ChartWrapper/ChartWrapper';
 import { resolveBoundaryPrecision } from 'lib/visualization/charts/Heatmap/utils';
 import { DistributionChartProps } from 'lib/visualization/charts/types';
@@ -26,9 +28,17 @@ import {
 	resolveDistributionXAxis,
 	sumVisibleCounts,
 } from './layout';
-import { computeDistributionPercentiles } from './percentiles';
+import {
+	computeDistributionPercentiles,
+	formatPercentileBadge,
+	formatPercentileName,
+} from './percentiles';
 import { groupIntoOther, resolveMaxDrawnGroups } from './topGroups';
-import { DistributionYScale } from './types';
+import {
+	type DistributionPercentile,
+	DistributionHitKind,
+	DistributionYScale,
+} from './types';
 import { useDistributionBarClick } from './useDistributionBarClick';
 
 import { prepareDistributionChartData } from './utils';
@@ -103,7 +113,14 @@ export default function Distribution({
 
 	// Over the visible groups combined, so a legend toggle moves them without a refetch.
 	const markers = useMemo(
-		() => computeDistributionPercentiles({ xAxis, totals, percentiles }),
+		(): OverlayPoint<DistributionPercentile>[] =>
+			computeDistributionPercentiles({ xAxis, totals, percentiles })
+				.sort((a, b) => a.percentile - b.percentile)
+				.map((marker) => ({
+					key: formatPercentileName(marker.percentile),
+					at: marker.axisValue,
+					data: marker,
+				})),
 		[xAxis, totals, percentiles],
 	);
 
@@ -180,7 +197,7 @@ export default function Distribution({
 				stack,
 				isLogY,
 				isDarkMode,
-				markers,
+				hasMarkers: markers.length > 0,
 				xAxisUnit,
 				decimalPrecision: boundaryPrecision,
 			}),
@@ -192,7 +209,7 @@ export default function Distribution({
 			stack,
 			isLogY,
 			isDarkMode,
-			markers,
+			markers.length,
 			xAxisUnit,
 			boundaryPrecision,
 		],
@@ -318,6 +335,16 @@ export default function Distribution({
 			tooltipPortalRoot={tooltipPortalRoot}
 			layoutChildren={layoutChildren}
 			data-testid={testId}
-		/>
+		>
+			{markers.length > 0 && (
+				<OverlayLayer
+					config={config}
+					kind={DistributionHitKind.Percentile}
+					items={markers}
+					label={formatPercentileBadge}
+					veil
+				/>
+			)}
+		</ChartWrapper>
 	);
 }

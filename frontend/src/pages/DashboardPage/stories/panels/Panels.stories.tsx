@@ -22,6 +22,7 @@ import {
 	playListJsonBody,
 	playListPaginated,
 	playPanel,
+	playPercentileTooltip,
 	playSeriesTooltip,
 	playSeriesTooltipPinned,
 	playTableSearch,
@@ -217,6 +218,12 @@ export const DistributionNoField: Story = {
 export const DistributionTooltip: Story = {
 	args: { kind: 'Distribution', stack: StackMode.normal },
 	play: playDistributionTooltip,
+};
+
+/** The card over a percentile marker: each percentile on its spot with its estimate. */
+export const DistributionPercentileTooltip: Story = {
+	args: { kind: 'Distribution', stack: StackMode.normal },
+	play: playPercentileTooltip,
 };
 
 /** Fourteen services stacked: every one drawn, with no Other. */

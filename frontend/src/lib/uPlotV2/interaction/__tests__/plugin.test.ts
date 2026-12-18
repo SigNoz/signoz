@@ -4,6 +4,7 @@ import {
 	createInteractionPlugin,
 	getInteractionStore,
 	type InteractionPlugin,
+	isOverlayUnderCursor,
 } from '../plugin';
 import { createInteractionStore } from '../store';
 import {
@@ -118,6 +119,23 @@ describe('createInteractionPlugin', () => {
 		plot.cursor.top = -10;
 		hooks.setCursor(plot as never);
 		expect(store.getState().hit).toBeNull();
+	});
+
+	it('keeps uPlot from focusing a series while an overlay answers', () => {
+		const { store, plot, plugin } = mount();
+		const distance = (): number =>
+			plugin.focusDistance(plot as never, 1, 2, 10, 25);
+		expect(distance()).toBe(15);
+		expect(isOverlayUnderCursor(plot as never)).toBe(false);
+
+		store.getState().addResolver({
+			priority: HitPriority.Overlay,
+			resolve: () => ({ kind: 'mark', key: 'mark:1', data: null }),
+		});
+		expect(distance()).toBe(Infinity);
+
+		plot.cursor.left = -10;
+		expect(isOverlayUnderCursor(plot as never)).toBe(false);
 	});
 
 	it('re-resolves when a chart focuses a series from its own cursor hook', () => {
