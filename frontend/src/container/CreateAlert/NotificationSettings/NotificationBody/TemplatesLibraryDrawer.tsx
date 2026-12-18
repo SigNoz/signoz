@@ -28,7 +28,7 @@ interface TemplatesLibraryDrawerProps {
 const openNewTemplate = (): void =>
 	openInNewTab(ROUTES.NOTIFICATION_TEMPLATES_NEW);
 
-/** The team's templates to start the body from, or SigNoz's when it has none. */
+/** Every template to start the body from; SigNoz's as cards while the team has none. */
 function TemplatesLibraryDrawer({
 	open,
 	onClose,
@@ -39,17 +39,15 @@ function TemplatesLibraryDrawer({
 		enabled: open,
 	});
 
-	const { custom, managed } = useMemo(() => {
-		const all = data?.data ?? [];
+	const { all, hasCustom, managed } = useMemo(() => {
+		const templates = data?.data ?? [];
 		return {
-			custom: all.filter(({ type }) => type === 'custom'),
-			managed: all.filter(({ type }) => type === 'managed'),
+			all: templates,
+			hasCustom: templates.some(({ type }) => type === 'custom'),
+			managed: templates.filter(({ type }) => type === 'managed'),
 		};
 	}, [data]);
-	const matching = useMemo(
-		() => filterTemplates(custom, search),
-		[custom, search],
-	);
+	const matching = useMemo(() => filterTemplates(all, search), [all, search]);
 
 	const renderContent = (): JSX.Element => {
 		if (isLoading) {
@@ -66,7 +64,7 @@ function TemplatesLibraryDrawer({
 				</Callout>
 			);
 		}
-		if (custom.length === 0) {
+		if (!hasCustom) {
 			return (
 				<TemplatesLibraryEmpty
 					suggestions={managed}
