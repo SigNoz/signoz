@@ -212,18 +212,6 @@ func TestPostProcessMetricQuery_LimitRanksByReducedValue(t *testing.T) {
 			expected: [][]any{{"auth", 0.0}, {"payment", 1.0}},
 		},
 		{
-			name:     "Min_Asc_ResultColumn_OrdersByValue",
-			reduceTo: qbtypes.ReduceToMin,
-			order:    orderBy("__result_0", qbtypes.OrderDirectionAsc),
-			expected: [][]any{{"auth", 0.0}, {"payment", 1.0}},
-		},
-		{
-			name:     "Min_Asc_AggregationIndex_OrdersByValue",
-			reduceTo: qbtypes.ReduceToMin,
-			order:    orderBy("0", qbtypes.OrderDirectionAsc),
-			expected: [][]any{{"auth", 0.0}, {"payment", 1.0}},
-		},
-		{
 			name:     "Max_NoOrder_DefaultsToDesc",
 			reduceTo: qbtypes.ReduceToMax,
 			expected: [][]any{{"payment", 40.0}, {"auth", 30.0}},

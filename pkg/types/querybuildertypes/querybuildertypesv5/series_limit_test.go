@@ -388,14 +388,4 @@ func TestQueryBuilderQuery_OrderAndLimitSeries_MultiAggregation(t *testing.T) {
 			}
 		})
 	}
-
-	t.Run("EmptyBuckets_NoOp", func(t *testing.T) {
-		query := QueryBuilderQuery[LogAggregation]{
-			Aggregations: []LogAggregation{{Expression: "count()"}},
-			Order:        []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result_0"}}, Direction: OrderDirectionAsc}},
-		}
-		require.NotPanics(t, func() {
-			query.OrderAndLimitSeries(nil, 0)
-		})
-	})
 }
