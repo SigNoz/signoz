@@ -30,6 +30,14 @@
 
 .tooltip {
 	position: absolute;
+	width: max-content;
+	min-width: 320px;
+	max-width: 450px;
 	pointer-events: none;
 	z-index: 9999;
+}
+
+// A pinned card takes clicks: its actions dock under it.
+.pinned {
+	pointer-events: auto;
 }

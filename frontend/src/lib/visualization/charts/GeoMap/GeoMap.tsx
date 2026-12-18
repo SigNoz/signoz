@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
+import cx from 'classnames';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 
-import CountryTooltip from './components/CountryTooltip/CountryTooltip';
+import GeoMapTooltip from './components/GeoMapTooltip/GeoMapTooltip';
 import MapLegend from './components/MapLegend/MapLegend';
 import MapStatus from './components/MapStatus/MapStatus';
 import ZoomControls from './components/ZoomControls/ZoomControls';
@@ -12,7 +13,7 @@ import { useGeoMapShapes } from './hooks/useGeoMapShapes';
 import { formatCoordinates } from './utils/coordinates';
 import { findShapeAt } from './utils/olFeatures';
 import { pointAsDatum } from './utils/scales';
-import { GeoMapProps } from './types';
+import { GeoMapProps, GeoMapSelection } from './types';
 import { useOlLayers } from './hooks/useOlLayers';
 import { useOlMap } from './hooks/useOlMap';
 import { useOlPointer } from './hooks/useOlPointer';
@@ -38,8 +39,8 @@ export default function GeoMap({
 	colorKeys,
 	legendPosition = LegendPosition.BOTTOM,
 	isDarkMode,
-	onSelect,
-	renderTooltipFooter,
+	tooltipActions,
+	tooltipHint,
 }: GeoMapProps): JSX.Element {
 	const wrapperRef = useRef<HTMLDivElement>(null);
 	const mapAreaRef = useRef<HTMLDivElement>(null);
@@ -87,8 +88,17 @@ export default function GeoMap({
 		}
 	}, [isDarkMode]);
 
+	// A click pins the tooltip on its place; hover then leaves it alone.
+	const [pinned, setPinned] = useState<GeoMapSelection | null>(null);
+	const pinnedRef = useRef(pinned);
+	pinnedRef.current = pinned;
+	const tooltipElementRef = useRef<HTMLDivElement | null>(null);
+
 	const handleHover = useCallback(
 		(code: string | null, clientX: number, clientY: number): void => {
+			if (pinnedRef.current) {
+				return;
+			}
 			const rect = mapAreaRef.current?.getBoundingClientRect();
 			if (!code || !rect || !valueByCode.has(code)) {
 				hideTooltip();
@@ -117,13 +127,53 @@ export default function GeoMap({
 	const handleSelect = useCallback(
 		(code: string, clientX: number, clientY: number): void => {
 			const datum = valueByCode.get(code);
-			if (datum && onSelect) {
-				hideTooltip();
-				onSelect({ datum, point: pointById.get(code), clientX, clientY });
+			const rect = mapAreaRef.current?.getBoundingClientRect();
+			if (!datum || !rect || !tooltipActions) {
+				return;
 			}
+			showTooltip({
+				tooltipData: code,
+				tooltipLeft: clientX - rect.left,
+				tooltipTop: clientY - rect.top,
+			});
+			setPinned({ datum, point: pointById.get(code), clientX, clientY });
 		},
-		[valueByCode, pointById, onSelect, hideTooltip],
+		[valueByCode, pointById, tooltipActions, showTooltip],
 	);
+
+	const dismiss = useCallback((): void => {
+		setPinned(null);
+		hideTooltip();
+	}, [hideTooltip]);
+
+	// Escape, a press outside, a wheel zoom or a page scroll lets go: the card
+	// would otherwise stay where the place no longer is.
+	useEffect((): (() => void) | undefined => {
+		if (!pinned) {
+			return undefined;
+		}
+		const dismissOutside = (event: Event): void => {
+			if (!tooltipElementRef.current?.contains(event.target as Node)) {
+				dismiss();
+			}
+		};
+		const onKeyDown = (event: KeyboardEvent): void => {
+			if (event.key === 'Escape') {
+				dismiss();
+			}
+		};
+		const area = mapAreaRef.current;
+		document.addEventListener('pointerdown', dismissOutside, true);
+		document.addEventListener('keydown', onKeyDown);
+		window.addEventListener('scroll', dismissOutside, true);
+		area?.addEventListener('wheel', dismiss, { passive: true });
+		return (): void => {
+			document.removeEventListener('pointerdown', dismissOutside, true);
+			document.removeEventListener('keydown', onKeyDown);
+			window.removeEventListener('scroll', dismissOutside, true);
+			area?.removeEventListener('wheel', dismiss);
+		};
+	}, [pinned, dismiss]);
 
 	const hovered =
 		tooltipOpen && tooltipData ? valueByCode.get(tooltipData) : undefined;
@@ -204,28 +254,34 @@ export default function GeoMap({
 					<TooltipInPortal
 						left={tooltipLeft}
 						top={tooltipTop}
-						className={styles.tooltip}
+						className={cx(styles.tooltip, { [styles.pinned]: pinned })}
 						unstyled
 						applyPositionStyle
 					>
-						<CountryTooltip
-							datum={hovered}
-							name={
-								hoveredPoint
-									? hoveredPoint.label ||
-										hoveredPlace ||
-										formatCoordinates(hoveredPoint.lat, hoveredPoint.lon)
-									: (shapes?.nameOf(hovered.code) ?? hovered.code)
-							}
-							place={
-								hoveredPoint && formatCoordinates(hoveredPoint.lat, hoveredPoint.lon)
-							}
-							color={fillFor(hovered.code) ?? resolver.colorFor(hovered.value)}
-							formatValue={formatValue}
-							valueLabel={valueLabel}
-							sizeMetric={sizeMetric}
-							footer={renderTooltipFooter?.()}
-						/>
+						<div ref={tooltipElementRef}>
+							<GeoMapTooltip
+								datum={hovered}
+								name={
+									hoveredPoint
+										? hoveredPoint.label ||
+											hoveredPlace ||
+											formatCoordinates(hoveredPoint.lat, hoveredPoint.lon)
+										: (shapes?.nameOf(hovered.code) ?? hovered.code)
+								}
+								place={
+									hoveredPoint && formatCoordinates(hoveredPoint.lat, hoveredPoint.lon)
+								}
+								color={fillFor(hovered.code) ?? resolver.colorFor(hovered.value)}
+								formatValue={formatValue}
+								valueLabel={valueLabel}
+								sizeMetric={sizeMetric}
+								hint={tooltipHint}
+								isPinned={pinned !== null}
+								actions={
+									pinned && tooltipActions ? tooltipActions(pinned, dismiss) : undefined
+								}
+							/>
+						</div>
 					</TooltipInPortal>
 				)}
 			</div>

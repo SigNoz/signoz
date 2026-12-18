@@ -1,5 +1,4 @@
 import { Braces, ChartBar, DraftingCompass, ScrollText } from '@signozhq/icons';
-import ContextMenu from 'periscope/components/ContextMenu';
 
 import { GeoMapSelection } from '../../types';
 
@@ -14,10 +13,25 @@ interface GeoMapStoryMenuProps {
 	onClose: () => void;
 }
 
-/**
- * The dashboard's own ContextMenu with stand-in actions. Its backdrop is what
- * keeps the map inert until a click outside closes the menu.
- */
+const ITEMS = [
+	{
+		testId: 'geo-map-menu-logs',
+		icon: <ScrollText size={16} />,
+		label: 'View in Logs',
+	},
+	{
+		testId: 'geo-map-menu-traces',
+		icon: <DraftingCompass size={16} />,
+		label: 'View in Traces',
+	},
+	{
+		testId: 'geo-map-menu-breakout',
+		icon: <ChartBar size={16} />,
+		label: 'Breakout by…',
+	},
+];
+
+/** Stand-in actions, docked under the pinned card as the dashboard docks its own. */
 export default function GeoMapStoryMenu({
 	selection,
 	name,
@@ -25,34 +39,29 @@ export default function GeoMapStoryMenu({
 	formatValue,
 	onClose,
 }: GeoMapStoryMenuProps): JSX.Element {
-	const { datum, clientX, clientY } = selection;
+	const { datum } = selection;
 	return (
-		<ContextMenu
-			coordinates={{ x: clientX, y: clientY }}
-			onClose={onClose}
-			items={
-				<div data-testid="geo-map-drilldown-menu">
-					<ContextMenu.Header>
-						<div className={styles.menuTitle}>
-							{name} · {formatValue(datum.value)}
-						</div>
-					</ContextMenu.Header>
-					<ContextMenu.Item icon={<Braces size={16} />} onClick={onClose}>
-						<span data-testid="geo-map-menu-filter">
-							Filter dashboard: {field} = {datum.raw}
-						</span>
-					</ContextMenu.Item>
-					<ContextMenu.Item icon={<ScrollText size={16} />} onClick={onClose}>
-						<span data-testid="geo-map-menu-logs">View in Logs</span>
-					</ContextMenu.Item>
-					<ContextMenu.Item icon={<DraftingCompass size={16} />} onClick={onClose}>
-						<span data-testid="geo-map-menu-traces">View in Traces</span>
-					</ContextMenu.Item>
-					<ContextMenu.Item icon={<ChartBar size={16} />} onClick={onClose}>
-						<span data-testid="geo-map-menu-breakout">Breakout by…</span>
-					</ContextMenu.Item>
-				</div>
-			}
-		/>
+		<div className={styles.menu} data-testid="geo-map-drilldown-menu">
+			<div className={styles.menuTitle}>
+				{name} · {formatValue(datum.value)}
+			</div>
+			<button type="button" className={styles.menuItem} onClick={onClose}>
+				<Braces size={16} />
+				<span data-testid="geo-map-menu-filter">
+					Filter dashboard: {field} = {datum.raw}
+				</span>
+			</button>
+			{ITEMS.map((item) => (
+				<button
+					key={item.testId}
+					type="button"
+					className={styles.menuItem}
+					onClick={onClose}
+				>
+					{item.icon}
+					<span data-testid={item.testId}>{item.label}</span>
+				</button>
+			))}
+		</div>
 	);
 }

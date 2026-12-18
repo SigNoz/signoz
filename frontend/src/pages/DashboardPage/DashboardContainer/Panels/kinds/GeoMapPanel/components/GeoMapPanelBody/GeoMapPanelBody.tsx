@@ -1,11 +1,10 @@
-import { useCallback, useMemo } from 'react';
+import { type ReactNode, useCallback, useMemo } from 'react';
 import { Earth } from '@signozhq/icons';
 import type { DashboardtypesGeoMapPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import GeoMap from 'lib/visualization/charts/GeoMap/GeoMap';
 import { isSubdivisionCountry } from 'lib/visualization/charts/GeoMap/geo/subdivisions';
 import type { GeoMapSelection } from 'lib/visualization/charts/GeoMap/types';
-import TooltipFooter from 'lib/visualization/tooltip/TooltipFooter';
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 
 import NoData from '../../../../components/NoData/NoData';
@@ -143,12 +142,13 @@ export default function GeoMapPanelBody({
 		() => getBuilderQueries(panel.spec.queries || []),
 		[panel.spec.queries],
 	);
-	const handleSelect = useCallback(
-		({ datum, point, clientX, clientY }: GeoMapSelection): void => {
+	// A click pins the map's tooltip, and the panel's actions for the place dock under it.
+	const tooltipActions = useCallback(
+		({ datum, point }: GeoMapSelection, dismiss: () => void): ReactNode => {
 			const row =
 				table?.rows[geoData.rowIndexById.get(point?.id ?? datum.code) ?? -1];
 			if (!row) {
-				return;
+				return null;
 			}
 			const groupColumns = (table?.columns ?? []).filter(
 				(column) => !column.isValueColumn,
@@ -172,9 +172,7 @@ export default function GeoMapPanelBody({
 					? point.label || `${point.lat.toFixed(2)}, ${point.lon.toFixed(2)}`
 					: datum.raw,
 			});
-			if (context) {
-				interactions?.openMenu(context, { x: clientX, y: clientY });
-			}
+			return context && interactions?.renderActions(context, dismiss);
 		},
 		[
 			interactions,
@@ -186,10 +184,6 @@ export default function GeoMapPanelBody({
 			builderQueries,
 			data.requestPayload,
 		],
-	);
-	const renderTooltipFooter = useCallback(
-		() => <TooltipFooter hint={DRILLDOWN_HINT} canPin={false} />,
-		[],
 	);
 	const emptyMessage = getGeoMapEmptyMessage(geoData, location?.mode);
 	const isDrawable = geoData.regions.length > 0 || geoData.points.length > 0;
@@ -230,8 +224,8 @@ export default function GeoMapPanelBody({
 			showLabels={chartAppearance?.labels ?? true}
 			colorKeys={colorKeys}
 			legendPosition={resolveLegendPosition(spec.legend?.position)}
-			onSelect={interactions ? handleSelect : undefined}
-			renderTooltipFooter={interactions ? renderTooltipFooter : undefined}
+			tooltipActions={interactions ? tooltipActions : undefined}
+			tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
 			isDarkMode={isDarkMode}
 		/>
 	);

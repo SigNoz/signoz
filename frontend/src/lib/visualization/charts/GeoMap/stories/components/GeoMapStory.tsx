@@ -1,6 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import TooltipFooter from 'lib/visualization/tooltip/TooltipFooter';
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 import { LegendPosition } from 'lib/uPlotV2/components/types';
 import {
@@ -77,11 +76,21 @@ export default function GeoMapStory({
 		}),
 		[palette],
 	);
-	const [selection, setSelection] = useState<GeoMapSelection | null>(null);
-	const closeMenu = useCallback((): void => setSelection(null), []);
-	const renderTooltipFooter = useCallback(
-		() => <TooltipFooter hint={DRILLDOWN_HINT} canPin={false} />,
-		[closeMenu],
+	const tooltipActions = useCallback(
+		(selection: GeoMapSelection, dismiss: () => void): JSX.Element => (
+			<GeoMapStoryMenu
+				selection={selection}
+				name={
+					selection.point?.label ??
+					shapes?.nameOf(selection.datum.code) ??
+					selection.datum.code
+				}
+				field={drilldownFieldOf(selection, fixture.country)}
+				formatValue={formatValue}
+				onClose={dismiss}
+			/>
+		),
+		[shapes, fixture.country, formatValue],
 	);
 
 	return (
@@ -106,24 +115,11 @@ export default function GeoMapStory({
 						valueLabel={fixture.valueLabel}
 						sizeMetric={sizeMetric}
 						isDarkMode={isDarkMode}
-						onSelect={setSelection}
-						renderTooltipFooter={renderTooltipFooter}
+						tooltipActions={tooltipActions}
+						tooltipHint={DRILLDOWN_HINT}
 					/>
 				</div>
 			</div>
-			{selection && (
-				<GeoMapStoryMenu
-					selection={selection}
-					name={
-						selection.point?.label ??
-						shapes?.nameOf(selection.datum.code) ??
-						selection.datum.code
-					}
-					field={drilldownFieldOf(selection, fixture.country)}
-					formatValue={formatValue}
-					onClose={closeMenu}
-				/>
-			)}
 		</div>
 	);
 }

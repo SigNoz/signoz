@@ -158,7 +158,11 @@ export interface GeoMapProps {
 	/** Below the map (default), or in a column to its right. */
 	legendPosition?: LegendPosition;
 	isDarkMode: boolean;
-	/** Hides the tooltip; the caller opens its drilldown menu from this. */
-	onSelect?: (selection: GeoMapSelection) => void;
-	renderTooltipFooter?: () => ReactNode;
+	/** Docked under the tooltip a click pins: the actions for the clicked place. */
+	tooltipActions?: (
+		selection: GeoMapSelection,
+		dismiss: () => void,
+	) => ReactNode;
+	/** What a click does, shown in the tooltip until it is pinned. */
+	tooltipHint?: string;
 }
