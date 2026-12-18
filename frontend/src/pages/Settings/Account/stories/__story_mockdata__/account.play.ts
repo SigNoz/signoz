@@ -74,6 +74,22 @@ const isOff = (button: HTMLElement): boolean =>
 	button.hasAttribute('disabled') ||
 	button.getAttribute('aria-disabled') === 'true';
 
+/** Spinning either way a button library shows a pending request: its class or `aria-busy`. */
+const isBusy = (button: HTMLElement): boolean =>
+	button.classList.contains('ant-btn-loading') ||
+	button.getAttribute('aria-busy') === 'true';
+
+/** A request left pending spins the button and locks every field it sent. */
+const expectSaving = async (
+	button: HTMLElement,
+	fields: HTMLElement[],
+): Promise<void> => {
+	await waitFor(() => {
+		expect(isBusy(button)).toBe(true);
+		fields.forEach((field) => expect(field).toBeDisabled());
+	});
+};
+
 export const showUpdateName = async ({
 	canvasElement,
 }: PlayContext): Promise<void> => {
@@ -95,7 +111,12 @@ export const saveName = async ({
 
 	await userEvent.clear(input);
 	await userEvent.type(input, 'Jon Targaryen');
-	await userEvent.click(await screen.findByTestId('update-name-btn'));
+	const save = await screen.findByTestId('update-name-btn');
+
+	await userEvent.click(save);
+	if (args.nameUpdate === 'loading') {
+		await expectSaving(save, [input]);
+	}
 	if (args.nameUpdate === 'success') {
 		await waitFor(() =>
 			expect(screen.getByText(/name updated successfully/i)).toBeVisible(),
@@ -108,7 +129,15 @@ export const savePassword = async ({
 	args,
 }: PlayContext): Promise<void> => {
 	await fillPasswords(canvasElement, NEW_PASSWORD);
-	await userEvent.click(await screen.findByTestId('reset-password-btn'));
+	const save = await screen.findByTestId('reset-password-btn');
+
+	await userEvent.click(save);
+	if (args.passwordUpdate === 'loading') {
+		await expectSaving(save, [
+			screen.getByTestId('current-password-textbox'),
+			screen.getByTestId('new-password-textbox'),
+		]);
+	}
 	if (args.passwordUpdate === 'success') {
 		await waitFor(() =>
 			expect(screen.getByText(/password updated successfully/i)).toBeVisible(),
