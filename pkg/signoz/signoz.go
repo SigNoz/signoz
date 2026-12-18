@@ -126,7 +126,7 @@ func newQueryStack(
 	querier.BucketCache,
 	error,
 ) {
-	metadataStore := telemetrymetadata.NewTelemetryMetaStore(settings, telemetryStore, fl)
+	metadataStore := telemetrymetadata.NewTelemetryMetaStore(settings, telemetryStore, fl, telemetrymetadata.WithCache(cache))
 
 	cfg := config.Querier.Config
 	schemaMetadataStore := telemetrymetadata.NewSchemaMetadataStore(telemetryStore, cfg.SchemaMetadataStore.CacheTTL)
