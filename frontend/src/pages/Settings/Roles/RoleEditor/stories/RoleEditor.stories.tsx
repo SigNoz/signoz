@@ -48,6 +48,11 @@ export const EditExisting: Story = {
 	args: { mode: 'edit' },
 };
 
+/** Loading: the role being edited is still on its way, so the editor holds a skeleton. */
+export const Loading: Story = {
+	args: { mode: 'edit', dataState: 'loading' },
+};
+
 /** The JSON the API stores, which is the other way the same grant is written. */
 export const JsonEditor: Story = {
 	args: { mode: 'edit', editor: 'json' },
