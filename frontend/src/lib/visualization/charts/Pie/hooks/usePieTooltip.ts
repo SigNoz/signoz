@@ -16,6 +16,7 @@ import {
 } from 'lib/visualization/charts/Pie/types';
 import type { TooltipRow } from 'lib/visualization/tooltip/types';
 import { getSliceDisplayLabel } from 'lib/visualization/charts/Pie/utils/slices';
+import { sliceHitKey } from '../sliceHitKey';
 
 // Keeps the cursor off the tooltip so it never steals the hover.
 const TOOLTIP_CURSOR_OFFSET = 12;
@@ -108,12 +109,13 @@ export function usePieTooltip({
 		};
 	}, [isPinned, unpin, chartRef]);
 
-	// Built once per data change, not on every mouse move.
-	const tooltipDataBySlice = useMemo(
+	// Built once per data change, not on every mouse move. Keyed like the hit, so a
+	// hit kept across a refresh still finds the refreshed slice.
+	const tooltipDataByKey = useMemo(
 		() =>
-			new Map<PieSlice, PieTooltipData>(
+			new Map<string, PieTooltipData>(
 				slices.map((slice) => [
-					slice,
+					sliceHitKey(slice),
 					{
 						slice: {
 							id: 'slice',
@@ -141,7 +143,7 @@ export function usePieTooltip({
 				event.currentTarget as SVGGElement
 			).ownerSVGElement?.getBoundingClientRect();
 			const previous = store.getState().hit;
-			const key = `slice:${slice.label}`;
+			const key = sliceHitKey(slice);
 			store.setState({
 				cursor: {
 					left: event.clientX - (svgRect?.left ?? 0) + TOOLTIP_CURSOR_OFFSET,
@@ -222,7 +224,7 @@ export function usePieTooltip({
 		tooltipOpen: hit != null,
 		tooltipTop: cursor?.top,
 		tooltipLeft: cursor?.left,
-		tooltipData: hit ? tooltipDataBySlice.get(hit.data) : undefined,
+		tooltipData: hit ? tooltipDataByKey.get(hit.key) : undefined,
 		isPinned,
 		unpin,
 		handleSliceHover,

@@ -166,6 +166,23 @@ describe('Pie', () => {
 		expect(screen.queryByTestId('chart-tooltip-footer')).toBeNull();
 	});
 
+	it('keeps the hover tooltip when the data refreshes under the cursor', async () => {
+		const user = userEvent.setup();
+		const { rerender } = renderPie();
+		await user.hover(arcGroups()[0]);
+		expect(screen.getByTestId('pie-tooltip-body')).toBeInTheDocument();
+
+		rerender(
+			<Pie
+				data={DATA.map((slice) => ({ ...slice, value: slice.value + 1 }))}
+				isDarkMode={false}
+				data-testid="pie"
+			/>,
+		);
+
+		expect(screen.getByTestId('pie-tooltip-body')).toBeInTheDocument();
+	});
+
 	it('does not re-render the legend while the tooltip follows the cursor', async () => {
 		const user = userEvent.setup();
 		renderPie();
