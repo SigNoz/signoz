@@ -76,7 +76,7 @@ func TestPatchableLogPipelineValidate(t *testing.T) {
 		require.NoError(t, (&PatchableLogPipeline{State: state, UpdatedAt: time.Now()}).Validate())
 	}
 
-	require.ErrorContains(t, (&PatchableLogPipeline{State: StateDeleted, UpdatedAt: time.Now()}).Validate(), "state: must be enabled or disabled")
+	assert.ErrorContains(t, (&PatchableLogPipeline{State: State{valuer.NewString("deleted")}, UpdatedAt: time.Now()}).Validate(), "state: must be enabled or disabled")
 	require.ErrorContains(t, (&PatchableLogPipeline{UpdatedAt: time.Now()}).Validate(), "state: must be enabled or disabled")
 	require.ErrorContains(t, (&PatchableLogPipeline{State: StateEnabled}).Validate(), "updatedAt: is required")
 }

@@ -3,7 +3,6 @@ package logpipeline
 import (
 	"context"
 	"net/http"
-	"time"
 
 	"github.com/SigNoz/signoz/pkg/statsreporter"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
@@ -26,8 +25,7 @@ type Module interface {
 	// Patch fails with already exists if the pipeline changed after patchable.UpdatedAt.
 	Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error)
 
-	// Delete moves the pipeline to the deleted state. It fails with already exists if the pipeline changed after updatedAt.
-	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID, deletedBy string, updatedAt time.Time) error
+	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error
 
 	// UpdateOrder fails with already exists if the order no longer matches updatable.OrderHash.
 	UpdateOrder(ctx context.Context, orgID valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error

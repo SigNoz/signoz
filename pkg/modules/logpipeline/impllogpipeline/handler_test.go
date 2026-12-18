@@ -31,7 +31,7 @@ func TestHandler(t *testing.T) {
 		contains string
 	}{
 		{name: "List", serve: handler.List, status: http.StatusNotImplemented},
-		{name: "List_Deleted", serve: handler.List, query: "?state=deleted", status: http.StatusNotImplemented},
+		{name: "List_UnknownState", serve: handler.List, query: "?state=deleted", status: http.StatusBadRequest, contains: "state: must be"},
 		{name: "List_UnknownState", serve: handler.List, query: "?state=paused", status: http.StatusBadRequest, contains: "state: must be"},
 		{name: "Get", serve: handler.Get, status: http.StatusNotImplemented},
 		{name: "Create", serve: handler.Create, body: `{"name":"checkout",` + content + `}`, status: http.StatusNotImplemented},
@@ -44,10 +44,7 @@ func TestHandler(t *testing.T) {
 		{name: "Update_Name", serve: handler.Update, body: `{"name":"renamed",` + content + `,` + updatedAt + `}`, status: http.StatusBadRequest, contains: "unknown field"},
 		{name: "Patch", serve: handler.Patch, body: `{"state":"enabled",` + updatedAt + `}`, status: http.StatusNotImplemented},
 		{name: "Patch_UnknownState", serve: handler.Patch, body: `{"state":"paused",` + updatedAt + `}`, status: http.StatusBadRequest, contains: "state: must be"},
-		{name: "Patch_Deleted", serve: handler.Patch, body: `{"state":"deleted",` + updatedAt + `}`, status: http.StatusBadRequest, contains: "state: must be"},
-		{name: "Delete", serve: handler.Delete, query: "?updatedAt=2026-01-02T15:04:05.123456Z", status: http.StatusNotImplemented},
-		{name: "Delete_NoUpdatedAt", serve: handler.Delete, status: http.StatusBadRequest, contains: "updatedAt: is required"},
-		{name: "Delete_InvalidUpdatedAt", serve: handler.Delete, query: "?updatedAt=yesterday", status: http.StatusBadRequest},
+		{name: "Delete", serve: handler.Delete, status: http.StatusNotImplemented},
 		{name: "UpdateOrder", serve: handler.UpdateOrder, body: `{"ids":["019b0000-0000-7000-8000-000000000001","019b0000-0000-7000-8000-000000000002"],"orderHash":"hash"}`, status: http.StatusNotImplemented},
 		{name: "UpdateOrder_NoOrderHash", serve: handler.UpdateOrder, body: `{"ids":["019b0000-0000-7000-8000-000000000001","019b0000-0000-7000-8000-000000000002"]}`, status: http.StatusBadRequest, contains: "orderHash: is required"},
 	}

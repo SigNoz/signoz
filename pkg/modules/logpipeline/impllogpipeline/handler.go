@@ -193,17 +193,7 @@ func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	in := new(logpipelinetypes.DeleteLogPipelineParams)
-	if err := binding.Query.BindQuery(req.URL.Query(), in); err != nil {
-		render.Error(rw, err)
-		return
-	}
-	if err := in.Validate(); err != nil {
-		render.Error(rw, err)
-		return
-	}
-
-	if err := handler.module.Delete(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in.UpdatedAt); err != nil {
+	if err := handler.module.Delete(ctx, valuer.MustNewUUID(claims.OrgID), id); err != nil {
 		render.Error(rw, err)
 		return
 	}

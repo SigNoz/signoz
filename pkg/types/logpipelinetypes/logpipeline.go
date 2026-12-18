@@ -64,21 +64,17 @@ type UpdatableLogPipeline struct {
 }
 
 type PatchableLogPipeline struct {
-	State     State     `json:"state" required:"true" description:"The state to move the pipeline to, enabled or disabled. Set a deleted pipeline to disabled to restore it."`
+	State     State     `json:"state" required:"true" description:"The state to move the pipeline to."`
 	UpdatedAt time.Time `json:"updatedAt" required:"true" description:"The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since."`
 }
 
 type UpdatableLogPipelineOrder struct {
-	IDs       []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines that are not deleted, in the order they should run."`
+	IDs       []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
 	OrderHash string        `json:"orderHash" required:"true" description:"The orderHash of the list this change is based on. The request is rejected if the order changed since."`
 }
 
 type ListLogPipelinesParams struct {
-	State State `query:"state" description:"Returns only the pipelines in this state. Defaults to every pipeline that is not deleted."`
-}
-
-type DeleteLogPipelineParams struct {
-	UpdatedAt time.Time `query:"updatedAt" required:"true" description:"The updatedAt of the pipeline to delete. The request is rejected if the pipeline changed since."`
+	State State `query:"state" description:"Returns only the pipelines in this state. Defaults to every pipeline."`
 }
 
 func (postable *PostableLogPipeline) Validate() error {
@@ -103,8 +99,8 @@ func (updatable *UpdatableLogPipeline) Validate() error {
 }
 
 func (patchable *PatchableLogPipeline) Validate() error {
-	if patchable.State != StateEnabled && patchable.State != StateDisabled {
-		return newInvalidInputf("state: must be enabled or disabled, got %q", patchable.State.StringValue())
+	if err := patchable.State.Validate(); err != nil {
+		return err
 	}
 
 	return validateUpdatedAt(patchable.UpdatedAt)
@@ -136,10 +132,6 @@ func (params *ListLogPipelinesParams) Validate() error {
 	}
 
 	return params.State.Validate()
-}
-
-func (params *DeleteLogPipelineParams) Validate() error {
-	return validateUpdatedAt(params.UpdatedAt)
 }
 
 func (spec LogPipelineSpec) Validate() error {

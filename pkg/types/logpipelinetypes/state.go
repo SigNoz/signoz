@@ -7,7 +7,6 @@ import (
 var (
 	StateEnabled  = State{valuer.NewString("enabled")}
 	StateDisabled = State{valuer.NewString("disabled")}
-	StateDeleted  = State{valuer.NewString("deleted")}
 )
 
 type State struct {
@@ -18,15 +17,14 @@ func (State) Enum() []any {
 	return []any{
 		StateEnabled,
 		StateDisabled,
-		StateDeleted,
 	}
 }
 
 func (state State) Validate() error {
 	switch state {
-	case StateEnabled, StateDisabled, StateDeleted:
+	case StateEnabled, StateDisabled:
 		return nil
 	default:
-		return newInvalidInputf("state: must be enabled, disabled or deleted, got %q", state.StringValue())
+		return newInvalidInputf("state: must be enabled or disabled, got %q", state.StringValue())
 	}
 }

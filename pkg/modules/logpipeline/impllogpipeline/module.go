@@ -2,7 +2,6 @@ package impllogpipeline
 
 import (
 	"context"
-	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
@@ -72,7 +71,7 @@ func (m *module) Patch(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string
 	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "patching a log pipeline is not implemented yet")
 }
 
-func (m *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string, _ time.Time) error {
+func (m *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID) error {
 	return errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "deleting a log pipeline is not implemented yet")
 }
 
