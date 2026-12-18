@@ -87,6 +87,7 @@ export default function HeatmapTooltip({
 			model={model}
 			isPinned={isPinned}
 			canPin={canPin}
+			placeholder="Search groups..."
 			testId="heatmap-tooltip"
 		/>
 	);

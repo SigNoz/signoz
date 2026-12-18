@@ -127,6 +127,22 @@ describe('ChartTooltip', () => {
 		expect(screen.getByTestId('chart-tooltip-empty')).toBeInTheDocument();
 	});
 
+	it('takes the search placeholder from its host', async () => {
+		const rows = Array.from({ length: 12 }, (_, i) => row(`svc-${i}`));
+		renderTooltip(
+			{ sections: [{ id: 's', rows }] },
+			{ isPinned: true, placeholder: 'Search groups...' },
+		);
+
+		await userEvent
+			.setup()
+			.type(screen.getByPlaceholderText('Search groups...'), 'nothing');
+
+		expect(screen.getByTestId('chart-tooltip-empty')).toHaveTextContent(
+			'No matches',
+		);
+	});
+
 	it('shows no search while hovering', () => {
 		const rows = Array.from({ length: 12 }, (_, i) => row(`svc-${i}`));
 		renderTooltip({ sections: [{ id: 's', rows }] });

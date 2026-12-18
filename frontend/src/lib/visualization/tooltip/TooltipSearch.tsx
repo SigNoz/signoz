@@ -6,12 +6,14 @@ import Styles from './ChartTooltip.module.scss';
 interface TooltipSearchProps {
 	value: string;
 	onChange: (value: string) => void;
+	placeholder: string;
 }
 
 /** A borderless field in its own strip, as the docked prototype draws it. */
 export default function TooltipSearch({
 	value,
 	onChange,
+	placeholder,
 }: TooltipSearchProps): JSX.Element {
 	return (
 		<div className={Styles.search}>
@@ -20,8 +22,8 @@ export default function TooltipSearch({
 					variant="unstyled"
 					size="sm"
 					prefix={<Search size={14} />}
-					placeholder="Search time series..."
-					aria-label="Search time series"
+					placeholder={placeholder}
+					aria-label={placeholder}
 					value={value}
 					onChange={(event): void => onChange(event.target.value)}
 					testId="chart-tooltip-search"
