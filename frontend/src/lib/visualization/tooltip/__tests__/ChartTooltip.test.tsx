@@ -134,9 +134,13 @@ describe('ChartTooltip', () => {
 			{ isPinned: true, placeholder: 'Search groups...' },
 		);
 
-		await userEvent
-			.setup()
-			.type(screen.getByPlaceholderText('Search groups...'), 'nothing');
+		// The test ID lands on the design system's input frame; the input inside it
+		// is markup the app doesn't own.
+		const search = within(screen.getByTestId('chart-tooltip-search')).getByRole(
+			'textbox',
+		);
+		expect(search).toHaveAttribute('placeholder', 'Search groups...');
+		await userEvent.setup().type(search, 'nothing');
 
 		expect(screen.getByTestId('chart-tooltip-empty')).toHaveTextContent(
 			'No matches',

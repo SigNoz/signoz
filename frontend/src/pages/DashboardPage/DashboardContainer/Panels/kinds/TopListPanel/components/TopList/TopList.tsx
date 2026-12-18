@@ -2,6 +2,7 @@ import {
 	type CSSProperties,
 	type ReactNode,
 	useCallback,
+	useEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -78,6 +79,13 @@ function TopList({
 				: rows.find((row) => row.key === tooltip.rowKey),
 		[rows, tooltip.rowKey],
 	);
+	// A refresh that drops the pinned row lets go, or the invisible pin would block hover.
+	const { isPinned, dismiss } = tooltip;
+	useEffect((): void => {
+		if (isPinned && !hoveredRow) {
+			dismiss();
+		}
+	}, [isPinned, hoveredRow, dismiss]);
 	const { height } = useResizeObserver(containerRef, RESIZE_DEBOUNCE_MS);
 	const rowHeight = getRowHeight(rows.length, height - HEADER_HEIGHT);
 	const { virtualItems, paddingTop, paddingBottom, focusRow } =

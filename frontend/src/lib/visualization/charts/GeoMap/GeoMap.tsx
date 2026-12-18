@@ -146,6 +146,13 @@ export default function GeoMap({
 		hideTooltip();
 	}, [hideTooltip]);
 
+	// A refresh that drops the pinned place lets go, or the invisible pin would block hover.
+	useEffect((): void => {
+		if (pinned && !valueByCode.has(pinned.datum.code)) {
+			dismiss();
+		}
+	}, [pinned, valueByCode, dismiss]);
+
 	// Escape, a press outside, a wheel zoom or a page scroll lets go: the card
 	// would otherwise stay where the place no longer is.
 	useEffect((): (() => void) | undefined => {

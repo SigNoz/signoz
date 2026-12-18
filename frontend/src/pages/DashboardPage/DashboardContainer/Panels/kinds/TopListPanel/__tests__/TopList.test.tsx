@@ -257,6 +257,36 @@ describe('TopList', () => {
 		);
 	});
 
+	it('lets go when a refresh drops the pinned row, so hover works again', async () => {
+		const user = userEvent.setup();
+		const rows = rowsOf(3);
+		const renderActions = jest.fn((): JSX.Element => (
+			<span data-testid="docked" />
+		));
+		const ui = (shown: TopListRow[]): JSX.Element => (
+			<TopList
+				rows={shown}
+				valueName="count()"
+				thresholds={[]}
+				renderActions={renderActions}
+			/>
+		);
+		const { rerender } = render(ui(rows));
+		await user.click(renderedRows()[0]);
+		await screen.findByTestId('docked');
+
+		rerender(ui(rows.slice(1)));
+
+		expect(screen.getByTestId('top-list')).toHaveAttribute(
+			'data-pinned',
+			'false',
+		);
+		await hover(renderedRows()[0]);
+		await expect(
+			screen.findByTestId('top-list-tooltip'),
+		).resolves.toBeInTheDocument();
+	});
+
 	it('leaves the footer out when rows are not clickable', async () => {
 		renderList(2);
 		await hover(renderedRows()[0]);
