@@ -67,7 +67,7 @@ test.describe('Noz — chat', () => {
 		expect(noz.conversationId()).toBe(first.threadId);
 	});
 
-	test('TC-05 a new chat starts empty and the history list reopens the last one', async ({
+	test('TC-05 a new chat starts empty and the chat switcher reopens the last one', async ({
 		noz,
 	}) => {
 		const assistant = await noz.enable();
@@ -82,6 +82,7 @@ test.describe('Noz — chat', () => {
 		await expect.poll(() => noz.conversationId()).not.toBe(threadId);
 		await expect(noz.message(QUESTION)).toHaveCount(0);
 
+		await noz.openChatSwitcher();
 		await noz.historyItem(threadId).click();
 
 		await expect.poll(() => noz.conversationId()).toBe(threadId);

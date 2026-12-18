@@ -94,6 +94,12 @@ const STREAMS: Partial<Record<AgentState, () => ConversationStreamState>> = {
 	streaming: streamingState,
 };
 
+const listedCount = (values: {
+	conversation: boolean;
+	history: number;
+}): number =>
+	values.conversation ? Math.max(1, values.history) : values.history;
+
 const ok: MockResolver = (_req, res, ctx) => res(ctx.status(200), ctx.json({}));
 
 const startedExecution: MockResolver = (_req, res, ctx) =>
@@ -137,13 +143,14 @@ export const aiAssistantMocks = defineStoryMocks({
 		history: countControl('Past conversations', {
 			group: CONVERSATIONS,
 			description:
-				'Threads the sidebar lists, the first being the open one, so an open conversation holds the count at one. Their ages spread across every date group.',
+				'Threads the header switcher lists, the first being the open one, so an open conversation holds the count at one. At none the header shows the title alone, with nothing to switch to.',
 			value: 6,
 			max: 12,
 		}),
 		archived: countControl('Archived conversations', {
 			group: CONVERSATIONS,
-			description: 'Threads under the archived group at the foot of the sidebar.',
+			description:
+				'Threads under the Archived group at the foot of the header switcher.',
 			value: 2,
 			max: 6,
 		}),
@@ -167,13 +174,10 @@ export const aiAssistantMocks = defineStoryMocks({
 			response.json((req) =>
 				req.url.searchParams.get('archived') === 'true'
 					? threadListResponse(values.archived, true)
-					: // A thread the sidebar does not list is one the server does not
+					: // A thread the switcher does not list is one the server does not
 						// know, and the store drops those, so an open conversation is
 						// always the first row.
-						threadListResponse(
-							values.conversation ? Math.max(1, values.history) : values.history,
-							false,
-						),
+						threadListResponse(listedCount(values), false),
 			),
 		),
 		...onBothBases(
@@ -272,16 +276,28 @@ export const aiAssistantMocks = defineStoryMocks({
 
 export type AIAssistantArgs = PageStoryArgs<typeof aiAssistantMocks>;
 
-/** The thread and the sidebar both come from endpoints the State control holds. */
+/** The thread and the switcher's list both come from endpoints the State control holds. */
 const loads = (args: AIAssistantArgs): boolean => args.dataState === 'loaded';
 
 /** Whether the open thread's messages render. */
 export const showsThread = (args: AIAssistantArgs): boolean =>
 	loads(args) && args.conversation;
 
-/** Whether the sidebar lists a conversation row, with its actions menu. */
+/** Whether the header title opens the switcher, which needs a saved chat to list. */
 export const listsConversations = (args: AIAssistantArgs): boolean =>
-	loads(args) && (args.conversation || args.history > 0);
+	loads(args) && (args.conversation || args.history > 0 || args.archived > 0);
+
+/** The titles the switcher lists, archived last, that a search for `query` keeps. */
+export const switcherMatches = (
+	args: AIAssistantArgs,
+	query: string,
+): string[] =>
+	[
+		...threadListResponse(listedCount(args), false).threads,
+		...threadListResponse(args.archived, true).threads,
+	]
+		.map((thread) => thread.title ?? '')
+		.filter((title) => title.toLowerCase().includes(query.toLowerCase()));
 
 /** Whether the composer takes input: only a thread still loading locks it. */
 export const composerFree = (args: AIAssistantArgs): boolean => loads(args);

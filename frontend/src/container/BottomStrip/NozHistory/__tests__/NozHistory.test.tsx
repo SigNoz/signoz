@@ -97,7 +97,7 @@ describe('NozHistory', () => {
 			expect(screen.queryByTestId(SLOT)).not.toBeInTheDocument();
 		});
 
-		it('renders nothing on the Noz full page, whose sidebar lists the chats', () => {
+		it('renders nothing on the Noz full page, whose header switches chats', () => {
 			seed([THREADS.checkout]);
 
 			render(<NozHistory />, undefined, {

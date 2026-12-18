@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import { PictureInPicture2 } from '@signozhq/icons';
+import { PictureInPicture2, Plus } from '@signozhq/icons';
 
 import logEvent from 'api/common/logEvent';
 import { useAppLocation } from 'lib/router/useAppLocation';
@@ -16,10 +16,10 @@ import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantS
 import { VariantContext } from 'container/AIAssistant/VariantContext';
 import Noz from 'components/Noz/Noz';
 
+import NozChatSwitcher from './NozChatSwitcher/NozChatSwitcher';
 import { useAIAssistantStripInfo } from './useAIAssistantStripInfo';
 
 import styles from './AIAssistantPage.module.scss';
-import ConversationsList from 'container/AIAssistant/components/ConversationsList';
 
 export default function AIAssistantPage(): JSX.Element {
 	const location = useAppLocation<
@@ -119,7 +119,7 @@ export default function AIAssistantPage(): JSX.Element {
 		}
 	}, [activeConversationId, conversationId, conversations]);
 
-	// When conversations sidebar selects a thread, navigate to it
+	// When the chat switcher picks a thread, navigate to it
 	const handleHistorySelect = useCallback((id: string) => {
 		navigate(ROUTES.AI_ASSISTANT.replace(':conversationId', id));
 	}, []);
@@ -128,7 +128,7 @@ export default function AIAssistantPage(): JSX.Element {
 		void logEvent(AIAssistantEvents.NewChatClicked, {
 			page: normalizePage(pathname),
 			mode: 'full_screen',
-			source: 'history_list',
+			source: 'header',
 		});
 		const newId = startNewConversation();
 		navigate(ROUTES.AI_ASSISTANT.replace(':conversationId', newId));
@@ -148,19 +148,29 @@ export default function AIAssistantPage(): JSX.Element {
 		<VariantContext.Provider value="page">
 			<div className={styles.page}>
 				<div className={styles.header}>
-					<div className={`${styles.title} noz-wave`}>
-						<Noz size={18} />
-						<span>Noz</span>
+					<div className={styles.headerStart}>
+						<div className={`${styles.title} noz-wave`}>
+							<Noz size={18} />
+							<span className={styles.titleLabel}>Noz</span>
+						</div>
+						<NozChatSwitcher onSelect={handleHistorySelect} />
 					</div>
+					<Tooltip title="New chat">
+						<Button
+							variant="ghost"
+							size="sm"
+							icon
+							color="secondary"
+							onClick={handleNewConversation}
+							aria-label="New chat"
+							testId="ai-assistant-new-conversation"
+						>
+							<Plus size={14} />
+						</Button>
+					</Tooltip>
 				</div>
 
 				<div className={styles.body}>
-					<ConversationsList
-						onSelect={handleHistorySelect}
-						onNewConversation={handleNewConversation}
-						showAddNewConversation
-					/>
-
 					<div className={styles.chat}>
 						{activeId && <ConversationView conversationId={activeId} />}
 						<div className={styles.minimize}>
