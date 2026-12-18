@@ -53,11 +53,13 @@ export default function ChartManager({
 		syncSeriesVisibilityToLocalStorage,
 	} = usePlotContext();
 
+	const scaleFormats = useMemo(() => config.getScaleFormats(), [config]);
 	const [tableDataSet, setTableDataSet] = useState<ExtendedChartDataset[]>(() =>
 		getDefaultTableDataSet(
 			config.getConfig() as uPlot.Options,
 			alignedData,
 			decimalPrecision,
+			scaleFormats,
 		),
 	);
 	const [filterValue, setFilterValue] = useState('');
@@ -77,10 +79,11 @@ export default function ChartManager({
 				config.getConfig() as uPlot.Options,
 				alignedData,
 				decimalPrecision,
+				scaleFormats,
 			),
 		);
 		setFilterValue('');
-	}, [alignedData, config, decimalPrecision]);
+	}, [alignedData, config, decimalPrecision, scaleFormats]);
 
 	const handleFilterChange = useCallback(
 		(e: React.ChangeEvent<HTMLInputElement>): void => {
@@ -108,8 +111,6 @@ export default function ChartManager({
 			return item.label?.toLowerCase().includes(filter) ?? false;
 		});
 	}, [tableDataSet, filterValue]);
-
-	const scaleFormats = useMemo(() => config.getScaleFormats(), [config]);
 
 	const columns = useMemo(
 		() =>
