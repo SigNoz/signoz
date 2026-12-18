@@ -5,6 +5,7 @@ import {
 	StackMode,
 } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
+import { isOverlayUnderCursor } from 'lib/uPlotV2/interaction/plugin';
 import { HitPriority } from 'lib/uPlotV2/interaction/types';
 import { createVariableWidthBarsPathBuilder } from 'lib/uPlotV2/paths/variableWidthBars';
 import {
@@ -15,20 +16,12 @@ import { createHatchPattern } from 'lib/uPlotV2/plugins/HeatmapPlugin/paint';
 import uPlot from 'uplot';
 
 import { withOpacity } from './colors';
-import {
-	drawPercentileMarkers,
-	MARKER_HIT_PX,
-	resolveHoveredMarker,
-} from './drawPercentileMarkers';
 import { resolveNearestSeries, thinLabelledSplits } from './layout';
-import { groupPercentileMarkers } from './percentiles';
 import {
 	type DistributionBarHit,
 	DistributionBarsLayout,
 	DistributionHitKind,
-	DistributionPercentile,
 	DistributionXAxis,
-	PercentileMarkerHitArea,
 } from './types';
 
 /** Minimum space between two x tick labels, in CSS pixels. */
@@ -80,8 +73,8 @@ export interface BuildDistributionConfigArgs {
 	stack: StackMode;
 	isLogY: boolean;
 	isDarkMode: boolean;
-	/** Drawn across the plot, labelled at the top. */
-	markers: DistributionPercentile[];
+	/** Percentile markers sit over the plot, so the bars leave them room on top. */
+	hasMarkers: boolean;
 	/** Unit of the bucket bounds; counts take none. */
 	xAxisUnit?: string;
 	decimalPrecision?: PrecisionOption;
@@ -96,7 +89,7 @@ export function buildDistributionConfig({
 	stack,
 	isLogY,
 	isDarkMode,
-	markers,
+	hasMarkers,
 	xAxisUnit,
 	decimalPrecision,
 }: BuildDistributionConfigArgs): UPlotConfigBuilder {
@@ -125,7 +118,7 @@ export function buildDistributionConfig({
 		yMax: layout.yMax,
 		isLogY,
 		stack,
-		hasMarkers: markers.length > 0,
+		hasMarkers,
 	});
 	builder.addScale({
 		scaleKey: 'y',
@@ -197,17 +190,10 @@ export function buildDistributionConfig({
 
 	// Read by every series' fill on each draw; a change redraws the paths. `bucket`
 	// is what the hit resolver reports: null off the plot and over a marker.
-	const hover: {
-		bucket: number | null;
-		series: number | null;
-		marker: number | null;
-	} = { bucket: null, series: null, marker: null };
-	const plotMarkers = groupPercentileMarkers(
-		markers.filter(
-			({ axisValue }) => axisValue >= xAxis.min && axisValue <= xAxis.max,
-		),
-	);
-	let markerHitAreas: PercentileMarkerHitArea[] = [];
+	const hover: { bucket: number | null; series: number | null } = {
+		bucket: null,
+		series: null,
+	};
 	const isDimmed = (seriesIndex: number): boolean =>
 		hover.series !== null && hover.series !== seriesIndex;
 
@@ -243,16 +229,6 @@ export function buildDistributionConfig({
 		});
 	});
 
-	builder.addHook('draw', (uPlotInstance: uPlot): void => {
-		markerHitAreas = drawPercentileMarkers(
-			uPlotInstance,
-			plotMarkers,
-			formatBound,
-			isDarkMode,
-			hover.marker,
-		);
-	});
-
 	// Registered as a hook, not a plugin, so it runs before the interaction plugin's,
 	// which asks the resolver for what this pass found.
 	builder.addHook('setCursor', (uPlotInstance: uPlot): void => {
@@ -260,30 +236,19 @@ export function buildDistributionConfig({
 		const isOnPlot = left >= 0 && top >= 0;
 		const x = isOnPlot ? uPlotInstance.posToVal(left, 'x') : Number.NaN;
 		const bucket = isOnPlot ? resolveRowIndex(xAxis.edges, x) : null;
-		const marker = isOnPlot
-			? resolveHoveredMarker(markerHitAreas, left, top, MARKER_HIT_PX)
-			: null;
 		// Over a marker, the bars neither dim nor show their tooltip.
+		const overMarker = isOnPlot && isOverlayUnderCursor(uPlotInstance);
 		const hovered =
-			bucket === null || marker !== null
+			bucket === null || overMarker
 				? null
 				: resolveNearestSeries(layout, bucket, x, uPlotInstance.posToVal(top, 'y'));
 		// An empty bucket still gets a tooltip, as a bar chart's zero column does, as
 		// long as some group is drawn.
 		hover.bucket =
-			marker === null && (hovered !== null || labels.length > 0) ? bucket : null;
+			!overMarker && (hovered !== null || labels.length > 0) ? bucket : null;
 
-		if (marker !== hover.marker) {
-			// The crosshair would cut through the marker's badges.
-			uPlotInstance.root
-				.querySelectorAll<HTMLElement>('.u-cursor-x, .u-cursor-y')
-				.forEach((line) => {
-					line.style.visibility = marker === null ? '' : 'hidden';
-				});
-		}
-		if (hovered !== hover.series || marker !== hover.marker) {
+		if (hovered !== hover.series) {
 			hover.series = hovered;
-			hover.marker = marker;
 			uPlotInstance.redraw(true, false);
 		}
 	});

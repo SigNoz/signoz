@@ -1,4 +1,5 @@
 import type { Hit } from 'lib/uPlotV2/interaction/types';
+import type { OverlayHit } from 'lib/uPlotV2/overlay/types';
 import type { VariableWidthBar } from 'lib/uPlotV2/paths/variableWidthBars';
 import type { HeatmapYAxis } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
@@ -26,6 +27,7 @@ export enum DistributionYScale {
 
 export enum DistributionHitKind {
 	Bar = 'distribution-bar',
+	Percentile = 'distribution-percentile',
 }
 
 /** A bucket under the cursor. `series` is the nearest drawn group, null over an
@@ -74,18 +76,11 @@ export interface DistributionPercentile {
 	isOverflow: boolean;
 }
 
-export interface HitRect {
-	left: number;
-	right: number;
-	top: number;
-	bottom: number;
-}
-
-/** A drawn marker's hover targets, in CSS pixels relative to the plot. */
-export interface PercentileMarkerHitArea {
-	x: number;
-	badges: HitRect[];
-}
+/** A percentile marker under the cursor, with every percentile on its spot. */
+export type DistributionPercentileHit = OverlayHit<
+	DistributionHitKind.Percentile,
+	DistributionPercentile
+>;
 
 export interface UseDistributionBarClickArgs {
 	drawn: DrawnGroups;
