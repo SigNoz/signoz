@@ -901,6 +901,7 @@ func (r *QueryRangeRequest) validateBucketCounting() error {
 			"fillGaps is not supported for %s requests: an absent column means collection stopped, which a zero-filled column would hide", r.RequestType.StringValue())
 	}
 
+	eventQueries := r.eventQueryNames()
 	enabled := 0
 	for _, envelope := range r.CompositeQuery.Queries {
 		if err := extractEnabledBucketOptions(envelope).validateBucketOptions(); err != nil {
@@ -922,6 +923,13 @@ func (r *QueryRangeRequest) validateBucketCounting() error {
 			}
 			if spec.Disabled {
 				continue
+			}
+			inputs, err := r.FormulaInputNames(spec)
+			if err != nil {
+				return err
+			}
+			if err := validateBucketCountingFormulaInputs(spec.Name, inputs, eventQueries); err != nil {
+				return err
 			}
 			enabled++
 		case ClickHouseQuery:
@@ -1057,9 +1065,36 @@ func validateBucketCountingQuery(requestType RequestType, functions []Function, 
 	return nil
 }
 
+// validateBucketCountingFormulaInputs refuses a formula reading a logs or
+// traces query: their heatmaps count events per bucket, which a formula has no
+// value per step to compute with.
+func validateBucketCountingFormulaInputs(formulaName string, inputs []string, eventQueries map[string]bool) error {
+	for _, name := range inputs {
+		if eventQueries[name] {
+			return errors.NewInvalidInputf(errors.CodeInvalidInput,
+				"formula %q reads logs or traces query %q, but logs and traces heatmaps do not support formulas", formulaName, name)
+		}
+	}
+	return nil
+}
+
+// eventQueryNames names the logs and traces queries of r.
+func (r *QueryRangeRequest) eventQueryNames() map[string]bool {
+	names := map[string]bool{}
+	for _, envelope := range r.CompositeQuery.Queries {
+		switch spec := envelope.Spec.(type) {
+		case QueryBuilderQuery[LogAggregation]:
+			names[spec.Name] = true
+		case QueryBuilderQuery[TraceAggregation]:
+			names[spec.Name] = true
+		}
+	}
+	return names
+}
+
 // validateEventHeatmapQuery holds a logs or traces query to what a per-event
-// heatmap can draw. A disabled query feeds a formula rather than the chart, so
-// it aggregates as a time series.
+// heatmap can draw. A disabled query is not drawn, and with no formula to read
+// it, never runs.
 func validateEventHeatmapQuery(requestType RequestType, functions []Function, having *Having, expressions []string, disabled bool) error {
 	if err := validateBucketCountingQuery(requestType, functions, having); err != nil {
 		return err

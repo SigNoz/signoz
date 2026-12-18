@@ -54,12 +54,15 @@ test.describe('Alert rules saved views', () => {
 		ownedViews,
 	}) => {
 		const scope = nameContains(alertList.namePrefix);
+		const original = `${scope} AND severity = 'warning'`;
 		const id = await ownedViews.create(viewName('update'), {
 			version: 'v1',
-			query: `${scope} AND severity = 'warning'`,
+			query: original,
 		});
 
 		await alerts.list.goto({ view: id });
+		// The view's filter lands after its permission check, later than the first rows.
+		await expect(alerts.list.search()).toHaveText(original);
 		const edited = `${scope} AND severity = 'critical'`;
 		await alerts.list.runSearch(edited);
 		await alerts.views.save();

@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import ROUTES from 'constants/routes';
@@ -22,6 +23,10 @@ function NotificationChannelsNotFound({
 }: NotificationChannelsNotFoundProps): JSX.Element {
 	const { isGranted, isLoading, error } = useAuthZ(CREATE_CHECKS);
 	const canCreate = !!error || isGranted(NotificationChannelCreatePermission);
+	const openCreateChannel = useCallback(
+		(): void => openInNewTab(ROUTES.CHANNELS_NEW),
+		[],
+	);
 
 	return (
 		<div className={styles.container}>
@@ -43,7 +48,7 @@ function NotificationChannelsNotFound({
 							color="primary"
 							size="sm"
 							testId="channels-not-found-create"
-							onClick={(): void => openInNewTab(ROUTES.CHANNELS_NEW)}
+							onClick={openCreateChannel}
 						>
 							Create one here.
 						</Button>

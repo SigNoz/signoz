@@ -74,6 +74,7 @@ export interface AlertRuleTopContributors {
 	labels: Labels;
 	count: number;
 	relatedLogsLink: string;
+	relatedAuditLogsLink: string;
 	relatedTracesLink: string;
 	relatedAITracesLink: string;
 }
@@ -90,6 +91,7 @@ export interface AlertRuleTimelineTableResponse {
 	fingerprint: number;
 	value: number;
 	relatedLogsLink?: string;
+	relatedAuditLogsLink?: string;
 	relatedTracesLink?: string;
 	relatedAITracesLink?: string;
 }

@@ -45,7 +45,7 @@ func TestNewFlamegraphSpanFromStorable_SelectFields(t *testing.T) {
 		},
 		{
 			name: "ResourceFields_EmptyValueSkipped",
-			span: StorableSpan{ResourcesString: map[string]string{"service.name": "checkout", "deployment.environment": ""}},
+			span: StorableSpan{ResourceJSON: jsonAttrs(map[string]any{"service.name": "checkout", "deployment.environment": ""})},
 			selectFields: []telemetrytypes.TelemetryFieldKey{
 				{Name: "service.name", FieldContext: telemetrytypes.FieldContextResource},
 				{Name: "deployment.environment", FieldContext: telemetrytypes.FieldContextResource},

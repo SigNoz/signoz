@@ -12,28 +12,30 @@ type GettableRuleStateTimeline struct {
 }
 
 type GettableRuleStateHistory struct {
-	RuleID              string               `json:"ruleId" required:"true"`
-	RuleName            string               `json:"ruleName" required:"true"`
-	OverallState        ruletypes.AlertState `json:"overallState" required:"true"`
-	OverallStateChanged bool                 `json:"overallStateChanged" required:"true"`
-	State               ruletypes.AlertState `json:"state" required:"true"`
-	StateChanged        bool                 `json:"stateChanged" required:"true"`
-	UnixMilli           int64                `json:"unixMilli" required:"true"`
-	Labels              []*qbtypes.Label     `json:"labels" required:"true"`
-	Fingerprint         uint64               `json:"fingerprint" required:"true"`
-	Value               float64              `json:"value" required:"true"`
-	RelatedTracesLink   string               `json:"relatedTracesLink,omitempty"`
-	RelatedAITracesLink string               `json:"relatedAITracesLink,omitempty"`
-	RelatedLogsLink     string               `json:"relatedLogsLink,omitempty"`
+	RuleID               string               `json:"ruleId" required:"true"`
+	RuleName             string               `json:"ruleName" required:"true"`
+	OverallState         ruletypes.AlertState `json:"overallState" required:"true"`
+	OverallStateChanged  bool                 `json:"overallStateChanged" required:"true"`
+	State                ruletypes.AlertState `json:"state" required:"true"`
+	StateChanged         bool                 `json:"stateChanged" required:"true"`
+	UnixMilli            int64                `json:"unixMilli" required:"true"`
+	Labels               []*qbtypes.Label     `json:"labels" required:"true"`
+	Fingerprint          uint64               `json:"fingerprint" required:"true"`
+	Value                float64              `json:"value" required:"true"`
+	RelatedTracesLink    string               `json:"relatedTracesLink,omitempty"`
+	RelatedAITracesLink  string               `json:"relatedAITracesLink,omitempty"`
+	RelatedLogsLink      string               `json:"relatedLogsLink,omitempty"`
+	RelatedAuditLogsLink string               `json:"relatedAuditLogsLink,omitempty"`
 }
 
 type GettableRuleStateHistoryContributor struct {
-	Fingerprint         uint64           `json:"fingerprint" required:"true"`
-	Labels              []*qbtypes.Label `json:"labels" required:"true"`
-	Count               uint64           `json:"count" required:"true"`
-	RelatedTracesLink   string           `json:"relatedTracesLink,omitempty"`
-	RelatedAITracesLink string           `json:"relatedAITracesLink,omitempty"`
-	RelatedLogsLink     string           `json:"relatedLogsLink,omitempty"`
+	Fingerprint          uint64           `json:"fingerprint" required:"true"`
+	Labels               []*qbtypes.Label `json:"labels" required:"true"`
+	Count                uint64           `json:"count" required:"true"`
+	RelatedTracesLink    string           `json:"relatedTracesLink,omitempty"`
+	RelatedAITracesLink  string           `json:"relatedAITracesLink,omitempty"`
+	RelatedLogsLink      string           `json:"relatedLogsLink,omitempty"`
+	RelatedAuditLogsLink string           `json:"relatedAuditLogsLink,omitempty"`
 }
 
 type GettableRuleStateWindow struct {

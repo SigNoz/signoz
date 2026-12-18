@@ -269,6 +269,16 @@ describe('normalizeCompositeQuery', () => {
 				.query.builder.queryData[0].source,
 		).toBe(TelemetrytypesSourceDTO.meter);
 		expect(
+			firstBuilderQuery(
+				initialQueriesMap.logs,
+				[{ ...without(logsQuery, 'source'), filter: { expression: "x='y'" } }],
+				ROUTES.AUDIT_LOGS,
+			),
+		).toMatchObject({
+			source: TelemetrytypesSourceDTO.audit,
+			filter: { expression: "x='y'" },
+		});
+		expect(
 			firstBuilderQuery(traces, [{ ...tracesQuery, ...llmFilter }], ai),
 		).toStrictEqual({ ...tracesQuery, ...llmFilter });
 		expect(

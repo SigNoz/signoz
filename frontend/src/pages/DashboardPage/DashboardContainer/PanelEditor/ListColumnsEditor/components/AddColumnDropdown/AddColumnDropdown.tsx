@@ -4,6 +4,7 @@ import { Dropdown, type DropdownItemType } from '@signozhq/ui/dropdown';
 import { Plus } from '@signozhq/icons';
 import type {
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
@@ -11,6 +12,7 @@ import { useListColumnSuggestions } from '../../hooks/useListColumnSuggestions';
 
 interface AddColumnDropdownProps {
 	signal: TelemetrytypesSignalDTO;
+	source?: TelemetrytypesSourceDTO;
 	/** Names already chosen — drives the checked state + toggle behavior. */
 	selectedNames: Set<string>;
 	onToggle: (field: TelemetrytypesTelemetryFieldKeyDTO) => void;
@@ -24,11 +26,12 @@ interface AddColumnDropdownProps {
  */
 function AddColumnDropdown({
 	signal,
+	source,
 	selectedNames,
 	onToggle,
 }: AddColumnDropdownProps): JSX.Element {
 	const { searchText, setSearchText, suggestions, isFetching } =
-		useListColumnSuggestions(signal);
+		useListColumnSuggestions(signal, source);
 
 	const trimmed = searchText.trim();
 	const hasExactMatch = suggestions.some((field) => field.name === trimmed);

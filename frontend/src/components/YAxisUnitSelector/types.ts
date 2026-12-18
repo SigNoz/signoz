@@ -2,7 +2,8 @@ import { YAxisCategoryNames } from './constants';
 
 export interface YAxisUnitSelectorProps {
 	value: string | undefined;
-	onChange: (value: UniversalYAxisUnit) => void;
+	/** `undefined` when the user clears the unit. */
+	onChange: (value: UniversalYAxisUnit | undefined) => void;
 	placeholder?: string;
 	loading?: boolean;
 	disabled?: boolean;
@@ -660,11 +661,6 @@ export enum YAxisUnit {
 	OPEN_METRICS_WRITES_MINUTE = 'writes_per_minute',
 
 	OPEN_METRICS_PERCENT_UNIT = 'percentunit',
-}
-
-export interface ScaledValue {
-	value: number;
-	label: string;
 }
 
 export interface UnitFamilyConfig {

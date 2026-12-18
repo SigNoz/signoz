@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
+import ColumnHeaderFilter from '../ColumnHeaderFilter';
 import TanStackHeaderRow from '../TanStackHeaderRow';
 import type { TableColumnDef } from '../types';
 
@@ -340,6 +341,66 @@ describe('TanStackHeaderRow', () => {
 				</table>,
 			);
 			expect(screen.queryByTitle('Drag to resize column')).not.toBeInTheDocument();
+		});
+	});
+
+	describe('header filter', () => {
+		it('renders the column headerFilter in the header', () => {
+			render(
+				<table>
+					<thead>
+						<tr>
+							<TanStackHeaderRow
+								column={col('email', {
+									headerFilter: () => <span data-testid="email-filter">filter</span>,
+								})}
+								header={header}
+								isDarkMode={false}
+								hasSingleColumn={false}
+							/>
+						</tr>
+					</thead>
+				</table>,
+			);
+			expect(
+				within(screen.getByTestId('tanstack-header-email')).getByTestId(
+					'email-filter',
+				),
+			).toHaveTextContent('filter');
+		});
+
+		it('does not sort when the filter is opened', async () => {
+			const user = userEvent.setup();
+			const onSort = jest.fn();
+			render(
+				<table>
+					<thead>
+						<tr>
+							<TanStackHeaderRow
+								column={col('email', {
+									enableSort: true,
+									headerFilter: () => (
+										<ColumnHeaderFilter
+											label="Email"
+											isActive={false}
+											testId="column-filter-email"
+										>
+											<span data-testid="email-filter-content" />
+										</ColumnHeaderFilter>
+									),
+								})}
+								header={header}
+								isDarkMode={false}
+								hasSingleColumn={false}
+								onSort={onSort}
+							/>
+						</tr>
+					</thead>
+				</table>,
+			);
+			await user.click(screen.getByTestId('column-filter-email'));
+			await user.click(await screen.findByTestId('email-filter-content'));
+			expect(onSort).not.toHaveBeenCalled();
 		});
 	});
 

@@ -90,6 +90,7 @@ export const ruleHistoryStatsResponse = (
 
 export const RELATED_EXPLORERS = [
 	'logs',
+	'audit-logs',
 	'traces',
 	'ai-traces',
 	'none',
@@ -99,7 +100,10 @@ export type RelatedExplorer = (typeof RELATED_EXPLORERS)[number];
 
 type RelatedLinks = Pick<
 	RulestatehistorytypesGettableRuleStateHistoryDTO,
-	'relatedLogsLink' | 'relatedTracesLink' | 'relatedAITracesLink'
+	| 'relatedLogsLink'
+	| 'relatedAuditLogsLink'
+	| 'relatedTracesLink'
+	| 'relatedAITracesLink'
 >;
 
 // The backend sends one link, picked by the rule's alert type, as explorer query params.
@@ -107,6 +111,7 @@ const RELATED_LINK_PARAMS = 'relativeTime=6h';
 
 const RELATED_LINKS: Record<RelatedExplorer, RelatedLinks> = {
 	logs: { relatedLogsLink: RELATED_LINK_PARAMS },
+	'audit-logs': { relatedAuditLogsLink: RELATED_LINK_PARAMS },
 	traces: { relatedTracesLink: RELATED_LINK_PARAMS },
 	'ai-traces': { relatedAITracesLink: RELATED_LINK_PARAMS },
 	none: {},

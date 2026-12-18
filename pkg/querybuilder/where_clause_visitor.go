@@ -42,6 +42,7 @@ type filterExpressionVisitor struct {
 	keysWithWarnings map[string]bool
 
 	requiresCostGuard bool
+	searchTerms       []SearchTerm
 }
 
 type FilterExprVisitorOpts struct {
@@ -83,6 +84,14 @@ type PreparedWhereClause struct {
 	Warnings          []string
 	WarningsDocURL    string
 	RequiresCostGuard bool
+	// SearchTerms holds every search() call, in the order they appear.
+	SearchTerms []SearchTerm
+}
+
+// SearchTerm is the text of a search() call and the contexts it names; none means every part.
+type SearchTerm struct {
+	Text     string
+	Contexts []telemetrytypes.FieldContext
 }
 
 func (p PreparedWhereClause) IsEmpty() bool {
@@ -92,28 +101,14 @@ func (p PreparedWhereClause) IsEmpty() bool {
 // PrepareWhereClause generates a ClickHouse compatible WHERE clause from the filter query.
 func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhereClause, error) {
 
-	// Setup the ANTLR parsing pipeline
-	input := antlr.NewInputStream(query)
-	lexer := grammar.NewFilterQueryLexer(input)
-
+	tree, tokens, err := parseSearchExpression(query)
+	if err != nil {
+		return PreparedWhereClause{}, err
+	}
 	if opts.Builder == nil {
 		sb := sqlbuilder.NewSelectBuilder()
 		opts.Builder = sb
 	}
-
-	// Set up error handling
-	lexerErrorListener := NewErrorListener()
-	lexer.RemoveErrorListeners()
-	lexer.AddErrorListener(lexerErrorListener)
-
-	tokens := antlr.NewCommonTokenStream(lexer, 0)
-	parserErrorListener := NewErrorListener()
-	parser := grammar.NewFilterQueryParser(tokens)
-	parser.RemoveErrorListeners()
-	parser.AddErrorListener(parserErrorListener)
-
-	// Parse the query
-	tree := parser.Query()
 
 	// override skipResourceFilter if the expression contains OR
 	for _, tok := range tokens.GetAllTokens() {
@@ -125,24 +120,6 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 	tokens.Reset()
 
 	visitor := newFilterExpressionVisitor(opts)
-
-	// Handle syntax errors
-	if len(parserErrorListener.SyntaxErrors) > 0 {
-		combinedErrors := errors.Newf(
-			errors.TypeInvalidInput,
-			errors.CodeInvalidInput,
-			"Found %d syntax errors while parsing the search expression.",
-			len(parserErrorListener.SyntaxErrors),
-		)
-		additionals := make([]string, 0, len(parserErrorListener.SyntaxErrors))
-		for _, err := range parserErrorListener.SyntaxErrors {
-			if err.Error() != "" {
-				additionals = append(additionals, err.Error())
-			}
-		}
-
-		return PreparedWhereClause{}, combinedErrors.WithAdditional(additionals...).WithUrl(searchTroubleshootingGuideURL)
-	}
 
 	// Visit the parse tree with our ClickHouse visitor
 	cond := visitor.Visit(tree).(string)
@@ -164,12 +141,52 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 
 	// Return empty where clause so callers can skip the WHERE clause
 	if cond == "" || cond == SkipConditionLiteral {
-		return PreparedWhereClause{WhereClause: nil, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard}, nil
+		return PreparedWhereClause{WhereClause: nil, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
 	}
 
 	whereClause := sqlbuilder.NewWhereClause().AddWhereExpr(visitor.builder.Args, cond)
 
-	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard}, nil
+	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
+}
+
+func parseSearchExpression(query string) (grammar.IQueryContext, *antlr.CommonTokenStream, error) {
+	// Setup the ANTLR parsing pipeline
+	input := antlr.NewInputStream(query)
+	lexer := grammar.NewFilterQueryLexer(input)
+
+	// Set up error handling
+	lexerErrorListener := NewErrorListener()
+	lexer.RemoveErrorListeners()
+	lexer.AddErrorListener(lexerErrorListener)
+
+	tokens := antlr.NewCommonTokenStream(lexer, 0)
+	parserErrorListener := NewErrorListener()
+	parser := grammar.NewFilterQueryParser(tokens)
+	parser.RemoveErrorListeners()
+	parser.AddErrorListener(parserErrorListener)
+
+	// Parse the query
+	tree := parser.Query()
+
+	// Handle syntax errors
+	if len(parserErrorListener.SyntaxErrors) > 0 {
+		combinedErrors := errors.Newf(
+			errors.TypeInvalidInput,
+			errors.CodeInvalidInput,
+			"Found %d syntax errors while parsing the search expression.",
+			len(parserErrorListener.SyntaxErrors),
+		)
+		additionals := make([]string, 0, len(parserErrorListener.SyntaxErrors))
+		for _, err := range parserErrorListener.SyntaxErrors {
+			if err.Error() != "" {
+				additionals = append(additionals, err.Error())
+			}
+		}
+
+		return nil, nil, combinedErrors.WithAdditional(additionals...).WithUrl(searchTroubleshootingGuideURL)
+	}
+
+	return tree, tokens, nil
 }
 
 // Visit dispatches to the specific visit method based on node type.
@@ -816,12 +833,17 @@ func (v *filterExpressionVisitor) VisitSearchCall(ctx *grammar.SearchCallContext
 			}
 			fc, fok := telemetrytypes.FieldContextFromText(scopeText)
 			if !fok {
-				v.errors = append(v.errors, fmt.Sprintf("invalid search scope %q; expected a field context: body, attribute, resource, or log", scopeText))
+				v.errors = append(v.errors, fmt.Sprintf("invalid search scope %q; expected a field context such as attribute or resource", scopeText))
 				return ErrorConditionLiteral
 			}
 			fieldContexts = append(fieldContexts, fc)
 		}
 	}
+	term := SearchTerm{Text: searchText}
+	if len(params) > 1 {
+		term.Contexts = fieldContexts
+	}
+	v.searchTerms = append(v.searchTerms, term)
 
 	var conds []string
 	for _, fieldContext := range fieldContexts {

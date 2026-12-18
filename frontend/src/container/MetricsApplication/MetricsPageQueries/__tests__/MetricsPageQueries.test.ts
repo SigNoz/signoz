@@ -1,7 +1,7 @@
 import { prepareQueryRangePayloadV5 } from 'api/v5/queryRange/prepareQueryRangePayloadV5';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { QueryBuilderData } from 'types/common/queryBuilder';
-import { QueryEnvelope } from 'types/api/v5/queryRange';
+import { QueryBuilderFormula, QueryEnvelope } from 'types/api/v5/queryRange';
 import { EQueryType } from 'types/common/dashboard';
 
 import {
@@ -96,15 +96,13 @@ describe('service details queries on v5', () => {
 		);
 	});
 
-	it('counts the apdex buckets at the threshold instead of filtering on le', () => {
+	it('passes apdex thresholds directly to histogram counts', () => {
 		const queries = toV5Queries(
 			apDexMetricsQueryBuilderQueries({
 				servicename: 'frontend',
 				tagFilterItems: [],
 				topLevelOperationsRoute: ['GET /'],
-				threashold: 0.5,
-				delta: true,
-				metricsBuckets: [100, 250, 500, 1000, 2000, 5000],
+				threshold: 0.3,
 			}),
 		);
 
@@ -118,7 +116,7 @@ describe('service details queries on v5', () => {
 					reduceTo: undefined,
 				},
 			],
-			...[500, 2000].map((threshold) => [
+			...[300, 1200].map((threshold) => [
 				{
 					metricName: 'signoz_latency.bucket',
 					temporality: undefined,
@@ -139,27 +137,31 @@ describe('service details queries on v5', () => {
 					"status.code != 'STATUS_CODE_ERROR' AND service.name = 'frontend' AND operation in ['GET /']",
 			},
 		]);
+		expect(
+			queries
+				.filter((query) => query.type === 'builder_formula')
+				.map((query) => (query.spec as QueryBuilderFormula).expression),
+		).toStrictEqual(['((B + C)/2)/A']);
 	});
 
-	it('reads the count metric when the apdex threshold is past the largest bucket', () => {
+	it('keeps high apdex thresholds on the histogram bucket', () => {
 		const queries = toV5Queries(
 			apDexMetricsQueryBuilderQueries({
 				servicename: 'frontend',
 				tagFilterItems: [],
 				topLevelOperationsRoute: ['GET /'],
-				threashold: 0.5,
-				delta: true,
-				metricsBuckets: [100, 250, 500, 1000],
+				threshold: 10,
 			}),
 		);
 
 		expect(getAggregations(queries)[2]).toStrictEqual([
 			{
-				metricName: 'signoz_latency.count',
+				metricName: 'signoz_latency.bucket',
 				temporality: undefined,
 				timeAggregation: 'increase',
-				spaceAggregation: 'sum',
+				spaceAggregation: 'count',
 				reduceTo: undefined,
+				comparisonSpaceAggregationParam: { operator: '<=', threshold: 40000 },
 			},
 		]);
 	});

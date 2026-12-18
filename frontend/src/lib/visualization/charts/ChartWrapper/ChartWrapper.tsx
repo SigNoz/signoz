@@ -33,6 +33,7 @@ export default function ChartWrapper({
 	pinKey,
 	onClick,
 	shouldPinOnClick,
+	onPinChange,
 	syncMode,
 	syncKey,
 	syncFilterMode,
@@ -139,6 +140,7 @@ export default function ChartWrapper({
 								pinKey={pinKey}
 								onClick={onClick}
 								shouldPinOnClick={shouldPinOnClick}
+								onPinChange={onPinChange}
 								syncMode={syncMode}
 								maxWidth={Math.max(
 									TOOLTIP_MIN_WIDTH,
