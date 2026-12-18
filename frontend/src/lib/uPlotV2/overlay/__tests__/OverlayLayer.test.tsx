@@ -78,7 +78,10 @@ describe('OverlayLayer', () => {
 		const { plot } = mount();
 
 		const points = within(plot.over).getAllByTestId('overlay-point');
-		expect(points.map((point) => point.dataset.key)).toStrictEqual(['a+b', 'c']);
+		expect(points.map((point) => point.dataset.key)).toStrictEqual([
+			'["a","b"]',
+			'["c"]',
+		]);
 		expect(points[0]).toHaveAttribute('data-group', 'stack');
 		expect(points[0]).toHaveStyle({ left: '40px' });
 		expect(points[1]).not.toHaveAttribute('data-group');
@@ -110,7 +113,7 @@ describe('OverlayLayer', () => {
 
 		expect(resolve(42, 50)).toStrictEqual({
 			kind: 'mark',
-			key: 'mark:a+b',
+			key: 'mark:["a","b"]',
 			data: { members: ['a', 'b'], isCluster: false },
 		});
 		expect(resolve(165, 50)).toMatchObject({ data: { members: ['r'] } });
@@ -123,7 +126,7 @@ describe('OverlayLayer', () => {
 
 		act(() => {
 			store.setState({
-				hit: { kind: 'mark', key: 'mark:a+b', data: null },
+				hit: { kind: 'mark', key: 'mark:["a","b"]', data: null },
 			});
 		});
 
@@ -157,7 +160,7 @@ describe('OverlayLayer', () => {
 				.getConfig()
 				.hooks?.init?.forEach((hook) => hook?.(plot, {} as never, []));
 		});
-		const listener = jest.fn();
+		const listener = jest.fn<void, []>();
 		config.onHitResolversChange(listener);
 		const [before] = config.getHitResolvers();
 

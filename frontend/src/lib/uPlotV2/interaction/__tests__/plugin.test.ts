@@ -13,6 +13,7 @@ import {
 	HitKind,
 	HitPriority,
 	type InteractionPluginOptions,
+	type HitResolver,
 } from '../types';
 
 interface FakePlot {
@@ -140,7 +141,10 @@ describe('createInteractionPlugin', () => {
 
 	it('asks an overlay once per cursor position, however many series ask', () => {
 		const { store, plot, plugin } = mount();
-		const resolve = jest.fn(() => ({ kind: 'mark', key: 'mark:1', data: null }));
+		const resolve = jest.fn<
+			ReturnType<HitResolver['resolve']>,
+			Parameters<HitResolver['resolve']>
+		>(() => ({ kind: 'mark', key: 'mark:1', data: null }));
 		store.getState().addResolver({ priority: HitPriority.Overlay, resolve });
 		// Adding it under a still cursor resolves once on its own.
 		resolve.mockClear();

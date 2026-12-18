@@ -4,8 +4,8 @@ import { expect, screen, waitFor, within } from 'storybook/test';
 import { renderAtRoute } from '@/storybook/renderAtRoute';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
+import { CHART_LOAD } from '@/storybook/play/constants';
 import {
-	CHART_LOAD,
 	clickPlot,
 	expectTooltipShown,
 	hoverPlot,

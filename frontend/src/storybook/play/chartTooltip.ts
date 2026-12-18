@@ -2,8 +2,7 @@ import type { UPlotHostElement } from 'lib/uPlotV2/components/UPlotChart/utils';
 import { expect, waitFor, within } from 'storybook/test';
 import type uPlot from 'uplot';
 
-/** A chart fetches before it draws, which outlasts the 1s default. */
-export const CHART_LOAD = { timeout: 15_000 };
+import { CHART_LOAD } from './constants';
 
 /** The first chart's live uPlot instance under `root`. */
 export const findPlot = (root: ParentNode): uPlot | undefined =>
