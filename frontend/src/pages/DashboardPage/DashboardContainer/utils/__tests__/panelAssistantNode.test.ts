@@ -78,7 +78,13 @@ describe('toPanelNode', () => {
 			state: {
 				editor: undefined,
 				dataViews: [
-					{ key: 'panel_chart', ...CHART_VIEW, time: undefined, query: undefined },
+					{
+						key: 'panel_chart',
+						...CHART_VIEW,
+						time: undefined,
+						selections: undefined,
+						query: undefined,
+					},
 				],
 			},
 		});
@@ -99,7 +105,13 @@ describe('toPanelNode', () => {
 				view: { key: KnownDataViewKeyDTO.panel_chart, sendQuery: true, time },
 			}).state?.dataViews,
 		).toStrictEqual([
-			{ key: 'panel_chart', ...CHART_VIEW, time, query: RAN_QUERY },
+			{
+				key: 'panel_chart',
+				...CHART_VIEW,
+				time,
+				selections: undefined,
+				query: RAN_QUERY,
+			},
 		]);
 	});
 
@@ -116,7 +128,13 @@ describe('toPanelNode', () => {
 			state: {
 				editor: { mode: 'edit', dirty: true },
 				dataViews: [
-					{ key: 'panel_preview', ...CHART_VIEW, time: undefined, query: RAN_QUERY },
+					{
+						key: 'panel_preview',
+						...CHART_VIEW,
+						time: undefined,
+						selections: undefined,
+						query: RAN_QUERY,
+					},
 				],
 			},
 		});
