@@ -1,7 +1,6 @@
 package logpipelinetypes
 
 import (
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"strings"
@@ -20,11 +19,6 @@ var (
 	ErrCodeLogPipelineNotFound     = errors.MustNewCode("log_pipeline_not_found")
 	ErrCodeLogPipelineNameTaken    = errors.MustNewCode("log_pipeline_name_taken")
 	ErrCodeLogPipelineStale        = errors.MustNewCode("log_pipeline_stale")
-)
-
-const (
-	dns1123LabelMaxLen     = 63
-	generatedNameSuffixLen = 8
 )
 
 type LogPipeline struct {
@@ -99,7 +93,7 @@ func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPi
 
 	name := postable.Name
 	if postable.GenerateName {
-		name = generateName(postable.DisplayName)
+		name = valuer.NewDisplayName(postable.DisplayName).GenerateName()
 	}
 
 	return &LogPipeline{
@@ -348,43 +342,6 @@ func validateUpdatedAt(updatedAt time.Time) error {
 	}
 
 	return nil
-}
-
-// generateName follows savedviewtypes.generateSavedViewName.
-func generateName(displayName string) string {
-	suffixAlphabet := []byte("abcdefghijklmnopqrstuvwxyz0123456789")
-
-	var b strings.Builder
-	b.Grow(len(displayName))
-	prevHyphen := false
-	for _, r := range strings.ToLower(displayName) {
-		switch {
-		case (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'):
-			b.WriteRune(r)
-			prevHyphen = false
-		case b.Len() > 0 && !prevHyphen:
-			b.WriteByte('-')
-			prevHyphen = true
-		}
-	}
-	prefix := strings.TrimRight(b.String(), "-")
-
-	suffix := make([]byte, generatedNameSuffixLen)
-	if _, err := rand.Read(suffix); err != nil {
-		panic(errors.WrapInternalf(err, errors.CodeInternal, "read random for log pipeline name suffix"))
-	}
-	for i := range suffix {
-		suffix[i] = suffixAlphabet[int(suffix[i])%len(suffixAlphabet)]
-	}
-
-	maxPrefix := dns1123LabelMaxLen - 1 - generatedNameSuffixLen
-	if len(prefix) > maxPrefix {
-		prefix = strings.TrimRight(prefix[:maxPrefix], "-")
-	}
-	if prefix == "" {
-		return string(suffix)
-	}
-	return prefix + "-" + string(suffix)
 }
 
 func newInvalidInputf(format string, args ...any) error {
