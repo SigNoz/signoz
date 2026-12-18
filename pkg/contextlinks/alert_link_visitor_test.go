@@ -249,6 +249,27 @@ func TestPrepareFiltersV5(t *testing.T) {
 			expected:    "region='us-east-1' AND service.name='serviceA'",
 			description: "Should create where clause from labels when original is empty",
 		},
+
+		{
+			name:        "not_expression_keeps_filter_and_restricts_group",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "NOT (service.name = 'worker')",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "(NOT (service.name='worker')) AND service.name='api'",
+			description: "Should not replace a negated comparison with the label value",
+		},
+		{
+			name:        "or_expression_keeps_filter_and_restricts_group",
+			labels:      map[string]string{"service.name": "api"},
+			whereClause: "service.name = 'worker' OR severity_text = 'ERROR'",
+			groupByItems: []qbtypes.GroupByKey{
+				{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}},
+			},
+			expected:    "(service.name='worker' OR severity_text='ERROR') AND service.name='api'",
+			description: "Should not replace a comparison inside an OR with the label value",
+		},
 	}
 
 	for _, tt := range tests {
