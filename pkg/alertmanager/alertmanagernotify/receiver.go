@@ -20,6 +20,7 @@ import (
 	"github.com/prometheus/alertmanager/notify"
 	"github.com/prometheus/alertmanager/template"
 	"github.com/prometheus/alertmanager/types"
+	commoncfg "github.com/prometheus/common/config"
 )
 
 var customNotifierIntegrations = []string{
@@ -36,8 +37,14 @@ var customNotifierIntegrations = []string{
 	telegram.Integration,
 }
 
-func NewReceiverIntegrations(nc *alertmanagertypes.Receiver, tmpl *template.Template, logger *slog.Logger, templater alertmanagertypes.Templater) ([]notify.Integration, error) {
-	upstreamIntegrations, err := receiver.BuildReceiverIntegrations(*nc.Receiver, tmpl, logger)
+func NewReceiverIntegrationsFunc(httpOpts ...commoncfg.HTTPClientOption) alertmanagertypes.ReceiverIntegrationsFunc {
+	return func(nc *alertmanagertypes.Receiver, tmpl *template.Template, logger *slog.Logger, templater alertmanagertypes.Templater) ([]notify.Integration, error) {
+		return NewReceiverIntegrations(nc, tmpl, logger, templater, httpOpts...)
+	}
+}
+
+func NewReceiverIntegrations(nc *alertmanagertypes.Receiver, tmpl *template.Template, logger *slog.Logger, templater alertmanagertypes.Templater, httpOpts ...commoncfg.HTTPClientOption) ([]notify.Integration, error) {
+	upstreamIntegrations, err := receiver.BuildReceiverIntegrations(*nc.Receiver, tmpl, logger, httpOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -63,7 +70,7 @@ func NewReceiverIntegrations(nc *alertmanagertypes.Receiver, tmpl *template.Temp
 	}
 
 	for i, c := range nc.WebhookConfigs {
-		add(webhook.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) { return webhook.New(c, tmpl, l, templater) })
+		add(webhook.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) { return webhook.New(c, tmpl, l, templater, httpOpts...) })
 	}
 	for i, c := range nc.EmailConfigs {
 		add(email.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
@@ -71,42 +78,46 @@ func NewReceiverIntegrations(nc *alertmanagertypes.Receiver, tmpl *template.Temp
 		})
 	}
 	for i, c := range nc.PagerdutyConfigs {
-		add(pagerduty.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) { return pagerduty.New(c, tmpl, l, templater) })
+		add(pagerduty.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
+			return pagerduty.New(c, tmpl, l, templater, httpOpts...)
+		})
 	}
 	for i, c := range nc.OpsGenieConfigs {
-		add(opsgenie.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) { return opsgenie.New(c, tmpl, l, templater, false) })
+		add(opsgenie.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
+			return opsgenie.New(c, tmpl, l, templater, false, httpOpts...)
+		})
 	}
 	for i, c := range nc.SlackConfigs {
-		add(slack.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) { return slack.New(c, tmpl, l, templater) })
+		add(slack.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) { return slack.New(c, tmpl, l, templater, httpOpts...) })
 	}
 	for i, c := range nc.MSTeamsV2Configs {
 		add(msteamsv2.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
-			return msteamsv2.New(c, tmpl, `{{ template "msteamsv2.default.titleLink" . }}`, l, templater)
+			return msteamsv2.New(c, tmpl, `{{ template "msteamsv2.default.titleLink" . }}`, l, templater, httpOpts...)
 		})
 	}
 	for i, c := range nc.GoogleChatConfigs {
 		add(googlechat.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
-			return googlechat.New(c, tmpl, l, templater)
+			return googlechat.New(c, tmpl, l, templater, httpOpts...)
 		})
 	}
 	for i, c := range nc.JiraConfigs {
 		add(jira.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
-			return jira.New(c, tmpl, l, templater)
+			return jira.New(c, tmpl, l, templater, httpOpts...)
 		})
 	}
 	for i, c := range nc.JSMOpsConfigs {
 		add(jsmops.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
-			return jsmops.New(c, tmpl, l, templater, true)
+			return jsmops.New(c, tmpl, l, templater, true, httpOpts...)
 		})
 	}
 	for i, c := range nc.IncidentIOConfigs {
 		add(incidentio.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
-			return incidentio.New(c, tmpl, l, templater)
+			return incidentio.New(c, tmpl, l, templater, httpOpts...)
 		})
 	}
 	for i, c := range nc.TelegramConfigs {
 		add(telegram.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
-			return telegram.New(c, tmpl, l, templater)
+			return telegram.New(c, tmpl, l, templater, httpOpts...)
 		})
 	}
 

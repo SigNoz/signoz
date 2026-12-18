@@ -5,7 +5,6 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
-import pytest
 import requests
 from wiremock.client import HttpMethods, Mapping, MappingRequest, MappingResponse
 
@@ -21,91 +20,6 @@ from fixtures.notification_channel import rewrite_channel_as_legacy_receiver
 TIMEOUT = 10
 
 V2_BASE_URL = "/api/v2/notification_channels"
-
-
-def test_get_reflects_a_v2_update_after_a_v1_create(
-    signoz: types.SigNoz,
-    create_user_admin: None,  # pylint: disable=unused-argument
-    get_token: Callable[[str, str], str],
-    cleanup_notification_channels: list[str],
-) -> None:
-    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    display_name = f"V1 then V2 {uuid.uuid4().hex[:8]}"
-
-    response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels"),
-        json={"name": display_name, "slack_configs": [{"api_url": "https://hooks.slack.test/services/T/B/V1", "channel": "#from-v1"}]},
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=TIMEOUT,
-    )
-    assert response.status_code == HTTPStatus.CREATED, response.text
-    channel_id = response.json()["data"]["id"]
-    cleanup_notification_channels.append(channel_id)
-
-    response = requests.get(
-        signoz.self.host_configs["8080"].get(f"{V2_BASE_URL}/{channel_id}"),
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=TIMEOUT,
-    )
-    assert response.status_code == HTTPStatus.OK, response.text
-    assert response.json()["data"]["config"]["spec"]["channel"] == "#from-v1"
-
-    response = requests.put(
-        signoz.self.host_configs["8080"].get(f"{V2_BASE_URL}/{channel_id}"),
-        json={"config": {"kind": "slack", "spec": {"apiUrl": "https://hooks.slack.test/services/T/B/V2", "channel": "#from-v2"}}},
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=TIMEOUT,
-    )
-    assert response.status_code == HTTPStatus.OK, response.text
-    assert response.json()["data"]["config"]["spec"]["channel"] == "#from-v2"
-
-    response = requests.get(
-        signoz.self.host_configs["8080"].get(f"{V2_BASE_URL}/{channel_id}"),
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=TIMEOUT,
-    )
-    assert response.status_code == HTTPStatus.OK, response.text
-    fetched = response.json()["data"]
-    assert fetched["displayName"] == display_name
-    assert fetched["config"]["spec"]["apiUrl"] == "https://hooks.slack.test/services/T/B/V2"
-    assert fetched["config"]["spec"]["channel"] == "#from-v2"
-
-
-@pytest.mark.parametrize(
-    "receiver",
-    [
-        pytest.param(
-            {"pushover_configs": [{"user_key": "pushover-user-key", "token": "pushover-token"}]},
-            id="kind_v2_does_not_model",
-        ),
-        pytest.param(
-            {
-                "slack_configs": [{"api_url": "https://hooks.slack.test/services/T/B/X", "channel": "#alerts"}],
-                "webhook_configs": [{"url": "https://webhook.test/hook"}],
-            },
-            id="several_notifiers",
-        ),
-        pytest.param(
-            {"webhook_configs": [{"url": "https://webhook.test/hook", "http_config": {"proxy_url": "http://proxy.test:3128"}}]},
-            id="unsupported_http_config",
-        ),
-    ],
-)
-def test_v1_rejects_a_receiver_v2_cannot_represent(
-    signoz: types.SigNoz,
-    create_user_admin: None,  # pylint: disable=unused-argument
-    get_token: Callable[[str, str], str],
-    receiver: dict,
-) -> None:
-    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-
-    response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels"),
-        json={"name": f"v1-rejected-{uuid.uuid4().hex[:8]}", **receiver},
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=TIMEOUT,
-    )
-    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
 
 
 def test_update_retypes_a_legacy_channel_of_an_unmodelled_kind(

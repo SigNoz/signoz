@@ -19,11 +19,6 @@ type Module interface {
 }
 
 type Handler interface {
-	// Legacy v1 endpoints, served by converting to and from the v3 attribute key shape.
-	GetQuickFilters(http.ResponseWriter, *http.Request)
-	UpdateQuickFilters(http.ResponseWriter, *http.Request)
-	GetSourceFilters(http.ResponseWriter, *http.Request)
-
 	ListQuickFiltersV2(http.ResponseWriter, *http.Request)
 	GetQuickFiltersV2(http.ResponseWriter, *http.Request)
 	UpdateQuickFiltersV2(http.ResponseWriter, *http.Request)
