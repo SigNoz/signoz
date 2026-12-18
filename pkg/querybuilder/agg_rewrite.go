@@ -69,7 +69,7 @@ func RewriteTraceAggregation(expr string, traceCols map[string]struct{}) (TraceA
 
 	visitor := &exprVisitor{
 		arguments: arguments,
-		rewritePredicate: func(fnName string, origPred string) (chparser.Expr, error) {
+		rewritePredicate: func(fnName string, origPred string, arg chparser.Expr) (chparser.Expr, error) {
 			tree, _, err := parseSearchExpression(origPred)
 			if err != nil {
 				return nil, err
@@ -78,12 +78,12 @@ func RewriteTraceAggregation(expr string, traceCols map[string]struct{}) (TraceA
 				return nil, errTraceColumnInCombinator(fnName)
 			}
 			hasSpan = true
-			return nil, nil
+			return arg, nil
 		},
-		rewriteValue: func(fnName string, aggFunc AggrFunc, key telemetrytypes.TelemetryFieldKey, orig string) (chparser.Expr, error) {
+		rewriteValue: func(fnName string, aggFunc AggrFunc, key telemetrytypes.TelemetryFieldKey, orig string, arg chparser.Expr) (chparser.Expr, error) {
 			if key.FieldContext != telemetrytypes.FieldContextTrace || key.Name == "" {
 				hasSpan = true
-				return nil, nil
+				return arg, nil
 			}
 			if aggFunc.FuncCombinator {
 				return nil, errTraceColumnInCombinator(fnName)
@@ -179,7 +179,7 @@ func (r *aggExprRewriter) Rewrite(
 
 	visitor := &exprVisitor{
 		arguments: arguments,
-		rewritePredicate: func(fnName string, origPred string) (chparser.Expr, error) {
+		rewritePredicate: func(fnName string, origPred string, _ chparser.Expr) (chparser.Expr, error) {
 			whereClause, err := PrepareWhereClause(
 				origPred,
 				FilterExprVisitorOpts{
@@ -212,7 +212,7 @@ func (r *aggExprRewriter) Rewrite(
 			chArgs = append(chArgs, predArgs...)
 			return parsedPred, nil
 		},
-		rewriteValue: func(_ string, aggFunc AggrFunc, fieldKey telemetrytypes.TelemetryFieldKey, orig string) (chparser.Expr, error) {
+		rewriteValue: func(_ string, aggFunc AggrFunc, fieldKey telemetrytypes.TelemetryFieldKey, orig string, _ chparser.Expr) (chparser.Expr, error) {
 			dataType := telemetrytypes.FieldDataTypeString
 			if aggFunc.Numeric {
 				dataType = telemetrytypes.FieldDataTypeFloat64
@@ -282,8 +282,8 @@ type aggExprRewriter struct {
 type exprVisitor struct {
 	chparser.DefaultASTVisitor
 	arguments        map[string]string
-	rewritePredicate func(fnName string, origPred string) (chparser.Expr, error)
-	rewriteValue     func(fnName string, aggFunc AggrFunc, key telemetrytypes.TelemetryFieldKey, orig string) (chparser.Expr, error)
+	rewritePredicate func(fnName string, origPred string, arg chparser.Expr) (chparser.Expr, error)
+	rewriteValue     func(fnName string, aggFunc AggrFunc, key telemetrytypes.TelemetryFieldKey, orig string, arg chparser.Expr) (chparser.Expr, error)
 	onZeroArg        func()
 	onBareColumn     func(ref string, key telemetrytypes.TelemetryFieldKey) error
 	stack            []chparser.Expr
@@ -354,13 +354,11 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 		if err != nil {
 			return err
 		}
-		parsedPred, err := v.rewritePredicate(rawName, origPred)
+		parsedPred, err := v.rewritePredicate(rawName, origPred, args[len(args)-1])
 		if err != nil {
 			return err
 		}
-		if parsedPred != nil {
-			args[len(args)-1] = parsedPred
-		}
+		args[len(args)-1] = parsedPred
 		args = args[:len(args)-1]
 	}
 
@@ -377,13 +375,11 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 		if err != nil {
 			return err
 		}
-		parsed, err := v.rewriteValue(rawName, aggFunc, fieldKey, orig)
+		parsed, err := v.rewriteValue(rawName, aggFunc, fieldKey, orig, arg)
 		if err != nil {
 			return err
 		}
-		if parsed != nil {
-			args[i] = parsed
-		}
+		args[i] = parsed
 	}
 
 	return nil
