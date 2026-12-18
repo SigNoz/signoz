@@ -42,6 +42,7 @@ export function useResolvedPanelQuery(
 		queryKey: [
 			'panel-resolved-query',
 			panelId,
+			kind,
 			queries,
 			variables,
 			startMs,

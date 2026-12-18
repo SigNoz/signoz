@@ -1,5 +1,5 @@
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
-import { PANEL_TYPES } from 'constants/queryBuilder';
+import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { render, screen } from 'tests/test-utils';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -12,28 +12,22 @@ import { buildContextVariables, linksProvider } from '../providers/links';
 import { variablesProvider } from '../providers/variables';
 import type { Action, ActionEnvironment, InteractionContext } from '../types';
 
-jest.mock('api/common/logEvent', () => ({
-	__esModule: true,
-	default: jest.fn(),
-}));
-
-const query = {
-	queryType: 'builder',
+const tracesQuery = initialQueriesMap.traces;
+const query: Query = {
+	...tracesQuery,
 	builder: {
+		...tracesQuery.builder,
 		queryData: [
 			{
+				...tracesQuery.builder.queryData[0],
 				queryName: 'A',
-				dataSource: 'traces',
-				aggregateOperator: 'count',
-				aggregateAttribute: { key: '', dataType: '', type: '' },
-				filters: { items: [], op: 'AND' },
 				groupBy: [{ key: 'service.name', dataType: DataTypes.String, type: 'tag' }],
 				aggregations: [{ expression: 'count()' }],
 			},
 		],
 		queryFormulas: [],
 	},
-} as unknown as Query;
+};
 
 const context = (
 	overrides: Partial<InteractionContext> = {},
