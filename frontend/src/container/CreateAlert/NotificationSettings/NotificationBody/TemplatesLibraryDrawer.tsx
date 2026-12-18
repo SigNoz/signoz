@@ -1,3 +1,4 @@
+import { useListNotificationTemplates } from 'api/generated/services/notificationtemplates';
 import { useMemo, useState } from 'react';
 import { CircleAlert, Plus, Search } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
@@ -8,7 +9,6 @@ import { Typography } from '@signozhq/ui/typography';
 import ROUTES from 'constants/routes';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
-import { useNotificationTemplates } from 'pages/AlertList/NotificationTemplates/hooks/useNotificationTemplates';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import { filterTemplates } from 'pages/AlertList/NotificationTemplates/utils';
 import { openInNewTab } from 'utils/navigation';
@@ -35,8 +35,8 @@ function TemplatesLibraryDrawer({
 	onApply,
 }: TemplatesLibraryDrawerProps): JSX.Element {
 	const [search, setSearch] = useState('');
-	const { data, isLoading, isError } = useNotificationTemplates(undefined, {
-		enabled: open,
+	const { data, isLoading, isError } = useListNotificationTemplates(undefined, {
+		query: { enabled: open },
 	});
 
 	const { all, hasCustom, managed } = useMemo(() => {

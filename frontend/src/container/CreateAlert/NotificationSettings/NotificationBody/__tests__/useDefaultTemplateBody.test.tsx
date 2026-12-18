@@ -1,8 +1,8 @@
-import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import { AlertTypes } from 'types/api/alerts/alertTypes';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
-} from 'pages/AlertList/NotificationTemplates/mocks';
+} from 'mocks-server/__mockdata__/notificationTemplates';
 import { AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 
 import useDefaultTemplateBody from '../useDefaultTemplateBody';
@@ -18,7 +18,7 @@ const renderDefault = (
 	renderHook(
 		({ value: body }) =>
 			useDefaultTemplateBody({
-				alertType: RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
+				alertType: AlertTypes.METRICS_BASED_ALERT,
 				value: body,
 				onChange,
 			}),

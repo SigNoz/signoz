@@ -10,12 +10,17 @@ import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import {
 	SIGNAL_LABEL,
 	TEMPLATE_CREATE_CHECKS,
-	TEMPLATE_UPDATE_CHECKS,
+	templateUpdateChecks,
 } from '../../constants';
 import type { NotificationTemplate } from '../../types';
 
 import NotificationTemplateEditor from '../NotificationTemplateEditor/NotificationTemplateEditor';
-import { MANAGED_TOOLTIP, SIGNAL_ITEMS } from './constants';
+import {
+	DEFAULT_LOCKED_TOOLTIP,
+	MANAGED_TOOLTIP,
+	SIGNAL_ITEMS,
+	SIGNAL_LOCKED_TOOLTIP,
+} from './constants';
 import TemplateFormField from './TemplateFormField';
 import { useTemplateBodyVariables } from './useTemplateBodyVariables';
 import { useTemplateForm } from './useTemplateForm';
@@ -38,6 +43,9 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 	const alertType = useWatch({ control, name: 'alertType' });
 	const isManaged = template?.type === 'managed';
 	const { variables, functions } = useTemplateBodyVariables(alertType);
+	// A managed template only takes `isDefault`, and no template can stop being
+	// the default directly, so a managed default has nothing left to save.
+	const canSave = !(isManaged && template?.isDefault);
 
 	return (
 		<form
@@ -55,7 +63,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					icon={<Info />}
 					testId="template-managed-callout"
 				>
-					SigNoz manages this template. It can&apos;t be changed or deleted.
+					SigNoz manages this template. It can only be made the default.
 				</Callout>
 			)}
 
@@ -109,8 +117,8 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 									items={SIGNAL_ITEMS}
 									value={field.value}
 									placeholder="Select a signal"
-									disabled={isManaged}
-									disabledTooltip={MANAGED_TOOLTIP}
+									disabled={!!template}
+									disabledTooltip={isManaged ? MANAGED_TOOLTIP : SIGNAL_LOCKED_TOOLTIP}
 									onChange={(value: string): void => field.onChange(value)}
 									testId="template-alert-type"
 								/>
@@ -126,8 +134,8 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 								textPlacement="right"
 								value={field.value}
 								onChange={field.onChange}
-								disabled={isManaged}
-								disabledTooltip={MANAGED_TOOLTIP}
+								disabled={template?.isDefault}
+								disabledTooltip={DEFAULT_LOCKED_TOOLTIP}
 								description="Pre-fills the body of new rules, in place of the current default."
 								testId="template-is-default"
 							>
@@ -170,11 +178,13 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					onClick={onDone}
 					testId="template-cancel"
 				>
-					{isManaged ? 'Close' : 'Cancel'}
+					{canSave ? 'Cancel' : 'Close'}
 				</Button>
-				{!isManaged && (
+				{canSave && (
 					<AuthZButton
-						checks={template ? TEMPLATE_UPDATE_CHECKS : TEMPLATE_CREATE_CHECKS}
+						checks={
+							template ? templateUpdateChecks(template.id) : TEMPLATE_CREATE_CHECKS
+						}
 						type="submit"
 						variant="solid"
 						color="primary"

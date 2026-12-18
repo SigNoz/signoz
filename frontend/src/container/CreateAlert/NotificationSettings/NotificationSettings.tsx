@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { Input } from '@signozhq/ui/input';
 import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
@@ -12,14 +13,25 @@ import AdvancedOptionItem from '../EvaluationSettings/AdvancedOptionItem';
 import Stepper from '../Stepper';
 import MultipleNotifications from './MultipleNotifications';
 import NotificationBody from './NotificationBody/NotificationBody';
+import useDefaultTemplateBody from './NotificationBody/useDefaultTemplateBody';
 import NotificationMessage from './NotificationMessage';
 
 import './styles.scss';
 
 function NotificationSettings(): JSX.Element {
-	const { notificationSettings, setNotificationSettings } =
+	const { alertType, notificationSettings, setNotificationSettings } =
 		useCreateAlertState();
 	const isTemplateEnabled = useIsNotificationTemplateEnabled();
+	const onChangeBody = useCallback(
+		(body: string): void =>
+			setNotificationSettings({ type: 'SET_NOTIFICATION_BODY', payload: body }),
+		[setNotificationSettings],
+	);
+	useDefaultTemplateBody({
+		alertType,
+		value: notificationSettings.notificationBody,
+		onChange: onChangeBody,
+	});
 
 	const repeatNotificationsInput = (
 		<div className="repeat-notifications-input">

@@ -139,16 +139,16 @@ export const templateTimeColumn = (
 	cell: ({ row }): JSX.Element => (
 		<TanStackTable.HoverTooltip
 			rowId={row.id}
-			title={formatTimezoneAdjustedTimestamp(
-				row[key],
-				DATE_TIME_FORMATS.DASH_DATETIME,
-			)}
+			title={
+				row[key] &&
+				formatTimezoneAdjustedTimestamp(row[key], DATE_TIME_FORMATS.DASH_DATETIME)
+			}
 		>
 			<span
 				className={styles.timeText}
 				data-testid={`template-row-${row.id}-${key}`}
 			>
-				{toRelativeTime(row[key])}
+				{row[key] ? toRelativeTime(row[key]) : '-'}
 			</span>
 		</TanStackTable.HoverTooltip>
 	),

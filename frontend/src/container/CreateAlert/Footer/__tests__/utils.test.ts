@@ -195,6 +195,8 @@ describe('Footer utils', () => {
 			const props = getNotificationSettingsProps(notificationSettings);
 			expect(props).toBeDefined();
 			expect(props).toStrictEqual({
+				notificationBody: '',
+				includeSamples: false,
 				groupBy: [],
 				renotify: {
 					enabled: false,
@@ -219,6 +221,8 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: [],
 			renotify: {
 				enabled: true,
@@ -237,6 +241,8 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: [],
 			renotify: {
 				enabled: false,
@@ -255,6 +261,8 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: ['test group'],
 			renotify: {
 				enabled: false,
@@ -551,6 +559,8 @@ describe('Footer utils', () => {
 				},
 				labels: {},
 				notificationSettings: {
+					notificationBody: '',
+					includeSamples: false,
 					groupBy: [],
 					renotify: {
 						enabled: false,
@@ -734,7 +744,7 @@ describe('Footer utils', () => {
 	describe('notification templates', () => {
 		const build = (
 			settings: Partial<typeof INITIAL_NOTIFICATION_SETTINGS_STATE>,
-			useTemplates: boolean,
+			templatesEnabled: boolean,
 		): ReturnType<typeof buildCreateThresholdAlertRulePayload> =>
 			buildCreateThresholdAlertRulePayload({
 				alertType: AlertTypes.METRICS_BASED_ALERT,
@@ -747,12 +757,12 @@ describe('Footer utils', () => {
 					...settings,
 				},
 				query: initialQueriesMap.metrics,
-				useTemplates,
+				templatesEnabled,
 			});
 
-		it('keeps the message in both annotations and sends no body with templates off', () => {
+		it('keeps the message in both annotations and still sends the body with templates off', () => {
 			const payload = build(
-				{ description: 'Checkout is down', notificationBody: 'ignored' },
+				{ description: 'Checkout is down', notificationBody: 'Default body' },
 				false,
 			);
 
@@ -760,7 +770,10 @@ describe('Footer utils', () => {
 				description: 'Checkout is down',
 				summary: 'Checkout is down',
 			});
-			expect(payload.notificationSettings).not.toHaveProperty('notificationBody');
+			expect(payload.notificationSettings).toMatchObject({
+				notificationBody: 'Default body',
+			});
+			expect(payload.notificationSettings).not.toHaveProperty('useTemplates');
 		});
 
 		it('sends the body and no annotations for a new rule with templates on', () => {
@@ -771,7 +784,6 @@ describe('Footer utils', () => {
 
 			expect(payload.annotations).toBeUndefined();
 			expect(payload.notificationSettings).toMatchObject({
-				useTemplates: true,
 				notificationBody: '$labels.service.name is down',
 				includeSamples: true,
 			});
@@ -784,15 +796,6 @@ describe('Footer utils', () => {
 			);
 
 			expect(payload.annotations).toBeUndefined();
-		});
-
-		it("leaves a rule without a body on its channels' templates", () => {
-			const payload = build({ description: 'Old message' }, true);
-
-			expect(payload.notificationSettings).toMatchObject({
-				useTemplates: false,
-				notificationBody: '',
-			});
 		});
 	});
 });

@@ -33,6 +33,15 @@ jest.mock(
 	}),
 );
 
+jest.mock('../NotificationBody/useDefaultTemplateBody', () => ({
+	__esModule: true,
+	default: jest.fn(),
+}));
+
+const { default: useDefaultTemplateBody } = jest.requireMock(
+	'../NotificationBody/useDefaultTemplateBody',
+);
+
 jest.mock('hooks/useIsNotificationTemplateEnabled', () => ({
 	useIsNotificationTemplateEnabled: jest.fn(() => false),
 }));
@@ -78,6 +87,17 @@ describe('NotificationSettings', () => {
 
 		expect(screen.getByTestId('notification-body')).toBeInTheDocument();
 		expect(screen.queryByTestId('notification-message')).not.toBeInTheDocument();
+	});
+
+	it('fills the hidden body with the default with notification templates off', () => {
+		render(<NotificationSettings />);
+
+		expect(useDefaultTemplateBody).toHaveBeenCalledWith(
+			expect.objectContaining({
+				alertType: createMockAlertContextState().alertType,
+				value: initialNotificationSettings.notificationBody,
+			}),
+		);
 	});
 
 	describe('Repeat notifications', () => {

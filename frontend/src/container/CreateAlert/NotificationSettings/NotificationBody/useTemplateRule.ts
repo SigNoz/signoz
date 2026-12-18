@@ -31,7 +31,7 @@ function useTemplateRule(body: string): TemplateRules {
 	const debouncedBody = useDebounce(body, BODY_DEBOUNCE_MS);
 
 	const rule = useMemo((): TemplateRule => {
-		const payload = toPostableRuleDTO(
+		return toPostableRuleDTO(
 			buildCreateAlertRulePayload({
 				alertType,
 				basicAlertState,
@@ -42,16 +42,9 @@ function useTemplateRule(body: string): TemplateRules {
 				// refetch the variables on every keystroke.
 				notificationSettings: { ...notificationSettings, notificationBody: '' },
 				query: currentQuery,
-				useTemplates: true,
+				templatesEnabled: true,
 			}),
 		);
-		return {
-			...payload,
-			notificationSettings: {
-				...payload.notificationSettings,
-				useTemplates: true,
-			},
-		};
 	}, [
 		alertType,
 		basicAlertState,
