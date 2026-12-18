@@ -163,6 +163,16 @@
 	}
 }
 
+// A list that opens the body starts where the hovered row would, so pinning, which
+// marks that row in place, does not shift the rows down.
+.body > .section:first-child > .rows:first-child,
+.body
+	> .section:first-child
+	> .virtualRows:first-child
+	:global(div[data-viewport-type='element']) {
+	padding-top: var(--spacing-2);
+}
+
 .virtualRows {
 	width: 100%;
 
