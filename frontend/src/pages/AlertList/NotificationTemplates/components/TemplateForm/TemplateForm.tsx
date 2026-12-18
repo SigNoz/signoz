@@ -61,7 +61,9 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 					icon={<Info />}
 					testId="template-managed-callout"
 				>
-					SigNoz manages this template. It can only be made the default.
+					{template?.isDefault
+						? "SigNoz manages this template. It can't be edited or deleted."
+						: "SigNoz manages this template. It can't be edited or deleted, only made the default."}
 				</Callout>
 			)}
 
