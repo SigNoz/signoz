@@ -55,6 +55,19 @@ describe('sortSeriesByPlottedHeight', () => {
 		]);
 	});
 
+	it('measures each axis to its soft max when that is above its data', () => {
+		const series = [seriesOf('A', [100, 100]), seriesOf('B', [50, 50])];
+
+		const sorted = sortSeriesByPlottedHeight(series, [], {
+			softMin: 0,
+			softMax: 10000,
+			secondary: [{ id: 'b', series: ['B'], softMin: 0, softMax: 100 }],
+		});
+
+		// A fills 1% of the primary axis, B half of its own, so B paints first.
+		expect(sorted.map((entry) => entry.queryName)).toStrictEqual(['B', 'A']);
+	});
+
 	it('is the plain mean sort without secondary axes', () => {
 		const series = [seriesOf('low', [1]), seriesOf('high', [9])];
 
