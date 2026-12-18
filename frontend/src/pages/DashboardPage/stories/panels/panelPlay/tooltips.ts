@@ -49,9 +49,18 @@ export const expectPinnedSeriesTooltip = async (
 	args: PanelPlayArgs,
 ): Promise<void> => {
 	const container = await expectSeriesTooltip(canvasElement, args);
-	document.body.dispatchEvent(
-		new KeyboardEvent('keydown', { key: 'p', bubbles: true }),
-	);
+	const plot = findPlot(canvasElement) as uPlot;
+	const rect = plot.over.getBoundingClientRect();
+	const init = {
+		bubbles: true,
+		clientX: rect.left + rect.width * 0.6,
+		clientY: rect.top + rect.height * 0.5,
+	};
+	// The press and release first: uPlot swallows a click it cannot match to a press,
+	// taking it for the end of a drag.
+	['mousedown', 'mouseup', 'click'].forEach((type) => {
+		plot.over.dispatchEvent(new MouseEvent(type, init));
+	});
 	await waitFor(
 		() => expect(container).toHaveAttribute('data-pinned', 'true'),
 		PANEL_LOAD,

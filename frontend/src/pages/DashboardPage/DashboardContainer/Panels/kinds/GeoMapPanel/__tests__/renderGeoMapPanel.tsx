@@ -8,13 +8,11 @@ import { PanelMode } from 'lib/visualization/panels/types';
 import type { PanelQueryData } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import { render } from 'tests/test-utils';
 
-import type { DrilldownClickPayload } from '../../../types/drilldown';
 import type { BaseRendererProps } from '../../../types/rendererProps';
 import BaseGeoMapPanelRenderer from '../Renderer';
 
-export const GeoMapPanelRenderer = BaseGeoMapPanelRenderer as React.FC<
-	BaseRendererProps & { onClick?: (payload: DrilldownClickPayload) => void }
->;
+export const GeoMapPanelRenderer =
+	BaseGeoMapPanelRenderer as React.FC<BaseRendererProps>;
 
 export const mapProps = jest.fn() as jest.MockedFunction<
 	(props: GeoMapProps) => void

@@ -37,17 +37,17 @@ interface BaseChartProps {
 	showTooltip?: boolean;
 	showLegend?: boolean;
 	canPinTooltip?: boolean;
-	/** Key that pins the tooltip while hovering. Defaults to DEFAULT_PIN_TOOLTIP_KEY ('l'). */
-	pinKey?: string;
 	/** Called when the user clicks the uPlot overlay. Receives resolved click data. */
 	onClick?: (clickData: ChartClickData) => void;
-	/** With `canPinTooltip`, a click it returns true for pins the tooltip instead of calling `onClick`. */
-	shouldPinOnClick?: (clickData: ChartClickData) => boolean;
 	yAxisUnit?: string;
 	decimalPrecision?: PrecisionOption;
-	pinnedTooltipElement?: (clickData: ChartClickData) => React.ReactNode;
 	/** What a click does, shown in the tooltip footer while unpinned. */
 	tooltipHint?: string;
+	/** Rendered under the rows of a pinned tooltip, live, for the click the pin froze. */
+	tooltipActions?: (
+		click: ChartClickData,
+		dismiss: () => void,
+	) => React.ReactNode;
 	customTooltip?: (props: TooltipRenderArgs) => React.ReactNode;
 	tooltipPortalRoot?: HTMLElement | null;
 	/** Replaces the config-driven legend, for charts whose legend lists something
@@ -108,8 +108,16 @@ export interface ScatterPointClick {
 }
 
 /** `data` is mode-2 (`prepareScatterChartData`); `config` comes from `buildScatterConfig`. */
-export interface ScatterChartProps extends ChartWrapperProps {
+export interface ScatterChartProps extends Omit<
+	ChartWrapperProps,
+	'tooltipActions'
+> {
 	channels: ScatterChannels;
+	/** Rendered under the rows of a pinned tooltip, live, for the dot the pin froze. */
+	tooltipActions?: (
+		click: ScatterPointClick,
+		dismiss: () => void,
+	) => React.ReactNode;
 	resolvePointGroupValues?: (
 		seriesIndex: number,
 		dataIndex: number,
@@ -161,7 +169,6 @@ export interface HeatmapChartProps {
 	dimOnHover?: boolean;
 	showTooltip?: boolean;
 	canPinTooltip?: boolean;
-	pinKey?: string;
 	/** Overrides the opacity-mode fill, which otherwise follows the selected
 	 *  group's legend colour so the grid matches the swatch that was clicked. */
 	seriesColor?: string;
@@ -209,11 +216,15 @@ export interface DistributionChartProps {
 	percentiles?: readonly number[];
 	/** Fires for a click on a group's bar; not on Other or empty space. */
 	onBarClick?: (click: DistributionBarClick) => void;
+	/** Rendered under the rows of a pinned tooltip, live, for the bar the pin froze. */
+	tooltipActions?: (
+		click: DistributionBarClick,
+		dismiss: () => void,
+	) => React.ReactNode;
 	showLegend?: boolean;
 	legendPosition?: LegendPosition;
 	showTooltip?: boolean;
 	canPinTooltip?: boolean;
-	pinKey?: string;
 	/** What a click does, shown in the tooltip footer while unpinned. */
 	tooltipHint?: string;
 	tooltipPortalRoot?: HTMLElement | null;
@@ -260,6 +271,8 @@ export interface PieChartProps {
 	 * the cursor for an arc, the pinned tooltip's corner for a grouped slice's member.
 	 */
 	onSliceClick?: (slice: PieSlice, anchor: { x: number; y: number }) => void;
+	/** Pins the tooltip on a slice click and renders this under it, live. */
+	tooltipActions?: (slice: PieSlice, dismiss: () => void) => React.ReactNode;
 	'data-testid'?: string;
 }
 

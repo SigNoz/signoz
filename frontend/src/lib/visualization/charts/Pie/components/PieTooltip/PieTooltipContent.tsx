@@ -1,6 +1,10 @@
-import { useMemo, type MouseEvent as ReactMouseEvent } from 'react';
+import {
+	useMemo,
+	type MouseEvent as ReactMouseEvent,
+	type ReactNode,
+} from 'react';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
-import { groupedHint } from 'lib/visualization/tooltip/hints';
+import { DRILLDOWN_HINT, groupedHint } from 'lib/visualization/tooltip/hints';
 import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/model';
 
 import { PieTooltipData } from 'lib/visualization/charts/Pie/types';
@@ -13,7 +17,8 @@ interface PieTooltipContentProps {
 	isPinned: boolean;
 	canDrilldown: boolean;
 	onMemberClick: (row: TooltipRow, event: ReactMouseEvent) => void;
-	onUnpin: () => void;
+	/** Docked under a pinned plain slice. */
+	actions?: ReactNode;
 }
 
 /** Hovered slice's label and value, in the timeseries tooltip's look; a grouped slice also lists its members. */
@@ -22,19 +27,21 @@ export default function PieTooltipContent({
 	isPinned,
 	canDrilldown,
 	onMemberClick,
-	onUnpin,
+	actions,
 }: PieTooltipContentProps): JSX.Element {
 	const { slice, groupedMembers } = data;
 	const model = useMemo((): TooltipModel => {
-		const hint = groupedMembers
-			? groupedHint(isPinned, canDrilldown)
-			: canDrilldown
-				? 'Click to drilldown'
-				: undefined;
+		let hint: string | undefined;
+		if (groupedMembers) {
+			hint = groupedHint(isPinned, canDrilldown);
+		} else if (canDrilldown && !isPinned) {
+			hint = DRILLDOWN_HINT;
+		}
 		return {
-			header: isPinned
-				? { title: `${groupedMembers?.length ?? 0} series` }
-				: undefined,
+			header:
+				isPinned && groupedMembers
+					? { title: `${groupedMembers.length} series` }
+					: undefined,
 			active: slice,
 			sections: groupedMembers ? [{ id: 'members', rows: groupedMembers }] : [],
 			footer: hint && !(isPinned && !canDrilldown) ? { hint } : undefined,
@@ -46,8 +53,8 @@ export default function PieTooltipContent({
 			model={model}
 			isPinned={isPinned}
 			canPin={false}
-			onDismiss={onUnpin}
 			onRowClick={isPinned && canDrilldown ? onMemberClick : undefined}
+			actions={actions}
 			className={styles.body}
 			testId="pie-tooltip-body"
 		/>

@@ -52,9 +52,13 @@ function renderPanel(
 	);
 }
 
-type OnClick = NonNullable<
-	PanelRendererProps<'signoz/TopListPanel'>['onClick']
+type Interactions = NonNullable<
+	PanelRendererProps<'signoz/TopListPanel'>['interactions']
 >;
+
+const interactionsWith = (
+	openMenu: Interactions['openMenu'],
+): Interactions => ({ openMenu, renderActions: jest.fn() });
 
 const rowLabels = (): string[] =>
 	screen
@@ -115,10 +119,10 @@ describe('TopListPanelRenderer', () => {
 		expect(checkoutFill.style.getPropertyValue('--fill-color')).toBe('');
 	});
 
-	it('opens the drilldown with the clicked row', async () => {
+	it('opens the actions for the clicked row', async () => {
 		const user = userEvent.setup();
-		const onClick = jest.fn() as jest.MockedFunction<OnClick>;
-		renderPanel({ onClick, enableDrillDown: true });
+		const openMenu = jest.fn() as jest.MockedFunction<Interactions['openMenu']>;
+		renderPanel({ interactions: interactionsWith(openMenu) });
 
 		await user.pointer({
 			keys: '[MouseLeft]',
@@ -126,17 +130,18 @@ describe('TopListPanelRenderer', () => {
 			coords: { clientX: 10, clientY: 20 },
 		});
 
-		expect(onClick).toHaveBeenCalledTimes(1);
-		expect(onClick.mock.calls[0][0]).toMatchObject({
-			coordinates: { x: 10, y: 20 },
-			context: { queryName: 'A', label: 'checkout' },
+		expect(openMenu).toHaveBeenCalledTimes(1);
+		expect(openMenu.mock.calls[0][0]).toMatchObject({
+			queryName: 'A',
+			label: 'checkout',
 		});
+		expect(openMenu.mock.calls[0][1]).toStrictEqual({ x: 10, y: 20 });
 	});
 
-	it('anchors the drilldown under the row when opened from the keyboard', async () => {
+	it('anchors the actions under the row when opened from the keyboard', async () => {
 		const user = userEvent.setup();
-		const onClick = jest.fn() as jest.MockedFunction<OnClick>;
-		renderPanel({ onClick, enableDrillDown: true });
+		const openMenu = jest.fn() as jest.MockedFunction<Interactions['openMenu']>;
+		renderPanel({ interactions: interactionsWith(openMenu) });
 		const row = screen.getAllByTestId('top-list-row')[0];
 		jest
 			.spyOn(row, 'getBoundingClientRect')
@@ -145,25 +150,13 @@ describe('TopListPanelRenderer', () => {
 		row.focus();
 		await user.keyboard('{Enter}');
 
-		expect(onClick.mock.calls[0][0]).toMatchObject({
-			coordinates: { x: 30, y: 60 },
-			context: { label: 'payment' },
-		});
-	});
-
-	it('does not drill down when drilldown is disabled', async () => {
-		const user = userEvent.setup();
-		const onClick = jest.fn() as jest.MockedFunction<OnClick>;
-		renderPanel({ onClick });
-
-		await user.click(screen.getAllByTestId('top-list-row')[0]);
-
-		expect(onClick).not.toHaveBeenCalled();
+		expect(openMenu.mock.calls[0][0]).toMatchObject({ label: 'payment' });
+		expect(openMenu.mock.calls[0][1]).toStrictEqual({ x: 30, y: 60 });
 	});
 
 	it('moves focus between rows with the arrow keys', async () => {
 		const user = userEvent.setup();
-		renderPanel({ enableDrillDown: true, onClick: jest.fn() });
+		renderPanel({ interactions: interactionsWith(jest.fn()) });
 		const rows = screen.getAllByTestId('top-list-row');
 		rows[0].focus();
 

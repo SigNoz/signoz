@@ -1,5 +1,5 @@
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
-import { useCallback, useMemo, useRef } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef } from 'react';
 import { ChartScatter } from '@signozhq/icons';
 import {
 	type DashboardtypesScatterPlotPanelSpecDTO,
@@ -19,7 +19,10 @@ import NoData from '../../components/NoData/NoData';
 import PanelMessage from '../../components/PanelMessage/PanelMessage';
 import PanelStyles from '../../panel.module.scss';
 import type { PanelRendererProps } from '../../types/rendererProps';
-import { prepareScatterClickData } from '../../utils/drilldown/prepareScatterClickData';
+import {
+	pickBuilderQueryName,
+	resolveInteractionContext,
+} from '../../interactions/resolveContext';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import {
@@ -47,8 +50,7 @@ function ScatterPlotPanelRenderer({
 	isFetching,
 	refetch,
 	panelMode,
-	onClick,
-	enableDrillDown,
+	interactions,
 }: PanelRendererProps<'signoz/ScatterPlotPanel'>): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 	const containerDimensions = useResizeObserver(graphRef);
@@ -142,25 +144,34 @@ function ScatterPlotPanelRenderer({
 		[readyData],
 	);
 
-	const handlePointClick = useCallback(
-		({ seriesIndex, dataIndex, color, coordinates }: ScatterPointClick): void => {
-			if (!onClick || !readyData) {
-				return;
-			}
-			const payload = prepareScatterClickData({
-				labels: readyData.pointLabels[seriesIndex - 1]?.[dataIndex] ?? [],
-				label: readyData.series[seriesIndex - 1]?.label ?? '',
-				color,
-				axisQueries: readyData.axisQueries,
-				builderQueries,
-				coordinates,
-				timeRange: getPanelTimeRange(data.requestPayload),
-			});
-			if (payload) {
-				onClick(payload);
-			}
-		},
-		[onClick, readyData, builderQueries, data.requestPayload],
+	// A dot is placed by both queries, but Y is usually what was measured.
+	const tooltipActions = useMemo(
+		() =>
+			interactions &&
+			readyData &&
+			((
+				{ seriesIndex, dataIndex, color }: ScatterPointClick,
+				dismiss: () => void,
+			): ReactNode => {
+				const context = resolveInteractionContext({
+					panelId,
+					queryName: pickBuilderQueryName(
+						[readyData.axisQueries.y, readyData.axisQueries.x],
+						builderQueries,
+					),
+					builderQueries,
+					labels: Object.fromEntries(
+						(readyData.pointLabels[seriesIndex - 1]?.[dataIndex] ?? []).map(
+							(point) => [point.key, point.value],
+						),
+					),
+					timeRange: getPanelTimeRange(data.requestPayload),
+					label: readyData.series[seriesIndex - 1]?.label ?? '',
+					color,
+				});
+				return context && interactions.renderActions(context, dismiss);
+			}),
+		[interactions, readyData, panelId, builderQueries, data.requestPayload],
 	);
 
 	return (
@@ -202,8 +213,8 @@ function ScatterPlotPanelRenderer({
 							canPinTooltip
 							width={containerDimensions.width}
 							height={containerDimensions.height}
-							tooltipHint={enableDrillDown ? DRILLDOWN_HINT : undefined}
-							onPointClick={enableDrillDown ? handlePointClick : undefined}
+							tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
+							tooltipActions={tooltipActions || undefined}
 							data-testid="scatter-plot-chart"
 						/>
 					)}

@@ -1,0 +1,142 @@
+@use '../../../../../../styles/scrollbar' as *;
+
+// The prototype's docked menu: 6px from the edges, 4px between rows, dividers full-bleed.
+.stage {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+	padding: var(--spacing-3);
+	animation: settle 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+
+// The clicked item, in its colour, above the actions that apply to it.
+.heading {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-6);
+	min-width: 0;
+	padding: var(--spacing-3) var(--spacing-4);
+	color: color-mix(
+		in srgb,
+		var(--series-color, currentColor) 76%,
+		var(--l1-foreground)
+	);
+}
+
+.headingLabel {
+	flex: 1;
+	min-width: 0;
+}
+
+.swatch {
+	flex-shrink: 0;
+	width: 10px;
+	height: 10px;
+	border-radius: calc(var(--radius-2) / 2);
+	background: var(--series-color);
+}
+
+.divider {
+	margin: 0 calc(-1 * var(--spacing-3));
+}
+
+.row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+	width: 100%;
+	min-width: 0;
+	padding: var(--spacing-3) var(--spacing-4);
+	border: 0;
+	border-radius: var(--radius-2);
+	background: none;
+	color: var(--l2-foreground);
+	cursor: pointer;
+	transition:
+		background-color 0.15s ease,
+		color 0.15s ease;
+
+	&:hover,
+	&:focus-visible {
+		outline: none;
+		color: var(--l1-foreground);
+		background: var(--l2-background-hover);
+	}
+
+	&:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
+		background: none;
+	}
+}
+
+.rowStart {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-6);
+	min-width: 0;
+}
+
+.rowIcon {
+	display: flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 16px;
+	height: 16px;
+}
+
+// Slides in from the left as the row is hovered, as the prototype's does.
+.rowArrow {
+	flex-shrink: 0;
+	opacity: 0;
+	transform: translateX(-4px);
+	transition:
+		opacity 0.2s ease,
+		transform 0.2s ease;
+}
+
+.row:hover .rowArrow,
+.row:focus-visible .rowArrow {
+	opacity: 1;
+	transform: none;
+}
+
+.search {
+	padding: var(--spacing-1) var(--spacing-2);
+}
+
+// Scrolls inside the stage, running to its bottom edge.
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+	max-height: 190px;
+	margin: 0 calc(-1 * var(--spacing-3)) calc(-1 * var(--spacing-3));
+	padding: 0 var(--spacing-3) var(--spacing-3);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+
+	@include custom-scrollbar;
+}
+
+.empty {
+	padding: var(--spacing-4);
+}
+
+@keyframes settle {
+	from {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+
+// Inside the popover, the list is the whole panel.
+.menu {
+	min-width: 0;
+}

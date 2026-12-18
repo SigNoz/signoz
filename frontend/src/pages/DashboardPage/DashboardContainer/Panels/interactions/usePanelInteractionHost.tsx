@@ -1,0 +1,106 @@
+import { type ReactNode, useCallback, useMemo, useState } from 'react';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
+import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
+import { isBuilderQueryType } from 'lib/query/builderSlot';
+import { useDashboardControl } from 'pages/DashboardPage/DashboardContainer/controls/useDashboardControl';
+
+import { getPanelDefinition } from '../registry';
+import { getBuilderQueries } from '../utils/getBuilderQueries';
+import { getPanelQueryType } from '../utils/getPanelQueryType';
+import PanelActions from './PanelActions';
+import type {
+	InteractionContext,
+	OpenDrilldownView,
+	PanelInteractions,
+} from './types';
+
+import styles from './components/ActionList.module.scss';
+
+const MENU_WIDTH = 300;
+
+export interface UsePanelInteractionHostResult {
+	/** What the renderer arms its clicks with; absent when the panel has no actions. */
+	interactions: PanelInteractions | undefined;
+	/** The actions menu, rendered by the host beside the panel. */
+	menu: ReactNode;
+}
+
+/**
+ * A host's side of a panel's actions: decides whether the panel has any, lends
+ * the renderer a way to show them, and owns the menu for surfaces with no
+ * tooltip. Only builder-authored panels with a live query have actions:
+ * PromQL and ClickHouse have no builder context to refine, and a panel whose
+ * builder queries are all disabled draws only formulas.
+ */
+export function usePanelInteractionHost(
+	panel: DashboardtypesPanelDTO,
+	panelId: string,
+	options?: { openView?: OpenDrilldownView },
+): UsePanelInteractionHostResult {
+	const { kind } = panel.spec.plugin;
+	const { queries } = panel.spec;
+	const isVisible = useDashboardControl('panelActions.drilldown');
+	const enabled = useMemo(() => {
+		const queryType = getPanelQueryType(panel);
+		return (
+			isVisible &&
+			getPanelDefinition(kind).actions.drilldown &&
+			!!queryType &&
+			isBuilderQueryType(queryType) &&
+			getBuilderQueries(queries).some((query) => !query.disabled)
+		);
+	}, [isVisible, kind, panel, queries]);
+
+	const [menuContext, setMenuContext] = useState<InteractionContext | null>(
+		null,
+	);
+	const menuHandle = usePopoverHandle();
+	const closeMenu = useCallback((): void => menuHandle.close(), [menuHandle]);
+	const openView = options?.openView;
+
+	const interactions = useMemo<PanelInteractions | undefined>(
+		() =>
+			enabled
+				? {
+						renderActions: (context, onClose): ReactNode => (
+							<PanelActions
+								context={context}
+								panel={panel}
+								panelId={panelId}
+								openView={openView}
+								onClose={onClose}
+							/>
+						),
+						openMenu: (context, anchor): void => {
+							setMenuContext(context);
+							menuHandle.showAt(anchor);
+						},
+					}
+				: undefined,
+		[enabled, panel, panelId, openView, menuHandle],
+	);
+
+	const menu = (
+		<Popover
+			handle={menuHandle}
+			side="right"
+			align="start"
+			width={MENU_WIDTH}
+			testId="panel-action-menu"
+		>
+			{menuContext && (
+				<div className={styles.menu} data-testid="panel-action-menu">
+					<PanelActions
+						context={menuContext}
+						panel={panel}
+						panelId={panelId}
+						openView={openView}
+						onClose={closeMenu}
+					/>
+				</div>
+			)}
+		</Popover>
+	);
+
+	return { interactions, menu };
+}

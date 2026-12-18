@@ -77,7 +77,6 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 		dimOnHover = true,
 		showTooltip = true,
 		canPinTooltip = false,
-		pinKey,
 		seriesColor,
 		minTimeScale,
 		maxTimeScale,
@@ -257,7 +256,6 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 				timezone={timezone}
 				bucketLabel={bucketLabel}
 				canPin={canPinTooltip}
-				pinKey={pinKey}
 				hint={tooltipHint}
 			/>
 		),
@@ -272,7 +270,6 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 			timezone,
 			bucketLabel,
 			canPinTooltip,
-			pinKey,
 			tooltipHint,
 		],
 	);
@@ -338,7 +335,6 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 			legendLabels={groups}
 			showTooltip={showTooltip}
 			canPinTooltip={canPinTooltip}
-			pinKey={pinKey}
 			onClick={onCellClick ? handleClick : undefined}
 			yAxisUnit={yAxisUnit}
 			decimalPrecision={decimalPrecision}

@@ -42,16 +42,6 @@ const clickOn = (drawnIndex: number | null): ChartClickData => ({
 });
 
 describe('useDistributionBarClick', () => {
-	it('pins on a click over Other, and only there', () => {
-		const { result } = renderHook(() =>
-			useDistributionBarClick({ drawn, series, colors }),
-		);
-
-		expect(result.current.shouldPinOnClick?.(clickOn(1))).toBe(true);
-		expect(result.current.shouldPinOnClick?.(clickOn(0))).toBe(false);
-		expect(result.current.shouldPinOnClick?.(clickOn(null))).toBe(false);
-	});
-
 	it('drills into a drawn group, never into Other', () => {
 		const onBarClick = jest.fn() as jest.MockedFunction<
 			NonNullable<UseDistributionBarClickArgs['onBarClick']>
@@ -74,18 +64,6 @@ describe('useDistributionBarClick', () => {
 			color: '#a',
 			coordinates: { x: 40, y: 60 },
 		});
-	});
-
-	it('pins nothing when no group is summed into Other', () => {
-		const { result } = renderHook(() =>
-			useDistributionBarClick({
-				drawn: { ...drawn, otherSourceIndexes: [] },
-				series,
-				colors,
-			}),
-		);
-
-		expect(result.current.shouldPinOnClick).toBeUndefined();
 	});
 
 	it('drills into a group picked out of Other, with its own colour', () => {

@@ -92,8 +92,8 @@ export interface UseDistributionBarClickArgs {
 
 export interface UseDistributionBarClickReturn {
 	onClick?: (data: ChartClickData) => void;
-	/** True over the Other bar, whose click pins the tooltip so a group in it can be picked. */
-	shouldPinOnClick?: (data: ChartClickData) => boolean;
+	/** The group's bar a click landed on; null over Other, an empty bucket or a marker. */
+	resolveClick: (data: ChartClickData) => DistributionBarClick | null;
 	/** Drills into a group summed into Other, picked from the pinned tooltip. */
 	onOtherMemberClick?: (
 		sourceIndex: number,
