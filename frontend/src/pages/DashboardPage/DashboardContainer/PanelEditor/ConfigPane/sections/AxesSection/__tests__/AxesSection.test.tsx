@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import {
 	type DashboardtypesAxesDTO,
 	DashboardtypesHeatmapYScaleDTO,
@@ -8,10 +8,17 @@ import {
 	DashboardtypesSecondaryAxisSideDTO,
 	DashboardtypesStackModeDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import AxesSection from '../AxesSection';
 import { SAME_UNIT_LABEL_HINT } from '../options';
+
+type AxesSectionOnChange = ComponentProps<typeof AxesSection>['onChange'];
 
 describe('AxesSection', () => {
 	it('renders soft bounds and the log-scale switch when both controls are enabled', () => {
@@ -44,8 +51,8 @@ describe('AxesSection', () => {
 	});
 
 	it('writes a numeric soft min through onChange', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		render(
 			<AxesSection
 				value={undefined}
@@ -60,8 +67,8 @@ describe('AxesSection', () => {
 	});
 
 	it('clears a soft bound to null when the field is emptied', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		render(
 			<AxesSection
 				value={{ softMax: 100 }}
@@ -94,8 +101,8 @@ describe('AxesSection', () => {
 	});
 
 	it('offers every bucket-axis scale, symmetric log included', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		render(
 			<AxesSection value={undefined} controls={{ y: true }} onChange={onChange} />,
 		);
@@ -126,8 +133,8 @@ describe('AxesSection', () => {
 	});
 
 	it('toggles the logarithmic scale through onChange', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		render(
 			<AxesSection
 				value={{ isLogScale: false }}
@@ -159,8 +166,8 @@ describe('AxesSection', () => {
 	});
 
 	it('writes the primary axis side', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		render(
 			<AxesSection
 				value={{ softMin: 0 }}
@@ -177,8 +184,8 @@ describe('AxesSection', () => {
 	});
 
 	it('adds a secondary axis on the right and removes it again', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		const { rerender } = render(
 			<AxesSection
 				value={{}}
@@ -219,8 +226,8 @@ describe('AxesSection', () => {
 	});
 
 	it('restores an existing axis when its edit is discarded', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		const saved: DashboardtypesSecondaryAxisDTO = {
 			id: 'a',
 			side: DashboardtypesSecondaryAxisSideDTO.left,
@@ -255,8 +262,8 @@ describe('AxesSection', () => {
 	});
 
 	it('removes a new axis that is discarded before saving', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		// The list only shows the rows its value holds, so the harness feeds edits back.
 		function Harness(): JSX.Element {
 			const [value, setValue] = useState<DashboardtypesAxesDTO>({});
@@ -304,8 +311,8 @@ describe('AxesSection', () => {
 	});
 
 	it('edits an axis in a dialog, writing its label, decimals and stack mode', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		function Harness(): JSX.Element {
 			const [value, setValue] = useState<DashboardtypesAxesDTO>({
 				secondary: [{ id: 'a', series: [] }],
@@ -357,7 +364,7 @@ describe('AxesSection', () => {
 	});
 
 	it('offers no percent stack to a kind without one', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<AxesSection
 				value={{ secondary: [{ id: 'a', series: [] }] }}
@@ -389,8 +396,8 @@ describe('AxesSection', () => {
 	});
 
 	it('writes a line override and drops it again when it matches the panel', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
 		function Harness(): JSX.Element {
 			const [value, setValue] = useState<DashboardtypesAxesDTO>({
 				secondary: [{ id: 'a', series: [] }],

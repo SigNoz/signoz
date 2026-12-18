@@ -2,7 +2,14 @@ import { useState } from 'react';
 import type { DashboardtypesAxisThresholdDTO } from 'api/generated/services/sigNoz.schemas';
 import { ThresholdAxisPicker } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import type { AnyThreshold } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
-import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from 'tests/test-utils';
 
 import ThresholdsSection from '../ThresholdsSection';
 
@@ -224,8 +231,10 @@ describe('ThresholdsSection with an axis picker', () => {
 	});
 
 	it('lists the primary and secondary axes and saves the picked id', async () => {
-		const user = userEvent.setup();
-		const onChange = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<
+			(next: AnyThreshold[]) => void
+		>;
 		function SecondaryHarness(): JSX.Element {
 			const [value, setValue] = useState<AnyThreshold[]>([]);
 			return (
@@ -262,7 +271,7 @@ describe('ThresholdsSection with an axis picker', () => {
 	});
 
 	it('hides the secondary axis picker while the panel has one axis', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(
 			<ThresholdsSection
 				value={[]}
