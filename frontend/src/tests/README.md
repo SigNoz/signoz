@@ -61,10 +61,10 @@ Repo-specific reasons:
 MSW overrides per test:
 ```ts
 server.use(
-  rest.get(`${ENVIRONMENT.baseURL}/api/v1/orgs/me/filters/logs`, (_req, res, ctx) =>
+  rest.get(`${ENVIRONMENT.baseURL}/api/v2/quick_filters/logs`, (_req, res, ctx) =>
     res(ctx.status(200), ctx.json(quickFiltersListResponse)),
   ),
-  rest.put(`${ENVIRONMENT.baseURL}/api/v1/orgs/me/filters`, async (req, res, ctx) => {
+  rest.put(`${ENVIRONMENT.baseURL}/api/v2/quick_filters/logs`, async (req, res, ctx) => {
     // capture payload if needed
     return res(ctx.status(200), ctx.json({}));
   }),
