@@ -326,6 +326,65 @@ func TestBuildFreeTextContains(t *testing.T) {
 	}
 }
 
+func TestCompiledPredicateRendersThroughBun(t *testing.T) {
+	column := `json_extract(data, '$.labels."bun$0?"')`
+
+	testCases := []struct {
+		name        string
+		build       func(t *testing.T, v *Visitor) string
+		expectedSQL string
+	}{
+		{
+			name: "Exists_NoArgs_QuestionMarkUnescaped",
+			build: func(_ *testing.T, v *Visitor) string {
+				return v.BuildExistsComparison(v.Sb, qbtypesv5.FilterOperatorExists, column)
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0?"') IS NOT NULL)`,
+		},
+		{
+			name: "NotExists_NoArgs_QuestionMarkUnescaped",
+			build: func(_ *testing.T, v *Visitor) string {
+				return v.BuildExistsComparison(v.Sb, qbtypesv5.FilterOperatorNotExists, column)
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0?"') IS NULL)`,
+		},
+		{
+			name: "Equal_WithArg_QuestionMarkUnescaped_ArgBound",
+			build: func(t *testing.T, v *Visitor) string {
+				return v.BuildStringOperation(v.Sb, parseComparison(t, "k = 'infra'"), qbtypesv5.FilterOperatorEqual, column, "k")
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0?"') = 'infra')`,
+		},
+		{
+			name: "Contains_WithArg_QuestionMarkUnescaped_ArgBound",
+			build: func(t *testing.T, v *Visitor) string {
+				return v.BuildStringOperation(v.Sb, parseComparison(t, "k CONTAINS 'pay'"), qbtypesv5.FilterOperatorContains, column, "k")
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0?"') LIKE '%pay%' ESCAPE '\')`,
+		},
+		{
+			name: "FreeText_WithArg_QuestionMarkUnescaped_ArgBound",
+			build: func(_ *testing.T, v *Visitor) string {
+				return v.BuildFreeTextContains(v.Sb, column, "latency")
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (lower(COALESCE(json_extract(data, '$.labels."bun$0?"'), '')) LIKE LOWER('%latency%') ESCAPE '\')`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			provider := sqlstoretest.New(sqlstore.Config{Provider: "sqlite"}, sqlmock.QueryMatcherEqual)
+			v := &Visitor{Sb: sqlbuilder.NewSelectBuilder(), Formatter: provider.Formatter()}
+			condition := testCase.build(t, v)
+			require.Empty(t, v.errors)
+
+			sql, args := v.Sb.Args.CompileWithFlavor(condition, bunPlaceholderFlavor)
+			rendered := provider.BunDB().NewSelect().TableExpr("rule").Column("id").Where(sql, args...).String()
+			assert.Equal(t, testCase.expectedSQL, rendered)
+		})
+	}
+}
+
 func newTestVisitor(t *testing.T) *Visitor {
 	t.Helper()
 	provider := sqlstoretest.New(sqlstore.Config{Provider: "sqlite"}, sqlmock.QueryMatcherEqual)
