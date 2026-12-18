@@ -153,9 +153,14 @@ func TestUpdateRejectsStaleWrite(t *testing.T) {
 	updated, err := module.Update(ctx, orgID, created.ID, "other@signoz.test", updatable)
 	require.NoError(t, err)
 	assert.True(t, updated.UpdatedAt.After(created.UpdatedAt))
+	assert.Equal(t, "a", updated.Name)
+	assert.Equal(t, logpipelinetypes.StateDisabled, updated.State)
+	assert.Equal(t, testUser, updated.CreatedBy)
 
 	_, err = module.Update(ctx, orgID, created.ID, testUser, updatable)
 	requireErr(t, err, logpipelinetypes.ErrCodeLogPipelineStale)
+	_, err = module.Update(ctx, orgID, valuer.GenerateUUID(), testUser, updatable)
+	requireErr(t, err, logpipelinetypes.ErrCodeLogPipelineNotFound)
 	_, err = module.Patch(ctx, orgID, created.ID, testUser, &logpipelinetypes.PatchableLogPipeline{State: logpipelinetypes.StateEnabled, UpdatedAt: created.UpdatedAt})
 	requireErr(t, err, logpipelinetypes.ErrCodeLogPipelineStale)
 

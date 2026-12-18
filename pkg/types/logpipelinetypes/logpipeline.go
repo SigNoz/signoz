@@ -70,7 +70,7 @@ type UpdatableLogPipelineOrder struct {
 	IDs []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
 }
 
-func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPipeline, position int) *LogPipeline {
+func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPipeline) *LogPipeline {
 	now := nextUpdatedAt(time.Time{})
 
 	name := postable.Name
@@ -88,30 +88,35 @@ func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPi
 		State:         StateDisabled,
 		Filter:        postable.Filter,
 		Spec:          postable.Spec,
-		Position:      position,
 	}
 }
 
-func (pipeline *LogPipeline) Update(updatedBy string, updatable *UpdatableLogPipeline) error {
-	if err := pipeline.checkUpdatedAt(updatable.UpdatedAt); err != nil {
-		return err
+// NewUpdatedLogPipeline holds only the fields an update writes.
+func NewUpdatedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *UpdatableLogPipeline) *LogPipeline {
+	return &LogPipeline{
+		Identifiable:  types.Identifiable{ID: id},
+		TimeAuditable: types.TimeAuditable{UpdatedAt: nextUpdatedAt(updatable.UpdatedAt)},
+		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
+		OrgID:         orgID,
+		DisplayName:   updatable.DisplayName,
+		Filter:        updatable.Filter,
+		Spec:          updatable.Spec,
 	}
-
-	pipeline.DisplayName = updatable.DisplayName
-	pipeline.Filter = updatable.Filter
-	pipeline.Spec = updatable.Spec
-	pipeline.touch(updatedBy)
-	return nil
 }
 
-func (pipeline *LogPipeline) Patch(updatedBy string, patchable *PatchableLogPipeline) error {
-	if err := pipeline.checkUpdatedAt(patchable.UpdatedAt); err != nil {
-		return err
+// NewPatchedLogPipeline holds only the fields a patch writes.
+func NewPatchedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *PatchableLogPipeline) *LogPipeline {
+	return &LogPipeline{
+		Identifiable:  types.Identifiable{ID: id},
+		TimeAuditable: types.TimeAuditable{UpdatedAt: nextUpdatedAt(patchable.UpdatedAt)},
+		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
+		OrgID:         orgID,
+		State:         patchable.State,
 	}
+}
 
-	pipeline.State = patchable.State
-	pipeline.touch(updatedBy)
-	return nil
+func NewErrLogPipelineStale(id valuer.UUID) error {
+	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipeline %s changed since it was read, read it again and retry", id.StringValue())
 }
 
 // NewGettableLogPipeline takes the keys logs are known to have. Nil means they
@@ -171,11 +176,6 @@ func (postable *PostableLogPipeline) Validate() error {
 	return validateContent(postable.DisplayName, postable.Filter, postable.Spec)
 }
 
-// Position expects every pipeline of the org, in order.
-func (postable *PostableLogPipeline) Position(pipelines []*LogPipeline) (int, error) {
-	return len(pipelines), nil
-}
-
 func (updatable *UpdatableLogPipeline) Validate() error {
 	if err := validateContent(updatable.DisplayName, updatable.Filter, updatable.Spec); err != nil {
 		return err
@@ -220,19 +220,6 @@ func (spec LogPipelineSpec) Validate() error {
 	}
 
 	return nil
-}
-
-func (pipeline *LogPipeline) checkUpdatedAt(updatedAt time.Time) error {
-	if !pipeline.UpdatedAt.Equal(updatedAt) {
-		return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipeline %s changed since it was read, read it again and retry", pipeline.ID.StringValue())
-	}
-
-	return nil
-}
-
-func (pipeline *LogPipeline) touch(updatedBy string) {
-	pipeline.UpdatedAt = nextUpdatedAt(pipeline.UpdatedAt)
-	pipeline.UpdatedBy = updatedBy
 }
 
 // nextUpdatedAt is always after previous, so every write invalidates the

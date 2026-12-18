@@ -80,26 +80,8 @@ func (m *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*l
 }
 
 func (m *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	var pipeline *logpipelinetypes.LogPipeline
-	err := m.store.RunInTx(ctx, func(ctx context.Context) error {
-		ordered, err := m.store.List(ctx, orgID)
-		if err != nil {
-			return err
-		}
-
-		position, err := postable.Position(ordered)
-		if err != nil {
-			return err
-		}
-
-		pipeline = logpipelinetypes.NewLogPipeline(orgID, createdBy, postable, position)
-		if err := m.store.ShiftPositions(ctx, orgID, position, 1); err != nil {
-			return err
-		}
-
-		return m.store.Create(ctx, pipeline)
-	})
-	if err != nil {
+	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
+	if err := m.store.Append(ctx, pipeline); err != nil {
 		return nil, err
 	}
 
@@ -107,21 +89,8 @@ func (m *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string
 }
 
 func (m *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	var pipeline *logpipelinetypes.LogPipeline
-	err := m.store.RunInTx(ctx, func(ctx context.Context) error {
-		var err error
-		pipeline, err = m.store.Get(ctx, orgID, id)
-		if err != nil {
-			return err
-		}
-
-		if err := pipeline.Update(updatedBy, updatable); err != nil {
-			return err
-		}
-
-		return m.store.Update(ctx, pipeline)
-	})
-	if err != nil {
+	pipeline := logpipelinetypes.NewUpdatedLogPipeline(orgID, id, updatedBy, updatable)
+	if err := m.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "filter", "data"); err != nil {
 		return nil, err
 	}
 
@@ -129,21 +98,8 @@ func (m *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, 
 }
 
 func (m *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	var pipeline *logpipelinetypes.LogPipeline
-	err := m.store.RunInTx(ctx, func(ctx context.Context) error {
-		var err error
-		pipeline, err = m.store.Get(ctx, orgID, id)
-		if err != nil {
-			return err
-		}
-
-		if err := pipeline.Patch(updatedBy, patchable); err != nil {
-			return err
-		}
-
-		return m.store.Update(ctx, pipeline)
-	})
-	if err != nil {
+	pipeline := logpipelinetypes.NewPatchedLogPipeline(orgID, id, updatedBy, patchable)
+	if err := m.store.Update(ctx, pipeline, patchable.UpdatedAt, "state"); err != nil {
 		return nil, err
 	}
 
@@ -152,16 +108,12 @@ func (m *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, u
 
 func (m *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
 	return m.store.RunInTx(ctx, func(ctx context.Context) error {
-		pipeline, err := m.store.Get(ctx, orgID, id)
+		position, err := m.store.Delete(ctx, orgID, id)
 		if err != nil {
 			return err
 		}
 
-		if err := m.store.Delete(ctx, orgID, id); err != nil {
-			return err
-		}
-
-		return m.store.ShiftPositions(ctx, orgID, pipeline.Position, -1)
+		return m.store.ShiftPositions(ctx, orgID, position, -1)
 	})
 }
 
@@ -178,7 +130,7 @@ func (m *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *
 		}
 
 		for _, pipeline := range moved {
-			if err := m.store.Update(ctx, pipeline); err != nil {
+			if err := m.store.UpdatePosition(ctx, pipeline); err != nil {
 				return err
 			}
 		}
