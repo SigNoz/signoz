@@ -61,6 +61,9 @@ export interface SyncMatch extends SyncState {
 	showYCrosshair: boolean;
 }
 
+/** Shared, so an unchanged miss is the same array and subscribers skip it. */
+const NO_MATCHES: number[] = [];
+
 /** The cursor-sync TDD's receiver rules, as one pure function. */
 export function matchSyncedSeries({
 	sourceMeta,
@@ -74,7 +77,12 @@ export function matchSyncedSeries({
 	const noMatch: SyncMatch =
 		filterMode === SyncTooltipFilterMode.All
 			? { show: true, matchedSeries: null, focusIndex: null, showYCrosshair }
-			: { show: false, matchedSeries: [], focusIndex: null, showYCrosshair };
+			: {
+					show: false,
+					matchedSeries: NO_MATCHES,
+					focusIndex: null,
+					showYCrosshair,
+				};
 
 	if (commonKeys.length === 0 || sourceLabels == null) {
 		return noMatch;

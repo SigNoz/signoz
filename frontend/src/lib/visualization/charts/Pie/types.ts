@@ -6,7 +6,7 @@
 
 import type { Hit } from 'lib/uPlotV2/interaction/types';
 import type { PieSlice } from 'lib/visualization/charts/types';
-import type { TooltipRow } from 'lib/visualization/tooltip/model';
+import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 export interface ScaledFontSizeArgs {
 	text: string;

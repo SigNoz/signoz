@@ -9,7 +9,7 @@ import type {
 } from 'lib/uPlotV2/plugins/ScatterPlugin/types';
 import type uPlot from 'uplot';
 
-import type { TooltipModel, TooltipRow } from '../model';
+import type { TooltipModel, TooltipRow } from '../types';
 import { resolveSeriesColor } from '../seriesRows';
 
 export interface ScatterHoveredPoint {
