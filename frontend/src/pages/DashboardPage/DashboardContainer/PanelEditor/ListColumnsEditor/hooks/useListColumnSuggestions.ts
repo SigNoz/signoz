@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import type {
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { useGetFieldsKeys } from 'api/generated/services/fields';
@@ -16,18 +17,19 @@ interface UseListColumnSuggestions {
 }
 
 /**
- * Server-side telemetry field-key search scoped to the panel's signal, shared by
+ * Server-side telemetry field-key search scoped to the panel's signal and source, shared by
  * the List columns editor's add-dropdown. Suggestions arrive grouped by name; we
  * flatten them and index by name so picks can carry their context/data-type.
  */
 export function useListColumnSuggestions(
 	signal: TelemetrytypesSignalDTO,
+	source?: TelemetrytypesSourceDTO,
 ): UseListColumnSuggestions {
 	const [searchText, setSearchText] = useState('');
 	const debouncedSearch = useDebounce(searchText, 300);
 
 	const { data, isFetching } = useGetFieldsKeys(
-		{ signal, searchText: debouncedSearch },
+		{ signal, source: source || undefined, searchText: debouncedSearch },
 		{ query: { enabled: !!signal } },
 	);
 

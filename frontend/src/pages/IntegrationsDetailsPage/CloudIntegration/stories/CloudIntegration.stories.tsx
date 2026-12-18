@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { screen, userEvent, within } from 'storybook/test';
 import { CloudintegrationtypesGCPConnectionMethodDTO } from 'api/generated/services/sigNoz.schemas';
 import ROUTES from 'constants/routes';
 import { renderAtRoute } from '@/storybook/renderAtRoute';
@@ -7,30 +6,33 @@ import { renderAtRoute } from '@/storybook/renderAtRoute';
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import {
-	cloudIntegrationMocks,
-	connectAwsAccount,
-	connectAzureAccount,
-	connectGcpAccount,
-	expectToast,
-	generateGcpAgentCommand,
-	openConnectFlow,
-	openEditAccount,
-	openGcpAgentSetup,
-	untilLoaded,
-	updateAwsAccount,
-	updateGcpProjects,
-	updateTaggedAccount,
-} from './CloudIntegration.stories.mocks';
+import { cloudIntegrationMocks } from './CloudIntegration.stories.mocks';
 import {
 	closePendingAwsSetup,
 	closePendingAzureSetup,
 	closePendingGcpSetup,
+	connectAwsAndExpectToast,
+	connectAzureAndExpectToast,
+	connectGcpAndExpectToast,
+	copyGcpIngestionKey,
+	generateAwsAgentCommand,
+	generateAzureAgentCommand,
+	generateGcpAgentSetupCommand,
 	openAccountSelect,
 	openAccountSettings,
+	openAwsConnectForm,
 	openConnectDialog,
+	openDataCollected,
 	openDisconnectConfirm,
+	openGcpAgentAccountSettings,
+	openGcpAgentConnection,
+	openGcpAgentDisconnect,
+	openGcpConnectTooltips,
 	openGcpRegionDropdown,
+	saveServiceConfig,
+	updateAwsRegions,
+	updateAzureResourceGroups,
+	updateGcpProjectIds,
 } from './__story_mockdata__/cloudIntegration.play';
 
 import IntegrationsDetailsPage from '../../index';
@@ -41,13 +43,13 @@ const pageStory = storyMocks(cloudIntegrationMocks, { layout: 'app' });
 
 /**
  * A cloud provider account: the credential flow, the services it can collect from,
- * and which of them are enabled.
+ * and which of them are enabled. Gated on authz permissions.
  *
  * Route: `/integrations/:provider`.
  */
 const meta = {
-	title: 'Pages/Integrations/Cloud Account',
-	tags: ['play'],
+	title: 'Pages/Integrations/Cloud Account/Overview',
+	tags: ['authz', 'play'],
 	component: IntegrationsDetailsPage,
 	// `aws`, `azure` and `gcp` are integration ids like any other, and the detail
 	// page renders the cloud page instead of the built-in one for those three, so
@@ -105,37 +107,13 @@ export const AccountSelectOpen: Story = {
 
 /** Every log attribute and metric a service collects, as the agent names them. */
 export const DataCollected: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		const canvas = within(canvasElement);
-
-		await userEvent.click(
-			await canvas.findByText(/^data collected$/i, undefined, untilLoaded),
-		);
-		await canvas.findByRole(
-			'tab',
-			{ name: 'Data Collected', selected: true },
-			untilLoaded,
-		);
-	},
+	play: openDataCollected,
 };
 
 /** The regions and buckets a new AWS account is connected over. */
 export const ConnectAccount: Story = {
 	args: { accounts: 0 },
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByText(
-				/integrate now/i,
-				undefined,
-				untilLoaded,
-			),
-		);
-		await screen.findByText(
-			'Which regions do you want to monitor?',
-			undefined,
-			untilLoaded,
-		);
-	},
+	play: openAwsConnectForm,
 };
 
 /** Azure's connect dialog, which the AWS regions form does not open. */
@@ -176,16 +154,7 @@ export const DisconnectConfirm: Story = {
  */
 export const Tooltips: Story = {
 	args: { tooltipsOpen: true, provider: 'gcp', accounts: 0 },
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByText(
-				/integrate now/i,
-				undefined,
-				untilLoaded,
-			),
-		);
-		await screen.findByTestId('gcp-ingestion-key-input', undefined, untilLoaded);
-	},
+	play: openGcpConnectTooltips,
 };
 
 /**
@@ -196,18 +165,7 @@ export const Tooltips: Story = {
  */
 export const TooltipsInDataCollected: Story = {
 	args: { tooltipsOpen: true, provider: 'gcp' },
-	play: async ({ canvasElement }): Promise<void> => {
-		const canvas = within(canvasElement);
-
-		await userEvent.click(
-			await canvas.findByText(/^data collected$/i, undefined, untilLoaded),
-		);
-		await canvas.findByRole(
-			'tab',
-			{ name: 'Data Collected', selected: true },
-			untilLoaded,
-		);
-	},
+	play: openDataCollected,
 };
 
 /**
@@ -217,45 +175,25 @@ export const TooltipsInDataCollected: Story = {
  */
 export const AwsAccountConnectedToast: Story = {
 	args: { accounts: 0 },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await connectAwsAccount(canvasElement);
-		if (args.accountCreate === 'success') {
-			await expectToast(/aws account connected successfully/i);
-		}
-	},
+	play: connectAwsAndExpectToast,
 };
 
 /** The AWS connect flow when the account cannot be created. */
 export const AwsAccountConnectionErrorToast: Story = {
 	args: { accounts: 0, accountCreate: 'error' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await connectAwsAccount(canvasElement);
-		if (args.accountCreate === 'error') {
-			await expectToast(/failed to create account connection/i);
-		}
-	},
+	play: connectAwsAndExpectToast,
 };
 
 /** Connecting an Azure subscription through the generated setup command. */
 export const AzureAccountConnectedToast: Story = {
 	args: { provider: 'azure', accounts: 0 },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await connectAzureAccount(canvasElement);
-		if (args.accountCreate === 'success') {
-			await expectToast(/azure account connected successfully/i);
-		}
-	},
+	play: connectAzureAndExpectToast,
 };
 
 /** The Azure connect flow when the account cannot be created. */
 export const AzureAccountConnectionErrorToast: Story = {
 	args: { provider: 'azure', accounts: 0, accountCreate: 'error' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await connectAzureAccount(canvasElement);
-		if (args.accountCreate === 'error') {
-			await expectToast(/failed to create account connection/i);
-		}
-	},
+	play: connectAzureAndExpectToast,
 };
 
 /**
@@ -264,10 +202,7 @@ export const AzureAccountConnectionErrorToast: Story = {
  */
 export const AwsAgentCommand: Story = {
 	args: { accounts: 0, newAccountCheckIn: 'pending' },
-	play: async ({ canvasElement }): Promise<void> => {
-		await connectAwsAccount(canvasElement);
-		await screen.findByTestId('aws-agent-command', undefined, untilLoaded);
-	},
+	play: generateAwsAgentCommand,
 };
 
 /**
@@ -276,10 +211,7 @@ export const AwsAgentCommand: Story = {
  */
 export const AwsAgentConnectionError: Story = {
 	args: { accounts: 0, newAccountCheckIn: 'error' },
-	play: async ({ canvasElement }): Promise<void> => {
-		await connectAwsAccount(canvasElement);
-		await screen.findByTestId('aws-check-connection-btn', undefined, untilLoaded);
-	},
+	play: generateAwsAgentCommand,
 };
 
 /**
@@ -298,10 +230,7 @@ export const AwsAgentCloseConfirm: Story = {
  */
 export const AzureAgentCommand: Story = {
 	args: { provider: 'azure', accounts: 0, newAccountCheckIn: 'pending' },
-	play: async ({ canvasElement }): Promise<void> => {
-		await connectAzureAccount(canvasElement);
-		await screen.findByTestId('azure-agent-command', undefined, untilLoaded);
-	},
+	play: generateAzureAgentCommand,
 };
 
 /**
@@ -310,14 +239,7 @@ export const AzureAgentCommand: Story = {
  */
 export const AzureAgentConnectionError: Story = {
 	args: { provider: 'azure', accounts: 0, newAccountCheckIn: 'error' },
-	play: async ({ canvasElement }): Promise<void> => {
-		await connectAzureAccount(canvasElement);
-		await screen.findByTestId(
-			'azure-check-connection-btn',
-			undefined,
-			untilLoaded,
-		);
-	},
+	play: generateAzureAgentCommand,
 };
 
 /**
@@ -336,12 +258,7 @@ export const AzureAgentCloseConfirm: Story = {
  */
 export const GcpAccountConnectedToast: Story = {
 	args: { provider: 'gcp', accounts: 0 },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await connectGcpAccount(canvasElement);
-		if (args.accountCreate === 'success') {
-			await expectToast(/gcp account connected successfully/i);
-		}
-	},
+	play: connectGcpAndExpectToast,
 };
 
 /** Interaction: the deployment region menu of the GCP setup drawer. */
@@ -357,9 +274,7 @@ export const GcpRegionOpen: Story = {
  */
 export const GcpAgentSetup: Story = {
 	args: { provider: 'gcp', accounts: 0 },
-	play: async ({ canvasElement }): Promise<void> => {
-		await openGcpAgentSetup(canvasElement);
-	},
+	play: openGcpAgentConnection,
 };
 
 /**
@@ -369,21 +284,13 @@ export const GcpAgentSetup: Story = {
  */
 export const GcpAgentCommand: Story = {
 	args: { provider: 'gcp', accounts: 0, newAccountCheckIn: 'pending' },
-	play: async ({ canvasElement }): Promise<void> => {
-		await generateGcpAgentCommand(canvasElement);
-		await screen.findByTestId('gcp-agent-command', undefined, untilLoaded);
-	},
+	play: generateGcpAgentSetupCommand,
 };
 
 /** The agent checks in on the first poll, so the drawer closes with a toast. */
 export const GcpAgentConnectedToast: Story = {
 	args: { provider: 'gcp', accounts: 0, newAccountCheckIn: 'checked-in' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await generateGcpAgentCommand(canvasElement);
-		if (args.newAccountCheckIn === 'checked-in') {
-			await expectToast(/gcp account connected successfully/i);
-		}
-	},
+	play: generateGcpAgentSetupCommand,
 };
 
 /**
@@ -392,14 +299,7 @@ export const GcpAgentConnectedToast: Story = {
  */
 export const GcpAgentConnectionError: Story = {
 	args: { provider: 'gcp', accounts: 0, newAccountCheckIn: 'error' },
-	play: async ({ canvasElement }): Promise<void> => {
-		await generateGcpAgentCommand(canvasElement);
-		await screen.findByTestId(
-			'gcp-agent-connection-error',
-			undefined,
-			untilLoaded,
-		);
-	},
+	play: generateGcpAgentSetupCommand,
 };
 
 /**
@@ -420,14 +320,7 @@ export const GcpAgentAccountSettings: Story = {
 		provider: 'gcp',
 		gcpConnectionMethod: CloudintegrationtypesGCPConnectionMethodDTO.agent,
 	},
-	play: async ({ canvasElement }): Promise<void> => {
-		await openEditAccount(canvasElement);
-		await screen.findByTestId(
-			'gcp-agent-monitored-projects',
-			undefined,
-			untilLoaded,
-		);
-	},
+	play: openGcpAgentAccountSettings,
 };
 
 /** Disconnecting an agent account, which names what is left to clean up. */
@@ -436,17 +329,7 @@ export const GcpAgentDisconnect: Story = {
 		provider: 'gcp',
 		gcpConnectionMethod: CloudintegrationtypesGCPConnectionMethodDTO.agent,
 	},
-	play: async ({ canvasElement }): Promise<void> => {
-		await openEditAccount(canvasElement);
-		await userEvent.click(
-			await screen.findByRole('button', { name: /disconnect/i }, untilLoaded),
-		);
-		await screen.findByText(
-			/signoz-integration-bootstrap Infrastructure/i,
-			undefined,
-			untilLoaded,
-		);
-	},
+	play: openGcpAgentDisconnect,
 };
 
 /**
@@ -454,67 +337,37 @@ export const GcpAgentDisconnect: Story = {
  * to `error` for the failure toast.
  */
 export const AwsAccountSettingsUpdatedToast: Story = {
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await updateAwsAccount(canvasElement);
-		if (args.accountUpdate === 'success') {
-			await expectToast(/account settings updated successfully/i);
-		}
-	},
+	play: updateAwsRegions,
 };
 
 /** The AWS settings drawer when the update is rejected. */
 export const AwsAccountSettingsUpdateErrorToast: Story = {
 	args: { accountUpdate: 'error' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await updateAwsAccount(canvasElement);
-		if (args.accountUpdate === 'error') {
-			await expectToast(/failed to update account settings/i);
-		}
-	},
+	play: updateAwsRegions,
 };
 
 /** Adding a resource group to a connected Azure subscription. */
 export const AzureAccountSettingsUpdatedToast: Story = {
 	args: { provider: 'azure' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await updateTaggedAccount(canvasElement, 'extra-rg');
-		if (args.accountUpdate === 'success') {
-			await expectToast(/account settings updated successfully/i);
-		}
-	},
+	play: updateAzureResourceGroups,
 };
 
 /** The Azure settings drawer when the update is rejected. */
 export const AzureAccountSettingsUpdateErrorToast: Story = {
 	args: { provider: 'azure', accountUpdate: 'error' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await updateTaggedAccount(canvasElement, 'extra-rg');
-		if (args.accountUpdate === 'error') {
-			await expectToast(/failed to update account settings/i);
-		}
-	},
+	play: updateAzureResourceGroups,
 };
 
 /** Adding a project to a connected GCP account. */
 export const GcpAccountSettingsUpdatedToast: Story = {
 	args: { provider: 'gcp' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await updateGcpProjects(canvasElement, 'extra-project');
-		if (args.accountUpdate === 'success') {
-			await expectToast(/account settings updated successfully/i);
-		}
-	},
+	play: updateGcpProjectIds,
 };
 
 /** The GCP settings drawer when the update is rejected. */
 export const GcpAccountSettingsUpdateErrorToast: Story = {
 	args: { provider: 'gcp', accountUpdate: 'error' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await updateGcpProjects(canvasElement, 'extra-project');
-		if (args.accountUpdate === 'error') {
-			await expectToast(/failed to update account settings/i);
-		}
-	},
+	play: updateGcpProjectIds,
 };
 
 /**
@@ -524,21 +377,7 @@ export const GcpAccountSettingsUpdateErrorToast: Story = {
  */
 export const ServiceConfigUpdateErrorToast: Story = {
 	args: { serviceUpdate: 'error' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		const [firstSwitch] = await within(canvasElement).findAllByRole(
-			'switch',
-			undefined,
-			untilLoaded,
-		);
-
-		await userEvent.click(firstSwitch);
-		await userEvent.click(
-			await within(canvasElement).findByRole('button', { name: /^save$/i }),
-		);
-		if (args.serviceUpdate === 'error') {
-			await expectToast(/failed to update service config/i);
-		}
-	},
+	play: saveServiceConfig,
 };
 
 /**
@@ -547,15 +386,5 @@ export const ServiceConfigUpdateErrorToast: Story = {
  */
 export const GcpCredentialCopiedToast: Story = {
 	args: { provider: 'gcp', accounts: 0 },
-	play: async ({ canvasElement }): Promise<void> => {
-		await openConnectFlow(canvasElement);
-		await userEvent.click(
-			await screen.findByRole(
-				'button',
-				{ name: /copy ingestion key/i },
-				untilLoaded,
-			),
-		);
-		await expectToast(/ingestion key copied to clipboard/i);
-	},
+	play: copyGcpIngestionKey,
 };

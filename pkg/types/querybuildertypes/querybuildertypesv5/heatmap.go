@@ -96,6 +96,77 @@ func HeatmapAggregationField(expression string) (telemetrytypes.TelemetryFieldKe
 	return telemetrytypes.GetFieldKeyFromKeyText(keyText), true
 }
 
+// FormulaInputNames resolves each variable of formula, such as a or A.0, to the
+// name of the query it reads, the way the formula evaluator does. Variables
+// naming no query are left out.
+func (r *QueryRangeRequest) FormulaInputNames(formula QueryBuilderFormula) ([]string, error) {
+	variables, err := formula.ExtractReferencedQueryNames()
+	if err != nil {
+		return nil, err
+	}
+
+	queryNames := make([]string, 0, len(r.CompositeQuery.Queries))
+	for i := range r.CompositeQuery.Queries {
+		queryNames = append(queryNames, r.CompositeQuery.Queries[i].GetQueryName())
+	}
+
+	var names []string
+	for _, variable := range variables {
+		ref, err := parseAggregationReference(variable)
+		if err != nil {
+			return nil, err
+		}
+		index := slices.Index(queryNames, ref.QueryName)
+		if index < 0 {
+			index = slices.IndexFunc(queryNames, func(name string) bool { return strings.EqualFold(name, ref.QueryName) })
+		}
+		if index >= 0 && !slices.Contains(names, queryNames[index]) {
+			names = append(names, queryNames[index])
+		}
+	}
+	return names, nil
+}
+
+// EnabledFormulaInputNames names the queries read by an enabled formula.
+func (r *QueryRangeRequest) EnabledFormulaInputNames() (map[string]bool, error) {
+	names := map[string]bool{}
+	for _, envelope := range r.CompositeQuery.Queries {
+		formula, ok := envelope.Spec.(QueryBuilderFormula)
+		if !ok || formula.Disabled {
+			continue
+		}
+		inputs, err := r.FormulaInputNames(formula)
+		if err != nil {
+			return nil, err
+		}
+		for _, input := range inputs {
+			names[input] = true
+		}
+	}
+	return names, nil
+}
+
+// UnreadQueryNames names the queries a heatmap or distribution request does
+// not run. A heatmap draws only its enabled query, so a disabled one runs only
+// to feed an enabled formula.
+func (r *QueryRangeRequest) UnreadQueryNames() (map[string]bool, error) {
+	names := map[string]bool{}
+	if !r.RequestType.CountsIntoBuckets() {
+		return names, nil
+	}
+	inputs, err := r.EnabledFormulaInputNames()
+	if err != nil {
+		return nil, err
+	}
+	for i := range r.CompositeQuery.Queries {
+		query := &r.CompositeQuery.Queries[i]
+		if query.Type != QueryTypeFormula && query.IsDisabled() && !inputs[query.GetQueryName()] {
+			names[query.GetQueryName()] = true
+		}
+	}
+	return names, nil
+}
+
 // HeatmapCountQuery splits a logs or traces heatmap query into the field its
 // aggregation buckets and a copy of query that counts events in its place,
 // which is what every cell holds.

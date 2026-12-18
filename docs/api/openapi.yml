@@ -214,36 +214,6 @@ components:
       - modality
       - uri
       type: object
-    AlertmanagertypesChannel:
-      properties:
-        createdAt:
-          format: date-time
-          type: string
-        data:
-          description: The channel configuration as a JSON document.
-          type: string
-        id:
-          type: string
-        name:
-          description: The channel name. Alert rules and routing policies reference
-            it.
-          type: string
-        orgId:
-          description: The organization the channel belongs to.
-          type: string
-        type:
-          description: The channel kind, such as slack.
-          type: string
-        updatedAt:
-          format: date-time
-          type: string
-      required:
-      - id
-      - name
-      - type
-      - data
-      - orgId
-      type: object
     AlertmanagertypesChannelConfig:
       discriminator:
         mapping:
@@ -1106,139 +1076,11 @@ components:
       - createdAt
       - updatedAt
       type: object
-    AlertmanagertypesGoogleChatReceiverConfig:
-      properties:
-        http_config:
-          allOf:
-          - $ref: '#/components/schemas/ConfigHTTPClientConfig'
-          description: HTTP client settings for the webhook call.
-        send_resolved:
-          type: boolean
-        text:
-          description: Alertmanager template for the message body.
-          type: string
-        title:
-          description: Alertmanager template for the message title.
-          type: string
-        webhook_url:
-          allOf:
-          - $ref: '#/components/schemas/ConfigSecretURL'
-          description: The Google Chat space webhook URL.
-      type: object
-    AlertmanagertypesIncidentIOReceiverConfig:
-      properties:
-        description:
-          description: Alertmanager template for the alert description.
-          type: string
-        http_config:
-          allOf:
-          - $ref: '#/components/schemas/ConfigHTTPClientConfig'
-          description: HTTP client settings for the API call.
-        metadata:
-          additionalProperties:
-            type: string
-          description: Extra event metadata keyed by name, merged over the group's
-            common labels; values are Alertmanager templates.
-          type: object
-        send_resolved:
-          type: boolean
-        title:
-          description: Alertmanager template for the alert title.
-          type: string
-        token:
-          description: The alert source secret token, without the Bearer prefix.
-          type: string
-        url:
-          description: The alert source HTTP alert events endpoint.
-          type: string
-      type: object
-    AlertmanagertypesJSMOpsReceiverConfig:
-      properties:
-        api_key:
-          description: The JSM Ops integration API key.
-          type: string
-        description:
-          description: Alertmanager template for the alert description.
-          type: string
-        http_config:
-          allOf:
-          - $ref: '#/components/schemas/ConfigHTTPClientConfig'
-          description: HTTP client settings for the API call.
-        message:
-          description: Alertmanager template for the alert message.
-          type: string
-        priority:
-          description: The alert priority, P1 to P5.
-          type: string
-        send_resolved:
-          type: boolean
-        tags:
-          description: Comma-separated tags attached to the alert.
-          type: string
-      type: object
     AlertmanagertypesJiraDeployment:
       enum:
       - cloud
       - selfhosted
       type: string
-    AlertmanagertypesJiraReceiverConfig:
-      properties:
-        custom_fields:
-          additionalProperties: {}
-          description: Extra issue fields keyed by Jira field ID. Stored, but not
-            currently included in the issue Jira receives.
-          type: object
-        deployment:
-          allOf:
-          - $ref: '#/components/schemas/AlertmanagertypesJiraDeployment'
-          description: The Jira edition, cloud or selfhosted; defaults to cloud.
-        description:
-          description: Alertmanager template for the issue description.
-          type: string
-        http_config:
-          allOf:
-          - $ref: '#/components/schemas/ConfigHTTPClientConfig'
-          description: HTTP client settings; basic auth carries the account email
-            and API token on cloud, authorization carries the Bearer personal access
-            token on self-hosted.
-        issue_type:
-          description: The issue type name.
-          type: string
-        labels:
-          description: Labels added to every issue.
-          items:
-            type: string
-          type: array
-        priority:
-          description: The priority name assigned to new issues.
-          type: string
-        project:
-          description: The key of the project issues are created in.
-          type: string
-        reopen_duration:
-          allOf:
-          - $ref: '#/components/schemas/ModelDuration'
-          description: How long after resolution a firing alert reopens the issue;
-            a Prometheus duration, at least 1m.
-        reopen_transition:
-          description: The transition applied when an alert fires again on a resolved
-            issue.
-          type: string
-        resolve_transition:
-          description: The transition applied when the alert resolves.
-          type: string
-        send_resolved:
-          type: boolean
-        site:
-          description: The Jira base URL.
-          type: string
-        summary:
-          description: Alertmanager template for the issue summary.
-          type: string
-        wont_fix_resolution:
-          description: The resolution name that stops an issue from being reopened.
-          type: string
-      type: object
     AlertmanagertypesListableNotificationChannel:
       properties:
         channels:
@@ -1337,134 +1179,6 @@ components:
       - status
       - kind
       type: object
-    AlertmanagertypesPostableChannel:
-      oneOf:
-      - required:
-        - googlechat_configs
-      - required:
-        - jira_configs
-      - required:
-        - jsmops_configs
-      - required:
-        - incidentio_configs
-      - required:
-        - telegram_configs
-      - required:
-        - discord_configs
-      - required:
-        - email_configs
-      - required:
-        - pagerduty_configs
-      - required:
-        - slack_configs
-      - required:
-        - webhook_configs
-      - required:
-        - opsgenie_configs
-      - required:
-        - wechat_configs
-      - required:
-        - pushover_configs
-      - required:
-        - victorops_configs
-      - required:
-        - sns_configs
-      - required:
-        - webex_configs
-      - required:
-        - msteams_configs
-      - required:
-        - msteamsv2_configs
-      - required:
-        - rocketchat_configs
-      - required:
-        - mattermost_configs
-      properties:
-        discord_configs:
-          items:
-            $ref: '#/components/schemas/ConfigDiscordConfig'
-          type: array
-        email_configs:
-          items:
-            $ref: '#/components/schemas/ConfigEmailConfig'
-          type: array
-        googlechat_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesGoogleChatReceiverConfig'
-          type: array
-        incidentio_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesIncidentIOReceiverConfig'
-          type: array
-        jira_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesJiraReceiverConfig'
-          type: array
-        jsmops_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesJSMOpsReceiverConfig'
-          type: array
-        mattermost_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMattermostConfig'
-          type: array
-        msteams_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMSTeamsConfig'
-          type: array
-        msteamsv2_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMSTeamsV2Config'
-          type: array
-        name:
-          type: string
-        opsgenie_configs:
-          items:
-            $ref: '#/components/schemas/ConfigOpsGenieConfig'
-          type: array
-        pagerduty_configs:
-          items:
-            $ref: '#/components/schemas/ConfigPagerdutyConfig'
-          type: array
-        pushover_configs:
-          items:
-            $ref: '#/components/schemas/ConfigPushoverConfig'
-          type: array
-        rocketchat_configs:
-          items:
-            $ref: '#/components/schemas/ConfigRocketchatConfig'
-          type: array
-        slack_configs:
-          items:
-            $ref: '#/components/schemas/ConfigSlackConfig'
-          type: array
-        sns_configs:
-          items:
-            $ref: '#/components/schemas/ConfigSNSConfig'
-          type: array
-        telegram_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesTelegramReceiverConfig'
-          type: array
-        victorops_configs:
-          items:
-            $ref: '#/components/schemas/ConfigVictorOpsConfig'
-          type: array
-        webex_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWebexConfig'
-          type: array
-        webhook_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWebhookConfig'
-          type: array
-        wechat_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWechatConfig'
-          type: array
-      required:
-      - name
-      type: object
     AlertmanagertypesPostableNotificationChannel:
       properties:
         config:
@@ -1533,91 +1247,6 @@ components:
       - channels
       - name
       type: object
-    AlertmanagertypesReceiver:
-      properties:
-        discord_configs:
-          items:
-            $ref: '#/components/schemas/ConfigDiscordConfig'
-          type: array
-        email_configs:
-          items:
-            $ref: '#/components/schemas/ConfigEmailConfig'
-          type: array
-        googlechat_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesGoogleChatReceiverConfig'
-          type: array
-        incidentio_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesIncidentIOReceiverConfig'
-          type: array
-        jira_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesJiraReceiverConfig'
-          type: array
-        jsmops_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesJSMOpsReceiverConfig'
-          type: array
-        mattermost_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMattermostConfig'
-          type: array
-        msteams_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMSTeamsConfig'
-          type: array
-        msteamsv2_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMSTeamsV2Config'
-          type: array
-        name:
-          type: string
-        opsgenie_configs:
-          items:
-            $ref: '#/components/schemas/ConfigOpsGenieConfig'
-          type: array
-        pagerduty_configs:
-          items:
-            $ref: '#/components/schemas/ConfigPagerdutyConfig'
-          type: array
-        pushover_configs:
-          items:
-            $ref: '#/components/schemas/ConfigPushoverConfig'
-          type: array
-        rocketchat_configs:
-          items:
-            $ref: '#/components/schemas/ConfigRocketchatConfig'
-          type: array
-        slack_configs:
-          items:
-            $ref: '#/components/schemas/ConfigSlackConfig'
-          type: array
-        sns_configs:
-          items:
-            $ref: '#/components/schemas/ConfigSNSConfig'
-          type: array
-        telegram_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesTelegramReceiverConfig'
-          type: array
-        victorops_configs:
-          items:
-            $ref: '#/components/schemas/ConfigVictorOpsConfig'
-          type: array
-        webex_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWebexConfig'
-          type: array
-        webhook_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWebhookConfig'
-          type: array
-        wechat_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWechatConfig'
-          type: array
-      type: object
     AlertmanagertypesRecurrence:
       properties:
         duration:
@@ -1671,34 +1300,6 @@ components:
       required:
       - timezone
       - startTime
-      type: object
-    AlertmanagertypesTelegramReceiverConfig:
-      properties:
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        chat:
-          format: int64
-          type: integer
-        chat_file:
-          type: string
-        disable_notifications:
-          type: boolean
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        message_thread_id:
-          type: integer
-        parse_mode:
-          type: string
-        send_resolved:
-          type: boolean
-        title:
-          type: string
-        token:
-          type: string
-        token_file:
-          type: string
       type: object
     AlertmanagertypesTestableNotificationChannel:
       properties:
@@ -3045,880 +2646,6 @@ components:
         $ref:
           type: string
       type: object
-    ConfigAuthorization:
-      properties:
-        credentials:
-          type: string
-        credentials_file:
-          type: string
-        credentials_ref:
-          type: string
-        type:
-          type: string
-      type: object
-    ConfigBasicAuth:
-      properties:
-        password:
-          type: string
-        password_file:
-          type: string
-        password_ref:
-          type: string
-        username:
-          type: string
-        username_file:
-          type: string
-        username_ref:
-          type: string
-      type: object
-    ConfigDiscordConfig:
-      properties:
-        avatar_url:
-          type: string
-        content:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        send_resolved:
-          type: boolean
-        title:
-          type: string
-        username:
-          type: string
-        webhook_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        webhook_url_file:
-          type: string
-      type: object
-    ConfigDuration:
-      format: int64
-      type: string
-    ConfigEmailConfig:
-      properties:
-        auth_identity:
-          type: string
-        auth_password:
-          type: string
-        auth_password_file:
-          type: string
-        auth_secret:
-          type: string
-        auth_secret_file:
-          type: string
-        auth_username:
-          type: string
-        force_implicit_tls:
-          nullable: true
-          type: boolean
-        from:
-          type: string
-        headers:
-          additionalProperties:
-            type: string
-          type: object
-        hello:
-          type: string
-        html:
-          type: string
-        require_tls:
-          nullable: true
-          type: boolean
-        send_resolved:
-          type: boolean
-        smarthost:
-          $ref: '#/components/schemas/ConfigHostPort'
-        text:
-          type: string
-        threading:
-          $ref: '#/components/schemas/ConfigThreadingConfig'
-        tls_config:
-          $ref: '#/components/schemas/ConfigTLSConfig'
-        to:
-          type: string
-      type: object
-    ConfigHTTPClientConfig:
-      properties:
-        authorization:
-          $ref: '#/components/schemas/ConfigAuthorization'
-        basic_auth:
-          $ref: '#/components/schemas/ConfigBasicAuth'
-        bearer_token:
-          type: string
-        bearer_token_file:
-          type: string
-        enable_http2:
-          type: boolean
-        follow_redirects:
-          type: boolean
-        http_headers:
-          $ref: '#/components/schemas/ConfigHeaders'
-        no_proxy:
-          type: string
-        oauth2:
-          $ref: '#/components/schemas/ConfigOAuth2'
-        proxy_connect_header:
-          $ref: '#/components/schemas/ConfigProxyHeader'
-        proxy_from_environment:
-          type: boolean
-        proxy_url:
-          $ref: '#/components/schemas/ConfigURL'
-        tls_config:
-          $ref: '#/components/schemas/ConfigTLSConfig'
-      type: object
-    ConfigHeaders:
-      type: object
-    ConfigHostPort:
-      type: object
-    ConfigIncidentioConfig:
-      properties:
-        alert_source_token:
-          type: string
-        alert_source_token_file:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        max_alerts:
-          minimum: 0
-          type: integer
-        send_resolved:
-          type: boolean
-        timeout:
-          $ref: '#/components/schemas/TimeDuration'
-        url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        url_file:
-          type: string
-      type: object
-    ConfigJiraConfig:
-      properties:
-        api_type:
-          type: string
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        custom_fields:
-          additionalProperties: {}
-          type: object
-        description:
-          $ref: '#/components/schemas/ConfigJiraFieldConfig'
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        issue_type:
-          type: string
-        labels:
-          items:
-            type: string
-          type: array
-        priority:
-          type: string
-        project:
-          type: string
-        reopen_duration:
-          $ref: '#/components/schemas/ModelDuration'
-        reopen_transition:
-          type: string
-        resolve_transition:
-          type: string
-        send_resolved:
-          type: boolean
-        summary:
-          $ref: '#/components/schemas/ConfigJiraFieldConfig'
-        wont_fix_resolution:
-          type: string
-      type: object
-    ConfigJiraFieldConfig:
-      properties:
-        enable_update:
-          nullable: true
-          type: boolean
-        template:
-          type: string
-      type: object
-    ConfigMSTeamsConfig:
-      properties:
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        send_resolved:
-          type: boolean
-        summary:
-          type: string
-        text:
-          type: string
-        title:
-          type: string
-        webhook_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        webhook_url_file:
-          type: string
-      type: object
-    ConfigMSTeamsV2Config:
-      properties:
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        send_resolved:
-          type: boolean
-        text:
-          type: string
-        title:
-          type: string
-        webhook_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        webhook_url_file:
-          type: string
-      type: object
-    ConfigMattermostAttachment:
-      properties:
-        author_icon:
-          type: string
-        author_link:
-          type: string
-        author_name:
-          type: string
-        color:
-          type: string
-        fallback:
-          type: string
-        fields:
-          items:
-            $ref: '#/components/schemas/ConfigMattermostField'
-          type: array
-        footer:
-          type: string
-        footer_icon:
-          type: string
-        image_url:
-          type: string
-        pretext:
-          type: string
-        text:
-          type: string
-        thumb_url:
-          type: string
-        title:
-          type: string
-        title_link:
-          type: string
-      type: object
-    ConfigMattermostConfig:
-      properties:
-        attachments:
-          items:
-            $ref: '#/components/schemas/ConfigMattermostAttachment'
-          type: array
-        channel:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        icon_emoji:
-          type: string
-        icon_url:
-          type: string
-        priority:
-          $ref: '#/components/schemas/ConfigMattermostPriority'
-        props:
-          $ref: '#/components/schemas/ConfigMattermostProps'
-        send_resolved:
-          type: boolean
-        text:
-          type: string
-        type:
-          type: string
-        username:
-          type: string
-        webhook_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        webhook_url_file:
-          type: string
-      type: object
-    ConfigMattermostField:
-      properties:
-        short:
-          nullable: true
-          type: boolean
-        title:
-          type: string
-        value:
-          type: string
-      type: object
-    ConfigMattermostPriority:
-      properties:
-        persistent_notifications:
-          type: boolean
-        priority:
-          type: string
-        requested_ack:
-          type: boolean
-      type: object
-    ConfigMattermostProps:
-      properties:
-        card:
-          type: string
-      type: object
-    ConfigOAuth2:
-      properties:
-        audience:
-          type: string
-        claims:
-          additionalProperties: {}
-          type: object
-        client_certificate_key:
-          type: string
-        client_certificate_key_file:
-          type: string
-        client_certificate_key_id:
-          type: string
-        client_certificate_key_ref:
-          type: string
-        client_id:
-          type: string
-        client_secret:
-          type: string
-        client_secret_file:
-          type: string
-        client_secret_ref:
-          type: string
-        endpoint_params:
-          additionalProperties:
-            type: string
-          type: object
-        grant_type:
-          type: string
-        iss:
-          type: string
-        no_proxy:
-          type: string
-        proxy_connect_header:
-          $ref: '#/components/schemas/ConfigProxyHeader'
-        proxy_from_environment:
-          type: boolean
-        proxy_url:
-          $ref: '#/components/schemas/ConfigURL'
-        scopes:
-          items:
-            type: string
-          type: array
-        signature_algorithm:
-          type: string
-        token_url:
-          type: string
-      type: object
-    ConfigOpsGenieConfig:
-      properties:
-        actions:
-          type: string
-        api_key:
-          type: string
-        api_key_file:
-          type: string
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        description:
-          type: string
-        details:
-          additionalProperties:
-            type: string
-          type: object
-        entity:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        note:
-          type: string
-        priority:
-          type: string
-        responders:
-          items:
-            $ref: '#/components/schemas/ConfigOpsGenieConfigResponder'
-          type: array
-        send_resolved:
-          type: boolean
-        source:
-          type: string
-        tags:
-          type: string
-        update_alerts:
-          type: boolean
-      type: object
-    ConfigOpsGenieConfigResponder:
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        type:
-          type: string
-        username:
-          type: string
-      type: object
-    ConfigPagerdutyConfig:
-      properties:
-        class:
-          type: string
-        client:
-          type: string
-        client_url:
-          type: string
-        component:
-          type: string
-        description:
-          type: string
-        details:
-          additionalProperties: {}
-          type: object
-        group:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        images:
-          items:
-            $ref: '#/components/schemas/ConfigPagerdutyImage'
-          type: array
-        links:
-          items:
-            $ref: '#/components/schemas/ConfigPagerdutyLink'
-          type: array
-        routing_key:
-          type: string
-        routing_key_file:
-          type: string
-        send_resolved:
-          type: boolean
-        service_key:
-          type: string
-        service_key_file:
-          type: string
-        severity:
-          type: string
-        source:
-          type: string
-        timeout:
-          $ref: '#/components/schemas/TimeDuration'
-        url:
-          $ref: '#/components/schemas/ConfigURLType2'
-      type: object
-    ConfigPagerdutyImage:
-      properties:
-        alt:
-          type: string
-        href:
-          type: string
-        src:
-          type: string
-      type: object
-    ConfigPagerdutyLink:
-      properties:
-        href:
-          type: string
-        text:
-          type: string
-      type: object
-    ConfigProxyHeader:
-      additionalProperties:
-        items:
-          type: string
-        type: array
-      type: object
-    ConfigPushoverConfig:
-      properties:
-        device:
-          type: string
-        expire:
-          $ref: '#/components/schemas/ConfigDuration'
-        html:
-          type: boolean
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        monospace:
-          type: boolean
-        priority:
-          type: string
-        retry:
-          $ref: '#/components/schemas/ConfigDuration'
-        send_resolved:
-          type: boolean
-        sound:
-          type: string
-        title:
-          type: string
-        token:
-          type: string
-        token_file:
-          type: string
-        ttl:
-          $ref: '#/components/schemas/ConfigDuration'
-        url:
-          type: string
-        url_title:
-          type: string
-        user_key:
-          type: string
-        user_key_file:
-          type: string
-      type: object
-    ConfigRocketchatAttachmentAction:
-      properties:
-        image_url:
-          type: string
-        is_webview:
-          type: boolean
-        msg:
-          type: string
-        msg_in_chat_window:
-          type: boolean
-        msg_processing_type:
-          type: string
-        text:
-          type: string
-        type:
-          type: string
-        url:
-          type: string
-        webview_height_ratio:
-          type: string
-      type: object
-    ConfigRocketchatAttachmentField:
-      properties:
-        short:
-          nullable: true
-          type: boolean
-        title:
-          type: string
-        value:
-          type: string
-      type: object
-    ConfigRocketchatConfig:
-      properties:
-        actions:
-          items:
-            $ref: '#/components/schemas/ConfigRocketchatAttachmentAction'
-          type: array
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        channel:
-          type: string
-        color:
-          type: string
-        emoji:
-          type: string
-        fields:
-          items:
-            $ref: '#/components/schemas/ConfigRocketchatAttachmentField'
-          type: array
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        icon_url:
-          type: string
-        image_url:
-          type: string
-        link_names:
-          type: boolean
-        send_resolved:
-          type: boolean
-        short_fields:
-          type: boolean
-        text:
-          type: string
-        thumb_url:
-          type: string
-        title:
-          type: string
-        title_link:
-          type: string
-        token:
-          type: string
-        token_file:
-          type: string
-        token_id:
-          type: string
-        token_id_file:
-          type: string
-      type: object
-    ConfigSNSConfig:
-      properties:
-        api_url:
-          type: string
-        attributes:
-          additionalProperties:
-            type: string
-          type: object
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        phone_number:
-          type: string
-        send_resolved:
-          type: boolean
-        sigv4:
-          $ref: '#/components/schemas/Sigv4SigV4Config'
-        subject:
-          type: string
-        target_arn:
-          type: string
-        topic_arn:
-          type: string
-      type: object
-    ConfigSecretURL:
-      type: object
-    ConfigSlackAction:
-      properties:
-        confirm:
-          $ref: '#/components/schemas/ConfigSlackConfirmationField'
-        name:
-          type: string
-        style:
-          type: string
-        text:
-          type: string
-        type:
-          type: string
-        url:
-          type: string
-        value:
-          type: string
-      type: object
-    ConfigSlackConfig:
-      properties:
-        actions:
-          items:
-            $ref: '#/components/schemas/ConfigSlackAction'
-          type: array
-        api_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        api_url_file:
-          type: string
-        app_token:
-          type: string
-        app_token_file:
-          type: string
-        app_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        callback_id:
-          type: string
-        channel:
-          type: string
-        color:
-          type: string
-        fallback:
-          type: string
-        fields:
-          items:
-            $ref: '#/components/schemas/ConfigSlackField'
-          type: array
-        footer:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        icon_emoji:
-          type: string
-        icon_url:
-          type: string
-        image_url:
-          type: string
-        link_names:
-          type: boolean
-        message_text:
-          type: string
-        mrkdwn_in:
-          items:
-            type: string
-          type: array
-        pretext:
-          type: string
-        send_resolved:
-          type: boolean
-        short_fields:
-          type: boolean
-        text:
-          type: string
-        thumb_url:
-          type: string
-        timeout:
-          $ref: '#/components/schemas/TimeDuration'
-        title:
-          type: string
-        title_link:
-          type: string
-        username:
-          type: string
-      type: object
-    ConfigSlackConfirmationField:
-      properties:
-        dismiss_text:
-          type: string
-        ok_text:
-          type: string
-        text:
-          type: string
-        title:
-          type: string
-      type: object
-    ConfigSlackField:
-      properties:
-        short:
-          nullable: true
-          type: boolean
-        title:
-          type: string
-        value:
-          type: string
-      type: object
-    ConfigTLSConfig:
-      properties:
-        ca:
-          type: string
-        ca_file:
-          type: string
-        ca_ref:
-          type: string
-        cert:
-          type: string
-        cert_file:
-          type: string
-        cert_ref:
-          type: string
-        insecure_skip_verify:
-          type: boolean
-        key:
-          type: string
-        key_file:
-          type: string
-        key_ref:
-          type: string
-        max_version:
-          minimum: 0
-          type: integer
-        min_version:
-          minimum: 0
-          type: integer
-        server_name:
-          type: string
-      type: object
-    ConfigTelegramConfig:
-      properties:
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        chat:
-          format: int64
-          type: integer
-        chat_file:
-          type: string
-        disable_notifications:
-          type: boolean
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        message_thread_id:
-          type: integer
-        parse_mode:
-          type: string
-        send_resolved:
-          type: boolean
-        token:
-          type: string
-        token_file:
-          type: string
-      type: object
-    ConfigThreadingConfig:
-      properties:
-        enabled:
-          type: boolean
-        thread_by_date:
-          type: string
-      type: object
-    ConfigURL:
-      type: object
-    ConfigURLType2:
-      type: object
-    ConfigVictorOpsConfig:
-      properties:
-        api_key:
-          type: string
-        api_key_file:
-          type: string
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        custom_fields:
-          additionalProperties:
-            type: string
-          type: object
-        entity_display_name:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message_type:
-          type: string
-        monitoring_tool:
-          type: string
-        routing_key:
-          type: string
-        send_resolved:
-          type: boolean
-        state_message:
-          type: string
-      type: object
-    ConfigWebexConfig:
-      properties:
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        room_id:
-          type: string
-        send_resolved:
-          type: boolean
-      type: object
-    ConfigWebhookConfig:
-      properties:
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        max_alerts:
-          minimum: 0
-          type: integer
-        send_resolved:
-          type: boolean
-        timeout:
-          $ref: '#/components/schemas/TimeDuration'
-        url:
-          type: string
-        url_file:
-          type: string
-      type: object
-    ConfigWechatConfig:
-      properties:
-        agent_id:
-          type: string
-        api_secret:
-          type: string
-        api_secret_file:
-          type: string
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        corp_id:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        message_type:
-          type: string
-        send_resolved:
-          type: boolean
-        to_party:
-          type: string
-        to_tag:
-          type: string
-        to_user:
-          type: string
-      type: object
     CoretypesKind:
       enum:
       - anonymous
@@ -4585,6 +3312,121 @@ components:
       required:
       - name
       type: object
+    DashboardtypesDistributionAxes:
+      properties:
+        x:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionXAxis'
+          description: The bucket axis.
+        "y":
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionYAxis'
+          description: The count axis.
+      type: object
+    DashboardtypesDistributionChartAppearance:
+      properties:
+        percentiles:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionPercentiles'
+          description: Percentile markers drawn across the bucket axis.
+      type: object
+    DashboardtypesDistributionPanelSpec:
+      properties:
+        axes:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionAxes'
+          description: The X (bucket) axis range and Y (count) axis scale.
+        chartAppearance:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionChartAppearance'
+          description: Percentile markers.
+        formatting:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesPanelFormatting'
+          description: Unit and decimal precision of the bucket bounds; counts take
+            no unit.
+        legend:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesLegend'
+          description: Legend placement and series colors.
+        visualization:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionVisualization'
+          description: The time range the bucket counts are summed over, and how groups
+            stack.
+      type: object
+    DashboardtypesDistributionPercentileValues:
+      items:
+        format: double
+        type: number
+      maxItems: 5
+      type: array
+      uniqueItems: true
+    DashboardtypesDistributionPercentiles:
+      properties:
+        enabled:
+          description: Whether percentile markers are drawn. Null draws them.
+          nullable: true
+          type: boolean
+        values:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionPercentileValues'
+          description: The percentiles to mark, each greater than 0 and less than
+            100, at most 5, no repeats. Null or omitted marks 50, 90 and 99; [] marks
+            none.
+      required:
+      - values
+      type: object
+    DashboardtypesDistributionStackMode:
+      enum:
+      - normal
+      - none
+      - percent
+      type: string
+    DashboardtypesDistributionVisualization:
+      properties:
+        stack:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionStackMode'
+          description: 'How groups combine in a bucket: normal (default) stacks them,
+            none draws them side by side, percent stacks them as shares of the bucket.'
+        timePreference:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesTimePreference'
+          description: 'The time range the panel queries: global_time (default) follows
+            the dashboard range; last_5_min, last_15_min, last_30_min, last_1_hr,
+            last_6_hr, last_1_day, last_3_days, last_1_week or last_1_month pin a
+            fixed window.'
+      required:
+      - stack
+      type: object
+    DashboardtypesDistributionXAxis:
+      properties:
+        max:
+          description: Buckets wholly above this value are hidden. Null shows them
+            all.
+          nullable: true
+          type: number
+        min:
+          description: Buckets wholly below this value are hidden. Null shows them
+            all.
+          nullable: true
+          type: number
+      type: object
+    DashboardtypesDistributionYAxis:
+      properties:
+        scale:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionYScale'
+          description: 'How counts are spaced: linear (default) or log.'
+      required:
+      - scale
+      type: object
+    DashboardtypesDistributionYScale:
+      enum:
+      - linear
+      - log
+      type: string
     DashboardtypesDynamicVariableSignal:
       enum:
       - traces
@@ -5580,6 +4422,7 @@ components:
         mapping:
           signoz/AreaChartPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesAreaChartPanelSpec'
           signoz/BarChartPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBarChartPanelSpec'
+          signoz/DistributionPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpec'
           signoz/GeoMapPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesGeoMapPanelSpec'
           signoz/HeatmapPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesHeatmapPanelSpec'
           signoz/HistogramPanel: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesHistogramPanelSpec'
@@ -5606,6 +4449,7 @@ components:
       - $ref: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesScatterPlotPanelSpec'
       - $ref: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesGeoMapPanelSpec'
       - $ref: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTopListPanelSpec'
+      - $ref: '#/components/schemas/DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpec'
       type: object
     DashboardtypesPanelPluginKind:
       enum:
@@ -5622,6 +4466,7 @@ components:
       - signoz/ScatterPlotPanel
       - signoz/GeoMapPanel
       - signoz/TopListPanel
+      - signoz/DistributionPanel
       type: string
     DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesAreaChartPanelSpec:
       properties:
@@ -5648,6 +4493,21 @@ components:
         spec:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesBarChartPanelSpec'
+          description: The options for this panel kind. {} accepts every default.
+      required:
+      - kind
+      - spec
+      type: object
+    DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpec:
+      properties:
+        kind:
+          description: The panel kind.
+          enum:
+          - signoz/DistributionPanel
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/DashboardtypesDistributionPanelSpec'
           description: The options for this panel kind. {} accepts every default.
       required:
       - kind
@@ -5836,9 +4696,9 @@ components:
           - $ref: '#/components/schemas/DashboardtypesPanelPlugin'
           description: 'The visualization: kind is one of signoz/TimeSeriesPanel,
             signoz/BarChartPanel, signoz/AreaChartPanel, signoz/NumberPanel, signoz/PieChartPanel,
-            signoz/TablePanel, signoz/HistogramPanel, signoz/ListPanel, signoz/TextPanel
-            or signoz/HeatmapPanel, and spec holds that kind''s options ({} accepts
-            every default).'
+            signoz/TablePanel, signoz/HistogramPanel, signoz/ListPanel, signoz/TextPanel,
+            signoz/HeatmapPanel or signoz/DistributionPanel, and spec holds that kind''s
+            options ({} accepts every default).'
         queries:
           description: The queries the panel runs. Use exactly one entry for a data
             panel and [] for signoz/TextPanel. To run several named queries or formulas,
@@ -5974,8 +4834,8 @@ components:
           - $ref: '#/components/schemas/Querybuildertypesv5RequestType'
           description: 'The result shape the panel requests: time_series for time
             series, bar, area and histogram panels, scalar for number, table and pie
-            panels, raw for list panels, heatmap for heatmap panels, trace for trace
-            panels.'
+            panels, raw for list panels, heatmap for heatmap panels, distribution
+            for distribution panels, trace for trace panels.'
         spec:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesQuerySpec'
@@ -6132,9 +4992,9 @@ components:
             (builder query over AI observability traces), signoz/CompositeQuery (several
             named queries and formulas), signoz/Formula, signoz/PromQLQuery, signoz/ClickHouseSQL
             or signoz/TraceOperator, and spec holds that kind''s query. Pie and table
-            panels reject signoz/PromQLQuery; heatmap panels reject signoz/AIBuilderQuery
-            and signoz/TraceOperator; list panels accept only signoz/BuilderQuery
-            and signoz/AIBuilderQuery.'
+            panels reject signoz/PromQLQuery; heatmap and distribution panels reject
+            signoz/AIBuilderQuery and signoz/TraceOperator; list panels accept only
+            signoz/BuilderQuery and signoz/AIBuilderQuery.'
       required:
       - plugin
       type: object
@@ -9730,9 +8590,6 @@ components:
       - summary
       - exponentialhistogram
       type: string
-    ModelDuration:
-      format: int64
-      type: integer
     ModelLabelSet:
       additionalProperties:
         type: string
@@ -11565,6 +10422,29 @@ components:
       - custom
       - text
       type: string
+    Querybuildertypesv5VariableValuesRequest:
+      properties:
+        query:
+          description: The ClickHouse SQL statement whose result cells become the
+            variable's values. Other variables written as {{name}}, {{.name}}, [[name]]
+            or $name are substituted before execution.
+          type: string
+        variables:
+          additionalProperties: {}
+          description: The values of the variables the query refers to, keyed by variable
+            name. Each value is a string, number, boolean or a list of these.
+          type: object
+      required:
+      - query
+      type: object
+    Querybuildertypesv5VariableValuesResponse:
+      properties:
+        variableValues:
+          items: {}
+          type: array
+      required:
+      - variableValues
+      type: object
     QuickfiltertypesSource:
       enum:
       - traces
@@ -11634,6 +10514,8 @@ components:
           type: boolean
         relatedAITracesLink:
           type: string
+        relatedAuditLogsLink:
+          type: string
         relatedLogsLink:
           type: string
         relatedTracesLink:
@@ -11678,6 +10560,8 @@ components:
           nullable: true
           type: array
         relatedAITracesLink:
+          type: string
+        relatedAuditLogsLink:
           type: string
         relatedLogsLink:
           type: string
@@ -12832,8 +11716,6 @@ components:
       - name
       - expiresAt
       type: object
-    Sigv4SigV4Config:
-      type: object
     SpantypesEvent:
       properties:
         attributeMap:
@@ -13136,6 +12018,23 @@ components:
           nullable: true
           type: array
       type: object
+    SpantypesSameNameSiblingStats:
+      properties:
+        errorSpanCount:
+          minimum: 0
+          type: integer
+        ownTimeNano:
+          minimum: 0
+          type: integer
+        spanCount:
+          description: This span included.
+          minimum: 0
+          type: integer
+      required:
+      - spanCount
+      - ownTimeNano
+      - errorSpanCount
+      type: object
     SpantypesScope:
       properties:
         attributes:
@@ -13145,6 +12044,106 @@ components:
           type: string
         version:
           type: string
+      type: object
+    SpantypesSpan:
+      properties:
+        attributes:
+          additionalProperties: {}
+          description: All of them for a span read by ID; the selected ones in a list.
+          type: object
+        db_name:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        db_operation:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        duration_nano:
+          minimum: 0
+          type: integer
+        events:
+          description: All of them for a span read by ID; none in a list.
+          items:
+            $ref: '#/components/schemas/SpantypesEvent'
+          type: array
+        external_http_method:
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
+            a list unless selected.
+          type: string
+        external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
+            list unless selected.
+          type: string
+        has_error:
+          type: boolean
+        http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
+          type: string
+        http_method:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        http_url:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        kind_string:
+          description: For example Server, Client or Internal.
+          type: string
+        name:
+          type: string
+        parent_span_id:
+          description: Empty for a root.
+          type: string
+        references:
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
+          items:
+            $ref: '#/components/schemas/SpantypesOtelSpanRef'
+          type: array
+        resource:
+          additionalProperties:
+            type: string
+          description: Always has service.name. All of them for a span read by ID;
+            the selected ones in a list.
+          type: object
+        response_status_code:
+          description: HTTP or gRPC status code, for example 404.
+          type: string
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesScope'
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
+        span_id:
+          type: string
+        status_code_string:
+          type: string
+        status_message:
+          description: Usually the error text.
+          type: string
+        time_unix:
+          description: Start time, in Unix milliseconds.
+          minimum: 0
+          type: integer
+        trace_id:
+          type: string
+        trace_state:
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
+          type: string
+      required:
+      - span_id
+      - trace_id
+      - parent_span_id
+      - name
+      - kind_string
+      - time_unix
+      - duration_nano
+      - has_error
+      - status_code_string
+      - status_message
+      - response_status_code
+      - resource
+      - attributes
+      - events
+      - references
       type: object
     SpantypesSpanAggregation:
       properties:
@@ -13178,6 +12177,54 @@ components:
       - span_count
       - execution_time_percentage
       - duration
+      type: string
+    SpantypesSpanItem:
+      properties:
+        matches:
+          description: Where the query's search() text was found, up to three places.
+            Omitted when the query has no search().
+          items:
+            $ref: '#/components/schemas/SpantypesSpanTextMatch'
+          type: array
+        span:
+          $ref: '#/components/schemas/SpantypesSpan'
+        treeStats:
+          $ref: '#/components/schemas/SpantypesSpanTreeStats'
+        unmarkedFailureKind:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesUnmarkedFailureKind'
+          description: Why the span is an unmarked failure. Omitted for other spans.
+      required:
+      - span
+      - treeStats
+      type: object
+    SpantypesSpanList:
+      properties:
+        items:
+          items:
+            $ref: '#/components/schemas/SpantypesSpanItem'
+          type: array
+        total:
+          description: Matching spans across all pages.
+          minimum: 0
+          type: integer
+        warnings:
+          description: Why the result may be incomplete, for example an unknown query
+            key or a selected field no returned span has.
+          items:
+            type: string
+          type: array
+      required:
+      - total
+      - items
+      type: object
+    SpantypesSpanListView:
+      enum:
+      - error_origins
+      - unmarked_failures
+      - time_spent
+      - ai_usage
+      - links
       type: string
     SpantypesSpanMapper:
       properties:
@@ -13330,18 +12377,81 @@ components:
           nullable: true
           type: object
       type: object
+    SpantypesSpanTextMatch:
+      properties:
+        field:
+          description: name, status_message, attributes.<name>, resource.<name> or
+            events[<index>].
+          type: string
+        snippet:
+          description: About 40 characters on each side of the word.
+          type: string
+      required:
+      - field
+      - snippet
+      type: object
+    SpantypesSpanTreeStats:
+      properties:
+        childCount:
+          minimum: 0
+          type: integer
+        errorAncestorCount:
+          description: 'Ancestors marked as errors in an unbroken run up from the
+            parent: how far an error spread.'
+          minimum: 0
+          type: integer
+        level:
+          description: 0 for a root.
+          minimum: 0
+          type: integer
+        ownTimeNano:
+          description: Duration minus the time its children cover.
+          minimum: 0
+          type: integer
+        sameNameSiblings:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSameNameSiblingStats'
+          description: Totals for the spans with this span's name and parent. Omitted
+            when it has none.
+        subtreeSpanCount:
+          description: Spans below this one, at any depth.
+          minimum: 0
+          type: integer
+      required:
+      - level
+      - childCount
+      - subtreeSpanCount
+      - ownTimeNano
+      - errorAncestorCount
+      type: object
     SpantypesThreadSpan:
       properties:
         attributes:
           additionalProperties: {}
+          description: All of them for a span read by ID; the selected ones in a list.
           type: object
+        db_name:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        db_operation:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         duration_nano:
           minimum: 0
           type: integer
         events:
+          description: All of them for a span read by ID; none in a list.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
           type: array
+        external_http_method:
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
+            a list unless selected.
+          type: string
+        external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
+            list unless selected.
+          type: string
         formattedInput:
           $ref: '#/components/schemas/AiobservabilitytypesInputMessages'
         formattedOutput:
@@ -13352,30 +12462,58 @@ components:
           type: array
         has_error:
           type: boolean
+        http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
+          type: string
+        http_method:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
+        http_url:
+          description: Omitted when empty, and in a list unless selected.
+          type: string
         kind_string:
+          description: For example Server, Client or Internal.
           type: string
         name:
           type: string
         parent_span_id:
+          description: Empty for a root.
           type: string
         references:
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
+          description: Always has service.name. All of them for a span read by ID;
+            the selected ones in a list.
           type: object
+        response_status_code:
+          description: HTTP or gRPC status code, for example 404.
+          type: string
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesScope'
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
         span_id:
           type: string
         status_code_string:
           type: string
         status_message:
+          description: Usually the error text.
           type: string
         time_unix:
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
+          type: string
+        trace_state:
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
           type: string
       required:
       - span_id
@@ -13388,6 +12526,7 @@ components:
       - has_error
       - status_code_string
       - status_message
+      - response_status_code
       - resource
       - attributes
       - events
@@ -13398,11 +12537,21 @@ components:
       type: object
     SpantypesTraceAISummary:
       properties:
+        llmCallCount:
+          description: Spans with gen_ai.request.model.
+          minimum: 0
+          type: integer
         tokens:
           $ref: '#/components/schemas/SpantypesTraceAITokens'
+        toolCallCount:
+          description: Spans with gen_ai.tool.name.
+          minimum: 0
+          type: integer
         totalCost:
           type: number
       required:
+      - llmCallCount
+      - toolCallCount
       - tokens
       type: object
     SpantypesTraceAITokens:
@@ -13429,6 +12578,70 @@ components:
       - cacheWrite
       - reasoning
       type: object
+    SpantypesTraceHighlights:
+      properties:
+        aiUsage:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanList'
+          description: First page of the ai_usage view.
+        errorOrigins:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanList'
+          description: First page of the error_origins view.
+        links:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanList'
+          description: First page of the links view.
+        services:
+          description: Sorted by ownTimeNano, highest first.
+          items:
+            $ref: '#/components/schemas/SpantypesTraceServiceStats'
+          type: array
+        timeSpent:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanList'
+          description: First page of the time_spent view.
+        unmarkedFailures:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanList'
+          description: First page of the unmarked_failures view.
+      required:
+      - services
+      type: object
+    SpantypesTraceServiceStats:
+      properties:
+        errorSpanCount:
+          minimum: 0
+          type: integer
+        ownTimeExcludingOutboundNano:
+          description: Sum of own time across this service's spans excluding Client
+            and Producer spans. This estimates local work and can include other waits.
+          minimum: 0
+          type: integer
+        ownTimeNano:
+          description: Sum of own time across all spans of this service, including
+            Client and Producer spans.
+          minimum: 0
+          type: integer
+        serviceName:
+          type: string
+        spanCount:
+          minimum: 0
+          type: integer
+      required:
+      - serviceName
+      - spanCount
+      - errorSpanCount
+      - ownTimeNano
+      - ownTimeExcludingOutboundNano
+      type: object
+    SpantypesUnmarkedFailureKind:
+      enum:
+      - http_4xx
+      - http_5xx
+      - grpc_status
+      - exception_event
+      type: string
     SpantypesUpdatableSpanMapper:
       properties:
         config:
@@ -13454,23 +12667,29 @@ components:
       properties:
         attributes:
           additionalProperties: {}
-          nullable: true
+          description: All of them for a span read by ID; the selected ones in a list.
           type: object
         db_name:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         db_operation:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         duration_nano:
           minimum: 0
           type: integer
         events:
+          description: All of them for a span read by ID; none in a list.
           items:
             $ref: '#/components/schemas/SpantypesEvent'
-          nullable: true
           type: array
         external_http_method:
+          description: Method of an outgoing HTTP call. Omitted when empty, and in
+            a list unless selected.
           type: string
         external_http_url:
+          description: Host of an outgoing HTTP call. Omitted when empty, and in a
+            list unless selected.
           type: string
         flags:
           minimum: 0
@@ -13488,14 +12707,19 @@ components:
         has_error:
           type: boolean
         http_host:
+          description: Host or server address. Omitted when empty, and in a list unless
+            selected.
           type: string
         http_method:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         http_url:
+          description: Omitted when empty, and in a list unless selected.
           type: string
         is_remote:
           type: string
         kind_string:
+          description: For example Server, Client or Internal.
           type: string
         level:
           minimum: 0
@@ -13503,20 +12727,27 @@ components:
         name:
           type: string
         parent_span_id:
+          description: Empty for a root.
           type: string
         references:
+          description: The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
           items:
             $ref: '#/components/schemas/SpantypesOtelSpanRef'
           type: array
         resource:
           additionalProperties:
             type: string
-          nullable: true
+          description: Always has service.name. All of them for a span read by ID;
+            the selected ones in a list.
           type: object
         response_status_code:
+          description: HTTP or gRPC status code, for example 404.
           type: string
         scope:
-          $ref: '#/components/schemas/SpantypesScope'
+          allOf:
+          - $ref: '#/components/schemas/SpantypesScope'
+          description: Instrumentation scope. Omitted when empty, and in a list unless
+            selected.
         span_id:
           type: string
         status_code:
@@ -13524,19 +12755,41 @@ components:
         status_code_string:
           type: string
         status_message:
+          description: Usually the error text.
           type: string
         sub_tree_node_count:
           minimum: 0
           type: integer
         time_unix:
+          description: Start time, in Unix milliseconds.
           minimum: 0
           type: integer
         trace_id:
           type: string
         trace_state:
+          description: W3C trace state. Omitted when empty, and in a list unless selected.
           type: string
       required:
+      - span_id
+      - trace_id
+      - parent_span_id
+      - name
+      - kind_string
+      - time_unix
+      - duration_nano
+      - has_error
+      - status_code_string
+      - status_message
+      - response_status_code
+      - resource
+      - attributes
+      - events
       - references
+      - flags
+      - is_remote
+      - sub_tree_node_count
+      - has_children
+      - level
       type: object
     SubscriptiontypesGettableSubscription:
       properties:
@@ -14350,320 +13603,6 @@ paths:
       summary: Check permissions
       tags:
       - authz
-      x-signoz-stability: alpha
-  /api/v1/channels:
-    get:
-      deprecated: false
-      description: This endpoint lists all notification channels for the organization
-      operationId: ListChannels
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    items:
-                      $ref: '#/components/schemas/AlertmanagertypesChannel'
-                    type: array
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: OK
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - VIEWER
-      - tokenizer:
-        - VIEWER
-      summary: List notification channels
-      tags:
-      - channels
-      x-signoz-stability: alpha
-    post:
-      deprecated: false
-      description: This endpoint creates a notification channel
-      operationId: CreateChannel
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertmanagertypesPostableChannel'
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    $ref: '#/components/schemas/AlertmanagertypesChannel'
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: Created
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ADMIN
-      - tokenizer:
-        - ADMIN
-      summary: Create notification channel
-      tags:
-      - channels
-      x-signoz-stability: alpha
-  /api/v1/channels/{id}:
-    delete:
-      deprecated: false
-      description: This endpoint deletes a notification channel by ID
-      operationId: DeleteChannelByID
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-      responses:
-        "204":
-          description: No Content
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ADMIN
-      - tokenizer:
-        - ADMIN
-      summary: Delete notification channel
-      tags:
-      - channels
-      x-signoz-stability: alpha
-    get:
-      deprecated: false
-      description: This endpoint returns a notification channel by ID
-      operationId: GetChannelByID
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    $ref: '#/components/schemas/AlertmanagertypesChannel'
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: OK
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - VIEWER
-      - tokenizer:
-        - VIEWER
-      summary: Get notification channel by ID
-      tags:
-      - channels
-      x-signoz-stability: alpha
-    put:
-      deprecated: false
-      description: This endpoint updates a notification channel by ID
-      operationId: UpdateChannelByID
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertmanagertypesReceiver'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ADMIN
-      - tokenizer:
-        - ADMIN
-      summary: Update notification channel
-      tags:
-      - channels
-      x-signoz-stability: alpha
-  /api/v1/channels/test:
-    post:
-      deprecated: false
-      description: This endpoint tests a notification channel by sending a test notification
-      operationId: TestChannel
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertmanagertypesReceiver'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - EDITOR
-      - tokenizer:
-        - EDITOR
-      summary: Test notification channel
-      tags:
-      - channels
       x-signoz-stability: alpha
   /api/v1/cloud-integrations/{cloud_provider}/agent-check-in:
     post:
@@ -16138,15 +15077,15 @@ paths:
           - $ref: '#/components/schemas/TelemetrytypesSignal'
           description: 'The signal to look up keys in: traces, logs or metrics. Empty
             searches every signal.'
-      - description: The data source within the signal. Use meter for Cost Meter metrics;
-          empty means the default source.
+      - description: The data source within the signal. Use audit for audit logs or
+          meter for Cost Meter metrics; empty means the default source.
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Use meter for Cost Meter
-            metrics; empty means the default source.
+          description: The data source within the signal. Use audit for audit logs
+            or meter for Cost Meter metrics; empty means the default source.
       - description: Maximum number of results per signal. Defaults to 1000 for keys
           and 50 for values. For keys, intrinsic and materialized fields are added
           on top, and an empty signal applies the limit to traces, logs and metrics
@@ -16160,27 +15099,31 @@ paths:
             metrics separately, so the response can exceed it.
           type: integer
       - description: Start of the lookup window in Unix milliseconds, rounded down
-          to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and
-          log values apply it at calendar-day granularity; metric attribute values
-          and relatedValues apply it. Omit for no lower bound.
+          to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day
+          lookback) and meter lookups; trace and log values apply it at calendar-day
+          granularity; metric attribute values and relatedValues apply it. Omit for
+          no lower bound.
         in: query
         name: startUnixMilli
         schema:
           description: Start of the lookup window in Unix milliseconds, rounded down
-            to a 6 hour boundary. Ignored for key lookups and meter lookups; trace
-            and log values apply it at calendar-day granularity; metric attribute
-            values and relatedValues apply it. Omit for no lower bound.
+            to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30
+            day lookback) and meter lookups; trace and log values apply it at calendar-day
+            granularity; metric attribute values and relatedValues apply it. Omit
+            for no lower bound.
           format: int64
           type: integer
       - description: End of the lookup window in Unix milliseconds. Ignored for key
-          lookups, trace and log value lookups and meter lookups; applied to metric
-          attribute values and relatedValues. Omit for no upper bound.
+          lookups, trace and log value lookups, audit lookups (fixed 30 day lookback)
+          and meter lookups; applied to metric attribute values and relatedValues.
+          Omit for no upper bound.
         in: query
         name: endUnixMilli
         schema:
           description: End of the lookup window in Unix milliseconds. Ignored for
-            key lookups, trace and log value lookups and meter lookups; applied to
-            metric attribute values and relatedValues. Omit for no upper bound.
+            key lookups, trace and log value lookups, audit lookups (fixed 30 day
+            lookback) and meter lookups; applied to metric attribute values and relatedValues.
+            Omit for no upper bound.
           format: int64
           type: integer
       - description: 'Restricts keys to one context: resource, attribute, scope, span,
@@ -16288,15 +15231,15 @@ paths:
           - $ref: '#/components/schemas/TelemetrytypesSignal'
           description: 'The signal to look up keys in: traces, logs or metrics. Empty
             searches every signal.'
-      - description: The data source within the signal. Use meter for Cost Meter metrics;
-          empty means the default source.
+      - description: The data source within the signal. Use audit for audit logs or
+          meter for Cost Meter metrics; empty means the default source.
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Use meter for Cost Meter
-            metrics; empty means the default source.
+          description: The data source within the signal. Use audit for audit logs
+            or meter for Cost Meter metrics; empty means the default source.
       - description: Maximum number of results per signal. Defaults to 1000 for keys
           and 50 for values. For keys, intrinsic and materialized fields are added
           on top, and an empty signal applies the limit to traces, logs and metrics
@@ -16310,27 +15253,31 @@ paths:
             metrics separately, so the response can exceed it.
           type: integer
       - description: Start of the lookup window in Unix milliseconds, rounded down
-          to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and
-          log values apply it at calendar-day granularity; metric attribute values
-          and relatedValues apply it. Omit for no lower bound.
+          to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day
+          lookback) and meter lookups; trace and log values apply it at calendar-day
+          granularity; metric attribute values and relatedValues apply it. Omit for
+          no lower bound.
         in: query
         name: startUnixMilli
         schema:
           description: Start of the lookup window in Unix milliseconds, rounded down
-            to a 6 hour boundary. Ignored for key lookups and meter lookups; trace
-            and log values apply it at calendar-day granularity; metric attribute
-            values and relatedValues apply it. Omit for no lower bound.
+            to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30
+            day lookback) and meter lookups; trace and log values apply it at calendar-day
+            granularity; metric attribute values and relatedValues apply it. Omit
+            for no lower bound.
           format: int64
           type: integer
       - description: End of the lookup window in Unix milliseconds. Ignored for key
-          lookups, trace and log value lookups and meter lookups; applied to metric
-          attribute values and relatedValues. Omit for no upper bound.
+          lookups, trace and log value lookups, audit lookups (fixed 30 day lookback)
+          and meter lookups; applied to metric attribute values and relatedValues.
+          Omit for no upper bound.
         in: query
         name: endUnixMilli
         schema:
           description: End of the lookup window in Unix milliseconds. Ignored for
-            key lookups, trace and log value lookups and meter lookups; applied to
-            metric attribute values and relatedValues. Omit for no upper bound.
+            key lookups, trace and log value lookups, audit lookups (fixed 30 day
+            lookback) and meter lookups; applied to metric attribute values and relatedValues.
+            Omit for no upper bound.
           format: int64
           type: integer
       - description: 'Restricts keys to one context: resource, attribute, scope, span,
@@ -19397,52 +18344,6 @@ paths:
       tags:
       - subscriptions
       x-signoz-stability: alpha
-  /api/v1/testChannel:
-    post:
-      deprecated: true
-      description: 'Deprecated: use /api/v1/channels/test instead'
-      operationId: TestChannelDeprecated
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertmanagertypesReceiver'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - EDITOR
-      - tokenizer:
-        - EDITOR
-      summary: Test notification channel (deprecated)
-      tags:
-      - channels
-      x-signoz-stability: alpha
   /api/v1/traces/{traceID}/aggregations:
     post:
       deprecated: false
@@ -19506,18 +18407,667 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get aggregations for a trace
       tags:
       - tracedetail
       x-signoz-stability: alpha
+  /api/v1/traces/{traceID}/highlights:
+    get:
+      deprecated: false
+      description: 'Returns the spans to look at, for a trace of any size: per-service
+        totals and the first spans of each view of the span list. views names the
+        lists to return; without it all of them are returned. Read more of a list
+        from the span list with the view of the same name. The totals of the trace
+        come from the trace summary.'
+      operationId: GetTraceHighlights
+      parameters:
+      - description: 'The lists to return. Default: all.'
+        in: query
+        name: views
+        schema:
+          description: 'The lists to return. Default: all.'
+          items:
+            $ref: '#/components/schemas/SpantypesSpanListView'
+          type: array
+      - description: 'Spans in each list. Default: 10. Maximum: 1000.'
+        in: query
+        name: limit
+        schema:
+          description: 'Spans in each list. Default: 10. Maximum: 1000.'
+          type: integer
+      - in: path
+        name: traceID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SpantypesTraceHighlights'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - traces:read
+      - tokenizer:
+        - traces:read
+      summary: Get highlights of a trace
+      tags:
+      - tracedetail
+      x-signoz-stability: development
+  /api/v1/traces/{traceID}/spans:
+    get:
+      deprecated: false
+      description: 'Returns a page of the spans of a trace, in tree order from the
+        top: a span is followed by the spans below it. view keeps only the spans of
+        one kind, query narrows them, and selectFields names the attributes to fill.
+        Values are returned whole.'
+      operationId: ListTraceSpans
+      parameters:
+      - description: 'Keeps only the spans of one kind, judged on the whole trace,
+          by start time unless stated. error_origins: error spans with no failing
+          child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response,
+          a non-OK gRPC status or an exception event. time_spent: one span per same-name
+          sibling group, by the group''s own time. ai_usage: spans with gen_ai token
+          or cost usage, with those attributes, by cost, else tokens. links: spans
+          that link to other spans.'
+        in: query
+        name: view
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanListView'
+          description: 'Keeps only the spans of one kind, judged on the whole trace,
+            by start time unless stated. error_origins: error spans with no failing
+            child. unmarked_failures: spans not marked as errors with a 4xx or 5xx
+            response, a non-OK gRPC status or an exception event. time_spent: one
+            span per same-name sibling group, by the group''s own time. ai_usage:
+            spans with gen_ai token or cost usage, with those attributes, by cost,
+            else tokens. links: spans that link to other spans.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
+          type: string
+      - description: 'Attributes or resource attributes to add to each span, for example
+          http.route or resource.k8s.pod.name. Default: service.name only.'
+        in: query
+        name: selectFields
+        schema:
+          description: 'Attributes or resource attributes to add to each span, for
+            example http.route or resource.k8s.pod.name. Default: service.name only.'
+          items:
+            type: string
+          type: array
+      - description: 'Number of spans to skip. Default: 0.'
+        in: query
+        name: offset
+        schema:
+          description: 'Number of spans to skip. Default: 0.'
+          type: integer
+      - description: 'Number of spans to return. Default: 50. Maximum: 1000.'
+        in: query
+        name: limit
+        schema:
+          description: 'Number of spans to return. Default: 50. Maximum: 1000.'
+          type: integer
+      - in: path
+        name: traceID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SpantypesSpanList'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - traces:read
+      - tokenizer:
+        - traces:read
+      summary: List spans of a trace
+      tags:
+      - tracedetail
+      x-signoz-stability: development
+  /api/v1/traces/{traceID}/spans/{spanID}:
+    get:
+      deprecated: false
+      description: 'Returns one span with every attribute, resource attribute and
+        event. Values are returned whole. It returns only the stored span: its tree
+        stats come with it in any span list, and the spans around it come from the
+        children, descendants and ancestors routes.'
+      operationId: GetTraceSpan
+      parameters:
+      - in: path
+        name: traceID
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: spanID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SpantypesSpan'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - traces:read
+      - tokenizer:
+        - traces:read
+      summary: Get span of a trace
+      tags:
+      - tracedetail
+      x-signoz-stability: development
+  /api/v1/traces/{traceID}/spans/{spanID}/ancestors:
+    get:
+      deprecated: false
+      description: 'Returns a page of the spans above a span: the chain of parents
+        from the span up to its root, the parent first, and nothing from other branches.
+        The span itself is not included. It takes the same parameters as the span
+        list. The list is empty for a root, and stops where a parent was never received.'
+      operationId: ListTraceSpanAncestors
+      parameters:
+      - description: 'Keeps only the spans of one kind, judged on the whole trace,
+          by start time unless stated. error_origins: error spans with no failing
+          child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response,
+          a non-OK gRPC status or an exception event. time_spent: one span per same-name
+          sibling group, by the group''s own time. ai_usage: spans with gen_ai token
+          or cost usage, with those attributes, by cost, else tokens. links: spans
+          that link to other spans.'
+        in: query
+        name: view
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanListView'
+          description: 'Keeps only the spans of one kind, judged on the whole trace,
+            by start time unless stated. error_origins: error spans with no failing
+            child. unmarked_failures: spans not marked as errors with a 4xx or 5xx
+            response, a non-OK gRPC status or an exception event. time_spent: one
+            span per same-name sibling group, by the group''s own time. ai_usage:
+            spans with gen_ai token or cost usage, with those attributes, by cost,
+            else tokens. links: spans that link to other spans.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
+          type: string
+      - description: 'Attributes or resource attributes to add to each span, for example
+          http.route or resource.k8s.pod.name. Default: service.name only.'
+        in: query
+        name: selectFields
+        schema:
+          description: 'Attributes or resource attributes to add to each span, for
+            example http.route or resource.k8s.pod.name. Default: service.name only.'
+          items:
+            type: string
+          type: array
+      - description: 'Number of spans to skip. Default: 0.'
+        in: query
+        name: offset
+        schema:
+          description: 'Number of spans to skip. Default: 0.'
+          type: integer
+      - description: 'Number of spans to return. Default: 50. Maximum: 1000.'
+        in: query
+        name: limit
+        schema:
+          description: 'Number of spans to return. Default: 50. Maximum: 1000.'
+          type: integer
+      - in: path
+        name: traceID
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: spanID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SpantypesSpanList'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - traces:read
+      - tokenizer:
+        - traces:read
+      summary: List ancestors of a span
+      tags:
+      - tracedetail
+      x-signoz-stability: development
+  /api/v1/traces/{traceID}/spans/{spanID}/children:
+    get:
+      deprecated: false
+      description: Returns a page of the direct children of a span, one level below
+        it and nothing deeper, in start order. It takes the same parameters as the
+        span list. The list is empty for a span without children.
+      operationId: ListTraceSpanChildren
+      parameters:
+      - description: 'Keeps only the spans of one kind, judged on the whole trace,
+          by start time unless stated. error_origins: error spans with no failing
+          child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response,
+          a non-OK gRPC status or an exception event. time_spent: one span per same-name
+          sibling group, by the group''s own time. ai_usage: spans with gen_ai token
+          or cost usage, with those attributes, by cost, else tokens. links: spans
+          that link to other spans.'
+        in: query
+        name: view
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanListView'
+          description: 'Keeps only the spans of one kind, judged on the whole trace,
+            by start time unless stated. error_origins: error spans with no failing
+            child. unmarked_failures: spans not marked as errors with a 4xx or 5xx
+            response, a non-OK gRPC status or an exception event. time_spent: one
+            span per same-name sibling group, by the group''s own time. ai_usage:
+            spans with gen_ai token or cost usage, with those attributes, by cost,
+            else tokens. links: spans that link to other spans.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
+          type: string
+      - description: 'Attributes or resource attributes to add to each span, for example
+          http.route or resource.k8s.pod.name. Default: service.name only.'
+        in: query
+        name: selectFields
+        schema:
+          description: 'Attributes or resource attributes to add to each span, for
+            example http.route or resource.k8s.pod.name. Default: service.name only.'
+          items:
+            type: string
+          type: array
+      - description: 'Number of spans to skip. Default: 0.'
+        in: query
+        name: offset
+        schema:
+          description: 'Number of spans to skip. Default: 0.'
+          type: integer
+      - description: 'Number of spans to return. Default: 50. Maximum: 1000.'
+        in: query
+        name: limit
+        schema:
+          description: 'Number of spans to return. Default: 50. Maximum: 1000.'
+          type: integer
+      - in: path
+        name: traceID
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: spanID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SpantypesSpanList'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - traces:read
+      - tokenizer:
+        - traces:read
+      summary: List children of a span
+      tags:
+      - tracedetail
+      x-signoz-stability: development
+  /api/v1/traces/{traceID}/spans/{spanID}/descendants:
+    get:
+      deprecated: false
+      description: Returns a page of the spans below a span, at any depth, in tree
+        order. It takes the same parameters as the span list, so view=error_origins
+        returns the errors that started below the span.
+      operationId: ListTraceSpanDescendants
+      parameters:
+      - description: 'Keeps only the spans of one kind, judged on the whole trace,
+          by start time unless stated. error_origins: error spans with no failing
+          child. unmarked_failures: spans not marked as errors with a 4xx or 5xx response,
+          a non-OK gRPC status or an exception event. time_spent: one span per same-name
+          sibling group, by the group''s own time. ai_usage: spans with gen_ai token
+          or cost usage, with those attributes, by cost, else tokens. links: spans
+          that link to other spans.'
+        in: query
+        name: view
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/SpantypesSpanListView'
+          description: 'Keeps only the spans of one kind, judged on the whole trace,
+            by start time unless stated. error_origins: error spans with no failing
+            child. unmarked_failures: spans not marked as errors with a 4xx or 5xx
+            response, a non-OK gRPC status or an exception event. time_spent: one
+            span per same-name sibling group, by the group''s own time. ai_usage:
+            spans with gen_ai token or cost usage, with those attributes, by cost,
+            else tokens. links: spans that link to other spans.'
+      - description: 'A filter expression, for example: search(''worldpay'') AND has_error
+          = true. search() matches text, ignoring case, in the name, status message,
+          attributes, resource attributes and events; a second argument limits it
+          to span, attribute, resource or event. Applied before view.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression, for example: search(''worldpay'') AND
+            has_error = true. search() matches text, ignoring case, in the name, status
+            message, attributes, resource attributes and events; a second argument
+            limits it to span, attribute, resource or event. Applied before view.'
+          type: string
+      - description: 'Attributes or resource attributes to add to each span, for example
+          http.route or resource.k8s.pod.name. Default: service.name only.'
+        in: query
+        name: selectFields
+        schema:
+          description: 'Attributes or resource attributes to add to each span, for
+            example http.route or resource.k8s.pod.name. Default: service.name only.'
+          items:
+            type: string
+          type: array
+      - description: 'Number of spans to skip. Default: 0.'
+        in: query
+        name: offset
+        schema:
+          description: 'Number of spans to skip. Default: 0.'
+          type: integer
+      - description: 'Number of spans to return. Default: 50. Maximum: 1000.'
+        in: query
+        name: limit
+        schema:
+          description: 'Number of spans to return. Default: 50. Maximum: 1000.'
+          type: integer
+      - in: path
+        name: traceID
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: spanID
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/SpantypesSpanList'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - traces:read
+      - tokenizer:
+        - traces:read
+      summary: List descendants of a span
+      tags:
+      - tracedetail
+      x-signoz-stability: development
   /api/v1/traces/{traceID}/summary:
     get:
       deprecated: false
-      description: Returns the trace's time range, root span, span and error counts,
-        and whether any spans are missing. AI traces also include token and cost totals.
+      description: 'Returns the totals of a trace and no spans: its time range, root
+        span, span and error counts, and whether any spans are missing. AI traces
+        also include model and tool call counts, and token and cost totals. For the
+        spans to look at, use the trace highlights.'
       operationId: GetTraceSummary
       parameters:
       - in: path
@@ -19566,9 +19116,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get summary for a trace
       tags:
       - tracedetail
@@ -19576,7 +19126,7 @@ paths:
   /api/v1/traces/{traceID}/thread:
     get:
       deprecated: false
-      description: Returns the gen_ai spans of a trace, model calls, tool calls and
+      description: Returns the gen_ai spans of a trace, LLM calls, tool calls and
         agent spans, in timestamp order. The messages a span carries are decoded into
         formattedInput and formattedOutput, with formatterWarnings holding what the
         converter could not resolve; a span without messages has both empty. Pass
@@ -19666,9 +19216,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get thread view for a trace
       tags:
       - tracedetail
@@ -21941,94 +21491,6 @@ paths:
         - ingestion-limit:create
         - ingestion-key:attach
       summary: Create limit for the ingestion key
-      tags:
-      - gateway
-      x-signoz-stability: alpha
-  /api/v2/gateway/ingestion_keys/limits/{limitId}:
-    delete:
-      deprecated: true
-      description: This endpoint deletes an ingestion key limit
-      operationId: DeleteIngestionKeyLimit
-      parameters:
-      - in: path
-        name: limitId
-        required: true
-        schema:
-          type: string
-      responses:
-        "204":
-          description: No Content
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ingestion-limit:delete
-        - ingestion-key:detach
-      - tokenizer:
-        - ingestion-limit:delete
-        - ingestion-key:detach
-      summary: Delete limit for the ingestion key
-      tags:
-      - gateway
-      x-signoz-stability: alpha
-    patch:
-      deprecated: true
-      description: This endpoint updates an ingestion key limit.
-      operationId: UpdateIngestionKeyLimit
-      parameters:
-      - in: path
-        name: limitId
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GatewaytypesUpdatableIngestionKeyLimit'
-      responses:
-        "204":
-          description: No Content
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ingestion-limit:update
-      - tokenizer:
-        - ingestion-limit:update
-      summary: Update limit for the ingestion key
       tags:
       - gateway
       x-signoz-stability: alpha
@@ -28776,15 +28238,15 @@ paths:
           - $ref: '#/components/schemas/TelemetrytypesSignal'
           description: 'The signal to look up keys in: traces, logs or metrics. Empty
             searches every signal.'
-      - description: The data source within the signal. Use meter for Cost Meter metrics;
-          empty means the default source.
+      - description: The data source within the signal. Use audit for audit logs or
+          meter for Cost Meter metrics; empty means the default source.
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Use meter for Cost Meter
-            metrics; empty means the default source.
+          description: The data source within the signal. Use audit for audit logs
+            or meter for Cost Meter metrics; empty means the default source.
       - description: Maximum number of results per signal. Defaults to 1000 for keys
           and 50 for values. For keys, intrinsic and materialized fields are added
           on top, and an empty signal applies the limit to traces, logs and metrics
@@ -28798,27 +28260,31 @@ paths:
             metrics separately, so the response can exceed it.
           type: integer
       - description: Start of the lookup window in Unix milliseconds, rounded down
-          to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and
-          log values apply it at calendar-day granularity; metric attribute values
-          and relatedValues apply it. Omit for no lower bound.
+          to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day
+          lookback) and meter lookups; trace and log values apply it at calendar-day
+          granularity; metric attribute values and relatedValues apply it. Omit for
+          no lower bound.
         in: query
         name: startUnixMilli
         schema:
           description: Start of the lookup window in Unix milliseconds, rounded down
-            to a 6 hour boundary. Ignored for key lookups and meter lookups; trace
-            and log values apply it at calendar-day granularity; metric attribute
-            values and relatedValues apply it. Omit for no lower bound.
+            to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30
+            day lookback) and meter lookups; trace and log values apply it at calendar-day
+            granularity; metric attribute values and relatedValues apply it. Omit
+            for no lower bound.
           format: int64
           type: integer
       - description: End of the lookup window in Unix milliseconds. Ignored for key
-          lookups, trace and log value lookups and meter lookups; applied to metric
-          attribute values and relatedValues. Omit for no upper bound.
+          lookups, trace and log value lookups, audit lookups (fixed 30 day lookback)
+          and meter lookups; applied to metric attribute values and relatedValues.
+          Omit for no upper bound.
         in: query
         name: endUnixMilli
         schema:
           description: End of the lookup window in Unix milliseconds. Ignored for
-            key lookups, trace and log value lookups and meter lookups; applied to
-            metric attribute values and relatedValues. Omit for no upper bound.
+            key lookups, trace and log value lookups, audit lookups (fixed 30 day
+            lookback) and meter lookups; applied to metric attribute values and relatedValues.
+            Omit for no upper bound.
           format: int64
           type: integer
       - description: 'Restricts keys to one context: resource, attribute, scope, span,
@@ -28950,15 +28416,15 @@ paths:
           - $ref: '#/components/schemas/TelemetrytypesSignal'
           description: 'The signal to look up keys in: traces, logs or metrics. Empty
             searches every signal.'
-      - description: The data source within the signal. Use meter for Cost Meter metrics;
-          empty means the default source.
+      - description: The data source within the signal. Use audit for audit logs or
+          meter for Cost Meter metrics; empty means the default source.
         in: query
         name: source
         schema:
           allOf:
           - $ref: '#/components/schemas/TelemetrytypesSource'
-          description: The data source within the signal. Use meter for Cost Meter
-            metrics; empty means the default source.
+          description: The data source within the signal. Use audit for audit logs
+            or meter for Cost Meter metrics; empty means the default source.
       - description: Maximum number of results per signal. Defaults to 1000 for keys
           and 50 for values. For keys, intrinsic and materialized fields are added
           on top, and an empty signal applies the limit to traces, logs and metrics
@@ -28972,27 +28438,31 @@ paths:
             metrics separately, so the response can exceed it.
           type: integer
       - description: Start of the lookup window in Unix milliseconds, rounded down
-          to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and
-          log values apply it at calendar-day granularity; metric attribute values
-          and relatedValues apply it. Omit for no lower bound.
+          to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day
+          lookback) and meter lookups; trace and log values apply it at calendar-day
+          granularity; metric attribute values and relatedValues apply it. Omit for
+          no lower bound.
         in: query
         name: startUnixMilli
         schema:
           description: Start of the lookup window in Unix milliseconds, rounded down
-            to a 6 hour boundary. Ignored for key lookups and meter lookups; trace
-            and log values apply it at calendar-day granularity; metric attribute
-            values and relatedValues apply it. Omit for no lower bound.
+            to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30
+            day lookback) and meter lookups; trace and log values apply it at calendar-day
+            granularity; metric attribute values and relatedValues apply it. Omit
+            for no lower bound.
           format: int64
           type: integer
       - description: End of the lookup window in Unix milliseconds. Ignored for key
-          lookups, trace and log value lookups and meter lookups; applied to metric
-          attribute values and relatedValues. Omit for no upper bound.
+          lookups, trace and log value lookups, audit lookups (fixed 30 day lookback)
+          and meter lookups; applied to metric attribute values and relatedValues.
+          Omit for no upper bound.
         in: query
         name: endUnixMilli
         schema:
           description: End of the lookup window in Unix milliseconds. Ignored for
-            key lookups, trace and log value lookups and meter lookups; applied to
-            metric attribute values and relatedValues. Omit for no upper bound.
+            key lookups, trace and log value lookups, audit lookups (fixed 30 day
+            lookback) and meter lookups; applied to metric attribute values and relatedValues.
+            Omit for no upper bound.
           format: int64
           type: integer
       - description: 'Restricts keys to one context: resource, attribute, scope, span,
@@ -32013,6 +31483,91 @@ paths:
       tags:
       - users
       x-signoz-stability: alpha
+  /api/v2/variables/query:
+    post:
+      deprecated: false
+      description: Execute the ClickHouse SQL of a query variable and return its values.
+        Every cell of the result becomes one value.
+      operationId: QueryVariableValues
+      requestBody:
+        content:
+          application/json:
+            examples:
+              dependent_variables:
+                summary: Services in the selected environments that report the selected
+                  metric
+                value:
+                  query: SELECT DISTINCT JSONExtractString(labels, 'service.name')
+                    AS service FROM signoz_metrics.distributed_time_series_v4_1day
+                    WHERE metric_name = {{.metric_name}} AND JSONExtractString(labels,
+                    'deployment.environment') IN {{.environment}}
+                  variables:
+                    environment:
+                    - production
+                    - staging
+                    metric_name: http.server.request.duration
+            schema:
+              $ref: '#/components/schemas/Querybuildertypesv5VariableValuesRequest'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Querybuildertypesv5VariableValuesResponse'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - logs:read
+        - traces:read
+        - metrics:read
+        - meter-metrics:read
+      - tokenizer:
+        - logs:read
+        - traces:read
+        - metrics:read
+        - meter-metrics:read
+      summary: Query variable values
+      tags:
+      - querier
+      x-signoz-stability: alpha
   /api/v2/zeus/hosts:
     get:
       deprecated: false
@@ -32538,9 +32093,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get flamegraph view for a trace
       tags:
       - tracedetail
@@ -32971,9 +32526,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - traces:read
       - tokenizer:
-        - VIEWER
+        - traces:read
       summary: Get waterfall view for a trace
       tags:
       - tracedetail

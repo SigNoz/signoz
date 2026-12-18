@@ -1768,6 +1768,12 @@ describe('PrivateRoute', () => {
 				deniedRoles: DENIED_ROLES,
 			},
 			BILLING: { path: ROUTES.BILLING, deniedRoles: DENIED_ROLES },
+			AUDIT_LOGS: { path: ROUTES.AUDIT_LOGS, deniedRoles: DENIED_ROLES },
+			INTEGRATIONS: { path: ROUTES.INTEGRATIONS, deniedRoles: DENIED_ROLES },
+			INTEGRATIONS_DETAIL: {
+				path: ROUTES.INTEGRATIONS_DETAIL.replace(':integrationId', 'aws'),
+				deniedRoles: DENIED_ROLES,
+			},
 		};
 
 		const authzRouteRolePairs: [string, string, ROLES][] = Object.entries(

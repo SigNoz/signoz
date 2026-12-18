@@ -46,7 +46,7 @@ def test_waterfall_and_flamegraph_read_each_attribute_home(
     assert waterfall[json_id] == {"http.route": "/json", "db.function": "node_refresh", "db.function.arg_count": 2}
     assert waterfall[dual_id] == {"http.route": "/dual"}
     assert spans[dual_id]["scope"] == scope
-    assert spans[legacy_id]["scope"] == {}
+    assert "scope" not in spans[legacy_id]
 
     response = requests.post(
         signoz.self.host_configs["8080"].get(f"/api/v3/traces/{trace_id}/flamegraph"),

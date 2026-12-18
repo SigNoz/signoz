@@ -1,6 +1,8 @@
 package alertmanagertypes
 
 import (
+	"context"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
@@ -37,6 +39,14 @@ func (c ChannelOpsgenieConfig) Validate() error {
 	}
 
 	return nil
+}
+
+func (c ChannelOpsgenieConfig) ErrIfEgressInvalid(ctx context.Context, check func(context.Context, string) error) error {
+	if c.APIURL == "" {
+		return nil
+	}
+
+	return check(ctx, c.APIURL)
 }
 
 func (c ChannelOpsgenieConfig) toUndefaultedReceiver(displayName string) (*Receiver, error) {
