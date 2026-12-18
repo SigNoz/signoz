@@ -8,7 +8,7 @@ import {
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import type { SortState } from 'components/TanStackTableView/types';
 
-import { DEFAULT_ALERT_SORT } from './utils';
+import { DEFAULT_ALERT_SORT } from './constants';
 
 interface UseTriggeredAlertsAssistantContextArgs {
 	/** The search that ran, after the debounce. */
