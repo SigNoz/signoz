@@ -5,8 +5,11 @@ import {
 	initialQueryBuilderFormValues,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
+import { ENVIRONMENT } from 'constants/env';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { noop } from 'lodash-es';
+import { server } from 'mocks-server/server';
+import { rest } from 'msw';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
 import { QueryBuilderContext } from 'providers/QueryBuilder';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
@@ -144,6 +147,60 @@ describe('Logs Explorer Tests', () => {
 		expect(screen.getByTestId('explorer-view-list')).not.toHaveClass(
 			'active-tab',
 		);
+	});
+
+	it('renders the patterns view without asking for the log list', async () => {
+		const requestTypes: string[] = [];
+		server.use(
+			rest.post(
+				`${ENVIRONMENT.baseURL}/api/v5/query_range`,
+				async (req, res, ctx) => {
+					const body = await req.json();
+					requestTypes.push(body.requestType);
+					return res(
+						ctx.status(200),
+						ctx.json({
+							status: 'success',
+							data: {
+								type: 'pattern',
+								data: {
+									results: [
+										{
+											queryName: 'A',
+											sampleRate: 1,
+											total: 3,
+											patterns: [
+												{ id: '1', pattern: 'ok <*>', count: 3, percent: 100, trend: [] },
+											],
+										},
+									],
+								},
+							},
+						}),
+					);
+				},
+			),
+		);
+
+		render(
+			<PreferenceContextProvider>
+				<LogsExplorer />
+			</PreferenceContextProvider>,
+			undefined,
+			{
+				initialRoute: `/logs-explorer/?panelTypes=%22list%22&logsExplorerView=%22patterns%22&compositeQuery=${encodeURIComponent(
+					encodeURIComponent(JSON.stringify(initialQueriesMap.logs)),
+				)}`,
+			},
+		);
+
+		await expect(
+			screen.findByTestId('pattern-template-1'),
+		).resolves.toHaveTextContent('ok <*>');
+		expect(screen.getByTestId('explorer-view-patterns')).toHaveClass(
+			'active-tab',
+		);
+		expect(requestTypes).toStrictEqual(['pattern']);
 	});
 
 	// update this test properly

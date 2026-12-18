@@ -119,6 +119,11 @@ func (b *logQueryStatementBuilder) Build(
 	query qbtypes.QueryBuilderQuery[qbtypes.LogAggregation],
 	variables map[string]qbtypes.VariableItem,
 ) (*qbtypes.Statement, error) {
+	if requestType == qbtypes.RequestTypeTimeSeries {
+		if stmt, ok, err := b.buildPatternCountQuery(ctx, orgID, start, end, query, variables); ok {
+			return stmt, err
+		}
+	}
 
 	start = querybuilder.ToNanoSecs(start)
 	end = querybuilder.ToNanoSecs(end)
@@ -146,6 +151,8 @@ func (b *logQueryStatementBuilder) Build(
 		stmt, err = b.buildHeatmapTimeSeriesQuery(ctx, orgID, q, query, start, end, keys, variables)
 	case qbtypes.RequestTypeScalar:
 		stmt, err = b.buildScalarQuery(ctx, orgID, q, query, start, end, keys, false, variables)
+	case qbtypes.RequestTypePattern:
+		stmt, err = b.buildPatternsQuery(ctx, orgID, q, query, start, end, keys, variables)
 	default:
 		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported request type: %s", requestType)
 	}

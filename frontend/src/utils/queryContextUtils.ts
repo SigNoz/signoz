@@ -1314,6 +1314,26 @@ function indexPastArguments(tokens: IToken[], argumentStart: number): number {
 	return index;
 }
 
+// Like indexPastArguments, for an argument list whose opening parenthesis was
+// already consumed.
+function indexPastOpenArguments(
+	tokens: IToken[],
+	argumentStart: number,
+): number {
+	let depth = 1;
+	for (let index = argumentStart; index < tokens.length; index++) {
+		if (tokens[index].type === FilterQueryLexer.LPAREN) {
+			depth += 1;
+		} else if (tokens[index].type === FilterQueryLexer.RPAREN) {
+			depth -= 1;
+			if (depth === 0) {
+				return index + 1;
+			}
+		}
+	}
+	return tokens.length;
+}
+
 /**
  * Extracts all key-operator-value triplets from a query string
  * This is useful for getting value suggestions based on the current key and operator
@@ -1364,6 +1384,12 @@ export function extractQueryPairs(query: string): IQueryPair[] {
 			// detail drawer rebuilds its filters from these pairs.
 			if (token.type === FilterQueryLexer.SEARCH) {
 				iterator = indexPastArguments(allTokens, iterator);
+				continue;
+			}
+
+			// pattern( carries its opening parenthesis, and its templates are not values of a key.
+			if (token.type === FilterQueryLexer.PATTERN_CALL) {
+				iterator = indexPastOpenArguments(allTokens, iterator);
 				continue;
 			}
 

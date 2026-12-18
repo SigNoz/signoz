@@ -1,4 +1,5 @@
 import { memo, useMemo } from 'react';
+import { TelemetrytypesFieldContextDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryBuilderV2 } from 'components/QueryBuilderV2/QueryBuilderV2';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { useGetPanelTypesQueryParam } from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
@@ -32,7 +33,15 @@ function LogExplorerQuerySection({
 			isRawQuery={panelTypes === PANEL_TYPES.LIST}
 			config={{ initialDataSource: DataSource.LOGS, queryVariant: 'static' }}
 			panelType={panelTypes}
-			showOnlyWhereClause={selectedView === ExplorerViews.LIST}
+			showOnlyWhereClause={
+				selectedView === ExplorerViews.LIST ||
+				selectedView === ExplorerViews.PATTERNS
+			}
+			filterKeyContext={
+				selectedView === ExplorerViews.PATTERNS
+					? TelemetrytypesFieldContextDTO.resource
+					: undefined
+			}
 		/>
 	);
 }

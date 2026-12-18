@@ -1,0 +1,51 @@
+.patternsView {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+	gap: var(--spacing-4);
+	padding: var(--spacing-4) 0;
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 var(--spacing-8);
+}
+
+.table {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.patternCell {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+}
+
+.template {
+	/* stylelint-disable property-disallowed-list -- Typography's code variant has line height 1, too tight for templates that wrap */
+	font-family: var(--code-base-400-font-family);
+	font-size: var(--code-base-400-font-size);
+	line-height: var(--paragraph-base-400-line-height);
+	/* stylelint-enable property-disallowed-list */
+	color: var(--l1-foreground);
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.share {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-2);
+}
+
+.sparkline {
+	display: flex;
+	align-items: center;
+}

@@ -34,6 +34,7 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 	allowedDataSources,
 	isRawQuery = false,
 	showOnlyWhereClause = false,
+	filterKeyContext,
 	showTraceOperator = false,
 	onSignalSourceChange,
 	signalSourceChangeEnabled = false,
@@ -238,6 +239,7 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 							isAvailableToDisable={false}
 							queryVariant={config?.queryVariant || 'dropdown'}
 							showOnlyWhereClause={showOnlyWhereClause}
+							filterKeyContext={filterKeyContext}
 							isRawQuery={isRawQuery}
 							signalSource={activeBuilder.queryData[0].source}
 							onSignalSourceChange={onSignalSourceChange || ((): void => {})}
@@ -261,6 +263,7 @@ export const QueryBuilderV2 = memo(function QueryBuilderV2({
 								hasTraceOperator={hasTraceOperator}
 								queryVariant={config?.queryVariant || 'dropdown'}
 								showOnlyWhereClause={showOnlyWhereClause}
+								filterKeyContext={filterKeyContext}
 								isRawQuery={isRawQuery}
 								signalSource={query.source}
 								onSignalSourceChange={onSignalSourceChange || ((): void => {})}
