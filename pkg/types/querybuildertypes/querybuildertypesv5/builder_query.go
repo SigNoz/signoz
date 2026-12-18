@@ -211,7 +211,7 @@ func (q *QueryBuilderQuery[T]) ResolvedOrder() []ResolvedOrderBy {
 	targets := q.orderTargets()
 	order := make([]ResolvedOrderBy, len(q.Order))
 	for i, clause := range q.Order {
-		target := targets[clause.Key.Name]
+		target, _ := lookupOrderTarget(targets, clause.Key)
 		order[i] = ResolvedOrderBy{OrderBy: clause, AggregationIndex: target.index, IsAggregation: target.isAggregation}
 	}
 	return order
@@ -330,7 +330,9 @@ func (q *QueryBuilderQuery[T]) orderTargets() map[string]orderTarget {
 			bind(v.Expression, target)
 		case MetricAggregation:
 			space := v.SpaceAggregation.StringValue()
-			bind(fmt.Sprintf("%s(%s)", space, v.MetricName), target)
+			if v.SpaceAggregation != metrictypes.SpaceAggregationUnspecified {
+				bind(fmt.Sprintf("%s(%s)", space, v.MetricName), target)
+			}
 			if v.TimeAggregation != metrictypes.TimeAggregationUnspecified {
 				timeExpr := fmt.Sprintf("%s(%s)", v.TimeAggregation.StringValue(), v.MetricName)
 				bind(timeExpr, target)
@@ -363,6 +365,18 @@ func (q *QueryBuilderQuery[T]) orderTargets() map[string]orderTarget {
 		bind(DefaultOrderByKey+"_"+strconv.Itoa(i), target)
 	}
 	return targets
+}
+
+// lookupOrderTarget checks the context-prefixed name first so aliases like
+// "span.count_" or "span.__result_0" win over fallback result-column names.
+func lookupOrderTarget(targets map[string]orderTarget, key OrderByKey) (orderTarget, bool) {
+	if key.FieldContext != telemetrytypes.FieldContextUnspecified {
+		if target, ok := targets[key.FieldContext.StringValue()+"."+key.Name]; ok {
+			return target, true
+		}
+	}
+	target, ok := targets[key.Name]
+	return target, ok
 }
 
 // describePropertyForSignal replaces a property's description with a

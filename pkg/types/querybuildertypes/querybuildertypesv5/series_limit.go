@@ -13,6 +13,9 @@ const (
 
 // OrderAndLimitSeries applies the offset only when SQL has not already skipped groups.
 func (q *QueryBuilderQuery[T]) OrderAndLimitSeries(buckets []*AggregationBucket, offset int) {
+	if len(buckets) == 0 {
+		return
+	}
 	order := make([]seriesOrder, len(q.Order))
 	for i, clause := range q.ResolvedOrder() {
 		order[i].OrderBy = clause.OrderBy

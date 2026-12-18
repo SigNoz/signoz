@@ -752,24 +752,30 @@ func TestQueryBuilderQuery_ResolvedOrder(t *testing.T) {
 	testCases := []struct {
 		name         string
 		aggregations []TraceAggregation
+		fieldContext telemetrytypes.FieldContext
 		key          string
 		wantIndex    int
 		wantOK       bool
 	}{
-		{"Expression", two, "avg(duration_nano)", 1, true},
-		{"Alias", two, "avg_duration", 1, true},
-		{"Index", two, "1", 1, true},
-		{"ResultColumn", two, "__result_1", 1, true},
-		{"ResultColumn_OutOfRange", two, "__result_2", 0, false},
-		{"BareResult_OneAggregation", two[:1], "__result", 0, true},
-		{"BareResult_TwoAggregations", two, "__result", 0, false},
-		{"AliasNamedLikeResultColumn_WinsOverPosition", []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "__result_0"}}, "__result_0", 1, true},
-		{"UnknownKey", two, "service.name", 0, false},
+		{"Expression", two, telemetrytypes.FieldContextUnspecified, "avg(duration_nano)", 1, true},
+		{"Alias", two, telemetrytypes.FieldContextUnspecified, "avg_duration", 1, true},
+		{"Index", two, telemetrytypes.FieldContextUnspecified, "1", 1, true},
+		{"ResultColumn", two, telemetrytypes.FieldContextUnspecified, "__result_1", 1, true},
+		{"ResultColumn_OutOfRange", two, telemetrytypes.FieldContextUnspecified, "__result_2", 0, false},
+		{"BareResult_OneAggregation", two[:1], telemetrytypes.FieldContextUnspecified, "__result", 0, true},
+		{"BareResult_TwoAggregations", two, telemetrytypes.FieldContextUnspecified, "__result", 0, false},
+		{"AliasNamedLikeResultColumn_WinsOverPosition", []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "__result_0"}}, telemetrytypes.FieldContextUnspecified, "__result_0", 1, true},
+		{"ContextQualifiedAlias_ResolvesToAggregation", []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "span.count_"}}, telemetrytypes.FieldContextSpan, "count_", 1, true},
+		{"ContextQualifiedAliasNamedLikeResultColumn_WinsOverPosition", []TraceAggregation{{Expression: "count()"}, {Expression: "avg(duration_nano)", Alias: "span.__result_0"}}, telemetrytypes.FieldContextSpan, "__result_0", 1, true},
+		{"UnknownKey", two, telemetrytypes.FieldContextUnspecified, "service.name", 0, false},
 	}
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			query := QueryBuilderQuery[TraceAggregation]{Aggregations: testCase.aggregations}
-			query.Order = []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: testCase.key}}}}
+			query.Order = []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{
+				Name:         testCase.key,
+				FieldContext: testCase.fieldContext,
+			}}}}
 			order := query.ResolvedOrder()
 			require.Len(t, order, 1)
 			assert.Equal(t, testCase.wantOK, order[0].IsAggregation)
@@ -779,12 +785,23 @@ func TestQueryBuilderQuery_ResolvedOrder(t *testing.T) {
 }
 
 func TestResolvedOrder_PreservesGroupByKey(t *testing.T) {
-	for _, key := range []string{"__result", "__result_0"} {
-		query := QueryBuilderQuery[LogAggregation]{
-			Aggregations: []LogAggregation{{Expression: "count()"}},
-			GroupBy:      []GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: key}}},
-		}
-		query.Order = []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: key}}}}
-		assert.False(t, query.ResolvedOrder()[0].IsAggregation, key)
+	testCases := []struct {
+		name string
+		key  string
+	}{
+		{"BareResult_GroupByWins", "__result"},
+		{"IndexedResult_GroupByWins", "__result_0"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := QueryBuilderQuery[LogAggregation]{
+				Aggregations: []LogAggregation{{Expression: "count()"}},
+				GroupBy:      []GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: testCase.key}}},
+				Order:        []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: testCase.key}}}},
+			}
+			order := query.ResolvedOrder()
+			require.Len(t, order, 1)
+			assert.False(t, order[0].IsAggregation)
+		})
 	}
 }

@@ -154,13 +154,8 @@ func validAggregationOrderKeys(query map[string]any) map[string]bool {
 		validOrderKeys[name] = true
 	}
 
-	aggregations := asObjects(query["aggregations"])
-	if len(aggregations) == 1 {
-		validOrderKeys["__result"] = true
-	}
-
 	signal := signalFromDataSource(query["dataSource"])
-	for i, agg := range aggregations {
+	for i, agg := range asObjects(query["aggregations"]) {
 		validOrderKeys[fmt.Sprintf("%d", i)] = true
 
 		switch signal {
@@ -171,14 +166,11 @@ func validAggregationOrderKeys(query map[string]any) map[string]bool {
 			}
 			expression, _ := agg["expression"].(string)
 			validOrderKeys[expression] = true
-			validOrderKeys[fmt.Sprintf("__result_%d", i)] = true
 
 		// MetricAggregation.
 		case telemetrytypes.SignalMetrics:
 			// Also allow the generic __result pattern
 			validOrderKeys["__result"] = true
-			// only the first metric aggregation is queried
-			validOrderKeys["__result_0"] = true
 
 			metricName, _ := agg["metricName"].(string)
 			spaceRaw, _ := agg["spaceAggregation"].(string)

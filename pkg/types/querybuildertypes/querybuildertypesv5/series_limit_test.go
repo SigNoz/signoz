@@ -331,3 +331,71 @@ func TestCalculatePointValue(t *testing.T) {
 		})
 	}
 }
+
+func TestQueryBuilderQuery_OrderAndLimitSeries_MultiAggregation(t *testing.T) {
+	serviceKey := telemetrytypes.TelemetryFieldKey{Name: "service.name"}
+	series := func(service string, value float64) *TimeSeries {
+		return &TimeSeries{
+			Labels: []*Label{{Key: serviceKey, Value: service}},
+			Values: []*TimeSeriesValue{{Timestamp: 1000, Value: value}},
+		}
+	}
+
+	testCases := []struct {
+		name      string
+		direction OrderDirection
+		want0     []string
+		want1     []string
+	}{
+		{
+			name:      "SecondResult_Desc_MissingGroupSortedLast",
+			direction: OrderDirectionDesc,
+			want0:     []string{"checkout", "auth", "orphan"},
+			want1:     []string{"checkout", "auth"},
+		},
+		{
+			name:      "SecondResult_Asc_MissingGroupSortedLast",
+			direction: OrderDirectionAsc,
+			want0:     []string{"auth", "checkout", "orphan"},
+			want1:     []string{"auth", "checkout"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			buckets := []*AggregationBucket{
+				{Index: 0, Series: []*TimeSeries{series("orphan", 100), series("auth", 50), series("checkout", 10)}},
+				{Index: 1, Series: []*TimeSeries{series("auth", 5), series("checkout", 20)}},
+			}
+			query := QueryBuilderQuery[LogAggregation]{
+				Aggregations: []LogAggregation{{Expression: "count()"}, {Expression: "max(size)"}},
+				GroupBy:      []GroupByKey{{TelemetryFieldKey: serviceKey}},
+				Order: []OrderBy{{
+					Key:       OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result_1"}},
+					Direction: testCase.direction,
+				}},
+			}
+
+			query.OrderAndLimitSeries(buckets, 0)
+
+			require.Len(t, buckets[0].Series, len(testCase.want0))
+			for i, want := range testCase.want0 {
+				assert.Equal(t, want, buckets[0].Series[i].Labels[0].Value)
+			}
+			require.Len(t, buckets[1].Series, len(testCase.want1))
+			for i, want := range testCase.want1 {
+				assert.Equal(t, want, buckets[1].Series[i].Labels[0].Value)
+			}
+		})
+	}
+
+	t.Run("EmptyBuckets_NoOp", func(t *testing.T) {
+		query := QueryBuilderQuery[LogAggregation]{
+			Aggregations: []LogAggregation{{Expression: "count()"}},
+			Order:        []OrderBy{{Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result_0"}}, Direction: OrderDirectionAsc}},
+		}
+		require.NotPanics(t, func() {
+			query.OrderAndLimitSeries(nil, 0)
+		})
+	})
+}
