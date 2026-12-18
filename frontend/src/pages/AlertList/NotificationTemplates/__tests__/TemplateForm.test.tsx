@@ -170,7 +170,9 @@ describe('TemplateForm', () => {
 	it('shows a managed default read-only, without Save', () => {
 		render(<TemplateForm onDone={jest.fn()} template={LOGS_DEFAULT} />);
 
-		expect(screen.getByTestId('template-managed-callout')).toBeInTheDocument();
+		expect(screen.getByTestId('template-managed-callout')).toHaveTextContent(
+			"SigNoz manages this template. It can't be edited or deleted.",
+		);
 		expect(screen.getByTestId('template-name-field')).toHaveAttribute('readonly');
 		expect(screen.queryByTestId('template-save')).not.toBeInTheDocument();
 	});
@@ -183,6 +185,9 @@ describe('TemplateForm', () => {
 			{ ...PAYMENTS_ONCALL, isDefault: true },
 		]);
 		render(<TemplateForm onDone={jest.fn()} template={replaced} />);
+		expect(screen.getByTestId('template-managed-callout')).toHaveTextContent(
+			'only made the default',
+		);
 
 		act(() => screen.getByTestId('template-is-default').focus());
 		await user.keyboard(' ');
