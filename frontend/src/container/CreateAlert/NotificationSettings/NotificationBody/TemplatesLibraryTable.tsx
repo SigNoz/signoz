@@ -32,8 +32,13 @@ function TemplatesLibraryTable({
 
 	const columns = useMemo(
 		() => [
-			templateNameColumn({ enableSort: true }),
-			templateDescriptionColumn,
+			// The drawer has no Signal or author columns, so the description takes
+			// the spare width and the name keeps room for its badges.
+			{
+				...templateNameColumn({ enableSort: true }),
+				width: { default: '320px', min: '220px' },
+			},
+			{ ...templateDescriptionColumn, width: { default: '100%', min: '160px' } },
 			templateTimeColumn(
 				'updatedAt',
 				'Last Updated',

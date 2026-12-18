@@ -6,6 +6,7 @@ import { Input } from '@signozhq/ui/input';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import ErrorEmptyState from 'components/Alerts/ErrorEmptyState';
+import { ColumnSelector } from 'components/TanStackTableView';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState';
 import ROUTES from 'constants/routes';
 import { useUrlSearchState } from 'hooks/useUrlSearchState';
@@ -34,6 +35,8 @@ const openRow = (template: NotificationTemplate): void =>
 	openTemplate(template.id);
 const openRowInNewTab = (template: NotificationTemplate): void =>
 	openTemplate(template.id, { newTab: true });
+
+const COLUMN_STORAGE_KEY = 'notification-templates-columns';
 
 function NotificationTemplates(): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
@@ -83,7 +86,7 @@ function NotificationTemplates(): JSX.Element {
 				isLoading={isLoading}
 				onRowClick={openRow}
 				onRowClickNewTab={openRowInNewTab}
-				columnStorageKey="notification-templates-columns"
+				columnStorageKey={COLUMN_STORAGE_KEY}
 				rowTestIdPrefix="template-row"
 				testId="templates-table"
 			/>
@@ -116,6 +119,13 @@ function NotificationTemplates(): JSX.Element {
 						)}
 					</div>
 					<div className={styles.grow} />
+					{templates.length > 0 && (
+						<ColumnSelector
+							columns={columns}
+							storageKey={COLUMN_STORAGE_KEY}
+							testId="templates-columns"
+						/>
+					)}
 					<AuthZButton
 						checks={TEMPLATE_CREATE_CHECKS}
 						variant="solid"
