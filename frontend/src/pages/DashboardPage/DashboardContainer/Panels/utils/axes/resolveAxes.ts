@@ -12,10 +12,9 @@ import type { BuilderQuery } from 'types/api/v5/queryRange';
 import { getAggregationColumnKey } from '../../../queryV5/prepareScalarTables';
 import type { PanelSeries } from '../../../queryV5/types';
 import { resolveDecimalPrecision } from '../chartAppearance/resolvers';
+import { PRIMARY_SCALE_KEY } from './constants';
 
-/** The primary axis keeps uPlot's conventional key; secondary axes derive theirs from their id. */
-export const PRIMARY_SCALE_KEY = 'y';
-
+/** Secondary axes derive their scale key from their id. */
 export function secondaryScaleKey(id: string): string {
 	return `y:${id}`;
 }
