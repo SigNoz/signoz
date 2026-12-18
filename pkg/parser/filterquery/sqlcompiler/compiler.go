@@ -199,6 +199,8 @@ func (v *Visitor) extractOperation(ctx *grammar.ComparisonContext) (qbtypesv5.Fi
 
 // BuildStringOperation interns placeholders into sb so nested subquery arguments thread correctly.
 func (v *Visitor) BuildStringOperation(sb *sqlbuilder.SelectBuilder, ctx *grammar.ComparisonContext, operation qbtypesv5.FilterOperator, columnExpression, keyForError string) string {
+	columnExpression = escapeBunPlaceholders(columnExpression)
+
 	switch operation {
 	case qbtypesv5.FilterOperatorEqual:
 		val, ok := v.ExtractSingleStringValue(ctx, keyForError)
@@ -226,7 +228,7 @@ func (v *Visitor) BuildStringOperation(sb *sqlbuilder.SelectBuilder, ctx *gramma
 			like = "NOT LIKE"
 		}
 		// ESCAPE pins backslash as the escape char (the Postgres default, SQLite has none).
-		return fmt.Sprintf("%s %s %s ESCAPE '\\'", columnExpression, like, sb.Var(val))
+		return fmt.Sprintf("%s %s %s ESCAPE '\\'", sb.Var(sqlbuilder.Raw(columnExpression)), like, sb.Var(val))
 	case qbtypesv5.FilterOperatorILike, qbtypesv5.FilterOperatorNotILike:
 		val, ok := v.ExtractSingleStringValue(ctx, keyForError)
 		if !ok {
@@ -242,7 +244,7 @@ func (v *Visitor) BuildStringOperation(sb *sqlbuilder.SelectBuilder, ctx *gramma
 		if operation == qbtypesv5.FilterOperatorNotILike {
 			like = "NOT LIKE"
 		}
-		return fmt.Sprintf("%s %s LOWER(%s) ESCAPE '\\'", lowerColumn, like, sb.Var(val))
+		return fmt.Sprintf("%s %s LOWER(%s) ESCAPE '\\'", sb.Var(sqlbuilder.Raw(lowerColumn)), like, sb.Var(val))
 	case qbtypesv5.FilterOperatorContains, qbtypesv5.FilterOperatorNotContains:
 		val, ok := v.ExtractSingleStringValue(ctx, keyForError)
 		if !ok {
@@ -254,7 +256,7 @@ func (v *Visitor) BuildStringOperation(sb *sqlbuilder.SelectBuilder, ctx *gramma
 		}
 		// Escape the user's % and _ so they match literally, then wrap in wildcards.
 		escaped := v.Formatter.EscapeLikePattern(val)
-		return fmt.Sprintf("%s %s %s ESCAPE '\\'", columnExpression, like, sb.Var(fmt.Sprintf("%%%s%%", escaped)))
+		return fmt.Sprintf("%s %s %s ESCAPE '\\'", sb.Var(sqlbuilder.Raw(columnExpression)), like, sb.Var(fmt.Sprintf("%%%s%%", escaped)))
 	case qbtypesv5.FilterOperatorRegexp, qbtypesv5.FilterOperatorNotRegexp:
 		v.AddError("REGEXP filtering on %q is not supported", keyForError)
 		return ""
@@ -277,6 +279,8 @@ func (v *Visitor) BuildStringOperation(sb *sqlbuilder.SelectBuilder, ctx *gramma
 }
 
 func (v *Visitor) BuildTimestampComparison(ctx *grammar.ComparisonContext, operation qbtypesv5.FilterOperator, columnExpression string) string {
+	columnExpression = escapeBunPlaceholders(columnExpression)
+
 	switch operation {
 	case qbtypesv5.FilterOperatorEqual, qbtypesv5.FilterOperatorNotEqual,
 		qbtypesv5.FilterOperatorLessThan, qbtypesv5.FilterOperatorLessThanOrEq,
@@ -314,6 +318,8 @@ func (v *Visitor) BuildTimestampComparison(ctx *grammar.ComparisonContext, opera
 }
 
 func (v *Visitor) BuildBoolComparison(ctx *grammar.ComparisonContext, operation qbtypesv5.FilterOperator, columnExpression string) string {
+	columnExpression = escapeBunPlaceholders(columnExpression)
+
 	value, ok := v.extractSingleBoolValue(ctx)
 	if !ok {
 		return ""
@@ -324,11 +330,30 @@ func (v *Visitor) BuildBoolComparison(ctx *grammar.ComparisonContext, operation 
 	return v.Sb.Equal(columnExpression, value)
 }
 
+func (v *Visitor) BuildExistsComparison(sb *sqlbuilder.SelectBuilder, operation qbtypesv5.FilterOperator, columnExpression string) string {
+	columnExpression = escapeBunPlaceholders(columnExpression)
+
+	switch operation {
+	case qbtypesv5.FilterOperatorExists:
+		return sb.IsNotNull(columnExpression)
+	case qbtypesv5.FilterOperatorNotExists:
+		return sb.IsNull(columnExpression)
+	}
+	v.AddError("operator %s is not implemented for existence check", OperationName(operation))
+	return ""
+}
+
 // BuildFreeTextContains COALESCEs the column so NOT (...) does not go NULL and drop rows where it is absent.
 func (v *Visitor) BuildFreeTextContains(sb *sqlbuilder.SelectBuilder, columnExpression, value string) string {
+	columnExpression = escapeBunPlaceholders(columnExpression)
 	lowerColumn := string(v.Formatter.LowerExpression(fmt.Sprintf("COALESCE(%s, '')", columnExpression)))
 	pattern := fmt.Sprintf("%%%s%%", v.Formatter.EscapeLikePattern(value))
-	return fmt.Sprintf("%s LIKE LOWER(%s) ESCAPE '\\'", lowerColumn, sb.Var(pattern))
+	return fmt.Sprintf("%s LIKE LOWER(%s) ESCAPE '\\'", sb.Var(sqlbuilder.Raw(lowerColumn)), sb.Var(pattern))
+}
+
+// escapeBunPlaceholders escapes literal `?` so bun does not substitute bind args into column expressions.
+func escapeBunPlaceholders(expression string) string {
+	return strings.ReplaceAll(expression, "?", `\?`)
 }
 
 // A pattern ending in an unescaped backslash never matches on sqlite and errors on Postgres.
