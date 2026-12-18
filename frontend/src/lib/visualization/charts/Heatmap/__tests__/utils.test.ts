@@ -7,7 +7,7 @@ import {
 } from 'lib/uPlotV2/plugins/HeatmapPlugin/types';
 import type uPlot from 'uplot';
 
-import { PrecisionOptionsEnum } from 'components/Graph/types';
+import { PrecisionOptionsEnum } from 'lib/visualization/format/precision';
 
 import {
 	buildHeatmapConfig,

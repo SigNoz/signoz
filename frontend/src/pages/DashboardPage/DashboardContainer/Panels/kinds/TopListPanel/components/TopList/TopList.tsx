@@ -5,7 +5,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
 

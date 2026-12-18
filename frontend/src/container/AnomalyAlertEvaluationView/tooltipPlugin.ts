@@ -1,7 +1,7 @@
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { themeColors } from 'constants/theme';
 import dayjs from 'dayjs';
-import { generateColor } from 'lib/uPlotLib/utils/generateColor';
+import { generateColor } from 'lib/uPlotV2/utils/generateColor';
 
 const tooltipPlugin = (
 	isDarkMode: boolean,

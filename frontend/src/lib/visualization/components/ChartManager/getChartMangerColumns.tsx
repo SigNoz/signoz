@@ -1,5 +1,8 @@
 import { TableColumnType as ColumnType } from 'antd';
-import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
+import {
+	PrecisionOption,
+	PrecisionOptionsEnum,
+} from 'lib/visualization/format/precision';
 import CustomCheckBox from 'lib/visualization/components/ChartManager/CustomCheckBox';
 
 import { SeriesLabel } from 'lib/visualization/components/ChartManager/SeriesLabel';

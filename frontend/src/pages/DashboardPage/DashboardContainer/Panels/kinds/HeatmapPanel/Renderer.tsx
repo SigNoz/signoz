@@ -19,6 +19,7 @@ import {
 	resolveLegendPosition,
 } from '../../utils/chartAppearance/resolvers';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
+import { useTooltipPinAnalytics } from '../../interactions/useTooltipPinAnalytics';
 
 import {
 	prepareHeatmapData,
@@ -102,6 +103,8 @@ function HeatmapPanelRenderer({
 
 	const hasGrid = buckets.length > 0 && series.length > 0;
 
+	const onTooltipPinChange = useTooltipPinAnalytics(panelId);
+
 	return (
 		<div
 			ref={graphRef}
@@ -129,6 +132,7 @@ function HeatmapPanelRenderer({
 						timezone={timezone}
 						isDarkMode={isDarkMode}
 						canPinTooltip
+						onTooltipPinChange={onTooltipPinChange}
 						width={containerDimensions.width}
 						height={containerDimensions.height}
 						minTimeScale={minTimeScale}

@@ -3,12 +3,12 @@ import * as Sentry from '@sentry/react';
 import { Typography } from '@signozhq/ui/typography';
 import { isEqual } from 'lodash-es';
 import { ChartLine } from '@signozhq/icons';
-import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import uPlot, { AlignedData, Options } from 'uplot';
 
 import { usePlotContext } from '../../context/PlotContext';
 import { UPlotChartProps } from '../types';
 import { prepareAlignedData, setInstanceHandle } from './utils';
+import ChartErrorFallback from './ChartErrorFallback';
 
 /**
  * Check if dimensions have changed
@@ -215,7 +215,7 @@ export default function UPlotChart({
 	}
 
 	return (
-		<Sentry.ErrorBoundary fallback={<ErrorBoundaryFallback />}>
+		<Sentry.ErrorBoundary fallback={<ChartErrorFallback />}>
 			<div style={{ position: 'relative' }}>
 				<div ref={containerRef} data-testid={testId} />
 				{children}

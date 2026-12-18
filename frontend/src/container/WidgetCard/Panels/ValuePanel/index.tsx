@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { Typography } from '@signozhq/ui/typography';
-import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
+import { getYAxisFormattedValue } from 'lib/visualization/format/yAxisConfig';
 import ValueGraph from 'components/ValueGraph';
 import { generateGridTitle } from 'utils/generateGridTitle';
 import useGraphContextMenu from 'container/QueryTable/Drilldown/useGraphContextMenu';

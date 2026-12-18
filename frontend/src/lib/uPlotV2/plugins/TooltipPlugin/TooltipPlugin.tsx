@@ -11,9 +11,6 @@ import { createPortal } from 'react-dom';
 import cx from 'classnames';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
-import logEvent from 'api/common/logEvent';
-import { Events } from 'constants/events';
-
 import { DEFAULT_FOCUS_PROXIMITY_VALUE } from '../../constants';
 import { usePlotContext } from '../../context/PlotContext';
 import { createInteractionPlugin } from '../../interaction/plugin';
@@ -50,6 +47,7 @@ export default function TooltipPlugin({
 	syncMetadata,
 	canPinTooltip = false,
 	onClick,
+	onPinChange,
 	portalRoot: portalRootProp,
 }: TooltipPluginProps): JSX.Element | null {
 	const store = useMemo(createInteractionStore, []);
@@ -60,8 +58,8 @@ export default function TooltipPlugin({
 		verticalOffset: 0,
 	});
 	// Read at event time, so the plugin never sees a stale callback.
-	const propsRef = useRef({ onClick, syncMetadata });
-	propsRef.current = { onClick, syncMetadata };
+	const propsRef = useRef({ onClick, onPinChange, syncMetadata });
+	propsRef.current = { onClick, onPinChange, syncMetadata };
 	const hasClickHandler = onClick != null || canPinTooltip;
 
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
@@ -159,19 +157,19 @@ export default function TooltipPlugin({
 	const dismiss = useCallback((): void => {
 		const state = store.getState();
 		if (state.pinned) {
-			logEvent(Events.TOOLTIP_UNPINNED, { id: config.getId() });
+			propsRef.current.onPinChange?.(false);
 		}
 		state.unpin();
 		// Cleared here too, so the tooltip is gone before uPlot's cursor hook echoes it.
 		store.setState({ hit: null });
 		state.plot?.setCursor({ left: -10, top: -10 });
-	}, [store, config]);
+	}, [store]);
 
 	const pin = useCallback((): void => {
 		if (store.getState().pin()) {
-			logEvent(Events.TOOLTIP_PINNED, { id: config.getId() });
+			propsRef.current.onPinChange?.(true);
 		}
-	}, [store, config]);
+	}, [store]);
 
 	// A pinned tooltip re-pins on the picked series, so the chart highlight and
 	// the docked actions follow it.

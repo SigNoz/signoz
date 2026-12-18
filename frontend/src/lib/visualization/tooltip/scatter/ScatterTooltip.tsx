@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo } from 'react';
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 import {
 	type ScatterChannels,

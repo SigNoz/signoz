@@ -1,4 +1,4 @@
-import { PrecisionOptionsEnum } from '../types';
+import { PrecisionOptionsEnum } from '../precision';
 import { getYAxisFormattedValue } from '../yAxisConfig';
 
 const testFullPrecisionGetYAxisFormattedValue = (

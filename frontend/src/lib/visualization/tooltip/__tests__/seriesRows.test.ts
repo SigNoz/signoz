@@ -1,4 +1,4 @@
-import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
 import { SyncTooltipFilterMode } from 'lib/uPlotV2/interaction/types';
 import uPlot, { AlignedData, Series } from 'uplot';
 
@@ -9,7 +9,7 @@ import {
 	resolveSeriesColor,
 } from '../seriesRows';
 
-jest.mock('components/Graph/yAxisConfig', () => ({
+jest.mock('lib/visualization/format/yAxisConfig', () => ({
 	getToolTipValue: jest.fn((value: number | string) => `formatted-${value}`),
 }));
 

@@ -6,7 +6,7 @@ import {
 	type MouseEvent as ReactMouseEvent,
 } from 'react';
 import cx from 'classnames';
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 
 import type { PanelThreshold } from '../../../../types/threshold';
 import type { TopListRow as TopListRowData } from '../../types';

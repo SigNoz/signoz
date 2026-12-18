@@ -1,4 +1,4 @@
-import type { PrecisionOption } from 'components/Graph/types';
+import type { PrecisionOption } from 'lib/visualization/format/precision';
 import type { TooltipRow } from 'lib/visualization/tooltip/model';
 
 import type { PanelThreshold } from '../../../types/threshold';

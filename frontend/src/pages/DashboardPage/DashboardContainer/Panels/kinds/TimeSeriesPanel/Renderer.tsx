@@ -29,6 +29,7 @@ import { sortSeriesByMeanDesc } from '../../utils/sortSeriesByMean';
 
 import { buildTimeSeriesConfig } from './utils/buildConfig';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import { useTooltipPinAnalytics } from '../../interactions/useTooltipPinAnalytics';
 
 function TimeSeriesPanelRenderer({
 	panelId,
@@ -169,6 +170,8 @@ function TimeSeriesPanelRenderer({
 		[interactions, panelId, flatSeries, builderQueries, data.response],
 	);
 
+	const onTooltipPinChange = useTooltipPinAnalytics(panelId);
+
 	return (
 		<div
 			ref={graphRef}
@@ -189,6 +192,7 @@ function TimeSeriesPanelRenderer({
 						layoutChildren={layoutChildren}
 						groupByPerQuery={groupByPerQuery}
 						canPinTooltip
+						onTooltipPinChange={onTooltipPinChange}
 						timezone={timezone}
 						yAxisUnit={spec.formatting?.unit}
 						decimalPrecision={decimalPrecision}

@@ -1,5 +1,5 @@
-import { PrecisionOption } from 'components/Graph/types';
-import { getToolTipValue } from 'components/Graph/yAxisConfig';
+import { PrecisionOption } from 'lib/visualization/format/precision';
+import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
 import type {
 	ScatterChannel,
 	ScatterChannels,
