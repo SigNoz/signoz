@@ -80,6 +80,20 @@ function noDataItem(
 	};
 }
 
+/** Formats in the scale's own unit; a scale listed without a unit stays unitless. */
+function formatScaleValue(
+	value: number,
+	format: ScaleFormat | undefined,
+	fallbackUnit: string,
+	fallbackDecimals: PrecisionOption | undefined,
+): string {
+	return getToolTipValue(
+		value,
+		format ? format.unit : fallbackUnit,
+		format?.decimalPrecision ?? fallbackDecimals,
+	);
+}
+
 const PRIMARY_SCALE_KEY = 'y';
 
 /** What names an axis in a tooltip heading: its title, else its unit, else which axis it is. */
@@ -143,7 +157,7 @@ export function buildTooltipContent({
 	dataIndexes: Array<number | null>;
 	activeSeriesIndex: number | null;
 	uPlotInstance: uPlot;
-	/** Fallback for a series whose scale has no unit in `scaleFormats`. */
+	/** Unit for a series whose scale is missing from `scaleFormats`; a listed scale without a unit stays unitless. */
 	yAxisUnit: string;
 	/** Unit and decimals per value scale key (`UPlotConfigBuilder.getScaleFormats`). */
 	scaleFormats?: Record<string, ScaleFormat>;
@@ -194,14 +208,14 @@ export function buildTooltipContent({
 		});
 
 		if (Number.isFinite(baseValue) && baseValue !== null) {
-			const format = scaleFormats?.[seriesItem.scale ?? ''];
 			items.push({
 				label: String(seriesItem.label ?? ''),
 				value: baseValue,
-				tooltipValue: getToolTipValue(
+				tooltipValue: formatScaleValue(
 					baseValue,
-					format?.unit ?? yAxisUnit,
-					format?.decimalPrecision ?? decimalPrecision,
+					scaleFormats?.[seriesItem.scale ?? ''],
+					yAxisUnit,
+					decimalPrecision,
 				),
 				scaleKey: seriesItem.scale,
 				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),

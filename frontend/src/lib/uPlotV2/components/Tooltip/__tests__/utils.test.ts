@@ -277,6 +277,29 @@ describe('Tooltip utils', () => {
 			);
 		});
 
+		it('keeps a series on a unitless scale unitless instead of taking the panel unit', () => {
+			const data: AlignedData = [[0], [10], [20], [30]];
+			const series = createSeriesConfig();
+			series[2] = { ...series[2], scale: 'y:count' } as Series;
+
+			buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: createUPlotInstance(),
+				yAxisUnit,
+				scaleFormats: { 'y:count': {} },
+				decimalPrecision,
+			});
+
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(
+				20,
+				undefined,
+				decimalPrecision,
+			);
+		});
+
 		it('groups rows by axis in axis order before sorting them by value', () => {
 			const data: AlignedData = [[0], [10], [90], [30]];
 			const series = [
