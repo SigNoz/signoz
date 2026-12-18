@@ -1,5 +1,5 @@
 import type { PrecisionOption } from 'components/Graph/types';
-import type { TooltipRow } from 'lib/visualization/tooltip/model';
+import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 import type { PanelThreshold } from '../../../types/threshold';
 import { resolveActiveThreshold } from '../../../utils/evaluateThresholds';

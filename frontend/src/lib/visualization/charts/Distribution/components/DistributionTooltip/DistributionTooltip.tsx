@@ -2,8 +2,8 @@ import { useCallback, useMemo } from 'react';
 import type { MouseEvent as ReactMouseEvent } from 'react';
 import { formatRowLabel } from 'lib/uPlotV2/plugins/HeatmapPlugin/geometry';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
-import { groupedHint } from 'lib/visualization/tooltip/hints';
-import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/model';
+import { groupedHint } from 'lib/visualization/tooltip/groupedHint';
+import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
 import {
 	type DistributionBarHit,

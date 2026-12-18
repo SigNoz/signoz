@@ -280,7 +280,12 @@ export const expectPercentileTooltip = async (
 	root: HTMLElement,
 	args: PanelPlayArgs,
 ): Promise<void> => {
-	if (args.kind !== 'Distribution' || !args.percentiles || !hasData(args)) {
+	if (
+		args.kind !== 'Distribution' ||
+		!args.percentiles ||
+		args.bucketSource === 'no field' ||
+		!hasData(args)
+	) {
 		return;
 	}
 	let plot: uPlot | undefined;

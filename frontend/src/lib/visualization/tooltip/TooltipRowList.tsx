@@ -1,7 +1,7 @@
 import { type MouseEvent as ReactMouseEvent, useState } from 'react';
 import { Virtuoso } from 'react-virtuoso';
 
-import type { TooltipRow } from './model';
+import type { TooltipRow } from './types';
 import TooltipRowView from './TooltipRowView';
 
 import Styles from './ChartTooltip.module.scss';

@@ -9,6 +9,7 @@ import {
 	DashboardCursorSync,
 	type Hit,
 	HitPriority,
+	type HitResolver,
 	type InteractionPluginOptions,
 	type InteractionSyncOptions,
 	type SyncMeta,
@@ -34,6 +35,12 @@ export function getInteractionStore(u: uPlot): InteractionStore | undefined {
 	return registrations.get(u)?.store;
 }
 
+/** The last answer per plot: uPlot asks the focus distance once per series. */
+const overlayAnswers = new WeakMap<
+	uPlot,
+	{ left: number; top: number; resolvers: HitResolver[]; answer: boolean }
+>();
+
 /**
  * Whether an overlay answers for the live cursor. uPlot's series focus and a
  * chart's own cursor hook ask it, so hovering a mark highlights no series.
@@ -45,6 +52,20 @@ export function isOverlayUnderCursor(u: uPlot): boolean {
 		return false;
 	}
 	const state = store.getState();
+	const { resolvers } = state;
+	// Sorted by descending priority, so no overlay means nothing to ask.
+	if ((resolvers[0]?.priority ?? -1) < HitPriority.Overlay) {
+		return false;
+	}
+	const last = overlayAnswers.get(u);
+	if (
+		last &&
+		last.left === left &&
+		last.top === top &&
+		last.resolvers === resolvers
+	) {
+		return last.answer;
+	}
 	const cursor: CursorSnapshot = {
 		left,
 		top,
@@ -52,11 +73,13 @@ export function isOverlayUnderCursor(u: uPlot): boolean {
 		idxs: u.cursor.idxs ?? [],
 		viaSync: false,
 	};
-	return state.resolvers.some(
+	const answer = resolvers.some(
 		(resolver) =>
 			resolver.priority >= HitPriority.Overlay &&
 			resolver.resolve(u, cursor, state) !== null,
 	);
+	overlayAnswers.set(u, { left, top, resolvers, answer });
+	return answer;
 }
 
 function sameIdxs(
@@ -78,6 +101,13 @@ function snapshotCursor(
 	const idxs =
 		previous && sameIdxs(previous.idxs, raw) ? previous.idxs : [...raw];
 	return { left, top, idx, idxs, viaSync };
+}
+
+function sameIndexes(
+	a: readonly number[] | null,
+	b: readonly number[] | null,
+): boolean {
+	return a === b || (a != null && b != null && sameIdxs(a, b));
 }
 
 function sameSnapshot(a: CursorSnapshot | null, b: CursorSnapshot): boolean {
@@ -146,7 +176,8 @@ export function createInteractionPlugin(
 	store: InteractionStore,
 	{ sync }: InteractionPluginOptions = {},
 ): InteractionPlugin {
-	let source: uPlot | null = null;
+	// Weak, so a receiver does not keep a destroyed source plot alive.
+	let sourceRef: WeakRef<uPlot> | null = null;
 	let applyingSyncFocus = false;
 	let yCrosshair: HTMLElement | null = null;
 	let lastSourceGroupBy: SyncMeta['groupByPerQuery'];
@@ -184,6 +215,7 @@ export function createInteractionPlugin(
 
 	const applySync = (u: uPlot, options: InteractionSyncOptions): void => {
 		yCrosshair ??= u.root.querySelector<HTMLElement>('.u-cursor-y');
+		const source = sourceRef?.deref();
 		const sourceRegistration = source ? registrations.get(source) : undefined;
 		if (!source || !sourceRegistration || (u.cursor.left ?? -1) < 0) {
 			store.setState({ sync: null });
@@ -209,9 +241,15 @@ export function createInteractionPlugin(
 		if (yCrosshair) {
 			yCrosshair.style.display = match.showYCrosshair ? '' : 'none';
 		}
-		store.setState({
-			sync: { show: match.show, matchedSeries: match.matchedSeries },
-		});
+		const previous = store.getState().sync;
+		if (
+			previous?.show !== match.show ||
+			!sameIndexes(previous.matchedSeries, match.matchedSeries)
+		) {
+			store.setState({
+				sync: { show: match.show, matchedSeries: match.matchedSeries },
+			});
+		}
 		focusForSync(u, match.focusIndex);
 	};
 
@@ -235,7 +273,7 @@ export function createInteractionPlugin(
 					by = 'cursor';
 				}
 				store.getState().focusSeries(index ?? null, by);
-				refresh(u, u.cursor.event == null && source != null);
+				refresh(u, u.cursor.event == null && sourceRef != null);
 			},
 			setCursor: (u): void => {
 				const viaSync = u.cursor.event == null;
@@ -245,15 +283,15 @@ export function createInteractionPlugin(
 				if (viaSync && sync) {
 					applySync(u, sync);
 				} else if (viaSync) {
-					source = null;
+					sourceRef = null;
 				}
 				if (!viaSync && yCrosshair) {
 					yCrosshair.style.display = '';
 				}
-				refresh(u, viaSync && source != null);
+				refresh(u, viaSync && sourceRef != null);
 			},
 			setLegend: (u): void => {
-				refresh(u, u.cursor.event == null && source != null);
+				refresh(u, u.cursor.event == null && sourceRef != null);
 			},
 			setData: (): void => {
 				store.getState().unpin();
@@ -284,7 +322,7 @@ export function createInteractionPlugin(
 						filters: {
 							// uPlot hands over the source plot before applying its cursor.
 							sub: (_type, src): boolean => {
-								source = src;
+								sourceRef = new WeakRef(src);
 								return true;
 							},
 						},

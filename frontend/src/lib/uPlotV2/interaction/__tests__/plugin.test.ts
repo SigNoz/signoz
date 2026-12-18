@@ -138,6 +138,23 @@ describe('createInteractionPlugin', () => {
 		expect(isOverlayUnderCursor(plot as never)).toBe(false);
 	});
 
+	it('asks an overlay once per cursor position, however many series ask', () => {
+		const { store, plot, plugin } = mount();
+		const resolve = jest.fn(() => ({ kind: 'mark', key: 'mark:1', data: null }));
+		store.getState().addResolver({ priority: HitPriority.Overlay, resolve });
+		// Adding it under a still cursor resolves once on its own.
+		resolve.mockClear();
+
+		[1, 2].forEach((seriesIdx) =>
+			plugin.focusDistance(plot as never, seriesIdx, 2, 10, 25),
+		);
+		expect(resolve).toHaveBeenCalledTimes(1);
+
+		plot.cursor.left = 30;
+		plugin.focusDistance(plot as never, 1, 2, 10, 25);
+		expect(resolve).toHaveBeenCalledTimes(2);
+	});
+
 	it('re-resolves when a chart focuses a series from its own cursor hook', () => {
 		const { store, hooks, plot } = mount();
 		// uPlot's own focus pass found nothing, then the chart's hook picked a row.
@@ -307,6 +324,41 @@ describe('createInteractionPlugin', () => {
 			expect(receiverPlot.setSeries).toHaveBeenCalledWith(2, { focus: true });
 			expect(receiverPlot.yCrosshair.style.display).toBe('none');
 			expect(receiver.store.getState().cursor?.viaSync).toBe(true);
+		});
+
+		it('keeps the same sync state while the source stays on the same series', () => {
+			const source = mountSynced(
+				DashboardCursorSync.Tooltip,
+				{ yAxisUnit: 'ms' },
+				createFakePlot([
+					{},
+					{ label: 'frontend', metric: { service: 'frontend' } },
+				]),
+			);
+			source.hooks.setSeries(
+				source.plot as never,
+				1 as never,
+				{ focus: true } as never,
+			);
+			const receiverPlot = createFakePlot([
+				{},
+				{ label: 'frontend', metric: { service: 'frontend' } },
+			]);
+			receiverPlot.cursor.event = null;
+			const receiver = mountSynced(
+				DashboardCursorSync.Tooltip,
+				{ yAxisUnit: 'ms' },
+				receiverPlot,
+			);
+
+			receiver.sub('mousemove', source.plot as never, 10, 10, 100, 100, 0);
+			receiver.hooks.setCursor(receiverPlot as never);
+			const first = receiver.store.getState().sync;
+			receiverPlot.cursor.left = 20;
+			receiver.sub('mousemove', source.plot as never, 20, 10, 100, 100, 0);
+			receiver.hooks.setCursor(receiverPlot as never);
+
+			expect(receiver.store.getState().sync).toBe(first);
 		});
 	});
 });

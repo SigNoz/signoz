@@ -65,3 +65,18 @@ export interface OverlayHitArea {
 	span?: [number, number];
 	badges: HitRect[];
 }
+
+export interface Size {
+	width: number;
+	height: number;
+}
+
+/** One drawn element: a point, a stack or cluster of points, or a range. */
+export interface DrawnGroup<T> {
+	key: string;
+	px: number;
+	/** A range's extent on screen. */
+	span?: [number, number];
+	members: Array<OverlayItem<T>>;
+	isCluster: boolean;
+}

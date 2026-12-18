@@ -1,4 +1,4 @@
-import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/model';
+import type { TooltipModel, TooltipRow } from 'lib/visualization/tooltip/types';
 
 import {
 	formatPercentileEstimate,

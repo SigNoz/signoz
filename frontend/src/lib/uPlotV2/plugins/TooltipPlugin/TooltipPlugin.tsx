@@ -332,7 +332,8 @@ export default function TooltipPlugin({
 				cancelAnimationFrame(frame);
 			}
 		};
-	}, [plot, store]);
+		// A new portal root mounts a new container, which this has to follow.
+	}, [plot, store, portalRoot]);
 
 	const resolvePortalRoot = useCallback((): void => {
 		setPortalRoot(
@@ -376,14 +377,14 @@ export default function TooltipPlugin({
 				isWindowShowingPlot(plot)));
 	const hasContent = isPinned || hoverVisible;
 
-	const [inGrace, setInGrace] = useState(false);
+	// The last body stays up from the first render without content until this expires.
+	const [graceExpired, setGraceExpired] = useState(false);
 	useEffect((): (() => void) | undefined => {
 		if (hasContent) {
-			setInGrace(false);
+			setGraceExpired(false);
 			return undefined;
 		}
-		setInGrace(true);
-		const timer = setTimeout(() => setInGrace(false), HOVER_DISMISS_DELAY_MS);
+		const timer = setTimeout(() => setGraceExpired(true), HOVER_DISMISS_DELAY_MS);
 		return (): void => clearTimeout(timer);
 	}, [hasContent]);
 
@@ -404,7 +405,7 @@ export default function TooltipPlugin({
 			hit,
 		});
 		lastBodyRef.current = body;
-	} else if (inGrace) {
+	} else if (!graceExpired) {
 		body = lastBodyRef.current;
 	} else {
 		lastBodyRef.current = null;

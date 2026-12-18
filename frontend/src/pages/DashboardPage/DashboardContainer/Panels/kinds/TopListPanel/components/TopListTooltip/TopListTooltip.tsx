@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { PrecisionOption } from 'components/Graph/types';
 import ChartTooltip from 'lib/visualization/tooltip/ChartTooltip';
-import type { TooltipModel } from 'lib/visualization/tooltip/model';
+import type { TooltipModel } from 'lib/visualization/tooltip/types';
 
 import type { PanelThreshold } from '../../../../types/threshold';
 import type { TopListRow } from '../../types';
