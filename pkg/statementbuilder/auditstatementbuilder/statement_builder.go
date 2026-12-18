@@ -114,7 +114,7 @@ func (b *auditQueryStatementBuilder) Build(
 	case qbtypes.RequestTypeHeatmap, qbtypes.RequestTypeDistribution:
 		stmt, err = b.buildHeatmapTimeSeriesQuery(ctx, orgID, q, query, start, end, keys, variables)
 	case qbtypes.RequestTypeScalar:
-		stmt, err = b.buildScalarQuery(ctx, orgID, q, query, start, end, keys, nil, variables)
+		stmt, err = b.buildScalarQuery(ctx, orgID, q, query, start, end, keys, false, variables)
 	default:
 		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported request type: %s", requestType)
 	}
@@ -435,9 +435,8 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 	var finalArgs []any
 
 	if query.Limit > 0 && len(query.GroupBy) > 0 {
-		limitOrder := querybuilder.AggregationOrder(query.ResolvedOrder(), query.GroupBy, fieldNames, heatmapField == nil)
 		cteSB := sqlbuilder.NewSelectBuilder()
-		cteStmt, err := b.buildScalarQuery(ctx, orgID, cteSB, query, start, end, keys, limitOrder, variables)
+		cteStmt, err := b.buildScalarQuery(ctx, orgID, cteSB, query, start, end, keys, true, variables)
 		if err != nil {
 			return nil, err
 		}
@@ -445,13 +444,8 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		cteFragments = append(cteFragments, fmt.Sprintf("__limit_cte AS (%s)", cteStmt.Query))
 		cteArgs = append(cteArgs, cteStmt.Args)
 
-		if heatmapField == nil {
-			querybuilder.JoinRankedGroups(sb, fieldNames, limitOrder)
-			sb.OrderBy("min(__page.__rank)", "ts desc")
-		} else {
-			tuple := fmt.Sprintf("(%s)", strings.Join(fieldNames, ", "))
-			sb.Where(fmt.Sprintf("%s GLOBAL IN (SELECT %s FROM __limit_cte)", tuple, strings.Join(fieldNames, ", ")))
-		}
+		tuple := fmt.Sprintf("(%s)", strings.Join(fieldNames, ", "))
+		sb.Where(fmt.Sprintf("%s GLOBAL IN (SELECT %s FROM __limit_cte)", tuple, strings.Join(fieldNames, ", ")))
 
 		sb.GroupBy("ts")
 		sb.GroupBy(querybuilder.GroupByKeys(query.GroupBy)...)
@@ -465,7 +459,7 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 			sb.Having(rewrittenExpr)
 		}
 
-		if heatmapField != nil && len(query.Order) != 0 {
+		if len(query.Order) != 0 {
 			for _, orderBy := range query.ResolvedOrder() {
 				if !orderBy.IsAggregation {
 					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(clickhousesql.Identifier(orderBy.Key.Name)), orderBy.Direction.StringValue()))
@@ -525,12 +519,9 @@ func (b *auditQueryStatementBuilder) buildScalarQuery(
 	query qbtypes.QueryBuilderQuery[qbtypes.LogAggregation],
 	start, end uint64,
 	keys map[string][]*telemetrytypes.TelemetryFieldKey,
-	limitOrder []string,
+	skipResourceCTE bool,
 	variables map[string]qbtypes.VariableItem,
 ) (*qbtypes.Statement, error) {
-	// Only __limit_cte receives an order from the outer query, which already
-	// defines the resource CTE.
-	skipResourceCTE := limitOrder != nil
 	var (
 		cteFragments   []string
 		cteArgs        [][]any
@@ -593,10 +584,17 @@ func (b *auditQueryStatementBuilder) buildScalarQuery(
 		sb.Having(rewrittenExpr)
 	}
 
-	if limitOrder == nil {
-		limitOrder = querybuilder.AggregationOrder(query.ResolvedOrder(), query.GroupBy, querybuilder.GroupByKeys(query.GroupBy), false)
+	for _, orderBy := range query.ResolvedOrder() {
+		if orderBy.IsAggregation {
+			sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
+		} else {
+			sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(clickhousesql.Identifier(orderBy.Key.Name)), orderBy.Direction.StringValue()))
+		}
 	}
-	sb.OrderBy(limitOrder...)
+
+	if len(query.Order) == 0 {
+		sb.OrderBy("__result_0 DESC")
+	}
 
 	if query.Limit > 0 {
 		sb.Limit(query.Limit)

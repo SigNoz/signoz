@@ -121,43 +121,6 @@ func TestBuilderQueryFingerprintQueryType(t *testing.T) {
 	assert.Empty(t, ai.Fingerprint())
 }
 
-func TestBuilderQueryFingerprintSkipsRankedGroups(t *testing.T) {
-	// Merging cached buckets would lose the group order that post-processing
-	// expects SQL to preserve across the whole window.
-	groups := []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}}}
-	logs := builderQuery[qbtypes.LogAggregation]{
-		queryType: qbtypes.QueryTypeBuilder,
-		kind:      qbtypes.RequestTypeTimeSeries,
-		spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
-			Signal:       telemetrytypes.SignalLogs,
-			Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}},
-			GroupBy:      groups,
-			StepInterval: qbtypes.Step{Duration: time.Minute},
-		},
-	}
-	traces := builderQuery[qbtypes.TraceAggregation]{
-		queryType: qbtypes.QueryTypeBuilder,
-		kind:      qbtypes.RequestTypeTimeSeries,
-		spec: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
-			Signal:       telemetrytypes.SignalTraces,
-			Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
-			GroupBy:      groups,
-			StepInterval: qbtypes.Step{Duration: time.Minute},
-		},
-	}
-
-	assert.NotEmpty(t, logs.Fingerprint())
-	assert.NotEmpty(t, traces.Fingerprint())
-
-	logs.spec.Limit = 2
-	traces.spec.Limit = 2
-	assert.Empty(t, logs.Fingerprint())
-	assert.Empty(t, traces.Fingerprint())
-
-	logs.spec.Source = telemetrytypes.SourceAudit
-	assert.Empty(t, logs.Fingerprint())
-}
-
 func TestBuilderQueryFingerprintHeatmapBucketing(t *testing.T) {
 	coarseLogScale := 1
 

@@ -3,7 +3,6 @@ package querier
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
 	"math"
 	"reflect"
 	"regexp"
@@ -123,9 +122,6 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 		key string // deterministic join of label values
 	}
 	seriesMap := map[sKey]*qbtypes.TimeSeries{}
-	// Append on first sight so each aggregation retains the SQL group order.
-	// Iterating seriesMap after the scan would discard the whole-window rank.
-	buckets := map[int]*qbtypes.AggregationBucket{}
 
 	stepMs := uint64(step.Milliseconds())
 
@@ -255,12 +251,6 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 			if !ok {
 				series = &qbtypes.TimeSeries{Labels: lblObjs}
 				seriesMap[key] = series
-				bucket := buckets[aggIdx]
-				if bucket == nil {
-					bucket = &qbtypes.AggregationBucket{Index: aggIdx, Alias: "__result_" + strconv.Itoa(aggIdx)}
-					buckets[aggIdx] = bucket
-				}
-				bucket.Series = append(bucket.Series, series)
 			}
 			series.Values = append(series.Values, &qbtypes.TimeSeriesValue{
 				Timestamp: ts,
@@ -273,9 +263,34 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 		return nil, err
 	}
 
+	maxAgg := -1
+	for k := range seriesMap {
+		if k.agg > maxAgg {
+			maxAgg = k.agg
+		}
+	}
+	if maxAgg < 0 {
+		return &qbtypes.TimeSeriesData{
+			QueryName: queryName,
+		}, nil
+	}
+
+	buckets := make([]*qbtypes.AggregationBucket, maxAgg+1)
+	for i := range buckets {
+		buckets[i] = &qbtypes.AggregationBucket{
+			Index: i,
+			Alias: "__result_" + strconv.Itoa(i),
+		}
+	}
+	for k, s := range seriesMap {
+		buckets[k.agg].Series = append(buckets[k.agg].Series, s)
+	}
+
 	var nonEmpty []*qbtypes.AggregationBucket
-	for _, index := range slices.Sorted(maps.Keys(buckets)) {
-		nonEmpty = append(nonEmpty, buckets[index])
+	for _, b := range buckets {
+		if len(b.Series) > 0 {
+			nonEmpty = append(nonEmpty, b)
+		}
 	}
 
 	return &qbtypes.TimeSeriesData{
