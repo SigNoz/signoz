@@ -139,7 +139,7 @@ go.mod @therealpandey
 /tests/integration/ @therealpandey @srikanthccv
 
 # e2e tests
-/tests/e2e/ @AshwinBhatkal
+/tests/e2e/ @AshwinBhatkal @therealpandey
 
 # Flagger Owners
 

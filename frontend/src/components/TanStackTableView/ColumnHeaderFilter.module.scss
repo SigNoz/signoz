@@ -1,0 +1,9 @@
+.columnHeaderFilter {
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+}
+
+.activeIcon {
+	color: var(--primary);
+}

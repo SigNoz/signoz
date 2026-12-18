@@ -10,7 +10,6 @@ import ViewsRailGuard from 'components/ListViews/ViewsRail/ViewsRailGuard';
 import TanStackTable from 'components/TanStackTableView';
 import { useCalculatedPageSize } from 'components/TanStackTableView/useCalculatedPageSize';
 import { useTableParams } from 'components/TanStackTableView/useTableParams';
-import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import PermissionDeniedCallout from 'lib/authz/components/PermissionDeniedCallout/PermissionDeniedCallout';
 import { RuleListChecks } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
@@ -55,7 +54,6 @@ const DEFAULT_LIMIT = 10;
 
 function ListAlertRules(): JSX.Element {
 	const { user } = useAppContext();
-	const { isCloudUser } = useGetTenantLicense();
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 
 	const { containerRef, calculatedPageSize } = useCalculatedPageSize({
@@ -212,11 +210,7 @@ function ListAlertRules(): JSX.Element {
 	const listContent = isError ? (
 		<ErrorEmptyState title="Failed to load alert rules" onRefresh={refetch} />
 	) : isEmptyDueToFilters && queryError ? (
-		<InvalidQueryState
-			errorMessage={queryError}
-			isCloudUser={!!isCloudUser}
-			testIdPrefix="alert-rules"
-		/>
+		<InvalidQueryState errorMessage={queryError} testIdPrefix="alert-rules" />
 	) : isEmptyDueToFilters ? (
 		<NoResultsEmptyState
 			title={noResults.title}

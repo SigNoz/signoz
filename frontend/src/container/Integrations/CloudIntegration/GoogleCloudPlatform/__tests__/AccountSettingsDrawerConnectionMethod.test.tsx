@@ -1,5 +1,6 @@
 import { ComponentProps } from 'react';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { rest, server } from 'mocks-server/server';
 import { CloudAccount } from 'container/Integrations/types';
 
@@ -43,6 +44,7 @@ describe('GCP AccountSettingsDrawer by connection method', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		server.use(
+			setupAuthzAdmin(),
 			rest.get(GCP_ACCOUNTS_URL, (_req, res, ctx) =>
 				res(ctx.status(200), ctx.json(listAccountsResponse)),
 			),
@@ -61,7 +63,12 @@ describe('GCP AccountSettingsDrawer by connection method', () => {
 		const user = userEvent.setup();
 		renderDrawer();
 
-		await user.click(screen.getByRole('button', { name: /disconnect/i }));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('cloud-disconnect-account-btn'),
+			).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(screen.getByTestId('cloud-disconnect-account-btn'));
 
 		await expect(
 			screen.findByText(/manually tear down/i),
@@ -94,7 +101,12 @@ describe('GCP AccountSettingsDrawer by connection method', () => {
 		const user = userEvent.setup();
 		renderDrawer(gcpAgentAccount);
 
-		await user.click(screen.getByRole('button', { name: /disconnect/i }));
+		await waitFor(() =>
+			expect(
+				screen.getByTestId('cloud-disconnect-account-btn'),
+			).not.toHaveAttribute('aria-disabled', 'true'),
+		);
+		await user.click(screen.getByTestId('cloud-disconnect-account-btn'));
 
 		await expect(
 			screen.findByText(/signoz-integration-bootstrap Infrastructure/i),

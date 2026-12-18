@@ -8,6 +8,7 @@ import type { RenderableStaticPanelDefinition } from 'pages/DashboardPage/Dashbo
 import type { PanelKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelKind';
 import { withPanelText } from 'pages/DashboardPage/DashboardContainer/Panels/utils/withPanelText';
 import { useOpenPanelEditor } from 'pages/DashboardPage/DashboardContainer/hooks/useOpenPanelEditor';
+import { usePanelAssistantPath } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelAssistantPath';
 import { DashboardEvents } from 'pages/DashboardPage/constants/events';
 
 import ViewPanelModalHeader from './ViewPanelModalHeader';
@@ -35,6 +36,7 @@ function StaticViewModalBody({
 	const { draft, spec, setSpec } = draftApi;
 	const { EditorPane } = panelDefinition;
 	const openPanelEditor = useOpenPanelEditor();
+	usePanelAssistantPath({ panelId, spec: draft.spec });
 
 	// Temporary, like every edit here: "Switch to Edit Mode" carries it over.
 	const onChangeText = useCallback(

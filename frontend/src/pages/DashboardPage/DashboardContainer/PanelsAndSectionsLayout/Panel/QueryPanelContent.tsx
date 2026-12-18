@@ -8,6 +8,7 @@ import {
 	panelTimePreferenceLabel,
 } from 'pages/DashboardPage/DashboardContainer/hooks/resolvePanelTimeWindow';
 import { usePanelQuery } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
+import { usePanelPinAssistantPath } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelPinAssistantPath';
 
 import type { PanelActionsConfig } from './Panel';
 import { useDrilldown } from './hooks/useDrilldown';
@@ -61,6 +62,11 @@ function QueryPanelContent({
 			// the data would have nothing to render into.
 			enabled: isPanelKindSupported(panelKind) && !isOffScreen,
 		});
+	const onPinChange = usePanelPinAssistantPath({
+		panelId,
+		panel,
+		requestPayload: data.requestPayload,
+	});
 
 	const { onDragSelect, dashboardPreference } = usePanelInteractions();
 	const drilldown = useDrilldown(panel, panelId);
@@ -97,6 +103,7 @@ function QueryPanelContent({
 				pagination={pagination}
 				onClick={drilldown.onPanelClick}
 				enableDrillDown={drilldown.enableDrillDown}
+				onPinChange={onPinChange}
 			/>
 			<ContextMenu {...drilldown.contextMenuProps} />
 		</>
