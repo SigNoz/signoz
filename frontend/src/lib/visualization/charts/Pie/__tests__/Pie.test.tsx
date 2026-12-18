@@ -261,6 +261,37 @@ describe('Pie', () => {
 			expect(fills[fills.length - 1]).toMatch(/^rgba/);
 		});
 
+		it('tells a real series named Other from the grouped slice in the tooltip', async () => {
+			renderPie({
+				data: [
+					...GROUPED.slice(0, 3),
+					{ label: 'Other', value: 500, color: '#00aaaa' },
+					...members,
+				],
+			});
+			const drawn = arcGroups();
+			await user.hover(drawn[3]);
+			expect(screen.getByTestId('pie-tooltip-body')).not.toHaveTextContent(
+				'svc-0',
+			);
+
+			await user.hover(drawn[drawn.length - 1]);
+			expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('svc-0');
+		});
+
+		it('pins the grouped slice drawn now after a refresh under the cursor', async () => {
+			const { rerender } = renderPie({ data: GROUPED });
+			const otherArc = await hoverOther();
+
+			rerender(<Pie data={[...GROUPED]} isDarkMode={false} data-testid="pie" />);
+			await user.click(otherArc);
+
+			expect(screen.getByTestId('pie-tooltip-body')).toHaveAttribute(
+				'data-pinned',
+				'true',
+			);
+		});
+
 		it('regroups Other from the series left showing', async () => {
 			renderPie({ data: GROUPED });
 

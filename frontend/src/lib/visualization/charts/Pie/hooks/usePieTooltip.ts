@@ -152,8 +152,10 @@ export function usePieTooltip({
 					idxs: [],
 					viaSync: false,
 				},
+				// The same hit while the slice is the same object; a refresh rebuilds
+				// it, and a click must pin the slice now drawn.
 				hit:
-					previous?.key === key
+					previous?.key === key && previous.data === slice
 						? previous
 						: { kind: PieHitKind.Slice, key, data: slice },
 			});
