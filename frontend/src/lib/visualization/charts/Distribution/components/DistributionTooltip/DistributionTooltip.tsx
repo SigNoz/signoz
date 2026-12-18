@@ -34,8 +34,8 @@ export default function DistributionTooltip({
 	isPinned,
 	dismiss,
 	canPin,
-	pinKey,
 	hint,
+	actions,
 }: DistributionTooltipProps): JSX.Element | null {
 	const hover =
 		hit.kind === DistributionHitKind.Bar
@@ -125,9 +125,8 @@ export default function DistributionTooltip({
 			model={model}
 			isPinned={isPinned}
 			canPin={canPin}
-			pinKey={pinKey}
-			onDismiss={dismiss}
 			onRowClick={canPickMember ? handleMemberClick : undefined}
+			actions={actions}
 			testId="distribution-tooltip"
 		/>
 	);

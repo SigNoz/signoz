@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
-import ContextMenu from 'periscope/components/ContextMenu';
 import { isPanelKindSupported } from 'pages/DashboardPage/DashboardContainer/Panels/registry';
 import type { RenderableQueryPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelDefinition';
 import {
@@ -10,7 +9,7 @@ import {
 import { usePanelQuery } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
 
 import type { PanelActionsConfig } from './Panel';
-import { useDrilldown } from './hooks/useDrilldown';
+import { usePanelInteractionHost } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/usePanelInteractionHost';
 import { usePanelInteractions } from './hooks/usePanelInteractions';
 import PanelBody from './PanelBody/PanelBody';
 import PanelHeader from './PanelHeader/PanelHeader';
@@ -63,7 +62,7 @@ function QueryPanelContent({
 		});
 
 	const { onDragSelect, dashboardPreference } = usePanelInteractions();
-	const drilldown = useDrilldown(panel, panelId);
+	const { interactions, menu } = usePanelInteractionHost(panel, panelId);
 
 	return (
 		<>
@@ -95,10 +94,9 @@ function QueryPanelContent({
 				dashboardPreference={dashboardPreference}
 				searchTerm={searchable ? searchTerm : undefined}
 				pagination={pagination}
-				onClick={drilldown.onPanelClick}
-				enableDrillDown={drilldown.enableDrillDown}
+				interactions={interactions}
 			/>
-			<ContextMenu {...drilldown.contextMenuProps} />
+			{menu}
 		</>
 	);
 }

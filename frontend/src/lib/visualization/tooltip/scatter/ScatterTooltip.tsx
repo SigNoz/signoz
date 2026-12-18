@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 import type { PrecisionOption } from 'components/Graph/types';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 import {
@@ -19,21 +19,21 @@ export interface ScatterTooltipProps extends TooltipRenderArgs {
 	) => ScatterPointLabel[];
 	decimalPrecision?: PrecisionOption;
 	canPin?: boolean;
-	pinKey?: string;
 	hint?: string;
+	/** Rendered under the rows, live: a pinned tooltip's actions. */
+	actions?: ReactNode;
 }
 
 export default function ScatterTooltip({
 	uPlotInstance,
 	hit,
 	isPinned,
-	dismiss,
 	channels,
 	resolvePointGroupValues,
 	decimalPrecision,
 	canPin,
-	pinKey,
 	hint,
+	actions,
 }: ScatterTooltipProps): JSX.Element | null {
 	const model = useMemo(
 		() =>
@@ -65,8 +65,7 @@ export default function ScatterTooltip({
 			model={model}
 			isPinned={isPinned}
 			canPin={canPin}
-			pinKey={pinKey}
-			onDismiss={dismiss}
+			actions={actions}
 			testId="scatter-tooltip"
 		/>
 	);

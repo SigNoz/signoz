@@ -1,8 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import ROUTES from 'constants/routes';
+import { expect, screen, waitFor, within } from 'storybook/test';
 import { renderAtRoute } from '@/storybook/renderAtRoute';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
+import {
+	CHART_LOAD,
+	clickPlot,
+	expectTooltipShown,
+	hoverPlot,
+	waitForChart,
+} from '@/storybook/play/chartTooltip';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import MetricsApplication from '../MetricsApplication';
@@ -42,6 +50,40 @@ type Story = StoryObj<MetricsApplicationArgs>;
  * selected range, with the key operations behind them.
  */
 export const Default: Story = {};
+
+/**
+ * The latency chart clicked: the context menu opens at the point, and the hover
+ * tooltip is not pinned under it.
+ */
+export const LatencyChartMenu: Story = {
+	play: async ({ canvasElement }): Promise<void> => {
+		const plot = await waitForChart(
+			within(canvasElement).getByTestId('service_latency'),
+		);
+		hoverPlot(plot, 0.6, 0.5);
+		const tooltip = await expectTooltipShown();
+		clickPlot(plot, 0.6, 0.5);
+		await screen.findByText('View in Traces', {}, CHART_LOAD);
+		await waitFor(() => expect(tooltip).toHaveAttribute('data-pinned', 'false'));
+	},
+};
+
+/**
+ * The apdex chart hovered: a formula alone offers no actions, so the tooltip
+ * carries no hint.
+ */
+export const ApdexTooltip: Story = {
+	play: async ({ canvasElement }): Promise<void> => {
+		const plot = await waitForChart(
+			within(canvasElement).getByTestId('service_apdex'),
+		);
+		hoverPlot(plot, 0.3, 0.5);
+		const tooltip = await expectTooltipShown();
+		await expect(
+			within(tooltip).queryByTestId('chart-tooltip-footer'),
+		).not.toBeInTheDocument();
+	},
+};
 
 /**
  * The overview read from span metrics, which the `use_span_metrics` flag

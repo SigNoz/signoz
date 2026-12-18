@@ -4,6 +4,7 @@ import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schem
 import { PanelMode } from 'lib/visualization/panels/types';
 import PanelLoader from 'pages/DashboardPage/DashboardContainer/Panels/components/PanelLoader/PanelLoader';
 import PanelMessage from 'pages/DashboardPage/DashboardContainer/Panels/components/PanelMessage/PanelMessage';
+import type { PanelInteractions } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/types';
 import type { AnyPanelInteractionProps } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import type {
 	BaseRendererProps,
@@ -43,10 +44,8 @@ interface PanelBodyProps {
 	pagination?: PanelPagination;
 	/** Close the standalone View modal — only consumed by the time-series/bar graph manager. */
 	onCloseStandaloneView?: () => void;
-	/** Opens the drill-down context menu; threaded to interactive renderers. */
-	onClick?: AnyPanelInteractionProps['onClick'];
-	/** Gate for the drill-down menu — kind supported and the panel has a builder query. */
-	enableDrillDown?: boolean;
+	/** The host's actions for a click; absent when the panel has none. */
+	interactions?: PanelInteractions;
 }
 
 /**
@@ -69,8 +68,7 @@ function PanelBody({
 	searchTerm,
 	pagination,
 	onCloseStandaloneView,
-	onClick,
-	enableDrillDown = false,
+	interactions,
 }: PanelBodyProps): JSX.Element {
 	// A retained response (keepPreviousData) counts as data only if its type matches the current
 	// request — else a prior panel kind's response (time_series → raw) flashes NoData on switch.
@@ -129,8 +127,7 @@ function PanelBody({
 				refetch={refetch}
 				onDragSelect={onDragSelect}
 				panelMode={panelMode}
-				enableDrillDown={enableDrillDown}
-				onClick={onClick}
+				interactions={interactions}
 				dashboardPreference={dashboardPreference}
 				searchTerm={searchTerm}
 				pagination={pagination}

@@ -7,7 +7,13 @@ import SeriesTooltip from 'lib/visualization/tooltip/SeriesTooltip';
 import { TimeSeriesChartProps } from 'lib/visualization/charts/types';
 
 export default function TimeSeries(props: TimeSeriesChartProps): JSX.Element {
-	const { children, customTooltip, stack = StackMode.None, ...rest } = props;
+	const {
+		children,
+		customTooltip,
+		stack = StackMode.None,
+		tooltipActions,
+		...rest
+	} = props;
 
 	// Written during render so it lands before UPlotChart's effect reads the config,
 	// which derives the fill bands, percent axis unit and percent range from it.
@@ -24,17 +30,21 @@ export default function TimeSeries(props: TimeSeriesChartProps): JSX.Element {
 					yAxisUnit={rest.yAxisUnit}
 					decimalPrecision={rest.decimalPrecision}
 					canPin={rest.canPinTooltip}
-					pinKey={rest.pinKey}
 					hint={rest.tooltipHint}
+					actions={
+						args.pinnedClick && tooltipActions
+							? tooltipActions(args.pinnedClick, args.dismiss)
+							: undefined
+					}
 				/>
 			),
 		[
 			customTooltip,
+			tooltipActions,
 			rest.timezone,
 			rest.yAxisUnit,
 			rest.decimalPrecision,
 			rest.canPinTooltip,
-			rest.pinKey,
 			rest.tooltipHint,
 		],
 	);

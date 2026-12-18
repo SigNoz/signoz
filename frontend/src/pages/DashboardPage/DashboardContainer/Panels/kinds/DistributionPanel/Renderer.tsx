@@ -1,5 +1,5 @@
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
-import { useCallback, useMemo, useRef } from 'react';
+import { type ReactNode, useCallback, useMemo, useRef } from 'react';
 import type { DashboardtypesDistributionPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import Distribution from 'lib/visualization/charts/Distribution/Distribution';
 import type { DistributionBarClick } from 'lib/visualization/charts/Distribution/types';
@@ -17,7 +17,7 @@ import {
 	resolveLegendPosition,
 	resolveStackMode,
 } from '../../utils/chartAppearance/resolvers';
-import { prepareDistributionClickData } from '../../utils/drilldown/prepareDistributionClickData';
+import { resolveInteractionContext } from '../../interactions/resolveContext';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 
@@ -29,8 +29,7 @@ function DistributionPanelRenderer({
 	data,
 	isFetching,
 	refetch,
-	onClick,
-	enableDrillDown,
+	interactions,
 }: PanelRendererProps<'signoz/DistributionPanel'>): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 	const containerDimensions = useResizeObserver(graphRef);
@@ -65,19 +64,40 @@ function DistributionPanelRenderer({
 		[panel.spec.queries],
 	);
 
-	const handleBarClick = useCallback(
-		(click: DistributionBarClick): void => {
-			const payload = prepareDistributionClickData({
-				click,
+	// A bar sums the whole range, so the context takes the fetched window.
+	const resolveBarContext = useCallback(
+		(click: DistributionBarClick) =>
+			resolveInteractionContext({
+				panelId,
 				queryName,
 				builderQueries,
+				labels: click.series.groupLabels,
 				timeRange: getPanelTimeRange(data.requestPayload),
-			});
-			if (payload) {
-				onClick?.(payload);
+				label: click.series.label,
+				color: click.color,
+			}),
+		[panelId, queryName, builderQueries, data.requestPayload],
+	);
+
+	// A bar click docks the actions under the pinned tooltip; a group picked out of
+	// Other, from that tooltip's rows, opens them in a menu instead.
+	const tooltipActions = useMemo(
+		() =>
+			interactions &&
+			((click: DistributionBarClick, dismiss: () => void): ReactNode => {
+				const context = resolveBarContext(click);
+				return context && interactions.renderActions(context, dismiss);
+			}),
+		[interactions, resolveBarContext],
+	);
+	const handleBarClick = useCallback(
+		(click: DistributionBarClick): void => {
+			const context = resolveBarContext(click);
+			if (context) {
+				interactions?.openMenu(context, click.coordinates);
 			}
 		},
-		[onClick, queryName, builderQueries, data.requestPayload],
+		[interactions, resolveBarContext],
 	);
 
 	const hasBars = buckets.length > 0 && series.length > 0;
@@ -108,8 +128,9 @@ function DistributionPanelRenderer({
 						customColors={spec.legend?.customColors ?? undefined}
 						percentiles={percentiles}
 						canPinTooltip
-						tooltipHint={enableDrillDown ? DRILLDOWN_HINT : undefined}
-						onBarClick={enableDrillDown && onClick ? handleBarClick : undefined}
+						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
+						tooltipActions={tooltipActions}
+						onBarClick={interactions ? handleBarClick : undefined}
 						legendPosition={resolveLegendPosition(spec.legend?.position)}
 						isDarkMode={isDarkMode}
 						width={containerDimensions.width}

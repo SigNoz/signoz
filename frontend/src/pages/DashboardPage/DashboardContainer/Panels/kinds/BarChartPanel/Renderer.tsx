@@ -1,5 +1,5 @@
 import { DRILLDOWN_HINT } from 'lib/visualization/tooltip/hints';
-import { useCallback, useMemo, useRef } from 'react';
+import { type ReactNode, useMemo, useRef } from 'react';
 import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import BarChart from 'lib/visualization/charts/BarChart/BarChart';
 import ChartManager from 'lib/visualization/components/ChartManager/ChartManager';
@@ -23,14 +23,13 @@ import {
 	resolveDecimalPrecision,
 	resolveLegendPosition,
 } from '../../utils/chartAppearance/resolvers';
-import { stepClickTimeRange } from '../../utils/drilldown/chartClickTimeRange';
-import { enrichChartClick } from '../../utils/drilldown/enrichChartClick';
+import { resolveSeriesClickContext } from '../../interactions/resolveContext';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { sortSeriesByMeanDesc } from '../../utils/sortSeriesByMean';
 
 import { buildBarChartConfig } from './utils/buildConfig';
-import { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 
 function BarPanelRenderer({
 	panelId,
@@ -38,12 +37,11 @@ function BarPanelRenderer({
 	data,
 	isFetching,
 	refetch,
-	onClick,
 	onDragSelect,
 	dashboardPreference,
 	panelMode,
 	onCloseStandaloneView,
-	enableDrillDown,
+	interactions,
 }: PanelRendererProps<'signoz/BarChartPanel'>): JSX.Element {
 	const graphRef = useRef<HTMLDivElement>(null);
 	const containerDimensions = useResizeObserver(graphRef);
@@ -154,30 +152,21 @@ function BarPanelRenderer({
 	// settings aren't inherited — the only way to fully reset the uPlot instance.
 	const key = `${dashboardPreference?.syncMode}-${dashboardPreference?.syncFilterMode}`;
 
-	const handleChartClick = useCallback(
-		(args: ChartClickData): void => {
-			if (!onClick) {
-				return;
-			}
-			const payload = enrichChartClick({
-				clickData: args,
-				series: flatSeries,
-				builderQueries,
-			});
-			if (!payload) {
-				return;
-			}
-			const timeRange = stepClickTimeRange({
-				clickedDataTimestamp: args.clickedDataTimestamp,
-				queryName: payload.context.queryName,
-				builderQueries,
-				stepInterval: getExecStats(data.response)?.stepIntervals?.[
-					payload.context.queryName
-				],
-			});
-			onClick({ ...payload, context: { ...payload.context, timeRange } });
-		},
-		[onClick, flatSeries, builderQueries, data.response],
+	// A click pins the tooltip, and the host's actions for the clicked series dock under its rows.
+	const tooltipActions = useMemo(
+		() =>
+			interactions &&
+			((click: ChartClickData, dismiss: () => void): ReactNode => {
+				const context = resolveSeriesClickContext({
+					panelId,
+					click,
+					series: flatSeries,
+					builderQueries,
+					stepIntervals: getExecStats(data.response)?.stepIntervals,
+				});
+				return context && interactions.renderActions(context, dismiss);
+			}),
+		[interactions, panelId, flatSeries, builderQueries, data.response],
 	);
 
 	return (
@@ -210,8 +199,8 @@ function BarPanelRenderer({
 						stack={
 							spec.visualization?.stackedBarChart ? StackMode.Normal : StackMode.None
 						}
-						tooltipHint={enableDrillDown ? DRILLDOWN_HINT : undefined}
-						onClick={enableDrillDown ? handleChartClick : undefined}
+						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
+						tooltipActions={tooltipActions}
 					/>
 				)}
 		</div>

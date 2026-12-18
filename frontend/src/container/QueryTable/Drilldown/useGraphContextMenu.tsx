@@ -39,10 +39,15 @@ export function useGraphContextMenu({
 		header?: string | React.ReactNode;
 		items?: React.ReactNode;
 	};
+	/** Whether a click can offer anything: a formula alone has no query to refine. */
+	hasActions: boolean;
 } {
 	const drilldownQuery = useGetCompositeQueryParam() || query;
 
 	const isQueryTypeBuilder = isBuilderQueryType(drilldownQuery.queryType);
+	const hasActions =
+		isQueryTypeBuilder &&
+		drilldownQuery.builder.queryData.some((item) => !item.disabled);
 
 	const { aggregateDrilldownConfig } = useAggregateDrilldown({
 		query: drilldownQuery,
@@ -68,7 +73,7 @@ export function useGraphContextMenu({
 		return aggregateDrilldownConfig;
 	}, [coordinates, aggregateDrilldownConfig, graphData, isQueryTypeBuilder]);
 
-	return { menuItemsConfig };
+	return { menuItemsConfig, hasActions };
 }
 
 export default useGraphContextMenu;

@@ -80,14 +80,7 @@ export default function GeoMapStory({
 	const [selection, setSelection] = useState<GeoMapSelection | null>(null);
 	const closeMenu = useCallback((): void => setSelection(null), []);
 	const renderTooltipFooter = useCallback(
-		() => (
-			<TooltipFooter
-				hint={DRILLDOWN_HINT}
-				canPin={false}
-				isPinned={false}
-				onUnpin={(): void => {}}
-			/>
-		),
+		() => <TooltipFooter hint={DRILLDOWN_HINT} canPin={false} />,
 		[closeMenu],
 	);
 

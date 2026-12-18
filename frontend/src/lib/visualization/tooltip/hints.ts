@@ -1,4 +1,4 @@
-export const DRILLDOWN_HINT = 'Click to drilldown';
+export const DRILLDOWN_HINT = 'Click for more actions';
 
 /** The hints of a grouped item (Pie's Other, Distribution's Other) whose
  *  members are picked once the tooltip is pinned. */

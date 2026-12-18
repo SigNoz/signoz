@@ -7,6 +7,7 @@ import {
 	type MouseEvent as ReactMouseEvent,
 } from 'react';
 import { Table } from 'antd';
+import { OPERATORS } from 'constants/queryBuilder';
 import type { DashboardtypesTablePanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import { useResizeObserver } from 'hooks/useDimensions';
 import { prepareScalarTables } from 'pages/DashboardPage/DashboardContainer/queryV5/prepareScalarTables';
@@ -15,7 +16,7 @@ import { getScalarResults } from 'pages/DashboardPage/DashboardContainer/queryV5
 import PanelStyles from '../../panel.module.scss';
 import { PanelRendererProps } from '../../types/rendererProps';
 import { resolveDecimalPrecision } from '../../utils/chartAppearance/resolvers';
-import { enrichTableClick } from '../../utils/drilldown/enrichTableClick';
+import { resolveInteractionContext } from '../../interactions/resolveContext';
 import { getBuilderQueries } from '../../utils/getBuilderQueries';
 import { getPanelTimeRange } from '../../utils/getPanelTimeRange';
 import { useResizableColumns } from '../../hooks/useResizableColumns';
@@ -38,8 +39,7 @@ function TablePanelRenderer({
 	isFetching,
 	refetch,
 	searchTerm = '',
-	onClick,
-	enableDrillDown,
+	interactions,
 }: PanelRendererProps<'signoz/TablePanel'>): JSX.Element {
 	// Measure the panel so each page roughly fills it (min 10 rows) with a pinned header.
 	const containerRef = useRef<HTMLDivElement>(null);
@@ -92,22 +92,51 @@ function TablePanelRenderer({
 			record: TableRowData;
 			event: ReactMouseEvent<HTMLElement>;
 		}): void => {
-			if (!onClick || !table) {
+			if (!table) {
 				return;
 			}
-			const payload = enrichTableClick({
-				record,
-				columnId,
-				table,
+			// The clicked value column, else the row's first, names the query; the row's
+			// group cells filter it. A group cell narrows to that one cell instead.
+			const clicked = table.columns.find(
+				(column) => (column.id || column.name) === columnId,
+			);
+			const valueColumn = clicked?.isValueColumn
+				? clicked
+				: table.columns.find((column) => column.isValueColumn);
+			if (!valueColumn) {
+				return;
+			}
+			const isGroupCell = clicked != null && !clicked.isValueColumn;
+			const context = resolveInteractionContext({
+				panelId,
+				queryName: valueColumn.queryName,
 				builderQueries,
-				coordinates: { x: event.clientX, y: event.clientY },
+				filters: table.columns.flatMap((column) => {
+					const value = record[column.id || column.name];
+					return column.isValueColumn || value == null
+						? []
+						: [
+								{
+									filterKey: column.name,
+									filterValue: value as string | number,
+									operator: OPERATORS['='],
+								},
+							];
+				}),
 				timeRange: getPanelTimeRange(data.requestPayload),
+				cell: isGroupCell
+					? {
+							kind: 'group',
+							key: clicked.name,
+							value: record[columnId] as string | number,
+						}
+					: undefined,
 			});
-			if (payload) {
-				onClick(payload);
+			if (context) {
+				interactions?.openMenu(context, { x: event.clientX, y: event.clientY });
 			}
 		},
-		[onClick, table, builderQueries, data.requestPayload],
+		[interactions, panelId, table, builderQueries, data.requestPayload],
 	);
 
 	const columns = useMemo(
@@ -118,7 +147,7 @@ function TablePanelRenderer({
 						columnUnits: spec.formatting?.columnUnits ?? {},
 						decimalPrecision,
 						thresholdsByColumn,
-						onCellClick: enableDrillDown ? handleCellClick : undefined,
+						onCellClick: interactions ? handleCellClick : undefined,
 					})
 				: [],
 		[
@@ -126,7 +155,7 @@ function TablePanelRenderer({
 			spec.formatting?.columnUnits,
 			decimalPrecision,
 			thresholdsByColumn,
-			enableDrillDown,
+			interactions,
 			handleCellClick,
 		],
 	);

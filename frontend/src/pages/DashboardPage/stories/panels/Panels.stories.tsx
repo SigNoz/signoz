@@ -25,6 +25,7 @@ import {
 	playPercentileTooltip,
 	playSeriesTooltip,
 	playSeriesTooltipPinned,
+	playTableActions,
 	playTableSearch,
 } from './panelPlay/plays';
 
@@ -296,6 +297,12 @@ export const Table: Story = {
 export const TableSearch: Story = {
 	args: { kind: 'Table' },
 	play: playTableSearch,
+};
+
+/** The actions menu a value cell opens: the explorers, the breakout and the links. */
+export const TableActions: Story = {
+	args: { kind: 'Table' },
+	play: playTableActions,
 };
 
 /** The latest log lines, newest first, on a single page. */

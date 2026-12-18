@@ -15,21 +15,18 @@ import {
 
 export interface HeatmapTooltipProps
 	extends
-		Pick<TooltipRenderArgs, 'uPlotInstance' | 'hit' | 'isPinned' | 'dismiss'>,
+		Pick<TooltipRenderArgs, 'uPlotInstance' | 'hit' | 'isPinned'>,
 		Omit<HeatmapTooltipArgs, 'u' | 'cell' | 'timezone'> {
 	timezone?: Timezone;
 	canPin?: boolean;
-	pinKey?: string;
 }
 
 export default function HeatmapTooltip({
 	uPlotInstance,
 	hit,
 	isPinned,
-	dismiss,
 	timezone,
 	canPin,
-	pinKey,
 	hint,
 	...args
 }: HeatmapTooltipProps): JSX.Element | null {
@@ -90,8 +87,6 @@ export default function HeatmapTooltip({
 			model={model}
 			isPinned={isPinned}
 			canPin={canPin}
-			pinKey={pinKey}
-			onDismiss={dismiss}
 			testId="heatmap-tooltip"
 		/>
 	);

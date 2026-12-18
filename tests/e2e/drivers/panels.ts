@@ -94,13 +94,12 @@ export interface Panels {
 	logDetail(): Locator;
 	drilldown: {
 		menu(): Locator;
-		/** Testids sit on an inner span; this walks up so disabled states assert. */
+		/** Testids sit on the label; this walks up to the row so disabled states assert. */
 		item(testId: string): Locator;
 		back(menu: 'breakout' | 'var'): Locator;
 		breakoutSearch(): Locator;
 		/** The panel's saved context links, by label. */
 		contextLinks(): Locator;
-		/** A page-level Escape does nothing: the handler needs the backdrop. */
 		dismiss(): Promise<void>;
 	};
 	view: {
@@ -164,7 +163,11 @@ function panelHandle(page: Page, id: string): PanelHandle {
 }
 
 function panelsDriver(page: Page): Panels {
-	const menu = (): Locator => page.locator('.context-menu');
+	// In a popover for tables, pie and number; docked under the pinned tooltip for charts.
+	const menu = (): Locator =>
+		page.locator(
+			'[data-testid="panel-action-menu"], [data-testid="chart-tooltip-actions"]',
+		);
 	const viewContent = (): Locator =>
 		page.getByTestId('view-panel-modal-content');
 
@@ -186,19 +189,18 @@ function panelsDriver(page: Page): Panels {
 		drilldown: {
 			menu,
 			item: (testId) =>
-				page
-					.getByTestId(testId)
-					.locator(
-						'xpath=ancestor-or-self::button[contains(@class,"context-menu-item")][1]',
-					),
-			back: (submenu) => page.getByTestId(`drilldown-${submenu}-back`),
+				page.getByTestId(testId).locator('xpath=ancestor-or-self::button[1]'),
+			back: (submenu) =>
+				page.getByTestId(
+					submenu === 'var'
+						? 'drilldown-dashboard-variables-back'
+						: 'drilldown-breakout-back',
+				),
 			breakoutSearch: () => page.getByPlaceholder('Search breakout options...'),
 			contextLinks: () => page.getByTestId('drilldown-context-link'),
 			async dismiss() {
-				// A corner, since the menu opens over the clicked point.
-				await page
-					.locator('.context-menu-backdrop')
-					.click({ position: { x: 5, y: 5 } });
+				// Escape closes the popover and unpins a docked tooltip alike.
+				await page.keyboard.press('Escape');
 			},
 		},
 		view: {

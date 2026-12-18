@@ -14,7 +14,6 @@ import { PlotContextProvider, usePlotContext } from '../../context/PlotContext';
 import TooltipPlugin from '../TooltipPlugin/TooltipPlugin';
 import {
 	DashboardCursorSync,
-	DEFAULT_PIN_TOOLTIP_KEY,
 	type TooltipPluginProps,
 } from '../TooltipPlugin/types';
 
@@ -177,6 +176,12 @@ describe('TooltipPlugin', () => {
 		return fakePlot;
 	}
 
+	function clickPlot(plot: FakePlot): void {
+		act(() => {
+			plot.over.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+		});
+	}
+
 	function renderPinned(
 		config: ConfigMock,
 		extraProps: Partial<React.ComponentProps<typeof TooltipPlugin>> = {},
@@ -185,7 +190,7 @@ describe('TooltipPlugin', () => {
 			canPinTooltip: true,
 			...extraProps,
 		});
-		pressKey(DEFAULT_PIN_TOOLTIP_KEY);
+		clickPlot(fakePlot);
 		expect(container().dataset.pinned).toBe('true');
 		return fakePlot;
 	}
@@ -337,40 +342,39 @@ describe('TooltipPlugin', () => {
 	});
 
 	describe('pin behaviour', () => {
-		it('pins with the pin key while hovering and locks the uPlot cursor', () => {
+		it('pins on a click while hovering and locks the uPlot cursor', () => {
 			const config = createConfigMock();
 			const fakePlot = renderAndActivateHover(config, undefined, {
 				canPinTooltip: true,
 			});
 			expect(container().dataset.pinned).toBe('false');
 
-			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
+			clickPlot(fakePlot);
 
 			expect(container().dataset.pinned).toBe('true');
 			expect(fakePlot.cursor._lock).toBe(true);
 		});
 
-		it('renders pinnedTooltipElement after pinning and hides hover content', () => {
+		it('hands the render prop the click the pin froze', () => {
 			const config = createConfigMock();
-			const pinnedTooltipElement = jest.fn(() =>
-				React.createElement('div', null, 'pinned-tooltip'),
+			const render = jest.fn(() => React.createElement('div', null, 'tooltip'));
+			const fakePlot = renderAndActivateHover(config, render, {
+				canPinTooltip: true,
+			});
+			expect(render).toHaveBeenLastCalledWith(
+				expect.objectContaining({ isPinned: false, pinnedClick: undefined }),
 			);
-			renderAndActivateHover(
-				config,
-				() => React.createElement('div', null, 'hover-tooltip'),
-				{ canPinTooltip: true, pinnedTooltipElement },
-			);
-			expect(screen.getByText('hover-tooltip')).toBeInTheDocument();
 
-			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
+			clickPlot(fakePlot);
 
-			expect(pinnedTooltipElement).toHaveBeenCalledWith(
+			expect(render).toHaveBeenLastCalledWith(
 				expect.objectContaining({
-					focusedSeries: expect.objectContaining({ seriesIndex: 1 }),
+					isPinned: true,
+					pinnedClick: expect.objectContaining({
+						focusedSeries: expect.objectContaining({ seriesIndex: 1 }),
+					}),
 				}),
 			);
-			expect(screen.getByText('pinned-tooltip')).toBeInTheDocument();
-			expect(screen.queryByText('hover-tooltip')).not.toBeInTheDocument();
 		});
 
 		it('dismisses a pinned tooltip via the dismiss callback', async () => {
@@ -439,12 +443,6 @@ describe('TooltipPlugin', () => {
 			expect(container().dataset.pinned).toBe('false');
 		});
 
-		it('unpins on a second press of the pin key', () => {
-			renderPinned(createConfigMock());
-			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
-			expect(container().dataset.pinned).toBe('false');
-		});
-
 		it('leaves an unpinned tooltip alone on Escape and on other keys', () => {
 			const config = createConfigMock();
 			renderAndActivateHover(config, undefined, { canPinTooltip: true });
@@ -453,61 +451,31 @@ describe('TooltipPlugin', () => {
 			expect(container().dataset.pinned).toBe('false');
 			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
 		});
-
-		it('ignores the pin key typed into a field', () => {
-			const config = createConfigMock();
-			renderAndActivateHover(config, undefined, { canPinTooltip: true });
-			const input = document.createElement('input');
-			document.body.append(input);
-
-			act(() => {
-				input.dispatchEvent(
-					new KeyboardEvent('keydown', {
-						key: DEFAULT_PIN_TOOLTIP_KEY,
-						bubbles: true,
-					}),
-				);
-			});
-
-			expect(container().dataset.pinned).toBe('false');
-			input.remove();
-		});
 	});
 
 	describe('pin on click', () => {
-		it('pins on a click shouldPinOnClick accepts, instead of calling onClick', () => {
+		it('pins on a click when pinning is on, instead of calling onClick', () => {
 			const config = createConfigMock();
 			const onClick = jest.fn();
-			const shouldPinOnClick = jest.fn(() => true);
 			const fakePlot = renderAndActivateHover(config, undefined, {
 				canPinTooltip: true,
 				onClick,
-				shouldPinOnClick,
 			});
 
-			act(() => {
-				fakePlot.over.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-			});
+			clickPlot(fakePlot);
 
 			expect(container().dataset.pinned).toBe('true');
-			expect(shouldPinOnClick).toHaveBeenCalledTimes(1);
 			expect(onClick).not.toHaveBeenCalled();
 		});
 
-		it('calls onClick for a click shouldPinOnClick declines, with the click data', () => {
+		it('calls onClick with the click data when pinning is off', () => {
 			const config = createConfigMock();
 			const onClick = jest.fn() as jest.MockedFunction<
 				NonNullable<TooltipPluginProps['onClick']>
 			>;
-			const fakePlot = renderAndActivateHover(config, undefined, {
-				canPinTooltip: true,
-				onClick,
-				shouldPinOnClick: () => false,
-			});
+			const fakePlot = renderAndActivateHover(config, undefined, { onClick });
 
-			act(() => {
-				fakePlot.over.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-			});
+			clickPlot(fakePlot);
 
 			expect(onClick).toHaveBeenCalledTimes(1);
 			expect(onClick.mock.calls[0][0]).toMatchObject({
@@ -517,10 +485,8 @@ describe('TooltipPlugin', () => {
 			});
 			expect(container().dataset.pinned).toBe('false');
 		});
-	});
 
-	describe('keyboard pin edge cases', () => {
-		it('does not pin when the cursor is off the plot', () => {
+		it('does not pin a click with nothing under the cursor', () => {
 			const config = createConfigMock();
 			render(
 				React.createElement(TooltipPlugin, {
@@ -531,56 +497,18 @@ describe('TooltipPlugin', () => {
 				}),
 			);
 			const fakePlot = createFakePlot();
-			fakePlot.cursor.left = -1;
-			fakePlot.cursor.top = -1;
-
 			act(() => {
 				getHandler(config, 'init')(fakePlot as never);
-				getHandler(config, 'setSeries')(
-					fakePlot as never,
-					1 as never,
-					{
-						focus: true,
-					} as never,
-				);
 			});
-			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
+
+			clickPlot(fakePlot);
 
 			expect(container().dataset.pinned).toBe('false');
 			expect(container().getAttribute('aria-hidden')).toBe('true');
 		});
+	});
 
-		it('does not pin when nothing is hovered', () => {
-			const config = createConfigMock();
-			render(
-				React.createElement(TooltipPlugin, {
-					config,
-					render: () => React.createElement('div', null, 'tooltip-body'),
-					syncMode: DashboardCursorSync.None,
-					canPinTooltip: true,
-				}),
-			);
-			act(() => {
-				getHandler(config, 'init')(createFakePlot() as never);
-			});
-			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
-
-			expect(container().dataset.pinned).toBe('false');
-			expect(container().getAttribute('aria-hidden')).toBe('true');
-		});
-
-		it('only pins on the configured pinKey', () => {
-			const config = createConfigMock();
-			renderAndActivateHover(config, undefined, {
-				canPinTooltip: true,
-				pinKey: 'p',
-			});
-			pressKey('l');
-			expect(container().dataset.pinned).toBe('false');
-			pressKey('p');
-			expect(container().dataset.pinned).toBe('true');
-		});
-
+	describe('escape listener', () => {
 		it('does not register a keydown listener when canPinTooltip is false', () => {
 			const config = createConfigMock();
 			const addSpy = jest.spyOn(document, 'addEventListener');
@@ -689,38 +617,6 @@ describe('TooltipPlugin', () => {
 				);
 			});
 			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
-		});
-
-		it('does not pin a crosshair-synced chart with the pin key', () => {
-			const config = createConfigMock();
-			config.addScale({ scaleKey: 'x', time: true });
-			render(
-				React.createElement(TooltipPlugin, {
-					config,
-					render: () => React.createElement('div', null, 'tooltip-body'),
-					syncMode: DashboardCursorSync.Crosshair,
-					canPinTooltip: true,
-				}),
-			);
-			const source = createFakePlot();
-			const receiver = createFakePlot();
-			receiver.cursor.event = null;
-			act(() => {
-				getHandler(config, 'init')(receiver as never);
-				syncOptions(config)?.filters?.sub?.(
-					'mousemove',
-					source as never,
-					0,
-					0,
-					0,
-					0,
-					0,
-				);
-				getHandler(config, 'setCursor')(receiver as never);
-			});
-			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
-
-			expect(container().dataset.pinned).toBe('false');
 		});
 
 		it('hides a synced hover unless the mode is Tooltip and the receiver has a match', () => {

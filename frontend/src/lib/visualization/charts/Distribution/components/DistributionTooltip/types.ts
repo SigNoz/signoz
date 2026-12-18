@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TooltipRenderArgs } from 'lib/uPlotV2/components/types';
 
 import type { DistributionXAxis } from '../../types';
@@ -30,7 +31,8 @@ export interface DistributionTooltipProps extends Pick<
 	) => void;
 	formatBound: (value: number) => string;
 	canPin?: boolean;
-	pinKey?: string;
 	/** What a click does, shown while unpinned. */
 	hint?: string;
+	/** Rendered under the rows, live: a pinned tooltip's actions. */
+	actions?: ReactNode;
 }
