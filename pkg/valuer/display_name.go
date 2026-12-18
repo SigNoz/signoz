@@ -1,17 +1,24 @@
 package valuer
 
 import (
+	"crypto/rand"
 	"database/sql/driver"
 	"encoding/json"
 	"fmt"
 	"reflect"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 )
 
 var _ Valuer = (*DisplayName)(nil)
+
+const (
+	dns1123LabelMaxLen     = 63
+	generatedNameSuffixLen = 8
+)
 
 var cloneCopySuffixRegex = regexp.MustCompile(`^(.*) - Copy(?: \((\d+)\))?$`)
 
@@ -51,6 +58,44 @@ func (name DisplayName) GenerateCloneName() DisplayName {
 		return NewDisplayName(fmt.Sprintf("%s - Copy (%d)", base, count))
 	}
 	return NewDisplayName(fmt.Sprintf("%s - Copy", base))
+}
+
+// GenerateName slugifies the display name into a DNS-1123 label and appends a
+// random suffix. The prefix is dropped when nothing alphanumeric is left.
+func (name DisplayName) GenerateName() string {
+	suffixAlphabet := []byte("abcdefghijklmnopqrstuvwxyz0123456789")
+
+	var b strings.Builder
+	b.Grow(len(name.val))
+	prevHyphen := false
+	for _, r := range strings.ToLower(name.val) {
+		switch {
+		case (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'):
+			b.WriteRune(r)
+			prevHyphen = false
+		case b.Len() > 0 && !prevHyphen:
+			b.WriteByte('-')
+			prevHyphen = true
+		}
+	}
+	prefix := strings.TrimRight(b.String(), "-")
+
+	suffix := make([]byte, generatedNameSuffixLen)
+	if _, err := rand.Read(suffix); err != nil {
+		panic(errors.WrapInternalf(err, errors.CodeInternal, "read random for generated name suffix"))
+	}
+	for i := range suffix {
+		suffix[i] = suffixAlphabet[int(suffix[i])%len(suffixAlphabet)]
+	}
+
+	maxPrefix := dns1123LabelMaxLen - 1 - generatedNameSuffixLen
+	if len(prefix) > maxPrefix {
+		prefix = strings.TrimRight(prefix[:maxPrefix], "-")
+	}
+	if prefix == "" {
+		return string(suffix)
+	}
+	return prefix + "-" + string(suffix)
 }
 
 func (name DisplayName) MarshalJSON() ([]byte, error) {
