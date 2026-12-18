@@ -28,7 +28,7 @@ import type {
 	DashboardtypesTableFormattingDTO,
 	DashboardtypesTableThresholdDTO,
 	DashboardtypesTextPresentationDTO,
-	DashboardtypesThresholdWithLabelDTO,
+	DashboardtypesAxisThresholdDTO,
 	DashboardtypesTimePreferenceDTO,
 	DashboardtypesTopListAppearanceDTO,
 	TelemetrytypesTelemetryFieldKeyDTO,
@@ -105,7 +105,7 @@ export enum ThresholdVariant {
 
 /** Union of every threshold element shape stored under `plugin.spec.thresholds`. */
 export type AnyThreshold =
-	| DashboardtypesThresholdWithLabelDTO
+	| DashboardtypesAxisThresholdDTO
 	| DashboardtypesScatterPlotThresholdDTO
 	| DashboardtypesComparisonThresholdDTO
 	| DashboardtypesTableThresholdDTO

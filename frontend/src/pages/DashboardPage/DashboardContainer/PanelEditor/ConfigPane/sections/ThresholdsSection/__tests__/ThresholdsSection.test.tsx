@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import type { DashboardtypesThresholdWithLabelDTO } from 'api/generated/services/sigNoz.schemas';
+import type { DashboardtypesAxisThresholdDTO } from 'api/generated/services/sigNoz.schemas';
 import type { AnyThreshold } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
 import ThresholdsSection from '../ThresholdsSection';
 
-const THRESHOLDS: DashboardtypesThresholdWithLabelDTO[] = [
+const THRESHOLDS: DashboardtypesAxisThresholdDTO[] = [
 	{ value: 80, color: '#F5B225', label: 'High', unit: 'percent' },
 ];
 
