@@ -1,18 +1,21 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
 import {
+	createRole,
 	enterUnknownRelation,
+	expandAllCards,
+	grantLogsReadToAll,
+	openTelemetryKeyDropdown,
+	openTelemetrySelectorWizard,
+	scopeTelemetryKeyToService,
 	showJsonEditor,
+	updateRoleDescription,
 } from './__story_mockdata__/roleEditor.play';
 import {
-	openLogsCard,
-	openSelectorWizard,
 	roleEditorMocks,
 	type RoleEditorArgs,
-	save,
 } from './RoleEditor.stories.mocks';
 
 import SettingsPage from '../../../Settings';
@@ -84,13 +87,7 @@ export const Unlicensed: Story = {
  */
 export const Tooltips: Story = {
 	args: { tooltipsOpen: true, mode: 'edit' },
-	play: async ({ canvasElement }): Promise<void> => {
-		await userEvent.click(
-			await within(canvasElement).findByTestId('expand-all-button', undefined, {
-				timeout: 15_000,
-			}),
-		);
-	},
+	play: expandAllCards,
 };
 
 /** The copy action over the JSON editor, which the resource cards replace. */
@@ -101,58 +98,22 @@ export const TooltipsInJsonEditor: Story = {
 
 /** The Logs card's first verb granted over everything instead of nothing. */
 export const PermissionEditorScope: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		const card = await openLogsCard(canvasElement);
-		const [all] = await within(card).findAllByText('All');
-
-		await userEvent.click(all);
-	},
+	play: grantLogsReadToAll,
 };
 
 /** The selector wizard, opened from a Logs verb scoped to named objects. */
 export const TelemetrySelectorWizard: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await openSelectorWizard(canvasElement);
-	},
+	play: openTelemetrySelectorWizard,
 };
 
 /** The Key dropdown open, showing the three supported telemetry grant keys. */
 export const TelemetryKeyDropdown: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await openSelectorWizard(canvasElement);
-
-		await userEvent.click(screen.getByTestId('wizard-key-select-logs-read'));
-		await screen.findByTestId(
-			'wizard-key-option-signoz.workspace.key.id-logs-read',
-		);
-		await screen.findByTestId(
-			'wizard-key-option-resource.service.name-logs-read',
-		);
-		await screen.findByTestId(
-			'wizard-key-option-resource.deployment.environment.name-logs-read',
-		);
-	},
+	play: openTelemetryKeyDropdown,
 };
 
 /** A service-name key picked with a value: the selector rebuilds to match. */
 export const TelemetryKeyScoped: Story = {
-	play: async ({ canvasElement }): Promise<void> => {
-		await openSelectorWizard(canvasElement);
-
-		await userEvent.click(screen.getByTestId('wizard-key-select-logs-read'));
-		await userEvent.click(
-			await screen.findByTestId(
-				'wizard-key-option-resource.service.name-logs-read',
-			),
-		);
-		await userEvent.type(
-			screen.getByTestId('wizard-value-input-logs-read-field'),
-			'checkout',
-		);
-		await expect(
-			screen.getByTestId('wizard-selector-input-logs-read-field'),
-		).toHaveValue('builder_query/resource.service.name/checkout');
-	},
+	play: scopeTelemetryKeyToService,
 };
 
 /**
@@ -160,24 +121,7 @@ export const TelemetryKeyScoped: Story = {
  * `loading` to see the page instead.
  */
 export const RoleCreatedToast: Story = {
-	play: async ({ canvasElement, args }): Promise<void> => {
-		await userEvent.type(
-			await within(canvasElement).findByTestId(
-				'role-name-input-field',
-				undefined,
-				{
-					timeout: 15_000,
-				},
-			),
-			'release-manager',
-		);
-		await save(canvasElement);
-		if (args.roleSave === 'success') {
-			await waitFor(() =>
-				expect(screen.getByText(/role created successfully/i)).toBeVisible(),
-			);
-		}
-	},
+	play: createRole,
 };
 
 /**
@@ -186,22 +130,5 @@ export const RoleCreatedToast: Story = {
  */
 export const RoleUpdatedToast: Story = {
 	args: { mode: 'edit' },
-	play: async ({ canvasElement, args }): Promise<void> => {
-		const description = await within(canvasElement).findByTestId(
-			'role-description-input-field',
-			undefined,
-			{ timeout: 15_000 },
-		);
-
-		await waitFor(() => expect(description).not.toHaveValue(''), {
-			timeout: 15_000,
-		});
-		await userEvent.type(description, ' Also pages the secondary.');
-		await save(canvasElement);
-		if (args.roleSave === 'success') {
-			await waitFor(() =>
-				expect(screen.getByText(/role updated successfully/i)).toBeVisible(),
-			);
-		}
-	},
+	play: updateRoleDescription,
 };
