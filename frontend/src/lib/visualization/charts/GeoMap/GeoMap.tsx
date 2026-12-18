@@ -146,12 +146,27 @@ export default function GeoMap({
 		hideTooltip();
 	}, [hideTooltip]);
 
-	// A refresh that drops the pinned place lets go, or the invisible pin would block hover.
+	// A refresh that drops the pinned place lets go, or the invisible pin would block
+	// hover. Points are keyed by row position, so a reorder can put another place
+	// under the same code: that lets go too, rather than mixing two places' actions.
 	useEffect((): void => {
-		if (pinned && !valueByCode.has(pinned.datum.code)) {
+		if (!pinned) {
+			return;
+		}
+		const datum = valueByCode.get(pinned.datum.code);
+		const point = pointById.get(pinned.datum.code);
+		const samePlace =
+			datum !== undefined &&
+			datum.raw === pinned.datum.raw &&
+			(!pinned.point ||
+				(point !== undefined &&
+					point.lat === pinned.point.lat &&
+					point.lon === pinned.point.lon &&
+					point.label === pinned.point.label));
+		if (!samePlace) {
 			dismiss();
 		}
-	}, [pinned, valueByCode, dismiss]);
+	}, [pinned, valueByCode, pointById, dismiss]);
 
 	// Escape, a press outside, a wheel zoom or a page scroll lets go: the card
 	// would otherwise stay where the place no longer is.
