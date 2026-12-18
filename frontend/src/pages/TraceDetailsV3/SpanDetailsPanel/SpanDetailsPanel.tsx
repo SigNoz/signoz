@@ -533,7 +533,7 @@ function SpanDetailsPanel({
 	return (
 		<FloatingPanel
 			isOpen={panelState.isOpen}
-			className={styles.panel}
+			className={cx(styles.panel, styles.floating)}
 			width={PANEL_WIDTH}
 			minWidth={SPAN_DETAILS_PANEL_MIN_WIDTH}
 			height={window.innerHeight - PANEL_MARGIN_TOP - PANEL_MARGIN_BOTTOM}

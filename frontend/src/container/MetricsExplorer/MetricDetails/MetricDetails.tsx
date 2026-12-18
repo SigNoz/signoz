@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
-import { Color } from '@signozhq/design-tokens';
-import { Button, Drawer } from 'antd';
-import { Divider } from '@signozhq/ui/divider';
-import { Typography } from '@signozhq/ui/typography';
+import { Button } from '@signozhq/ui/button';
+import { Drawer, DrawerCloseReasonType } from '@signozhq/ui/drawer';
 import logEvent from 'api/common/logEvent';
 import { useGetMetricMetadata } from 'api/generated/services/metrics';
-import { useIsDarkMode } from 'hooks/useDarkMode';
-import { Compass, Crosshair, X } from '@signozhq/icons';
+import CloseOnOutsidePress from 'components/DetailsPanel/CloseOnOutsidePress/CloseOnOutsidePress';
+import { Compass, Crosshair } from '@signozhq/icons';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
@@ -34,7 +32,6 @@ function MetricDetails({
 	metricName,
 	openInspectModal,
 }: MetricDetailsProps): JSX.Element {
-	const isDarkMode = useIsDarkMode();
 	const { handleExplorerTabChange } = useHandleExplorerTabChange();
 	const { maxTime, minTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
@@ -120,8 +117,8 @@ function MetricDetails({
 		!metricName || isLoadingMetricMetadata || isErrorMetricMetadata;
 
 	const handleDrawerClose = useCallback(
-		(e: React.MouseEvent | React.KeyboardEvent): void => {
-			if ('key' in e && e.key === 'Escape') {
+		(reason: DrawerCloseReasonType): void => {
+			if (reason === 'escape-key') {
 				const openPopover = document.querySelector(
 					'.metric-details-popover:not(.ant-popover-hidden)',
 				);
@@ -135,82 +132,77 @@ function MetricDetails({
 	);
 
 	return (
-		<Drawer
-			width="60%"
-			title={
-				<div className="metric-details-header">
-					<div className="metric-details-title" data-testid="metric-details-title">
-						<Divider orientation="vertical" />
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="inherit"
-							as="span"
-							textOverflow="wrap"
-						>
-							{metricName}
-						</Typography>
-					</div>
-					<div className="metric-details-header-buttons">
+		<CloseOnOutsidePress isOpen={isOpen} onClose={onClose}>
+			<Drawer
+				type="inspector"
+				stack="overlay"
+				width="entity"
+				closePosition="start"
+				title={metricName ?? ''}
+				open={isOpen}
+				onClose={handleDrawerClose}
+				testId="metric-details"
+				headerSuffix={
+					<>
 						<Button
+							size="sm"
+							variant="outlined"
+							color="secondary"
+							prefix={<Compass />}
 							onClick={goToMetricsExplorerwithSelectedMetric}
-							icon={<Compass size={16} />}
 							disabled={isActionButtonDisabled}
-							data-testid="open-in-explorer-button"
+							disabledTooltip="Metric metadata is not available"
+							testId="open-in-explorer-button"
 						>
 							Open in Explorer
 						</Button>
 						{/* Show the inspect button if the metric type is GAUGE */}
 						{showInspectFeature && openInspectModal && (
 							<Button
-								className="inspect-metrics-button"
+								size="sm"
+								variant="outlined"
+								color="secondary"
+								icon
 								aria-label="Inspect Metric"
 								disabled={isActionButtonDisabled}
-								icon={<Crosshair size={18} />}
+								disabledTooltip="Metric metadata is not available"
 								onClick={(): void => {
 									if (metricName) {
 										openInspectModal(metricName);
 									}
 								}}
-								data-testid="inspect-metric-button"
-							/>
+								testId="inspect-metric-button"
+							>
+								<Crosshair />
+							</Button>
 						)}
+					</>
+				}
+			>
+				<div className="metric-details-drawer">
+					<div className="metric-details-content">
+						<Highlights metricName={metricName} />
+						<DashboardsAndAlertsPopover metricName={metricName} />
+						<Metadata
+							metricName={metricName}
+							metadata={metadata}
+							isErrorMetricMetadata={isErrorMetricMetadata}
+							isLoadingMetricMetadata={isLoadingMetricMetadata}
+							refetchMetricMetadata={refetchMetricMetadata}
+						/>
+						<VolumeControlSection metricName={metricName} />
+						<AllAttributes
+							metricName={metricName}
+							metricType={metadata?.type}
+							isMonotonic={metadata?.isMonotonic}
+							temporality={metadata?.temporality}
+							minTime={minTime}
+							maxTime={maxTime}
+						/>
 					</div>
 				</div>
-			}
-			placement="right"
-			onClose={handleDrawerClose}
-			open={isOpen}
-			style={{
-				overscrollBehavior: 'contain',
-				background: isDarkMode ? Color.BG_INK_400 : Color.BG_VANILLA_100,
-			}}
-			className="metric-details-drawer"
-			destroyOnClose
-			closeIcon={<X size={16} />}
-		>
-			<div className="metric-details-content">
-				<Highlights metricName={metricName} />
-				<DashboardsAndAlertsPopover metricName={metricName} />
-				<Metadata
-					metricName={metricName}
-					metadata={metadata}
-					isErrorMetricMetadata={isErrorMetricMetadata}
-					isLoadingMetricMetadata={isLoadingMetricMetadata}
-					refetchMetricMetadata={refetchMetricMetadata}
-				/>
-				<VolumeControlSection metricName={metricName} />
-				<AllAttributes
-					metricName={metricName}
-					metricType={metadata?.type}
-					isMonotonic={metadata?.isMonotonic}
-					temporality={metadata?.temporality}
-					minTime={minTime}
-					maxTime={maxTime}
-				/>
-			</div>
-		</Drawer>
+			</Drawer>
+		</CloseOnOutsidePress>
 	);
 }
 

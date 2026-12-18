@@ -9,6 +9,11 @@
 	}
 }
 
+// One below the Noz panel, so the chat stays on top whichever opened last.
+.panel.floating {
+	z-index: 998;
+}
+
 .panelBody {
 	padding: 12px;
 	display: flex;
