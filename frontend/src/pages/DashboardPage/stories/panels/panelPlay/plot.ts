@@ -1,13 +1,11 @@
-import type { UPlotHostElement } from 'lib/uPlotV2/components/UPlotChart/utils';
 import { expect, waitFor } from 'storybook/test';
 import type uPlot from 'uplot';
 
+import { findPlot } from '@/storybook/play/chartTooltip';
+
 import { PANEL_LOAD } from './args';
 
-export const findPlot = (root: HTMLElement): uPlot | undefined =>
-	[...root.querySelectorAll<UPlotHostElement>('div')].find(
-		(node) => node.__uplot,
-	)?.__uplot;
+export { findPlot };
 
 /** The live uPlot instance, once it has drawn `seriesCount` series. */
 export const waitForPlot = async (
