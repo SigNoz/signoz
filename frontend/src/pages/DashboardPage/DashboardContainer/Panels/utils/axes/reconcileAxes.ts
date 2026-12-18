@@ -6,6 +6,7 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 
 import { getQueryColumnKeys } from '../getQueryColumnKeys';
+import { getTableColumnKeys } from '../getTableColumnKeys';
 
 const SCATTER_THRESHOLD_AXES = new Set<string>(
 	Object.values(DashboardtypesThresholdAxisDTO),
@@ -33,8 +34,9 @@ export function dropDanglingThresholdAxes(
 }
 
 /**
- * Drops series keys the queries no longer produce from every secondary axis. Keys are
- * left alone when a ClickHouse SQL or PromQL query makes them unknowable before a run.
+ * Drops series keys the queries no longer produce from every secondary axis. A disabled
+ * query still exists, so its keys stay. Keys are left alone when a ClickHouse SQL or
+ * PromQL query makes them unknowable before a run.
  */
 export function pruneSecondaryAxisSeries(
 	spec: DashboardtypesPanelSpecDTO,
@@ -44,13 +46,15 @@ export function pruneSecondaryAxisSeries(
 	if (!secondary?.length) {
 		return spec;
 	}
-	const columnKeys = getQueryColumnKeys(spec.queries ?? []);
-	if (!columnKeys) {
+	if (!getQueryColumnKeys(spec.queries ?? [])) {
 		return spec;
 	}
+	const knownKeys = new Set(
+		getTableColumnKeys(spec.queries ?? [], { includeDisabled: true }),
+	);
 	const pruned = secondary.map((axis) => ({
 		...axis,
-		series: (axis.series ?? []).filter((key) => columnKeys.valueKeys.has(key)),
+		series: (axis.series ?? []).filter((key) => knownKeys.has(key)),
 	}));
 	return {
 		...spec,

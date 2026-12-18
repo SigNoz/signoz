@@ -3,6 +3,7 @@ import {
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 } from 'api/generated/services/sigNoz.schemas';
 import { getQueryColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getQueryColumnKeys';
+import { getTableColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getTableColumnKeys';
 
 import {
 	dropDanglingThresholdAxes,
@@ -13,6 +14,15 @@ jest.mock(
 	'pages/DashboardPage/DashboardContainer/Panels/utils/getQueryColumnKeys',
 	() => ({ getQueryColumnKeys: jest.fn() }),
 );
+jest.mock(
+	'pages/DashboardPage/DashboardContainer/Panels/utils/getTableColumnKeys',
+	() => ({ getTableColumnKeys: jest.fn() }),
+);
+
+const RESOLVABLE_COLUMNS = {
+	valueKeys: new Set<string>(),
+	groupKeys: new Set<string>(),
+};
 
 const specWithAxes = (series: string[]): DashboardtypesPanelSpecDTO => ({
 	display: { name: '' },
@@ -52,10 +62,8 @@ describe('dropDanglingThresholdAxes', () => {
 
 describe('pruneSecondaryAxisSeries', () => {
 	it('drops series keys the queries no longer produce', () => {
-		jest.mocked(getQueryColumnKeys).mockReturnValue({
-			valueKeys: new Set(['A']),
-			groupKeys: new Set(),
-		});
+		jest.mocked(getQueryColumnKeys).mockReturnValue(RESOLVABLE_COLUMNS);
+		jest.mocked(getTableColumnKeys).mockReturnValue(['A']);
 
 		const pruned = pruneSecondaryAxisSeries(specWithAxes(['A', 'B']));
 
@@ -63,6 +71,22 @@ describe('pruneSecondaryAxisSeries', () => {
 			(pruned.plugin.spec as { axes: { secondary: { series: string[] }[] } }).axes
 				.secondary[0].series,
 		).toStrictEqual(['A']);
+	});
+
+	it('keeps the keys of a disabled query', () => {
+		jest.mocked(getQueryColumnKeys).mockReturnValue(RESOLVABLE_COLUMNS);
+		jest
+			.mocked(getTableColumnKeys)
+			.mockImplementation((_queries, options) =>
+				options?.includeDisabled ? ['A', 'B'] : ['A'],
+			);
+
+		const pruned = pruneSecondaryAxisSeries(specWithAxes(['A', 'B']));
+
+		expect(
+			(pruned.plugin.spec as { axes: { secondary: { series: string[] }[] } }).axes
+				.secondary[0].series,
+		).toStrictEqual(['A', 'B']);
 	});
 
 	it('keeps every key when a query cannot name its columns before a run', () => {
