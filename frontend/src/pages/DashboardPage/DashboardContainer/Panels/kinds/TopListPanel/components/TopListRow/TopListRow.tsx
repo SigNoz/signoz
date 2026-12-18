@@ -158,7 +158,7 @@ function TopListRow({
 			{onSelect ? (
 				<button
 					type="button"
-					aria-haspopup="menu"
+					aria-haspopup="dialog"
 					aria-label={ariaLabel}
 					tabIndex={isTabStop ? 0 : -1}
 					data-row-index={index}

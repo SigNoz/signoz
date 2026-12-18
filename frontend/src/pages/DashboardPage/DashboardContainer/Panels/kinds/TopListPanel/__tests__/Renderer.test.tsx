@@ -57,8 +57,8 @@ type Interactions = NonNullable<
 >;
 
 const interactionsWith = (
-	openMenu: Interactions['openMenu'],
-): Interactions => ({ openMenu, renderActions: jest.fn() });
+	renderActions: Interactions['renderActions'],
+): Interactions => ({ openMenu: jest.fn(), renderActions });
 
 const rowLabels = (): string[] =>
 	screen
@@ -119,39 +119,38 @@ describe('TopListPanelRenderer', () => {
 		expect(checkoutFill.style.getPropertyValue('--fill-color')).toBe('');
 	});
 
-	it('opens the actions for the clicked row', async () => {
+	it('docks the clicked row actions under its pinned tooltip', async () => {
 		const user = userEvent.setup();
-		const openMenu = jest.fn() as jest.MockedFunction<Interactions['openMenu']>;
-		renderPanel({ interactions: interactionsWith(openMenu) });
+		const renderActions = jest.fn<
+			ReturnType<Interactions['renderActions']>,
+			Parameters<Interactions['renderActions']>
+		>(() => <span data-testid="docked" />);
+		renderPanel({ interactions: interactionsWith(renderActions) });
 
-		await user.pointer({
-			keys: '[MouseLeft]',
-			target: screen.getAllByTestId('top-list-row')[1],
-			coords: { clientX: 10, clientY: 20 },
-		});
+		await user.click(screen.getAllByTestId('top-list-row')[1]);
 
-		expect(openMenu).toHaveBeenCalledTimes(1);
-		expect(openMenu.mock.calls[0][0]).toMatchObject({
+		await expect(screen.findByTestId('docked')).resolves.toBeInTheDocument();
+		expect(renderActions.mock.calls.at(-1)?.[0]).toMatchObject({
 			queryName: 'A',
 			label: 'checkout',
 		});
-		expect(openMenu.mock.calls[0][1]).toStrictEqual({ x: 10, y: 20 });
 	});
 
-	it('anchors the actions under the row when opened from the keyboard', async () => {
+	it('pins from the keyboard too', async () => {
 		const user = userEvent.setup();
-		const openMenu = jest.fn() as jest.MockedFunction<Interactions['openMenu']>;
-		renderPanel({ interactions: interactionsWith(openMenu) });
-		const row = screen.getAllByTestId('top-list-row')[0];
-		jest
-			.spyOn(row, 'getBoundingClientRect')
-			.mockReturnValue({ left: 30, bottom: 60 } as DOMRect);
+		const renderActions = jest.fn<
+			ReturnType<Interactions['renderActions']>,
+			Parameters<Interactions['renderActions']>
+		>(() => <span data-testid="docked" />);
+		renderPanel({ interactions: interactionsWith(renderActions) });
 
-		row.focus();
+		screen.getAllByTestId('top-list-row')[0].focus();
 		await user.keyboard('{Enter}');
 
-		expect(openMenu.mock.calls[0][0]).toMatchObject({ label: 'payment' });
-		expect(openMenu.mock.calls[0][1]).toStrictEqual({ x: 30, y: 60 });
+		await expect(screen.findByTestId('docked')).resolves.toBeInTheDocument();
+		expect(renderActions.mock.calls.at(-1)?.[0]).toMatchObject({
+			label: 'payment',
+		});
 	});
 
 	it('moves focus between rows with the arrow keys', async () => {

@@ -58,7 +58,10 @@
 	width: max-content;
 	min-width: 320px;
 	max-width: 450px;
-	max-height: 600px;
-	overflow: auto;
 	pointer-events: none;
+}
+
+// A pinned tooltip takes clicks: its actions dock under it.
+.pinned {
+	pointer-events: auto;
 }

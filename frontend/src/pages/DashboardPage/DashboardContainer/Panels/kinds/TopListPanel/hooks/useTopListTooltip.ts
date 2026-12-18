@@ -2,7 +2,9 @@ import {
 	type FC,
 	type MouseEvent as ReactMouseEvent,
 	useCallback,
+	useEffect,
 	useRef,
+	useState,
 } from 'react';
 import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
 import type { TooltipInPortalProps } from '@visx/tooltip/lib/hooks/useTooltipInPortal';
@@ -11,20 +13,32 @@ import type { TooltipInPortalProps } from '@visx/tooltip/lib/hooks/useTooltipInP
 const TOOLTIP_Z_INDEX = 1000;
 
 interface TopListTooltip {
-	/** The hovered row's key, or null when the tooltip is hidden. */
+	/** The pinned or hovered row's key, or null when the tooltip is hidden. */
 	rowKey: string | null;
+	isPinned: boolean;
 	top?: number;
 	left?: number;
 	show: (rowKey: string, event: ReactMouseEvent<HTMLElement>) => void;
+	/** Hides a hovering tooltip; a pinned one stays. */
 	hide: () => void;
-	/** Hides the tooltip when the pointer is over the list but not on a row. */
+	/** Hides a hovering tooltip when the pointer is over the list but not on a row. */
 	hideOffRow: (event: ReactMouseEvent<HTMLElement>) => void;
+	/** Holds the tooltip on a row at a viewport point until dismissed. */
+	pin: (rowKey: string, at: { x: number; y: number }) => void;
+	/** Lets go of a pinned tooltip and hides it. */
+	dismiss: () => void;
 	/** The element the tooltip is positioned against. */
 	listRef: (element: HTMLElement | null) => void;
+	/** The tooltip itself: a press inside it keeps the pin. */
+	tooltipRef: (element: HTMLElement | null) => void;
 	TooltipInPortal: FC<TooltipInPortalProps>;
 }
 
-/** One tooltip for the whole list, following the pointer the way the chart tooltips do. */
+/**
+ * One tooltip for the whole list, following the pointer the way the chart
+ * tooltips do. A click pins it on its row; Escape, a press outside or a scroll
+ * lets go.
+ */
 export function useTopListTooltip(): TopListTooltip {
 	const {
 		tooltipOpen,
@@ -39,40 +53,119 @@ export function useTopListTooltip(): TopListTooltip {
 		detectBounds: true,
 		zIndex: TOOLTIP_Z_INDEX,
 	});
+	const [pinnedKey, setPinnedKey] = useState<string | null>(null);
+	const isPinned = pinnedKey !== null;
 
-	// Read at event time so `show` stays stable for the memoised rows.
+	// Read at event time so the handlers stay stable for the memoised rows.
 	const boundsRef = useRef(containerBounds);
 	boundsRef.current = containerBounds;
+	const pinnedRef = useRef(isPinned);
+	pinnedRef.current = isPinned;
+	const listElementRef = useRef<HTMLElement | null>(null);
+	const tooltipElementRef = useRef<HTMLElement | null>(null);
 
-	const show = useCallback(
-		(rowKey: string, event: ReactMouseEvent<HTMLElement>): void => {
+	const place = useCallback(
+		(rowKey: string, x: number, y: number): void => {
 			const { left, top } = boundsRef.current;
 			showTooltip({
 				tooltipData: rowKey,
-				tooltipLeft: event.clientX - left,
-				tooltipTop: event.clientY - top,
+				tooltipLeft: x - left,
+				tooltipTop: y - top,
 			});
 		},
 		[showTooltip],
 	);
 
+	const show = useCallback(
+		(rowKey: string, event: ReactMouseEvent<HTMLElement>): void => {
+			if (!pinnedRef.current) {
+				place(rowKey, event.clientX, event.clientY);
+			}
+		},
+		[place],
+	);
+
+	const hide = useCallback((): void => {
+		if (!pinnedRef.current) {
+			hideTooltip();
+		}
+	}, [hideTooltip]);
+
 	const hideOffRow = useCallback(
 		(event: ReactMouseEvent<HTMLElement>): void => {
 			if (!(event.target as Element).closest('[data-row-index]')) {
-				hideTooltip();
+				hide();
 			}
 		},
-		[hideTooltip],
+		[hide],
 	);
 
+	const pin = useCallback(
+		(rowKey: string, at: { x: number; y: number }): void => {
+			place(rowKey, at.x, at.y);
+			setPinnedKey(rowKey);
+		},
+		[place],
+	);
+
+	const dismiss = useCallback((): void => {
+		setPinnedKey(null);
+		hideTooltip();
+	}, [hideTooltip]);
+
+	useEffect((): (() => void) | undefined => {
+		if (!isPinned) {
+			return undefined;
+		}
+		const onPointerDown = (event: PointerEvent): void => {
+			const target = event.target as Node | null;
+			const onRow =
+				target instanceof Element &&
+				target.closest('[data-row-index]') !== null &&
+				listElementRef.current?.contains(target);
+			// A row click re-pins on that row through its own handler.
+			if (tooltipElementRef.current?.contains(target) || onRow) {
+				return;
+			}
+			dismiss();
+		};
+		const onKeyDown = (event: KeyboardEvent): void => {
+			if (event.key === 'Escape') {
+				dismiss();
+			}
+		};
+		document.addEventListener('pointerdown', onPointerDown, true);
+		document.addEventListener('keydown', onKeyDown);
+		return (): void => {
+			document.removeEventListener('pointerdown', onPointerDown, true);
+			document.removeEventListener('keydown', onKeyDown);
+		};
+	}, [isPinned, dismiss]);
+
+	const listRef = useCallback(
+		(element: HTMLElement | null): void => {
+			listElementRef.current = element;
+			containerRef(element);
+		},
+		[containerRef],
+	);
+
+	const tooltipRef = useCallback((element: HTMLElement | null): void => {
+		tooltipElementRef.current = element;
+	}, []);
+
 	return {
-		rowKey: tooltipOpen ? (tooltipData ?? null) : null,
+		rowKey: pinnedKey ?? (tooltipOpen ? (tooltipData ?? null) : null),
+		isPinned,
 		top: tooltipTop,
 		left: tooltipLeft,
 		show,
-		hide: hideTooltip,
+		hide,
 		hideOffRow,
-		listRef: containerRef,
+		pin,
+		dismiss,
+		listRef,
+		tooltipRef,
 		TooltipInPortal,
 	};
 }

@@ -29,7 +29,7 @@ const renderList = (
 			rows={rowsOf(count)}
 			valueName="count()"
 			thresholds={[]}
-			onSelect={clickable ? jest.fn() : undefined}
+			renderActions={clickable ? jest.fn() : undefined}
 		/>,
 	);
 
@@ -212,7 +212,7 @@ describe('TopList', () => {
 				rows={rowsOf(2)}
 				valueName="count()"
 				thresholds={[]}
-				onSelect={jest.fn()}
+				renderActions={jest.fn()}
 			/>,
 		);
 		await hover(renderedRows()[0]);
@@ -220,6 +220,38 @@ describe('TopList', () => {
 		const footer = await screen.findByTestId('chart-tooltip-footer');
 		expect(footer).toHaveTextContent('Click for more actions');
 		expect(footer).not.toHaveTextContent('to pin the tooltip');
+	});
+
+	it('pins on a click, docks the row actions and holds still while pinned', async () => {
+		const user = userEvent.setup();
+		const rows = rowsOf(3);
+		const renderActions = jest.fn((row: { label: string }): JSX.Element => (
+			<span data-testid="docked">{row.label}</span>
+		));
+		render(
+			<TopList
+				rows={rows}
+				valueName="count()"
+				thresholds={[]}
+				renderActions={renderActions}
+			/>,
+		);
+		const [first, second] = renderedRows();
+
+		await user.click(first);
+		await expect(screen.findByTestId('docked')).resolves.toHaveTextContent(
+			rows[0].label,
+		);
+		expect(screen.queryByTestId('chart-tooltip-footer')).not.toBeInTheDocument();
+
+		await hover(second);
+		expect(screen.getByTestId('docked')).toHaveTextContent(rows[0].label);
+
+		await user.click(second);
+		expect(screen.getByTestId('docked')).toHaveTextContent(rows[1].label);
+
+		await user.keyboard('{Escape}');
+		expect(screen.queryByTestId('top-list-tooltip')).not.toBeInTheDocument();
 	});
 
 	it('leaves the footer out when rows are not clickable', async () => {
