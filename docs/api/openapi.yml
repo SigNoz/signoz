@@ -2810,7 +2810,7 @@ components:
             500.
         functions:
           description: Post-processing functions applied in order to each result series,
-            such as absolute, cumulativeSum, timeShift or anomaly.
+            such as absolute, cumulativesum, timeshift or anomaly.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Function'
           nullable: true
@@ -4195,8 +4195,9 @@ components:
             a base64 image data URI. Omitted when none is set.'
           type: string
         legacy:
-          description: Whether the dashboard is still in the v1 schema. It is listed
-            but cannot be fetched or edited through the v2 endpoints.
+          description: Whether SigNoz returned a fallback summary because it could
+            not decode the v2 definition, often due to v1 data. Migrate or repair
+            the dashboard before reading or editing it through v2.
           type: boolean
         locked:
           description: Whether the dashboard is locked against update and patch.
@@ -4260,8 +4261,9 @@ components:
             a base64 image data URI. Omitted when none is set.'
           type: string
         legacy:
-          description: Whether the dashboard is still in the v1 schema. It is listed
-            but cannot be fetched or edited through the v2 endpoints.
+          description: Whether SigNoz returned a fallback summary because it could
+            not decode the v2 definition, often due to v1 data. Migrate or repair
+            the dashboard before reading or editing it through v2.
           type: boolean
         locked:
           description: Whether the dashboard is locked against update and patch.
@@ -9076,8 +9078,8 @@ components:
     Querybuildertypesv5Function:
       properties:
         args:
-          description: The function arguments; which ones are required depends on
-            the function, for example a threshold for the cutOff and clamp functions.
+          description: Arguments depend on the function. For example, supply a threshold
+            for cutoffmin or clampmax and a duration in seconds for timeshift.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5FunctionArg'
           nullable: true
@@ -9085,9 +9087,10 @@ components:
         name:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5FunctionName'
-          description: The function to apply, such as cutOffMin, cutOffMax, clampMin,
-            clampMax, absolute, runningDiff, log2, log10, cumulativeSum, ewma3, ewma5,
-            ewma7, median3, median5, median7, timeShift, anomaly or fillZero.
+          description: Use a lowercase name from the enum. Supported functions include
+            cutoffmin, cutoffmax, clampmin, clampmax, absolute, runningdiff, log2,
+            log10, cumulativesum, ewma3, ewma5, ewma7, median3, median5, median7,
+            timeshift, anomaly and fillzero.
       type: object
     Querybuildertypesv5FunctionArg:
       properties:
@@ -9097,7 +9100,7 @@ components:
           type: string
         value:
           description: The argument value as a number, string or boolean, for example
-            the threshold for cutOffMin or the duration for timeShift.
+            the threshold for cutoffmin or the duration for timeshift.
           oneOf:
           - type: number
           - type: string
@@ -9451,7 +9454,7 @@ components:
             for example severity_text = 'ERROR' AND body CONTAINS 'timeout'.
         functions:
           description: Post-processing functions applied in order to each result series,
-            such as absolute, cumulativeSum, timeShift or anomaly.
+            such as absolute, cumulativesum, timeshift or anomaly.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Function'
           nullable: true
@@ -9572,7 +9575,7 @@ components:
             LIKE 'api%'.
         functions:
           description: Post-processing functions applied in order to each result series,
-            such as absolute, cumulativeSum, timeShift or anomaly.
+            such as absolute, cumulativesum, timeshift or anomaly.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Function'
           nullable: true
@@ -9693,7 +9696,7 @@ components:
             500.
         functions:
           description: Post-processing functions applied in order to each result series,
-            such as absolute, cumulativeSum, timeShift or anomaly.
+            such as absolute, cumulativesum, timeshift or anomaly.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Function'
           nullable: true
@@ -10927,7 +10930,9 @@ components:
           additionalProperties:
             type: string
           description: Free text attached to every alert, conventionally summary and
-            description. Values may use Go templates with $value, $threshold and $labels.
+            description. Use {{$value}} and {{$threshold}} for the measured value
+            and threshold. Reference query group keys directly, for example {{$service.name}}
+            for service.name.
           type: object
         condition:
           allOf:
@@ -10947,10 +10952,10 @@ components:
         labels:
           additionalProperties:
             type: string
-          description: Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*;
-            values may use Go templates such as {{$labels.service_name}}. A label
-            named after one the engine writes, such as severity or threshold.name,
-            is ignored.
+          description: Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*.
+            Values can include Go templates such as {{$service.name}} when the query
+            groups by service.name. A label named after one the engine writes, such
+            as severity or threshold.name, is ignored.
           type: object
         notificationSettings:
           allOf:
@@ -11038,7 +11043,9 @@ components:
           additionalProperties:
             type: string
           description: Free text attached to every alert, conventionally summary and
-            description. Values may use Go templates with $value, $threshold and $labels.
+            description. Use {{$value}} and {{$threshold}} for the measured value
+            and threshold. Reference query group keys directly, for example {{$service.name}}
+            for service.name.
           type: object
         condition:
           allOf:
@@ -11066,10 +11073,10 @@ components:
         labels:
           additionalProperties:
             type: string
-          description: Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*;
-            values may use Go templates such as {{$labels.service_name}}. A label
-            named after one the engine writes, such as severity or threshold.name,
-            is ignored.
+          description: Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*.
+            Values can include Go templates such as {{$service.name}} when the query
+            groups by service.name. A label named after one the engine writes, such
+            as severity or threshold.name, is ignored.
           type: object
         notificationSettings:
           allOf:
@@ -25860,8 +25867,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api' AND http.status_code
-                              >= 500
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true) AND http.status_code >= 500
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -25878,7 +25885,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api'
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -26031,10 +26039,10 @@ paths:
                   ruleType: threshold_rule
                   schemaVersion: v2alpha1
               traces_error_rate_formula:
-                description: Two disabled trace count queries (A = error spans where
-                  hasError=true, B = total spans) combined via a builder_formula into
-                  a percentage. Mirrors the common request-error-rate dashboard shape.
-                summary: Traces error rate error spans / total spans × 100
+                description: Both queries count only root spans and spans where a
+                  request enters the service. A counts failed requests and B counts
+                  all requests. The formula returns their ratio as a percentage.
+                summary: Request error rate by service and route
                 value:
                   alert: Search-api error rate above 5%
                   alertType: TRACES_BASED_ALERT
@@ -26051,8 +26059,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api' AND hasError =
-                              true
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true) AND has_error = true
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -26069,7 +26077,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api'
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -26829,8 +26838,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api' AND http.status_code
-                              >= 500
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true) AND http.status_code >= 500
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -26847,7 +26856,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api'
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27000,10 +27010,10 @@ paths:
                   ruleType: threshold_rule
                   schemaVersion: v2alpha1
               traces_error_rate_formula:
-                description: Two disabled trace count queries (A = error spans where
-                  hasError=true, B = total spans) combined via a builder_formula into
-                  a percentage. Mirrors the common request-error-rate dashboard shape.
-                summary: Traces error rate error spans / total spans × 100
+                description: Both queries count only root spans and spans where a
+                  request enters the service. A counts failed requests and B counts
+                  all requests. The formula returns their ratio as a percentage.
+                summary: Request error rate by service and route
                 value:
                   alert: Search-api error rate above 5%
                   alertType: TRACES_BASED_ALERT
@@ -27020,8 +27030,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api' AND hasError =
-                              true
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true) AND has_error = true
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27038,7 +27048,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api'
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27703,8 +27714,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api' AND http.status_code
-                              >= 500
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true) AND http.status_code >= 500
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27721,7 +27732,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api'
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27874,10 +27886,10 @@ paths:
                   ruleType: threshold_rule
                   schemaVersion: v2alpha1
               traces_error_rate_formula:
-                description: Two disabled trace count queries (A = error spans where
-                  hasError=true, B = total spans) combined via a builder_formula into
-                  a percentage. Mirrors the common request-error-rate dashboard shape.
-                summary: Traces error rate error spans / total spans × 100
+                description: Both queries count only root spans and spans where a
+                  request enters the service. A counts failed requests and B counts
+                  all requests. The formula returns their ratio as a percentage.
+                summary: Request error rate by service and route
                 value:
                   alert: Search-api error rate above 5%
                   alertType: TRACES_BASED_ALERT
@@ -27894,8 +27906,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api' AND hasError =
-                              true
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true) AND has_error = true
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27912,7 +27924,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api'
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -29372,8 +29385,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api' AND http.status_code
-                              >= 500
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true) AND http.status_code >= 500
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -29390,7 +29403,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api'
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -29543,10 +29557,10 @@ paths:
                   ruleType: threshold_rule
                   schemaVersion: v2alpha1
               traces_error_rate_formula:
-                description: Two disabled trace count queries (A = error spans where
-                  hasError=true, B = total spans) combined via a builder_formula into
-                  a percentage. Mirrors the common request-error-rate dashboard shape.
-                summary: Traces error rate error spans / total spans × 100
+                description: Both queries count only root spans and spans where a
+                  request enters the service. A counts failed requests and B counts
+                  all requests. The formula returns their ratio as a percentage.
+                summary: Request error rate by service and route
                 value:
                   alert: Search-api error rate above 5%
                   alertType: TRACES_BASED_ALERT
@@ -29563,8 +29577,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api' AND hasError =
-                              true
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true) AND has_error = true
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -29581,7 +29595,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api'
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -32862,12 +32877,12 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               function_cumulativesum_errors_so_far:
-                description: cumulativeSum replaces each point with the sum of every
+                description: cumulativesum replaces each point with the sum of every
                   point up to and including it, so a per-step count becomes a running
                   total whose first point is the first count. It takes no arguments.
                   The total resets with the window, so a longer time range gives a
                   larger final value; it is a view of the window, not a counter.
-                summary: 'cumulativeSum: 5xx responses since the start of the window'
+                summary: 'cumulativesum: 5xx responses since the start of the window'
                 value:
                   compositeQuery:
                     queries:
@@ -32876,9 +32891,10 @@ paths:
                         - alias: server_errors
                           expression: count()
                         filter:
-                          expression: http.response.status_code >= 500
+                          expression: http.response.status_code >= 500 AND (isEntryPoint
+                            = true OR isRoot = true)
                         functions:
-                        - name: cumulativeSum
+                        - name: cumulativesum
                         groupBy:
                         - fieldContext: resource
                           name: service.name
@@ -32891,13 +32907,13 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               function_cutoffmin_hide_idle_hosts:
-                description: The four threshold functions take one number. cutOffMin
-                  and cutOffMax remove the points below or above the threshold, so
+                description: The four threshold functions take one number. cutoffmin
+                  and cutoffmax remove the points below or above the threshold, so
                   an idle host disappears from the chart instead of drawing a line
-                  along the bottom. clampMin and clampMax keep the points and replace
+                  along the bottom. clampmin and clampmax keep the points and replace
                   the value with the threshold, which caps spikes without hiding them.
                   system.cpu.utilization is a ratio, so 0.05 is 5%.
-                summary: 'cutOffMin: drop hosts below 5% CPU from the chart'
+                summary: 'cutoffmin: drop hosts below 5% CPU from the chart'
                 value:
                   compositeQuery:
                     queries:
@@ -32909,7 +32925,7 @@ paths:
                         functions:
                         - args:
                           - value: 0.05
-                          name: cutOffMin
+                          name: cutoffmin
                         groupBy:
                         - fieldContext: resource
                           name: host.name
@@ -32955,12 +32971,12 @@ paths:
               function_fillzero_sparse_errors:
                 description: A count over sparse events returns a point only for steps
                   that had a match, so a chart of failed spans has gaps where nothing
-                  failed. fillZero adds a zero at every missing step. With no arguments
+                  failed. fillzero adds a zero at every missing step. With no arguments
                   the server fills the request window at the query's step, which is
                   the common case. The three optional arguments are start, end and
                   step in milliseconds, for callers that want to fill a different
                   grid.
-                summary: 'fillZero: a zero at every step with no failed spans'
+                summary: 'fillzero: a zero at every step with no failed spans'
                 value:
                   compositeQuery:
                     queries:
@@ -32971,7 +32987,7 @@ paths:
                         filter:
                           expression: has_error = true
                         functions:
-                        - name: fillZero
+                        - name: fillzero
                         groupBy:
                         - fieldContext: resource
                           name: service.name
@@ -33046,14 +33062,14 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               function_runningdiff_disk_growth:
-                description: 'runningDiff turns a gauge into the change between consecutive
+                description: 'runningdiff turns a gauge into the change between consecutive
                   points, so a filesystem usage gauge becomes bytes written per step.
                   It takes no arguments and drops the first point of the window, since
                   that point has nothing to difference against; the server reads one
                   step before the window to keep the first interval. Functions apply
-                  in order: clampMin with 0 runs on the differences and replaces the
+                  in order: clampmin with 0 runs on the differences and replaces the
                   negative value a cleanup or a volume reset produces with zero.'
-                summary: 'runningDiff then clampMin: bytes written to disk per step'
+                summary: 'runningdiff then clampmin: bytes written to disk per step'
                 value:
                   compositeQuery:
                     queries:
@@ -33065,10 +33081,10 @@ paths:
                         filter:
                           expression: state = 'used'
                         functions:
-                        - name: runningDiff
+                        - name: runningdiff
                         - args:
                           - value: 0
-                          name: clampMin
+                          name: clampmin
                         groupBy:
                         - fieldContext: resource
                           name: host.name
@@ -33081,13 +33097,13 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               function_timeshift_week_over_week:
-                description: timeShift moves every point of its query forward by the
+                description: timeshift moves every point of its query forward by the
                   argument, in seconds, so a series read from the past lands on the
                   current timestamps. B here reads the hour exactly seven days (604800
                   s) before the requested window and comes back on this week's timestamps,
                   so it overlays A on a chart and the formula can subtract it point
                   by point. The argument is positive; it says how far back to read.
-                summary: 'timeShift: this week''s error logs next to last week''s'
+                summary: 'timeshift: this week''s error logs next to last week''s'
                 value:
                   compositeQuery:
                     queries:
@@ -33110,7 +33126,7 @@ paths:
                         functions:
                         - args:
                           - value: 604800
-                          name: timeShift
+                          name: timeshift
                         name: B
                         signal: logs
                         stepInterval: 60s
