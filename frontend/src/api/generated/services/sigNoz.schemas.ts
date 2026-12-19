@@ -2199,15 +2199,15 @@ export interface AuthtypesUserWithRolesDTO {
 	 * @type string
 	 * @format date-time
 	 */
-	createdAt?: string;
+	createdAt: string;
 	/**
 	 * @type string
 	 */
-	displayName?: string;
+	displayName: string;
 	/**
 	 * @type string
 	 */
-	email?: string;
+	email: string;
 	/**
 	 * @type string
 	 */
@@ -2215,20 +2215,20 @@ export interface AuthtypesUserWithRolesDTO {
 	/**
 	 * @type boolean
 	 */
-	isRoot?: boolean;
+	isRoot: boolean;
 	/**
 	 * @type string
 	 */
-	orgId?: string;
+	orgId: string;
 	/**
 	 * @type string
 	 */
-	status?: string;
+	status: string;
 	/**
 	 * @type string
 	 * @format date-time
 	 */
-	updatedAt?: string;
+	updatedAt: string;
 	/**
 	 * @type array,null
 	 */
@@ -13598,6 +13598,69 @@ export interface TypesIdentifiableDTO {
 	id: string;
 }
 
+export enum TypesUserListDSLKeyDTO {
+	created_at = 'created_at',
+	email = 'email',
+	name = 'name',
+	status = 'status',
+	updated_at = 'updated_at',
+}
+export interface TypesUserDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt: string;
+	/**
+	 * @type string
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 */
+	email: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type boolean
+	 */
+	isRoot: boolean;
+	/**
+	 * @type string
+	 */
+	orgId: string;
+	/**
+	 * @type string
+	 */
+	status: string;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt: string;
+}
+
+export interface TypesListableUsersDTO {
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: TypesUserListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of users the filter matches across all pages.
+	 */
+	total: number;
+	/**
+	 * @type array
+	 * @description The users on this page.
+	 */
+	users: TypesUserDTO[];
+}
+
 export interface TypesOrganizationDTO {
 	/**
 	 * @type string
@@ -13692,43 +13755,16 @@ export interface TypesUpdatableUserDTO {
 	displayName: string;
 }
 
-export interface TypesUserDTO {
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	createdAt?: string;
-	/**
-	 * @type string
-	 */
-	displayName?: string;
-	/**
-	 * @type string
-	 */
-	email?: string;
-	/**
-	 * @type string
-	 */
-	id: string;
-	/**
-	 * @type boolean
-	 */
-	isRoot?: boolean;
-	/**
-	 * @type string
-	 */
-	orgId?: string;
-	/**
-	 * @type string
-	 */
-	status?: string;
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	updatedAt?: string;
+export enum TypesUserListOrderDTO {
+	asc = 'asc',
+	desc = 'desc',
 }
-
+export enum TypesUserListSortDTO {
+	created_at = 'created_at',
+	email = 'email',
+	name = 'name',
+	updated_at = 'updated_at',
+}
 export interface ZeustypesHostDTO {
 	/**
 	 * @type boolean
@@ -16554,6 +16590,40 @@ export type GetFlamegraphPathParameters = {
 };
 export type GetFlamegraph200 = {
 	data: SpantypesGettableFlamegraphTraceDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListUsersV3Params = {
+	/**
+	 * @type string
+	 * @description A filter expression over the reserved keys name, email, status, created_at and updated_at using the SigNoz filter grammar: comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339 timestamps in quotes for created_at and updated_at, combined with AND, OR and NOT, for example name CONTAINS 'ada' AND status = 'active'. A bare or quoted token without a key matches name or email case-insensitively. At most 1024 characters. Empty matches every user.
+	 */
+	query?: string;
+	/**
+	 * @description The sort column: created_at (default), updated_at, name or email.
+	 */
+	sort?: TypesUserListSortDTO;
+	/**
+	 * @description The sort order: asc or desc (default).
+	 */
+	order?: TypesUserListOrderDTO;
+	/**
+	 * @type integer
+	 * @description The page size; defaults to 20 and is capped at 200.
+	 */
+	limit?: number;
+	/**
+	 * @type integer
+	 * @description The number of users to skip; defaults to 0.
+	 */
+	offset?: number;
+};
+
+export type ListUsersV3200 = {
+	data: TypesListableUsersDTO;
 	/**
 	 * @type string
 	 */
