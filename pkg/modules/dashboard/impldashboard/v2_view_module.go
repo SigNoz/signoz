@@ -26,6 +26,10 @@ func (module *module) ListViews(ctx context.Context, orgID valuer.UUID) (*dashbo
 	return &dashboardtypes.ListableDashboardView{Views: views}, nil
 }
 
+func (module *module) GetView(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*dashboardtypes.DashboardView, error) {
+	return module.store.GetDashboardView(ctx, orgID, id)
+}
+
 func (module *module) UpdateView(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updateable dashboardtypes.UpdatableDashboardView) (*dashboardtypes.DashboardView, error) {
 	if err := updateable.Validate(); err != nil {
 		return nil, err
