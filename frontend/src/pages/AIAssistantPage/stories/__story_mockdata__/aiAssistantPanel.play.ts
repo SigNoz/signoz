@@ -54,3 +54,5 @@ export const openLiveSteps = inPanel(page.openLiveSteps);
 export const scrollToTop = inPanel(page.scrollToTop);
 export const typeDraft = inPanel(page.typeDraft);
 export const openClarificationSelect = inPanel(page.openClarificationSelect);
+export const pickToMentionLimit = inPanel(page.pickToMentionLimit);
+export const dismissPage = inPanel(page.dismissPage);
