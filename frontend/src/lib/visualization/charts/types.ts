@@ -39,6 +39,8 @@ interface BaseChartProps {
 	canPinTooltip?: boolean;
 	/** Called when the user clicks the uPlot overlay. Receives resolved click data. */
 	onClick?: (clickData: ChartClickData) => void;
+	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
+	onPinChange?: (clickData: ChartClickData | null) => void;
 	yAxisUnit?: string;
 	decimalPrecision?: PrecisionOption;
 	/** What a click does, shown in the tooltip footer while unpinned. */

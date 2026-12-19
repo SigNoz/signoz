@@ -7,6 +7,7 @@ import {
 	panelTimePreferenceLabel,
 } from 'pages/DashboardPage/DashboardContainer/hooks/resolvePanelTimeWindow';
 import { usePanelQuery } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelQuery';
+import { usePanelPinAssistantPath } from 'pages/DashboardPage/DashboardContainer/hooks/usePanelPinAssistantPath';
 
 import type { PanelActionsConfig } from './Panel';
 import { usePanelInteractionHost } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/usePanelInteractionHost';
@@ -60,6 +61,11 @@ function QueryPanelContent({
 			// the data would have nothing to render into.
 			enabled: isPanelKindSupported(panelKind) && !isOffScreen,
 		});
+	const onPinChange = usePanelPinAssistantPath({
+		panelId,
+		panel,
+		requestPayload: data.requestPayload,
+	});
 
 	const { onDragSelect, dashboardPreference } = usePanelInteractions();
 	const { interactions, menu } = usePanelInteractionHost(panel, panelId);
@@ -95,6 +101,7 @@ function QueryPanelContent({
 				searchTerm={searchable ? searchTerm : undefined}
 				pagination={pagination}
 				interactions={interactions}
+				onPinChange={onPinChange}
 			/>
 			{menu}
 		</>

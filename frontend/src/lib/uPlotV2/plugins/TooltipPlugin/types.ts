@@ -25,6 +25,8 @@ export interface TooltipPluginProps {
 	canPinTooltip?: boolean;
 	/** Called when the user clicks the uPlot overlay. Receives resolved click data. */
 	onClick?: (clickData: ChartClickData) => void;
+	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
+	onPinChange?: (clickData: ChartClickData | null) => void;
 	syncMode?: DashboardCursorSync;
 	syncKey?: string;
 	syncMetadata?: TooltipSyncMetadata;

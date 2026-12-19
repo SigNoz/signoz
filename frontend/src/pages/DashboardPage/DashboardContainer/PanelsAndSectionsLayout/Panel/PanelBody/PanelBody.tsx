@@ -46,6 +46,7 @@ interface PanelBodyProps {
 	onCloseStandaloneView?: () => void;
 	/** The host's actions for a click; absent when the panel has none. */
 	interactions?: PanelInteractions;
+	onPinChange?: AnyPanelInteractionProps['onPinChange'];
 }
 
 /**
@@ -69,6 +70,7 @@ function PanelBody({
 	pagination,
 	onCloseStandaloneView,
 	interactions,
+	onPinChange,
 }: PanelBodyProps): JSX.Element {
 	// A retained response (keepPreviousData) counts as data only if its type matches the current
 	// request — else a prior panel kind's response (time_series → raw) flashes NoData on switch.
@@ -132,6 +134,7 @@ function PanelBody({
 				searchTerm={searchTerm}
 				pagination={pagination}
 				onCloseStandaloneView={onCloseStandaloneView}
+				onPinChange={onPinChange}
 			/>
 		</div>
 	);
