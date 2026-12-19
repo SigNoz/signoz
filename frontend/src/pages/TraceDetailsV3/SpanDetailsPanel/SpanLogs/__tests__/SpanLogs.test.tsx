@@ -1,10 +1,23 @@
+import { ENVIRONMENT } from 'constants/env';
 import ROUTES from 'constants/routes';
 import { getEmptyLogsListConfig } from 'container/LogsExplorerList/utils';
 import { server } from 'mocks-server/server';
-import { render, screen, userEvent } from 'tests/test-utils';
+import { rest } from 'msw';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 import { ILog } from 'types/api/logs/log';
+import {
+	LogBuilderQuery,
+	QueryRangePayloadV5,
+	RawRow,
+} from 'types/api/v5/queryRange';
 
 import SpanLogs from '../SpanLogs';
+import { useSpanContextLogs } from '../useSpanContextLogs';
 
 // Mock external dependencies
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
@@ -136,6 +149,42 @@ const defaultProps = {
 	handleExplorerPageRedirect: jest.fn(),
 };
 
+function SpanLogsWithQueries(): JSX.Element {
+	const result = useSpanContextLogs({ ...defaultProps, checkTraceLogs: false });
+	return <SpanLogs {...defaultProps} {...result} />;
+}
+
+function serveLogs(select: (query: LogBuilderQuery) => RawRow[]): void {
+	server.use(
+		rest.post(
+			`${ENVIRONMENT.baseURL}/api/v5/query_range`,
+			async (req, res, ctx) => {
+				const payload = await req.json<QueryRangePayloadV5>();
+				const rows = select(
+					payload.compositeQuery.queries[0].spec as LogBuilderQuery,
+				);
+				return res(
+					ctx.json({
+						data: { type: 'raw', data: { results: [{ queryName: 'A', rows }] } },
+					}),
+				);
+			},
+		),
+	);
+}
+
+function row(
+	id: string,
+	fraction: string,
+	spanId: string,
+	body: string,
+): RawRow {
+	return {
+		timestamp: `2022-01-01T00:00:00.${fraction}Z`,
+		data: { id, span_id: spanId, body },
+	};
+}
+
 describe('SpanLogs', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
@@ -144,6 +193,89 @@ describe('SpanLogs', () => {
 
 	afterEach(() => {
 		server.resetHandlers();
+	});
+
+	it('renders six distinct logs and highlights only the two sub-millisecond span logs', async () => {
+		const rows = [
+			row('a', '100000000', 'root', 'span.input'),
+			row('b', '200000001', TEST_SPAN_ID, 'span.input'),
+			row('c', '200000002', TEST_SPAN_ID, 'span.output'),
+			row('d', '200000003', 'sibling', 'span.input'),
+			row('e', '200000004', 'sibling', 'span.output'),
+			row('f', '300000000', 'root', 'span.output'),
+		];
+		const queries: LogBuilderQuery[] = [];
+		serveLogs((query) => {
+			queries.push(query);
+			const boundary = /id ([<>]) '([^']+)'/.exec(query.filter?.expression ?? '');
+			if (!boundary) {
+				return rows.filter((log) => log.data.span_id === TEST_SPAN_ID).reverse();
+			}
+			const [, operator, id] = boundary;
+			return operator === '<'
+				? rows.filter((log) => log.data.id < id).reverse()
+				: rows.filter((log) => log.data.id > id);
+		});
+
+		render(<SpanLogsWithQueries />);
+		await screen.findByTestId('raw-log-a');
+		await screen.findByTestId('raw-log-f');
+		expect(
+			screen.getAllByTestId(/^raw-log-/).map((log) => log.dataset.testid),
+		).toStrictEqual(['f', 'e', 'd', 'c', 'b', 'a'].map((id) => `raw-log-${id}`));
+		for (const { data } of rows) {
+			expect(screen.getByTestId(`raw-log-${data.id}`)).toHaveClass(
+				data.span_id === TEST_SPAN_ID ? 'log-highlighted' : 'log-context',
+			);
+		}
+		const traceFilter = `trace_id = '${TEST_TRACE_ID}' AND `;
+		expect(
+			new Set(queries.map((query) => query.filter?.expression)),
+		).toStrictEqual(
+			new Set(
+				[`id < 'b'`, `id > 'c'`, `span_id = '${TEST_SPAN_ID}'`].map(
+					(filter) => traceFilter + filter,
+				),
+			),
+		);
+		for (const query of queries) {
+			const direction = query.filter?.expression.includes('id >') ? 'asc' : 'desc';
+			expect(query.order).toStrictEqual([
+				{ key: { name: 'timestamp' }, direction },
+				{ key: { name: 'id' }, direction },
+			]);
+		}
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		await user.click(screen.getByTestId('raw-log-b'));
+		expect(mockWindowOpen).toHaveBeenLastCalledWith(
+			expect.stringContaining(TEST_SPAN_ID),
+			'_blank',
+		);
+		await user.click(screen.getByTestId('raw-log-d'));
+		expect(mockWindowOpen).toHaveBeenLastCalledWith(
+			expect.stringContaining('sibling'),
+			'_blank',
+		);
+	});
+
+	it('keeps distinct IDs at the same nanosecond and prefers the span copy of overlapping rows', async () => {
+		const first = row('b', '200000001', TEST_SPAN_ID, 'same body');
+		const second = row('c', '200000001', TEST_SPAN_ID, 'same body');
+		const contextCopy = row('b', '200000001', TEST_SPAN_ID, 'context copy');
+		const later = row('d', '200000002', 'sibling', 'later');
+		serveLogs((query) => {
+			if (query.filter?.expression.includes('span_id')) {
+				return [second, first];
+			}
+			return query.filter?.expression.includes('id >')
+				? [contextCopy, later]
+				: [contextCopy];
+		});
+		render(<SpanLogsWithQueries />);
+		await screen.findByTestId('raw-log-d');
+		expect(screen.getAllByTestId(/^raw-log-/)).toHaveLength(3);
+		expect(screen.getByTestId('raw-log-b')).toHaveTextContent('same body');
+		expect(screen.getByTestId('raw-log-c')).toHaveTextContent('same body');
 	});
 
 	it('should show simple empty state when emptyStateConfig is not provided', () => {
