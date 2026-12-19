@@ -165,10 +165,10 @@ func TestQueryRangeResources(t *testing.T) {
 			},
 		},
 		{
-			name: "AIBuilderQuery_TracesResource",
+			name: "AIBuilderQuery_WorkspaceFilter_Wildcard",
 			body: `{"compositeQuery":{"queries":[{"type":"builder_ai_query","spec":{"filter":{"expression":"signoz.workspace.key.id = 'checkout'"}}}]}}`,
 			expected: []coretypes.ResourceWithID{
-				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/signoz.workspace.key.id = 'checkout'"},
+				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/*"},
 			},
 		},
 		{
@@ -176,6 +176,42 @@ func TestQueryRangeResources(t *testing.T) {
 			body: `{"compositeQuery":{"queries":[{"type":"builder_ai_query","spec":{}}]}}`,
 			expected: []coretypes.ResourceWithID{
 				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/*"},
+			},
+		},
+		{
+			name: "AIBuilderQuery_TraceList_Wildcard",
+			body: `{"requestType":"trace","compositeQuery":{"queries":[{"type":"builder_ai_query","spec":{"filter":{"expression":"resource.service.name = 'app'"}}}]}}`,
+			expected: []coretypes.ResourceWithID{
+				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/*"},
+			},
+		},
+		{
+			name: "AIBuilderQuery_TraceAggregation_Wildcard",
+			body: `{"requestType":"scalar","compositeQuery":{"queries":[{"type":"builder_ai_query","spec":{"filter":{"expression":"resource.service.name = 'app'"},"aggregations":[{"expression":"sum(trace.input_tokens)"}]}}]}}`,
+			expected: []coretypes.ResourceWithID{
+				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/*"},
+			},
+		},
+		{
+			name: "AIBuilderQuery_SpanAggregation_Wildcard",
+			body: `{"requestType":"scalar","compositeQuery":{"queries":[{"type":"builder_ai_query","spec":{"filter":{"expression":"resource.service.name = 'app'"},"aggregations":[{"expression":"count()"}]}}]}}`,
+			expected: []coretypes.ResourceWithID{
+				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/*"},
+			},
+		},
+		{
+			name: "AIBuilderQuery_RawSpanList_Wildcard",
+			body: `{"requestType":"raw","compositeQuery":{"queries":[{"type":"builder_ai_query","spec":{"filter":{"expression":"resource.service.name = 'app' AND trace.llm_call_count >= 1"}}}]}}`,
+			expected: []coretypes.ResourceWithID{
+				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/*"},
+			},
+		},
+		{
+			name: "AIAndRegularBuilder_SameService_SeparateGrants",
+			body: `{"compositeQuery":{"queries":[{"type":"builder_ai_query","spec":{"filter":{"expression":"resource.service.name = 'app'"}}},{"type":"builder_query","spec":{"signal":"traces","filter":{"expression":"resource.service.name = 'app'"}}}]}}`,
+			expected: []coretypes.ResourceWithID{
+				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_ai_query/*"},
+				{Resource: coretypes.ResourceTelemetryResourceTraces, ID: "builder_query/resource.service.name = 'app'"},
 			},
 		},
 		{
@@ -275,6 +311,7 @@ func TestTelemetrySelector(t *testing.T) {
 	assert.Equal(t, []string{"builder_query/*", "*"}, selectorValues("builder_query/signoz.workspace.key.id = 'a' OR status = 500"))
 	assert.Equal(t, []string{"builder_query/*", "*"}, selectorValues("builder_query/service.name = 'x'"))
 	assert.Equal(t, []string{"builder_query/signoz.workspace.key.id/a/b", "builder_query/signoz.workspace.key.id/*", "builder_query/*", "*"}, selectorValues("builder_query/signoz.workspace.key.id = 'a/b'"))
+	assert.Equal(t, []string{"builder_ai_query/*", "*"}, selectorValues("builder_ai_query/*"))
 	assert.Equal(t, []string{"builder_query/*", "*"}, selectorValues("builder_query/*"))
 	assert.Equal(t, []string{"builder_query/*", "*"}, selectorValues("builder_query"))
 	assert.Equal(t, []string{"promql/*", "*"}, selectorValues("promql/*"))
