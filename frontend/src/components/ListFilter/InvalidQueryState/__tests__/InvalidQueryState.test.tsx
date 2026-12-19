@@ -1,5 +1,10 @@
 import { handleContactSupport } from 'container/Integrations/utils';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import InvalidQueryState from '../InvalidQueryState';
 
@@ -12,7 +17,6 @@ describe('InvalidQueryState', () => {
 		render(
 			<InvalidQueryState
 				errorMessage="invalid filter query: unknown field `nme`"
-				isCloudUser={false}
 				testIdPrefix="list"
 			/>,
 		);
@@ -26,20 +30,19 @@ describe('InvalidQueryState', () => {
 	});
 
 	it('falls back to a syntax hint without a message', () => {
-		render(<InvalidQueryState isCloudUser={false} testIdPrefix="list" />);
+		render(<InvalidQueryState testIdPrefix="list" />);
 
 		expect(screen.getByTestId('list-invalid-query-detail')).toHaveTextContent(
 			'Please review the syntax and try again.',
 		);
 	});
 
-	it('runs the callback, then opens support', async () => {
-		const user = userEvent.setup();
-		const onContactSupport = jest.fn();
+	it('runs the callback, then opens cloud support', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onContactSupport = jest.fn() as jest.MockedFunction<() => void>;
 		render(
 			<InvalidQueryState
 				errorMessage="bad"
-				isCloudUser
 				testIdPrefix="list"
 				onContactSupport={onContactSupport}
 			/>,
@@ -49,5 +52,20 @@ describe('InvalidQueryState', () => {
 
 		expect(onContactSupport).toHaveBeenCalledTimes(1);
 		expect(jest.mocked(handleContactSupport)).toHaveBeenCalledWith(true);
+	});
+
+	it('opens self-hosted support without a cloud license', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<InvalidQueryState errorMessage="bad" testIdPrefix="list" />,
+			undefined,
+			{
+				appContextOverrides: { activeLicense: null },
+			},
+		);
+
+		await user.click(screen.getByTestId('list-contact-support'));
+
+		expect(jest.mocked(handleContactSupport)).toHaveBeenCalledWith(false);
 	});
 });
