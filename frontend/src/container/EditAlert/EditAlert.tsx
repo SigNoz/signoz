@@ -7,6 +7,7 @@ import { buildInitialAlertDef } from '../CreateAlert/context/utils';
 import Footer from '../CreateAlert/Footer';
 import NotificationSettings from '../CreateAlert/NotificationSettings';
 import QuerySection from '../CreateAlert/QuerySection';
+import { useAlertEditorAssistantContext } from '../CreateAlert/useAlertEditorAssistantContext';
 import { Spinner } from '../CreateAlert/utils';
 import { getEditAlertQuery } from './utils';
 
@@ -31,6 +32,8 @@ function EditAlert({
 	}, [initialAlert, alertType]);
 
 	useShareBuilderUrl({ defaultValue: currentQueryToRedirect });
+
+	useAlertEditorAssistantContext(currentQueryToRedirect);
 
 	return (
 		<>

@@ -28,6 +28,7 @@ import { useAlertRulesStripInfo } from './useAlertRulesStripInfo';
 import { useAlertRulesData } from './useAlertRulesData';
 import { useAlertRulesFilterSource } from './useAlertRulesFilterSource';
 import { useAlertRulesHandlers } from './useAlertRulesHandlers';
+import { useAlertRulesListAssistantContext } from './useAlertRulesListAssistantContext';
 import { useAlertRulesListFilter } from './useAlertRulesListFilter';
 import { useAlertRuleViews } from './useAlertRuleViews';
 import { useAlertRuleViewsStore } from './useAlertRuleViewsStore';
@@ -97,7 +98,7 @@ function ListAlertRules(): JSX.Element {
 
 	const viewCtx = useRuleViewCtx();
 	const clientFilter = findRuleBuiltinView(ruleViews.activeViewId)?.clientFilter;
-	const clientView = !!clientFilter;
+	const { clientView } = ruleViews;
 
 	const listParams = useMemo(
 		() => ({
@@ -158,6 +159,12 @@ function ListAlertRules(): JSX.Element {
 	useAlertRulesStripInfo({
 		shownCount: rules.length,
 		totalCount: total,
+	});
+	useAlertRulesListAssistantContext({
+		filter,
+		page,
+		limit,
+		views: ruleViews,
 	});
 
 	const columnsWithActions = useMemo(() => {

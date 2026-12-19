@@ -10,6 +10,8 @@ import type { SortState } from 'components/TanStackTableView/types';
 
 import { getElapsedMs } from 'utils/timeUtils';
 
+import { DEFAULT_ALERT_SORT } from './constants';
+
 import type { Alert } from './types';
 
 export function normalizeAlerts(rawAlerts: Alert[] | undefined): Alert[] {
@@ -46,10 +48,7 @@ export function sortAlerts(
 	alerts: Alert[],
 	orderBy: SortState | null,
 ): Alert[] {
-	return sortByColumn(alerts, orderBy, getAlertSortValue, {
-		columnName: 'duration',
-		order: 'asc',
-	});
+	return sortByColumn(alerts, orderBy, getAlertSortValue, DEFAULT_ALERT_SORT);
 }
 
 export { filterByLabels as filterAlerts, searchByLabels as searchAlerts };

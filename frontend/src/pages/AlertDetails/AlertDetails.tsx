@@ -1,4 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
+import {
+	KnownContextTargetKindDTO,
+	KnownNavigationKeyDTO,
+} from '@signozhq/noz-client';
 import { Divider } from '@signozhq/ui/divider';
 import logEvent from 'api/common/logEvent';
 import AlertBreadcrumb from 'components/AlertBreadcrumb';
@@ -7,6 +11,7 @@ import RouteTab from 'components/RouteTab';
 import Spinner from 'components/Spinner';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { CreateAlertProvider } from 'container/CreateAlert/context';
 import {
 	getAlertTypeFromAlertDef,
@@ -35,6 +40,21 @@ function AlertDetails(): JSX.Element {
 
 	const { isLoading, isError, ruleId, isValidRuleId, alertDetailsResponse } =
 		useGetAlertRuleDetails();
+
+	useAssistantContext({
+		root:
+			ruleId && !isError
+				? {
+						kind: KnownContextTargetKindDTO.alert,
+						resourceId: ruleId,
+						resourceName: alertDetailsResponse?.data?.alert,
+					}
+				: null,
+		tab:
+			pathname === ROUTES.ALERT_HISTORY
+				? KnownNavigationKeyDTO.history
+				: KnownNavigationKeyDTO.overview,
+	});
 
 	const isTestAlert = useMemo(() => {
 		return params.get(QueryParams.isTestAlert) === 'true';
