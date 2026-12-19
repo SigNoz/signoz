@@ -12,6 +12,33 @@ import (
 )
 
 func (provider *provider) addUserRoutes(router *mux.Router) error {
+	if err := router.Handle("/api/v3/users", handler.New(
+		provider.authzMiddleware.CheckResources(provider.userHandler.ListUsersV3, authtypes.SigNozAdminRoleName),
+		handler.OpenAPIDef{
+			ID:                  "ListUsersV3",
+			Tags:                []string{"users"},
+			Summary:             "List users (v3)",
+			Description:         "Returns a page of the users for an organisation. `query` is a filter expression over name, email, status, created_at and updated_at, for example `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset` the page.",
+			Request:             nil,
+			RequestQuery:        new(types.ListUsersParams),
+			RequestContentType:  "",
+			Response:            new(types.ListableUsers),
+			ResponseContentType: "application/json",
+			SuccessStatusCode:   http.StatusOK,
+			ErrorStatusCodes:    []int{http.StatusBadRequest},
+			Deprecated:          false,
+			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceUser.Scope(coretypes.VerbList)}),
+		},
+		handler.WithResourceDefs(handler.BasicResourceDef{
+			Resource: coretypes.ResourceUser,
+			Verb:     coretypes.VerbList,
+			Category: coretypes.ActionCategoryAccessControl,
+			Selector: coretypes.WildcardSelector,
+		}),
+	)).Methods(http.MethodGet).GetError(); err != nil {
+		return err
+	}
+
 	if err := router.Handle("/api/v2/users", handler.New(
 		provider.authzMiddleware.CheckResources(provider.userHandler.ListUsers, authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
