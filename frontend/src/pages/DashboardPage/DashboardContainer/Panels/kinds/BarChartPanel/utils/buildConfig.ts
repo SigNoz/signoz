@@ -1,8 +1,15 @@
 import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import {
+	buildSeriesScaleKeys,
+	resolveAxes,
+	resolveSeriesScaleKey,
+	secondaryScaleKey,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
+import {
 	buildBaseConfig,
 	type TimeAxisChromeArgs,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
+import { resolveStackMode } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import {
@@ -37,17 +44,22 @@ export function buildBarChartConfig({
 	minTimeScale,
 	maxTimeScale,
 }: BuildBarChartConfigArgs): UPlotConfigBuilder {
+	const seriesScaleKeys = buildSeriesScaleKeys(spec.axes);
+	const scaleKeyOfSeries = series.map((s) =>
+		resolveSeriesScaleKey(s, builderQueries, seriesScaleKeys),
+	);
 	const builder = buildBaseConfig({
 		panelId,
 		isTimeAxis: true,
 		isDarkMode,
 		timezone,
 		panelMode,
-		isLogScale: spec.axes?.isLogScale,
-		softMin: spec.axes?.softMin ?? undefined,
-		softMax: spec.axes?.softMax ?? undefined,
-		formatting: spec.formatting,
-		thresholds: spec.thresholds,
+		axes: resolveAxes({
+			axes: spec.axes,
+			unit: spec.formatting?.unit,
+			thresholds: spec.thresholds,
+			usedScaleKeys: new Set(scaleKeyOfSeries),
+		}),
 		stepIntervals,
 		clickPayload: toClickPluginPayload(series),
 		minTimeScale,
@@ -55,10 +67,17 @@ export function buildBarChartConfig({
 		onDragSelect,
 		onClick,
 	});
+	(spec.axes?.secondary ?? []).forEach((axis) => {
+		builder.setStackMode(
+			resolveStackMode(axis.stack),
+			secondaryScaleKey(axis.id),
+		);
+	});
 
 	addSeries({
 		builder,
 		spec,
+		scaleKeyOfSeries,
 		builderQueries,
 		series,
 		stepIntervals,
@@ -71,6 +90,8 @@ export function buildBarChartConfig({
 interface AddSeriesArgs {
 	builder: UPlotConfigBuilder;
 	spec: DashboardtypesBarChartPanelSpecDTO;
+	/** Each entry's scale key, aligned with `series`. */
+	scaleKeyOfSeries: string[];
 	builderQueries: BuilderQuery[];
 	series: PanelSeries[];
 	stepIntervals?: Record<string, number>;
@@ -85,6 +106,7 @@ interface AddSeriesArgs {
 function addSeries({
 	builder,
 	spec,
+	scaleKeyOfSeries,
 	builderQueries,
 	series,
 	stepIntervals,
@@ -92,13 +114,13 @@ function addSeries({
 }: AddSeriesArgs): void {
 	const colorMapping = spec.legend?.customColors ?? {};
 
-	series.forEach((s) => {
+	series.forEach((s, index) => {
 		const baseLabel = getLabelName(s.labels, s.queryName, s.legend);
 		const label = resolveSeriesLabelV5(s, builderQueries, baseLabel);
 		const stepInterval = s.queryName ? stepIntervals?.[s.queryName] : undefined;
 
 		builder.addSeries({
-			scaleKey: 'y',
+			scaleKey: scaleKeyOfSeries[index],
 			drawStyle: DrawStyle.Bar,
 			label,
 			colorMapping,

@@ -1,4 +1,5 @@
 import type { DashboardtypesHistogramPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
+import { resolveAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
 import {
 	buildBaseConfig,
 	type PanelChromeArgs,
@@ -44,6 +45,7 @@ export function buildHistogramConfig({
 		isDarkMode,
 		timezone,
 		panelMode,
+		axes: resolveAxes({}),
 	});
 
 	builder.setCursor({

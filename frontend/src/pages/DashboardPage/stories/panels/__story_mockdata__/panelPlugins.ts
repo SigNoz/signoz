@@ -18,17 +18,23 @@ import {
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTopListPanelSpecDTOKind as TopListKind,
 	MetrictypesSpaceAggregationDTO as SpaceAggregation,
+	DashboardtypesLineInterpolationDTO as LineInterpolation,
 	DashboardtypesDistributionStackModeDTO as DistributionStackMode,
 	DashboardtypesStackModeDTO as StackMode,
 	DashboardtypesTextModeDTO as TextMode,
 	Querybuildertypesv5RequestTypeDTO as RequestType,
+	type DashboardtypesAxesDTO,
+	type DashboardtypesAxisThresholdDTO,
 	type DashboardtypesPanelPluginDTO,
 	type DashboardtypesQueryDTO,
+	type DashboardtypesSecondaryAxisDTO,
+	DashboardtypesPrecisionOptionDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
 import {
 	DISTRIBUTION_CLAMP,
 	HEATMAP_FIXED_COUNTS,
+	SECONDARY_AXES,
 	TABLE_SECOND_COLUMN,
 	TABLE_THRESHOLD_VALUE,
 	TABLE_VALUE_COLUMN,
@@ -40,6 +46,7 @@ import {
 	bucketQuery,
 	logQuery,
 	metricQuery,
+	secondaryAxisThresholds,
 	tableThresholds,
 	TEXT_BODIES,
 } from './panelQueries';
@@ -53,15 +60,52 @@ interface PanelShape {
 const unitOf = (unit: PanelUnit): string | undefined =>
 	unit === 'none' ? undefined : unit;
 
-const timeSeriesQueries = (): DashboardtypesQueryDTO[] => [
+/** The grouped latency query, then one ungrouped query per secondary axis. */
+const timeSeriesQueries = (secondaryAxes = 0): DashboardtypesQueryDTO[] => [
 	metricQuery(RequestType.time_series, { grouped: true }),
+	...SECONDARY_AXES.slice(0, secondaryAxes).map((axis) =>
+		metricQuery(RequestType.time_series, {
+			grouped: false,
+			name: axis.query,
+			metricName: axis.metricName,
+			legend: axis.legend,
+		}),
+	),
+];
+
+/** The first secondary axis carries the log toggle, a label, one decimal and a stepped line. */
+const secondaryAxes = (args: PanelArgs): DashboardtypesSecondaryAxisDTO[] =>
+	SECONDARY_AXES.slice(0, args.secondaryAxes).map((axis, index) => ({
+		id: axis.id,
+		unit: axis.unit,
+		side: axis.side,
+		isLogScale: index === 0 && args.secondaryLog,
+		series: [axis.query],
+		...(index === 0 && {
+			label: axis.legend,
+			decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_1,
+			chartAppearance: { lineInterpolation: LineInterpolation.step_after },
+		}),
+	}));
+
+/** The primary axis from its controls, then the secondary axes. */
+const axesOf = (args: PanelArgs): DashboardtypesAxesDTO => ({
+	isLogScale: args.yScale === 'log',
+	side: args.primarySide,
+	secondary: secondaryAxes(args),
+});
+
+/** The primary line, plus one on the first secondary axis once there is one. */
+const chartThresholds = (args: PanelArgs): DashboardtypesAxisThresholdDTO[] => [
+	...labelThresholds(args.thresholds),
+	...secondaryAxisThresholds(args.thresholds && args.secondaryAxes > 0),
 ];
 
 export const panelShape = (args: PanelArgs): PanelShape => {
 	const formatting = { unit: unitOf(args.unit) };
 	const legend = { position: args.legend };
-	const axes = { isLogScale: args.yScale === 'log' };
-	const thresholds = labelThresholds(args.thresholds);
+	const axes = axesOf(args);
+	const thresholds = chartThresholds(args);
 	const chartAppearance = {
 		lineStyle: args.lineStyle,
 		showPoints: args.showPoints,
@@ -84,7 +128,7 @@ export const panelShape = (args: PanelArgs): PanelShape => {
 						visualization: { stackedBarChart: args.stack !== StackMode.none },
 					},
 				},
-				queries: timeSeriesQueries(),
+				queries: timeSeriesQueries(args.secondaryAxes),
 			};
 		case 'Area':
 			return {
@@ -99,7 +143,7 @@ export const panelShape = (args: PanelArgs): PanelShape => {
 						visualization: { stack: args.stack },
 					},
 				},
-				queries: timeSeriesQueries(),
+				queries: timeSeriesQueries(args.secondaryAxes),
 			};
 		case 'Histogram':
 			return {
@@ -269,7 +313,7 @@ export const panelShape = (args: PanelArgs): PanelShape => {
 					kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
 					spec: { axes, chartAppearance, formatting, legend, thresholds },
 				},
-				queries: timeSeriesQueries(),
+				queries: timeSeriesQueries(args.secondaryAxes),
 			};
 	}
 };

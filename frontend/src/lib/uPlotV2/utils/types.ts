@@ -1,3 +1,4 @@
+import type uPlot from 'uplot';
 import { Range } from 'uplot';
 
 export type LogScaleLimits = {
@@ -6,6 +7,14 @@ export type LogScaleLimits = {
 	softMin: number | null;
 	softMax: number | null;
 };
+
+/** `Range.Function` with the bounds uPlot really passes: null for a scale without data. */
+export type RangeFunction = (
+	u: uPlot,
+	dataMin: number | null,
+	dataMax: number | null,
+	scaleKey: string,
+) => Range.MinMax;
 
 export type RangeFunctionParams = {
 	rangeConfig: Range.Config;

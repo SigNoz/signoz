@@ -9,7 +9,7 @@ import uPlot, { Range, Scale } from 'uplot';
 import { DistributionType, ScaleProps } from '../config/types';
 import { Threshold } from '../hooks/types';
 import { findMinMaxThresholdValues } from './threshold';
-import { LogScaleLimits, RangeFunctionParams } from './types';
+import { LogScaleLimits, RangeFunction, RangeFunctionParams } from './types';
 
 /**
  * Snaps min/max/softMin/softMax to valid log-scale values (powers of logBase).
@@ -284,14 +284,20 @@ function enforceValidRange(minMax: Range.MinMax, distr: number): Range.MinMax {
  */
 export function createRangeFunction(
 	params: RangeFunctionParams,
-): Range.Function {
+): RangeFunction {
+	const softMin = params.rangeConfig.min?.soft ?? null;
+	const softMax = params.rangeConfig.max?.soft ?? null;
 	return (
 		u: uPlot,
-		dataMin: number | null,
-		dataMax: number | null,
+		seriesMin: number | null,
+		seriesMax: number | null,
 		scaleKey: string,
 	): Range.MinMax => {
 		const scale = u.scales[scaleKey];
+		// A scale with no series (an axis holding only thresholds) spans its soft limits.
+		const hasData = seriesMin != null || seriesMax != null;
+		const dataMin = hasData ? seriesMin : (softMin ?? softMax);
+		const dataMax = hasData ? seriesMax : (softMax ?? softMin);
 
 		const initialMinMax = getInitialMinMax(
 			dataMin,
