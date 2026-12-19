@@ -20,8 +20,6 @@ export const TOOL_POLICY_FILTERS = [
 	ConnectorToolPolicyDTO.off,
 ] as const;
 
-export const CONNECTOR_REQUEST_EVENT = 'AI Assistant: Connector requested';
-
 export const BULK_POLICY_ACTIONS: {
 	action: BulkToolPolicyActionDTO;
 	label: string;
