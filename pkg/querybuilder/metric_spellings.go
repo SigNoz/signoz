@@ -5,6 +5,7 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/semconv"
+	"github.com/SigNoz/signoz/pkg/types/featuretypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -51,9 +52,11 @@ func MetricLabelSpellings(selector telemetrytypes.FieldKeySelector) []string {
 }
 
 // FamilyMetricNames returns the metric-name family of metricName when the
-// flag is on for the org, else the name alone.
+// resolve_semconv_metric_families flag is on for the org, else the name
+// alone. The flag is separate from resolve_semconv_families because a query
+// that reads both names counts a source twice when the source sends both.
 func FamilyMetricNames(ctx context.Context, orgID valuer.UUID, fl flagger.Flagger, metricName string) []string {
-	if !SemconvFamiliesEnabled(ctx, orgID, fl) {
+	if fl == nil || !fl.BooleanOrEmpty(ctx, flagger.FeatureResolveSemconvMetricFamilies, featuretypes.NewFlaggerEvaluationContext(orgID)) {
 		return []string{metricName}
 	}
 	return semconv.Members(semconv.KindMetric, telemetrytypes.FieldKeySelector{
