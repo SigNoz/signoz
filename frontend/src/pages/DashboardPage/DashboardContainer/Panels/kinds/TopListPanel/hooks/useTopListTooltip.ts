@@ -62,6 +62,7 @@ export function useTopListTooltip(): TopListTooltip {
 	const pinnedRef = useRef(isPinned);
 	pinnedRef.current = isPinned;
 	const tooltipElementRef = useRef<HTMLElement | null>(null);
+	const listElementRef = useRef<HTMLElement | null>(null);
 
 	const place = useCallback(
 		(rowKey: string, x: number, y: number): void => {
@@ -126,13 +127,35 @@ export function useTopListTooltip(): TopListTooltip {
 				dismiss();
 			}
 		};
+		// A scroll that moves the list, from it or any ancestor; the tooltip's own keeps the pin.
+		const onScroll = (event: Event): void => {
+			const target = event.target as Node | null;
+			if (
+				target &&
+				!tooltipElementRef.current?.contains(target) &&
+				listElementRef.current &&
+				target.contains(listElementRef.current)
+			) {
+				dismiss();
+			}
+		};
 		document.addEventListener('pointerdown', onPointerDown, true);
 		document.addEventListener('keydown', onKeyDown);
+		window.addEventListener('scroll', onScroll, true);
 		return (): void => {
 			document.removeEventListener('pointerdown', onPointerDown, true);
 			document.removeEventListener('keydown', onKeyDown);
+			window.removeEventListener('scroll', onScroll, true);
 		};
 	}, [isPinned, dismiss]);
+
+	const listRef = useCallback(
+		(element: HTMLElement | null): void => {
+			listElementRef.current = element;
+			containerRef(element);
+		},
+		[containerRef],
+	);
 
 	const tooltipRef = useCallback((element: HTMLElement | null): void => {
 		tooltipElementRef.current = element;
@@ -148,7 +171,7 @@ export function useTopListTooltip(): TopListTooltip {
 		hideOffRow,
 		pin,
 		dismiss,
-		listRef: containerRef,
+		listRef,
 		tooltipRef,
 		TooltipInPortal,
 	};

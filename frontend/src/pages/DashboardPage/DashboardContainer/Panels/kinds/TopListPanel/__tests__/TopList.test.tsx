@@ -1,4 +1,4 @@
-import { act, render, screen, userEvent } from 'tests/test-utils';
+import { act, fireEvent, render, screen, userEvent } from 'tests/test-utils';
 
 import TopList from '../components/TopList/TopList';
 import { HEADER_HEIGHT, LIST_PADDING_Y, ROW_GAP } from '../constants';
@@ -285,6 +285,29 @@ describe('TopList', () => {
 		await expect(
 			screen.findByTestId('top-list-tooltip'),
 		).resolves.toBeInTheDocument();
+	});
+
+	it('lets go when the page scrolls, but not when the tooltip does', async () => {
+		const user = userEvent.setup();
+		const { container } = render(
+			<TopList
+				rows={rowsOf(3)}
+				valueName="count()"
+				thresholds={[]}
+				renderActions={(): JSX.Element => <span data-testid="docked" />}
+			/>,
+		);
+		await user.click(renderedRows()[0]);
+		const docked = await screen.findByTestId('docked');
+
+		fireEvent.scroll(docked);
+		expect(screen.getByTestId('top-list')).toHaveAttribute('data-pinned', 'true');
+
+		fireEvent.scroll(container);
+		expect(screen.getByTestId('top-list')).toHaveAttribute(
+			'data-pinned',
+			'false',
+		);
 	});
 
 	it('leaves the footer out when rows are not clickable', async () => {
