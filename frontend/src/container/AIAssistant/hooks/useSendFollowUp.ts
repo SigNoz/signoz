@@ -1,0 +1,40 @@
+import { useAIAssistantStore } from '../store/useAIAssistantStore';
+
+/** Suggested replies use the same submission callback as the composer. */
+export function useSendFollowUp(): {
+	sendFollowUp: (text: string) => Promise<boolean>;
+	disabledReason: string | null;
+} {
+	const submit = useAIAssistantStore((s) =>
+		s.activeConversationId ? s.queueFollowUps[s.activeConversationId] : undefined,
+	);
+	const sendMessage = useAIAssistantStore((s) => s.sendMessage);
+	const streaming = useAIAssistantStore(
+		(s) =>
+			s.activeConversationId && s.streams[s.activeConversationId]?.isStreaming,
+	);
+	const disabledReason = useAIAssistantStore((s) => {
+		const id = s.activeConversationId;
+		if (id && s.loadingThreadIds.includes(id)) {
+			return 'Wait for the conversation to load';
+		}
+		if (id && s.streams[id]?.pendingApproval) {
+			return 'Approve or reject the pending action first';
+		}
+		if (id && s.streams[id]?.pendingClarification) {
+			return 'Answer the pending question first';
+		}
+		return streaming && !submit ? 'Wait for the reply to finish' : null;
+	});
+	const sendFollowUp = async (text: string): Promise<boolean> => {
+		if (disabledReason) {
+			return false;
+		}
+		if (streaming && submit) {
+			return submit(text);
+		}
+		void sendMessage(text);
+		return true;
+	};
+	return { sendFollowUp, disabledReason };
+}

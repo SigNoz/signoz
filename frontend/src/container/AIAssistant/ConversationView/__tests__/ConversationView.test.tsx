@@ -1,9 +1,7 @@
-import { fireEvent, render } from '@testing-library/react';
 import { MessageContext } from 'api/ai-assistant/chat';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import { VariantContext } from 'container/AIAssistant/VariantContext';
-import { TestRouter } from 'tests/router';
-import { screen } from 'tests/test-utils';
+import { fireEvent, render, screen } from 'tests/test-utils';
 
 const CHIP_ID = 'recent-errors';
 const CHIP_TEXT = 'Show me recent errors';
@@ -129,11 +127,11 @@ function renderView(variant: 'panel' | 'page' | 'modal'): {
 	getByTestId: (id: string) => HTMLElement;
 } {
 	return render(
-		<TestRouter initialRoute="/dashboard/dashboard-123">
-			<VariantContext.Provider value={variant}>
-				<ConversationView conversationId={CONVERSATION_ID} />
-			</VariantContext.Provider>
-		</TestRouter>,
+		<VariantContext.Provider value={variant}>
+			<ConversationView conversationId={CONVERSATION_ID} />
+		</VariantContext.Provider>,
+		undefined,
+		{ initialRoute: '/dashboard/dashboard-123' },
 	);
 }
 

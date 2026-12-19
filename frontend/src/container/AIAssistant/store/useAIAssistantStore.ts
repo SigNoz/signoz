@@ -260,31 +260,43 @@ async function streamWithRetry(
 	conversationId: string,
 	start: () => Promise<string>,
 	set: StoreSetter,
-): Promise<void> {
+): Promise<boolean> {
 	let authRetried = false;
 	let autoRetries = 0;
 
 	for (;;) {
-		// eslint-disable-next-line no-await-in-loop
-		const executionId = await start();
 		const ctrl = newStreamController(conversationId);
+		let executionId: string | undefined;
 		try {
+			// eslint-disable-next-line no-await-in-loop
+			executionId = await start();
+			if (ctrl.signal.aborted) {
+				return false;
+			}
 			// eslint-disable-next-line no-await-in-loop
 			await runStreamingLoop(executionId, {
 				conversationId,
 				set,
 				signal: ctrl.signal,
 			});
-			streamControllers.delete(conversationId);
-			return;
+			// A stopped reader can close after a new reply has started in this thread.
+			return !ctrl.signal.aborted;
 		} catch (err) {
-			streamControllers.delete(conversationId);
+			if (ctrl.signal.aborted) {
+				return false;
+			}
+			if (!executionId) {
+				throw err;
+			}
 
 			if (err instanceof AuthExpiredError && !authRetried) {
 				authRetried = true;
 			} else if (isAutoRetryableError(err) && autoRetries < MAX_AUTO_RETRIES) {
 				// eslint-disable-next-line no-await-in-loop
 				await delay(AUTO_RETRY_BACKOFF_MS[autoRetries] ?? 1500);
+				if (ctrl.signal.aborted) {
+					return false;
+				}
 				autoRetries += 1;
 			} else {
 				if (isAutoRetryableError(err)) {
@@ -301,6 +313,10 @@ async function streamWithRetry(
 			set((s) => {
 				resetStreamingState(s, conversationId);
 			});
+		} finally {
+			if (streamControllers.get(conversationId) === ctrl) {
+				streamControllers.delete(conversationId);
+			}
 		}
 	}
 }
@@ -325,12 +341,38 @@ async function runStreamingLoop(
 ): Promise<void> {
 	const { conversationId, set, signal } = ctx;
 
+	set((s) => {
+		const stream = s.streams[conversationId];
+		if (stream) {
+			stream.executionId = executionId;
+			delete stream.inputStatusEventId;
+		}
+	});
+
 	for await (const event of streamEvents(executionId, signal)) {
 		if (signal?.aborted) {
 			return;
 		}
 
-		if (event.type === 'status') {
+		if (event.type === 'input_status') {
+			set((s) => {
+				const stream = s.streams[conversationId];
+				if (stream?.executionId !== event.executionId) {
+					return;
+				}
+				stream.inputStatusEventId = event.eventId;
+				const { mode, status, inputId, content } = event.input;
+				if (
+					mode === 'steer' &&
+					status === 'accepted' &&
+					!stream.streamingEvents.some(
+						(item) => item.kind === 'steering' && item.inputId === inputId,
+					)
+				) {
+					stream.streamingEvents.push({ kind: 'steering', inputId, content });
+				}
+			});
+		} else if (event.type === 'status') {
 			set((s) => {
 				const st = s.streams[conversationId];
 				if (st) {
@@ -343,13 +385,13 @@ async function runStreamingLoop(
 				await animateDelta(event.delta, (word) => {
 					set((s) => {
 						const st = s.streams[conversationId];
-						if (st) {
+						if (st && !signal?.aborted) {
 							appendTextToStream(st, event.messageId, word);
 						}
 					});
 				});
 			}
-			if (event.done) {
+			if (event.done && !signal?.aborted) {
 				set((s) => {
 					const st = s.streams[conversationId];
 					if (st && event.actions && event.actions.length > 0) {
@@ -429,6 +471,7 @@ async function runStreamingLoop(
 					// rather than re-projecting (which previously dropped any
 					// fields the projection didn't enumerate explicitly).
 					st.pendingApproval = event;
+					delete st.executionId;
 					st.streamingStatus = 'awaiting_approval';
 					st.isStreaming = false;
 				}
@@ -443,6 +486,7 @@ async function runStreamingLoop(
 					// `allowCustom` (which the previous manual projection
 					// silently stripped).
 					st.pendingClarification = event;
+					delete st.executionId;
 					st.streamingStatus = 'awaiting_clarification';
 					st.isStreaming = false;
 				}
@@ -469,6 +513,15 @@ async function runStreamingLoop(
 				}
 			});
 		} else if (event.type === 'done') {
+			const { nextExecutionId } = event;
+			if (nextExecutionId) {
+				set((s) => {
+					const stream = s.streams[conversationId];
+					if (stream?.executionId === executionId) {
+						stream.nextExecutionId = nextExecutionId;
+					}
+				});
+			}
 			break;
 		}
 	}
@@ -487,6 +540,9 @@ function streamEventsToBlocks(
 			}
 			if (e.kind === 'thinking') {
 				return { type: 'thinking', content: e.content };
+			}
+			if (e.kind === 'steering') {
+				return { type: 'steering', inputId: e.inputId, content: e.content };
 			}
 			if (e.kind === 'tool') {
 				return {
@@ -542,6 +598,10 @@ function finalizeStreamingMessage(
 		}
 		delete s.streams[conversationId];
 	});
+	if (stream.nextExecutionId) {
+		// Reload the saved user turn before joining its stream, even in a background chat.
+		void get().loadThread(conversationId, { background: true });
+	}
 }
 
 function dropUnreadReply(s: AIAssistantStore, conversationId: string): void {
@@ -619,8 +679,8 @@ async function streamAndFinalize(
 	retry: () => Promise<void>,
 ): Promise<void> {
 	try {
-		await streamWithRetry(conversationId, start, set);
-		if (!hasPendingInput(conversationId, get)) {
+		const completed = await streamWithRetry(conversationId, start, set);
+		if (completed && !hasPendingInput(conversationId, get)) {
 			finalizeStreamingMessage(conversationId, set, get);
 		}
 	} catch (err) {
@@ -638,6 +698,8 @@ async function streamAndFinalize(
 // ---------------------------------------------------------------------------
 // Store interface
 // ---------------------------------------------------------------------------
+
+type QueueFollowUp = (text: string) => Promise<boolean>;
 
 export interface AIAssistantStore {
 	// UI state
@@ -669,7 +731,11 @@ export interface AIAssistantStore {
 	/** True once `fetchThreads` has succeeded; a failed fetch leaves it false. */
 	hasLoadedThreads: boolean;
 
+	// Markdown actions can queue through the mounted composer without owning another request.
+	queueFollowUps: Partial<Record<string, QueueFollowUp>>;
+
 	// Actions
+	connectComposer: (id: string, queue: QueueFollowUp) => () => void;
 	openDrawer: () => void;
 	closeDrawer: () => void;
 	openModal: () => void;
@@ -677,7 +743,10 @@ export interface AIAssistantStore {
 	minimizeModal: () => void;
 	setHistoryOpen: (open: boolean) => void;
 	fetchThreads: () => Promise<void>;
-	loadThread: (threadId: string) => Promise<void>;
+	loadThread: (
+		threadId: string,
+		options?: { background?: boolean },
+	) => Promise<void>;
 	startNewConversation: () => string;
 	setActiveConversation: (id: string) => void;
 	clearConversation: (id: string) => void;
@@ -740,6 +809,13 @@ function toBlocks(
 					type: 'thinking',
 					content: typeof b.content === 'string' ? b.content : '',
 				};
+			}
+			if (
+				b.type === 'steering' &&
+				typeof b.inputId === 'string' &&
+				typeof b.content === 'string'
+			) {
+				return { type: 'steering', inputId: b.inputId, content: b.content };
 			}
 			if (b.type === 'tool_call' && typeof b.toolName === 'string') {
 				return {
@@ -824,6 +900,20 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			loadingThreadIds: [],
 			hasLoadedThreads: false,
 			answeredBlocks: {},
+			queueFollowUps: {},
+
+			connectComposer: (id, queue) => {
+				set((state) => {
+					state.queueFollowUps[id] = queue;
+				});
+				return (): void => {
+					set((state) => {
+						if (state.queueFollowUps[id] === queue) {
+							delete state.queueFollowUps[id];
+						}
+					});
+				};
+			},
 
 			openDrawer: (): void => {
 				set((state) => {
@@ -999,10 +1089,22 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 			},
 
 			// eslint-disable-next-line sonarjs/cognitive-complexity
-			loadThread: async (threadId: string): Promise<void> => {
+			loadThread: async (threadId, { background = false } = {}): Promise<void> => {
+				if (
+					background &&
+					(!get().conversations[threadId]?.threadId ||
+						get().conversations[threadId].archived ||
+						get().loadingThreadIds.includes(threadId) ||
+						get().streams[threadId]?.isStreaming ||
+						hasPendingInput(threadId, get))
+				) {
+					return;
+				}
 				set((s) => {
 					setThreadLoading(s, threadId, true);
-					s.activeConversationId = threadId;
+					if (!background) {
+						s.activeConversationId = threadId;
+					}
 				});
 				try {
 					const detail = await getThreadDetail(threadId);
@@ -1043,8 +1145,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 					// thread. No auth-retry wrapper here: on `invalid_token`
 					// there's no "originating action" to redo — reopening the
 					// same dead executionId would just re-emit the failure.
-					// Let the error bubble; the user can send a new message,
-					// which will go through `streamWithRetry`.
+					// Report the failure without offering to repeat the original send.
 					if (
 						detail.activeExecutionId &&
 						!streamControllers.has(threadId) &&
@@ -1061,10 +1162,25 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 								set,
 								signal: ctrl.signal,
 							});
+						} catch (err) {
+							if (!ctrl.signal.aborted) {
+								const resolution = resolveAssistantError(
+									err,
+									'Could not load the reply. Reopen this conversation to try again.',
+								);
+								finalizeStreamingError(
+									threadId,
+									{ ...resolution, retryAction: RetryActionDTO.none },
+									set,
+								);
+							}
+							return;
 						} finally {
-							streamControllers.delete(threadId);
+							if (streamControllers.get(threadId) === ctrl) {
+								streamControllers.delete(threadId);
+							}
 						}
-						if (!hasPendingInput(threadId, get)) {
+						if (!ctrl.signal.aborted && !hasPendingInput(threadId, get)) {
 							finalizeStreamingMessage(threadId, set, get);
 						}
 					}
@@ -1171,7 +1287,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 				}
 				updateThread(conv.threadId, { archived: false })
 					.then(() => {
-						set((state) => {
+						return set((state) => {
 							const c = state.conversations[id];
 							if (c) {
 								c.archived = false;
@@ -1242,23 +1358,13 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 					return;
 				}
 
-				// If a previous reply is still streaming (typical when the user
-				// clicks a suggested-action button before the assistant has
-				// finished), tear it down before we queue the new one. We commit
-				// any partial text as a message so it's not lost, then await
-				// the backend cancel so `sendMessageToThread` doesn't race a
-				// 409 "thread busy" against the still-active execution.
-				const inFlight = get().streams[convId];
-				if (inFlight?.isStreaming) {
-					const existingThreadId = get().conversations[convId]?.threadId;
-					disconnectAndCommit(convId, set, get);
-					if (existingThreadId) {
-						try {
-							await cancelExecution(existingThreadId);
-						} catch (err) {
-							console.error('[AIAssistant] cancelExecution failed:', err);
-						}
-					}
+				// A concurrent follow-up belongs in the queue. Only Stop cancels a reply.
+				if (
+					get().streams[convId]?.isStreaming ||
+					get().loadingThreadIds.includes(convId) ||
+					hasPendingInput(convId, get)
+				) {
+					return;
 				}
 
 				const userMessage: Message = {
@@ -1314,13 +1420,13 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 							targetConvId = newId;
 						}
 						const tid = threadId;
-						await streamWithRetry(
+						const completed = await streamWithRetry(
 							targetConvId,
 							() => sendMessageToThread(tid, text, contexts),
 							set,
 						);
 
-						if (!hasPendingInput(targetConvId, get)) {
+						if (completed && !hasPendingInput(targetConvId, get)) {
 							finalizeStreamingMessage(targetConvId, set, get);
 						}
 					} catch (err) {
@@ -1536,14 +1642,21 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 				// A reply needs a thread, and a chat is re-keyed to its threadId on first send.
 				unreadReplyIds: state.unreadReplyIds,
 			}),
-			migrate: () => ({
+			migrate: (): Pick<
+				AIAssistantStore,
+				| 'isDrawerOpen'
+				| 'answeredBlocks'
+				| 'activeConversationId'
+				| 'unreadReplyIds'
+			> => ({
 				isDrawerOpen: false,
 				answeredBlocks: {},
 				activeConversationId: null,
+				unreadReplyIds: [],
 			}),
 			onRehydrateStorage:
 				() =>
-				(state: any): void => {
+				(state): void => {
 					if (!state) {
 						return;
 					}

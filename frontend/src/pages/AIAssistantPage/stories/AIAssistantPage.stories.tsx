@@ -18,6 +18,7 @@ import {
 } from './__story_mockdata__/aiAssistant';
 import {
 	copyConversationLink,
+	editFollowUp,
 	expandActivity,
 	expandSingleStep,
 	openApprovalDiff,
@@ -31,6 +32,10 @@ import {
 	scrollToTop,
 	typeDraft,
 } from './__story_mockdata__/aiAssistant.play';
+import {
+	openInterruptMenu,
+	openMenuWithContext,
+} from './__story_mockdata__/aiAssistantInterruptMenu.play';
 
 const pageStory = storyMocks(aiAssistantMocks, { layout: 'app' });
 
@@ -95,7 +100,7 @@ export const Thinking: Story = {
 
 /**
  * Mid-answer: steps already done, the text so far, and the running step named
- * on a shimmering row. The input takes a draft; sending waits for the reply.
+ * on a shimmering row. The interrupt button replaces Send.
  */
 export const Streaming: Story = {
 	args: { agent: 'streaming', contents: BRIEF },
@@ -107,10 +112,48 @@ export const StreamingSteps: Story = {
 	play: openLiveSteps,
 };
 
-/** The next question drafted while Noz still replies, with Stop in place of Send. */
+/** A draft alongside a queued follow-up and a steering update Noz received. */
 export const DraftWhileStreaming: Story = {
-	args: { agent: 'streaming', contents: BRIEF },
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['accepted', 'queued'],
+	},
 	play: typeDraft,
+};
+
+/** The interrupt menu offers to steer the reply, queue the draft or stop Noz. */
+export const InterruptMenu: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: openInterruptMenu,
+};
+
+/** Only the queue accepts a draft with attached context. */
+export const InterruptMenuWithContext: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: openMenuWithContext,
+};
+
+/** The server has disabled steering, leaving Queue and Interrupt available. */
+export const InterruptMenuWithoutSteering: Story = {
+	args: { agent: 'thinking', contents: BRIEF, steering: false },
+	play: openInterruptMenu,
+};
+
+/** A queued question open for editing while Noz continues to reply. */
+export const EditingFollowUp: Story = {
+	args: { agent: 'streaming', contents: BRIEF, followUps: ['queued'] },
+	play: editFollowUp,
+};
+
+/** Messages the user can edit, remove or send after the reply ends. */
+export const UnsentFollowUps: Story = {
+	args: { contents: BRIEF, followUps: ['ignored', 'held', 'failed'] },
+};
+
+/** A saved reply with the instruction Noz received during the investigation. */
+export const SteeredReply: Story = {
+	args: { contents: ['activity', 'steering', 'prose'] },
 };
 
 /** Scrolled up while Noz replies: a shimmering Latest pill leads back to the end. */

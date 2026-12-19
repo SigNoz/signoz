@@ -7,6 +7,7 @@ import { RadioGroup } from '@signozhq/ui/radio-group';
 
 import { AIAssistantEvents } from '../../../events';
 import { useAIAssistantAnalyticsContext } from '../../../hooks/useAIAssistantAnalyticsContext';
+import { useSendFollowUp } from '../../../hooks/useSendFollowUp';
 import { useAIAssistantStore } from '../../../store/useAIAssistantStore';
 import { useMessageContext } from '../../MessageContext';
 
@@ -39,7 +40,7 @@ export default function InteractiveQuestion({
 	const { messageId } = useMessageContext();
 	const answeredBlocks = useAIAssistantStore((s) => s.answeredBlocks);
 	const markBlockAnswered = useAIAssistantStore((s) => s.markBlockAnswered);
-	const sendMessage = useAIAssistantStore((s) => s.sendMessage);
+	const { sendFollowUp, disabledReason } = useSendFollowUp();
 	const { threadId, page, mode } = useAIAssistantAnalyticsContext();
 
 	// Persist selected state locally only for the pending (not-yet-submitted) case
@@ -49,14 +50,11 @@ export default function InteractiveQuestion({
 	const answeredText = messageId ? answeredBlocks[messageId] : undefined;
 	const isAnswered = answeredText !== undefined;
 
-	const handleSubmit = (values: string[]): void => {
+	const handleSubmit = async (values: string[]): Promise<void> => {
 		if (values.length === 0) {
 			return;
 		}
 		const answer = values.join(', ');
-		if (messageId) {
-			markBlockAnswered(messageId, answer);
-		}
 		void logEvent(AIAssistantEvents.MessageSent, {
 			threadId,
 			page,
@@ -65,7 +63,9 @@ export default function InteractiveQuestion({
 			hasContext: false,
 			respondingToClarification: false,
 		});
-		sendMessage(answer);
+		if ((await sendFollowUp(answer)) && messageId) {
+			markBlockAnswered(messageId, answer);
+		}
 	};
 
 	if (isAnswered) {
@@ -84,10 +84,12 @@ export default function InteractiveQuestion({
 			{type === 'radio' ? (
 				<RadioGroup
 					color="primary"
+					disabled={Boolean(disabledReason)}
+					disabledTooltip={disabledReason}
 					textOverflow="wrap"
 					onChange={(value): void => {
 						setSelected([value]);
-						handleSubmit([value]);
+						void handleSubmit([value]);
 					}}
 					items={normalized.map((opt) => ({
 						value: opt.value,
@@ -115,12 +117,12 @@ export default function InteractiveQuestion({
 						))}
 					</div>
 					<Button
-						disabledTooltip="Select at least one option"
+						disabledTooltip={disabledReason ?? 'Select at least one option'}
 						color="primary"
 						variant="solid"
 						size="sm"
-						disabled={selected.length === 0}
-						onClick={(): void => handleSubmit(selected)}
+						disabled={Boolean(disabledReason) || selected.length === 0}
+						onClick={(): void => void handleSubmit(selected)}
 					>
 						Confirm
 					</Button>

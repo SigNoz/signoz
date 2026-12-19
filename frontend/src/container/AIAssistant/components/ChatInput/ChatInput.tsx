@@ -12,6 +12,7 @@ import { Input } from '@signozhq/ui/input';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import type { UploadFile } from 'antd';
+import type { ThreadInputMode } from 'api/ai-assistant/threadInputs.types';
 import {
 	getListDashboardsForUserV2QueryKey,
 	useListDashboardsForUserV2,
@@ -36,13 +37,14 @@ import { GlobalReducer } from 'types/reducer/globalTime';
 import { MessageAttachment } from '../../types';
 import { useVariant } from '../../VariantContext';
 import { MessageContext } from '../../../../api/ai-assistant/chat';
-import { ArrowUp, AtSign, Square, TriangleAlert, X } from '@signozhq/icons';
+import { ArrowUp, AtSign, TriangleAlert, X } from '@signozhq/icons';
 
 import styles from './ChatInput.module.scss';
 import ComposerCaret from './ComposerCaret/ComposerCaret';
 import ContextPickerEmptyState from './ContextPickerEmptyState';
 import ContextPill from './ContextPill/ContextPill';
 import EdgeSweep from './EdgeSweep/EdgeSweep';
+import InterruptMenu from './InterruptMenu';
 import NozPeek from './NozPeek/NozPeek';
 import {
 	AUTO_CONTEXT_ICONS,
@@ -59,6 +61,12 @@ interface ChatInputProps {
 		attachments?: MessageAttachment[],
 		contexts?: MessageContext[],
 	) => void;
+	onSubmitInput?: (
+		mode: ThreadInputMode,
+		text: string,
+		contexts?: MessageContext[],
+	) => Promise<boolean>;
+	canSteer?: boolean;
 	onCancel?: () => void;
 	disabled?: boolean;
 	/** Keeps the field editable but blocks sending. */
@@ -212,11 +220,13 @@ function fileToDataUrl(file: File): Promise<string> {
 
 export default function ChatInput({
 	onSend,
+	onSubmitInput,
+	canSteer = false,
 	onCancel,
 	disabled,
 	sendDisabled = false,
 	disabledTooltip,
-	placeholder = 'Ask Noz…',
+	placeholder,
 	focusRequest,
 	isStreaming = false,
 	streamStartedAt = null,
@@ -358,7 +368,7 @@ export default function ChatInput({
 				el.setSelectionRange(end, end);
 			});
 		},
-		[capText],
+		[capText, contextPicker],
 	);
 
 	const focusCategory = useCallback((category: ContextCategory) => {
@@ -459,50 +469,73 @@ export default function ChatInput({
 		el.style.height = `${Math.min(el.scrollHeight, TEXTAREA_MAX_HEIGHT_PX)}px`;
 	}, [text]);
 
-	const handleSend = useCallback(async () => {
-		const trimmed = text.trim();
-		if (disabled || sendDisabled || (!trimmed && pendingFiles.length === 0)) {
-			return;
-		}
+	const hasFiles = pendingFiles.length > 0;
+	const hasContext = Boolean(autoContexts?.length || selectedContexts.length);
+	const cannotSubmit =
+		disabled || sendDisabled || !onSubmitInput || !text.trim() || hasFiles;
+	const handleSend = useCallback(
+		async (mode: ThreadInputMode = 'queue') => {
+			const payload = capText(text.trim());
+			if (disabled || sendDisabled || (!payload && !hasFiles)) {
+				return;
+			}
 
-		const attachments: MessageAttachment[] = await Promise.all(
-			pendingFiles.map(async (f) => {
-				const dataUrl = f.originFileObj ? await fileToDataUrl(f.originFileObj) : '';
-				return {
-					name: f.name,
-					type: f.type ?? 'application/octet-stream',
-					dataUrl,
-				};
-			}),
-		);
+			const userContexts = selectedContexts
+				.map(toMessageContext)
+				.filter((context): context is MessageContext => context !== null);
+			const contexts = [...(autoContexts ?? []), ...userContexts];
+			const messageContexts = contexts.length > 0 ? contexts : undefined;
 
-		const userContexts = selectedContexts
-			.map(toMessageContext)
-			.filter((context): context is MessageContext => context !== null);
-		// Auto contexts come first so the agent reads "current page" before
-		// any explicit @-mentions when both are present.
-		const contexts = [...(autoContexts ?? []), ...userContexts];
-		const payload = capText(trimmed);
-
-		onSend(
-			payload,
-			attachments.length > 0 ? attachments : undefined,
-			contexts.length > 0 ? contexts : undefined,
-		);
-		setText('');
-		setPendingFiles([]);
-		setSelectedContexts([]);
-		textareaRef.current?.focus();
-	}, [
-		text,
-		pendingFiles,
-		disabled,
-		sendDisabled,
-		onSend,
-		selectedContexts,
-		autoContexts,
-		capText,
-	]);
+			if (isStreaming) {
+				if (
+					cannotSubmit ||
+					!onSubmitInput ||
+					(mode === 'steer' && (!canSteer || hasContext))
+				) {
+					return;
+				}
+				if (!(await onSubmitInput(mode, payload, messageContexts))) {
+					return;
+				}
+			} else {
+				const attachments: MessageAttachment[] = await Promise.all(
+					pendingFiles.map(async (f) => ({
+						name: f.name,
+						type: f.type ?? 'application/octet-stream',
+						dataUrl: f.originFileObj ? await fileToDataUrl(f.originFileObj) : '',
+					})),
+				);
+				onSend(
+					payload,
+					attachments.length > 0 ? attachments : undefined,
+					messageContexts,
+				);
+				setPendingFiles([]);
+			}
+			// The user can start another draft before the request finishes.
+			setText((current) => (current === text ? '' : current));
+			setSelectedContexts((current) =>
+				current === selectedContexts ? [] : current,
+			);
+			textareaRef.current?.focus();
+		},
+		[
+			text,
+			pendingFiles,
+			hasFiles,
+			disabled,
+			sendDisabled,
+			onSend,
+			isStreaming,
+			cannotSubmit,
+			onSubmitInput,
+			canSteer,
+			hasContext,
+			selectedContexts,
+			autoContexts,
+			capText,
+		],
+	);
 
 	const handleKeyDown = useCallback(
 		(e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -510,7 +543,7 @@ export default function ChatInput({
 				contextPicker.close();
 				return;
 			}
-			if (e.key === 'Enter' && !e.shiftKey) {
+			if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
 				e.preventDefault();
 				void handleSend();
 			}
@@ -696,6 +729,10 @@ export default function ChatInput({
 		contextCategoryStateByCategory[activeContextCategory];
 	const currentLength = text.length;
 	const showTextWarning = currentLength >= WARNING_THRESHOLD;
+	const submitHint = disabledTooltip ?? 'Type a message first';
+	const followUpHint = hasFiles
+		? 'Remove files or wait for this reply to finish'
+		: submitHint;
 
 	return (
 		<div
@@ -724,8 +761,7 @@ export default function ChatInput({
 				</div>
 			)}
 
-			{(selectedContexts.length > 0 ||
-				(autoContexts && autoContexts.length > 0)) && (
+			{hasContext && (
 				<div className={styles.contextTags}>
 					{autoContexts?.map((ctx) => {
 						const key = autoContextKey(ctx);
@@ -762,7 +798,9 @@ export default function ChatInput({
 					ref={textareaRef}
 					className={styles.textarea}
 					data-testid="ai-chat-input-textarea"
-					placeholder={placeholder}
+					placeholder={
+						placeholder ?? (isStreaming ? 'Add a follow-up…' : 'Ask Noz…')
+					}
 					value={text}
 					onChange={(e): void => {
 						const next = capText(e.target.value);
@@ -777,13 +815,13 @@ export default function ChatInput({
 				<ComposerCaret textareaRef={textareaRef} value={text} />
 			</div>
 			{showTextWarning && (
-				<div className={styles.charWarning} role="status">
+				<output className={styles.charWarning}>
 					<TriangleAlert size={12} />
 					<span>
 						{currentLength}/{MAX_INPUT_LENGTH} characters. Limit is {MAX_INPUT_LENGTH}
 						.
 					</span>
-				</div>
+				</output>
 			)}
 
 			<div className={styles.footer}>
@@ -941,33 +979,26 @@ export default function ChatInput({
 						</div>
 					</Popover>
 
-					{isStreaming && onCancel ? (
-						<Tooltip title="Stop generating">
-							<Button
-								variant="solid"
-								size="sm"
-								icon
-								color="danger"
-								onClick={onCancel}
-								aria-label="Stop generating"
-							>
-								<Square size={14} fill="currentColor" />
-							</Button>
-						</Tooltip>
-					) : (
+					{isStreaming && onCancel && (
+						<InterruptMenu
+							canSteer={canSteer}
+							hasContext={hasContext}
+							disabledReason={cannotSubmit ? followUpHint : undefined}
+							onSubmit={handleSend}
+							onInterrupt={onCancel}
+						/>
+					)}
+					{!isStreaming && (
 						<Tooltip title="Send message">
 							<Button
-								disabledTooltip={
-									disabled || sendDisabled ? disabledTooltip : 'Type a message first'
-								}
+								disabledTooltip={submitHint}
 								variant="solid"
 								size="sm"
 								icon
 								color="primary"
-								onClick={handleSend}
-								disabled={
-									disabled || sendDisabled || (!text.trim() && pendingFiles.length === 0)
-								}
+								onClick={(): void => void handleSend()}
+								testId="ai-chat-input-send"
+								disabled={disabled || sendDisabled || (!text.trim() && !hasFiles)}
 								aria-label="Send message"
 							>
 								<ArrowUp size={14} />
