@@ -457,6 +457,7 @@ describe('prepareQueryRangePayloadV5', () => {
 		const logsQuery = baseBuilderQuery({
 			dataSource: DataSource.LOGS,
 			aggregations: logAgg,
+			cursor: 'page-two',
 		} as Partial<IBuilderQuery>);
 
 		const props: GetQueryResultsProps = {
@@ -494,6 +495,7 @@ describe('prepareQueryRangePayloadV5', () => {
 									stepInterval: 600,
 									functions: [{ name: 'timeShift', args: [{ value: '5m' }] }],
 									aggregations: undefined,
+									cursor: 'page-two',
 								}),
 							},
 						],

@@ -35,6 +35,30 @@ func (t TestExpected) GetQuery() string {
 	return strings.Join([]string{testJSONQueryPrefix, t.WhereClause, testJSONQuerySuffix}, " ")
 }
 
+func TestLogPageBoundary(t *testing.T) {
+	builder, _ := buildJSONTestStatementBuilder(t, false)
+	for _, tc := range []struct {
+		direction qbtypes.OrderDirection
+		operator  string
+	}{
+		{qbtypes.OrderDirectionAsc, ">"}, {qbtypes.OrderDirectionDesc, "<"},
+	} {
+		t.Run(tc.operator, func(t *testing.T) {
+			boundary := &qbtypes.LogPageBoundary{Timestamp: 1747947419000123456, ID: "last-id"}
+			order := []qbtypes.OrderBy{}
+			for _, name := range []string{"timestamp", "id"} {
+				order = append(order, qbtypes.OrderBy{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: name}}, Direction: tc.direction})
+			}
+			stmt, err := builder.Build(context.Background(), valuer.UUID{}, 1747947419000, 1747983448000, qbtypes.RequestTypeRaw,
+				qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{Signal: telemetrytypes.SignalLogs, Order: order, LogPageBoundary: boundary, Limit: 10}, nil)
+			require.NoError(t, err)
+			require.Contains(t, stmt.Query, "(timestamp, id) "+tc.operator+" (?, ?)")
+			require.Contains(t, stmt.Args, boundary.Timestamp)
+			require.Contains(t, stmt.Args, boundary.ID)
+		})
+	}
+}
+
 func TestJSONStmtBuilder_TimeSeries(t *testing.T) {
 	statementBuilder, _ := buildJSONTestStatementBuilder(t, false)
 

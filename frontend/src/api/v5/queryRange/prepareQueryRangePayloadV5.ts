@@ -186,6 +186,7 @@ function createBaseSpec(
 			panelType === PANEL_TYPES.TABLE || panelType === PANEL_TYPES.LIST
 				? queryData.limit || queryData.pageSize || undefined
 				: queryData.limit || undefined,
+		cursor: requestType === 'raw' ? queryData.cursor : undefined,
 		offset:
 			requestType === 'raw' || requestType === 'trace'
 				? queryData.offset
