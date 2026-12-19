@@ -55,6 +55,8 @@
 // Sized to its content like the chart tooltips, up to TooltipPlugin's maxWidth/maxHeight;
 // the floor keeps a short one from collapsing narrower than a scatter tooltip.
 .tooltip {
+	// Above the view dialog, like the chart tooltips; visx's portal `zIndex` is a no-op on its static wrapper.
+	z-index: 1070;
 	width: max-content;
 	min-width: 320px;
 	max-width: 450px;
