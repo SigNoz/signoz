@@ -1,5 +1,7 @@
+import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import { ENVIRONMENT } from 'constants/env';
 import ROUTES from 'constants/routes';
+import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { quickFiltersListResponse } from 'mocks-server/__mockdata__/customQuickFilters';
 import {
@@ -294,6 +296,17 @@ describe('TracesExplorer -', () => {
 				(capturedPayload?.compositeQuery?.queries[0].spec as any).order,
 			).not.toStrictEqual(orderBy);
 		});
+	});
+
+	it('adds the traces list to the assistant page', () => {
+		renderWithTracesExplorerRouter(<TracesExplorer />);
+
+		expect(
+			snapshotAssistantContext({
+				surface: KnownAssistantSurfaceDTO.traceexplorer,
+				activeViewPath: [],
+			})?.state?.dataViews,
+		).toMatchObject([{ key: 'trace_explorer', shape: 'list', signal: 'traces' }]);
 	});
 
 	it('create a dashboard btn assert', async () => {
