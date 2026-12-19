@@ -6,7 +6,7 @@ import { isEmpty, isNull } from 'lodash-es';
 import { unparse } from 'papaparse';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 
-import generateCsvData, { QuantityData } from './generateCsvData';
+import generateCsvData from './generateCsvData';
 
 export const convertDataToMetricRangePayload = (
 	data: any,
@@ -103,14 +103,11 @@ export function fillMissingValuesForQuantities(
 const formatDate = (timestamp: number): string =>
 	dayjs.unix(timestamp).format(DATE_TIME_FORMATS.US_DATE);
 
-export function csvFileName(csvData: QuantityData[]): string {
-	if (!csvData.length) {
+export function csvFileName(timestamps: number[]): string {
+	if (!timestamps.length) {
 		return `billing-usage.csv`;
 	}
 
-	const { values } = csvData[0];
-
-	const timestamps = values.map((item) => item[0]);
 	const startDate = formatDate(Math.min(...timestamps));
 	const endDate = formatDate(Math.max(...timestamps));
 
@@ -124,15 +121,15 @@ export function prepareCsvData(
 	fileName: string;
 } {
 	const graphCompatibleData = convertDataToMetricRangePayload(data);
-	const chartData = prepareChartData(graphCompatibleData);
-	const quantityMapArr = quantityDataArr(
-		graphCompatibleData,
-		chartData[0] as number[],
+	const [days, ...costs] = prepareChartData(graphCompatibleData);
+	const timestamps = Array.from(days);
+	const series = quantityDataArr(graphCompatibleData, timestamps).map(
+		({ metric, quantity }, index) => ({ metric, quantity, cost: costs[index] }),
 	);
 
 	return {
-		csvData: unparse(generateCsvData(quantityMapArr)),
-		fileName: csvFileName(quantityMapArr),
+		csvData: unparse(generateCsvData(timestamps, series)),
+		fileName: csvFileName(timestamps),
 	};
 }
 
