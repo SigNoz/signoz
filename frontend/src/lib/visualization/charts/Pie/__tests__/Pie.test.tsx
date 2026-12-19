@@ -183,6 +183,33 @@ describe('Pie', () => {
 		expect(screen.getByTestId('pie-tooltip-body')).toBeInTheDocument();
 	});
 
+	it('shows each slice its own value when two share a label', async () => {
+		const user = userEvent.setup();
+		renderPie({
+			data: [
+				{
+					label: 'api',
+					value: 100,
+					color: '#aa0000',
+					queryName: 'A',
+					labels: { service: 'api', env: 'prod' },
+				},
+				{
+					label: 'api',
+					value: 60,
+					color: '#00aa00',
+					queryName: 'A',
+					labels: { service: 'api', env: 'dev' },
+				},
+			],
+		});
+
+		await user.hover(arcGroups()[0]);
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('100');
+		await user.hover(arcGroups()[1]);
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('60');
+	});
+
 	it('does not re-render the legend while the tooltip follows the cursor', async () => {
 		const user = userEvent.setup();
 		renderPie();

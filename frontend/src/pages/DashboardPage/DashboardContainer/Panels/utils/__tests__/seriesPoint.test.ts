@@ -1,3 +1,4 @@
+import { HitKind } from 'lib/uPlotV2/interaction/types';
 import type { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
@@ -32,6 +33,11 @@ function clickOn(seriesIndex: number | null, plottedValue = 0): ChartClickData {
 		mouseY: 0,
 		absoluteMouseX: 0,
 		absoluteMouseY: 0,
+		hit: {
+			kind: HitKind.Series,
+			key: `series:${seriesIndex}`,
+			data: { seriesIndex },
+		},
 	};
 }
 
