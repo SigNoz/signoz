@@ -1,17 +1,14 @@
-import { useMemo, useState } from 'react';
-import { useQuery } from 'react-query';
+import { useState } from 'react';
 import { Search } from '@signozhq/icons';
 import { Divider } from '@signozhq/ui/divider';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
-import { getKeySuggestions } from 'api/querySuggestions/getKeySuggestions';
 import type { BreakoutAttributeType } from 'container/QueryTable/Drilldown/types';
 import useDebounce from 'hooks/useDebounce';
 import type { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
-import type { MetricAggregation } from 'types/api/v5/queryRange';
-import { fieldDataTypeToDataType } from 'utils/fieldDataType';
 
 import ActionRow from './ActionRow';
+import { useBreakoutOptions } from './useBreakoutOptions';
 
 import styles from './ActionList.module.scss';
 
@@ -30,31 +27,10 @@ export default function BreakoutPicker({
 }: BreakoutPickerProps): JSX.Element {
 	const [searchText, setSearchText] = useState('');
 	const debouncedSearchText = useDebounce(searchText, SEARCH_DEBOUNCE_MS);
-	const metricName =
-		(queryData.aggregations?.[0] as MetricAggregation | undefined)?.metricName ||
-		queryData.aggregateAttribute?.key;
-
-	const { data, isFetching } = useQuery(
-		['keySuggestions', queryData.dataSource, debouncedSearchText, metricName],
-		() =>
-			getKeySuggestions({
-				signal: queryData.dataSource,
-				searchText: debouncedSearchText,
-				metricName,
-			}),
+	const { options, isFetching } = useBreakoutOptions(
+		queryData,
+		debouncedSearchText,
 	);
-
-	const options = useMemo((): BreakoutAttributeType[] => {
-		const grouped = new Set((queryData.groupBy ?? []).map((item) => item.key));
-		return Object.values(data?.data?.data?.keys ?? {})
-			.flat()
-			.map((key) => ({
-				key: key.name,
-				dataType: fieldDataTypeToDataType(key.fieldDataType),
-				type: '',
-			}))
-			.filter((item) => !grouped.has(item.key));
-	}, [data, queryData.groupBy]);
 
 	return (
 		<>
