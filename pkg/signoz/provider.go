@@ -390,6 +390,7 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			rulerService,
 			handlers.StatsHandler,
 			handlers.SavedView,
+			handlers.LogPipeline,
 			globalConfig,
 			identNResolver,
 			sharder,
