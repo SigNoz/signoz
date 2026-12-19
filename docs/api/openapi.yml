@@ -14950,9 +14950,13 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - logs:read
+        - traces:read
+        - audit-logs:read
       - tokenizer:
-        - VIEWER
+        - logs:read
+        - traces:read
+        - audit-logs:read
       summary: Export raw data
       tags:
       - logs
