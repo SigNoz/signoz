@@ -14,6 +14,7 @@ RUN CI=1 npm i -g pnpm@10
 # pnpm fetch resolves from the lockfile alone and runs no lifecycle scripts;
 # the repo's postinstall needs source files that are not copied yet.
 COPY ./frontend/package.json ./frontend/pnpm-lock.yaml ./frontend/pnpm-workspace.yaml ./
+COPY ./frontend/patches/ ./patches/
 RUN --mount=type=cache,target=/pnpm/store CI=1 pnpm fetch
 
 COPY ./frontend/ ./

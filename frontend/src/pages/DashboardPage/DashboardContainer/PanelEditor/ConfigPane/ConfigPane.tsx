@@ -182,7 +182,7 @@ function ConfigPane({
 			{sections.length > 0 && (
 				<>
 					<div className={styles.divider} />
-					<div className={styles.sectionsContainer}>
+					<div>
 						<span className={styles.eyebrow}>DISPLAY OPTIONS</span>
 						<div className={styles.sections}>
 							{sections.map((config) => (
