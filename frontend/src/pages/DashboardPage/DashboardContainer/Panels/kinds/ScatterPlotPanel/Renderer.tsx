@@ -175,7 +175,7 @@ function ScatterPlotPanelRenderer({
 		[interactions, readyData, panelId, builderQueries, data.requestPayload],
 	);
 
-	const onTooltipPinChange = useTooltipPinAnalytics(panelId);
+	const reportPinChange = useTooltipPinAnalytics(panelId);
 
 	return (
 		<div
@@ -214,7 +214,7 @@ function ScatterPlotPanelRenderer({
 							legendConfig={{ position: legendPosition }}
 							decimalPrecision={decimalPrecision}
 							canPinTooltip
-							onTooltipPinChange={onTooltipPinChange}
+							onPinChange={reportPinChange}
 							width={containerDimensions.width}
 							height={containerDimensions.height}
 							tooltipHint={interactions ? DRILLDOWN_HINT : undefined}

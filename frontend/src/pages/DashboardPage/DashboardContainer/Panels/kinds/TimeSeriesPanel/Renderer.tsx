@@ -177,7 +177,7 @@ function TimeSeriesPanelRenderer({
 		[interactions, panelId, flatSeries, builderQueries, data.response],
 	);
 
-	const onTooltipPinChange = useTooltipPinAnalytics(panelId);
+	const reportPinChange = useTooltipPinAnalytics(panelId, handlePinChange);
 
 	return (
 		<div
@@ -199,7 +199,6 @@ function TimeSeriesPanelRenderer({
 						layoutChildren={layoutChildren}
 						groupByPerQuery={groupByPerQuery}
 						canPinTooltip
-						onTooltipPinChange={onTooltipPinChange}
 						timezone={timezone}
 						yAxisUnit={spec.formatting?.unit}
 						decimalPrecision={decimalPrecision}
@@ -209,7 +208,7 @@ function TimeSeriesPanelRenderer({
 						syncFilterMode={dashboardPreference?.syncFilterMode}
 						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
 						tooltipActions={tooltipActions}
-						onPinChange={handlePinChange}
+						onPinChange={reportPinChange}
 					/>
 				)}
 		</div>

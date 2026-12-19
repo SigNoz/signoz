@@ -37,8 +37,6 @@ interface BaseChartProps {
 	showTooltip?: boolean;
 	showLegend?: boolean;
 	canPinTooltip?: boolean;
-	/** Fires when the tooltip pins and when it lets go. */
-	onTooltipPinChange?: (isPinned: boolean) => void;
 	/** Called when the user clicks the uPlot overlay. Receives resolved click data. */
 	onClick?: (clickData: ChartClickData) => void;
 	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
@@ -173,8 +171,8 @@ export interface HeatmapChartProps {
 	dimOnHover?: boolean;
 	showTooltip?: boolean;
 	canPinTooltip?: boolean;
-	/** Fires when the tooltip pins and when it lets go. */
-	onTooltipPinChange?: (isPinned: boolean) => void;
+	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
+	onPinChange?: (clickData: ChartClickData | null) => void;
 	/** Overrides the opacity-mode fill, which otherwise follows the selected
 	 *  group's legend colour so the grid matches the swatch that was clicked. */
 	seriesColor?: string;
@@ -231,8 +229,8 @@ export interface DistributionChartProps {
 	legendPosition?: LegendPosition;
 	showTooltip?: boolean;
 	canPinTooltip?: boolean;
-	/** Fires when the tooltip pins and when it lets go. */
-	onTooltipPinChange?: (isPinned: boolean) => void;
+	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
+	onPinChange?: (clickData: ChartClickData | null) => void;
 	/** What a click does, shown in the tooltip footer while unpinned. */
 	tooltipHint?: string;
 	tooltipPortalRoot?: HTMLElement | null;

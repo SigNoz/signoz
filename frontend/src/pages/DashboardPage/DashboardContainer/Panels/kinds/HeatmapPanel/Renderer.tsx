@@ -103,7 +103,7 @@ function HeatmapPanelRenderer({
 
 	const hasGrid = buckets.length > 0 && series.length > 0;
 
-	const onTooltipPinChange = useTooltipPinAnalytics(panelId);
+	const reportPinChange = useTooltipPinAnalytics(panelId);
 
 	return (
 		<div
@@ -132,7 +132,7 @@ function HeatmapPanelRenderer({
 						timezone={timezone}
 						isDarkMode={isDarkMode}
 						canPinTooltip
-						onTooltipPinChange={onTooltipPinChange}
+						onPinChange={reportPinChange}
 						width={containerDimensions.width}
 						height={containerDimensions.height}
 						minTimeScale={minTimeScale}

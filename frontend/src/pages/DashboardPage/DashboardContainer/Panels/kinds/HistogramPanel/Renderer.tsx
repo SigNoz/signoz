@@ -86,7 +86,7 @@ function HistogramPanelRenderer({
 
 	const isQueriesMerged = spec.histogramBuckets?.mergeAllActiveQueries ?? false;
 
-	const onTooltipPinChange = useTooltipPinAnalytics(panelId);
+	const reportPinChange = useTooltipPinAnalytics(panelId);
 
 	return (
 		<div
@@ -106,7 +106,7 @@ function HistogramPanelRenderer({
 						data={chartData as uPlot.AlignedData}
 						legendConfig={{ position: legendPosition }}
 						canPinTooltip
-						onTooltipPinChange={onTooltipPinChange}
+						onPinChange={reportPinChange}
 						isQueriesMerged={isQueriesMerged}
 						width={containerDimensions.width}
 						height={containerDimensions.height}

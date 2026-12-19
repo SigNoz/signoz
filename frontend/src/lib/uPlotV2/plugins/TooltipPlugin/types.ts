@@ -27,8 +27,6 @@ export interface TooltipPluginProps {
 	onClick?: (clickData: ChartClickData) => void;
 	/** Called with the point when the tooltip pins, and with null when it unpins or unmounts. */
 	onPinChange?: (clickData: ChartClickData | null) => void;
-	/** Fires when the user pins the tooltip and when they let it go. */
-	onPinToggle?: (isPinned: boolean) => void;
 	syncMode?: DashboardCursorSync;
 	syncKey?: string;
 	syncMetadata?: TooltipSyncMetadata;

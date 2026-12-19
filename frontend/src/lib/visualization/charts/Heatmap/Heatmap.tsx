@@ -77,7 +77,7 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 		dimOnHover = true,
 		showTooltip = true,
 		canPinTooltip = false,
-		onTooltipPinChange,
+		onPinChange,
 		seriesColor,
 		minTimeScale,
 		maxTimeScale,
@@ -336,7 +336,7 @@ export default function Heatmap(props: HeatmapChartProps): JSX.Element {
 			legendLabels={groups}
 			showTooltip={showTooltip}
 			canPinTooltip={canPinTooltip}
-			onTooltipPinChange={onTooltipPinChange}
+			onPinChange={onPinChange}
 			onClick={onCellClick ? handleClick : undefined}
 			yAxisUnit={yAxisUnit}
 			decimalPrecision={decimalPrecision}

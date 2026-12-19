@@ -178,7 +178,7 @@ function AreaChartPanelRenderer({
 		[interactions, panelId, flatSeries, builderQueries, data.response],
 	);
 
-	const onTooltipPinChange = useTooltipPinAnalytics(panelId);
+	const reportPinChange = useTooltipPinAnalytics(panelId, handlePinChange);
 
 	return (
 		<div
@@ -200,7 +200,6 @@ function AreaChartPanelRenderer({
 						layoutChildren={layoutChildren}
 						groupByPerQuery={groupByPerQuery}
 						canPinTooltip
-						onTooltipPinChange={onTooltipPinChange}
 						timezone={timezone}
 						yAxisUnit={spec.formatting?.unit}
 						decimalPrecision={decimalPrecision}
@@ -211,7 +210,7 @@ function AreaChartPanelRenderer({
 						stack={resolveStackMode(spec.visualization?.stack)}
 						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
 						tooltipActions={tooltipActions}
-						onPinChange={handlePinChange}
+						onPinChange={reportPinChange}
 					/>
 				)}
 		</div>

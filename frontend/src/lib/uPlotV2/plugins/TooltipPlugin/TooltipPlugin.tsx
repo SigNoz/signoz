@@ -48,7 +48,6 @@ export default function TooltipPlugin({
 	canPinTooltip = false,
 	onClick,
 	onPinChange,
-	onPinToggle,
 	portalRoot: portalRootProp,
 }: TooltipPluginProps): JSX.Element | null {
 	const store = useMemo(createInteractionStore, []);
@@ -59,8 +58,8 @@ export default function TooltipPlugin({
 		verticalOffset: 0,
 	});
 	// Read at event time, so the plugin never sees a stale callback.
-	const propsRef = useRef({ onClick, onPinChange, onPinToggle, syncMetadata });
-	propsRef.current = { onClick, onPinChange, onPinToggle, syncMetadata };
+	const propsRef = useRef({ onClick, onPinChange, syncMetadata });
+	propsRef.current = { onClick, onPinChange, syncMetadata };
 	const hasClickHandler = onClick != null || canPinTooltip;
 
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
@@ -162,9 +161,6 @@ export default function TooltipPlugin({
 
 	const dismiss = useCallback((): void => {
 		const state = store.getState();
-		if (state.pinned) {
-			propsRef.current.onPinToggle?.(false);
-		}
 		state.unpin();
 		// Cleared here too, so the tooltip is gone before uPlot's cursor hook echoes it.
 		store.setState({ hit: null });
@@ -172,9 +168,7 @@ export default function TooltipPlugin({
 	}, [store]);
 
 	const pin = useCallback((): void => {
-		if (store.getState().pin()) {
-			propsRef.current.onPinToggle?.(true);
-		}
+		store.getState().pin();
 	}, [store]);
 
 	// A pinned tooltip re-pins on the picked series, so the chart highlight and
@@ -375,13 +369,25 @@ export default function TooltipPlugin({
 		[plot, pinned],
 	);
 
-	useEffect((): (() => void) | undefined => {
-		if (!pinnedClickData) {
-			return undefined;
+	// A re-pin on another series reports the new point without an unpin between.
+	const isPinReportedRef = useRef(false);
+	useEffect((): void => {
+		if (pinnedClickData) {
+			isPinReportedRef.current = true;
+			propsRef.current.onPinChange?.(pinnedClickData);
+		} else if (isPinReportedRef.current) {
+			isPinReportedRef.current = false;
+			propsRef.current.onPinChange?.(null);
 		}
-		propsRef.current.onPinChange?.(pinnedClickData);
-		return (): void => propsRef.current.onPinChange?.(null);
 	}, [pinnedClickData]);
+	useEffect(
+		(): (() => void) => (): void => {
+			if (isPinReportedRef.current) {
+				propsRef.current.onPinChange?.(null);
+			}
+		},
+		[],
+	);
 
 	const hoverVisible =
 		hit != null &&

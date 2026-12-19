@@ -103,7 +103,7 @@ function DistributionPanelRenderer({
 
 	const hasBars = buckets.length > 0 && series.length > 0;
 
-	const onTooltipPinChange = useTooltipPinAnalytics(panelId);
+	const reportPinChange = useTooltipPinAnalytics(panelId);
 
 	return (
 		<div
@@ -131,7 +131,7 @@ function DistributionPanelRenderer({
 						customColors={spec.legend?.customColors ?? undefined}
 						percentiles={percentiles}
 						canPinTooltip
-						onTooltipPinChange={onTooltipPinChange}
+						onPinChange={reportPinChange}
 						tooltipHint={interactions ? DRILLDOWN_HINT : undefined}
 						tooltipActions={tooltipActions}
 						onBarClick={interactions ? handleBarClick : undefined}
