@@ -289,21 +289,22 @@ describe('TopList', () => {
 
 	it('lets go when the page scrolls, but not when the tooltip does', async () => {
 		const user = userEvent.setup();
-		const { container } = render(
-			<TopList
-				rows={rowsOf(3)}
-				valueName="count()"
-				thresholds={[]}
-				renderActions={(): JSX.Element => <span data-testid="docked" />}
-			/>,
+		render(
+			<div data-testid="dashboard-scroller">
+				<TopList
+					rows={rowsOf(3)}
+					valueName="count()"
+					thresholds={[]}
+					renderActions={(): JSX.Element => <span data-testid="docked" />}
+				/>
+			</div>,
 		);
 		await user.click(renderedRows()[0]);
-		const docked = await screen.findByTestId('docked');
 
-		fireEvent.scroll(docked);
+		fireEvent.scroll(await screen.findByTestId('docked'));
 		expect(screen.getByTestId('top-list')).toHaveAttribute('data-pinned', 'true');
 
-		fireEvent.scroll(container);
+		fireEvent.scroll(screen.getByTestId('dashboard-scroller'));
 		expect(screen.getByTestId('top-list')).toHaveAttribute(
 			'data-pinned',
 			'false',

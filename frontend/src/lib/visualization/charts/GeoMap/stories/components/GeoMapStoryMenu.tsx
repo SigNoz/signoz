@@ -45,9 +45,14 @@ export default function GeoMapStoryMenu({
 			<div className={styles.menuTitle}>
 				{name} · {formatValue(datum.value)}
 			</div>
-			<button type="button" className={styles.menuItem} onClick={onClose}>
+			<button
+				type="button"
+				className={styles.menuItem}
+				onClick={onClose}
+				data-testid="geo-map-menu-filter"
+			>
 				<Braces size={16} />
-				<span data-testid="geo-map-menu-filter">
+				<span>
 					Filter dashboard: {field} = {datum.raw}
 				</span>
 			</button>
@@ -57,9 +62,10 @@ export default function GeoMapStoryMenu({
 					type="button"
 					className={styles.menuItem}
 					onClick={onClose}
+					data-testid={item.testId}
 				>
 					{item.icon}
-					<span data-testid={item.testId}>{item.label}</span>
+					<span>{item.label}</span>
 				</button>
 			))}
 		</div>
