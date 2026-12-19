@@ -12,6 +12,7 @@ import type {
 	RenderableQueryPanelDefinition,
 	RenderableStaticPanelDefinition,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelDefinition';
+import type { PinChange } from 'pages/DashboardPage/DashboardContainer/Panels/types/interactions';
 import type { DashboardPreference } from 'pages/DashboardPage/DashboardContainer/Panels/types/rendererProps';
 import { getPanelQueryType } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getPanelQueryType';
 import { isPanelHeaderHidden } from 'pages/DashboardPage/DashboardContainer/Panels/utils/isPanelHeaderHidden';
@@ -54,6 +55,8 @@ interface QueryPreviewPaneProps extends PreviewPaneBaseProps {
 	onCloseStandaloneView?: () => void;
 	/** The host's actions for a click; the View modal passes them, the editor preview doesn't. */
 	interactions?: PanelInteractions;
+	/** The View modal reports the pinned tooltip; the editor preview omits it. */
+	onPinChange?: PinChange;
 }
 
 interface StaticPreviewPaneProps extends PreviewPaneBaseProps {
@@ -139,6 +142,7 @@ function PreviewPane(props: PreviewPaneProps): JSX.Element {
 								pagination={query.pagination}
 								onCloseStandaloneView={query.onCloseStandaloneView}
 								interactions={query.interactions}
+								onPinChange={query.onPinChange}
 							/>
 						</>
 					) : (

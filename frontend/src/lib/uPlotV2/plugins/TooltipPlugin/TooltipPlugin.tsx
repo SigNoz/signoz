@@ -48,6 +48,7 @@ export default function TooltipPlugin({
 	canPinTooltip = false,
 	onClick,
 	onPinChange,
+	onPinToggle,
 	portalRoot: portalRootProp,
 }: TooltipPluginProps): JSX.Element | null {
 	const store = useMemo(createInteractionStore, []);
@@ -58,8 +59,8 @@ export default function TooltipPlugin({
 		verticalOffset: 0,
 	});
 	// Read at event time, so the plugin never sees a stale callback.
-	const propsRef = useRef({ onClick, onPinChange, syncMetadata });
-	propsRef.current = { onClick, onPinChange, syncMetadata };
+	const propsRef = useRef({ onClick, onPinChange, onPinToggle, syncMetadata });
+	propsRef.current = { onClick, onPinChange, onPinToggle, syncMetadata };
 	const hasClickHandler = onClick != null || canPinTooltip;
 
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
@@ -107,6 +108,11 @@ export default function TooltipPlugin({
 		return (): void => {
 			removers.forEach((remove) => remove());
 			plugin.dispose();
+			// A rebuilt config brings a new plot; a pin on the old one must not outlive it.
+			const plotOfConfig = store.getState().plot;
+			if (plotOfConfig) {
+				plugin.hooks.destroy(plotOfConfig);
+			}
 		};
 	}, [config, store, syncMode, syncKey, getPlotInstance]);
 
@@ -157,7 +163,7 @@ export default function TooltipPlugin({
 	const dismiss = useCallback((): void => {
 		const state = store.getState();
 		if (state.pinned) {
-			propsRef.current.onPinChange?.(false);
+			propsRef.current.onPinToggle?.(false);
 		}
 		state.unpin();
 		// Cleared here too, so the tooltip is gone before uPlot's cursor hook echoes it.
@@ -167,7 +173,7 @@ export default function TooltipPlugin({
 
 	const pin = useCallback((): void => {
 		if (store.getState().pin()) {
-			propsRef.current.onPinChange?.(true);
+			propsRef.current.onPinToggle?.(true);
 		}
 	}, [store]);
 
@@ -368,6 +374,14 @@ export default function TooltipPlugin({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[plot, pinned],
 	);
+
+	useEffect((): (() => void) | undefined => {
+		if (!pinnedClickData) {
+			return undefined;
+		}
+		propsRef.current.onPinChange?.(pinnedClickData);
+		return (): void => propsRef.current.onPinChange?.(null);
+	}, [pinnedClickData]);
 
 	const hoverVisible =
 		hit != null &&

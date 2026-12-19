@@ -31,7 +31,9 @@ const mockUsers: TypesUserDTO[] = [
 		email: 'alice@signoz.io',
 		status: 'active',
 		createdAt: '2024-01-01T00:00:00.000Z',
+		updatedAt: '2024-01-01T00:00:00.000Z',
 		orgId: 'org-1',
+		isRoot: false,
 	},
 	{
 		id: 'user-2',
@@ -39,7 +41,9 @@ const mockUsers: TypesUserDTO[] = [
 		email: 'bob@signoz.io',
 		status: 'active',
 		createdAt: '2024-01-02T00:00:00.000Z',
+		updatedAt: '2024-01-02T00:00:00.000Z',
 		orgId: 'org-1',
+		isRoot: false,
 	},
 	{
 		id: 'inv-1',
@@ -47,7 +51,9 @@ const mockUsers: TypesUserDTO[] = [
 		email: 'charlie@signoz.io',
 		status: 'pending_invite',
 		createdAt: '2024-01-03T00:00:00.000Z',
+		updatedAt: '2024-01-03T00:00:00.000Z',
 		orgId: 'org-1',
+		isRoot: false,
 	},
 	{
 		id: 'user-3',
@@ -55,7 +61,9 @@ const mockUsers: TypesUserDTO[] = [
 		email: 'dave@signoz.io',
 		status: 'deleted',
 		createdAt: '2024-01-04T00:00:00.000Z',
+		updatedAt: '2024-01-04T00:00:00.000Z',
 		orgId: 'org-1',
+		isRoot: false,
 	},
 ];
 

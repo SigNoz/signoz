@@ -1804,6 +1804,13 @@ components:
           type: array
       required:
       - id
+      - displayName
+      - email
+      - orgId
+      - isRoot
+      - status
+      - createdAt
+      - updatedAt
       type: object
     CloudintegrationtypesAWSAccountConfig:
       properties:
@@ -12489,7 +12496,7 @@ components:
           - $ref: '#/components/schemas/SpantypesSpanList'
           description: First page of the links view.
         services:
-          description: Highest own time first.
+          description: Sorted by ownTimeNano, highest first.
           items:
             $ref: '#/components/schemas/SpantypesTraceServiceStats'
           type: array
@@ -12509,8 +12516,14 @@ components:
         errorSpanCount:
           minimum: 0
           type: integer
+        ownTimeExcludingOutboundNano:
+          description: Sum of own time across this service's spans excluding Client
+            and Producer spans. This estimates local work and can include other waits.
+          minimum: 0
+          type: integer
         ownTimeNano:
-          description: Sum of the own time of the service's spans.
+          description: Sum of own time across all spans of this service, including
+            Client and Producer spans.
           minimum: 0
           type: integer
         serviceName:
@@ -12523,6 +12536,7 @@ components:
       - spanCount
       - errorSpanCount
       - ownTimeNano
+      - ownTimeExcludingOutboundNano
       type: object
     SpantypesUnmarkedFailureKind:
       enum:
@@ -13057,6 +13071,27 @@ components:
       required:
       - id
       type: object
+    TypesListableUsers:
+      properties:
+        reservedKeywords:
+          description: The filter keys the query accepts.
+          items:
+            $ref: '#/components/schemas/TypesUserListDSLKey'
+          type: array
+        total:
+          description: The number of users the filter matches across all pages.
+          format: int64
+          type: integer
+        users:
+          description: The users on this page.
+          items:
+            $ref: '#/components/schemas/TypesUser'
+          type: array
+      required:
+      - users
+      - total
+      - reservedKeywords
+      type: object
     TypesOrganization:
       properties:
         alias:
@@ -13148,7 +13183,34 @@ components:
           type: string
       required:
       - id
+      - displayName
+      - email
+      - orgId
+      - isRoot
+      - status
+      - createdAt
+      - updatedAt
       type: object
+    TypesUserListDSLKey:
+      enum:
+      - created_at
+      - email
+      - name
+      - status
+      - updated_at
+      type: string
+    TypesUserListOrder:
+      enum:
+      - asc
+      - desc
+      type: string
+    TypesUserListSort:
+      enum:
+      - created_at
+      - email
+      - name
+      - updated_at
+      type: string
     ZeustypesGettableHost:
       properties:
         hosts:
@@ -14943,9 +15005,13 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - logs:read
+        - traces:read
+        - audit-logs:read
       - tokenizer:
-        - VIEWER
+        - logs:read
+        - traces:read
+        - audit-logs:read
       summary: Export raw data
       tags:
       - logs
@@ -31988,6 +32054,108 @@ paths:
       summary: Get flamegraph view for a trace
       tags:
       - tracedetail
+      x-signoz-stability: alpha
+  /api/v3/users:
+    get:
+      deprecated: false
+      description: Returns a page of the users for an organisation. `query` is a filter
+        expression over name, email, status, created_at and updated_at, for example
+        `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset`
+        the page.
+      operationId: ListUsersV3
+      parameters:
+      - description: 'A filter expression over the reserved keys name, email, status,
+          created_at and updated_at using the SigNoz filter grammar: comparisons such
+          as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339 timestamps
+          in quotes for created_at and updated_at, combined with AND, OR and NOT,
+          for example name CONTAINS ''ada'' AND status = ''active''. A bare or quoted
+          token without a key matches name or email case-insensitively. At most 1024
+          characters. Empty matches every user.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression over the reserved keys name, email, status,
+            created_at and updated_at using the SigNoz filter grammar: comparisons
+            such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339
+            timestamps in quotes for created_at and updated_at, combined with AND,
+            OR and NOT, for example name CONTAINS ''ada'' AND status = ''active''.
+            A bare or quoted token without a key matches name or email case-insensitively.
+            At most 1024 characters. Empty matches every user.'
+          type: string
+      - description: 'The sort column: created_at (default), updated_at, name or email.'
+        in: query
+        name: sort
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/TypesUserListSort'
+          description: 'The sort column: created_at (default), updated_at, name or
+            email.'
+      - description: 'The sort order: asc or desc (default).'
+        in: query
+        name: order
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/TypesUserListOrder'
+          description: 'The sort order: asc or desc (default).'
+      - description: The page size; defaults to 20 and is capped at 200.
+        in: query
+        name: limit
+        schema:
+          description: The page size; defaults to 20 and is capped at 200.
+          type: integer
+      - description: The number of users to skip; defaults to 0.
+        in: query
+        name: offset
+        schema:
+          description: The number of users to skip; defaults to 0.
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TypesListableUsers'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - user:list
+      - tokenizer:
+        - user:list
+      summary: List users (v3)
+      tags:
+      - users
       x-signoz-stability: alpha
   /api/v4/licenses:
     get:

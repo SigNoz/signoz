@@ -12,6 +12,7 @@ import { useOpenPanelEditor } from 'pages/DashboardPage/DashboardContainer/hooks
 import { usePanelInteractionHost } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/usePanelInteractionHost';
 import { usePanelInteractions } from '../hooks/usePanelInteractions';
 import ViewPanelModalHeader from './ViewPanelModalHeader';
+import { useViewPanelAssistantPath } from './useViewPanelAssistantPath';
 import { useViewPanelMode } from './useViewPanelMode';
 import { useViewPanelTimeWindow } from './useViewPanelTimeWindow';
 import styles from './ViewPanelModal.module.scss';
@@ -66,6 +67,13 @@ function QueryViewModalBody({
 		buildSaveSpec,
 		applyDrilldownQuery,
 	} = useViewPanelMode({ panel, panelId, time: timeOverride, draftApi });
+	const onPinChange = useViewPanelAssistantPath({
+		panel,
+		panelId,
+		draft,
+		interval: selectedInterval,
+		timeWindow: timeOverride,
+	});
 	const {
 		data,
 		isFetching,
@@ -185,6 +193,7 @@ function QueryViewModalBody({
 					dashboardPreference={isolatedPreference}
 					onCloseStandaloneView={onClose}
 					interactions={interactions}
+					onPinChange={onPinChange}
 					hideHeader
 				/>
 			</div>

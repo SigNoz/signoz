@@ -32,6 +32,7 @@ export default function ChartWrapper({
 	showLegend = true,
 	canPinTooltip = false,
 	onClick,
+	onPinChange,
 	onTooltipPinChange,
 	syncMode,
 	syncKey,
@@ -137,7 +138,8 @@ export default function ChartWrapper({
 								config={config}
 								canPinTooltip={canPinTooltip}
 								onClick={onClick}
-								onPinChange={onTooltipPinChange}
+								onPinChange={onPinChange}
+								onPinToggle={onTooltipPinChange}
 								syncMode={syncMode}
 								maxWidth={Math.max(
 									TOOLTIP_MIN_WIDTH,
