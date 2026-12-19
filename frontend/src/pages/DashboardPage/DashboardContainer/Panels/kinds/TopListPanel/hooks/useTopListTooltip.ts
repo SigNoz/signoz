@@ -23,8 +23,15 @@ interface TopListTooltip {
 	hide: () => void;
 	/** Hides a hovering tooltip when the pointer is over the list but not on a row. */
 	hideOffRow: (event: ReactMouseEvent<HTMLElement>) => void;
-	/** Holds the tooltip on a row at a viewport point until dismissed. */
-	pin: (rowKey: string, at: { x: number; y: number }) => void;
+	/**
+	 * Holds the tooltip on a row at a viewport point until dismissed. `returnFocus`
+	 * is the row a keyboard pin came from: focus moves into the actions, then back.
+	 */
+	pin: (
+		rowKey: string,
+		at: { x: number; y: number },
+		returnFocus?: HTMLElement,
+	) => void;
 	/** Lets go of a pinned tooltip and hides it. */
 	dismiss: () => void;
 	/** The element the tooltip is positioned against. */
@@ -63,6 +70,7 @@ export function useTopListTooltip(): TopListTooltip {
 	pinnedRef.current = isPinned;
 	const tooltipElementRef = useRef<HTMLElement | null>(null);
 	const listElementRef = useRef<HTMLElement | null>(null);
+	const returnFocusRef = useRef<HTMLElement | null>(null);
 
 	const place = useCallback(
 		(rowKey: string, x: number, y: number): void => {
@@ -101,8 +109,13 @@ export function useTopListTooltip(): TopListTooltip {
 	);
 
 	const pin = useCallback(
-		(rowKey: string, at: { x: number; y: number }): void => {
+		(
+			rowKey: string,
+			at: { x: number; y: number },
+			returnFocus?: HTMLElement,
+		): void => {
 			place(rowKey, at.x, at.y);
+			returnFocusRef.current = returnFocus ?? null;
 			setPinnedKey(rowKey);
 		},
 		[place],
@@ -142,10 +155,31 @@ export function useTopListTooltip(): TopListTooltip {
 		document.addEventListener('pointerdown', onPointerDown, true);
 		document.addEventListener('keydown', onKeyDown);
 		window.addEventListener('scroll', onScroll, true);
+		// The docked actions mount with the pin; focus them once they have.
+		const frame = returnFocusRef.current
+			? requestAnimationFrame((): void => {
+					tooltipElementRef.current
+						?.querySelector<HTMLElement>('button:not(:disabled)')
+						?.focus();
+				})
+			: null;
 		return (): void => {
 			document.removeEventListener('pointerdown', onPointerDown, true);
 			document.removeEventListener('keydown', onKeyDown);
 			window.removeEventListener('scroll', onScroll, true);
+			if (frame !== null) {
+				cancelAnimationFrame(frame);
+			}
+			// Back to the row only when the closed actions left focus nowhere; a press
+			// elsewhere keeps its own focus.
+			const returnTo = returnFocusRef.current;
+			returnFocusRef.current = null;
+			if (
+				returnTo?.isConnected &&
+				(!document.activeElement || document.activeElement === document.body)
+			) {
+				returnTo.focus();
+			}
 		};
 	}, [isPinned, dismiss]);
 

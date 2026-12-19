@@ -111,7 +111,8 @@ function TopList({
 			row: TopListRowData,
 			_colors: RowColors,
 			coordinates: { x: number; y: number },
-		): void => pin(row.key, coordinates),
+			keyboardTarget?: HTMLElement,
+		): void => pin(row.key, coordinates, keyboardTarget),
 		[pin],
 	);
 	const pinnedActions =

@@ -42,6 +42,8 @@ interface TopListRowProps {
 		row: TopListRowData,
 		colors: RowColors,
 		coordinates: { x: number; y: number },
+		/** The row's button, when Enter or Space pressed it. */
+		keyboardTarget?: HTMLElement,
 	) => void;
 	/** Handles a navigation key; returns whether it moved focus. */
 	onNavigate: (index: number, key: string) => boolean;
@@ -85,7 +87,7 @@ function TopListRow({
 		// Enter/Space clicks carry no pointer position; anchor the menu under the row.
 		if (event.detail === 0) {
 			const { left, bottom } = event.currentTarget.getBoundingClientRect();
-			onSelect(row, colors, { x: left, y: bottom });
+			onSelect(row, colors, { x: left, y: bottom }, event.currentTarget);
 			return;
 		}
 		onSelect(row, colors, { x: event.clientX, y: event.clientY });

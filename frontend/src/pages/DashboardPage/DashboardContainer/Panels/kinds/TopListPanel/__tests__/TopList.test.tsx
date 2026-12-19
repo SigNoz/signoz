@@ -1,4 +1,11 @@
-import { act, fireEvent, render, screen, userEvent } from 'tests/test-utils';
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import TopList from '../components/TopList/TopList';
 import { HEADER_HEIGHT, LIST_PADDING_Y, ROW_GAP } from '../constants';
@@ -309,6 +316,32 @@ describe('TopList', () => {
 			'data-pinned',
 			'false',
 		);
+	});
+
+	it('moves focus into the actions on a keyboard pin, and back on Escape', async () => {
+		const user = userEvent.setup();
+		render(
+			<TopList
+				rows={rowsOf(3)}
+				valueName="count()"
+				thresholds={[]}
+				renderActions={(): JSX.Element => (
+					<button type="button" data-testid="docked-action">
+						View in Logs
+					</button>
+				)}
+			/>,
+		);
+		const [first] = renderedRows();
+		act(() => first.focus());
+
+		await user.keyboard('{Enter}');
+		await waitFor(() =>
+			expect(screen.getByTestId('docked-action')).toHaveFocus(),
+		);
+
+		await user.keyboard('{Escape}');
+		expect(first).toHaveFocus();
 	});
 
 	it('leaves the footer out when rows are not clickable', async () => {
