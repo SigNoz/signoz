@@ -9,7 +9,11 @@ import { rest } from 'msw';
 import { buildRuleReadPermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 
 import { grantsAll } from '@/storybook/access/access';
-import { choiceControl, countControl } from '@/storybook/controls/controls';
+import {
+	choiceControl,
+	countControl,
+	toggleControl,
+} from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
@@ -30,15 +34,24 @@ import {
 import {
 	alertRuleByIdResponse,
 	notificationChannelsResponse,
+	notificationTemplateFlags,
 	CHANNEL_MAX,
 	FIRST_RULE_NAME,
+	RULE_STATE_CHOICES,
+	type RuleStateChoice,
 } from '../../stories/__story_mockdata__/alerts';
 
 const STORY_RULE_ID = 'rule-1';
 const STORY_RELATIVE_TIME = '6h';
+const DAY = 24 * 60 * 60 * 1000;
+
+const HISTORY_RANGES = ['relative-6h', 'custom-2d'] as const;
+type HistoryRange = (typeof HISTORY_RANGES)[number];
 
 const STATISTICS = 'Alert history · statistics';
 const TIMELINE = 'Alert history · timeline';
+const RULE = 'Alert history · rule';
+const FEATURE_FLAGS = 'Alert history · feature flags';
 
 /** Every history endpoint is asked for the same window the page resolved. */
 const windowOf = (req: { url: URL }): HistoryWindow => {
@@ -87,6 +100,26 @@ export const alertHistoryMocks = defineStoryMocks({
 				"Where a row's actions lead, for top contributors and timeline rows alike. The backend picks it from the rule's alert type, and a logs rule on the audit source gets `audit-logs`; `none` is a metrics rule, whose actions are disabled.",
 			options: RELATED_EXPLORERS,
 			value: 'traces',
+		}),
+		range: choiceControl<HistoryRange>('Range', {
+			group: TIMELINE,
+			description:
+				'`custom-2d` is a picked start and end with no relative time, which the graph title and the change labels name by length with `use_notification_template` on.',
+			options: HISTORY_RANGES,
+			value: 'relative-6h',
+		}),
+		ruleState: choiceControl<RuleStateChoice>('State', {
+			group: RULE,
+			description:
+				'The badge beside the last-fired line under the header, shown with `use_notification_template` on.',
+			options: RULE_STATE_CHOICES,
+			value: 'mixed',
+		}),
+		notificationTemplate: toggleControl('use_notification_template', {
+			group: FEATURE_FLAGS,
+			description:
+				'The flag behind the current state and last-fired line, the locked name and labels on this tab, the Overall Status hint and the range labels on a custom range.',
+			value: false,
 		}),
 	},
 	handlers: (values, response) => [
@@ -150,7 +183,7 @@ export const alertHistoryMocks = defineStoryMocks({
 			response.json((req) =>
 				alertRuleByIdResponse(String(req.params.id), {
 					severity: 'mixed',
-					state: 'mixed',
+					state: values.ruleState,
 				}),
 			),
 		),
@@ -160,9 +193,21 @@ export const alertHistoryMocks = defineStoryMocks({
 			response.json(() => notificationChannelsResponse(CHANNEL_MAX)),
 		),
 	],
-	config: () => ({
-		route: `/alerts/history?ruleId=${STORY_RULE_ID}&relativeTime=${STORY_RELATIVE_TIME}`,
-	}),
+	config: ({ range, notificationTemplate }) => {
+		// The story clock is frozen, so `new Date()` is the same instant every render.
+		const end = new Date().getTime();
+		const window =
+			range === 'custom-2d'
+				? `startTime=${end - 2 * DAY}&endTime=${end}`
+				: `relativeTime=${STORY_RELATIVE_TIME}`;
+
+		return {
+			route: `/alerts/history?ruleId=${STORY_RULE_ID}&${window}`,
+			...(notificationTemplate && {
+				appContext: { featureFlags: notificationTemplateFlags() },
+			}),
+		};
+	},
 });
 
 export type AlertHistoryArgs = PageStoryArgs<typeof alertHistoryMocks>;

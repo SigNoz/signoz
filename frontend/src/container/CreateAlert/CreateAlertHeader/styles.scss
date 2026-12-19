@@ -106,6 +106,13 @@
 		border: none;
 	}
 
+	&__pending-key {
+		padding-left: 8px;
+		color: var(--bg-sienna-400);
+		font-size: 13px;
+		font-family: var(--code-small-400-font-family);
+	}
+
 	&__input {
 		flex: 1;
 		background-color: transparent;

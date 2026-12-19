@@ -10,6 +10,7 @@ import {
 	AlertThresholdOperator,
 } from 'container/CreateAlert/context/types';
 import { getSelectedQueryOptions } from 'container/FormAlertRules/utils';
+import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { ArrowRight } from '@signozhq/icons';
@@ -262,11 +263,18 @@ function TooltipExample({
 	);
 }
 
+const MATCH_TYPE_DOCS_URL =
+	'https://signoz.io/docs/alerts-management/metrics-based-alerts/?utm_source=product&utm_medium=alert-condition-match-type#match-type';
+
 function TooltipLink(): JSX.Element {
+	const isMatchTypeDocsLinkEnabled = useIsNotificationTemplateEnabled();
 	return (
 		<div className="tooltip-link">
 			<a
-				href="https://signoz.io/docs"
+				href={
+					isMatchTypeDocsLinkEnabled ? MATCH_TYPE_DOCS_URL : 'https://signoz.io/docs'
+				}
+				data-testid="match-type-learn-more"
 				target="_blank"
 				rel="noopener noreferrer"
 				className="tooltip-link-text"

@@ -25,6 +25,7 @@ import {
 	type AlertmanagertypesDeprecatedGettableAlertDTO,
 	type GetAlerts200,
 	type GetRuleByID200,
+	type GetRuleHistoryOverallStatus200,
 	type RenderErrorResponseDTO,
 	type Querybuildertypesv5FunctionDTO,
 	type RuletypesAlertCompositeQueryDTO,
@@ -34,6 +35,9 @@ import {
 	type AlertmanagertypesGettableNotificationChannelDTO,
 	type AlertmanagertypesListedNotificationChannelDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { FeatureKeys } from 'constants/features';
+import { featureFlagsWith } from 'tests/fixtures/appContextMock';
+import type { FeatureFlagProps } from 'types/api/features/getFeaturesFlags';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -58,6 +62,7 @@ export type SeverityChoice = (typeof SEVERITY_CHOICES)[number];
 export const RULE_STATES = [
 	'firing',
 	'pending',
+	'recovering',
 	'inactive',
 	'disabled',
 	'nodata',
@@ -406,6 +411,44 @@ export const alertRuleByIdResponse = (
 	return {
 		status: 'success',
 		data: { ...buildRule(Number.isNaN(index) ? 0 : index, shape), id: ruleId },
+	};
+};
+
+/**
+ * The `use_notification_template` flag gates the detail pages' current state
+ * line and History tab lock.
+ */
+export const notificationTemplateFlags = (): FeatureFlagProps[] =>
+	featureFlagsWith(FeatureKeys.USE_NOTIFICATION_TEMPLATE, true);
+
+export const LAST_FIRED_CHOICES = ['2h-ago', 'never'] as const;
+
+export type LastFiredChoice = (typeof LAST_FIRED_CHOICES)[number];
+
+/**
+ * What the header's last-fired lookup reads from the rule's overall state: one
+ * firing band two hours back, or none.
+ */
+export const lastFiredOverallStatusResponse = (
+	lastFired: LastFiredChoice,
+	{ start, end }: { start: number; end: number },
+): GetRuleHistoryOverallStatus200 => {
+	const firedAt = new Date().getTime() - 2 * HOUR;
+
+	return {
+		status: 'success',
+		data:
+			lastFired === 'never'
+				? [{ state: RuletypesAlertStateDTO.inactive, start, end }]
+				: [
+						{ state: RuletypesAlertStateDTO.inactive, start, end: firedAt },
+						{
+							state: RuletypesAlertStateDTO.firing,
+							start: firedAt,
+							end: firedAt + HOUR,
+						},
+						{ state: RuletypesAlertStateDTO.inactive, start: firedAt + HOUR, end },
+					],
 	};
 };
 

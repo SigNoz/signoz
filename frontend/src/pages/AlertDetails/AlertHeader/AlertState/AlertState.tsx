@@ -1,6 +1,14 @@
 import { Color } from '@signozhq/design-tokens';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { BellOff, CircleCheck, CircleOff, Flame } from '@signozhq/icons';
+import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
+import {
+	BellOff,
+	CircleCheck,
+	CircleOff,
+	Flame,
+	Hourglass,
+	RotateCcw,
+} from '@signozhq/icons';
 import { RuletypesAlertStateDTO } from 'api/generated/services/sigNoz.schemas';
 
 import './AlertState.styles.scss';
@@ -19,7 +27,22 @@ export default function AlertState({
 	let icon;
 	let label;
 	const isDarkMode = useIsDarkMode();
-	switch (state) {
+	const hasTransitionStates = useIsNotificationTemplateEnabled();
+	const isHiddenTransitionState =
+		!hasTransitionStates &&
+		(state === RuletypesAlertStateDTO.pending ||
+			state === RuletypesAlertStateDTO.recovering);
+	switch (isHiddenTransitionState ? undefined : state) {
+		case RuletypesAlertStateDTO.pending:
+			icon = <Hourglass size={18} color={Color.BG_AMBER_500} />;
+			label = <span style={{ color: Color.BG_AMBER_500 }}>Pending</span>;
+			break;
+
+		case RuletypesAlertStateDTO.recovering:
+			icon = <RotateCcw size={18} color={Color.BG_ROBIN_500} />;
+			label = <span style={{ color: Color.BG_ROBIN_500 }}>Recovering</span>;
+			break;
+
 		case RuletypesAlertStateDTO.nodata:
 			icon = (
 				<CircleOff

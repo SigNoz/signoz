@@ -106,7 +106,12 @@ function AlertDetails(): JSX.Element {
 					]}
 				/>
 
-				{alertRuleDetails && <AlertHeader alertDetails={alertRuleDetails} />}
+				{alertRuleDetails && (
+					<AlertHeader
+						alertDetails={alertRuleDetails}
+						currentState={alertDetailsResponse?.data?.state}
+					/>
+				)}
 				<div className="alert-details__divider">
 					<Divider />
 				</div>
