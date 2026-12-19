@@ -1,11 +1,7 @@
 import type uPlot from 'uplot';
 
-import {
-	createInteractionPlugin,
-	getInteractionStore,
-	type InteractionPlugin,
-	isOverlayUnderCursor,
-} from '../plugin';
+import { createInteractionPlugin, type InteractionPlugin } from '../plugin';
+import { getInteractionStore, isOverlayUnderCursor } from '../registry';
 import { createInteractionStore } from '../store';
 import {
 	DashboardCursorSync,
