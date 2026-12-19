@@ -19,9 +19,10 @@ func TestHandler(t *testing.T) {
 		updatedAt = `"updatedAt":"2026-01-02T15:04:05.123456Z"`
 	)
 
-	handler := NewHandler(NewModule(nil))
+	orgID := valuer.GenerateUUID()
+	handler := NewHandler(newTestModule(t, orgID))
 
-	// A valid request gets past the handler and reaches the module, which answers 501.
+	// The id in the path does not exist, so a valid request for one pipeline gets a 404 from the module.
 	testCases := []struct {
 		name     string
 		serve    http.HandlerFunc
@@ -30,29 +31,29 @@ func TestHandler(t *testing.T) {
 		status   int
 		contains string
 	}{
-		{name: "List", serve: handler.List, status: http.StatusNotImplemented},
-		{name: "List_UnknownState", serve: handler.List, query: "?state=deleted", status: http.StatusBadRequest, contains: "state: must be"},
+		{name: "List", serve: handler.List, status: http.StatusOK},
+		{name: "List_Disabled", serve: handler.List, query: "?state=disabled", status: http.StatusOK},
 		{name: "List_UnknownState", serve: handler.List, query: "?state=paused", status: http.StatusBadRequest, contains: "state: must be"},
-		{name: "Get", serve: handler.Get, status: http.StatusNotImplemented},
-		{name: "Create", serve: handler.Create, body: `{"name":"checkout",` + content + `}`, status: http.StatusNotImplemented},
+		{name: "Get", serve: handler.Get, status: http.StatusNotFound},
+		{name: "Create", serve: handler.Create, body: `{"name":"checkout",` + content + `}`, status: http.StatusCreated},
 		{name: "Create_InvalidJSON", serve: handler.Create, body: `{`, status: http.StatusBadRequest},
 		{name: "Create_NoName", serve: handler.Create, body: `{` + content + `}`, status: http.StatusBadRequest, contains: "name: is required"},
 		{name: "Create_State", serve: handler.Create, body: `{"name":"checkout","state":"enabled",` + content + `}`, status: http.StatusBadRequest, contains: "unknown field"},
 		{name: "Create_UnknownOperatorField", serve: handler.Create, body: `{"name":"checkout","displayName":"a","filter":"true","spec":{"operators":[{"type":"move","name":"a","enable":false,"spec":{}}]}}`, status: http.StatusBadRequest, contains: "unknown field"},
-		{name: "Update", serve: handler.Update, body: `{` + content + `,` + updatedAt + `}`, status: http.StatusNotImplemented},
+		{name: "Update", serve: handler.Update, body: `{` + content + `,` + updatedAt + `}`, status: http.StatusNotFound},
 		{name: "Update_NoUpdatedAt", serve: handler.Update, body: `{` + content + `}`, status: http.StatusBadRequest, contains: "updatedAt: is required"},
 		{name: "Update_Name", serve: handler.Update, body: `{"name":"renamed",` + content + `,` + updatedAt + `}`, status: http.StatusBadRequest, contains: "unknown field"},
-		{name: "Patch", serve: handler.Patch, body: `{"state":"enabled",` + updatedAt + `}`, status: http.StatusNotImplemented},
+		{name: "Patch", serve: handler.Patch, body: `{"state":"enabled",` + updatedAt + `}`, status: http.StatusNotFound},
 		{name: "Patch_UnknownState", serve: handler.Patch, body: `{"state":"paused",` + updatedAt + `}`, status: http.StatusBadRequest, contains: "state: must be"},
-		{name: "Delete", serve: handler.Delete, status: http.StatusNotImplemented},
-		{name: "UpdateOrder", serve: handler.UpdateOrder, body: `{"ids":["019b0000-0000-7000-8000-000000000001","019b0000-0000-7000-8000-000000000002"],"orderHash":"hash"}`, status: http.StatusNotImplemented},
+		{name: "Delete", serve: handler.Delete, status: http.StatusNotFound},
+		{name: "UpdateOrder", serve: handler.UpdateOrder, body: `{"ids":["019b0000-0000-7000-8000-000000000001","019b0000-0000-7000-8000-000000000002"],"orderHash":"hash"}`, status: http.StatusConflict},
 		{name: "UpdateOrder_NoOrderHash", serve: handler.UpdateOrder, body: `{"ids":["019b0000-0000-7000-8000-000000000001","019b0000-0000-7000-8000-000000000002"]}`, status: http.StatusBadRequest, contains: "orderHash: is required"},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodPost, "/api/v2/log_pipelines"+testCase.query, strings.NewReader(testCase.body))
-			req = req.WithContext(authtypes.NewContextWithClaims(context.Background(), authtypes.Claims{OrgID: valuer.GenerateUUID().StringValue()}))
+			req = req.WithContext(authtypes.NewContextWithClaims(context.Background(), authtypes.Claims{OrgID: orgID.StringValue()}))
 			req = mux.SetURLVars(req, map[string]string{"id": valuer.GenerateUUID().StringValue()})
 			rw := httptest.NewRecorder()
 
@@ -65,7 +66,7 @@ func TestHandler(t *testing.T) {
 }
 
 func TestHandler_InvalidID(t *testing.T) {
-	handler := NewHandler(NewModule(nil))
+	handler := NewHandler(newTestModule(t))
 
 	for name, serve := range map[string]http.HandlerFunc{"Get": handler.Get, "Update": handler.Update, "Patch": handler.Patch, "Delete": handler.Delete} {
 		t.Run(name, func(t *testing.T) {

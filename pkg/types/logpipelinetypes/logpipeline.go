@@ -1,29 +1,40 @@
 package logpipelinetypes
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"strings"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/uptrace/bun"
 	"k8s.io/apimachinery/pkg/util/validation"
 )
 
 var (
 	ErrCodeLogPipelineInvalidInput = errors.MustNewCode("log_pipeline_invalid_input")
+	ErrCodeLogPipelineNotFound     = errors.MustNewCode("log_pipeline_not_found")
+	ErrCodeLogPipelineNameTaken    = errors.MustNewCode("log_pipeline_name_taken")
+	ErrCodeLogPipelineStale        = errors.MustNewCode("log_pipeline_stale")
 )
 
 type LogPipeline struct {
+	bun.BaseModel `bun:"table:log_pipeline" json:"-"`
+
 	types.Identifiable
 	types.TimeAuditable
 	types.UserAuditable
-	OrgID       valuer.UUID     `json:"-"`
-	Name        string          `json:"name" required:"true" description:"The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation."`
-	DisplayName string          `json:"displayName" required:"true" description:"The name shown to people."`
-	State       State           `json:"state" required:"true" description:"Only an enabled pipeline runs on collectors."`
-	Filter      string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
-	Spec        LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
+	OrgID       valuer.UUID     `json:"-" bun:"org_id,type:text,notnull"`
+	Name        string          `json:"name" bun:"name,type:text,notnull" required:"true" description:"The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation."`
+	DisplayName string          `json:"displayName" bun:"display_name,type:text,notnull" required:"true" description:"The name shown to people."`
+	State       State           `json:"state" bun:"state,type:text,notnull" required:"true" description:"Only an enabled pipeline runs on collectors."`
+	Filter      string          `json:"filter" bun:"filter,type:text,notnull" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Spec        LogPipelineSpec `json:"spec" bun:"data,type:text,notnull" required:"true" description:"What the pipeline does to the logs it selects."`
+	// Position is 0..N-1 among the pipelines of the org.
+	Position int `json:"-" bun:"position,notnull"`
 }
 
 type LogPipelineSpec struct {
@@ -75,6 +86,126 @@ type UpdatableLogPipelineOrder struct {
 
 type ListLogPipelinesParams struct {
 	State State `query:"state" description:"Returns only the pipelines in this state. Defaults to every pipeline."`
+}
+
+func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPipeline) *LogPipeline {
+	now := nextUpdatedAt(time.Time{})
+
+	name := postable.Name
+	if postable.GenerateName {
+		name = valuer.NewDisplayName(postable.DisplayName).GenerateName()
+	}
+
+	return &LogPipeline{
+		Identifiable:  types.Identifiable{ID: valuer.GenerateUUID()},
+		TimeAuditable: types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
+		UserAuditable: types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
+		OrgID:         orgID,
+		Name:          name,
+		DisplayName:   postable.DisplayName,
+		State:         StateDisabled,
+		Filter:        postable.Filter,
+		Spec:          postable.Spec,
+	}
+}
+
+// NewUpdatedLogPipeline holds only the fields an update writes.
+func NewUpdatedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *UpdatableLogPipeline) *LogPipeline {
+	return &LogPipeline{
+		Identifiable:  types.Identifiable{ID: id},
+		TimeAuditable: types.TimeAuditable{UpdatedAt: nextUpdatedAt(updatable.UpdatedAt)},
+		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
+		OrgID:         orgID,
+		DisplayName:   updatable.DisplayName,
+		Filter:        updatable.Filter,
+		Spec:          updatable.Spec,
+	}
+}
+
+// NewPatchedLogPipeline holds only the fields a patch writes.
+func NewPatchedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *PatchableLogPipeline) *LogPipeline {
+	return &LogPipeline{
+		Identifiable:  types.Identifiable{ID: id},
+		TimeAuditable: types.TimeAuditable{UpdatedAt: nextUpdatedAt(patchable.UpdatedAt)},
+		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
+		OrgID:         orgID,
+		State:         patchable.State,
+	}
+}
+
+func NewErrLogPipelineStale(id valuer.UUID) error {
+	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipeline %s changed since it was read, read it again and retry", id.StringValue())
+}
+
+func NewErrUnknownAfterID(id valuer.UUID) error {
+	return newInvalidInputf("afterId: no pipeline with id %q", id.StringValue())
+}
+
+// NewGettableLogPipeline takes the keys logs are known to have. Nil means they
+// could not be looked up, which skips the warnings about filter keys.
+func NewGettableLogPipeline(pipeline *LogPipeline, knownKeys map[string][]*telemetrytypes.TelemetryFieldKey) *GettableLogPipeline {
+	warnings := []Warning{}
+	if knownKeys != nil {
+		warnings = append(warnings, newFilterWarnings(pipeline.Filter, knownKeys)...)
+	}
+	if len(pipeline.Spec.Operators) == 0 {
+		warnings = append(warnings, Warning{Field: "spec.operators", Message: "the pipeline has no operators, so it does nothing"})
+	}
+
+	return &GettableLogPipeline{LogPipeline: *pipeline, Warnings: warnings}
+}
+
+func NewGettableLogPipelines(pipelines []*LogPipeline, orderHash string, sync SyncSummary, knownKeys map[string][]*telemetrytypes.TelemetryFieldKey) *GettableLogPipelines {
+	gettables := make([]*GettableLogPipeline, len(pipelines))
+	for idx, pipeline := range pipelines {
+		gettables[idx] = NewGettableLogPipeline(pipeline, knownKeys)
+	}
+
+	return &GettableLogPipelines{Pipelines: gettables, OrderHash: orderHash, Sync: sync}
+}
+
+// NewOrderHash expects every pipeline of the org, in order.
+func NewOrderHash(pipelines []*LogPipeline) string {
+	hasher := sha256.New()
+	for _, pipeline := range pipelines {
+		hasher.Write([]byte(pipeline.ID.StringValue()))
+	}
+
+	return hex.EncodeToString(hasher.Sum(nil))
+}
+
+// Apply returns the pipelines whose position changed. It expects every pipeline
+// of the org, in order.
+func (updatable *UpdatableLogPipelineOrder) Apply(pipelines []*LogPipeline) ([]*LogPipeline, error) {
+	if NewOrderHash(pipelines) != updatable.OrderHash {
+		return nil, errors.New(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "the order of the pipelines changed since it was read, list them again and retry")
+	}
+
+	byID := make(map[valuer.UUID]*LogPipeline, len(pipelines))
+	for _, pipeline := range pipelines {
+		byID[pipeline.ID] = pipeline
+	}
+
+	moved := []*LogPipeline{}
+	for position, id := range updatable.IDs {
+		pipeline, ok := byID[id]
+		if !ok {
+			return nil, newInvalidInputf("ids[%d]: no pipeline with id %q", position, id.StringValue())
+		}
+		delete(byID, id)
+
+		if pipeline.Position != position {
+			pipeline.Position = position
+			moved = append(moved, pipeline)
+		}
+	}
+	for _, pipeline := range pipelines {
+		if _, ok := byID[pipeline.ID]; ok {
+			return nil, newInvalidInputf("ids: must list every pipeline, %q is missing", pipeline.ID.StringValue())
+		}
+	}
+
+	return moved, nil
 }
 
 func (postable *PostableLogPipeline) Validate() error {
@@ -151,6 +282,17 @@ func (spec LogPipelineSpec) Validate() error {
 	}
 
 	return nil
+}
+
+// nextUpdatedAt is always after previous, so every write invalidates the
+// updatedAt that was read before it. Postgres keeps microseconds.
+func nextUpdatedAt(previous time.Time) time.Time {
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	if !now.After(previous) {
+		return previous.UTC().Add(time.Microsecond)
+	}
+
+	return now
 }
 
 func validateContent(displayName string, filter string, spec LogPipelineSpec) error {

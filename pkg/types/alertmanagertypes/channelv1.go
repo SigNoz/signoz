@@ -128,7 +128,7 @@ func newChannelWithoutSpec(receiver *Receiver, orgID string) (*Channel, error) {
 	return &Channel{
 		Identifiable:  types.Identifiable{ID: valuer.GenerateUUID()},
 		TimeAuditable: types.TimeAuditable{CreatedAt: time.Now(), UpdatedAt: time.Now()},
-		Name:          generateChannelName(receiver.Name),
+		Name:          valuer.NewDisplayName(receiver.Name).GenerateName(),
 		DisplayName:   receiver.Name,
 		Type:          channelType,
 		Data:          string(data),

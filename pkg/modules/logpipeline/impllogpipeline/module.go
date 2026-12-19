@@ -2,22 +2,33 @@ package impllogpipeline
 
 import (
 	"context"
+	"slices"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/modules/logpipeline"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 const elementType = "log_pipelines"
 
 type module struct {
-	sqlStore sqlstore.SQLStore
+	settings      factory.ScopedProviderSettings
+	sqlStore      sqlstore.SQLStore
+	store         logpipelinetypes.Store
+	metadataStore telemetrytypes.MetadataStore
 }
 
-func NewModule(sqlStore sqlstore.SQLStore) logpipeline.Module {
-	return &module{sqlStore: sqlStore}
+func NewModule(sqlStore sqlstore.SQLStore, store logpipelinetypes.Store, metadataStore telemetrytypes.MetadataStore, providerSettings factory.ProviderSettings) logpipeline.Module {
+	return &module{
+		settings:      factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/modules/logpipeline/impllogpipeline"),
+		sqlStore:      sqlStore,
+		store:         store,
+		metadataStore: metadataStore,
+	}
 }
 
 func (m *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
@@ -51,30 +62,124 @@ func (m *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any
 	}, nil
 }
 
-func (m *module) List(_ context.Context, _ valuer.UUID, _ *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.GettableLogPipelines, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "listing log pipelines is not implemented yet")
+func (m *module) List(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.GettableLogPipelines, error) {
+	ordered, err := m.store.List(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+
+	pipelines := ordered
+	if !params.State.IsZero() {
+		pipelines = slices.DeleteFunc(slices.Clone(ordered), func(pipeline *logpipelinetypes.LogPipeline) bool {
+			return pipeline.State != params.State
+		})
+	}
+
+	return logpipelinetypes.NewGettableLogPipelines(pipelines, logpipelinetypes.NewOrderHash(ordered), logpipelinetypes.NewSyncSummary(ordered), m.knownFilterKeys(ctx, orgID, pipelines...)), nil
 }
 
-func (m *module) Get(_ context.Context, _ valuer.UUID, _ valuer.UUID) (*logpipelinetypes.GettableLogPipeline, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "getting a log pipeline is not implemented yet")
+func (m *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline, err := m.store.Get(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return logpipelinetypes.NewGettableLogPipeline(pipeline, m.knownFilterKeys(ctx, orgID, pipeline)), nil
 }
 
-func (m *module) Create(_ context.Context, _ valuer.UUID, _ string, _ *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "creating a log pipeline is not implemented yet")
+func (m *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
+	err := m.store.RunInTx(ctx, func(ctx context.Context) error {
+		if postable.AfterID.IsZero() {
+			return m.store.Append(ctx, pipeline)
+		}
+
+		after, err := m.store.Get(ctx, orgID, postable.AfterID)
+		if err != nil {
+			if errors.Ast(err, errors.TypeNotFound) {
+				return logpipelinetypes.NewErrUnknownAfterID(postable.AfterID)
+			}
+			return err
+		}
+
+		pipeline.Position = after.Position + 1
+		if err := m.store.ShiftPositions(ctx, orgID, pipeline.Position, 1); err != nil {
+			return err
+		}
+
+		return m.store.Create(ctx, pipeline)
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return logpipelinetypes.NewGettableLogPipeline(pipeline, m.knownFilterKeys(ctx, orgID, pipeline)), nil
 }
 
-func (m *module) Update(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string, _ *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "updating a log pipeline is not implemented yet")
+func (m *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline := logpipelinetypes.NewUpdatedLogPipeline(orgID, id, updatedBy, updatable)
+	if err := m.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "filter", "data"); err != nil {
+		return nil, err
+	}
+
+	return logpipelinetypes.NewGettableLogPipeline(pipeline, m.knownFilterKeys(ctx, orgID, pipeline)), nil
 }
 
-func (m *module) Patch(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string, _ *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "patching a log pipeline is not implemented yet")
+func (m *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline := logpipelinetypes.NewPatchedLogPipeline(orgID, id, updatedBy, patchable)
+	if err := m.store.Update(ctx, pipeline, patchable.UpdatedAt, "state"); err != nil {
+		return nil, err
+	}
+
+	return logpipelinetypes.NewGettableLogPipeline(pipeline, m.knownFilterKeys(ctx, orgID, pipeline)), nil
 }
 
-func (m *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID) error {
-	return errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "deleting a log pipeline is not implemented yet")
+func (m *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	return m.store.RunInTx(ctx, func(ctx context.Context) error {
+		position, err := m.store.Delete(ctx, orgID, id)
+		if err != nil {
+			return err
+		}
+
+		return m.store.ShiftPositions(ctx, orgID, position, -1)
+	})
 }
 
-func (m *module) UpdateOrder(_ context.Context, _ valuer.UUID, _ string, _ *logpipelinetypes.UpdatableLogPipelineOrder) error {
-	return errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "reordering log pipelines is not implemented yet")
+func (m *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {
+	return m.store.RunInTx(ctx, func(ctx context.Context) error {
+		ordered, err := m.store.List(ctx, orgID)
+		if err != nil {
+			return err
+		}
+
+		moved, err := updatable.Apply(ordered)
+		if err != nil {
+			return err
+		}
+
+		for _, pipeline := range moved {
+			if err := m.store.UpdatePosition(ctx, pipeline); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	})
+}
+
+// knownFilterKeys returns nil when the lookup fails: the warnings it feeds must
+// not fail a write that is already saved.
+func (m *module) knownFilterKeys(ctx context.Context, orgID valuer.UUID, pipelines ...*logpipelinetypes.LogPipeline) map[string][]*telemetrytypes.TelemetryFieldKey {
+	selectors := logpipelinetypes.NewFilterKeySelectors(pipelines)
+	if len(selectors) == 0 {
+		return nil
+	}
+
+	keys, _, err := m.metadataStore.GetKeysMulti(ctx, orgID, selectors)
+	if err != nil {
+		m.settings.Logger().WarnContext(ctx, "failed to look up the filter keys of log pipelines", errors.Attr(err))
+		return nil
+	}
+
+	return keys
 }
