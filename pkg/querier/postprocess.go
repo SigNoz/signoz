@@ -719,7 +719,7 @@ func (q *querier) processScalarFormula(
 		if len(series.Values) > 0 {
 			row[len(row)-1] = series.Values[0].Value
 		} else {
-			row[len(row)-1] = "n/a"
+			row[len(row)-1] = qbtypes.MissingCell
 		}
 
 		scalarResult.Data = append(scalarResult.Data, row)
@@ -870,7 +870,7 @@ func convertTimeSeriesDataToScalar(tsData *qbtypes.TimeSeriesData, queryName str
 				lastValue := agg.Series[seriesIdx].Values[len(agg.Series[seriesIdx].Values)-1].Value
 				row[groupColCount+aggIdx] = lastValue
 			} else {
-				row[groupColCount+aggIdx] = "n/a"
+				row[groupColCount+aggIdx] = qbtypes.MissingCell
 			}
 		}
 
@@ -913,7 +913,7 @@ func deduplicateRows(sd *qbtypes.ScalarData, applyDefaultSort bool) *qbtypes.Sca
 		if existing, found := uniqueRows[key]; found {
 			// Merge non-n/a values
 			for i, val := range row {
-				if existing[i] == "n/a" && val != "n/a" {
+				if existing[i] == qbtypes.MissingCell && val != qbtypes.MissingCell {
 					existing[i] = val
 				}
 			}
@@ -1009,12 +1009,12 @@ func mergeScalarData(results map[string]*qbtypes.ScalarData, applyDefaultSort bo
 					if idx, ok := groupMap[colName]; ok && idx < len(row) {
 						newRow[i] = row[idx]
 					} else {
-						newRow[i] = "n/a"
+						newRow[i] = qbtypes.MissingCell
 					}
 				}
 				// Initialize all aggregations to n/a
 				for i := len(groupCols); i < len(columns); i++ {
-					newRow[i] = "n/a"
+					newRow[i] = qbtypes.MissingCell
 				}
 				rowMap[key] = newRow
 				keyOrder = append(keyOrder, key)
@@ -1065,7 +1065,7 @@ func buildRowKey(row []any, indices []int) string {
 		if idx < len(row) {
 			parts[i] = fmt.Sprintf("%v", row[idx])
 		} else {
-			parts[i] = "n/a"
+			parts[i] = qbtypes.MissingCell
 		}
 	}
 	return fmt.Sprintf("%v", parts)
@@ -1078,7 +1078,7 @@ func buildKeyFromGroupCols(row []any, groupMap map[string]int, groupCols []strin
 		if idx, ok := groupMap[colName]; ok && idx < len(row) {
 			parts[i] = fmt.Sprintf("%v", row[idx])
 		} else {
-			parts[i] = "n/a"
+			parts[i] = qbtypes.MissingCell
 		}
 	}
 	return fmt.Sprintf("%v", parts)
@@ -1107,13 +1107,13 @@ func sortByFirstAggregation(data [][]any, columns []*qbtypes.ColumnDescriptor) {
 // compareValues compares two values for sorting (handles n/a and numeric types).
 func compareValues(a, b any) int {
 	// n/a values gets pushed to the end
-	if a == "n/a" && b == "n/a" {
+	if a == qbtypes.MissingCell && b == qbtypes.MissingCell {
 		return 0
 	}
-	if a == "n/a" {
+	if a == qbtypes.MissingCell {
 		return -1
 	}
-	if b == "n/a" {
+	if b == qbtypes.MissingCell {
 		return 1
 	}
 
