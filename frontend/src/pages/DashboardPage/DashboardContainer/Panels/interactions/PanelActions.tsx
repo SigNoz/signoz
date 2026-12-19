@@ -5,7 +5,7 @@ import { getAggregateColumnHeader } from 'container/QueryTable/Drilldown/drilldo
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
 
 import ActionList, { type ActionListHeader } from './components/ActionList';
-import { collectActions } from './providers';
+import { type ActionScope, collectActions } from './providers';
 import type { InteractionContext, OpenDrilldownView } from './types';
 import { useActionEnvironment } from './useActionEnvironment';
 
@@ -13,6 +13,7 @@ interface PanelActionsProps {
 	context: InteractionContext;
 	panel: DashboardtypesPanelDTO;
 	panelId: string;
+	scope: ActionScope;
 	openView?: OpenDrilldownView;
 	onClose: () => void;
 }
@@ -22,11 +23,15 @@ export default function PanelActions({
 	context,
 	panel,
 	panelId,
+	scope,
 	openView,
 	onClose,
 }: PanelActionsProps): JSX.Element {
 	const env = useActionEnvironment({ panel, panelId, openView, close: onClose });
-	const actions = useMemo(() => collectActions(context, env), [context, env]);
+	const actions = useMemo(
+		() => collectActions(context, env, scope),
+		[context, env, scope],
+	);
 
 	useEffect(() => {
 		void logEvent(DashboardDetailEvents.DrilldownOpened, {

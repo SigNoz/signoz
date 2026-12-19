@@ -8,6 +8,7 @@ import { getPanelDefinition } from '../registry';
 import { getBuilderQueries } from '../utils/getBuilderQueries';
 import { getPanelQueryType } from '../utils/getPanelQueryType';
 import PanelActions from './PanelActions';
+import { type ActionScope, hasActions } from './providers';
 import type {
 	InteractionContext,
 	OpenDrilldownView,
@@ -28,9 +29,9 @@ export interface UsePanelInteractionHostResult {
 /**
  * A host's side of a panel's actions: decides whether the panel has any, lends
  * the renderer a way to show them, and owns the menu for surfaces with no
- * tooltip. Only builder-authored panels with a live query have actions:
- * PromQL and ClickHouse have no builder context to refine, and a panel whose
- * builder queries are all disabled draws only formulas.
+ * tooltip. The panel has actions when any action source applies to it. Every
+ * source refines a builder query today, so PromQL, ClickHouse and a panel whose
+ * builder queries are all disabled have none.
  */
 export function usePanelInteractionHost(
 	panel: DashboardtypesPanelDTO,
@@ -40,16 +41,18 @@ export function usePanelInteractionHost(
 	const { kind } = panel.spec.plugin;
 	const { queries } = panel.spec;
 	const isVisible = useDashboardControl('panelActions.drilldown');
-	const enabled = useMemo(() => {
+	const scope = useMemo<ActionScope>(() => {
 		const queryType = getPanelQueryType(panel);
-		return (
-			isVisible &&
-			getPanelDefinition(kind).actions.drilldown &&
-			!!queryType &&
-			isBuilderQueryType(queryType) &&
-			getBuilderQueries(queries).some((query) => !query.disabled)
-		);
-	}, [isVisible, kind, panel, queries]);
+		return {
+			kind,
+			hasBuilderQuery:
+				!!queryType &&
+				isBuilderQueryType(queryType) &&
+				getBuilderQueries(queries).some((query) => !query.disabled),
+		};
+	}, [kind, panel, queries]);
+	const enabled =
+		isVisible && getPanelDefinition(kind).actions.drilldown && hasActions(scope);
 
 	const [menuContext, setMenuContext] = useState<InteractionContext | null>(
 		null,
@@ -67,6 +70,7 @@ export function usePanelInteractionHost(
 								context={context}
 								panel={panel}
 								panelId={panelId}
+								scope={scope}
 								openView={openView}
 								onClose={onClose}
 							/>
@@ -77,7 +81,7 @@ export function usePanelInteractionHost(
 						},
 					}
 				: undefined,
-		[enabled, panel, panelId, openView, menuHandle],
+		[enabled, panel, panelId, scope, openView, menuHandle],
 	);
 
 	const menu = (
@@ -94,6 +98,7 @@ export function usePanelInteractionHost(
 						context={menuContext}
 						panel={panel}
 						panelId={panelId}
+						scope={scope}
 						openView={openView}
 						onClose={closeMenu}
 					/>
