@@ -4,13 +4,24 @@ import { render, screen } from 'tests/test-utils';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
-import { collectActions } from '../providers';
+import {
+	type ActionScope,
+	type ActionSource,
+	appliesTo,
+	collectActions,
+	hasActions,
+} from '../providers';
 import { breakoutProvider } from '../providers/breakout';
 import { exploreProvider } from '../providers/explore';
 import { filterProvider } from '../providers/filter';
 import { buildContextVariables, linksProvider } from '../providers/links';
 import { variablesProvider } from '../providers/variables';
 import type { Action, ActionEnvironment, InteractionContext } from '../types';
+
+const BUILDER_SCOPE: ActionScope = {
+	kind: 'signoz/TimeSeriesPanel',
+	hasBuilderQuery: true,
+};
 
 const tracesQuery = initialQueriesMap.traces;
 const query: Query = {
@@ -169,7 +180,7 @@ describe('filterProvider', () => {
 
 	it('offers nothing outside a group cell, and is the only provider inside one', () => {
 		expect(filterProvider(context(), fakeEnv())).toStrictEqual([]);
-		const inside = collectActions(cell, fakeEnv());
+		const inside = collectActions(cell, fakeEnv(), BUILDER_SCOPE);
 		expect(inside.every((action) => action.id.startsWith('filter:'))).toBe(true);
 		expect(
 			inside.every(
@@ -364,12 +375,41 @@ describe('linksProvider', () => {
 
 describe('collectActions', () => {
 	it('lists the variables, the explorers, the breakout and the links in that order', () => {
-		const ids = collectActions(context(), fakeEnv()).map((action) => action.id);
+		const ids = collectActions(context(), fakeEnv(), BUILDER_SCOPE).map(
+			(action) => action.id,
+		);
 		expect(ids).toStrictEqual([
 			'dashboard-variables',
 			'view-logs',
 			'view-traces',
 			'breakout',
 		]);
+	});
+
+	it('offers nothing on a panel without a builder query that runs', () => {
+		const scope = { ...BUILDER_SCOPE, hasBuilderQuery: false };
+		expect(collectActions(context(), fakeEnv(), scope)).toStrictEqual([]);
+		expect(hasActions(scope)).toBe(false);
+		expect(hasActions(BUILDER_SCOPE)).toBe(true);
+	});
+});
+
+describe('appliesTo', () => {
+	const source = (overrides: Partial<ActionSource>): ActionSource => ({
+		provide: (): Action[] => [],
+		needsBuilderQuery: false,
+		...overrides,
+	});
+
+	it('scopes a source to its kinds and to panels with a builder query when it needs one', () => {
+		const noBuilder = { ...BUILDER_SCOPE, hasBuilderQuery: false };
+		expect(appliesTo(source({}), noBuilder)).toBe(true);
+		expect(appliesTo(source({ needsBuilderQuery: true }), noBuilder)).toBe(false);
+		expect(
+			appliesTo(source({ kinds: ['signoz/TablePanel'] }), BUILDER_SCOPE),
+		).toBe(false);
+		expect(
+			appliesTo(source({ kinds: ['signoz/TimeSeriesPanel'] }), BUILDER_SCOPE),
+		).toBe(true);
 	});
 });
