@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { ErrorCodeDTO } from '@signozhq/noz-client';
 import { toast } from '@signozhq/ui/toast';
+import logEvent from 'api/common/logEvent';
 import {
 	type ConnectionDetailDTO,
 	type UpdateConnectionRequestDTO,
@@ -8,6 +9,10 @@ import {
 import { resolveAssistantError } from 'container/AIAssistant/utils/resolveAssistantError';
 import type { UseQueryResult } from 'react-query';
 
+import {
+	AIConnectorEvents,
+	type ConnectorUpdatedEventProps,
+} from 'pages/Settings/AIConnectors/events';
 import {
 	useConnectorConnectionDetail,
 	useDeleteConnectorConnection,
@@ -25,6 +30,7 @@ interface ConnectionDetailActions {
 	runUpdate: (
 		body: UpdateConnectionRequestDTO,
 		successMessage: string,
+		analytics: ConnectorUpdatedEventProps,
 	) => Promise<boolean>;
 	handleTest: () => Promise<void>;
 	handleRefresh: () => Promise<void>;
@@ -49,6 +55,7 @@ export function useConnectionDetailActions(
 		async (
 			body: UpdateConnectionRequestDTO,
 			successMessage: string,
+			analytics: ConnectorUpdatedEventProps,
 		): Promise<boolean> => {
 			if (!detail) {
 				return false;
@@ -58,6 +65,11 @@ export function useConnectionDetailActions(
 					connectionId: detail.id,
 					body,
 					configGeneration: detail.configGeneration,
+				});
+				void logEvent(AIConnectorEvents.Updated, {
+					...analytics,
+					connectorKey: detail.connectorKey,
+					connectionId: detail.id,
 				});
 				toast.success(successMessage);
 				return true;
@@ -123,6 +135,10 @@ export function useConnectionDetailActions(
 			await deleteMutation.mutateAsync({
 				connectionId: detail.id,
 				configGeneration: detail.configGeneration,
+			});
+			void logEvent(AIConnectorEvents.Deleted, {
+				connectorKey: detail.connectorKey,
+				connectionId: detail.id,
 			});
 			toast.success(`${detail.displayName} deleted`);
 			onDeleted();
