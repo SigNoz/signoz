@@ -307,6 +307,19 @@ func (n *Email) Notify(ctx context.Context, as ...*types.Alert) (bool, error) {
 		fmt.Fprintf(buffer, "%s: %s\r\n", header, mime.QEncoding.Encode("utf-8", value))
 	}
 
+	// Useful headers for mail clients, filters and SIEM parsers: where the
+	// alert came from and whether it is firing or resolved. A value the user
+	// configured for the same header wins.
+	for _, header := range []struct{ name, value string }{
+		{"X-Signoz-Alertmanager-URL", data.ExternalURL},
+		{"X-Signoz-Alert-Status", data.Status},
+	} {
+		if header.value == "" || headerConfigured(n.conf.Headers, header.name) {
+			continue
+		}
+		fmt.Fprintf(buffer, "%s: %s\r\n", header.name, mime.QEncoding.Encode("utf-8", header.value))
+	}
+
 	if _, ok := n.conf.Headers["Message-Id"]; !ok {
 		fmt.Fprintf(buffer, "Message-Id: %s\r\n", fmt.Sprintf("<%d.%d@%s>", time.Now().UnixNano(), rand.Uint64(), n.hostname))
 	}
@@ -343,8 +356,6 @@ func (n *Email) Notify(ctx context.Context, as ...*types.Alert) (bool, error) {
 	fmt.Fprintf(buffer, "Content-Type: multipart/alternative;  boundary=%s\r\n", multipartWriter.Boundary())
 	fmt.Fprintf(buffer, "MIME-Version: 1.0\r\n\r\n")
 
-	// TODO: Add some useful headers here, such as URL of the alertmanager
-	// and active/resolved.
 	_, err = message.Write(buffer.Bytes())
 	if err != nil {
 		return false, errors.WrapInternalf(err, errors.CodeInternal, "write headers")
@@ -413,6 +424,17 @@ func (n *Email) Notify(ctx context.Context, as ...*types.Alert) (bool, error) {
 
 	success = true
 	return false, nil
+}
+
+// headerConfigured reports whether headers contains name. MIME header names
+// are case-insensitive, so the comparison is too.
+func headerConfigured(headers map[string]string, name string) bool {
+	for header := range headers {
+		if strings.EqualFold(header, name) {
+			return true
+		}
+	}
+	return false
 }
 
 // prepareContent returns a subject override (empty when the default config

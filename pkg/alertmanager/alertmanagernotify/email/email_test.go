@@ -5,6 +5,7 @@
 package email
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -771,6 +772,108 @@ func (s *mockSMTPSession) Data(io.Reader) error {
 func (*mockSMTPSession) Reset() {}
 
 func (*mockSMTPSession) Logout() error { return nil }
+
+// capturingBackend is an SMTP backend that records the DATA payload of every
+// message it accepts so a test can inspect the headers.
+type capturingBackend struct {
+	messages chan []byte
+}
+
+func (b *capturingBackend) NewSession(*smtp.Conn) (smtp.Session, error) {
+	return &capturingSession{backend: b}, nil
+}
+
+type capturingSession struct {
+	backend *capturingBackend
+}
+
+func (*capturingSession) Mail(string, *smtp.MailOptions) error { return nil }
+
+func (*capturingSession) Rcpt(string, *smtp.RcptOptions) error { return nil }
+
+func (s *capturingSession) Data(r io.Reader) error {
+	b, err := io.ReadAll(r)
+	if err != nil {
+		return err
+	}
+	s.backend.messages <- b
+	return nil
+}
+
+func (*capturingSession) Reset() {}
+
+func (*capturingSession) Logout() error { return nil }
+
+func TestEmailNotifySignozHeaders(t *testing.T) {
+	backend := &capturingBackend{messages: make(chan []byte, 8)}
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+
+	srv := smtp.NewServer(backend)
+	srv.Addr = l.Addr().String()
+	srv.WriteTimeout = 10 * time.Second
+	srv.ReadTimeout = 10 * time.Second
+
+	go func() {
+		_ = srv.Serve(l)
+	}()
+	t.Cleanup(func() {
+		_ = srv.Shutdown(context.Background())
+	})
+
+	addr := l.Addr().(*net.TCPAddr)
+	for _, tc := range []struct {
+		name       string
+		headers    map[string]string
+		wantURL    string
+		wantStatus string
+	}{
+		{
+			name:       "default headers",
+			headers:    map[string]string{},
+			wantURL:    "http://am",
+			wantStatus: "firing",
+		},
+		{
+			name: "user configured headers win",
+			headers: map[string]string{
+				"X-Signoz-Alertmanager-URL": "http://custom",
+				"x-signoz-alert-status":     "resolved",
+			},
+			wantURL:    "http://custom",
+			wantStatus: "resolved",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cfg := &config.EmailConfig{
+				Smarthost: config.HostPort{Host: addr.IP.String(), Port: strconv.Itoa(addr.Port)},
+				Hello:     "localhost",
+				Headers:   tc.headers,
+				From:      "alertmanager@system",
+				To:        "sre@company",
+			}
+			tmpl, firingAlert, err := prepare(cfg)
+			require.NoError(t, err)
+
+			e := New(cfg, tmpl, promslog.NewNopLogger(), testTemplater(tmpl))
+			retry, err := e.Notify(context.Background(), firingAlert)
+			require.NoError(t, err)
+			assert.False(t, retry)
+
+			var raw []byte
+			select {
+			case raw = <-backend.messages:
+			case <-time.After(10 * time.Second):
+				t.Fatal("timed out waiting for the email")
+			}
+
+			msg, err := mail.ReadMessage(bytes.NewReader(raw))
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantURL, msg.Header.Get("X-Signoz-Alertmanager-URL"))
+			assert.Equal(t, tc.wantStatus, msg.Header.Get("X-Signoz-Alert-Status"))
+		})
+	}
+}
 
 func TestEmailNotifyWithThreading(t *testing.T) {
 	cfgFile := os.Getenv(emailNoAuthConfigVar)
