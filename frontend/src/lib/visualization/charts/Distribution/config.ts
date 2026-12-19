@@ -5,7 +5,7 @@ import {
 	StackMode,
 } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
-import { isOverlayUnderCursor } from 'lib/uPlotV2/interaction/plugin';
+import { isOverlayUnderCursor } from 'lib/uPlotV2/interaction/registry';
 import { HitPriority } from 'lib/uPlotV2/interaction/types';
 import { createVariableWidthBarsPathBuilder } from 'lib/uPlotV2/paths/variableWidthBars';
 import {
