@@ -1,6 +1,6 @@
 module github.com/SigNoz/signoz/scripts/promqltestcorpus
 
-go 1.25.7
+go 1.27.0
 
 require (
 	github.com/prometheus/common v0.67.5
