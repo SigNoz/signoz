@@ -21,6 +21,7 @@ import {
 	toggleControl,
 } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import {
 	fieldKeysResponse,
 	fieldValuesResponse,
@@ -269,3 +270,5 @@ export const meterMocks = defineStoryMocks({
 		);
 	},
 });
+
+export type MeterArgs = PageStoryArgs<typeof meterMocks>;
