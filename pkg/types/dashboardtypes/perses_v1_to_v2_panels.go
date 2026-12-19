@@ -392,12 +392,12 @@ func mapV1SpanGaps(raw any) SpanGaps {
 	return SpanGaps{FillOnlyBelow: false}
 }
 
-func (d *v1Decoder) mapV1ThresholdsWithLabel(w map[string]any) []ThresholdWithLabel {
+func (d *v1Decoder) mapV1ThresholdsWithLabel(w map[string]any) []AxisThreshold {
 	rawSlice := d.readObjects(w, "thresholds")
 	if len(rawSlice) == 0 {
 		return nil
 	}
-	out := make([]ThresholdWithLabel, 0, len(rawSlice))
+	out := make([]AxisThreshold, 0, len(rawSlice))
 	for _, t := range rawSlice {
 		color := d.readString(t, "thresholdColor")
 		if color == "" {
@@ -406,7 +406,7 @@ func (d *v1Decoder) mapV1ThresholdsWithLabel(w map[string]any) []ThresholdWithLa
 			continue
 		}
 		value := d.readFloat(t, "thresholdValue")
-		out = append(out, ThresholdWithLabel{Value: value, Unit: d.readString(t, "thresholdUnit"), Color: color, Label: d.readString(t, "thresholdLabel")})
+		out = append(out, AxisThreshold{ThresholdWithLabel: ThresholdWithLabel{Value: value, Unit: d.readString(t, "thresholdUnit"), Color: color, Label: d.readString(t, "thresholdLabel")}})
 	}
 	if len(out) == 0 {
 		return nil
