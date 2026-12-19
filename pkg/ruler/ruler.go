@@ -48,10 +48,21 @@ type Ruler interface {
 	// TODO: same as CreateRule — accept PostableRule instead of raw string.
 	TestNotification(ctx context.Context, orgID valuer.UUID, ruleStr string) (int, error)
 
-	// MaintenanceStore returns the store for planned maintenance / downtime schedules.
-	// TODO: expose downtime CRUD as methods on Ruler directly instead of leaking the
-	// store interface. The handler should not call store methods directly.
-	MaintenanceStore() alertmanagertypes.MaintenanceStore
+	// ListDowntimeSchedules returns the downtime schedules of an organization,
+	// filtered by the given parameters.
+	ListDowntimeSchedules(ctx context.Context, orgID valuer.UUID, params alertmanagertypes.ListPlannedMaintenanceParams) ([]*alertmanagertypes.PlannedMaintenance, error)
+
+	// GetDowntimeSchedule returns the downtime schedule identified by id.
+	GetDowntimeSchedule(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*alertmanagertypes.PlannedMaintenance, error)
+
+	// CreateDowntimeSchedule creates a new downtime schedule.
+	CreateDowntimeSchedule(ctx context.Context, schedule *alertmanagertypes.PostablePlannedMaintenance) (*alertmanagertypes.PlannedMaintenance, error)
+
+	// UpdateDowntimeSchedule updates the downtime schedule identified by id.
+	UpdateDowntimeSchedule(ctx context.Context, schedule *alertmanagertypes.PostablePlannedMaintenance, id valuer.UUID) error
+
+	// DeleteDowntimeSchedule deletes the downtime schedule identified by id.
+	DeleteDowntimeSchedule(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error
 
 	CreateRuleView(ctx context.Context, orgID valuer.UUID, postable ruletypes.PostableRuleView) (*ruletypes.RuleView, error)
 	ListRuleViews(ctx context.Context, orgID valuer.UUID) (*ruletypes.ListableRuleViews, error)
