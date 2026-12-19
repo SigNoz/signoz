@@ -102,6 +102,14 @@ await userEvent.click(toggle);
 await expect(toggle.getAttribute('aria-checked')).toBe(before);
 ```
 
+**An allowed control is checked once the check answers, and found again on every try.** The service accounts plays passed an allowed control on a missing `data-denied-permissions`, which is also missing while the check is pending. Three things went wrong there, and each has its fix:
+
+- Pending: `AuthZButton` sets `aria-busy="true"` until the check answers, and `AuthZTooltip` disables its child. Wait for both to clear, then require the allowed control to be usable.
+- Off for another reason: Save on an untouched form, or Create on an empty one, stays disabled when allowed. Exempt only those, by name, and check them for no denial.
+- Remounts: a denied `AuthZTooltip` child moves inside the tooltip, so an element found before the answer is detached and never gets the attribute. Pass a locator to `waitFor`, not an element.
+
+`@signozhq/ui` `Input` puts the denial and `data-disabled="true"` on its wrapper `[data-slot="input"]`, not the `<input>`: gate the wrapper.
+
 **Check that a new assertion can fail.** Flip it once and run it. If that story goes red and nothing else does, the assertion is real; put it back. A test that cannot fail is worse than no test, because it looks like coverage.
 
 **Delete a story once its difference disappears.** Say a story checks that a button reads "View" rather than "Edit" when a permission is missing. If the label later becomes the same either way, that story passes no matter which permissions are held, including all of them, and it is testing nothing. When a behaviour stops depending on a permission, delete the story or rewrite it to lock in the new behaviour, and say which one you did in the PR.
