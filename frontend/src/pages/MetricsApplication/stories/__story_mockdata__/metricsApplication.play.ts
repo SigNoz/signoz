@@ -13,8 +13,11 @@ import {
 } from '@/storybook/play/chartTooltip';
 import { CHART_LOAD } from '@/storybook/play/constants';
 
+import { showsOverviewGraphs } from './metricsApplication';
+
 interface PlayContext {
 	canvasElement: HTMLElement;
+	args: Parameters<typeof showsOverviewGraphs>[0];
 }
 
 export const openDownloadMenu = async ({
@@ -55,7 +58,11 @@ export const openApDexSettings = async ({
 /** Clicks the latency chart: the menu opens at the point and the tooltip stays unpinned. */
 export const openLatencyMenu = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (!showsOverviewGraphs(args)) {
+		return;
+	}
 	const plot = await waitForChart(
 		within(canvasElement).getByTestId('service_latency'),
 	);
@@ -69,7 +76,11 @@ export const openLatencyMenu = async ({
 /** Hovers the loaded apdex chart: a formula alone offers no actions, so no hint. */
 export const hoverApdexWithoutHint = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (!showsOverviewGraphs(args)) {
+		return;
+	}
 	const card = await within(canvasElement).findByTestId('apdex', {}, CHART_LOAD);
 	const plot = await waitForChart(card);
 	hoverPlot(plot, 0.3, 0.5);
