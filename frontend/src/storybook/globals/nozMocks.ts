@@ -1,5 +1,6 @@
 import { rest } from 'msw';
 import { AI_API_PATH } from 'api/AIAPIInstance';
+import type { ThreadInputsResponse } from 'api/ai-assistant/threadInputs.types';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import type { ConversationStreamState } from 'container/AIAssistant/types';
 import {
@@ -120,6 +121,17 @@ export const nozMocks = defineStoryMocks({
 								}),
 							);
 						},
+					),
+					rest.get(
+						`${nozGlobalConfigResponse.data.ai_assistant_url}${AI_API_PATH}/threads/:threadId/inputs`,
+						(_req, res, ctx) =>
+							res(
+								ctx.json<ThreadInputsResponse>({
+									items: [],
+									activeExecutionId: null,
+									steeringEnabled: true,
+								}),
+							),
 					),
 					rest.get(
 						`${nozGlobalConfigResponse.data.ai_assistant_url}${AI_API_PATH}/empty-state/chips`,

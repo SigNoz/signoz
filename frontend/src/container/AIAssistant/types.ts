@@ -50,6 +50,12 @@ export interface ThinkingBlock {
 	content: string;
 }
 
+export interface SteeringBlock {
+	type: 'steering';
+	inputId: string;
+	content: string;
+}
+
 export interface ToolCallBlock {
 	type: 'tool_call';
 	toolCallId: string;
@@ -65,7 +71,11 @@ export interface ToolCallBlock {
 	iconKey?: string | null;
 }
 
-export type MessageBlock = TextBlock | ThinkingBlock | ToolCallBlock;
+export type MessageBlock =
+	| TextBlock
+	| ThinkingBlock
+	| SteeringBlock
+	| ToolCallBlock;
 
 /**
  * UI shape for an assistant or user message. Differs from `MessageSummaryDTO`:
@@ -162,6 +172,7 @@ export interface StreamingToolCall {
  * them chronologically rather than grouping all tools above all text.
  */
 export type StreamingEventItem =
+	| { kind: 'steering'; inputId: string; content: string }
 	| { kind: 'text'; content: string }
 	| { kind: 'thinking'; content: string }
 	| { kind: 'tool'; toolCall: StreamingToolCall };
@@ -175,6 +186,9 @@ export type StreamingEventItem =
  */
 export interface ConversationStreamState {
 	isStreaming: boolean;
+	executionId?: string;
+	inputStatusEventId?: number;
+	nextExecutionId?: string;
 	streamingContent: string;
 	streamingStatus: string;
 	streamingEvents: StreamingEventItem[];

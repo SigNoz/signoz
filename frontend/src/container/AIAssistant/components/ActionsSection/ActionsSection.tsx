@@ -37,7 +37,7 @@ import logEvent from 'api/common/logEvent';
 
 import { AIAssistantEvents, SuggestedPromptCategory } from '../../events';
 import { useAIAssistantAnalyticsContext } from '../../hooks/useAIAssistantAnalyticsContext';
-import { useAIAssistantStore } from '../../store/useAIAssistantStore';
+import { useSendFollowUp } from '../../hooks/useSendFollowUp';
 
 import { getOpenResourceTarget } from './utils/getOpenResourceTarget';
 import {
@@ -385,7 +385,7 @@ export default function ActionsSection({
 	messageId,
 }: ActionsSectionProps): JSX.Element | null {
 	const { pathname, search } = useAppLocation();
-	const sendMessage = useAIAssistantStore((s) => s.sendMessage);
+	const { sendFollowUp, disabledReason } = useSendFollowUp();
 	const { threadId, page, mode } = useAIAssistantAnalyticsContext();
 	const { redirectWithQueryBuilderData, handleSetQueryData } = useQueryBuilder();
 	const dispatch = useDispatch();
@@ -543,7 +543,7 @@ export default function ActionsSection({
 						hasContext: false,
 						respondingToClarification: false,
 					});
-					void sendMessage(intent);
+					void sendFollowUp(intent);
 				}
 				break;
 			}
@@ -594,6 +594,8 @@ export default function ActionsSection({
 					const isLoading = result?.state === 'loading';
 					const isSuccess = result?.state === 'success';
 					const isError = result?.state === 'error';
+					const followUpDisabled =
+						action.kind === MessageActionKindDTO.follow_up ? disabledReason : null;
 					// `action.state` is a free-form string from the server (e.g. "active",
 					// "applied"). Without a documented terminal vocabulary we don't auto-
 					// disable on it — only the local in-flight click result does. The state
@@ -615,15 +617,16 @@ export default function ActionsSection({
 					const chip = (
 						<Button
 							disabledTooltip={
-								isViewingResource
+								followUpDisabled ??
+								(isViewingResource
 									? "You're already viewing this page"
-									: 'This action already ran'
+									: 'This action already ran')
 							}
 							variant="outlined"
 							color="secondary"
 							size="sm"
 							onClick={(): void => handleClick(key, action)}
-							disabled={isSuccess || isViewingResource}
+							disabled={isSuccess || isViewingResource || Boolean(followUpDisabled)}
 							loading={isLoading}
 							aria-label={action.label}
 							testId={`ai-action-chip-${action.kind}`}

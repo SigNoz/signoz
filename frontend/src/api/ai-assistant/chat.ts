@@ -23,7 +23,7 @@
  * path gets its own small auth wrapper.
  */
 
-import axios from 'axios';
+import { isAxiosError } from 'axios';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import { Logout } from 'api/utils';
 import rotateSession from 'api/v2/sessions/rotate/post';
@@ -38,9 +38,6 @@ import type {
 	FeedbackRatingDTO,
 	ListThreadsApiV1AssistantThreadsGetArchived,
 	ListThreadsApiV1AssistantThreadsGetParams,
-	MessageContextDTO,
-	MessageContextDTOSource,
-	MessageContextDTOType,
 	MessageSummaryDTO,
 	RegenerateResponseDTO,
 	ThreadDetailResponseDTO,
@@ -59,6 +56,7 @@ import {
 } from '../AIAPIInstance';
 import { getSigNozUrlHeaderValue } from 'utils/signozInstanceUrl';
 
+import type { MessageContext } from './messageContext.types';
 import type { SSEEvent } from './sseEvent';
 
 export type { SSEEvent };
@@ -94,7 +92,7 @@ async function rotateAccessToken(): Promise<string | null> {
 			afterLogin(response.data.accessToken, response.data.refreshToken, true);
 			return response.data.accessToken;
 		} catch {
-			Logout();
+			void Logout();
 			return null;
 		} finally {
 			pendingRotate = null;
@@ -188,15 +186,7 @@ export type ThreadDetailResponse = ThreadDetailResponseDTO;
 export type MessageSummary = MessageSummaryDTO;
 export type CancelResponse = CancelResponseDTO;
 
-/**
- * Construction-friendly view of `MessageContextDTO`: enum fields are widened
- * to their string-literal unions so call-sites can pass `'mention'` instead
- * of `MessageContextDTOSource.mention`.
- */
-export type MessageContext = Omit<MessageContextDTO, 'source' | 'type'> & {
-	source: `${MessageContextDTOSource}`;
-	type: `${MessageContextDTOType}`;
-};
+export type { MessageContext } from './messageContext.types';
 
 /** Construction-friendly view of `ListThreadsApiV1AssistantThreadsGetParams`. */
 export type ListThreadsOptions = Omit<
@@ -306,7 +296,7 @@ export async function sendMessage(
 	} catch (err) {
 		// Thread already has an active execution — reconnect to it instead of
 		// failing the user's send.
-		if (axios.isAxiosError(err) && err.response?.status === 409) {
+		if (isAxiosError(err) && err.response?.status === 409) {
 			const executionId = await getActiveExecutionId(threadId);
 			if (executionId) {
 				return executionId;

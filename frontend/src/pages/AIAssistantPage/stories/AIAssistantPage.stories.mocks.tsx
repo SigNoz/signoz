@@ -4,6 +4,11 @@
  */
 
 import { AI_API_PATH, setAIBackendUrl } from 'api/AIAPIInstance';
+import type {
+	CreateThreadInput,
+	ThreadInput,
+	ThreadInputsResponse,
+} from 'api/ai-assistant/threadInputs.types';
 import ROUTES from 'constants/routes';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
 import type { ConversationStreamState } from 'container/AIAssistant/types';
@@ -18,7 +23,7 @@ import {
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import { globalConfigResponse } from '@/storybook/msw/__story_mockdata__/appShell';
 import { dashboardsForUserResponse } from '@/storybook/msw/__story_mockdata__/dashboards';
-import type { MockResolver } from '@/storybook/msw/types';
+import type { MockResolver, MockResponse } from '@/storybook/msw/types';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
@@ -81,7 +86,7 @@ const CONTEXT_DASHBOARDS = [
  * bug.
  */
 const onBothBases = (
-	method: 'get' | 'post' | 'patch',
+	method: 'get' | 'post' | 'patch' | 'delete',
 	path: string,
 	resolver: MockResolver,
 ): RequestHandler[] => [
@@ -98,6 +103,122 @@ const ok: MockResolver = (_req, res, ctx) => res(ctx.status(200), ctx.json({}));
 
 const startedExecution: MockResolver = (_req, res, ctx) =>
 	res(ctx.status(200), ctx.json({ executionId: EXECUTION_ID }));
+
+const INPUT_STATES = [
+	'queued',
+	'sending',
+	'accepted',
+	'ignored',
+	'held',
+	'failed',
+] as const satisfies readonly ThreadInput['status'][];
+type InputState = (typeof INPUT_STATES)[number];
+
+const ACCEPTED = {
+	inputId: 'accepted',
+	content: 'Focus on checkout requests.',
+};
+
+// A seeded stream has no open connection to deliver the input_status event.
+const withSteering = (
+	stream: ConversationStreamState,
+	{ inputId, content }: Pick<ThreadInput, 'inputId' | 'content'>,
+	at = stream.streamingEvents.length,
+): ConversationStreamState => ({
+	...stream,
+	streamingEvents: [
+		...stream.streamingEvents.slice(0, at),
+		{ kind: 'steering', inputId, content },
+		...stream.streamingEvents.slice(at),
+	],
+});
+
+const inputHandlers = (
+	states: readonly InputState[],
+	steeringEnabled: boolean,
+	active: boolean,
+	response: MockResponse,
+): RequestHandler[] => {
+	const collection = '/threads/:threadId/inputs';
+	const item = `${collection}/:inputId`;
+	const messages: Record<InputState, string> = {
+		queued: 'Compare with the same hour yesterday.',
+		sending: 'Check the payments service first.',
+		accepted: ACCEPTED.content,
+		ignored: 'Use the last 15 minutes.',
+		held: 'Show the slowest traces.',
+		failed: 'Group the errors by tenant.',
+	};
+	// Each story owns its list so edits survive the query refetch after a write.
+	const items = new Map<string, ThreadInput>();
+	states.forEach((status) => {
+		items.set(status, {
+			inputId: status,
+			executionId: EXECUTION_ID,
+			mode: status === 'queued' || status === 'held' ? 'queue' : 'steer',
+			status,
+			content: messages[status],
+			revision: 1,
+		});
+	});
+	return [
+		...onBothBases(
+			'get',
+			collection,
+			response.json((req): ThreadInputsResponse => {
+				const threadId = String(req.params.threadId);
+				return {
+					items: threadId === THREAD_ID ? [...items.values()] : [],
+					activeExecutionId: active && threadId === THREAD_ID ? EXECUTION_ID : null,
+					steeringEnabled,
+				};
+			}),
+		),
+		...onBothBases('post', collection, async (req, res, ctx) => {
+			const { inputId, executionId, mode, content } =
+				await req.json<CreateThreadInput>();
+			const input: ThreadInput = {
+				inputId,
+				executionId,
+				mode,
+				content,
+				status: mode === 'steer' ? 'accepted' : 'queued',
+				revision: 1,
+			};
+			const threadId = String(req.params.threadId);
+			if (mode === 'steer' && !items.has(inputId)) {
+				useAIAssistantStore.setState(({ streams }) => {
+					const stream = streams[threadId];
+					if (stream?.executionId === executionId) {
+						streams[threadId] = withSteering(stream, input);
+					}
+				});
+			}
+			items.set(inputId, input);
+			return res(ctx.json(input));
+		}),
+		...onBothBases('patch', item, async (req, res, ctx) => {
+			const input = items.get(String(req.params.inputId));
+			if (!input) {
+				return res(ctx.status(404));
+			}
+			const { content } = await req.json<Pick<ThreadInput, 'content'>>();
+			const next = { ...input, content, revision: input.revision + 1 };
+			items.set(next.inputId, next);
+			return res(ctx.json(next));
+		}),
+		...onBothBases('delete', item, (req, res, ctx) => {
+			const inputId = String(req.params.inputId);
+			const input = items.get(inputId);
+			items.delete(inputId);
+			return res(ctx.json({ ...input, status: 'canceled' }));
+		}),
+		...onBothBases('post', `${item}/send`, (req, res, ctx) => {
+			items.delete(String(req.params.inputId));
+			return res(ctx.json({ executionId: EXECUTION_ID }));
+		}),
+	];
+};
 
 export const aiAssistantMocks = defineStoryMocks({
 	controls: {
@@ -123,9 +244,21 @@ export const aiAssistantMocks = defineStoryMocks({
 		agent: choiceControl<AgentState>('Agent', {
 			group: AGENT,
 			description:
-				'What the agent is doing when the thread opens: `thinking` is a reply sent with nothing back yet. Every state but idle holds the send; the input still takes a draft.',
+				'Queue a follow-up or steer while Noz is thinking or replying. A pending approval or question still needs an answer first.',
 			options: AGENT_STATES,
 			value: 'idle',
+		}),
+		followUps: multiChoiceControl<InputState>('Follow-ups', {
+			group: AGENT,
+			description:
+				'Accepted instructions appear in a running reply. For a saved reply, select steering under Thread contents.',
+			options: INPUT_STATES,
+			value: [],
+		}),
+		steering: toggleControl('Steering enabled', {
+			group: AGENT,
+			description: 'Offers Steer with message in the interrupt menu.',
+			value: true,
 		}),
 		approval: choiceControl<ApprovalKind>('Approval', {
 			group: AGENT,
@@ -149,6 +282,12 @@ export const aiAssistantMocks = defineStoryMocks({
 		}),
 	},
 	handlers: (values, response) => [
+		...inputHandlers(
+			values.followUps,
+			values.steering,
+			values.conversation && Boolean(STREAMS[values.agent]),
+			response,
+		),
 		rest.get('http://localhost/api/v1/global/config', (_req, res, ctx) =>
 			res(
 				ctx.json({
@@ -255,7 +394,14 @@ export const aiAssistantMocks = defineStoryMocks({
 		const conversation = values.conversation
 			? openConversation()
 			: newConversation();
-		const stream = STREAMS[values.agent]?.();
+		let stream = values.conversation ? STREAMS[values.agent]?.() : undefined;
+		if (stream && values.followUps.includes('accepted')) {
+			// Noz starts counting checkout calls in response to this instruction.
+			const reply = stream.streamingEvents.findIndex(
+				(event) => event.kind === 'text',
+			);
+			stream = withSteering(stream, ACCEPTED, reply + 1);
+		}
 
 		useAIAssistantStore.setState({
 			conversations: { [conversation.id]: conversation },
@@ -265,7 +411,9 @@ export const aiAssistantMocks = defineStoryMocks({
 			answeredBlocks: values.answered ? answeredBlocks() : {},
 			// A stream is client state with no response behind it: the events the
 			// reducer folds into it only exist while the SSE connection is open.
-			streams: stream ? { [conversation.id]: stream } : {},
+			streams: stream
+				? { [conversation.id]: { ...stream, executionId: EXECUTION_ID } }
+				: {},
 		});
 	},
 });
@@ -278,6 +426,10 @@ const loads = (args: AIAssistantArgs): boolean => args.dataState === 'loaded';
 /** Whether the open thread's messages render. */
 export const showsThread = (args: AIAssistantArgs): boolean =>
 	loads(args) && args.conversation;
+
+/** The interrupt menu is available only during a live reply. */
+export const showsRunningThread = (args: AIAssistantArgs): boolean =>
+	showsThread(args) && Boolean(STREAMS[args.agent]);
 
 /** Whether the sidebar lists a conversation row, with its actions menu. */
 export const listsConversations = (args: AIAssistantArgs): boolean =>

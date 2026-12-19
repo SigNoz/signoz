@@ -46,6 +46,7 @@ export const THREAD_PARTS = [
 	'table',
 	'code',
 	'activity',
+	'steering',
 	'one-step',
 	'actions',
 	'question',
@@ -373,6 +374,16 @@ const assistant = (
 
 const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 	const prose = proseFor(parts);
+	const blocks: MessageBlock[] = parts.includes('activity')
+		? activityBlocks(prose)
+		: [{ type: 'text', content: prose }];
+	if (parts.includes('steering')) {
+		blocks.splice(blocks.length - 1, 0, {
+			type: 'steering',
+			inputId: 'checkout',
+			content: 'Focus on checkout requests.',
+		});
+	}
 	const turns: Turn[] = [
 		user(
 			'message-opening',
@@ -380,9 +391,10 @@ const turnsFor = (parts: readonly ThreadPart[]): Turn[] => {
 			{ contexts: parts.includes('contexts') ? SENT_CONTEXTS : undefined },
 		),
 		assistant(MESSAGE_IDS.analysis, prose, {
-			blocks: parts.includes('activity')
-				? asBlocks(activityBlocks(prose))
-				: undefined,
+			blocks:
+				parts.includes('activity') || parts.includes('steering')
+					? asBlocks(blocks)
+					: undefined,
 			actions: parts.includes('actions') ? ACTIONS : undefined,
 		}),
 	];

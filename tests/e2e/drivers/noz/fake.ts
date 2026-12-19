@@ -13,6 +13,7 @@ import type {
 	MessageSummaryDTO,
 	SSEEvent,
 	ThreadDetailResponseDTO,
+	ThreadInputsResponse,
 	ThreadListResponseDTO,
 } from './schemas';
 
@@ -160,6 +161,15 @@ export async function installFakeAssistant(page: Page): Promise<FakeAssistant> {
 		}
 		if (resource === 'threads' && thread && is('GET')) {
 			return json(route, thread);
+		}
+		if (resource === 'threads' && thread && is('GET', 'inputs')) {
+			// Scripted replies finish in postMessage, before the client reads the stream.
+			const inputs: ThreadInputsResponse = {
+				items: [],
+				activeExecutionId: null,
+				steeringEnabled: true,
+			};
+			return json(route, inputs);
 		}
 		if (resource === 'threads' && thread && is('POST', 'messages')) {
 			return postMessage(route, thread);

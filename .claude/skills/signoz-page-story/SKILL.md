@@ -140,6 +140,8 @@ Three habits cover the rest:
 
 ## Rules
 
+- Derive mock responses from the same controls that seed the client. For example, the Noz inputs endpoint reports a running execution only for the seeded thread while the agent is thinking or streaming. Apply simulated live events with a functional store update that checks the execution ID. Reading Zustand with `getState()` in a handler fails frontend lint and can send the wrong thread's state.
+
 - **Default is the loaded page.** `export const Default: Story = {}` with no args, every widget carrying data. Empty, loading and failed are variants or control values, never the default.
 - **A control is a knob on a response**, resolved through `handlers`, `config` or `effect`. Never a component prop, never a module mock added for one story.
 - **Every branch in the inventory is reachable from the panel.** A state that needs a code edit to see is a missing control.

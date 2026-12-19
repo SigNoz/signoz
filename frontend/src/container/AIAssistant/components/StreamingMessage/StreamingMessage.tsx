@@ -19,6 +19,7 @@ import MarkdownTable from '../MarkdownTable/MarkdownTable';
 import ClarificationForm from '../ClarificationForm';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
+import SteeringMessage from '../MessageBubble/SteeringMessage';
 import styles from './StreamingMessage.module.scss';
 
 function SmartPre({ children }: { children?: React.ReactNode }): JSX.Element {
@@ -41,6 +42,7 @@ const MD_COMPONENTS = {
 };
 
 type RenderGroup =
+	| { kind: 'steering'; id: string; content: string }
 	| { kind: 'text'; id: string; content: string }
 	| {
 			kind: 'activity';
@@ -65,6 +67,10 @@ type RenderGroup =
 function groupStreamingEvents(events: StreamingEventItem[]): RenderGroup[] {
 	const groups: RenderGroup[] = [];
 	events.forEach((event, i) => {
+		if (event.kind === 'steering') {
+			groups.push({ kind: 'steering', id: event.inputId, content: event.content });
+			return;
+		}
 		if (event.kind === 'text') {
 			groups.push({ kind: 'text', id: `text-${i}`, content: event.content });
 			return;
@@ -165,6 +171,15 @@ export default function StreamingMessage({
 				    them. The trailing group is "live" while streaming is
 				    active and not blocked on the user. */}
 					{groups.map((group) => {
+						if (group.kind === 'steering') {
+							return (
+								<SteeringMessage
+									key={group.id}
+									inputId={group.id}
+									content={group.content}
+								/>
+							);
+						}
 						if (group.kind === 'text') {
 							return (
 								<ReactMarkdown
@@ -182,6 +197,10 @@ export default function StreamingMessage({
 							<ActivityGroup key={group.id} items={group.items} isLive={groupIsLive} />
 						);
 					})}
+
+					{!isWaitingOnUser && groups[groups.length - 1]?.kind === 'steering' && (
+						<TypingDots />
+					)}
 
 					{/* Approval / clarification cards appended after any streamed text */}
 					{pendingApproval && (

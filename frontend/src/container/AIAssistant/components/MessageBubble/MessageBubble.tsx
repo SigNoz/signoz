@@ -7,9 +7,6 @@ import { RotateCw, TriangleAlert } from '@signozhq/icons';
 
 import { RetryActionDTO } from '@signozhq/noz-client';
 
-// Side-effect: registers all built-in block types into the BlockRegistry
-import '../blocks';
-
 import { useVariant } from '../../VariantContext';
 import { Message, MessageBlock } from '../../types';
 import ActionsSection from '../ActionsSection';
@@ -23,6 +20,7 @@ import UserMessageActions from '../UserMessageActions';
 
 import AddedContexts from './AddedContexts';
 import styles from './MessageBubble.module.scss';
+import SteeringMessage from './SteeringMessage';
 
 /**
  * react-markdown renders fenced code blocks as <pre><code>...</code></pre>.
@@ -53,6 +51,7 @@ const MD_COMPONENTS = {
 
 type RenderGroup =
 	| { kind: 'text'; id: string; content: string }
+	| { kind: 'steering'; id: string; content: string }
 	| { kind: 'activity'; id: string; items: ActivityItem[] };
 
 /**
@@ -65,6 +64,14 @@ function groupBlocks(blocks: MessageBlock[]): RenderGroup[] {
 	blocks.forEach((block, i) => {
 		if (block.type === 'text') {
 			groups.push({ kind: 'text', id: `text-${i}`, content: block.content });
+			return;
+		}
+		if (block.type === 'steering') {
+			groups.push({
+				kind: 'steering',
+				id: block.inputId,
+				content: block.content,
+			});
 			return;
 		}
 		const item: ActivityItem =
@@ -94,6 +101,11 @@ function groupBlocks(blocks: MessageBlock[]): RenderGroup[] {
 }
 
 function renderGroup(group: RenderGroup): JSX.Element {
+	if (group.kind === 'steering') {
+		return (
+			<SteeringMessage key={group.id} inputId={group.id} content={group.content} />
+		);
+	}
 	if (group.kind === 'text') {
 		return (
 			<ReactMarkdown
@@ -126,17 +138,15 @@ export default function MessageBubble({
 	const isCompact = variant === 'panel';
 	const isUser = message.role === 'user';
 	const isError = !isUser && Boolean(message.isError);
-	const hasBlocks = !isUser && message.blocks && message.blocks.length > 0;
+	const blocks = isUser ? undefined : message.blocks;
+	const hasBlocks = Boolean(blocks?.length);
 	const showRetry =
 		isError && message.retryAction === RetryActionDTO.manual && Boolean(onRetry);
 
 	// Recompute groups only when the blocks array identity changes — store
 	// updates that don't touch this message's blocks should not re-render the
 	// underlying ThinkingStep/ToolCallStep children.
-	const groups = useMemo(
-		() => (hasBlocks ? groupBlocks(message.blocks!) : []),
-		[hasBlocks, message.blocks],
-	);
+	const groups = useMemo(() => (blocks ? groupBlocks(blocks) : []), [blocks]);
 
 	const messageClass = cx(
 		styles.message,
