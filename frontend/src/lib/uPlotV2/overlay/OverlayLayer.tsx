@@ -13,7 +13,7 @@ import { useStore } from 'zustand';
 import type uPlot from 'uplot';
 
 import { usePlotContext } from '../context/PlotContext';
-import { getInteractionStore } from '../interaction/plugin';
+import { getInteractionStore } from '../interaction/registry';
 import { createInteractionStore } from '../interaction/store';
 import { type HitResolver, HitPriority } from '../interaction/types';
 import Badge from './Badge';
