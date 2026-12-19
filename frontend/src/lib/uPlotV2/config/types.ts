@@ -52,8 +52,8 @@ export interface ConfigBuilderProps {
  * Props for configuring an axis
  */
 export interface AxisProps {
-	/** Scale this axis is drawn against — `'x'` / `'y'`, matching an `addScale` key. Also
-	 * selects the default tick formatter and sizing (x: time, y: value + unit). */
+	/** Scale this axis is drawn against, matching an `addScale` key. `'x'` gets the time
+	 * formatter; every other key is a value scale (unit-formatted ticks, label-width sizing). */
 	scaleKey: string;
 	/** Axis title drawn alongside the ticks; omitted when there's nothing to name. */
 	label?: string;
@@ -82,12 +82,15 @@ export interface AxisProps {
 	splits?: uPlot.Axis.Splits;
 	/** Which splits get a label, replacing uPlot's per-distribution default. */
 	filter?: uPlot.Axis.Filter;
-	/** Draw the axis line along the plot edge, styled like the grid. Default true. */
+	/** Draw the axis line along the plot edge, styled like the grid. Unset follows the grid's
+	 * visibility; `true` keeps the line on an axis whose grid is hidden. */
 	showBorder?: boolean;
 	/** Pixels between the ticks and their labels; also feeds the y axis width calculation. */
 	gap?: number;
 	/** Explicit axis thickness. Left unset, the y axis sizes itself to its widest label. */
 	size?: uPlot.Axis.Size;
+	/** Pixels kept free beyond a value axis's labels, for an axis stacked outside it. */
+	outerMargin?: number;
 	/** Minimum pixels between ticks, capping how many uPlot draws. For log scale axes. */
 	space?: number;
 	/** Picks the dark or light default for stroke and grid color. */
@@ -103,6 +106,13 @@ export interface AxisProps {
 	 */
 	isTimeAxis?: boolean;
 	/** Decimal places for y axis tick values; unset lets the unit formatter decide. */
+	decimalPrecision?: PrecisionOption;
+}
+
+/** How a value scale reads: its axis title, and the unit and decimals its tooltip rows use. */
+export interface ScaleFormat {
+	label?: string;
+	unit?: string;
 	decimalPrecision?: PrecisionOption;
 }
 
@@ -250,4 +260,6 @@ export interface LegendItem {
 	label: uPlot.Series['label'];
 	color: uPlot.Series['stroke'];
 	show: boolean;
+	/** The series' axis unit; set only when the chart has more than one value axis. */
+	unit?: string;
 }

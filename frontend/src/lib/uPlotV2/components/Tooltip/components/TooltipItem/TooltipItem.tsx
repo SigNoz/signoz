@@ -18,31 +18,41 @@ export default function TooltipItem({
 	contentTestId = 'uplot-tooltip-item-content',
 }: TooltipItemProps): JSX.Element {
 	return (
-		<div
-			className={Styles.uplotTooltipItem}
-			data-is-active={isItemActive}
-			data-testid={containerTestId}
-		>
+		<>
+			{item.groupLabel && (
+				<div
+					className={Styles.uplotTooltipGroupLabel}
+					data-testid="uplot-tooltip-group-label"
+				>
+					{item.groupLabel}
+				</div>
+			)}
 			<div
-				className={Styles.uplotTooltipItemMarker}
-				style={{ borderColor: item.color, backgroundColor: item.color }}
-				data-is-legend-marker={true}
-				data-testid={markerTestId}
-			/>
-			<div
-				className={Styles.uplotTooltipItemContent}
-				style={{ color: item.color }}
-				data-testid={contentTestId}
+				className={Styles.uplotTooltipItem}
+				data-is-active={isItemActive}
+				data-testid={containerTestId}
 			>
-				<span className={Styles.uplotTooltipItemLabel} title={item.label}>
-					{item.label}
-				</span>
-				<span
-					className={Styles.uplotTooltipItemContentSeparator}
-					style={{ borderColor: item.color }}
+				<div
+					className={Styles.uplotTooltipItemMarker}
+					style={{ borderColor: item.color, backgroundColor: item.color }}
+					data-is-legend-marker={true}
+					data-testid={markerTestId}
 				/>
-				<span className={Styles.uplotTooltipItemValue}>{item.tooltipValue}</span>
+				<div
+					className={Styles.uplotTooltipItemContent}
+					style={{ color: item.color }}
+					data-testid={contentTestId}
+				>
+					<span className={Styles.uplotTooltipItemLabel} title={item.label}>
+						{item.label}
+					</span>
+					<span
+						className={Styles.uplotTooltipItemContentSeparator}
+						style={{ borderColor: item.color }}
+					/>
+					<span className={Styles.uplotTooltipItemValue}>{item.tooltipValue}</span>
+				</div>
 			</div>
-		</div>
+		</>
 	);
 }

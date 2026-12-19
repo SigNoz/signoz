@@ -17,6 +17,11 @@ export interface SortByMeanDescOptions<T> {
 	getValues: (item: T) => Iterable<MeanInput>;
 	/** Stable identity of an item, used to break ties on equal means. */
 	getKey: (item: T) => string;
+	/**
+	 * The range of the item's axis. Means are compared as a share of it, so items on
+	 * different axes order by plotted height rather than raw magnitude.
+	 */
+	getAxisRange?: (item: T) => number;
 }
 
 /**
@@ -28,10 +33,15 @@ export interface SortByMeanDescOptions<T> {
  */
 export function sortByMeanDesc<T>(
 	items: T[],
-	{ getValues, getKey }: SortByMeanDescOptions<T>,
+	{ getValues, getKey, getAxisRange }: SortByMeanDescOptions<T>,
 ): T[] {
+	const plottedMean = (item: T): number | null => {
+		const mean = finiteMean(getValues(item));
+		const range = getAxisRange?.(item);
+		return mean !== null && range ? mean / range : mean;
+	};
 	return items
-		.map((item) => ({ item, mean: finiteMean(getValues(item)) }))
+		.map((item) => ({ item, mean: plottedMean(item) }))
 		.sort((a, b) => {
 			if (a.mean !== null && b.mean !== null && a.mean !== b.mean) {
 				return b.mean - a.mean;

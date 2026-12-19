@@ -11,6 +11,9 @@ import { AxisProps, ConfigBuilder } from './types';
  * Handles creation and merging of axis settings
  * Based on getAxes utility function patterns
  */
+/** Space between an axis title and its tick values; uPlot's default leaves none. */
+const AXIS_LABEL_GAP = 8;
+
 export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	/**
 	 * Build grid configuration based on theme and scale type.
@@ -39,11 +42,12 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		};
 	}
 
-	/** Styled like the grid. */
+	/** Styled like the grid. Follows the grid's visibility unless `showBorder` says otherwise. */
 	private buildBorderConfig(
 		grid: uPlot.Axis.Grid | undefined,
 	): uPlot.Axis.Border | undefined {
-		if (this.props.showBorder === false || !grid || grid.show === false) {
+		const { showBorder } = this.props;
+		if (showBorder === false || !grid || (grid.show === false && !showBorder)) {
 			return undefined;
 		}
 		return { show: true, stroke: grid.stroke, width: grid.width };
@@ -123,12 +127,10 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			return values;
 		}
 
-		// Route to appropriate formatter based on scale key
+		// Every scale but x is a value scale.
 		return scaleKey === 'x'
 			? this.buildXAxisValuesFormatter()
-			: scaleKey === 'y'
-				? this.buildValueAxisFormatter()
-				: undefined;
+			: this.buildValueAxisFormatter();
 	}
 
 	/**
@@ -142,9 +144,9 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			return size;
 		}
 
-		// Y-axis needs dynamic sizing based on text width
-		if (scaleKey === 'y') {
-			return buildYAxisSizeCalculator(this.props.gap ?? 5);
+		// Value axes size to their widest label.
+		if (scaleKey !== 'x') {
+			return buildYAxisSizeCalculator(this.props.gap ?? 5, this.props.outerMargin);
 		}
 
 		return undefined;
@@ -195,6 +197,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		// Add properties conditionally
 		if (label) {
 			axisConfig.label = label;
+			axisConfig.labelGap = AXIS_LABEL_GAP;
 		}
 		if (stroke) {
 			axisConfig.stroke = stroke;

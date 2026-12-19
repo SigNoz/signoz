@@ -1,6 +1,7 @@
 import { ReactNode } from 'react';
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
 import { PrecisionOption } from 'components/Graph/types';
+import type { ScaleFormat } from 'lib/uPlotV2/config/types';
 import uPlot from 'uplot';
 
 import { UPlotConfigBuilder } from '../config/UPlotConfigBuilder';
@@ -92,6 +93,8 @@ export interface BaseTooltipProps {
 	showTooltipHeader?: boolean;
 	canPinTooltip?: boolean;
 	yAxisUnit?: string;
+	/** Unit and decimals per value scale key, in axis order; a series formats in its own axis's. */
+	scaleFormats?: Record<string, ScaleFormat>;
 	decimalPrecision?: PrecisionOption;
 	content?: TooltipContentItem[];
 	renderTooltipFooter?: (args: IRenderTooltipFooterArgs) => ReactNode;
@@ -203,6 +206,10 @@ export interface TooltipContentItem {
 	tooltipValue: string;
 	color: string;
 	isActive: boolean;
+	/** The series' value scale, which groups the rows by axis. */
+	scaleKey?: string;
+	/** Heading drawn above this row: set on the first row of each axis when the tooltip spans several. */
+	groupLabel?: string;
 	/** Synced receiver series whose metric matches the source's focused series
 	 * on the shared groupBy keys, in 'all' filter mode. List rendering uses this
 	 * to apply the active highlight to matching rows while non-matching rows

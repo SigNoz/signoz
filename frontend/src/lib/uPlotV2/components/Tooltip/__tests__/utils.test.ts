@@ -252,6 +252,121 @@ describe('Tooltip utils', () => {
 			});
 		});
 
+		it('formats each series in its own scale unit, falling back to the panel unit', () => {
+			const data: AlignedData = [[0], [10], [20], [30]];
+			const series = createSeriesConfig();
+			series[2] = { ...series[2], scale: 'y:lat' } as Series;
+			const u = createUPlotInstance();
+
+			buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: u,
+				yAxisUnit,
+				scaleFormats: { 'y:lat': { unit: 'percent', decimalPrecision: 3 } },
+				decimalPrecision,
+			});
+
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(20, 'percent', 3);
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(
+				10,
+				yAxisUnit,
+				decimalPrecision,
+			);
+		});
+
+		it('keeps a series on a unitless scale unitless instead of taking the panel unit', () => {
+			const data: AlignedData = [[0], [10], [20], [30]];
+			const series = createSeriesConfig();
+			series[2] = { ...series[2], scale: 'y:count' } as Series;
+
+			buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: createUPlotInstance(),
+				yAxisUnit,
+				scaleFormats: { 'y:count': {} },
+				decimalPrecision,
+			});
+
+			expect(mockGetToolTipValue).toHaveBeenCalledWith(
+				20,
+				undefined,
+				decimalPrecision,
+			);
+		});
+
+		it('groups rows by axis in axis order before sorting them by value', () => {
+			const data: AlignedData = [[0], [10], [90], [30]];
+			const series = [
+				{ label: 'x', show: true },
+				{ label: 'A', show: true, scale: 'y' },
+				{ label: 'B', show: true, scale: 'y:lat' },
+				{ label: 'C', show: true, scale: 'y' },
+			] as Series[];
+			const uPlotInstance: Partial<uPlot> = {
+				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
+			};
+
+			const result = buildTooltipContent({
+				data,
+				series,
+				dataIndexes: [null, 0, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: uPlotInstance as uPlot,
+				yAxisUnit: '',
+				scaleFormats: {
+					y: { unit: 'reqps' },
+					'y:lat': { label: 'Latency', unit: 'ms' },
+				},
+			});
+
+			expect(result.map((item) => [item.label, item.value])).toStrictEqual([
+				['C', 30],
+				['A', 10],
+				['B', 90],
+			]);
+			// The first row of each axis carries its heading: the title, else the unit.
+			expect(result.map((item) => item.groupLabel)).toStrictEqual([
+				'reqps',
+				undefined,
+				'Latency',
+			]);
+		});
+
+		it('keeps a synced row with no data under its own axis', () => {
+			const series = [
+				{ label: 'x', show: true },
+				{ label: 'A', show: true, scale: 'y' },
+				{ label: 'B', show: true, scale: 'y:lat' },
+			] as Series[];
+			const uPlotInstance: Partial<uPlot> = {
+				axes: [{ scale: 'x' }, { scale: 'y' }, { scale: 'y:lat' }],
+			};
+
+			const result = buildTooltipContent({
+				data: [[0], [10], [20]],
+				series,
+				dataIndexes: [null, 0, null],
+				activeSeriesIndex: null,
+				uPlotInstance: uPlotInstance as uPlot,
+				yAxisUnit: '',
+				scaleFormats: { y: { unit: 'reqps' }, 'y:lat': { label: 'Latency' } },
+				syncedSeriesIndexes: [1, 2],
+			});
+
+			expect(
+				result.map((item) => [item.label, item.tooltipValue, item.groupLabel]),
+			).toStrictEqual([
+				['A', 'formatted-10', 'reqps'],
+				['B', 'No Data', 'Latency'],
+			]);
+		});
+
 		it('skips series with null data index or non-finite values', () => {
 			const data: AlignedData = [[0], [42], [Infinity]];
 			const series: Series[] = [
