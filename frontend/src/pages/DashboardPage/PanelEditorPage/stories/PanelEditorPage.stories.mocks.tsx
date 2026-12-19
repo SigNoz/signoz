@@ -329,6 +329,23 @@ export const hasDisconnectValues = (args: PanelEditorArgs): boolean => {
 		: SAVED_TIME_SERIES.includes(args.panel);
 };
 
+const NEW_PANEL_KINDS_WITH_SECONDARY_AXES: readonly NewPanelKind[] = [
+	'time-series',
+	'area-chart',
+	'bar-chart',
+];
+
+/** Time series, area and bar panels can draw on secondary y axes. */
+export const hasSecondaryAxes = (args: PanelEditorArgs): boolean => {
+	if (!showsEditor(args)) {
+		return false;
+	}
+
+	return args.panel === NEW_PANEL_ID
+		? NEW_PANEL_KINDS_WITH_SECONDARY_AXES.includes(args.newPanelKind)
+		: SAVED_TIME_SERIES.includes(args.panel);
+};
+
 export const savePanel = async (): Promise<void> => {
 	const save = await screen.findByTestId(
 		'panel-editor-v2-save',

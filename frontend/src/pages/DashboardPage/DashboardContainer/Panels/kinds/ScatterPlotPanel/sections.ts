@@ -1,6 +1,7 @@
 import { resolveScatterLegendSeries } from '../../utils/legendSeries';
 import {
 	SectionKind,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 	type SectionConfig,
 } from '../../types/sections';
@@ -23,7 +24,10 @@ export const sections: SectionConfig[] = [
 	},
 	{
 		kind: SectionKind.Thresholds,
-		controls: { variant: ThresholdVariant.LABEL, axis: true },
+		controls: {
+			variant: ThresholdVariant.LABEL,
+			axis: ThresholdAxisPicker.SCATTER,
+		},
 	},
 	{ kind: SectionKind.ContextLinks },
 ];

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import {
+	type DashboardtypesAxisThresholdDTO,
 	type DashboardtypesDistributionAxesDTO,
 	type DashboardtypesGeoMapChartAppearanceDTO,
 	DashboardtypesGeoMapLayerDTO,
@@ -24,6 +25,7 @@ import {
 	type SectionSpecMap,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { fitBubbleRadius } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/utils/chartOptions';
+import { dropDanglingThresholdAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/reconcileAxes';
 import type { SeededPluginSpec } from 'pages/DashboardPage/DashboardContainer/Panels/utils/buildPluginSpec';
 
 import type { SectionEditorContext } from './sectionContext';
@@ -94,11 +96,25 @@ export const SECTION_REGISTRY: {
 		update: (spec, formatting): PanelSpec =>
 			updatePluginSlice(spec, 'formatting', formatting),
 	},
+	// Removing a secondary axis moves its thresholds to the primary axis.
 	[SectionKind.Axes]: {
 		Component: AxesSection,
 		get: (spec): PanelAxesSlice | undefined =>
 			getPluginSlice<PanelAxesSlice>(spec, 'axes'),
-		update: (spec, axes): PanelSpec => updatePluginSlice(spec, 'axes', axes),
+		update: (spec, axes): PanelSpec => {
+			const thresholds = getPluginSlice<AnyThreshold[]>(spec, 'thresholds');
+			const next = updatePluginSlice(spec, 'axes', axes);
+			return thresholds?.length
+				? updatePluginSlice(
+						next,
+						'thresholds',
+						dropDanglingThresholdAxes(
+							thresholds as DashboardtypesAxisThresholdDTO[],
+							axes,
+						),
+					)
+				: next;
+		},
 	},
 	// Same `axes` key as above, in Scatter Plot's per-axis shape.
 	[SectionKind.ScatterAxes]: {
@@ -212,8 +228,16 @@ export const SECTION_REGISTRY: {
 		Component: ThresholdsSection,
 		get: (spec): AnyThreshold[] | undefined =>
 			getPluginSlice<AnyThreshold[]>(spec, 'thresholds'),
+		// A threshold draft opened before its axis was removed must not bring the id back.
 		update: (spec, thresholds): PanelSpec =>
-			updatePluginSlice(spec, 'thresholds', thresholds),
+			updatePluginSlice(
+				spec,
+				'thresholds',
+				dropDanglingThresholdAxes(
+					thresholds as DashboardtypesAxisThresholdDTO[] | undefined,
+					getPluginSlice<PanelAxesSlice>(spec, 'axes'),
+				),
+			),
 	},
 };
 

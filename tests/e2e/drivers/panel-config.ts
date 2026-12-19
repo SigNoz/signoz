@@ -11,8 +11,36 @@ import { getViaApi } from './dashboards';
 import { driver } from './kit';
 import { test as editorTest } from './panel-editor';
 
-// The panel editor's config editors with UI of their own: thresholds and
-// context links.
+// The panel editor's config editors with UI of their own: thresholds,
+// secondary axes and context links.
+
+/**
+ * One `axes.secondary` entry, by its position in the list. A new axis opens its
+ * dialog; `save` closes it onto the view row, where `edit` and `remove` live.
+ */
+export interface SecondaryAxisRow {
+	/** The dialog's fields. */
+	root(): Locator;
+	dialog(): Locator;
+	label(): Locator;
+	view(): Locator;
+	/** A ToggleGroup button: `secondary-axis-<index>-side-button-<value>`. */
+	side(value: 'left' | 'right'): Locator;
+	softMin(): Locator;
+	softMax(): Locator;
+	/** The series Combobox trigger, for `comboboxAt`. */
+	series(): Locator;
+	save(): Locator;
+	edit(): Locator;
+	remove(): Locator;
+}
+
+export interface Axes {
+	/** A ToggleGroup button of the primary axis's side. */
+	primarySide(value: 'left' | 'right'): Locator;
+	addButton(): Locator;
+	row(index: number): SecondaryAxisRow;
+}
 
 /** The label variant TimeSeries, Bar and Area use. */
 export interface ThresholdRow {
@@ -49,6 +77,7 @@ export interface SavedPanel {
 
 export interface PanelConfig {
 	thresholds: Thresholds;
+	axes: Axes;
 	contextLinks: ContextLinks;
 	/** The plugin spec and links as persisted, straight from the API. */
 	saved(dashboardId: string, panelId?: string): Promise<SavedPanel>;
@@ -65,6 +94,27 @@ function panelConfigDriver(page: Page): PanelConfig {
 				label: () => page.getByTestId(`threshold-label-${index}`),
 				save: () => page.getByTestId(`threshold-save-${index}`),
 			}),
+		},
+		axes: {
+			primarySide: (value) =>
+				page.getByTestId(`panel-editor-v2-axis-side-button-${value}`),
+			addButton: () => page.getByTestId('panel-editor-v2-add-axis'),
+			row: (index) => {
+				const prefix = `secondary-axis-${index}`;
+				return {
+					root: () => page.getByTestId(prefix),
+					dialog: () => page.getByTestId('secondary-axis-dialog'),
+					label: () => page.getByTestId(`${prefix}-label-field`),
+					side: (value) => page.getByTestId(`${prefix}-side-button-${value}`),
+					softMin: () => page.getByTestId(`${prefix}-soft-min`),
+					softMax: () => page.getByTestId(`${prefix}-soft-max`),
+					series: () => page.getByTestId(`${prefix}-series`),
+					view: () => page.getByTestId(`secondary-axis-view-${index}`),
+					save: () => page.getByTestId(`secondary-axis-save-${index}`),
+					edit: () => page.getByTestId(`secondary-axis-edit-${index}`),
+					remove: () => page.getByTestId(`secondary-axis-remove-${index}`),
+				};
+			},
 		},
 		contextLinks: {
 			addButton: () => page.getByTestId('panel-editor-v2-add-link'),

@@ -8,6 +8,7 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { panelEditorMocks } from '../PanelEditorPage.stories.mocks';
 import {
+	addSecondaryAxis,
 	moveLegendRight,
 	openAreaChartAppearance,
 	openAxes,
@@ -78,6 +79,11 @@ export const UnitMismatchWarning: Story = {
 /** Axes: soft bounds for the y axis and its scale. */
 export const Axes: Story = {
 	play: openAxes,
+};
+
+/** A secondary axis just added, its dialog open on the series, unit and side it takes. */
+export const AxesSecondaryAxis: Story = {
+	play: addSecondaryAxis,
 };
 
 /** The y axis on a log scale, which the preview redraws with. */

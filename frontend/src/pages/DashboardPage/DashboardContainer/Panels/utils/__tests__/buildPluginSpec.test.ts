@@ -1,4 +1,5 @@
 import {
+	DashboardtypesAxisSideDTO,
 	DashboardtypesComparisonOperatorDTO,
 	DashboardtypesFillModeDTO,
 	DashboardtypesHeatmapYScaleDTO,
@@ -23,6 +24,7 @@ import { sections as listSections } from '../../kinds/ListPanel/sections';
 import { sections as timeSeriesSections } from '../../kinds/TimeSeriesPanel/sections';
 import {
 	SectionKind,
+	ThresholdAxisPicker,
 	ThresholdVariant,
 	type SectionConfig,
 } from '../../types/sections';
@@ -315,6 +317,20 @@ describe('buildPluginSpec', () => {
 
 			expect(buildPluginSpec(sections, { oldSpec }).axes).toStrictEqual({
 				isLogScale: true,
+			});
+		});
+
+		it('carries the primary side and title with the side control', () => {
+			const sections: SectionConfig[] = [
+				{ kind: SectionKind.Axes, controls: { side: true } },
+			];
+			const oldSpec = oldSpecWith({
+				axes: { side: DashboardtypesAxisSideDTO.right, label: 'Traffic' },
+			});
+
+			expect(buildPluginSpec(sections, { oldSpec }).axes).toStrictEqual({
+				side: DashboardtypesAxisSideDTO.right,
+				label: 'Traffic',
 			});
 		});
 
@@ -703,7 +719,7 @@ describe('buildPluginSpec', () => {
 			variant: ThresholdVariant | undefined,
 			thresholds: unknown[],
 			queries: unknown[] = [],
-			axis?: boolean,
+			axis?: ThresholdAxisPicker,
 		): unknown {
 			const sections: SectionConfig[] = [
 				{ kind: SectionKind.Thresholds, controls: { variant, axis } },
@@ -824,7 +840,7 @@ describe('buildPluginSpec', () => {
 						{ value: 80, color: '#F1575F' },
 					],
 					[],
-					true,
+					ThresholdAxisPicker.SCATTER,
 				),
 			).toStrictEqual([
 				{ value: 5, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.x },
