@@ -1,9 +1,18 @@
 package sqlitesqlschema
 
 import (
+	"context"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
+	"github.com/SigNoz/signoz/pkg/sqlschema"
+	"github.com/SigNoz/signoz/pkg/sqlstore"
+	"github.com/SigNoz/signoz/pkg/sqlstore/sqlitesqlstore"
 )
 
 func TestExtractWhereClause(t *testing.T) {
@@ -139,4 +148,37 @@ func TestExtractIndexColumns(t *testing.T) {
 			assert.Equal(t, testCase.columns, extractIndexColumns(testCase.sql))
 		})
 	}
+}
+
+func TestGetIndicesSingleConnectionWithStandaloneUniqueIndex(t *testing.T) {
+	ctx := context.Background()
+	providerSettings := instrumentationtest.New().ToProviderSettings()
+	store, err := sqlitesqlstore.New(ctx, providerSettings, sqlstore.Config{
+		Provider:   "sqlite",
+		Connection: sqlstore.ConnectionConfig{MaxOpenConns: 1},
+		Sqlite: sqlstore.SqliteConfig{
+			Path:            filepath.Join(t.TempDir(), "signoz.db"),
+			Mode:            "wal",
+			BusyTimeout:     10 * time.Second,
+			TransactionMode: "immediate",
+		},
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		assert.NoError(t, store.SQLDB().Close())
+	})
+
+	_, err = store.BunDB().ExecContext(ctx, "CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT)")
+	require.NoError(t, err)
+	_, err = store.BunDB().ExecContext(ctx, "CREATE UNIQUE INDEX existing_users_email ON users (email)")
+	require.NoError(t, err)
+	schema, err := New(ctx, providerSettings, sqlschema.Config{}, store)
+	require.NoError(t, err)
+
+	queryCtx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	indices, err := schema.GetIndices(queryCtx, "users")
+	assert.NoError(t, err)
+	require.Len(t, indices, 1)
+	assert.Equal(t, "existing_users_email", indices[0].Name())
 }
