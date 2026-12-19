@@ -52,6 +52,7 @@ export default function TooltipPlugin({
 	pinKey = DEFAULT_PIN_TOOLTIP_KEY,
 	onClick,
 	shouldPinOnClick,
+	onPinChange,
 	portalRoot: portalRootProp,
 }: TooltipPluginProps): JSX.Element | null {
 	const store = useMemo(createInteractionStore, []);
@@ -62,8 +63,13 @@ export default function TooltipPlugin({
 		verticalOffset: 0,
 	});
 	// Read at event time, so the plugin never sees a stale callback.
-	const propsRef = useRef({ onClick, shouldPinOnClick, syncMetadata });
-	propsRef.current = { onClick, shouldPinOnClick, syncMetadata };
+	const propsRef = useRef({
+		onClick,
+		shouldPinOnClick,
+		onPinChange,
+		syncMetadata,
+	});
+	propsRef.current = { onClick, shouldPinOnClick, onPinChange, syncMetadata };
 	const hasClickHandler = onClick != null || shouldPinOnClick != null;
 
 	const [portalRoot, setPortalRoot] = useState<HTMLElement>(
@@ -106,6 +112,11 @@ export default function TooltipPlugin({
 		return (): void => {
 			removers.forEach((remove) => remove());
 			plugin.dispose();
+			// A rebuilt config brings a new plot; a pin on the old one must not outlive it.
+			const plotOfConfig = store.getState().plot;
+			if (plotOfConfig) {
+				plugin.hooks.destroy(plotOfConfig);
+			}
 		};
 	}, [config, store, syncMode, syncKey, getPlotInstance]);
 
@@ -363,6 +374,14 @@ export default function TooltipPlugin({
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[plot, pinned],
 	);
+
+	useEffect((): (() => void) | undefined => {
+		if (!pinnedClickData) {
+			return undefined;
+		}
+		propsRef.current.onPinChange?.(pinnedClickData);
+		return (): void => propsRef.current.onPinChange?.(null);
+	}, [pinnedClickData]);
 
 	const hoverVisible =
 		hit != null &&

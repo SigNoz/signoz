@@ -25,6 +25,7 @@ import {
 	useRefreshConnectorConnection,
 	useTestConnectorConnection,
 } from './hooks/useConnectors';
+import { useConnectorsPageViewEvent } from './hooks/useConnectorsPageViewEvent';
 import { useSelectedConnection } from './hooks/useSelectedConnection';
 import { isConnectorsDisabledError } from './utils';
 import styles from './AIConnectors.module.scss';
@@ -113,6 +114,13 @@ export default function AIConnectors(): JSX.Element {
 	const connectorsDisabled =
 		isConnectorsDisabledError(catalogQuery.error) ||
 		isConnectorsDisabledError(connectionsQuery.error);
+
+	useConnectorsPageViewEvent({
+		isFetching: catalogQuery.isFetching || connectionsQuery.isFetching,
+		role: user.role,
+		connectionCount: connectionsQuery.data?.items.length,
+		connectorsDisabled,
+	});
 
 	if (connectorsDisabled) {
 		return (
