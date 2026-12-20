@@ -22,7 +22,7 @@ func TestHandler(t *testing.T) {
 	orgID := valuer.GenerateUUID()
 	client := newTestCustomClient(t, orgID, "lens")
 
-	gettableClient, err := json.Marshal(authtypes.NewGettableAuthClient(client))
+	gettableClient, err := json.Marshal(client)
 	require.NoError(t, err)
 
 	testCases := []struct {

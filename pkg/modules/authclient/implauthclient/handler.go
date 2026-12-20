@@ -38,12 +38,7 @@ func (handler *handler) List(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	gettableClients := make([]*authtypes.GettableAuthClient, len(clients))
-	for index, client := range clients {
-		gettableClients[index] = authtypes.NewGettableAuthClient(client)
-	}
-
-	render.Success(rw, http.StatusOK, gettableClients)
+	render.Success(rw, http.StatusOK, clients)
 }
 
 func (handler *handler) Get(rw http.ResponseWriter, req *http.Request) {
@@ -68,7 +63,7 @@ func (handler *handler) Get(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	render.Success(rw, http.StatusOK, authtypes.NewGettableAuthClient(client))
+	render.Success(rw, http.StatusOK, client)
 }
 
 func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
