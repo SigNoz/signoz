@@ -3,6 +3,7 @@ package signozapiserver
 import (
 	"net/http"
 
+	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/http/handler"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
@@ -12,7 +13,7 @@ import (
 
 func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 	if err := router.Handle("/api/v1/auth_clients", handler.New(
-		provider.authzMiddleware.CheckResources(provider.authClientHandler.List, authtypes.SigNozAdminRoleName),
+		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.List), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListAuthClients",
 			Tags:                []string{"auth_client"},
@@ -24,7 +25,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 			Response:            new(authtypes.ListableAuthClients),
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
-			ErrorStatusCodes:    []int{http.StatusBadRequest},
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			Deprecated:          false,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthClient.Scope(coretypes.VerbList)}),
 		},
@@ -39,7 +40,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_clients", handler.New(
-		provider.authzMiddleware.CheckResources(provider.authClientHandler.Create, authtypes.SigNozAdminRoleName),
+		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Create), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "CreateAuthClient",
 			Tags:                []string{"auth_client"},
@@ -50,7 +51,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 			Response:            new(types.Identifiable),
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusCreated,
-			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusConflict, http.StatusNotImplemented, http.StatusUnavailableForLegalReasons},
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusNotImplemented, http.StatusUnavailableForLegalReasons},
 			Deprecated:          false,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthClient.Scope(coretypes.VerbCreate)}),
 		},
@@ -66,7 +67,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_clients/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.authClientHandler.Get, authtypes.SigNozAdminRoleName),
+		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Get), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetAuthClient",
 			Tags:                []string{"auth_client"},
@@ -93,7 +94,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_clients/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.authClientHandler.Update, authtypes.SigNozAdminRoleName),
+		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Update), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "UpdateAuthClient",
 			Tags:                []string{"auth_client"},
@@ -120,7 +121,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_clients/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.authClientHandler.Delete, authtypes.SigNozAdminRoleName),
+		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Delete), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "DeleteAuthClient",
 			Tags:                []string{"auth_client"},
