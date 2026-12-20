@@ -13,13 +13,13 @@ import (
 )
 
 const managedBodyLayout = `{{ if $alert.is_missing_data -}}
-**$rule.name** ($rule.severity) is not receiving data. The query has returned nothing since {{ $alert.starts_at | date "Jan 2 15:04 MST" }}.
+**Not receiving data** ($rule.severity). The query has returned nothing since {{ $alert.starts_at | date "Jan 2 15:04 MST" }}.
 {{- else if $alert.is_resolved -}}
-**$rule.name** ($rule.severity) has resolved. <resolved>, no longer breaching the **$threshold** threshold. It ran for **{{ $alert.starts_at | since | humanizeDuration }}**.
+**Resolved** ($rule.severity) after **{{ $alert.starts_at | since | humanizeDuration }}**.
 {{- else if $alert.is_recovering -}}
-**$rule.name** ($rule.severity) is recovering. <recovering>, no longer breaching the **$threshold** threshold, but <notYet> reached the **$rule.threshold.recovery_value** recovery threshold yet.
+**Recovering** ($rule.severity). <recovering>, no longer breaching the **$threshold** threshold, but <notYet> reached the **$rule.threshold.recovery_value** recovery threshold yet.
 {{- else -}}
-**$rule.name** ($rule.severity) is firing. <firing>, breaching the **$threshold** threshold, for **{{ $alert.starts_at | since | humanizeDuration }}** (since {{ $alert.starts_at | date "Jan 2 15:04 MST" }}).
+**Firing** ($rule.severity) for **{{ $alert.starts_at | since | humanizeDuration }}** (since {{ $alert.starts_at | date "Jan 2 15:04 MST" }}). <firing>, breaching the **$threshold** threshold.
 {{- end }}
 {{ range userLabels $labels }}
 - **{{ .Name }}:** {{ .Value }}
@@ -50,7 +50,7 @@ var managedDefinitions = []managedDefinition{
 		alertType:   ruletypes.AlertTypeLogs,
 		name:        "Logs default",
 		description: "Default body for log alerts",
-		body:        newManagedBody(managedSentences{firing: "**$value** log lines matched", recovering: "Matching log lines are at **$value**", resolved: "Matching log lines are back to **$value**", notYet: "they haven't"}, "[View logs]($log.url) · [Open alert]($rule.url)"),
+		body:        newManagedBody(managedSentences{firing: "**$value** log lines matched", recovering: "Matching log lines are at **$value**", notYet: "they haven't"}, "[View logs]($log.url) · [Open alert]($rule.url)"),
 		isDefault:   true,
 	},
 	{
@@ -64,7 +64,7 @@ var managedDefinitions = []managedDefinition{
 		alertType:   ruletypes.AlertTypeExceptions,
 		name:        "Exceptions default",
 		description: "Default body for exception alerts",
-		body:        newManagedBody(managedSentences{firing: "**$value** exceptions occurred", recovering: "Exceptions are at **$value**", resolved: "Exceptions are back to **$value**", notYet: "they haven't"}, "[View exceptions]($exception.url) · [Open alert]($rule.url)"),
+		body:        newManagedBody(managedSentences{firing: "**$value** exceptions occurred", recovering: "Exceptions are at **$value**", notYet: "they haven't"}, "[View exceptions]($exception.url) · [Open alert]($rule.url)"),
 		isDefault:   true,
 	},
 	{
@@ -76,7 +76,7 @@ var managedDefinitions = []managedDefinition{
 	},
 }
 
-var valueSentences = managedSentences{firing: "The value is **$value**", recovering: "The value is **$value**", resolved: "The value is back to **$value**", notYet: "it hasn't"}
+var valueSentences = managedSentences{firing: "The value is **$value**", recovering: "The value is **$value**", notYet: "it hasn't"}
 
 type TemplateType struct {
 	valuer.String
@@ -248,7 +248,6 @@ type managedDefinition struct {
 type managedSentences struct {
 	firing     string
 	recovering string
-	resolved   string
 	notYet     string
 }
 
@@ -256,7 +255,6 @@ func newManagedBody(sentences managedSentences, links string) string {
 	return strings.NewReplacer(
 		"<firing>", sentences.firing,
 		"<recovering>", sentences.recovering,
-		"<resolved>", sentences.resolved,
 		"<notYet>", sentences.notYet,
 		"<links>", links,
 	).Replace(managedBodyLayout)
