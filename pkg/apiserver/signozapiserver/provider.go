@@ -26,6 +26,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/oauth"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
 	"github.com/SigNoz/signoz/pkg/modules/promote"
@@ -63,6 +64,7 @@ type provider struct {
 	orgHandler                 organization.Handler
 	userHandler                user.Handler
 	sessionHandler             session.Handler
+	oauthHandler               oauth.Handler
 	authDomainHandler          authdomain.Handler
 	authDomainModule           authdomain.Module
 	preferenceHandler          preference.Handler
@@ -110,6 +112,7 @@ func NewFactory(
 	orgHandler organization.Handler,
 	userHandler user.Handler,
 	sessionHandler session.Handler,
+	oauthHandler oauth.Handler,
 	authDomainHandler authdomain.Handler,
 	authDomainModule authdomain.Module,
 	preferenceHandler preference.Handler,
@@ -166,6 +169,7 @@ func NewFactory(
 			orgHandler,
 			userHandler,
 			sessionHandler,
+			oauthHandler,
 			authDomainHandler,
 			authDomainModule,
 			preferenceHandler,
@@ -224,6 +228,7 @@ func newProvider(
 	orgHandler organization.Handler,
 	userHandler user.Handler,
 	sessionHandler session.Handler,
+	oauthHandler oauth.Handler,
 	authDomainHandler authdomain.Handler,
 	authDomainModule authdomain.Module,
 	preferenceHandler preference.Handler,
@@ -282,6 +287,7 @@ func newProvider(
 		userHandler:                userHandler,
 		authzService:               authzService,
 		sessionHandler:             sessionHandler,
+		oauthHandler:               oauthHandler,
 		authDomainHandler:          authDomainHandler,
 		authDomainModule:           authDomainModule,
 		preferenceHandler:          preferenceHandler,
@@ -398,6 +404,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addSessionRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addOAuthRoutes(router); err != nil {
 		return err
 	}
 

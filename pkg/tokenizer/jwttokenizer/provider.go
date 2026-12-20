@@ -119,6 +119,11 @@ func (provider *provider) DeleteToken(ctx context.Context, accessToken string) e
 	return nil
 }
 
+func (provider *provider) DeleteTokenByRefreshToken(ctx context.Context, refreshToken string) error {
+	provider.settings.Logger().WarnContext(ctx, "Deleting token by refresh token is not supported for this tokenizer, this is a no-op", slog.String("tokenizer_provider", provider.config.Provider))
+	return nil
+}
+
 func (provider *provider) RotateToken(ctx context.Context, _ string, refreshToken string) (*authtypes.Token, error) {
 	claims, err := provider.getClaimsFromToken(refreshToken)
 	if err != nil {

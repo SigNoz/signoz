@@ -26,6 +26,7 @@ const (
 
 var (
 	ErrCodeAuthClientInvalidInput = errors.MustNewCode("auth_client_invalid_input")
+	ErrCodeAuthClientNotFound     = errors.MustNewCode("auth_client_not_found")
 	ErrCodeAuthClientUnsupported  = errors.MustNewCode("auth_client_unsupported")
 	ErrCodeAuthClientInternal     = errors.MustNewCode("auth_client_internal")
 

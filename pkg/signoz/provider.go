@@ -352,6 +352,7 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			implorganization.NewHandler(modules.OrgGetter, modules.OrgSetter),
 			impluser.NewHandler(modules.UserSetter, modules.UserGetter),
 			implsession.NewHandler(modules.Session, globalConfig),
+			handlers.OAuth,
 			implauthdomain.NewHandler(modules.AuthDomain),
 			modules.AuthDomain,
 			implpreference.NewHandler(modules.Preference),

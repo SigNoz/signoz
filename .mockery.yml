@@ -31,3 +31,27 @@ packages:
       filename: "tokenizer.go"
       structname: 'Mock{{.InterfaceName}}'
       pkgname: '{{.SrcPackageName}}test'
+  github.com/SigNoz/signoz/pkg/modules/authclient:
+    interfaces:
+      Module:
+    config:
+      dir: '{{.InterfaceDir}}/authclienttest'
+      filename: "module.go"
+      structname: 'Mock{{.InterfaceName}}'
+      pkgname: '{{.SrcPackageName}}test'
+  github.com/SigNoz/signoz/pkg/modules/oauth:
+    interfaces:
+      Module:
+    config:
+      dir: '{{.InterfaceDir}}/oauthtest'
+      filename: "module.go"
+      structname: 'Mock{{.InterfaceName}}'
+      pkgname: '{{.SrcPackageName}}test'
+  github.com/SigNoz/signoz/pkg/modules/user:
+    interfaces:
+      Getter:
+    config:
+      dir: '{{.InterfaceDir}}/usertest'
+      filename: "getter.go"
+      structname: 'Mock{{.InterfaceName}}'
+      pkgname: '{{.SrcPackageName}}test'

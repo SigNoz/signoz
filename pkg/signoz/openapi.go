@@ -29,6 +29,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/oauth"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
 	"github.com/SigNoz/signoz/pkg/modules/promote"
@@ -71,6 +72,7 @@ func NewOpenAPI(ctx context.Context, instrumentation instrumentation.Instrumenta
 		struct{ organization.Handler }{},
 		struct{ user.Handler }{},
 		struct{ session.Handler }{},
+		struct{ oauth.Handler }{},
 		struct{ authdomain.Handler }{},
 		struct{ authdomain.Module }{},
 		struct{ preference.Handler }{},

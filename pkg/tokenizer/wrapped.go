@@ -96,6 +96,19 @@ func (wrapped *wrappedTokenizer) DeleteToken(ctx context.Context, accessToken st
 	return nil
 }
 
+func (wrapped *wrappedTokenizer) DeleteTokenByRefreshToken(ctx context.Context, refreshToken string) error {
+	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.DeleteTokenByRefreshToken", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
+	defer span.End()
+
+	err := wrapped.tokenizer.DeleteTokenByRefreshToken(ctx, refreshToken)
+	if err != nil {
+		span.RecordError(err)
+		return err
+	}
+
+	return nil
+}
+
 func (wrapped *wrappedTokenizer) DeleteTokensByUserID(ctx context.Context, userID valuer.UUID) error {
 	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.DeleteTokensByUserID", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
 	defer span.End()

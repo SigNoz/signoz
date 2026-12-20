@@ -30,6 +30,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule/implmetricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer/implmetricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/oauth"
+	"github.com/SigNoz/signoz/pkg/modules/oauth/imploauth"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter/implquickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/rawdataexport"
@@ -61,6 +63,7 @@ import (
 )
 
 type Handlers struct {
+	OAuth                   oauth.Handler
 	SavedView               savedview.Handler
 	Apdex                   apdex.Handler
 	Dashboard               dashboard.Handler
@@ -115,6 +118,7 @@ func NewHandlers(
 	statsAggregator statsreporter.Aggregator,
 ) Handlers {
 	return Handlers{
+		OAuth:                   imploauth.NewHandler(modules.OAuth),
 		SavedView:               implsavedview.NewHandler(modules.SavedView),
 		Apdex:                   implapdex.NewHandler(modules.Apdex),
 		Dashboard:               impldashboard.NewHandler(modules.Dashboard, providerSettings, authz),

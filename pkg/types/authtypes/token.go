@@ -282,6 +282,9 @@ type TokenStore interface {
 	// List all tokens by userID.
 	ListByUserID(context.Context, valuer.UUID) ([]*StorableToken, error)
 
+	// List tokens matching a current or previous refresh token.
+	ListByRefreshToken(context.Context, string) ([]*StorableToken, error)
+
 	// Update a token.
 	Update(context.Context, *StorableToken) error
 

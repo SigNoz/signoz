@@ -11,6 +11,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/modules/apdex"
 	"github.com/SigNoz/signoz/pkg/modules/apdex/implapdex"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
+	"github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain/implauthdomain"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
@@ -24,6 +26,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer/implmetricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/oauth"
+	"github.com/SigNoz/signoz/pkg/modules/oauth/imploauth"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/organization/implorganization"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
@@ -79,6 +83,8 @@ type Modules struct {
 	TraceFunnel          tracefunnel.Module
 	RawDataExport        rawdataexport.Module
 	AuthDomain           authdomain.Module
+	AuthClient           authclient.Module
+	OAuth                oauth.Module
 	Session              session.Module
 	Services             services.Module
 	SpanPercentile       spanpercentile.Module
@@ -135,6 +141,7 @@ func NewModules(
 	userSetter := impluser.NewSetter(impluser.NewStore(sqlstore, providerSettings), tokenizer, emailing, providerSettings, orgSetter, authz, analytics, config.User, userRoleStore, userGetter, onDeleteUser)
 	ruleStore := sqlrulestore.NewRuleStore(sqlstore, queryParser, providerSettings)
 	authDomainModule := implauthdomain.NewModule(implauthdomain.NewStore(sqlstore), authNs, authz)
+	authClientModule := implauthclient.NewModule(implauthclient.NewStore(sqlstore))
 
 	return Modules{
 		OrgGetter:            orgGetter,
@@ -150,6 +157,8 @@ func NewModules(
 		TraceFunnel:          impltracefunnel.NewModule(impltracefunnel.NewStore(sqlstore)),
 		RawDataExport:        implrawdataexport.NewModule(querier),
 		AuthDomain:           authDomainModule,
+		AuthClient:           authClientModule,
+		OAuth:                imploauth.NewModule(providerSettings, authClientModule, cache, tokenizer, userGetter, config.Global),
 		Session:              implsession.NewModule(providerSettings, authNs, userSetter, userGetter, authDomainModule, tokenizer, orgGetter, authz, config.Global),
 		SpanPercentile:       implspanpercentile.NewModule(querier, providerSettings),
 		Services:             implservices.NewModule(querier, telemetryStore),

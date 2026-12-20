@@ -201,7 +201,7 @@ func (store *store) DeleteMany(ctx context.Context, tokenIDs []valuer.UUID) erro
 		BunDBCtx(ctx).
 		NewDelete().
 		Model(new(authtypes.StorableToken)).
-		Where("id IN (?)", tokenIDs).
+		Where("id IN (?)", bun.In(tokenIDs)).
 		Exec(ctx)
 	if err != nil {
 		return err
@@ -234,6 +234,24 @@ func (store *store) ListByUserID(ctx context.Context, userID valuer.UUID) ([]*au
 		NewSelect().
 		Model(&tokens).
 		Where("user_id = ?", userID).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return tokens, nil
+}
+
+func (store *store) ListByRefreshToken(ctx context.Context, refreshToken string) ([]*authtypes.StorableToken, error) {
+	tokens := make([]*authtypes.StorableToken, 0)
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&tokens).
+		Where("refresh_token = ?", refreshToken).
+		WhereOr("prev_refresh_token = ?", refreshToken).
 		Scan(ctx)
 	if err != nil {
 		return nil, err

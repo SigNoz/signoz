@@ -104,6 +104,11 @@ func TestRotateTokenByRefreshToken(t *testing.T) {
 	assert.Equal(t, identity.Email.String(), refreshClaims.Email)
 }
 
+func TestDeleteTokenByRefreshToken(t *testing.T) {
+	provider := newTestProvider(t)
+	assert.NoError(t, provider.DeleteTokenByRefreshToken(context.Background(), "refresh-token"))
+}
+
 func TestLastObservedAt_Concurrent(t *testing.T) {
 	provider := newTestProvider(t)
 	orgID := valuer.GenerateUUID()
