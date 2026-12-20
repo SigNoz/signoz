@@ -95,7 +95,7 @@ jobs:
       - name: setup-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12
       - name: docker-community
         shell: bash
         run: |

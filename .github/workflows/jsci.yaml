@@ -72,7 +72,7 @@ jobs:
       - name: install-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12
       - name: install-frontend
         run: cd frontend && pnpm install
       - name: generate-api-clients
@@ -98,7 +98,7 @@ jobs:
       - name: install-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12
       - name: node-install
         uses: actions/setup-node@v5
         with:
@@ -125,7 +125,7 @@ jobs:
       - name: install-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12
       - name: install-frontend
         run: cd frontend && pnpm install
       - name: generate-web-settings
@@ -147,7 +147,7 @@ jobs:
       - name: install-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 10
+          version: 12
       - name: install-frontend
         run: cd frontend && pnpm install
       - name: generate-geo-outlines

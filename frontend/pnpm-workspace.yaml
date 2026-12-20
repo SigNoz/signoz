@@ -1,3 +1,16 @@
+engineStrict: true
+publicHoistPattern:
+ - '@commitlint*'
+ - commitlint
+# Dependency build scripts stay off; none is needed to build or test.
+allowBuilds:
+ '@parcel/watcher': false
+ '@sentry/cli': false
+ '@swc/core': false
+ core-js: false
+ esbuild: false
+ msw: false
+ unrs-resolver: false
 blockExoticSubdeps: true
 minimumReleaseAge: 2880 # 2d
 minimumReleaseAgeExclude:
@@ -94,6 +107,9 @@ overrides:
 trustPolicy: no-downgrade
 trustPolicyExclude:
  - 'semver@6.3.1 || 5.7.2'
+ # via: sass@1.97.3, vite-plugin-checker@0.12.0 (chokidar ^4, no provenance after 4.0.1)
+ # remove: bump sass to >=1.107 and vite-plugin-checker to >=1 (chokidar 5+)
+ - 'chokidar@4.0.3'
  # via: @types/node@22 (undici-types ~6.21.0, no provenance)
  # remove: upgrade @types/node to >=24 (undici-types 7.x has provenance)
  - 'undici-types@6.21.0'
