@@ -242,17 +242,36 @@ func (store *store) ListByUserID(ctx context.Context, userID valuer.UUID) ([]*au
 	return tokens, nil
 }
 
-func (store *store) ListByRefreshToken(ctx context.Context, refreshToken string) ([]*authtypes.StorableToken, error) {
+func (store *store) DeleteByRefreshToken(ctx context.Context, refreshToken string) ([]*authtypes.StorableToken, error) {
 	tokens := make([]*authtypes.StorableToken, 0)
 
-	err := store.
-		sqlstore.
-		BunDBCtx(ctx).
-		NewSelect().
-		Model(&tokens).
-		Where("refresh_token = ?", refreshToken).
-		WhereOr("prev_refresh_token = ?", refreshToken).
-		Scan(ctx)
+	err := store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
+		selectQuery := store.
+			sqlstore.
+			BunDBCtx(ctx).
+			NewSelect().
+			Model(&tokens).
+			Where("refresh_token = ?", refreshToken).
+			WhereOr("prev_refresh_token = ?", refreshToken)
+
+		if store.sqlstore.BunDBCtx(ctx).Dialect().Name() != dialect.SQLite {
+			selectQuery = selectQuery.For("UPDATE")
+		}
+
+		if err := selectQuery.Scan(ctx); err != nil {
+			return err
+		}
+
+		tokenIDs := make([]valuer.UUID, 0, len(tokens))
+		for _, token := range tokens {
+			tokenIDs = append(tokenIDs, token.ID)
+		}
+		if len(tokenIDs) == 0 {
+			return nil
+		}
+
+		return store.DeleteMany(ctx, tokenIDs)
+	})
 	if err != nil {
 		return nil, err
 	}

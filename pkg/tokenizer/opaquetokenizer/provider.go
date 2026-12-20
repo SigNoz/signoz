@@ -239,25 +239,19 @@ func (provider *provider) DeleteToken(ctx context.Context, accessToken string) e
 }
 
 func (provider *provider) DeleteTokenByRefreshToken(ctx context.Context, refreshToken string) error {
-	tokens, err := provider.tokenStore.ListByRefreshToken(ctx, refreshToken)
+	tokens, err := provider.tokenStore.DeleteByRefreshToken(ctx, refreshToken)
 	if err != nil {
 		return err
 	}
 
-	tokenIDs := make([]valuer.UUID, 0, len(tokens))
 	for _, token := range tokens {
 		provider.cache.Delete(ctx, emptyOrgID, accessTokenCacheKey(token.AccessToken))
 		if token.PrevAccessToken != "" {
 			provider.cache.Delete(ctx, emptyOrgID, accessTokenCacheKey(token.PrevAccessToken))
 		}
-		tokenIDs = append(tokenIDs, token.ID)
 	}
 
-	if len(tokenIDs) == 0 {
-		return nil
-	}
-
-	return provider.tokenStore.DeleteMany(ctx, tokenIDs)
+	return nil
 }
 
 func (provider *provider) DeleteTokensByUserID(ctx context.Context, userID valuer.UUID) error {
