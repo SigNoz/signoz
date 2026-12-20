@@ -1,6 +1,7 @@
 package authtypes
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"regexp"
@@ -15,9 +16,11 @@ import (
 )
 
 var (
-	ErrCodeAuthClientInvalidInput = errors.MustNewCode("auth_client_invalid_input")
-	ErrCodeAuthClientUnsupported  = errors.MustNewCode("auth_client_unsupported")
-	ErrCodeAuthClientInternal     = errors.MustNewCode("auth_client_internal")
+	ErrCodeAuthClientInvalidInput  = errors.MustNewCode("auth_client_invalid_input")
+	ErrCodeAuthClientNotFound      = errors.MustNewCode("auth_client_not_found")
+	ErrCodeAuthClientAlreadyExists = errors.MustNewCode("auth_client_already_exists")
+	ErrCodeAuthClientUnsupported   = errors.MustNewCode("auth_client_unsupported")
+	ErrCodeAuthClientInternal      = errors.MustNewCode("auth_client_internal")
 )
 
 var (
@@ -110,10 +113,61 @@ func NewCustomAuthClient(orgID valuer.UUID, postable *PostableAuthClient, domain
 
 func (client *AuthClient) ErrIfManaged() error {
 	if client.Type == AuthClientTypeManaged {
-		return errors.Newf(errors.TypeUnsupported, ErrCodeAuthClientUnsupported, "managed auth client %q cannot be modified", client.Name)
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client %q cannot be modified", client.Name)
 	}
 
 	return nil
+}
+
+func (client *AuthClient) Update(updatable *UpdatableAuthClient) error {
+	if err := client.ErrIfManaged(); err != nil {
+		return err
+	}
+
+	if updatable == nil {
+		return errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "input is nil")
+	}
+
+	if updatable.DisplayName != nil && strings.TrimSpace(*updatable.DisplayName) == "" {
+		return errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "displayName is required")
+	}
+
+	if updatable.GrantTypes != nil {
+		if err := validateGrantTypes(*updatable.GrantTypes); err != nil {
+			return err
+		}
+	}
+
+	if updatable.DisplayName != nil {
+		client.DisplayName = *updatable.DisplayName
+	}
+
+	if updatable.RedirectURIs != nil {
+		client.RedirectURIs = slices.Clone(*updatable.RedirectURIs)
+	}
+
+	if updatable.GrantTypes != nil {
+		client.GrantTypes = slices.Clone(*updatable.GrantTypes)
+	}
+
+	if updatable.Enabled != nil {
+		client.Enabled = *updatable.Enabled
+	}
+
+	client.UpdatedAt = time.Now()
+
+	return nil
+}
+
+type AuthClientStore interface {
+	Create(context.Context, *AuthClient) error
+	Get(context.Context, valuer.UUID, valuer.UUID) (*AuthClient, error)
+	GetByOrgIDAndName(context.Context, valuer.UUID, string) (*AuthClient, error)
+	GetByOrgIDAndClientID(context.Context, valuer.UUID, string) (*AuthClient, error)
+	List(context.Context, valuer.UUID, *ListAuthClientsParams) ([]*AuthClient, int64, error)
+	ListByOrgID(context.Context, valuer.UUID) ([]*AuthClient, error)
+	Update(context.Context, *AuthClient) error
+	Delete(context.Context, valuer.UUID, valuer.UUID) error
 }
 
 func newAuthClient(name, displayName string, clientType AuthClientType, clientID string, redirectURIs []string, grantTypes []AuthClientGrantType, consentRequired bool, enabled bool, orgID valuer.UUID) (*AuthClient, error) {
@@ -125,14 +179,8 @@ func newAuthClient(name, displayName string, clientType AuthClientType, clientID
 		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "displayName is required")
 	}
 
-	if len(grantTypes) == 0 {
-		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "grantTypes must contain at least 1 grant type")
-	}
-
-	for _, grantType := range grantTypes {
-		if !slices.Contains(AuthClientGrantType{}.Enum(), any(grantType)) {
-			return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "grant type %q is unsupported", grantType.StringValue())
-		}
+	if err := validateGrantTypes(grantTypes); err != nil {
+		return nil, err
 	}
 
 	now := time.Now()
@@ -155,4 +203,18 @@ func newAuthClient(name, displayName string, clientType AuthClientType, clientID
 		Enabled:         enabled,
 		OrgID:           orgID,
 	}, nil
+}
+
+func validateGrantTypes(grantTypes []AuthClientGrantType) error {
+	if len(grantTypes) == 0 {
+		return errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "grantTypes must contain at least 1 grant type")
+	}
+
+	for _, grantType := range grantTypes {
+		if !slices.Contains(AuthClientGrantType{}.Enum(), any(grantType)) {
+			return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "grant type %q is unsupported", grantType.StringValue())
+		}
+	}
+
+	return nil
 }
