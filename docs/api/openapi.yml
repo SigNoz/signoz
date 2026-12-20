@@ -1337,7 +1337,6 @@ components:
         clientId:
           type: string
         consentRequired:
-          nullable: true
           type: boolean
         createdAt:
           format: date-time
@@ -1345,11 +1344,10 @@ components:
         displayName:
           type: string
         enabled:
-          nullable: true
           type: boolean
         grantTypes:
           items:
-            type: string
+            $ref: '#/components/schemas/AuthtypesAuthClientGrantType'
           nullable: true
           type: array
         id:
@@ -1370,7 +1368,14 @@ components:
           type: string
       required:
       - id
+      - consentRequired
+      - enabled
       type: object
+    AuthtypesAuthClientGrantType:
+      enum:
+      - authorization_code
+      - refresh_token
+      type: string
     AuthtypesAuthClientType:
       enum:
       - managed
@@ -1614,9 +1619,12 @@ components:
       properties:
         displayName:
           type: string
+        enabled:
+          nullable: true
+          type: boolean
         grantTypes:
           items:
-            type: string
+            $ref: '#/components/schemas/AuthtypesAuthClientGrantType'
           nullable: true
           type: array
         name:
@@ -1808,7 +1816,7 @@ components:
           type: boolean
         grantTypes:
           items:
-            type: string
+            $ref: '#/components/schemas/AuthtypesAuthClientGrantType'
           nullable: true
           type: array
         redirectUris:

@@ -1565,6 +1565,10 @@ export interface AuthtypesAttributeMappingDTO {
 	role?: string;
 }
 
+export enum AuthtypesAuthClientGrantTypeDTO {
+	authorization_code = 'authorization_code',
+	refresh_token = 'refresh_token',
+}
 export enum AuthtypesAuthClientTypeDTO {
 	managed = 'managed',
 	custom = 'custom',
@@ -1575,9 +1579,9 @@ export interface AuthtypesAuthClientDTO {
 	 */
 	clientId?: string;
 	/**
-	 * @type boolean,null
+	 * @type boolean
 	 */
-	consentRequired?: boolean | null;
+	consentRequired: boolean;
 	/**
 	 * @type string
 	 * @format date-time
@@ -1588,13 +1592,13 @@ export interface AuthtypesAuthClientDTO {
 	 */
 	displayName?: string;
 	/**
-	 * @type boolean,null
+	 * @type boolean
 	 */
-	enabled?: boolean | null;
+	enabled: boolean;
 	/**
 	 * @type array,null
 	 */
-	grantTypes?: string[] | null;
+	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
 	/**
 	 * @type string
 	 */
@@ -2070,9 +2074,13 @@ export interface AuthtypesPostableAuthClientDTO {
 	 */
 	displayName: string;
 	/**
+	 * @type boolean,null
+	 */
+	enabled?: boolean | null;
+	/**
 	 * @type array,null
 	 */
-	grantTypes: string[] | null;
+	grantTypes: AuthtypesAuthClientGrantTypeDTO[] | null;
 	/**
 	 * @type string
 	 */
@@ -2237,7 +2245,7 @@ export interface AuthtypesUpdatableAuthClientDTO {
 	/**
 	 * @type array,null
 	 */
-	grantTypes?: string[] | null;
+	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
 	/**
 	 * @type array,null
 	 */
