@@ -103,6 +103,7 @@ func NewCustomAuthClient(orgID valuer.UUID, postable *PostableAuthClient, domain
 	if _, err := rand.Read(random); err != nil {
 		return nil, errors.Wrapf(err, errors.TypeInternal, ErrCodeAuthClientInternal, "failed to generate auth client id")
 	}
+
 	clientID := strings.ReplaceAll(orgID.String(), "-", "") + "-" + postable.Name + "-" + hex.EncodeToString(random) + "." + domain
 
 	return newAuthClient(orgID, AuthClientTypeCustom, postable.Name, postable.DisplayName, clientID, postable.RedirectURIs, postable.GrantTypes), nil
@@ -112,6 +113,7 @@ func (client *AuthClient) ErrIfManaged() error {
 	if client.Type == AuthClientTypeManaged {
 		return errors.Newf(errors.TypeUnsupported, ErrCodeAuthClientUnsupported, "managed auth client %q cannot be modified", client.Name)
 	}
+
 	return nil
 }
 
@@ -152,8 +154,10 @@ func validateAuthClientFields(displayName string, grantTypes []string, domain st
 			return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "grant type %q is unsupported", grantType)
 		}
 	}
+
 	if errs := validation.IsDNS1123Subdomain(domain); len(errs) > 0 {
 		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "domain %q is invalid: %s", domain, strings.Join(errs, "; "))
 	}
+
 	return nil
 }

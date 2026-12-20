@@ -49,6 +49,7 @@ func TestNewManagedAuthClient(t *testing.T) {
 
 func TestNewManagedAuthClientRejectsInvalidInput(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
+
 	testCases := []struct {
 		name            string
 		clientName      string
@@ -127,6 +128,7 @@ func TestNewManagedAuthClientRejectsInvalidInput(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			client, err := NewManagedAuthClient(orgID, testCase.clientName, testCase.displayName, []string{"/callback"}, testCase.grantTypes, testCase.domain)
 			require.Error(t, err)
+
 			assert.Nil(t, client)
 			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
 			assert.True(t, errors.Asc(err, ErrCodeAuthClientInvalidInput))
@@ -161,11 +163,13 @@ func TestNewCustomAuthClient(t *testing.T) {
 
 	other, err := NewCustomAuthClient(orgID, postable, "signozauthclient.com")
 	require.NoError(t, err)
+
 	assert.NotEqual(t, client.ClientID, other.ClientID)
 }
 
 func TestNewCustomAuthClientRejectsInvalidInput(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
+
 	testCases := []struct {
 		name            string
 		postable        *PostableAuthClient
@@ -250,6 +254,7 @@ func TestNewCustomAuthClientRejectsInvalidInput(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			client, err := NewCustomAuthClient(orgID, testCase.postable, testCase.domain)
 			require.Error(t, err)
+
 			assert.Nil(t, client)
 			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
 			assert.True(t, errors.Asc(err, ErrCodeAuthClientInvalidInput))
@@ -293,6 +298,7 @@ func TestAuthClientJSON(t *testing.T) {
 
 	var payload map[string]any
 	require.NoError(t, json.Unmarshal(data, &payload))
+
 	assert.Len(t, payload, 12)
 	assert.Equal(t, client.ID.String(), payload["id"])
 	assert.Equal(t, "managed", payload["type"])
@@ -310,12 +316,14 @@ func TestAuthClientRequestJSONFields(t *testing.T) {
 	postable := new(PostableAuthClient)
 	err := json.Unmarshal([]byte(`{"name":"lens","displayName":"Lens","redirectUris":["https://example.com/callback"],"grantTypes":["authorization_code"],"type":"managed","clientId":"attacker","orgId":"attacker"}`), postable)
 	require.NoError(t, err)
+
 	assert.Equal(t, "lens", postable.Name)
 	assert.Equal(t, "Lens", postable.DisplayName)
 
 	updatable := new(UpdatableAuthClient)
 	err = json.Unmarshal([]byte(`{"enabled":true,"type":"managed","clientId":"attacker","orgId":"attacker"}`), updatable)
 	require.NoError(t, err)
+
 	require.NotNil(t, updatable.Enabled)
 	assert.True(t, *updatable.Enabled)
 	assert.Nil(t, updatable.DisplayName)
