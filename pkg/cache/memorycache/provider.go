@@ -20,13 +20,13 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-const getAndDeleteLockCount = 64
+const keyLockCount = 64
 
 type provider struct {
-	cc                *ristretto.Cache[string, any]
-	config            cache.Config
-	settings          factory.ScopedProviderSettings
-	getAndDeleteLocks [getAndDeleteLockCount]sync.Mutex
+	cc       *ristretto.Cache[string, any]
+	config   cache.Config
+	settings factory.ScopedProviderSettings
+	keyLocks [keyLockCount]sync.Mutex
 }
 
 func NewFactory() factory.ProviderFactory[cache.Cache, cache.Config] {
@@ -141,19 +141,6 @@ func (provider *provider) Set(ctx context.Context, orgID valuer.UUID, cacheKey s
 	return provider.setWithTTL(key, toCache, cost, ttl)
 }
 
-func (provider *provider) setWithTTL(key string, toCache any, cost int64, ttl time.Duration) error {
-	lock := provider.getAndDeleteLock(key)
-	lock.Lock()
-	defer lock.Unlock()
-
-	if ok := provider.cc.SetWithTTL(key, toCache, cost, ttl); !ok {
-		return errors.New(errors.TypeInternal, errors.CodeInternal, "error writing to cache")
-	}
-
-	provider.cc.Wait()
-	return nil
-}
-
 func (provider *provider) Get(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error {
 	ctx, span := provider.settings.Tracer().Start(ctx, "memory.get", trace.WithAttributes(
 		attribute.String(semconv.AttributeDBSystem, "memory"),
@@ -188,7 +175,7 @@ func (provider *provider) GetAndDelete(ctx context.Context, orgID valuer.UUID, c
 		return err
 	}
 
-	lock := provider.getAndDeleteLock(key)
+	lock := provider.keyLock(key)
 	lock.Lock()
 	cachedData, found := provider.cc.Get(key)
 	if found {
@@ -201,48 +188,6 @@ func (provider *provider) GetAndDelete(ctx context.Context, orgID valuer.UUID, c
 	}
 
 	return provider.setFromCachedData(ctx, span, cachedData, dest)
-}
-
-func (provider *provider) getAndDeleteLock(key string) *sync.Mutex {
-	hasher := fnv.New32a()
-
-	// Hasher never returns err.
-	_, _ = hasher.Write([]byte(key))
-	return &provider.getAndDeleteLocks[hasher.Sum32()%getAndDeleteLockCount]
-}
-
-func (provider *provider) setFromCachedData(ctx context.Context, span trace.Span, cachedData any, dest cachetypes.Cacheable) error {
-	if cloneable, ok := cachedData.(cachetypes.Cloneable); ok {
-		span.SetAttributes(attribute.Bool("memory.cloneable", true))
-		// check if the destination value is settable
-		dstv := reflect.ValueOf(dest)
-		if !dstv.Elem().CanSet() {
-			return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "unsettable: (value: \"%s\")", dstv.Elem())
-		}
-
-		fromCache := cloneable.Clone()
-
-		// check the type compatbility between the src and dest
-		srcv := reflect.ValueOf(fromCache)
-		if !srcv.Type().AssignableTo(dstv.Type()) {
-			return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "unassignable: (src: \"%s\", dst: \"%s\")", srcv.Type().String(), dstv.Type().String())
-		}
-
-		// set the value to from src to dest
-		dstv.Elem().Set(srcv.Elem())
-		return nil
-	}
-
-	if fromCache, ok := cachedData.([]byte); ok {
-		span.SetAttributes(attribute.Bool("memory.cloneable", false))
-		if err := provider.unmarshalBinary(ctx, dest, fromCache); err != nil {
-			return err
-		}
-
-		return nil
-	}
-
-	return errors.NewInternalf(errors.CodeInternal, "unrecognized: (value: \"%s\")", reflect.TypeOf(cachedData).String())
 }
 
 func (provider *provider) GetMany(ctx context.Context, orgID valuer.UUID, cacheKeys []string, dests []cachetypes.Cacheable) error {
@@ -282,6 +227,61 @@ func (provider *provider) DeleteMany(_ context.Context, orgID valuer.UUID, cache
 	for _, cacheKey := range cacheKeys {
 		provider.cc.Del(strings.Join([]string{orgID.StringValue(), cacheKey}, "::"))
 	}
+}
+
+func (provider *provider) setWithTTL(key string, toCache any, cost int64, ttl time.Duration) error {
+	lock := provider.keyLock(key)
+	lock.Lock()
+	defer lock.Unlock()
+
+	if ok := provider.cc.SetWithTTL(key, toCache, cost, ttl); !ok {
+		return errors.New(errors.TypeInternal, errors.CodeInternal, "error writing to cache")
+	}
+
+	provider.cc.Wait()
+	return nil
+}
+
+func (provider *provider) keyLock(key string) *sync.Mutex {
+	hasher := fnv.New32a()
+
+	// Hasher never returns err.
+	_, _ = hasher.Write([]byte(key))
+	return &provider.keyLocks[hasher.Sum32()%keyLockCount]
+}
+
+func (provider *provider) setFromCachedData(ctx context.Context, span trace.Span, cachedData any, dest cachetypes.Cacheable) error {
+	if cloneable, ok := cachedData.(cachetypes.Cloneable); ok {
+		span.SetAttributes(attribute.Bool("memory.cloneable", true))
+		// check if the destination value is settable
+		dstv := reflect.ValueOf(dest)
+		if !dstv.Elem().CanSet() {
+			return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "unsettable: (value: \"%s\")", dstv.Elem())
+		}
+
+		fromCache := cloneable.Clone()
+
+		// check the type compatbility between the src and dest
+		srcv := reflect.ValueOf(fromCache)
+		if !srcv.Type().AssignableTo(dstv.Type()) {
+			return errors.Newf(errors.TypeInvalidInput, errors.CodeInvalidInput, "unassignable: (src: \"%s\", dst: \"%s\")", srcv.Type().String(), dstv.Type().String())
+		}
+
+		// set the value to from src to dest
+		dstv.Elem().Set(srcv.Elem())
+		return nil
+	}
+
+	if fromCache, ok := cachedData.([]byte); ok {
+		span.SetAttributes(attribute.Bool("memory.cloneable", false))
+		if err := provider.unmarshalBinary(ctx, dest, fromCache); err != nil {
+			return err
+		}
+
+		return nil
+	}
+
+	return errors.NewInternalf(errors.CodeInternal, "unrecognized: (value: \"%s\")", reflect.TypeOf(cachedData).String())
 }
 
 func (provider *provider) marshalBinary(ctx context.Context, toMarshal cachetypes.Cacheable) ([]byte, error) {

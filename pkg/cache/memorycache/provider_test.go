@@ -286,44 +286,46 @@ func TestGetMany(t *testing.T) {
 	assert.Equal(t, []cachetypes.Cacheable{&CloneableA{Key: "first", Value: 1}, nil, &CloneableA{Key: "third", Value: 3}, nil}, dests)
 }
 
-func TestGetAndDeleteCloneable(t *testing.T) {
-	cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
-		NumCounters: 10 * 1000,
-		MaxCost:     1 << 26,
-	}})
-	require.NoError(t, err)
+func TestGetAndDelete(t *testing.T) {
+	testCases := []struct {
+		name   string
+		stored cachetypes.Cacheable
+		dest   cachetypes.Cacheable
+		fresh  cachetypes.Cacheable
+	}{
+		{
+			name:   "Cloneable",
+			stored: &CloneableA{Key: "cloneable-key", Value: 1, Expiry: time.Microsecond},
+			dest:   new(CloneableA),
+			fresh:  new(CloneableA),
+		},
+		{
+			name:   "Cacheable",
+			stored: &CacheableB{Key: "cacheable-key", Value: 2, Expiry: time.Millisecond},
+			dest:   new(CacheableB),
+			fresh:  new(CacheableB),
+		},
+	}
 
-	orgID := valuer.GenerateUUID()
-	cloneable := &CloneableA{Key: "some-random-key", Value: 1, Expiry: time.Microsecond}
-	require.NoError(t, cache.Set(context.Background(), orgID, "key", cloneable, 10*time.Second))
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
+				NumCounters: 10 * 1000,
+				MaxCost:     1 << 26,
+			}})
+			require.NoError(t, err)
 
-	cached := new(CloneableA)
-	require.NoError(t, cache.GetAndDelete(context.Background(), orgID, "key", cached))
-	assert.Equal(t, cloneable, cached)
-	assert.NotSame(t, cloneable, cached)
+			orgID := valuer.GenerateUUID()
+			require.NoError(t, cache.Set(context.Background(), orgID, "key", testCase.stored, 10*time.Second))
 
-	err = cache.Get(context.Background(), orgID, "key", new(CloneableA))
-	assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected not-found after GetAndDelete, got %v", err)
-}
+			require.NoError(t, cache.GetAndDelete(context.Background(), orgID, "key", testCase.dest))
+			assert.Equal(t, testCase.stored, testCase.dest)
+			assert.NotSame(t, testCase.stored, testCase.dest)
 
-func TestGetAndDeleteCacheable(t *testing.T) {
-	cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
-		NumCounters: 10 * 1000,
-		MaxCost:     1 << 26,
-	}})
-	require.NoError(t, err)
-
-	orgID := valuer.GenerateUUID()
-	cacheable := &CacheableB{Key: "some-random-key", Value: 1, Expiry: time.Microsecond}
-	require.NoError(t, cache.Set(context.Background(), orgID, "key", cacheable, 10*time.Second))
-
-	cached := new(CacheableB)
-	require.NoError(t, cache.GetAndDelete(context.Background(), orgID, "key", cached))
-	assert.Equal(t, cacheable, cached)
-	assert.NotSame(t, cacheable, cached)
-
-	err = cache.Get(context.Background(), orgID, "key", new(CacheableB))
-	assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected not-found after GetAndDelete, got %v", err)
+			err = cache.Get(context.Background(), orgID, "key", testCase.fresh)
+			assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected not-found after GetAndDelete, got %v", err)
+		})
+	}
 }
 
 func TestGetAndDeleteMiss(t *testing.T) {
