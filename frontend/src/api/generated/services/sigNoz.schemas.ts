@@ -1565,6 +1565,81 @@ export interface AuthtypesAttributeMappingDTO {
 	role?: string;
 }
 
+export enum AuthtypesAuthClientGrantTypeDTO {
+	authorization_code = 'authorization_code',
+	refresh_token = 'refresh_token',
+}
+export enum AuthtypesAuthClientTypeDTO {
+	managed = 'managed',
+	custom = 'custom',
+}
+export interface AuthtypesAuthClientDTO {
+	/**
+	 * @type string
+	 */
+	clientId?: string;
+	/**
+	 * @type boolean
+	 */
+	consentRequired: boolean;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	displayName?: string;
+	/**
+	 * @type boolean
+	 */
+	enabled: boolean;
+	/**
+	 * @type array,null
+	 */
+	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 */
+	name?: string;
+	/**
+	 * @type string
+	 */
+	orgId?: string;
+	/**
+	 * @type array,null
+	 */
+	redirectUris?: string[] | null;
+	type?: AuthtypesAuthClientTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+}
+
+export enum AuthtypesAuthClientListDSLKeyDTO {
+	created_at = 'created_at',
+	display_name = 'display_name',
+	enabled = 'enabled',
+	name = 'name',
+	type = 'type',
+	updated_at = 'updated_at',
+}
+export enum AuthtypesAuthClientListOrderDTO {
+	asc = 'asc',
+	desc = 'desc',
+}
+export enum AuthtypesAuthClientListSortDTO {
+	created_at = 'created_at',
+	name = 'name',
+	updated_at = 'updated_at',
+}
 /**
  * The kind of authn provider.
  */
@@ -1878,6 +1953,7 @@ export enum CoretypesKindDTO {
 	'route-policy' = 'route-policy',
 	'apdex-setting' = 'apdex-setting',
 	'auth-domain' = 'auth-domain',
+	'auth-client' = 'auth-client',
 	session = 'session',
 	'cloud-integration' = 'cloud-integration',
 	'cloud-integration-service' = 'cloud-integration-service',
@@ -1951,6 +2027,55 @@ export interface AuthtypesGettableTransactionDTO {
 	relation: AuthtypesRelationDTO;
 }
 
+export interface AuthtypesListableAuthClientDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt: string;
+	/**
+	 * @type string
+	 */
+	displayName: string;
+	/**
+	 * @type boolean
+	 */
+	enabled: boolean;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 */
+	name: string;
+	type: AuthtypesAuthClientTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt: string;
+}
+
+export interface AuthtypesListableAuthClientsDTO {
+	/**
+	 * @type array
+	 * @description The auth clients on this page.
+	 */
+	authClients: AuthtypesListableAuthClientDTO[];
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: AuthtypesAuthClientListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of auth clients the filter matches across all pages.
+	 */
+	total: number;
+}
+
 export interface ErrorsResponseerroradditionalDTO {
 	/**
 	 * @type string
@@ -2007,6 +2132,29 @@ export interface AuthtypesOrgSessionContextDTO {
 	 */
 	name?: string;
 	warning?: ErrorsJSONDTO;
+}
+
+export interface AuthtypesPostableAuthClientDTO {
+	/**
+	 * @type string
+	 */
+	displayName: string;
+	/**
+	 * @type boolean,null
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 */
+	grantTypes: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type string
+	 */
+	name: string;
+	/**
+	 * @type array,null
+	 */
+	redirectUris: string[] | null;
 }
 
 export interface AuthtypesPostableAuthDomainDTO {
@@ -2149,6 +2297,25 @@ export interface AuthtypesSessionContextDTO {
 export interface AuthtypesTransactionDTO {
 	object: CoretypesObjectDTO;
 	relation: AuthtypesRelationDTO;
+}
+
+export interface AuthtypesUpdatableAuthClientDTO {
+	/**
+	 * @type string,null
+	 */
+	displayName?: string | null;
+	/**
+	 * @type boolean,null
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 */
+	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type array,null
+	 */
+	redirectUris?: string[] | null;
 }
 
 export interface AuthtypesUpdatableAuthDomainDTO {
@@ -13951,6 +14118,65 @@ export type GetAlerts200 = {
 	status: string;
 };
 
+export type ListAuthClientsParams = {
+	/**
+	 * @type string
+	 * @description A filter expression over the reserved keys name, display_name, type, enabled, created_at and updated_at using the SigNoz filter grammar: comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, true or false for enabled, RFC3339 timestamps in quotes for created_at and updated_at, combined with AND, OR and NOT, for example type = 'custom' AND enabled = true. A bare or quoted token without a key matches name or display_name case-insensitively. At most 1024 characters. Empty matches every auth client.
+	 */
+	query?: string;
+	/**
+	 * @description The sort column: created_at (default), updated_at or name.
+	 */
+	sort?: AuthtypesAuthClientListSortDTO;
+	/**
+	 * @description The sort order: asc or desc (default).
+	 */
+	order?: AuthtypesAuthClientListOrderDTO;
+	/**
+	 * @type integer
+	 * @description The page size; defaults to 20 and is capped at 200.
+	 */
+	limit?: number;
+	/**
+	 * @type integer
+	 * @description The number of auth clients to skip; defaults to 0.
+	 */
+	offset?: number;
+};
+
+export type ListAuthClients200 = {
+	data: AuthtypesListableAuthClientsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateAuthClient201 = {
+	data: TypesIdentifiableDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type DeleteAuthClientPathParameters = {
+	id: string;
+};
+export type GetAuthClientPathParameters = {
+	id: string;
+};
+export type GetAuthClient200 = {
+	data: AuthtypesAuthClientDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type UpdateAuthClientPathParameters = {
+	id: string;
+};
 export type AuthzCheck200 = {
 	/**
 	 * @type array

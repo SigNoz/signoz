@@ -50,6 +50,7 @@ func (name Kind) Enum() []any {
 		KindRoutePolicy,
 		KindApdexSetting,
 		KindAuthDomain,
+		KindAuthClient,
 		KindSession,
 		KindCloudIntegration,
 		KindCloudIntegrationService,
