@@ -95,6 +95,35 @@ func (store *store) GetOrUpdateByAccessTokenOrPrevAccessToken(ctx context.Contex
 	})
 }
 
+func (store *store) GetOrUpdateByRefreshTokenOrPrevRefreshToken(ctx context.Context, refreshToken string, updater func(ctx context.Context, token *authtypes.StorableToken) error) error {
+	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
+		token := new(authtypes.StorableToken)
+
+		selectQuery := store.
+			sqlstore.
+			BunDBCtx(ctx).
+			NewSelect().
+			Model(token).
+			Where("refresh_token = ?", refreshToken).
+			WhereOr("prev_refresh_token = ?", refreshToken)
+
+		if store.sqlstore.BunDBCtx(ctx).Dialect().Name() != dialect.SQLite {
+			selectQuery = selectQuery.For("UPDATE")
+		}
+
+		err := selectQuery.Scan(ctx)
+		if err != nil {
+			return store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist", refreshToken)
+		}
+
+		if err := updater(ctx, token); err != nil {
+			return err
+		}
+
+		return nil
+	})
+}
+
 func (store *store) GetByUserIDAndRefreshToken(ctx context.Context, userID valuer.UUID, refreshToken string) (*authtypes.StorableToken, error) {
 	token := new(authtypes.StorableToken)
 
