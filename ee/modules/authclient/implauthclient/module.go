@@ -1,0 +1,104 @@
+package implauthclient
+
+import (
+	"context"
+
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/licensing"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
+	pkgimplauthclient "github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient"
+	"github.com/SigNoz/signoz/pkg/types/authtypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
+)
+
+type module struct {
+	pkgAuthClient authclient.Module
+	store         authclient.Store
+	config        authclient.Config
+	licensing     licensing.Licensing
+}
+
+func NewModule(store authclient.Store, config authclient.Config, licensing licensing.Licensing) authclient.Module {
+	return &module{
+		pkgAuthClient: pkgimplauthclient.NewModule(store, config),
+		store:         store,
+		config:        config,
+		licensing:     licensing,
+	}
+}
+
+func (module *module) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
+	return module.pkgAuthClient.ListByOrgID(ctx, orgID)
+}
+
+func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthClient, error) {
+	return module.pkgAuthClient.Get(ctx, orgID, id)
+}
+
+func (module *module) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID, clientID string) (*authtypes.AuthClient, error) {
+	return module.pkgAuthClient.GetByOrgIDAndClientID(ctx, orgID, clientID)
+}
+
+func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
+	client, err := authtypes.NewCustomAuthClient(orgID, postable, module.config.Domain)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := module.checkLicense(ctx, orgID); err != nil {
+		return nil, err
+	}
+	if err := module.store.Create(ctx, client); err != nil {
+		return nil, err
+	}
+
+	return client, nil
+}
+
+func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatable *authtypes.UpdatableAuthClient) error {
+	client, err := module.store.Get(ctx, orgID, id)
+	if err != nil {
+		return err
+
+	}
+	if client.Type == authtypes.AuthClientTypeManaged {
+		return module.pkgAuthClient.Update(ctx, orgID, id, updatable)
+	}
+	if err := module.checkLicense(ctx, orgID); err != nil {
+		return err
+	}
+	if err := client.Update(updatable); err != nil {
+		return err
+	}
+
+	return module.store.Update(ctx, client)
+}
+
+func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	client, err := module.store.Get(ctx, orgID, id)
+	if err != nil {
+		return err
+	}
+
+	if client.Type == authtypes.AuthClientTypeManaged {
+		return module.pkgAuthClient.Delete(ctx, orgID, id)
+	}
+	if err := module.checkLicense(ctx, orgID); err != nil {
+		return err
+	}
+
+	return module.store.Delete(ctx, orgID, id)
+}
+
+func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
+	return module.pkgAuthClient.Collect(ctx, orgID)
+}
+
+func (module *module) checkLicense(ctx context.Context, orgID valuer.UUID) error {
+	_, err := module.licensing.GetActive(ctx, orgID)
+	if err != nil {
+		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
+	}
+
+	return nil
+}
