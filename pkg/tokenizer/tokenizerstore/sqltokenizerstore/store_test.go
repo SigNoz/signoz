@@ -36,6 +36,7 @@ func TestGetOrUpdateByRefreshTokenOrPrevRefreshTokenQuery(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			sqlStore := sqlstoretest.New(sqlstore.Config{Provider: testCase.provider}, sqlmock.QueryMatcherRegexp)
 			store := NewStore(sqlStore)
+
 			sqlStore.Mock().ExpectQuery(testCase.expectedQuery).WillReturnRows(sqlmock.NewRows([]string{"refresh_token"}).AddRow(testCase.refreshToken))
 
 			updaterCalled := false
@@ -44,6 +45,7 @@ func TestGetOrUpdateByRefreshTokenOrPrevRefreshTokenQuery(t *testing.T) {
 				assert.Equal(t, testCase.refreshToken, token.RefreshToken)
 				return nil
 			})
+
 			assert.NoError(t, err)
 			assert.True(t, updaterCalled)
 			assert.NoError(t, sqlStore.Mock().ExpectationsWereMet())

@@ -75,6 +75,7 @@ func TestRotateTokenByRefreshToken(t *testing.T) {
 		},
 		cache: tokenCache,
 	}
+
 	identity := &authtypes.Identity{
 		UserID: valuer.GenerateUUID(),
 		OrgID:  valuer.GenerateUUID(),

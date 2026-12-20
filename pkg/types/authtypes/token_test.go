@@ -38,6 +38,7 @@ func TestTokenRotateByRefreshToken(t *testing.T) {
 	updatedAt := token.UpdatedAt
 
 	require.NoError(t, token.RotateByRefreshToken(refreshToken, testRotationDuration, testIdleDuration, testMaxDuration))
+
 	assert.NotEqual(t, accessToken, token.AccessToken)
 	assert.NotEqual(t, refreshToken, token.RefreshToken)
 	assert.Equal(t, accessToken, token.PrevAccessToken)
@@ -59,6 +60,7 @@ func TestTokenRotateByPrevRefreshToken(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			token, _, prevRefreshToken := newRotatedToken(t, testCase.rotatedAt)
+
 			expectedToken := &Token{
 				ID:               token.ID,
 				Meta:             maps.Clone(token.Meta),
@@ -90,6 +92,7 @@ func TestTokenRotateByPrevRefreshToken(t *testing.T) {
 func TestTokenRotateByInvalidRefreshToken(t *testing.T) {
 	token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
 	require.NoError(t, err)
+
 	expectedToken := &Token{
 		ID:               token.ID,
 		Meta:             maps.Clone(token.Meta),
@@ -135,6 +138,7 @@ func TestTokenRotateByRefreshTokenExpired(t *testing.T) {
 			token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
 			require.NoError(t, err)
 			testCase.setup(token)
+
 			expectedToken := &Token{
 				ID:               token.ID,
 				Meta:             maps.Clone(token.Meta),
