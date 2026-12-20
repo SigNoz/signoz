@@ -31,3 +31,11 @@ packages:
       filename: "tokenizer.go"
       structname: 'Mock{{.InterfaceName}}'
       pkgname: '{{.SrcPackageName}}test'
+  github.com/SigNoz/signoz/pkg/licensing:
+    interfaces:
+      Licensing:
+    config:
+      dir: '{{.InterfaceDir}}/licensingtest'
+      filename: "licensing.go"
+      structname: 'Mock{{.InterfaceName}}'
+      pkgname: '{{.SrcPackageName}}test'

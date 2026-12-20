@@ -2,6 +2,7 @@ package authtypes
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 
@@ -203,4 +204,85 @@ func TestAuthClientGetPutRoundTrip(t *testing.T) {
 	assert.Equal(t, client.GrantTypes, *updatable.GrantTypes)
 	require.NotNil(t, updatable.Enabled)
 	assert.False(t, *updatable.Enabled)
+}
+
+func TestAuthClientUpdate(t *testing.T) {
+	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
+
+	testCases := []struct {
+		name            string
+		clientType      AuthClientType
+		updatable       *UpdatableAuthClient
+		expectedMessage string
+	}{
+		{
+			name:       "Custom_AllFields",
+			clientType: AuthClientTypeCustom,
+			updatable:  &UpdatableAuthClient{DisplayName: new("Lens updated"), RedirectURIs: &[]string{"https://example.com/updated"}, GrantTypes: &[]AuthClientGrantType{AuthClientGrantTypeRefreshToken}, Enabled: new(false)},
+		},
+		{
+			name:       "Managed_EnabledOnly",
+			clientType: AuthClientTypeManaged,
+			updatable:  &UpdatableAuthClient{Enabled: new(true)},
+		},
+		{
+			name:            "Managed_DisplayName_Error",
+			clientType:      AuthClientTypeManaged,
+			updatable:       &UpdatableAuthClient{DisplayName: new("Lens updated")},
+			expectedMessage: "cannot be modified",
+		},
+		{
+			name:            "Custom_BlankDisplayName_Error",
+			clientType:      AuthClientTypeCustom,
+			updatable:       &UpdatableAuthClient{DisplayName: new(" ")},
+			expectedMessage: "displayName is required",
+		},
+		{
+			name:            "Custom_NoGrantTypes_Error",
+			clientType:      AuthClientTypeCustom,
+			updatable:       &UpdatableAuthClient{GrantTypes: &[]AuthClientGrantType{}},
+			expectedMessage: "at least 1 grant type",
+		},
+		{
+			name:            "NilInput_Error",
+			clientType:      AuthClientTypeCustom,
+			updatable:       nil,
+			expectedMessage: "input is nil",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			client, err := newAuthClient("lens", "Lens", testCase.clientType, "lens.signozauthclient.com", []string{"https://example.com/callback"}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, true, true, orgID)
+			require.NoError(t, err)
+			originalDisplayName := client.DisplayName
+			originalRedirectURIs := slices.Clone(client.RedirectURIs)
+			originalClientID := client.ClientID
+
+			err = client.Update(testCase.updatable)
+
+			if testCase.expectedMessage != "" {
+				require.Error(t, err)
+				assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+				assert.Contains(t, err.Error(), testCase.expectedMessage)
+				assert.Equal(t, originalDisplayName, client.DisplayName)
+				assert.Equal(t, originalRedirectURIs, client.RedirectURIs)
+				return
+			}
+
+			require.NoError(t, err)
+			assert.Equal(t, originalClientID, client.ClientID)
+			assert.True(t, client.ConsentRequired)
+			if testCase.updatable.DisplayName != nil {
+				assert.Equal(t, *testCase.updatable.DisplayName, client.DisplayName)
+			}
+			if testCase.updatable.RedirectURIs != nil {
+				assert.Equal(t, *testCase.updatable.RedirectURIs, client.RedirectURIs)
+			}
+			if testCase.updatable.GrantTypes != nil {
+				assert.Equal(t, *testCase.updatable.GrantTypes, client.GrantTypes)
+			}
+			assert.Equal(t, *testCase.updatable.Enabled, client.Enabled)
+		})
+	}
 }
