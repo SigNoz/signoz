@@ -23,6 +23,7 @@ jobs:
       PRIMUS_REF: main
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
+      PNPM_VERSION: "12"
   test:
     if: |
       github.event_name == 'merge_group' ||
@@ -34,6 +35,7 @@ jobs:
       PRIMUS_REF: main
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
+      PNPM_VERSION: "12"
   fmt:
     if: |
       github.event_name == 'merge_group' ||
@@ -45,6 +47,7 @@ jobs:
       PRIMUS_REF: main
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
+      PNPM_VERSION: "12"
   lint:
     if: |
       github.event_name == 'merge_group' ||
@@ -56,6 +59,7 @@ jobs:
       PRIMUS_REF: main
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
+      PNPM_VERSION: "12"
   openapi:
     if: |
       github.event_name == 'merge_group' ||

@@ -94,6 +94,7 @@ jobs:
       JS_OUTPUT_ARTIFACT_CACHE_KEY: staging-jsbuild-${{ github.sha }}
       JS_OUTPUT_ARTIFACT_PATH: frontend/build
       JS_PKG_MANAGER: pnpm
+      PNPM_VERSION: "12"
       DOCKER_BUILD: false
       DOCKER_MANIFEST: false
   go-build:
