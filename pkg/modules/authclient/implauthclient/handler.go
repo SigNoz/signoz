@@ -31,15 +31,18 @@ func (handler *handler) List(rw http.ResponseWriter, req *http.Request) {
 		render.Error(rw, err)
 		return
 	}
+
 	clients, err := handler.module.ListByOrgID(ctx, valuer.MustNewUUID(claims.OrgID))
 	if err != nil {
 		render.Error(rw, err)
 		return
 	}
+
 	gettableClients := make([]*authtypes.GettableAuthClient, len(clients))
 	for index, client := range clients {
 		gettableClients[index] = authtypes.NewGettableAuthClient(client)
 	}
+
 	render.Success(rw, http.StatusOK, gettableClients)
 }
 
@@ -47,15 +50,24 @@ func (handler *handler) Get(rw http.ResponseWriter, req *http.Request) {
 	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
 	defer cancel()
 
-	orgID, id, ok := handler.ids(rw, ctx, req)
-	if !ok {
-		return
-	}
-	client, err := handler.module.Get(ctx, orgID, id)
+	claims, err := authtypes.ClaimsFromContext(ctx)
 	if err != nil {
 		render.Error(rw, err)
 		return
 	}
+
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	client, err := handler.module.Get(ctx, valuer.MustNewUUID(claims.OrgID), id)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
 	render.Success(rw, http.StatusOK, authtypes.NewGettableAuthClient(client))
 }
 
@@ -68,16 +80,19 @@ func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
 		render.Error(rw, err)
 		return
 	}
+
 	body := new(authtypes.PostableAuthClient)
 	if err := binding.JSON.BindBody(req.Body, body); err != nil {
 		render.Error(rw, err)
 		return
 	}
+
 	client, err := handler.module.Create(ctx, valuer.MustNewUUID(claims.OrgID), body)
 	if err != nil {
 		render.Error(rw, err)
 		return
 	}
+
 	render.Success(rw, http.StatusCreated, types.Identifiable{ID: client.ID})
 }
 
@@ -85,19 +100,29 @@ func (handler *handler) Update(rw http.ResponseWriter, req *http.Request) {
 	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
 	defer cancel()
 
-	orgID, id, ok := handler.ids(rw, ctx, req)
-	if !ok {
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
 		return
 	}
+
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
 	body := new(authtypes.UpdatableAuthClient)
 	if err := binding.JSON.BindBody(req.Body, body); err != nil {
 		render.Error(rw, err)
 		return
 	}
-	if err := handler.module.Update(ctx, orgID, id, body); err != nil {
+
+	if err := handler.module.Update(ctx, valuer.MustNewUUID(claims.OrgID), id, body); err != nil {
 		render.Error(rw, err)
 		return
 	}
+
 	render.Success(rw, http.StatusNoContent, nil)
 }
 
@@ -105,27 +130,22 @@ func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
 	defer cancel()
 
-	orgID, id, ok := handler.ids(rw, ctx, req)
-	if !ok {
-		return
-	}
-	if err := handler.module.Delete(ctx, orgID, id); err != nil {
-		render.Error(rw, err)
-		return
-	}
-	render.Success(rw, http.StatusNoContent, nil)
-}
-
-func (handler *handler) ids(rw http.ResponseWriter, ctx context.Context, req *http.Request) (valuer.UUID, valuer.UUID, bool) {
 	claims, err := authtypes.ClaimsFromContext(ctx)
 	if err != nil {
 		render.Error(rw, err)
-		return valuer.UUID{}, valuer.UUID{}, false
+		return
 	}
+
 	id, err := valuer.NewUUID(mux.Vars(req)["id"])
 	if err != nil {
 		render.Error(rw, err)
-		return valuer.UUID{}, valuer.UUID{}, false
+		return
 	}
-	return valuer.MustNewUUID(claims.OrgID), id, true
+
+	if err := handler.module.Delete(ctx, valuer.MustNewUUID(claims.OrgID), id); err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	render.Success(rw, http.StatusNoContent, nil)
 }
