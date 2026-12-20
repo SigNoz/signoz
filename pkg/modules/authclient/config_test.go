@@ -3,9 +3,10 @@ package authclient
 import (
 	"testing"
 
-	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/SigNoz/signoz/pkg/errors"
 )
 
 func TestNewConfig(t *testing.T) {
