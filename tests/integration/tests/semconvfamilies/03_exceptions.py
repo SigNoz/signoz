@@ -25,6 +25,7 @@ FAMILY_MATRIX = [
     pytest.param("NotIn", ["production"], {BOTH, NEITHER}, id="not_in_keeps_keyless_and_conflict"),
     pytest.param("Equals", ["production"], {OLD, NEW}, id="eq_matches_either_spelling"),
     pytest.param("NotEquals", ["production"], {BOTH, NEITHER}, id="neq_keeps_keyless_and_conflict"),
+    pytest.param("NotEquals", ["production", "staging"], {NEITHER}, id="neq_two_values_matches_neither"),
     pytest.param("Contains", ["PROD"], {OLD, NEW}, id="contains_matches_merged_value"),
     pytest.param("NotContains", ["prod"], {BOTH, NEITHER}, id="not_contains_keeps_keyless"),
     pytest.param("Exists", ["any"], {OLD, NEW, BOTH}, id="exists_is_any_member"),

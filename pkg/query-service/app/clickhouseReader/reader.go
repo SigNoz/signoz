@@ -723,10 +723,12 @@ func addExistsOperator(item model.TagQuery, tagMapType string, not bool) (string
 // A negative operator then matches a row only when no member holds the value.
 func addFamilyOperator(item model.TagQuery, tagMapType string, members []string) (string, []interface{}, *model.ApiError) {
 	args := []interface{}{}
+	memberValues := make([]string, 0, len(members))
 	values := make([]string, 0, len(members))
 	presence := make([]string, 0, len(members))
 	for _, member := range members {
 		tagKey := "familyTagKey" + String(5)
+		memberValues = append(memberValues, fmt.Sprintf("%s[@%s]", tagMapType, tagKey))
 		values = append(values, fmt.Sprintf("NULLIF(%s[@%s], '')", tagMapType, tagKey))
 		presence = append(presence, fmt.Sprintf("mapContains(%s, @%s)", tagMapType, tagKey))
 		args = append(args, clickhouse.Named(tagKey, member))
@@ -742,10 +744,8 @@ func addFamilyOperator(item model.TagQuery, tagMapType string, members []string)
 		return fmt.Sprintf(" AND NOT (%s)", strings.Join(presence, " OR ")), args, nil
 	case model.EqualOperator, model.InOperator:
 		operator = "="
-	case model.NotInOperator:
+	case model.NotInOperator, model.NotEqualOperator:
 		operator, notStr = "=", "NOT "
-	case model.NotEqualOperator:
-		operator = "!="
 	case model.LessThanOperator:
 		operator = "<"
 	case model.GreaterThanOperator:
@@ -764,15 +764,33 @@ func addFamilyOperator(item model.TagQuery, tagMapType string, members []string)
 
 	merged := "COALESCE(" + strings.Join(values, ", ") + ", '')"
 	conditions := []string{}
+	valueNames := []string{}
+	hasEmptyValue := false
 	for _, value := range item.GetValues() {
 		tagValue := "familyTagValue" + String(5)
 		conditions = append(conditions, fmt.Sprintf("%s %s @%s", merged, operator, tagValue))
+		valueNames = append(valueNames, "@"+tagValue)
+		hasEmptyValue = hasEmptyValue || value == ""
 		if pattern {
 			value = "%" + fmt.Sprintf("%v", value) + "%"
 		}
 		args = append(args, clickhouse.Named(tagValue, value))
 	}
-	return fmt.Sprintf(" AND %s(%s)", notStr, strings.Join(conditions, " OR ")), args, nil
+
+	// The merged value cannot use the skip indexes on the keys and the values
+	// of the map. It can equal a value only when a member holds that value, so
+	// a condition on each member changes no result and lets the indexes skip
+	// granules. A row with no member reads as an empty value, which the
+	// indexes do not hold, so an empty value gets no such condition.
+	memberCondition := ""
+	if operator == "=" && notStr == "" && len(valueNames) > 0 && !hasEmptyValue {
+		memberConditions := make([]string, 0, len(memberValues))
+		for _, memberValue := range memberValues {
+			memberConditions = append(memberConditions, fmt.Sprintf("%s IN (%s)", memberValue, strings.Join(valueNames, ", ")))
+		}
+		memberCondition = fmt.Sprintf(" AND (%s)", strings.Join(memberConditions, " OR "))
+	}
+	return memberCondition + fmt.Sprintf(" AND %s(%s)", notStr, strings.Join(conditions, " OR ")), args, nil
 }
 
 func (r *ClickHouseReader) GetTopOperations(ctx context.Context, orgID valuer.UUID, queryParams *model.GetTopOperationsParams) (*[]model.TopOperationsItem, *model.ApiError) {
