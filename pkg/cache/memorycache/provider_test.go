@@ -354,6 +354,7 @@ func TestGetAndDeleteDecodeErrorRemovesKey(t *testing.T) {
 	memory.cc.Wait()
 
 	assert.Error(t, cache.GetAndDelete(context.Background(), orgID, "key", new(CacheableB)))
+
 	err = cache.Get(context.Background(), orgID, "key", new(CacheableB))
 	assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected key to stay removed after decode error, got %v", err)
 }
@@ -373,6 +374,7 @@ func TestGetAndDeleteConcurrentSingleWinner(t *testing.T) {
 	start := make(chan struct{})
 	errs := make(chan error, goroutines)
 	var wg sync.WaitGroup
+
 	for i := 0; i < goroutines; i++ {
 		wg.Add(1)
 		go func() {
@@ -398,6 +400,7 @@ func TestGetAndDeleteConcurrentSingleWinner(t *testing.T) {
 			assert.NoError(t, err)
 		}
 	}
+
 	assert.Equal(t, 1, hits, "exactly one caller must read the value")
 	assert.Equal(t, goroutines-1, misses, "every other caller must miss")
 }
@@ -411,6 +414,7 @@ func TestGetAndDeleteConcurrentSet(t *testing.T) {
 
 	orgID := valuer.GenerateUUID()
 	const iterations = 1000
+
 	for i := 0; i < iterations; i++ {
 		initial := &CloneableA{Key: "initial", Value: i * 2}
 		replacement := &CloneableA{Key: "replacement", Value: i*2 + 1}
@@ -420,6 +424,7 @@ func TestGetAndDeleteConcurrentSet(t *testing.T) {
 		setErr := make(chan error, 1)
 		getAndDeleteErr := make(chan error, 1)
 		consumed := new(CloneableA)
+
 		go func() {
 			<-start
 			setErr <- cache.Set(context.Background(), orgID, "key", replacement, 10*time.Second)
@@ -428,6 +433,7 @@ func TestGetAndDeleteConcurrentSet(t *testing.T) {
 			<-start
 			getAndDeleteErr <- cache.GetAndDelete(context.Background(), orgID, "key", consumed)
 		}()
+
 		close(start)
 		require.NoError(t, <-setErr)
 		require.NoError(t, <-getAndDeleteErr)

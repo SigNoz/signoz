@@ -126,6 +126,7 @@ func (provider *provider) Set(ctx context.Context, orgID valuer.UUID, cacheKey s
 		span.SetAttributes(attribute.Bool("memory.cloneable", true))
 		span.SetAttributes(attribute.Int64("memory.cost", cost))
 		toCache := cloneable.Clone()
+
 		return provider.setWithTTL(key, toCache, cost, ttl)
 	}
 
@@ -247,12 +248,14 @@ func (provider *provider) keyLock(key string) *sync.Mutex {
 
 	// Hasher never returns err.
 	_, _ = hasher.Write([]byte(key))
+
 	return &provider.keyLocks[hasher.Sum32()%keyLockCount]
 }
 
 func (provider *provider) setFromCachedData(ctx context.Context, span trace.Span, cachedData any, dest cachetypes.Cacheable) error {
 	if cloneable, ok := cachedData.(cachetypes.Cloneable); ok {
 		span.SetAttributes(attribute.Bool("memory.cloneable", true))
+
 		// check if the destination value is settable
 		dstv := reflect.ValueOf(dest)
 		if !dstv.Elem().CanSet() {
@@ -274,6 +277,7 @@ func (provider *provider) setFromCachedData(ctx context.Context, span trace.Span
 
 	if fromCache, ok := cachedData.([]byte); ok {
 		span.SetAttributes(attribute.Bool("memory.cloneable", false))
+
 		if err := provider.unmarshalBinary(ctx, dest, fromCache); err != nil {
 			return err
 		}

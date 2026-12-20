@@ -101,6 +101,7 @@ func TestGetAndDelete(t *testing.T) {
 	cacheable := &CacheableA{Key: "some-random-key", Value: 1, Expiry: time.Microsecond}
 	stored, err := json.Marshal(cacheable)
 	require.NoError(t, err)
+
 	orgID := valuer.GenerateUUID()
 	key := strings.Join([]string{orgID.StringValue(), "key"}, "::")
 	mock.ExpectGetDel(key).SetVal(string(stored))
