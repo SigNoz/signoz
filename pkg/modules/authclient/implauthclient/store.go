@@ -2,8 +2,10 @@ package implauthclient
 
 import (
 	"context"
+	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/parser/filterquery/sqlcompiler"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -85,6 +87,64 @@ func (store *store) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID
 	return client, nil
 }
 
+func (store *store) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {
+	compiled, err := store.compileListFilter(params.Query)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	type listedAuthClient struct {
+		*authtypes.AuthClient `bun:",extend"`
+
+		Total int64 `bun:"total"`
+	}
+
+	rows := make([]*listedAuthClient, 0)
+
+	query := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&rows).
+		ColumnExpr("*").
+		ColumnExpr("COUNT(*) OVER () AS total").
+		Where("org_id = ?", orgID)
+
+	if !compiled.IsEmpty() {
+		query = query.Where(compiled.SQL, compiled.Args...)
+	}
+
+	direction := strings.ToUpper(params.Order.StringValue())
+	query = query.
+		OrderExpr(params.Sort.StringValue() + " " + direction).
+		OrderExpr("id " + direction).
+		Limit(params.Limit).
+		Offset(params.Offset)
+
+	if err := query.Scan(ctx); err != nil {
+		return nil, 0, err
+	}
+
+	var total int64
+	if len(rows) > 0 {
+		total = rows[0].Total
+	} else if params.Offset > 0 {
+		matches, err := query.Count(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		total = int64(matches)
+	}
+
+	clients := make([]*authtypes.AuthClient, len(rows))
+	for index, row := range rows {
+		clients[index] = row.AuthClient
+	}
+
+	return clients, total, nil
+}
+
 func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
 	clients := make([]*authtypes.AuthClient, 0)
 
@@ -149,4 +209,13 @@ func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUI
 	}
 
 	return nil
+}
+
+func (store *store) compileListFilter(query string) (*sqlcompiler.Compiled, error) {
+	compiled, errs := sqlcompiler.Compile(query, store.sqlstore.Formatter(), newAuthClientFieldResolver())
+	if len(errs) > 0 {
+		return nil, errors.NewInvalidInputf(authtypes.ErrCodeAuthClientListFilterInvalid, "invalid filter query: %s", strings.Join(errs, "; "))
+	}
+
+	return compiled, nil
 }

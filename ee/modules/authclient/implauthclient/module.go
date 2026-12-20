@@ -27,8 +27,8 @@ func NewModule(store authtypes.AuthClientStore, config authclient.Config, licens
 	}
 }
 
-func (module *module) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
-	return module.pkgAuthClient.ListByOrgID(ctx, orgID)
+func (module *module) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {
+	return module.pkgAuthClient.List(ctx, orgID, params)
 }
 
 func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthClient, error) {

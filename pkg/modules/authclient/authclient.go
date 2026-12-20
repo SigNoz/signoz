@@ -9,7 +9,7 @@ import (
 )
 
 type Module interface {
-	ListByOrgID(context.Context, valuer.UUID) ([]*authtypes.AuthClient, error)
+	List(context.Context, valuer.UUID, *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error)
 	Get(context.Context, valuer.UUID, valuer.UUID) (*authtypes.AuthClient, error)
 	GetByOrgIDAndClientID(context.Context, valuer.UUID, string) (*authtypes.AuthClient, error)
 	Create(context.Context, valuer.UUID, *authtypes.PostableAuthClient) (*authtypes.AuthClient, error)

@@ -17,8 +17,8 @@ func NewModule(store authtypes.AuthClientStore) authclient.Module {
 	return &module{store: store}
 }
 
-func (module *module) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
-	return module.store.ListByOrgID(ctx, orgID)
+func (module *module) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {
+	return module.store.List(ctx, orgID, params)
 }
 
 func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthClient, error) {
