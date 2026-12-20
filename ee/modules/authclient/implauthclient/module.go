@@ -58,17 +58,13 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *a
 }
 
 func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatable *authtypes.UpdatableAuthClient) error {
+	if _, err := module.licensing.GetActive(ctx, orgID); err != nil {
+		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
+	}
+
 	client, err := module.store.Get(ctx, orgID, id)
 	if err != nil {
 		return err
-	}
-
-	if client.Type == authtypes.AuthClientTypeManaged {
-		return module.pkgAuthClient.Update(ctx, orgID, id, updatable)
-	}
-
-	if _, err := module.licensing.GetActive(ctx, orgID); err != nil {
-		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
 	}
 
 	if err := client.Update(updatable); err != nil {
@@ -79,17 +75,17 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 }
 
 func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	if _, err := module.licensing.GetActive(ctx, orgID); err != nil {
+		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
+	}
+
 	client, err := module.store.Get(ctx, orgID, id)
 	if err != nil {
 		return err
 	}
 
-	if client.Type == authtypes.AuthClientTypeManaged {
-		return module.pkgAuthClient.Delete(ctx, orgID, id)
-	}
-
-	if _, err := module.licensing.GetActive(ctx, orgID); err != nil {
-		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
+	if err := client.ErrIfManaged(); err != nil {
+		return err
 	}
 
 	return module.store.Delete(ctx, orgID, id)

@@ -120,14 +120,12 @@ func (client *AuthClient) ErrIfManaged() error {
 }
 
 func (client *AuthClient) Update(updatable *UpdatableAuthClient) error {
-	if updatable == nil {
-		return errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "input is nil")
+	if err := client.ErrIfManaged(); err != nil {
+		return err
 	}
 
-	if updatable.DisplayName != nil || updatable.RedirectURIs != nil || updatable.GrantTypes != nil {
-		if err := client.ErrIfManaged(); err != nil {
-			return err
-		}
+	if updatable == nil {
+		return errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "input is nil")
 	}
 
 	if updatable.DisplayName != nil && strings.TrimSpace(*updatable.DisplayName) == "" {

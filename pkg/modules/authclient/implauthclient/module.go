@@ -30,41 +30,15 @@ func (module *module) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UU
 }
 
 func (module *module) Create(_ context.Context, _ valuer.UUID, _ *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
-	return nil, errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "custom auth clients are not supported")
+	return nil, errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "creating auth clients is not supported")
 }
 
-func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatable *authtypes.UpdatableAuthClient) error {
-	client, err := module.store.Get(ctx, orgID, id)
-	if err != nil {
-		return err
-	}
-
-	if client.Type == authtypes.AuthClientTypeCustom {
-		return errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "custom auth clients are not supported")
-	}
-
-	if err := client.Update(updatable); err != nil {
-		return err
-	}
-
-	return module.store.Update(ctx, client)
+func (module *module) Update(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ *authtypes.UpdatableAuthClient) error {
+	return errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "updating auth clients is not supported")
 }
 
-func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
-	client, err := module.store.Get(ctx, orgID, id)
-	if err != nil {
-		return err
-	}
-
-	if client.Type == authtypes.AuthClientTypeCustom {
-		return errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "custom auth clients are not supported")
-	}
-
-	if err := client.ErrIfManaged(); err != nil {
-		return err
-	}
-
-	return module.store.Delete(ctx, orgID, id)
+func (module *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID) error {
+	return errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "deleting auth clients is not supported")
 }
 
 func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {

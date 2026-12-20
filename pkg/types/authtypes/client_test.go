@@ -221,9 +221,10 @@ func TestAuthClientUpdate(t *testing.T) {
 			updatable:  &UpdatableAuthClient{DisplayName: new("Lens updated"), RedirectURIs: &[]string{"https://example.com/updated"}, GrantTypes: &[]AuthClientGrantType{AuthClientGrantTypeRefreshToken}, Enabled: new(false)},
 		},
 		{
-			name:       "Managed_EnabledOnly",
-			clientType: AuthClientTypeManaged,
-			updatable:  &UpdatableAuthClient{Enabled: new(true)},
+			name:            "Managed_EnabledOnly_Error",
+			clientType:      AuthClientTypeManaged,
+			updatable:       &UpdatableAuthClient{Enabled: new(false)},
+			expectedMessage: "cannot be modified",
 		},
 		{
 			name:            "Managed_DisplayName_Error",
