@@ -52,6 +52,58 @@ func newTestProvider(t *testing.T) tokenizer.Tokenizer {
 	return provider
 }
 
+func TestRotateTokenByRefreshToken(t *testing.T) {
+	tokenCache, err := cachetest.New(cache.Config{
+		Memory: cache.Memory{
+			NumCounters: 1000,
+			MaxCost:     1 << 26,
+		},
+	})
+	require.NoError(t, err)
+
+	provider := &provider{
+		config: tokenizer.Config{
+			JWT: tokenizer.JWTConfig{Secret: "secret"},
+			Rotation: tokenizer.RotationConfig{
+				Interval: time.Minute,
+				Duration: 10 * time.Second,
+			},
+			Lifetime: tokenizer.LifetimeConfig{
+				Idle: 7 * 24 * time.Hour,
+				Max:  30 * 24 * time.Hour,
+			},
+		},
+		cache: tokenCache,
+	}
+	identity := &authtypes.Identity{
+		UserID: valuer.GenerateUUID(),
+		OrgID:  valuer.GenerateUUID(),
+		Email:  valuer.MustNewEmail("test@test.com"),
+	}
+	ctx := context.Background()
+
+	token, err := provider.CreateToken(ctx, identity, map[string]string{})
+	require.NoError(t, err)
+	require.NoError(t, tokenCache.Set(ctx, emptyOrgID, identityCacheKey(identity.UserID), identity, 0))
+
+	rotatedToken, err := provider.RotateTokenByRefreshToken(ctx, token.RefreshToken)
+	require.NoError(t, err)
+	assert.NotSame(t, token, rotatedToken)
+	assert.Equal(t, token.UserID, rotatedToken.UserID)
+
+	rotatedIdentity, err := provider.GetIdentity(ctx, rotatedToken.AccessToken)
+	require.NoError(t, err)
+	assert.Equal(t, identity.UserID, rotatedIdentity.UserID)
+	assert.Equal(t, identity.OrgID, rotatedIdentity.OrgID)
+	assert.Equal(t, identity.Email, rotatedIdentity.Email)
+
+	refreshClaims, err := provider.getClaimsFromToken(rotatedToken.RefreshToken)
+	require.NoError(t, err)
+	assert.Equal(t, identity.UserID.String(), refreshClaims.UserID)
+	assert.Equal(t, identity.OrgID.String(), refreshClaims.OrgID)
+	assert.Equal(t, identity.Email.String(), refreshClaims.Email)
+}
+
 func TestLastObservedAt_Concurrent(t *testing.T) {
 	provider := newTestProvider(t)
 	orgID := valuer.GenerateUUID()

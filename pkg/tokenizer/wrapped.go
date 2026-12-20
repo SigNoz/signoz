@@ -70,6 +70,19 @@ func (wrapped *wrappedTokenizer) RotateToken(ctx context.Context, accessToken st
 	return token, nil
 }
 
+func (wrapped *wrappedTokenizer) RotateTokenByRefreshToken(ctx context.Context, refreshToken string) (*authtypes.Token, error) {
+	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.RotateTokenByRefreshToken", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
+	defer span.End()
+
+	token, err := wrapped.tokenizer.RotateTokenByRefreshToken(ctx, refreshToken)
+	if err != nil {
+		span.RecordError(err)
+		return nil, err
+	}
+
+	return token, nil
+}
+
 func (wrapped *wrappedTokenizer) DeleteToken(ctx context.Context, accessToken string) error {
 	ctx, span := wrapped.settings.Tracer().Start(ctx, "tokenizer.DeleteToken", trace.WithAttributes(attribute.String("tokenizer.provider", wrapped.tokenizer.Config().Provider)))
 	defer span.End()

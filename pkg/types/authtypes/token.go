@@ -194,6 +194,39 @@ func (typ *Token) Rotate(accessTokenOrPrevAccessToken string, refreshTokenOrPrev
 	return nil
 }
 
+func (typ *Token) RotateByRefreshToken(refreshTokenOrPrevRefreshToken string, rotationDuration time.Duration, idleDuration time.Duration, maxDuration time.Duration) error {
+	if typ.PrevRefreshToken == refreshTokenOrPrevRefreshToken {
+		// If the token has been rotated within the rotation duration, do nothing and return the same token.
+		if !typ.RotatedAt.IsZero() && typ.RotatedAt.After(time.Now().Add(-rotationDuration)) {
+			return nil
+		}
+
+		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid token")
+	}
+
+	if typ.RefreshToken != refreshTokenOrPrevRefreshToken {
+		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid token")
+	}
+
+	if err := typ.IsExpired(idleDuration, maxDuration); err != nil {
+		return err
+	}
+
+	// Generate new access and refresh tokens.
+	typ.PrevAccessToken = typ.AccessToken
+	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
+	typ.PrevRefreshToken = typ.RefreshToken
+	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
+
+	// Set the rotated at time.
+	typ.RotatedAt = time.Now()
+
+	// Set the updated at time.
+	typ.UpdatedAt = time.Now()
+
+	return nil
+}
+
 func (typ *Token) RotationAt(rotationInterval time.Duration) time.Time {
 	if typ.RotatedAt.IsZero() {
 		return typ.CreatedAt.Add(rotationInterval)
@@ -233,6 +266,9 @@ type TokenStore interface {
 
 	// Updates or doesn't update a token by access token or previous access token with update. The callback is run in a transaction.
 	GetOrUpdateByAccessTokenOrPrevAccessToken(context.Context, string, func(context.Context, *StorableToken) error) error
+
+	// Updates or doesn't update a token by refresh token or previous refresh token with update. The callback is run in a transaction.
+	GetOrUpdateByRefreshTokenOrPrevRefreshToken(context.Context, string, func(context.Context, *StorableToken) error) error
 
 	// Get a token by userID and refresh token.
 	GetByUserIDAndRefreshToken(context.Context, valuer.UUID, string) (*StorableToken, error)

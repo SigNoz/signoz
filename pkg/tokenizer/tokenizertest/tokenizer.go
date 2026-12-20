@@ -608,6 +608,74 @@ func (_c *MockTokenizer_RotateToken_Call) RunAndReturn(run func(context1 context
 	return _c
 }
 
+// RotateTokenByRefreshToken provides a mock function for the type MockTokenizer
+func (_mock *MockTokenizer) RotateTokenByRefreshToken(context1 context.Context, s string) (*authtypes.Token, error) {
+	ret := _mock.Called(context1, s)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RotateTokenByRefreshToken")
+	}
+
+	var r0 *authtypes.Token
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*authtypes.Token, error)); ok {
+		return returnFunc(context1, s)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *authtypes.Token); ok {
+		r0 = returnFunc(context1, s)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*authtypes.Token)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(context1, s)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockTokenizer_RotateTokenByRefreshToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RotateTokenByRefreshToken'
+type MockTokenizer_RotateTokenByRefreshToken_Call struct {
+	*mock.Call
+}
+
+// RotateTokenByRefreshToken is a helper method to define mock.On call
+//   - context1 context.Context
+//   - s string
+func (_e *MockTokenizer_Expecter) RotateTokenByRefreshToken(context1 interface{}, s interface{}) *MockTokenizer_RotateTokenByRefreshToken_Call {
+	return &MockTokenizer_RotateTokenByRefreshToken_Call{Call: _e.mock.On("RotateTokenByRefreshToken", context1, s)}
+}
+
+func (_c *MockTokenizer_RotateTokenByRefreshToken_Call) Run(run func(context1 context.Context, s string)) *MockTokenizer_RotateTokenByRefreshToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockTokenizer_RotateTokenByRefreshToken_Call) Return(token *authtypes.Token, err error) *MockTokenizer_RotateTokenByRefreshToken_Call {
+	_c.Call.Return(token, err)
+	return _c
+}
+
+func (_c *MockTokenizer_RotateTokenByRefreshToken_Call) RunAndReturn(run func(context1 context.Context, s string) (*authtypes.Token, error)) *MockTokenizer_RotateTokenByRefreshToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetLastObservedAt provides a mock function for the type MockTokenizer
 func (_mock *MockTokenizer) SetLastObservedAt(context1 context.Context, s string, time1 time.Time) error {
 	ret := _mock.Called(context1, s, time1)
