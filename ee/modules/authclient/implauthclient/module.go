@@ -13,12 +13,12 @@ import (
 
 type module struct {
 	pkgAuthClient authclient.Module
-	store         authclient.Store
+	store         authtypes.AuthClientStore
 	config        authclient.Config
 	licensing     licensing.Licensing
 }
 
-func NewModule(store authclient.Store, config authclient.Config, licensing licensing.Licensing) authclient.Module {
+func NewModule(store authtypes.AuthClientStore, config authclient.Config, licensing licensing.Licensing) authclient.Module {
 	return &module{
 		pkgAuthClient: pkgimplauthclient.NewModule(store, config),
 		store:         store,

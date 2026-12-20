@@ -10,11 +10,11 @@ import (
 )
 
 type module struct {
-	store  authclient.Store
+	store  authtypes.AuthClientStore
 	config authclient.Config
 }
 
-func NewModule(store authclient.Store, config authclient.Config) authclient.Module {
+func NewModule(store authtypes.AuthClientStore, config authclient.Config) authclient.Module {
 	return &module{store: store, config: config}
 }
 

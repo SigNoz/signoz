@@ -1,6 +1,7 @@
 package authtypes
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"regexp"
@@ -158,6 +159,16 @@ func (client *AuthClient) Update(updatable *UpdatableAuthClient) error {
 	client.UpdatedAt = time.Now()
 
 	return nil
+}
+
+type AuthClientStore interface {
+	Create(context.Context, *AuthClient) error
+	Get(context.Context, valuer.UUID, valuer.UUID) (*AuthClient, error)
+	GetByOrgIDAndName(context.Context, valuer.UUID, string) (*AuthClient, error)
+	GetByOrgIDAndClientID(context.Context, valuer.UUID, string) (*AuthClient, error)
+	ListByOrgID(context.Context, valuer.UUID) ([]*AuthClient, error)
+	Update(context.Context, *AuthClient) error
+	Delete(context.Context, valuer.UUID, valuer.UUID) error
 }
 
 func newAuthClient(name, displayName string, clientType AuthClientType, clientID string, redirectURIs []string, grantTypes []AuthClientGrantType, consentRequired bool, enabled bool, orgID valuer.UUID) (*AuthClient, error) {
