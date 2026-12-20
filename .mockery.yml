@@ -8,15 +8,6 @@ packages:
       filename: "alertmanager.go"
       structname: 'Mock{{.InterfaceName}}'
       pkgname: '{{.SrcPackageName}}test'
-  github.com/SigNoz/signoz/pkg/modules/authclient:
-    interfaces:
-      Module:
-      Store:
-    config:
-      dir: '{{.InterfaceDir}}/authclienttest'
-      filename: "authclient.go"
-      structname: 'Mock{{.InterfaceName}}'
-      pkgname: '{{.SrcPackageName}}test'
   github.com/SigNoz/signoz/pkg/types/alertmanagertypes:
     interfaces:
       MaintenanceStore:

@@ -32,13 +32,24 @@ func (handler *handler) List(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	clients, err := handler.module.ListByOrgID(ctx, valuer.MustNewUUID(claims.OrgID))
+	params := new(authtypes.ListAuthClientsParams)
+	if err := binding.Query.BindQuery(req.URL.Query(), params); err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	if err := params.Validate(); err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	clients, total, err := handler.module.List(ctx, valuer.MustNewUUID(claims.OrgID), params)
 	if err != nil {
 		render.Error(rw, err)
 		return
 	}
 
-	render.Success(rw, http.StatusOK, clients)
+	render.Success(rw, http.StatusOK, authtypes.NewListableAuthClients(clients, total))
 }
 
 func (handler *handler) Get(rw http.ResponseWriter, req *http.Request) {
