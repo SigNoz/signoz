@@ -67,35 +67,16 @@ func (store *store) GetByAccessToken(ctx context.Context, accessToken string) (*
 }
 
 func (store *store) GetOrUpdateByAccessTokenOrPrevAccessToken(ctx context.Context, accessToken string, updater func(ctx context.Context, token *authtypes.StorableToken) error) error {
-	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
-		token := new(authtypes.StorableToken)
-
-		selectQuery := store.
-			sqlstore.
-			BunDBCtx(ctx).
-			NewSelect().
-			Model(token).
-			Where("access_token = ?", accessToken).
-			WhereOr("prev_access_token = ?", accessToken)
-
-		if store.sqlstore.BunDBCtx(ctx).Dialect().Name() != dialect.SQLite {
-			selectQuery = selectQuery.For("UPDATE")
-		}
-
-		err := selectQuery.Scan(ctx)
-		if err != nil {
-			return store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist", accessToken)
-		}
-
-		if err := updater(ctx, token); err != nil {
-			return err
-		}
-
-		return nil
-	})
+	return store.getOrUpdate(ctx, "access_token", "prev_access_token", accessToken, updater)
 }
 
 func (store *store) GetOrUpdateByRefreshTokenOrPrevRefreshToken(ctx context.Context, refreshToken string, updater func(ctx context.Context, token *authtypes.StorableToken) error) error {
+	return store.getOrUpdate(ctx, "refresh_token", "prev_refresh_token", refreshToken, updater)
+}
+
+// getOrUpdate runs the token read-modify-write callback in a transaction and
+// locks the selected row on databases that support SELECT FOR UPDATE.
+func (store *store) getOrUpdate(ctx context.Context, column string, previousColumn string, value string, updater func(ctx context.Context, token *authtypes.StorableToken) error) error {
 	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
 		token := new(authtypes.StorableToken)
 
@@ -104,8 +85,8 @@ func (store *store) GetOrUpdateByRefreshTokenOrPrevRefreshToken(ctx context.Cont
 			BunDBCtx(ctx).
 			NewSelect().
 			Model(token).
-			Where("refresh_token = ?", refreshToken).
-			WhereOr("prev_refresh_token = ?", refreshToken)
+			Where(column+" = ?", value).
+			WhereOr(previousColumn+" = ?", value)
 
 		if store.sqlstore.BunDBCtx(ctx).Dialect().Name() != dialect.SQLite {
 			selectQuery = selectQuery.For("UPDATE")
@@ -113,7 +94,7 @@ func (store *store) GetOrUpdateByRefreshTokenOrPrevRefreshToken(ctx context.Cont
 
 		err := selectQuery.Scan(ctx)
 		if err != nil {
-			return store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist", refreshToken)
+			return store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist", value)
 		}
 
 		if err := updater(ctx, token); err != nil {
