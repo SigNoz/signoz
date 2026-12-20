@@ -20,7 +20,7 @@ type module struct {
 
 func NewModule(store authtypes.AuthClientStore, config authclient.Config, licensing licensing.Licensing) authclient.Module {
 	return &module{
-		pkgAuthClient: pkgimplauthclient.NewModule(store, config),
+		pkgAuthClient: pkgimplauthclient.NewModule(store),
 		store:         store,
 		config:        config,
 		licensing:     licensing,
@@ -40,12 +40,13 @@ func (module *module) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UU
 }
 
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
-	client, err := authtypes.NewCustomAuthClient(orgID, postable, module.config.Domain)
+	_, err := module.licensing.GetActive(ctx, orgID)
 	if err != nil {
-		return nil, err
+		return nil, errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
 	}
 
-	if err := module.checkLicense(ctx, orgID); err != nil {
+	client, err := authtypes.NewCustomAuthClient(orgID, postable, module.config.Domain)
+	if err != nil {
 		return nil, err
 	}
 
@@ -66,8 +67,8 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 		return module.pkgAuthClient.Update(ctx, orgID, id, updatable)
 	}
 
-	if err := module.checkLicense(ctx, orgID); err != nil {
-		return err
+	if _, err := module.licensing.GetActive(ctx, orgID); err != nil {
+		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
 	}
 
 	if err := client.Update(updatable); err != nil {
@@ -87,8 +88,8 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 		return module.pkgAuthClient.Delete(ctx, orgID, id)
 	}
 
-	if err := module.checkLicense(ctx, orgID); err != nil {
-		return err
+	if _, err := module.licensing.GetActive(ctx, orgID); err != nil {
+		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
 	}
 
 	return module.store.Delete(ctx, orgID, id)
@@ -96,13 +97,4 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 
 func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
 	return module.pkgAuthClient.Collect(ctx, orgID)
-}
-
-func (module *module) checkLicense(ctx context.Context, orgID valuer.UUID) error {
-	_, err := module.licensing.GetActive(ctx, orgID)
-	if err != nil {
-		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "a valid license is not available").WithAdditional("this feature requires a valid license").WithAdditional(err.Error())
-	}
-
-	return nil
 }

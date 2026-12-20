@@ -10,12 +10,11 @@ import (
 )
 
 type module struct {
-	store  authtypes.AuthClientStore
-	config authclient.Config
+	store authtypes.AuthClientStore
 }
 
-func NewModule(store authtypes.AuthClientStore, config authclient.Config) authclient.Module {
-	return &module{store: store, config: config}
+func NewModule(store authtypes.AuthClientStore) authclient.Module {
+	return &module{store: store}
 }
 
 func (module *module) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
@@ -30,11 +29,7 @@ func (module *module) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UU
 	return module.store.GetByOrgIDAndClientID(ctx, orgID, clientID)
 }
 
-func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
-	if _, err := authtypes.NewCustomAuthClient(orgID, postable, module.config.Domain); err != nil {
-		return nil, err
-	}
-
+func (module *module) Create(_ context.Context, _ valuer.UUID, _ *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
 	return nil, errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "custom auth clients are not supported")
 }
 
