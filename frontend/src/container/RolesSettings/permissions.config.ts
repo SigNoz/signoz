@@ -232,6 +232,14 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 			'Type auth domain ID, separate multiple with comma or space',
 		docsAnchor: 'auth-domain',
 	},
+	'auth-client': {
+		label: 'Auth Clients',
+		description: 'OAuth clients used to authenticate with SigNoz.',
+		icon: Key,
+		selectorPlaceholder:
+			'Type auth client ID, separate multiple with comma or space',
+		docsAnchor: 'auth-client',
+	},
 	'cloud-integration': {
 		label: 'Cloud Integrations',
 		description:

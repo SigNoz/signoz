@@ -4,6 +4,19 @@ export default {
 	data: {
 		resources: [
 			{
+				kind: 'auth-client',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
+			},
+			{
 				kind: 'auth-domain',
 				type: 'metaresource',
 				allowedVerbs: [

@@ -134,6 +134,7 @@ func runGenerateAuthz(_ context.Context) error {
 		coretypes.NewResourceRef(coretypes.ResourceMetaResourceIngestionKey).String():        true,
 		coretypes.NewResourceRef(coretypes.ResourceMetaResourceIngestionLimit).String():      true,
 		coretypes.NewResourceRef(coretypes.ResourceMetaResourceAuthDomain).String():          true,
+		coretypes.NewResourceRef(coretypes.ResourceMetaResourceAuthClient).String():          true,
 		coretypes.NewResourceRef(coretypes.ResourceOrganization).String():                    true,
 		coretypes.NewResourceRef(coretypes.ResourceMetaResourceRule).String():                true,
 		coretypes.NewResourceRef(coretypes.ResourceMetaResourceRoutePolicy).String():         true,
