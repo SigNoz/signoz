@@ -1332,6 +1332,11 @@ components:
         role:
           type: string
       type: object
+    AuthtypesAuthClientType:
+      enum:
+      - managed
+      - custom
+      type: string
     AuthtypesAuthDomainConfig:
       discriminator:
         mapping:
@@ -1422,6 +1427,45 @@ components:
     AuthtypesDeprecatedPostableUserRole:
       properties:
         id:
+          type: string
+      required:
+      - id
+      type: object
+    AuthtypesGettableAuthClient:
+      properties:
+        clientId:
+          type: string
+        consentRequired:
+          nullable: true
+          type: boolean
+        createdAt:
+          format: date-time
+          type: string
+        displayName:
+          type: string
+        enabled:
+          nullable: true
+          type: boolean
+        grantTypes:
+          items:
+            type: string
+          nullable: true
+          type: array
+        id:
+          type: string
+        name:
+          type: string
+        orgId:
+          type: string
+        redirectUris:
+          items:
+            type: string
+          nullable: true
+          type: array
+        type:
+          $ref: '#/components/schemas/AuthtypesAuthClientType'
+        updatedAt:
+          format: date-time
           type: string
       required:
       - id
@@ -1565,6 +1609,28 @@ components:
       properties:
         provider:
           $ref: '#/components/schemas/AuthtypesAuthNProvider'
+      type: object
+    AuthtypesPostableAuthClient:
+      properties:
+        displayName:
+          type: string
+        grantTypes:
+          items:
+            type: string
+          nullable: true
+          type: array
+        name:
+          type: string
+        redirectUris:
+          items:
+            type: string
+          nullable: true
+          type: array
+      required:
+      - name
+      - displayName
+      - redirectUris
+      - grantTypes
       type: object
     AuthtypesPostableAuthDomain:
       properties:
@@ -1732,6 +1798,25 @@ components:
       items:
         $ref: '#/components/schemas/AuthtypesTransactionGroup'
       type: array
+    AuthtypesUpdatableAuthClient:
+      properties:
+        displayName:
+          nullable: true
+          type: string
+        enabled:
+          nullable: true
+          type: boolean
+        grantTypes:
+          items:
+            type: string
+          nullable: true
+          type: array
+        redirectUris:
+          items:
+            type: string
+          nullable: true
+          type: array
+      type: object
     AuthtypesUpdatableAuthDomain:
       properties:
         config:
@@ -2664,6 +2749,7 @@ components:
       - route-policy
       - apdex-setting
       - auth-domain
+      - auth-client
       - session
       - cloud-integration
       - cloud-integration-service
@@ -13515,6 +13601,322 @@ paths:
       summary: Get alerts
       tags:
       - alerts
+      x-signoz-stability: alpha
+  /api/v1/auth_clients:
+    get:
+      deprecated: false
+      description: This endpoint lists all auth clients
+      operationId: ListAuthClients
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    items:
+                      $ref: '#/components/schemas/AuthtypesGettableAuthClient'
+                    type: array
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - auth-client:list
+      - tokenizer:
+        - auth-client:list
+      summary: List auth clients
+      tags:
+      - auth_client
+      x-signoz-stability: alpha
+    post:
+      deprecated: false
+      description: This endpoint creates an auth client
+      operationId: CreateAuthClient
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthtypesPostableAuthClient'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TypesIdentifiable'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - auth-client:create
+      - tokenizer:
+        - auth-client:create
+      summary: Create auth client
+      tags:
+      - auth_client
+      x-signoz-stability: alpha
+  /api/v1/auth_clients/{id}:
+    delete:
+      deprecated: false
+      description: This endpoint deletes an auth client
+      operationId: DeleteAuthClient
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - auth-client:delete
+      - tokenizer:
+        - auth-client:delete
+      summary: Delete auth client
+      tags:
+      - auth_client
+      x-signoz-stability: alpha
+    get:
+      deprecated: false
+      description: This endpoint returns an auth client by ID
+      operationId: GetAuthClient
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthClient'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - auth-client:read
+      - tokenizer:
+        - auth-client:read
+      summary: Get auth client by ID
+      tags:
+      - auth_client
+      x-signoz-stability: alpha
+    put:
+      deprecated: false
+      description: This endpoint updates an auth client
+      operationId: UpdateAuthClient
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthtypesUpdatableAuthClient'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - auth-client:update
+      - tokenizer:
+        - auth-client:update
+      summary: Update auth client
+      tags:
+      - auth_client
       x-signoz-stability: alpha
   /api/v1/authz/check:
     post:

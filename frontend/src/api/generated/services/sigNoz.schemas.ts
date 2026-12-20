@@ -1565,6 +1565,10 @@ export interface AuthtypesAttributeMappingDTO {
 	role?: string;
 }
 
+export enum AuthtypesAuthClientTypeDTO {
+	managed = 'managed',
+	custom = 'custom',
+}
 /**
  * The kind of authn provider.
  */
@@ -1760,6 +1764,56 @@ export interface AuthtypesDeprecatedPostableUserRoleDTO {
 	id: string;
 }
 
+export interface AuthtypesGettableAuthClientDTO {
+	/**
+	 * @type string
+	 */
+	clientId?: string;
+	/**
+	 * @type boolean,null
+	 */
+	consentRequired?: boolean | null;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	displayName?: string;
+	/**
+	 * @type boolean,null
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 */
+	grantTypes?: string[] | null;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 */
+	name?: string;
+	/**
+	 * @type string
+	 */
+	orgId?: string;
+	/**
+	 * @type array,null
+	 */
+	redirectUris?: string[] | null;
+	type?: AuthtypesAuthClientTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+}
+
 export type AuthtypesRoleMappingDTOGroupMappingsAnyOf = {
 	[key: string]: string;
 };
@@ -1878,6 +1932,7 @@ export enum CoretypesKindDTO {
 	'route-policy' = 'route-policy',
 	'apdex-setting' = 'apdex-setting',
 	'auth-domain' = 'auth-domain',
+	'auth-client' = 'auth-client',
 	session = 'session',
 	'cloud-integration' = 'cloud-integration',
 	'cloud-integration-service' = 'cloud-integration-service',
@@ -2007,6 +2062,25 @@ export interface AuthtypesOrgSessionContextDTO {
 	 */
 	name?: string;
 	warning?: ErrorsJSONDTO;
+}
+
+export interface AuthtypesPostableAuthClientDTO {
+	/**
+	 * @type string
+	 */
+	displayName: string;
+	/**
+	 * @type array,null
+	 */
+	grantTypes: string[] | null;
+	/**
+	 * @type string
+	 */
+	name: string;
+	/**
+	 * @type array,null
+	 */
+	redirectUris: string[] | null;
 }
 
 export interface AuthtypesPostableAuthDomainDTO {
@@ -2149,6 +2223,25 @@ export interface AuthtypesSessionContextDTO {
 export interface AuthtypesTransactionDTO {
 	object: CoretypesObjectDTO;
 	relation: AuthtypesRelationDTO;
+}
+
+export interface AuthtypesUpdatableAuthClientDTO {
+	/**
+	 * @type string,null
+	 */
+	displayName?: string | null;
+	/**
+	 * @type boolean,null
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 */
+	grantTypes?: string[] | null;
+	/**
+	 * @type array,null
+	 */
+	redirectUris?: string[] | null;
 }
 
 export interface AuthtypesUpdatableAuthDomainDTO {
@@ -13951,6 +14044,42 @@ export type GetAlerts200 = {
 	status: string;
 };
 
+export type ListAuthClients200 = {
+	/**
+	 * @type array
+	 */
+	data: AuthtypesGettableAuthClientDTO[];
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateAuthClient201 = {
+	data: TypesIdentifiableDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type DeleteAuthClientPathParameters = {
+	id: string;
+};
+export type GetAuthClientPathParameters = {
+	id: string;
+};
+export type GetAuthClient200 = {
+	data: AuthtypesGettableAuthClientDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type UpdateAuthClientPathParameters = {
+	id: string;
+};
 export type AuthzCheck200 = {
 	/**
 	 * @type array
