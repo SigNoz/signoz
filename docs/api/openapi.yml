@@ -13785,8 +13785,8 @@ paths:
         - auth-client:list
       summary: List auth clients
       tags:
-      - auth_client
-      x-signoz-stability: alpha
+      - authclients
+      x-signoz-stability: development
     post:
       deprecated: false
       description: This endpoint creates an auth client
@@ -13866,8 +13866,8 @@ paths:
         - auth-client:create
       summary: Create auth client
       tags:
-      - auth_client
-      x-signoz-stability: alpha
+      - authclients
+      x-signoz-stability: development
   /api/v1/auth_clients/{id}:
     delete:
       deprecated: false
@@ -13931,8 +13931,8 @@ paths:
         - auth-client:delete
       summary: Delete auth client
       tags:
-      - auth_client
-      x-signoz-stability: alpha
+      - authclients
+      x-signoz-stability: development
     get:
       deprecated: false
       description: This endpoint returns an auth client by ID
@@ -13958,6 +13958,12 @@ paths:
                 - data
                 type: object
           description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
         "401":
           content:
             application/json:
@@ -13989,8 +13995,8 @@ paths:
         - auth-client:read
       summary: Get auth client by ID
       tags:
-      - auth_client
-      x-signoz-stability: alpha
+      - authclients
+      x-signoz-stability: development
     put:
       deprecated: false
       description: This endpoint updates an auth client
@@ -14058,8 +14064,8 @@ paths:
         - auth-client:update
       summary: Update auth client
       tags:
-      - auth_client
-      x-signoz-stability: alpha
+      - authclients
+      x-signoz-stability: development
   /api/v1/authz/check:
     post:
       deprecated: false
