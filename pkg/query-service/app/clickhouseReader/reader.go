@@ -720,7 +720,8 @@ func addExistsOperator(item model.TagQuery, tagMapType string, not bool) (string
 
 // addFamilyOperator filters on the merged value of a semantic-convention
 // family: the first member with a non-empty value, as the query builder does.
-// A negative operator then matches a row only when no member holds the value.
+// A negative operator compares the merged value too, so the current name wins
+// when the members differ.
 func addFamilyOperator(item model.TagQuery, tagMapType string, members []string) (string, []interface{}, *model.ApiError) {
 	args := []interface{}{}
 	memberValues := make([]string, 0, len(members))
@@ -759,7 +760,7 @@ func addFamilyOperator(item model.TagQuery, tagMapType string, members []string)
 	case model.NotContainsOperator, model.NotStartsWithOperator:
 		operator, notStr, pattern = "ILIKE", "NOT ", true
 	default:
-		return "", nil, &model.ApiError{Typ: model.ErrorExec, Err: fmt.Errorf("filter operator %s not supported", item.GetOperator())}
+		return "", nil, &model.ApiError{Typ: model.ErrorExec, Err: errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput, "filter operator %s not supported", item.GetOperator())}
 	}
 
 	merged := "COALESCE(" + strings.Join(values, ", ") + ", '')"
