@@ -1,6 +1,7 @@
 package authtypes
 
 import (
+	"maps"
 	"testing"
 	"time"
 
@@ -47,29 +48,41 @@ func TestTokenRotateByRefreshToken(t *testing.T) {
 
 func TestTokenRotateByPrevRefreshToken(t *testing.T) {
 	testCases := []struct {
-		name      string
-		rotatedAt time.Time
-		wantErr   bool
+		name        string
+		rotatedAt   time.Time
+		expectedErr bool
 	}{
-		{name: "InsideRotationDuration", rotatedAt: time.Now().Add(-testRotationDuration / 2), wantErr: false},
-		{name: "OutsideRotationDuration", rotatedAt: time.Now().Add(-2 * testRotationDuration), wantErr: true},
+		{name: "InsideRotationDuration", rotatedAt: time.Now().Add(-testRotationDuration / 2), expectedErr: false},
+		{name: "OutsideRotationDuration", rotatedAt: time.Now().Add(-2 * testRotationDuration), expectedErr: true},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			token, _, prevRefreshToken := newRotatedToken(t, testCase.rotatedAt)
-			before := *token
+			expectedToken := &Token{
+				ID:               token.ID,
+				Meta:             maps.Clone(token.Meta),
+				PrevAccessToken:  token.PrevAccessToken,
+				AccessToken:      token.AccessToken,
+				PrevRefreshToken: token.PrevRefreshToken,
+				RefreshToken:     token.RefreshToken,
+				LastObservedAt:   token.LastObservedAt,
+				RotatedAt:        token.RotatedAt,
+				CreatedAt:        token.CreatedAt,
+				UpdatedAt:        token.UpdatedAt,
+				UserID:           token.UserID,
+			}
 
 			err := token.RotateByRefreshToken(prevRefreshToken, testRotationDuration, testIdleDuration, testMaxDuration)
-			if testCase.wantErr {
+			if testCase.expectedErr {
 				require.Error(t, err)
 				assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
 				assert.ErrorContains(t, err, "invalid token")
 			} else {
-				require.NoError(t, err)
+				assert.NoError(t, err)
 			}
 
-			assert.Equal(t, &before, token)
+			assert.Equal(t, expectedToken, token)
 		})
 	}
 }
@@ -77,13 +90,25 @@ func TestTokenRotateByPrevRefreshToken(t *testing.T) {
 func TestTokenRotateByInvalidRefreshToken(t *testing.T) {
 	token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
 	require.NoError(t, err)
-	before := *token
+	expectedToken := &Token{
+		ID:               token.ID,
+		Meta:             maps.Clone(token.Meta),
+		PrevAccessToken:  token.PrevAccessToken,
+		AccessToken:      token.AccessToken,
+		PrevRefreshToken: token.PrevRefreshToken,
+		RefreshToken:     token.RefreshToken,
+		LastObservedAt:   token.LastObservedAt,
+		RotatedAt:        token.RotatedAt,
+		CreatedAt:        token.CreatedAt,
+		UpdatedAt:        token.UpdatedAt,
+		UserID:           token.UserID,
+	}
 
 	err = token.RotateByRefreshToken("invalid", testRotationDuration, testIdleDuration, testMaxDuration)
 	require.Error(t, err)
 	assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
 	assert.ErrorContains(t, err, "invalid token")
-	assert.Equal(t, &before, token)
+	assert.Equal(t, expectedToken, token)
 }
 
 func TestTokenRotateByRefreshTokenExpired(t *testing.T) {
@@ -110,12 +135,24 @@ func TestTokenRotateByRefreshTokenExpired(t *testing.T) {
 			token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
 			require.NoError(t, err)
 			testCase.setup(token)
-			before := *token
+			expectedToken := &Token{
+				ID:               token.ID,
+				Meta:             maps.Clone(token.Meta),
+				PrevAccessToken:  token.PrevAccessToken,
+				AccessToken:      token.AccessToken,
+				PrevRefreshToken: token.PrevRefreshToken,
+				RefreshToken:     token.RefreshToken,
+				LastObservedAt:   token.LastObservedAt,
+				RotatedAt:        token.RotatedAt,
+				CreatedAt:        token.CreatedAt,
+				UpdatedAt:        token.UpdatedAt,
+				UserID:           token.UserID,
+			}
 
 			err = token.RotateByRefreshToken(token.RefreshToken, testRotationDuration, testIdleDuration, testMaxDuration)
 			require.Error(t, err)
 			assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
-			assert.Equal(t, &before, token)
+			assert.Equal(t, expectedToken, token)
 		})
 	}
 }

@@ -202,7 +202,7 @@ func (provider *provider) RotateTokenByRefreshToken(ctx context.Context, refresh
 			return err
 		}
 
-		// If the token passed the RotateByRefreshToken method and is the same as the stored token, return the same token.
+		// A retry with the previous refresh token inside the rotation window keeps the current pair.
 		if token.RefreshToken == currentRefreshToken {
 			rotatedToken = token
 			return nil
@@ -212,13 +212,11 @@ func (provider *provider) RotateTokenByRefreshToken(ctx context.Context, refresh
 			return err
 		}
 
-		// Delete the previous access token from the cache
 		provider.cache.Delete(ctx, emptyOrgID, accessTokenCacheKey(token.PrevAccessToken))
 
 		rotatedToken = token
 		return nil
 	}); err != nil {
-		// If the token is not found, return an unauthenticated error.
 		if errors.Ast(err, errors.TypeNotFound) {
 			return nil, errors.Wrap(err, errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid refresh token")
 		}

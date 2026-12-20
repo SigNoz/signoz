@@ -212,16 +212,12 @@ func (typ *Token) RotateByRefreshToken(refreshTokenOrPrevRefreshToken string, ro
 		return err
 	}
 
-	// Generate new access and refresh tokens.
 	typ.PrevAccessToken = typ.AccessToken
 	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
 	typ.PrevRefreshToken = typ.RefreshToken
 	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
 
-	// Set the rotated at time.
 	typ.RotatedAt = time.Now()
-
-	// Set the updated at time.
 	typ.UpdatedAt = time.Now()
 
 	return nil
