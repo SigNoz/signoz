@@ -125,6 +125,7 @@ func TestHandler(t *testing.T) {
 			testCase.serve(NewHandler(module))(rw, req)
 
 			assert.Equal(t, testCase.expectedStatusCode, rw.Code)
+
 			if testCase.expectedData == "" {
 				return
 			}

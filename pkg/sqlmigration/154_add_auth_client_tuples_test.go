@@ -29,6 +29,7 @@ func TestAddAuthClientTuples(t *testing.T) {
 		},
 	})
 	require.NoError(t, err)
+
 	t.Cleanup(func() {
 		assert.NoError(t, store.SQLDB().Close())
 	})
@@ -54,10 +55,12 @@ func TestAddAuthClientTuples(t *testing.T) {
 
 	_, err = store.BunDB().ExecContext(ctx, `INSERT INTO store (id, name) VALUES ('store-1', 'signoz')`)
 	require.NoError(t, err)
+
 	orgIDs := []string{"org-1", "org-2"}
 	for _, orgID := range orgIDs {
 		_, err = store.BunDB().ExecContext(ctx, `INSERT INTO organizations (id) VALUES (?)`, orgID)
 		require.NoError(t, err)
+
 		for _, roleName := range authClientMigrationManagedRoleNames {
 			_, err = store.BunDB().ExecContext(ctx, `
 				INSERT INTO role (id, name, org_id, type, transaction_groups)
@@ -65,6 +68,7 @@ func TestAddAuthClientTuples(t *testing.T) {
 			require.NoError(t, err)
 		}
 	}
+
 	_, err = store.BunDB().ExecContext(ctx, `
 		INSERT INTO role (id, name, org_id, type, transaction_groups)
 		VALUES ('custom-admin', 'signoz-admin', 'org-1', 'custom', '[{"unchanged":true}]')`)
@@ -77,17 +81,20 @@ func TestAddAuthClientTuples(t *testing.T) {
 	var tupleCount int
 	require.NoError(t, store.BunDB().QueryRowContext(ctx, `SELECT COUNT(*) FROM tuple WHERE store = 'store-1' AND object_type = 'metaresource'`).Scan(&tupleCount))
 	assert.Equal(t, 10, tupleCount)
+
 	var changelogCount int
 	require.NoError(t, store.BunDB().QueryRowContext(ctx, `SELECT COUNT(*) FROM changelog WHERE store = 'store-1' AND object_type = 'metaresource'`).Scan(&changelogCount))
 	assert.Equal(t, 10, changelogCount)
 
 	expectedRoleGroups, err := newAuthClientMigrationManagedRoleGroups()
 	require.NoError(t, err)
+
 	for _, orgID := range orgIDs {
 		rows, err := store.BunDB().QueryContext(ctx, `
 			SELECT object_id, relation, user_object_type, user_object_id, user_relation, user_type
 			FROM tuple WHERE store = 'store-1' AND object_type = 'metaresource' AND object_id = ? ORDER BY relation`, "organization/"+orgID+"/auth-client/*")
 		require.NoError(t, err)
+
 		actualRelations := make([]string, 0)
 		for rows.Next() {
 			var objectID, relation, userObjectType, userObjectID, userRelation, userType string
@@ -99,6 +106,7 @@ func TestAddAuthClientTuples(t *testing.T) {
 			assert.Equal(t, "userset", userType)
 			actualRelations = append(actualRelations, relation)
 		}
+
 		require.NoError(t, rows.Close())
 		assert.Equal(t, []string{"create", "delete", "list", "read", "update"}, actualRelations)
 
@@ -113,5 +121,6 @@ func TestAddAuthClientTuples(t *testing.T) {
 	var customAdminGroups string
 	require.NoError(t, store.BunDB().QueryRowContext(ctx, `SELECT transaction_groups FROM role WHERE id = 'custom-admin'`).Scan(&customAdminGroups))
 	assert.JSONEq(t, `[{"unchanged":true}]`, customAdminGroups)
+
 	assert.NoError(t, migration.Down(ctx, store.BunDB()))
 }

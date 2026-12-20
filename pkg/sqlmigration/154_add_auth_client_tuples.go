@@ -45,6 +45,7 @@ func (migration *addAuthClientTuples) Up(ctx context.Context, db *bun.DB) error 
 	}
 
 	isPG := migration.sqlstore.BunDB().Dialect().Name() == dialect.PG
+
 	tuples := []migrationTuple{
 		{authClientMigrationSignozAdminRoleName, "metaresource", "auth-client", "create"},
 		{authClientMigrationSignozAdminRoleName, "metaresource", "auth-client", "read"},
@@ -62,6 +63,7 @@ func (migration *addAuthClientTuples) Up(ctx context.Context, db *bun.DB) error 
 
 			if isPG {
 				user := "role:" + roleSubject + "#assignee"
+
 				result, err := tx.ExecContext(ctx, `
 					INSERT INTO tuple (store, object_type, object_id, relation, _user, user_type, ulid, inserted_at)
 					VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -71,13 +73,16 @@ func (migration *addAuthClientTuples) Up(ctx context.Context, db *bun.DB) error 
 				if err != nil {
 					return err
 				}
+
 				rowsAffected, err := result.RowsAffected()
 				if err != nil {
 					return err
 				}
+
 				if rowsAffected == 0 {
 					continue
 				}
+
 				if _, err := tx.ExecContext(ctx, `
 					INSERT INTO changelog (store, object_type, object_id, relation, _user, operation, ulid, inserted_at)
 					VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -96,13 +101,16 @@ func (migration *addAuthClientTuples) Up(ctx context.Context, db *bun.DB) error 
 				if err != nil {
 					return err
 				}
+
 				rowsAffected, err := result.RowsAffected()
 				if err != nil {
 					return err
 				}
+
 				if rowsAffected == 0 {
 					continue
 				}
+
 				if _, err := tx.ExecContext(ctx, `
 					INSERT INTO changelog (store, object_type, object_id, relation, user_object_type, user_object_id, user_relation, operation, ulid, inserted_at)
 					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -119,6 +127,7 @@ func (migration *addAuthClientTuples) Up(ctx context.Context, db *bun.DB) error 
 	if err != nil {
 		return err
 	}
+
 	for _, orgID := range orgIDs {
 		for roleName, data := range managedRoleGroups {
 			if _, err := tx.NewUpdate().Model(new(roles)).Set("transaction_groups = ?", data).Where("org_id = ?", orgID).Where("type = ?", authClientMigrationManagedRoleType).Where("name = ?", roleName).Exec(ctx); err != nil {

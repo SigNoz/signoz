@@ -146,34 +146,43 @@ type authClientMigrationTransactionGroup struct {
 
 func newAuthClientMigrationManagedRoleGroups() (map[string]string, error) {
 	managedRoleGroups := make(map[string]string, len(authClientMigrationManagedRoleNames))
+
 	for _, roleName := range authClientMigrationManagedRoleNames {
 		groups := make([]authClientMigrationTransactionGroup, 0)
+
 		for _, verb := range authClientMigrationOrderedVerbs {
 			objectGroups := make([]authClientMigrationObjectGroup, 0)
 			indexes := make(map[authClientMigrationResource]int)
+
 			for _, block := range authClientMigrationManagedResourceBlocks[roleName] {
 				resource := authClientMigrationResource{Type: block.resourceType, Kind: block.kind}
 				for _, blockVerb := range block.verbs {
 					if blockVerb != verb {
 						continue
 					}
+
 					if index, ok := indexes[resource]; ok {
 						objectGroups[index].Selectors = append(objectGroups[index].Selectors, "*")
 						continue
 					}
+
 					indexes[resource] = len(objectGroups)
 					objectGroups = append(objectGroups, authClientMigrationObjectGroup{Resource: resource, Selectors: []string{"*"}})
 				}
 			}
+
 			for _, objectGroup := range objectGroups {
 				groups = append(groups, authClientMigrationTransactionGroup{Relation: verb, ObjectGroup: objectGroup})
 			}
 		}
+
 		data, err := json.Marshal(groups)
 		if err != nil {
 			return nil, err
 		}
+
 		managedRoleGroups[roleName] = string(data)
 	}
+
 	return managedRoleGroups, nil
 }
