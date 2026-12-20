@@ -66,6 +66,23 @@ func (c *provider) Get(ctx context.Context, orgID valuer.UUID, cacheKey string, 
 	return nil
 }
 
+func (c *provider) GetAndDelete(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error {
+	if err := cachetypes.CheckCacheablePointer(dest); err != nil {
+		return err
+	}
+
+	err := c.client.GetDel(ctx, strings.Join([]string{orgID.StringValue(), cacheKey}, "::")).Scan(dest)
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return errors.Newf(errors.TypeNotFound, errors.CodeNotFound, "key miss")
+		}
+
+		return err
+	}
+
+	return nil
+}
+
 func (c *provider) GetMany(ctx context.Context, orgID valuer.UUID, cacheKeys []string, dests []cachetypes.Cacheable) error {
 	if len(dests) != len(cacheKeys) {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "got %d destinations for %d keys", len(dests), len(cacheKeys))
