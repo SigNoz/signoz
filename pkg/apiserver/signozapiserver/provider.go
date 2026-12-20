@@ -67,7 +67,6 @@ type provider struct {
 	authDomainHandler          authdomain.Handler
 	authDomainModule           authdomain.Module
 	authClientHandler          authclient.Handler
-	authClientModule           authclient.Module
 	preferenceHandler          preference.Handler
 	globalHandler              global.Handler
 	promoteHandler             promote.Handler
@@ -116,7 +115,6 @@ func NewFactory(
 	authDomainHandler authdomain.Handler,
 	authDomainModule authdomain.Module,
 	authClientHandler authclient.Handler,
-	authClientModule authclient.Module,
 	preferenceHandler preference.Handler,
 	globalHandler global.Handler,
 	promoteHandler promote.Handler,
@@ -174,7 +172,6 @@ func NewFactory(
 			authDomainHandler,
 			authDomainModule,
 			authClientHandler,
-			authClientModule,
 			preferenceHandler,
 			globalHandler,
 			promoteHandler,
@@ -234,7 +231,6 @@ func newProvider(
 	authDomainHandler authdomain.Handler,
 	authDomainModule authdomain.Module,
 	authClientHandler authclient.Handler,
-	authClientModule authclient.Module,
 	preferenceHandler preference.Handler,
 	globalHandler global.Handler,
 	promoteHandler promote.Handler,
@@ -294,7 +290,6 @@ func newProvider(
 		authDomainHandler:          authDomainHandler,
 		authDomainModule:           authDomainModule,
 		authClientHandler:          authClientHandler,
-		authClientModule:           authClientModule,
 		preferenceHandler:          preferenceHandler,
 		globalHandler:              globalHandler,
 		promoteHandler:             promoteHandler,

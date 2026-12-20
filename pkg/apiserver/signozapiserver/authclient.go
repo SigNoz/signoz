@@ -16,7 +16,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.List), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListAuthClients",
-			Tags:                []string{"auth_client"},
+			Tags:                []string{"authclients"},
 			Summary:             "List auth clients",
 			Description:         "Returns a page of the auth clients for an organisation. `query` is a filter expression over name, display_name, type, enabled, created_at and updated_at, for example `type = 'custom' AND enabled = true`; `sort`/`order` pick the ordering and `limit`/`offset` the page.",
 			Request:             nil,
@@ -27,6 +27,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			Deprecated:          false,
+			Stability:           handler.StabilityDevelopment,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthClient.Scope(coretypes.VerbList)}),
 		},
 		handler.WithResourceDefs(handler.BasicResourceDef{
@@ -43,7 +44,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Create), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "CreateAuthClient",
-			Tags:                []string{"auth_client"},
+			Tags:                []string{"authclients"},
 			Summary:             "Create auth client",
 			Description:         "This endpoint creates an auth client",
 			Request:             new(authtypes.PostableAuthClient),
@@ -53,6 +54,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 			SuccessStatusCode:   http.StatusCreated,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict, http.StatusNotImplemented, http.StatusUnavailableForLegalReasons},
 			Deprecated:          false,
+			Stability:           handler.StabilityDevelopment,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthClient.Scope(coretypes.VerbCreate)}),
 		},
 		handler.WithResourceDefs(handler.BasicResourceDef{
@@ -70,7 +72,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Get), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetAuthClient",
-			Tags:                []string{"auth_client"},
+			Tags:                []string{"authclients"},
 			Summary:             "Get auth client by ID",
 			Description:         "This endpoint returns an auth client by ID",
 			Request:             nil,
@@ -78,8 +80,9 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 			Response:            new(authtypes.GettableAuthClient),
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
-			ErrorStatusCodes:    []int{http.StatusNotFound},
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			Deprecated:          false,
+			Stability:           handler.StabilityDevelopment,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthClient.Scope(coretypes.VerbRead)}),
 		},
 		handler.WithResourceDefs(handler.BasicResourceDef{
@@ -97,7 +100,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Update), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "UpdateAuthClient",
-			Tags:                []string{"auth_client"},
+			Tags:                []string{"authclients"},
 			Summary:             "Update auth client",
 			Description:         "This endpoint updates an auth client",
 			Request:             new(authtypes.UpdatableAuthClient),
@@ -107,6 +110,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 			SuccessStatusCode:   http.StatusNoContent,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound, http.StatusNotImplemented, http.StatusUnavailableForLegalReasons},
 			Deprecated:          false,
+			Stability:           handler.StabilityDevelopment,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthClient.Scope(coretypes.VerbUpdate)}),
 		},
 		handler.WithResourceDefs(handler.BasicResourceDef{
@@ -124,7 +128,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.authClientHandler.Delete), authtypes.SigNozAdminRoleName),
 		handler.OpenAPIDef{
 			ID:                  "DeleteAuthClient",
-			Tags:                []string{"auth_client"},
+			Tags:                []string{"authclients"},
 			Summary:             "Delete auth client",
 			Description:         "This endpoint deletes an auth client",
 			Request:             nil,
@@ -134,6 +138,7 @@ func (provider *provider) addAuthClientRoutes(router *mux.Router) error {
 			SuccessStatusCode:   http.StatusNoContent,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound, http.StatusNotImplemented, http.StatusUnavailableForLegalReasons},
 			Deprecated:          false,
+			Stability:           handler.StabilityDevelopment,
 			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthClient.Scope(coretypes.VerbDelete)}),
 		},
 		handler.WithResourceDefs(handler.BasicResourceDef{
