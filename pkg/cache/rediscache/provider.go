@@ -9,15 +9,15 @@ import (
 
 	"github.com/redis/go-redis/extra/redisotel/v9"
 	"github.com/redis/go-redis/v9"
+	semconv "go.opentelemetry.io/collector/semconv/v1.6.1"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 
 	"github.com/SigNoz/signoz/pkg/cache"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/types/cachetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	semconv "go.opentelemetry.io/collector/semconv/v1.6.1"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
 )
 
 type provider struct {
@@ -69,9 +69,9 @@ func (c *provider) Get(ctx context.Context, orgID valuer.UUID, cacheKey string, 
 	return nil
 }
 
-func (c *provider) GetAndDelete(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error {
+func (provider *provider) GetAndDelete(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error {
 	key := strings.Join([]string{orgID.StringValue(), cacheKey}, "::")
-	ctx, span := c.settings.Tracer().Start(ctx, "redis.getdel", trace.WithAttributes(
+	ctx, span := provider.settings.Tracer().Start(ctx, "redis.getdel", trace.WithAttributes(
 		attribute.String(semconv.AttributeDBSystem, "redis"),
 		attribute.String(semconv.AttributeDBStatement, "getdel "+key),
 		attribute.String(semconv.AttributeDBOperation, "GETDEL"),
@@ -82,7 +82,7 @@ func (c *provider) GetAndDelete(ctx context.Context, orgID valuer.UUID, cacheKey
 		return err
 	}
 
-	err := c.client.GetDel(ctx, key).Scan(dest)
+	err := provider.client.GetDel(ctx, key).Scan(dest)
 	if err != nil {
 		if errors.Is(err, redis.Nil) {
 			return errors.Newf(errors.TypeNotFound, errors.CodeNotFound, "key miss")

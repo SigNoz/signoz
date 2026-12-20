@@ -100,9 +100,10 @@ func New(ctx context.Context, settings factory.ProviderSettings, config cache.Co
 }
 
 func (provider *provider) Set(ctx context.Context, orgID valuer.UUID, cacheKey string, data cachetypes.Cacheable, ttl time.Duration) error {
+	key := strings.Join([]string{orgID.StringValue(), cacheKey}, "::")
 	ctx, span := provider.settings.Tracer().Start(ctx, "memory.set", trace.WithAttributes(
 		attribute.String(semconv.AttributeDBSystem, "memory"),
-		attribute.String(semconv.AttributeDBStatement, "set "+strings.Join([]string{orgID.StringValue(), cacheKey}, "::")),
+		attribute.String(semconv.AttributeDBStatement, "set "+key),
 		attribute.String(semconv.AttributeDBOperation, "SET"),
 	))
 	defer span.End()
@@ -125,12 +126,7 @@ func (provider *provider) Set(ctx context.Context, orgID valuer.UUID, cacheKey s
 		span.SetAttributes(attribute.Bool("memory.cloneable", true))
 		span.SetAttributes(attribute.Int64("memory.cost", cost))
 		toCache := cloneable.Clone()
-		if ok := provider.cc.SetWithTTL(strings.Join([]string{orgID.StringValue(), cacheKey}, "::"), toCache, cost, ttl); !ok {
-			return errors.New(errors.TypeInternal, errors.CodeInternal, "error writing to cache")
-		}
-
-		provider.cc.Wait()
-		return nil
+		return provider.setWithTTL(key, toCache, cost, ttl)
 	}
 
 	toCache, err := provider.marshalBinary(ctx, data)
@@ -142,7 +138,15 @@ func (provider *provider) Set(ctx context.Context, orgID valuer.UUID, cacheKey s
 	span.SetAttributes(attribute.Bool("memory.cloneable", false))
 	span.SetAttributes(attribute.Int64("memory.cost", cost))
 
-	if ok := provider.cc.SetWithTTL(strings.Join([]string{orgID.StringValue(), cacheKey}, "::"), toCache, cost, ttl); !ok {
+	return provider.setWithTTL(key, toCache, cost, ttl)
+}
+
+func (provider *provider) setWithTTL(key string, toCache any, cost int64, ttl time.Duration) error {
+	lock := provider.getAndDeleteLock(key)
+	lock.Lock()
+	defer lock.Unlock()
+
+	if ok := provider.cc.SetWithTTL(key, toCache, cost, ttl); !ok {
 		return errors.New(errors.TypeInternal, errors.CodeInternal, "error writing to cache")
 	}
 
