@@ -42,13 +42,13 @@ type ListAuthClientsParams struct {
 }
 
 type ListableAuthClient struct {
-	ID          valuer.UUID    `json:"id" required:"true"`
-	Name        string         `json:"name" required:"true"`
-	DisplayName string         `json:"displayName" required:"true"`
-	Type        AuthClientType `json:"type" required:"true"`
-	Enabled     bool           `json:"enabled" required:"true"`
-	CreatedAt   time.Time      `json:"createdAt" required:"true"`
-	UpdatedAt   time.Time      `json:"updatedAt" required:"true"`
+	ID          valuer.UUID    `json:"id" required:"true" description:"The ID of the auth client."`
+	Name        string         `json:"name" required:"true" description:"The unique name of the auth client in its organisation."`
+	DisplayName string         `json:"displayName" required:"true" description:"The human-readable name of the auth client."`
+	Type        AuthClientType `json:"type" required:"true" description:"managed for auth clients SigNoz provisions; custom for auth clients created through the API."`
+	Enabled     bool           `json:"enabled" required:"true" description:"Whether the auth client can be used to authorize."`
+	CreatedAt   time.Time      `json:"createdAt" required:"true" description:"When the auth client was created."`
+	UpdatedAt   time.Time      `json:"updatedAt" required:"true" description:"When the auth client was last updated."`
 }
 
 type ListableAuthClients struct {
