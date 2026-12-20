@@ -47,6 +47,7 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 	if client.Type == authtypes.AuthClientTypeCustom {
 		return errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "custom auth clients are not supported")
 	}
+
 	if err := client.Update(updatable); err != nil {
 		return err
 	}
@@ -63,6 +64,7 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 	if client.Type == authtypes.AuthClientTypeCustom {
 		return errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "custom auth clients are not supported")
 	}
+
 	if err := client.ErrIfManaged(); err != nil {
 		return err
 	}

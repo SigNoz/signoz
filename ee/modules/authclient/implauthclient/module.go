@@ -48,6 +48,7 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *a
 	if err := module.checkLicense(ctx, orgID); err != nil {
 		return nil, err
 	}
+
 	if err := module.store.Create(ctx, client); err != nil {
 		return nil, err
 	}
@@ -59,14 +60,16 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 	client, err := module.store.Get(ctx, orgID, id)
 	if err != nil {
 		return err
-
 	}
+
 	if client.Type == authtypes.AuthClientTypeManaged {
 		return module.pkgAuthClient.Update(ctx, orgID, id, updatable)
 	}
+
 	if err := module.checkLicense(ctx, orgID); err != nil {
 		return err
 	}
+
 	if err := client.Update(updatable); err != nil {
 		return err
 	}
@@ -83,6 +86,7 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 	if client.Type == authtypes.AuthClientTypeManaged {
 		return module.pkgAuthClient.Delete(ctx, orgID, id)
 	}
+
 	if err := module.checkLicense(ctx, orgID); err != nil {
 		return err
 	}
