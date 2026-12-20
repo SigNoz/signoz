@@ -9,9 +9,9 @@ func createAuthClientExamples() []handler.OpenAPIExample {
 			Summary:     "Web app with refresh tokens",
 			Description: "A web app that signs users in with the authorization code grant and keeps them signed in with refresh tokens.",
 			Value: map[string]any{
-				"name":         "grafana",
-				"displayName":  "Grafana",
-				"redirectUris": []any{"https://grafana.example.com/login/generic_oauth"},
+				"name":         "internal-portal",
+				"displayName":  "Internal portal",
+				"redirectUris": []any{"https://portal.example.com/oauth/callback"},
 				"grantTypes":   []any{"authorization_code", "refresh_token"},
 			},
 		},
@@ -45,8 +45,8 @@ func updateAuthClientExamples() []handler.OpenAPIExample {
 			Summary:     "Rename and replace redirect URIs",
 			Description: "Changes the display name and replaces the whole redirect URI list; the grant types are unchanged.",
 			Value: map[string]any{
-				"displayName":  "Grafana (production)",
-				"redirectUris": []any{"https://grafana.example.com/login/generic_oauth", "https://grafana-eu.example.com/login/generic_oauth"},
+				"displayName":  "Internal portal (production)",
+				"redirectUris": []any{"https://portal.example.com/oauth/callback", "https://portal-eu.example.com/oauth/callback"},
 			},
 		},
 	}
