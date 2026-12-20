@@ -25,6 +25,7 @@ import type {
 	GetAuthClient200,
 	GetAuthClientPathParameters,
 	ListAuthClients200,
+	ListAuthClientsParams,
 	RenderErrorResponseDTO,
 	UpdateAuthClientPathParameters,
 } from '../sigNoz.schemas';
@@ -53,38 +54,45 @@ const withQueryKey = <T extends object, K>(
 };
 
 /**
- * This endpoint lists all auth clients
+ * Returns a page of the auth clients for an organisation. `query` is a filter expression over name, display_name, type, enabled, created_at and updated_at, for example `type = 'custom' AND enabled = true`; `sort`/`order` pick the ordering and `limit`/`offset` the page.
  * @summary List auth clients
  */
-export const listAuthClients = (signal?: AbortSignal) => {
+export const listAuthClients = (
+	params?: ListAuthClientsParams,
+	signal?: AbortSignal,
+) => {
 	return GeneratedAPIInstance<ListAuthClients200>({
 		url: `/api/v1/auth_clients`,
 		method: 'GET',
+		params,
 		signal,
 	});
 };
 
-export const getListAuthClientsQueryKey = () => {
-	return [`/api/v1/auth_clients`] as const;
+export const getListAuthClientsQueryKey = (params?: ListAuthClientsParams) => {
+	return [`/api/v1/auth_clients`, ...(params ? [params] : [])] as const;
 };
 
 export const getListAuthClientsQueryOptions = <
 	TData = Awaited<ReturnType<typeof listAuthClients>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof listAuthClients>>,
-		TError,
-		TData
-	>;
-}) => {
+>(
+	params?: ListAuthClientsParams,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listAuthClients>>,
+			TError,
+			TData
+		>;
+	},
+) => {
 	const { query: queryOptions } = options ?? {};
 
-	const queryKey = queryOptions?.queryKey ?? getListAuthClientsQueryKey();
+	const queryKey = queryOptions?.queryKey ?? getListAuthClientsQueryKey(params);
 
 	const queryFn: QueryFunction<Awaited<ReturnType<typeof listAuthClients>>> = ({
 		signal,
-	}) => listAuthClients(signal);
+	}) => listAuthClients(params, signal);
 
 	return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
 		Awaited<ReturnType<typeof listAuthClients>>,
@@ -105,14 +113,17 @@ export type ListAuthClientsQueryError = ErrorType<RenderErrorResponseDTO>;
 export function useListAuthClients<
 	TData = Awaited<ReturnType<typeof listAuthClients>>,
 	TError = ErrorType<RenderErrorResponseDTO>,
->(options?: {
-	query?: UseQueryOptions<
-		Awaited<ReturnType<typeof listAuthClients>>,
-		TError,
-		TData
-	>;
-}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-	const queryOptions = getListAuthClientsQueryOptions(options);
+>(
+	params?: ListAuthClientsParams,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof listAuthClients>>,
+			TError,
+			TData
+		>;
+	},
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	const queryOptions = getListAuthClientsQueryOptions(params, options);
 
 	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
 		queryKey: QueryKey;
@@ -126,10 +137,11 @@ export function useListAuthClients<
  */
 export const invalidateListAuthClients = async (
 	queryClient: QueryClient,
+	params?: ListAuthClientsParams,
 	options?: InvalidateOptions,
 ): Promise<QueryClient> => {
 	await queryClient.invalidateQueries(
-		{ queryKey: getListAuthClientsQueryKey() },
+		{ queryKey: getListAuthClientsQueryKey(params) },
 		options,
 	);
 

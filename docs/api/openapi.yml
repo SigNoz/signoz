@@ -1376,6 +1376,26 @@ components:
       - authorization_code
       - refresh_token
       type: string
+    AuthtypesAuthClientListDSLKey:
+      enum:
+      - created_at
+      - display_name
+      - enabled
+      - name
+      - type
+      - updated_at
+      type: string
+    AuthtypesAuthClientListOrder:
+      enum:
+      - asc
+      - desc
+      type: string
+    AuthtypesAuthClientListSort:
+      enum:
+      - created_at
+      - name
+      - updated_at
+      type: string
     AuthtypesAuthClientType:
       enum:
       - managed
@@ -1576,6 +1596,54 @@ components:
       required:
       - clientId
       - clientSecret
+      type: object
+    AuthtypesListableAuthClient:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        displayName:
+          type: string
+        enabled:
+          type: boolean
+        id:
+          type: string
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/AuthtypesAuthClientType'
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+      - id
+      - name
+      - displayName
+      - type
+      - enabled
+      - createdAt
+      - updatedAt
+      type: object
+    AuthtypesListableAuthClients:
+      properties:
+        authClients:
+          description: The auth clients on this page.
+          items:
+            $ref: '#/components/schemas/AuthtypesListableAuthClient'
+          type: array
+        reservedKeywords:
+          description: The filter keys the query accepts.
+          items:
+            $ref: '#/components/schemas/AuthtypesAuthClientListDSLKey'
+          type: array
+        total:
+          description: The number of auth clients the filter matches across all pages.
+          format: int64
+          type: integer
+      required:
+      - authClients
+      - total
+      - reservedKeywords
       type: object
     AuthtypesOIDCConfig:
       properties:
@@ -13613,8 +13681,58 @@ paths:
   /api/v1/auth_clients:
     get:
       deprecated: false
-      description: This endpoint lists all auth clients
+      description: Returns a page of the auth clients for an organisation. `query`
+        is a filter expression over name, display_name, type, enabled, created_at
+        and updated_at, for example `type = 'custom' AND enabled = true`; `sort`/`order`
+        pick the ordering and `limit`/`offset` the page.
       operationId: ListAuthClients
+      parameters:
+      - description: 'A filter expression over the reserved keys name, display_name,
+          type, enabled, created_at and updated_at using the SigNoz filter grammar:
+          comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings,
+          true or false for enabled, RFC3339 timestamps in quotes for created_at and
+          updated_at, combined with AND, OR and NOT, for example type = ''custom''
+          AND enabled = true. A bare or quoted token without a key matches name or
+          display_name case-insensitively. At most 1024 characters. Empty matches
+          every auth client.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression over the reserved keys name, display_name,
+            type, enabled, created_at and updated_at using the SigNoz filter grammar:
+            comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted
+            strings, true or false for enabled, RFC3339 timestamps in quotes for created_at
+            and updated_at, combined with AND, OR and NOT, for example type = ''custom''
+            AND enabled = true. A bare or quoted token without a key matches name
+            or display_name case-insensitively. At most 1024 characters. Empty matches
+            every auth client.'
+          type: string
+      - description: 'The sort column: created_at (default), updated_at or name.'
+        in: query
+        name: sort
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientListSort'
+          description: 'The sort column: created_at (default), updated_at or name.'
+      - description: 'The sort order: asc or desc (default).'
+        in: query
+        name: order
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientListOrder'
+          description: 'The sort order: asc or desc (default).'
+      - description: The page size; defaults to 20 and is capped at 200.
+        in: query
+        name: limit
+        schema:
+          description: The page size; defaults to 20 and is capped at 200.
+          type: integer
+      - description: The number of auth clients to skip; defaults to 0.
+        in: query
+        name: offset
+        schema:
+          description: The number of auth clients to skip; defaults to 0.
+          type: integer
       responses:
         "200":
           content:
@@ -13622,9 +13740,7 @@ paths:
               schema:
                 properties:
                   data:
-                    items:
-                      $ref: '#/components/schemas/AuthtypesAuthClient'
-                    type: array
+                    $ref: '#/components/schemas/AuthtypesListableAuthClients'
                   status:
                     type: string
                 required:
@@ -13632,6 +13748,12 @@ paths:
                 - data
                 type: object
           description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
         "401":
           content:
             application/json:
