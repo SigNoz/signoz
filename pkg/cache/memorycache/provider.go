@@ -2,8 +2,10 @@ package memorycache
 
 import (
 	"context"
+	"hash/fnv"
 	"reflect"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/cache"
@@ -18,10 +20,13 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
+const getAndDeleteLockCount = 64
+
 type provider struct {
-	cc       *ristretto.Cache[string, any]
-	config   cache.Config
-	settings factory.ScopedProviderSettings
+	cc                *ristretto.Cache[string, any]
+	config            cache.Config
+	settings          factory.ScopedProviderSettings
+	getAndDeleteLocks [getAndDeleteLockCount]sync.Mutex
 }
 
 func NewFactory() factory.ProviderFactory[cache.Cache, cache.Config] {
@@ -163,6 +168,46 @@ func (provider *provider) Get(ctx context.Context, orgID valuer.UUID, cacheKey s
 		return errors.Newf(errors.TypeNotFound, errors.CodeNotFound, "key miss")
 	}
 
+	return provider.setFromCachedData(ctx, span, cachedData, dest)
+}
+
+func (provider *provider) GetAndDelete(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error {
+	key := strings.Join([]string{orgID.StringValue(), cacheKey}, "::")
+	ctx, span := provider.settings.Tracer().Start(ctx, "memory.getdel", trace.WithAttributes(
+		attribute.String(semconv.AttributeDBSystem, "memory"),
+		attribute.String(semconv.AttributeDBStatement, "getdel "+key),
+		attribute.String(semconv.AttributeDBOperation, "GETDEL"),
+	))
+	defer span.End()
+
+	if err := cachetypes.CheckCacheablePointer(dest); err != nil {
+		return err
+	}
+
+	lock := provider.getAndDeleteLock(key)
+	lock.Lock()
+	cachedData, found := provider.cc.Get(key)
+	if found {
+		provider.cc.Del(key)
+	}
+	lock.Unlock()
+
+	if !found {
+		return errors.Newf(errors.TypeNotFound, errors.CodeNotFound, "key miss")
+	}
+
+	return provider.setFromCachedData(ctx, span, cachedData, dest)
+}
+
+func (provider *provider) getAndDeleteLock(key string) *sync.Mutex {
+	hasher := fnv.New32a()
+
+	// Hasher never returns err.
+	_, _ = hasher.Write([]byte(key))
+	return &provider.getAndDeleteLocks[hasher.Sum32()%getAndDeleteLockCount]
+}
+
+func (provider *provider) setFromCachedData(ctx context.Context, span trace.Span, cachedData any, dest cachetypes.Cacheable) error {
 	if cloneable, ok := cachedData.(cachetypes.Cloneable); ok {
 		span.SetAttributes(attribute.Bool("memory.cloneable", true))
 		// check if the destination value is settable
@@ -186,7 +231,7 @@ func (provider *provider) Get(ctx context.Context, orgID valuer.UUID, cacheKey s
 
 	if fromCache, ok := cachedData.([]byte); ok {
 		span.SetAttributes(attribute.Bool("memory.cloneable", false))
-		if err = provider.unmarshalBinary(ctx, dest, fromCache); err != nil {
+		if err := provider.unmarshalBinary(ctx, dest, fromCache); err != nil {
 			return err
 		}
 
