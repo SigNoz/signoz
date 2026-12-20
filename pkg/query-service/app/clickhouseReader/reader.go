@@ -777,11 +777,9 @@ func addFamilyOperator(item model.TagQuery, tagMapType string, members []string)
 		args = append(args, clickhouse.Named(tagValue, value))
 	}
 
-	// The merged value cannot use the skip indexes on the keys and the values
-	// of the map. It can equal a value only when a member holds that value, so
-	// a condition on each member changes no result and lets the indexes skip
-	// granules. A row with no member reads as an empty value, which the
-	// indexes do not hold, so an empty value gets no such condition.
+	// The merged value cannot use the skip indexes of the map. It equals a
+	// value only when a member holds it, so this condition changes no row.
+	// An empty value also matches a row with no member, so it gets none.
 	memberCondition := ""
 	if operator == "=" && notStr == "" && len(valueNames) > 0 && !hasEmptyValue {
 		memberConditions := make([]string, 0, len(memberValues))
