@@ -77,7 +77,7 @@ func TestHandler(t *testing.T) {
 		{
 			name:   "Create",
 			method: http.MethodPost,
-			body:   `{"name":"lens","displayName":"Lens","grantTypes":["authorization_code"]}`,
+			body:   `{"name":"lens","displayName":"Lens","redirectUris":["https://example.com/callback"],"grantTypes":["authorization_code"]}`,
 			setup: func(module *authclienttest.MockModule) {
 				module.On("Create", mock.Anything, orgID, mock.MatchedBy(func(postable *authtypes.PostableAuthClient) bool {
 					return postable.Name == "lens" && postable.DisplayName == "Lens"
