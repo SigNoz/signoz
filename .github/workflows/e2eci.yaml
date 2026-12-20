@@ -58,11 +58,6 @@ jobs:
         uses: pnpm/action-setup@v6
         with:
           version: 12.30.1
-      - name: pnpm-verified-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pnpm/lockfile-verified.jsonl
-          key: pnpm-verified-e2e-${{ hashFiles('tests/e2e/pnpm-lock.yaml') }}
       - name: install
         run: |
           cd tests/e2e && pnpm install
@@ -121,11 +116,6 @@ jobs:
         uses: pnpm/action-setup@v6
         with:
           version: 12.30.1
-      - name: pnpm-verified-cache
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/pnpm/lockfile-verified.jsonl
-          key: pnpm-verified-e2e-${{ hashFiles('tests/e2e/pnpm-lock.yaml') }}
       - name: pnpm-install
         run: |
           cd tests/e2e && pnpm install --frozen-lockfile
