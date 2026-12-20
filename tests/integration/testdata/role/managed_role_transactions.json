@@ -54,6 +54,17 @@
     },
     {
       "type": "metaresource",
+      "kind": "auth-client",
+      "verbs": [
+        "create",
+        "read",
+        "update",
+        "delete",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
       "kind": "cloud-integration",
       "verbs": [
         "create",
