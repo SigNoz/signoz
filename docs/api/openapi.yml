@@ -22669,10 +22669,13 @@ paths:
             application/json:
               schema:
                 properties:
+                  data:
+                    $ref: '#/components/schemas/FactoryResponse'
                   status:
                     type: string
                 required:
                 - status
+                - data
                 type: object
           description: OK
         "500":

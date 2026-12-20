@@ -15513,6 +15513,7 @@ export type ListStatefulSets200 = {
 };
 
 export type Livez200 = {
+	data: FactoryResponseDTO;
 	/**
 	 * @type string
 	 */
