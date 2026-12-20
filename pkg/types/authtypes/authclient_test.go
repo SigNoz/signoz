@@ -20,9 +20,9 @@ func TestNewManagedAuthClient(t *testing.T) {
 		name       string
 		clientName string
 	}{
-		{name: "Mcp", clientName: "mcp"},
-		{name: "Cli", clientName: "cli"},
-		{name: "Web", clientName: "web"},
+		{name: "Mcp", clientName: "signoz-mcp"},
+		{name: "Cli", clientName: "signoz-cli"},
+		{name: "Web", clientName: "signoz-web"},
 	}
 
 	for _, testCase := range testCases {
@@ -68,23 +68,23 @@ func TestNewManagedAuthClientRejectsInvalidInput(t *testing.T) {
 		},
 		{
 			name:            "UppercaseName",
-			clientName:      "MCP",
+			clientName:      "SIGNOZ-MCP",
 			displayName:     "SigNoz",
 			grantTypes:      []string{AuthClientGrantTypeAuthorizationCode},
 			domain:          "signozauthclient.com",
 			expectedMessage: "name",
 		},
 		{
-			name:            "UnreservedName",
+			name:            "UnprefixedName",
 			clientName:      "lens",
 			displayName:     "SigNoz",
 			grantTypes:      []string{AuthClientGrantTypeAuthorizationCode},
 			domain:          "signozauthclient.com",
-			expectedMessage: "managed auth client name",
+			expectedMessage: "must start with",
 		},
 		{
 			name:            "BlankDisplayName",
-			clientName:      "mcp",
+			clientName:      "signoz-mcp",
 			displayName:     " \t",
 			grantTypes:      []string{AuthClientGrantTypeAuthorizationCode},
 			domain:          "signozauthclient.com",
@@ -92,7 +92,7 @@ func TestNewManagedAuthClientRejectsInvalidInput(t *testing.T) {
 		},
 		{
 			name:            "EmptyGrantTypes",
-			clientName:      "mcp",
+			clientName:      "signoz-mcp",
 			displayName:     "SigNoz",
 			grantTypes:      nil,
 			domain:          "signozauthclient.com",
@@ -100,7 +100,7 @@ func TestNewManagedAuthClientRejectsInvalidInput(t *testing.T) {
 		},
 		{
 			name:            "UnknownGrantType",
-			clientName:      "mcp",
+			clientName:      "signoz-mcp",
 			displayName:     "SigNoz",
 			grantTypes:      []string{"client_credentials"},
 			domain:          "signozauthclient.com",
@@ -108,7 +108,7 @@ func TestNewManagedAuthClientRejectsInvalidInput(t *testing.T) {
 		},
 		{
 			name:            "EmptyDomain",
-			clientName:      "mcp",
+			clientName:      "signoz-mcp",
 			displayName:     "SigNoz",
 			grantTypes:      []string{AuthClientGrantTypeAuthorizationCode},
 			domain:          "",
@@ -116,7 +116,7 @@ func TestNewManagedAuthClientRejectsInvalidInput(t *testing.T) {
 		},
 		{
 			name:            "MalformedDomain",
-			clientName:      "mcp",
+			clientName:      "signoz-mcp",
 			displayName:     "SigNoz",
 			grantTypes:      []string{AuthClientGrantTypeAuthorizationCode},
 			domain:          "invalid_domain",
@@ -183,9 +183,9 @@ func TestNewCustomAuthClientRejectsInvalidInput(t *testing.T) {
 			expectedMessage: "request is required",
 		},
 		{
-			name: "ReservedName",
+			name: "ReservedPrefix",
 			postable: &PostableAuthClient{
-				Name:         "mcp",
+				Name:         "signoz-lens",
 				DisplayName:  "MCP",
 				RedirectURIs: []string{"/callback"},
 				GrantTypes:   []string{AuthClientGrantTypeAuthorizationCode},
@@ -269,7 +269,7 @@ func TestAuthClientErrIfManaged(t *testing.T) {
 		client        *AuthClient
 		expectedError bool
 	}{
-		{name: "Managed_Error", client: &AuthClient{Type: AuthClientTypeManaged, Name: "mcp"}, expectedError: true},
+		{name: "Managed_Error", client: &AuthClient{Type: AuthClientTypeManaged, Name: "signoz-mcp"}, expectedError: true},
 		{name: "Custom_NoError", client: &AuthClient{Type: AuthClientTypeCustom, Name: "lens"}, expectedError: false},
 	}
 
@@ -290,7 +290,7 @@ func TestAuthClientErrIfManaged(t *testing.T) {
 
 func TestAuthClientJSON(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
-	client, err := NewManagedAuthClient(orgID, "mcp", "SigNoz MCP", []string{"https://example.com/callback"}, []string{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com")
+	client, err := NewManagedAuthClient(orgID, "signoz-mcp", "SigNoz MCP", []string{"https://example.com/callback"}, []string{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com")
 	require.NoError(t, err)
 
 	data, err := json.Marshal(client)
@@ -302,9 +302,9 @@ func TestAuthClientJSON(t *testing.T) {
 	assert.Len(t, payload, 12)
 	assert.Equal(t, client.ID.String(), payload["id"])
 	assert.Equal(t, "managed", payload["type"])
-	assert.Equal(t, "mcp", payload["name"])
+	assert.Equal(t, "signoz-mcp", payload["name"])
 	assert.Equal(t, "SigNoz MCP", payload["displayName"])
-	assert.Equal(t, "mcp.signozauthclient.com", payload["clientId"])
+	assert.Equal(t, "signoz-mcp.signozauthclient.com", payload["clientId"])
 	assert.Equal(t, []any{"https://example.com/callback"}, payload["redirectUris"])
 	assert.Equal(t, []any{AuthClientGrantTypeAuthorizationCode}, payload["grantTypes"])
 	assert.Equal(t, true, payload["consentRequired"])

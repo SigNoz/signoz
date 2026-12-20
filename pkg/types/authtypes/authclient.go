@@ -16,6 +16,8 @@ import (
 const (
 	AuthClientGrantTypeAuthorizationCode = "authorization_code"
 	AuthClientGrantTypeRefreshToken      = "refresh_token"
+
+	managedAuthClientNamePrefix = "signoz-"
 )
 
 var (
@@ -25,12 +27,6 @@ var (
 
 	AuthClientTypeManaged = AuthClientType{valuer.NewString("managed")}
 	AuthClientTypeCustom  = AuthClientType{valuer.NewString("custom")}
-
-	authClientManagedNames = map[string]struct{}{
-		"mcp": {},
-		"cli": {},
-		"web": {},
-	}
 )
 
 type AuthClientType struct{ valuer.String }
@@ -75,8 +71,8 @@ func NewManagedAuthClient(orgID valuer.UUID, name, displayName string, redirectU
 	if errs := validation.IsDNS1123Label(name); len(errs) > 0 {
 		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "name %q is invalid: %s", name, strings.Join(errs, "; "))
 	}
-	if _, ok := authClientManagedNames[name]; !ok {
-		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "name %q is not a managed auth client name", name)
+	if !strings.HasPrefix(name, managedAuthClientNamePrefix) {
+		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client name must start with %q", managedAuthClientNamePrefix)
 	}
 	if err := validateAuthClientFields(displayName, grantTypes, domain); err != nil {
 		return nil, err
@@ -92,8 +88,8 @@ func NewCustomAuthClient(orgID valuer.UUID, postable *PostableAuthClient, domain
 	if errs := validation.IsDNS1123Label(postable.Name); len(errs) > 0 {
 		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "name %q is invalid: %s", postable.Name, strings.Join(errs, "; "))
 	}
-	if _, ok := authClientManagedNames[postable.Name]; ok {
-		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "name %q is reserved for managed auth clients", postable.Name)
+	if strings.HasPrefix(postable.Name, managedAuthClientNamePrefix) {
+		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "auth client name cannot start with %q as it is reserved for SigNoz managed auth clients", managedAuthClientNamePrefix)
 	}
 	if err := validateAuthClientFields(postable.DisplayName, postable.GrantTypes, domain); err != nil {
 		return nil, err
