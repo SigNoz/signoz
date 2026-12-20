@@ -4,10 +4,12 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
@@ -21,6 +23,12 @@ var (
 	ErrCodeAuthClientAlreadyExists = errors.MustNewCode("auth_client_already_exists")
 	ErrCodeAuthClientUnsupported   = errors.MustNewCode("auth_client_unsupported")
 	ErrCodeAuthClientInternal      = errors.MustNewCode("auth_client_internal")
+)
+
+const (
+	authClientRedirectURIsMin      = 1
+	authClientRedirectURIsMax      = 10
+	authClientRedirectURIMaxLength = 2048
 )
 
 var (
@@ -141,6 +149,12 @@ func (client *AuthClient) Update(updatable *UpdatableAuthClient) error {
 		return errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "displayName is required")
 	}
 
+	if updatable.RedirectURIs != nil {
+		if err := validateRedirectURIs(*updatable.RedirectURIs); err != nil {
+			return err
+		}
+	}
+
 	if updatable.GrantTypes != nil {
 		if err := validateGrantTypes(*updatable.GrantTypes); err != nil {
 			return err
@@ -189,6 +203,10 @@ func newAuthClient(name, displayName string, clientType AuthClientType, clientID
 		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "displayName is required")
 	}
 
+	if err := validateRedirectURIs(redirectURIs); err != nil {
+		return nil, err
+	}
+
 	if err := validateGrantTypes(grantTypes); err != nil {
 		return nil, err
 	}
@@ -227,4 +245,69 @@ func validateGrantTypes(grantTypes []AuthClientGrantType) error {
 	}
 
 	return nil
+}
+
+func validateRedirectURIs(redirectURIs []string) error {
+	if len(redirectURIs) < authClientRedirectURIsMin {
+		return errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirectUris must contain at least 1 URI")
+	}
+
+	if len(redirectURIs) > authClientRedirectURIsMax {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirectUris must contain at most %d URIs", authClientRedirectURIsMax)
+	}
+
+	seen := make(map[string]struct{}, len(redirectURIs))
+	for _, redirectURI := range redirectURIs {
+		if _, ok := seen[redirectURI]; ok {
+			return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q is duplicated", redirectURI)
+		}
+		seen[redirectURI] = struct{}{}
+
+		if err := validateRedirectURI(redirectURI); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func validateRedirectURI(redirectURI string) error {
+	if utf8.RuneCountInString(redirectURI) > authClientRedirectURIMaxLength {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be at most %d characters", redirectURI, authClientRedirectURIMaxLength)
+	}
+
+	if strings.Contains(redirectURI, "*") {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must not contain '*'", redirectURI)
+	}
+
+	parsed, err := url.Parse(redirectURI)
+	if err != nil {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be an absolute URL: %s", redirectURI, err)
+	}
+
+	if !parsed.IsAbs() {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be an absolute URL", redirectURI)
+	}
+
+	if strings.Contains(redirectURI, "#") {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must not contain a fragment", redirectURI)
+	}
+
+	if parsed.User != nil {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must not contain user info", redirectURI)
+	}
+
+	if parsed.Host == "" {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be an absolute URL with a host", redirectURI)
+	}
+
+	if strings.EqualFold(parsed.Scheme, "https") {
+		return nil
+	}
+
+	if strings.EqualFold(parsed.Scheme, "http") && (parsed.Hostname() == "127.0.0.1" || parsed.Hostname() == "::1") {
+		return nil
+	}
+
+	return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must use https, except http on 127.0.0.1 or [::1]", redirectURI)
 }

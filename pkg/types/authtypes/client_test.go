@@ -2,6 +2,7 @@ package authtypes
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -112,6 +113,11 @@ func TestNewCustomAuthClient(t *testing.T) {
 			name:            "NilInput_Error",
 			postable:        nil,
 			expectedMessage: "input is nil",
+		},
+		{
+			name:            "InvalidRedirectURI_Error",
+			postable:        &PostableAuthClient{Name: "lens", DisplayName: "Lens", RedirectURIs: []string{"/callback"}, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}},
+			expectedMessage: "absolute URL",
 		},
 		{
 			name:            "ReservedPrefix_Error",
@@ -239,6 +245,12 @@ func TestAuthClientUpdate(t *testing.T) {
 			expectedMessage: "displayName is required",
 		},
 		{
+			name:            "Custom_InvalidRedirectURI_Error",
+			clientType:      AuthClientTypeCustom,
+			updatable:       &UpdatableAuthClient{RedirectURIs: &[]string{"http://example.com/callback"}},
+			expectedMessage: "must use https",
+		},
+		{
 			name:            "Custom_NoGrantTypes_Error",
 			clientType:      AuthClientTypeCustom,
 			updatable:       &UpdatableAuthClient{GrantTypes: &[]AuthClientGrantType{}},
@@ -284,6 +296,85 @@ func TestAuthClientUpdate(t *testing.T) {
 				assert.Equal(t, *testCase.updatable.GrantTypes, client.GrantTypes)
 			}
 			assert.Equal(t, *testCase.updatable.Enabled, client.Enabled)
+		})
+	}
+}
+
+func TestValidateRedirectURIs(t *testing.T) {
+	tenRedirectURIs := make([]string, 10)
+	elevenRedirectURIs := make([]string, 11)
+	for index := range elevenRedirectURIs {
+		elevenRedirectURIs[index] = fmt.Sprintf("https://example.com/callback/%d", index)
+	}
+	copy(tenRedirectURIs, elevenRedirectURIs)
+
+	prefix := "https://example.com/"
+	maxLengthRedirectURI := prefix + strings.Repeat("a", 2048-len(prefix))
+	maxLengthMultibyteRedirectURI := prefix + strings.Repeat("é", 2048-len(prefix))
+	tooLongRedirectURI := prefix + strings.Repeat("a", 2049-len(prefix))
+	tooLongMultibyteRedirectURI := prefix + strings.Repeat("é", 2049-len(prefix))
+
+	testCases := []struct {
+		name            string
+		redirectURIs    []string
+		expectedMessage string
+	}{
+		{name: "SingleHTTPS_PreservesExactString", redirectURIs: []string{"https://Example.com/callback%2Foauth?client=MCP"}},
+		{name: "TenURIs", redirectURIs: tenRedirectURIs},
+		{name: "MaxLength2048", redirectURIs: []string{maxLengthRedirectURI}},
+		{name: "MaxLength2048MultibyteCharacters", redirectURIs: []string{maxLengthMultibyteRedirectURI}},
+		{name: "HTTPSLocalhost", redirectURIs: []string{"https://localhost/callback"}},
+		{name: "HTTPSPortAndQuery", redirectURIs: []string{"https://example.com:8443/callback?client=mcp"}},
+		{name: "CaseAndEncodingDifferencesAreNotDuplicates", redirectURIs: []string{"https://example.com/callback", "https://Example.com/callback", "https://example.com/callback%2F"}},
+		{name: "HTTPIPv4Loopback", redirectURIs: []string{"http://127.0.0.1/callback"}},
+		{name: "HTTPIPv4LoopbackPort", redirectURIs: []string{"http://127.0.0.1:3000/callback"}},
+		{name: "HTTPIPv6Loopback", redirectURIs: []string{"http://[::1]/callback"}},
+		{name: "HTTPIPv6LoopbackPort", redirectURIs: []string{"http://[::1]:3000/callback"}},
+		{name: "UppercaseScheme", redirectURIs: []string{"HTTPS://Example.com/callback"}},
+		{name: "EncodedFragmentAndAsterisk", redirectURIs: []string{"https://example.com/callback%23fragment?value=%2A"}},
+		{name: "EmptyList_Error", redirectURIs: []string{}, expectedMessage: "at least 1 URI"},
+		{name: "NilList_Error", redirectURIs: nil, expectedMessage: "at least 1 URI"},
+		{name: "ElevenURIs_Error", redirectURIs: elevenRedirectURIs, expectedMessage: "at most 10 URIs"},
+		{name: "Duplicate_Error", redirectURIs: []string{"https://example.com/callback", "https://example.com/callback"}, expectedMessage: "duplicated"},
+		{name: "Length2049_Error", redirectURIs: []string{tooLongRedirectURI}, expectedMessage: "at most 2048 characters"},
+		{name: "Length2049MultibyteCharacters_Error", redirectURIs: []string{tooLongMultibyteRedirectURI}, expectedMessage: "at most 2048 characters"},
+		{name: "AbsolutePath_Error", redirectURIs: []string{"/callback"}, expectedMessage: "absolute URL"},
+		{name: "RelativePath_Error", redirectURIs: []string{"callback"}, expectedMessage: "absolute URL"},
+		{name: "SchemeRelative_Error", redirectURIs: []string{"//example.com/callback"}, expectedMessage: "absolute URL"},
+		{name: "MalformedURL_Error", redirectURIs: []string{"https://exa mple.com/callback"}, expectedMessage: "absolute URL"},
+		{name: "HTTPSWithoutHost_Error", redirectURIs: []string{"https://"}, expectedMessage: "absolute URL"},
+		{name: "OpaqueHTTPSURL_Error", redirectURIs: []string{"https:callback"}, expectedMessage: "absolute URL with a host"},
+		{name: "Fragment_Error", redirectURIs: []string{"https://example.com/callback#fragment"}, expectedMessage: "fragment"},
+		{name: "EmptyTrailingFragment_Error", redirectURIs: []string{"https://example.com/callback#"}, expectedMessage: "fragment"},
+		{name: "UserInfo_Error", redirectURIs: []string{"https://user:pass@example.com/callback"}, expectedMessage: "user info"},
+		{name: "EmptyUserInfo_Error", redirectURIs: []string{"https://@example.com/callback"}, expectedMessage: "user info"},
+		{name: "LoopbackLookalikeWithUserInfo_Error", redirectURIs: []string{"http://127.0.0.1@evil.com/callback"}, expectedMessage: "user info"},
+		{name: "AsteriskInPath_Error", redirectURIs: []string{"https://example.com/*"}, expectedMessage: "'*'"},
+		{name: "AsteriskInQuery_Error", redirectURIs: []string{"https://example.com/callback?value=*"}, expectedMessage: "'*'"},
+		{name: "AsteriskInHost_Error", redirectURIs: []string{"https://*.example.com/callback"}, expectedMessage: "'*'"},
+		{name: "HTTPLocalhost_Error", redirectURIs: []string{"http://localhost/callback"}, expectedMessage: "must use https"},
+		{name: "HTTPLocalhostPort_Error", redirectURIs: []string{"http://localhost:3000/callback"}, expectedMessage: "must use https"},
+		{name: "HTTPOtherHost_Error", redirectURIs: []string{"http://example.com/callback"}, expectedMessage: "must use https"},
+		{name: "HTTPLoopbackHostnameLookalike_Error", redirectURIs: []string{"http://127.0.0.1.example.com/callback"}, expectedMessage: "must use https"},
+		{name: "HTTPUnspecifiedIPv4_Error", redirectURIs: []string{"http://0.0.0.0/callback"}, expectedMessage: "must use https"},
+		{name: "HTTPUnspecifiedIPv6_Error", redirectURIs: []string{"http://[::]/callback"}, expectedMessage: "must use https"},
+		{name: "PrivateUseScheme_Error", redirectURIs: []string{"cursor://example.com/callback"}, expectedMessage: "must use https"},
+		{name: "FTPScheme_Error", redirectURIs: []string{"ftp://example.com/callback"}, expectedMessage: "must use https"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := validateRedirectURIs(testCase.redirectURIs)
+
+			if testCase.expectedMessage == "" {
+				assert.NoError(t, err)
+				return
+			}
+
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+			assert.True(t, errors.Asc(err, ErrCodeAuthClientInvalidInput))
+			assert.Contains(t, err.Error(), testCase.expectedMessage)
 		})
 	}
 }
