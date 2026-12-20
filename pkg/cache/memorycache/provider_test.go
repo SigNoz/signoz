@@ -400,6 +400,52 @@ func TestGetAndDeleteConcurrentSingleWinner(t *testing.T) {
 	assert.Equal(t, goroutines-1, misses, "every other caller must miss")
 }
 
+func TestGetAndDeleteConcurrentSet(t *testing.T) {
+	cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
+		NumCounters: 10 * 1000,
+		MaxCost:     1 << 26,
+	}})
+	require.NoError(t, err)
+
+	orgID := valuer.GenerateUUID()
+	const iterations = 1000
+	for i := 0; i < iterations; i++ {
+		initial := &CloneableA{Key: "initial", Value: i * 2}
+		replacement := &CloneableA{Key: "replacement", Value: i*2 + 1}
+		require.NoError(t, cache.Set(context.Background(), orgID, "key", initial, 10*time.Second))
+
+		start := make(chan struct{})
+		setErr := make(chan error, 1)
+		getAndDeleteErr := make(chan error, 1)
+		consumed := new(CloneableA)
+		go func() {
+			<-start
+			setErr <- cache.Set(context.Background(), orgID, "key", replacement, 10*time.Second)
+		}()
+		go func() {
+			<-start
+			getAndDeleteErr <- cache.GetAndDelete(context.Background(), orgID, "key", consumed)
+		}()
+		close(start)
+		require.NoError(t, <-setErr)
+		require.NoError(t, <-getAndDeleteErr)
+
+		remaining := new(CloneableA)
+		err = cache.Get(context.Background(), orgID, "key", remaining)
+		switch consumed.Value {
+		case initial.Value:
+			// GetAndDelete happened first, so the concurrent replacement must remain.
+			require.NoError(t, err, "iteration %d lost the replacement", i)
+			assert.Equal(t, replacement, remaining, "iteration %d", i)
+		case replacement.Value:
+			// Set happened first, so GetAndDelete must consume the replacement.
+			assert.True(t, errors.Ast(err, errors.TypeNotFound), "iteration %d left %v after consuming the replacement: %v", i, remaining, err)
+		default:
+			t.Fatalf("iteration %d consumed unexpected value %v", i, consumed)
+		}
+	}
+}
+
 func TestGetAndDeleteNilPointerKeepsKey(t *testing.T) {
 	cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
 		NumCounters: 10 * 1000,
