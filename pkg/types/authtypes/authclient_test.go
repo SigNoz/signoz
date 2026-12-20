@@ -2,6 +2,7 @@ package authtypes
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -298,4 +299,361 @@ func TestAuthClientRequestJSONFields(t *testing.T) {
 	assert.Nil(t, updatable.DisplayName)
 	assert.Nil(t, updatable.RedirectURIs)
 	assert.Nil(t, updatable.GrantTypes)
+}
+
+func TestPostableAuthClientAcceptsRedirectURIs(t *testing.T) {
+	tenRedirectURIs := make([]string, 10)
+	for index := range tenRedirectURIs {
+		tenRedirectURIs[index] = fmt.Sprintf("https://example.com/callback/%d", index)
+	}
+	maxLengthPrefix := "https://example.com/"
+	maxLengthRedirectURI := maxLengthPrefix + strings.Repeat("a", 2048-len(maxLengthPrefix))
+
+	testCases := []struct {
+		name         string
+		redirectURIs []string
+	}{
+		{
+			name:         "SingleHTTPS_PreservesExactString",
+			redirectURIs: []string{"https://Example.com/callback%2Foauth?client=MCP"},
+		},
+		{
+			name:         "TenURIs",
+			redirectURIs: tenRedirectURIs,
+		},
+		{
+			name:         "MaxLength2048",
+			redirectURIs: []string{maxLengthRedirectURI},
+		},
+		{
+			name:         "HTTPSLocalhost",
+			redirectURIs: []string{"https://localhost/callback"},
+		},
+		{
+			name:         "HTTPSPortAndQuery",
+			redirectURIs: []string{"https://example.com:8443/callback?client=mcp"},
+		},
+		{
+			name:         "CaseAndEncodingDifferencesAreNotDuplicates",
+			redirectURIs: []string{"https://example.com/callback", "https://Example.com/callback", "https://example.com/callback%2F"},
+		},
+		{
+			name:         "HTTPIPv4Loopback",
+			redirectURIs: []string{"http://127.0.0.1/callback"},
+		},
+		{
+			name:         "HTTPIPv4LoopbackPort",
+			redirectURIs: []string{"http://127.0.0.1:3000/callback"},
+		},
+		{
+			name:         "HTTPIPv6Loopback",
+			redirectURIs: []string{"http://[::1]/callback"},
+		},
+		{
+			name:         "HTTPIPv6LoopbackPort",
+			redirectURIs: []string{"http://[::1]:3000/callback"},
+		},
+		{
+			name:         "UppercaseScheme",
+			redirectURIs: []string{"HTTPS://Example.com/callback"},
+		},
+		{
+			name:         "EncodedFragmentAndAsterisk",
+			redirectURIs: []string{"https://example.com/callback%23fragment?value=%2A"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			body, err := json.Marshal(map[string]any{"redirectUris": testCase.redirectURIs})
+			require.NoError(t, err)
+
+			postable := new(PostableAuthClient)
+			err = json.Unmarshal(body, postable)
+			require.NoError(t, err)
+			assert.Equal(t, testCase.redirectURIs, postable.RedirectURIs)
+		})
+	}
+}
+
+func TestPostableAuthClientRequiresRedirectURIs(t *testing.T) {
+	testCases := []struct {
+		name string
+		body string
+	}{
+		{name: "Missing", body: `{}`},
+		{name: "Null", body: `{"redirectUris":null}`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			postable := new(PostableAuthClient)
+			err := json.Unmarshal([]byte(testCase.body), postable)
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+			assert.True(t, errors.Asc(err, ErrCodeAuthClientInvalidInput))
+			assert.Contains(t, err.Error(), "at least 1 URI")
+		})
+	}
+}
+
+func TestAuthClientRedirectURIsRejectInvalidInput(t *testing.T) {
+	elevenRedirectURIs := make([]string, 11)
+	for index := range elevenRedirectURIs {
+		elevenRedirectURIs[index] = fmt.Sprintf("https://example.com/callback/%d", index)
+	}
+	tooLongPrefix := "https://example.com/"
+	tooLongRedirectURI := tooLongPrefix + strings.Repeat("a", 2049-len(tooLongPrefix))
+
+	testCases := []struct {
+		name         string
+		redirectURIs []string
+		expectedRule string
+		failedURI    string
+	}{
+		{
+			name:         "EmptyList",
+			redirectURIs: []string{},
+			expectedRule: "at least 1 URI",
+		},
+		{
+			name:         "ElevenURIs",
+			redirectURIs: elevenRedirectURIs,
+			expectedRule: "at most 10 URIs",
+		},
+		{
+			name:         "Duplicate",
+			redirectURIs: []string{"https://example.com/callback", "https://example.com/callback"},
+			expectedRule: "duplicated",
+			failedURI:    "https://example.com/callback",
+		},
+		{
+			name:         "Length2049",
+			redirectURIs: []string{tooLongRedirectURI},
+			expectedRule: "at most 2048 characters",
+			failedURI:    tooLongRedirectURI,
+		},
+		{
+			name:         "AbsolutePath",
+			redirectURIs: []string{"/callback"},
+			expectedRule: "absolute URL",
+			failedURI:    "/callback",
+		},
+		{
+			name:         "RelativePath",
+			redirectURIs: []string{"callback"},
+			expectedRule: "absolute URL",
+			failedURI:    "callback",
+		},
+		{
+			name:         "SchemeRelative",
+			redirectURIs: []string{"//example.com/callback"},
+			expectedRule: "absolute URL",
+			failedURI:    "//example.com/callback",
+		},
+		{
+			name:         "MalformedURL",
+			redirectURIs: []string{"https://exa mple.com/callback"},
+			expectedRule: "absolute URL",
+			failedURI:    "https://exa mple.com/callback",
+		},
+		{
+			name:         "HTTPSWithoutHost",
+			redirectURIs: []string{"https://"},
+			expectedRule: "absolute URL",
+			failedURI:    "https://",
+		},
+		{
+			name:         "OpaqueHTTPSURL",
+			redirectURIs: []string{"https:callback"},
+			expectedRule: "absolute URL with a host",
+			failedURI:    "https:callback",
+		},
+		{
+			name:         "Fragment",
+			redirectURIs: []string{"https://example.com/callback#fragment"},
+			expectedRule: "fragment",
+			failedURI:    "https://example.com/callback#fragment",
+		},
+		{
+			name:         "EmptyTrailingFragment",
+			redirectURIs: []string{"https://example.com/callback#"},
+			expectedRule: "fragment",
+			failedURI:    "https://example.com/callback#",
+		},
+		{
+			name:         "UserInfo",
+			redirectURIs: []string{"https://user:pass@example.com/callback"},
+			expectedRule: "user info",
+			failedURI:    "https://user:pass@example.com/callback",
+		},
+		{
+			name:         "EmptyUserInfo",
+			redirectURIs: []string{"https://@example.com/callback"},
+			expectedRule: "user info",
+			failedURI:    "https://@example.com/callback",
+		},
+		{
+			name:         "LoopbackLookalikeWithUserInfo",
+			redirectURIs: []string{"http://127.0.0.1@evil.com/callback"},
+			expectedRule: "user info",
+			failedURI:    "http://127.0.0.1@evil.com/callback",
+		},
+		{
+			name:         "AsteriskInPath",
+			redirectURIs: []string{"https://example.com/*"},
+			expectedRule: "'*'",
+			failedURI:    "https://example.com/*",
+		},
+		{
+			name:         "AsteriskInQuery",
+			redirectURIs: []string{"https://example.com/callback?value=*"},
+			expectedRule: "'*'",
+			failedURI:    "https://example.com/callback?value=*",
+		},
+		{
+			name:         "AsteriskInHost",
+			redirectURIs: []string{"https://*.example.com/callback"},
+			expectedRule: "'*'",
+			failedURI:    "https://*.example.com/callback",
+		},
+		{
+			name:         "HTTPLocalhost",
+			redirectURIs: []string{"http://localhost/callback"},
+			expectedRule: "must use https",
+			failedURI:    "http://localhost/callback",
+		},
+		{
+			name:         "HTTPLocalhostPort",
+			redirectURIs: []string{"http://localhost:3000/callback"},
+			expectedRule: "must use https",
+			failedURI:    "http://localhost:3000/callback",
+		},
+		{
+			name:         "HTTPOtherHost",
+			redirectURIs: []string{"http://example.com/callback"},
+			expectedRule: "must use https",
+			failedURI:    "http://example.com/callback",
+		},
+		{
+			name:         "HTTPLoopbackHostnameLookalike",
+			redirectURIs: []string{"http://127.0.0.1.example.com/callback"},
+			expectedRule: "must use https",
+			failedURI:    "http://127.0.0.1.example.com/callback",
+		},
+		{
+			name:         "HTTPUnspecifiedIPv4",
+			redirectURIs: []string{"http://0.0.0.0/callback"},
+			expectedRule: "must use https",
+			failedURI:    "http://0.0.0.0/callback",
+		},
+		{
+			name:         "HTTPUnspecifiedIPv6",
+			redirectURIs: []string{"http://[::]/callback"},
+			expectedRule: "must use https",
+			failedURI:    "http://[::]/callback",
+		},
+		{
+			name:         "PrivateUseScheme",
+			redirectURIs: []string{"cursor://example.com/callback"},
+			expectedRule: "must use https",
+			failedURI:    "cursor://example.com/callback",
+		},
+		{
+			name:         "FTPScheme",
+			redirectURIs: []string{"ftp://example.com/callback"},
+			expectedRule: "must use https",
+			failedURI:    "ftp://example.com/callback",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			body, err := json.Marshal(map[string]any{"redirectUris": testCase.redirectURIs})
+			require.NoError(t, err)
+
+			assertError := func(t *testing.T, err error) {
+				require.Error(t, err)
+				assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+				assert.True(t, errors.Asc(err, ErrCodeAuthClientInvalidInput))
+				assert.Contains(t, err.Error(), testCase.expectedRule)
+				if testCase.failedURI != "" {
+					assert.Contains(t, err.Error(), testCase.failedURI)
+				}
+			}
+
+			t.Run("Postable", func(t *testing.T) {
+				postable := new(PostableAuthClient)
+				assertError(t, json.Unmarshal(body, postable))
+			})
+			t.Run("Updatable", func(t *testing.T) {
+				updatable := new(UpdatableAuthClient)
+				assertError(t, json.Unmarshal(body, updatable))
+			})
+		})
+	}
+}
+
+func TestUpdatableAuthClientRedirectURIs(t *testing.T) {
+	testCases := []struct {
+		name         string
+		body         string
+		expectedURIs []string
+		expectedNil  bool
+	}{
+		{
+			name:        "Absent",
+			body:        `{}`,
+			expectedNil: true,
+		},
+		{
+			name:        "Null",
+			body:        `{"redirectUris":null}`,
+			expectedNil: true,
+		},
+		{
+			name:         "Present_PreservesExactStrings",
+			body:         `{"redirectUris":["https://Example.com/callback%2Foauth","http://[::1]:3000/callback"]}`,
+			expectedURIs: []string{"https://Example.com/callback%2Foauth", "http://[::1]:3000/callback"},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			updatable := new(UpdatableAuthClient)
+			err := json.Unmarshal([]byte(testCase.body), updatable)
+			require.NoError(t, err)
+			if testCase.expectedNil {
+				assert.Nil(t, updatable.RedirectURIs)
+				return
+			}
+			require.NotNil(t, updatable.RedirectURIs)
+			assert.Equal(t, testCase.expectedURIs, *updatable.RedirectURIs)
+		})
+	}
+}
+
+func TestAuthClientConstructorsValidateRedirectURIs(t *testing.T) {
+	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
+	redirectURIs := []string{"/callback"}
+	grantTypes := []string{AuthClientGrantTypeAuthorizationCode}
+
+	managed, err := NewManagedAuthClient(orgID, "mcp", "SigNoz MCP", redirectURIs, grantTypes, "signozauthclient.com")
+	require.Error(t, err)
+	assert.Nil(t, managed)
+	assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+	assert.True(t, errors.Asc(err, ErrCodeAuthClientInvalidInput))
+	assert.Contains(t, err.Error(), "/callback")
+
+	custom, err := NewCustomAuthClient(orgID, &PostableAuthClient{
+		Name:         "lens",
+		DisplayName:  "Lens",
+		RedirectURIs: redirectURIs,
+		GrantTypes:   grantTypes,
+	}, "signozauthclient.com")
+	require.Error(t, err)
+	assert.Nil(t, custom)
+	assert.True(t, errors.Ast(err, errors.TypeInvalidInput))
+	assert.True(t, errors.Asc(err, ErrCodeAuthClientInvalidInput))
+	assert.Contains(t, err.Error(), "/callback")
 }
