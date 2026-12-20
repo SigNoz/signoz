@@ -9,7 +9,7 @@ ENV HOME=/root
 ENV PNPM_HOME=/pnpm
 ENV NODE_OPTIONS=--max-old-space-size=8192
 
-RUN CI=1 npm i -g pnpm@12
+RUN CI=1 npm i -g pnpm@12.30.1
 
 # pnpm fetch resolves from the lockfile alone and runs no lifecycle scripts;
 # the repo's postinstall needs source files that are not copied yet.

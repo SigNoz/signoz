@@ -23,7 +23,7 @@ jobs:
       PRIMUS_REF: main
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
-      PNPM_VERSION: "12"
+      PNPM_VERSION: "12.30.1"
   test:
     if: |
       github.event_name == 'merge_group' ||
@@ -35,7 +35,7 @@ jobs:
       PRIMUS_REF: main
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
-      PNPM_VERSION: "12"
+      PNPM_VERSION: "12.30.1"
   fmt:
     if: |
       github.event_name == 'merge_group' ||
@@ -47,7 +47,7 @@ jobs:
       PRIMUS_REF: main
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
-      PNPM_VERSION: "12"
+      PNPM_VERSION: "12.30.1"
   lint:
     if: |
       github.event_name == 'merge_group' ||
@@ -59,7 +59,7 @@ jobs:
       PRIMUS_REF: main
       JS_SRC: frontend
       JS_PKG_MANAGER: pnpm
-      PNPM_VERSION: "12"
+      PNPM_VERSION: "12.30.1"
   openapi:
     if: |
       github.event_name == 'merge_group' ||
@@ -76,7 +76,12 @@ jobs:
       - name: install-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12
+          version: 12.30.1
+      - name: pnpm-verified-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pnpm/lockfile-verified.jsonl
+          key: pnpm-verified-frontend-${{ hashFiles('frontend/pnpm-lock.yaml') }}
       - name: install-frontend
         run: cd frontend && pnpm install
       - name: generate-api-clients
@@ -102,13 +107,18 @@ jobs:
       - name: install-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12
+          version: 12.30.1
       - name: node-install
         uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: pnpm-verified-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pnpm/lockfile-verified.jsonl
+          key: pnpm-verified-frontend-${{ hashFiles('frontend/pnpm-lock.yaml') }}
       - name: install-frontend
         run: cd frontend && pnpm install
       - name: test-storybook
@@ -129,7 +139,12 @@ jobs:
       - name: install-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12
+          version: 12.30.1
+      - name: pnpm-verified-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pnpm/lockfile-verified.jsonl
+          key: pnpm-verified-frontend-${{ hashFiles('frontend/pnpm-lock.yaml') }}
       - name: install-frontend
         run: cd frontend && pnpm install
       - name: generate-web-settings
@@ -151,7 +166,12 @@ jobs:
       - name: install-pnpm
         uses: pnpm/action-setup@v6
         with:
-          version: 12
+          version: 12.30.1
+      - name: pnpm-verified-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pnpm/lockfile-verified.jsonl
+          key: pnpm-verified-frontend-${{ hashFiles('frontend/pnpm-lock.yaml') }}
       - name: install-frontend
         run: cd frontend && pnpm install
       - name: generate-geo-outlines
