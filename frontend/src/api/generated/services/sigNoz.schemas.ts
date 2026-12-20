@@ -1569,6 +1569,56 @@ export enum AuthtypesAuthClientTypeDTO {
 	managed = 'managed',
 	custom = 'custom',
 }
+export interface AuthtypesAuthClientDTO {
+	/**
+	 * @type string
+	 */
+	clientId?: string;
+	/**
+	 * @type boolean,null
+	 */
+	consentRequired?: boolean | null;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	displayName?: string;
+	/**
+	 * @type boolean,null
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 */
+	grantTypes?: string[] | null;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 */
+	name?: string;
+	/**
+	 * @type string
+	 */
+	orgId?: string;
+	/**
+	 * @type array,null
+	 */
+	redirectUris?: string[] | null;
+	type?: AuthtypesAuthClientTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+}
+
 /**
  * The kind of authn provider.
  */
@@ -1762,56 +1812,6 @@ export interface AuthtypesDeprecatedPostableUserRoleDTO {
 	 * @type string
 	 */
 	id: string;
-}
-
-export interface AuthtypesGettableAuthClientDTO {
-	/**
-	 * @type string
-	 */
-	clientId?: string;
-	/**
-	 * @type boolean,null
-	 */
-	consentRequired?: boolean | null;
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	createdAt?: string;
-	/**
-	 * @type string
-	 */
-	displayName?: string;
-	/**
-	 * @type boolean,null
-	 */
-	enabled?: boolean | null;
-	/**
-	 * @type array,null
-	 */
-	grantTypes?: string[] | null;
-	/**
-	 * @type string
-	 */
-	id: string;
-	/**
-	 * @type string
-	 */
-	name?: string;
-	/**
-	 * @type string
-	 */
-	orgId?: string;
-	/**
-	 * @type array,null
-	 */
-	redirectUris?: string[] | null;
-	type?: AuthtypesAuthClientTypeDTO;
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	updatedAt?: string;
 }
 
 export type AuthtypesRoleMappingDTOGroupMappingsAnyOf = {
@@ -14048,7 +14048,7 @@ export type ListAuthClients200 = {
 	/**
 	 * @type array
 	 */
-	data: AuthtypesGettableAuthClientDTO[];
+	data: AuthtypesAuthClientDTO[];
 	/**
 	 * @type string
 	 */
@@ -14070,7 +14070,7 @@ export type GetAuthClientPathParameters = {
 	id: string;
 };
 export type GetAuthClient200 = {
-	data: AuthtypesGettableAuthClientDTO;
+	data: AuthtypesAuthClientDTO;
 	/**
 	 * @type string
 	 */

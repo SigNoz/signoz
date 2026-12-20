@@ -1332,6 +1332,45 @@ components:
         role:
           type: string
       type: object
+    AuthtypesAuthClient:
+      properties:
+        clientId:
+          type: string
+        consentRequired:
+          nullable: true
+          type: boolean
+        createdAt:
+          format: date-time
+          type: string
+        displayName:
+          type: string
+        enabled:
+          nullable: true
+          type: boolean
+        grantTypes:
+          items:
+            type: string
+          nullable: true
+          type: array
+        id:
+          type: string
+        name:
+          type: string
+        orgId:
+          type: string
+        redirectUris:
+          items:
+            type: string
+          nullable: true
+          type: array
+        type:
+          $ref: '#/components/schemas/AuthtypesAuthClientType'
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+      - id
+      type: object
     AuthtypesAuthClientType:
       enum:
       - managed
@@ -1427,45 +1466,6 @@ components:
     AuthtypesDeprecatedPostableUserRole:
       properties:
         id:
-          type: string
-      required:
-      - id
-      type: object
-    AuthtypesGettableAuthClient:
-      properties:
-        clientId:
-          type: string
-        consentRequired:
-          nullable: true
-          type: boolean
-        createdAt:
-          format: date-time
-          type: string
-        displayName:
-          type: string
-        enabled:
-          nullable: true
-          type: boolean
-        grantTypes:
-          items:
-            type: string
-          nullable: true
-          type: array
-        id:
-          type: string
-        name:
-          type: string
-        orgId:
-          type: string
-        redirectUris:
-          items:
-            type: string
-          nullable: true
-          type: array
-        type:
-          $ref: '#/components/schemas/AuthtypesAuthClientType'
-        updatedAt:
-          format: date-time
           type: string
       required:
       - id
@@ -13615,7 +13615,7 @@ paths:
                 properties:
                   data:
                     items:
-                      $ref: '#/components/schemas/AuthtypesGettableAuthClient'
+                      $ref: '#/components/schemas/AuthtypesAuthClient'
                     type: array
                   status:
                     type: string
@@ -13808,7 +13808,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/AuthtypesGettableAuthClient'
+                    $ref: '#/components/schemas/AuthtypesAuthClient'
                   status:
                     type: string
                 required:
