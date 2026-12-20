@@ -16,17 +16,26 @@ func TestNewManagedAuthClient(t *testing.T) {
 	redirectURIs := []string{"https://Example.com/callback%2Foauth"}
 	grantTypes := []string{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}
 
-	for _, name := range []string{"mcp", "cli", "web"} {
-		t.Run(name, func(t *testing.T) {
-			client, err := NewManagedAuthClient(orgID, name, "SigNoz "+name, redirectURIs, grantTypes, "signozauthclient.com")
+	testCases := []struct {
+		name       string
+		clientName string
+	}{
+		{name: "Mcp", clientName: "mcp"},
+		{name: "Cli", clientName: "cli"},
+		{name: "Web", clientName: "web"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			client, err := NewManagedAuthClient(orgID, testCase.clientName, "SigNoz "+testCase.clientName, redirectURIs, grantTypes, "signozauthclient.com")
 			require.NoError(t, err)
 
 			assert.False(t, client.ID.IsZero())
 			assert.Equal(t, client.CreatedAt, client.UpdatedAt)
 			assert.Equal(t, AuthClientTypeManaged, client.Type)
-			assert.Equal(t, name, client.Name)
-			assert.Equal(t, "SigNoz "+name, client.DisplayName)
-			assert.Equal(t, name+".signozauthclient.com", client.ClientID)
+			assert.Equal(t, testCase.clientName, client.Name)
+			assert.Equal(t, "SigNoz "+testCase.clientName, client.DisplayName)
+			assert.Equal(t, testCase.clientName+".signozauthclient.com", client.ClientID)
 			assert.Equal(t, redirectURIs, client.RedirectURIs)
 			assert.Equal(t, grantTypes, client.GrantTypes)
 			require.NotNil(t, client.ConsentRequired)
@@ -250,22 +259,36 @@ func TestNewCustomAuthClientRejectsInvalidInput(t *testing.T) {
 }
 
 func TestAuthClientErrIfManaged(t *testing.T) {
-	managed := &AuthClient{Type: AuthClientTypeManaged, Name: "mcp"}
-	err := managed.ErrIfManaged()
-	require.Error(t, err)
-	assert.True(t, errors.Ast(err, errors.TypeUnsupported))
-	assert.True(t, errors.Asc(err, ErrCodeAuthClientUnsupported))
+	testCases := []struct {
+		name          string
+		client        *AuthClient
+		expectedError bool
+	}{
+		{name: "Managed_Error", client: &AuthClient{Type: AuthClientTypeManaged, Name: "mcp"}, expectedError: true},
+		{name: "Custom_NoError", client: &AuthClient{Type: AuthClientTypeCustom, Name: "lens"}, expectedError: false},
+	}
 
-	custom := &AuthClient{Type: AuthClientTypeCustom, Name: "lens"}
-	assert.NoError(t, custom.ErrIfManaged())
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := testCase.client.ErrIfManaged()
+			if !testCase.expectedError {
+				assert.NoError(t, err)
+				return
+			}
+
+			require.Error(t, err)
+			assert.True(t, errors.Ast(err, errors.TypeUnsupported))
+			assert.True(t, errors.Asc(err, ErrCodeAuthClientUnsupported))
+		})
+	}
 }
 
-func TestNewGettableAuthClient(t *testing.T) {
+func TestAuthClientJSON(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
 	client, err := NewManagedAuthClient(orgID, "mcp", "SigNoz MCP", []string{"https://example.com/callback"}, []string{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com")
 	require.NoError(t, err)
 
-	data, err := json.Marshal(NewGettableAuthClient(client))
+	data, err := json.Marshal(client)
 	require.NoError(t, err)
 
 	var payload map[string]any

@@ -51,19 +51,7 @@ type AuthClient struct {
 	OrgID           valuer.UUID    `bun:"org_id,type:text,notnull" json:"orgId"`
 }
 
-type GettableAuthClient struct {
-	types.Identifiable
-	types.TimeAuditable
-	Type            AuthClientType `json:"type"`
-	Name            string         `json:"name"`
-	DisplayName     string         `json:"displayName"`
-	ClientID        string         `json:"clientId"`
-	RedirectURIs    []string       `json:"redirectUris"`
-	GrantTypes      []string       `json:"grantTypes"`
-	ConsentRequired *bool          `json:"consentRequired"`
-	Enabled         *bool          `json:"enabled"`
-	OrgID           valuer.UUID    `json:"orgId"`
-}
+type GettableAuthClient = AuthClient
 
 type PostableAuthClient struct {
 	Name         string   `json:"name" required:"true"`
@@ -81,22 +69,6 @@ type UpdatableAuthClient struct {
 
 func (AuthClientType) Enum() []any {
 	return []any{AuthClientTypeManaged, AuthClientTypeCustom}
-}
-
-func NewGettableAuthClient(client *AuthClient) *GettableAuthClient {
-	return &GettableAuthClient{
-		Identifiable:    client.Identifiable,
-		TimeAuditable:   client.TimeAuditable,
-		Type:            client.Type,
-		Name:            client.Name,
-		DisplayName:     client.DisplayName,
-		ClientID:        client.ClientID,
-		RedirectURIs:    client.RedirectURIs,
-		GrantTypes:      client.GrantTypes,
-		ConsentRequired: client.ConsentRequired,
-		Enabled:         client.Enabled,
-		OrgID:           client.OrgID,
-	}
 }
 
 func NewManagedAuthClient(orgID valuer.UUID, name, displayName string, redirectURIs, grantTypes []string, domain string) (*AuthClient, error) {
