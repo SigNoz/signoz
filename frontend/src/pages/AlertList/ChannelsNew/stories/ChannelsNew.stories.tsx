@@ -5,7 +5,6 @@ import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import {
 	expectDefaultKindForUnknownUrl,
 	expectKindFromUrl,
-	expectNewTemplateFieldsHidden,
 	expectRequiredMarkers,
 	openChannelTypeSelect,
 	pickEmail,
@@ -233,13 +232,4 @@ export const KindFromUrl: Story = {
 export const UnknownKindInUrl: Story = {
 	args: { kindInUrl: 'not-a-kind' },
 	play: expectDefaultKindForUnknownUrl,
-};
-
-/**
- * With notification templates on, Slack's title and text are not shown; the
- * rest of the form stays editable.
- */
-export const TemplateFieldsHidden: Story = {
-	args: { notificationTemplates: true },
-	play: expectNewTemplateFieldsHidden,
 };

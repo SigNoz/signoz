@@ -1,10 +1,6 @@
 import { AlertmanagertypesGettableNotificationChannelDTO } from 'api/generated/services/sigNoz.schemas';
 
-import {
-	isTemplateField,
-	toChannelConfig,
-	toPostableChannel,
-} from './channelConfig';
+import { toChannelConfig, toPostableChannel } from './channelConfig';
 import { toChannelFormState } from './channelFormValues';
 import {
 	ChannelFormValues,
@@ -17,13 +13,6 @@ const slackValues: ChannelFormValues = {
 	name: 'prod alerts',
 	apiUrl: 'https://hooks.slack.com/services/T/B/X',
 	channel: '#alerts',
-	title: 'title template',
-	titleLink: 'https://signoz.io',
-	text: 'body template',
-	pretext: 'pretext',
-	fallback: 'fallback',
-	footer: 'footer',
-	color: 'danger',
 	fields: [{ title: 'env', value: 'prod', short: true }],
 	actions: [{ type: 'button', text: 'Runbook', url: 'https://runbook' }],
 	sendResolved: true,
@@ -36,13 +25,6 @@ describe('toChannelConfig', () => {
 			spec: {
 				apiUrl: 'https://hooks.slack.com/services/T/B/X',
 				channel: '#alerts',
-				title: 'title template',
-				titleLink: 'https://signoz.io',
-				text: 'body template',
-				pretext: 'pretext',
-				fallback: 'fallback',
-				footer: 'footer',
-				color: 'danger',
 				fields: [{ title: 'env', value: 'prod', short: true }],
 				actions: [{ type: 'button', text: 'Runbook', url: 'https://runbook' }],
 				sendResolved: true,
@@ -98,14 +80,14 @@ describe('toChannelConfig', () => {
 	it('sends only the selected kind s fields, not another kind s leftovers', () => {
 		const config = toChannelConfig(ChannelKind.msteams, {
 			webhookUrl: 'https://teams.example.com/hook',
-			title: 'shared title',
+			sendResolved: true,
 			routingKey: 'pagerduty-key',
 			apiUrl: 'https://hooks.slack.com/services/T/B/X',
 		});
 
 		expect(config.spec).toStrictEqual({
 			webhookUrl: 'https://teams.example.com/hook',
-			title: 'shared title',
+			sendResolved: true,
 		});
 	});
 });
@@ -221,17 +203,5 @@ describe('jira deployment', () => {
 			deployment: 'cloud',
 			auth: { email: 'a@b.c' },
 		});
-	});
-});
-
-describe('isTemplateField', () => {
-	it.each([
-		[ChannelKind.slack, 'text', true],
-		[ChannelKind.telegram, 'message', true],
-		[ChannelKind.pagerduty, 'description', true],
-		[ChannelKind.slack, 'description', false],
-		[ChannelKind.webhook, 'title', false],
-	] as const)('%s %s → %s', (kind, field, expected) => {
-		expect(isTemplateField(kind, field)).toBe(expected);
 	});
 });

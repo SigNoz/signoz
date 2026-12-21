@@ -2,36 +2,24 @@ import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { RadioGroup } from '@signozhq/ui/radio-group';
-import { Input as AntdInput, Select } from 'antd';
+import { Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
 import {
-	ChannelKind,
 	ChannelSpecFormValues,
 	JiraDeployment,
 } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 
 import styles from './Jira.module.scss';
 
-const { TextArea } = AntdInput;
-
 interface JiraSettingsProps {
 	readOnly: boolean;
-	hideTemplateFields: boolean;
 }
 
-function JiraSettings({
-	readOnly,
-	hideTemplateFields,
-}: JiraSettingsProps): JSX.Element {
+function JiraSettings({ readOnly }: JiraSettingsProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateHidden = useTemplateFieldVisibility(
-		ChannelKind.jira,
-		hideTemplateFields,
-	);
 	const {
 		register,
 		control,
@@ -290,54 +278,6 @@ function JiraSettings({
 						testId="jira-issue-type-textbox"
 					/>
 				</FormField>
-
-				{!isTemplateHidden('summary') && (
-					<FormField
-						label={t('field_jira_summary')}
-						help={t('help_jira_summary')}
-						error={errors.summary?.message}
-					>
-						<Controller
-							control={control}
-							name="summary"
-							render={({ field }): JSX.Element => (
-								<TextArea
-									disabled={readOnly}
-									rows={2}
-									data-testid="jira-summary-textarea"
-									value={(field.value as string) ?? ''}
-									onChange={field.onChange}
-								/>
-							)}
-						/>
-					</FormField>
-				)}
-
-				{!isTemplateHidden('description') && (
-					<FormField
-						label={t('field_jira_description')}
-						help={t(
-							selfHosted
-								? 'help_jira_description_selfhosted'
-								: 'help_jira_description',
-						)}
-						error={errors.description?.message}
-					>
-						<Controller
-							control={control}
-							name="description"
-							render={({ field }): JSX.Element => (
-								<TextArea
-									disabled={readOnly}
-									rows={6}
-									data-testid="jira-description-textarea"
-									value={(field.value as string) ?? ''}
-									onChange={field.onChange}
-								/>
-							)}
-						/>
-					</FormField>
-				)}
 			</FormCard>
 
 			<FormCard title={t('section_advanced')}>{advanced}</FormCard>

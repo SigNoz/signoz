@@ -6,7 +6,6 @@
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { channelSpec } from '../../../stories/__story_mockdata__/alerts';
-import { expectTemplateFieldsHidden } from '../../../stories/__story_mockdata__/notificationTemplateFlag.play';
 import { expectDisabled, PAGE_LOAD } from '../../../stories/channelAuthz';
 import {
 	canTestChannel,
@@ -238,29 +237,6 @@ export const expectJiraConnectionFields = async (
 		timeout: 15_000,
 	});
 	await expect(canvas.queryByTestId('jira-pat-textbox')).not.toBeInTheDocument();
-};
-
-export const expectTemplateFieldsGone = async ({
-	canvasElement,
-	args,
-}: PlayContext): Promise<void> => {
-	if (channelFormState(args) === 'absent') {
-		return;
-	}
-
-	await expectTemplateFieldsHidden(
-		canvasElement,
-		args.channelType,
-		args.notificationTemplates,
-	);
-};
-
-/** The template fields are gone, and the rest still take input. */
-export const expectTemplateHiddenForm = async (
-	context: PlayContext,
-): Promise<void> => {
-	await expectTemplateFieldsGone(context);
-	await expectEditableForm(context);
 };
 
 /** The page loads the saved channel before it renders the form. */
