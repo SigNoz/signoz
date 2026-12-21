@@ -133,17 +133,23 @@ CONTENT_TEMPLATING_TEST = [
                             "payload": {
                                 "severity": "critical",
                                 "custom_details": {
-                                    "firing": {
-                                        "Labels": [
-                                            "alertname = content_templating_metrics",
-                                            "container = checkout",
-                                            "namespace = production",
-                                            "node = ip-10-0-1-23",
-                                            "pod = checkout-7d9c8b5f4-x2k9p",
-                                            "severity = critical",
-                                            "threshold.name = critical",
-                                        ],
-                                    }
+                                    "firing": [
+                                        {
+                                            "status": "firing",
+                                            "labels": {
+                                                "alertname": "content_templating_metrics",
+                                                "container": "checkout",
+                                                "namespace": "production",
+                                                "node": "ip-10-0-1-23",
+                                                "pod": "checkout-7d9c8b5f4-x2k9p",
+                                                "severity": "critical",
+                                                "threshold.name": "critical",
+                                            },
+                                            "body": "content_templating_metrics is firing: 130 (threshold 100)",
+                                        }
+                                    ],
+                                    "num_firing": 1,
+                                    "num_resolved": 0,
                                 },
                             },
                             "client": "SigNoz Alert Manager",
