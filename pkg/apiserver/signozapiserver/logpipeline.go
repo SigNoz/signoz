@@ -17,7 +17,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 			ID:                  "ListLogPipelines",
 			Tags:                []string{"logpipelines"},
 			Summary:             "List log pipelines",
-			Description:         "Returns a page of the pipelines in the order they run, and whether the connected collectors run them. `query` is a filter expression over name, display_name, state, created_at and updated_at, for example `state = 'enabled'`; `limit`/`offset` pick the page.",
+			Description:         "Returns a page of the pipelines in the order they run. `query` is a filter expression over name, display_name, state, created_at and updated_at, for example `state = 'enabled'`; `limit`/`offset` pick the page.",
 			RequestQuery:        new(logpipelinetypes.ListLogPipelinesParams),
 			Response:            new(logpipelinetypes.ListableLogPipelines),
 			ResponseContentType: "application/json",

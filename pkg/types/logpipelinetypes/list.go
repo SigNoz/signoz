@@ -20,7 +20,6 @@ type ListableLogPipelines struct {
 	Pipelines        []*GettableLogPipeline  `json:"pipelines" required:"true" nullable:"false" description:"The pipelines on this page, in the order they run."`
 	Total            int64                   `json:"total" required:"true" description:"The number of pipelines the filter matches across all pages."`
 	ReservedKeywords []LogPipelineListDSLKey `json:"reservedKeywords" required:"true" nullable:"false" description:"The filter keys the query accepts."`
-	Sync             SyncSummary             `json:"sync" required:"true" description:"Whether the connected collectors run the saved pipelines."`
 }
 
 func (params *ListLogPipelinesParams) Validate() error {
