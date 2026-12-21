@@ -2,7 +2,6 @@ import { useMemo } from 'react';
 import { useCopyToClipboard } from 'react-use';
 import {
 	Ellipsis,
-	Expand,
 	Link2,
 	PenLine,
 	SquareArrowOutUpRight,
@@ -35,25 +34,15 @@ function TemplateActionsMenu({
 
 	const menuItems = useMemo<AuthZDropdownItemType[]>(
 		() => [
-			// Both open the template's page; a managed one opens read-only.
-			isManaged
-				? {
-						type: 'item',
-						value: 'open',
-						label: 'View',
-						testId: `template-actions-${template.id}-open`,
-						prefix: <Expand size={14} />,
-						onClick: (): void => openTemplate(template.id),
-					}
-				: {
-						type: 'item',
-						value: 'edit',
-						label: 'Edit',
-						testId: `template-actions-${template.id}-edit`,
-						prefix: <PenLine size={14} />,
-						checks: templateUpdateChecks(template.id),
-						onClick: (): void => openTemplate(template.id),
-					},
+			{
+				type: 'item',
+				value: 'edit',
+				label: 'Edit',
+				testId: `template-actions-${template.id}-edit`,
+				prefix: <PenLine size={14} />,
+				checks: templateUpdateChecks(template.id),
+				onClick: (): void => openTemplate(template.id),
+			},
 			{
 				type: 'item',
 				value: 'open-new-tab',

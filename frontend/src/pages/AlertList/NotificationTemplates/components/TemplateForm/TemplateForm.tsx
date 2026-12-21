@@ -82,8 +82,8 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 						testId="template-name"
 						placeholder="e.g. Payments on-call"
 						aria-required
-						readOnly={isManaged}
-						readOnlyTooltip={MANAGED_TOOLTIP}
+						disabled={isManaged}
+						disabledTooltip={MANAGED_TOOLTIP}
 						{...register('name')}
 					/>
 				</TemplateFormField>
@@ -97,8 +97,8 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 						id="template-description"
 						testId="template-description"
 						placeholder="e.g. Short body with runbook link"
-						readOnly={isManaged}
-						readOnlyTooltip={MANAGED_TOOLTIP}
+						disabled={isManaged}
+						disabledTooltip={MANAGED_TOOLTIP}
 						{...register('description')}
 					/>
 				</TemplateFormField>

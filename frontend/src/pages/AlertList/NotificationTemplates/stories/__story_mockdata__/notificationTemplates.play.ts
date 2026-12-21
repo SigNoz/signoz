@@ -235,9 +235,8 @@ const openRowActions = async (
 			UNTIL_LOADED,
 		),
 	);
-	// A custom row opens with Edit, a managed one with View.
 	await screen.findByTestId(
-		new RegExp(`^template-actions-${templateId}-(edit|open)$`),
+		`template-actions-${templateId}-edit`,
 		undefined,
 		UNTIL_LOADED,
 	);

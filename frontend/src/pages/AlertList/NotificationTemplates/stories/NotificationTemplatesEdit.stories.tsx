@@ -45,7 +45,7 @@ export const Default: Story = {
 	play: expectPrefilledForm,
 };
 
-/** A default SigNoz ships: read-only, with no Save. */
+/** A default SigNoz ships: disabled, with no Save. */
 export const Managed: Story = {
 	args: { template: MANAGED_TEMPLATE },
 	play: expectPrefilledForm,

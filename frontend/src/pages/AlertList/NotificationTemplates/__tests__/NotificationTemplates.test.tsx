@@ -101,15 +101,12 @@ describe('NotificationTemplates', () => {
 		expect((await screen.findAllByText(text))[0]).toBeInTheDocument();
 	});
 
-	it('offers View but no Edit or Delete on a managed template', async () => {
+	it('offers Edit but no Delete on a managed template', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<NotificationTemplates />);
 
 		await user.click(await screen.findByTestId(`template-actions-${LATENCY.id}`));
-		await screen.findByTestId(`template-actions-${LATENCY.id}-open`);
-		expect(
-			screen.queryByTestId(`template-actions-${LATENCY.id}-edit`),
-		).not.toBeInTheDocument();
+		await screen.findByTestId(`template-actions-${LATENCY.id}-edit`);
 		expect(
 			screen.queryByTestId(`template-actions-${LATENCY.id}-delete`),
 		).not.toBeInTheDocument();
