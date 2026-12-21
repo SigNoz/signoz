@@ -27,8 +27,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "apiUrl": "https://hooks.slack.test/services/T/B/X",
                 "channel": "#alerts",
-                "title": "Alert",
-                "text": "{{ .CommonLabels.alertname }}",
             },
             id="slack",
         ),
@@ -37,9 +35,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "apiUrl": "https://hooks.slack.test/services/T/B/X",
                 "channel": "#alerts",
-                "color": "#439FE0",
-                "titleLink": "{{ .CommonLabels.ruleSource }}",
-                "footer": "platform · terraform",
                 "fields": [{"title": "Severity", "value": "{{ .CommonLabels.severity }}", "short": True}],
                 "actions": [{"type": "button", "text": "Open in SigNoz", "url": "{{ .CommonLabels.ruleSource }}", "style": "primary", "name": "open", "value": "signoz"}],
             },
@@ -261,13 +256,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"apiUrl": "https://hooks.slack.test/services/T/B/X"},
             {
                 "sendResolved": False,
-                "title": '{{ template "slack.default.title" . }}',
-                "text": '{{ template "slack.default.text" . }}',
-                "color": '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}',
-                "titleLink": '{{ template "slack.default.titlelink" . }}',
-                "pretext": '{{ template "slack.default.pretext" . }}',
-                "fallback": '{{ template "slack.default.fallback" . }}',
-                "footer": '{{ template "slack.default.footer" . }}',
             },
             ["channel"],
             ["fields", "actions"],

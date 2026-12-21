@@ -109,7 +109,6 @@ def test_create_rejects_a_duplicate_with_conflict(  # pylint: disable=too-many-a
                     "spec": {
                         "apiUrl": "https://hooks.slack.test/services/T/B/X",
                         "channel": "#a",
-                        "text": "body",
                         "iconEmoji": ":tada:",
                     },
                 },
@@ -126,7 +125,7 @@ def test_create_rejects_a_duplicate_with_conflict(  # pylint: disable=too-many-a
         pytest.param(
             {
                 "name": "rejected",
-                "config": {"kind": "slack", "spec": {"channel": "#alerts", "title": "Alert", "text": "body"}},
+                "config": {"kind": "slack", "spec": {"channel": "#alerts"}},
             },
             id="slack_without_api_url",
         ),
@@ -502,16 +501,6 @@ def test_create_rejects_a_duplicate_with_conflict(  # pylint: disable=too-many-a
                 },
             },
             id="incidentio_token_with_bearer_prefix",
-        ),
-        pytest.param(
-            {
-                "name": "rejected",
-                "config": {
-                    "kind": "slack",
-                    "spec": {"apiUrl": "https://hooks.slack.test/services/T/B/X", "title": ""},
-                },
-            },
-            id="slack_title_empty_instead_of_omitted",
         ),
         pytest.param(
             {
