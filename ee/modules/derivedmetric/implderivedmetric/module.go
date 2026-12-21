@@ -27,21 +27,22 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 	if err := module.checkLicense(ctx, orgID); err != nil {
 		return nil, err
 	}
-	definition := derivedmetrictypes.NewDefinition(orgID, postable, createdBy)
 
-	filterProgram, err := module.compiler.CompileFilter(ctx, orgID, definition.Signal, definition.Filter.Expression)
+	filterProgram, err := module.compiler.CompileFilter(ctx, orgID, postable.Signal, postable.Filter.Expression)
 	if err != nil {
 		return nil, err
 	}
-	valueProgram, err := module.compileValue(ctx, orgID, definition)
+	valueProgram, err := module.compileValue(ctx, orgID, postable.Signal, postable.Aggregation)
 	if err != nil {
 		return nil, err
 	}
-	labels, err := module.compiler.ResolveLabels(ctx, orgID, definition.Signal, definition.Labels)
+	labels, err := module.compiler.ResolveLabels(ctx, orgID, postable.Signal, postable.Labels)
 	if err != nil {
 		return nil, err
 	}
-	if err := definition.SetRendering(filterProgram, valueProgram, labels); err != nil {
+
+	definition, err := postable.ToDefinition(orgID, createdBy, filterProgram, valueProgram, labels)
+	if err != nil {
 		return nil, err
 	}
 
@@ -86,14 +87,10 @@ func (module *module) checkLicense(ctx context.Context, orgID valuer.UUID) error
 	return nil
 }
 
-func (module *module) compileValue(ctx context.Context, orgID valuer.UUID, definition *derivedmetrictypes.Definition) (string, error) {
-	switch spec := definition.Aggregation.Spec.(type) {
-	case derivedmetrictypes.CountSpec:
+func (module *module) compileValue(ctx context.Context, orgID valuer.UUID, signal telemetrytypes.Signal, aggregation derivedmetrictypes.Aggregation) (string, error) {
+	attribute, ok := aggregation.ExtractAttribute()
+	if !ok {
 		return derivedmetrictypes.CountValueProgram, nil
-	case derivedmetrictypes.SumSpec:
-		return module.compiler.CompileValue(ctx, orgID, definition.Signal, spec.Attribute)
-	case derivedmetrictypes.HistogramSpec:
-		return module.compiler.CompileValue(ctx, orgID, definition.Signal, spec.Attribute)
 	}
-	return "", errors.NewInternalf(errors.CodeInternal, "derived metric %q has an aggregation spec of type %T", definition.Name, definition.Aggregation.Spec)
+	return module.compiler.CompileValue(ctx, orgID, signal, attribute)
 }

@@ -87,6 +87,18 @@ func (aggregation *Aggregation) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// ExtractAttribute returns the attribute a sum or a histogram reads. A count
+// reads none.
+func (aggregation Aggregation) ExtractAttribute() (string, bool) {
+	switch spec := aggregation.Spec.(type) {
+	case SumSpec:
+		return spec.Attribute, true
+	case HistogramSpec:
+		return spec.Attribute, true
+	}
+	return "", false
+}
+
 func (spec *SumSpec) UnmarshalJSON(data []byte) error {
 	type alias SumSpec
 	var decoded alias

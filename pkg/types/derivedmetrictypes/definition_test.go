@@ -167,7 +167,7 @@ func TestPostableDefinitionUnmarshalJSON(t *testing.T) {
 	}
 }
 
-func TestNewDefinition(t *testing.T) {
+func TestPostableDefinitionToDefinition(t *testing.T) {
 	orgID := valuer.GenerateUUID()
 	postable := &derivedmetrictypes.PostableDefinition{
 		Name:        "signoz.derived.payments.failures",
@@ -176,24 +176,32 @@ func TestNewDefinition(t *testing.T) {
 		Aggregation: derivedmetrictypes.Aggregation{Kind: derivedmetrictypes.AggregationKindCount, Spec: derivedmetrictypes.CountSpec{}},
 	}
 
-	definition := derivedmetrictypes.NewDefinition(orgID, postable, "ops@example.com")
+	definition, err := postable.ToDefinition(orgID, "ops@example.com", "resource['service.name'] == 'payments'", "1", []string{"resource.service.name"})
+	require.NoError(t, err)
 
 	assert.Equal(t, orgID, definition.OrgID)
 	assert.Equal(t, postable.Name, definition.Name)
 	assert.Equal(t, postable.Filter, definition.Filter)
 	assert.Equal(t, postable.Aggregation, definition.Aggregation)
-	assert.Equal(t, derivedmetrictypes.LabelList{}, definition.Labels)
+	assert.Equal(t, derivedmetrictypes.LabelList{"resource.service.name"}, definition.Labels)
+	assert.Equal(t, "resource['service.name'] == 'payments'", definition.FilterProgram)
+	assert.Equal(t, "1", definition.ValueProgram)
 	assert.Equal(t, "ops@example.com", definition.CreatedBy)
 	assert.Nil(t, definition.DeletedAt)
+
+	_, err = postable.ToDefinition(orgID, "ops@example.com", "resource['service.name'] == 'payments'", "1", []string{"resource.service.name", "resource.service.name"})
+	assert.EqualError(t, err, `labels contains "resource.service.name" more than once`)
 }
 
 func TestDefinitionMarkDeleted(t *testing.T) {
-	definition := derivedmetrictypes.NewDefinition(valuer.GenerateUUID(), &derivedmetrictypes.PostableDefinition{
+	postable := &derivedmetrictypes.PostableDefinition{
 		Name:        "signoz.derived.payments.failures",
 		Signal:      telemetrytypes.SignalLogs,
 		Filter:      qbtypes.Filter{Expression: "service.name = 'payments'"},
 		Aggregation: derivedmetrictypes.Aggregation{Kind: derivedmetrictypes.AggregationKindCount, Spec: derivedmetrictypes.CountSpec{}},
-	}, "ops@example.com")
+	}
+	definition, err := postable.ToDefinition(valuer.GenerateUUID(), "ops@example.com", "resource['service.name'] == 'payments'", "1", nil)
+	require.NoError(t, err)
 
 	require.NoError(t, definition.MarkDeleted("oncall@example.com"))
 	require.NotNil(t, definition.DeletedAt)
@@ -201,7 +209,7 @@ func TestDefinitionMarkDeleted(t *testing.T) {
 	assert.Equal(t, "oncall@example.com", definition.UpdatedBy)
 	assert.Equal(t, "ops@example.com", definition.CreatedBy)
 
-	err := definition.MarkDeleted("oncall@example.com")
+	err = definition.MarkDeleted("oncall@example.com")
 	assert.EqualError(t, err, `no active derived metric "signoz.derived.payments.failures"`)
 }
 

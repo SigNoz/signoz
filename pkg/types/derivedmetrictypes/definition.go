@@ -4,7 +4,6 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"regexp"
-	"slices"
 	"strings"
 	"time"
 
@@ -52,7 +51,7 @@ type Definition struct {
 	// resolved to at creation, resource.k or attribute.k.
 	Labels LabelList `bun:"labels,type:text,notnull,default:'[]'" json:"labels" required:"true" nullable:"true"`
 	// FilterProgram and ValueProgram are the expr programs the collector runs,
-	// rendered from Filter and Aggregation once at creation so a definition keeps
+	// compiled from Filter and Aggregation once at creation so a definition keeps
 	// them when the translator changes.
 	FilterProgram string     `bun:"filter_program,type:text,notnull,default:''" json:"-"`
 	ValueProgram  string     `bun:"value_program,type:text,notnull,default:''" json:"-"`
@@ -67,40 +66,6 @@ type PostableDefinition struct {
 	Filter      qbtypes.Filter        `json:"filter" required:"true"`
 	Aggregation Aggregation           `json:"aggregation" required:"true"`
 	Labels      []string              `json:"labels" required:"true" nullable:"true"`
-}
-
-func NewDefinition(orgID valuer.UUID, postable *PostableDefinition, createdBy string) *Definition {
-	now := time.Now()
-	labels := postable.Labels
-	if labels == nil {
-		labels = []string{}
-	}
-
-	return &Definition{
-		Identifiable:  types.Identifiable{ID: valuer.GenerateUUID()},
-		TimeAuditable: types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
-		UserAuditable: types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
-		OrgID:         orgID,
-		Name:          postable.Name,
-		Description:   postable.Description,
-		Unit:          postable.Unit,
-		Signal:        postable.Signal,
-		Filter:        postable.Filter,
-		Aggregation:   postable.Aggregation,
-		Labels:        LabelList(labels),
-	}
-}
-
-// SetRendering records what the collector runs. Two labels that resolved to
-// the same key are refused.
-func (definition *Definition) SetRendering(filterProgram, valueProgram string, qualifiedLabels []string) error {
-	if err := validateLabels(qualifiedLabels); err != nil {
-		return err
-	}
-	definition.FilterProgram = filterProgram
-	definition.ValueProgram = valueProgram
-	definition.Labels = LabelList(slices.Clone(qualifiedLabels))
-	return nil
 }
 
 // MarkDeleted stops the metric. The row stays so the name remains taken and
@@ -142,6 +107,36 @@ func (postable *PostableDefinition) Validate() error {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.buckets is required for a histogram; it may be omitted only when unit is ns, us, ms or s")
 	}
 	return validateLabels(postable.Labels)
+}
+
+// ToDefinition builds the definition with the programs and labels the
+// collector runs. Two labels that resolved to the same key are refused.
+func (postable *PostableDefinition) ToDefinition(orgID valuer.UUID, createdBy string, filterProgram, valueProgram string, qualifiedLabels []string) (*Definition, error) {
+	if err := validateLabels(qualifiedLabels); err != nil {
+		return nil, err
+	}
+
+	labels := qualifiedLabels
+	if labels == nil {
+		labels = []string{}
+	}
+	now := time.Now()
+
+	return &Definition{
+		Identifiable:  types.Identifiable{ID: valuer.GenerateUUID()},
+		TimeAuditable: types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
+		UserAuditable: types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
+		OrgID:         orgID,
+		Name:          postable.Name,
+		Description:   postable.Description,
+		Unit:          postable.Unit,
+		Signal:        postable.Signal,
+		Filter:        postable.Filter,
+		Aggregation:   postable.Aggregation,
+		Labels:        LabelList(labels),
+		FilterProgram: filterProgram,
+		ValueProgram:  valueProgram,
+	}, nil
 }
 
 // LabelList is a []string persisted as a single JSON text column.
