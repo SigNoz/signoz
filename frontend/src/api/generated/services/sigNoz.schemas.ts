@@ -1908,6 +1908,10 @@ export interface AuthtypesGettableAuthRequestAuthClientDTO {
 	 * @description The human-readable name of the auth client.
 	 */
 	displayName: string;
+	/**
+	 * @description managed for auth clients SigNoz provisions; custom for auth clients created by an admin.
+	 */
+	type: AuthtypesAuthClientTypeDTO;
 }
 
 export interface AuthtypesGettableAuthRequestDTO {

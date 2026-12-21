@@ -1556,8 +1556,14 @@ components:
         displayName:
           description: The human-readable name of the auth client.
           type: string
+        type:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientType'
+          description: managed for auth clients SigNoz provisions; custom for auth
+            clients created by an admin.
       required:
       - displayName
+      - type
       type: object
     AuthtypesGettableAuthRequestRedirect:
       properties:
