@@ -28,6 +28,7 @@
     ".opencode",
     "dist",
     "playwright-report",
-    ".temp_cache"
+    ".temp_cache",
+    "src/components/HolidayLogo/signoz-holiday-icon.js"
   ]
 }

@@ -525,7 +525,8 @@
     "**/*.typegen.ts",
     "**/i18-generate-hash.cjs",
     "src/parser/TraceOperatorParser/**/*",
-    "**/orval.config.ts"
+    "**/orval.config.ts",
+    "src/components/HolidayLogo/signoz-holiday-icon.js"
   ],
   "overrides": [
     {

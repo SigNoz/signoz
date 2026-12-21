@@ -1,0 +1,10 @@
+.holiday-logo-overlay {
+	position: absolute;
+	display: flex;
+	pointer-events: none;
+	visibility: hidden;
+}
+
+[data-holiday-logo='playing'] > .holiday-logo-overlay {
+	visibility: visible;
+}
