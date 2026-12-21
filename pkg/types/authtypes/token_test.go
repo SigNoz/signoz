@@ -79,7 +79,7 @@ func TestTokenRotateByPrevRefreshToken(t *testing.T) {
 			if testCase.expectedErr {
 				require.Error(t, err)
 				assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
-				assert.ErrorContains(t, err, "invalid token")
+				assert.ErrorContains(t, err, "invalid refresh token")
 			} else {
 				assert.NoError(t, err)
 			}
@@ -110,7 +110,7 @@ func TestTokenRotateByInvalidRefreshToken(t *testing.T) {
 	err = token.RotateByRefreshToken("invalid", testRotationDuration, testIdleDuration, testMaxDuration)
 	require.Error(t, err)
 	assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
-	assert.ErrorContains(t, err, "invalid token")
+	assert.ErrorContains(t, err, "invalid refresh token")
 	assert.Equal(t, expectedToken, token)
 }
 

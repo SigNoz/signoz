@@ -164,7 +164,7 @@ func (typ *Token) IsRotationRequired(rotationInterval time.Duration) error {
 func (typ *Token) Rotate(accessTokenOrPrevAccessToken string, refreshTokenOrPrevRefreshToken string, rotationDuration time.Duration, idleDuration time.Duration, maxDuration time.Duration) error {
 	if typ.PrevAccessToken == accessTokenOrPrevAccessToken && typ.PrevRefreshToken == refreshTokenOrPrevRefreshToken {
 		// If the token has been rotated within the rotation duration, do nothing and return the same token.
-		if !typ.RotatedAt.IsZero() && typ.RotatedAt.After(time.Now().Add(-rotationDuration)) {
+		if typ.isRotatedWithin(rotationDuration) {
 			return nil
 		}
 
@@ -175,52 +175,24 @@ func (typ *Token) Rotate(accessTokenOrPrevAccessToken string, refreshTokenOrPrev
 		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid token pair")
 	}
 
-	if err := typ.IsExpired(idleDuration, maxDuration); err != nil {
-		return err
-	}
-
-	// Generate new access and refresh tokens.
-	typ.PrevAccessToken = typ.AccessToken
-	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
-	typ.PrevRefreshToken = typ.RefreshToken
-	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
-
-	// Set the rotated at time.
-	typ.RotatedAt = time.Now()
-
-	// Set the updated at time.
-	typ.UpdatedAt = time.Now()
-
-	return nil
+	return typ.rotate(idleDuration, maxDuration)
 }
 
 func (typ *Token) RotateByRefreshToken(refreshTokenOrPrevRefreshToken string, rotationDuration time.Duration, idleDuration time.Duration, maxDuration time.Duration) error {
 	if typ.PrevRefreshToken == refreshTokenOrPrevRefreshToken {
 		// If the token has been rotated within the rotation duration, do nothing and return the same token.
-		if !typ.RotatedAt.IsZero() && typ.RotatedAt.After(time.Now().Add(-rotationDuration)) {
+		if typ.isRotatedWithin(rotationDuration) {
 			return nil
 		}
 
-		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid token")
+		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid refresh token")
 	}
 
 	if typ.RefreshToken != refreshTokenOrPrevRefreshToken {
-		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid token")
+		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid refresh token")
 	}
 
-	if err := typ.IsExpired(idleDuration, maxDuration); err != nil {
-		return err
-	}
-
-	typ.PrevAccessToken = typ.AccessToken
-	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
-	typ.PrevRefreshToken = typ.RefreshToken
-	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
-
-	typ.RotatedAt = time.Now()
-	typ.UpdatedAt = time.Now()
-
-	return nil
+	return typ.rotate(idleDuration, maxDuration)
 }
 
 func (typ *Token) RotationAt(rotationInterval time.Duration) time.Time {
@@ -295,4 +267,28 @@ type TokenStore interface {
 
 	// Update last observed at of the given tokens.
 	UpdateLastObservedAt(context.Context, []*StorableToken) error
+}
+
+func (typ *Token) isRotatedWithin(rotationDuration time.Duration) bool {
+	return !typ.RotatedAt.IsZero() && typ.RotatedAt.After(time.Now().Add(-rotationDuration))
+}
+
+func (typ *Token) rotate(idleDuration time.Duration, maxDuration time.Duration) error {
+	if err := typ.IsExpired(idleDuration, maxDuration); err != nil {
+		return err
+	}
+
+	// Generate new access and refresh tokens.
+	typ.PrevAccessToken = typ.AccessToken
+	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
+	typ.PrevRefreshToken = typ.RefreshToken
+	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
+
+	// Set the rotated at time.
+	typ.RotatedAt = time.Now()
+
+	// Set the updated at time.
+	typ.UpdatedAt = time.Now()
+
+	return nil
 }
