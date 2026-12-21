@@ -145,7 +145,7 @@ def test_create_rejects_a_duplicate_with_conflict(  # pylint: disable=too-many-a
         pytest.param(
             {
                 "name": "rejected",
-                "config": {"kind": "opsgenie", "spec": {"message": "subject", "description": "body"}},
+                "config": {"kind": "opsgenie", "spec": {"source": "signoz"}},
             },
             id="opsgenie_without_api_key",
         ),

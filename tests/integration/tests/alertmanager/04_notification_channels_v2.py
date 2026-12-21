@@ -114,9 +114,7 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "opsgenie",
             {
                 "apiKey": "og-api-key",
-                "message": "{{ .CommonLabels.alertname }}",
-                "description": "{{ .CommonLabels.alertname }}",
-                "priority": "P2",
+                "source": "{{ .CommonLabels.alertname }}",
             },
             id="opsgenie",
         ),
@@ -125,7 +123,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "apiKey": "og-api-key",
                 "apiUrl": "",
-                "priority": "",
                 "details": {},
             },
             id="opsgenie_with_empty_values",
@@ -332,11 +329,9 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"apiKey": "og-api-key"},
             {
                 "sendResolved": True,
-                "message": '{{ template "opsgenie.default.message" . }}',
-                "description": '{{ template "opsgenie.default.description" . }}',
                 "source": '{{ template "opsgenie.default.source" . }}',
             },
-            ["apiUrl", "priority"],
+            ["apiUrl"],
             ["details"],
             id="opsgenie",
         ),
