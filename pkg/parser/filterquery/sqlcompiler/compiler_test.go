@@ -214,6 +214,30 @@ func TestCompiledPredicateRendersThroughBun(t *testing.T) {
 			},
 			expectedSQL: `SELECT "id" FROM rule WHERE ((rule.created_by = 'MARKER' AND "rule"."data"::jsonb->'labels'->>'bun$0$1?' IS NOT NULL))`,
 		},
+		{
+			name:     "SQLite_Equal_QuoteBreakoutValue_RenderedAsQuotedLiteral",
+			provider: "sqlite",
+			build: func(t *testing.T, v *Visitor) string {
+				return v.BuildStringOperation(v.Sb, parseComparison(t, `k = 'x\' OR \'1\'=\'1'`), qbtypesv5.FilterOperatorEqual, sqliteColumn, "k")
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0$1?"') = 'x'' OR ''1''=''1')`,
+		},
+		{
+			name:     "SQLite_Like_PlaceholderValue_RenderedAsLiteral",
+			provider: "sqlite",
+			build: func(t *testing.T, v *Visitor) string {
+				return v.BuildStringOperation(v.Sb, parseComparison(t, "k LIKE '?$0'"), qbtypesv5.FilterOperatorLike, sqliteColumn, "k")
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0$1?"') LIKE '?$0' ESCAPE '\')`,
+		},
+		{
+			name:     "SQLite_FreeText_CommentBreakoutValue_RenderedAsLiteral",
+			provider: "sqlite",
+			build: func(_ *testing.T, v *Visitor) string {
+				return v.BuildFreeTextContains(v.Sb, sqliteColumn, "' OR 1=1 --")
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (lower(COALESCE(json_extract(data, '$.labels."bun$0$1?"'), '')) LIKE LOWER('%'' OR 1=1 --%') ESCAPE '\')`,
+		},
 	}
 
 	for _, testCase := range testCases {
