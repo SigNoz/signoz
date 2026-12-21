@@ -83,7 +83,7 @@ func NewOAuthTokenFromToken(token *Token, rotationInterval time.Duration) *OAuth
 	return &OAuthToken{
 		AccessToken:  token.AccessToken,
 		TokenType:    OAuthTokenTypeBearer,
-		ExpiresIn:    int(rotationInterval.Seconds()),
+		ExpiresIn:    max(0, int(time.Until(token.RotationAt(rotationInterval)).Seconds())),
 		RefreshToken: token.RefreshToken,
 	}
 }
