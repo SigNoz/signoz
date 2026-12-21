@@ -169,7 +169,7 @@ func (provider *provider) addSessionRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v1/auth_requests/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.GetAuthRequest), authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
+		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.GetAuthRequest)),
 		handler.OpenAPIDef{
 			ID:                  "GetAuthRequest",
 			Tags:                []string{"sessions"},
@@ -183,21 +183,20 @@ func (provider *provider) addSessionRoutes(router *mux.Router) error {
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			Deprecated:          false,
 			Stability:           handler.StabilityDevelopment,
-			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthRequest.Scope(coretypes.VerbRead)}),
+			SecuritySchemes:     []handler.OpenAPISecurityScheme{{Name: authtypes.IdentNProviderTokenizer.StringValue()}},
 		},
 		handler.WithResourceDefs(handler.BasicResourceDef{
-			Resource: coretypes.ResourceMetaResourceAuthRequest,
+			Resource: coretypes.ResourceMetaResourceSession,
 			Verb:     coretypes.VerbRead,
 			Category: coretypes.ActionCategoryAccessControl,
-			ID:       coretypes.PathParam("id"),
-			Selector: coretypes.IDSelector,
+			Selector: coretypes.WildcardSelector,
 		}),
 	)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/auth_requests/{id}/codes", handler.New(
-		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateAuthCode), authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
+		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateAuthCode)),
 		handler.OpenAPIDef{
 			ID:                  "CreateAuthCode",
 			Tags:                []string{"sessions"},
@@ -211,21 +210,20 @@ func (provider *provider) addSessionRoutes(router *mux.Router) error {
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			Deprecated:          false,
 			Stability:           handler.StabilityDevelopment,
-			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthRequest.Scope(coretypes.VerbCreate)}),
+			SecuritySchemes:     []handler.OpenAPISecurityScheme{{Name: authtypes.IdentNProviderTokenizer.StringValue()}},
 		},
 		handler.WithResourceDefs(handler.BasicResourceDef{
-			Resource: coretypes.ResourceMetaResourceAuthRequest,
+			Resource: coretypes.ResourceMetaResourceSession,
 			Verb:     coretypes.VerbCreate,
 			Category: coretypes.ActionCategoryAccessControl,
-			ID:       coretypes.PathParam("id"),
-			Selector: coretypes.IDSelector,
+			Selector: coretypes.WildcardSelector,
 		}),
 	)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
 	if err := router.Handle("/api/v1/auth_requests/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.DeleteAuthRequest), authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
+		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.DeleteAuthRequest)),
 		handler.OpenAPIDef{
 			ID:                  "DeleteAuthRequest",
 			Tags:                []string{"sessions"},
@@ -239,14 +237,13 @@ func (provider *provider) addSessionRoutes(router *mux.Router) error {
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound},
 			Deprecated:          false,
 			Stability:           handler.StabilityDevelopment,
-			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourceAuthRequest.Scope(coretypes.VerbDelete)}),
+			SecuritySchemes:     []handler.OpenAPISecurityScheme{{Name: authtypes.IdentNProviderTokenizer.StringValue()}},
 		},
 		handler.WithResourceDefs(handler.BasicResourceDef{
-			Resource: coretypes.ResourceMetaResourceAuthRequest,
+			Resource: coretypes.ResourceMetaResourceSession,
 			Verb:     coretypes.VerbDelete,
 			Category: coretypes.ActionCategoryAccessControl,
-			ID:       coretypes.PathParam("id"),
-			Selector: coretypes.IDSelector,
+			Selector: coretypes.WildcardSelector,
 		}),
 	)).Methods(http.MethodDelete).GetError(); err != nil {
 		return err
