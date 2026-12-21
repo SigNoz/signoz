@@ -19,7 +19,7 @@ CONTENT = {
     "filter": 'resource["service.name"] == "checkout"',
     "spec": {
         "description": "",
-        "operators": [{"type": "json_parser", "name": "parse-body", "spec": {"parse_from": "body"}}],
+        "operators": [{"type": "json_parser", "name": "parse-body", "enabled": True, "spec": {"parse_from": "body"}}],
     },
 }
 

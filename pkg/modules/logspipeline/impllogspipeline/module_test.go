@@ -67,12 +67,13 @@ func newTestModule(t *testing.T, orgIDs ...valuer.UUID) logspipeline.Module {
 }
 
 func newPostable(name string) *logpipelinetypes.PostableLogPipeline {
+	enabled := true
 	return &logpipelinetypes.PostableLogPipeline{
 		Name:        name,
 		DisplayName: name,
 		Filter:      "true",
 		Spec: logpipelinetypes.LogPipelineSpec{Operators: []logpipelinetypes.Operator{
-			{Type: "move", Name: "a", Spec: map[string]any{"from": "body", "to": "attributes.body"}},
+			{Type: "move", Name: "a", Enabled: &enabled, Spec: map[string]any{"from": "body", "to": "attributes.body"}},
 		}},
 	}
 }
