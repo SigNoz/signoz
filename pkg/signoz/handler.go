@@ -32,8 +32,6 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule/implmetricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer/implmetricsexplorer"
-	"github.com/SigNoz/signoz/pkg/modules/oauth"
-	"github.com/SigNoz/signoz/pkg/modules/oauth/imploauth"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter/implquickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/rawdataexport"
@@ -88,7 +86,6 @@ type Handlers struct {
 	QuerierHandler          querier.Handler
 	ServiceAccountHandler   serviceaccount.Handler
 	AuthClientHandler       authclient.Handler
-	OAuthHandler            oauth.Handler
 	RegistryHandler         factory.Handler
 	CloudIntegrationHandler cloudintegration.Handler
 	RuleStateHistory        rulestatehistory.Handler
@@ -144,7 +141,6 @@ func NewHandlers(
 		QuerierHandler:          querierHandler,
 		ServiceAccountHandler:   implserviceaccount.NewHandler(modules.ServiceAccount, modules.ServiceAccountGetter),
 		AuthClientHandler:       implauthclient.NewHandler(modules.AuthClient),
-		OAuthHandler:            imploauth.NewHandler(providerSettings, modules.OAuth),
 		RegistryHandler:         registryHandler,
 		RuleStateHistory:        implrulestatehistory.NewHandler(modules.RuleStateHistory),
 		CloudIntegrationHandler: implcloudintegration.NewHandler(modules.CloudIntegration),

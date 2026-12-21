@@ -27,7 +27,6 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
-	"github.com/SigNoz/signoz/pkg/modules/oauth"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
 	"github.com/SigNoz/signoz/pkg/modules/promote"
@@ -68,7 +67,6 @@ type provider struct {
 	authDomainHandler          authdomain.Handler
 	authDomainModule           authdomain.Module
 	authClientHandler          authclient.Handler
-	oauthHandler               oauth.Handler
 	preferenceHandler          preference.Handler
 	globalHandler              global.Handler
 	promoteHandler             promote.Handler
@@ -117,7 +115,6 @@ func NewFactory(
 	authDomainHandler authdomain.Handler,
 	authDomainModule authdomain.Module,
 	authClientHandler authclient.Handler,
-	oauthHandler oauth.Handler,
 	preferenceHandler preference.Handler,
 	globalHandler global.Handler,
 	promoteHandler promote.Handler,
@@ -175,7 +172,6 @@ func NewFactory(
 			authDomainHandler,
 			authDomainModule,
 			authClientHandler,
-			oauthHandler,
 			preferenceHandler,
 			globalHandler,
 			promoteHandler,
@@ -235,7 +231,6 @@ func newProvider(
 	authDomainHandler authdomain.Handler,
 	authDomainModule authdomain.Module,
 	authClientHandler authclient.Handler,
-	oauthHandler oauth.Handler,
 	preferenceHandler preference.Handler,
 	globalHandler global.Handler,
 	promoteHandler promote.Handler,
@@ -295,7 +290,6 @@ func newProvider(
 		authDomainHandler:          authDomainHandler,
 		authDomainModule:           authDomainModule,
 		authClientHandler:          authClientHandler,
-		oauthHandler:               oauthHandler,
 		preferenceHandler:          preferenceHandler,
 		globalHandler:              globalHandler,
 		promoteHandler:             promoteHandler,

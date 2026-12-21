@@ -2,6 +2,7 @@ package implsession
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"path"
@@ -170,4 +171,111 @@ func (handler *handler) getRedirectURLFromErr(err error) string {
 		Path:     path.Join(handler.globalConfig.ExternalPath(), "/login"),
 		RawQuery: values.Encode(),
 	}).String()
+}
+
+// OAuth handlers write RFC 6749 responses, never the SigNoz response envelope.
+func (handler *handler) GetOAuthServerMetadata(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	writeOAuthJSON(rw, http.StatusOK, handler.module.GetOAuthServerMetadata(ctx))
+}
+
+func (handler *handler) AuthorizeOAuth(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	consentURL, err := handler.module.CreateAuthRequest(ctx, authtypes.NewOAuthAuthorizeRequestFromValues(req.URL.Query()))
+	if err != nil {
+		writeOAuthError(rw, req, err)
+		return
+	}
+
+	http.Redirect(rw, req, consentURL.String(), http.StatusFound)
+}
+
+func (handler *handler) CreateOAuthToken(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 15*time.Second)
+	defer cancel()
+
+	// RFC 6749 §5.1: token responses, errors included, must not be cached.
+	rw.Header().Set("Cache-Control", "no-store")
+	rw.Header().Set("Pragma", "no-cache")
+
+	if err := req.ParseForm(); err != nil {
+		writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "malformed form body"))
+		return
+	}
+
+	var (
+		token *authtypes.Token
+		err   error
+	)
+
+	switch req.PostForm.Get("grant_type") {
+	case authtypes.AuthClientGrantTypeAuthorizationCode.StringValue():
+		token, err = handler.module.CreateSessionByAuthCode(ctx, req.PostForm.Get("code"), req.PostForm.Get("code_verifier"), req.PostForm.Get("client_id"), req.PostForm.Get("redirect_uri"))
+	case authtypes.AuthClientGrantTypeRefreshToken.StringValue():
+		token, err = handler.module.RotateSessionByRefreshToken(ctx, req.PostForm.Get("refresh_token"), req.PostForm.Get("client_id"))
+	default:
+		err = authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeUnsupportedGrantType, "grant_type must be authorization_code or refresh_token")
+	}
+
+	if err != nil {
+		writeOAuthError(rw, req, err)
+		return
+	}
+
+	writeOAuthJSON(rw, http.StatusOK, authtypes.NewOAuthTokenFromToken(token, handler.module.GetRotationInterval(ctx)))
+}
+
+func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 15*time.Second)
+	defer cancel()
+
+	if err := req.ParseForm(); err != nil {
+		writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "malformed form body"))
+		return
+	}
+
+	token := req.PostForm.Get("token")
+	if token == "" {
+		writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "token is required"))
+		return
+	}
+
+	// RFC 7009 §2.2: respond 200 whether or not the token existed.
+	handler.module.RevokeSession(ctx, token, req.PostForm.Get("token_type_hint"))
+	rw.WriteHeader(http.StatusOK)
+}
+
+func writeOAuthError(rw http.ResponseWriter, req *http.Request, err error) {
+	oauthErr := new(authtypes.OAuthError)
+	if !errors.As(err, &oauthErr) {
+		oauthErr = authtypes.NewOAuthError(http.StatusInternalServerError, authtypes.OAuthErrorCodeServerError, "internal server error")
+	}
+
+	if oauthErr.RedirectURI != "" {
+		redirectURL, err := oauthErr.RedirectURL()
+		if err == nil {
+			http.Redirect(rw, req, redirectURL, http.StatusFound)
+			return
+		}
+
+		oauthErr = authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "invalid redirect_uri")
+	}
+
+	writeOAuthJSON(rw, oauthErr.StatusCode, oauthErr)
+}
+
+func writeOAuthJSON(rw http.ResponseWriter, statusCode int, body any) {
+	data, err := json.Marshal(body)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	rw.Header().Set("Content-Type", "application/json")
+	rw.WriteHeader(statusCode)
+	_, _ = rw.Write(data)
 }

@@ -8,19 +8,19 @@ import (
 
 // OAuth routes return RFC bodies rather than the SigNoz envelope, so they are plain handlers and stay out of the OpenAPI spec.
 func (provider *provider) addOAuthRoutes(router *mux.Router) error {
-	if err := router.Handle("/.well-known/oauth-authorization-server", provider.authzMiddleware.OpenAccess(provider.oauthHandler.GetServerMetadata)).Methods(http.MethodGet).GetError(); err != nil {
+	if err := router.Handle("/.well-known/oauth-authorization-server", provider.authzMiddleware.OpenAccess(provider.sessionHandler.GetOAuthServerMetadata)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/oauth/authorize", provider.authzMiddleware.OpenAccess(provider.oauthHandler.Authorize)).Methods(http.MethodGet).GetError(); err != nil {
+	if err := router.Handle("/oauth/authorize", provider.authzMiddleware.OpenAccess(provider.sessionHandler.AuthorizeOAuth)).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/oauth/token", provider.authzMiddleware.OpenAccess(provider.oauthHandler.Token)).Methods(http.MethodPost).GetError(); err != nil {
+	if err := router.Handle("/oauth/token", provider.authzMiddleware.OpenAccess(provider.sessionHandler.CreateOAuthToken)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/oauth/revoke", provider.authzMiddleware.OpenAccess(provider.oauthHandler.Revoke)).Methods(http.MethodPost).GetError(); err != nil {
+	if err := router.Handle("/oauth/revoke", provider.authzMiddleware.OpenAccess(provider.sessionHandler.RevokeOAuthToken)).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
