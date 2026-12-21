@@ -1902,32 +1902,30 @@ export interface AuthtypesGettableAuthDomainDTO {
 	updatedAt?: string;
 }
 
+export interface AuthtypesGettableAuthRequestAuthClientDTO {
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client.
+	 */
+	displayName: string;
+}
+
 export interface AuthtypesGettableAuthRequestDTO {
 	/**
-	 * @type string
-	 * @description The human-readable name of the auth client asking for access.
+	 * @description The auth client asking for access.
 	 */
-	clientDisplayName: string;
+	authClient: AuthtypesGettableAuthRequestAuthClientDTO;
 	/**
 	 * @type string
-	 * @description The email of the user granting access.
+	 * @format date-time
+	 * @description When the auth request expires.
 	 */
-	email: string;
+	expiresAt: string;
 	/**
 	 * @type string
-	 * @description The name of the organisation access is granted in.
+	 * @description The ID of the auth request.
 	 */
-	orgName: string;
-	/**
-	 * @type string
-	 * @description The host the user is sent back to after consent.
-	 */
-	redirectHost: string;
-	/**
-	 * @type array,null
-	 * @description The scopes the auth client asks for.
-	 */
-	scopes: string[] | null;
+	id: string;
 }
 
 export interface AuthtypesGettableAuthRequestRedirectDTO {

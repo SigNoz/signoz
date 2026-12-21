@@ -1535,30 +1535,29 @@ components:
       type: object
     AuthtypesGettableAuthRequest:
       properties:
-        clientDisplayName:
-          description: The human-readable name of the auth client asking for access.
+        authClient:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesGettableAuthRequestAuthClient'
+          description: The auth client asking for access.
+        expiresAt:
+          description: When the auth request expires.
+          format: date-time
           type: string
-        email:
-          description: The email of the user granting access.
+        id:
+          description: The ID of the auth request.
           type: string
-        orgName:
-          description: The name of the organisation access is granted in.
-          type: string
-        redirectHost:
-          description: The host the user is sent back to after consent.
-          type: string
-        scopes:
-          description: The scopes the auth client asks for.
-          items:
-            type: string
-          nullable: true
-          type: array
       required:
-      - clientDisplayName
-      - redirectHost
-      - scopes
-      - email
-      - orgName
+      - id
+      - expiresAt
+      - authClient
+      type: object
+    AuthtypesGettableAuthRequestAuthClient:
+      properties:
+        displayName:
+          description: The human-readable name of the auth client.
+          type: string
+      required:
+      - displayName
       type: object
     AuthtypesGettableAuthRequestRedirect:
       properties:
