@@ -3,7 +3,10 @@ package signozapiserver
 import (
 	"net/http"
 
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/http/handler"
+	"github.com/SigNoz/signoz/pkg/http/render"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
 	"github.com/gorilla/mux"
@@ -49,6 +52,13 @@ func (h *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext) {
 			openapi.WithHTTPStatus(statusCode),
 		)
 	}
+
+	// The feature gate answers before the handler and uses the house envelope.
+	opCtx.AddRespStructure(
+		render.ErrorResponse{Status: render.StatusError.String(), Error: &errors.JSON{}},
+		openapi.WithContentType("application/json"),
+		openapi.WithHTTPStatus(http.StatusNotFound),
+	)
 }
 
 func (h *oauthOpenAPIHandler) ResourceDefs() []handler.ResourceDef {
@@ -57,7 +67,7 @@ func (h *oauthOpenAPIHandler) ResourceDefs() []handler.ResourceDef {
 
 func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	if err := router.Handle("/.well-known/oauth-authorization-server", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.GetOAuthServerMetadata),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.GetOAuthServerMetadata)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                  "GetOAuthServerMetadata",
 			Tags:                []string{"oauth"},
@@ -78,7 +88,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/authorize", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.AuthorizeOAuth),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.AuthorizeOAuth)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                "AuthorizeOAuth",
 			Tags:              []string{"oauth"},
@@ -99,7 +109,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/token", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.CreateOAuthToken),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateOAuthToken)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                  "CreateOAuthToken",
 			Tags:                []string{"oauth"},
@@ -123,7 +133,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/oauth/revoke", &oauthOpenAPIHandler{
-		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.RevokeOAuthToken),
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.RevokeOAuthToken)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                 "RevokeOAuthToken",
 			Tags:               []string{"oauth"},
