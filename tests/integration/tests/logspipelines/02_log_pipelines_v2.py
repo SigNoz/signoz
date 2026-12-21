@@ -142,6 +142,18 @@ def test_reorder_after_concurrent_creates(
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     assert [pipeline["id"] for pipeline in requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]] == ids[::-1]
 
+    response = requests.delete(signoz.self.host_configs["8080"].get(f"{BASE_URL}/{ids[3]}"), headers=headers, timeout=5)
+    assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+    response = requests.post(collection, json={"name": "last", **CONTENT}, headers=headers, timeout=5)
+    assert response.status_code == HTTPStatus.CREATED, response.text
+    last = response.json()["data"]["id"]
+    remaining = [pipeline_id for pipeline_id in ids[::-1] if pipeline_id != ids[3]]
+    assert [pipeline["id"] for pipeline in requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]] == [*remaining, last]
+
+    response = requests.put(order, json={"ids": [last, *remaining]}, headers=headers, timeout=5)
+    assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+    assert [pipeline["id"] for pipeline in requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]] == [last, *remaining]
+
 
 def test_roles(
     signoz: types.SigNoz,
@@ -169,6 +181,13 @@ def test_roles(
     assert requests.patch(item, json={"state": "enabled", "updatedAt": created["updatedAt"]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
     assert requests.put(order, json={"ids": [created["id"]]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
     assert requests.delete(item, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
+
+    response = requests.put(item, json={**CONTENT, "updatedAt": created["updatedAt"]}, headers=editor, timeout=5)
+    assert response.status_code == HTTPStatus.OK, response.text
+    response = requests.patch(item, json={"state": "enabled", "updatedAt": response.json()["data"]["updatedAt"]}, headers=editor, timeout=5)
+    assert response.status_code == HTTPStatus.OK, response.text
+    pipeline_ids = [pipeline["id"] for pipeline in requests.get(collection, headers=editor, timeout=5).json()["data"]["pipelines"]]
+    assert requests.put(order, json={"ids": pipeline_ids[::-1]}, headers=editor, timeout=5).status_code == HTTPStatus.NO_CONTENT
 
     response = requests.delete(item, headers=editor, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text

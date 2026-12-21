@@ -96,8 +96,7 @@ func mustList(t *testing.T, module logspipeline.Module, orgID valuer.UUID, query
 func requireOrder(t *testing.T, module logspipeline.Module, orgID valuer.UUID, names ...string) {
 	t.Helper()
 	got := []string{}
-	for position, pipeline := range mustList(t, module, orgID, "").Pipelines {
-		require.Equal(t, position, pipeline.Position, "positions have no gaps")
+	for _, pipeline := range mustList(t, module, orgID, "").Pipelines {
 		got = append(got, pipeline.Name)
 	}
 	require.Equal(t, names, got)
@@ -141,6 +140,21 @@ func TestCreateAndGet(t *testing.T) {
 	assert.Regexp(t, `^checkout-logs-[a-z0-9]{8}$`, generated.Name)
 	require.Len(t, generated.Warnings, 1)
 	assert.Equal(t, "spec.operators", generated.Warnings[0].Field)
+}
+
+func TestCreateAppends(t *testing.T) {
+	ctx := context.Background()
+	orgID := valuer.GenerateUUID()
+	module := newTestModule(t, orgID)
+
+	mustCreate(t, module, orgID, "a")
+	mustCreate(t, module, orgID, "b")
+
+	_, err := module.Create(ctx, orgID, testUser, newPostable("a"))
+	requireErr(t, err, logpipelinetypes.ErrCodeLogPipelineNameTaken)
+
+	mustCreate(t, module, orgID, "c")
+	requireOrder(t, module, orgID, "a", "b", "c")
 }
 
 func TestUpdateRejectsStaleWrite(t *testing.T) {
@@ -191,9 +205,9 @@ func TestDelete(t *testing.T) {
 	ctx := context.Background()
 	orgID := valuer.GenerateUUID()
 	module := newTestModule(t, orgID)
-	mustCreate(t, module, orgID, "a")
+	first := mustCreate(t, module, orgID, "a")
 	second := mustCreate(t, module, orgID, "b")
-	mustCreate(t, module, orgID, "c")
+	third := mustCreate(t, module, orgID, "c")
 
 	require.NoError(t, module.Delete(ctx, orgID, second.ID))
 	requireOrder(t, module, orgID, "a", "c")
@@ -202,8 +216,11 @@ func TestDelete(t *testing.T) {
 	requireErr(t, err, logpipelinetypes.ErrCodeLogPipelineNotFound)
 	requireErr(t, module.Delete(ctx, orgID, second.ID), logpipelinetypes.ErrCodeLogPipelineNotFound)
 
-	mustCreate(t, module, orgID, "b")
+	fourth := mustCreate(t, module, orgID, "b")
 	requireOrder(t, module, orgID, "a", "c", "b")
+
+	require.NoError(t, module.UpdateOrder(ctx, orgID, &logpipelinetypes.UpdatableLogPipelineOrder{IDs: []valuer.UUID{fourth.ID, first.ID, third.ID}}))
+	requireOrder(t, module, orgID, "b", "a", "c")
 }
 
 func TestUpdateOrder(t *testing.T) {
@@ -228,7 +245,7 @@ func TestUpdateOrder(t *testing.T) {
 	assert.Equal(t, "a", enabled.Pipelines[0].Name)
 }
 
-func TestConcurrentCreatesKeepPositionsDense(t *testing.T) {
+func TestConcurrentCreates(t *testing.T) {
 	orgID := valuer.GenerateUUID()
 	module := newTestModule(t, orgID)
 
@@ -244,9 +261,7 @@ func TestConcurrentCreatesKeepPositionsDense(t *testing.T) {
 	for _, err := range errs {
 		require.NoError(t, err)
 	}
-	for position, pipeline := range mustList(t, module, orgID, "").Pipelines {
-		require.Equal(t, position, pipeline.Position)
-	}
+	assert.Len(t, mustList(t, module, orgID, "").Pipelines, len(errs))
 }
 
 func TestListPagesAndFilters(t *testing.T) {

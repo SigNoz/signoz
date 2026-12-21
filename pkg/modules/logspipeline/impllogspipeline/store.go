@@ -28,26 +28,12 @@ func (store *store) RunInTx(ctx context.Context, cb func(ctx context.Context) er
 }
 
 func (store *store) Create(ctx context.Context, pipeline *logpipelinetypes.LogPipeline) error {
-	_, err := store.
-		sqlstore.
-		BunDBCtx(ctx).
-		NewInsert().
-		Model(pipeline).
-		Exec(ctx)
-	if err != nil {
-		return store.sqlstore.WrapAlreadyExistsErrf(err, logpipelinetypes.ErrCodeLogPipelineNameTaken, "log pipeline with name %s already exists", pipeline.Name)
-	}
-
-	return nil
-}
-
-func (store *store) Append(ctx context.Context, pipeline *logpipelinetypes.LogPipeline) error {
 	err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewInsert().
 		Model(pipeline).
-		Value("position", "(SELECT COUNT(*) FROM log_pipeline WHERE org_id = ?)", pipeline.OrgID).
+		Value("position", "(SELECT COALESCE(MAX(position), -1) + 1 FROM log_pipeline WHERE org_id = ?)", pipeline.OrgID).
 		Returning("position").
 		Scan(ctx)
 	if err != nil {
@@ -82,7 +68,7 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID) ([]*logpipeline
 		NewSelect().
 		Model(&pipelines).
 		Where("org_id = ?", orgID).
-		Order("position ASC").
+		Order("position ASC", "id ASC").
 		Scan(ctx)
 	if err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error in listing log pipelines")
@@ -191,36 +177,25 @@ func (store *store) UpdatePosition(ctx context.Context, pipeline *logpipelinetyp
 	return nil
 }
 
-func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (int, error) {
-	var position int
-	err := store.
+func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	result, err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewDelete().
 		Model((*logpipelinetypes.LogPipeline)(nil)).
 		Where("org_id = ?", orgID).
 		Where("id = ?", id).
-		Returning("position").
-		Scan(ctx, &position)
-	if err != nil {
-		return 0, store.sqlstore.WrapNotFoundErrf(err, logpipelinetypes.ErrCodeLogPipelineNotFound, "log pipeline %s not found", id.StringValue())
-	}
-
-	return position, nil
-}
-
-func (store *store) ShiftPositions(ctx context.Context, orgID valuer.UUID, from int, delta int) error {
-	_, err := store.
-		sqlstore.
-		BunDBCtx(ctx).
-		NewUpdate().
-		Model((*logpipelinetypes.LogPipeline)(nil)).
-		Set("position = position + ?", delta).
-		Where("org_id = ?", orgID).
-		Where("position >= ?", from).
 		Exec(ctx)
 	if err != nil {
-		return errors.WrapInternalf(err, errors.CodeInternal, "error in moving log pipelines")
+		return errors.WrapInternalf(err, errors.CodeInternal, "error in deleting log pipeline")
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return errors.WrapInternalf(err, errors.CodeInternal, "error in deleting log pipeline")
+	}
+	if rowsAffected == 0 {
+		return errors.Newf(errors.TypeNotFound, logpipelinetypes.ErrCodeLogPipelineNotFound, "log pipeline %s not found", id.StringValue())
 	}
 
 	return nil

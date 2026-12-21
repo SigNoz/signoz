@@ -81,7 +81,7 @@ func (m *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*l
 
 func (m *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
-	if err := m.store.Append(ctx, pipeline); err != nil {
+	if err := m.store.Create(ctx, pipeline); err != nil {
 		return nil, err
 	}
 
@@ -107,14 +107,7 @@ func (m *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, u
 }
 
 func (m *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
-	return m.store.RunInTx(ctx, func(ctx context.Context) error {
-		position, err := m.store.Delete(ctx, orgID, id)
-		if err != nil {
-			return err
-		}
-
-		return m.store.ShiftPositions(ctx, orgID, position, -1)
-	})
+	return m.store.Delete(ctx, orgID, id)
 }
 
 func (m *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {

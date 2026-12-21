@@ -10,10 +10,8 @@ import (
 type Store interface {
 	RunInTx(ctx context.Context, cb func(ctx context.Context) error) error
 
+	// Create adds the pipeline after the last one and sets its position.
 	Create(ctx context.Context, pipeline *LogPipeline) error
-
-	// Append creates the pipeline after the last one and sets its position.
-	Append(ctx context.Context, pipeline *LogPipeline) error
 
 	Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*LogPipeline, error)
 
@@ -29,9 +27,5 @@ type Store interface {
 
 	UpdatePosition(ctx context.Context, pipeline *LogPipeline) error
 
-	// Delete returns the position the pipeline had.
-	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (int, error)
-
-	// ShiftPositions adds delta to the positions that are at least from.
-	ShiftPositions(ctx context.Context, orgID valuer.UUID, from int, delta int) error
+	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error
 }
