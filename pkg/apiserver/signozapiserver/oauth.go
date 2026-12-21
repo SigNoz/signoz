@@ -5,6 +5,7 @@ import (
 
 	"github.com/gorilla/mux"
 	openapi "github.com/swaggest/openapi-go"
+	"github.com/swaggest/openapi-go/openapi3"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/flagger"
@@ -35,7 +36,11 @@ func (handler *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext)
 	opCtx.SetSummary(handler.openAPIDef.Summary)
 	opCtx.SetDescription(handler.openAPIDef.Description)
 
-	opCtx.AddReqStructure(handler.openAPIDef.Request, openapi.WithContentType(handler.openAPIDef.RequestContentType))
+	opCtx.AddReqStructure(
+		handler.openAPIDef.Request,
+		openapi.WithContentType(handler.openAPIDef.RequestContentType),
+		openapi.WithCustomize(handler.addRequestExamples),
+	)
 	opCtx.AddReqStructure(handler.openAPIDef.RequestQuery)
 
 	if handler.openAPIDef.Response != nil {
@@ -62,6 +67,28 @@ func (handler *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext)
 		openapi.WithContentType("application/json"),
 		openapi.WithHTTPStatus(http.StatusNotFound),
 	)
+}
+
+func (handler *oauthOpenAPIHandler) addRequestExamples(contentOrReference openapi.ContentOrReference) {
+	requestBody, ok := contentOrReference.(*openapi3.RequestBodyOrRef)
+	if !ok || requestBody.RequestBody == nil || len(handler.openAPIDef.RequestExamples) == 0 {
+		return
+	}
+
+	mediaType, ok := requestBody.RequestBody.Content[handler.openAPIDef.RequestContentType]
+	if !ok {
+		return
+	}
+
+	mediaType.Examples = make(map[string]openapi3.ExampleOrRef, len(handler.openAPIDef.RequestExamples))
+	for _, example := range handler.openAPIDef.RequestExamples {
+		value := example.Value
+		openAPIExample := openapi3.Example{Value: &value}
+		openAPIExample.WithSummary(example.Summary)
+		mediaType.Examples[example.Name] = openapi3.ExampleOrRef{Example: &openAPIExample}
+	}
+
+	requestBody.RequestBody.Content[handler.openAPIDef.RequestContentType] = mediaType
 }
 
 func (handler *oauthOpenAPIHandler) ResourceDefs() []pkghandler.ResourceDef {
@@ -123,12 +150,34 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	if err := router.Handle("/oauth/token", &oauthOpenAPIHandler{
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateOAuthToken)),
 		openAPIDef: pkghandler.OpenAPIDef{
-			ID:                  "CreateOAuthToken",
-			Tags:                []string{"sessions"},
-			Summary:             "Create an OAuth token",
-			Description:         "Issues a token for the authorization_code grant (with PKCE S256) or rotates one for the refresh_token grant. Responses are never cached.",
-			Request:             new(authtypes.PostableOAuthToken),
-			RequestContentType:  "application/x-www-form-urlencoded",
+			ID:                 "CreateOAuthToken",
+			Tags:               []string{"sessions"},
+			Summary:            "Create an OAuth token",
+			Description:        "Issues a token for the authorization_code grant (with PKCE S256) or rotates one for the refresh_token grant. Responses are never cached.",
+			Request:            new(authtypes.PostableOAuthToken),
+			RequestContentType: "application/x-www-form-urlencoded",
+			RequestExamples: []pkghandler.OpenAPIExample{
+				{
+					Name:    "authorization_code",
+					Summary: "Exchange an auth code",
+					Value: map[string]any{
+						"grant_type":    "authorization_code",
+						"code":          "<code>",
+						"code_verifier": "<code verifier>",
+						"redirect_uri":  "https://client.example.com/oauth/callback",
+						"client_id":     "mcp.signozauthclient.com",
+					},
+				},
+				{
+					Name:    "refresh_token",
+					Summary: "Rotate a refresh token",
+					Value: map[string]any{
+						"grant_type":    "refresh_token",
+						"refresh_token": "<refresh token>",
+						"client_id":     "mcp.signozauthclient.com",
+					},
+				},
+			},
 			Response:            new(authtypes.OAuthToken),
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,

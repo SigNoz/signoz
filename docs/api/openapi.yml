@@ -34498,6 +34498,21 @@ paths:
       requestBody:
         content:
           application/x-www-form-urlencoded:
+            examples:
+              authorization_code:
+                summary: Exchange an auth code
+                value:
+                  client_id: mcp.signozauthclient.com
+                  code: <code>
+                  code_verifier: <code verifier>
+                  grant_type: authorization_code
+                  redirect_uri: https://client.example.com/oauth/callback
+              refresh_token:
+                summary: Rotate a refresh token
+                value:
+                  client_id: mcp.signozauthclient.com
+                  grant_type: refresh_token
+                  refresh_token: <refresh token>
             schema:
               $ref: '#/components/schemas/FormDataAuthtypesPostableOAuthToken'
       responses:
