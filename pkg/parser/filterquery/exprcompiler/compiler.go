@@ -13,6 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/SigNoz/baseplate.go/expr"
+	"github.com/antlr4-go/antlr/v4"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/parser/filterquery"
 	grammar "github.com/SigNoz/signoz/pkg/parser/filterquery/grammar"
@@ -21,8 +24,6 @@ import (
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/antlr4-go/antlr/v4"
-	"github.com/expr-lang/expr"
 )
 
 var (
@@ -64,7 +65,7 @@ func (c *Compiler) CompileFilter(ctx context.Context, orgID valuer.UUID, signal 
 	if len(v.errors) > 0 {
 		return "", newInvalidError(ErrCodeExprCompilerInvalidFilter, "filter", v.errors)
 	}
-	if _, err := expr.Compile(program, expr.Env(v.env.sample), expr.AsBool()); err != nil {
+	if _, err := expr.Compile(program, expr.TypedStatic(v.env.sample)); err != nil {
 		return "", errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeExprCompilerInvalidFilter, "filter does not compile as a program")
 	}
 	return program, nil
@@ -82,7 +83,7 @@ func (c *Compiler) CompileValue(ctx context.Context, orgID valuer.UUID, signal t
 	if !ok {
 		return "", newInvalidError(ErrCodeExprCompilerInvalidValue, "measure.attribute", v.errors)
 	}
-	if _, err := expr.Compile(program, expr.Env(v.env.sample)); err != nil {
+	if _, err := expr.CompileValue(program, expr.TypedStatic(v.env.sample)); err != nil {
 		return "", errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeExprCompilerInvalidValue, "measure.attribute does not compile as a program")
 	}
 	return program, nil
