@@ -513,6 +513,11 @@ traces:
     # Threshold below which all spans are returned without windowing or sampling.
     select_all_spans_limit: 100000
 
+##################### Auth Client #####################
+authclient:
+  # Domain used to build OAuth client IDs. Changing it only affects new clients.
+  domain: signozauthclient.com
+
 ##################### Authz #################################
 authz:
   # Specifies the authz provider to use.

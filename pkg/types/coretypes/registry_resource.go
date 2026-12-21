@@ -10,6 +10,7 @@ var Resources = []Resource{
 	ResourceMetaResourceRoutePolicy,
 	ResourceMetaResourceApdexSetting,
 	ResourceMetaResourceAuthDomain,
+	ResourceMetaResourceAuthClient,
 	ResourceMetaResourceSession,
 	ResourceMetaResourceCloudIntegration,
 	ResourceMetaResourceCloudIntegrationService,
@@ -53,6 +54,7 @@ var (
 	ResourceMetaResourceRoutePolicy                      = NewResourceMetaResource(KindRoutePolicy)
 	ResourceMetaResourceApdexSetting                     = NewResourceMetaResource(KindApdexSetting)
 	ResourceMetaResourceAuthDomain                       = NewResourceMetaResource(KindAuthDomain)
+	ResourceMetaResourceAuthClient                       = NewResourceMetaResource(KindAuthClient)
 	ResourceMetaResourceSession                          = NewResourceMetaResource(KindSession)
 	ResourceMetaResourceCloudIntegration                 = NewResourceMetaResource(KindCloudIntegration, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourceCloudIntegrationService          = NewResourceMetaResource(KindCloudIntegrationService)
