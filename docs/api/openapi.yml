@@ -1567,11 +1567,11 @@ components:
       type: object
     AuthtypesGettableAuthRequestRedirect:
       properties:
-        redirectUrl:
+        redirectURL:
           description: The URL to send the user back to the auth client.
           type: string
       required:
-      - redirectUrl
+      - redirectURL
       type: object
     AuthtypesGettableRole:
       properties:

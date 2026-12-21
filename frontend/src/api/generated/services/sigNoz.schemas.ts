@@ -1937,7 +1937,7 @@ export interface AuthtypesGettableAuthRequestRedirectDTO {
 	 * @type string
 	 * @description The URL to send the user back to the auth client.
 	 */
-	redirectUrl: string;
+	redirectURL: string;
 }
 
 export interface AuthtypesGettableRoleDTO {
