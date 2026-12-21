@@ -1,15 +1,14 @@
 import { useListNotificationTemplates } from 'api/generated/services/notificationtemplates';
 import { useMemo, useState } from 'react';
-import { CircleAlert, Plus, Search } from '@signozhq/icons';
+import { ArrowUpRight, CircleAlert, Search } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
 import { Callout } from '@signozhq/ui/callout';
 import { Drawer } from '@signozhq/ui/drawer';
 import { Input } from '@signozhq/ui/input';
 import { Spinner } from '@signozhq/ui/spinner';
 import { Typography } from '@signozhq/ui/typography';
-import ROUTES from 'constants/routes';
 import { useCreateAlertState } from 'container/CreateAlert/context';
-import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
-import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
+import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from 'pages/AlertList/NotificationTemplates/constants';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import {
 	filterTemplates,
@@ -32,8 +31,8 @@ interface TemplatesLibraryDrawerProps {
 }
 
 // A new tab keeps the rule being written.
-const openNewTemplate = (): void =>
-	openInNewTab(ROUTES.NOTIFICATION_TEMPLATES_NEW);
+const openTemplatesList = (): void =>
+	openInNewTab(NOTIFICATION_TEMPLATES_LIST_ROUTE);
 
 /** The rule's signal's templates to start the body from; SigNoz's as cards while the team has none. */
 function TemplatesLibraryDrawer({
@@ -82,7 +81,7 @@ function TemplatesLibraryDrawer({
 				<TemplatesLibraryEmpty
 					suggestions={managed}
 					ruleBody={ruleBody}
-					onCreate={openNewTemplate}
+					onManage={openTemplatesList}
 					onApply={onApply}
 				/>
 			);
@@ -99,17 +98,16 @@ function TemplatesLibraryDrawer({
 							testId="template-library-search"
 						/>
 					</div>
-					<AuthZButton
-						checks={TEMPLATE_CREATE_CHECKS}
-						variant="solid"
-						color="primary"
+					<Button
+						variant="outlined"
+						color="secondary"
 						size="md"
-						prefix={<Plus size={14} />}
-						onClick={openNewTemplate}
-						testId="template-library-create"
+						suffix={<ArrowUpRight size={14} />}
+						onClick={openTemplatesList}
+						testId="template-library-manage"
 					>
-						New template
-					</AuthZButton>
+						Manage templates
+					</Button>
 				</div>
 				{matching.length === 0 ? (
 					<div className={styles.state} data-testid="template-library-no-match">
