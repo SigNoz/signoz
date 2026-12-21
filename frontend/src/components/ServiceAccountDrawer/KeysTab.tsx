@@ -154,6 +154,7 @@ function KeysTab({
 				getRowTestId={getSAKeyRowTestId}
 				onRowClick={onRowClick}
 				onSort={setSort}
+				enableAlternatingRowColors
 				disableVirtualScroll
 				className={cx(styles.table, isDisabled && styles.disabled)}
 			/>
