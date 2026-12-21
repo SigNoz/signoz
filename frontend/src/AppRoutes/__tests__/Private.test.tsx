@@ -1774,6 +1774,10 @@ describe('PrivateRoute', () => {
 				path: ROUTES.INTEGRATIONS_DETAIL.replace(':integrationId', 'aws'),
 				deniedRoles: DENIED_ROLES,
 			},
+			AI_OBSERVABILITY_CONFIGURATION: {
+				path: ROUTES.AI_OBSERVABILITY_CONFIGURATION,
+				deniedRoles: DENIED_ROLES,
+			},
 		};
 
 		const authzRouteRolePairs: [string, string, ROLES][] = Object.entries(

@@ -3,6 +3,8 @@ import { Badge } from '@signozhq/ui/badge';
 import { Tabs } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useListUnmappedLLMModels } from 'api/generated/services/llmpricingrules';
+import { withAuthZPage } from 'lib/authz/components/withAuthZ/withAuthZPage';
+import { LLMPricingRuleListPermission } from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
 import { parseAsStringEnum, useQueryState } from 'nuqs';
 
 import { MODEL_COSTS_TAB, TAB_KEY, UNPRICED_MODELS_TAB } from './constants';
@@ -62,4 +64,9 @@ function LLMObservabilityModelPricing(): JSX.Element {
 	);
 }
 
-export default LLMObservabilityModelPricing;
+export default withAuthZPage<Record<string, unknown>>(
+	LLMObservabilityModelPricing,
+	{
+		checks: [LLMPricingRuleListPermission],
+	},
+);

@@ -6,10 +6,10 @@ import { Plus, Search, X } from '@signozhq/icons';
 import { useListLLMPricingRules } from 'api/generated/services/llmpricingrules';
 import { type ListLLMPricingRulesParams } from 'api/generated/services/sigNoz.schemas';
 import { useTableParams } from 'components/TanStackTableView';
-import useComponentPermission from 'hooks/useComponentPermission';
 import useDebounce from 'hooks/useDebounce';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { LLMPricingRuleCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
 import { parseAsString, parseAsStringEnum, useQueryState } from 'nuqs';
-import { useAppContext } from 'providers/App/App';
 
 import {
 	LIMIT_KEY,
@@ -86,12 +86,6 @@ function ModelCostTabPanel(): JSX.Element {
 		},
 	});
 
-	const { user } = useAppContext();
-	const [canManagePricing] = useComponentPermission(
-		['manage_llm_pricing'],
-		user.role,
-	);
-
 	const rules: PricingRule[] = useMemo(() => data?.data?.items || [], [data]);
 	const total = data?.data?.total ?? 0;
 
@@ -134,18 +128,17 @@ function ModelCostTabPanel(): JSX.Element {
 						testId="source-filter"
 					/>
 				</div>
-				{canManagePricing && (
-					<Button
-						size="md"
-						variant="solid"
-						color="primary"
-						prefix={<Plus size={14} />}
-						onClick={(): void => drawer.openForAdd()}
-						testId="add-model-cost-btn"
-					>
-						Add model cost
-					</Button>
-				)}
+				<AuthZButton
+					checks={[LLMPricingRuleCreatePermission]}
+					size="md"
+					variant="solid"
+					color="primary"
+					prefix={<Plus size={14} />}
+					onClick={(): void => drawer.openForAdd()}
+					testId="add-model-cost-btn"
+				>
+					Add model cost
+				</AuthZButton>
 			</div>
 
 			{isError && (
@@ -159,7 +152,6 @@ function ModelCostTabPanel(): JSX.Element {
 				isLoading={isLoading}
 				total={total}
 				selectedRuleId={drawer.selectedRuleId}
-				canManage={canManagePricing}
 				onEdit={drawer.openForEdit}
 				onDelete={deletion.requestDelete}
 			/>
@@ -173,7 +165,6 @@ function ModelCostTabPanel(): JSX.Element {
 					onSave={drawer.save}
 					isSaving={drawer.isSaving}
 					saveError={drawer.saveError}
-					canManage={canManagePricing}
 				/>
 			)}
 

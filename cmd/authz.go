@@ -141,6 +141,7 @@ func runGenerateAuthz(_ context.Context) error {
 		coretypes.NewResourceRef(coretypes.ResourceTelemetryResourceAuditLogs).String():      true,
 		coretypes.NewResourceRef(coretypes.ResourceMetaResourceCloudIntegration).String():    true,
 		coretypes.NewResourceRef(coretypes.ResourceMetaResourceDeploymentHost).String():      true,
+		coretypes.NewResourceRef(coretypes.ResourceMetaResourceLLMPricingRule).String():      true,
 	}
 
 	allowedTypes := map[string]bool{}

@@ -16,7 +16,6 @@ interface ModelCostsTableProps {
 	isLoading: boolean;
 	total: number;
 	selectedRuleId: string | null;
-	canManage: boolean;
 	onEdit: (rule: LlmpricingruletypesLLMPricingRuleDTO) => void;
 	onDelete: (rule: LlmpricingruletypesLLMPricingRuleDTO) => void;
 }
@@ -31,13 +30,12 @@ function ModelCostsTable({
 	isLoading,
 	total,
 	selectedRuleId,
-	canManage,
 	onEdit,
 	onDelete,
 }: ModelCostsTableProps): JSX.Element {
 	const columns = useMemo(
-		() => getModelCostsColumns({ canManage, onEdit, onDelete }),
-		[canManage, onEdit, onDelete],
+		() => getModelCostsColumns({ onEdit, onDelete }),
+		[onEdit, onDelete],
 	);
 
 	if (!isLoading && rules.length === 0) {

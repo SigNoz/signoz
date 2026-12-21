@@ -16,7 +16,6 @@ import {
 } from '../../../../utils';
 
 interface ColumnsConfig {
-	canManage: boolean;
 	onEdit: (rule: LlmpricingruletypesLLMPricingRuleDTO) => void;
 	onDelete: (rule: LlmpricingruletypesLLMPricingRuleDTO) => void;
 }
@@ -25,7 +24,6 @@ interface ColumnsConfig {
 // off across the board — the list API only accepts offset/limit, so there's no
 // server-side ordering to back a sortable header yet.
 export function getModelCostsColumns({
-	canManage,
 	onEdit,
 	onDelete,
 }: ColumnsConfig): TableColumnDef<LlmpricingruletypesLLMPricingRuleDTO>[] {
@@ -219,13 +217,8 @@ export function getModelCostsColumns({
 			pin: 'right',
 			enableMove: false,
 			enableRemove: false,
-			cell: ({ row }): JSX.Element | null => (
-				<ModelCostActionsMenu
-					rule={row}
-					canManage={canManage}
-					onEdit={onEdit}
-					onDelete={onDelete}
-				/>
+			cell: ({ row }): JSX.Element => (
+				<ModelCostActionsMenu rule={row} onEdit={onEdit} onDelete={onDelete} />
 			),
 		},
 	];

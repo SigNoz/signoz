@@ -3,6 +3,11 @@ import { Drawer } from '@signozhq/ui/drawer';
 import { Input } from '@signozhq/ui/input';
 import { Select } from '@signozhq/ui/select';
 import { Typography } from '@signozhq/ui/typography';
+import {
+	buildLLMPricingRuleUpdatePermission,
+	LLMPricingRuleCreatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
+import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import { Controller, useForm } from 'react-hook-form';
 
 import PatternEditor from './components/PatternEditor';
@@ -25,7 +30,6 @@ interface ModelCostDrawerProps {
 	onSave: (draft: DrawerDraft) => void;
 	isSaving: boolean;
 	saveError: string | null;
-	canManage: boolean;
 }
 
 function ModelCostDrawer({
@@ -36,7 +40,6 @@ function ModelCostDrawer({
 	onSave,
 	isSaving,
 	saveError,
-	canManage,
 }: ModelCostDrawerProps): JSX.Element {
 	// Default mode validates on submit, then re-validates on change — so we don't
 	// flag empty fields before the user has tried to save, but errors clear live
@@ -52,15 +55,23 @@ function ModelCostDrawer({
 
 	const isOverride = watch('isOverride');
 
+	// Save sends the rule id when editing, so it is checked on that id; a new rule
+	// is checked on the wildcard.
+	const { allowed: canManage } = useAuthZ([
+		initialDraft.id
+			? buildLLMPricingRuleUpdatePermission(initialDraft.id)
+			: LLMPricingRuleCreatePermission,
+	]);
+
 	// Metadata (model id / provider / patterns / source) is editable by any
 	// manager. Pricing fields are editable only once the user picks "User
-	// override" — auto-populated pricing is managed by SigNoz. Write APIs are
-	// Admin-only, so non-managers can't edit anything.
+	// override" — auto-populated pricing is managed by SigNoz. Without update
+	// permission nothing is editable.
 	const metadataReadOnly = !canManage;
 	const pricingReadOnly = !canManage || !isOverride;
 
-	// Non-managers can only view (write APIs are Admin-only), so the drawer is a
-	// read-only "View" rather than "Edit"/"Add".
+	// Without update permission the drawer is a read-only "View" rather than
+	// "Edit"/"Add".
 	let drawerTitle = 'Add model cost';
 	if (!canManage) {
 		drawerTitle = 'View model cost';

@@ -3,6 +3,8 @@ import { Combobox } from '@signozhq/ui/combobox';
 import type { ComboboxItemType } from '@signozhq/ui/combobox';
 import { Plus } from '@signozhq/icons';
 import { Skeleton } from 'antd';
+import { LLMPricingRuleCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
+import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 
 import styles from './MapToBillingModelSelect.module.scss';
 import { RULE_OPTIONS_LIMIT } from 'container/LLMObservability/Settings/ModelPricing/constants';
@@ -20,7 +22,6 @@ const SKELETON_ROW_KEYS = Array.from(
 
 interface MapToBillingModelSelectProps {
 	modelName: string;
-	disabled: boolean;
 	onSelect: (rule: PricingRule) => void;
 	onCreateNew: () => void;
 }
@@ -35,7 +36,6 @@ interface MapToBillingModelSelectProps {
 // `displayValue`) while that dialog is open, reverting on confirm/cancel.
 function MapToBillingModelSelect({
 	modelName,
-	disabled,
 	onSelect,
 	onCreateNew,
 }: MapToBillingModelSelectProps): JSX.Element {
@@ -46,6 +46,8 @@ function MapToBillingModelSelect({
 	const { setSearchText, rules, rulesById, isFetching } =
 		useMapToBillingModelSearch(hasInteracted);
 	const selectedLabel = usePendingMappingLabel(modelName);
+	// The footer has no disabled state, so it is left out when create is denied.
+	const { allowed: canCreate } = useAuthZ([LLMPricingRuleCreatePermission]);
 
 	const items: ComboboxItemType[] = rules.map((rule) => ({
 		type: 'item',
@@ -74,8 +76,6 @@ function MapToBillingModelSelect({
 				value={undefined}
 				displayValue={(): string | undefined => selectedLabel}
 				onChange={handleChange}
-				disabled={disabled}
-				disabledTooltip={undefined}
 				loading={isFetching}
 				loadingContent={
 					<div
@@ -102,12 +102,16 @@ function MapToBillingModelSelect({
 				// Escape hatch when no existing billing model fits: define this
 				// model's own pricing rather than mapping onto another. Pinned under
 				// the list, so it stays put while the options scroll.
-				footerAction={{
-					label: 'Create a new pricing model',
-					prefix: <Plus size={14} />,
-					onClick: onCreateNew,
-					testId: `map-to-create-${modelName}`,
-				}}
+				footerAction={
+					canCreate
+						? {
+								label: 'Create a new pricing model',
+								prefix: <Plus size={14} />,
+								onClick: onCreateNew,
+								testId: `map-to-create-${modelName}`,
+							}
+						: undefined
+				}
 				testId={`map-to-select-${modelName}`}
 			/>
 		</div>
