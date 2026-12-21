@@ -39,6 +39,10 @@ func (module *module) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UU
 	return module.pkgAuthClient.GetByOrgIDAndClientID(ctx, orgID, clientID)
 }
 
+func (module *module) ListByClientID(ctx context.Context, clientID string) ([]*authtypes.AuthClient, error) {
+	return module.pkgAuthClient.ListByClientID(ctx, clientID)
+}
+
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, postable *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
 	_, err := module.licensing.GetActive(ctx, orgID)
 	if err != nil {

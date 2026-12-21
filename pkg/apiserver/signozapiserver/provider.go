@@ -353,11 +353,15 @@ func newProvider(
 
 	routePrefix := globalConfig.ExternalPath()
 	if routePrefix != "" {
+		unprefixed := httpHandler
 		prefixed := http.StripPrefix(routePrefix, httpHandler)
 		httpHandler = http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 			switch req.URL.Path {
 			case "/api/v1/health", "/api/v2/healthz", "/api/v2/readyz", "/api/v2/livez":
 				router.ServeHTTP(w, req)
+				return
+			case oauthServerMetadataPath + routePrefix:
+				unprefixed.ServeHTTP(w, req)
 				return
 			}
 
@@ -412,6 +416,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addAuthClientRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addOAuthRoutes(router); err != nil {
 		return err
 	}
 

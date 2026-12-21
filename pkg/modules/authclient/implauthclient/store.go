@@ -145,6 +145,24 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID, params *authtyp
 	return clients, total, nil
 }
 
+func (store *store) ListByClientID(ctx context.Context, clientID string) ([]*authtypes.AuthClient, error) {
+	clients := make([]*authtypes.AuthClient, 0)
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&clients).
+		Where("client_id = ?", clientID).
+		Order("created_at ASC").
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return clients, nil
+}
+
 func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
 	clients := make([]*authtypes.AuthClient, 0)
 
