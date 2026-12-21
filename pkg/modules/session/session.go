@@ -42,7 +42,7 @@ type Module interface {
 	RotateSessionByRefreshToken(ctx context.Context, refreshToken string, clientID string) (*authtypes.Token, error)
 
 	// Revoke a session by access or refresh token, trying the hinted kind first. Unknown tokens are not an error.
-	RevokeSession(ctx context.Context, token string, tokenTypeHint string)
+	RevokeSession(ctx context.Context, token string, tokenTypeHint string) error
 }
 
 type Handler interface {

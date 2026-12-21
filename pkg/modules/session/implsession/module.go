@@ -379,7 +379,7 @@ func (module *module) RotateSessionByRefreshToken(ctx context.Context, refreshTo
 	return token, nil
 }
 
-func (module *module) RevokeSession(ctx context.Context, token string, tokenTypeHint string) {
+func (module *module) RevokeSession(ctx context.Context, token string, tokenTypeHint string) error {
 	deletes := []func(context.Context, string) error{module.tokenizer.DeleteToken, module.tokenizer.DeleteTokenByRefreshToken}
 	if tokenTypeHint == authtypes.OAuthTokenTypeHintRefreshToken {
 		slices.Reverse(deletes)
@@ -387,9 +387,11 @@ func (module *module) RevokeSession(ctx context.Context, token string, tokenType
 
 	for _, deleteToken := range deletes {
 		if err := deleteToken(ctx, token); err != nil && !errors.Ast(err, errors.TypeNotFound) {
-			module.settings.Logger().ErrorContext(ctx, "failed to revoke session", errors.Attr(err))
+			return module.newOAuthServerError(ctx, err)
 		}
 	}
+
+	return nil
 }
 
 func (module *module) newOAuthServerError(ctx context.Context, err error) error {
