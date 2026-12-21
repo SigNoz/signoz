@@ -2,11 +2,18 @@ import { useCallback } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { LifeBuoy } from '@signozhq/icons';
 
+import HolidayLogo from 'components/HolidayLogo/HolidayLogo';
+import { SESSIONSTORAGE } from 'constants/sessionStorage';
+
 import signozBrandLogoUrl from '@/assets/Logos/signoz-brand-logo.svg';
 
 import './AuthHeader.styles.scss';
 
-function AuthHeader(): JSX.Element {
+interface AuthHeaderProps {
+	isOnboarding?: boolean;
+}
+
+function AuthHeader({ isOnboarding = false }: AuthHeaderProps): JSX.Element {
 	const handleGetHelp = useCallback((): void => {
 		window.open('https://signoz.io/support/', '_blank');
 	}, []);
@@ -20,6 +27,15 @@ function AuthHeader(): JSX.Element {
 					className="auth-header-logo-icon"
 				/>
 				<span className="auth-header-logo-text">SigNoz</span>
+				<HolidayLogo
+					size={17.5}
+					sessionKey={
+						isOnboarding
+							? SESSIONSTORAGE.HOLIDAY_LOGO_ONBOARDING
+							: SESSIONSTORAGE.HOLIDAY_LOGO_AUTH
+					}
+					className="auth-header-holiday-logo"
+				/>
 			</div>
 			<Button
 				size="md"
@@ -33,5 +49,9 @@ function AuthHeader(): JSX.Element {
 		</header>
 	);
 }
+
+AuthHeader.defaultProps = {
+	isOnboarding: false,
+};
 
 export default AuthHeader;

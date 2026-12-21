@@ -69,6 +69,15 @@
 				display: block;
 			}
 
+			&[data-holiday-logo='playing'] img {
+				visibility: hidden;
+			}
+
+			.brand-holiday-logo {
+				top: 0;
+				left: 2px;
+			}
+
 			.brand-logo-name {
 				color: var(--l1-foreground);
 			}

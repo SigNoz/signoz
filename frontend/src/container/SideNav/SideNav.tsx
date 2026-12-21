@@ -31,8 +31,10 @@ import logEvent from 'api/common/logEvent';
 import { Logout } from 'api/utils';
 import updateUserPreference from 'api/v1/user/preferences/name/update';
 import cx from 'classnames';
+import HolidayLogo from 'components/HolidayLogo/HolidayLogo';
 import { FeatureKeys } from 'constants/features';
 import ROUTES from 'constants/routes';
+import { SESSIONSTORAGE } from 'constants/sessionStorage';
 import { GlobalShortcuts } from 'constants/shortcuts/globalShortcuts';
 import { USER_PREFERENCES } from 'constants/userPreferences';
 import { useAIAssistantStore } from 'container/AIAssistant/store/useAIAssistantStore';
@@ -978,6 +980,11 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 								}}
 							>
 								<img src={signozBrandLogoUrl} alt="SigNoz" />
+								<HolidayLogo
+									size={16}
+									sessionKey={SESSIONSTORAGE.HOLIDAY_LOGO_PRODUCT}
+									className="brand-holiday-logo"
+								/>
 							</div>
 
 							{(licenseTag || currentVersion) && (

@@ -22,7 +22,7 @@ function AuthPageContainer({
 				<div className="auth-page-line-right" />
 			</div>
 			<div className="auth-page-layout">
-				<AuthHeader />
+				<AuthHeader isOnboarding={isOnboarding} />
 				<main
 					className={`auth-page-content ${isOnboarding ? 'onboarding-flow' : ''}`}
 				>

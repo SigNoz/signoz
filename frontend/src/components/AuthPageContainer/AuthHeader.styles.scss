@@ -16,6 +16,16 @@
 	display: flex;
 	align-items: center;
 	gap: 4.9px;
+	position: relative;
+
+	&[data-holiday-logo='playing'] .auth-header-logo-icon {
+		visibility: hidden;
+	}
+}
+
+.auth-header-holiday-logo {
+	top: 0;
+	left: 0;
 }
 
 .auth-header-logo-icon {
