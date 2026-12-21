@@ -149,21 +149,15 @@ export const createAlertMocks = defineStoryMocks({
 		notificationTemplates: toggleControl('use_notification_template', {
 			group: MESSAGE,
 			description:
-				'Notification templates: the message becomes a template body with Preview and Browse templates, and the alert name is the title.',
+				'Notification templates: the message becomes a template body with Browse templates, and the alert name is the title.',
 			value: false,
 		}),
 		templateApi: choiceControl<TemplateApi>('Template APIs', {
 			group: MESSAGE,
 			description:
-				'The variables, preview and templates APIs. `failing` leaves the editor with only group-by label variables, no default body, and an error in Preview and the templates drawer.',
+				'The variables and templates APIs. `failing` leaves the editor with only group-by label variables, no default body, and an error in the templates drawer.',
 			options: TEMPLATE_APIS,
 			value: 'ok',
-		}),
-		firingSeries: countControl('Firing series in the preview', {
-			group: MESSAGE,
-			description: 'Bodies the Preview tab renders, one per series.',
-			value: 2,
-			max: 3,
 		}),
 		teamTemplates: toggleControl('Team templates', {
 			group: MESSAGE,
@@ -243,7 +237,7 @@ export const createAlertMocks = defineStoryMocks({
 	}),
 	effect: (values) => {
 		const backend = values.templateApi === 'failing' ? 'error' : 'loaded';
-		resetMockTemplateEditor(backend, values.firingSeries);
+		resetMockTemplateEditor(backend);
 		resetMockNotificationTemplates(
 			values.teamTemplates
 				? NOTIFICATION_TEMPLATE_SEEDS

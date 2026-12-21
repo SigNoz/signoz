@@ -3,7 +3,6 @@ import { PanelRightClose, PanelRightOpen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import type {
-	PreviewIssue,
 	TemplateFunction,
 	TemplateVariable,
 } from 'api/notificationTemplates/types';
@@ -24,7 +23,6 @@ import type { TemplateSnippet } from './types';
 import styles from './NotificationTemplateEditor.module.scss';
 
 const TEMPLATE_HIGHLIGHT = goTemplateHighlight();
-const NO_ISSUES: PreviewIssue[] = [];
 
 interface NotificationTemplateEditorProps {
 	value: string;
@@ -32,9 +30,6 @@ interface NotificationTemplateEditorProps {
 	/** The body variables from the variables API, for autocomplete and the menu. */
 	variables: TemplateVariable[];
 	functions: TemplateFunction[];
-	/** Underlined where they name a variable; from the preview API. */
-	errors?: PreviewIssue[];
-	warnings?: PreviewIssue[];
 	/** Shown in the Insert variable menu instead of `variables`. */
 	menuVariables?: EditorVariable[];
 	/** For callers that replace the text so ⌘Z can restore it. */
@@ -52,8 +47,6 @@ function NotificationTemplateEditor({
 	onChange,
 	variables,
 	functions,
-	errors = NO_ISSUES,
-	warnings = NO_ISSUES,
 	menuVariables,
 	editorRef: outerRef,
 	readOnly = false,
@@ -72,9 +65,9 @@ function NotificationTemplateEditor({
 		() => [
 			TEMPLATE_HIGHLIGHT,
 			TEMPLATE_LANGUAGE,
-			templateLanguageData({ variables, functions, errors, warnings }),
+			templateLanguageData({ variables, functions }),
 		],
-		[variables, functions, errors, warnings],
+		[variables, functions],
 	);
 
 	const onInsertSnippet = useCallback(

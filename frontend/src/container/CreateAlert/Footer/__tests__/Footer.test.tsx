@@ -361,14 +361,6 @@ describe('Footer', () => {
 				},
 			});
 
-		it('locks Save and Test while the body has a template error', async () => {
-			withBody('{{ if $alert.is_firing }}down');
-			await renderFooter();
-
-			await waitFor(() => expect(lockOf(SAVE)).toBe('true'));
-			expect(lockOf(TEST)).toBe('true');
-		});
-
 		it('locks Save on a new rule without a body', async () => {
 			withBody('');
 			await renderFooter();

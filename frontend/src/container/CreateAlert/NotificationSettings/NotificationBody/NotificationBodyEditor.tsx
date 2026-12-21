@@ -1,14 +1,11 @@
 import { useCallback, useRef, useState } from 'react';
-import { BellRing, BookOpen, Eye } from '@signozhq/icons';
+import { BellRing, BookOpen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tabs } from '@signozhq/ui/tabs';
-import type { PreviewIssue } from 'api/notificationTemplates/types';
-import { useTemplatePreview } from 'api/notificationTemplates/useTemplatePreview';
 import type { MarkdownEditorHandle } from 'components/MarkdownEditor/types';
 import NotificationTemplateEditor from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/NotificationTemplateEditor';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 
-import TemplatePreviewPanel from './TemplatePreviewPanel';
 import TemplatesLibraryDrawer from './TemplatesLibraryDrawer';
 import useRuleTemplateVariables from './useRuleTemplateVariables';
 import useTemplateRule from './useTemplateRule';
@@ -16,8 +13,6 @@ import useTemplateRule from './useTemplateRule';
 import styles from './NotificationBodyEditor.module.scss';
 
 const MESSAGE_TAB = 'message';
-const PREVIEW_TAB = 'preview';
-const NO_ISSUES: PreviewIssue[] = [];
 
 interface NotificationBodyEditorProps {
 	value: string;
@@ -30,34 +25,19 @@ function NotificationBodyEditor({
 	onChange,
 }: NotificationBodyEditorProps): JSX.Element {
 	const editorRef = useRef<MarkdownEditorHandle>(null);
-	const { rule, ruleWithBody, debouncedBody } = useTemplateRule(value);
+	const rule = useTemplateRule();
 	const { menuVariables, variables, functions } = useRuleTemplateVariables(rule);
-	const hasBody = debouncedBody.trim() !== '';
-	const { data: preview } = useTemplatePreview(
-		{ rule: ruleWithBody, options: { status: 'firing' } },
-		{ enabled: hasBody },
-	);
-	// An empty body has nothing to flag; don't keep the last body's underlines.
-	const issues = hasBody ? preview?.data : undefined;
 	const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 
-	// Through the editor rather than onChange, so ⌘Z brings the old message
-	// back. The editor isn't mounted while the Preview tab is open.
-	const onApplyTemplate = useCallback(
-		({ body }: NotificationTemplate): void => {
-			if (editorRef.current) {
-				editorRef.current.run(() => ({
-					text: body,
-					selectionStart: body.length,
-					selectionEnd: body.length,
-				}));
-			} else {
-				onChange(body);
-			}
-			setIsLibraryOpen(false);
-		},
-		[onChange],
-	);
+	// Through the editor rather than onChange, so ⌘Z brings the old message back.
+	const onApplyTemplate = useCallback(({ body }: NotificationTemplate): void => {
+		editorRef.current?.run(() => ({
+			text: body,
+			selectionStart: body.length,
+			selectionEnd: body.length,
+		}));
+		setIsLibraryOpen(false);
+	}, []);
 
 	return (
 		<div className={styles.card} data-testid="notification-template-editor">
@@ -95,17 +75,9 @@ function NotificationBodyEditor({
 								variables={variables}
 								functions={functions}
 								menuVariables={menuVariables}
-								errors={issues?.errors ?? NO_ISSUES}
-								warnings={issues?.warnings ?? NO_ISSUES}
 								testId="notification-body"
 							/>
 						),
-					},
-					{
-						key: PREVIEW_TAB,
-						label: 'Preview',
-						prefixIcon: <Eye size={14} />,
-						children: <TemplatePreviewPanel rule={ruleWithBody} />,
 					},
 				]}
 			/>
