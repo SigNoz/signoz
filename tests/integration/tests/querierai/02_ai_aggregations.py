@@ -253,11 +253,7 @@ def test_ai_timeseries_top_n_groups_ordered_by_result_column(
 ) -> None:
     now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
     service = "ai-it-agg-topn-result-column"
-    insert_traces(
-        ai_trace(now=now, service=service, in_tokens=10, out_tokens=300, model="gpt-4o")
-        + ai_trace(now=now, service=service, in_tokens=10, out_tokens=50, model="gpt-4o-mini")
-        + ai_trace(now=now, service=service, in_tokens=10, out_tokens=500, model="gpt-4.1")
-    )
+    insert_traces(ai_trace(now=now, service=service, in_tokens=10, out_tokens=300, model="gpt-4o") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=50, model="gpt-4o-mini") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=500, model="gpt-4.1"))
 
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     start_ms, end_ms = query_window(now)
