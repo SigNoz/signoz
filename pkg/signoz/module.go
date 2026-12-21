@@ -25,6 +25,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer/implmetricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/oauth"
+	"github.com/SigNoz/signoz/pkg/modules/oauth/imploauth"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/organization/implorganization"
 	"github.com/SigNoz/signoz/pkg/modules/preference"
@@ -80,6 +82,7 @@ type Modules struct {
 	TraceFunnel          tracefunnel.Module
 	RawDataExport        rawdataexport.Module
 	AuthClient           authclient.Module
+	OAuth                oauth.Module
 	AuthDomain           authdomain.Module
 	Session              session.Module
 	Services             services.Module
@@ -153,6 +156,7 @@ func NewModules(
 		TraceFunnel:          impltracefunnel.NewModule(impltracefunnel.NewStore(sqlstore)),
 		RawDataExport:        implrawdataexport.NewModule(querier),
 		AuthClient:           authClient,
+		OAuth:                imploauth.NewModule(providerSettings, authClient, cache, tokenizer, userGetter, config.Global),
 		AuthDomain:           authDomainModule,
 		Session:              implsession.NewModule(providerSettings, authNs, userSetter, userGetter, authDomainModule, tokenizer, orgGetter, authz, config.Global),
 		SpanPercentile:       implspanpercentile.NewModule(querier, providerSettings),
