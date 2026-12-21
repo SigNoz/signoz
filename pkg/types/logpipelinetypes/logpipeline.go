@@ -52,7 +52,6 @@ type PostableLogPipeline struct {
 	DisplayName  string          `json:"displayName" required:"true" description:"The name shown to people."`
 	Filter       string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
 	Spec         LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
-	AfterID      valuer.UUID     `json:"afterId" description:"The id of the pipeline to place the new one after. Defaults to the last one."`
 }
 
 type UpdatableLogPipeline struct {

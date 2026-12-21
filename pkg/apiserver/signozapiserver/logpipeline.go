@@ -42,7 +42,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 			ID:                  "CreateLogPipeline",
 			Tags:                []string{"logpipelines"},
 			Summary:             "Create log pipeline",
-			Description:         "Creates a pipeline. It is always created as disabled, so it does not reach collectors until its state is set to enabled.",
+			Description:         "Creates a pipeline. It is added last in the run order and always created as disabled, so it does not reach collectors until its state is set to enabled.",
 			Request:             new(logpipelinetypes.PostableLogPipeline),
 			RequestContentType:  "application/json",
 			RequestExamples:     postableLogPipelineExamples(),
