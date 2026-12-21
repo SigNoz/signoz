@@ -204,15 +204,23 @@ export type SpecFieldsAreExhaustive = NothingMissing<SpecFieldsComplete>;
 
 /** Fields owned by Notification Templates once `use_notification_template` is on. */
 export const TEMPLATE_FIELDS = {
-	[ChannelKind.slack]: ['title', 'text'],
+	[ChannelKind.slack]: [
+		'title',
+		'titleLink',
+		'text',
+		'color',
+		'pretext',
+		'fallback',
+		'footer',
+	],
 	[ChannelKind.webhook]: [],
 	[ChannelKind.email]: [],
-	[ChannelKind.pagerduty]: ['description'],
-	[ChannelKind.opsgenie]: ['message', 'description'],
+	[ChannelKind.pagerduty]: ['description', 'severity', 'details', 'clientUrl'],
+	[ChannelKind.opsgenie]: ['message', 'description', 'priority'],
 	[ChannelKind.msteams]: ['title', 'text'],
 	[ChannelKind.googlechat]: ['title', 'text'],
-	[ChannelKind.jira]: ['description'],
-	[ChannelKind.jsmops]: ['message', 'description'],
+	[ChannelKind.jira]: ['summary', 'description'],
+	[ChannelKind.jsmops]: ['message', 'description', 'priority'],
 	[ChannelKind.incidentio]: ['title', 'description'],
 	[ChannelKind.telegram]: ['title', 'message'],
 } as const satisfies {

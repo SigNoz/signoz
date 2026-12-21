@@ -95,26 +95,28 @@ function OpsgenieForm({
 					</FormField>
 				)}
 
-				<FormField
-					help={t('help_opsgenie_priority')}
-					label={t('field_opsgenie_priority')}
-					error={errors.priority?.message}
-				>
-					<Controller
-						control={control}
-						name="priority"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								rows={4}
-								placeholder={t('placeholder_opsgenie_priority')}
-								data-testid="opsgenie-priority-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
-						)}
-					/>
-				</FormField>
+				{!isTemplateHidden('priority') && (
+					<FormField
+						help={t('help_opsgenie_priority')}
+						label={t('field_opsgenie_priority')}
+						error={errors.priority?.message}
+					>
+						<Controller
+							control={control}
+							name="priority"
+							render={({ field }): JSX.Element => (
+								<TextArea
+									rows={4}
+									placeholder={t('placeholder_opsgenie_priority')}
+									data-testid="opsgenie-priority-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+									disabled={readOnly}
+								/>
+							)}
+						/>
+					</FormField>
+				)}
 			</FormCard>
 		</>
 	);

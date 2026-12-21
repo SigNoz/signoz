@@ -36,25 +36,27 @@ function JsmOpsSettings({
 
 	const advanced = (
 		<>
-			<FormField
-				label={t('field_jsmops_priority')}
-				help={t('help_jsmops_priority')}
-				error={errors.priority?.message}
-			>
-				<Controller
-					control={control}
-					name="priority"
-					render={({ field }): JSX.Element => (
-						<TextArea
-							disabled={readOnly}
-							rows={2}
-							data-testid="jsmops-priority-textarea"
-							value={(field.value as string) ?? ''}
-							onChange={field.onChange}
-						/>
-					)}
-				/>
-			</FormField>
+			{!isTemplateHidden('priority') && (
+				<FormField
+					label={t('field_jsmops_priority')}
+					help={t('help_jsmops_priority')}
+					error={errors.priority?.message}
+				>
+					<Controller
+						control={control}
+						name="priority"
+						render={({ field }): JSX.Element => (
+							<TextArea
+								disabled={readOnly}
+								rows={2}
+								data-testid="jsmops-priority-textarea"
+								value={(field.value as string) ?? ''}
+								onChange={field.onChange}
+							/>
+						)}
+					/>
+				</FormField>
+			)}
 
 			<FormField
 				label={t('field_jsmops_tags')}

@@ -72,15 +72,17 @@ function PagerForm({
 					</FormField>
 				)}
 
-				<FormField
-					help={t('help_pager_severity')}
-					label={t('field_pager_severity')}
-					error={errors.severity?.message}
-				>
-					<Input {...register('severity')} testId="pager-severity-textbox" />
-				</FormField>
+				{!isTemplateHidden('severity') && (
+					<FormField
+						help={t('help_pager_severity')}
+						label={t('field_pager_severity')}
+						error={errors.severity?.message}
+					>
+						<Input {...register('severity')} testId="pager-severity-textbox" />
+					</FormField>
+				)}
 
-				<PagerDetails readOnly={readOnly} />
+				{!isTemplateHidden('details') && <PagerDetails readOnly={readOnly} />}
 
 				<FormField
 					help={t('help_pager_component')}
@@ -113,13 +115,15 @@ function PagerForm({
 					<Input {...register('client')} testId="pager-client-textarea" />
 				</FormField>
 
-				<FormField
-					help={t('help_pager_client_url')}
-					label={t('field_pager_client_url')}
-					error={errors.clientUrl?.message}
-				>
-					<Input {...register('clientUrl')} testId="pager-client-url-textarea" />
-				</FormField>
+				{!isTemplateHidden('clientUrl') && (
+					<FormField
+						help={t('help_pager_client_url')}
+						label={t('field_pager_client_url')}
+						error={errors.clientUrl?.message}
+					>
+						<Input {...register('clientUrl')} testId="pager-client-url-textarea" />
+					</FormField>
+				)}
 			</FormCard>
 		</>
 	);

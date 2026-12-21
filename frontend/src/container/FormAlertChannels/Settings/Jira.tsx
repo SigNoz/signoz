@@ -291,25 +291,27 @@ function JiraSettings({
 					/>
 				</FormField>
 
-				<FormField
-					label={t('field_jira_summary')}
-					help={t('help_jira_summary')}
-					error={errors.summary?.message}
-				>
-					<Controller
-						control={control}
-						name="summary"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={2}
-								data-testid="jira-summary-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
-					/>
-				</FormField>
+				{!isTemplateHidden('summary') && (
+					<FormField
+						label={t('field_jira_summary')}
+						help={t('help_jira_summary')}
+						error={errors.summary?.message}
+					>
+						<Controller
+							control={control}
+							name="summary"
+							render={({ field }): JSX.Element => (
+								<TextArea
+									disabled={readOnly}
+									rows={2}
+									data-testid="jira-summary-textarea"
+									value={(field.value as string) ?? ''}
+									onChange={field.onChange}
+								/>
+							)}
+						/>
+					</FormField>
+				)}
 
 				{!isTemplateHidden('description') && (
 					<FormField
