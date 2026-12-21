@@ -18,9 +18,13 @@ func TestChannelTelegramConfigDefaults(t *testing.T) {
 
 	require.NotNil(t, spec.SendResolved)
 	assert.True(t, *spec.SendResolved, "upstream defaults telegram send_resolved on")
-	assert.Equal(t, DefaultTelegramTitleTemplate, spec.Title.StringValue())
-	assert.Equal(t, DefaultTelegramMessageTemplate, spec.Message.StringValue())
 	assert.Empty(t, spec.APIURL, "the notifier defaults it when none is given")
+
+	receiver, err := spec.toUndefaultedReceiver("tg")
+	require.NoError(t, err)
+	require.Len(t, receiver.TelegramConfigs, 1)
+	assert.Equal(t, DefaultTelegramTitleTemplate, receiver.TelegramConfigs[0].Title)
+	assert.Equal(t, DefaultTelegramMessageTemplate, receiver.TelegramConfigs[0].Message)
 }
 
 func TestChannelTelegramConfigValidation(t *testing.T) {
@@ -33,6 +37,8 @@ func TestChannelTelegramConfigValidation(t *testing.T) {
 		{"ChatID_Username_Rejected", `{"botToken":"123456:tok","chatId":"@signoz"}`},
 		{"ParseMode_NotAField", `{"botToken":"123456:tok","chatId":1,"parseMode":"HTML"}`},
 		{"BotTokenFile_NotAField", `{"botToken":"123456:tok","chatId":1,"botTokenFile":"/etc/token"}`},
+		{"Title_NotAField", `{"botToken":"123456:tok","chatId":1,"title":"Alert"}`},
+		{"Message_NotAField", `{"botToken":"123456:tok","chatId":1,"message":"body"}`},
 	}
 
 	for _, testCase := range testCases {
@@ -136,15 +142,11 @@ func TestTelegramResolvesTheGlobalHTTPConfigAndLeavesAPIURLUnset(t *testing.T) {
 }
 
 // Receivers stored before the title existed decode without one and keep
-// sending their message alone; only the spec fills the default title.
+// sending their message alone.
 func TestTelegramReceiverWithoutTitleStaysUntitled(t *testing.T) {
 	receiver, err := NewReceiver(`{"name":"tg","telegram_configs":[{"token":"123456:tok","chat":1,"message":"hello"}]}`)
 	require.NoError(t, err)
 	require.Len(t, receiver.TelegramConfigs, 1)
 	assert.Empty(t, receiver.TelegramConfigs[0].Title)
 	assert.Equal(t, "hello", receiver.TelegramConfigs[0].Message)
-
-	spec, err := newChannelTelegramConfigFromReceiver("tg", receiver)
-	require.NoError(t, err)
-	assert.True(t, spec.(*ChannelTelegramConfig).Title.IsZero())
 }

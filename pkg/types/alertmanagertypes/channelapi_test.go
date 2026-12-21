@@ -27,7 +27,7 @@ func TestPostableChannelUnmarshalJSONRejectsBadInput(t *testing.T) {
 			// A custom UnmarshalJSON receives raw bytes, so the request body's own
 			// DisallowUnknownFields never reaches inside config.
 			description: "unknown field alongside kind and spec",
-			body:        `{"name":"x","config":{"kind":"slack","bogus":1,"spec":{"apiUrl":"https://a","channel":"#c","title":"slack title","text":"slack text"}}}`,
+			body:        `{"name":"x","config":{"kind":"slack","bogus":1,"spec":{"apiUrl":"https://a","channel":"#c"}}}`,
 		},
 	}
 
@@ -75,8 +75,8 @@ func TestPostableChannelValidate(t *testing.T) {
 				DisplayName: "jira",
 				Config: ChannelConfig{Kind: ChannelKindJira, Spec: &ChannelJiraConfig{
 					Deployment: JiraDeploymentCloud, Site: "https://acme.atlassian.net", Project: "OPS", IssueType: "Bug",
-					Auth:    &ChannelJiraAuth{Email: "oncall@acme.com", APIToken: "api-token"},
-					Summary: valuer.MustNewUnsetOrNonEmptyString("jira summary"), Description: valuer.MustNewUnsetOrNonEmptyString("jira description"), ReopenDuration: valuer.MustNewUnsetOrNonEmptyString("three days"),
+					Auth:           &ChannelJiraAuth{Email: "oncall@acme.com", APIToken: "api-token"},
+					ReopenDuration: valuer.MustNewUnsetOrNonEmptyString("three days"),
 				}},
 			},
 		},
@@ -101,7 +101,7 @@ func TestPostableChannelValidate(t *testing.T) {
 // because the generated name is what every other resource references.
 func TestPostableChannelUnmarshalJSONGeneratesANameFromAnUnslugifiableDisplayName(t *testing.T) {
 	var postable PostableNotificationChannel
-	require.NoError(t, json.Unmarshal([]byte(`{"generateName":true,"displayName":"###","config":{"kind":"slack","spec":{"apiUrl":"https://a","channel":"#c","title":"slack title","text":"slack text"}}}`), &postable))
+	require.NoError(t, json.Unmarshal([]byte(`{"generateName":true,"displayName":"###","config":{"kind":"slack","spec":{"apiUrl":"https://a","channel":"#c"}}}`), &postable))
 
 	assert.Equal(t, "###", postable.DisplayName)
 	assert.Empty(t, validation.IsDNS1123Label(postable.Name))
@@ -113,7 +113,7 @@ func TestGettableChannelMarshalsAsPostablePlusServerFields(t *testing.T) {
 	gettable := GettableNotificationChannel{
 		Name:        "oncall",
 		DisplayName: "#oncall",
-		Config:      ChannelConfig{Kind: ChannelKindSlack, Spec: &ChannelSlackConfig{APIURL: "https://a", Channel: "#c", Title: valuer.MustNewUnsetOrNonEmptyString("slack title"), Text: valuer.MustNewUnsetOrNonEmptyString("slack text")}},
+		Config:      ChannelConfig{Kind: ChannelKindSlack, Spec: &ChannelSlackConfig{APIURL: "https://a", Channel: "#c"}},
 	}
 
 	raw, err := json.Marshal(gettable)
