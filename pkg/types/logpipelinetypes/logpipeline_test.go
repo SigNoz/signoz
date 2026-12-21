@@ -11,12 +11,13 @@ import (
 )
 
 func validPostableLogPipeline() *PostableLogPipeline {
+	enabled := true
 	return &PostableLogPipeline{
 		Name:        "checkout",
 		DisplayName: "Checkout",
 		Filter:      `resource["service.name"] == "checkout"`,
 		Spec: LogPipelineSpec{Operators: []Operator{
-			{Type: "json_parser", Name: "parse-body", Spec: map[string]any{}},
+			{Type: "json_parser", Name: "parse-body", Enabled: &enabled, Spec: map[string]any{}},
 		}},
 	}
 }
@@ -40,6 +41,7 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 		{name: "NilOperators", change: func(p *PostableLogPipeline) { p.Spec.Operators = nil }, errMsg: "spec.operators: is required"},
 		{name: "OperatorNoType", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Type = "" }, errMsg: "spec.operators[0].type: is required"},
 		{name: "OperatorNoName", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Name = "" }, errMsg: "spec.operators[0].name: is required"},
+		{name: "OperatorNoEnabled", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Enabled = nil }, errMsg: "spec.operators[0].enabled: is required"},
 		{name: "OperatorNoSpec", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Spec = nil }, errMsg: "spec.operators[0].spec: is required"},
 		{name: "OperatorNameTwice", change: func(p *PostableLogPipeline) {
 			p.Spec.Operators = append(p.Spec.Operators, p.Spec.Operators[0])

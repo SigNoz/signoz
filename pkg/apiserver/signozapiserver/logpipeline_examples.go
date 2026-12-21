@@ -39,9 +39,10 @@ func logPipelineExampleSpec() map[string]any {
 		"description": "Moves the fields of the JSON body to attributes.",
 		"operators": []any{
 			map[string]any{
-				"type": "json_parser",
-				"name": "parse-body",
-				"spec": map[string]any{"parse_from": "body", "parse_to": "attributes"},
+				"type":    "json_parser",
+				"name":    "parse-body",
+				"enabled": true,
+				"spec":    map[string]any{"parse_from": "body", "parse_to": "attributes"},
 			},
 		},
 	}

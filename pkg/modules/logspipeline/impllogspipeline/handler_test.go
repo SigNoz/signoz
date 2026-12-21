@@ -15,7 +15,7 @@ import (
 
 func TestHandler(t *testing.T) {
 	const (
-		content   = `"displayName":"Checkout","filter":"true","spec":{"operators":[{"type":"move","name":"a","spec":{}}]}`
+		content   = `"displayName":"Checkout","filter":"true","spec":{"operators":[{"type":"move","name":"a","enabled":true,"spec":{}}]}`
 		updatedAt = `"updatedAt":"2026-01-02T15:04:05.123456Z"`
 	)
 
@@ -39,6 +39,7 @@ func TestHandler(t *testing.T) {
 		{name: "Create_InvalidJSON", serve: handler.Create, body: `{`, status: http.StatusBadRequest},
 		{name: "Create_NoName", serve: handler.Create, body: `{` + content + `}`, status: http.StatusBadRequest, contains: "name: is required"},
 		{name: "Create_State", serve: handler.Create, body: `{"name":"checkout","state":"enabled",` + content + `}`, status: http.StatusBadRequest, contains: "unknown field"},
+		{name: "Create_OperatorNoEnabled", serve: handler.Create, body: `{"name":"checkout","displayName":"a","filter":"true","spec":{"operators":[{"type":"move","name":"a","spec":{}}]}}`, status: http.StatusBadRequest, contains: "spec.operators[0].enabled: is required"},
 		{name: "Create_UnknownOperatorField", serve: handler.Create, body: `{"name":"checkout","displayName":"a","filter":"true","spec":{"operators":[{"type":"move","name":"a","enable":false,"spec":{}}]}}`, status: http.StatusBadRequest, contains: "unknown field"},
 		{name: "Update", serve: handler.Update, body: `{` + content + `,` + updatedAt + `}`, status: http.StatusNotImplemented},
 		{name: "Update_NoUpdatedAt", serve: handler.Update, body: `{` + content + `}`, status: http.StatusBadRequest, contains: "updatedAt: is required"},
