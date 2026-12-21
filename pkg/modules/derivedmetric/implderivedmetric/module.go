@@ -1,0 +1,34 @@
+package implderivedmetric
+
+import (
+	"context"
+
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/modules/derivedmetric"
+	"github.com/SigNoz/signoz/pkg/types/derivedmetrictypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
+)
+
+var errUnsupported = errors.New(errors.TypeUnsupported, derivedmetrictypes.ErrCodeDerivedMetricUnsupported, "derived metrics are an enterprise feature")
+
+type module struct{}
+
+func NewModule() derivedmetric.Module {
+	return &module{}
+}
+
+func (module *module) Create(_ context.Context, _ valuer.UUID, _ string, _ *derivedmetrictypes.PostableDefinition) (*derivedmetrictypes.Definition, error) {
+	return nil, errUnsupported
+}
+
+func (module *module) Get(_ context.Context, _ valuer.UUID, _ valuer.UUID) (*derivedmetrictypes.Definition, error) {
+	return nil, errUnsupported
+}
+
+func (module *module) List(_ context.Context, _ valuer.UUID, _ *derivedmetrictypes.ListDefinitionsParams) (*derivedmetrictypes.ListableDefinitions, error) {
+	return nil, errUnsupported
+}
+
+func (module *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string) error {
+	return errUnsupported
+}
