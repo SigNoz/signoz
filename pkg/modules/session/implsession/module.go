@@ -289,7 +289,7 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 		return nil, err
 	}
 
-	if err := module.cache.Set(ctx, emptyOrgID, authRequestCacheKey(authRequest.ID), authRequest, authtypes.AuthRequestTTL); err != nil {
+	if err := module.cache.Set(ctx, emptyOrgID, module.authRequestCacheKey(authRequest.ID), authRequest, authtypes.AuthRequestTTL); err != nil {
 		return nil, module.newOAuthServerError(ctx, err)
 	}
 
@@ -301,7 +301,7 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 
 func (module *module) CreateSessionByAuthCode(ctx context.Context, code string, codeVerifier string, clientID string, redirectURI string) (*authtypes.Token, error) {
 	authCode := new(authtypes.AuthCode)
-	if err := module.cache.GetAndDelete(ctx, emptyOrgID, authCodeCacheKey(code), authCode); err != nil {
+	if err := module.cache.GetAndDelete(ctx, emptyOrgID, module.authCodeCacheKey(code), authCode); err != nil {
 		if errors.Ast(err, errors.TypeNotFound) {
 			return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid code")
 		}
@@ -397,10 +397,10 @@ func (module *module) newOAuthServerError(ctx context.Context, err error) error 
 	return authtypes.NewOAuthError(http.StatusInternalServerError, authtypes.OAuthErrorCodeServerError, "internal server error")
 }
 
-func authRequestCacheKey(id valuer.UUID) string {
+func (module *module) authRequestCacheKey(id valuer.UUID) string {
 	return "auth_request::" + id.StringValue()
 }
 
-func authCodeCacheKey(code string) string {
+func (module *module) authCodeCacheKey(code string) string {
 	return "auth_code::" + cachetypes.NewSha1CacheKey(code)
 }
