@@ -10,8 +10,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
-// TODO(namanv3): use the connector's program.Span and program.Log once signoz
-// depends on a collector release that has them.
+// TODO(namanv3): use the connector's programenv.Span and programenv.Log once
+// signoz depends on a collector release that has them.
 type spanEnvironment struct {
 	Name               string `expr:"name"`
 	KindString         string `expr:"kind_string"`
