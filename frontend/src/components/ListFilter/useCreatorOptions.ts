@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
 	TypesUserListOrderDTO,
 	TypesUserListSortDTO,
@@ -44,12 +44,11 @@ export function useCreatorOptions({
 
 	// The text the shown response answers. `data` stays the previous response
 	// until the new one lands, so the list (and "me") holds until then too.
-	// Written during render: an effect would paint one frame of mismatched list.
-	const answeredText = useRef('');
-	if (data && !isPreviousData) {
-		answeredText.current = searchText;
+	// Set during render: an effect would paint one frame of mismatched list.
+	const [shownText, setShownText] = useState('');
+	if (data && !isPreviousData && shownText !== searchText) {
+		setShownText(searchText);
 	}
-	const shownText = answeredText.current;
 
 	const options = useMemo<CreatorOption[]>(() => {
 		const users = data?.data.users ?? [];
