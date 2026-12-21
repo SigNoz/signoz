@@ -3,17 +3,10 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
-import { Input as AntdInput } from 'antd';
 
-import {
-	ChannelKind,
-	ChannelSpecFormValues,
-} from '../../CreateAlertChannels/types';
+import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
-
-const { TextArea } = AntdInput;
 
 /**
  * The API models the chat and the topic as integers. An empty or half-typed box
@@ -36,18 +29,10 @@ const asOptionalNumber = (value: unknown): number | undefined => {
 
 interface TelegramSettingsProps {
 	readOnly: boolean;
-	hideTemplateFields: boolean;
 }
 
-function TelegramSettings({
-	readOnly,
-	hideTemplateFields,
-}: TelegramSettingsProps): JSX.Element {
+function TelegramSettings({ readOnly }: TelegramSettingsProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateHidden = useTemplateFieldVisibility(
-		ChannelKind.telegram,
-		hideTemplateFields,
-	);
 	const {
 		register,
 		control,
@@ -121,54 +106,6 @@ function TelegramSettings({
 					/>
 				</FormField>
 			</FormCard>
-
-			{!(isTemplateHidden('title') && isTemplateHidden('message')) && (
-				<FormCard title={t('section_message')}>
-					{!isTemplateHidden('title') && (
-						<FormField
-							label={t('field_telegram_title')}
-							tooltip={t('tooltip_telegram_title')}
-							error={errors.title?.message}
-						>
-							<Controller
-								control={control}
-								name="title"
-								render={({ field }): JSX.Element => (
-									<TextArea
-										rows={2}
-										data-testid="telegram-title-textarea"
-										value={(field.value as string) ?? ''}
-										onChange={field.onChange}
-										disabled={readOnly}
-									/>
-								)}
-							/>
-						</FormField>
-					)}
-
-					{!isTemplateHidden('message') && (
-						<FormField
-							label={t('field_telegram_message')}
-							tooltip={t('tooltip_telegram_message')}
-							error={errors.message?.message}
-						>
-							<Controller
-								control={control}
-								name="message"
-								render={({ field }): JSX.Element => (
-									<TextArea
-										rows={6}
-										data-testid="telegram-message-textarea"
-										value={(field.value as string) ?? ''}
-										onChange={field.onChange}
-										disabled={readOnly}
-									/>
-								)}
-							/>
-						</FormField>
-					)}
-				</FormCard>
-			)}
 
 			<FormCard title={t('section_advanced')}>
 				<FormField

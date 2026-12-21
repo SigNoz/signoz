@@ -8,7 +8,6 @@ import {
 	expectEditableForm,
 	expectJiraAdvancedFields,
 	expectJiraConnectionFields,
-	expectTemplateHiddenForm,
 	saveFailingEdit,
 	sendFailingTest,
 } from './__story_mockdata__/channelsEdit.play';
@@ -67,15 +66,6 @@ export const SaveFailure: Story = {
 	// the point of the story, not a regression.
 	parameters: { allowConsoleErrors: true },
 	play: saveFailingEdit,
-};
-
-/**
- * With notification templates on, the fields a template now owns (Slack's
- * title and text here) are not shown; the rest of the form stays editable.
- */
-export const TemplateFieldsHidden: Story = {
-	args: { notificationTemplates: true },
-	play: expectTemplateHiddenForm,
 };
 
 /**

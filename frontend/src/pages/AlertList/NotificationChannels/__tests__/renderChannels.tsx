@@ -1,6 +1,5 @@
 import { VirtuosoMockContext } from 'react-virtuoso';
-import { FeatureKeys } from 'constants/features';
-import { defaultFeatureFlags, render } from 'tests/test-utils';
+import { render } from 'tests/test-utils';
 
 import NotificationChannels from '../NotificationChannels';
 
@@ -11,19 +10,4 @@ export function renderChannels(): ReturnType<typeof render> {
 			<NotificationChannels />
 		</VirtuosoMockContext.Provider>,
 	);
-}
-
-export function withTemplateFlag(active: boolean): typeof defaultFeatureFlags {
-	return [
-		...defaultFeatureFlags.filter(
-			(flag) => flag.name !== FeatureKeys.USE_NOTIFICATION_TEMPLATE,
-		),
-		{
-			name: FeatureKeys.USE_NOTIFICATION_TEMPLATE,
-			active,
-			usage: 0,
-			usage_limit: -1,
-			route: '',
-		},
-	];
 }
