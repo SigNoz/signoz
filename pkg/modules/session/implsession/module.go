@@ -428,12 +428,19 @@ func (module *module) CreateAuthCode(ctx context.Context, orgID valuer.UUID, use
 }
 
 func (module *module) DeleteAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*url.URL, error) {
-	authRequest, _, err := module.getAuthRequestAndClient(ctx, orgID, id)
-	if err != nil {
+	if _, _, err := module.getAuthRequestAndClient(ctx, orgID, id); err != nil {
 		return nil, err
 	}
 
-	module.cache.Delete(ctx, emptyOrgID, module.authRequestCacheKey(id))
+	// Deny at most once: a concurrent approval or denial misses here.
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.GetAndDelete(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, err
+	}
 
 	return authRequest.DeniedRedirectURL()
 }
