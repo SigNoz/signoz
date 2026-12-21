@@ -4,6 +4,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/uptrace/bun"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types/derivedmetrictypes"
@@ -96,6 +98,25 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID, params *derived
 		definitions[index] = row.Definition
 	}
 	return definitions, total, nil
+}
+
+func (store *store) ListByNames(ctx context.Context, orgID valuer.UUID, names []string) ([]*derivedmetrictypes.Definition, error) {
+	definitions := make([]*derivedmetrictypes.Definition, 0, len(names))
+	if len(names) == 0 {
+		return definitions, nil
+	}
+
+	err := store.sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&definitions).
+		Where("org_id = ?", orgID).
+		Where("name IN (?)", bun.In(names)).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return definitions, nil
 }
 
 func (store *store) Update(ctx context.Context, definition *derivedmetrictypes.Definition) error {

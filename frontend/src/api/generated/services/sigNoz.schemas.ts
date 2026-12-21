@@ -7362,7 +7362,10 @@ export enum DerivedmetrictypesAggregationKindDTO {
 }
 export type DerivedmetrictypesLabelListDTO = string[];
 
-export interface DerivedmetrictypesDefinitionDTO {
+/**
+ * @nullable
+ */
+export type DerivedmetrictypesDefinitionDTO = {
 	/**
 	 * @description What each matching span or log record adds: count, or an attribute's value as a sum or a histogram.
 	 */
@@ -7422,7 +7425,7 @@ export interface DerivedmetrictypesDefinitionDTO {
 	 * @type string
 	 */
 	updatedBy?: string;
-}
+} | null;
 
 export interface DerivedmetrictypesGettablePreviewDTO {
 	/**
@@ -7452,7 +7455,7 @@ export interface DerivedmetrictypesListableDefinitionsDTO {
 	 * @type array
 	 * @description The active derived metrics on this page.
 	 */
-	definitions: DerivedmetrictypesDefinitionDTO[];
+	definitions: (DerivedmetrictypesDefinitionDTO | null)[];
 	/**
 	 * @type integer
 	 * @format int64
@@ -10354,7 +10357,16 @@ export interface MetricsexplorertypesMetricHighlightsResponseDTO {
 	totalTimeSeries: number;
 }
 
+/**
+ * The derived metric definition that writes this metric, a deleted one included; null for a metric that is sent, not derived.
+ */
+export type MetricsexplorertypesMetricMetadataDTODefinition = DerivedmetrictypesDefinitionDTO | null;
+
 export interface MetricsexplorertypesMetricMetadataDTO {
+	/**
+	 * @description The derived metric definition that writes this metric, a deleted one included; null for a metric that is sent, not derived.
+	 */
+	definition?: MetricsexplorertypesMetricMetadataDTODefinition;
 	/**
 	 * @type string
 	 * @description Human-readable description of the metric; empty when none was reported.
@@ -10388,7 +10400,16 @@ export interface MetricsexplorertypesMetricsOnboardingResponseDTO {
 	hasMetrics: boolean;
 }
 
+/**
+ * The derived metric definition that writes this metric, a deleted one included; null for a metric that is sent, not derived.
+ */
+export type MetricsexplorertypesStatDTODefinition = DerivedmetrictypesDefinitionDTO | null;
+
 export interface MetricsexplorertypesStatDTO {
+	/**
+	 * @description The derived metric definition that writes this metric, a deleted one included; null for a metric that is sent, not derived.
+	 */
+	definition?: MetricsexplorertypesStatDTODefinition;
 	/**
 	 * @type string
 	 * @description Human-readable description from the metric metadata; empty when none was reported.
@@ -10430,7 +10451,7 @@ export interface MetricsexplorertypesStatsRequestDTO {
 	 */
 	end: number;
 	/**
-	 * @description Query builder filter over metric attributes, for example host.name = 'web-1'. A bare word matches the metric name. Omitting it applies no restriction, but metrics whose name starts with signoz are always excluded.
+	 * @description Query builder filter over metric attributes, for example host.name = 'web-1'. A bare word matches the metric name. Omitting it applies no restriction, but metrics whose name starts with signoz are always excluded, except derived metrics, whose names start with signoz.derived.
 	 */
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
@@ -10501,7 +10522,7 @@ export interface MetricsexplorertypesTreemapRequestDTO {
 	 */
 	end: number;
 	/**
-	 * @description Query builder filter over metric attributes, for example host.name = 'web-1'. A bare word matches the metric name. Omitting it applies no restriction, but metrics whose name starts with signoz are always excluded.
+	 * @description Query builder filter over metric attributes, for example host.name = 'web-1'. A bare word matches the metric name. Omitting it applies no restriction, but metrics whose name starts with signoz are always excluded, except derived metrics, whose names start with signoz.derived.
 	 */
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
@@ -15933,7 +15954,7 @@ export type ListDerivedMetrics200 = {
 };
 
 export type CreateDerivedMetric201 = {
-	data: DerivedmetrictypesDefinitionDTO;
+	data: DerivedmetrictypesDefinitionDTO | null;
 	/**
 	 * @type string
 	 */
@@ -15947,7 +15968,7 @@ export type GetDerivedMetricPathParameters = {
 	id: string;
 };
 export type GetDerivedMetric200 = {
-	data: DerivedmetrictypesDefinitionDTO;
+	data: DerivedmetrictypesDefinitionDTO | null;
 	/**
 	 * @type string
 	 */

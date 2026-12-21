@@ -14,6 +14,9 @@ type Module interface {
 	Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*derivedmetrictypes.Definition, error)
 	List(ctx context.Context, orgID valuer.UUID, params *derivedmetrictypes.ListDefinitionsParams) (*derivedmetrictypes.ListableDefinitions, error)
 	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID, deletedBy string) error
+	// GetByNames returns the definitions of the given metric names, keyed by
+	// name. A deleted definition is included: its metric's data stays derived.
+	GetByNames(ctx context.Context, orgID valuer.UUID, names []string) (map[string]*derivedmetrictypes.Definition, error)
 }
 
 type Handler interface {

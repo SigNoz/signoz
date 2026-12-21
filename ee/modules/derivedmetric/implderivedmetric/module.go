@@ -128,6 +128,21 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 	return module.store.Update(ctx, definition)
 }
 
+// GetByNames needs no license, so metrics created under a lapsed license still
+// show as derived.
+func (module *module) GetByNames(ctx context.Context, orgID valuer.UUID, names []string) (map[string]*derivedmetrictypes.Definition, error) {
+	definitions, err := module.store.ListByNames(ctx, orgID, names)
+	if err != nil {
+		return nil, err
+	}
+
+	byName := make(map[string]*derivedmetrictypes.Definition, len(definitions))
+	for _, definition := range definitions {
+		byName[definition.Name] = definition
+	}
+	return byName, nil
+}
+
 func (module *module) checkLicense(ctx context.Context, orgID valuer.UUID) error {
 	if _, err := module.licensing.GetActive(ctx, orgID); err != nil {
 		return errors.New(errors.TypeLicenseUnavailable, errors.CodeLicenseUnavailable, "derived metrics require a valid license").WithAdditional(err.Error())

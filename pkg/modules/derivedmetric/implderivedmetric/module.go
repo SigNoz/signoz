@@ -36,3 +36,9 @@ func (module *module) List(_ context.Context, _ valuer.UUID, _ *derivedmetrictyp
 func (module *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string) error {
 	return errUnsupported
 }
+
+// GetByNames finds nothing: community stores no definitions, so no metric is
+// derived.
+func (module *module) GetByNames(_ context.Context, _ valuer.UUID, _ []string) (map[string]*derivedmetrictypes.Definition, error) {
+	return map[string]*derivedmetrictypes.Definition{}, nil
+}
