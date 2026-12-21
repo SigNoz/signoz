@@ -152,7 +152,7 @@ def test_create_rejects_a_duplicate_with_conflict(  # pylint: disable=too-many-a
         pytest.param(
             {
                 "name": "rejected",
-                "config": {"kind": "msteams", "spec": {"title": "Alert", "text": "body"}},
+                "config": {"kind": "msteams", "spec": {}},
             },
             id="msteams_without_webhook_url",
         ),

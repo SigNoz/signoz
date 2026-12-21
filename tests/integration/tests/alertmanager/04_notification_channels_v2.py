@@ -131,8 +131,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "msteams",
             {
                 "webhookUrl": "https://teams.test/webhook/abc",
-                "title": "Alert",
-                "text": "{{ .CommonLabels.alertname }}",
             },
             id="msteams",
         ),
@@ -327,8 +325,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"webhookUrl": "https://teams.test/webhook/abc"},
             {
                 "sendResolved": True,
-                "title": '{{ template "msteamsv2.default.title" . }}',
-                "text": '{{ template "msteamsv2.default.text" . }}',
             },
             [],
             [],

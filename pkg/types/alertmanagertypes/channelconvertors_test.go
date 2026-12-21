@@ -132,14 +132,10 @@ func TestDeriveChannelConfigRoundTripsEveryFieldOfEveryKind(t *testing.T) {
 			spec: &ChannelMSTeamsConfig{
 				SendResolved: &sendResolved,
 				WebhookURL:   "https://teams.example.com/hook",
-				Title:        valuer.MustNewUnsetOrNonEmptyString("msteams title"),
-				Text:         valuer.MustNewUnsetOrNonEmptyString("msteams text"),
 			},
 			expectedRoundTrip: &ChannelMSTeamsConfig{
 				SendResolved: &sendResolved,
 				WebhookURL:   "https://teams.example.com/hook",
-				Title:        valuer.MustNewUnsetOrNonEmptyString("msteams title"),
-				Text:         valuer.MustNewUnsetOrNonEmptyString("msteams text"),
 			},
 		},
 		{
