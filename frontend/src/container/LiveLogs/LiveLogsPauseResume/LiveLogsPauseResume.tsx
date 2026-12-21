@@ -10,14 +10,13 @@ function LiveLogsPauseResume(): JSX.Element {
 		isConnectionOpen,
 		isConnectionLoading,
 		initialLoading,
+		isPlaying,
 		handleCloseConnection,
 		handleStartOpenConnection,
 		handleSetInitialLoading,
 	} = useEventSource();
 
 	const { currentQuery } = useQueryBuilder();
-
-	const isPlaying = isConnectionOpen || isConnectionLoading || initialLoading;
 
 	const openConnection = useCallback(
 		(filterExpression?: string | null) => {

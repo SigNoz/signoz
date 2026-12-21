@@ -262,43 +262,6 @@ export interface AiobservabilitytypesOutputMessageDTO {
 export type AiobservabilitytypesOutputMessagesDTO =
 	AiobservabilitytypesOutputMessageDTO[];
 
-export interface AlertmanagertypesChannelDTO {
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	createdAt?: string;
-	/**
-	 * @type string
-	 * @description The channel configuration as a JSON document.
-	 */
-	data: string;
-	/**
-	 * @type string
-	 */
-	id: string;
-	/**
-	 * @type string
-	 * @description The channel name. Alert rules and routing policies reference it.
-	 */
-	name: string;
-	/**
-	 * @type string
-	 * @description The organization the channel belongs to.
-	 */
-	orgId: string;
-	/**
-	 * @type string
-	 * @description The channel kind, such as slack.
-	 */
-	type: string;
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	updatedAt?: string;
-}
-
 /**
  * The channel provider kind this variant accepts.
  */
@@ -1384,427 +1347,6 @@ export interface AlertmanagertypesGettableRoutePolicyDTO {
 	updatedBy?: string | null;
 }
 
-export interface ConfigAuthorizationDTO {
-	/**
-	 * @type string
-	 */
-	credentials?: string;
-	/**
-	 * @type string
-	 */
-	credentials_file?: string;
-	/**
-	 * @type string
-	 */
-	credentials_ref?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-}
-
-export interface ConfigBasicAuthDTO {
-	/**
-	 * @type string
-	 */
-	password?: string;
-	/**
-	 * @type string
-	 */
-	password_file?: string;
-	/**
-	 * @type string
-	 */
-	password_ref?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-	/**
-	 * @type string
-	 */
-	username_file?: string;
-	/**
-	 * @type string
-	 */
-	username_ref?: string;
-}
-
-export interface ConfigHeadersDTO {
-	[key: string]: unknown;
-}
-
-export interface ConfigProxyHeaderDTO {
-	[key: string]: string[];
-}
-
-export interface ConfigURLDTO {
-	[key: string]: unknown;
-}
-
-export type ConfigOAuth2DTOClaims = { [key: string]: unknown };
-
-export type ConfigOAuth2DTOEndpointParams = { [key: string]: string };
-
-export interface ConfigOAuth2DTO {
-	/**
-	 * @type string
-	 */
-	audience?: string;
-	/**
-	 * @type object
-	 */
-	claims?: ConfigOAuth2DTOClaims;
-	/**
-	 * @type string
-	 */
-	client_certificate_key?: string;
-	/**
-	 * @type string
-	 */
-	client_certificate_key_file?: string;
-	/**
-	 * @type string
-	 */
-	client_certificate_key_id?: string;
-	/**
-	 * @type string
-	 */
-	client_certificate_key_ref?: string;
-	/**
-	 * @type string
-	 */
-	client_id?: string;
-	/**
-	 * @type string
-	 */
-	client_secret?: string;
-	/**
-	 * @type string
-	 */
-	client_secret_file?: string;
-	/**
-	 * @type string
-	 */
-	client_secret_ref?: string;
-	/**
-	 * @type object
-	 */
-	endpoint_params?: ConfigOAuth2DTOEndpointParams;
-	/**
-	 * @type string
-	 */
-	grant_type?: string;
-	/**
-	 * @type string
-	 */
-	iss?: string;
-	/**
-	 * @type string
-	 */
-	no_proxy?: string;
-	proxy_connect_header?: ConfigProxyHeaderDTO;
-	/**
-	 * @type boolean
-	 */
-	proxy_from_environment?: boolean;
-	proxy_url?: ConfigURLDTO;
-	/**
-	 * @type array
-	 */
-	scopes?: string[];
-	/**
-	 * @type string
-	 */
-	signature_algorithm?: string;
-	/**
-	 * @type string
-	 */
-	token_url?: string;
-}
-
-export interface ConfigTLSConfigDTO {
-	/**
-	 * @type string
-	 */
-	ca?: string;
-	/**
-	 * @type string
-	 */
-	ca_file?: string;
-	/**
-	 * @type string
-	 */
-	ca_ref?: string;
-	/**
-	 * @type string
-	 */
-	cert?: string;
-	/**
-	 * @type string
-	 */
-	cert_file?: string;
-	/**
-	 * @type string
-	 */
-	cert_ref?: string;
-	/**
-	 * @type boolean
-	 */
-	insecure_skip_verify?: boolean;
-	/**
-	 * @type string
-	 */
-	key?: string;
-	/**
-	 * @type string
-	 */
-	key_file?: string;
-	/**
-	 * @type string
-	 */
-	key_ref?: string;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 */
-	max_version?: number;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 */
-	min_version?: number;
-	/**
-	 * @type string
-	 */
-	server_name?: string;
-}
-
-export interface ConfigHTTPClientConfigDTO {
-	authorization?: ConfigAuthorizationDTO;
-	basic_auth?: ConfigBasicAuthDTO;
-	/**
-	 * @type string
-	 */
-	bearer_token?: string;
-	/**
-	 * @type string
-	 */
-	bearer_token_file?: string;
-	/**
-	 * @type boolean
-	 */
-	enable_http2?: boolean;
-	/**
-	 * @type boolean
-	 */
-	follow_redirects?: boolean;
-	http_headers?: ConfigHeadersDTO;
-	/**
-	 * @type string
-	 */
-	no_proxy?: string;
-	oauth2?: ConfigOAuth2DTO;
-	proxy_connect_header?: ConfigProxyHeaderDTO;
-	/**
-	 * @type boolean
-	 */
-	proxy_from_environment?: boolean;
-	proxy_url?: ConfigURLDTO;
-	tls_config?: ConfigTLSConfigDTO;
-}
-
-export interface ConfigSecretURLDTO {
-	[key: string]: unknown;
-}
-
-export interface AlertmanagertypesGoogleChatReceiverConfigDTO {
-	/**
-	 * @description HTTP client settings for the webhook call.
-	 */
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the message body.
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the message title.
-	 */
-	title?: string;
-	/**
-	 * @description The Google Chat space webhook URL.
-	 */
-	webhook_url?: ConfigSecretURLDTO;
-}
-
-/**
- * Extra event metadata keyed by name, merged over the group's common labels; values are Alertmanager templates.
- */
-export type AlertmanagertypesIncidentIOReceiverConfigDTOMetadata = {
-	[key: string]: string;
-};
-
-export interface AlertmanagertypesIncidentIOReceiverConfigDTO {
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert description.
-	 */
-	description?: string;
-	/**
-	 * @description HTTP client settings for the API call.
-	 */
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type object
-	 * @description Extra event metadata keyed by name, merged over the group's common labels; values are Alertmanager templates.
-	 */
-	metadata?: AlertmanagertypesIncidentIOReceiverConfigDTOMetadata;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert title.
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 * @description The alert source secret token, without the Bearer prefix.
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 * @description The alert source HTTP alert events endpoint.
-	 */
-	url?: string;
-}
-
-export interface AlertmanagertypesJSMOpsReceiverConfigDTO {
-	/**
-	 * @type string
-	 * @description The JSM Ops integration API key.
-	 */
-	api_key?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert description.
-	 */
-	description?: string;
-	/**
-	 * @description HTTP client settings for the API call.
-	 */
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert message.
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 * @description The alert priority, P1 to P5.
-	 */
-	priority?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 * @description Comma-separated tags attached to the alert.
-	 */
-	tags?: string;
-}
-
-/**
- * Extra issue fields keyed by Jira field ID. Stored, but not currently included in the issue Jira receives.
- */
-export type AlertmanagertypesJiraReceiverConfigDTOCustomFields = {
-	[key: string]: unknown;
-};
-
-export type ModelDurationDTO = number;
-
-export interface AlertmanagertypesJiraReceiverConfigDTO {
-	/**
-	 * @type object
-	 * @description Extra issue fields keyed by Jira field ID. Stored, but not currently included in the issue Jira receives.
-	 */
-	custom_fields?: AlertmanagertypesJiraReceiverConfigDTOCustomFields;
-	/**
-	 * @description The Jira edition, cloud or selfhosted; defaults to cloud.
-	 */
-	deployment?: AlertmanagertypesJiraDeploymentDTO;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the issue description.
-	 */
-	description?: string;
-	/**
-	 * @description HTTP client settings; basic auth carries the account email and API token on cloud, authorization carries the Bearer personal access token on self-hosted.
-	 */
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 * @description The issue type name.
-	 */
-	issue_type?: string;
-	/**
-	 * @type array
-	 * @description Labels added to every issue.
-	 */
-	labels?: string[];
-	/**
-	 * @type string
-	 * @description The priority name assigned to new issues.
-	 */
-	priority?: string;
-	/**
-	 * @type string
-	 * @description The key of the project issues are created in.
-	 */
-	project?: string;
-	/**
-	 * @description How long after resolution a firing alert reopens the issue; a Prometheus duration, at least 1m.
-	 */
-	reopen_duration?: ModelDurationDTO;
-	/**
-	 * @type string
-	 * @description The transition applied when an alert fires again on a resolved issue.
-	 */
-	reopen_transition?: string;
-	/**
-	 * @type string
-	 * @description The transition applied when the alert resolves.
-	 */
-	resolve_transition?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 * @description The Jira base URL.
-	 */
-	site?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the issue summary.
-	 */
-	summary?: string;
-	/**
-	 * @type string
-	 * @description The resolution name that stops an issue from being reopened.
-	 */
-	wont_fix_resolution?: string;
-}
-
 export interface AlertmanagertypesListableNotificationChannelDTO {
 	/**
 	 * @type array
@@ -1916,1157 +1458,6 @@ export interface AlertmanagertypesPlannedMaintenanceDTO {
 	updatedBy?: string;
 }
 
-export interface ConfigDiscordConfigDTO {
-	/**
-	 * @type string
-	 */
-	avatar_url?: string;
-	/**
-	 * @type string
-	 */
-	content?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-	webhook_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	webhook_url_file?: string;
-}
-
-export interface ConfigHostPortDTO {
-	[key: string]: unknown;
-}
-
-export interface ConfigThreadingConfigDTO {
-	/**
-	 * @type boolean
-	 */
-	enabled?: boolean;
-	/**
-	 * @type string
-	 */
-	thread_by_date?: string;
-}
-
-export type ConfigEmailConfigDTOHeaders = { [key: string]: string };
-
-export interface ConfigEmailConfigDTO {
-	/**
-	 * @type string
-	 */
-	auth_identity?: string;
-	/**
-	 * @type string
-	 */
-	auth_password?: string;
-	/**
-	 * @type string
-	 */
-	auth_password_file?: string;
-	/**
-	 * @type string
-	 */
-	auth_secret?: string;
-	/**
-	 * @type string
-	 */
-	auth_secret_file?: string;
-	/**
-	 * @type string
-	 */
-	auth_username?: string;
-	/**
-	 * @type boolean,null
-	 */
-	force_implicit_tls?: boolean | null;
-	/**
-	 * @type string
-	 */
-	from?: string;
-	/**
-	 * @type object
-	 */
-	headers?: ConfigEmailConfigDTOHeaders;
-	/**
-	 * @type string
-	 */
-	hello?: string;
-	/**
-	 * @type string
-	 */
-	html?: string;
-	/**
-	 * @type boolean,null
-	 */
-	require_tls?: boolean | null;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	smarthost?: ConfigHostPortDTO;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	threading?: ConfigThreadingConfigDTO;
-	tls_config?: ConfigTLSConfigDTO;
-	/**
-	 * @type string
-	 */
-	to?: string;
-}
-
-export interface ConfigMattermostFieldDTO {
-	/**
-	 * @type boolean,null
-	 */
-	short?: boolean | null;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	value?: string;
-}
-
-export interface ConfigMattermostAttachmentDTO {
-	/**
-	 * @type string
-	 */
-	author_icon?: string;
-	/**
-	 * @type string
-	 */
-	author_link?: string;
-	/**
-	 * @type string
-	 */
-	author_name?: string;
-	/**
-	 * @type string
-	 */
-	color?: string;
-	/**
-	 * @type string
-	 */
-	fallback?: string;
-	/**
-	 * @type array
-	 */
-	fields?: ConfigMattermostFieldDTO[];
-	/**
-	 * @type string
-	 */
-	footer?: string;
-	/**
-	 * @type string
-	 */
-	footer_icon?: string;
-	/**
-	 * @type string
-	 */
-	image_url?: string;
-	/**
-	 * @type string
-	 */
-	pretext?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	thumb_url?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	title_link?: string;
-}
-
-export interface ConfigMattermostPriorityDTO {
-	/**
-	 * @type boolean
-	 */
-	persistent_notifications?: boolean;
-	/**
-	 * @type string
-	 */
-	priority?: string;
-	/**
-	 * @type boolean
-	 */
-	requested_ack?: boolean;
-}
-
-export interface ConfigMattermostPropsDTO {
-	/**
-	 * @type string
-	 */
-	card?: string;
-}
-
-export interface ConfigMattermostConfigDTO {
-	/**
-	 * @type array
-	 */
-	attachments?: ConfigMattermostAttachmentDTO[];
-	/**
-	 * @type string
-	 */
-	channel?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	icon_emoji?: string;
-	/**
-	 * @type string
-	 */
-	icon_url?: string;
-	priority?: ConfigMattermostPriorityDTO;
-	props?: ConfigMattermostPropsDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-	webhook_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	webhook_url_file?: string;
-}
-
-export interface ConfigMSTeamsConfigDTO {
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	summary?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	webhook_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	webhook_url_file?: string;
-}
-
-export interface ConfigMSTeamsV2ConfigDTO {
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	webhook_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	webhook_url_file?: string;
-}
-
-export interface ConfigURLType2DTO {
-	[key: string]: unknown;
-}
-
-export interface ConfigOpsGenieConfigResponderDTO {
-	/**
-	 * @type string
-	 */
-	id?: string;
-	/**
-	 * @type string
-	 */
-	name?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-}
-
-export type ConfigOpsGenieConfigDTODetails = { [key: string]: string };
-
-export interface ConfigOpsGenieConfigDTO {
-	/**
-	 * @type string
-	 */
-	actions?: string;
-	/**
-	 * @type string
-	 */
-	api_key?: string;
-	/**
-	 * @type string
-	 */
-	api_key_file?: string;
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	description?: string;
-	/**
-	 * @type object
-	 */
-	details?: ConfigOpsGenieConfigDTODetails;
-	/**
-	 * @type string
-	 */
-	entity?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 */
-	note?: string;
-	/**
-	 * @type string
-	 */
-	priority?: string;
-	/**
-	 * @type array
-	 */
-	responders?: ConfigOpsGenieConfigResponderDTO[];
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	source?: string;
-	/**
-	 * @type string
-	 */
-	tags?: string;
-	/**
-	 * @type boolean
-	 */
-	update_alerts?: boolean;
-}
-
-export interface ConfigPagerdutyImageDTO {
-	/**
-	 * @type string
-	 */
-	alt?: string;
-	/**
-	 * @type string
-	 */
-	href?: string;
-	/**
-	 * @type string
-	 */
-	src?: string;
-}
-
-export interface ConfigPagerdutyLinkDTO {
-	/**
-	 * @type string
-	 */
-	href?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-}
-
-export type TimeDurationDTO = number;
-
-export type ConfigPagerdutyConfigDTODetails = { [key: string]: unknown };
-
-export interface ConfigPagerdutyConfigDTO {
-	/**
-	 * @type string
-	 */
-	class?: string;
-	/**
-	 * @type string
-	 */
-	client?: string;
-	/**
-	 * @type string
-	 */
-	client_url?: string;
-	/**
-	 * @type string
-	 */
-	component?: string;
-	/**
-	 * @type string
-	 */
-	description?: string;
-	/**
-	 * @type object
-	 */
-	details?: ConfigPagerdutyConfigDTODetails;
-	/**
-	 * @type string
-	 */
-	group?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type array
-	 */
-	images?: ConfigPagerdutyImageDTO[];
-	/**
-	 * @type array
-	 */
-	links?: ConfigPagerdutyLinkDTO[];
-	/**
-	 * @type string
-	 */
-	routing_key?: string;
-	/**
-	 * @type string
-	 */
-	routing_key_file?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	service_key?: string;
-	/**
-	 * @type string
-	 */
-	service_key_file?: string;
-	/**
-	 * @type string
-	 */
-	severity?: string;
-	/**
-	 * @type string
-	 */
-	source?: string;
-	timeout?: TimeDurationDTO;
-	url?: ConfigURLType2DTO;
-}
-
-export type ConfigDurationDTO = string;
-
-export interface ConfigPushoverConfigDTO {
-	/**
-	 * @type string
-	 */
-	device?: string;
-	expire?: ConfigDurationDTO;
-	/**
-	 * @type boolean
-	 */
-	html?: boolean;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type boolean
-	 */
-	monospace?: boolean;
-	/**
-	 * @type string
-	 */
-	priority?: string;
-	retry?: ConfigDurationDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	sound?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 */
-	token_file?: string;
-	ttl?: ConfigDurationDTO;
-	/**
-	 * @type string
-	 */
-	url?: string;
-	/**
-	 * @type string
-	 */
-	url_title?: string;
-	/**
-	 * @type string
-	 */
-	user_key?: string;
-	/**
-	 * @type string
-	 */
-	user_key_file?: string;
-}
-
-export interface ConfigRocketchatAttachmentActionDTO {
-	/**
-	 * @type string
-	 */
-	image_url?: string;
-	/**
-	 * @type boolean
-	 */
-	is_webview?: boolean;
-	/**
-	 * @type string
-	 */
-	msg?: string;
-	/**
-	 * @type boolean
-	 */
-	msg_in_chat_window?: boolean;
-	/**
-	 * @type string
-	 */
-	msg_processing_type?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-	/**
-	 * @type string
-	 */
-	url?: string;
-	/**
-	 * @type string
-	 */
-	webview_height_ratio?: string;
-}
-
-export interface ConfigRocketchatAttachmentFieldDTO {
-	/**
-	 * @type boolean,null
-	 */
-	short?: boolean | null;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	value?: string;
-}
-
-export interface ConfigRocketchatConfigDTO {
-	/**
-	 * @type array
-	 */
-	actions?: ConfigRocketchatAttachmentActionDTO[];
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	channel?: string;
-	/**
-	 * @type string
-	 */
-	color?: string;
-	/**
-	 * @type string
-	 */
-	emoji?: string;
-	/**
-	 * @type array
-	 */
-	fields?: ConfigRocketchatAttachmentFieldDTO[];
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	icon_url?: string;
-	/**
-	 * @type string
-	 */
-	image_url?: string;
-	/**
-	 * @type boolean
-	 */
-	link_names?: boolean;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type boolean
-	 */
-	short_fields?: boolean;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	thumb_url?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	title_link?: string;
-	/**
-	 * @type string
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 */
-	token_file?: string;
-	/**
-	 * @type string
-	 */
-	token_id?: string;
-	/**
-	 * @type string
-	 */
-	token_id_file?: string;
-}
-
-export interface ConfigSlackConfirmationFieldDTO {
-	/**
-	 * @type string
-	 */
-	dismiss_text?: string;
-	/**
-	 * @type string
-	 */
-	ok_text?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-}
-
-export interface ConfigSlackActionDTO {
-	confirm?: ConfigSlackConfirmationFieldDTO;
-	/**
-	 * @type string
-	 */
-	name?: string;
-	/**
-	 * @type string
-	 */
-	style?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-	/**
-	 * @type string
-	 */
-	url?: string;
-	/**
-	 * @type string
-	 */
-	value?: string;
-}
-
-export interface ConfigSlackFieldDTO {
-	/**
-	 * @type boolean,null
-	 */
-	short?: boolean | null;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	value?: string;
-}
-
-export interface ConfigSlackConfigDTO {
-	/**
-	 * @type array
-	 */
-	actions?: ConfigSlackActionDTO[];
-	api_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	api_url_file?: string;
-	/**
-	 * @type string
-	 */
-	app_token?: string;
-	/**
-	 * @type string
-	 */
-	app_token_file?: string;
-	app_url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	callback_id?: string;
-	/**
-	 * @type string
-	 */
-	channel?: string;
-	/**
-	 * @type string
-	 */
-	color?: string;
-	/**
-	 * @type string
-	 */
-	fallback?: string;
-	/**
-	 * @type array
-	 */
-	fields?: ConfigSlackFieldDTO[];
-	/**
-	 * @type string
-	 */
-	footer?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	icon_emoji?: string;
-	/**
-	 * @type string
-	 */
-	icon_url?: string;
-	/**
-	 * @type string
-	 */
-	image_url?: string;
-	/**
-	 * @type boolean
-	 */
-	link_names?: boolean;
-	/**
-	 * @type string
-	 */
-	message_text?: string;
-	/**
-	 * @type array
-	 */
-	mrkdwn_in?: string[];
-	/**
-	 * @type string
-	 */
-	pretext?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type boolean
-	 */
-	short_fields?: boolean;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	thumb_url?: string;
-	timeout?: TimeDurationDTO;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	title_link?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-}
-
-export interface Sigv4SigV4ConfigDTO {
-	[key: string]: unknown;
-}
-
-export type ConfigSNSConfigDTOAttributes = { [key: string]: string };
-
-export interface ConfigSNSConfigDTO {
-	/**
-	 * @type string
-	 */
-	api_url?: string;
-	/**
-	 * @type object
-	 */
-	attributes?: ConfigSNSConfigDTOAttributes;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 */
-	phone_number?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	sigv4?: Sigv4SigV4ConfigDTO;
-	/**
-	 * @type string
-	 */
-	subject?: string;
-	/**
-	 * @type string
-	 */
-	target_arn?: string;
-	/**
-	 * @type string
-	 */
-	topic_arn?: string;
-}
-
-export interface AlertmanagertypesTelegramReceiverConfigDTO {
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type integer
-	 * @format int64
-	 */
-	chat?: number;
-	/**
-	 * @type string
-	 */
-	chat_file?: string;
-	/**
-	 * @type boolean
-	 */
-	disable_notifications?: boolean;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type integer
-	 */
-	message_thread_id?: number;
-	/**
-	 * @type string
-	 */
-	parse_mode?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 */
-	token_file?: string;
-}
-
-export type ConfigVictorOpsConfigDTOCustomFields = { [key: string]: string };
-
-export interface ConfigVictorOpsConfigDTO {
-	/**
-	 * @type string
-	 */
-	api_key?: string;
-	/**
-	 * @type string
-	 */
-	api_key_file?: string;
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type object
-	 */
-	custom_fields?: ConfigVictorOpsConfigDTOCustomFields;
-	/**
-	 * @type string
-	 */
-	entity_display_name?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message_type?: string;
-	/**
-	 * @type string
-	 */
-	monitoring_tool?: string;
-	/**
-	 * @type string
-	 */
-	routing_key?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	state_message?: string;
-}
-
-export interface ConfigWebexConfigDTO {
-	api_url?: ConfigURLType2DTO;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 */
-	room_id?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-}
-
-export interface ConfigWebhookConfigDTO {
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 */
-	max_alerts?: number;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	timeout?: TimeDurationDTO;
-	/**
-	 * @type string
-	 */
-	url?: string;
-	/**
-	 * @type string
-	 */
-	url_file?: string;
-}
-
-export interface ConfigWechatConfigDTO {
-	/**
-	 * @type string
-	 */
-	agent_id?: string;
-	/**
-	 * @type string
-	 */
-	api_secret?: string;
-	/**
-	 * @type string
-	 */
-	api_secret_file?: string;
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	corp_id?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 */
-	message_type?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	to_party?: string;
-	/**
-	 * @type string
-	 */
-	to_tag?: string;
-	/**
-	 * @type string
-	 */
-	to_user?: string;
-}
-
-export type AlertmanagertypesPostableChannelDTO = unknown & {
-	/**
-	 * @type array
-	 */
-	discord_configs?: ConfigDiscordConfigDTO[];
-	/**
-	 * @type array
-	 */
-	email_configs?: ConfigEmailConfigDTO[];
-	/**
-	 * @type array
-	 */
-	googlechat_configs?: AlertmanagertypesGoogleChatReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	incidentio_configs?: AlertmanagertypesIncidentIOReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	jira_configs?: AlertmanagertypesJiraReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	jsmops_configs?: AlertmanagertypesJSMOpsReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	mattermost_configs?: ConfigMattermostConfigDTO[];
-	/**
-	 * @type array
-	 */
-	msteams_configs?: ConfigMSTeamsConfigDTO[];
-	/**
-	 * @type array
-	 */
-	msteamsv2_configs?: ConfigMSTeamsV2ConfigDTO[];
-	/**
-	 * @type string
-	 */
-	name: string;
-	/**
-	 * @type array
-	 */
-	opsgenie_configs?: ConfigOpsGenieConfigDTO[];
-	/**
-	 * @type array
-	 */
-	pagerduty_configs?: ConfigPagerdutyConfigDTO[];
-	/**
-	 * @type array
-	 */
-	pushover_configs?: ConfigPushoverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	rocketchat_configs?: ConfigRocketchatConfigDTO[];
-	/**
-	 * @type array
-	 */
-	slack_configs?: ConfigSlackConfigDTO[];
-	/**
-	 * @type array
-	 */
-	sns_configs?: ConfigSNSConfigDTO[];
-	/**
-	 * @type array
-	 */
-	telegram_configs?: AlertmanagertypesTelegramReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	victorops_configs?: ConfigVictorOpsConfigDTO[];
-	/**
-	 * @type array
-	 */
-	webex_configs?: ConfigWebexConfigDTO[];
-	/**
-	 * @type array
-	 */
-	webhook_configs?: ConfigWebhookConfigDTO[];
-	/**
-	 * @type array
-	 */
-	wechat_configs?: ConfigWechatConfigDTO[];
-};
-
 export interface AlertmanagertypesPostableNotificationChannelDTO {
 	/**
 	 * @description The provider kind and its spec.
@@ -3133,93 +1524,6 @@ export interface AlertmanagertypesPostableRoutePolicyDTO {
 	tags?: string[] | null;
 }
 
-export interface AlertmanagertypesReceiverDTO {
-	/**
-	 * @type array
-	 */
-	discord_configs?: ConfigDiscordConfigDTO[];
-	/**
-	 * @type array
-	 */
-	email_configs?: ConfigEmailConfigDTO[];
-	/**
-	 * @type array
-	 */
-	googlechat_configs?: AlertmanagertypesGoogleChatReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	incidentio_configs?: AlertmanagertypesIncidentIOReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	jira_configs?: AlertmanagertypesJiraReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	jsmops_configs?: AlertmanagertypesJSMOpsReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	mattermost_configs?: ConfigMattermostConfigDTO[];
-	/**
-	 * @type array
-	 */
-	msteams_configs?: ConfigMSTeamsConfigDTO[];
-	/**
-	 * @type array
-	 */
-	msteamsv2_configs?: ConfigMSTeamsV2ConfigDTO[];
-	/**
-	 * @type string
-	 */
-	name?: string;
-	/**
-	 * @type array
-	 */
-	opsgenie_configs?: ConfigOpsGenieConfigDTO[];
-	/**
-	 * @type array
-	 */
-	pagerduty_configs?: ConfigPagerdutyConfigDTO[];
-	/**
-	 * @type array
-	 */
-	pushover_configs?: ConfigPushoverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	rocketchat_configs?: ConfigRocketchatConfigDTO[];
-	/**
-	 * @type array
-	 */
-	slack_configs?: ConfigSlackConfigDTO[];
-	/**
-	 * @type array
-	 */
-	sns_configs?: ConfigSNSConfigDTO[];
-	/**
-	 * @type array
-	 */
-	telegram_configs?: AlertmanagertypesTelegramReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	victorops_configs?: ConfigVictorOpsConfigDTO[];
-	/**
-	 * @type array
-	 */
-	webex_configs?: ConfigWebexConfigDTO[];
-	/**
-	 * @type array
-	 */
-	webhook_configs?: ConfigWebhookConfigDTO[];
-	/**
-	 * @type array
-	 */
-	wechat_configs?: ConfigWechatConfigDTO[];
-}
-
 export interface AlertmanagertypesRepairChannelParamsDTO {
 	/**
 	 * @type boolean
@@ -3261,6 +1565,92 @@ export interface AuthtypesAttributeMappingDTO {
 	role?: string;
 }
 
+export enum AuthtypesAuthClientGrantTypeDTO {
+	authorization_code = 'authorization_code',
+	refresh_token = 'refresh_token',
+}
+export enum AuthtypesAuthClientTypeDTO {
+	managed = 'managed',
+	custom = 'custom',
+}
+export interface AuthtypesAuthClientDTO {
+	/**
+	 * @type string
+	 * @description The OAuth client ID, generated by SigNoz.
+	 */
+	clientId?: string;
+	/**
+	 * @type boolean
+	 * @description Whether users must approve the auth client before it gets access. Always true for custom auth clients.
+	 */
+	consentRequired: boolean;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client.
+	 */
+	displayName?: string;
+	/**
+	 * @type boolean
+	 * @description Whether the auth client can be used to authorize.
+	 */
+	enabled: boolean;
+	/**
+	 * @type array,null
+	 * @description The OAuth grant types the auth client may use.
+	 */
+	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The unique name of the auth client in its organisation.
+	 */
+	name?: string;
+	/**
+	 * @type string
+	 * @description The organisation the auth client belongs to.
+	 */
+	orgId?: string;
+	/**
+	 * @type array,null
+	 * @description The absolute URIs the auth client may be redirected to after authorization.
+	 */
+	redirectUris?: string[] | null;
+	/**
+	 * @description managed for auth clients SigNoz provisions, which cannot be updated or deleted; custom for auth clients created through this API.
+	 */
+	type?: AuthtypesAuthClientTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+}
+
+export enum AuthtypesAuthClientListDSLKeyDTO {
+	created_at = 'created_at',
+	display_name = 'display_name',
+	enabled = 'enabled',
+	name = 'name',
+	type = 'type',
+	updated_at = 'updated_at',
+}
+export enum AuthtypesAuthClientListOrderDTO {
+	asc = 'asc',
+	desc = 'desc',
+}
+export enum AuthtypesAuthClientListSortDTO {
+	created_at = 'created_at',
+	name = 'name',
+	updated_at = 'updated_at',
+}
 /**
  * The kind of authn provider.
  */
@@ -3574,6 +1964,7 @@ export enum CoretypesKindDTO {
 	'route-policy' = 'route-policy',
 	'apdex-setting' = 'apdex-setting',
 	'auth-domain' = 'auth-domain',
+	'auth-client' = 'auth-client',
 	session = 'session',
 	'cloud-integration' = 'cloud-integration',
 	'cloud-integration-service' = 'cloud-integration-service',
@@ -3647,6 +2038,64 @@ export interface AuthtypesGettableTransactionDTO {
 	relation: AuthtypesRelationDTO;
 }
 
+export interface AuthtypesListableAuthClientDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description When the auth client was created.
+	 */
+	createdAt: string;
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client.
+	 */
+	displayName: string;
+	/**
+	 * @type boolean
+	 * @description Whether the auth client can be used to authorize.
+	 */
+	enabled: boolean;
+	/**
+	 * @type string
+	 * @description The ID of the auth client.
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The unique name of the auth client in its organisation.
+	 */
+	name: string;
+	/**
+	 * @description managed for auth clients SigNoz provisions; custom for auth clients created through the API.
+	 */
+	type: AuthtypesAuthClientTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description When the auth client was last updated.
+	 */
+	updatedAt: string;
+}
+
+export interface AuthtypesListableAuthClientsDTO {
+	/**
+	 * @type array
+	 * @description The auth clients on this page.
+	 */
+	authClients: AuthtypesListableAuthClientDTO[];
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: AuthtypesAuthClientListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of auth clients the filter matches across all pages.
+	 */
+	total: number;
+}
+
 export interface ErrorsResponseerroradditionalDTO {
 	/**
 	 * @type string
@@ -3657,6 +2106,8 @@ export interface ErrorsResponseerroradditionalDTO {
 	 */
 	suggestions: string[];
 }
+
+export type TimeDurationDTO = number;
 
 export interface ErrorsResponseretryjsonDTO {
 	delay: TimeDurationDTO;
@@ -3701,6 +2152,34 @@ export interface AuthtypesOrgSessionContextDTO {
 	 */
 	name?: string;
 	warning?: ErrorsJSONDTO;
+}
+
+export interface AuthtypesPostableAuthClientDTO {
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client. Must not be blank.
+	 */
+	displayName: string;
+	/**
+	 * @type boolean,null
+	 * @description Whether the auth client can be used to authorize. Defaults to true.
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 * @description The OAuth grant types the auth client may use. At least one.
+	 */
+	grantTypes: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type string
+	 * @description The unique name of the auth client in the organisation: lowercase letters and hyphens, starting and ending with a letter, at most 50 characters. Names starting with signoz are reserved. Cannot be changed later.
+	 */
+	name: string;
+	/**
+	 * @type array,null
+	 * @description The absolute URIs the auth client may be redirected to after authorization.
+	 */
+	redirectUris: string[] | null;
 }
 
 export interface AuthtypesPostableAuthDomainDTO {
@@ -3845,6 +2324,29 @@ export interface AuthtypesTransactionDTO {
 	relation: AuthtypesRelationDTO;
 }
 
+export interface AuthtypesUpdatableAuthClientDTO {
+	/**
+	 * @type string,null
+	 * @description The new human-readable name. Must not be blank. Omit to keep the current value.
+	 */
+	displayName?: string | null;
+	/**
+	 * @type boolean,null
+	 * @description Enables or disables the auth client. Omit to keep the current value.
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 * @description Replaces the grant types; at least one. Omit to keep the current value.
+	 */
+	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type array,null
+	 * @description Replaces the redirect URIs. Omit to keep the current value.
+	 */
+	redirectUris?: string[] | null;
+}
+
 export interface AuthtypesUpdatableAuthDomainDTO {
 	config: AuthtypesAuthDomainConfigDTO;
 	/**
@@ -3893,15 +2395,15 @@ export interface AuthtypesUserWithRolesDTO {
 	 * @type string
 	 * @format date-time
 	 */
-	createdAt?: string;
+	createdAt: string;
 	/**
 	 * @type string
 	 */
-	displayName?: string;
+	displayName: string;
 	/**
 	 * @type string
 	 */
-	email?: string;
+	email: string;
 	/**
 	 * @type string
 	 */
@@ -3909,20 +2411,20 @@ export interface AuthtypesUserWithRolesDTO {
 	/**
 	 * @type boolean
 	 */
-	isRoot?: boolean;
+	isRoot: boolean;
 	/**
 	 * @type string
 	 */
-	orgId?: string;
+	orgId: string;
 	/**
 	 * @type string
 	 */
-	status?: string;
+	status: string;
 	/**
 	 * @type string
 	 * @format date-time
 	 */
-	updatedAt?: string;
+	updatedAt: string;
 	/**
 	 * @type array,null
 	 */
@@ -4772,136 +3274,6 @@ export interface CommonJSONRefDTO {
 	 * @type string
 	 */
 	$ref?: string;
-}
-
-export interface ConfigIncidentioConfigDTO {
-	/**
-	 * @type string
-	 */
-	alert_source_token?: string;
-	/**
-	 * @type string
-	 */
-	alert_source_token_file?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 */
-	max_alerts?: number;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	timeout?: TimeDurationDTO;
-	url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	url_file?: string;
-}
-
-export type ConfigJiraConfigDTOCustomFields = { [key: string]: unknown };
-
-export interface ConfigJiraFieldConfigDTO {
-	/**
-	 * @type boolean,null
-	 */
-	enable_update?: boolean | null;
-	/**
-	 * @type string
-	 */
-	template?: string;
-}
-
-export interface ConfigJiraConfigDTO {
-	/**
-	 * @type string
-	 */
-	api_type?: string;
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type object
-	 */
-	custom_fields?: ConfigJiraConfigDTOCustomFields;
-	description?: ConfigJiraFieldConfigDTO;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	issue_type?: string;
-	/**
-	 * @type array
-	 */
-	labels?: string[];
-	/**
-	 * @type string
-	 */
-	priority?: string;
-	/**
-	 * @type string
-	 */
-	project?: string;
-	reopen_duration?: ModelDurationDTO;
-	/**
-	 * @type string
-	 */
-	reopen_transition?: string;
-	/**
-	 * @type string
-	 */
-	resolve_transition?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	summary?: ConfigJiraFieldConfigDTO;
-	/**
-	 * @type string
-	 */
-	wont_fix_resolution?: string;
-}
-
-export interface ConfigTelegramConfigDTO {
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type integer
-	 * @format int64
-	 */
-	chat?: number;
-	/**
-	 * @type string
-	 */
-	chat_file?: string;
-	/**
-	 * @type boolean
-	 */
-	disable_notifications?: boolean;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type integer
-	 */
-	message_thread_id?: number;
-	/**
-	 * @type string
-	 */
-	parse_mode?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 */
-	token_file?: string;
 }
 
 export interface DashboardGridItemDTO {
@@ -12699,6 +11071,33 @@ export enum Querybuildertypesv5QueryTypeDTO {
 	clickhouse_sql = 'clickhouse_sql',
 	promql = 'promql',
 }
+/**
+ * The values of the variables the query refers to, keyed by variable name. Each value is a string, number, boolean or a list of these.
+ */
+export type Querybuildertypesv5VariableValuesRequestDTOVariables = {
+	[key: string]: unknown;
+};
+
+export interface Querybuildertypesv5VariableValuesRequestDTO {
+	/**
+	 * @type string
+	 * @description The ClickHouse SQL statement whose result cells become the variable's values. Other variables written as {{name}}, {{.name}}, [[name]] or $name are substituted before execution.
+	 */
+	query: string;
+	/**
+	 * @type object
+	 * @description The values of the variables the query refers to, keyed by variable name. Each value is a string, number, boolean or a list of these.
+	 */
+	variables?: Querybuildertypesv5VariableValuesRequestDTOVariables;
+}
+
+export interface Querybuildertypesv5VariableValuesResponseDTO {
+	/**
+	 * @type array
+	 */
+	variableValues: unknown[];
+}
+
 export enum QuickfiltertypesSourceDTO {
 	traces = 'traces',
 	logs = 'logs',
@@ -15100,7 +13499,13 @@ export interface SpantypesTraceServiceStatsDTO {
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Sum of the own time of the service's spans.
+	 * @description Sum of own time across this service's spans excluding Client and Producer spans. This estimates local work and can include other waits.
+	 */
+	ownTimeExcludingOutboundNano: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Sum of own time across all spans of this service, including Client and Producer spans.
 	 */
 	ownTimeNano: number;
 	/**
@@ -15129,7 +13534,7 @@ export interface SpantypesTraceHighlightsDTO {
 	links?: SpantypesSpanListDTO;
 	/**
 	 * @type array
-	 * @description Highest own time first.
+	 * @description Sorted by ownTimeNano, highest first.
 	 */
 	services: SpantypesTraceServiceStatsDTO[];
 	/**
@@ -15401,15 +13806,15 @@ export interface TypesUserDTO {
 	 * @type string
 	 * @format date-time
 	 */
-	createdAt?: string;
+	createdAt: string;
 	/**
 	 * @type string
 	 */
-	displayName?: string;
+	displayName: string;
 	/**
 	 * @type string
 	 */
-	email?: string;
+	email: string;
 	/**
 	 * @type string
 	 */
@@ -15417,20 +13822,20 @@ export interface TypesUserDTO {
 	/**
 	 * @type boolean
 	 */
-	isRoot?: boolean;
+	isRoot: boolean;
 	/**
 	 * @type string
 	 */
-	orgId?: string;
+	orgId: string;
 	/**
 	 * @type string
 	 */
-	status?: string;
+	status: string;
 	/**
 	 * @type string
 	 * @format date-time
 	 */
-	updatedAt?: string;
+	updatedAt: string;
 }
 
 export interface TypesListableUsersDTO {
@@ -15742,6 +14147,65 @@ export type GetAlerts200 = {
 	status: string;
 };
 
+export type ListAuthClientsParams = {
+	/**
+	 * @type string
+	 * @description A filter expression over the reserved keys name, display_name, type, enabled, created_at and updated_at using the SigNoz filter grammar: comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, true or false for enabled, RFC3339 timestamps in quotes for created_at and updated_at, combined with AND, OR and NOT, for example type = 'custom' AND enabled = true. A bare or quoted token without a key matches name or display_name case-insensitively. At most 1024 characters. Empty matches every auth client.
+	 */
+	query?: string;
+	/**
+	 * @description The sort column: created_at (default), updated_at or name.
+	 */
+	sort?: AuthtypesAuthClientListSortDTO;
+	/**
+	 * @description The sort order: asc or desc (default).
+	 */
+	order?: AuthtypesAuthClientListOrderDTO;
+	/**
+	 * @type integer
+	 * @description The page size; defaults to 20 and is capped at 200.
+	 */
+	limit?: number;
+	/**
+	 * @type integer
+	 * @description The number of auth clients to skip; defaults to 0.
+	 */
+	offset?: number;
+};
+
+export type ListAuthClients200 = {
+	data: AuthtypesListableAuthClientsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateAuthClient201 = {
+	data: TypesIdentifiableDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type DeleteAuthClientPathParameters = {
+	id: string;
+};
+export type GetAuthClientPathParameters = {
+	id: string;
+};
+export type GetAuthClient200 = {
+	data: AuthtypesAuthClientDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type UpdateAuthClientPathParameters = {
+	id: string;
+};
 export type AuthzCheck200 = {
 	/**
 	 * @type array
@@ -15753,42 +14217,6 @@ export type AuthzCheck200 = {
 	status: string;
 };
 
-export type ListChannels200 = {
-	/**
-	 * @type array
-	 */
-	data: AlertmanagertypesChannelDTO[];
-	/**
-	 * @type string
-	 */
-	status: string;
-};
-
-export type CreateChannel201 = {
-	data: AlertmanagertypesChannelDTO;
-	/**
-	 * @type string
-	 */
-	status: string;
-};
-
-export type DeleteChannelByIDPathParameters = {
-	id: string;
-};
-export type GetChannelByIDPathParameters = {
-	id: string;
-};
-export type GetChannelByID200 = {
-	data: AlertmanagertypesChannelDTO;
-	/**
-	 * @type string
-	 */
-	status: string;
-};
-
-export type UpdateChannelByIDPathParameters = {
-	id: string;
-};
 export type AgentCheckInDeprecatedPathParameters = {
 	cloudProvider: string;
 };
@@ -17169,12 +15597,6 @@ export type CreateIngestionKeyLimit201 = {
 	status: string;
 };
 
-export type DeleteIngestionKeyLimitPathParameters = {
-	limitId: string;
-};
-export type UpdateIngestionKeyLimitPathParameters = {
-	limitId: string;
-};
 export type SearchIngestionKeysParams = {
 	/**
 	 * @type string
@@ -18347,6 +16769,14 @@ export type UnpinDashboardV2PathParameters = {
 export type PinDashboardV2PathParameters = {
 	id: string;
 };
+export type QueryVariableValues200 = {
+	data: Querybuildertypesv5VariableValuesResponseDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type GetHosts200 = {
 	data: ZeustypesGettableHostDTO;
 	/**

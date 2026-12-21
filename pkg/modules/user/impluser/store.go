@@ -170,10 +170,10 @@ func (store *store) ListUsers(ctx context.Context, orgID valuer.UUID, params *ty
 		Model(&rows).
 		ColumnExpr("*").
 		ColumnExpr("COUNT(*) OVER () AS total").
-		Where("users.org_id = ?", orgID)
+		Where("org_id = ?", orgID)
 
 	if opts.ExcludeRoot {
-		query = query.Where("users.is_root = ?", false)
+		query = query.Where("is_root = ?", false)
 	}
 
 	if !compiled.IsEmpty() {
@@ -183,7 +183,7 @@ func (store *store) ListUsers(ctx context.Context, orgID valuer.UUID, params *ty
 	direction := strings.ToUpper(params.Order.StringValue())
 	query = query.
 		OrderExpr(sortColumn + " " + direction).
-		OrderExpr("users.id " + direction).
+		OrderExpr("id " + direction).
 		Limit(params.Limit).
 		Offset(params.Offset)
 
@@ -642,13 +642,13 @@ func (store *store) compileListFilter(query string) (*sqlcompiler.Compiled, erro
 func sortColumnForList(sort types.UserListSort) (string, error) {
 	switch sort {
 	case types.UserListSortCreatedAt:
-		return "users.created_at", nil
+		return "created_at", nil
 	case types.UserListSortUpdatedAt:
-		return "users.updated_at", nil
+		return "updated_at", nil
 	case types.UserListSortName:
-		return "users.display_name", nil
+		return "display_name", nil
 	case types.UserListSortEmail:
-		return "users.email", nil
+		return "email", nil
 	}
 
 	return "", errors.NewInvalidInputf(types.ErrCodeUserListInvalid, "unsupported sort field %q", sort)

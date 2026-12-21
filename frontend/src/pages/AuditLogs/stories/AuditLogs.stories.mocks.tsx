@@ -44,6 +44,8 @@ import {
 	CUSTOM_AUDIT_COLUMNS,
 	OUTCOME_MIXES,
 	type OutcomeMix,
+	PRINCIPAL_DEFAULT,
+	PRINCIPAL_MAX,
 	QUICK_FILTER_MAX,
 	RELATIVE_TIME,
 	SAVED_VIEW_MAX,
@@ -109,6 +111,13 @@ export const auditLogsMocks = defineStoryMocks({
 				'Every third event fails in the mixed set, which tints its row red; all successes or all failures otherwise.',
 			options: OUTCOME_MIXES,
 			value: 'mixed',
+		}),
+		principals: countControl('Principals', {
+			group: EVENTS,
+			description:
+				'Who the events are by, and the values the email filters list. Past ten, a column filter shows its first ten and a Show More.',
+			value: PRINCIPAL_DEFAULT,
+			max: PRINCIPAL_MAX,
 		}),
 		linkedLog: toggleControl('Linked log', {
 			group: EVENTS,
@@ -185,6 +194,8 @@ export const auditLogsMocks = defineStoryMocks({
 					endMilli: body.end,
 					offset: spec?.offset ?? 0,
 					limit: spec?.limit ?? AUDIT_PAGE_SIZE,
+					filterExpression: spec?.filter?.expression,
+					principals: values.principals,
 				});
 			}),
 		),
@@ -207,6 +218,7 @@ export const auditLogsMocks = defineStoryMocks({
 				auditFieldValuesResponse(
 					req.url.searchParams.get('name') ?? '',
 					req.url.searchParams.get('searchText') ?? '',
+					values.principals,
 				),
 			),
 		),
