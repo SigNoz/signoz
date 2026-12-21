@@ -153,14 +153,18 @@ describe('useCreatorOptions', () => {
 		expect(useListUsersV3).toHaveBeenLastCalledWith(FIRST_PAGE, ENABLED);
 	});
 
-	it('does not fetch or search without list:user and falls back to me and the page authors', async () => {
+	it('does not fetch or search without list:user and falls back to me and the page authors, sorted', async () => {
 		server.use(setupAuthzDeny(UserListPermission));
 		jest.mocked(useListUsersV3).mockReturnValue({
 			data: undefined,
 			isFetching: false,
 		} as ReturnType<typeof useListUsersV3>);
+		const args = {
+			...ARGS,
+			fallbackEmails: ['zed@signoz.io', 'author@signoz.io'],
+		};
 
-		const { result } = renderHook(() => useCreatorOptions(ARGS), {
+		const { result } = renderHook(() => useCreatorOptions(args), {
 			wrapper: AllTheProviders,
 		});
 
@@ -170,6 +174,7 @@ describe('useCreatorOptions', () => {
 			options: [
 				{ email: 'me@signoz.io', label: 'me@signoz.io (me)' },
 				{ email: 'author@signoz.io', label: 'author@signoz.io' },
+				{ email: 'zed@signoz.io', label: 'zed@signoz.io' },
 			],
 		});
 	});

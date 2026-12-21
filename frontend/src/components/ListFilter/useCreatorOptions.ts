@@ -62,7 +62,7 @@ export function useCreatorOptions({
 			// Until the org list resolves (or if it comes back empty), keep the page's
 			// authors selectable so the filter never regresses to just "me".
 			if (users.length === 0) {
-				fallbackEmails.forEach((e) => emails.add(e));
+				[...fallbackEmails].sort().forEach((e) => emails.add(e));
 			}
 		}
 		users.forEach((u) => u.email && emails.add(u.email));
