@@ -3,6 +3,7 @@ package signozapiserver
 import (
 	"net/http"
 
+	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/http/handler"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
@@ -164,6 +165,87 @@ func (provider *provider) addSessionRoutes(router *mux.Router) error {
 		Category: coretypes.ActionCategoryAccessControl,
 		Selector: coretypes.WildcardSelector,
 	}))).Methods(http.MethodGet).GetError(); err != nil {
+		return err
+	}
+
+	if err := router.Handle("/api/v1/auth_requests/{id}", handler.New(
+		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.GetAuthRequest)),
+		handler.OpenAPIDef{
+			ID:                  "GetAuthRequest",
+			Tags:                []string{"sessions"},
+			Summary:             "Get OAuth auth request",
+			Description:         "Returns what the consent page shows for a pending OAuth auth request. It does not consume the request.",
+			Request:             nil,
+			RequestContentType:  "",
+			Response:            new(authtypes.GettableAuthRequest),
+			ResponseContentType: "application/json",
+			SuccessStatusCode:   http.StatusOK,
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound},
+			Deprecated:          false,
+			Stability:           handler.StabilityDevelopment,
+			SecuritySchemes:     []handler.OpenAPISecurityScheme{{Name: authtypes.IdentNProviderTokenizer.StringValue()}},
+		},
+		handler.WithResourceDefs(handler.BasicResourceDef{
+			Resource: coretypes.ResourceMetaResourceSession,
+			Verb:     coretypes.VerbRead,
+			Category: coretypes.ActionCategoryAccessControl,
+			Selector: coretypes.WildcardSelector,
+		}),
+	)).Methods(http.MethodGet).GetError(); err != nil {
+		return err
+	}
+
+	if err := router.Handle("/api/v1/auth_requests/{id}/codes", handler.New(
+		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateAuthCode)),
+		handler.OpenAPIDef{
+			ID:                  "CreateAuthCode",
+			Tags:                []string{"sessions"},
+			Summary:             "Approve OAuth auth request",
+			Description:         "Consumes a pending OAuth auth request and returns the redirect URL carrying a new auth code and the state.",
+			Request:             nil,
+			RequestContentType:  "",
+			Response:            new(authtypes.GettableAuthRequestRedirect),
+			ResponseContentType: "application/json",
+			SuccessStatusCode:   http.StatusCreated,
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound},
+			Deprecated:          false,
+			Stability:           handler.StabilityDevelopment,
+			SecuritySchemes:     []handler.OpenAPISecurityScheme{{Name: authtypes.IdentNProviderTokenizer.StringValue()}},
+		},
+		handler.WithResourceDefs(handler.BasicResourceDef{
+			Resource: coretypes.ResourceMetaResourceSession,
+			Verb:     coretypes.VerbCreate,
+			Category: coretypes.ActionCategoryAccessControl,
+			Selector: coretypes.WildcardSelector,
+		}),
+	)).Methods(http.MethodPost).GetError(); err != nil {
+		return err
+	}
+
+	if err := router.Handle("/api/v1/auth_requests/{id}", handler.New(
+		provider.authzMiddleware.OpenAccess(provider.gate.On(flagger.FeatureUseAuthClient, provider.sessionHandler.DeleteAuthRequest)),
+		handler.OpenAPIDef{
+			ID:                  "DeleteAuthRequest",
+			Tags:                []string{"sessions"},
+			Summary:             "Deny OAuth auth request",
+			Description:         "Consumes a pending OAuth auth request and returns the redirect URL carrying error=access_denied and the state (RFC 6749 §4.1.2.1).",
+			Request:             nil,
+			RequestContentType:  "",
+			Response:            new(authtypes.GettableAuthRequestRedirect),
+			ResponseContentType: "application/json",
+			SuccessStatusCode:   http.StatusOK,
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusForbidden, http.StatusNotFound},
+			Deprecated:          false,
+			Stability:           handler.StabilityDevelopment,
+			SecuritySchemes:     []handler.OpenAPISecurityScheme{{Name: authtypes.IdentNProviderTokenizer.StringValue()}},
+		},
+		handler.WithResourceDefs(handler.BasicResourceDef{
+			Resource: coretypes.ResourceMetaResourceSession,
+			Verb:     coretypes.VerbDelete,
+			Category: coretypes.ActionCategoryAccessControl,
+			Selector: coretypes.WildcardSelector,
+		}),
+	)).Methods(http.MethodDelete).GetError(); err != nil {
 		return err
 	}
 

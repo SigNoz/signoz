@@ -1902,6 +1902,49 @@ export interface AuthtypesGettableAuthDomainDTO {
 	updatedAt?: string;
 }
 
+export interface AuthtypesGettableAuthRequestAuthClientDTO {
+	/**
+	 * @type boolean
+	 * @description Whether the user must be asked before approving; when false the consent page approves without asking.
+	 */
+	consentRequired: boolean;
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client.
+	 */
+	displayName: string;
+	/**
+	 * @description managed for auth clients SigNoz provisions; custom for auth clients created by an admin.
+	 */
+	type: AuthtypesAuthClientTypeDTO;
+}
+
+export interface AuthtypesGettableAuthRequestDTO {
+	/**
+	 * @description The auth client asking for access.
+	 */
+	authClient: AuthtypesGettableAuthRequestAuthClientDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description When the auth request expires.
+	 */
+	expiresAt: string;
+	/**
+	 * @type string
+	 * @description The ID of the auth request.
+	 */
+	id: string;
+}
+
+export interface AuthtypesGettableAuthRequestRedirectDTO {
+	/**
+	 * @type string
+	 * @description The URL to send the user back to the auth client.
+	 */
+	redirectURL: string;
+}
+
 export interface AuthtypesGettableRoleDTO {
 	/**
 	 * @type string
@@ -2104,6 +2147,7 @@ export enum AuthtypesOAuthErrorCodeDTO {
 	unsupported_grant_type = 'unsupported_grant_type',
 	unsupported_response_type = 'unsupported_response_type',
 	server_error = 'server_error',
+	access_denied = 'access_denied',
 }
 export interface AuthtypesOAuthErrorDTO {
 	/**
@@ -14349,6 +14393,39 @@ export type GetAuthClient200 = {
 export type UpdateAuthClientPathParameters = {
 	id: string;
 };
+export type DeleteAuthRequestPathParameters = {
+	id: string;
+};
+export type DeleteAuthRequest200 = {
+	data: AuthtypesGettableAuthRequestRedirectDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type GetAuthRequestPathParameters = {
+	id: string;
+};
+export type GetAuthRequest200 = {
+	data: AuthtypesGettableAuthRequestDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateAuthCodePathParameters = {
+	id: string;
+};
+export type CreateAuthCode201 = {
+	data: AuthtypesGettableAuthRequestRedirectDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type AuthzCheck200 = {
 	/**
 	 * @type array
