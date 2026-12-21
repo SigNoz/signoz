@@ -178,12 +178,16 @@ func (store *store) DeleteByAccessToken(ctx context.Context, accessToken string)
 }
 
 func (store *store) DeleteMany(ctx context.Context, tokenIDs []valuer.UUID) error {
+	if len(tokenIDs) == 0 {
+		return nil
+	}
+
 	_, err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewDelete().
 		Model(new(authtypes.StorableToken)).
-		Where("id IN (?)", tokenIDs).
+		Where("id IN (?)", bun.In(tokenIDs)).
 		Exec(ctx)
 	if err != nil {
 		return err
