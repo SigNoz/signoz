@@ -2,15 +2,9 @@ import {
 	RuletypesAlertStateDTO,
 	type RulestatehistorytypesGettableRuleStateWindowDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { FeatureKeys } from 'constants/features';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
-import {
-	featureFlagsWith,
-	render,
-	screen,
-	waitForElementToBeRemoved,
-} from 'tests/test-utils';
+import { render, screen, waitForElementToBeRemoved } from 'tests/test-utils';
 
 import AlertCurrentState from '../AlertCurrentState';
 
@@ -30,12 +24,6 @@ const band = (
 function renderState(): void {
 	render(
 		<AlertCurrentState ruleId="rule-1" state={RuletypesAlertStateDTO.firing} />,
-		undefined,
-		{
-			appContextOverrides: {
-				featureFlags: featureFlagsWith(FeatureKeys.USE_NOTIFICATION_TEMPLATE, true),
-			},
-		},
 	);
 }
 

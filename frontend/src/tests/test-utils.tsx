@@ -100,10 +100,7 @@ jest.mock('react-i18next', () => ({
 	}),
 }));
 
-export {
-	defaultFeatureFlags,
-	featureFlagsWith,
-} from 'tests/fixtures/appContextMock';
+export { defaultFeatureFlags } from 'tests/fixtures/appContextMock';
 
 export function getAppContextMock(
 	role: string,

@@ -1,6 +1,5 @@
 import { Color } from '@signozhq/design-tokens';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import {
 	BellOff,
 	CircleCheck,
@@ -27,12 +26,7 @@ export default function AlertState({
 	let icon;
 	let label;
 	const isDarkMode = useIsDarkMode();
-	const hasTransitionStates = useIsNotificationTemplateEnabled();
-	const isHiddenTransitionState =
-		!hasTransitionStates &&
-		(state === RuletypesAlertStateDTO.pending ||
-			state === RuletypesAlertStateDTO.recovering);
-	switch (isHiddenTransitionState ? undefined : state) {
+	switch (state) {
 		case RuletypesAlertStateDTO.pending:
 			icon = <Hourglass size={18} color={Color.BG_AMBER_500} />;
 			label = <span style={{ color: Color.BG_AMBER_500 }}>Pending</span>;

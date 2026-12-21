@@ -71,17 +71,9 @@ export const AuditLogsRowActions: Story = {
 };
 
 /**
- * With `use_notification_template` on: the rule's current state and when it
- * last fired under the header, and the name and labels locked on this tab.
- */
-export const NotificationTemplate: Story = {
-	args: { notificationTemplate: true },
-};
-
-/**
- * A picked start and end rather than a relative time, flag on: the graph title
- * and the change labels name the range by its length.
+ * A picked start and end rather than a relative time: the graph title and the
+ * change labels name the range by its length.
  */
 export const CustomRange: Story = {
-	args: { notificationTemplate: true, range: 'custom-2d' },
+	args: { range: 'custom-2d' },
 };

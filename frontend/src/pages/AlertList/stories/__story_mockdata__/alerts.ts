@@ -35,9 +35,6 @@ import {
 	type AlertmanagertypesGettableNotificationChannelDTO,
 	type AlertmanagertypesListedNotificationChannelDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { FeatureKeys } from 'constants/features';
-import { featureFlagsWith } from 'tests/fixtures/appContextMock';
-import type { FeatureFlagProps } from 'types/api/features/getFeaturesFlags';
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
@@ -413,13 +410,6 @@ export const alertRuleByIdResponse = (
 		data: { ...buildRule(Number.isNaN(index) ? 0 : index, shape), id: ruleId },
 	};
 };
-
-/**
- * The `use_notification_template` flag gates the detail pages' current state
- * line and History tab lock.
- */
-export const notificationTemplateFlags = (): FeatureFlagProps[] =>
-	featureFlagsWith(FeatureKeys.USE_NOTIFICATION_TEMPLATE, true);
 
 export const LAST_FIRED_CHOICES = [
 	'2h-ago',

@@ -16,11 +16,7 @@ import {
 } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 
 import { grantsAll } from '@/storybook/access/access';
-import {
-	choiceControl,
-	countControl,
-	toggleControl,
-} from '@/storybook/controls/controls';
+import { choiceControl, countControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
@@ -28,7 +24,6 @@ import {
 	alertRuleByIdResponse,
 	lastFiredOverallStatusResponse,
 	notificationChannelsResponse,
-	notificationTemplateFlags,
 	CHANNEL_MAX,
 	LAST_FIRED_CHOICES,
 	RULE_KINDS,
@@ -52,7 +47,6 @@ const STORY_RELATIVE_TIME = '6h';
 
 const RULE = 'Alert overview · rule';
 const PREVIEW = 'Alert overview · preview';
-const FEATURE_FLAGS = 'Alert overview · feature flags';
 
 const TEST_NOTIFICATIONS = ['sent', 'no-alerts'] as const;
 type TestNotification = (typeof TEST_NOTIFICATIONS)[number];
@@ -75,7 +69,7 @@ export const alertOverviewMocks = defineStoryMocks({
 		lastFired: choiceControl<LastFiredChoice>('Last fired', {
 			group: RULE,
 			description:
-				'What the header says under the rule name with `use_notification_template` on: a relative time, that it last fired over 30 days ago, or that it has not fired in the last 30 days.',
+				'What the header says under the rule name: a relative time, that it last fired over 30 days ago, or that it has not fired in the last 30 days.',
 			options: LAST_FIRED_CHOICES,
 			value: '2h-ago',
 		}),
@@ -103,12 +97,6 @@ export const alertOverviewMocks = defineStoryMocks({
 				'What the test run finds. `sent` raises the success toast, `no-alerts` the error toast saying the condition was not met.',
 			options: TEST_NOTIFICATIONS,
 			value: 'sent',
-		}),
-		notificationTemplate: toggleControl('use_notification_template', {
-			group: FEATURE_FLAGS,
-			description:
-				'The flag behind the current state and last-fired line under the header, the Pending and Recovering badges and the match type docs link.',
-			value: false,
 		}),
 	},
 	handlers: (values, response) => [
@@ -199,11 +187,8 @@ export const alertOverviewMocks = defineStoryMocks({
 			),
 		),
 	],
-	config: ({ notificationTemplate }) => ({
+	config: () => ({
 		route: `/alerts/overview?ruleId=${STORY_RULE_ID}&relativeTime=${STORY_RELATIVE_TIME}`,
-		...(notificationTemplate && {
-			appContext: { featureFlags: notificationTemplateFlags() },
-		}),
 	}),
 });
 

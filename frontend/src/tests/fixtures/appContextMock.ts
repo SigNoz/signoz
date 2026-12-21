@@ -1,7 +1,6 @@
 import { FeatureKeys } from 'constants/features';
 import { ORG_PREFERENCES } from 'constants/orgPreferences';
 import { IAppContext } from 'providers/App/types';
-import type { FeatureFlagProps } from 'types/api/features/getFeaturesFlags';
 import {
 	LicenseEvent,
 	LicensePlatform,
@@ -64,17 +63,6 @@ export const defaultFeatureFlags = [
 		route: '',
 	},
 ];
-
-/** `defaultFeatureFlags` with `name` set to `active`, added when absent. */
-export function featureFlagsWith(
-	name: FeatureKeys,
-	active: boolean,
-): FeatureFlagProps[] {
-	return [
-		...defaultFeatureFlags.filter((flag) => flag.name !== name),
-		{ name, active, usage: 0, usage_limit: -1, route: '' },
-	];
-}
 
 export function createAppContextMock(
 	role: string,

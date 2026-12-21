@@ -1,7 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import { useNotifications } from 'hooks/useNotifications';
 
 import { LabelInputState, LabelsInputProps } from './types';
@@ -14,7 +13,6 @@ function LabelsInput({
 	disabledTooltip,
 }: LabelsInputProps): JSX.Element {
 	const { notifications } = useNotifications();
-	const shouldShowPendingKey = useIsNotificationTemplateEnabled();
 	const [inputState, setInputState] = useState<LabelInputState>({
 		key: '',
 		value: '',
@@ -90,7 +88,6 @@ function LabelsInput({
 				}
 			} else if (
 				e.key === 'Backspace' &&
-				shouldShowPendingKey &&
 				!inputState.isKeyInput &&
 				!inputState.value
 			) {
@@ -102,14 +99,7 @@ function LabelsInput({
 				setInputState({ key: '', value: '', isKeyInput: true });
 			}
 		},
-		[
-			inputState,
-			labels,
-			notifications,
-			onLabelsChange,
-			shouldShowPendingKey,
-			validateLabelsKey,
-		],
+		[inputState, labels, notifications, onLabelsChange, validateLabelsKey],
 	);
 
 	const handleInputChange = useCallback(
@@ -181,7 +171,7 @@ function LabelsInput({
 				</div>
 			) : (
 				<div className="labels-input__input-container">
-					{shouldShowPendingKey && !inputState.isKeyInput && (
+					{!inputState.isKeyInput && (
 						<span
 							className="labels-input__pending-key"
 							data-testid="alert-add-label-pending-key"

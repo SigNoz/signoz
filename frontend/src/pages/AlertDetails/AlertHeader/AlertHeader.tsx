@@ -5,7 +5,6 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import ROUTES from 'constants/routes';
 import CreateAlertHeader from 'container/CreateAlert/CreateAlertHeader';
-import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAlertRule } from 'providers/Alert';
 import { PostableAlertRuleV2 } from 'types/api/alerts/alertTypes';
@@ -25,7 +24,6 @@ function AlertHeader({
 	currentState,
 }: AlertHeaderProps): JSX.Element {
 	const { alert: alertName } = alertDetails;
-	const isNotificationTemplateEnabled = useIsNotificationTemplateEnabled();
 	const { pathname } = useAppLocation();
 	const { alertRuleName, setAlertRuleName } = useAlertRule();
 
@@ -42,12 +40,10 @@ function AlertHeader({
 			<div className="alert-info__details">
 				<CreateAlertHeader
 					lockedReason={
-						isNotificationTemplateEnabled && pathname === ROUTES.ALERT_HISTORY
-							? HISTORY_TAB_LOCK_TOOLTIP
-							: undefined
+						pathname === ROUTES.ALERT_HISTORY ? HISTORY_TAB_LOCK_TOOLTIP : undefined
 					}
 				/>
-				{isNotificationTemplateEnabled && alertDetails.id && (
+				{alertDetails.id && (
 					<AlertCurrentState ruleId={alertDetails.id} state={currentState} />
 				)}
 			</div>
