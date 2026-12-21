@@ -1,40 +1,121 @@
 package logpipelinetypestest
 
 import (
-	"context"
-	"path/filepath"
-	"testing"
-	"time"
+	"database/sql/driver"
+	"encoding/json"
+	"regexp"
+	"strconv"
 
-	"github.com/SigNoz/signoz/pkg/factory/factorytest"
-	"github.com/SigNoz/signoz/pkg/sqlstore"
-	"github.com/SigNoz/signoz/pkg/sqlstore/sqlitesqlstore"
+	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
-	"github.com/stretchr/testify/require"
+	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
-// NewSQLStore returns a SQLite store with the log_pipeline table and its unique (org_id, name) index.
-func NewSQLStore(t *testing.T) sqlstore.SQLStore {
-	t.Helper()
-	ctx := context.Background()
+var logPipelineColumns = []string{"id", "created_at", "updated_at", "created_by", "updated_by", "org_id", "name", "display_name", "state", "filter", "data", "position"}
 
-	store, err := sqlitesqlstore.New(ctx, factorytest.NewSettings(), sqlstore.Config{
-		Provider:   "sqlite",
-		Connection: sqlstore.ConnectionConfig{MaxOpenConns: 10},
-		Sqlite: sqlstore.SqliteConfig{
-			Path:            filepath.Join(t.TempDir(), "test.db"),
-			Mode:            "wal",
-			BusyTimeout:     10 * time.Second,
-			TransactionMode: "immediate",
-		},
-	})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = store.SQLDB().Close() })
+type StoreTest struct {
+	store logpipelinetypes.Store
+	mock  sqlmock.Sqlmock
+}
 
-	_, err = store.BunDB().NewCreateTable().Model((*logpipelinetypes.LogPipeline)(nil)).Exec(ctx)
-	require.NoError(t, err)
-	_, err = store.BunDB().ExecContext(ctx, `CREATE UNIQUE INDEX uq_log_pipeline_org_id_name ON log_pipeline (org_id, name)`)
-	require.NoError(t, err)
+func New(store logpipelinetypes.Store, mock sqlmock.Sqlmock) *StoreTest {
+	return &StoreTest{store: store, mock: mock}
+}
 
-	return store
+func (t *StoreTest) Store() logpipelinetypes.Store { return t.store }
+
+func (t *StoreTest) Mock() sqlmock.Sqlmock { return t.mock }
+
+// ExpectCreate returns pipeline as the inserted row.
+func (t *StoreTest) ExpectCreate(pipeline *logpipelinetypes.LogPipeline) {
+	t.mock.ExpectQuery(`INSERT INTO "log_pipeline"`).WillReturnRows(logPipelineRows(pipeline))
+}
+
+// ExpectCreateError fails the insert, e.g. on a UNIQUE(org_id, name) violation.
+func (t *StoreTest) ExpectCreateError(err error) {
+	t.mock.ExpectQuery(`INSERT INTO "log_pipeline"`).WillReturnError(err)
+}
+
+// ExpectGet returns pipeline, or no row when pipeline is nil.
+func (t *StoreTest) ExpectGet(orgID valuer.UUID, id valuer.UUID, pipeline *logpipelinetypes.LogPipeline) {
+	t.mock.ExpectQuery(`SELECT (.+) FROM "log_pipeline".+WHERE \(org_id = ` + quoted(orgID) + `\) AND \(id = ` + quoted(id) + `\)`).
+		WillReturnRows(logPipelineRows(pipeline))
+}
+
+// ExpectList returns pipelines as every pipeline of the org.
+func (t *StoreTest) ExpectList(orgID valuer.UUID, pipelines ...*logpipelinetypes.LogPipeline) {
+	t.mock.ExpectQuery(`SELECT (.+) FROM "log_pipeline".+WHERE \(org_id = ` + quoted(orgID) + `\) ORDER BY "position" ASC, "id" ASC$`).
+		WillReturnRows(logPipelineRows(pipelines...))
+}
+
+// ExpectListPage returns pipelines as a page whose filter matches total pipelines. where must match the
+// compiled filter, or be empty for none.
+func (t *StoreTest) ExpectListPage(orgID valuer.UUID, where string, total int64, pipelines ...*logpipelinetypes.LogPipeline) {
+	rows := sqlmock.NewRows(append(logPipelineColumns, "total"))
+	for _, pipeline := range pipelines {
+		rows.AddRow(append(logPipelineRow(pipeline), total)...)
+	}
+
+	t.mock.ExpectQuery(`SELECT \*, COUNT\(\*\) OVER \(\) AS total FROM "log_pipeline".+WHERE \(org_id = ` + quoted(orgID) + `\)` + where + `.*ORDER BY position ASC, id ASC LIMIT`).
+		WillReturnRows(rows)
+}
+
+// ExpectCount returns total as the number of pipelines the page's filter matches.
+func (t *StoreTest) ExpectCount(total int64) {
+	t.mock.ExpectQuery(`SELECT count\(\*\) FROM`).WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(total))
+}
+
+// ExpectUpdate returns pipeline as the updated row, or no row when pipeline is nil, as for a stale
+// updatedAt or an unknown id.
+func (t *StoreTest) ExpectUpdate(orgID valuer.UUID, id valuer.UUID, pipeline *logpipelinetypes.LogPipeline) {
+	t.mock.ExpectQuery(`UPDATE "log_pipeline".+WHERE \(org_id = ` + quoted(orgID) + `\) AND \(id = ` + quoted(id) + `\) AND \(updated_at = .+\) RETURNING \*`).
+		WillReturnRows(logPipelineRows(pipeline))
+}
+
+func (t *StoreTest) ExpectUpdatePosition(orgID valuer.UUID, id valuer.UUID, position int) {
+	t.mock.ExpectExec(`UPDATE "log_pipeline".+SET "position" = ` + strconv.Itoa(position) + `.+WHERE \(org_id = ` + quoted(orgID) + `\) AND \(id = ` + quoted(id) + `\)`).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+}
+
+// ExpectDelete reports rowsAffected; 0 is an unknown id.
+func (t *StoreTest) ExpectDelete(orgID valuer.UUID, id valuer.UUID, rowsAffected int64) {
+	t.mock.ExpectExec(`DELETE FROM "log_pipeline".+WHERE \(org_id = ` + quoted(orgID) + `\) AND \(id = ` + quoted(id) + `\)`).
+		WillReturnResult(sqlmock.NewResult(0, rowsAffected))
+}
+
+func (t *StoreTest) AssertExpectations() error {
+	return t.mock.ExpectationsWereMet()
+}
+
+func logPipelineRows(pipelines ...*logpipelinetypes.LogPipeline) *sqlmock.Rows {
+	rows := sqlmock.NewRows(logPipelineColumns)
+	for _, pipeline := range pipelines {
+		if pipeline != nil {
+			rows.AddRow(logPipelineRow(pipeline)...)
+		}
+	}
+
+	return rows
+}
+
+func logPipelineRow(pipeline *logpipelinetypes.LogPipeline) []driver.Value {
+	data, _ := json.Marshal(pipeline.Spec)
+	return []driver.Value{
+		pipeline.ID.StringValue(),
+		pipeline.CreatedAt,
+		pipeline.UpdatedAt,
+		pipeline.CreatedBy,
+		pipeline.UpdatedBy,
+		pipeline.OrgID.StringValue(),
+		pipeline.Name,
+		pipeline.DisplayName,
+		pipeline.State.StringValue(),
+		pipeline.Filter,
+		string(data),
+		pipeline.Position,
+	}
+}
+
+func quoted(id valuer.UUID) string {
+	return regexp.QuoteMeta(`'` + id.StringValue() + `'`)
 }
