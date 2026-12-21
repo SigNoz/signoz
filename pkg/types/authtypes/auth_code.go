@@ -6,9 +6,10 @@ import (
 	"regexp"
 	"time"
 
+	"golang.org/x/oauth2"
+
 	"github.com/SigNoz/signoz/pkg/types/cachetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"golang.org/x/oauth2"
 )
 
 const AuthCodeTTL = 5 * time.Minute

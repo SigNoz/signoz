@@ -3,14 +3,15 @@ package signozapiserver
 import (
 	"net/http"
 
+	"github.com/gorilla/mux"
+	openapi "github.com/swaggest/openapi-go"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/flagger"
-	"github.com/SigNoz/signoz/pkg/http/handler"
+	pkghandler "github.com/SigNoz/signoz/pkg/http/handler"
 	"github.com/SigNoz/signoz/pkg/http/render"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
-	"github.com/gorilla/mux"
-	openapi "github.com/swaggest/openapi-go"
 )
 
 const oauthServerMetadataPath = "/.well-known/oauth-authorization-server"
@@ -20,34 +21,34 @@ const oauthServerMetadataPath = "/.well-known/oauth-authorization-server"
 // contract (RFC 6749, RFC 7009 and RFC 8414).
 type oauthOpenAPIHandler struct {
 	handlerFunc http.HandlerFunc
-	openAPIDef  handler.OpenAPIDef
-	resourceDef handler.ResourceDef
+	openAPIDef  pkghandler.OpenAPIDef
+	resourceDef pkghandler.ResourceDef
 }
 
-func (h *oauthOpenAPIHandler) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
-	h.handlerFunc.ServeHTTP(rw, req)
+func (handler *oauthOpenAPIHandler) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
+	handler.handlerFunc.ServeHTTP(rw, req)
 }
 
-func (h *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext) {
-	opCtx.SetID(h.openAPIDef.ID)
-	opCtx.SetTags(h.openAPIDef.Tags...)
-	opCtx.SetSummary(h.openAPIDef.Summary)
-	opCtx.SetDescription(h.openAPIDef.Description)
+func (handler *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext) {
+	opCtx.SetID(handler.openAPIDef.ID)
+	opCtx.SetTags(handler.openAPIDef.Tags...)
+	opCtx.SetSummary(handler.openAPIDef.Summary)
+	opCtx.SetDescription(handler.openAPIDef.Description)
 
-	opCtx.AddReqStructure(h.openAPIDef.Request, openapi.WithContentType(h.openAPIDef.RequestContentType))
-	opCtx.AddReqStructure(h.openAPIDef.RequestQuery)
+	opCtx.AddReqStructure(handler.openAPIDef.Request, openapi.WithContentType(handler.openAPIDef.RequestContentType))
+	opCtx.AddReqStructure(handler.openAPIDef.RequestQuery)
 
-	if h.openAPIDef.Response != nil {
+	if handler.openAPIDef.Response != nil {
 		opCtx.AddRespStructure(
-			h.openAPIDef.Response,
-			openapi.WithContentType(h.openAPIDef.ResponseContentType),
-			openapi.WithHTTPStatus(h.openAPIDef.SuccessStatusCode),
+			handler.openAPIDef.Response,
+			openapi.WithContentType(handler.openAPIDef.ResponseContentType),
+			openapi.WithHTTPStatus(handler.openAPIDef.SuccessStatusCode),
 		)
 	} else {
-		opCtx.AddRespStructure(nil, openapi.WithHTTPStatus(h.openAPIDef.SuccessStatusCode))
+		opCtx.AddRespStructure(nil, openapi.WithHTTPStatus(handler.openAPIDef.SuccessStatusCode))
 	}
 
-	for _, statusCode := range append(h.openAPIDef.ErrorStatusCodes, http.StatusInternalServerError) {
+	for _, statusCode := range append(handler.openAPIDef.ErrorStatusCodes, http.StatusInternalServerError) {
 		opCtx.AddRespStructure(
 			new(authtypes.OAuthError),
 			openapi.WithContentType("application/json"),
@@ -63,14 +64,14 @@ func (h *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext) {
 	)
 }
 
-func (h *oauthOpenAPIHandler) ResourceDefs() []handler.ResourceDef {
-	return []handler.ResourceDef{h.resourceDef}
+func (handler *oauthOpenAPIHandler) ResourceDefs() []pkghandler.ResourceDef {
+	return []pkghandler.ResourceDef{handler.resourceDef}
 }
 
 func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 	serverMetadataHandler := &oauthOpenAPIHandler{
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.GetOAuthServerMetadata)),
-		openAPIDef: handler.OpenAPIDef{
+		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                  "GetOAuthServerMetadata",
 			Tags:                []string{"sessions"},
 			Summary:             "Get OAuth authorization server metadata",
@@ -79,7 +80,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 			ResponseContentType: "application/json",
 			SuccessStatusCode:   http.StatusOK,
 		},
-		resourceDef: handler.BasicResourceDef{
+		resourceDef: pkghandler.BasicResourceDef{
 			Resource: coretypes.ResourceMetaResourceSession,
 			Verb:     coretypes.VerbRead,
 			Category: coretypes.ActionCategoryAccessControl,
@@ -100,7 +101,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 
 	if err := router.Handle("/oauth/authorize", &oauthOpenAPIHandler{
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.AuthorizeOAuth)),
-		openAPIDef: handler.OpenAPIDef{
+		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                "AuthorizeOAuth",
 			Tags:              []string{"sessions"},
 			Summary:           "Start the OAuth authorization code flow",
@@ -109,7 +110,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 			SuccessStatusCode: http.StatusFound,
 			ErrorStatusCodes:  []int{http.StatusBadRequest},
 		},
-		resourceDef: handler.BasicResourceDef{
+		resourceDef: pkghandler.BasicResourceDef{
 			Resource: coretypes.ResourceMetaResourceSession,
 			Verb:     coretypes.VerbRead,
 			Category: coretypes.ActionCategoryAccessControl,
@@ -121,7 +122,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 
 	if err := router.Handle("/oauth/token", &oauthOpenAPIHandler{
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateOAuthToken)),
-		openAPIDef: handler.OpenAPIDef{
+		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                  "CreateOAuthToken",
 			Tags:                []string{"sessions"},
 			Summary:             "Create an OAuth token",
@@ -133,7 +134,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 			SuccessStatusCode:   http.StatusOK,
 			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusUnauthorized},
 		},
-		resourceDef: handler.BasicResourceDef{
+		resourceDef: pkghandler.BasicResourceDef{
 			Resource: coretypes.ResourceMetaResourceSession,
 			Verb:     coretypes.VerbCreate,
 			Category: coretypes.ActionCategoryAccessControl,
@@ -145,7 +146,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 
 	if err := router.Handle("/oauth/revoke", &oauthOpenAPIHandler{
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.RevokeOAuthToken)),
-		openAPIDef: handler.OpenAPIDef{
+		openAPIDef: pkghandler.OpenAPIDef{
 			ID:                 "RevokeOAuthToken",
 			Tags:               []string{"sessions"},
 			Summary:            "Revoke an OAuth token",
@@ -155,7 +156,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 			SuccessStatusCode:  http.StatusOK,
 			ErrorStatusCodes:   []int{http.StatusBadRequest},
 		},
-		resourceDef: handler.BasicResourceDef{
+		resourceDef: pkghandler.BasicResourceDef{
 			Resource: coretypes.ResourceMetaResourceSession,
 			Verb:     coretypes.VerbDelete,
 			Category: coretypes.ActionCategoryAccessControl,
