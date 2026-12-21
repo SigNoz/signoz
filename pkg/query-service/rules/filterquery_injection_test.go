@@ -28,7 +28,7 @@ func TestListFilterInjection(t *testing.T) {
 	otherOrgID := valuer.GenerateUUID().StringValue()
 	seedRule(t, store, orgID, "payments latency", map[string]string{"team": "payments", "severity": "critical"})
 	seedRule(t, store, orgID, "infra cpu", map[string]string{"team": "infra"})
-	seedRule(t, store, orgID, "dollar key rule", map[string]string{"a$0": "x"})
+	seedRule(t, store, orgID, "dollar key rule", map[string]string{"a$0": "x", "a$1": "MARKER"})
 	seedRule(t, store, orgID, "plain key rule", map[string]string{"a": "x"})
 	seedRule(t, store, orgID, "100% disk", map[string]string{})
 	seedRule(t, store, otherOrgID, "other org payments", map[string]string{"team": "payments"})
@@ -101,6 +101,36 @@ func TestListFilterInjection(t *testing.T) {
 			expectedNames: []string{"dollar key rule"},
 		},
 		{
+			name:          "KeyDollarOneLike_DoesNotBreakOutOfQuotes",
+			query:         `labels.a$1 LIKE 'MARKER'`,
+			expectedNames: []string{"dollar key rule"},
+		},
+		{
+			name:          "KeyDollarOneLikeHostileValue_BoundAsLiteral",
+			query:         `labels.a$1 LIKE 'x\' OR 1=1 --'`,
+			expectedNames: []string{},
+		},
+		{
+			name:          "KeyDollarOneILike_DoesNotBreakOutOfQuotes",
+			query:         `labels.a$1 ILIKE 'marker'`,
+			expectedNames: []string{"dollar key rule"},
+		},
+		{
+			name:          "KeyDollarOneContains_DoesNotBreakOutOfQuotes",
+			query:         `labels.a$1 CONTAINS 'MARK'`,
+			expectedNames: []string{"dollar key rule"},
+		},
+		{
+			name:          "KeyDollarOneExistsAfterPredicate_DoesNotExpandFirstArg",
+			query:         `name = 'dollar key rule' AND labels.a$1 EXISTS`,
+			expectedNames: []string{"dollar key rule"},
+		},
+		{
+			name:          "KeyDollarZeroExistsAfterPredicate_DoesNotDropArgs",
+			query:         `name = 'payments latency' AND labels.a$0 EXISTS`,
+			expectedNames: []string{},
+		},
+		{
 			name:          "OrFilter_CannotEscapeOrgScope",
 			query:         `labels.team = 'payments' OR name LIKE '%'`,
 			expectedNames: allOrgRules,
@@ -159,6 +189,7 @@ func newInjectionTestStore(t *testing.T) sqlstore.SQLStore {
 		},
 	})
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = store.BunDB().Close() })
 
 	_, err = store.BunDB().NewCreateTable().Model((*ruletypes.StorableRule)(nil)).Exec(context.Background())
 	require.NoError(t, err)

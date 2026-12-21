@@ -440,6 +440,18 @@ func TestCompileDollarSignLabelKeys(t *testing.T) {
 			expectedSQL:       `COALESCE(json_extract("rule"."data", '$.labels."h$0"'), '') = ?`,
 			expectedArgs:      []any{"infra"},
 		},
+		{
+			subtestName:       "LabelLike_DollarOneKeptLiteral",
+			dslQueryToCompile: "labels.a$1 LIKE 'MARKER'",
+			expectedSQL:       `COALESCE(json_extract("rule"."data", '$.labels."a$1"'), '') LIKE ? ESCAPE '\'`,
+			expectedArgs:      []any{"MARKER"},
+		},
+		{
+			subtestName:       "LabelExistsAfterPredicate_DollarOneKeptLiteral",
+			dslQueryToCompile: "name = 'payments' AND labels.a$1 EXISTS",
+			expectedSQL:       `((json_extract("rule"."data", '$.alert') = ? OR COALESCE(json_extract("rule"."data", '$.labels."name"'), '') = ?) AND json_extract("rule"."data", '$.labels."a$1"') IS NOT NULL)`,
+			expectedArgs:      []any{"payments", "payments"},
+		},
 	})
 }
 

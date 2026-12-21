@@ -59,8 +59,8 @@ func TestEscapeBunPlaceholders(t *testing.T) {
 }
 
 func TestBuildStringOperation(t *testing.T) {
-	column := `json_extract(data, '$.labels."str$0?"')`
-	escapedColumn := `json_extract(data, '$.labels."str$0\?"')`
+	column := `json_extract(data, '$.labels."str$0$1?"')`
+	escapedColumn := `json_extract(data, '$.labels."str$0$1\?"')`
 
 	testCases := []struct {
 		name         string
@@ -327,53 +327,86 @@ func TestBuildFreeTextContains(t *testing.T) {
 }
 
 func TestCompiledPredicateRendersThroughBun(t *testing.T) {
-	column := `json_extract(data, '$.labels."bun$0?"')`
+	sqliteColumn := `json_extract(data, '$.labels."bun$0$1?"')`
+	postgresColumn := `"rule"."data"::jsonb->'labels'->>'bun$0$1?'`
 
 	testCases := []struct {
 		name        string
+		provider    string
 		build       func(t *testing.T, v *Visitor) string
 		expectedSQL string
 	}{
 		{
-			name: "Exists_NoArgs_QuestionMarkUnescaped",
+			name:     "Exists_NoArgs_QuestionMarkUnescaped",
+			provider: "sqlite",
 			build: func(_ *testing.T, v *Visitor) string {
-				return v.BuildExistsComparison(v.Sb, qbtypesv5.FilterOperatorExists, column)
+				return v.BuildExistsComparison(v.Sb, qbtypesv5.FilterOperatorExists, sqliteColumn)
 			},
-			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0?"') IS NOT NULL)`,
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0$1?"') IS NOT NULL)`,
 		},
 		{
-			name: "NotExists_NoArgs_QuestionMarkUnescaped",
+			name:     "NotExists_NoArgs_QuestionMarkUnescaped",
+			provider: "sqlite",
 			build: func(_ *testing.T, v *Visitor) string {
-				return v.BuildExistsComparison(v.Sb, qbtypesv5.FilterOperatorNotExists, column)
+				return v.BuildExistsComparison(v.Sb, qbtypesv5.FilterOperatorNotExists, sqliteColumn)
 			},
-			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0?"') IS NULL)`,
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0$1?"') IS NULL)`,
 		},
 		{
-			name: "Equal_WithArg_QuestionMarkUnescaped_ArgBound",
+			name:     "Equal_WithArg_QuestionMarkUnescaped_ArgBound",
+			provider: "sqlite",
 			build: func(t *testing.T, v *Visitor) string {
-				return v.BuildStringOperation(v.Sb, parseComparison(t, "k = 'infra'"), qbtypesv5.FilterOperatorEqual, column, "k")
+				return v.BuildStringOperation(v.Sb, parseComparison(t, "k = 'infra'"), qbtypesv5.FilterOperatorEqual, sqliteColumn, "k")
 			},
-			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0?"') = 'infra')`,
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0$1?"') = 'infra')`,
 		},
 		{
-			name: "Contains_WithArg_QuestionMarkUnescaped_ArgBound",
+			name:     "Like_WithArg_DollarOneAndQuestionMarkUnescaped_ArgBound",
+			provider: "sqlite",
 			build: func(t *testing.T, v *Visitor) string {
-				return v.BuildStringOperation(v.Sb, parseComparison(t, "k CONTAINS 'pay'"), qbtypesv5.FilterOperatorContains, column, "k")
+				return v.BuildStringOperation(v.Sb, parseComparison(t, "k LIKE 'MARKER'"), qbtypesv5.FilterOperatorLike, sqliteColumn, "k")
 			},
-			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0?"') LIKE '%pay%' ESCAPE '\')`,
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0$1?"') LIKE 'MARKER' ESCAPE '\')`,
 		},
 		{
-			name: "FreeText_WithArg_QuestionMarkUnescaped_ArgBound",
-			build: func(_ *testing.T, v *Visitor) string {
-				return v.BuildFreeTextContains(v.Sb, column, "latency")
+			name:     "Contains_WithArg_QuestionMarkUnescaped_ArgBound",
+			provider: "sqlite",
+			build: func(t *testing.T, v *Visitor) string {
+				return v.BuildStringOperation(v.Sb, parseComparison(t, "k CONTAINS 'pay'"), qbtypesv5.FilterOperatorContains, sqliteColumn, "k")
 			},
-			expectedSQL: `SELECT "id" FROM rule WHERE (lower(COALESCE(json_extract(data, '$.labels."bun$0?"'), '')) LIKE LOWER('%latency%') ESCAPE '\')`,
+			expectedSQL: `SELECT "id" FROM rule WHERE (json_extract(data, '$.labels."bun$0$1?"') LIKE '%pay%' ESCAPE '\')`,
+		},
+		{
+			name:     "FreeText_WithArg_QuestionMarkUnescaped_ArgBound",
+			provider: "sqlite",
+			build: func(_ *testing.T, v *Visitor) string {
+				return v.BuildFreeTextContains(v.Sb, sqliteColumn, "latency")
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE (lower(COALESCE(json_extract(data, '$.labels."bun$0$1?"'), '')) LIKE LOWER('%latency%') ESCAPE '\')`,
+		},
+		{
+			name:     "Postgres_Like_WithArg_DollarOneAndQuestionMarkUnescaped_ArgBound",
+			provider: "postgres",
+			build: func(t *testing.T, v *Visitor) string {
+				return v.BuildStringOperation(v.Sb, parseComparison(t, "k LIKE 'MARKER'"), qbtypesv5.FilterOperatorLike, postgresColumn, "k")
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE ("rule"."data"::jsonb->'labels'->>'bun$0$1?' LIKE 'MARKER' ESCAPE '\')`,
+		},
+		{
+			name:     "Postgres_ExistsAfterEqual_DollarOneAndQuestionMarkUnescaped_ArgBound",
+			provider: "postgres",
+			build: func(t *testing.T, v *Visitor) string {
+				eq := v.BuildStringOperation(v.Sb, parseComparison(t, "k = 'MARKER'"), qbtypesv5.FilterOperatorEqual, "rule.created_by", "k")
+				ex := v.BuildExistsComparison(v.Sb, qbtypesv5.FilterOperatorExists, postgresColumn)
+				return v.Sb.And(eq, ex)
+			},
+			expectedSQL: `SELECT "id" FROM rule WHERE ((rule.created_by = 'MARKER' AND "rule"."data"::jsonb->'labels'->>'bun$0$1?' IS NOT NULL))`,
 		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			provider := sqlstoretest.New(sqlstore.Config{Provider: "sqlite"}, sqlmock.QueryMatcherEqual)
+			provider := sqlstoretest.New(sqlstore.Config{Provider: testCase.provider}, sqlmock.QueryMatcherEqual)
 			v := &Visitor{Sb: sqlbuilder.NewSelectBuilder(), Formatter: provider.Formatter()}
 			condition := testCase.build(t, v)
 			require.Empty(t, v.errors)
