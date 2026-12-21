@@ -15,6 +15,7 @@ export async function flushPendingImports(): Promise<void> {
 
 export function renderAppLayout(
 	appContextOverrides: Partial<IAppContext>,
+	initialRoute?: string,
 ): void {
 	render(
 		<HelmetProvider>
@@ -25,6 +26,6 @@ export function renderAppLayout(
 			</CmdKProvider>
 		</HelmetProvider>,
 		undefined,
-		{ appContextOverrides },
+		{ appContextOverrides, initialRoute },
 	);
 }

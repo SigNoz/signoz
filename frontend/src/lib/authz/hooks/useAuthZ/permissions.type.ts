@@ -17,9 +17,19 @@ export default {
 				],
 			},
 			{
+				kind: 'cloud-integration',
+				type: 'metaresource',
+				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
 				kind: 'dashboard',
 				type: 'metaresource',
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
+				kind: 'deployment-host',
+				type: 'metaresource',
+				allowedVerbs: ['list', 'update'],
 			},
 			{
 				kind: 'factor-api-key',

@@ -1,8 +1,11 @@
+import { ErrorCodeDTO } from '@signozhq/noz-client';
 import { setAIBackendUrl } from 'api/AIAPIInstance';
 import {
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
+	ConnectorStatusDTO,
+	type ConnectionListResponseDTO,
 	type CreateConnectionRequestDTO,
+	type TestConnectionResponseDTO,
 } from 'api/ai-assistant/connectors.types';
 import { createErrorResponse, rest, server } from 'mocks-server/server';
 import { logEventMock } from '__tests__/logEventMock';
@@ -16,19 +19,34 @@ import {
 import { USER_ROLES } from 'types/roles';
 
 import AIConnectors from '..';
+import { AIConnectorEvents } from '../events';
 import {
 	AI_BACKEND_URL,
 	CONNECTIONS_URL,
+	CONNECTION_URL,
 	CONNECTORS_URL,
 	EXISTING_DETAIL,
+	EXISTING_SUMMARY,
 	connectorReadHandlers,
+	eventCalls,
 } from './fixtures';
 
 const connectorsDisabled = createErrorResponse(
 	403,
-	ConnectorErrorCodeDTO.connectors_disabled,
+	ErrorCodeDTO.connectors_disabled,
 	'backend error',
 );
+
+async function submitDatadogCredentials(
+	user: ReturnType<typeof userEvent.setup>,
+): Promise<void> {
+	await user.click(await screen.findByTestId('connect-datadog-button'));
+	await user.click(await screen.findByTestId('connector-cred-api_key-field'));
+	await user.paste('dd-api-key');
+	await user.click(screen.getByTestId('connector-cred-app_key-field'));
+	await user.paste('dd-app-key');
+	await user.click(screen.getByTestId('connect-connector-submit'));
+}
 
 describe('AIConnectors', () => {
 	beforeAll(() => setAIBackendUrl(AI_BACKEND_URL));
@@ -84,12 +102,7 @@ describe('AIConnectors', () => {
 
 		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
 
-		await user.click(await screen.findByTestId('connect-datadog-button'));
-		await user.click(await screen.findByTestId('connector-cred-api_key-field'));
-		await user.paste('dd-api-key');
-		await user.click(screen.getByTestId('connector-cred-app_key-field'));
-		await user.paste('dd-app-key');
-		await user.click(screen.getByTestId('connect-connector-submit'));
+		await submitDatadogCredentials(user);
 
 		await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
 		const [body, idempotencyKey] = onCreate.mock.calls[0];
@@ -123,6 +136,166 @@ describe('AIConnectors', () => {
 			'AI Assistant: Connector requested',
 			{ connector: 'Grafana' },
 		);
+	});
+
+	it('logs the page view once the connections load', async () => {
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.PageViewed)).toStrictEqual([
+				[
+					AIConnectorEvents.PageViewed,
+					{
+						role: USER_ROLES.ADMIN,
+						connectionCount: 1,
+						connectorsDisabled: false,
+					},
+				],
+			]),
+		);
+	});
+
+	it('logs fresh values when a revisit is served from cache', async () => {
+		let listCalls = 0;
+		server.use(
+			rest.get(CONNECTIONS_URL, (_req, res, ctx) => {
+				listCalls += 1;
+				const list: ConnectionListResponseDTO = {
+					items: listCalls === 1 ? [EXISTING_SUMMARY] : [],
+					nextCursor: null,
+				};
+				return res(ctx.json(list));
+			}),
+		);
+
+		const { unmount } = render(<AIConnectors />, undefined, {
+			role: USER_ROLES.ADMIN,
+		});
+		await screen.findByTestId(`connector-row-${EXISTING_DETAIL.id}`);
+		unmount();
+		logEventMock.mockClear();
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.PageViewed)).toStrictEqual([
+				[
+					AIConnectorEvents.PageViewed,
+					{
+						role: USER_ROLES.ADMIN,
+						connectionCount: 0,
+						connectorsDisabled: false,
+					},
+				],
+			]),
+		);
+	});
+
+	it('logs a successful connect without credential values', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		server.use(
+			...connectorReadHandlers([]),
+			rest.post(CONNECTIONS_URL, (_req, res, ctx) =>
+				res(ctx.json(EXISTING_DETAIL)),
+			),
+		);
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await submitDatadogCredentials(user);
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.Connected)).toStrictEqual([
+				[
+					AIConnectorEvents.Connected,
+					{
+						connectorKey: 'datadog',
+						connectionId: EXISTING_DETAIL.id,
+						authMode: ConnectorAuthModeDTO.api_app_key,
+						providerSite: 'us1',
+						toolCount: EXISTING_DETAIL.toolCount,
+						resourcesEnabled: true,
+						hasRoutingNote: true,
+					},
+				],
+			]),
+		);
+		expect(eventCalls(AIConnectorEvents.ConnectDialogOpened)).toStrictEqual([
+			[
+				AIConnectorEvents.ConnectDialogOpened,
+				{ connectorKey: 'datadog', connectedCount: 0 },
+			],
+		]);
+		expect(eventCalls(AIConnectorEvents.ConnectFailed)).toHaveLength(0);
+		expect(JSON.stringify(logEventMock.mock.calls)).not.toMatch(
+			/dd-api-key|dd-app-key/,
+		);
+	});
+
+	it('logs a failed connect with its error code', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		server.use(
+			...connectorReadHandlers([]),
+			rest.post(
+				CONNECTIONS_URL,
+				createErrorResponse(422, ErrorCodeDTO.connector_auth_invalid, 'bad keys'),
+			),
+		);
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await submitDatadogCredentials(user);
+
+		await waitFor(() =>
+			expect(eventCalls(AIConnectorEvents.ConnectFailed)).toStrictEqual([
+				[
+					AIConnectorEvents.ConnectFailed,
+					{
+						connectorKey: 'datadog',
+						authMode: ConnectorAuthModeDTO.api_app_key,
+						providerSite: 'us1',
+						errorCode: ErrorCodeDTO.connector_auth_invalid,
+					},
+				],
+			]),
+		);
+		expect(eventCalls(AIConnectorEvents.Connected)).toHaveLength(0);
+	});
+
+	it('logs the page view only once when the connections refetch', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		let listCalls = 0;
+		server.use(
+			rest.get(CONNECTIONS_URL, (_req, res, ctx) => {
+				listCalls += 1;
+				const list: ConnectionListResponseDTO = {
+					items: listCalls === 1 ? [EXISTING_SUMMARY] : [],
+					nextCursor: null,
+				};
+				return res(ctx.json(list));
+			}),
+			rest.post(`${CONNECTION_URL}/test`, (_req, res, ctx) => {
+				const result: TestConnectionResponseDTO = {
+					ok: true,
+					status: ConnectorStatusDTO.healthy,
+					message: '',
+					toolCount: 2,
+					resourceCount: 4,
+				};
+				return res(ctx.json(result));
+			}),
+		);
+
+		render(<AIConnectors />, undefined, { role: USER_ROLES.ADMIN });
+
+		await user.click(
+			await screen.findByTestId(`connector-test-button-${EXISTING_DETAIL.id}`),
+		);
+		await expect(
+			screen.findByTestId('ai-connectors-empty'),
+		).resolves.toBeInTheDocument();
+
+		expect(eventCalls(AIConnectorEvents.PageViewed)).toHaveLength(1);
 	});
 
 	it('opens the connection drawer from the connection URL param', async () => {

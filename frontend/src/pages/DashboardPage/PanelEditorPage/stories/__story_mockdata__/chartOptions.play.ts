@@ -23,8 +23,20 @@ export const openFormatting = async (): Promise<void> => {
 
 export const openUnitPicker = async (): Promise<void> => {
 	await openFormatting();
-	await openConfigSelect('panel-editor-v2-unit');
+	await userEvent.click(await screen.findByTestId('panel-editor-v2-unit'));
 	await screen.findByRole('listbox');
+};
+
+export const pickMismatchedUnit = async (): Promise<void> => {
+	await openUnitPicker();
+	await userEvent.type(
+		await screen.findByTestId('panel-editor-v2-unit-search'),
+		'bytes',
+	);
+	await userEvent.click(
+		await screen.findByTestId('panel-editor-v2-unit-item-By'),
+	);
+	await waitFor(() => expect(screen.getByLabelText('warning')).toBeVisible());
 };
 
 export const openAxes = async (): Promise<void> => {
