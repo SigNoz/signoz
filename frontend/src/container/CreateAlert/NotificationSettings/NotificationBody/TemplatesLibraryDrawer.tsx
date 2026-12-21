@@ -11,7 +11,10 @@ import { useCreateAlertState } from 'container/CreateAlert/context';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
-import { filterTemplates } from 'pages/AlertList/NotificationTemplates/utils';
+import {
+	filterTemplates,
+	isTemplateInUse,
+} from 'pages/AlertList/NotificationTemplates/utils';
 import { openInNewTab } from 'utils/navigation';
 
 import { TEMPLATE_ALERT_TYPE } from './constants';
@@ -22,6 +25,8 @@ import styles from './TemplatesLibraryDrawer.module.scss';
 
 interface TemplatesLibraryDrawerProps {
 	open: boolean;
+	/** The body the rule has now, to mark the template it came from. */
+	ruleBody: string;
 	onClose: () => void;
 	onApply: (template: NotificationTemplate) => void;
 }
@@ -33,6 +38,7 @@ const openNewTemplate = (): void =>
 /** The rule's signal's templates to start the body from; SigNoz's as cards while the team has none. */
 function TemplatesLibraryDrawer({
 	open,
+	ruleBody,
 	onClose,
 	onApply,
 }: TemplatesLibraryDrawerProps): JSX.Element {
@@ -52,6 +58,9 @@ function TemplatesLibraryDrawer({
 		};
 	}, [data]);
 	const matching = useMemo(() => filterTemplates(all, search), [all, search]);
+	const inUseId = all.find((template) =>
+		isTemplateInUse(template, ruleBody),
+	)?.id;
 
 	const renderContent = (): JSX.Element => {
 		if (isLoading) {
@@ -72,6 +81,7 @@ function TemplatesLibraryDrawer({
 			return (
 				<TemplatesLibraryEmpty
 					suggestions={managed}
+					ruleBody={ruleBody}
 					onCreate={openNewTemplate}
 					onApply={onApply}
 				/>
@@ -116,9 +126,11 @@ function TemplatesLibraryDrawer({
 					</div>
 				) : (
 					<TemplatesLibraryTable
-						// A new search starts again from the first page.
-						key={search}
+						// A new search starts again from the first page. The table keeps its
+						// first columns, so a different In use template remounts it too.
+						key={`${search}:${inUseId ?? ''}`}
 						templates={matching}
+						ruleBody={ruleBody}
 						onApply={onApply}
 					/>
 				)}

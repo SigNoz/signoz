@@ -10,10 +10,12 @@ import TemplateActionsMenu from './components/TemplateActionsMenu/TemplateAction
 import { SIGNAL_LABEL } from './constants';
 import {
 	DEFAULT_BADGE_TOOLTIP,
+	IN_USE_BADGE_TOOLTIP,
 	MANAGED_BADGE_TOOLTIP,
 } from './table.constants';
 import styles from './table.module.scss';
 import type { NotificationTemplate } from './types';
+import { isTemplateInUse } from './utils';
 
 type TemplateColumn = TableColumnDef<NotificationTemplate>;
 type FormatTimestamp = (date: string, format: string) => string;
@@ -22,9 +24,15 @@ interface ColumnOptions {
 	enableSort?: boolean;
 }
 
+interface NameColumnOptions extends ColumnOptions {
+	/** The body of the rule being edited; the template carrying it shows In use. */
+	ruleBody?: string;
+}
+
 export const templateNameColumn = ({
 	enableSort = false,
-}: ColumnOptions = {}): TemplateColumn => ({
+	ruleBody,
+}: NameColumnOptions = {}): TemplateColumn => ({
 	id: 'name',
 	header: 'Name',
 	accessorKey: 'name',
@@ -41,6 +49,19 @@ export const templateNameColumn = ({
 			>
 				{row.name}
 			</TanStackTable.Text>
+			{isTemplateInUse(row, ruleBody) && (
+				<Tooltip title={IN_USE_BADGE_TOOLTIP}>
+					<span>
+						<Badge
+							variant="outlined"
+							color="success"
+							testId={`template-row-${row.id}-in-use`}
+						>
+							In use
+						</Badge>
+					</span>
+				</Tooltip>
+			)}
 			{row.isDefault && (
 				<Tooltip title={DEFAULT_BADGE_TOOLTIP(row.alertType)}>
 					<span>

@@ -17,12 +17,14 @@ import {
 
 interface TemplatesLibraryTableProps {
 	templates: NotificationTemplate[];
+	ruleBody: string;
 	onApply: (template: NotificationTemplate) => void;
 }
 
 /** Templates by name, description and last update; a row click uses that template. */
 function TemplatesLibraryTable({
 	templates,
+	ruleBody,
 	onApply,
 }: TemplatesLibraryTableProps): JSX.Element {
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
@@ -35,8 +37,8 @@ function TemplatesLibraryTable({
 			// The drawer has no Signal or author columns, so the description takes
 			// the spare width and the name keeps room for its badges.
 			{
-				...templateNameColumn({ enableSort: true }),
-				width: { default: '320px', min: '220px' },
+				...templateNameColumn({ enableSort: true, ruleBody }),
+				width: { default: '360px', min: '240px' },
 			},
 			{ ...templateDescriptionColumn, width: { default: '100%', min: '160px' } },
 			templateTimeColumn(
@@ -46,7 +48,7 @@ function TemplatesLibraryTable({
 				{ enableSort: true },
 			),
 		],
-		[formatTimezoneAdjustedTimestamp],
+		[formatTimezoneAdjustedTimestamp, ruleBody],
 	);
 	const pageRows = useMemo(
 		() => sortTemplates(templates, sort).slice((page - 1) * limit, page * limit),

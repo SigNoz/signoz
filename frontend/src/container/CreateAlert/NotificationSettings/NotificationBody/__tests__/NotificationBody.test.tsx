@@ -364,6 +364,22 @@ describe('NotificationBody', () => {
 		).not.toBeInTheDocument();
 	});
 
+	const inUseIds = (): string[] =>
+		screen
+			.queryAllByTestId(/^template-row-.*-in-use$/)
+			.map(({ dataset }) => dataset.testid ?? '');
+
+	it('marks the template whose body the rule uses as In use', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const [oncall] = CUSTOM;
+		renderMessage(oncall.body);
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+
+		expect(inUseIds()).toStrictEqual([`template-row-${oncall.id}-in-use`]);
+	});
+
 	it('lists only logs templates for a logs rule', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage('', {
@@ -403,5 +419,22 @@ describe('NotificationBody', () => {
 			screen.getByTestId(`template-library-suggestion-${metricsManaged.id}`),
 		);
 		await waitFor(() => expect(documentText()).toBe(metricsManaged.body));
+	});
+
+	it('marks the suggestion the rule uses as In use', async () => {
+		resetMockNotificationTemplates(MANAGED);
+		const [metricsManaged] = MANAGED.filter(
+			({ alertType }) => alertType === RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
+		);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage(metricsManaged.body);
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+
+		await expect(
+			screen.findByTestId(
+				`template-library-suggestion-${metricsManaged.id}-in-use`,
+			),
+		).resolves.toBeInTheDocument();
 	});
 });

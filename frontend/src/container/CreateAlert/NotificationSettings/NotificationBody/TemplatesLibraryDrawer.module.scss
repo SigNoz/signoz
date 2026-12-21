@@ -95,6 +95,12 @@
 	}
 }
 
+.suggestionTitle {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-3);
+}
+
 .suggestionText {
 	display: flex;
 	flex-direction: column;

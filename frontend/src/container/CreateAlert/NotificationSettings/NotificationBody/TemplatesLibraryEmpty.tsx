@@ -4,10 +4,12 @@ import {
 	LayoutTemplate,
 	Plus,
 } from '@signozhq/icons';
+import { Badge } from '@signozhq/ui/badge';
 import { Typography } from '@signozhq/ui/typography';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
+import { isTemplateInUse } from 'pages/AlertList/NotificationTemplates/utils';
 
 import styles from './TemplatesLibraryDrawer.module.scss';
 
@@ -16,12 +18,14 @@ const TEMPLATES_DOCS_URL = 'https://signoz.io/docs/setup-alerts-notification/';
 interface TemplatesLibraryEmptyProps {
 	/** SigNoz's own templates, offered while the team has none. */
 	suggestions: NotificationTemplate[];
+	ruleBody: string;
 	onCreate: () => void;
 	onApply: (template: NotificationTemplate) => void;
 }
 
 function TemplatesLibraryEmpty({
 	suggestions,
+	ruleBody,
 	onCreate,
 	onApply,
 }: TemplatesLibraryEmptyProps): JSX.Element {
@@ -101,16 +105,27 @@ function TemplatesLibraryEmpty({
 								data-testid={`template-library-suggestion-${template.id}`}
 							>
 								<span className={styles.suggestionText}>
-									<Typography
-										as="span"
-										variant="paragraph"
-										size="base"
-										weight="medium"
-										color="main"
-										textOverflow="wrap"
-									>
-										{template.name}
-									</Typography>
+									<span className={styles.suggestionTitle}>
+										<Typography
+											as="span"
+											variant="paragraph"
+											size="base"
+											weight="medium"
+											color="main"
+											textOverflow="wrap"
+										>
+											{template.name}
+										</Typography>
+										{isTemplateInUse(template, ruleBody) && (
+											<Badge
+												variant="outlined"
+												color="success"
+												testId={`template-library-suggestion-${template.id}-in-use`}
+											>
+												In use
+											</Badge>
+										)}
+									</span>
 									<Typography
 										as="span"
 										variant="paragraph"
