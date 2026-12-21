@@ -7427,6 +7427,32 @@ export type DerivedmetrictypesDefinitionDTO = {
 	updatedBy?: string;
 } | null;
 
+export enum DerivedmetrictypesDeployStatusDTO {
+	pending = 'pending',
+	in_progress = 'in_progress',
+	deployed = 'deployed',
+	failed = 'failed',
+}
+/**
+ * @nullable
+ */
+export type DerivedmetrictypesDeploymentDTO = {
+	/**
+	 * @type string
+	 * @description The last collector's report, naming the collector when it failed.
+	 */
+	message: string;
+	/**
+	 * @description pending until the version is pushed, in_progress until a collector reports it, then deployed or failed as the last collector to report it says.
+	 */
+	status: DerivedmetrictypesDeployStatusDTO;
+	/**
+	 * @type integer
+	 * @description The latest version of the definitions; every create and delete makes one.
+	 */
+	version: number;
+} | null;
+
 export interface DerivedmetrictypesGettablePreviewDTO {
 	/**
 	 * @type integer
@@ -7450,12 +7476,21 @@ export enum DerivedmetrictypesListSortDTO {
 	created_at = 'created_at',
 	name = 'name',
 }
+/**
+ * Whether collectors run the latest version of the definitions; null before the first create.
+ */
+export type DerivedmetrictypesListableDefinitionsDTODeployment = DerivedmetrictypesDeploymentDTO | null;
+
 export interface DerivedmetrictypesListableDefinitionsDTO {
 	/**
 	 * @type array
 	 * @description The active derived metrics on this page.
 	 */
 	definitions: (DerivedmetrictypesDefinitionDTO | null)[];
+	/**
+	 * @description Whether collectors run the latest version of the definitions; null before the first create.
+	 */
+	deployment: DerivedmetrictypesListableDefinitionsDTODeployment;
 	/**
 	 * @type integer
 	 * @format int64

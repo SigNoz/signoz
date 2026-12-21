@@ -100,7 +100,7 @@ func (r *Repo) GetLatestVersion(
 		ColumnExpr(`COALESCE((SELECT display_name FROM users WHERE users.id = acv.created_by), 'unknown') as created_by_name`).
 		Where("acv.element_type = ?", typ).
 		Where("acv.org_id = ?", orgId).
-		Where("version = (SELECT MAX(version) FROM agent_config_version WHERE acv.element_type = ?)", typ).
+		Where("acv.version = (SELECT MAX(version) FROM agent_config_version WHERE element_type = ? AND org_id = ?)", typ, orgId).
 		Scan(ctx)
 
 	if err != nil {
@@ -120,8 +120,8 @@ func (r *Repo) insertConfig(
 		return errors.NewInvalidInputf(CodeElementTypeRequired, "element type is required for creating agent config version")
 	}
 
-	// allowing empty elements for logs - use case is deleting all pipelines
-	if len(elements) == 0 && c.ElementType != opamptypes.ElementTypeLogPipelines {
+	// allowing empty elements for logs and derived metrics - use case is deleting all of them
+	if len(elements) == 0 && c.ElementType != opamptypes.ElementTypeLogPipelines && c.ElementType != opamptypes.ElementTypeDerivedMetrics {
 		slog.ErrorContext(ctx, "insert config called with no elements", "element_type", c.ElementType.StringValue())
 		return errors.NewInvalidInputf(CodeConfigElementsRequired, "config must have atleast one element")
 	}

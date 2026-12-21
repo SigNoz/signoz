@@ -5,7 +5,9 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/modules/derivedmetric"
+	"github.com/SigNoz/signoz/pkg/query-service/agentConf"
 	"github.com/SigNoz/signoz/pkg/types/derivedmetrictypes"
+	"github.com/SigNoz/signoz/pkg/types/opamptypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -33,7 +35,7 @@ func (module *module) List(_ context.Context, _ valuer.UUID, _ *derivedmetrictyp
 	return nil, errUnsupported
 }
 
-func (module *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string) error {
+func (module *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string, _ valuer.UUID) error {
 	return errUnsupported
 }
 
@@ -41,4 +43,14 @@ func (module *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ 
 // derived.
 func (module *module) GetByNames(_ context.Context, _ valuer.UUID, _ []string) (map[string]*derivedmetrictypes.Definition, error) {
 	return map[string]*derivedmetrictypes.Definition{}, nil
+}
+
+func (module *module) AgentFeatureType() agentConf.AgentFeatureType {
+	return derivedmetrictypes.AgentFeatureType
+}
+
+// RecommendAgentConfig leaves the config as it is: community has no definitions
+// to send.
+func (module *module) RecommendAgentConfig(_ valuer.UUID, currentConfYaml []byte, _ *opamptypes.AgentConfigVersion) ([]byte, string, error) {
+	return currentConfYaml, "", nil
 }

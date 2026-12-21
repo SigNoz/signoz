@@ -6008,6 +6008,34 @@ components:
       - aggregation
       - labels
       type: object
+    DerivedmetrictypesDeployStatus:
+      enum:
+      - pending
+      - in_progress
+      - deployed
+      - failed
+      type: string
+    DerivedmetrictypesDeployment:
+      nullable: true
+      properties:
+        message:
+          description: The last collector's report, naming the collector when it failed.
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesDeployStatus'
+          description: pending until the version is pushed, in_progress until a collector
+            reports it, then deployed or failed as the last collector to report it
+            says.
+        version:
+          description: The latest version of the definitions; every create and delete
+            makes one.
+          type: integer
+      required:
+      - version
+      - status
+      - message
+      type: object
     DerivedmetrictypesGettablePreview:
       properties:
         combinations:
@@ -6063,6 +6091,11 @@ components:
           items:
             $ref: '#/components/schemas/DerivedmetrictypesDefinition'
           type: array
+        deployment:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesDeployment'
+          description: Whether collectors run the latest version of the definitions;
+            null before the first create.
         total:
           description: The number of active derived metrics across all pages.
           format: int64
@@ -6070,6 +6103,7 @@ components:
       required:
       - definitions
       - total
+      - deployment
       type: object
     DerivedmetrictypesPostableDefinition:
       properties:

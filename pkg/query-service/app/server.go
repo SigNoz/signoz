@@ -87,6 +87,7 @@ func NewServer(config signoz.Config, signoz *signoz.SigNoz) (*Server, error) {
 				logParsingPipelineController,
 				signoz.Modules.SpanMapper,
 				signoz.Modules.LLMPricingRule,
+				signoz.Modules.DerivedMetric,
 			},
 		},
 	)

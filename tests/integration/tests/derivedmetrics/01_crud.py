@@ -259,3 +259,28 @@ def test_list_pages_by_name(
         (names[2:], 3),
         ([], 3),
     ]
+
+
+def test_list_carries_latest_version(
+    signoz: types.SigNoz,
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    headers = {"Authorization": f"Bearer {token}"}
+    list_url = signoz.self.host_configs["8080"].get(f"{DERIVED_METRICS_URL}?limit=1")
+    before = requests.get(list_url, headers=headers, timeout=5).json()["data"]["deployment"]
+
+    response = create_derived_metric(signoz, token, {"name": f"signoz.derived.it.deployment_{uuid.uuid4().hex[:8]}", "signal": "logs", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []})
+    assert response.status_code == HTTPStatus.CREATED, response.text
+    after_create = requests.get(list_url, headers=headers, timeout=5).json()["data"]["deployment"]
+
+    response = requests.delete(signoz.self.host_configs["8080"].get(f"{DERIVED_METRICS_URL}/{response.json()['data']['id']}"), headers=headers, timeout=5)
+    assert response.status_code == HTTPStatus.NO_CONTENT, response.text
+    after_delete = requests.get(list_url, headers=headers, timeout=5).json()["data"]["deployment"]
+
+    # Every create and delete makes a version. No collector connects over OpAMP in this suite, so none leaves pending.
+    version = before["version"] if before else 0
+    assert [after_create, after_delete] == [
+        {"version": version + 1, "status": "pending", "message": ""},
+        {"version": version + 2, "status": "pending", "message": ""},
+    ]

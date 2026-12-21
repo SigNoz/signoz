@@ -38,10 +38,11 @@ type ListDefinitionsParams struct {
 type ListableDefinitions struct {
 	Definitions []*Definition `json:"definitions" required:"true" nullable:"false" description:"The active derived metrics on this page."`
 	Total       int64         `json:"total" required:"true" description:"The number of active derived metrics across all pages."`
+	Deployment  *Deployment   `json:"deployment" required:"true" nullable:"true" description:"Whether collectors run the latest version of the definitions; null before the first create."`
 }
 
-func NewListableDefinitions(definitions []*Definition, total int64) *ListableDefinitions {
-	return &ListableDefinitions{Definitions: definitions, Total: total}
+func NewListableDefinitions(definitions []*Definition, total int64, deployment *Deployment) *ListableDefinitions {
+	return &ListableDefinitions{Definitions: definitions, Total: total, Deployment: deployment}
 }
 
 func (ListSort) Enum() []any {

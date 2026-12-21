@@ -2,6 +2,8 @@ package implderivedmetric
 
 import (
 	"context"
+	"encoding/json"
+	"sync"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/analytics"
@@ -10,8 +12,10 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/derivedmetric"
 	"github.com/SigNoz/signoz/pkg/parser/filterquery/exprcompiler"
 	"github.com/SigNoz/signoz/pkg/querier"
+	"github.com/SigNoz/signoz/pkg/query-service/agentConf"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types/derivedmetrictypes"
+	"github.com/SigNoz/signoz/pkg/types/opamptypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -24,6 +28,9 @@ type module struct {
 	querier       querier.Querier
 	analytics     analytics.Analytics
 	licensing     licensing.Licensing
+	// versionMutex keeps two changes from taking the same version number.
+	versionMutex sync.Mutex
+	pushes       pushScheduler
 }
 
 func NewModule(sqlStore sqlstore.SQLStore, licensing licensing.Licensing, metadataStore telemetrytypes.MetadataStore, querier querier.Querier, analytics analytics.Analytics) derivedmetric.Module {
@@ -74,6 +81,9 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 	if err := module.store.Create(ctx, definition); err != nil {
 		return nil, err
 	}
+	if err := module.startVersion(ctx, orgID, creator); err != nil {
+		return nil, err
+	}
 
 	module.analytics.TrackUser(ctx, orgID.String(), creator.String(), "Derived Metric Created", definition.ToStats())
 	return definition, nil
@@ -111,10 +121,20 @@ func (module *module) List(ctx context.Context, orgID valuer.UUID, params *deriv
 	if err != nil {
 		return nil, err
 	}
-	return derivedmetrictypes.NewListableDefinitions(definitions, total), nil
+
+	version, err := agentConf.GetLatestVersion(ctx, orgID, opamptypes.ElementTypeDerivedMetrics)
+	if err != nil && !errors.Ast(err, errors.TypeNotFound) {
+		return nil, err
+	}
+	var deployment *derivedmetrictypes.Deployment
+	if version != nil {
+		deployment = derivedmetrictypes.NewDeployment(version)
+	}
+
+	return derivedmetrictypes.NewListableDefinitions(definitions, total, deployment), nil
 }
 
-func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID, deletedBy string) error {
+func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID, deletedBy string, deleter valuer.UUID) error {
 	if err := module.checkLicense(ctx, orgID); err != nil {
 		return err
 	}
@@ -125,7 +145,11 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 	if err := definition.MarkDeleted(deletedBy); err != nil {
 		return err
 	}
-	return module.store.Update(ctx, definition)
+
+	if err := module.store.Update(ctx, definition); err != nil {
+		return err
+	}
+	return module.startVersion(ctx, orgID, deleter)
 }
 
 // GetByNames needs no license, so metrics created under a lapsed license still
@@ -141,6 +165,31 @@ func (module *module) GetByNames(ctx context.Context, orgID valuer.UUID, names [
 		byName[definition.Name] = definition
 	}
 	return byName, nil
+}
+
+func (module *module) AgentFeatureType() agentConf.AgentFeatureType {
+	return derivedmetrictypes.AgentFeatureType
+}
+
+// RecommendAgentConfig needs no license, so collectors keep measuring metrics
+// created under a lapsed license.
+func (module *module) RecommendAgentConfig(orgID valuer.UUID, currentConfYaml []byte, _ *opamptypes.AgentConfigVersion) ([]byte, string, error) {
+	definitions, err := module.store.ListActive(context.Background(), orgID)
+	if err != nil {
+		return nil, "", err
+	}
+
+	connectorConfig := derivedmetrictypes.NewConnectorConfig(definitions)
+	updatedConf, err := connectorConfig.GenerateCollectorConfig(currentConfYaml)
+	if err != nil {
+		return nil, "", err
+	}
+
+	serialized, err := json.Marshal(connectorConfig)
+	if err != nil {
+		return nil, "", err
+	}
+	return updatedConf, string(serialized), nil
 }
 
 func (module *module) checkLicense(ctx context.Context, orgID valuer.UUID) error {
@@ -178,6 +227,29 @@ func (module *module) countCombinations(ctx context.Context, orgID valuer.UUID, 
 		return 0, err
 	}
 	return derivedmetrictypes.ExtractCombinations(response)
+}
+
+// startVersion records the active definitions as a new version, pending until
+// the push that follows sends it to collectors.
+func (module *module) startVersion(ctx context.Context, orgID valuer.UUID, userID valuer.UUID) error {
+	module.versionMutex.Lock()
+	defer module.versionMutex.Unlock()
+
+	definitions, err := module.store.ListActive(ctx, orgID)
+	if err != nil {
+		return err
+	}
+
+	ids := make([]string, len(definitions))
+	for index, definition := range definitions {
+		ids[index] = definition.ID.StringValue()
+	}
+	if _, err := agentConf.CreateNewVersion(ctx, orgID, userID, opamptypes.ElementTypeDerivedMetrics, ids); err != nil {
+		return err
+	}
+
+	module.pushes.schedule()
+	return nil
 }
 
 func (module *module) compileValue(ctx context.Context, orgID valuer.UUID, signal telemetrytypes.Signal, aggregation derivedmetrictypes.Aggregation) (string, error) {

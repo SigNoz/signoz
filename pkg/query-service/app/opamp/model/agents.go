@@ -137,6 +137,7 @@ func (agents *Agents) RecommendLatestConfigToAll(
 			agents.logger.Info(
 				"recommended config same as current effective config for agent", "agent_id", agent.AgentID,
 			)
+			// TODO(namanv3): this skips every agent after this one; should it be continue?
 			return nil
 		}
 

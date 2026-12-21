@@ -208,17 +208,27 @@ func GetConfigHistory(
 func StartNewVersion(
 	ctx context.Context, orgId valuer.UUID, userId valuer.UUID, eleType opamptypes.ElementType, elementIds []string,
 ) (*opamptypes.AgentConfigVersion, error) {
-
-	// create a new version
-	cfg := opamptypes.NewAgentConfigVersion(orgId, userId, eleType)
-
-	// insert new config and elements into database
-	err := m.insertConfig(ctx, orgId, userId, cfg, elementIds)
+	cfg, err := CreateNewVersion(ctx, orgId, userId, eleType, elementIds)
 	if err != nil {
 		return nil, err
 	}
 
 	m.notifyConfigUpdateSubscribers()
+
+	return cfg, nil
+}
+
+// CreateNewVersion stores a new config version without pushing it: agents get
+// it with the next push or when they connect.
+func CreateNewVersion(
+	ctx context.Context, orgId valuer.UUID, userId valuer.UUID, eleType opamptypes.ElementType, elementIds []string,
+) (*opamptypes.AgentConfigVersion, error) {
+	cfg := opamptypes.NewAgentConfigVersion(orgId, userId, eleType)
+
+	err := m.insertConfig(ctx, orgId, userId, cfg, elementIds)
+	if err != nil {
+		return nil, err
+	}
 
 	return cfg, nil
 }
