@@ -13,6 +13,8 @@ import (
 	openapi "github.com/swaggest/openapi-go"
 )
 
+const oauthServerMetadataPath = "/.well-known/oauth-authorization-server"
+
 // oauthOpenAPIHandler skips the default handler wrapper: that wraps every
 // response in the house envelope, and these endpoints follow the OAuth wire
 // contract (RFC 6749, RFC 7009 and RFC 8414).
@@ -66,7 +68,7 @@ func (h *oauthOpenAPIHandler) ResourceDefs() []handler.ResourceDef {
 }
 
 func (provider *provider) addOAuthRoutes(router *mux.Router) error {
-	if err := router.Handle("/.well-known/oauth-authorization-server", &oauthOpenAPIHandler{
+	serverMetadataHandler := &oauthOpenAPIHandler{
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.GetOAuthServerMetadata)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                  "GetOAuthServerMetadata",
@@ -83,8 +85,17 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 			Category: coretypes.ActionCategoryAccessControl,
 			Selector: coretypes.WildcardSelector,
 		},
-	}).Methods(http.MethodGet).GetError(); err != nil {
+	}
+
+	if err := router.Handle(oauthServerMetadataPath, serverMetadataHandler).Methods(http.MethodGet).GetError(); err != nil {
 		return err
+	}
+
+	// RFC 8414 §3.1 inserts the well-known segment before the issuer's path.
+	if externalPath := provider.globalConfig.ExternalPath(); externalPath != "" {
+		if err := router.Handle(oauthServerMetadataPath+externalPath, serverMetadataHandler).Methods(http.MethodGet).GetError(); err != nil {
+			return err
+		}
 	}
 
 	if err := router.Handle("/oauth/authorize", &oauthOpenAPIHandler{
