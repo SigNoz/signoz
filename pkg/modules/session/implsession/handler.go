@@ -178,7 +178,7 @@ func (handler *handler) GetOAuthServerMetadata(rw http.ResponseWriter, req *http
 	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
 	defer cancel()
 
-	writeOAuthJSON(rw, http.StatusOK, handler.module.GetOAuthServerMetadata(ctx))
+	handler.writeOAuthJSON(rw, http.StatusOK, handler.module.GetOAuthServerMetadata(ctx))
 }
 
 func (handler *handler) AuthorizeOAuth(rw http.ResponseWriter, req *http.Request) {
@@ -187,7 +187,7 @@ func (handler *handler) AuthorizeOAuth(rw http.ResponseWriter, req *http.Request
 
 	consentURL, err := handler.module.CreateAuthRequest(ctx, authtypes.NewOAuthAuthorizeRequestFromValues(req.URL.Query()))
 	if err != nil {
-		writeOAuthError(rw, req, err)
+		handler.writeOAuthError(rw, req, err)
 		return
 	}
 
@@ -203,7 +203,7 @@ func (handler *handler) CreateOAuthToken(rw http.ResponseWriter, req *http.Reque
 	rw.Header().Set("Pragma", "no-cache")
 
 	if err := req.ParseForm(); err != nil {
-		writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "malformed form body"))
+		handler.writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "malformed form body"))
 		return
 	}
 
@@ -224,11 +224,11 @@ func (handler *handler) CreateOAuthToken(rw http.ResponseWriter, req *http.Reque
 	}
 
 	if err != nil {
-		writeOAuthError(rw, req, err)
+		handler.writeOAuthError(rw, req, err)
 		return
 	}
 
-	writeOAuthJSON(rw, http.StatusOK, authtypes.NewOAuthTokenFromToken(token, handler.module.GetRotationInterval(ctx)))
+	handler.writeOAuthJSON(rw, http.StatusOK, authtypes.NewOAuthTokenFromToken(token, handler.module.GetRotationInterval(ctx)))
 }
 
 func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Request) {
@@ -236,13 +236,13 @@ func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Reque
 	defer cancel()
 
 	if err := req.ParseForm(); err != nil {
-		writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "malformed form body"))
+		handler.writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "malformed form body"))
 		return
 	}
 
 	postable := authtypes.NewPostableOAuthRevocationFromValues(req.PostForm)
 	if postable.Token == "" {
-		writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "token is required"))
+		handler.writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "token is required"))
 		return
 	}
 
@@ -251,7 +251,7 @@ func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Reque
 	rw.WriteHeader(http.StatusOK)
 }
 
-func writeOAuthError(rw http.ResponseWriter, req *http.Request, err error) {
+func (handler *handler) writeOAuthError(rw http.ResponseWriter, req *http.Request, err error) {
 	oauthErr := new(authtypes.OAuthError)
 	if !errors.As(err, &oauthErr) {
 		oauthErr = authtypes.NewOAuthError(http.StatusInternalServerError, authtypes.OAuthErrorCodeServerError, "internal server error")
@@ -267,10 +267,10 @@ func writeOAuthError(rw http.ResponseWriter, req *http.Request, err error) {
 		oauthErr = authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "invalid redirect_uri")
 	}
 
-	writeOAuthJSON(rw, oauthErr.StatusCode, oauthErr)
+	handler.writeOAuthJSON(rw, oauthErr.StatusCode, oauthErr)
 }
 
-func writeOAuthJSON(rw http.ResponseWriter, statusCode int, body any) {
+func (handler *handler) writeOAuthJSON(rw http.ResponseWriter, statusCode int, body any) {
 	data, err := json.Marshal(body)
 	if err != nil {
 		rw.WriteHeader(http.StatusInternalServerError)
