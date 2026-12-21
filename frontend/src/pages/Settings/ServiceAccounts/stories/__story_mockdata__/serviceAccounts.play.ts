@@ -93,15 +93,13 @@ export const saveFailed = async (): Promise<void> => {
 };
 
 export const keysSecondPage = async (): Promise<void> => {
-	const pagination = await waitFor(() => {
-		const rendered = document.querySelector('.sa-drawer__keys-pagination');
-		if (!rendered) {
-			throw new Error('the keys pagination has not rendered yet');
-		}
-		return rendered as HTMLElement;
-	}, untilLoaded);
-
-	await userEvent.click(within(pagination).getByTitle('2'));
+	await userEvent.click(
+		await screen.findByTestId(
+			'keys-tab-pagination-page-2',
+			undefined,
+			untilLoaded,
+		),
+	);
 	await screen.findByText('archive-exporter', undefined, untilLoaded);
 };
 

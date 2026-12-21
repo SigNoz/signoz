@@ -1,8 +1,9 @@
 import React, { useCallback, useMemo } from 'react';
 import { KeyRound, X } from '@signozhq/icons';
+import { Pagination } from '@signozhq/ui/pagination';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import { Pagination, Table } from 'antd';
+import { Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table/interface';
 import type { ServiceaccounttypesGettableFactorAPIKeyDTO } from 'api/generated/services/sigNoz.schemas';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -284,23 +285,17 @@ function KeysTab({
 				})}
 			/>
 
-			<Pagination
-				current={currentPage}
-				pageSize={pageSize}
-				total={keys.length}
-				showTotal={(total: number, range: number[]): JSX.Element => (
-					<>
-						<span className="sa-drawer__pagination-range">
-							{range[0]} &#8212; {range[1]}
-						</span>
-						<span className="sa-drawer__pagination-total"> of {total}</span>
-					</>
-				)}
-				showSizeChanger={false}
-				hideOnSinglePage
-				onChange={onPageChange}
-				className="sa-drawer__keys-pagination"
-			/>
+			{keys.length > pageSize && (
+				<div className="sa-drawer__keys-pagination">
+					<Pagination
+						testId="keys-tab-pagination"
+						current={currentPage}
+						pageSize={pageSize}
+						total={keys.length}
+						onPageChange={onPageChange}
+					/>
+				</div>
+			)}
 
 			<EditKeyModal keyItem={editKey} />
 
