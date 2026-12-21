@@ -29,6 +29,10 @@ func (module *module) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UU
 	return module.store.GetByOrgIDAndClientID(ctx, orgID, clientID)
 }
 
+func (module *module) ListByClientID(ctx context.Context, clientID string) ([]*authtypes.AuthClient, error) {
+	return module.store.ListByClientID(ctx, clientID)
+}
+
 func (module *module) Create(_ context.Context, _ valuer.UUID, _ *authtypes.PostableAuthClient) (*authtypes.AuthClient, error) {
 	return nil, errors.New(errors.TypeUnsupported, authtypes.ErrCodeAuthClientUnsupported, "creating auth clients is not supported")
 }
