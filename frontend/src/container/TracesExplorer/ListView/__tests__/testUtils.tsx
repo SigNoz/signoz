@@ -45,6 +45,7 @@ export const listResponse = (rows: unknown[]): Record<string, unknown> => ({
 	data: { type: 'raw', data: { results: [{ queryName: 'A', rows }] } },
 });
 
+export const WATERFALL_URL = `${BASE_URL}/api/v4/traces/:traceId/waterfall`;
 export const TRACE_SUMMARY_URL = `${BASE_URL}/api/v1/traces/:traceId/summary`;
 export const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
@@ -89,6 +90,7 @@ export const mockSuccess = (rows: unknown[] = listRows): void => {
 export const renderListView = (
 	stagedQuery: Query = initialQueriesMap.traces,
 	viewportHeight = 500,
+	route = '/traces-explorer',
 ): ReturnType<typeof render> =>
 	render(
 		<VirtuosoMockContext.Provider value={{ viewportHeight, itemHeight: 54 }}>
@@ -100,7 +102,7 @@ export const renderListView = (
 		</VirtuosoMockContext.Provider>,
 		{},
 		{
-			initialRoute: '/traces-explorer',
+			initialRoute: route,
 			queryBuilderOverrides: {
 				panelType: PANEL_TYPES.LIST,
 				stagedQuery,

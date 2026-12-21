@@ -1,22 +1,15 @@
-import {
-	PointerEvent,
-	useCallback,
-	useEffect,
-	useMemo,
-	useRef,
-	useState,
-} from 'react';
+import { PointerEvent, useCallback, useMemo, useState } from 'react';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
 import { useRowNavigation } from 'components/TanStackTableView/useRowNavigation';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
 import type { TracesTableProps } from 'container/TracesExplorer/TracesTable/TracesTable';
-import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useCloseOnOutsidePress } from 'hooks/useCloseOnOutsidePress';
 
 import { OPEN_TRACE_COLUMN } from './openTraceColumn';
 import type { SpanDrawerProps } from './SpanDrawer';
-
-type ActiveSpan = { id: string; index: number };
+import type { Anchor } from './types';
+import { useSpanDrawerParams } from './useSpanDrawerParams';
+import { findSpanRow, toAnchor } from './utils';
 
 type UseSpanDrawerResult = {
 	tableProps: Pick<
@@ -30,78 +23,90 @@ type UseSpanDrawerResult = {
 	onPressInside: (event: PointerEvent) => void;
 };
 
-export function useSpanDrawer(rows: TracesTableRow[]): UseSpanDrawerResult {
-	// The index lets navigation step past a duplicate span; the id survives a refetch.
-	const [activeSpan, setActiveSpan] = useState<ActiveSpan | null>(null);
+export function useSpanDrawer(
+	rows: TracesTableRow[],
+	isListLoading: boolean,
+): UseSpanDrawerResult {
+	const [{ traceId, spanId }, setSpanDrawerParams] = useSpanDrawerParams();
+	const isOpen = !!traceId && !!spanId;
+	const [anchor, setAnchor] = useState<Anchor | null>(null);
+	// The url can close the drawer too (Back, span details actions).
+	if (!isOpen && anchor) {
+		setAnchor(null);
+	}
 
-	const activeRowIndex = useMemo(() => {
-		if (!activeSpan) {
+	const anchorRowIndex = useMemo(
+		() => (anchor ? findSpanRow(rows, anchor, anchor.index) : -1),
+		[rows, anchor],
+	);
+
+	const openRowIndex = useMemo(() => {
+		if (!traceId || !spanId) {
 			return -1;
 		}
-		return rows[activeSpan.index]?.id === activeSpan.id
-			? activeSpan.index
-			: rows.findIndex((row) => row.id === activeSpan.id);
-	}, [rows, activeSpan]);
+		if (anchor?.traceId === traceId && anchor.spanId === spanId) {
+			return anchorRowIndex;
+		}
+		return findSpanRow(rows, { traceId, spanId });
+	}, [rows, traceId, spanId, anchor, anchorRowIndex]);
+
+	// Anchors ↑/↓ on a span opened from the url once its row loads, and keeps the
+	// anchor's index in step when a refetch moves the row.
+	if (
+		openRowIndex !== -1 &&
+		(openRowIndex !== anchorRowIndex || anchor?.index !== openRowIndex)
+	) {
+		setAnchor(toAnchor(rows[openRowIndex], openRowIndex));
+	}
+
+	const activeRowIndex = isOpen ? openRowIndex : -1;
 
 	const isRowActive = useCallback(
 		(row: TracesTableRow): boolean => row === rows[activeRowIndex],
 		[rows, activeRowIndex],
 	);
 
-	const handleNavigate = useCallback(
+	const openSpan = useCallback(
 		(row: TracesTableRow, index: number): void => {
-			setActiveSpan({ id: row.id, index });
+			const next = toAnchor(row, index);
+			setAnchor(next);
+			void setSpanDrawerParams({ traceId: next.traceId, spanId: next.spanId });
 		},
-		[],
+		[setSpanDrawerParams],
 	);
 
-	const selectRow = useCallback(
-		(row: TracesTableRow): void => handleNavigate(row, rows.indexOf(row)),
-		[handleNavigate, rows],
+	const openRow = useCallback(
+		(row: TracesTableRow): void => openSpan(row, rows.indexOf(row)),
+		[openSpan, rows],
 	);
 
-	const clearActiveSpan = useCallback((): void => setActiveSpan(null), []);
+	const closeDrawer = useCallback((): void => {
+		setAnchor(null);
+		void setSpanDrawerParams({ traceId: null, spanId: null });
+	}, [setSpanDrawerParams]);
 
-	// A refetch can drop the open span; forget it so a later page can't reopen it.
-	useEffect(() => {
-		if (activeSpan && activeRowIndex === -1) {
-			setActiveSpan(null);
-		}
-	}, [activeSpan, activeRowIndex]);
-
-	// A new query closes the drawer at once instead of waiting for its rows.
-	const { stagedQuery } = useQueryBuilder();
-	const queryId = stagedQuery?.id;
-	const lastQueryIdRef = useRef(queryId);
-	useEffect(() => {
-		if (lastQueryIdRef.current && lastQueryIdRef.current !== queryId) {
-			setActiveSpan(null);
-		}
-		lastQueryIdRef.current = queryId;
-	}, [queryId]);
-
-	const onPressInside = useCloseOnOutsidePress(
-		activeRowIndex !== -1,
-		clearActiveSpan,
-	);
+	const onPressInside = useCloseOnOutsidePress(isOpen, closeDrawer);
 
 	const navigation = useRowNavigation({
 		rows,
 		activeIndex: activeRowIndex,
-		onNavigate: handleNavigate,
+		onNavigate: openSpan,
 	});
 
 	return {
 		tableProps: {
-			onRowClick: selectRow,
+			onRowClick: openRow,
 			isRowActive,
 			activeRowIndex,
 		},
 		openTraceColumn: OPEN_TRACE_COLUMN,
 		drawerProps: {
-			row: rows[activeRowIndex] ?? null,
-			onClose: clearActiveSpan,
-			navigation,
+			traceId: isOpen ? traceId : null,
+			spanId: isOpen ? spanId : null,
+			row: rows[openRowIndex] ?? null,
+			onClose: closeDrawer,
+			navigation: activeRowIndex === -1 ? null : navigation,
+			isListLoading,
 		},
 		onPressInside,
 	};

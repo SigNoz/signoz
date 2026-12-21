@@ -1,6 +1,8 @@
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
+import { Anchor, DrawerSpan } from './types';
+
 type ListSpanEvent = {
 	name: string;
 	timeUnixNano: number;
@@ -38,3 +40,55 @@ export const toSpanV3 = (row: TracesTableRow): SpanV3 => {
 		),
 	} as unknown as SpanV3;
 };
+
+/** Index of the row for this span; `hintIndex` wins when it is a copy of it. */
+export const findSpanRow = (
+	rows: TracesTableRow[],
+	{ traceId, spanId }: { traceId: string; spanId: string },
+	hintIndex = -1,
+): number => {
+	const isSpan = (row: TracesTableRow | undefined): boolean =>
+		row?.trace_id === traceId && row?.span_id === spanId;
+	return isSpan(rows[hintIndex]) ? hintIndex : rows.findIndex(isSpan);
+};
+
+/**
+ * The span the drawer shows: the requested one when loaded, else the last one
+ * shown, dimmed unless the url still names it (a refetch can drop the open row).
+ */
+export const pickDrawerSpan = ({
+	currentSpan,
+	lastShownSpan,
+	isTraceMissing,
+	traceError,
+	traceId,
+	spanId,
+}: Pick<DrawerSpan, 'isTraceMissing' | 'traceError'> & {
+	currentSpan: SpanV3 | undefined;
+	lastShownSpan: SpanV3 | undefined;
+	traceId: string | null;
+	spanId: string | null;
+}): DrawerSpan => {
+	const none = { isStale: false, isTraceMissing: false, traceError: null };
+	if (currentSpan) {
+		return { ...none, span: currentSpan };
+	}
+	if (isTraceMissing) {
+		return { ...none, span: undefined, isTraceMissing: true };
+	}
+	if (traceError) {
+		return { ...none, span: undefined, traceError };
+	}
+	if (lastShownSpan) {
+		const isRequestedSpan =
+			lastShownSpan.span_id === spanId && lastShownSpan.trace_id === traceId;
+		return { ...none, span: lastShownSpan, isStale: !isRequestedSpan };
+	}
+	return { ...none, span: undefined };
+};
+
+export const toAnchor = (row: TracesTableRow, index: number): Anchor => ({
+	traceId: String(row.trace_id),
+	spanId: String(row.span_id),
+	index,
+});
