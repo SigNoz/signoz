@@ -42,10 +42,8 @@ type ChannelTelegramConfig struct {
 	// default (https://api.telegram.org) applies.
 	APIURL valuer.UnsetOrNonEmptyString `json:"apiUrl,omitzero"`
 	// MessageThreadID targets a topic inside a forum group.
-	MessageThreadID      int                          `json:"messageThreadId,omitempty"`
-	Title                valuer.UnsetOrNonEmptyString `json:"title,omitzero"`
-	Message              valuer.UnsetOrNonEmptyString `json:"message,omitzero"`
-	DisableNotifications bool                         `json:"disableNotifications,omitempty"`
+	MessageThreadID      int  `json:"messageThreadId,omitempty"`
+	DisableNotifications bool `json:"disableNotifications,omitempty"`
 }
 
 func (c *ChannelTelegramConfig) UnmarshalJSON(data []byte) error {
@@ -55,8 +53,6 @@ func (c *ChannelTelegramConfig) UnmarshalJSON(data []byte) error {
 	}
 
 	fillSendResolved(&c.SendResolved, DefaultTelegramReceiverConfig.VSendResolved)
-	c.Title.SetIfUnset(DefaultTelegramTitleTemplate)
-	c.Message.SetIfUnset(DefaultTelegramMessageTemplate)
 
 	return c.Validate()
 }
@@ -94,8 +90,8 @@ func (c ChannelTelegramConfig) toUndefaultedReceiver(displayName string) (*Recei
 			BotToken:             config.Secret(c.BotToken),
 			ChatID:               c.ChatID,
 			MessageThreadID:      c.MessageThreadID,
-			Title:                c.Title.StringValue(),
-			Message:              c.Message.StringValue(),
+			Title:                DefaultTelegramTitleTemplate,
+			Message:              DefaultTelegramMessageTemplate,
 			ParseMode:            telegramParseMode,
 			DisableNotifications: c.DisableNotifications,
 		}},
@@ -132,8 +128,6 @@ func newChannelTelegramConfigFromReceiver(name string, receiver *Receiver) (Chan
 		ChatID:               telegram.ChatID,
 		APIURL:               valuer.UnsetIfEmpty(formatUpstreamURL(telegram.APIUrl)),
 		MessageThreadID:      telegram.MessageThreadID,
-		Title:                valuer.UnsetIfEmpty(telegram.Title),
-		Message:              valuer.UnsetIfEmpty(telegram.Message),
 		DisableNotifications: telegram.DisableNotifications,
 	}, nil
 }

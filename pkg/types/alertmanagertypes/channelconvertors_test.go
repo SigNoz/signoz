@@ -265,7 +265,6 @@ func TestDeriveChannelConfigRoundTripsEveryFieldOfEveryKind(t *testing.T) {
 				ChatID:               -1001234567890,
 				APIURL:               valuer.MustNewUnsetOrNonEmptyString("https://bot-api.example.com"),
 				MessageThreadID:      42,
-				Message:              valuer.MustNewUnsetOrNonEmptyString("telegram message"),
 				DisableNotifications: true,
 			},
 			expectedRoundTrip: &ChannelTelegramConfig{
@@ -274,7 +273,6 @@ func TestDeriveChannelConfigRoundTripsEveryFieldOfEveryKind(t *testing.T) {
 				ChatID:               -1001234567890,
 				APIURL:               valuer.MustNewUnsetOrNonEmptyString("https://bot-api.example.com"),
 				MessageThreadID:      42,
-				Message:              valuer.MustNewUnsetOrNonEmptyString("telegram message"),
 				DisableNotifications: true,
 			},
 		},
