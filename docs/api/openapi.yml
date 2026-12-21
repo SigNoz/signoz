@@ -8078,8 +8078,9 @@ components:
       type: object
     LogpipelinetypesOperator:
       properties:
-        disabled:
-          description: When true, the operator is saved but skipped. Defaults to false.
+        enabled:
+          description: Only an enabled operator runs; a disabled one is saved but
+            skipped.
           type: boolean
         name:
           description: The name of the operator, unique within the pipeline.
@@ -8094,6 +8095,7 @@ components:
       required:
       - type
       - name
+      - enabled
       - spec
       type: object
     LogpipelinetypesPatchableLogPipeline:
@@ -23634,7 +23636,8 @@ paths:
                   spec:
                     description: Moves the fields of the JSON body to attributes.
                     operators:
-                    - name: parse-body
+                    - enabled: true
+                      name: parse-body
                       spec:
                         parse_from: body
                         parse_to: attributes
@@ -23920,7 +23923,8 @@ paths:
                   spec:
                     description: Moves the fields of the JSON body to attributes.
                     operators:
-                    - name: parse-body
+                    - enabled: true
+                      name: parse-body
                       spec:
                         parse_from: body
                         parse_to: attributes

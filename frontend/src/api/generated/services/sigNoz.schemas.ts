@@ -9532,9 +9532,9 @@ export type LogpipelinetypesOperatorDTOSpec = { [key: string]: unknown };
 export interface LogpipelinetypesOperatorDTO {
 	/**
 	 * @type boolean
-	 * @description When true, the operator is saved but skipped. Defaults to false.
+	 * @description Only an enabled operator runs; a disabled one is saved but skipped.
 	 */
-	disabled?: boolean;
+	enabled: boolean;
 	/**
 	 * @type string
 	 * @description The name of the operator, unique within the pipeline.
