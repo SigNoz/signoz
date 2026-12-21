@@ -8036,9 +8036,6 @@ components:
       type: object
     LogpipelinetypesGettableLogPipelines:
       properties:
-        orderHash:
-          description: Identifies the current order. Send it back when reordering.
-          type: string
         pipelines:
           description: The pipelines, in the order they run.
           items:
@@ -8050,7 +8047,6 @@ components:
           description: Whether the connected collectors run the saved pipelines.
       required:
       - pipelines
-      - orderHash
       - sync
       type: object
     LogpipelinetypesLogPipelineSpec:
@@ -8188,13 +8184,8 @@ components:
           items:
             type: string
           type: array
-        orderHash:
-          description: The orderHash of the list this change is based on. The request
-            is rejected if the order changed since.
-          type: string
       required:
       - ids
-      - orderHash
       type: object
     LogpipelinetypesWarning:
       properties:
@@ -24022,12 +24013,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/RenderErrorResponse'
           description: Not Found
-        "409":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Conflict
         "500":
           content:
             application/json:

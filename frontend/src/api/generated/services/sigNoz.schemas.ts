@@ -9654,11 +9654,6 @@ export interface LogpipelinetypesSyncSummaryDTO {
 
 export interface LogpipelinetypesGettableLogPipelinesDTO {
 	/**
-	 * @type string
-	 * @description Identifies the current order. Send it back when reordering.
-	 */
-	orderHash: string;
-	/**
 	 * @type array
 	 * @description The pipelines, in the order they run.
 	 */
@@ -9743,11 +9738,6 @@ export interface LogpipelinetypesUpdatableLogPipelineOrderDTO {
 	 * @description The ids of all the pipelines, in the order they should run.
 	 */
 	ids: string[];
-	/**
-	 * @type string
-	 * @description The orderHash of the list this change is based on. The request is rejected if the order changed since.
-	 */
-	orderHash: string;
 }
 
 export enum MetricreductionruletypesAssetTypeDTO {
