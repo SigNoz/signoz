@@ -362,9 +362,11 @@ describe('ServiceAccountsSettings (integration)', () => {
 		await expect(screen.findByTestId('sa-row-sa-0')).resolves.toHaveTextContent(
 			'Bot 0',
 		);
-		expect(screen.getByText('of 45')).toBeInTheDocument();
+		expect(screen.getByTestId('sa-table-pagination-total')).toHaveTextContent(
+			'of 45',
+		);
 
-		await user.click(screen.getByTitle('2'));
+		await user.click(screen.getByTestId('sa-table-pagination-page-2'));
 
 		await expect(screen.findByTestId('sa-row-sa-20')).resolves.toHaveTextContent(
 			'Bot 20',

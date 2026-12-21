@@ -78,15 +78,3 @@ export const columns: ColumnsType<ServiceAccountRow> = [
 		render: (status: string): JSX.Element => <StatusBadge status={status} />,
 	},
 ];
-
-export const showPaginationTotal = (
-	_total: number,
-	range: number[],
-): JSX.Element => (
-	<>
-		<span className="sa-pagination-range">
-			{range[0]} &#8212; {range[1]}
-		</span>
-		<span className="sa-pagination-total"> of {_total}</span>
-	</>
-);

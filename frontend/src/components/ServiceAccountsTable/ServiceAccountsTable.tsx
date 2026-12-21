@@ -1,4 +1,5 @@
 import React from 'react';
+import { Pagination } from '@signozhq/ui/pagination';
 import { Table } from 'antd';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState/NoResultsEmptyState';
 import {
@@ -9,11 +10,7 @@ import { SERVICE_ACCOUNTS_DEFAULT_QUERY } from 'container/ServiceAccountsSetting
 import { ServiceAccountRow } from 'container/ServiceAccountsSettings/utils';
 import { parseAsInteger, parseAsString, useQueryState } from 'nuqs';
 
-import {
-	columns,
-	ServiceAccountsEmptyState,
-	showPaginationTotal,
-} from './utils';
+import { columns, ServiceAccountsEmptyState } from './utils';
 
 import './ServiceAccountsTable.styles.scss';
 
@@ -49,19 +46,7 @@ function ServiceAccountsTable({
 				dataSource={data}
 				rowKey="id"
 				loading={loading}
-				pagination={
-					total > SA_PAGE_SIZE
-						? {
-								current: currentPage,
-								pageSize: SA_PAGE_SIZE,
-								total,
-								showTotal: showPaginationTotal,
-								showSizeChanger: false,
-								onChange: (page: number): void => void setPage(page),
-								className: 'sa-table-pagination',
-							}
-						: false
-				}
+				pagination={false}
 				rowClassName={(_, index): string =>
 					index % 2 === 0 ? 'sa-table-row--tinted' : ''
 				}
@@ -111,6 +96,17 @@ function ServiceAccountsTable({
 					};
 				}}
 			/>
+			{total > SA_PAGE_SIZE && (
+				<div className="sa-table-pagination">
+					<Pagination
+						testId="sa-table-pagination"
+						current={currentPage}
+						pageSize={SA_PAGE_SIZE}
+						total={total}
+						onPageChange={(page: number): void => void setPage(page)}
+					/>
+				</div>
+			)}
 		</div>
 	);
 }

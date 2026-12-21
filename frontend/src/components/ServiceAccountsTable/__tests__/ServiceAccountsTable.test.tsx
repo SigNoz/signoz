@@ -85,8 +85,10 @@ describe('ServiceAccountsTable', () => {
 			</NuqsTestingAdapter>,
 		);
 
-		expect(screen.getByText('of 45')).toBeInTheDocument();
-		expect(screen.getByTitle('3')).toBeInTheDocument();
+		expect(screen.getByTestId('sa-table-pagination-total')).toHaveTextContent(
+			'1 — 20 of 45',
+		);
+		expect(screen.getByTestId('sa-table-pagination-page-3')).toBeInTheDocument();
 	});
 
 	it('hides the paginator when the total fits on one page', () => {
@@ -98,7 +100,7 @@ describe('ServiceAccountsTable', () => {
 			/>,
 		);
 
-		expect(screen.queryByText('of 3')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('sa-table-pagination')).not.toBeInTheDocument();
 	});
 
 	it('shows "No service accounts" empty state when data is empty and no search query', () => {
