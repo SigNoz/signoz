@@ -272,12 +272,6 @@ const findVisibleTooltip = (text: string): Promise<void> =>
 		untilLoaded,
 	);
 
-const findVisible = (selector: string): Promise<void> =>
-	waitFor(
-		() => expect(document.querySelector<HTMLElement>(selector)).toBeVisible(),
-		untilLoaded,
-	);
-
 export const hoverAccountEmail = async ({
 	args,
 }: PlayContext): Promise<void> => {
@@ -317,12 +311,12 @@ export const pickNewKeyExpiry = async ({
 		await screen.findByText('Set Expiration Date', undefined, untilLoaded),
 	);
 	await userEvent.click(
-		await waitFor(
-			() => document.getElementById('expiry-date') as HTMLElement,
-			untilLoaded,
-		),
+		await screen.findByTestId('add-key-expiry-date', undefined, untilLoaded),
 	);
-	await findVisible('.add-key-modal-datepicker-popup');
+	await waitFor(
+		() => expect(screen.getByTestId('add-key-expiry-date-popup')).toBeVisible(),
+		untilLoaded,
+	);
 };
 
 /** The third key is the first one dated in the future. */
@@ -336,14 +330,18 @@ export const pickKeyExpiry = async ({ args }: PlayContext): Promise<void> => {
 	) {
 		return;
 	}
-	const picker = await waitFor(() => {
-		const input = document.getElementById('edit-key-datepicker');
-		if (!input || input.hasAttribute('disabled')) {
-			throw new Error('the expiry picker is not editable yet');
-		}
-		return input;
+	// The picker is disabled until the update check answers.
+	const picker = await waitFor(async () => {
+		const trigger = screen.getByTestId('edit-key-expiry-date');
+
+		await expect(trigger).not.toHaveAttribute('aria-disabled', 'true');
+
+		return trigger;
 	}, untilLoaded);
 
 	await userEvent.click(picker);
-	await findVisible('.edit-key-modal-datepicker-popup');
+	await waitFor(
+		() => expect(screen.getByTestId('edit-key-expiry-date-popup')).toBeVisible(),
+		untilLoaded,
+	);
 };
