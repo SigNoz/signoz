@@ -75,8 +75,8 @@ func TestPostableChannelValidate(t *testing.T) {
 				DisplayName: "jira",
 				Config: ChannelConfig{Kind: ChannelKindJira, Spec: &ChannelJiraConfig{
 					Deployment: JiraDeploymentCloud, Site: "https://acme.atlassian.net", Project: "OPS", IssueType: "Bug",
-					Auth:    &ChannelJiraAuth{Email: "oncall@acme.com", APIToken: "api-token"},
-					Summary: valuer.MustNewUnsetOrNonEmptyString("jira summary"), Description: valuer.MustNewUnsetOrNonEmptyString("jira description"), ReopenDuration: valuer.MustNewUnsetOrNonEmptyString("three days"),
+					Auth:           &ChannelJiraAuth{Email: "oncall@acme.com", APIToken: "api-token"},
+					ReopenDuration: valuer.MustNewUnsetOrNonEmptyString("three days"),
 				}},
 			},
 		},

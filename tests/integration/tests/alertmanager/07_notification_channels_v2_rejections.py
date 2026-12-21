@@ -484,8 +484,6 @@ def test_create_rejects_a_duplicate_with_conflict(  # pylint: disable=too-many-a
                         "issueType": "Bug",
                         "email": "a@integration.test",
                         "apiToken": "t",
-                        "summary": "Alert",
-                        "description": "body",
                         "reopenDuration": "30s",
                     },
                 },

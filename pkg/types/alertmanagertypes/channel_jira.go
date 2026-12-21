@@ -70,8 +70,6 @@ type ChannelJiraConfig struct {
 	Site              string                       `json:"site" required:"true" description:"The base URL of the Jira site, for example https://example.atlassian.net or https://jira.example.com."`
 	Project           string                       `json:"project" required:"true" description:"The key of the project issues are created in."`
 	IssueType         string                       `json:"issueType" required:"true" description:"The issue type name, such as Bug."`
-	Summary           valuer.UnsetOrNonEmptyString `json:"summary,omitzero" description:"Alertmanager template for the issue summary; defaults to the SigNoz Jira default."`
-	Description       valuer.UnsetOrNonEmptyString `json:"description,omitzero" description:"Alertmanager template for the issue description, rendered as markdown; defaults to the SigNoz Jira default."`
 	Priority          string                       `json:"priority" description:"The priority name assigned to new issues."`
 	Labels            []string                     `json:"labels,omitzero" description:"Labels added to every issue."`
 	ResolveTransition string                       `json:"resolveTransition" description:"The transition applied to the issue when the alert resolves."`
@@ -138,8 +136,6 @@ func (c *ChannelJiraConfig) UnmarshalJSON(data []byte) error {
 	}
 
 	fillSendResolved(&c.SendResolved, false)
-	c.Summary.SetIfUnset(DefaultJiraSummaryTemplate)
-	c.Description.SetIfUnset(DefaultJiraDescriptionTemplate)
 	c.ReopenDuration.SetIfUnset(defaultJiraReopenDuration.String())
 
 	return c.Validate()
@@ -214,8 +210,8 @@ func (c ChannelJiraConfig) toUndefaultedReceiver(displayName string) (*Receiver,
 		Site:              c.Site,
 		Project:           c.Project,
 		IssueType:         c.IssueType,
-		Summary:           c.Summary.StringValue(),
-		Description:       c.Description.StringValue(),
+		Summary:           DefaultJiraSummaryTemplate,
+		Description:       DefaultJiraDescriptionTemplate,
 		Priority:          c.Priority,
 		Labels:            c.Labels,
 		ResolveTransition: c.ResolveTransition,
@@ -257,8 +253,6 @@ func newChannelJiraConfigFromReceiver(name string, receiver *Receiver) (ChannelS
 		Site:              jira.Site,
 		Project:           jira.Project,
 		IssueType:         jira.IssueType,
-		Summary:           valuer.UnsetIfEmpty(jira.Summary),
-		Description:       valuer.UnsetIfEmpty(jira.Description),
 		Priority:          jira.Priority,
 		Labels:            jira.Labels,
 		ResolveTransition: jira.ResolveTransition,

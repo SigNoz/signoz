@@ -150,8 +150,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
                 "project": "OPS",
                 "issueType": "Bug",
                 "auth": {"email": "oncall@integration.test", "apiToken": "jira-api-token"},
-                "summary": "Alert",
-                "description": "{{ .CommonLabels.alertname }}",
                 "customFields": {"customfield_10010": "Ops"},
             },
             id="jira",
@@ -351,17 +349,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             },
             {
                 "sendResolved": False,
-                "summary": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}',
-                "description": (
-                    "{{ range .Alerts -}}\n"
-                    "**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}\n"
-                    "{{ if .Annotations.summary }}\n"
-                    "**Summary:** {{ .Annotations.summary }}\n"
-                    "{{ end }}{{ if .Annotations.description }}\n"
-                    "**Description:** {{ .Annotations.description }}\n"
-                    "{{ end }}\n"
-                    "{{ end }}"
-                ),
                 "reopenDuration": "3d",
             },
             ["priority", "resolveTransition", "reopenTransition", "wontFixResolution"],
