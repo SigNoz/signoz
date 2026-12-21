@@ -52,7 +52,10 @@ type Definition struct {
 	Signal      telemetrytypes.Signal `bun:"signal,type:text,notnull" json:"signal" required:"true" description:"The signal measured: traces or logs."`
 	Filter      qbtypes.Filter        `bun:"filter,type:text,notnull" json:"filter" required:"true" description:"The spans or log records measured, in the query builder filter grammar the explorer uses."`
 	Aggregation Aggregation           `bun:"aggregation,type:text,notnull" json:"aggregation" required:"true" description:"What each matching span or log record adds: count, or an attribute's value as a sum or a histogram."`
-	Labels      LabelList             `bun:"labels,type:text,notnull,default:'[]'" json:"labels" required:"true" nullable:"false" description:"The labels as the keys they resolved to at creation: resource.<key> for a resource attribute, attribute.<key> for a span or log attribute."`
+	Labels      LabelList             `bun:"labels,type:text,notnull,default:'[]'" json:"labels" required:"true" nullable:"false" description:"The span, log or resource attributes that are the metric's labels, as sent at creation."`
+	// ResolvedLabels are Labels as the keys they resolved to at creation,
+	// resource.k or attribute.k: where the collector reads each label.
+	ResolvedLabels LabelList `bun:"resolved_labels,type:text,notnull,default:'[]'" json:"-"`
 	// FilterProgram and ValueProgram are the expr programs the collector runs,
 	// compiled from Filter and Aggregation once at creation so a definition keeps
 	// them when the translator changes.
@@ -63,12 +66,12 @@ type Definition struct {
 
 type PostableDefinition struct {
 	Name        string                `json:"name" required:"true" description:"The metric name, starting with signoz.derived.; fixed for the metric's life."`
-	Description string                `json:"description" description:"The metric's description."`
-	Unit        string                `json:"unit" description:"The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit."`
+	Description string                `json:"description" description:"The metric's description. Empty for none."`
+	Unit        string                `json:"unit" description:"The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit. Empty for none."`
 	Signal      telemetrytypes.Signal `json:"signal" required:"true" description:"The signal measured: traces or logs."`
-	Filter      qbtypes.Filter        `json:"filter" required:"true" description:"The spans or log records measured, in the query builder filter grammar the explorer uses."`
+	Filter      *qbtypes.Filter       `json:"filter" required:"true" nullable:"false" description:"The spans or log records measured, in the query builder filter grammar the explorer uses. An empty expression measures every span or log record."`
 	Aggregation Aggregation           `json:"aggregation" required:"true" description:"What each matching span or log record adds: count, or an attribute's value as a sum or a histogram."`
-	Labels      []string              `json:"labels" required:"true" nullable:"true" description:"The span, log or resource attributes that become the metric's labels, at most 10. Every other attribute is summed away."`
+	Labels      []string              `json:"labels" required:"true" nullable:"false" description:"The span, log or resource attributes that become the metric's labels, at most 10; [] for none. Every other attribute is summed away."`
 }
 
 // MarkDeleted stops the metric but keeps the row, because the metric's points
@@ -114,42 +117,45 @@ func (postable *PostableDefinition) Validate() error {
 	if err := validateSignal(postable.Signal); err != nil {
 		return err
 	}
+	if postable.Filter == nil {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "filter is required")
+	}
 	if postable.Aggregation.Spec == nil {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation is required")
 	}
 	if spec, ok := postable.Aggregation.Spec.(HistogramSpec); ok && len(spec.Buckets) == 0 {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.buckets is required for a histogram; it may be omitted only when unit is ns, us, ms or s")
 	}
+	if postable.Labels == nil {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels is required; send [] for none")
+	}
 	return validateLabels(postable.Labels)
 }
 
-// ToDefinition builds the definition with the programs and labels the
+// ToDefinition builds the definition with the programs and resolved labels the
 // collector runs. Two labels that resolved to the same key are refused.
-func (postable *PostableDefinition) ToDefinition(orgID valuer.UUID, createdBy string, filterProgram, valueProgram string, qualifiedLabels []string) (*Definition, error) {
-	if err := validateLabels(qualifiedLabels); err != nil {
+func (postable *PostableDefinition) ToDefinition(orgID valuer.UUID, createdBy string, filterProgram, valueProgram string, resolvedLabels []string) (*Definition, error) {
+	if err := validateLabels(resolvedLabels); err != nil {
 		return nil, err
 	}
 
-	labels := qualifiedLabels
-	if labels == nil {
-		labels = []string{}
-	}
 	now := time.Now()
 
 	return &Definition{
-		Identifiable:  types.Identifiable{ID: valuer.GenerateUUID()},
-		TimeAuditable: types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
-		UserAuditable: types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
-		OrgID:         orgID,
-		Name:          postable.Name,
-		Description:   postable.Description,
-		Unit:          postable.Unit,
-		Signal:        postable.Signal,
-		Filter:        postable.Filter,
-		Aggregation:   postable.Aggregation,
-		Labels:        LabelList(labels),
-		FilterProgram: filterProgram,
-		ValueProgram:  valueProgram,
+		Identifiable:   types.Identifiable{ID: valuer.GenerateUUID()},
+		TimeAuditable:  types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
+		UserAuditable:  types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
+		OrgID:          orgID,
+		Name:           postable.Name,
+		Description:    postable.Description,
+		Unit:           postable.Unit,
+		Signal:         postable.Signal,
+		Filter:         *postable.Filter,
+		Aggregation:    postable.Aggregation,
+		Labels:         LabelList(postable.Labels),
+		ResolvedLabels: LabelList(resolvedLabels),
+		FilterProgram:  filterProgram,
+		ValueProgram:   valueProgram,
 	}, nil
 }
 

@@ -5978,8 +5978,8 @@ components:
         labels:
           allOf:
           - $ref: '#/components/schemas/DerivedmetrictypesLabelList'
-          description: 'The labels as the keys they resolved to at creation: resource.<key>
-            for a resource attribute, attribute.<key> for a span or log attribute.'
+          description: The span, log or resource attributes that are the metric's
+            labels, as sent at creation.
         name:
           description: The metric name, starting with signoz.derived.; fixed for the
             metric's life.
@@ -6078,19 +6078,19 @@ components:
           description: 'What each matching span or log record adds: count, or an attribute''s
             value as a sum or a histogram.'
         description:
-          description: The metric's description.
+          description: The metric's description. Empty for none.
           type: string
         filter:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Filter'
           description: The spans or log records measured, in the query builder filter
-            grammar the explorer uses.
+            grammar the explorer uses. An empty expression measures every span or
+            log record.
         labels:
           description: The span, log or resource attributes that become the metric's
-            labels, at most 10. Every other attribute is summed away.
+            labels, at most 10; [] for none. Every other attribute is summed away.
           items:
             type: string
-          nullable: true
           type: array
         name:
           description: The metric name, starting with signoz.derived.; fixed for the
@@ -6102,7 +6102,7 @@ components:
           description: 'The signal measured: traces or logs.'
         unit:
           description: The metric's unit. With ns, us, ms or s, a histogram that omits
-            its buckets gets the default set in that unit.
+            its buckets gets the default set in that unit. Empty for none.
           type: string
       required:
       - name
@@ -6117,12 +6117,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Filter'
           description: The spans or log records measured, in the query builder filter
-            grammar the explorer uses.
+            grammar the explorer uses. An empty expression measures every span or
+            log record.
         labels:
-          description: The labels whose combinations are counted, at most 10.
+          description: The labels whose combinations are counted, at most 10; [] for
+            none.
           items:
             type: string
-          nullable: true
           type: array
         signal:
           allOf:

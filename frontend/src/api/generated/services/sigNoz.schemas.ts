@@ -7396,7 +7396,7 @@ export interface DerivedmetrictypesDefinitionDTO {
 	 */
 	id: string;
 	/**
-	 * @description The labels as the keys they resolved to at creation: resource.<key> for a resource attribute, attribute.<key> for a span or log attribute.
+	 * @description The span, log or resource attributes that are the metric's labels, as sent at creation.
 	 */
 	labels: DerivedmetrictypesLabelListDTO;
 	/**
@@ -7468,18 +7468,18 @@ export interface DerivedmetrictypesPostableDefinitionDTO {
 	aggregation: DerivedmetrictypesAggregationDTO;
 	/**
 	 * @type string
-	 * @description The metric's description.
+	 * @description The metric's description. Empty for none.
 	 */
 	description?: string;
 	/**
-	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses.
+	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses. An empty expression measures every span or log record.
 	 */
 	filter: Querybuildertypesv5FilterDTO;
 	/**
-	 * @type array,null
-	 * @description The span, log or resource attributes that become the metric's labels, at most 10. Every other attribute is summed away.
+	 * @type array
+	 * @description The span, log or resource attributes that become the metric's labels, at most 10; [] for none. Every other attribute is summed away.
 	 */
-	labels: string[] | null;
+	labels: string[];
 	/**
 	 * @type string
 	 * @description The metric name, starting with signoz.derived.; fixed for the metric's life.
@@ -7491,21 +7491,21 @@ export interface DerivedmetrictypesPostableDefinitionDTO {
 	signal: TelemetrytypesSignalDTO;
 	/**
 	 * @type string
-	 * @description The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit.
+	 * @description The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit. Empty for none.
 	 */
 	unit?: string;
 }
 
 export interface DerivedmetrictypesPostablePreviewDTO {
 	/**
-	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses.
+	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses. An empty expression measures every span or log record.
 	 */
 	filter: Querybuildertypesv5FilterDTO;
 	/**
-	 * @type array,null
-	 * @description The labels whose combinations are counted, at most 10.
+	 * @type array
+	 * @description The labels whose combinations are counted, at most 10; [] for none.
 	 */
-	labels: string[] | null;
+	labels: string[];
 	/**
 	 * @description The signal measured: traces or logs.
 	 */

@@ -19,8 +19,8 @@ const combinationsLookback = time.Hour
 // PostablePreview is the part of a definition the combination count reads.
 type PostablePreview struct {
 	Signal telemetrytypes.Signal `json:"signal" required:"true" description:"The signal measured: traces or logs."`
-	Filter qbtypes.Filter        `json:"filter" required:"true" description:"The spans or log records measured, in the query builder filter grammar the explorer uses."`
-	Labels []string              `json:"labels" required:"true" nullable:"true" description:"The labels whose combinations are counted, at most 10."`
+	Filter *qbtypes.Filter       `json:"filter" required:"true" nullable:"false" description:"The spans or log records measured, in the query builder filter grammar the explorer uses. An empty expression measures every span or log record."`
+	Labels []string              `json:"labels" required:"true" nullable:"false" description:"The labels whose combinations are counted, at most 10; [] for none."`
 }
 
 type GettablePreview struct {
@@ -54,6 +54,12 @@ func (preview *PostablePreview) UnmarshalJSON(data []byte) error {
 func (preview *PostablePreview) Validate() error {
 	if err := validateSignal(preview.Signal); err != nil {
 		return err
+	}
+	if preview.Filter == nil {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "filter is required")
+	}
+	if preview.Labels == nil {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "labels is required; send [] for none")
 	}
 	return validateLabels(preview.Labels)
 }

@@ -79,7 +79,7 @@ def test_create_get_delete(
         "signal": "traces",
         "filter": CHECKOUT_FILTER,
         "aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": DEFAULT_NS_BUCKETS}},
-        "labels": ["attribute.http.route", "attribute.http.status_code"],
+        "labels": ["http.route", "http.status_code"],
         "createdBy": USER_ADMIN_EMAIL,
         "updatedBy": USER_ADMIN_EMAIL,
         "deletedAt": None,
@@ -113,8 +113,11 @@ def test_create_get_delete(
         ({"aggregation": {"kind": "average", "spec": {}}}, 'aggregation.kind must be one of "count", "sum" or "histogram"'),
         ({"unit": "By"}, "aggregation.spec.buckets is required for a histogram; it may be omitted only when unit is ns, us, ms or s"),
         ({"labels": [f"label.{index}" for index in range(11)]}, "labels takes at most 10 keys, got 11"),
+        ({"filter": None}, "filter is required"),
+        ({"labels": None}, "labels is required; send [] for none"),
+        ({"aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": []}}}, "aggregation.spec.buckets must not be empty"),
     ],
-    ids=["name_without_prefix", "name_with_uppercase", "metrics_signal", "unknown_aggregation", "histogram_without_buckets", "eleven_labels"],
+    ids=["name_without_prefix", "name_with_uppercase", "metrics_signal", "unknown_aggregation", "histogram_without_buckets", "eleven_labels", "null_filter", "null_labels", "empty_buckets"],
 )
 def test_create_refuses_invalid_definition(
     signoz: types.SigNoz,
@@ -144,6 +147,47 @@ def test_create_refuses_name_of_ingested_metric(
 
     assert response.status_code == HTTPStatus.CONFLICT, response.text
     assert response.json()["error"]["message"] == f'a metric named "{name}" already exists'
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"description": "", "unit": "", "signal": "logs", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []},
+        {"description": "Checkout server span durations", "unit": "ms", "signal": "traces", "filter": CHECKOUT_FILTER, "aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": [100, 1000, 10_000]}}, "labels": ["http.route"]},
+    ],
+    ids=["empty_values", "explicit_buckets"],
+)
+def test_read_returns_request_as_sent(
+    signoz: types.SigNoz,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+    body: dict,
+) -> None:
+    insert_traces(
+        [
+            Traces(
+                timestamp=datetime.now(tz=UTC) - timedelta(minutes=1),
+                trace_id=TraceIdGenerator.trace_id(),
+                span_id=TraceIdGenerator.span_id(),
+                kind=TracesKind.SPAN_KIND_SERVER,
+                resources={"service.name": "checkout"},
+                attributes={"http.route": "/pay", "http.status_code": 200},
+            )
+        ]
+    )
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    request = {**body, "name": f"signoz.derived.it.echo_{uuid.uuid4().hex[:8]}"}
+
+    response = create_derived_metric(signoz, token, request)
+    assert response.status_code == HTTPStatus.CREATED, response.text
+    response = requests.get(
+        signoz.self.host_configs["8080"].get(f"{DERIVED_METRICS_URL}/{response.json()['data']['id']}"),
+        headers={"Authorization": f"Bearer {token}"},
+        timeout=5,
+    )
+
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert {key: response.json()["data"][key] for key in request} == request
 
 
 @pytest.mark.parametrize(

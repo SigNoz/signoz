@@ -53,12 +53,12 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 	if err != nil {
 		return nil, err
 	}
-	labels, err := module.compiler.ResolveLabels(ctx, orgID, postable.Signal, postable.Labels)
+	resolvedLabels, err := module.compiler.ResolveLabels(ctx, orgID, postable.Signal, postable.Labels)
 	if err != nil {
 		return nil, err
 	}
 
-	combinations, err := module.countCombinations(ctx, orgID, postable.Signal, postable.Filter, labels)
+	combinations, err := module.countCombinations(ctx, orgID, postable.Signal, *postable.Filter, resolvedLabels)
 	if err != nil {
 		return nil, err
 	}
@@ -66,7 +66,7 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 		return nil, err
 	}
 
-	definition, err := postable.ToDefinition(orgID, createdBy, filterProgram, valueProgram, labels)
+	definition, err := postable.ToDefinition(orgID, createdBy, filterProgram, valueProgram, resolvedLabels)
 	if err != nil {
 		return nil, err
 	}
@@ -88,7 +88,7 @@ func (module *module) Preview(ctx context.Context, orgID valuer.UUID, preview *d
 	if err != nil {
 		return nil, err
 	}
-	combinations, err := module.countCombinations(ctx, orgID, preview.Signal, preview.Filter, labels)
+	combinations, err := module.countCombinations(ctx, orgID, preview.Signal, *preview.Filter, labels)
 	if err != nil {
 		return nil, err
 	}

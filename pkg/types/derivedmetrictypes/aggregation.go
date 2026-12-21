@@ -146,6 +146,9 @@ func (spec *HistogramSpec) UnmarshalJSON(data []byte) error {
 	if decoded.Attribute == "" {
 		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.attribute is required for a histogram")
 	}
+	if decoded.Buckets != nil && len(decoded.Buckets) == 0 {
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.buckets must not be empty")
+	}
 	for i, bound := range decoded.Buckets {
 		if math.IsNaN(bound) || math.IsInf(bound, 0) {
 			return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "aggregation.spec.buckets[%d] must be a finite number", i)
