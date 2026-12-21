@@ -202,8 +202,7 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "url": "https://api.incident.io/v2/alert_events/http/01ABCDEF",
                 "token": "incidentio-token",
-                "title": "Alert",
-                "description": "{{ .CommonLabels.alertname }}",
+                "metadata": {"team": "payments"},
             },
             id="incidentio",
         ),
@@ -398,19 +397,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             },
             {
                 "sendResolved": False,
-                "title": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}',
-                "description": (
-                    "{{ range .Alerts -}}\n"
-                    "**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}\n"
-                    "\n"
-                    "{{ if .Annotations.summary }}**Summary:** {{ .Annotations.summary }}\n"
-                    "\n"
-                    "{{ end }}{{ if .Annotations.description }}**Description:** {{ .Annotations.description }}\n"
-                    "\n"
-                    "{{ end }}{{ if .GeneratorURL }}[View in SigNoz]({{ .GeneratorURL }})\n"
-                    "\n"
-                    '{{ end }}{{ template "signoz.relatedLinks.markdown" . }}{{ end }}'
-                ),
             },
             [],
             ["metadata"],

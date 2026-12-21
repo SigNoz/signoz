@@ -500,8 +500,6 @@ def test_create_rejects_a_duplicate_with_conflict(  # pylint: disable=too-many-a
                     "spec": {
                         "url": "https://api.incident.io/v2/alert_events/http/01ABCDEF",
                         "token": "Bearer incidentio-token",
-                        "title": "Alert",
-                        "description": "body",
                     },
                 },
             },

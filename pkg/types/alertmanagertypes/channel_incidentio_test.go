@@ -1,6 +1,7 @@
 package alertmanagertypes
 
 import (
+	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -55,6 +56,34 @@ func TestIncidentIOReceiverConfigValidation(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			_, err := NewReceiver(c.json)
 			assert.Error(t, err)
+		})
+	}
+}
+
+func TestIncidentIOChannelToReceiverAppliesFixedDefaults(t *testing.T) {
+	var postable PostableNotificationChannel
+	require.NoError(t, json.Unmarshal([]byte(fmt.Sprintf(`{"name":"incident","config":{"kind":"incidentio","spec":{"url":%q,"token":"t"}}}`, testIncidentIOURL)), &postable))
+
+	receiver, err := postable.ToReceiver()
+	require.NoError(t, err)
+	require.Len(t, receiver.IncidentIOConfigs, 1)
+	assert.Equal(t, DefaultIncidentIOTitleTemplate, receiver.IncidentIOConfigs[0].Title)
+	assert.Equal(t, DefaultIncidentIODescriptionTemplate, receiver.IncidentIOConfigs[0].Description)
+}
+
+func TestIncidentIOChannelRejectsRemovedFields(t *testing.T) {
+	testCases := []struct {
+		name string
+		spec string
+	}{
+		{name: "Title", spec: fmt.Sprintf(`{"url":%q,"token":"t","title":"Alert"}`, testIncidentIOURL)},
+		{name: "Description", spec: fmt.Sprintf(`{"url":%q,"token":"t","description":"body"}`, testIncidentIOURL)},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var spec ChannelIncidentIOConfig
+			assert.Error(t, json.Unmarshal([]byte(testCase.spec), &spec))
 		})
 	}
 }
