@@ -423,7 +423,7 @@ func (module *module) CreateAuthCode(ctx context.Context, orgID valuer.UUID, use
 	authRequest := new(authtypes.AuthRequest)
 	if err := module.cache.GetAndDelete(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
 		if errors.Ast(err, errors.TypeNotFound) {
-			return nil, newAuthRequestNotFoundError(id)
+			return nil, authtypes.ErrAuthRequestNotFound(id)
 		}
 
 		return nil, err
@@ -453,34 +453,30 @@ func (module *module) getAuthRequestAndClient(ctx context.Context, orgID valuer.
 	authRequest := new(authtypes.AuthRequest)
 	if err := module.cache.Get(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
 		if errors.Ast(err, errors.TypeNotFound) {
-			return nil, nil, newAuthRequestNotFoundError(id)
+			return nil, nil, authtypes.ErrAuthRequestNotFound(id)
 		}
 
 		return nil, nil, err
 	}
 
 	if authRequest.IsExpired() {
-		return nil, nil, newAuthRequestNotFoundError(id)
+		return nil, nil, authtypes.ErrAuthRequestNotFound(id)
 	}
 
 	client, err := module.authClient.GetByOrgIDAndClientID(ctx, orgID, authRequest.ClientID)
 	if err != nil {
 		if errors.Ast(err, errors.TypeNotFound) {
-			return nil, nil, newAuthRequestNotFoundError(id)
+			return nil, nil, authtypes.ErrAuthRequestNotFound(id)
 		}
 
 		return nil, nil, err
 	}
 
 	if !client.Enabled || !client.HasRedirectURI(authRequest.RedirectURI) {
-		return nil, nil, newAuthRequestNotFoundError(id)
+		return nil, nil, authtypes.ErrAuthRequestNotFound(id)
 	}
 
 	return authRequest, client, nil
-}
-
-func newAuthRequestNotFoundError(id valuer.UUID) error {
-	return errors.Newf(errors.TypeNotFound, authtypes.ErrCodeAuthRequestNotFound, "auth request %s does not exist", id.StringValue())
 }
 
 func (module *module) newOAuthServerError(ctx context.Context, err error) error {

@@ -98,6 +98,10 @@ func NewGettableAuthRequestRedirect(redirectURL *url.URL) *GettableAuthRequestRe
 	return &GettableAuthRequestRedirect{RedirectURL: redirectURL.String()}
 }
 
+func ErrAuthRequestNotFound(id valuer.UUID) error {
+	return errors.Newf(errors.TypeNotFound, ErrCodeAuthRequestNotFound, "auth request %s does not exist", id.StringValue())
+}
+
 func (request *AuthRequest) IsExpired() bool {
 	return time.Now().After(request.ExpiresAt)
 }
