@@ -1,6 +1,6 @@
 import { ScanSearch } from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
-import { Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import type { ColumnsType } from 'antd/es/table/interface';
 import { ServiceAccountRow } from 'container/ServiceAccountsSettings/utils';
 
@@ -18,7 +18,7 @@ export function NameEmailCell({
 					{name}
 				</span>
 			)}
-			<Tooltip title={email} overlayClassName="sa-tooltip">
+			<Tooltip title={email}>
 				<span className="sa-email">{email}</span>
 			</Tooltip>
 		</div>

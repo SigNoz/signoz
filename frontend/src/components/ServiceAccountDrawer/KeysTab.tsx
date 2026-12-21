@@ -1,7 +1,8 @@
 import React, { useCallback, useMemo } from 'react';
 import { KeyRound, X } from '@signozhq/icons';
 import { Skeleton } from '@signozhq/ui/skeleton';
-import { Pagination, Table, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Pagination, Table } from 'antd';
 import type { ColumnsType } from 'antd/es/table/interface';
 import type { ServiceaccounttypesGettableFactorAPIKeyDTO } from 'api/generated/services/sigNoz.schemas';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
@@ -114,28 +115,31 @@ function buildColumns({
 			}),
 			render: (_, record): JSX.Element => {
 				return (
-					<Tooltip title={isDisabled ? undefined : 'Revoke Key'} placement="bottom">
-						<AuthZButton
-							checks={[
-								buildAPIKeyDeletePermission(record.id),
-								buildSADetachPermission(accountId),
-							]}
-							authZEnabled={!isDisabled && !!accountId}
-							variant="solid"
-							size="sm"
-							color="danger"
-							icon
-							aria-label="Revoke Key"
-							disabled={isDisabled}
-							disabledTooltip={isDisabled ? 'Service account disabled' : undefined}
-							onClick={(e): void => {
-								e.stopPropagation();
-								onRevokeClick(record.id);
-							}}
-							testId="keys-tab-revoke-btn"
-						>
-							<X size={12} />
-						</AuthZButton>
+					<Tooltip title={isDisabled ? undefined : 'Revoke Key'} side="bottom">
+						{/* A direct AuthZButton child stops opening on hover once its permission check settles. */}
+						<span>
+							<AuthZButton
+								checks={[
+									buildAPIKeyDeletePermission(record.id),
+									buildSADetachPermission(accountId),
+								]}
+								authZEnabled={!isDisabled && !!accountId}
+								variant="solid"
+								size="sm"
+								color="danger"
+								icon
+								aria-label="Revoke Key"
+								disabled={isDisabled}
+								disabledTooltip={isDisabled ? 'Service account disabled' : undefined}
+								onClick={(e): void => {
+									e.stopPropagation();
+									onRevokeClick(record.id);
+								}}
+								testId="keys-tab-revoke-btn"
+							>
+								<X size={12} />
+							</AuthZButton>
+						</span>
 					</Tooltip>
 				);
 			},
