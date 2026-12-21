@@ -11,6 +11,8 @@ import {
 	accountUpdatedToast,
 	assignRoles,
 	editKeyThenRevokeConfirm,
+	hoverAccountEmail,
+	hoverRevokeKey,
 	keyCopiedToast,
 	keyCreated,
 	keyRevokedFromEditToast,
@@ -19,10 +21,13 @@ import {
 	keyUpdatedToast,
 	openSearchSuggestions,
 	openStatusChip,
+	pickKeyExpiry,
+	pickNewKeyExpiry,
 	removeStatusTag,
 	saveFailed,
 } from './__story_mockdata__/serviceAccounts.play';
 import {
+	accountLoadingForever,
 	accountsLoadError,
 	keysLoadingForever,
 	queryRejected,
@@ -101,6 +106,11 @@ export const Searched: Story = {
 	parameters: at('search=terraform'),
 };
 
+/** Interaction: a row's email hovered, with the full address in a tooltip. */
+export const AccountEmailTooltip: Story = {
+	play: hoverAccountEmail,
+};
+
 /** Interaction: the filter box open with the keys the API accepts suggested. */
 export const SearchSuggestions: Story = {
 	play: openSearchSuggestions,
@@ -155,6 +165,14 @@ export const AccountOverview: Story = {
 	parameters: { ...at(`account=${ACCOUNT}`), allowConsoleErrors: true },
 };
 
+/** Loading: the drawer is open while the account's details are still on their way. */
+export const AccountLoading: Story = {
+	parameters: {
+		...at(`account=${ACCOUNT}`),
+		msw: { handlers: [accountLoadingForever] },
+	},
+};
+
 /**
  * A deleted account, which opens read-only: the name is locked, the keys cannot
  * be touched, and the footer that saves and deletes is gone.
@@ -203,6 +221,12 @@ export const KeysLoading: Story = {
 	parameters: { ...at(KEYS_TAB), msw: { handlers: [keysLoadingForever] } },
 };
 
+/** Interaction: a key's revoke button hovered, with its tooltip. */
+export const RevokeKeyTooltip: Story = {
+	parameters: at(KEYS_TAB),
+	play: hoverRevokeKey,
+};
+
 /** An account with nothing issued against it yet. */
 export const NoKeys: Story = {
 	args: { keys: 0 },
@@ -226,6 +250,12 @@ export const AddKey: Story = {
 	parameters: at(`${KEYS_TAB}&add-key=true`),
 };
 
+/** Interaction: the new key set to expire, with the date picker open. */
+export const AddKeyExpiryDate: Story = {
+	parameters: at(`${KEYS_TAB}&add-key=true`),
+	play: pickNewKeyExpiry,
+};
+
 /**
  * What the form turns into once the key exists: the secret in full, which is
  * the only time it is ever shown.
@@ -238,6 +268,12 @@ export const KeyCreated: Story = {
 /** One key opened up: what can still be changed about it, and what cannot. */
 export const EditKey: Story = {
 	parameters: at(`${KEYS_TAB}&edit-key=factor-api-key-0`),
+};
+
+/** Interaction: a key that expires opened up, with its date picker open on the date. */
+export const EditKeyExpiryDate: Story = {
+	parameters: at(`${KEYS_TAB}&edit-key=factor-api-key-2`),
+	play: pickKeyExpiry,
 };
 
 /** Interaction: revocation can be reached from the real key-edit dialog. */
