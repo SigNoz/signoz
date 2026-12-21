@@ -44,7 +44,7 @@ type GettableAuthRequestAuthClient struct {
 }
 
 type GettableAuthRequestRedirect struct {
-	RedirectURL string `json:"redirectUrl" required:"true" description:"The URL to send the user back to the auth client."`
+	RedirectURL string `json:"redirectURL" required:"true" description:"The URL to send the user back to the auth client."`
 }
 
 // NewAuthRequest returns errors that redirect to request.RedirectURI: check it against the client first.
