@@ -4,18 +4,15 @@ import (
 	"strings"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
 	commoncfg "github.com/prometheus/common/config"
 )
 
 type ChannelIncidentIOConfig struct {
-	SendResolved *bool                        `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to false."`
-	URL          string                       `json:"url" required:"true" description:"The alert source HTTP alert events endpoint copied from its setup page."`
-	Token        string                       `json:"token" required:"true" format:"password" description:"The alert source secret token, without the Bearer prefix. A secret; returned by create, update and fetch by ID, never by list."`
-	Title        valuer.UnsetOrNonEmptyString `json:"title,omitzero" description:"Alertmanager template for the alert title; defaults to the SigNoz incident.io default."`
-	Description  valuer.UnsetOrNonEmptyString `json:"description,omitzero" description:"Alertmanager template for the alert description, rendered as markdown; defaults to the SigNoz incident.io default."`
-	Metadata     map[string]string            `json:"metadata,omitzero" description:"Extra event metadata keyed by name, merged over the group's common labels; values are Alertmanager templates."`
+	SendResolved *bool             `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to false."`
+	URL          string            `json:"url" required:"true" description:"The alert source HTTP alert events endpoint copied from its setup page."`
+	Token        string            `json:"token" required:"true" format:"password" description:"The alert source secret token, without the Bearer prefix. A secret; returned by create, update and fetch by ID, never by list."`
+	Metadata     map[string]string `json:"metadata,omitzero" description:"Extra event metadata keyed by name, merged over the group's common labels; values are Alertmanager templates."`
 }
 
 func (c *ChannelIncidentIOConfig) UnmarshalJSON(data []byte) error {
@@ -25,8 +22,6 @@ func (c *ChannelIncidentIOConfig) UnmarshalJSON(data []byte) error {
 	}
 
 	fillSendResolved(&c.SendResolved, DefaultIncidentIOReceiverConfig.VSendResolved)
-	c.Title.SetIfUnset(DefaultIncidentIOReceiverConfig.Title)
-	c.Description.SetIfUnset(DefaultIncidentIOReceiverConfig.Description)
 
 	return c.Validate()
 }
@@ -50,8 +45,8 @@ func (c ChannelIncidentIOConfig) toUndefaultedReceiver(displayName string) (*Rec
 			NotifierConfig: config.NotifierConfig{VSendResolved: resolveSendResolved(c.SendResolved, DefaultIncidentIOReceiverConfig.VSendResolved)},
 			URL:            c.URL,
 			Token:          config.Secret(c.Token),
-			Title:          c.Title.StringValue(),
-			Description:    c.Description.StringValue(),
+			Title:          DefaultIncidentIOReceiverConfig.Title,
+			Description:    DefaultIncidentIOReceiverConfig.Description,
 			Metadata:       c.Metadata,
 		}},
 	}, nil
@@ -69,8 +64,6 @@ func newChannelIncidentIOConfigFromReceiver(name string, receiver *Receiver) (Ch
 		SendResolved: &sendResolved,
 		URL:          incidentio.URL,
 		Token:        string(incidentio.Token),
-		Title:        valuer.UnsetIfEmpty(incidentio.Title),
-		Description:  valuer.UnsetIfEmpty(incidentio.Description),
 		Metadata:     incidentio.Metadata,
 	}, nil
 }

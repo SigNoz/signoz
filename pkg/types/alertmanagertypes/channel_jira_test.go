@@ -290,3 +290,31 @@ func TestChannelJiraAuthJSONSchema(t *testing.T) {
 		})
 	}
 }
+
+func TestJiraChannelToReceiverAppliesFixedDefaults(t *testing.T) {
+	var postable PostableNotificationChannel
+	require.NoError(t, json.Unmarshal([]byte(`{"name":"jira","config":{"kind":"jira","spec":{"deployment":"cloud","site":"https://acme.atlassian.net","project":"OPS","issueType":"Task","auth":{"email":"e@acme.com","apiToken":"t"}}}}`), &postable))
+
+	receiver, err := postable.ToReceiver()
+	require.NoError(t, err)
+	require.Len(t, receiver.JiraConfigs, 1)
+	assert.Equal(t, DefaultJiraSummaryTemplate, receiver.JiraConfigs[0].Summary)
+	assert.Equal(t, DefaultJiraDescriptionTemplate, receiver.JiraConfigs[0].Description)
+}
+
+func TestJiraChannelRejectsRemovedFields(t *testing.T) {
+	testCases := []struct {
+		name string
+		spec string
+	}{
+		{name: "Summary", spec: `{"deployment":"cloud","site":"https://summary.atlassian.net","project":"OPS","issueType":"Task","auth":{"email":"e@acme.com","apiToken":"t"},"summary":"Alert"}`},
+		{name: "Description", spec: `{"deployment":"cloud","site":"https://description.atlassian.net","project":"OPS","issueType":"Task","auth":{"email":"e@acme.com","apiToken":"t"},"description":"body"}`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var spec ChannelJiraConfig
+			assert.Error(t, json.Unmarshal([]byte(testCase.spec), &spec))
+		})
+	}
+}

@@ -474,14 +474,6 @@ components:
           description: Also notify when the alert resolves. Defaults to false.
           nullable: true
           type: boolean
-        text:
-          description: Alertmanager template for the message body; defaults to the
-            SigNoz Google Chat default.
-          type: string
-        title:
-          description: Alertmanager template for the message title; defaults to the
-            SigNoz Google Chat default.
-          type: string
         webhookUrl:
           description: The Google Chat space webhook URL. A secret; returned by create,
             update and fetch by ID, never by list.
@@ -492,10 +484,6 @@ components:
       type: object
     AlertmanagertypesChannelIncidentIOConfig:
       properties:
-        description:
-          description: Alertmanager template for the alert description, rendered as
-            markdown; defaults to the SigNoz incident.io default.
-          type: string
         metadata:
           additionalProperties:
             type: string
@@ -507,10 +495,6 @@ components:
           description: Also notify when the alert resolves. Defaults to false.
           nullable: true
           type: boolean
-        title:
-          description: Alertmanager template for the alert title; defaults to the
-            SigNoz incident.io default.
-          type: string
         token:
           description: The alert source secret token, without the Bearer prefix. A
             secret; returned by create, update and fetch by ID, never by list.
@@ -530,17 +514,6 @@ components:
           description: The JSM Ops integration API key. A secret; returned by create,
             update and fetch by ID, never by list.
           format: password
-          type: string
-        description:
-          description: Alertmanager template for the alert description; defaults to
-            the SigNoz JSM Ops default.
-          type: string
-        message:
-          description: Alertmanager template for the alert message; defaults to the
-            SigNoz JSM Ops default.
-          type: string
-        priority:
-          description: The alert priority, P1 to P5.
           type: string
         sendResolved:
           description: Also notify when the alert resolves. Defaults to false.
@@ -589,10 +562,6 @@ components:
           - $ref: '#/components/schemas/AlertmanagertypesJiraDeployment'
           description: 'The Jira edition: cloud for an Atlassian-hosted site, selfhosted
             for Jira Server or Data Center.'
-        description:
-          description: Alertmanager template for the issue description, rendered as
-            markdown; defaults to the SigNoz Jira default.
-          type: string
         issueType:
           description: The issue type name, such as Bug.
           type: string
@@ -627,10 +596,6 @@ components:
         site:
           description: The base URL of the Jira site, for example https://example.atlassian.net
             or https://jira.example.com.
-          type: string
-        summary:
-          description: Alertmanager template for the issue summary; defaults to the
-            SigNoz Jira default.
           type: string
         wontFixResolution:
           description: The resolution name that stops an issue from being reopened.
@@ -673,14 +638,6 @@ components:
           description: Also notify when the alert resolves. Defaults to true.
           nullable: true
           type: boolean
-        text:
-          description: Alertmanager template for the card body, rendered as Teams
-            markdown; defaults to the SigNoz Teams default.
-          type: string
-        title:
-          description: Alertmanager template for the card title; defaults to the SigNoz
-            Teams default.
-          type: string
         webhookUrl:
           description: The Teams incoming webhook URL. A secret; returned by create,
             update and fetch by ID, never by list.
@@ -699,23 +656,12 @@ components:
         apiUrl:
           description: The Opsgenie API host; empty uses the global Alertmanager default.
           type: string
-        description:
-          description: Alertmanager template for the alert description; defaults to
-            the Alertmanager Opsgenie default.
-          type: string
         details:
           additionalProperties:
             type: string
           description: Custom alert details keyed by name, each an Alertmanager template.
           nullable: true
           type: object
-        message:
-          description: Alertmanager template for the alert message; defaults to the
-            Alertmanager Opsgenie default.
-          type: string
-        priority:
-          description: The alert priority, P1 to P5.
-          type: string
         sendResolved:
           description: Also notify when the alert resolves. Defaults to true.
           nullable: true
@@ -736,10 +682,6 @@ components:
           description: Alertmanager template for the client identifier; defaults to
             the Alertmanager PagerDuty default.
           type: string
-        clientUrl:
-          description: Alertmanager template for the client URL; defaults to the Alertmanager
-            PagerDuty default.
-          type: string
         component:
           description: The component of the source machine that is responsible for
             the event.
@@ -748,13 +690,6 @@ components:
           description: Alertmanager template for the incident summary; defaults to
             the Alertmanager PagerDuty default.
           type: string
-        details:
-          additionalProperties:
-            type: string
-          description: Custom details keyed by name, each an Alertmanager template;
-            defaults to the Alertmanager firing and resolved summary set.
-          nullable: true
-          type: object
         group:
           description: The logical grouping of components the event belongs to.
           type: string
@@ -767,9 +702,6 @@ components:
           description: Also notify when the alert resolves. Defaults to true.
           nullable: true
           type: boolean
-        severity:
-          description: 'The incident severity: critical, error, warning or info.'
-          type: string
         source:
           description: Alertmanager template for the unique location of the affected
             system; defaults to client.
@@ -871,14 +803,6 @@ components:
           description: 'The channel or user to post to, such as #alerts; empty uses
             the webhook default.'
           type: string
-        color:
-          description: Alertmanager template for the attachment color; defaults to
-            the Alertmanager Slack default.
-          type: string
-        fallback:
-          description: Alertmanager template for the plain-text summary shown where
-            attachments cannot render; defaults to the Alertmanager Slack default.
-          type: string
         fields:
           description: Attachment fields appended to the message; each requires title
             and value.
@@ -886,30 +810,10 @@ components:
             $ref: '#/components/schemas/AlertmanagertypesChannelSlackField'
           nullable: true
           type: array
-        footer:
-          description: Alertmanager template for the attachment footer; defaults to
-            the Alertmanager Slack default.
-          type: string
-        pretext:
-          description: Alertmanager template for the text shown above the attachment;
-            defaults to the Alertmanager Slack default.
-          type: string
         sendResolved:
           description: Also notify when the alert resolves. Defaults to false.
           nullable: true
           type: boolean
-        text:
-          description: Alertmanager template for the message body; defaults to the
-            Alertmanager Slack default.
-          type: string
-        title:
-          description: Alertmanager template for the message title; defaults to the
-            Alertmanager Slack default.
-          type: string
-        titleLink:
-          description: Alertmanager template for the link the title opens; defaults
-            to the Alertmanager Slack default.
-          type: string
       required:
       - apiUrl
       type: object
@@ -958,15 +862,11 @@ components:
           type: integer
         disableNotifications:
           type: boolean
-        message:
-          type: string
         messageThreadId:
           type: integer
         sendResolved:
           nullable: true
           type: boolean
-        title:
-          type: string
       required:
       - botToken
       - chatId
