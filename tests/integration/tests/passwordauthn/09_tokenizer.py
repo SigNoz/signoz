@@ -2,6 +2,7 @@ import threading
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
 import requests
@@ -80,3 +81,29 @@ def test_concurrent_rotations(signoz: types.SigNoz, get_tokens: Callable[[str, s
         timeout=5,
     )
     assert response.status_code == HTTPStatus.OK
+
+
+def test_expired_token_is_deleted(signoz: types.SigNoz, get_token: Callable[[str, str], str]) -> None:
+    """Verify the tokenizer GC deletes a token past its max lifetime from the sql store."""
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+
+    with signoz.sqlstore.conn.begin() as conn:
+        conn.execute(
+            sql.text("UPDATE auth_token SET created_at = :created_at WHERE access_token = :access_token"),
+            {"created_at": datetime.now(UTC) - timedelta(days=31), "access_token": token},
+        )
+
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        with signoz.sqlstore.conn.connect() as conn:
+            row = conn.execute(
+                sql.text("SELECT id FROM auth_token WHERE access_token = :access_token"),
+                {"access_token": token},
+            ).fetchone()
+
+        if row is None:
+            return
+
+        time.sleep(1)
+
+    raise AssertionError("expired token was not deleted from the sql store within 30s")
