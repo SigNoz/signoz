@@ -85,8 +85,3 @@ export const NotificationTemplate: Story = {
 export const CustomRange: Story = {
 	args: { notificationTemplate: true, range: 'custom-2d' },
 };
-
-/** A rule that fired but never resolved, flag on: the resolution card says so. */
-export const NeverFullyResolved: Story = {
-	args: { notificationTemplate: true, resolutionMinutes: 0 },
-};
