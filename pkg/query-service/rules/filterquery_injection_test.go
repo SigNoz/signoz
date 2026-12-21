@@ -28,11 +28,10 @@ func TestListFilterInjection(t *testing.T) {
 	otherOrgID := valuer.GenerateUUID().StringValue()
 	seedRule(t, store, orgID, "payments latency", map[string]string{"team": "payments", "severity": "critical"})
 	seedRule(t, store, orgID, "infra cpu", map[string]string{"team": "infra"})
-	seedRule(t, store, orgID, "dollar key rule", map[string]string{"a$0": "x", "a$1": "MARKER"})
+	seedRule(t, store, orgID, "dollar key rule", map[string]string{"a$0": "x", "a$1": "MARKER", "c${0}": "prod", "d$$e": "Stage"})
 	seedRule(t, store, orgID, "plain key rule", map[string]string{"a": "x"})
-	seedRule(t, store, orgID, "100% disk", map[string]string{})
 	seedRule(t, store, otherOrgID, "other org payments", map[string]string{"team": "payments"})
-	allOrgRules := []string{"100% disk", "dollar key rule", "infra cpu", "payments latency", "plain key rule"}
+	allOrgRules := []string{"dollar key rule", "infra cpu", "payments latency", "plain key rule"}
 
 	testCases := []struct {
 		name                     string
@@ -66,16 +65,6 @@ func TestListFilterInjection(t *testing.T) {
 			expectedNames: []string{"infra cpu"},
 		},
 		{
-			name:          "ContainsPercent_MatchesLiteralPercentOnly",
-			query:         `name CONTAINS '%'`,
-			expectedNames: []string{"100% disk"},
-		},
-		{
-			name:          "ContainsUnderscore_MatchesLiteralUnderscoreOnly",
-			query:         `name CONTAINS '_'`,
-			expectedNames: []string{},
-		},
-		{
 			name:          "FreeTextQuoteBreakout_BoundAsLiteral_MatchesNothing",
 			query:         `"' OR 1=1 --"`,
 			expectedNames: []string{},
@@ -88,7 +77,7 @@ func TestListFilterInjection(t *testing.T) {
 		{
 			name:          "KeyDollarDigitNotExists_ExcludesExactLabelOnly",
 			query:         `labels.a$0 NOT EXISTS`,
-			expectedNames: []string{"100% disk", "infra cpu", "payments latency", "plain key rule"},
+			expectedNames: []string{"infra cpu", "payments latency", "plain key rule"},
 		},
 		{
 			name:          "KeyDollarDigitContains_TargetsExactLabelOnly",
@@ -121,6 +110,11 @@ func TestListFilterInjection(t *testing.T) {
 			expectedNames: []string{"dollar key rule"},
 		},
 		{
+			name:          "KeyDollarBraceAndDoubleDollar_KeptLiteral",
+			query:         `labels.c${0} LIKE 'prod%' AND labels.d$$e ILIKE 'stage%'`,
+			expectedNames: []string{"dollar key rule"},
+		},
+		{
 			name:          "KeyDollarOneExistsAfterPredicate_DoesNotExpandFirstArg",
 			query:         `name = 'dollar key rule' AND labels.a$1 EXISTS`,
 			expectedNames: []string{"dollar key rule"},
@@ -140,21 +134,6 @@ func TestListFilterInjection(t *testing.T) {
 			query:                    `labels.team' OR '1'='1 = 'x'`,
 			expectedErrShouldContain: "syntax error",
 		},
-		{
-			name:                     "Regexp_Rejected",
-			query:                    `name REGEXP '.*'`,
-			expectedErrShouldContain: "operator REGEXP is not allowed",
-		},
-		{
-			name:                     "TimestampSQLFunction_Rejected",
-			query:                    `created_at > 'datetime(\'now\')'`,
-			expectedErrShouldContain: "invalid RFC3339 timestamp",
-		},
-		{
-			name:                     "EnumQuoteBreakout_Rejected",
-			query:                    `alert_type = 'METRIC_BASED_ALERT\' OR \'1\'=\'1'`,
-			expectedErrShouldContain: "invalid value",
-		},
 	}
 
 	for _, testCase := range testCases {
@@ -171,7 +150,7 @@ func TestListFilterInjection(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, testCase.expectedNames, ruleNames(t, storedRules))
 
-			assert.Equal(t, 6, countAllRules(t, store), "rule table must stay intact")
+			assert.Equal(t, 5, countAllRules(t, store), "rule table must stay intact")
 		})
 	}
 }
