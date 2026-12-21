@@ -26,7 +26,24 @@ type AuthRequest struct {
 	CreatedAt           time.Time   `json:"createdAt"`
 }
 
-func NewAuthRequest(request *OAuthAuthorizeRequest) *AuthRequest {
+// NewAuthRequest returns errors that redirect to request.RedirectURI: check it against the client first.
+func NewAuthRequest(request *OAuthAuthorizeRequest) (*AuthRequest, error) {
+	if request.ResponseType == "" {
+		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "response_type is required")
+	}
+
+	if request.ResponseType != OAuthResponseTypeCode {
+		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeUnsupportedResponseType, "response_type must be code")
+	}
+
+	if request.CodeChallengeMethod != OAuthCodeChallengeMethodS256 {
+		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "code_challenge_method must be S256")
+	}
+
+	if !oauthCodeChallengeRegex.MatchString(request.CodeChallenge) {
+		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "code_challenge must be 43 base64url characters")
+	}
+
 	now := time.Now()
 
 	return &AuthRequest{
@@ -40,7 +57,7 @@ func NewAuthRequest(request *OAuthAuthorizeRequest) *AuthRequest {
 		CodeChallengeMethod: OAuthCodeChallengeMethodS256,
 		ExpiresAt:           now.Add(AuthRequestTTL),
 		CreatedAt:           now,
-	}
+	}, nil
 }
 
 func AuthRequestCacheKey(id valuer.UUID) string {

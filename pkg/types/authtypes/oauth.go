@@ -169,9 +169,9 @@ func NewOAuthAuthorizeRequestFromValues(values url.Values) *OAuthAuthorizeReques
 	}
 }
 
-// Validate checks everything but the client and redirect URI; its errors redirect to RedirectURI.
-func NewPostableOAuthTokenFromValues(values url.Values) *PostableOAuthToken {
-	return &PostableOAuthToken{
+// NewPostableOAuthTokenFromValues checks the grant type and that its parameters are present (RFC 6749 §5.2).
+func NewPostableOAuthTokenFromValues(values url.Values) (*PostableOAuthToken, error) {
+	postable := &PostableOAuthToken{
 		GrantType:    values.Get("grant_type"),
 		Code:         values.Get("code"),
 		CodeVerifier: values.Get("code_verifier"),
@@ -179,64 +179,39 @@ func NewPostableOAuthTokenFromValues(values url.Values) *PostableOAuthToken {
 		RefreshToken: values.Get("refresh_token"),
 		ClientID:     values.Get("client_id"),
 	}
-}
 
-func NewPostableOAuthRevocationFromValues(values url.Values) *PostableOAuthRevocation {
-	return &PostableOAuthRevocation{
-		Token:         values.Get("token"),
-		TokenTypeHint: values.Get("token_type_hint"),
-		ClientID:      values.Get("client_id"),
-	}
-}
-
-// Validate checks the grant type and that its parameters are present (RFC 6749 §5.2).
-func (postable *PostableOAuthToken) Validate() *OAuthError {
 	var required [][2]string
 
 	switch postable.GrantType {
 	case "":
-		return NewOAuthError(http.StatusBadRequest, OAuthErrorCodeInvalidRequest, "grant_type is required")
+		return nil, NewOAuthError(http.StatusBadRequest, OAuthErrorCodeInvalidRequest, "grant_type is required")
 	case AuthClientGrantTypeAuthorizationCode.StringValue():
 		required = [][2]string{{"code", postable.Code}, {"redirect_uri", postable.RedirectURI}, {"client_id", postable.ClientID}, {"code_verifier", postable.CodeVerifier}}
 	case AuthClientGrantTypeRefreshToken.StringValue():
 		required = [][2]string{{"refresh_token", postable.RefreshToken}, {"client_id", postable.ClientID}}
 	default:
-		return NewOAuthError(http.StatusBadRequest, OAuthErrorCodeUnsupportedGrantType, "grant_type must be authorization_code or refresh_token")
+		return nil, NewOAuthError(http.StatusBadRequest, OAuthErrorCodeUnsupportedGrantType, "grant_type must be authorization_code or refresh_token")
 	}
 
 	for _, param := range required {
 		if param[1] == "" {
-			return NewOAuthError(http.StatusBadRequest, OAuthErrorCodeInvalidRequest, param[0]+" is required")
+			return nil, NewOAuthError(http.StatusBadRequest, OAuthErrorCodeInvalidRequest, param[0]+" is required")
 		}
 	}
 
-	return nil
+	return postable, nil
 }
 
-func (postable *PostableOAuthRevocation) Validate() *OAuthError {
+func NewPostableOAuthRevocationFromValues(values url.Values) (*PostableOAuthRevocation, error) {
+	postable := &PostableOAuthRevocation{
+		Token:         values.Get("token"),
+		TokenTypeHint: values.Get("token_type_hint"),
+		ClientID:      values.Get("client_id"),
+	}
+
 	if postable.Token == "" {
-		return NewOAuthError(http.StatusBadRequest, OAuthErrorCodeInvalidRequest, "token is required")
+		return nil, NewOAuthError(http.StatusBadRequest, OAuthErrorCodeInvalidRequest, "token is required")
 	}
 
-	return nil
-}
-
-func (request *OAuthAuthorizeRequest) Validate() *OAuthError {
-	if request.ResponseType == "" {
-		return NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "response_type is required")
-	}
-
-	if request.ResponseType != OAuthResponseTypeCode {
-		return NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeUnsupportedResponseType, "response_type must be code")
-	}
-
-	if request.CodeChallengeMethod != OAuthCodeChallengeMethodS256 {
-		return NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "code_challenge_method must be S256")
-	}
-
-	if !oauthCodeChallengeRegex.MatchString(request.CodeChallenge) {
-		return NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "code_challenge must be 43 base64url characters")
-	}
-
-	return nil
+	return postable, nil
 }

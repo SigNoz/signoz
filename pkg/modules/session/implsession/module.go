@@ -272,10 +272,6 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "unknown client_id or redirect_uri")
 	}
 
-	if err := request.Validate(); err != nil {
-		return nil, err
-	}
-
 	if !slices.ContainsFunc(clients, func(client *authtypes.AuthClient) bool {
 		return client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode)
 	}) {
@@ -283,7 +279,11 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 	}
 
 	// Auth requests are made before the user's org is known.
-	authRequest := authtypes.NewAuthRequest(request)
+	authRequest, err := authtypes.NewAuthRequest(request)
+	if err != nil {
+		return nil, err
+	}
+
 	if err := module.cache.Set(ctx, valuer.UUID{}, authtypes.AuthRequestCacheKey(authRequest.ID), authRequest, authtypes.AuthRequestTTL); err != nil {
 		return nil, module.newOAuthServerError(ctx, err)
 	}

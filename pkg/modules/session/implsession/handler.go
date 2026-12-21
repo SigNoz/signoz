@@ -207,16 +207,13 @@ func (handler *handler) CreateOAuthToken(rw http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	postable := authtypes.NewPostableOAuthTokenFromValues(req.PostForm)
-	if oauthErr := postable.Validate(); oauthErr != nil {
-		handler.writeOAuthError(rw, req, oauthErr)
+	postable, err := authtypes.NewPostableOAuthTokenFromValues(req.PostForm)
+	if err != nil {
+		handler.writeOAuthError(rw, req, err)
 		return
 	}
 
-	var (
-		token *authtypes.Token
-		err   error
-	)
+	var token *authtypes.Token
 
 	switch postable.GrantType {
 	case authtypes.AuthClientGrantTypeAuthorizationCode.StringValue():
@@ -242,9 +239,9 @@ func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	postable := authtypes.NewPostableOAuthRevocationFromValues(req.PostForm)
-	if oauthErr := postable.Validate(); oauthErr != nil {
-		handler.writeOAuthError(rw, req, oauthErr)
+	postable, err := authtypes.NewPostableOAuthRevocationFromValues(req.PostForm)
+	if err != nil {
+		handler.writeOAuthError(rw, req, err)
 		return
 	}
 
