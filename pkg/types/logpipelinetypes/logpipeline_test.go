@@ -19,7 +19,7 @@ func validPostableLogPipeline() *PostableLogPipeline {
 		DisplayName: "Checkout",
 		Filter:      `resource["service.name"] == "checkout"`,
 		Spec: LogPipelineSpec{Operators: []Operator{
-			{Type: "json_parser", Name: "parse-body", Enabled: &enabled, Spec: map[string]any{}},
+			{Type: OperatorTypeRemove, Name: "drop-password", Enabled: &enabled, Spec: RemoveSpec{Field: "attributes.password"}},
 		}},
 	}
 }
@@ -41,13 +41,19 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 		{name: "BlankDisplayName", change: func(p *PostableLogPipeline) { p.DisplayName = " " }, errMsg: "displayName: is required"},
 		{name: "BlankFilter", change: func(p *PostableLogPipeline) { p.Filter = " " }, errMsg: "filter: is required"},
 		{name: "NilOperators", change: func(p *PostableLogPipeline) { p.Spec.Operators = nil }, errMsg: "spec.operators: is required"},
-		{name: "OperatorNoType", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Type = "" }, errMsg: "spec.operators[0].type: is required"},
+		{name: "OperatorNoType", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Type = OperatorType{} }, errMsg: "spec.operators[0].type: is required"},
 		{name: "OperatorNoName", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Name = "" }, errMsg: "spec.operators[0].name: is required"},
 		{name: "OperatorNoEnabled", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Enabled = nil }, errMsg: "spec.operators[0].enabled: is required"},
 		{name: "OperatorNoSpec", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Spec = nil }, errMsg: "spec.operators[0].spec: is required"},
+		{name: "OperatorUnregisteredType", change: func(p *PostableLogPipeline) {
+			p.Spec.Operators[0].Type = OperatorType{valuer.NewString("csv_parser")}
+		}, errMsg: `spec.operators[0].type: "csv_parser" is not an operator type`},
+		{name: "OperatorInvalidSpec", change: func(p *PostableLogPipeline) {
+			p.Spec.Operators[0].Spec = RemoveSpec{Field: "password"}
+		}, errMsg: "spec.operators[0].spec.field: must start with body, attributes or resource"},
 		{name: "OperatorNameTwice", change: func(p *PostableLogPipeline) {
 			p.Spec.Operators = append(p.Spec.Operators, p.Spec.Operators[0])
-		}, errMsg: `spec.operators[1].name: "parse-body" is used by another operator`},
+		}, errMsg: `spec.operators[1].name: "drop-password" is used by another operator`},
 	}
 
 	for _, testCase := range testCases {

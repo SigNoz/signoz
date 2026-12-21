@@ -1,0 +1,11 @@
+{
+  "spec": {
+    "field": "password"
+  },
+  "errors": [
+    {
+      "path": "field",
+      "message": "must start with body, attributes or resource"
+    }
+  ]
+}
