@@ -23,7 +23,12 @@ import (
 	"github.com/SigNoz/signoz/pkg/tokenizer"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
+	"github.com/SigNoz/signoz/pkg/types/cachetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
+)
+
+var (
+	emptyOrgID valuer.UUID = valuer.UUID{}
 )
 
 type module struct {
@@ -284,7 +289,7 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 		return nil, err
 	}
 
-	if err := module.cache.Set(ctx, valuer.UUID{}, authtypes.AuthRequestCacheKey(authRequest.ID), authRequest, authtypes.AuthRequestTTL); err != nil {
+	if err := module.cache.Set(ctx, emptyOrgID, authRequestCacheKey(authRequest.ID), authRequest, authtypes.AuthRequestTTL); err != nil {
 		return nil, module.newOAuthServerError(ctx, err)
 	}
 
@@ -296,7 +301,7 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 
 func (module *module) CreateSessionByAuthCode(ctx context.Context, code string, codeVerifier string, clientID string, redirectURI string) (*authtypes.Token, error) {
 	authCode := new(authtypes.AuthCode)
-	if err := module.cache.GetAndDelete(ctx, valuer.UUID{}, authtypes.AuthCodeCacheKey(code), authCode); err != nil {
+	if err := module.cache.GetAndDelete(ctx, emptyOrgID, authCodeCacheKey(code), authCode); err != nil {
 		if errors.Ast(err, errors.TypeNotFound) {
 			return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid code")
 		}
@@ -390,4 +395,12 @@ func (module *module) RevokeSession(ctx context.Context, token string, tokenType
 func (module *module) newOAuthServerError(ctx context.Context, err error) error {
 	module.settings.Logger().ErrorContext(ctx, "oauth request failed", errors.Attr(err))
 	return authtypes.NewOAuthError(http.StatusInternalServerError, authtypes.OAuthErrorCodeServerError, "internal server error")
+}
+
+func authRequestCacheKey(id valuer.UUID) string {
+	return "auth_request::" + id.StringValue()
+}
+
+func authCodeCacheKey(code string) string {
+	return "auth_code::" + cachetypes.NewSha1CacheKey(code)
 }

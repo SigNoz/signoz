@@ -60,10 +60,6 @@ func NewAuthRequest(request *OAuthAuthorizeRequest) (*AuthRequest, error) {
 	}, nil
 }
 
-func AuthRequestCacheKey(id valuer.UUID) string {
-	return "auth_request:" + id.StringValue()
-}
-
 func (request *AuthRequest) IsExpired() bool {
 	return time.Now().After(request.ExpiresAt)
 }

@@ -1,9 +1,7 @@
 package authtypes
 
 import (
-	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/hex"
 	"encoding/json"
 	"regexp"
 	"time"
@@ -33,12 +31,6 @@ type AuthCode struct {
 	CodeChallengeMethod string      `json:"codeChallengeMethod"`
 	ExpiresAt           time.Time   `json:"expiresAt"`
 	CreatedAt           time.Time   `json:"createdAt"`
-}
-
-// AuthCodeCacheKey hashes the code so the raw code is never stored.
-func AuthCodeCacheKey(code string) string {
-	sum := sha256.Sum256([]byte(code))
-	return "auth_code:" + hex.EncodeToString(sum[:])
 }
 
 func (code *AuthCode) IsExpired() bool {
