@@ -15,6 +15,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/session"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/gorilla/mux"
 )
 
 type handler struct {
@@ -252,6 +253,81 @@ func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Reque
 	}
 
 	rw.WriteHeader(http.StatusOK)
+}
+
+func (handler *handler) GetAuthRequest(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	authRequest, err := handler.module.GetAuthRequest(ctx, valuer.MustNewUUID(claims.OrgID), valuer.MustNewUUID(claims.UserID), id)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	render.Success(rw, http.StatusOK, authRequest)
+}
+
+func (handler *handler) CreateAuthCode(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	redirectURL, err := handler.module.CreateAuthCode(ctx, valuer.MustNewUUID(claims.OrgID), valuer.MustNewUUID(claims.UserID), id)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	render.Success(rw, http.StatusCreated, authtypes.NewGettableAuthRequestRedirect(redirectURL))
+}
+
+func (handler *handler) DeleteAuthRequest(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	redirectURL, err := handler.module.DeleteAuthRequest(ctx, valuer.MustNewUUID(claims.OrgID), id)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	render.Success(rw, http.StatusOK, authtypes.NewGettableAuthRequestRedirect(redirectURL))
 }
 
 func (handler *handler) writeOAuthError(rw http.ResponseWriter, req *http.Request, err error) {
