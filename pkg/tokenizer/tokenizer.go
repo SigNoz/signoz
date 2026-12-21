@@ -21,6 +21,7 @@ type Tokenizer interface {
 	// Rotate the input token and return a new token.
 	RotateToken(context.Context, string, string) (*authtypes.Token, error)
 
+	// Rotate the token by refresh token. The previous refresh token returns the current pair within the rotation duration and fails after it.
 	RotateTokenByRefreshToken(context.Context, string) (*authtypes.Token, error)
 
 	// Delete the token by access token.
