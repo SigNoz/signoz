@@ -28,6 +28,20 @@ type Module interface {
 
 	// Get the rotation interval for the session.
 	GetRotationInterval(ctx context.Context) time.Duration
+
+	GetOAuthServerMetadata(ctx context.Context) *authtypes.OAuthServerMetadata
+
+	// Returns the consent URL to redirect to. Errors the client should see are *authtypes.OAuthError.
+	CreateAuthRequest(ctx context.Context, request *authtypes.OAuthAuthorizeRequest) (*url.URL, error)
+
+	// Errors the client should see are *authtypes.OAuthError.
+	CreateSessionByAuthCode(ctx context.Context, code string, codeVerifier string, clientID string, redirectURI string) (*authtypes.Token, error)
+
+	// Errors the client should see are *authtypes.OAuthError.
+	RotateSessionByRefreshToken(ctx context.Context, refreshToken string, clientID string) (*authtypes.Token, error)
+
+	// Tries the hinted token kind first. Unknown tokens are not an error.
+	RevokeSession(ctx context.Context, token string, tokenTypeHint string) error
 }
 
 type Handler interface {
@@ -51,4 +65,13 @@ type Handler interface {
 
 	// Delete a session.
 	DeleteSession(http.ResponseWriter, *http.Request)
+
+	GetOAuthServerMetadata(http.ResponseWriter, *http.Request)
+
+	AuthorizeOAuth(http.ResponseWriter, *http.Request)
+
+	// Serves the authorization_code and refresh_token grants.
+	CreateOAuthToken(http.ResponseWriter, *http.Request)
+
+	RevokeOAuthToken(http.ResponseWriter, *http.Request)
 }

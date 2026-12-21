@@ -2096,6 +2096,98 @@ export interface AuthtypesListableAuthClientsDTO {
 	total: number;
 }
 
+export enum AuthtypesOAuthErrorCodeDTO {
+	invalid_request = 'invalid_request',
+	invalid_client = 'invalid_client',
+	invalid_grant = 'invalid_grant',
+	unauthorized_client = 'unauthorized_client',
+	unsupported_grant_type = 'unsupported_grant_type',
+	unsupported_response_type = 'unsupported_response_type',
+	server_error = 'server_error',
+}
+export interface AuthtypesOAuthErrorDTO {
+	/**
+	 * @description The RFC 6749 error code.
+	 */
+	error: AuthtypesOAuthErrorCodeDTO;
+	/**
+	 * @type string
+	 * @description A human-readable description of the error.
+	 */
+	error_description?: string;
+}
+
+export interface AuthtypesOAuthServerMetadataDTO {
+	/**
+	 * @type string
+	 * @description The URL of the authorization endpoint.
+	 */
+	authorization_endpoint: string;
+	/**
+	 * @type array,null
+	 * @description Always S256.
+	 */
+	code_challenge_methods_supported: string[] | null;
+	/**
+	 * @type array,null
+	 * @description The supported grant types.
+	 */
+	grant_types_supported: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type string
+	 * @description The issuer identifier: global.external_url.
+	 */
+	issuer: string;
+	/**
+	 * @type array,null
+	 * @description Always code.
+	 */
+	response_types_supported: string[] | null;
+	/**
+	 * @type string
+	 * @description The URL of the revocation endpoint.
+	 */
+	revocation_endpoint: string;
+	/**
+	 * @type array,null
+	 * @description Always none: only public clients are supported.
+	 */
+	revocation_endpoint_auth_methods_supported: string[] | null;
+	/**
+	 * @type string
+	 * @description The URL of the token endpoint.
+	 */
+	token_endpoint: string;
+	/**
+	 * @type array,null
+	 * @description Always none: only public clients are supported.
+	 */
+	token_endpoint_auth_methods_supported: string[] | null;
+}
+
+export interface AuthtypesOAuthTokenDTO {
+	/**
+	 * @type string
+	 * @description The access token.
+	 */
+	access_token: string;
+	/**
+	 * @type integer
+	 * @description The lifetime of the access token in seconds.
+	 */
+	expires_in: number;
+	/**
+	 * @type string
+	 * @description The refresh token.
+	 */
+	refresh_token: string;
+	/**
+	 * @type string
+	 * @description Always Bearer.
+	 */
+	token_type: string;
+}
+
 export interface ErrorsResponseerroradditionalDTO {
 	/**
 	 * @type string
@@ -7228,6 +7320,57 @@ export interface FeaturetypesGettableFeatureDTO {
 	 * @type object,null
 	 */
 	variants?: FeaturetypesGettableFeatureDTOVariants;
+}
+
+export interface FormDataAuthtypesPostableOAuthRevocationDTO {
+	/**
+	 * @type string
+	 * @description The client ID of the auth client. Not checked.
+	 */
+	client_id?: string;
+	/**
+	 * @type string
+	 * @description The access or refresh token to revoke.
+	 */
+	token: string;
+	/**
+	 * @type string
+	 * @description access_token or refresh_token; the hinted kind is tried first.
+	 */
+	token_type_hint?: string;
+}
+
+export interface FormDataAuthtypesPostableOAuthTokenDTO {
+	/**
+	 * @type string
+	 * @description The client ID of the auth client.
+	 */
+	client_id: string;
+	/**
+	 * @type string
+	 * @description The auth code. Required for authorization_code.
+	 */
+	code?: string;
+	/**
+	 * @type string
+	 * @description The PKCE code verifier. Required for authorization_code.
+	 */
+	code_verifier?: string;
+	/**
+	 * @type string
+	 * @description authorization_code or refresh_token.
+	 */
+	grant_type: string;
+	/**
+	 * @type string
+	 * @description The redirect URI the code was issued for. Required for authorization_code.
+	 */
+	redirect_uri?: string;
+	/**
+	 * @type string
+	 * @description The refresh token. Required for refresh_token.
+	 */
+	refresh_token?: string;
 }
 
 export interface GatewaytypesLimitValueDTO {
@@ -16970,6 +17113,49 @@ export type ReplaceVariables200 = {
 	 * @type string
 	 */
 	status: string;
+};
+
+export type AuthorizeOAuthParams = {
+	/**
+	 * @type string
+	 * @description Must be code.
+	 */
+	response_type: string;
+	/**
+	 * @type string
+	 * @description The client ID of an enabled auth client.
+	 */
+	client_id: string;
+	/**
+	 * @type string
+	 * @description One of the auth client's redirect URIs, matched exactly.
+	 */
+	redirect_uri: string;
+	/**
+	 * @type string
+	 * @description The PKCE code challenge: 43 base64url characters.
+	 */
+	code_challenge: string;
+	/**
+	 * @type string
+	 * @description Must be S256.
+	 */
+	code_challenge_method: string;
+	/**
+	 * @type string
+	 * @description An opaque value returned to the redirect URI unchanged.
+	 */
+	state?: string;
+	/**
+	 * @type string
+	 * @description Space-separated scopes.
+	 */
+	scope?: string;
+	/**
+	 * @type string
+	 * @description The RFC 8707 resource indicator.
+	 */
+	resource?: string;
 };
 
 export type PrometheusQueryParams = {
