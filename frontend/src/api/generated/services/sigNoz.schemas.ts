@@ -9642,23 +9642,6 @@ export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
 	state = 'state',
 	updated_at = 'updated_at',
 }
-export enum LogpipelinetypesSyncStateDTO {
-	applied = 'applied',
-	pending = 'pending',
-	failed = 'failed',
-}
-export interface LogpipelinetypesSyncSummaryDTO {
-	/**
-	 * @type string
-	 * @description The error the collector reported. Empty unless state is failed.
-	 */
-	error: string;
-	/**
-	 * @description applied when every connected collector runs the saved pipelines, pending when some have yet to get them, failed when a collector rejected them.
-	 */
-	state: LogpipelinetypesSyncStateDTO;
-}
-
 export interface LogpipelinetypesListableLogPipelinesDTO {
 	/**
 	 * @type array
@@ -9670,10 +9653,6 @@ export interface LogpipelinetypesListableLogPipelinesDTO {
 	 * @description The filter keys the query accepts.
 	 */
 	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
-	/**
-	 * @description Whether the connected collectors run the saved pipelines.
-	 */
-	sync: LogpipelinetypesSyncSummaryDTO;
 	/**
 	 * @type integer
 	 * @format int64

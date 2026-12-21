@@ -8046,10 +8046,6 @@ components:
           items:
             $ref: '#/components/schemas/LogpipelinetypesLogPipelineListDSLKey'
           type: array
-        sync:
-          allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesSyncSummary'
-          description: Whether the connected collectors run the saved pipelines.
         total:
           description: The number of pipelines the filter matches across all pages.
           format: int64
@@ -8058,7 +8054,6 @@ components:
       - pipelines
       - total
       - reservedKeywords
-      - sync
       type: object
     LogpipelinetypesLogPipelineListDSLKey:
       enum:
@@ -8148,27 +8143,6 @@ components:
       - enabled
       - disabled
       type: string
-    LogpipelinetypesSyncState:
-      enum:
-      - applied
-      - pending
-      - failed
-      type: string
-    LogpipelinetypesSyncSummary:
-      properties:
-        error:
-          description: The error the collector reported. Empty unless state is failed.
-          type: string
-        state:
-          allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesSyncState'
-          description: applied when every connected collector runs the saved pipelines,
-            pending when some have yet to get them, failed when a collector rejected
-            them.
-      required:
-      - state
-      - error
-      type: object
     LogpipelinetypesUpdatableLogPipeline:
       properties:
         displayName:
@@ -23556,10 +23530,9 @@ paths:
   /api/v2/log_pipelines:
     get:
       deprecated: false
-      description: Returns a page of the pipelines in the order they run, and whether
-        the connected collectors run them. `query` is a filter expression over name,
-        display_name, state, created_at and updated_at, for example `state = 'enabled'`;
-        `limit`/`offset` pick the page.
+      description: Returns a page of the pipelines in the order they run. `query`
+        is a filter expression over name, display_name, state, created_at and updated_at,
+        for example `state = 'enabled'`; `limit`/`offset` pick the page.
       operationId: ListLogPipelines
       parameters:
       - description: 'A filter expression over the reserved keys name, display_name,
