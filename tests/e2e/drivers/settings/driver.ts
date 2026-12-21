@@ -344,7 +344,7 @@ export function settingsDriver(page: Page): Settings {
 			userName: () => page.getByTestId('user-info-name'),
 			rename: async (name) => {
 				await page.getByTestId('update-name-open-btn').click();
-				await page.getByTestId('update-name-input').fill(name);
+				await page.getByTestId('update-name-input-field').fill(name);
 				const saved = page.waitForResponse(
 					(response) =>
 						response.request().method() === 'PUT' &&
@@ -356,8 +356,8 @@ export function settingsDriver(page: Page): Settings {
 			},
 			changePassword: async (current, next) => {
 				await page.getByTestId('reset-password-open-btn').click();
-				await page.getByTestId('current-password-textbox').fill(current);
-				await page.getByTestId('new-password-textbox').fill(next);
+				await page.getByTestId('current-password-textbox-field').fill(current);
+				await page.getByTestId('new-password-textbox-field').fill(next);
 				await page.getByTestId('reset-password-btn').click();
 				await expect(settings.toast('Password updated successfully')).toBeVisible();
 			},
