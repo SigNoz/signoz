@@ -44,7 +44,7 @@ const pageStory = storyMocks(serviceAccountsMocks, { layout: 'app' });
  * Route: `/settings/service-accounts`.
  */
 const meta = {
-	title: 'Pages/Settings/Service Accounts',
+	title: 'Pages/Settings/Service Accounts/Overview',
 	tags: ['authz', 'play'],
 	component: SettingsPage,
 	...pageStory,

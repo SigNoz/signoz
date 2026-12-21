@@ -651,7 +651,7 @@ func (s SecondaryAggregation) Copy() SecondaryAggregation {
 
 type FunctionArg struct {
 	Name  string `json:"name,omitempty" description:"The argument name for functions that take named arguments, such as z_score_threshold or seasonality for anomaly."`
-	Value any    `json:"value" description:"The argument value as a number, string or boolean, for example the threshold for cutOffMin or the duration for timeShift."`
+	Value any    `json:"value" description:"The argument value as a number, string or boolean, for example the threshold for cutoffmin or the duration for timeshift."`
 }
 
 // Copy creates a deep copy of FunctionArg.
@@ -682,9 +682,9 @@ func (FunctionArg) PrepareJSONSchema(s *jsonschema.Schema) error {
 }
 
 type Function struct {
-	Name FunctionName `json:"name" description:"The function to apply, such as cutOffMin, cutOffMax, clampMin, clampMax, absolute, runningDiff, log2, log10, cumulativeSum, ewma3, ewma5, ewma7, median3, median5, median7, timeShift, anomaly or fillZero."`
+	Name FunctionName `json:"name" description:"Use a lowercase name from the enum. Supported functions include cutoffmin, cutoffmax, clampmin, clampmax, absolute, runningdiff, log2, log10, cumulativesum, ewma3, ewma5, ewma7, median3, median5, median7, timeshift, anomaly and fillzero."`
 
-	Args []FunctionArg `json:"args,omitzero" description:"The function arguments; which ones are required depends on the function, for example a threshold for the cutOff and clamp functions."`
+	Args []FunctionArg `json:"args,omitzero" description:"Arguments depend on the function. For example, supply a threshold for cutoffmin or clampmax and a duration in seconds for timeshift."`
 }
 
 // Copy creates a deep copy of Function.

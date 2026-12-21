@@ -12,6 +12,7 @@ import {
 } from 'api/ai-assistant/connectors.types';
 import { rest } from 'mocks-server/server';
 import type { RequestHandler } from 'msw';
+import { logEventMock } from '__tests__/logEventMock';
 
 export const AI_BACKEND_URL = 'http://ai-assistant.test';
 export const CONNECTORS_URL = `${AI_BACKEND_URL}${AI_API_PATH}/connectors`;
@@ -143,4 +144,8 @@ export function connectorReadHandlers(
 		rest.get(CONNECTIONS_URL, (_req, res, ctx) => res(ctx.json(list))),
 		rest.get(CONNECTION_URL, (_req, res, ctx) => res(ctx.json(EXISTING_DETAIL))),
 	];
+}
+
+export function eventCalls(eventName: string): typeof logEventMock.mock.calls {
+	return logEventMock.mock.calls.filter(([name]) => name === eventName);
 }
