@@ -394,23 +394,13 @@ func (module *module) RevokeSession(ctx context.Context, token string, tokenType
 	return nil
 }
 
-func (module *module) GetAuthRequest(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*authtypes.GettableAuthRequest, error) {
+func (module *module) GetAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.GettableAuthRequest, error) {
 	authRequest, client, err := module.getAuthRequestAndClient(ctx, orgID, id)
 	if err != nil {
 		return nil, err
 	}
 
-	user, err := module.userGetter.GetUserByOrgIDAndID(ctx, orgID, userID)
-	if err != nil {
-		return nil, err
-	}
-
-	org, err := module.orgGetter.Get(ctx, orgID)
-	if err != nil {
-		return nil, err
-	}
-
-	return authtypes.NewGettableAuthRequest(authRequest, client, user, org)
+	return authtypes.NewGettableAuthRequest(authRequest, client), nil
 }
 
 func (module *module) CreateAuthCode(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*url.URL, error) {

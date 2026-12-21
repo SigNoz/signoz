@@ -44,7 +44,7 @@ type Module interface {
 	RevokeSession(ctx context.Context, token string, tokenTypeHint string) error
 
 	// Returns what the consent page shows without consuming the auth request.
-	GetAuthRequest(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*authtypes.GettableAuthRequest, error)
+	GetAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.GettableAuthRequest, error)
 
 	// Consumes the auth request and returns the redirect URL carrying the auth code.
 	CreateAuthCode(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*url.URL, error)

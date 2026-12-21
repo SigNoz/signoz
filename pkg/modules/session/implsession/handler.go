@@ -276,7 +276,7 @@ func (handler *handler) GetAuthRequest(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
-	authRequest, err := handler.module.GetAuthRequest(ctx, valuer.MustNewUUID(claims.OrgID), valuer.MustNewUUID(claims.UserID), id)
+	authRequest, err := handler.module.GetAuthRequest(ctx, valuer.MustNewUUID(claims.OrgID), id)
 	if err != nil {
 		render.Error(rw, err)
 		return

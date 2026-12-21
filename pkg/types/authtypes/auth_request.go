@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/cachetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
@@ -34,11 +33,13 @@ type AuthRequest struct {
 }
 
 type GettableAuthRequest struct {
-	ClientDisplayName string   `json:"clientDisplayName" required:"true" description:"The human-readable name of the auth client asking for access."`
-	RedirectHost      string   `json:"redirectHost" required:"true" description:"The host the user is sent back to after consent."`
-	Scopes            []string `json:"scopes" required:"true" description:"The scopes the auth client asks for."`
-	Email             string   `json:"email" required:"true" description:"The email of the user granting access."`
-	OrgName           string   `json:"orgName" required:"true" description:"The name of the organisation access is granted in."`
+	ID         valuer.UUID                    `json:"id" required:"true" description:"The ID of the auth request."`
+	ExpiresAt  time.Time                      `json:"expiresAt" required:"true" description:"When the auth request expires."`
+	AuthClient *GettableAuthRequestAuthClient `json:"authClient" required:"true" description:"The auth client asking for access."`
+}
+
+type GettableAuthRequestAuthClient struct {
+	DisplayName string `json:"displayName" required:"true" description:"The human-readable name of the auth client."`
 }
 
 type GettableAuthRequestRedirect struct {
@@ -79,19 +80,12 @@ func NewAuthRequest(request *OAuthAuthorizeRequest) (*AuthRequest, error) {
 	}, nil
 }
 
-func NewGettableAuthRequest(request *AuthRequest, client *AuthClient, user *types.User, org *types.Organization) (*GettableAuthRequest, error) {
-	redirectURL, err := url.Parse(request.RedirectURI)
-	if err != nil {
-		return nil, errors.Wrapf(err, errors.TypeInternal, errors.CodeInternal, "invalid redirect uri %q", request.RedirectURI)
-	}
-
+func NewGettableAuthRequest(request *AuthRequest, client *AuthClient) *GettableAuthRequest {
 	return &GettableAuthRequest{
-		ClientDisplayName: client.DisplayName,
-		RedirectHost:      redirectURL.Host,
-		Scopes:            request.Scopes,
-		Email:             user.Email.String(),
-		OrgName:           org.Name,
-	}, nil
+		ID:         request.ID,
+		ExpiresAt:  request.ExpiresAt,
+		AuthClient: &GettableAuthRequestAuthClient{DisplayName: client.DisplayName},
+	}
 }
 
 func NewGettableAuthRequestRedirect(redirectURL *url.URL) *GettableAuthRequestRedirect {
