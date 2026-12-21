@@ -11,6 +11,7 @@ import {
 	showsSpanLogs,
 	showsTraceOnlyLogs,
 	showsTraceSummaryLoading,
+	showsUrlSpan,
 	showsWithoutTraceSummary,
 	stepToNextSpan,
 } from '../__story_mockdata__/spanDrawer.play';
@@ -22,9 +23,9 @@ type TracesArgs = PageStoryArgs<typeof tracesMocks>;
 const pageStory = storyMocks(tracesMocks, { layout: 'app' });
 
 /**
- * The span details drawer the explorer list opens on a row, one story per state
- * of its trace summary and its Logs tab. Every story opens the same failing
- * span; the Trace summary and Span logs controls pick what the drawer gets.
+ * The span details drawer the explorer list opens on a row or from the url, one
+ * story per state of the url, its trace summary and its Logs tab. The Span in
+ * the url, Trace summary and Span logs controls pick what the drawer gets.
  *
  * Route: `/traces-explorer`.
  */
@@ -59,6 +60,26 @@ export const OpenTraceIcon: Story = {
 /** ArrowDown with the drawer open, which moves it to the next span in the list. */
 export const ArrowKeyNext: Story = {
 	play: stepToNextSpan,
+};
+
+/** A refresh or a shared link: the url opens the drawer on a list row, with ↑/↓ from it. */
+export const OpenedFromUrl: Story = {
+	args: { drawerUrl: 'list row' },
+	play: showsUrlSpan,
+};
+
+/** The url names a span of the trace that the list doesn't show; it loads from the trace, without ↑/↓. */
+export const SpanOutsideList: Story = {
+	args: { drawerUrl: 'outside the list' },
+	play: showsUrlSpan,
+};
+
+/** The url names a trace that doesn't exist: the trace page's not-found state. */
+export const UnknownTrace: Story = {
+	args: { drawerUrl: 'unknown trace' },
+	// The deliberate 404s are the state under test.
+	parameters: { allowConsoleErrors: true },
+	play: showsUrlSpan,
 };
 
 /** The Logs tab with the span's logs, between the logs just before and after them. */
