@@ -5,6 +5,7 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/alertmanager"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
+	"github.com/SigNoz/signoz/pkg/modules/notificationtemplate"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/spanmapper"
@@ -13,15 +14,16 @@ import (
 )
 
 type setter struct {
-	store        types.OrganizationStore
-	alertmanager alertmanager.Alertmanager
-	quickfilter  quickfilter.Module
-	dashboard    dashboard.Module
-	spanMapper   spanmapper.Module
+	store                types.OrganizationStore
+	alertmanager         alertmanager.Alertmanager
+	quickfilter          quickfilter.Module
+	dashboard            dashboard.Module
+	spanMapper           spanmapper.Module
+	notificationTemplate notificationtemplate.Module
 }
 
-func NewSetter(store types.OrganizationStore, alertmanager alertmanager.Alertmanager, quickfilter quickfilter.Module, dashboard dashboard.Module, spanMapper spanmapper.Module) organization.Setter {
-	return &setter{store: store, alertmanager: alertmanager, quickfilter: quickfilter, dashboard: dashboard, spanMapper: spanMapper}
+func NewSetter(store types.OrganizationStore, alertmanager alertmanager.Alertmanager, quickfilter quickfilter.Module, dashboard dashboard.Module, spanMapper spanmapper.Module, notificationTemplate notificationtemplate.Module) organization.Setter {
+	return &setter{store: store, alertmanager: alertmanager, quickfilter: quickfilter, dashboard: dashboard, spanMapper: spanMapper, notificationTemplate: notificationTemplate}
 }
 
 func (module *setter) Create(ctx context.Context, organization *types.Organization, createManagedRoles func(context.Context, valuer.UUID) error) error {
@@ -46,6 +48,10 @@ func (module *setter) Create(ctx context.Context, organization *types.Organizati
 	}
 
 	if err := module.spanMapper.ReconcileSystemGroups(ctx, organization.ID); err != nil {
+		return err
+	}
+
+	if err := module.notificationTemplate.CreateManagedTemplates(ctx, organization.ID); err != nil {
 		return err
 	}
 

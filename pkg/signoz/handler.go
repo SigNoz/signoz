@@ -30,6 +30,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule/implmetricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer/implmetricsexplorer"
+	"github.com/SigNoz/signoz/pkg/modules/notificationtemplate"
+	"github.com/SigNoz/signoz/pkg/modules/notificationtemplate/implnotificationtemplate"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/quickfilter/implquickfilter"
 	"github.com/SigNoz/signoz/pkg/modules/rawdataexport"
@@ -61,38 +63,39 @@ import (
 )
 
 type Handlers struct {
-	SavedView               savedview.Handler
-	Apdex                   apdex.Handler
-	Dashboard               dashboard.Handler
-	QuickFilter             quickfilter.Handler
-	TraceFunnel             tracefunnel.Handler
-	RawDataExport           rawdataexport.Handler
-	SpanPercentile          spanpercentile.Handler
-	Services                services.Handler
-	MetricsExplorer         metricsexplorer.Handler
-	MetricReductionRule     metricreductionrule.Handler
-	InfraMonitoring         inframonitoring.Handler
-	Global                  global.Handler
-	FlaggerHandler          flagger.Handler
-	GatewayHandler          gateway.Handler
-	Fields                  fields.Handler
-	AIObservability         aiobservability.Handler
-	AuthzHandler            authz.Handler
-	ZeusHandler             zeus.Handler
-	LicensingHandler        licensing.Handler
-	SubscriptionHandler     subscription.Handler
-	QuerierHandler          querier.Handler
-	ServiceAccountHandler   serviceaccount.Handler
-	RegistryHandler         factory.Handler
-	CloudIntegrationHandler cloudintegration.Handler
-	RuleStateHistory        rulestatehistory.Handler
-	SpanMapperHandler       spanmapper.Handler
-	AlertmanagerHandler     alertmanager.Handler
-	PrometheusHandler       prometheus.Handler
-	TraceDetail             tracedetail.Handler
-	RulerHandler            ruler.Handler
-	LLMPricingRuleHandler   llmpricingrule.Handler
-	StatsHandler            statsreporter.Handler
+	SavedView                   savedview.Handler
+	Apdex                       apdex.Handler
+	Dashboard                   dashboard.Handler
+	QuickFilter                 quickfilter.Handler
+	TraceFunnel                 tracefunnel.Handler
+	RawDataExport               rawdataexport.Handler
+	SpanPercentile              spanpercentile.Handler
+	Services                    services.Handler
+	MetricsExplorer             metricsexplorer.Handler
+	MetricReductionRule         metricreductionrule.Handler
+	InfraMonitoring             inframonitoring.Handler
+	Global                      global.Handler
+	FlaggerHandler              flagger.Handler
+	GatewayHandler              gateway.Handler
+	Fields                      fields.Handler
+	AIObservability             aiobservability.Handler
+	AuthzHandler                authz.Handler
+	ZeusHandler                 zeus.Handler
+	LicensingHandler            licensing.Handler
+	SubscriptionHandler         subscription.Handler
+	QuerierHandler              querier.Handler
+	ServiceAccountHandler       serviceaccount.Handler
+	RegistryHandler             factory.Handler
+	CloudIntegrationHandler     cloudintegration.Handler
+	RuleStateHistory            rulestatehistory.Handler
+	SpanMapperHandler           spanmapper.Handler
+	AlertmanagerHandler         alertmanager.Handler
+	PrometheusHandler           prometheus.Handler
+	TraceDetail                 tracedetail.Handler
+	RulerHandler                ruler.Handler
+	LLMPricingRuleHandler       llmpricingrule.Handler
+	NotificationTemplateHandler notificationtemplate.Handler
+	StatsHandler                statsreporter.Handler
 }
 
 func NewHandlers(
@@ -115,37 +118,38 @@ func NewHandlers(
 	statsAggregator statsreporter.Aggregator,
 ) Handlers {
 	return Handlers{
-		SavedView:               implsavedview.NewHandler(modules.SavedView),
-		Apdex:                   implapdex.NewHandler(modules.Apdex),
-		Dashboard:               impldashboard.NewHandler(modules.Dashboard, providerSettings, authz),
-		QuickFilter:             implquickfilter.NewHandler(modules.QuickFilter),
-		TraceFunnel:             impltracefunnel.NewHandler(modules.TraceFunnel),
-		RawDataExport:           implrawdataexport.NewHandler(modules.RawDataExport),
-		Services:                implservices.NewHandler(modules.Services),
-		MetricsExplorer:         implmetricsexplorer.NewHandler(modules.MetricsExplorer),
-		MetricReductionRule:     implmetricreductionrule.NewHandler(modules.MetricReductionRule),
-		InfraMonitoring:         implinframonitoring.NewHandler(modules.InfraMonitoring),
-		SpanPercentile:          implspanpercentile.NewHandler(modules.SpanPercentile),
-		Global:                  signozglobal.NewHandler(global),
-		FlaggerHandler:          flagger.NewHandler(flaggerService),
-		GatewayHandler:          gateway.NewHandler(gatewayService),
-		Fields:                  implfields.NewHandler(providerSettings, telemetryMetadataStore),
-		AIObservability:         implaiobservability.NewHandler(providerSettings, telemetryMetadataStore),
-		AuthzHandler:            signozauthzapi.NewHandler(authz),
-		ZeusHandler:             zeus.NewHandler(zeusService, licensingService),
-		LicensingHandler:        licensing.NewHandler(licensingService),
-		SubscriptionHandler:     subscription.NewHandler(subscriptionService),
-		QuerierHandler:          querierHandler,
-		ServiceAccountHandler:   implserviceaccount.NewHandler(modules.ServiceAccount, modules.ServiceAccountGetter),
-		RegistryHandler:         registryHandler,
-		RuleStateHistory:        implrulestatehistory.NewHandler(modules.RuleStateHistory),
-		CloudIntegrationHandler: implcloudintegration.NewHandler(modules.CloudIntegration),
-		SpanMapperHandler:       implspanmapper.NewHandler(modules.SpanMapper),
-		AlertmanagerHandler:     signozalertmanager.NewHandler(alertmanagerService),
-		PrometheusHandler:       prometheus.NewHandler(providerSettings.Logger, prometheusService),
-		TraceDetail:             impltracedetail.NewHandler(modules.TraceDetail),
-		RulerHandler:            signozruler.NewHandler(rulerService),
-		LLMPricingRuleHandler:   impllmpricingrule.NewHandler(modules.LLMPricingRule),
-		StatsHandler:            statsreporter.NewHandler(statsAggregator),
+		SavedView:                   implsavedview.NewHandler(modules.SavedView),
+		Apdex:                       implapdex.NewHandler(modules.Apdex),
+		Dashboard:                   impldashboard.NewHandler(modules.Dashboard, providerSettings, authz),
+		QuickFilter:                 implquickfilter.NewHandler(modules.QuickFilter),
+		TraceFunnel:                 impltracefunnel.NewHandler(modules.TraceFunnel),
+		RawDataExport:               implrawdataexport.NewHandler(modules.RawDataExport),
+		Services:                    implservices.NewHandler(modules.Services),
+		MetricsExplorer:             implmetricsexplorer.NewHandler(modules.MetricsExplorer),
+		MetricReductionRule:         implmetricreductionrule.NewHandler(modules.MetricReductionRule),
+		InfraMonitoring:             implinframonitoring.NewHandler(modules.InfraMonitoring),
+		SpanPercentile:              implspanpercentile.NewHandler(modules.SpanPercentile),
+		Global:                      signozglobal.NewHandler(global),
+		FlaggerHandler:              flagger.NewHandler(flaggerService),
+		GatewayHandler:              gateway.NewHandler(gatewayService),
+		Fields:                      implfields.NewHandler(providerSettings, telemetryMetadataStore),
+		AIObservability:             implaiobservability.NewHandler(providerSettings, telemetryMetadataStore),
+		AuthzHandler:                signozauthzapi.NewHandler(authz),
+		ZeusHandler:                 zeus.NewHandler(zeusService, licensingService),
+		LicensingHandler:            licensing.NewHandler(licensingService),
+		SubscriptionHandler:         subscription.NewHandler(subscriptionService),
+		QuerierHandler:              querierHandler,
+		ServiceAccountHandler:       implserviceaccount.NewHandler(modules.ServiceAccount, modules.ServiceAccountGetter),
+		RegistryHandler:             registryHandler,
+		RuleStateHistory:            implrulestatehistory.NewHandler(modules.RuleStateHistory),
+		CloudIntegrationHandler:     implcloudintegration.NewHandler(modules.CloudIntegration),
+		SpanMapperHandler:           implspanmapper.NewHandler(modules.SpanMapper),
+		AlertmanagerHandler:         signozalertmanager.NewHandler(alertmanagerService),
+		PrometheusHandler:           prometheus.NewHandler(providerSettings.Logger, prometheusService),
+		TraceDetail:                 impltracedetail.NewHandler(modules.TraceDetail),
+		RulerHandler:                signozruler.NewHandler(rulerService),
+		LLMPricingRuleHandler:       impllmpricingrule.NewHandler(modules.LLMPricingRule),
+		NotificationTemplateHandler: implnotificationtemplate.NewHandler(modules.NotificationTemplate),
+		StatsHandler:                statsreporter.NewHandler(statsAggregator),
 	}
 }
