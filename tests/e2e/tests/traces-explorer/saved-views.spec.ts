@@ -119,4 +119,25 @@ test.describe('Traces explorer, saved views', () => {
 		);
 		await traces.search.expectExpression('');
 	});
+
+	test('TC-06 a span link with no query keeps its drawer open while the last used view restores', async ({
+		traces,
+		tracesExplorerSeed: seed,
+	}) => {
+		const name = `${seed.stamp}-last`;
+		await traces.views.create(name, {
+			expression: `service.name = '${seed.service}'`,
+		});
+		await traces.goto();
+		await traces.views.pick(name);
+
+		await traces.goto({ traceId: seed.traceId, spanId: seed.errorSpanId });
+
+		await expect(async () => {
+			expect(traces.urlParam('viewKey')).toBeTruthy();
+		}).toPass();
+		await expect(traces.views.current()).toContainText(name);
+		await expect(traces.spanDrawerTraceId()).toHaveText(seed.traceId);
+		expect(traces.urlParam('spanId')).toBe(seed.errorSpanId);
+	});
 });
