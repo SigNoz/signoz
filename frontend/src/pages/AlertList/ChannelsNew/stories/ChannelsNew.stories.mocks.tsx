@@ -15,10 +15,6 @@ import {
 	channelActionError,
 	type ChannelActionOutcome,
 } from '../../stories/__story_mockdata__/alerts';
-import {
-	notificationTemplateConfig,
-	notificationTemplateControl,
-} from '../../stories/__story_mockdata__/notificationTemplateFlag';
 
 const ACTIONS = 'Channel · actions';
 const ROUTE = 'Channel · route';
@@ -59,7 +55,6 @@ export const channelsNewMocks = defineStoryMocks({
 			options: URL_KINDS,
 			value: 'none',
 		}),
-		notificationTemplates: notificationTemplateControl,
 	},
 	handlers: (values) => [
 		rest.post(
@@ -73,7 +68,6 @@ export const channelsNewMocks = defineStoryMocks({
 		),
 	],
 	config: (values) => ({
-		...notificationTemplateConfig(values.notificationTemplates),
 		route:
 			values.kindInUrl === 'none'
 				? '/alerts/channels/new'

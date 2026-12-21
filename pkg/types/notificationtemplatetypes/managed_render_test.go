@@ -29,28 +29,28 @@ func TestManagedTemplatesRender(t *testing.T) {
 		{
 			name:     "Firing",
 			mutate:   func(alert *types.Alert) {},
-			contains: "**Payment errors** (critical) is firing.",
+			contains: "**Firing** (critical) for **",
 		},
 		{
 			name: "Recovering",
 			mutate: func(alert *types.Alert) {
 				alert.Annotations[ruletypes.AnnotationIsRecovering] = "true"
 			},
-			contains: "**Payment errors** (critical) is recovering.",
+			contains: "**Recovering** (critical). ",
 		},
 		{
 			name: "Resolved",
 			mutate: func(alert *types.Alert) {
 				alert.EndsAt = time.Now().Add(-time.Minute)
 			},
-			contains: "**Payment errors** (critical) has resolved.",
+			contains: "**Resolved** (critical) after **",
 		},
 		{
 			name: "MissingData",
 			mutate: func(alert *types.Alert) {
 				alert.Labels[ruletypes.LabelNoData] = "true"
 			},
-			contains: "**Payment errors** (critical) is not receiving data.",
+			contains: "**Not receiving data** (critical). ",
 		},
 	}
 
@@ -88,6 +88,7 @@ func TestManagedTemplatesRender(t *testing.T) {
 				assert.Contains(t, body, "- **service.name:** payments")
 				assert.Contains(t, body, "[Open alert](https://signoz.example.com/alerts/overview?ruleId=019a4c2e)")
 				assert.NotContains(t, body, "ruleId:")
+				assert.NotContains(t, body, "Payment errors")
 				assert.NotContains(t, body, "<no value>")
 				assert.Empty(t, result.MissingVars)
 			})

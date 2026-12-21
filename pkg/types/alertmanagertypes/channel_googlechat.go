@@ -2,16 +2,13 @@ package alertmanagertypes
 
 import (
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/prometheus/alertmanager/config"
 	commoncfg "github.com/prometheus/common/config"
 )
 
 type ChannelGoogleChatConfig struct {
-	SendResolved *bool                        `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to false."`
-	WebhookURL   string                       `json:"webhookUrl" required:"true" format:"password" description:"The Google Chat space webhook URL. A secret; returned by create, update and fetch by ID, never by list."`
-	Title        valuer.UnsetOrNonEmptyString `json:"title,omitzero" description:"Alertmanager template for the message title; defaults to the SigNoz Google Chat default."`
-	Text         valuer.UnsetOrNonEmptyString `json:"text,omitzero" description:"Alertmanager template for the message body; defaults to the SigNoz Google Chat default."`
+	SendResolved *bool  `json:"sendResolved,omitempty" description:"Also notify when the alert resolves. Defaults to false."`
+	WebhookURL   string `json:"webhookUrl" required:"true" format:"password" description:"The Google Chat space webhook URL. A secret; returned by create, update and fetch by ID, never by list."`
 }
 
 func (c *ChannelGoogleChatConfig) UnmarshalJSON(data []byte) error {
@@ -21,8 +18,6 @@ func (c *ChannelGoogleChatConfig) UnmarshalJSON(data []byte) error {
 	}
 
 	fillSendResolved(&c.SendResolved, DefaultGoogleChatReceiverConfig.VSendResolved)
-	c.Title.SetIfUnset(DefaultGoogleChatReceiverConfig.Title)
-	c.Text.SetIfUnset(DefaultGoogleChatReceiverConfig.Text)
 
 	return c.Validate()
 }
@@ -46,8 +41,8 @@ func (c ChannelGoogleChatConfig) toUndefaultedReceiver(displayName string) (*Rec
 		GoogleChatConfigs: []*GoogleChatReceiverConfig{{
 			NotifierConfig: config.NotifierConfig{VSendResolved: resolveSendResolved(c.SendResolved, DefaultGoogleChatReceiverConfig.VSendResolved)},
 			WebhookURL:     webhookURL,
-			Title:          c.Title.StringValue(),
-			Text:           c.Text.StringValue(),
+			Title:          DefaultGoogleChatReceiverConfig.Title,
+			Text:           DefaultGoogleChatReceiverConfig.Text,
 		}},
 	}, nil
 }
@@ -63,8 +58,6 @@ func newChannelGoogleChatConfigFromReceiver(name string, receiver *Receiver) (Ch
 	return &ChannelGoogleChatConfig{
 		SendResolved: &sendResolved,
 		WebhookURL:   formatSecretURL(googlechat.WebhookURL),
-		Title:        valuer.UnsetIfEmpty(googlechat.Title),
-		Text:         valuer.UnsetIfEmpty(googlechat.Text),
 	}, nil
 }
 

@@ -1,23 +1,16 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Controller, useFormContext } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 import { Plus } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 import { Button } from '@signozhq/ui/button';
-import { Input as AntdInput } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 
-import {
-	ChannelKind,
-	ChannelSpecFormValues,
-} from '../../CreateAlertChannels/types';
+import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-import { useTemplateFieldVisibility } from '../useTemplateFieldVisibility';
 import RowEntry from './RowEntry';
 import styles from './RowEditor.module.scss';
-
-const { TextArea } = AntdInput;
 
 interface MetadataRow {
 	key: string;
@@ -27,16 +20,10 @@ interface MetadataRow {
 function IncidentIOSettings({
 	initialMetadata,
 	readOnly,
-	hideTemplateFields,
 }: IncidentIOProps): JSX.Element {
 	const { t } = useTranslation('channels');
-	const isTemplateHidden = useTemplateFieldVisibility(
-		ChannelKind.incidentio,
-		hideTemplateFields,
-	);
 	const {
 		register,
-		control,
 		setValue,
 		formState: { errors },
 	} = useFormContext<ChannelSpecFormValues>();
@@ -115,50 +102,6 @@ function IncidentIOSettings({
 						testId="incidentio-token-textbox"
 					/>
 				</FormField>
-
-				{!isTemplateHidden('title') && (
-					<FormField
-						label={t('field_incidentio_title')}
-						help={t('help_incidentio_title')}
-						error={errors.title?.message}
-					>
-						<Controller
-							control={control}
-							name="title"
-							render={({ field }): JSX.Element => (
-								<TextArea
-									disabled={readOnly}
-									rows={2}
-									data-testid="incidentio-title-textarea"
-									value={(field.value as string) ?? ''}
-									onChange={field.onChange}
-								/>
-							)}
-						/>
-					</FormField>
-				)}
-
-				{!isTemplateHidden('description') && (
-					<FormField
-						label={t('field_incidentio_description')}
-						help={t('help_incidentio_description')}
-						error={errors.description?.message}
-					>
-						<Controller
-							control={control}
-							name="description"
-							render={({ field }): JSX.Element => (
-								<TextArea
-									disabled={readOnly}
-									rows={6}
-									data-testid="incidentio-description-textarea"
-									value={(field.value as string) ?? ''}
-									onChange={field.onChange}
-								/>
-							)}
-						/>
-					</FormField>
-				)}
 
 				<FormField
 					label={t('field_incidentio_metadata')}
@@ -239,7 +182,6 @@ function IncidentIOSettings({
 interface IncidentIOProps {
 	initialMetadata?: Record<string, string>;
 	readOnly: boolean;
-	hideTemplateFields: boolean;
 }
 
 IncidentIOSettings.defaultProps = {

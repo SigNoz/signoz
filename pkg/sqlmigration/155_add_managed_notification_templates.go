@@ -13,13 +13,13 @@ import (
 )
 
 const managedNotificationTemplateBodyLayout = `{{ if $alert.is_missing_data -}}
-**$rule.name** ($rule.severity) is not receiving data. The query has returned nothing since {{ $alert.starts_at | date "Jan 2 15:04 MST" }}.
+**Not receiving data** ($rule.severity). The query has returned nothing since {{ $alert.starts_at | date "Jan 2 15:04 MST" }}.
 {{- else if $alert.is_resolved -}}
-**$rule.name** ($rule.severity) has resolved. <resolved>, no longer breaching the **$threshold** threshold. It ran for **{{ $alert.starts_at | since | humanizeDuration }}**.
+**Resolved** ($rule.severity) after **{{ $alert.starts_at | since | humanizeDuration }}**.
 {{- else if $alert.is_recovering -}}
-**$rule.name** ($rule.severity) is recovering. <recovering>, no longer breaching the **$threshold** threshold, but <notYet> reached the **$rule.threshold.recovery_value** recovery threshold yet.
+**Recovering** ($rule.severity). <recovering>, no longer breaching the **$threshold** threshold, but <notYet> reached the **$rule.threshold.recovery_value** recovery threshold yet.
 {{- else -}}
-**$rule.name** ($rule.severity) is firing. <firing>, breaching the **$threshold** threshold, for **{{ $alert.starts_at | since | humanizeDuration }}** (since {{ $alert.starts_at | date "Jan 2 15:04 MST" }}).
+**Firing** ($rule.severity) for **{{ $alert.starts_at | since | humanizeDuration }}** (since {{ $alert.starts_at | date "Jan 2 15:04 MST" }}). <firing>, breaching the **$threshold** threshold.
 {{- end }}
 {{ range userLabels $labels }}
 - **{{ .Name }}:** {{ .Value }}
@@ -55,7 +55,7 @@ func (migration *addManagedNotificationTemplates) Register(migrations *migrate.M
 }
 
 func (migration *addManagedNotificationTemplates) Up(ctx context.Context, db *bun.DB) error {
-	valueSentences := managedNotificationTemplateSentences{firing: "The value is **$value**", recovering: "The value is **$value**", resolved: "The value is back to **$value**", notYet: "it hasn't"}
+	valueSentences := managedNotificationTemplateSentences{firing: "The value is **$value**", recovering: "The value is **$value**", notYet: "it hasn't"}
 	definitions := []storableManagedNotificationTemplate{
 		{
 			AlertType:   "METRIC_BASED_ALERT",
@@ -68,7 +68,7 @@ func (migration *addManagedNotificationTemplates) Up(ctx context.Context, db *bu
 			AlertType:   "LOGS_BASED_ALERT",
 			Name:        "Logs default",
 			Description: "Default body for log alerts",
-			Body:        newManagedNotificationTemplateBody(managedNotificationTemplateSentences{firing: "**$value** log lines matched", recovering: "Matching log lines are at **$value**", resolved: "Matching log lines are back to **$value**", notYet: "they haven't"}, "[View logs]($log.url) · [Open alert]($rule.url)"),
+			Body:        newManagedNotificationTemplateBody(managedNotificationTemplateSentences{firing: "**$value** log lines matched", recovering: "Matching log lines are at **$value**", notYet: "they haven't"}, "[View logs]($log.url) · [Open alert]($rule.url)"),
 			IsDefault:   true,
 		},
 		{
@@ -82,7 +82,7 @@ func (migration *addManagedNotificationTemplates) Up(ctx context.Context, db *bu
 			AlertType:   "EXCEPTIONS_BASED_ALERT",
 			Name:        "Exceptions default",
 			Description: "Default body for exception alerts",
-			Body:        newManagedNotificationTemplateBody(managedNotificationTemplateSentences{firing: "**$value** exceptions occurred", recovering: "Exceptions are at **$value**", resolved: "Exceptions are back to **$value**", notYet: "they haven't"}, "[View exceptions]($exception.url) · [Open alert]($rule.url)"),
+			Body:        newManagedNotificationTemplateBody(managedNotificationTemplateSentences{firing: "**$value** exceptions occurred", recovering: "Exceptions are at **$value**", notYet: "they haven't"}, "[View exceptions]($exception.url) · [Open alert]($rule.url)"),
 			IsDefault:   true,
 		},
 		{
@@ -165,7 +165,6 @@ func (migration *addManagedNotificationTemplates) Down(context.Context, *bun.DB)
 type managedNotificationTemplateSentences struct {
 	firing     string
 	recovering string
-	resolved   string
 	notYet     string
 }
 
@@ -173,7 +172,6 @@ func newManagedNotificationTemplateBody(sentences managedNotificationTemplateSen
 	return strings.NewReplacer(
 		"<firing>", sentences.firing,
 		"<recovering>", sentences.recovering,
-		"<resolved>", sentences.resolved,
 		"<notYet>", sentences.notYet,
 		"<links>", links,
 	).Replace(managedNotificationTemplateBodyLayout)
