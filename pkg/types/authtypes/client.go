@@ -175,6 +175,7 @@ type AuthClientStore interface {
 	GetByOrgIDAndClientID(context.Context, valuer.UUID, string) (*AuthClient, error)
 	List(context.Context, valuer.UUID, *ListAuthClientsParams) ([]*AuthClient, int64, error)
 	ListByOrgID(context.Context, valuer.UUID) ([]*AuthClient, error)
+	ListByClientID(context.Context, string) ([]*AuthClient, error)
 	Update(context.Context, *AuthClient) error
 	Delete(context.Context, valuer.UUID, valuer.UUID) error
 }
