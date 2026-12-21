@@ -867,7 +867,6 @@ const jiraSpec = (
 	...JIRA_CONNECTIONS[deployment],
 	project: 'OPS',
 	issueType: 'Task',
-	summary: '{{ .CommonLabels.alertname }}',
 	sendResolved: true,
 });
 
@@ -879,8 +878,6 @@ const CHANNEL_SPECS: Record<ChannelType, Record<string, unknown>> = {
 	slack: {
 		apiUrl: 'https://hooks.slack.com/services/T000/B000/story-token',
 		channel: '#ops-alerts',
-		title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}',
-		text: '{{ range .Alerts -}}*Alert:* {{ .Labels.alertname }}\n{{ end }}',
 		// one of each so the repeating row editors render with content
 		fields: [
 			{ title: 'Severity', value: '{{ .CommonLabels.severity }}', short: true },
@@ -903,13 +900,10 @@ const CHANNEL_SPECS: Record<ChannelType, Record<string, unknown>> = {
 	pagerduty: {
 		routingKey: 'story-routing-key',
 		description: '{{ .CommonLabels.alertname }}',
-		severity: 'critical',
 		sendResolved: true,
 	},
 	opsgenie: {
 		apiKey: 'story-opsgenie-key',
-		message: '{{ .CommonLabels.alertname }}',
-		description: 'Story channel',
 		sendResolved: true,
 	},
 	email: {
@@ -919,34 +913,25 @@ const CHANNEL_SPECS: Record<ChannelType, Record<string, unknown>> = {
 	},
 	msteams: {
 		webhookUrl: 'https://story.webhook.office.com/webhookb2/story',
-		title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}',
-		text: 'Story channel',
 		sendResolved: true,
 	},
 	googlechat: {
 		webhookUrl: 'https://chat.googleapis.com/v1/spaces/STORY/messages',
-		title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}',
-		text: 'Story channel',
 		sendResolved: true,
 	},
 	jira: jiraSpec('cloud'),
 	jsmops: {
 		apiKey: 'story-jsm-key',
-		message: '{{ .CommonLabels.alertname }}',
-		description: 'Story channel',
 		sendResolved: true,
 	},
 	incidentio: {
 		url: 'https://api.incident.io/v2/alert_events/http/story',
 		token: 'story-incidentio-token',
-		title: '{{ .CommonLabels.alertname }}',
 		sendResolved: true,
 	},
 	telegram: {
 		botToken: '123456789:AA-story-telegram-token',
 		chatId: -1001234567890,
-		title: '{{ .CommonLabels.alertname }}',
-		message: '{{ range .Alerts -}}{{ .Annotations.description }}\n{{ end }}',
 		sendResolved: true,
 	},
 };
