@@ -394,6 +394,95 @@ func (module *module) RevokeSession(ctx context.Context, token string, tokenType
 	return nil
 }
 
+func (module *module) GetAuthRequest(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*authtypes.GettableAuthRequest, error) {
+	authRequest, client, err := module.getAuthRequestAndClient(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	user, err := module.userGetter.GetUserByOrgIDAndID(ctx, orgID, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	org, err := module.orgGetter.Get(ctx, orgID)
+	if err != nil {
+		return nil, err
+	}
+
+	return authtypes.NewGettableAuthRequest(authRequest, client, user, org)
+}
+
+func (module *module) CreateAuthCode(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*url.URL, error) {
+	_, client, err := module.getAuthRequestAndClient(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	// Approve at most once: a concurrent approval or denial misses here.
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.GetAndDelete(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, newAuthRequestNotFoundError(id)
+		}
+
+		return nil, err
+	}
+
+	code, authCode := authtypes.NewAuthCode(orgID, userID, client, authRequest)
+	if err := module.cache.Set(ctx, emptyOrgID, module.authCodeCacheKey(code), authCode, authtypes.AuthCodeTTL); err != nil {
+		return nil, err
+	}
+
+	return authRequest.ApprovedRedirectURL(code)
+}
+
+func (module *module) DeleteAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*url.URL, error) {
+	authRequest, _, err := module.getAuthRequestAndClient(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	module.cache.Delete(ctx, emptyOrgID, module.authRequestCacheKey(id))
+
+	return authRequest.DeniedRedirectURL()
+}
+
+// getAuthRequestAndClient answers not found unless the auth request is live and an enabled client of the org lists its redirect URI.
+func (module *module) getAuthRequestAndClient(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthRequest, *authtypes.AuthClient, error) {
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.Get(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, nil, newAuthRequestNotFoundError(id)
+		}
+
+		return nil, nil, err
+	}
+
+	if authRequest.IsExpired() {
+		return nil, nil, newAuthRequestNotFoundError(id)
+	}
+
+	client, err := module.authClient.GetByOrgIDAndClientID(ctx, orgID, authRequest.ClientID)
+	if err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, nil, newAuthRequestNotFoundError(id)
+		}
+
+		return nil, nil, err
+	}
+
+	if !client.Enabled || !client.HasRedirectURI(authRequest.RedirectURI) {
+		return nil, nil, newAuthRequestNotFoundError(id)
+	}
+
+	return authRequest, client, nil
+}
+
+func newAuthRequestNotFoundError(id valuer.UUID) error {
+	return errors.Newf(errors.TypeNotFound, authtypes.ErrCodeAuthRequestNotFound, "auth request %s does not exist", id.StringValue())
+}
+
 func (module *module) newOAuthServerError(ctx context.Context, err error) error {
 	module.settings.Logger().ErrorContext(ctx, "oauth request failed", errors.Attr(err))
 	return authtypes.NewOAuthError(http.StatusInternalServerError, authtypes.OAuthErrorCodeServerError, "internal server error")
