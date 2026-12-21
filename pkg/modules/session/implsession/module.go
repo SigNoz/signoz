@@ -330,6 +330,10 @@ func (module *module) CreateSessionByAuthCode(ctx context.Context, code string, 
 		return nil, authtypes.NewOAuthError(http.StatusUnauthorized, authtypes.OAuthErrorCodeInvalidClient, "client is disabled")
 	}
 
+	if !client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode) {
+		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeUnauthorizedClient, "client is not allowed the authorization_code grant")
+	}
+
 	if !authCode.VerifyCodeVerifier(codeVerifier) {
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid code_verifier")
 	}
@@ -445,7 +449,7 @@ func (module *module) DeleteAuthRequest(ctx context.Context, orgID valuer.UUID, 
 	return authRequest.DeniedRedirectURL()
 }
 
-// getAuthRequestAndClient answers not found unless the auth request is live and an enabled client of the org lists its redirect URI.
+// getAuthRequestAndClient answers not found unless the auth request is live and an enabled client of the org lists its redirect URI and the authorization_code grant.
 func (module *module) getAuthRequestAndClient(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthRequest, *authtypes.AuthClient, error) {
 	authRequest := new(authtypes.AuthRequest)
 	if err := module.cache.Get(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
@@ -469,7 +473,7 @@ func (module *module) getAuthRequestAndClient(ctx context.Context, orgID valuer.
 		return nil, nil, err
 	}
 
-	if !client.Enabled || !client.HasRedirectURI(authRequest.RedirectURI) {
+	if !client.Enabled || !client.HasRedirectURI(authRequest.RedirectURI) || !client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode) {
 		return nil, nil, authtypes.ErrAuthRequestNotFound(id)
 	}
 
