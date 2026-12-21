@@ -162,9 +162,13 @@ export type WorkspaceArgs = PageStoryArgs<typeof workspaceMocks>;
 export const showsDomainCard = (args: WorkspaceArgs): boolean =>
 	isCloudShell(args) && grantsAll(args, DeploymentHostListPermission);
 
+/** The card's menu and edit button wait for the hosts request; until then it is a skeleton. */
+export const showsDomainActions = (args: WorkspaceArgs): boolean =>
+	showsDomainCard(args) && args.hosts !== 'loading';
+
 /** "Edit workspace link" is enabled only with update on deployment-host as well. */
 export const canEditDomain = (args: WorkspaceArgs): boolean =>
-	showsDomainCard(args) && grantsAll(args, DeploymentHostUpdatePermission);
+	showsDomainActions(args) && grantsAll(args, DeploymentHostUpdatePermission);
 
 /** Contact Support, which the edit modal offers after a 409, needs the chat support flag. */
 export const offersContactSupport = (args: WorkspaceArgs): boolean =>

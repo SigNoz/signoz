@@ -13,6 +13,7 @@ import {
 	canSaveRetention,
 	offersAddCard,
 	offersContactSupport,
+	showsDomainActions,
 	showsDomainCard,
 	showsLicenseKey,
 	type WorkspaceArgs,
@@ -66,7 +67,7 @@ export const openCustomDomainMenu = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	if (!showsDomainCard(args)) {
+	if (!showsDomainActions(args)) {
 		return;
 	}
 	await userEvent.click(
@@ -151,6 +152,10 @@ export const checkDomainAccess = async ({
 	if (!showsDomainCard(args)) {
 		await findDenialFor(canvasElement, 'deployment-host');
 		await expect(canvas.queryByTestId('custom-domain-edit-button')).toBeNull();
+		return;
+	}
+
+	if (!showsDomainActions(args)) {
 		return;
 	}
 
