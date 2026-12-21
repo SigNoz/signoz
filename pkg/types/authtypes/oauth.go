@@ -1,24 +1,13 @@
 package authtypes
 
 import (
-	"crypto/sha256"
-	"crypto/subtle"
-	"encoding/hex"
-	"encoding/json"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"time"
 
-	"github.com/SigNoz/signoz/pkg/types/cachetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"golang.org/x/oauth2"
-)
-
-const (
-	AuthRequestTTL = 10 * time.Minute
-	AuthCodeTTL    = 5 * time.Minute
 )
 
 const (
@@ -39,17 +28,8 @@ var (
 	OAuthErrorCodeServerError             = OAuthErrorCode{valuer.NewString("server_error")}
 )
 
-var (
-	// RFC 7636 §4.2: base64url(sha256) without padding is 43 characters.
-	oauthCodeChallengeRegex = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
-	// RFC 7636 §4.1: 43 to 128 unreserved characters.
-	oauthCodeVerifierRegex = regexp.MustCompile(`^[A-Za-z0-9._~-]{43,128}$`)
-)
-
-var (
-	_ cachetypes.Cacheable = (*AuthRequest)(nil)
-	_ cachetypes.Cacheable = (*AuthCode)(nil)
-)
+// RFC 7636 §4.2: base64url(sha256) without padding is 43 characters.
+var oauthCodeChallengeRegex = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 
 type OAuthErrorCode struct{ valuer.String }
 
@@ -90,34 +70,6 @@ type OAuthAuthorizeRequest struct {
 	State               string
 	Scope               string
 	Resource            string
-}
-
-type AuthRequest struct {
-	ID                  valuer.UUID `json:"id"`
-	ClientID            string      `json:"clientId"`
-	RedirectURI         string      `json:"redirectUri"`
-	Scopes              []string    `json:"scopes"`
-	State               string      `json:"state"`
-	Resource            string      `json:"resource"`
-	CodeChallenge       string      `json:"codeChallenge"`
-	CodeChallengeMethod string      `json:"codeChallengeMethod"`
-	ExpiresAt           time.Time   `json:"expiresAt"`
-	CreatedAt           time.Time   `json:"createdAt"`
-}
-
-type AuthCode struct {
-	ID                  valuer.UUID `json:"id"`
-	OrgID               valuer.UUID `json:"orgId"`
-	AuthClientID        valuer.UUID `json:"authClientId"`
-	UserID              valuer.UUID `json:"userId"`
-	ClientID            string      `json:"clientId"`
-	RedirectURI         string      `json:"redirectUri"`
-	Scopes              []string    `json:"scopes"`
-	Resource            string      `json:"resource"`
-	CodeChallenge       string      `json:"codeChallenge"`
-	CodeChallengeMethod string      `json:"codeChallengeMethod"`
-	ExpiresAt           time.Time   `json:"expiresAt"`
-	CreatedAt           time.Time   `json:"createdAt"`
 }
 
 func NewOAuthError(statusCode int, code OAuthErrorCode, description string) *OAuthError {
@@ -205,64 +157,4 @@ func (request *OAuthAuthorizeRequest) Validate() *OAuthError {
 	}
 
 	return nil
-}
-
-func NewAuthRequest(request *OAuthAuthorizeRequest) *AuthRequest {
-	now := time.Now()
-
-	return &AuthRequest{
-		ID:                  valuer.GenerateUUID(),
-		ClientID:            request.ClientID,
-		RedirectURI:         request.RedirectURI,
-		Scopes:              strings.Fields(request.Scope),
-		State:               request.State,
-		Resource:            request.Resource,
-		CodeChallenge:       request.CodeChallenge,
-		CodeChallengeMethod: OAuthCodeChallengeMethodS256,
-		ExpiresAt:           now.Add(AuthRequestTTL),
-		CreatedAt:           now,
-	}
-}
-
-func AuthRequestCacheKey(id valuer.UUID) string {
-	return "auth_request:" + id.StringValue()
-}
-
-func (request *AuthRequest) IsExpired() bool {
-	return time.Now().After(request.ExpiresAt)
-}
-
-func (request AuthRequest) MarshalBinary() ([]byte, error) {
-	return json.Marshal(request)
-}
-
-func (request *AuthRequest) UnmarshalBinary(data []byte) error {
-	return json.Unmarshal(data, request)
-}
-
-// AuthCodeCacheKey hashes the code so the raw code is never stored.
-func AuthCodeCacheKey(code string) string {
-	sum := sha256.Sum256([]byte(code))
-	return "auth_code:" + hex.EncodeToString(sum[:])
-}
-
-func (code *AuthCode) IsExpired() bool {
-	return time.Now().After(code.ExpiresAt)
-}
-
-// VerifyCodeVerifier checks an RFC 7636 S256 code verifier in constant time.
-func (code *AuthCode) VerifyCodeVerifier(codeVerifier string) bool {
-	if code.CodeChallengeMethod != OAuthCodeChallengeMethodS256 || !oauthCodeVerifierRegex.MatchString(codeVerifier) {
-		return false
-	}
-
-	return subtle.ConstantTimeCompare([]byte(oauth2.S256ChallengeFromVerifier(codeVerifier)), []byte(code.CodeChallenge)) == 1
-}
-
-func (code AuthCode) MarshalBinary() ([]byte, error) {
-	return json.Marshal(code)
-}
-
-func (code *AuthCode) UnmarshalBinary(data []byte) error {
-	return json.Unmarshal(data, code)
 }
