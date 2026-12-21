@@ -45,6 +45,7 @@
         "route-policy",
         "apdex-setting",
         "auth-domain",
+        "auth-client",
         "session",
         "cloud-integration",
         "cloud-integration-service",
