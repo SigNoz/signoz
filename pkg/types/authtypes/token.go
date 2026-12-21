@@ -256,11 +256,11 @@ type TokenStore interface {
 	// Get a token by AccessToken.
 	GetByAccessToken(context.Context, string) (*StorableToken, error)
 
-	// Updates or doesn't update a token by access token or previous access token with update. The callback is run in a transaction.
-	GetOrUpdateByAccessTokenOrPrevAccessToken(context.Context, string, func(context.Context, *StorableToken) error) error
+	// Get a token by access token or previous access token.
+	GetByAccessTokenOrPrevAccessToken(context.Context, string) (*StorableToken, error)
 
-	// Updates or doesn't update a token by refresh token or previous refresh token with update. The callback is run in a transaction.
-	GetOrUpdateByRefreshTokenOrPrevRefreshToken(context.Context, string, func(context.Context, *StorableToken) error) error
+	// Get a token by refresh token or previous refresh token.
+	GetByRefreshTokenOrPrevRefreshToken(context.Context, string) (*StorableToken, error)
 
 	// Get a token by userID and refresh token.
 	GetByUserIDAndRefreshToken(context.Context, valuer.UUID, string) (*StorableToken, error)
@@ -277,8 +277,8 @@ type TokenStore interface {
 	// List all tokens by userID.
 	ListByUserID(context.Context, valuer.UUID) ([]*StorableToken, error)
 
-	// Update a token.
-	Update(context.Context, *StorableToken) error
+	// Update a token only if its stored refresh token still matches, so concurrent rotations cannot overwrite each other. Returns not found otherwise.
+	UpdateByIDAndRefreshToken(context.Context, *StorableToken, string) error
 
 	// Delete a token by access token.
 	DeleteByAccessToken(context.Context, string) error

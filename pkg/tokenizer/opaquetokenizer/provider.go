@@ -126,7 +126,7 @@ func (provider *provider) CreateToken(ctx context.Context, identity *authtypes.I
 		return nil, err
 	}
 
-	if err := provider.setToken(ctx, token, true); err != nil {
+	if err := provider.setToken(ctx, token); err != nil {
 		return nil, err
 	}
 
@@ -156,31 +156,12 @@ func (provider *provider) GetIdentity(ctx context.Context, accessToken string) (
 }
 
 func (provider *provider) RotateToken(ctx context.Context, accessToken string, refreshToken string) (*authtypes.Token, error) {
-	var rotatedToken *authtypes.Token
-
-	if err := provider.tokenStore.GetOrUpdateByAccessTokenOrPrevAccessToken(ctx, accessToken, func(ctx context.Context, token *authtypes.StorableToken) error {
-		currentAccessToken := token.AccessToken
-
-		if err := token.Rotate(accessToken, refreshToken, provider.config.Rotation.Duration, provider.config.Lifetime.Idle, provider.config.Lifetime.Max); err != nil {
-			return err
-		}
-
-		// If the token passed the Rotate method and is the same as the stored token, return the same token.
-		if token.AccessToken == currentAccessToken {
-			rotatedToken = token
-			return nil
-		}
-
-		if err := provider.setToken(ctx, token, false); err != nil {
-			return err
-		}
-
-		// Delete the previous access token from the cache
-		provider.cache.Delete(ctx, emptyOrgID, accessTokenCacheKey(accessToken))
-
-		rotatedToken = token
-		return nil
-	}); err != nil {
+	token, err := provider.rotateToken(ctx, func(ctx context.Context) (*authtypes.StorableToken, error) {
+		return provider.tokenStore.GetByAccessTokenOrPrevAccessToken(ctx, accessToken)
+	}, func(token *authtypes.Token) error {
+		return token.Rotate(accessToken, refreshToken, provider.config.Rotation.Duration, provider.config.Lifetime.Idle, provider.config.Lifetime.Max)
+	})
+	if err != nil {
 		// If the token is not found, return an unauthenticated error.
 		if errors.Ast(err, errors.TypeNotFound) {
 			return nil, errors.Wrap(err, errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid access token")
@@ -189,34 +170,16 @@ func (provider *provider) RotateToken(ctx context.Context, accessToken string, r
 		return nil, err
 	}
 
-	return rotatedToken, nil
+	return token, nil
 }
 
 func (provider *provider) RotateTokenByRefreshToken(ctx context.Context, refreshToken string) (*authtypes.Token, error) {
-	var rotatedToken *authtypes.Token
-
-	if err := provider.tokenStore.GetOrUpdateByRefreshTokenOrPrevRefreshToken(ctx, refreshToken, func(ctx context.Context, token *authtypes.StorableToken) error {
-		currentRefreshToken := token.RefreshToken
-
-		if err := token.RotateByRefreshToken(refreshToken, provider.config.Rotation.Duration, provider.config.Lifetime.Idle, provider.config.Lifetime.Max); err != nil {
-			return err
-		}
-
-		// A retry with the previous refresh token inside the rotation window keeps the current pair.
-		if token.RefreshToken == currentRefreshToken {
-			rotatedToken = token
-			return nil
-		}
-
-		if err := provider.setToken(ctx, token, false); err != nil {
-			return err
-		}
-
-		provider.cache.Delete(ctx, emptyOrgID, accessTokenCacheKey(token.PrevAccessToken))
-
-		rotatedToken = token
-		return nil
-	}); err != nil {
+	token, err := provider.rotateToken(ctx, func(ctx context.Context) (*authtypes.StorableToken, error) {
+		return provider.tokenStore.GetByRefreshTokenOrPrevRefreshToken(ctx, refreshToken)
+	}, func(token *authtypes.Token) error {
+		return token.RotateByRefreshToken(refreshToken, provider.config.Rotation.Duration, provider.config.Lifetime.Idle, provider.config.Lifetime.Max)
+	})
+	if err != nil {
 		if errors.Ast(err, errors.TypeNotFound) {
 			return nil, errors.Wrap(err, errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid refresh token")
 		}
@@ -224,7 +187,7 @@ func (provider *provider) RotateTokenByRefreshToken(ctx context.Context, refresh
 		return nil, err
 	}
 
-	return rotatedToken, nil
+	return token, nil
 }
 
 func (provider *provider) DeleteToken(ctx context.Context, accessToken string) error {
@@ -472,17 +435,13 @@ func (provider *provider) getOrGetSetToken(ctx context.Context, accessToken stri
 	return token, nil
 }
 
-func (provider *provider) setToken(ctx context.Context, token *authtypes.Token, create bool) error {
+func (provider *provider) setToken(ctx context.Context, token *authtypes.Token) error {
 	err := provider.cache.Set(ctx, emptyOrgID, accessTokenCacheKey(token.AccessToken), token, provider.config.Lifetime.Max)
 	if err != nil {
 		return err
 	}
 
-	if create {
-		return provider.tokenStore.Create(ctx, token)
-	}
-
-	return provider.tokenStore.Update(ctx, token)
+	return provider.tokenStore.Create(ctx, token)
 }
 
 func (provider *provider) setIdentity(ctx context.Context, identity *authtypes.Identity) error {
@@ -555,4 +514,52 @@ func identityCacheKey(userID valuer.UUID) string {
 
 func lastObservedAtCacheKey(accessToken string, userID valuer.UUID) string {
 	return "access_token::" + accessToken + "::" + userID.String()
+}
+
+func (provider *provider) rotateToken(ctx context.Context, getToken func(context.Context) (*authtypes.StorableToken, error), rotate func(*authtypes.Token) error) (*authtypes.Token, error) {
+	token, err := getToken(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	storedRefreshToken := token.RefreshToken
+	if err := rotate(token); err != nil {
+		return nil, err
+	}
+
+	// A retry with the previous token inside the rotation duration keeps the current pair.
+	if token.RefreshToken == storedRefreshToken {
+		return token, nil
+	}
+
+	if err := provider.tokenStore.UpdateByIDAndRefreshToken(ctx, token, storedRefreshToken); err != nil {
+		if !errors.Ast(err, errors.TypeNotFound) {
+			return nil, err
+		}
+
+		// A concurrent rotation won; read its pair back through the previous token window.
+		token, err = getToken(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		storedRefreshToken = token.RefreshToken
+		if err := rotate(token); err != nil {
+			return nil, err
+		}
+
+		if token.RefreshToken != storedRefreshToken {
+			return nil, errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "token was rotated concurrently")
+		}
+
+		return token, nil
+	}
+
+	if err := provider.cache.Set(ctx, emptyOrgID, accessTokenCacheKey(token.AccessToken), token, provider.config.Lifetime.Max); err != nil {
+		return nil, err
+	}
+
+	provider.cache.Delete(ctx, emptyOrgID, accessTokenCacheKey(token.PrevAccessToken))
+
+	return token, nil
 }
