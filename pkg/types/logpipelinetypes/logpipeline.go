@@ -71,7 +71,7 @@ type UpdatableLogPipelineOrder struct {
 }
 
 func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPipeline) *LogPipeline {
-	now := nextUpdatedAt(time.Time{})
+	now := time.Now()
 
 	name := postable.Name
 	if postable.GenerateName {
@@ -95,7 +95,7 @@ func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPi
 func NewUpdatedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *UpdatableLogPipeline) *LogPipeline {
 	return &LogPipeline{
 		Identifiable:  types.Identifiable{ID: id},
-		TimeAuditable: types.TimeAuditable{UpdatedAt: nextUpdatedAt(updatable.UpdatedAt)},
+		TimeAuditable: types.TimeAuditable{UpdatedAt: time.Now()},
 		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
 		OrgID:         orgID,
 		DisplayName:   updatable.DisplayName,
@@ -108,7 +108,7 @@ func NewUpdatedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, 
 func NewPatchedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *PatchableLogPipeline) *LogPipeline {
 	return &LogPipeline{
 		Identifiable:  types.Identifiable{ID: id},
-		TimeAuditable: types.TimeAuditable{UpdatedAt: nextUpdatedAt(patchable.UpdatedAt)},
+		TimeAuditable: types.TimeAuditable{UpdatedAt: time.Now()},
 		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
 		OrgID:         orgID,
 		State:         patchable.State,
@@ -220,17 +220,6 @@ func (spec LogPipelineSpec) Validate() error {
 	}
 
 	return nil
-}
-
-// nextUpdatedAt is always after previous, so every write invalidates the
-// updatedAt that was read before it. Postgres keeps microseconds.
-func nextUpdatedAt(previous time.Time) time.Time {
-	now := time.Now().UTC().Truncate(time.Microsecond)
-	if !now.After(previous) {
-		return previous.UTC().Add(time.Microsecond)
-	}
-
-	return now
 }
 
 func validateContent(displayName string, filter string, spec LogPipelineSpec) error {

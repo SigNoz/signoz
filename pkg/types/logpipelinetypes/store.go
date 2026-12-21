@@ -10,7 +10,7 @@ import (
 type Store interface {
 	RunInTx(ctx context.Context, cb func(ctx context.Context) error) error
 
-	// Create adds the pipeline after the last one and sets its position.
+	// Create adds the pipeline after the last one and reads the stored row back into it.
 	Create(ctx context.Context, pipeline *LogPipeline) error
 
 	Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*LogPipeline, error)

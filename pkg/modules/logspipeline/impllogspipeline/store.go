@@ -34,7 +34,7 @@ func (store *store) Create(ctx context.Context, pipeline *logpipelinetypes.LogPi
 		NewInsert().
 		Model(pipeline).
 		Value("position", "(SELECT COALESCE(MAX(position), -1) + 1 FROM log_pipeline WHERE org_id = ?)", pipeline.OrgID).
-		Returning("position").
+		Returning("*").
 		Scan(ctx)
 	if err != nil {
 		return store.sqlstore.WrapAlreadyExistsErrf(err, logpipelinetypes.ErrCodeLogPipelineNameTaken, "log pipeline with name %s already exists", pipeline.Name)
