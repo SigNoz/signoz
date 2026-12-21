@@ -36,12 +36,12 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 	if err != nil {
 		return nil, err
 	}
-	labels, err := module.compiler.ResolveLabels(ctx, orgID, postable.Signal, postable.Labels)
+	resolvedLabels, err := module.compiler.ResolveLabels(ctx, orgID, postable.Signal, postable.Labels)
 	if err != nil {
 		return nil, err
 	}
 
-	definition, err := postable.ToDefinition(orgID, createdBy, filterProgram, valueProgram, labels)
+	definition, err := postable.ToDefinition(orgID, createdBy, filterProgram, valueProgram, resolvedLabels)
 	if err != nil {
 		return nil, err
 	}

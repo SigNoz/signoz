@@ -30,8 +30,9 @@ func TestPostableDefinitionUnmarshalJSON(t *testing.T) {
 		},
 		{
 			name:                "Sum_Valid",
-			requestJSON:         `{"name": "signoz.derived.orders.amount", "signal": "traces", "filter": {"expression": "service.name = 'orders'"}, "aggregation": {"kind": "sum", "spec": {"attribute": "order.amount"}}}`,
+			requestJSON:         `{"name": "signoz.derived.orders.amount", "signal": "traces", "filter": {"expression": "service.name = 'orders'"}, "aggregation": {"kind": "sum", "spec": {"attribute": "order.amount"}}, "labels": []}`,
 			expectedAggregation: derivedmetrictypes.Aggregation{Kind: derivedmetrictypes.AggregationKindSum, Spec: derivedmetrictypes.SumSpec{Attribute: "order.amount"}},
+			expectedLabels:      []string{},
 		},
 		{
 			name:                "Histogram_UnitNs_NoBuckets_SpanMetricsBucketsInNs",
@@ -41,13 +42,20 @@ func TestPostableDefinitionUnmarshalJSON(t *testing.T) {
 		},
 		{
 			name:                "Histogram_UnitMs_NoBuckets_SpanMetricsBuckets",
-			requestJSON:         `{"name": "signoz.derived.search.latency", "unit": "ms", "signal": "logs", "filter": {"expression": "service.name = 'search'"}, "aggregation": {"kind": "histogram", "spec": {"attribute": "latency_ms"}}}`,
+			requestJSON:         `{"name": "signoz.derived.search.latency", "unit": "ms", "signal": "logs", "filter": {"expression": "service.name = 'search'"}, "aggregation": {"kind": "histogram", "spec": {"attribute": "latency_ms"}}, "labels": []}`,
 			expectedAggregation: derivedmetrictypes.Aggregation{Kind: derivedmetrictypes.AggregationKindHistogram, Spec: derivedmetrictypes.HistogramSpec{Attribute: "latency_ms", Buckets: []float64{2, 4, 6, 8, 10, 50, 100, 200, 400, 800, 1000, 1400, 2000, 5000, 10_000, 15_000}}},
+			expectedLabels:      []string{},
 		},
 		{
 			name:                "Histogram_ExplicitBuckets_Kept",
-			requestJSON:         `{"name": "signoz.derived.checkout.request.duration", "unit": "ns", "signal": "traces", "filter": {"expression": "service.name = 'checkout'"}, "aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": [1e6, 1e7, 1e8]}}}`,
+			requestJSON:         `{"name": "signoz.derived.checkout.request.duration", "unit": "ns", "signal": "traces", "filter": {"expression": "service.name = 'checkout'"}, "aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": [1e6, 1e7, 1e8]}}, "labels": []}`,
 			expectedAggregation: derivedmetrictypes.Aggregation{Kind: derivedmetrictypes.AggregationKindHistogram, Spec: derivedmetrictypes.HistogramSpec{Attribute: "duration_nano", Buckets: []float64{1e6, 1e7, 1e8}}},
+			expectedLabels:      []string{},
+		},
+		{
+			name:                 "Histogram_EmptyBuckets_Error",
+			requestJSON:          `{"name": "signoz.derived.checkout.request.duration", "unit": "ns", "signal": "traces", "filter": {"expression": "service.name = 'checkout'"}, "aggregation": {"kind": "histogram", "spec": {"attribute": "duration_nano", "buckets": []}}, "labels": []}`,
+			expectedErrorMessage: "aggregation.spec.buckets must not be empty",
 		},
 		{
 			name:                 "Histogram_UnitBytes_NoBuckets_Error",
@@ -136,17 +144,38 @@ func TestPostableDefinitionUnmarshalJSON(t *testing.T) {
 		},
 		{
 			name:                "NameUnderscoreSegments_Valid",
-			requestJSON:         `{"name": "signoz.derived.checkout_v2.request_count", "signal": "traces", "aggregation": {"kind": "count", "spec": {}}}`,
+			requestJSON:         `{"name": "signoz.derived.checkout_v2.request_count", "signal": "traces", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []}`,
 			expectedAggregation: derivedmetrictypes.Aggregation{Kind: derivedmetrictypes.AggregationKindCount, Spec: derivedmetrictypes.CountSpec{}},
+			expectedLabels:      []string{},
+		},
+		{
+			name:                 "MissingFilter_Error",
+			requestJSON:          `{"name": "signoz.derived.orders.count", "signal": "traces", "aggregation": {"kind": "count", "spec": {}}, "labels": []}`,
+			expectedErrorMessage: "filter is required",
+		},
+		{
+			name:                 "NullFilter_Error",
+			requestJSON:          `{"name": "signoz.derived.orders.count", "signal": "traces", "filter": null, "aggregation": {"kind": "count", "spec": {}}, "labels": []}`,
+			expectedErrorMessage: "filter is required",
+		},
+		{
+			name:                 "MissingLabels_Error",
+			requestJSON:          `{"name": "signoz.derived.orders.count", "signal": "traces", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}}`,
+			expectedErrorMessage: "labels is required; send [] for none",
+		},
+		{
+			name:                 "NullLabels_Error",
+			requestJSON:          `{"name": "signoz.derived.orders.count", "signal": "traces", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": null}`,
+			expectedErrorMessage: "labels is required; send [] for none",
 		},
 		{
 			name:                 "EmptyLabel_Error",
-			requestJSON:          `{"name": "signoz.derived.payments.failures", "signal": "logs", "aggregation": {"kind": "count", "spec": {}}, "labels": ["reason", ""]}`,
+			requestJSON:          `{"name": "signoz.derived.payments.failures", "signal": "logs", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": ["reason", ""]}`,
 			expectedErrorMessage: "labels must not contain an empty key",
 		},
 		{
 			name:                 "DuplicateLabel_Error",
-			requestJSON:          `{"name": "signoz.derived.payments.failures", "signal": "logs", "aggregation": {"kind": "count", "spec": {}}, "labels": ["reason", "provider", "reason"]}`,
+			requestJSON:          `{"name": "signoz.derived.payments.failures", "signal": "logs", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": ["reason", "provider", "reason"]}`,
 			expectedErrorMessage: `labels contains "reason" more than once`,
 		},
 	}
@@ -172,8 +201,9 @@ func TestPostableDefinitionToDefinition(t *testing.T) {
 	postable := &derivedmetrictypes.PostableDefinition{
 		Name:        "signoz.derived.payments.failures",
 		Signal:      telemetrytypes.SignalLogs,
-		Filter:      qbtypes.Filter{Expression: "service.name = 'payments'"},
+		Filter:      &qbtypes.Filter{Expression: "service.name = 'payments'"},
 		Aggregation: derivedmetrictypes.Aggregation{Kind: derivedmetrictypes.AggregationKindCount, Spec: derivedmetrictypes.CountSpec{}},
+		Labels:      []string{"service.name"},
 	}
 
 	definition, err := postable.ToDefinition(orgID, "ops@example.com", "resource['service.name'] == 'payments'", "1", []string{"resource.service.name"})
@@ -181,9 +211,10 @@ func TestPostableDefinitionToDefinition(t *testing.T) {
 
 	assert.Equal(t, orgID, definition.OrgID)
 	assert.Equal(t, postable.Name, definition.Name)
-	assert.Equal(t, postable.Filter, definition.Filter)
+	assert.Equal(t, *postable.Filter, definition.Filter)
 	assert.Equal(t, postable.Aggregation, definition.Aggregation)
-	assert.Equal(t, derivedmetrictypes.LabelList{"resource.service.name"}, definition.Labels)
+	assert.Equal(t, derivedmetrictypes.LabelList{"service.name"}, definition.Labels)
+	assert.Equal(t, derivedmetrictypes.LabelList{"resource.service.name"}, definition.ResolvedLabels)
 	assert.Equal(t, "resource['service.name'] == 'payments'", definition.FilterProgram)
 	assert.Equal(t, "1", definition.ValueProgram)
 	assert.Equal(t, "ops@example.com", definition.CreatedBy)
@@ -193,14 +224,58 @@ func TestPostableDefinitionToDefinition(t *testing.T) {
 	assert.EqualError(t, err, `labels contains "resource.service.name" more than once`)
 }
 
+func TestDefinitionEchoesPostable(t *testing.T) {
+	testCases := []struct {
+		name           string
+		requestJSON    string
+		resolvedLabels []string
+	}{
+		{
+			name:           "EmptyStrings_EmptyLabels",
+			requestJSON:    `{"name": "signoz.derived.orders.count", "description": "", "unit": "", "signal": "traces", "filter": {"expression": ""}, "aggregation": {"kind": "count", "spec": {}}, "labels": []}`,
+			resolvedLabels: []string{},
+		},
+		{
+			name:           "Labels_AsSent_NotResolved",
+			requestJSON:    `{"name": "signoz.derived.checkout.requests", "description": "Checkout requests by route", "unit": "{request}", "signal": "traces", "filter": {"expression": "service.name = 'checkout'"}, "aggregation": {"kind": "sum", "spec": {"attribute": "http.request.count"}}, "labels": ["http.route", "service.name"]}`,
+			resolvedLabels: []string{"attribute.http.route", "resource.service.name"},
+		},
+		{
+			name:           "Histogram_ExplicitBuckets",
+			requestJSON:    `{"name": "signoz.derived.upload.size", "description": "Upload sizes", "unit": "By", "signal": "logs", "filter": {"expression": "body CONTAINS 'upload'"}, "aggregation": {"kind": "histogram", "spec": {"attribute": "upload.size", "buckets": [1024, 1048576, 1073741824]}}, "labels": []}`,
+			resolvedLabels: []string{},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var postable derivedmetrictypes.PostableDefinition
+			require.NoError(t, json.Unmarshal([]byte(testCase.requestJSON), &postable))
+			definition, err := postable.ToDefinition(valuer.GenerateUUID(), "ops@example.com", "true", "1", testCase.resolvedLabels)
+			require.NoError(t, err)
+
+			responseJSON, err := json.Marshal(definition)
+			require.NoError(t, err)
+			var request, response map[string]any
+			require.NoError(t, json.Unmarshal([]byte(testCase.requestJSON), &request))
+			require.NoError(t, json.Unmarshal(responseJSON, &response))
+
+			for key, value := range request {
+				assert.Equal(t, value, response[key], key)
+			}
+		})
+	}
+}
+
 func TestDefinitionMarkDeleted(t *testing.T) {
 	postable := &derivedmetrictypes.PostableDefinition{
 		Name:        "signoz.derived.payments.failures",
 		Signal:      telemetrytypes.SignalLogs,
-		Filter:      qbtypes.Filter{Expression: "service.name = 'payments'"},
+		Filter:      &qbtypes.Filter{Expression: "service.name = 'payments'"},
 		Aggregation: derivedmetrictypes.Aggregation{Kind: derivedmetrictypes.AggregationKindCount, Spec: derivedmetrictypes.CountSpec{}},
+		Labels:      []string{},
 	}
-	definition, err := postable.ToDefinition(valuer.GenerateUUID(), "ops@example.com", "resource['service.name'] == 'payments'", "1", nil)
+	definition, err := postable.ToDefinition(valuer.GenerateUUID(), "ops@example.com", "resource['service.name'] == 'payments'", "1", []string{})
 	require.NoError(t, err)
 
 	require.NoError(t, definition.MarkDeleted("oncall@example.com"))

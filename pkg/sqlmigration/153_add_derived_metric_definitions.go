@@ -48,6 +48,7 @@ func (migration *addDerivedMetricDefinitions) Up(ctx context.Context, db *bun.DB
 			{Name: "filter", DataType: sqlschema.DataTypeText, Nullable: false},
 			{Name: "aggregation", DataType: sqlschema.DataTypeText, Nullable: false},
 			{Name: "labels", DataType: sqlschema.DataTypeText, Nullable: false, Default: "'[]'"},
+			{Name: "resolved_labels", DataType: sqlschema.DataTypeText, Nullable: false, Default: "'[]'"},
 			{Name: "filter_program", DataType: sqlschema.DataTypeText, Nullable: false, Default: "''"},
 			{Name: "value_program", DataType: sqlschema.DataTypeText, Nullable: false, Default: "''"},
 			{Name: "created_at", DataType: sqlschema.DataTypeTimestamp, Nullable: false},
