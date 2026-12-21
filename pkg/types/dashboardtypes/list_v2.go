@@ -122,10 +122,7 @@ type listedDashboardV2 struct {
 	Image         string                  `json:"image,omitempty" description:"Icon or logo shown in the dashboard list: the path of an icon or logo bundled with the UI under /assets/Icons/ or /assets/Logos/, or a base64 image data URI. Omitted when none is set."`
 	Tags          []*tagtypes.GettableTag `json:"tags" required:"true" nullable:"false" description:"The tags attached to the dashboard."`
 	Spec          listedDashboardV2Spec   `json:"spec" required:"true" description:"The display part of the dashboard spec. Panels, variables and layouts are not included in list rows."`
-	// Legacy marks a dashboard whose stored data is not yet in the v2 (perses)
-	// schema. Such rows are extracted best-effort from the v1 shape so the list
-	// still surfaces them; callers should route them to the legacy view.
-	Legacy bool `json:"legacy" required:"true" description:"Whether the dashboard is still in the v1 schema. It is listed but cannot be fetched or edited through the v2 endpoints."`
+	Legacy        bool                    `json:"legacy" required:"true" description:"Whether SigNoz returned a fallback summary because it could not decode the v2 definition, often due to v1 data. Migrate or repair the dashboard before reading or editing it through v2."`
 }
 
 type listedDashboardV2Spec struct {
