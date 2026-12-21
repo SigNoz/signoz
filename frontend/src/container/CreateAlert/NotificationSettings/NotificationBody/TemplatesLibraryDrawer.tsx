@@ -7,12 +7,14 @@ import { Input } from '@signozhq/ui/input';
 import { Spinner } from '@signozhq/ui/spinner';
 import { Typography } from '@signozhq/ui/typography';
 import ROUTES from 'constants/routes';
+import { useCreateAlertState } from 'container/CreateAlert/context';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import { filterTemplates } from 'pages/AlertList/NotificationTemplates/utils';
 import { openInNewTab } from 'utils/navigation';
 
+import { TEMPLATE_ALERT_TYPE } from './constants';
 import TemplatesLibraryEmpty from './TemplatesLibraryEmpty';
 import TemplatesLibraryTable from './TemplatesLibraryTable';
 
@@ -28,16 +30,18 @@ interface TemplatesLibraryDrawerProps {
 const openNewTemplate = (): void =>
 	openInNewTab(ROUTES.NOTIFICATION_TEMPLATES_NEW);
 
-/** Every template to start the body from; SigNoz's as cards while the team has none. */
+/** The rule's signal's templates to start the body from; SigNoz's as cards while the team has none. */
 function TemplatesLibraryDrawer({
 	open,
 	onClose,
 	onApply,
 }: TemplatesLibraryDrawerProps): JSX.Element {
 	const [search, setSearch] = useState('');
-	const { data, isLoading, isError } = useListNotificationTemplates(undefined, {
-		query: { enabled: open },
-	});
+	const { alertType } = useCreateAlertState();
+	const { data, isLoading, isError } = useListNotificationTemplates(
+		{ alertType: TEMPLATE_ALERT_TYPE[alertType] },
+		{ query: { enabled: open } },
+	);
 
 	const { all, hasCustom, managed } = useMemo(() => {
 		const templates = data?.data ?? [];

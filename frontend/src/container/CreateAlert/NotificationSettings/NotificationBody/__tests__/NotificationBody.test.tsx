@@ -9,10 +9,13 @@ import {
 import type { ICreateAlertContextProps } from 'container/CreateAlert/context/types';
 import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
 import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend';
+import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
+import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
+import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EXAMPLE_TEMPLATES } from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/templateHelp';
 import {
 	act,
@@ -306,8 +309,12 @@ describe('NotificationBody', () => {
 	const MANAGED = NOTIFICATION_TEMPLATE_SEEDS.filter(
 		({ type }) => type === 'managed',
 	);
+	const signalSeeds = (
+		alertType: RuletypesAlertTypeDTO,
+	): NotificationTemplate[] =>
+		NOTIFICATION_TEMPLATE_SEEDS.filter((seed) => seed.alertType === alertType);
 
-	it('lists custom and managed templates with their descriptions, last updated first', async () => {
+	it("lists the rule's signal's templates with their descriptions, last updated first", async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage();
 
@@ -315,9 +322,10 @@ describe('NotificationBody', () => {
 		await screen.findByTestId('template-library-table');
 
 		expect(rowIds()).toStrictEqual(
-			sortTemplates(NOTIFICATION_TEMPLATE_SEEDS, DEFAULT_TEMPLATE_SORT).map(
-				({ id }) => `template-library-row-${id}`,
-			),
+			sortTemplates(
+				signalSeeds(RuletypesAlertTypeDTO.METRIC_BASED_ALERT),
+				DEFAULT_TEMPLATE_SORT,
+			).map(({ id }) => `template-library-row-${id}`),
 		);
 		const [first] = CUSTOM;
 		expect(
@@ -356,8 +364,29 @@ describe('NotificationBody', () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("offers SigNoz's templates when the team has none", async () => {
+	it('lists only logs templates for a logs rule', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('', {
+			isEditMode: true,
+			alertType: AlertTypes.LOGS_BASED_ALERT,
+		});
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+
+		expect(rowIds()).toStrictEqual(
+			sortTemplates(
+				signalSeeds(RuletypesAlertTypeDTO.LOGS_BASED_ALERT),
+				DEFAULT_TEMPLATE_SORT,
+			).map(({ id }) => `template-library-row-${id}`),
+		);
+	});
+
+	it("offers SigNoz's template for the rule's signal when the team has none", async () => {
 		resetMockNotificationTemplates(MANAGED);
+		const [metricsManaged] = MANAGED.filter(
+			({ alertType }) => alertType === RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
+		);
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage('Old message');
 		await waitFor(() => expect(documentText()).toBe('Old message'));
@@ -368,11 +397,11 @@ describe('NotificationBody', () => {
 			screen
 				.getAllByTestId(/^template-library-suggestion-/)
 				.map(({ dataset }) => dataset.testid),
-		).toStrictEqual(MANAGED.map(({ id }) => `template-library-suggestion-${id}`));
+		).toStrictEqual([`template-library-suggestion-${metricsManaged.id}`]);
 
 		fireEvent.click(
-			screen.getByTestId(`template-library-suggestion-${MANAGED[1].id}`),
+			screen.getByTestId(`template-library-suggestion-${metricsManaged.id}`),
 		);
-		await waitFor(() => expect(documentText()).toBe(MANAGED[1].body));
+		await waitFor(() => expect(documentText()).toBe(metricsManaged.body));
 	});
 });

@@ -17,6 +17,7 @@ import { rest } from 'msw';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 
+import { TEMPLATE_ALERT_TYPE } from 'container/CreateAlert/NotificationSettings/NotificationBody/constants';
 import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
@@ -262,6 +263,21 @@ const untilLoaded = { timeout: 15_000 };
 type CreateAlertArgs = PageStoryArgs<typeof createAlertMocks>;
 
 /** `ops-slack`, the channel `fillValidAlert` picks: the first one listed. */
+/** A mode with no type in the URL opens a metrics rule; the AI explorer's carries AI traces. */
+const alertTypeOf = (mode: AlertMode): AlertTypes =>
+	mode === 'ai-traces-explorer'
+		? AlertTypes.AI_TRACES_BASED_ALERT
+		: (ALERT_TYPE_BY_MODE[mode] ?? AlertTypes.METRICS_BASED_ALERT);
+
+/** Browse templates lists a table only when the team has a template for the rule's signal. */
+export const hasTeamTemplatesFor = (args: CreateAlertArgs): boolean =>
+	args.teamTemplates &&
+	NOTIFICATION_TEMPLATE_SEEDS.some(
+		({ type, alertType }) =>
+			type === 'custom' &&
+			alertType === TEMPLATE_ALERT_TYPE[alertTypeOf(args.alertMode)],
+	);
+
 export const STORY_CHANNEL_ID = '1';
 
 /**

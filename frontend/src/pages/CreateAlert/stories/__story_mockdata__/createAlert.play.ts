@@ -16,6 +16,7 @@ import {
 	offersChannelCreate,
 	type createAlertMocks,
 	fillValidAlert,
+	hasTeamTemplatesFor,
 	STORY_CHANNEL_ID,
 } from '../CreateAlert.stories.mocks';
 
@@ -326,7 +327,9 @@ export const openTemplatesLibrary = async ({
 		return;
 	}
 	await screen.findByTestId(
-		args.teamTemplates ? 'template-library-table' : 'template-library-empty',
+		hasTeamTemplatesFor(args)
+			? 'template-library-table'
+			: 'template-library-empty',
 		undefined,
 		untilLoaded,
 	);
