@@ -5,12 +5,19 @@ import (
 	"encoding/json"
 	"math"
 
+	"github.com/swaggest/jsonschema-go"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 // CountValueProgram adds one for every span or log record that matches.
 const CountValueProgram = "1"
+
+var (
+	_ jsonschema.OneOfExposer = Aggregation{}
+	_ jsonschema.Preparer     = Aggregation{}
+)
 
 var (
 	AggregationKindCount     = AggregationKind{valuer.NewString("count")}
@@ -29,25 +36,43 @@ var (
 // Aggregation is what collectors do with each matching span or log record:
 // count it, or add an attribute's value to a sum or a histogram.
 type Aggregation struct {
-	Kind AggregationKind `json:"kind" required:"true"`
-	Spec any             `json:"spec" required:"true"`
+	Kind AggregationKind `json:"kind" required:"true" description:"count, sum or histogram."`
+	Spec any             `json:"spec" required:"true" description:"The settings for kind: empty for count, the attribute for sum, the attribute and buckets for histogram."`
 }
 
 // CountSpec is empty: a count adds one for every matching span or log record.
 type CountSpec struct{}
 
 type SumSpec struct {
-	Attribute string `json:"attribute" required:"true"`
+	Attribute string `json:"attribute" required:"true" description:"The numeric span, log or resource attribute, or span or log field, to add up."`
 }
 
 type HistogramSpec struct {
-	Attribute string `json:"attribute" required:"true"`
-	// Buckets are the bounds. Omitted with a unit of ns, us, ms or s, they are
-	// the span metrics latency buckets in that unit.
-	Buckets []float64 `json:"buckets,omitempty" nullable:"true"`
+	Attribute string    `json:"attribute" required:"true" description:"The numeric span, log or resource attribute, or span or log field, to bucket."`
+	Buckets   []float64 `json:"buckets,omitempty" nullable:"true" description:"The bucket bounds, strictly increasing. Omitted with a unit of ns, us, ms or s, they are the span metrics latency buckets in that unit."`
 }
 
 type AggregationKind struct{ valuer.String }
+
+func (Aggregation) JSONSchemaOneOf() []any {
+	return []any{aggregationCount{}, aggregationSum{}, aggregationHistogram{}}
+}
+
+func (Aggregation) PrepareJSONSchema(schema *jsonschema.Schema) error {
+	if schema.ExtraProperties == nil {
+		schema.ExtraProperties = map[string]any{}
+	}
+
+	schema.ExtraProperties["x-signoz-discriminator"] = map[string]any{
+		"propertyName": "kind",
+		"mapping": map[string]string{
+			AggregationKindCount.StringValue():     "#/components/schemas/DerivedmetrictypesAggregationCount",
+			AggregationKindSum.StringValue():       "#/components/schemas/DerivedmetrictypesAggregationSum",
+			AggregationKindHistogram.StringValue(): "#/components/schemas/DerivedmetrictypesAggregationHistogram",
+		},
+	}
+	return nil
+}
 
 func (aggregation *Aggregation) UnmarshalJSON(data []byte) error {
 	var envelope struct {
@@ -135,6 +160,21 @@ func (spec *HistogramSpec) UnmarshalJSON(data []byte) error {
 
 func (AggregationKind) Enum() []any {
 	return []any{AggregationKindCount, AggregationKindSum, AggregationKindHistogram}
+}
+
+type aggregationCount struct {
+	Kind AggregationKind `json:"kind" required:"true" description:"count: one for every matching span or log record."`
+	Spec CountSpec       `json:"spec" required:"true" description:"Empty."`
+}
+
+type aggregationSum struct {
+	Kind AggregationKind `json:"kind" required:"true" description:"sum: the attribute's value added up over the matching spans or log records."`
+	Spec SumSpec         `json:"spec" required:"true" description:"The attribute to add up."`
+}
+
+type aggregationHistogram struct {
+	Kind AggregationKind `json:"kind" required:"true" description:"histogram: the attribute's values in fixed buckets."`
+	Spec HistogramSpec   `json:"spec" required:"true" description:"The attribute and the bucket bounds."`
 }
 
 // fillDefaultBuckets fills the buckets of a histogram that omits them, when

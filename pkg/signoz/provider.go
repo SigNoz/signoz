@@ -281,6 +281,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewMigrateMSTeamsDefaultTemplatesFactory(),
 		sqlmigration.NewAddAuditQuickFiltersFactory(),
 		sqlmigration.NewAddDerivedMetricDefinitionsFactory(sqlschema),
+		sqlmigration.NewAddDerivedMetricTuplesFactory(sqlstore),
 	)
 }
 
@@ -365,6 +366,7 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			handlers.Dashboard,
 			handlers.MetricsExplorer,
 			handlers.MetricReductionRule,
+			handlers.DerivedMetric,
 			handlers.InfraMonitoring,
 			handlers.GatewayHandler,
 			gatewayService,
