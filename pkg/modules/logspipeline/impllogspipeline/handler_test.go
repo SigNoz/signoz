@@ -20,7 +20,7 @@ func TestHandler(t *testing.T) {
 	)
 
 	orgID := valuer.GenerateUUID()
-	handler := NewHandler(newTestModule(t, orgID))
+	handler := NewHandler(newTestModule(t))
 
 	// The id in the path does not exist, so a valid request for one pipeline gets a 404 from the module.
 	testCases := []struct {

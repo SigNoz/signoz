@@ -2,22 +2,14 @@ package impllogspipeline
 
 import (
 	"context"
-	"path/filepath"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/factory/factorytest"
 	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
-	"github.com/SigNoz/signoz/pkg/sqlmigration"
-	"github.com/SigNoz/signoz/pkg/sqlmigrator"
-	"github.com/SigNoz/signoz/pkg/sqlschema"
-	"github.com/SigNoz/signoz/pkg/sqlschema/sqlitesqlschema"
-	"github.com/SigNoz/signoz/pkg/sqlstore"
-	"github.com/SigNoz/signoz/pkg/sqlstore/sqlitesqlstore"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
+	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes/logpipelinetypestest"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -27,43 +19,15 @@ import (
 
 const testUser = "user@signoz.test"
 
-func newTestModule(t *testing.T, orgIDs ...valuer.UUID) logspipeline.Module {
+func newTestModule(t *testing.T) logspipeline.Module {
 	t.Helper()
-	ctx := context.Background()
-	settings := factorytest.NewSettings()
-
-	sqlStore, err := sqlitesqlstore.New(ctx, settings, sqlstore.Config{
-		Provider:   "sqlite",
-		Connection: sqlstore.ConnectionConfig{MaxOpenConns: 10},
-		Sqlite: sqlstore.SqliteConfig{
-			Path:            filepath.Join(t.TempDir(), "test.db"),
-			Mode:            "wal",
-			BusyTimeout:     10 * time.Second,
-			TransactionMode: "immediate",
-		},
-	})
-	require.NoError(t, err)
-	t.Cleanup(func() { _ = sqlStore.SQLDB().Close() })
-
-	_, err = sqlStore.BunDB().ExecContext(ctx, `CREATE TABLE organizations (id TEXT PRIMARY KEY)`)
-	require.NoError(t, err)
-	for _, orgID := range orgIDs {
-		_, err = sqlStore.BunDB().ExecContext(ctx, `INSERT INTO organizations (id) VALUES (?)`, orgID)
-		require.NoError(t, err)
-	}
-
-	schema, err := sqlitesqlschema.NewFactory(sqlStore).New(ctx, settings, sqlschema.Config{})
-	require.NoError(t, err)
-	migrations, err := sqlmigration.New(ctx, settings, sqlmigration.Config{}, factory.MustNewNamedMap(sqlmigration.NewAddLogPipelineFactory(sqlStore, schema)))
-	require.NoError(t, err)
-	require.NoError(t, sqlmigrator.New(ctx, settings, sqlStore, migrations, sqlmigrator.Config{Lock: sqlmigrator.Lock{Timeout: time.Minute, Interval: time.Second}}).Migrate(ctx))
-
+	sqlStore := logpipelinetypestest.NewSQLStore(t)
 	metadataStore := telemetrytypestest.NewMockMetadataStore()
 	metadataStore.KeysMap = map[string][]*telemetrytypes.TelemetryFieldKey{
 		"service.name": {{Name: "service.name", Signal: telemetrytypes.SignalLogs, FieldContext: telemetrytypes.FieldContextResource}},
 	}
 
-	return NewModule(sqlStore, NewStore(sqlStore), metadataStore, settings)
+	return NewModule(sqlStore, NewStore(sqlStore), metadataStore, factorytest.NewSettings())
 }
 
 func newPostable(name string) *logpipelinetypes.PostableLogPipeline {
@@ -112,7 +76,7 @@ func requireErr(t *testing.T, err error, code errors.Code) {
 func TestCreateAndGet(t *testing.T) {
 	ctx := context.Background()
 	orgID, otherOrgID := valuer.GenerateUUID(), valuer.GenerateUUID()
-	module := newTestModule(t, orgID, otherOrgID)
+	module := newTestModule(t)
 
 	created := mustCreate(t, module, orgID, "a")
 	assert.Equal(t, logpipelinetypes.StateDisabled, created.State)
@@ -146,7 +110,7 @@ func TestCreateAndGet(t *testing.T) {
 func TestCreateAppends(t *testing.T) {
 	ctx := context.Background()
 	orgID := valuer.GenerateUUID()
-	module := newTestModule(t, orgID)
+	module := newTestModule(t)
 
 	mustCreate(t, module, orgID, "a")
 	mustCreate(t, module, orgID, "b")
@@ -161,7 +125,7 @@ func TestCreateAppends(t *testing.T) {
 func TestUpdateRejectsStaleWrite(t *testing.T) {
 	ctx := context.Background()
 	orgID := valuer.GenerateUUID()
-	module := newTestModule(t, orgID)
+	module := newTestModule(t)
 	created := mustCreate(t, module, orgID, "a")
 
 	updatable := &logpipelinetypes.UpdatableLogPipeline{DisplayName: "New", Filter: "false", Spec: created.Spec, UpdatedAt: created.UpdatedAt}
@@ -190,7 +154,7 @@ func TestUpdateRejectsStaleWrite(t *testing.T) {
 
 func TestUnknownFilterKeyWarns(t *testing.T) {
 	orgID := valuer.GenerateUUID()
-	module := newTestModule(t, orgID)
+	module := newTestModule(t)
 
 	postable := newPostable("a")
 	postable.Filter = `resource["service.name"] == "checkout" and attributes["service.name"] == "x"`
@@ -205,7 +169,7 @@ func TestUnknownFilterKeyWarns(t *testing.T) {
 func TestDelete(t *testing.T) {
 	ctx := context.Background()
 	orgID := valuer.GenerateUUID()
-	module := newTestModule(t, orgID)
+	module := newTestModule(t)
 	first := mustCreate(t, module, orgID, "a")
 	second := mustCreate(t, module, orgID, "b")
 	third := mustCreate(t, module, orgID, "c")
@@ -227,7 +191,7 @@ func TestDelete(t *testing.T) {
 func TestUpdateOrder(t *testing.T) {
 	ctx := context.Background()
 	orgID := valuer.GenerateUUID()
-	module := newTestModule(t, orgID)
+	module := newTestModule(t)
 	a, b, c := mustCreate(t, module, orgID, "a"), mustCreate(t, module, orgID, "b"), mustCreate(t, module, orgID, "c")
 
 	requireErr(t, module.UpdateOrder(ctx, orgID, &logpipelinetypes.UpdatableLogPipelineOrder{IDs: []valuer.UUID{a.ID, b.ID}}), logpipelinetypes.ErrCodeLogPipelineInvalidInput)
@@ -248,7 +212,7 @@ func TestUpdateOrder(t *testing.T) {
 
 func TestConcurrentCreates(t *testing.T) {
 	orgID := valuer.GenerateUUID()
-	module := newTestModule(t, orgID)
+	module := newTestModule(t)
 
 	var wg sync.WaitGroup
 	errs := make([]error, 10)
@@ -268,7 +232,7 @@ func TestConcurrentCreates(t *testing.T) {
 func TestListPagesAndFilters(t *testing.T) {
 	ctx := context.Background()
 	orgID := valuer.GenerateUUID()
-	module := newTestModule(t, orgID)
+	module := newTestModule(t)
 	mustCreate(t, module, orgID, "alpha")
 	mustCreate(t, module, orgID, "beta")
 	gamma := mustCreate(t, module, orgID, "gamma")
