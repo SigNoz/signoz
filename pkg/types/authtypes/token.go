@@ -222,6 +222,30 @@ func (typ *Token) UnmarshalBinary(data []byte) error {
 	return json.Unmarshal(data, typ)
 }
 
+func (typ *Token) isRotatedWithin(rotationDuration time.Duration) bool {
+	return !typ.RotatedAt.IsZero() && typ.RotatedAt.After(time.Now().Add(-rotationDuration))
+}
+
+func (typ *Token) rotate(idleDuration time.Duration, maxDuration time.Duration) error {
+	if err := typ.IsExpired(idleDuration, maxDuration); err != nil {
+		return err
+	}
+
+	// Generate new access and refresh tokens.
+	typ.PrevAccessToken = typ.AccessToken
+	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
+	typ.PrevRefreshToken = typ.RefreshToken
+	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
+
+	// Set the rotated at time.
+	typ.RotatedAt = time.Now()
+
+	// Set the updated at time.
+	typ.UpdatedAt = time.Now()
+
+	return nil
+}
+
 type TokenStore interface {
 	// Create a new token.
 	Create(context.Context, *StorableToken) error
@@ -267,28 +291,4 @@ type TokenStore interface {
 
 	// Update last observed at of the given tokens.
 	UpdateLastObservedAt(context.Context, []*StorableToken) error
-}
-
-func (typ *Token) isRotatedWithin(rotationDuration time.Duration) bool {
-	return !typ.RotatedAt.IsZero() && typ.RotatedAt.After(time.Now().Add(-rotationDuration))
-}
-
-func (typ *Token) rotate(idleDuration time.Duration, maxDuration time.Duration) error {
-	if err := typ.IsExpired(idleDuration, maxDuration); err != nil {
-		return err
-	}
-
-	// Generate new access and refresh tokens.
-	typ.PrevAccessToken = typ.AccessToken
-	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
-	typ.PrevRefreshToken = typ.RefreshToken
-	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
-
-	// Set the rotated at time.
-	typ.RotatedAt = time.Now()
-
-	// Set the updated at time.
-	typ.UpdatedAt = time.Now()
-
-	return nil
 }
