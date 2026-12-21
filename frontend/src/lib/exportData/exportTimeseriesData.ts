@@ -111,13 +111,25 @@ function buildTable(flat: FlatSeries[], yAxisUnit?: string): SerializedTable {
 	});
 	const labelKeys = Array.from(labelKeySet).sort();
 
-	const headers = [
-		'timestamp',
-		'query',
-		'series',
-		...labelKeys,
-		withUnit('value', yAxisUnit),
-	];
+	const valueHeader = withUnit('value', yAxisUnit);
+	const reservedHeaders = new Set(['timestamp', 'query', 'series', valueHeader]);
+	const usedHeaders = new Set([...reservedHeaders, ...labelKeys]);
+	// Reserve original label names before allocating aliases for collisions.
+	const labelHeaders = labelKeys.map((key) => {
+		if (!reservedHeaders.has(key)) {
+			return key;
+		}
+		const base = `label:${key}`;
+		let header = base;
+		let suffix = 2;
+		while (usedHeaders.has(header)) {
+			header = `${base}:${suffix}`;
+			suffix += 1;
+		}
+		usedHeaders.add(header);
+		return header;
+	});
+	const headers = ['timestamp', 'query', 'series', ...labelHeaders, valueHeader];
 
 	const rows: (string | number)[][] = [];
 	flat.forEach((series) => {
