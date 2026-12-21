@@ -4,8 +4,10 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { createAlertMocks } from './CreateAlert.stories.mocks';
 import {
+	breakTemplate,
 	enableRepeatNotifications,
 	openMatchTypeTooltip,
+	openTemplatePreview,
 	openTemplatesLibrary,
 	saveValidAlert,
 	sendTestNotification,
@@ -21,8 +23,8 @@ const pageStory = storyMocks(createAlertMocks, { layout: 'app' });
  * The new rule builder: the query, the condition, the evaluation preview against
  * `query_range`, and the channels to notify. The mode control picks the alert
  * type. Gated on authz permissions. With `use_notification_template` on, the
- * message is a template body with Browse templates; the variables API is an
- * in-memory stand-in until the backend serves it.
+ * message is a template body with Preview and Browse templates; its APIs are
+ * in-memory stand-ins until the backend serves them.
  *
  * Route: `/alerts/new`.
  */
@@ -128,6 +130,15 @@ export const FirstVisitDialog: Story = {
 	args: { notificationTemplates: true, templatesIntro: true },
 };
 
+/**
+ * The message as each routed channel receives it: one body per series, with
+ * the alert name rendered as the title.
+ */
+export const MessagePreview: Story = {
+	args: { notificationTemplates: true },
+	play: openTemplatePreview,
+};
+
 /** Browse templates: the team's templates by name and last update. */
 export const BrowseTemplates: Story = {
 	args: { notificationTemplates: true },
@@ -138,6 +149,15 @@ export const BrowseTemplates: Story = {
 export const BrowseTemplatesEmpty: Story = {
 	args: { notificationTemplates: true, teamTemplates: false },
 	play: openTemplatesLibrary,
+};
+
+/**
+ * A misspelt variable underlined as a warning, and an unclosed `if` that keeps
+ * Save and Test Notification disabled.
+ */
+export const TemplateErrors: Story = {
+	args: { notificationTemplates: true },
+	play: breakTemplate,
 };
 
 /**

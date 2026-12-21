@@ -2,6 +2,10 @@ import { EditorView } from '@uiw/react-codemirror';
 import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import * as createAlertContext from 'container/CreateAlert/context';
+import {
+	INITIAL_ALERT_THRESHOLD_STATE,
+	INITIAL_CRITICAL_THRESHOLD,
+} from 'container/CreateAlert/context/constants';
 import type { ICreateAlertContextProps } from 'container/CreateAlert/context/types';
 import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
 import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend';
@@ -81,6 +85,14 @@ function renderMessage(
 	);
 	render(<NotificationBody />);
 }
+
+const routedToSlack = {
+	isEditMode: true,
+	thresholdState: {
+		...INITIAL_ALERT_THRESHOLD_STATE,
+		thresholds: [{ ...INITIAL_CRITICAL_THRESHOLD, channels: ['ops-slack'] }],
+	},
+};
 
 const getView = (): EditorView => {
 	const view = EditorView.findFromDOM(
@@ -174,6 +186,14 @@ describe('NotificationBody', () => {
 		).resolves.toHaveTextContent('$alert.fingerprintALERT');
 	});
 
+	it('underlines a variable the preview reports as unknown', async () => {
+		renderMessage('Hello $servce');
+
+		await expect(
+			screen.findByTitle('Missing on every alert; shown as <unknown/missing>'),
+		).resolves.toHaveTextContent('$servce');
+	});
+
 	it('suggests variables when $ is typed', async () => {
 		renderMessage();
 		// Autocomplete reads the variables once the API has answered.
@@ -228,6 +248,54 @@ describe('NotificationBody', () => {
 		await screen.findByTestId('markdown-variable-alert.fingerprint');
 
 		expect(mockSetNotificationSettings).not.toHaveBeenCalled();
+	});
+
+	it('previews one rendered body per firing series', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('$labels.service.name at $alert.value', routedToSlack);
+
+		await user.click(
+			screen.getByTestId('notification-template-tabs-item-preview'),
+		);
+
+		const bodies = await screen.findAllByTestId('template-preview-body');
+		expect(bodies.map((body) => body.textContent)).toStrictEqual([
+			'checkout at 2.41',
+			'payments at 3.08',
+		]);
+	});
+
+	it('previews the resolved branch from the status toggle', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage(
+			'{{ if $alert.is_firing }}down{{ else }}up{{ end }}',
+			routedToSlack,
+		);
+
+		await user.click(
+			screen.getByTestId('notification-template-tabs-item-preview'),
+		);
+		await screen.findAllByTestId('template-preview-body');
+		await user.click(screen.getByTestId('template-preview-status-resolved'));
+
+		await waitFor(() =>
+			expect(
+				screen.getAllByTestId('template-preview-body').map((b) => b.textContent),
+			).toStrictEqual(['up', 'up']),
+		);
+	});
+
+	it('says when the rule notifies no channel', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('Hello');
+
+		await user.click(
+			screen.getByTestId('notification-template-tabs-item-preview'),
+		);
+
+		await expect(
+			screen.findByTestId('template-preview-no-channels'),
+		).resolves.toBeInTheDocument();
 	});
 
 	const rowIds = (): string[] =>
