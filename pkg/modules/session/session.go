@@ -86,9 +86,7 @@ type Handler interface {
 
 	GetAuthRequest(http.ResponseWriter, *http.Request)
 
-	// Approves an auth request.
 	CreateAuthCode(http.ResponseWriter, *http.Request)
 
-	// Denies an auth request.
 	DeleteAuthRequest(http.ResponseWriter, *http.Request)
 }
