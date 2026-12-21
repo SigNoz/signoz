@@ -1,7 +1,7 @@
 // Package exprcompiler compiles the query builder grammar into expr programs
-// for the signoz_signal_to_metrics connector: a filter into a condition, a
-// measured attribute into a value, and label keys into the attributes the
-// connector copies.
+// for the signoz_signal_to_metrics connector: a filter into a condition, an
+// attribute into a value, and label keys into the attributes the connector
+// copies.
 package exprcompiler
 
 import (
@@ -81,10 +81,10 @@ func (c *Compiler) CompileValue(ctx context.Context, orgID valuer.UUID, signal t
 
 	program, ok := v.renderValue(attribute)
 	if !ok {
-		return "", newInvalidError(ErrCodeExprCompilerInvalidValue, "measure.attribute", v.errors)
+		return "", newInvalidError(ErrCodeExprCompilerInvalidValue, "aggregation.spec.attribute", v.errors)
 	}
 	if _, err := expr.CompileValue(program, expr.TypedStatic(v.env.sample)); err != nil {
-		return "", errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeExprCompilerInvalidValue, "measure.attribute does not compile as a program")
+		return "", errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeExprCompilerInvalidValue, "aggregation.spec.attribute does not compile as a program")
 	}
 	return program, nil
 }

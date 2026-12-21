@@ -376,10 +376,10 @@ func TestCompileValue(t *testing.T) {
 		{name: "QualifiedAttribute_UnknownToMetadata_Cast", signal: telemetrytypes.SignalTraces, attribute: "attribute.retry.count", expectedProgram: "float(attributes['retry.count'])"},
 		{name: "Logs_NumberAttribute_Cast", signal: telemetrytypes.SignalLogs, attribute: "log.duration", expectedProgram: "float(attributes['log.duration'])"},
 		{name: "Logs_SeverityNumber", signal: telemetrytypes.SignalLogs, attribute: "severity_number", expectedProgram: "severity_number"},
-		{name: "TextColumn_Error", signal: telemetrytypes.SignalTraces, attribute: "kind_string", expectedErrorMessage: "measure.attribute: `kind_string` is not a number"},
-		{name: "BoolAttribute_Error", signal: telemetrytypes.SignalTraces, attribute: "cache.hit", expectedErrorMessage: "measure.attribute: `cache.hit` holds true or false, not a number"},
-		{name: "UnknownKey_Error", signal: telemetrytypes.SignalTraces, attribute: "order.amt", expectedErrorMessage: "measure.attribute: key `order.amt` not found"},
-		{name: "ColumnAndAttribute_Error", signal: telemetrytypes.SignalTraces, attribute: "http_method", expectedErrorMessage: "measure.attribute: `http_method` is ambiguous; qualify it as resource.http_method, attribute.http_method or the field it names"},
+		{name: "TextColumn_Error", signal: telemetrytypes.SignalTraces, attribute: "kind_string", expectedErrorMessage: "aggregation.spec.attribute: `kind_string` is not a number"},
+		{name: "BoolAttribute_Error", signal: telemetrytypes.SignalTraces, attribute: "cache.hit", expectedErrorMessage: "aggregation.spec.attribute: `cache.hit` holds true or false, not a number"},
+		{name: "UnknownKey_Error", signal: telemetrytypes.SignalTraces, attribute: "order.amt", expectedErrorMessage: "aggregation.spec.attribute: key `order.amt` not found"},
+		{name: "ColumnAndAttribute_Error", signal: telemetrytypes.SignalTraces, attribute: "http_method", expectedErrorMessage: "aggregation.spec.attribute: `http_method` is ambiguous; qualify it as resource.http_method, attribute.http_method or the field it names"},
 	}
 
 	for _, testCase := range testCases {
