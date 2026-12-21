@@ -92,7 +92,7 @@ func NewGettableTokenFromToken(token *Token, rotationInterval time.Duration) *Ge
 		TokenType:    "bearer",
 		AccessToken:  token.AccessToken,
 		RefreshToken: token.RefreshToken,
-		ExpiresIn:    int(time.Until(token.RotationAt(rotationInterval)).Seconds()),
+		ExpiresIn:    token.ExpiresIn(rotationInterval),
 	}
 }
 
@@ -201,6 +201,11 @@ func (typ *Token) RotationAt(rotationInterval time.Duration) time.Time {
 	}
 
 	return typ.RotatedAt.Add(rotationInterval)
+}
+
+// ExpiresIn returns the seconds left until rotation, never below 0.
+func (typ *Token) ExpiresIn(rotationInterval time.Duration) int {
+	return max(0, int(time.Until(typ.RotationAt(rotationInterval)).Seconds()))
 }
 
 func (typ *Token) UpdateLastObservedAt(lastObservedAt time.Time) error {
