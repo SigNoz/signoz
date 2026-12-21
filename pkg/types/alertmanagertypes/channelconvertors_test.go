@@ -228,17 +228,11 @@ func TestDeriveChannelConfigRoundTripsEveryFieldOfEveryKind(t *testing.T) {
 			spec: &ChannelJSMOpsConfig{
 				SendResolved: &sendResolved,
 				APIKey:       "api-key",
-				Message:      valuer.MustNewUnsetOrNonEmptyString("jsmops message"),
-				Description:  valuer.MustNewUnsetOrNonEmptyString("jsmops description"),
-				Priority:     "P1",
 				Tags:         valuer.MustNewUnsetOrNonEmptyString("signoz,oncall"),
 			},
 			expectedRoundTrip: &ChannelJSMOpsConfig{
 				SendResolved: &sendResolved,
 				APIKey:       "api-key",
-				Message:      valuer.MustNewUnsetOrNonEmptyString("jsmops message"),
-				Description:  valuer.MustNewUnsetOrNonEmptyString("jsmops description"),
-				Priority:     "P1",
 				Tags:         valuer.MustNewUnsetOrNonEmptyString("signoz,oncall"),
 			},
 		},

@@ -192,19 +192,9 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "jsmops",
             {
                 "apiKey": "jsm-api-key",
-                "message": "Alert",
-                "description": "{{ .CommonLabels.alertname }}",
-                "priority": "P2",
+                "tags": "signoz,payments",
             },
             id="jsmops",
-        ),
-        pytest.param(
-            "jsmops",
-            {
-                "apiKey": "jsm-api-key",
-                "priority": "",
-            },
-            id="jsmops_with_empty_priority",
         ),
         # The incident.io notifier only accepts an alert source's events URL.
         pytest.param(
@@ -394,22 +384,9 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"apiKey": "jsm-api-key"},
             {
                 "sendResolved": False,
-                "message": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}',
-                "description": (
-                    "{{ range .Alerts -}}\n"
-                    "**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}\n"
-                    "\n"
-                    "{{ if .Annotations.summary }}**Summary:** {{ .Annotations.summary }}\n"
-                    "\n"
-                    "{{ end }}{{ if .Annotations.description }}**Description:** {{ .Annotations.description }}\n"
-                    "\n"
-                    "{{ end }}{{ if .GeneratorURL }}[View in SigNoz]({{ .GeneratorURL }})\n"
-                    "\n"
-                    '{{ end }}{{ template "signoz.relatedLinks.markdown" . }}{{ end }}'
-                ),
                 "tags": "signoz",
             },
-            ["priority"],
+            [],
             [],
             id="jsmops",
         ),
