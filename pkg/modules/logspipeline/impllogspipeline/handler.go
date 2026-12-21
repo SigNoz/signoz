@@ -20,7 +20,7 @@ func NewHandler(module logspipeline.Module) logspipeline.Handler {
 	return &handler{module: module}
 }
 
-func (handler *handler) ListV2(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) List(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -48,7 +48,7 @@ func (handler *handler) ListV2(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusOK, out)
 }
 
-func (handler *handler) GetV2(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) Get(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -72,7 +72,7 @@ func (handler *handler) GetV2(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusOK, out)
 }
 
-func (handler *handler) CreateV2(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -100,7 +100,7 @@ func (handler *handler) CreateV2(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusCreated, out)
 }
 
-func (handler *handler) UpdateV2(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) Update(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -134,7 +134,7 @@ func (handler *handler) UpdateV2(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusOK, out)
 }
 
-func (handler *handler) PatchV2(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) Patch(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -168,7 +168,7 @@ func (handler *handler) PatchV2(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusOK, out)
 }
 
-func (handler *handler) DeleteV2(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)
@@ -191,7 +191,7 @@ func (handler *handler) DeleteV2(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusNoContent, nil)
 }
 
-func (handler *handler) UpdateOrderV2(rw http.ResponseWriter, req *http.Request) {
+func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
 	claims, err := authtypes.ClaimsFromContext(ctx)

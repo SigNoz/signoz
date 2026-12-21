@@ -32,17 +32,17 @@ type Module interface {
 }
 
 type Handler interface {
-	ListV2(rw http.ResponseWriter, req *http.Request)
+	List(rw http.ResponseWriter, req *http.Request)
 
-	GetV2(rw http.ResponseWriter, req *http.Request)
+	Get(rw http.ResponseWriter, req *http.Request)
 
-	CreateV2(rw http.ResponseWriter, req *http.Request)
+	Create(rw http.ResponseWriter, req *http.Request)
 
-	UpdateV2(rw http.ResponseWriter, req *http.Request)
+	Update(rw http.ResponseWriter, req *http.Request)
 
-	PatchV2(rw http.ResponseWriter, req *http.Request)
+	Patch(rw http.ResponseWriter, req *http.Request)
 
-	DeleteV2(rw http.ResponseWriter, req *http.Request)
+	Delete(rw http.ResponseWriter, req *http.Request)
 
-	UpdateOrderV2(rw http.ResponseWriter, req *http.Request)
+	UpdateOrder(rw http.ResponseWriter, req *http.Request)
 }
