@@ -3,12 +3,12 @@ package sqltokenizerstore
 import (
 	"context"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/uptrace/bun"
-	"github.com/uptrace/bun/dialect"
 )
 
 type store struct {
@@ -60,39 +60,46 @@ func (store *store) GetByAccessToken(ctx context.Context, accessToken string) (*
 		Where("access_token = ?", accessToken).
 		Scan(ctx)
 	if err != nil {
-		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist", accessToken)
+		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist")
 	}
 
 	return token, nil
 }
 
-func (store *store) GetOrUpdateByAccessTokenOrPrevAccessToken(ctx context.Context, accessToken string, updater func(ctx context.Context, token *authtypes.StorableToken) error) error {
-	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
-		token := new(authtypes.StorableToken)
+func (store *store) GetByAccessTokenOrPrevAccessToken(ctx context.Context, accessToken string) (*authtypes.StorableToken, error) {
+	token := new(authtypes.StorableToken)
 
-		selectQuery := store.
-			sqlstore.
-			BunDBCtx(ctx).
-			NewSelect().
-			Model(token).
-			Where("access_token = ?", accessToken).
-			WhereOr("prev_access_token = ?", accessToken)
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(token).
+		Where("access_token = ?", accessToken).
+		WhereOr("prev_access_token = ?", accessToken).
+		Scan(ctx)
+	if err != nil {
+		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist")
+	}
 
-		if store.sqlstore.BunDBCtx(ctx).Dialect().Name() != dialect.SQLite {
-			selectQuery = selectQuery.For("UPDATE")
-		}
+	return token, nil
+}
 
-		err := selectQuery.Scan(ctx)
-		if err != nil {
-			return store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist", accessToken)
-		}
+func (store *store) GetByRefreshTokenOrPrevRefreshToken(ctx context.Context, refreshToken string) (*authtypes.StorableToken, error) {
+	token := new(authtypes.StorableToken)
 
-		if err := updater(ctx, token); err != nil {
-			return err
-		}
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(token).
+		Where("refresh_token = ?", refreshToken).
+		WhereOr("prev_refresh_token = ?", refreshToken).
+		Scan(ctx)
+	if err != nil {
+		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token does not exist")
+	}
 
-		return nil
-	})
+	return token, nil
 }
 
 func (store *store) GetByUserIDAndRefreshToken(ctx context.Context, userID valuer.UUID, refreshToken string) (*authtypes.StorableToken, error) {
@@ -107,7 +114,7 @@ func (store *store) GetByUserIDAndRefreshToken(ctx context.Context, userID value
 		Where("refresh_token = ?", refreshToken).
 		Scan(ctx)
 	if err != nil {
-		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token with user id: %s and refresh token: %s does not exist", userID, refreshToken)
+		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeTokenNotFound, "token with user id: %s does not exist", userID)
 	}
 
 	return token, nil
@@ -153,21 +160,6 @@ func (store *store) ListByOrgIDs(ctx context.Context, orgIDs []valuer.UUID) ([]*
 	return tokens, nil
 }
 
-func (store *store) Update(ctx context.Context, token *authtypes.StorableToken) error {
-	_, err := store.
-		sqlstore.
-		BunDBCtx(ctx).
-		NewUpdate().
-		Model(token).
-		Where("id = ?", token.ID).
-		Exec(ctx)
-	if err != nil {
-		return err
-	}
-
-	return nil
-}
-
 func (store *store) DeleteByAccessToken(ctx context.Context, accessToken string) error {
 	token := new(authtypes.StorableToken)
 
@@ -186,12 +178,16 @@ func (store *store) DeleteByAccessToken(ctx context.Context, accessToken string)
 }
 
 func (store *store) DeleteMany(ctx context.Context, tokenIDs []valuer.UUID) error {
+	if len(tokenIDs) == 0 {
+		return nil
+	}
+
 	_, err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewDelete().
 		Model(new(authtypes.StorableToken)).
-		Where("id IN (?)", tokenIDs).
+		Where("id IN (?)", bun.In(tokenIDs)).
 		Exec(ctx)
 	if err != nil {
 		return err
@@ -215,6 +211,24 @@ func (store *store) DeleteByUserID(ctx context.Context, userID valuer.UUID) erro
 	return nil
 }
 
+func (store *store) ListByRefreshTokenOrPrevRefreshToken(ctx context.Context, refreshToken string) ([]*authtypes.StorableToken, error) {
+	var tokens []*authtypes.StorableToken
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&tokens).
+		Where("refresh_token = ?", refreshToken).
+		WhereOr("prev_refresh_token = ?", refreshToken).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return tokens, nil
+}
+
 func (store *store) ListByUserID(ctx context.Context, userID valuer.UUID) ([]*authtypes.StorableToken, error) {
 	var tokens []*authtypes.StorableToken
 
@@ -230,6 +244,31 @@ func (store *store) ListByUserID(ctx context.Context, userID valuer.UUID) ([]*au
 	}
 
 	return tokens, nil
+}
+
+func (store *store) UpdateByIDAndRefreshToken(ctx context.Context, token *authtypes.StorableToken, refreshToken string) error {
+	res, err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewUpdate().
+		Model(token).
+		Where("id = ?", token.ID).
+		Where("refresh_token = ?", refreshToken).
+		Exec(ctx)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
+
+	if rowsAffected == 0 {
+		return errors.New(errors.TypeNotFound, authtypes.ErrCodeTokenNotFound, "token does not exist or has been rotated")
+	}
+
+	return nil
 }
 
 func (store *store) UpdateLastObservedAt(ctx context.Context, tokens []*authtypes.StorableToken) error {

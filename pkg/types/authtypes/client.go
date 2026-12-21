@@ -119,6 +119,15 @@ func (client *AuthClient) ErrIfManaged() error {
 	return nil
 }
 
+// HasRedirectURI matches redirectURI exactly, as OAuth 2.1 requires.
+func (client *AuthClient) HasRedirectURI(redirectURI string) bool {
+	return slices.Contains(client.RedirectURIs, redirectURI)
+}
+
+func (client *AuthClient) HasGrantType(grantType AuthClientGrantType) bool {
+	return slices.Contains(client.GrantTypes, grantType)
+}
+
 func (client *AuthClient) Update(updatable *UpdatableAuthClient) error {
 	if err := client.ErrIfManaged(); err != nil {
 		return err
@@ -166,6 +175,7 @@ type AuthClientStore interface {
 	GetByOrgIDAndClientID(context.Context, valuer.UUID, string) (*AuthClient, error)
 	List(context.Context, valuer.UUID, *ListAuthClientsParams) ([]*AuthClient, int64, error)
 	ListByOrgID(context.Context, valuer.UUID) ([]*AuthClient, error)
+	ListByClientID(context.Context, string) ([]*AuthClient, error)
 	Update(context.Context, *AuthClient) error
 	Delete(context.Context, valuer.UUID, valuer.UUID) error
 }
