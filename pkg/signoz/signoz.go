@@ -570,7 +570,7 @@ func New(
 		modules.AuthDomain,
 		serviceAccount,
 		cloudIntegrationModule,
-		modules.LogPipeline,
+		modules.LogsPipeline,
 		modules.InfraMonitoring,
 		modules.LLMPricingRule,
 		querier,

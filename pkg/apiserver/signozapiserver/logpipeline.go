@@ -12,7 +12,7 @@ import (
 
 func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 	if err := router.Handle("/api/v2/log_pipelines", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.List, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
+		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.ListV2, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "ListLogPipelines",
 			Tags:                []string{"logpipelines"},
@@ -37,7 +37,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v2/log_pipelines", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.Create, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
+		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.CreateV2, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
 		handler.OpenAPIDef{
 			ID:                  "CreateLogPipeline",
 			Tags:                []string{"logpipelines"},
@@ -65,7 +65,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v2/log_pipelines/order", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.UpdateOrder, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
+		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.UpdateOrderV2, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
 		handler.OpenAPIDef{
 			ID:                 "UpdateLogPipelinesOrder",
 			Tags:               []string{"logpipelines"},
@@ -89,7 +89,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v2/log_pipelines/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.Get, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
+		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.GetV2, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName, authtypes.SigNozViewerRoleName),
 		handler.OpenAPIDef{
 			ID:                  "GetLogPipeline",
 			Tags:                []string{"logpipelines"},
@@ -114,7 +114,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v2/log_pipelines/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.Update, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
+		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.UpdateV2, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
 		handler.OpenAPIDef{
 			ID:                  "UpdateLogPipeline",
 			Tags:                []string{"logpipelines"},
@@ -142,7 +142,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v2/log_pipelines/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.Patch, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
+		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.PatchV2, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
 		handler.OpenAPIDef{
 			ID:                  "PatchLogPipeline",
 			Tags:                []string{"logpipelines"},
@@ -169,7 +169,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 	}
 
 	if err := router.Handle("/api/v2/log_pipelines/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.Delete, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
+		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.DeleteV2, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
 		handler.OpenAPIDef{
 			ID:                "DeleteLogPipeline",
 			Tags:              []string{"logpipelines"},
