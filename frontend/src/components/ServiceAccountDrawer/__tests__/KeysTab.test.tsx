@@ -130,11 +130,31 @@ describe('KeysTab', () => {
 			</NuqsTestingAdapter>,
 		);
 
-		await user.click(await screen.findByTestId('keys-tab-row-key-1'));
+		await user.click(await screen.findByTestId('keys-tab-name-key-1'));
 
 		expect(onUrlUpdate).toHaveBeenCalledWith(
 			expect.objectContaining({
 				queryString: expect.stringContaining('edit-key=key-1'),
+			}),
+		);
+	});
+
+	it('pressing Enter on a key name sets the edit-key URL param', async () => {
+		const user = userEvent.setup();
+		const onUrlUpdate = jest.fn();
+
+		render(
+			<NuqsTestingAdapter onUrlUpdate={onUrlUpdate}>
+				<KeysTab {...defaultProps} />
+			</NuqsTestingAdapter>,
+		);
+
+		(await screen.findByTestId('keys-tab-name-key-2')).focus();
+		await user.keyboard('{Enter}');
+
+		expect(onUrlUpdate).toHaveBeenCalledWith(
+			expect.objectContaining({
+				queryString: expect.stringContaining('edit-key=key-2'),
 			}),
 		);
 	});
