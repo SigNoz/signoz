@@ -233,7 +233,7 @@ func (store *store) ListByRefreshTokenOrPrevRefreshToken(ctx context.Context, re
 		BunDBCtx(ctx).
 		NewSelect().
 		Model(&tokens).
-		WhereOr("refresh_token = ?", refreshToken).
+		Where("refresh_token = ?", refreshToken).
 		WhereOr("prev_refresh_token = ?", refreshToken).
 		Scan(ctx)
 	if err != nil {
