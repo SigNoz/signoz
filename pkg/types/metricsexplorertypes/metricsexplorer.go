@@ -5,6 +5,7 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types/dashboardtypes"
+	"github.com/SigNoz/signoz/pkg/types/derivedmetrictypes"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/valuer"
@@ -41,7 +42,7 @@ func (TreemapMode) Enum() []any {
 
 // StatsRequest represents the payload accepted by the metrics stats endpoint.
 type StatsRequest struct {
-	Filter  *qbtypes.Filter  `json:"filter,omitempty" description:"Query builder filter over metric attributes, for example host.name = 'web-1'. A bare word matches the metric name. Omitting it applies no restriction, but metrics whose name starts with signoz are always excluded."`
+	Filter  *qbtypes.Filter  `json:"filter,omitempty" description:"Query builder filter over metric attributes, for example host.name = 'web-1'. A bare word matches the metric name. Omitting it applies no restriction, but metrics whose name starts with signoz are always excluded, except derived metrics, whose names start with signoz.derived."`
 	Start   int64            `json:"start" required:"true" description:"Start of the time range as a Unix timestamp in milliseconds. Must be greater than 0 and less than end."`
 	End     int64            `json:"end" required:"true" description:"End of the time range as a Unix timestamp in milliseconds. Must be greater than start."`
 	Limit   int              `json:"limit" required:"true" description:"Maximum number of metrics to return, between 1 and 5000."`
@@ -104,12 +105,13 @@ func (req *StatsRequest) UnmarshalJSON(data []byte) error {
 
 // Stat represents the summary information returned per metric.
 type Stat struct {
-	MetricName  string           `json:"metricName" required:"true" description:"The name of the metric."`
-	Description string           `json:"description" required:"true" description:"Human-readable description from the metric metadata; empty when none was reported."`
-	MetricType  metrictypes.Type `json:"type" required:"true" description:"The metric type, such as gauge, sum, histogram, summary or exponentialhistogram."`
-	MetricUnit  string           `json:"unit" required:"true" description:"The unit reported in the metric metadata, for example ms or By; empty when none was reported."`
-	TimeSeries  uint64           `json:"timeseries" required:"true" description:"Number of distinct time series active in the time range, approximate: it can include series last active shortly before start."`
-	Samples     uint64           `json:"samples" required:"true" description:"Number of samples (data points) ingested for the metric in the requested time range."`
+	MetricName  string                         `json:"metricName" required:"true" description:"The name of the metric."`
+	Description string                         `json:"description" required:"true" description:"Human-readable description from the metric metadata; empty when none was reported."`
+	MetricType  metrictypes.Type               `json:"type" required:"true" description:"The metric type, such as gauge, sum, histogram, summary or exponentialhistogram."`
+	MetricUnit  string                         `json:"unit" required:"true" description:"The unit reported in the metric metadata, for example ms or By; empty when none was reported."`
+	TimeSeries  uint64                         `json:"timeseries" required:"true" description:"Number of distinct time series active in the time range, approximate: it can include series last active shortly before start."`
+	Samples     uint64                         `json:"samples" required:"true" description:"Number of samples (data points) ingested for the metric in the requested time range."`
+	Definition  *derivedmetrictypes.Definition `json:"definition" nullable:"true" description:"The derived metric definition that writes this metric, a deleted one included; null for a metric that is sent, not derived."`
 }
 
 // StatsResponse represents the aggregated metrics statistics.
@@ -119,11 +121,12 @@ type StatsResponse struct {
 }
 
 type MetricMetadata struct {
-	Description string                  `json:"description" required:"true" description:"Human-readable description of the metric; empty when none was reported."`
-	MetricType  metrictypes.Type        `json:"type" required:"true" description:"The metric type, such as gauge, sum, histogram, summary or exponentialhistogram."`
-	MetricUnit  string                  `json:"unit" required:"true" description:"The unit of the metric values, for example ms or By; empty when none was reported."`
-	Temporality metrictypes.Temporality `json:"temporality" required:"true" description:"Aggregation temporality of the metric: cumulative, delta or unspecified."`
-	IsMonotonic bool                    `json:"isMonotonic" required:"true" description:"True when the metric is a monotonically increasing Sum (a counter)."`
+	Description string                         `json:"description" required:"true" description:"Human-readable description of the metric; empty when none was reported."`
+	MetricType  metrictypes.Type               `json:"type" required:"true" description:"The metric type, such as gauge, sum, histogram, summary or exponentialhistogram."`
+	MetricUnit  string                         `json:"unit" required:"true" description:"The unit of the metric values, for example ms or By; empty when none was reported."`
+	Temporality metrictypes.Temporality        `json:"temporality" required:"true" description:"Aggregation temporality of the metric: cumulative, delta or unspecified."`
+	IsMonotonic bool                           `json:"isMonotonic" required:"true" description:"True when the metric is a monotonically increasing Sum (a counter)."`
+	Definition  *derivedmetrictypes.Definition `json:"definition" nullable:"true" description:"The derived metric definition that writes this metric, a deleted one included; null for a metric that is sent, not derived."`
 }
 
 // MarshalBinary implements cachetypes.Cacheable interface.
@@ -134,6 +137,19 @@ func (m *MetricMetadata) MarshalBinary() ([]byte, error) {
 // UnmarshalBinary implements cachetypes.Cacheable interface.
 func (m *MetricMetadata) UnmarshalBinary(data []byte) error {
 	return json.Unmarshal(data, m)
+}
+
+// CopyWithDefinition returns a copy, so metadata shared through the cache is
+// never written.
+func (m *MetricMetadata) CopyWithDefinition(definition *derivedmetrictypes.Definition) *MetricMetadata {
+	return &MetricMetadata{
+		Description: m.Description,
+		MetricType:  m.MetricType,
+		MetricUnit:  m.MetricUnit,
+		Temporality: m.Temporality,
+		IsMonotonic: m.IsMonotonic,
+		Definition:  definition,
+	}
 }
 
 // UpdateMetricMetadataRequest represents the payload for updating metric metadata.
@@ -148,7 +164,7 @@ type UpdateMetricMetadataRequest struct {
 
 // TreemapRequest represents the payload for the metrics treemap endpoint.
 type TreemapRequest struct {
-	Filter *qbtypes.Filter `json:"filter,omitempty" description:"Query builder filter over metric attributes, for example host.name = 'web-1'. A bare word matches the metric name. Omitting it applies no restriction, but metrics whose name starts with signoz are always excluded."`
+	Filter *qbtypes.Filter `json:"filter,omitempty" description:"Query builder filter over metric attributes, for example host.name = 'web-1'. A bare word matches the metric name. Omitting it applies no restriction, but metrics whose name starts with signoz are always excluded, except derived metrics, whose names start with signoz.derived."`
 	Start  int64           `json:"start" required:"true" description:"Start of the time range as a Unix timestamp in milliseconds. Must be greater than 0 and less than end."`
 	End    int64           `json:"end" required:"true" description:"End of the time range as a Unix timestamp in milliseconds. Must be greater than start."`
 	Limit  int             `json:"limit" required:"true" description:"Maximum number of metrics to return, between 1 and 5000, ordered by percentage descending."`
