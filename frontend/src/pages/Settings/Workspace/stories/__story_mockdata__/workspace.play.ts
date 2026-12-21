@@ -218,10 +218,9 @@ export const confirmRetentionSave = async ({
 		untilLoaded,
 	);
 	await userEvent.click(save);
-	// Every signal's dialog is mounted up front, so wait for this one to show.
 	await waitFor(
 		() =>
-			expect(screen.getByTestId('metrics-retention-confirm-button')).toBeVisible(),
+			expect(screen.getByTestId('metrics-retention-dialog-confirm')).toBeVisible(),
 		untilLoaded,
 	);
 };

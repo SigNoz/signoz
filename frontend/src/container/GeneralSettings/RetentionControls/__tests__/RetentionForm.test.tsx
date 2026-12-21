@@ -162,7 +162,7 @@ describe('RetentionForm - S3 Logs Retention', () => {
 			await user.click(saveButton);
 
 			// Wait for modal to appear and click OK
-			await user.click(await screen.findByTestId('logs-retention-confirm-button'));
+			await user.click(await screen.findByTestId('logs-retention-dialog-confirm'));
 
 			// Verify API was called with correct payload
 			await waitFor(() => {
@@ -247,7 +247,7 @@ describe('RetentionForm - S3 Logs Retention', () => {
 			await user.click(saveButton);
 
 			// Wait for modal to appear and click OK
-			await user.click(await screen.findByTestId('logs-retention-confirm-button'));
+			await user.click(await screen.findByTestId('logs-retention-dialog-confirm'));
 
 			// Verify API was called with empty S3 values (60 days)
 			await waitFor(() => {
