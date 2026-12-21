@@ -91,14 +91,14 @@ describe('useCreatorOptions', () => {
 		});
 		await waitFor(() => expect(result.current.onSearch).toBeDefined());
 
-		act(() => result.current.onSearch?.("bo'b"));
+		act(() => result.current.onSearch?.("bo'b\\"));
 
-		expect(result.current.searchValue).toBe("bo'b");
-		expect(useDebounce).toHaveBeenLastCalledWith("bo'b", 300);
+		expect(result.current.searchValue).toBe("bo'b\\");
+		expect(useDebounce).toHaveBeenLastCalledWith("bo'b\\", 300);
 		expect(useListUsersV3).toHaveBeenLastCalledWith(
 			{
 				...FIRST_PAGE,
-				query: "'bo\\'b'",
+				query: "'bo\\'b\\\\'",
 			},
 			ENABLED,
 		);
