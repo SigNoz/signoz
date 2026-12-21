@@ -9680,11 +9680,6 @@ export interface LogpipelinetypesPatchableLogPipelineDTO {
 export interface LogpipelinetypesPostableLogPipelineDTO {
 	/**
 	 * @type string
-	 * @description The id of the pipeline to place the new one after. Defaults to the last one.
-	 */
-	afterId?: string;
-	/**
-	 * @type string
 	 * @description The name shown to people.
 	 */
 	displayName: string;

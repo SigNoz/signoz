@@ -8099,10 +8099,6 @@ components:
       type: object
     LogpipelinetypesPostableLogPipeline:
       properties:
-        afterId:
-          description: The id of the pipeline to place the new one after. Defaults
-            to the last one.
-          type: string
         displayName:
           description: The name shown to people.
           type: string
@@ -23603,8 +23599,9 @@ paths:
       x-signoz-stability: development
     post:
       deprecated: false
-      description: Creates a pipeline. It is always created as disabled, so it does
-        not reach collectors until its state is set to enabled.
+      description: Creates a pipeline. It is added last in the run order and always
+        created as disabled, so it does not reach collectors until its state is set
+        to enabled.
       operationId: CreateLogPipeline
       requestBody:
         content:

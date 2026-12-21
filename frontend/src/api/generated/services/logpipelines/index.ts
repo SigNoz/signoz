@@ -156,7 +156,7 @@ export const invalidateListLogPipelines = async (
 };
 
 /**
- * Creates a pipeline. It is always created as disabled, so it does not reach collectors until its state is set to enabled.
+ * Creates a pipeline. It is added last in the run order and always created as disabled, so it does not reach collectors until its state is set to enabled.
  * @summary Create log pipeline
  */
 export const createLogPipeline = (
