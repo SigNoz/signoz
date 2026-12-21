@@ -25,7 +25,7 @@ func (module *module) Get(_ context.Context, _ valuer.UUID, _ string) (*derivedm
 	return nil, errUnsupported
 }
 
-func (module *module) List(_ context.Context, _ valuer.UUID) ([]*derivedmetrictypes.Definition, error) {
+func (module *module) List(_ context.Context, _ valuer.UUID, _ *derivedmetrictypes.ListDefinitionsParams) (*derivedmetrictypes.ListableDefinitions, error) {
 	return nil, errUnsupported
 }
 
