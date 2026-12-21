@@ -180,3 +180,46 @@ def test_variable_in_filter_returns_no_warning(
     # `my_tag` is a real label and `$tag` is a value-position variable, so
     # neither should be flagged as a missing key on the metric.
     assert get_all_warnings(data) == [], f"expected no warnings, got: {get_all_warnings(data)}"
+
+
+def test_multi_value_variable_with_equals_returns_warning(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_metrics: Callable[[list[Metrics]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    metric_name = "test_multi_value_variable_metric"
+
+    insert_metrics(
+        [
+            Metrics(
+                metric_name=metric_name,
+                labels={"pod": pod},
+                timestamp=now - timedelta(minutes=minutes_ago),
+                value=value,
+                temporality="Cumulative",
+            )
+            for pod in ("pod-1", "pod-2")
+            for minutes_ago, value in ((3, 10.0), (2, 30.0))
+        ]
+    )
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms = int((now - timedelta(minutes=5)).timestamp() * 1000)
+    end_ms = int(now.timestamp() * 1000)
+
+    def warnings_for(filter_expression: str) -> list[str]:
+        response = make_query_request(
+            signoz,
+            token,
+            start_ms,
+            end_ms,
+            [build_builder_query("A", metric_name, "increase", "sum", temporality="cumulative", filter_expression=filter_expression)],
+            variables={"pods": {"type": "dynamic", "value": ["pod-1", "pod-2"]}},
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        return [warning["message"] for warning in get_all_warnings(response.json())]
+
+    assert warnings_for("pod = $pods") == ["Only the first of the 2 values of variable `pods` is used. Use the `IN` operator to match any of them."]
+    assert warnings_for("pod IN $pods") == []
