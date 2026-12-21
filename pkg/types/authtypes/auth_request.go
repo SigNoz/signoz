@@ -112,6 +112,15 @@ func (request *AuthRequest) DeniedRedirectURL() (*url.URL, error) {
 	return request.redirectURL(url.Values{"error": {OAuthErrorCodeAccessDenied.StringValue()}})
 }
 
+
+func (request AuthRequest) MarshalBinary() ([]byte, error) {
+	return json.Marshal(request)
+}
+
+func (request *AuthRequest) UnmarshalBinary(data []byte) error {
+	return json.Unmarshal(data, request)
+}
+
 func (request *AuthRequest) redirectURL(values url.Values) (*url.URL, error) {
 	redirectURL, err := url.Parse(request.RedirectURI)
 	if err != nil {
@@ -129,12 +138,4 @@ func (request *AuthRequest) redirectURL(values url.Values) (*url.URL, error) {
 
 	redirectURL.RawQuery = query.Encode()
 	return redirectURL, nil
-}
-
-func (request AuthRequest) MarshalBinary() ([]byte, error) {
-	return json.Marshal(request)
-}
-
-func (request *AuthRequest) UnmarshalBinary(data []byte) error {
-	return json.Unmarshal(data, request)
 }
