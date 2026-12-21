@@ -1904,6 +1904,11 @@ export interface AuthtypesGettableAuthDomainDTO {
 
 export interface AuthtypesGettableAuthRequestAuthClientDTO {
 	/**
+	 * @type boolean
+	 * @description Whether the user must be asked before approving; when false the consent page approves without asking.
+	 */
+	consentRequired: boolean;
+	/**
 	 * @type string
 	 * @description The human-readable name of the auth client.
 	 */

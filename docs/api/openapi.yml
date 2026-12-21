@@ -1553,6 +1553,10 @@ components:
       type: object
     AuthtypesGettableAuthRequestAuthClient:
       properties:
+        consentRequired:
+          description: Whether the user must be asked before approving; when false
+            the consent page approves without asking.
+          type: boolean
         displayName:
           description: The human-readable name of the auth client.
           type: string
@@ -1564,6 +1568,7 @@ components:
       required:
       - displayName
       - type
+      - consentRequired
       type: object
     AuthtypesGettableAuthRequestRedirect:
       properties:
