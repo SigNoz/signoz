@@ -154,7 +154,7 @@ func NewModules(
 		RawDataExport:        implrawdataexport.NewModule(querier),
 		AuthClient:           authClient,
 		AuthDomain:           authDomainModule,
-		Session:              implsession.NewModule(providerSettings, authNs, userSetter, userGetter, authDomainModule, tokenizer, orgGetter, authz, config.Global),
+		Session:              implsession.NewModule(providerSettings, authNs, userSetter, userGetter, authDomainModule, tokenizer, orgGetter, authz, authClient, cache, config.Global),
 		SpanPercentile:       implspanpercentile.NewModule(querier, providerSettings),
 		Services:             implservices.NewModule(querier, telemetryStore),
 		MetricsExplorer:      implmetricsexplorer.NewModule(telemetryStore, telemetryMetadataStore, cache, ruleStore, dashboard, fl, providerSettings, config.MetricsExplorer),
