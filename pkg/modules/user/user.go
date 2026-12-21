@@ -59,6 +59,8 @@ type Getter interface {
 	// Get gets the users based on the given org id
 	ListUsersByOrgID(ctx context.Context, orgID valuer.UUID) ([]*types.User, error)
 
+	ListUsers(ctx context.Context, orgID valuer.UUID, params *types.ListUsersParams) ([]*types.User, int64, error)
+
 	// Get user by orgID and id.
 	GetUserByOrgIDAndID(ctx context.Context, orgID valuer.UUID, userID valuer.UUID) (*types.User, error)
 
@@ -99,6 +101,7 @@ type Getter interface {
 type Handler interface {
 	// users
 	ListUsers(http.ResponseWriter, *http.Request)
+	ListUsersV3(http.ResponseWriter, *http.Request)
 	CreateUser(http.ResponseWriter, *http.Request)
 	UpdateUser(http.ResponseWriter, *http.Request)
 	DeleteUser(http.ResponseWriter, *http.Request)

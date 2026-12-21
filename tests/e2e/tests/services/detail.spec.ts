@@ -4,7 +4,6 @@ import {
 	EXTERNAL_PANELS,
 	SEEDED_DATA_TIMEOUT,
 	test,
-	withoutMissingMetadata,
 } from '../../drivers/apm';
 
 test.describe('Services, detail', () => {
@@ -86,9 +85,8 @@ test.describe('Services, detail', () => {
 			await apm.expectPanelRendered(panel);
 		}
 
-		const { errors, failedResponses } = withoutMissingMetadata(noise);
-		expect(failedResponses).toEqual([]);
-		expect(errors).toEqual([]);
+		expect(noise.failedResponses).toEqual([]);
+		expect(noise.errors).toEqual([]);
 	});
 
 	// Needs the migrator's `top_level_operations` materialized view to fill from

@@ -2,7 +2,6 @@ import base64
 import json
 import re
 import time
-import uuid
 from collections.abc import Callable
 from http import HTTPStatus
 from typing import NamedTuple
@@ -17,7 +16,7 @@ from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD
 from fixtures.notification_channel import INCIDENTIO_TEST_TOKEN, incidentio_config, incidentio_path
 
 
-# channel test (POST /api/v1/channels/test) drives the notifier once, synchronously,
+# channel test (POST /api/v2/notification_channels/test) drives the notifier once, synchronously,
 # with a hardcoded test alert and no retry — the deterministic place to assert
 # permanent-failure behaviour. Rich events + retry are covered in alertmanager/11_incidentio.py.
 # Stub bodies are the recorded incident.io Alert Events V2 responses.
@@ -27,7 +26,7 @@ class TestChannelCase(NamedTuple):
     source: str
     status: int  # stub status
     body: dict  # stub body
-    expect_delivered: bool  # expect channels/test 204
+    expect_delivered: bool  # expect notification_channels/test 204
 
 
 TEST_CHANNEL_CASES = [
@@ -61,19 +60,18 @@ def test_incidentio_test_channel(  # pylint: disable=too-many-arguments,too-many
         ],
     )
 
-    channel_name = str(uuid.uuid4())
-    receiver = update_raw_channel_config(incidentio_config(case.source), channel_name, notification_channel)
+    channel_config = update_raw_channel_config(incidentio_config(case.source), notification_channel)
 
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-    # channels/test 404s until the org's alertmanager registers (one poll tick),
+    # notification_channels/test 404s until the org's alertmanager registers (one poll tick),
     # without reaching the notifier — so the first non-404 response is the single
     # authoritative delivery attempt and the count == 1 assertion below holds
     deadline = time.time() + 60
     while True:
         response = requests.post(
-            signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-            json=receiver,
+            signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+            json={"config": channel_config},
             headers={"Authorization": f"Bearer {admin_token}"},
             timeout=30,
         )
@@ -124,13 +122,13 @@ def test_incidentio_test_channel_rejects_bearer_prefix(
     notification_channel: types.TestContainerDocker,
 ) -> None:
     path = incidentio_path("inc-tc-bearer")
-    receiver = update_raw_channel_config(incidentio_config("inc-tc-bearer"), str(uuid.uuid4()), notification_channel)
-    receiver["incidentio_configs"][0]["token"] = f"Bearer {INCIDENTIO_TEST_TOKEN}"
+    channel_config = update_raw_channel_config(incidentio_config("inc-tc-bearer"), notification_channel)
+    channel_config["spec"]["token"] = f"Bearer {INCIDENTIO_TEST_TOKEN}"
 
-    # rejected while parsing the receiver, before the org's alertmanager is looked up
+    # rejected while building the receiver, before the org's alertmanager is looked up
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"},
         timeout=30,
     )

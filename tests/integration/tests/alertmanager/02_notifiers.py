@@ -386,7 +386,7 @@ def test_notifier_templating(  # pylint: disable=too-many-arguments,too-many-pos
 ):
     channel_name = str(uuid.uuid4())
 
-    channel_config = update_raw_channel_config(notifier_test_case.channel_config, channel_name, notification_channel)
+    channel_config = update_raw_channel_config(notifier_test_case.channel_config, notification_channel)
     logger.info("Channel config: %s", {"channel_config": channel_config})
 
     webhook_validations = [v for v in notifier_test_case.notification_expectation.notification_validations if v.destination_type == "webhook"]
@@ -407,7 +407,7 @@ def test_notifier_templating(  # pylint: disable=too-many-arguments,too-many-pos
         delete_all_mails(maildev)
         logger.info("Mails deleted")
 
-    create_notification_channel(channel_config)
+    create_notification_channel({"name": channel_name, "config": channel_config})
     logger.info("Channel created with name: %s", {"channel_name": channel_name})
 
     time.sleep(12)

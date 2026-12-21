@@ -3,6 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { ErrorCodeDTO } from '@signozhq/noz-client';
 import {
 	type CatalogEntryDTO,
 	type CatalogListResponseDTO,
@@ -10,7 +11,6 @@ import {
 	type ConnectionListResponseDTO,
 	type ConnectionSummaryDTO,
 	ConnectorAuthModeDTO,
-	ConnectorErrorCodeDTO,
 	ConnectorStatusDTO,
 	ConnectorToolPolicyDTO,
 	type ConnectorToolSummaryDTO,
@@ -216,9 +216,9 @@ const summary = (
 		healthFailureCount: rowStatus === ConnectorStatusDTO.healthy ? 0 : 3,
 		healthErrorCode:
 			rowStatus === ConnectorStatusDTO.auth_invalid
-				? ConnectorErrorCodeDTO.connector_auth_invalid
+				? ErrorCodeDTO.connector_auth_invalid
 				: rowStatus === ConnectorStatusDTO.unreachable
-					? ConnectorErrorCodeDTO.connector_unreachable
+					? ErrorCodeDTO.connector_unreachable
 					: null,
 		createdBy: 'admin@signoz.io',
 		updatedBy: 'admin@signoz.io',
@@ -286,7 +286,7 @@ export const refreshResponse = (
 export const connectorsDisabledError = {
 	status: 'error',
 	error: {
-		code: ConnectorErrorCodeDTO.connectors_disabled,
+		code: ErrorCodeDTO.connectors_disabled,
 		message: 'External MCP connectors are disabled.',
 	},
 };

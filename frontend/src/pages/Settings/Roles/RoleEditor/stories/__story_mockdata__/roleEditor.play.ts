@@ -4,7 +4,7 @@
  */
 
 import { buildRoleReadPermission } from 'lib/authz/hooks/useAuthZ/permissions/role.permissions';
-import { expect, waitFor, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { grantsAll } from '@/storybook/access/access';
 import {
@@ -99,4 +99,150 @@ export const enterUnknownRelation = async (
 		PAGE_LOAD,
 	);
 	blurActiveElement();
+};
+
+/** Opens the Logs card and returns it. */
+const openLogsCard = async (
+	canvasElement: HTMLElement,
+): Promise<HTMLElement> => {
+	const header = await within(canvasElement).findByRole(
+		'button',
+		{ name: /^Logs:/ },
+		{ timeout: 15_000 },
+	);
+
+	await userEvent.click(header);
+
+	return header.parentElement as HTMLElement;
+};
+
+/** Opens the telemetry selector wizard from the Logs read verb and returns its dialog. */
+const openSelectorWizard = async (
+	canvasElement: HTMLElement,
+): Promise<HTMLElement> => {
+	const card = await openLogsCard(canvasElement);
+	const [onlySelected] = await within(card).findAllByText('Only selected');
+
+	await userEvent.click(onlySelected);
+	await userEvent.click(
+		await within(card).findByRole('button', { name: 'Wizard' }),
+	);
+
+	return screen.findByRole('dialog', { name: 'Selector Wizard' });
+};
+
+/** Clicks save once the permission check behind the button has answered. */
+const save = async (canvasElement: HTMLElement): Promise<void> => {
+	const button = await waitFor(
+		async () => {
+			const found = within(canvasElement).getByTestId('save-button');
+
+			await expect(found).not.toHaveAttribute('aria-disabled', 'true');
+
+			return found;
+		},
+		{ timeout: 15_000 },
+	);
+
+	await userEvent.click(button);
+};
+
+export const expandAllCards = async ({
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	await userEvent.click(
+		await within(canvasElement).findByTestId('expand-all-button', undefined, {
+			timeout: 15_000,
+		}),
+	);
+};
+
+export const grantLogsReadToAll = async ({
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	const card = await openLogsCard(canvasElement);
+	const [all] = await within(card).findAllByText('All');
+
+	await userEvent.click(all);
+};
+
+export const openTelemetrySelectorWizard = async ({
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	await openSelectorWizard(canvasElement);
+};
+
+export const openTelemetryKeyDropdown = async ({
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	await openSelectorWizard(canvasElement);
+
+	await userEvent.click(screen.getByTestId('wizard-key-select-logs-read'));
+	await screen.findByTestId(
+		'wizard-key-option-signoz.workspace.key.id-logs-read',
+	);
+	await screen.findByTestId('wizard-key-option-resource.service.name-logs-read');
+	await screen.findByTestId(
+		'wizard-key-option-resource.deployment.environment.name-logs-read',
+	);
+};
+
+export const scopeTelemetryKeyToService = async ({
+	canvasElement,
+}: PlayContext): Promise<void> => {
+	await openSelectorWizard(canvasElement);
+
+	await userEvent.click(screen.getByTestId('wizard-key-select-logs-read'));
+	await userEvent.click(
+		await screen.findByTestId(
+			'wizard-key-option-resource.service.name-logs-read',
+		),
+	);
+	await userEvent.type(
+		screen.getByTestId('wizard-value-input-logs-read-field'),
+		'checkout',
+	);
+	await expect(
+		screen.getByTestId('wizard-selector-input-logs-read-field'),
+	).toHaveValue('builder_query/resource.service.name/checkout');
+};
+
+export const createRole = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	await userEvent.type(
+		await within(canvasElement).findByTestId('role-name-input-field', undefined, {
+			timeout: 15_000,
+		}),
+		'release-manager',
+	);
+	await save(canvasElement);
+	if (args.roleSave === 'success') {
+		await waitFor(() =>
+			expect(screen.getByText(/role created successfully/i)).toBeVisible(),
+		);
+	}
+};
+
+export const updateRoleDescription = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	const description = await within(canvasElement).findByTestId(
+		'role-description-input-field',
+		undefined,
+		{ timeout: 15_000 },
+	);
+
+	await waitFor(() => expect(description).not.toHaveValue(''), {
+		timeout: 15_000,
+	});
+	await userEvent.type(description, ' Also pages the secondary.');
+	await save(canvasElement);
+	if (args.roleSave === 'success') {
+		await waitFor(() =>
+			expect(screen.getByText(/role updated successfully/i)).toBeVisible(),
+		);
+	}
 };
