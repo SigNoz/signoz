@@ -25,6 +25,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/licensing"
 	"github.com/SigNoz/signoz/pkg/licensing/nooplicensing"
 	"github.com/SigNoz/signoz/pkg/meterreporter"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
+	"github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration/implcloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
@@ -131,6 +133,9 @@ func runServer(ctx context.Context, config signoz.Config, logger *slog.Logger) e
 		},
 		func(_ sqlstore.SQLStore, _ telemetrystore.TelemetryStore, _ dashboard.Module, _ queryparser.QueryParser, _ licensing.Licensing, _ flagger.Flagger, _ telemetrytypes.MetadataStore, _ factory.ProviderSettings, _ int) metricreductionrule.Module {
 			return implmetricreductionrule.NewModule()
+		},
+		func(sqlStore sqlstore.SQLStore, _ licensing.Licensing, _ authclient.Config) authclient.Module {
+			return implauthclient.NewModule(implauthclient.NewStore(sqlStore))
 		},
 		func(_ sqlstore.SQLStore, _ licensing.Licensing, _ telemetrytypes.MetadataStore) derivedmetric.Module {
 			return implderivedmetric.NewModule()

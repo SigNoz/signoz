@@ -22,6 +22,7 @@ import (
 	"github.com/SigNoz/signoz/ee/metercollector/staticmetercollector"
 	"github.com/SigNoz/signoz/ee/metercollector/telemetrymetercollector"
 	"github.com/SigNoz/signoz/ee/meterreporter/httpmeterreporter"
+	eeimplauthclient "github.com/SigNoz/signoz/ee/modules/authclient/implauthclient"
 	"github.com/SigNoz/signoz/ee/modules/cloudintegration/implcloudintegration"
 	"github.com/SigNoz/signoz/ee/modules/cloudintegration/implcloudintegration/implcloudprovider"
 	"github.com/SigNoz/signoz/ee/modules/dashboard/impldashboard"
@@ -46,6 +47,8 @@ import (
 	"github.com/SigNoz/signoz/pkg/global"
 	"github.com/SigNoz/signoz/pkg/licensing"
 	"github.com/SigNoz/signoz/pkg/meterreporter"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
+	pkgimplauthclient "github.com/SigNoz/signoz/pkg/modules/authclient/implauthclient"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
 	pkgcloudintegration "github.com/SigNoz/signoz/pkg/modules/cloudintegration/implcloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
@@ -200,6 +203,9 @@ func runServer(ctx context.Context, config signoz.Config, logger *slog.Logger) e
 		},
 		func(sqlStore sqlstore.SQLStore, ts telemetrystore.TelemetryStore, dashboardModule dashboard.Module, queryParser queryparser.QueryParser, lic licensing.Licensing, flgr pkgflagger.Flagger, ms telemetrytypes.MetadataStore, ps factory.ProviderSettings, threads int) metricreductionrule.Module {
 			return eeimplmetricreductionrule.NewModule(sqlStore, ts, dashboardModule, queryParser, lic, flgr, ms, ps, threads)
+		},
+		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, config authclient.Config) authclient.Module {
+			return eeimplauthclient.NewModule(pkgimplauthclient.NewStore(sqlStore), config, lic)
 		},
 		func(sqlStore sqlstore.SQLStore, lic licensing.Licensing, metadataStore telemetrytypes.MetadataStore) derivedmetric.Module {
 			return eeimplderivedmetric.NewModule(sqlStore, lic, metadataStore)
