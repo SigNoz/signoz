@@ -504,18 +504,6 @@ func (provider *provider) listLastObservedAtDesc(ctx context.Context, orgID valu
 	return accessTokenToLastObservedAt, nil
 }
 
-func accessTokenCacheKey(accessToken string) string {
-	return "access_token::" + cachetypes.NewSha1CacheKey(accessToken)
-}
-
-func identityCacheKey(userID valuer.UUID) string {
-	return "identity::" + userID.String()
-}
-
-func lastObservedAtCacheKey(accessToken string, userID valuer.UUID) string {
-	return "access_token::" + accessToken + "::" + userID.String()
-}
-
 func (provider *provider) rotateToken(ctx context.Context, getToken func(context.Context) (*authtypes.StorableToken, error), rotate func(*authtypes.Token) error) (*authtypes.Token, error) {
 	token, err := getToken(ctx)
 	if err != nil {
@@ -562,4 +550,16 @@ func (provider *provider) rotateToken(ctx context.Context, getToken func(context
 	provider.cache.Delete(ctx, emptyOrgID, accessTokenCacheKey(token.PrevAccessToken))
 
 	return token, nil
+}
+
+func accessTokenCacheKey(accessToken string) string {
+	return "access_token::" + cachetypes.NewSha1CacheKey(accessToken)
+}
+
+func identityCacheKey(userID valuer.UUID) string {
+	return "identity::" + userID.String()
+}
+
+func lastObservedAtCacheKey(accessToken string, userID valuer.UUID) string {
+	return "access_token::" + accessToken + "::" + userID.String()
 }
