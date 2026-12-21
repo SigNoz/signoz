@@ -621,12 +621,10 @@ function RetentionForm({
 								<Retention
 									key={field.name}
 									type={category.type as TTTLType}
-									text={field.name}
 									retentionValue={field.value}
 									setRetentionValue={field.setValue}
 									hide={!!field.hide}
 									isS3Field={'isS3Field' in field && !!field.isS3Field}
-									compact
 								/>
 							))}
 							{!isCloudUserVal && (

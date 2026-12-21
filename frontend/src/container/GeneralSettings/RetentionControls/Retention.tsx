@@ -9,18 +9,10 @@ import {
 } from 'react';
 import { Input as SignozInput } from '@signozhq/ui/input';
 import { Select } from 'antd';
-import Col from 'periscope/components/Col/Col';
-import Row from 'periscope/components/Row/Row';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { find } from 'lodash-es';
 import { TTTLType } from 'types/api/settings/common';
 
-import {
-	Input,
-	RetentionContainer,
-	RetentionFieldInputContainer,
-	RetentionFieldLabel,
-} from './styles';
 import {
 	convertHoursValueToRelevantUnit,
 	SettingPeriod,
@@ -34,10 +26,8 @@ function Retention({
 	type,
 	retentionValue,
 	setRetentionValue,
-	text,
 	hide,
 	isS3Field = false,
-	compact = false,
 }: RetentionProps): JSX.Element | null {
 	// Filter available units based on type and field
 	const availableUnits = useMemo(
@@ -134,72 +124,39 @@ function Retention({
 		return null;
 	}
 
-	if (compact) {
-		return (
-			<div className="retention-input-group">
-				<SignozInput
-					type="number"
-					min={0}
-					width={120}
-					value={selectedValue && selectedValue >= 0 ? selectedValue : ''}
-					disabled={isCloudUserVal}
-					disabledTooltip={undefined}
-					onChange={(e): void => onChangeHandler(e, setSelectedValue)}
-					testId={testId}
-				/>
-				<Select
-					value={selectedTimeUnit}
-					onChange={currentSelectedOption}
-					disabled={isCloudUserVal}
-					data-testid={`${testId}-unit`}
-				>
-					{menuItems}
-				</Select>
-			</div>
-		);
-	}
-
 	return (
-		<RetentionContainer>
-			<Row justify="space-between">
-				<Col span={12} style={{ display: 'flex' }}>
-					<RetentionFieldLabel>{text}</RetentionFieldLabel>
-				</Col>
-				<Row justify="end">
-					<RetentionFieldInputContainer>
-						<Input
-							value={selectedValue && selectedValue >= 0 ? selectedValue : ''}
-							disabled={isCloudUserVal}
-							onChange={(e): void => onChangeHandler(e, setSelectedValue)}
-							style={{ width: 75 }}
-						/>
-						<Select
-							value={selectedTimeUnit}
-							onChange={currentSelectedOption}
-							disabled={isCloudUserVal}
-							style={{ width: 100 }}
-						>
-							{menuItems}
-						</Select>
-					</RetentionFieldInputContainer>
-				</Row>
-			</Row>
-		</RetentionContainer>
+		<div className="retention-input-group">
+			<SignozInput
+				type="number"
+				min={0}
+				width={120}
+				value={selectedValue && selectedValue >= 0 ? selectedValue : ''}
+				disabled={isCloudUserVal}
+				disabledTooltip={undefined}
+				onChange={(e): void => onChangeHandler(e, setSelectedValue)}
+				testId={testId}
+			/>
+			<Select
+				value={selectedTimeUnit}
+				onChange={currentSelectedOption}
+				disabled={isCloudUserVal}
+				data-testid={`${testId}-unit`}
+			>
+				{menuItems}
+			</Select>
+		</div>
 	);
 }
 
 interface RetentionProps {
 	type: TTTLType;
 	retentionValue: number | null;
-	text: string;
 	setRetentionValue: Dispatch<SetStateAction<number | null>>;
 	hide: boolean;
 	isS3Field?: boolean;
-	compact?: boolean;
 }
 
 Retention.defaultProps = {
 	isS3Field: false,
-	compact: false,
 };
 export default Retention;
