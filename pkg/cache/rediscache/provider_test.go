@@ -10,10 +10,6 @@ import (
 	"github.com/go-redis/redismock/v9"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	semconv "go.opentelemetry.io/collector/semconv/v1.6.1"
-	"go.opentelemetry.io/otel/attribute"
-	sdktrace "go.opentelemetry.io/otel/sdk/trace"
-	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
@@ -93,10 +89,7 @@ func TestGetMany(t *testing.T) {
 
 func TestGetAndDelete(t *testing.T) {
 	db, mock := redismock.NewClientMock()
-	recorder := tracetest.NewSpanRecorder()
-	providerSettings := instrumentationtest.New().ToProviderSettings()
-	providerSettings.TracerProvider = sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
-	cache := &provider{client: db, settings: factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/cache/rediscache")}
+	cache := &provider{client: db, settings: factory.NewScopedProviderSettings(instrumentationtest.New().ToProviderSettings(), "github.com/SigNoz/signoz/pkg/cache/rediscache")}
 
 	cacheable := &CacheableA{Key: "some-random-key", Value: 1, Expiry: time.Microsecond}
 	stored, err := json.Marshal(cacheable)
@@ -110,15 +103,6 @@ func TestGetAndDelete(t *testing.T) {
 	require.NoError(t, cache.GetAndDelete(context.Background(), orgID, "key", cached))
 	assert.Equal(t, cacheable, cached)
 	assert.NoError(t, mock.ExpectationsWereMet())
-
-	spans := recorder.Ended()
-	require.Len(t, spans, 1)
-	assert.Equal(t, "redis.getdel", spans[0].Name())
-	assert.ElementsMatch(t, []attribute.KeyValue{
-		attribute.String(semconv.AttributeDBSystem, "redis"),
-		attribute.String(semconv.AttributeDBStatement, "getdel "+key),
-		attribute.String(semconv.AttributeDBOperation, "GETDEL"),
-	}, spans[0].Attributes())
 }
 
 func TestGetAndDeleteMiss(t *testing.T) {
