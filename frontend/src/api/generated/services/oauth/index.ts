@@ -24,6 +24,7 @@ import type {
 	AuthtypesOAuthTokenDTO,
 	FormDataAuthtypesPostableOAuthRevocationDTO,
 	FormDataAuthtypesPostableOAuthTokenDTO,
+	RenderErrorResponseDTO,
 } from '../sigNoz.schemas';
 
 import { GeneratedAPIInstance } from '../../../generatedAPIInstance';
@@ -67,7 +68,7 @@ export const getGetOAuthServerMetadataQueryKey = () => {
 
 export const getGetOAuthServerMetadataQueryOptions = <
 	TData = Awaited<ReturnType<typeof getOAuthServerMetadata>>,
-	TError = ErrorType<AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<RenderErrorResponseDTO | AuthtypesOAuthErrorDTO>,
 >(options?: {
 	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getOAuthServerMetadata>>,
@@ -93,8 +94,9 @@ export const getGetOAuthServerMetadataQueryOptions = <
 export type GetOAuthServerMetadataQueryResult = NonNullable<
 	Awaited<ReturnType<typeof getOAuthServerMetadata>>
 >;
-export type GetOAuthServerMetadataQueryError =
-	ErrorType<AuthtypesOAuthErrorDTO>;
+export type GetOAuthServerMetadataQueryError = ErrorType<
+	RenderErrorResponseDTO | AuthtypesOAuthErrorDTO
+>;
 
 /**
  * @summary Get OAuth authorization server metadata
@@ -102,7 +104,7 @@ export type GetOAuthServerMetadataQueryError =
 
 export function useGetOAuthServerMetadata<
 	TData = Awaited<ReturnType<typeof getOAuthServerMetadata>>,
-	TError = ErrorType<AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<RenderErrorResponseDTO | AuthtypesOAuthErrorDTO>,
 >(options?: {
 	query?: UseQueryOptions<
 		Awaited<ReturnType<typeof getOAuthServerMetadata>>,
@@ -156,7 +158,7 @@ export const getAuthorizeOAuthQueryKey = (params?: AuthorizeOAuthParams) => {
 
 export const getAuthorizeOAuthQueryOptions = <
 	TData = Awaited<ReturnType<typeof authorizeOAuth>>,
-	TError = ErrorType<void | AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<void | AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
 >(
 	params: AuthorizeOAuthParams,
 	options?: {
@@ -185,7 +187,9 @@ export const getAuthorizeOAuthQueryOptions = <
 export type AuthorizeOAuthQueryResult = NonNullable<
 	Awaited<ReturnType<typeof authorizeOAuth>>
 >;
-export type AuthorizeOAuthQueryError = ErrorType<void | AuthtypesOAuthErrorDTO>;
+export type AuthorizeOAuthQueryError = ErrorType<
+	void | AuthtypesOAuthErrorDTO | RenderErrorResponseDTO
+>;
 
 /**
  * @summary Start the OAuth authorization code flow
@@ -193,7 +197,7 @@ export type AuthorizeOAuthQueryError = ErrorType<void | AuthtypesOAuthErrorDTO>;
 
 export function useAuthorizeOAuth<
 	TData = Awaited<ReturnType<typeof authorizeOAuth>>,
-	TError = ErrorType<void | AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<void | AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
 >(
 	params: AuthorizeOAuthParams,
 	options?: {
@@ -269,7 +273,7 @@ export const revokeOAuthToken = (
 };
 
 export const getRevokeOAuthTokenMutationOptions = <
-	TError = ErrorType<AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
@@ -311,13 +315,15 @@ export type RevokeOAuthTokenMutationResult = NonNullable<
 export type RevokeOAuthTokenMutationBody =
 	| BodyType<FormDataAuthtypesPostableOAuthRevocationDTO>
 	| undefined;
-export type RevokeOAuthTokenMutationError = ErrorType<AuthtypesOAuthErrorDTO>;
+export type RevokeOAuthTokenMutationError = ErrorType<
+	AuthtypesOAuthErrorDTO | RenderErrorResponseDTO
+>;
 
 /**
  * @summary Revoke an OAuth token
  */
 export const useRevokeOAuthToken = <
-	TError = ErrorType<AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
@@ -387,7 +393,7 @@ export const createOAuthToken = (
 };
 
 export const getCreateOAuthTokenMutationOptions = <
-	TError = ErrorType<AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
@@ -429,13 +435,15 @@ export type CreateOAuthTokenMutationResult = NonNullable<
 export type CreateOAuthTokenMutationBody =
 	| BodyType<FormDataAuthtypesPostableOAuthTokenDTO>
 	| undefined;
-export type CreateOAuthTokenMutationError = ErrorType<AuthtypesOAuthErrorDTO>;
+export type CreateOAuthTokenMutationError = ErrorType<
+	AuthtypesOAuthErrorDTO | RenderErrorResponseDTO
+>;
 
 /**
  * @summary Create an OAuth token
  */
 export const useCreateOAuthToken = <
-	TError = ErrorType<AuthtypesOAuthErrorDTO>,
+	TError = ErrorType<AuthtypesOAuthErrorDTO | RenderErrorResponseDTO>,
 	TContext = unknown,
 >(options?: {
 	mutation?: UseMutationOptions<
