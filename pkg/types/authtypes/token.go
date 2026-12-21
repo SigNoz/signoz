@@ -164,7 +164,7 @@ func (typ *Token) IsRotationRequired(rotationInterval time.Duration) error {
 func (typ *Token) Rotate(accessTokenOrPrevAccessToken string, refreshTokenOrPrevRefreshToken string, rotationDuration time.Duration, idleDuration time.Duration, maxDuration time.Duration) error {
 	if typ.PrevAccessToken == accessTokenOrPrevAccessToken && typ.PrevRefreshToken == refreshTokenOrPrevRefreshToken {
 		// If the token has been rotated within the rotation duration, do nothing and return the same token.
-		if !typ.RotatedAt.IsZero() && typ.RotatedAt.After(time.Now().Add(-rotationDuration)) {
+		if typ.isRotatedWithin(rotationDuration) {
 			return nil
 		}
 
@@ -175,23 +175,24 @@ func (typ *Token) Rotate(accessTokenOrPrevAccessToken string, refreshTokenOrPrev
 		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid token pair")
 	}
 
-	if err := typ.IsExpired(idleDuration, maxDuration); err != nil {
-		return err
+	return typ.rotate(idleDuration, maxDuration)
+}
+
+func (typ *Token) RotateByRefreshToken(refreshTokenOrPrevRefreshToken string, rotationDuration time.Duration, idleDuration time.Duration, maxDuration time.Duration) error {
+	if typ.PrevRefreshToken == refreshTokenOrPrevRefreshToken {
+		// If the token has been rotated within the rotation duration, do nothing and return the same token.
+		if typ.isRotatedWithin(rotationDuration) {
+			return nil
+		}
+
+		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid refresh token")
 	}
 
-	// Generate new access and refresh tokens.
-	typ.PrevAccessToken = typ.AccessToken
-	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
-	typ.PrevRefreshToken = typ.RefreshToken
-	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
+	if typ.RefreshToken != refreshTokenOrPrevRefreshToken {
+		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "invalid refresh token")
+	}
 
-	// Set the rotated at time.
-	typ.RotatedAt = time.Now()
-
-	// Set the updated at time.
-	typ.UpdatedAt = time.Now()
-
-	return nil
+	return typ.rotate(idleDuration, maxDuration)
 }
 
 func (typ *Token) RotationAt(rotationInterval time.Duration) time.Time {
@@ -221,6 +222,30 @@ func (typ *Token) UnmarshalBinary(data []byte) error {
 	return json.Unmarshal(data, typ)
 }
 
+func (typ *Token) isRotatedWithin(rotationDuration time.Duration) bool {
+	return !typ.RotatedAt.IsZero() && typ.RotatedAt.After(time.Now().Add(-rotationDuration))
+}
+
+func (typ *Token) rotate(idleDuration time.Duration, maxDuration time.Duration) error {
+	if err := typ.IsExpired(idleDuration, maxDuration); err != nil {
+		return err
+	}
+
+	// Generate new access and refresh tokens.
+	typ.PrevAccessToken = typ.AccessToken
+	typ.AccessToken = password.MustGenerate(32, 10, 0, true, true)
+	typ.PrevRefreshToken = typ.RefreshToken
+	typ.RefreshToken = password.MustGenerate(32, 12, 0, true, true)
+
+	// Set the rotated at time.
+	typ.RotatedAt = time.Now()
+
+	// Set the updated at time.
+	typ.UpdatedAt = time.Now()
+
+	return nil
+}
+
 type TokenStore interface {
 	// Create a new token.
 	Create(context.Context, *StorableToken) error
@@ -231,11 +256,17 @@ type TokenStore interface {
 	// Get a token by AccessToken.
 	GetByAccessToken(context.Context, string) (*StorableToken, error)
 
-	// Updates or doesn't update a token by access token or previous access token with update. The callback is run in a transaction.
-	GetOrUpdateByAccessTokenOrPrevAccessToken(context.Context, string, func(context.Context, *StorableToken) error) error
+	// Get a token by access token or previous access token.
+	GetByAccessTokenOrPrevAccessToken(context.Context, string) (*StorableToken, error)
+
+	// Get a token by refresh token or previous refresh token.
+	GetByRefreshTokenOrPrevRefreshToken(context.Context, string) (*StorableToken, error)
 
 	// Get a token by userID and refresh token.
 	GetByUserIDAndRefreshToken(context.Context, valuer.UUID, string) (*StorableToken, error)
+
+	// List all tokens by refresh token or previous refresh token.
+	ListByRefreshTokenOrPrevRefreshToken(context.Context, string) ([]*StorableToken, error)
 
 	// List all tokens by orgIDs.
 	ListByOrgIDs(context.Context, []valuer.UUID) ([]*StorableToken, error)
@@ -246,8 +277,8 @@ type TokenStore interface {
 	// List all tokens by userID.
 	ListByUserID(context.Context, valuer.UUID) ([]*StorableToken, error)
 
-	// Update a token.
-	Update(context.Context, *StorableToken) error
+	// Update a token only if its stored refresh token still matches, so concurrent rotations cannot overwrite each other. Returns not found otherwise.
+	UpdateByIDAndRefreshToken(context.Context, *StorableToken, string) error
 
 	// Delete a token by access token.
 	DeleteByAccessToken(context.Context, string) error
