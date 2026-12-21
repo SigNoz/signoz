@@ -1,12 +1,18 @@
-import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { green, orange, volcano } from '@ant-design/colors';
-import { SolidInfoCircle } from '@signozhq/icons';
-import { Card } from 'antd';
-import Col from 'periscope/components/Col/Col';
+import { Info } from '@signozhq/icons';
+import { Card } from '@signozhq/ui/card';
+import { Typography, type TypographyColorType } from '@signozhq/ui/typography';
 import { TStatus } from 'types/api/settings/getRetention';
 
 import { convertHoursValueToRelevantUnitString } from './utils';
+
+import styles from './StatusMessage.module.scss';
+
+const STATUS_COLOR: Record<Exclude<TStatus, ''>, TypographyColorType> = {
+	success: 'success',
+	pending: 'warning',
+	failed: 'danger',
+};
 
 function StatusMessage({
 	total_retention,
@@ -15,18 +21,6 @@ function StatusMessage({
 }: StatusMessageProps): JSX.Element | null {
 	const { t } = useTranslation(['generalSettings']);
 
-	const messageColor = useMemo((): string => {
-		if (status === 'success') {
-			return green[6];
-		}
-		if (status === 'pending') {
-			return orange[6];
-		}
-		if (status === 'failed') {
-			return volcano[6];
-		}
-		return 'inherit';
-	}, [status]);
 	if (!status) {
 		return null;
 	}
@@ -45,31 +39,19 @@ function StatusMessage({
 			: null;
 
 	return statusMessage ? (
-		<Card
-			style={{
-				width: '100%',
-			}}
-		>
-			<div
-				style={{
-					display: 'flex',
-					gap: '1rem',
-					alignItems: 'center',
-					justifyContent: 'center',
-				}}
-			>
-				<Col xs={1}>
-					<SolidInfoCircle size="md" />
-				</Col>
-
-				<Col
-					xs={22}
-					style={{
-						color: messageColor,
-					}}
+		<Card width="100%" padding={12}>
+			<div className={styles.content}>
+				<Info size="md" />
+				<Typography
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color={STATUS_COLOR[status]}
+					as="span"
+					textOverflow="wrap"
 				>
 					{statusMessage}
-				</Col>
+				</Typography>
 			</div>
 		</Card>
 	) : null;
