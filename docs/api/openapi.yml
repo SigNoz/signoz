@@ -1533,6 +1533,41 @@ components:
       required:
       - id
       type: object
+    AuthtypesGettableAuthRequest:
+      properties:
+        clientDisplayName:
+          description: The human-readable name of the auth client asking for access.
+          type: string
+        email:
+          description: The email of the user granting access.
+          type: string
+        orgName:
+          description: The name of the organisation access is granted in.
+          type: string
+        redirectHost:
+          description: The host the user is sent back to after consent.
+          type: string
+        scopes:
+          description: The scopes the auth client asks for.
+          items:
+            type: string
+          nullable: true
+          type: array
+      required:
+      - clientDisplayName
+      - redirectHost
+      - scopes
+      - email
+      - orgName
+      type: object
+    AuthtypesGettableAuthRequestRedirect:
+      properties:
+        redirectUrl:
+          description: The URL to send the user back to the auth client.
+          type: string
+      required:
+      - redirectUrl
+      type: object
     AuthtypesGettableRole:
       properties:
         createdAt:
@@ -1688,6 +1723,7 @@ components:
       - unsupported_grant_type
       - unsupported_response_type
       - server_error
+      - access_denied
       type: string
     AuthtypesOAuthServerMetadata:
       properties:
@@ -14317,6 +14353,194 @@ paths:
       summary: Update auth client
       tags:
       - authclients
+      x-signoz-stability: development
+  /api/v1/auth_requests/{id}:
+    delete:
+      deprecated: false
+      description: Consumes a pending OAuth auth request and returns the redirect
+        URL carrying error=access_denied and the state (RFC 6749 §4.1.2.1).
+      operationId: DeleteAuthRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequestRedirect'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Deny OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
+    get:
+      deprecated: false
+      description: Returns what the consent page shows for a pending OAuth auth request.
+        It does not consume the request.
+      operationId: GetAuthRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequest'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Get OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
+  /api/v1/auth_requests/{id}/codes:
+    post:
+      deprecated: false
+      description: Consumes a pending OAuth auth request and returns the redirect
+        URL carrying a new auth code and the state.
+      operationId: CreateAuthCode
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequestRedirect'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Approve OAuth auth request
+      tags:
+      - sessions
       x-signoz-stability: development
   /api/v1/authz/check:
     post:
