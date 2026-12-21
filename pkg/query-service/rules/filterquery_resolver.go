@@ -130,10 +130,8 @@ func (ruleFieldResolver) labelComparison(v *sqlcompiler.Visitor, ctx *grammar.Co
 	columnExpression := string(v.Formatter.JSONExtractMapValue(ruleDataColumn, ruleLabelsField, labelKey))
 
 	switch operation {
-	case qbtypesv5.FilterOperatorExists:
-		return fmt.Sprintf("%s IS NOT NULL", columnExpression)
-	case qbtypesv5.FilterOperatorNotExists:
-		return fmt.Sprintf("%s IS NULL", columnExpression)
+	case qbtypesv5.FilterOperatorExists, qbtypesv5.FilterOperatorNotExists:
+		return v.BuildExistsComparison(v.Sb, operation, columnExpression)
 	}
 
 	keyForError := ruletypes.DSLLabelsKeyPrefix + labelKey
