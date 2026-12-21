@@ -10,7 +10,6 @@ import InvalidQueryState from 'components/ListFilter/InvalidQueryState/InvalidQu
 import MembersTable, { MemberRow } from 'components/MembersTable/MembersTable';
 import { useRecoverFromEmptyPage } from 'components/TanStackTableView';
 import InviteMembersModal from 'container/MembersSettings/components/InviteMembersModal/InviteMembersModal';
-import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
 import {
@@ -32,7 +31,6 @@ import AuthZButton from '@/lib/authz/components/AuthZButton/AuthZButton';
 
 function MembersSettings(): JSX.Element {
 	const queryClient = useQueryClient();
-	const { isCloudUser } = useGetTenantLicense();
 	const {
 		permissions: authzPermissions,
 		isLoading: isAuthZLoading,
@@ -189,11 +187,7 @@ function MembersSettings(): JSX.Element {
 						)}
 					/>
 				) : queryError ? (
-					<InvalidQueryState
-						errorMessage={queryError}
-						isCloudUser={!!isCloudUser}
-						testIdPrefix="members"
-					/>
+					<InvalidQueryState errorMessage={queryError} testIdPrefix="members" />
 				) : (
 					<MembersTable
 						data={members}

@@ -18,6 +18,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/identn"
 	"github.com/SigNoz/signoz/pkg/licensing"
 	"github.com/SigNoz/signoz/pkg/modules/aiobservability"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
 	"github.com/SigNoz/signoz/pkg/modules/dashboard"
@@ -58,12 +59,14 @@ type provider struct {
 	httpServer                 *httpserver.Server
 	healthyC                   chan struct{}
 	authzMiddleware            *middleware.AuthZ
+	gate                       *middleware.Gate
 	authzService               authz.AuthZ
 	orgHandler                 organization.Handler
 	userHandler                user.Handler
 	sessionHandler             session.Handler
 	authDomainHandler          authdomain.Handler
 	authDomainModule           authdomain.Module
+	authClientHandler          authclient.Handler
 	preferenceHandler          preference.Handler
 	globalHandler              global.Handler
 	promoteHandler             promote.Handler
@@ -111,9 +114,11 @@ func NewFactory(
 	sessionHandler session.Handler,
 	authDomainHandler authdomain.Handler,
 	authDomainModule authdomain.Module,
+	authClientHandler authclient.Handler,
 	preferenceHandler preference.Handler,
 	globalHandler global.Handler,
 	promoteHandler promote.Handler,
+	flagger flagger.Flagger,
 	flaggerHandler flagger.Handler,
 	dashboardModule dashboard.Module,
 	dashboardHandler dashboard.Handler,
@@ -166,9 +171,11 @@ func NewFactory(
 			sessionHandler,
 			authDomainHandler,
 			authDomainModule,
+			authClientHandler,
 			preferenceHandler,
 			globalHandler,
 			promoteHandler,
+			flagger,
 			flaggerHandler,
 			dashboardModule,
 			dashboardHandler,
@@ -223,9 +230,11 @@ func newProvider(
 	sessionHandler session.Handler,
 	authDomainHandler authdomain.Handler,
 	authDomainModule authdomain.Module,
+	authClientHandler authclient.Handler,
 	preferenceHandler preference.Handler,
 	globalHandler global.Handler,
 	promoteHandler promote.Handler,
+	flagger flagger.Flagger,
 	flaggerHandler flagger.Handler,
 	dashboardModule dashboard.Module,
 	dashboardHandler dashboard.Handler,
@@ -280,6 +289,7 @@ func newProvider(
 		sessionHandler:             sessionHandler,
 		authDomainHandler:          authDomainHandler,
 		authDomainModule:           authDomainModule,
+		authClientHandler:          authClientHandler,
 		preferenceHandler:          preferenceHandler,
 		globalHandler:              globalHandler,
 		promoteHandler:             promoteHandler,
@@ -320,6 +330,7 @@ func newProvider(
 	}
 
 	provider.authzMiddleware = middleware.NewAuthZ(settings.Logger(), orgGetter, authzService)
+	provider.gate = middleware.NewGate(flagger)
 
 	router.Use(middleware.NewRecovery(settings.Logger()).Wrap)
 	router.Use(middleware.NewOtel("apiserver", providerSettings.MeterProvider, providerSettings.TracerProvider).Wrap)
@@ -397,6 +408,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addAuthDomainRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addAuthClientRoutes(router); err != nil {
 		return err
 	}
 
