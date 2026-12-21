@@ -43,7 +43,6 @@ type Warning struct {
 
 type GettableLogPipelines struct {
 	Pipelines []*GettableLogPipeline `json:"pipelines" required:"true" nullable:"false" description:"The pipelines, in the order they run."`
-	OrderHash string                 `json:"orderHash" required:"true" description:"Identifies the current order. Send it back when reordering."`
 	Sync      SyncSummary            `json:"sync" required:"true" description:"Whether the connected collectors run the saved pipelines."`
 }
 
@@ -69,8 +68,7 @@ type PatchableLogPipeline struct {
 }
 
 type UpdatableLogPipelineOrder struct {
-	IDs       []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
-	OrderHash string        `json:"orderHash" required:"true" description:"The orderHash of the list this change is based on. The request is rejected if the order changed since."`
+	IDs []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
 }
 
 type ListLogPipelinesParams struct {
@@ -117,10 +115,6 @@ func (updatable *UpdatableLogPipelineOrder) Validate() error {
 			return newInvalidInputf("ids[%d]: %q is listed more than once", idx, id.StringValue())
 		}
 		seen[id] = struct{}{}
-	}
-
-	if updatable.OrderHash == "" {
-		return newInvalidInputf("orderHash: is required")
 	}
 
 	return nil

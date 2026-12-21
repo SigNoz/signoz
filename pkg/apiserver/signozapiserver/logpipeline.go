@@ -74,7 +74,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 			Request:            new(logpipelinetypes.UpdatableLogPipelineOrder),
 			RequestContentType: "application/json",
 			SuccessStatusCode:  http.StatusNoContent,
-			ErrorStatusCodes:   []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict},
+			ErrorStatusCodes:   []int{http.StatusBadRequest, http.StatusNotFound},
 			SecuritySchemes:    newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourcePipeline.Scope(coretypes.VerbUpdate)}),
 			Stability:          handler.StabilityDevelopment,
 		},

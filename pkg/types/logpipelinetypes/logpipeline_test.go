@@ -88,10 +88,9 @@ func TestUpdatableLogPipelineOrderValidate(t *testing.T) {
 		order  UpdatableLogPipelineOrder
 		errMsg string
 	}{
-		{name: "Valid", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first, second}, OrderHash: "hash"}},
-		{name: "NilIDs", order: UpdatableLogPipelineOrder{OrderHash: "hash"}, errMsg: "ids: is required"},
-		{name: "IDTwice", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first, second, first}, OrderHash: "hash"}, errMsg: "is listed more than once"},
-		{name: "NoOrderHash", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first}}, errMsg: "orderHash: is required"},
+		{name: "Valid", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first, second}}},
+		{name: "NilIDs", order: UpdatableLogPipelineOrder{}, errMsg: "ids: is required"},
+		{name: "IDTwice", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first, second, first}}, errMsg: "is listed more than once"},
 	}
 
 	for _, testCase := range testCases {
