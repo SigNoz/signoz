@@ -12,6 +12,8 @@ const (
 	MaxListLimit     = 200
 )
 
+var ErrCodeDerivedMetricListInvalid = errors.MustNewCode("derived_metric_list_invalid")
+
 var (
 	ListSortCreatedAt = ListSort{valuer.NewString("created_at")}
 	ListSortName      = ListSort{valuer.NewString("name")}
@@ -61,16 +63,16 @@ func (order ListOrder) IsValid() bool {
 // Validate fills the defaults of every omitted parameter and caps the limit.
 func (params *ListDefinitionsParams) Validate() error {
 	if !params.Sort.IsZero() && !params.Sort.IsValid() {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "invalid sort %q, expected %q or %q", params.Sort.StringValue(), ListSortCreatedAt.StringValue(), ListSortName.StringValue())
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricListInvalid, "invalid sort %q, expected %q or %q", params.Sort.StringValue(), ListSortCreatedAt.StringValue(), ListSortName.StringValue())
 	}
 	if !params.Order.IsZero() && !params.Order.IsValid() {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "invalid order %q, expected %q or %q", params.Order.StringValue(), ListOrderAsc.StringValue(), ListOrderDesc.StringValue())
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricListInvalid, "invalid order %q, expected %q or %q", params.Order.StringValue(), ListOrderAsc.StringValue(), ListOrderDesc.StringValue())
 	}
 	if params.Limit < 0 {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "invalid limit %d, must be a positive integer", params.Limit)
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricListInvalid, "invalid limit %d, must be a positive integer", params.Limit)
 	}
 	if params.Offset < 0 {
-		return errors.NewInvalidInputf(ErrCodeDerivedMetricInvalidInput, "invalid offset %d, must be a non-negative integer", params.Offset)
+		return errors.NewInvalidInputf(ErrCodeDerivedMetricListInvalid, "invalid offset %d, must be a non-negative integer", params.Offset)
 	}
 
 	if params.Sort.IsZero() {

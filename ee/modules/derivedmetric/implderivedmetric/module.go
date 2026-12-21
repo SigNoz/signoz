@@ -52,11 +52,11 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 	return definition, nil
 }
 
-func (module *module) Get(ctx context.Context, orgID valuer.UUID, name string) (*derivedmetrictypes.Definition, error) {
+func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*derivedmetrictypes.Definition, error) {
 	if err := module.checkLicense(ctx, orgID); err != nil {
 		return nil, err
 	}
-	return module.store.Get(ctx, orgID, name)
+	return module.store.Get(ctx, orgID, id)
 }
 
 func (module *module) List(ctx context.Context, orgID valuer.UUID, params *derivedmetrictypes.ListDefinitionsParams) (*derivedmetrictypes.ListableDefinitions, error) {
@@ -74,11 +74,11 @@ func (module *module) List(ctx context.Context, orgID valuer.UUID, params *deriv
 	return derivedmetrictypes.NewListableDefinitions(definitions, total), nil
 }
 
-func (module *module) Delete(ctx context.Context, orgID valuer.UUID, deletedBy string, name string) error {
+func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID, deletedBy string) error {
 	if err := module.checkLicense(ctx, orgID); err != nil {
 		return err
 	}
-	definition, err := module.store.Get(ctx, orgID, name)
+	definition, err := module.store.Get(ctx, orgID, id)
 	if err != nil {
 		return err
 	}

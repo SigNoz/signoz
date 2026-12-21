@@ -68,8 +68,10 @@ type PostableDefinition struct {
 	Labels      []string              `json:"labels" required:"true" nullable:"true"`
 }
 
-// MarkDeleted stops the metric. The row stays so the name remains taken and
-// the metric's history stays marked as derived.
+// MarkDeleted stops the metric but keeps the row, because the metric's points
+// stay in ClickHouse until retention drops them. Keeping the row keeps the
+// name taken, so a new definition cannot write another meaning into the same
+// series, and keeps those points linked to what they measured.
 func (definition *Definition) MarkDeleted(deletedBy string) error {
 	if definition.DeletedAt != nil {
 		return errors.Newf(errors.TypeNotFound, ErrCodeDerivedMetricNotFound, "no active derived metric %q", definition.Name)

@@ -39,17 +39,17 @@ func (store *store) Create(ctx context.Context, definition *derivedmetrictypes.D
 	return nil
 }
 
-func (store *store) Get(ctx context.Context, orgID valuer.UUID, name string) (*derivedmetrictypes.Definition, error) {
+func (store *store) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*derivedmetrictypes.Definition, error) {
 	definition := new(derivedmetrictypes.Definition)
 	err := store.sqlstore.
 		BunDBCtx(ctx).
 		NewSelect().
 		Model(definition).
 		Where("org_id = ?", orgID).
-		Where("name = ?", name).
+		Where("id = ?", id).
 		Scan(ctx)
 	if err != nil {
-		return nil, store.sqlstore.WrapNotFoundErrf(err, derivedmetrictypes.ErrCodeDerivedMetricNotFound, "no derived metric named %q", name)
+		return nil, store.sqlstore.WrapNotFoundErrf(err, derivedmetrictypes.ErrCodeDerivedMetricNotFound, "no derived metric with id %q", id.StringValue())
 	}
 	return definition, nil
 }

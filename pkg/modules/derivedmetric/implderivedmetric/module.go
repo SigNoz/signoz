@@ -21,7 +21,7 @@ func (module *module) Create(_ context.Context, _ valuer.UUID, _ string, _ *deri
 	return nil, errUnsupported
 }
 
-func (module *module) Get(_ context.Context, _ valuer.UUID, _ string) (*derivedmetrictypes.Definition, error) {
+func (module *module) Get(_ context.Context, _ valuer.UUID, _ valuer.UUID) (*derivedmetrictypes.Definition, error) {
 	return nil, errUnsupported
 }
 
@@ -29,6 +29,6 @@ func (module *module) List(_ context.Context, _ valuer.UUID, _ *derivedmetrictyp
 	return nil, errUnsupported
 }
 
-func (module *module) Delete(_ context.Context, _ valuer.UUID, _ string, _ string) error {
+func (module *module) Delete(_ context.Context, _ valuer.UUID, _ valuer.UUID, _ string) error {
 	return errUnsupported
 }
