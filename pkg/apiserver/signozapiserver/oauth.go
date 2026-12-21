@@ -3,24 +3,144 @@ package signozapiserver
 import (
 	"net/http"
 
+	"github.com/SigNoz/signoz/pkg/http/handler"
+	"github.com/SigNoz/signoz/pkg/types/authtypes"
+	"github.com/SigNoz/signoz/pkg/types/coretypes"
 	"github.com/gorilla/mux"
+	openapi "github.com/swaggest/openapi-go"
 )
 
-// OAuth routes return RFC bodies rather than the SigNoz envelope, so they are plain handlers and stay out of the OpenAPI spec.
+// oauthOpenAPIHandler skips the default handler wrapper: that wraps every
+// response in the house envelope, and these endpoints follow the OAuth wire
+// contract (RFC 6749, RFC 7009 and RFC 8414).
+type oauthOpenAPIHandler struct {
+	handlerFunc http.HandlerFunc
+	openAPIDef  handler.OpenAPIDef
+	resourceDef handler.ResourceDef
+}
+
+func (h *oauthOpenAPIHandler) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
+	h.handlerFunc.ServeHTTP(rw, req)
+}
+
+func (h *oauthOpenAPIHandler) ServeOpenAPI(opCtx openapi.OperationContext) {
+	opCtx.SetID(h.openAPIDef.ID)
+	opCtx.SetTags(h.openAPIDef.Tags...)
+	opCtx.SetSummary(h.openAPIDef.Summary)
+	opCtx.SetDescription(h.openAPIDef.Description)
+
+	opCtx.AddReqStructure(h.openAPIDef.Request, openapi.WithContentType(h.openAPIDef.RequestContentType))
+	opCtx.AddReqStructure(h.openAPIDef.RequestQuery)
+
+	if h.openAPIDef.Response != nil {
+		opCtx.AddRespStructure(
+			h.openAPIDef.Response,
+			openapi.WithContentType(h.openAPIDef.ResponseContentType),
+			openapi.WithHTTPStatus(h.openAPIDef.SuccessStatusCode),
+		)
+	} else {
+		opCtx.AddRespStructure(nil, openapi.WithHTTPStatus(h.openAPIDef.SuccessStatusCode))
+	}
+
+	for _, statusCode := range append(h.openAPIDef.ErrorStatusCodes, http.StatusInternalServerError) {
+		opCtx.AddRespStructure(
+			new(authtypes.OAuthError),
+			openapi.WithContentType("application/json"),
+			openapi.WithHTTPStatus(statusCode),
+		)
+	}
+}
+
+func (h *oauthOpenAPIHandler) ResourceDefs() []handler.ResourceDef {
+	return []handler.ResourceDef{h.resourceDef}
+}
+
 func (provider *provider) addOAuthRoutes(router *mux.Router) error {
-	if err := router.Handle("/.well-known/oauth-authorization-server", provider.authzMiddleware.OpenAccess(provider.sessionHandler.GetOAuthServerMetadata)).Methods(http.MethodGet).GetError(); err != nil {
+	if err := router.Handle("/.well-known/oauth-authorization-server", &oauthOpenAPIHandler{
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.GetOAuthServerMetadata),
+		openAPIDef: handler.OpenAPIDef{
+			ID:                  "GetOAuthServerMetadata",
+			Tags:                []string{"oauth"},
+			Summary:             "Get OAuth authorization server metadata",
+			Description:         "Returns the RFC 8414 authorization server metadata, built from global.external_url including its path prefix.",
+			Response:            new(authtypes.OAuthServerMetadata),
+			ResponseContentType: "application/json",
+			SuccessStatusCode:   http.StatusOK,
+		},
+		resourceDef: handler.BasicResourceDef{
+			Resource: coretypes.ResourceMetaResourceSession,
+			Verb:     coretypes.VerbRead,
+			Category: coretypes.ActionCategoryAccessControl,
+			Selector: coretypes.WildcardSelector,
+		},
+	}).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/oauth/authorize", provider.authzMiddleware.OpenAccess(provider.sessionHandler.AuthorizeOAuth)).Methods(http.MethodGet).GetError(); err != nil {
+	if err := router.Handle("/oauth/authorize", &oauthOpenAPIHandler{
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.AuthorizeOAuth),
+		openAPIDef: handler.OpenAPIDef{
+			ID:                "AuthorizeOAuth",
+			Tags:              []string{"oauth"},
+			Summary:           "Start the OAuth authorization code flow",
+			Description:       "Saves the authorization request and redirects to the consent page. An unknown client or redirect URI returns 400 without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).",
+			RequestQuery:      new(authtypes.OAuthAuthorizeRequest),
+			SuccessStatusCode: http.StatusFound,
+			ErrorStatusCodes:  []int{http.StatusBadRequest},
+		},
+		resourceDef: handler.BasicResourceDef{
+			Resource: coretypes.ResourceMetaResourceSession,
+			Verb:     coretypes.VerbRead,
+			Category: coretypes.ActionCategoryAccessControl,
+			Selector: coretypes.WildcardSelector,
+		},
+	}).Methods(http.MethodGet).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/oauth/token", provider.authzMiddleware.OpenAccess(provider.sessionHandler.CreateOAuthToken)).Methods(http.MethodPost).GetError(); err != nil {
+	if err := router.Handle("/oauth/token", &oauthOpenAPIHandler{
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.CreateOAuthToken),
+		openAPIDef: handler.OpenAPIDef{
+			ID:                  "CreateOAuthToken",
+			Tags:                []string{"oauth"},
+			Summary:             "Create an OAuth token",
+			Description:         "Issues a token for the authorization_code grant (with PKCE S256) or rotates one for the refresh_token grant. Responses are never cached.",
+			Request:             new(authtypes.PostableOAuthToken),
+			RequestContentType:  "application/x-www-form-urlencoded",
+			Response:            new(authtypes.OAuthToken),
+			ResponseContentType: "application/json",
+			SuccessStatusCode:   http.StatusOK,
+			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusUnauthorized},
+		},
+		resourceDef: handler.BasicResourceDef{
+			Resource: coretypes.ResourceMetaResourceSession,
+			Verb:     coretypes.VerbCreate,
+			Category: coretypes.ActionCategoryAccessControl,
+			Selector: coretypes.WildcardSelector,
+		},
+	}).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 
-	if err := router.Handle("/oauth/revoke", provider.authzMiddleware.OpenAccess(provider.sessionHandler.RevokeOAuthToken)).Methods(http.MethodPost).GetError(); err != nil {
+	if err := router.Handle("/oauth/revoke", &oauthOpenAPIHandler{
+		handlerFunc: provider.authzMiddleware.OpenAccess(provider.sessionHandler.RevokeOAuthToken),
+		openAPIDef: handler.OpenAPIDef{
+			ID:                 "RevokeOAuthToken",
+			Tags:               []string{"oauth"},
+			Summary:            "Revoke an OAuth token",
+			Description:        "Revokes an access or refresh token (RFC 7009). Responds 200 whether or not the token existed.",
+			Request:            new(authtypes.PostableOAuthRevocation),
+			RequestContentType: "application/x-www-form-urlencoded",
+			SuccessStatusCode:  http.StatusOK,
+			ErrorStatusCodes:   []int{http.StatusBadRequest},
+		},
+		resourceDef: handler.BasicResourceDef{
+			Resource: coretypes.ResourceMetaResourceSession,
+			Verb:     coretypes.VerbDelete,
+			Category: coretypes.ActionCategoryAccessControl,
+			Selector: coretypes.WildcardSelector,
+		},
+	}).Methods(http.MethodPost).GetError(); err != nil {
 		return err
 	}
 

@@ -207,16 +207,18 @@ func (handler *handler) CreateOAuthToken(rw http.ResponseWriter, req *http.Reque
 		return
 	}
 
+	postable := authtypes.NewPostableOAuthTokenFromValues(req.PostForm)
+
 	var (
 		token *authtypes.Token
 		err   error
 	)
 
-	switch req.PostForm.Get("grant_type") {
+	switch postable.GrantType {
 	case authtypes.AuthClientGrantTypeAuthorizationCode.StringValue():
-		token, err = handler.module.CreateSessionByAuthCode(ctx, req.PostForm.Get("code"), req.PostForm.Get("code_verifier"), req.PostForm.Get("client_id"), req.PostForm.Get("redirect_uri"))
+		token, err = handler.module.CreateSessionByAuthCode(ctx, postable.Code, postable.CodeVerifier, postable.ClientID, postable.RedirectURI)
 	case authtypes.AuthClientGrantTypeRefreshToken.StringValue():
-		token, err = handler.module.RotateSessionByRefreshToken(ctx, req.PostForm.Get("refresh_token"), req.PostForm.Get("client_id"))
+		token, err = handler.module.RotateSessionByRefreshToken(ctx, postable.RefreshToken, postable.ClientID)
 	default:
 		err = authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeUnsupportedGrantType, "grant_type must be authorization_code or refresh_token")
 	}
@@ -238,14 +240,14 @@ func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Reque
 		return
 	}
 
-	token := req.PostForm.Get("token")
-	if token == "" {
+	postable := authtypes.NewPostableOAuthRevocationFromValues(req.PostForm)
+	if postable.Token == "" {
 		writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "token is required"))
 		return
 	}
 
 	// RFC 7009 §2.2: respond 200 whether or not the token existed.
-	handler.module.RevokeSession(ctx, token, req.PostForm.Get("token_type_hint"))
+	handler.module.RevokeSession(ctx, postable.Token, postable.TokenTypeHint)
 	rw.WriteHeader(http.StatusOK)
 }
 

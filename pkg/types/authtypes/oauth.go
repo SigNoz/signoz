@@ -33,43 +33,70 @@ var oauthCodeChallengeRegex = regexp.MustCompile(`^[A-Za-z0-9_-]{43}$`)
 
 type OAuthErrorCode struct{ valuer.String }
 
+func (OAuthErrorCode) Enum() []any {
+	return []any{
+		OAuthErrorCodeInvalidRequest,
+		OAuthErrorCodeInvalidClient,
+		OAuthErrorCodeInvalidGrant,
+		OAuthErrorCodeUnauthorizedClient,
+		OAuthErrorCodeUnsupportedGrantType,
+		OAuthErrorCodeUnsupportedResponseType,
+		OAuthErrorCodeServerError,
+	}
+}
+
 // OAuthError is an RFC 6749 error. With a RedirectURI it is sent to the client as a redirect, otherwise as a JSON body.
 type OAuthError struct {
-	Code        OAuthErrorCode `json:"error"`
-	Description string         `json:"error_description,omitempty"`
+	Code        OAuthErrorCode `json:"error" required:"true" description:"The RFC 6749 error code."`
+	Description string         `json:"error_description,omitempty" description:"A human-readable description of the error."`
 	StatusCode  int            `json:"-"`
 	RedirectURI string         `json:"-"`
 	State       string         `json:"-"`
 }
 
 type OAuthServerMetadata struct {
-	Issuer                                 string                `json:"issuer"`
-	AuthorizationEndpoint                  string                `json:"authorization_endpoint"`
-	TokenEndpoint                          string                `json:"token_endpoint"`
-	RevocationEndpoint                     string                `json:"revocation_endpoint"`
-	ResponseTypesSupported                 []string              `json:"response_types_supported"`
-	GrantTypesSupported                    []AuthClientGrantType `json:"grant_types_supported"`
-	CodeChallengeMethodsSupported          []string              `json:"code_challenge_methods_supported"`
-	TokenEndpointAuthMethodsSupported      []string              `json:"token_endpoint_auth_methods_supported"`
-	RevocationEndpointAuthMethodsSupported []string              `json:"revocation_endpoint_auth_methods_supported"`
+	Issuer                                 string                `json:"issuer" required:"true" description:"The issuer identifier: global.external_url."`
+	AuthorizationEndpoint                  string                `json:"authorization_endpoint" required:"true" description:"The URL of the authorization endpoint."`
+	TokenEndpoint                          string                `json:"token_endpoint" required:"true" description:"The URL of the token endpoint."`
+	RevocationEndpoint                     string                `json:"revocation_endpoint" required:"true" description:"The URL of the revocation endpoint."`
+	ResponseTypesSupported                 []string              `json:"response_types_supported" required:"true" description:"Always code."`
+	GrantTypesSupported                    []AuthClientGrantType `json:"grant_types_supported" required:"true" description:"The supported grant types."`
+	CodeChallengeMethodsSupported          []string              `json:"code_challenge_methods_supported" required:"true" description:"Always S256."`
+	TokenEndpointAuthMethodsSupported      []string              `json:"token_endpoint_auth_methods_supported" required:"true" description:"Always none: only public clients are supported."`
+	RevocationEndpointAuthMethodsSupported []string              `json:"revocation_endpoint_auth_methods_supported" required:"true" description:"Always none: only public clients are supported."`
 }
 
 type OAuthToken struct {
-	AccessToken  string `json:"access_token"`
-	TokenType    string `json:"token_type"`
-	ExpiresIn    int    `json:"expires_in"`
-	RefreshToken string `json:"refresh_token"`
+	AccessToken  string `json:"access_token" required:"true" description:"The access token."`
+	TokenType    string `json:"token_type" required:"true" description:"Always Bearer."`
+	ExpiresIn    int    `json:"expires_in" required:"true" description:"The lifetime of the access token in seconds."`
+	RefreshToken string `json:"refresh_token" required:"true" description:"The refresh token."`
 }
 
 type OAuthAuthorizeRequest struct {
-	ResponseType        string
-	ClientID            string
-	RedirectURI         string
-	CodeChallenge       string
-	CodeChallengeMethod string
-	State               string
-	Scope               string
-	Resource            string
+	ResponseType        string `query:"response_type" required:"true" description:"Must be code."`
+	ClientID            string `query:"client_id" required:"true" description:"The client ID of an enabled auth client."`
+	RedirectURI         string `query:"redirect_uri" required:"true" description:"One of the auth client's redirect URIs, matched exactly."`
+	CodeChallenge       string `query:"code_challenge" required:"true" description:"The PKCE code challenge: 43 base64url characters."`
+	CodeChallengeMethod string `query:"code_challenge_method" required:"true" description:"Must be S256."`
+	State               string `query:"state" description:"An opaque value returned to the redirect URI unchanged."`
+	Scope               string `query:"scope" description:"Space-separated scopes."`
+	Resource            string `query:"resource" description:"The RFC 8707 resource indicator."`
+}
+
+type PostableOAuthToken struct {
+	GrantType    string `formData:"grant_type" required:"true" description:"authorization_code or refresh_token."`
+	Code         string `formData:"code" description:"The auth code. Required for authorization_code."`
+	CodeVerifier string `formData:"code_verifier" description:"The PKCE code verifier. Required for authorization_code."`
+	RedirectURI  string `formData:"redirect_uri" description:"The redirect URI the code was issued for. Required for authorization_code."`
+	RefreshToken string `formData:"refresh_token" description:"The refresh token. Required for refresh_token."`
+	ClientID     string `formData:"client_id" required:"true" description:"The client ID of the auth client."`
+}
+
+type PostableOAuthRevocation struct {
+	Token         string `formData:"token" required:"true" description:"The access or refresh token to revoke."`
+	TokenTypeHint string `formData:"token_type_hint" description:"access_token or refresh_token; the hinted kind is tried first."`
+	ClientID      string `formData:"client_id" description:"The client ID of the auth client. Not checked."`
 }
 
 func NewOAuthError(statusCode int, code OAuthErrorCode, description string) *OAuthError {
@@ -143,6 +170,25 @@ func NewOAuthAuthorizeRequestFromValues(values url.Values) *OAuthAuthorizeReques
 }
 
 // Validate checks everything but the client and redirect URI; its errors redirect to RedirectURI.
+func NewPostableOAuthTokenFromValues(values url.Values) *PostableOAuthToken {
+	return &PostableOAuthToken{
+		GrantType:    values.Get("grant_type"),
+		Code:         values.Get("code"),
+		CodeVerifier: values.Get("code_verifier"),
+		RedirectURI:  values.Get("redirect_uri"),
+		RefreshToken: values.Get("refresh_token"),
+		ClientID:     values.Get("client_id"),
+	}
+}
+
+func NewPostableOAuthRevocationFromValues(values url.Values) *PostableOAuthRevocation {
+	return &PostableOAuthRevocation{
+		Token:         values.Get("token"),
+		TokenTypeHint: values.Get("token_type_hint"),
+		ClientID:      values.Get("client_id"),
+	}
+}
+
 func (request *OAuthAuthorizeRequest) Validate() *OAuthError {
 	if request.ResponseType != OAuthResponseTypeCode {
 		return NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeUnsupportedResponseType, "response_type must be code")
