@@ -1,7 +1,6 @@
 package logpipelinetypes
 
 import (
-	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -17,7 +16,7 @@ func validPostableLogPipeline() *PostableLogPipeline {
 		DisplayName: "Checkout",
 		Filter:      `resource["service.name"] == "checkout"`,
 		Spec: LogPipelineSpec{Operators: []Operator{
-			{Type: "json_parser", Name: "parse-body", Enabled: true, Spec: map[string]any{}},
+			{Type: "json_parser", Name: "parse-body", Spec: map[string]any{}},
 		}},
 	}
 }
@@ -105,15 +104,4 @@ func TestUpdatableLogPipelineOrderValidate(t *testing.T) {
 			require.ErrorContains(t, err, testCase.errMsg)
 		})
 	}
-}
-
-func TestOperatorUnmarshalJSON(t *testing.T) {
-	var operator Operator
-	require.NoError(t, json.Unmarshal([]byte(`{"type":"move","name":"a","spec":{}}`), &operator))
-	assert.True(t, operator.Enabled)
-
-	require.NoError(t, json.Unmarshal([]byte(`{"type":"move","name":"a","enabled":false,"spec":{}}`), &operator))
-	assert.False(t, operator.Enabled)
-
-	require.ErrorContains(t, json.Unmarshal([]byte(`{"type":"move","name":"a","enable":false,"spec":{}}`), &operator), `unknown field "enable"`)
 }
