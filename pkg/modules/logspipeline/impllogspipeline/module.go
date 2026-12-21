@@ -51,7 +51,7 @@ func (m *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any
 	}, nil
 }
 
-func (m *module) List(_ context.Context, _ valuer.UUID, _ *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.GettableLogPipelines, error) {
+func (m *module) List(_ context.Context, _ valuer.UUID, _ *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.ListableLogPipelines, error) {
 	return nil, errors.New(errors.TypeUnsupported, errors.CodeUnsupported, "listing log pipelines is not implemented yet")
 }
 

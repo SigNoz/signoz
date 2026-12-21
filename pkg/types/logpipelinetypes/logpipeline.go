@@ -41,11 +41,6 @@ type Warning struct {
 	Message string `json:"message" required:"true" description:"What is wrong with the field."`
 }
 
-type GettableLogPipelines struct {
-	Pipelines []*GettableLogPipeline `json:"pipelines" required:"true" nullable:"false" description:"The pipelines, in the order they run."`
-	Sync      SyncSummary            `json:"sync" required:"true" description:"Whether the connected collectors run the saved pipelines."`
-}
-
 type PostableLogPipeline struct {
 	Name         string          `json:"name" description:"The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation. Required unless generateName is true, in which case it must be empty."`
 	GenerateName bool            `json:"generateName" description:"When true the server derives name from displayName and appends a random suffix. Defaults to false."`
@@ -68,10 +63,6 @@ type PatchableLogPipeline struct {
 
 type UpdatableLogPipelineOrder struct {
 	IDs []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
-}
-
-type ListLogPipelinesParams struct {
-	State State `query:"state" description:"Returns only the pipelines in this state. Defaults to every pipeline."`
 }
 
 func (postable *PostableLogPipeline) Validate() error {
@@ -117,14 +108,6 @@ func (updatable *UpdatableLogPipelineOrder) Validate() error {
 	}
 
 	return nil
-}
-
-func (params *ListLogPipelinesParams) Validate() error {
-	if params.State.IsZero() {
-		return nil
-	}
-
-	return params.State.Validate()
 }
 
 func (spec LogPipelineSpec) Validate() error {

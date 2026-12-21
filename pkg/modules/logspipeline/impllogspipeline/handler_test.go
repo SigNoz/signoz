@@ -31,8 +31,9 @@ func TestHandler(t *testing.T) {
 		contains string
 	}{
 		{name: "List", serve: handler.List, status: http.StatusNotImplemented},
-		{name: "List_DeletedState", serve: handler.List, query: "?state=deleted", status: http.StatusBadRequest, contains: "state: must be"},
-		{name: "List_UnknownState", serve: handler.List, query: "?state=paused", status: http.StatusBadRequest, contains: "state: must be"},
+		{name: "List_Page", serve: handler.List, query: "?query=state+%3D+%27enabled%27&limit=50&offset=10", status: http.StatusNotImplemented},
+		{name: "List_NegativeLimit", serve: handler.List, query: "?limit=-1", status: http.StatusBadRequest, contains: "limit: must be"},
+		{name: "List_NegativeOffset", serve: handler.List, query: "?offset=-1", status: http.StatusBadRequest, contains: "offset: must be"},
 		{name: "Get", serve: handler.Get, status: http.StatusNotImplemented},
 		{name: "Create", serve: handler.Create, body: `{"name":"checkout",` + content + `}`, status: http.StatusNotImplemented},
 		{name: "Create_InvalidJSON", serve: handler.Create, body: `{`, status: http.StatusBadRequest},
