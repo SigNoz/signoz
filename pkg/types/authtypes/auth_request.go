@@ -14,7 +14,8 @@ import (
 const AuthRequestTTL = 10 * time.Minute
 
 var (
-	ErrCodeAuthRequestNotFound = errors.MustNewCode("auth_request_not_found")
+	ErrCodeAuthRequestNotFound           = errors.MustNewCode("auth_request_not_found")
+	ErrCodeAuthRequestInvalidRedirectURI = errors.MustNewCode("auth_request_invalid_redirect_uri")
 )
 
 var _ cachetypes.Cacheable = (*AuthRequest)(nil)
@@ -114,7 +115,7 @@ func (request *AuthRequest) DeniedRedirectURL() (*url.URL, error) {
 func (request *AuthRequest) redirectURL(values url.Values) (*url.URL, error) {
 	redirectURL, err := url.Parse(request.RedirectURI)
 	if err != nil {
-		return nil, errors.Wrapf(err, errors.TypeInternal, errors.CodeInternal, "invalid redirect uri %q", request.RedirectURI)
+		return nil, errors.Wrapf(err, errors.TypeInternal, ErrCodeAuthRequestInvalidRedirectURI, "invalid redirect uri %q", request.RedirectURI)
 	}
 
 	query := redirectURL.Query()
