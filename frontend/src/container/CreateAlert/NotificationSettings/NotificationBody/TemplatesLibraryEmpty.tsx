@@ -1,13 +1,7 @@
-import {
-	ArrowRight,
-	ArrowUpRight,
-	LayoutTemplate,
-	Plus,
-} from '@signozhq/icons';
+import { ArrowRight, ArrowUpRight, LayoutTemplate } from '@signozhq/icons';
 import { Badge } from '@signozhq/ui/badge';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
-import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
-import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import { isTemplateInUse } from 'pages/AlertList/NotificationTemplates/utils';
 
@@ -19,14 +13,14 @@ interface TemplatesLibraryEmptyProps {
 	/** SigNoz's own templates, offered while the team has none. */
 	suggestions: NotificationTemplate[];
 	ruleBody: string;
-	onCreate: () => void;
+	onManage: () => void;
 	onApply: (template: NotificationTemplate) => void;
 }
 
 function TemplatesLibraryEmpty({
 	suggestions,
 	ruleBody,
-	onCreate,
+	onManage,
 	onApply,
 }: TemplatesLibraryEmptyProps): JSX.Element {
 	return (
@@ -54,17 +48,16 @@ function TemplatesLibraryEmpty({
 					Create one to reuse its message across alerts.
 				</Typography>
 				<div className={styles.emptyActions}>
-					<AuthZButton
-						checks={TEMPLATE_CREATE_CHECKS}
+					<Button
 						variant="solid"
 						color="primary"
 						size="md"
-						prefix={<Plus size={14} />}
-						onClick={onCreate}
-						testId="template-library-empty-create"
+						suffix={<ArrowUpRight size={14} />}
+						onClick={onManage}
+						testId="template-library-empty-manage"
 					>
-						New Notification Template
-					</AuthZButton>
+						Manage templates
+					</Button>
 					<Typography.Link
 						variant="paragraph"
 						size="base"
