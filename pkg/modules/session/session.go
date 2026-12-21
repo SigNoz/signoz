@@ -29,19 +29,18 @@ type Module interface {
 	// Get the rotation interval for the session.
 	GetRotationInterval(ctx context.Context) time.Duration
 
-	// Get the OAuth authorization server metadata.
 	GetOAuthServerMetadata(ctx context.Context) *authtypes.OAuthServerMetadata
 
-	// Create an OAuth auth request and return the consent URL to redirect to. Errors the client should see are *authtypes.OAuthError.
+	// Returns the consent URL to redirect to. Errors the client should see are *authtypes.OAuthError.
 	CreateAuthRequest(ctx context.Context, request *authtypes.OAuthAuthorizeRequest) (*url.URL, error)
 
-	// Create a session for an OAuth client from an auth code. Errors the client should see are *authtypes.OAuthError.
+	// Errors the client should see are *authtypes.OAuthError.
 	CreateSessionByAuthCode(ctx context.Context, code string, codeVerifier string, clientID string, redirectURI string) (*authtypes.Token, error)
 
-	// Rotate a session for an OAuth client by refresh token. Errors the client should see are *authtypes.OAuthError.
+	// Errors the client should see are *authtypes.OAuthError.
 	RotateSessionByRefreshToken(ctx context.Context, refreshToken string, clientID string) (*authtypes.Token, error)
 
-	// Revoke a session by access or refresh token, trying the hinted kind first. Unknown tokens are not an error.
+	// Tries the hinted token kind first. Unknown tokens are not an error.
 	RevokeSession(ctx context.Context, token string, tokenTypeHint string) error
 }
 
@@ -67,15 +66,12 @@ type Handler interface {
 	// Delete a session.
 	DeleteSession(http.ResponseWriter, *http.Request)
 
-	// Get the OAuth authorization server metadata.
 	GetOAuthServerMetadata(http.ResponseWriter, *http.Request)
 
-	// Start the OAuth authorization code flow.
 	AuthorizeOAuth(http.ResponseWriter, *http.Request)
 
-	// Issue OAuth tokens for the authorization_code and refresh_token grants.
+	// Serves the authorization_code and refresh_token grants.
 	CreateOAuthToken(http.ResponseWriter, *http.Request)
 
-	// Revoke an OAuth token.
 	RevokeOAuthToken(http.ResponseWriter, *http.Request)
 }
