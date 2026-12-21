@@ -8034,21 +8034,40 @@ components:
       - spec
       - warnings
       type: object
-    LogpipelinetypesGettableLogPipelines:
+    LogpipelinetypesListableLogPipelines:
       properties:
         pipelines:
-          description: The pipelines, in the order they run.
+          description: The pipelines on this page, in the order they run.
           items:
             $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+          type: array
+        reservedKeywords:
+          description: The filter keys the query accepts.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesLogPipelineListDSLKey'
           type: array
         sync:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesSyncSummary'
           description: Whether the connected collectors run the saved pipelines.
+        total:
+          description: The number of pipelines the filter matches across all pages.
+          format: int64
+          type: integer
       required:
       - pipelines
+      - total
+      - reservedKeywords
       - sync
       type: object
+    LogpipelinetypesLogPipelineListDSLKey:
+      enum:
+      - created_at
+      - display_name
+      - name
+      - state
+      - updated_at
+      type: string
     LogpipelinetypesLogPipelineSpec:
       properties:
         description:
@@ -23537,18 +23556,42 @@ paths:
   /api/v2/log_pipelines:
     get:
       deprecated: false
-      description: Returns the pipelines in the order they run, and whether the connected
-        collectors run them.
+      description: Returns a page of the pipelines in the order they run, and whether
+        the connected collectors run them. `query` is a filter expression over name,
+        display_name, state, created_at and updated_at, for example `state = 'enabled'`;
+        `limit`/`offset` pick the page.
       operationId: ListLogPipelines
       parameters:
-      - description: Returns only the pipelines in this state. Defaults to every pipeline.
+      - description: 'A filter expression over the reserved keys name, display_name,
+          state, created_at and updated_at using the SigNoz filter grammar: comparisons
+          such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339
+          timestamps in quotes for created_at and updated_at, combined with AND, OR
+          and NOT, for example state = ''enabled'' AND name CONTAINS ''nginx''. A
+          bare or quoted token without a key matches name or display_name case-insensitively.
+          At most 1024 characters. Empty matches every pipeline.'
         in: query
-        name: state
+        name: query
         schema:
-          allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesState'
-          description: Returns only the pipelines in this state. Defaults to every
-            pipeline.
+          description: 'A filter expression over the reserved keys name, display_name,
+            state, created_at and updated_at using the SigNoz filter grammar: comparisons
+            such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339
+            timestamps in quotes for created_at and updated_at, combined with AND,
+            OR and NOT, for example state = ''enabled'' AND name CONTAINS ''nginx''.
+            A bare or quoted token without a key matches name or display_name case-insensitively.
+            At most 1024 characters. Empty matches every pipeline.'
+          type: string
+      - description: The page size; defaults to 20 and is capped at 200.
+        in: query
+        name: limit
+        schema:
+          description: The page size; defaults to 20 and is capped at 200.
+          type: integer
+      - description: The number of pipelines to skip; defaults to 0.
+        in: query
+        name: offset
+        schema:
+          description: The number of pipelines to skip; defaults to 0.
+          type: integer
       responses:
         "200":
           content:
@@ -23556,7 +23599,7 @@ paths:
               schema:
                 properties:
                   data:
-                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipelines'
+                    $ref: '#/components/schemas/LogpipelinetypesListableLogPipelines'
                   status:
                     type: string
                 required:

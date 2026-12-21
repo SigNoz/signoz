@@ -9635,6 +9635,13 @@ export interface LogpipelinetypesGettableLogPipelineDTO {
 	warnings: LogpipelinetypesWarningDTO[];
 }
 
+export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
+	created_at = 'created_at',
+	display_name = 'display_name',
+	name = 'name',
+	state = 'state',
+	updated_at = 'updated_at',
+}
 export enum LogpipelinetypesSyncStateDTO {
 	applied = 'applied',
 	pending = 'pending',
@@ -9652,16 +9659,27 @@ export interface LogpipelinetypesSyncSummaryDTO {
 	state: LogpipelinetypesSyncStateDTO;
 }
 
-export interface LogpipelinetypesGettableLogPipelinesDTO {
+export interface LogpipelinetypesListableLogPipelinesDTO {
 	/**
 	 * @type array
-	 * @description The pipelines, in the order they run.
+	 * @description The pipelines on this page, in the order they run.
 	 */
 	pipelines: LogpipelinetypesGettableLogPipelineDTO[];
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
 	/**
 	 * @description Whether the connected collectors run the saved pipelines.
 	 */
 	sync: LogpipelinetypesSyncSummaryDTO;
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of pipelines the filter matches across all pages.
+	 */
+	total: number;
 }
 
 export interface LogpipelinetypesPatchableLogPipelineDTO {
@@ -15988,13 +16006,24 @@ export type Livez200 = {
 
 export type ListLogPipelinesParams = {
 	/**
-	 * @description Returns only the pipelines in this state. Defaults to every pipeline.
+	 * @type string
+	 * @description A filter expression over the reserved keys name, display_name, state, created_at and updated_at using the SigNoz filter grammar: comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339 timestamps in quotes for created_at and updated_at, combined with AND, OR and NOT, for example state = 'enabled' AND name CONTAINS 'nginx'. A bare or quoted token without a key matches name or display_name case-insensitively. At most 1024 characters. Empty matches every pipeline.
 	 */
-	state?: LogpipelinetypesStateDTO;
+	query?: string;
+	/**
+	 * @type integer
+	 * @description The page size; defaults to 20 and is capped at 200.
+	 */
+	limit?: number;
+	/**
+	 * @type integer
+	 * @description The number of pipelines to skip; defaults to 0.
+	 */
+	offset?: number;
 };
 
 export type ListLogPipelines200 = {
-	data: LogpipelinetypesGettableLogPipelinesDTO;
+	data: LogpipelinetypesListableLogPipelinesDTO;
 	/**
 	 * @type string
 	 */

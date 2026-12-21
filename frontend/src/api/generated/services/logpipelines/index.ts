@@ -59,7 +59,7 @@ const withQueryKey = <T extends object, K>(
 };
 
 /**
- * Returns the pipelines in the order they run, and whether the connected collectors run them.
+ * Returns a page of the pipelines in the order they run, and whether the connected collectors run them. `query` is a filter expression over name, display_name, state, created_at and updated_at, for example `state = 'enabled'`; `limit`/`offset` pick the page.
  * @summary List log pipelines
  */
 export const listLogPipelines = (
