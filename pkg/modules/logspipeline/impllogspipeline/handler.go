@@ -39,7 +39,7 @@ func (handler *handler) List(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	out, err := handler.module.ListV2(ctx, valuer.MustNewUUID(claims.OrgID), in)
+	out, err := handler.module.List(ctx, valuer.MustNewUUID(claims.OrgID), in)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -63,7 +63,7 @@ func (handler *handler) Get(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	out, err := handler.module.GetV2(ctx, valuer.MustNewUUID(claims.OrgID), id)
+	out, err := handler.module.Get(ctx, valuer.MustNewUUID(claims.OrgID), id)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -91,7 +91,7 @@ func (handler *handler) Create(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	out, err := handler.module.CreateV2(ctx, valuer.MustNewUUID(claims.OrgID), claims.Email, in)
+	out, err := handler.module.Create(ctx, valuer.MustNewUUID(claims.OrgID), claims.Email, in)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -125,7 +125,7 @@ func (handler *handler) Update(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	out, err := handler.module.UpdateV2(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in)
+	out, err := handler.module.Update(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -159,7 +159,7 @@ func (handler *handler) Patch(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	out, err := handler.module.PatchV2(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in)
+	out, err := handler.module.Patch(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in)
 	if err != nil {
 		render.Error(rw, err)
 		return
@@ -183,7 +183,7 @@ func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if err := handler.module.DeleteV2(ctx, valuer.MustNewUUID(claims.OrgID), id); err != nil {
+	if err := handler.module.Delete(ctx, valuer.MustNewUUID(claims.OrgID), id); err != nil {
 		render.Error(rw, err)
 		return
 	}
@@ -210,7 +210,7 @@ func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if err := handler.module.UpdateOrderV2(ctx, valuer.MustNewUUID(claims.OrgID), claims.Email, in); err != nil {
+	if err := handler.module.UpdateOrder(ctx, valuer.MustNewUUID(claims.OrgID), claims.Email, in); err != nil {
 		render.Error(rw, err)
 		return
 	}
