@@ -203,7 +203,7 @@ func (typ *Token) RotationAt(rotationInterval time.Duration) time.Time {
 	return typ.RotatedAt.Add(rotationInterval)
 }
 
-// ExpiresIn returns the seconds left until rotation, never below 0.
+// ExpiresIn returns the seconds left until rotation, never below 0: OAuth 2.1 keeps expires_in as 1*DIGIT (RFC 6749 Appendix A.14).
 func (typ *Token) ExpiresIn(rotationInterval time.Duration) int {
 	return max(0, int(time.Until(typ.RotationAt(rotationInterval)).Seconds()))
 }
