@@ -2,10 +2,8 @@ import { useMemo } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { ButtonGroup } from '@signozhq/ui/button-group';
 import { ChevronDown, ChevronUp, CornerUpRight } from '@signozhq/icons';
-import { useGetTraceSummary } from 'api/generated/services/tracedetail';
 import { HeaderAction } from 'components/DetailsPanel';
 import { PANEL_TYPES } from 'constants/queryBuilder';
-import { StatusCodes } from 'http-status-codes';
 import type { UseRowNavigationResult } from 'components/TanStackTableView/useRowNavigation';
 import {
 	logOpenTraceClicked,
@@ -17,6 +15,7 @@ import NoData from 'pages/TraceDetailsV3/NoData/NoData';
 import TraceError from 'pages/TraceDetailsV3/TraceWaterfall/TraceWaterfallStates/Error/Error';
 import { SpanDetailVariant } from 'pages/TraceDetailsV3/SpanDetailsPanel/constants';
 import SpanDetailsPanel from 'pages/TraceDetailsV3/SpanDetailsPanel/SpanDetailsPanel';
+import { useTraceSummary } from 'pages/TraceDetailsV3/TraceDetailsHeader/useTraceSummary';
 import { noop } from 'lodash-es';
 import { openInNewTab } from 'utils/navigation';
 
@@ -63,17 +62,13 @@ function SpanDrawer({
 		[isOpen, onClose],
 	);
 
+	// Each trace's own summary: the counts and the 404 must not describe the last one.
 	const {
 		data: traceSummary,
 		isLoading: isTraceBoundsLoading,
-		error: summaryError,
-	} = useGetTraceSummary(
-		{ traceID: traceId ?? '' },
-		{ query: { enabled: !!traceId, retry: false } },
-	);
-	const isSummaryNotFound =
-		summaryError?.response?.status === StatusCodes.NOT_FOUND;
-	const totalSpansCount = traceSummary?.data?.totalSpansCount;
+		isNotFound: isSummaryNotFound,
+	} = useTraceSummary(traceId ?? '', { keepPreviousData: false, retry: false });
+	const totalSpansCount = traceSummary?.totalSpansCount;
 	const traceView = useDrawerTraceView({
 		traceId,
 		totalSpansCount,
@@ -170,8 +165,8 @@ function SpanDrawer({
 			selectedSpan={span}
 			variant={SpanDetailVariant.DRAWER}
 			headerActions={headerActions}
-			traceStartTime={traceSummary?.data?.startTimestampMillis}
-			traceEndTime={traceSummary?.data?.endTimestampMillis}
+			traceStartTime={traceSummary?.startTimestampMillis}
+			traceEndTime={traceSummary?.endTimestampMillis}
 			// The bounds are for the next span; hold the stale one's logs.
 			isTraceBoundsLoading={isTraceBoundsLoading || isStale}
 			isStale={isStale}
@@ -189,7 +184,7 @@ function SpanDrawer({
 						traceView={traceView}
 						waterfall={waterfall}
 						totalSpansCount={totalSpansCount}
-						totalErrorSpansCount={traceSummary?.data?.totalErrorSpansCount}
+						totalErrorSpansCount={traceSummary?.totalErrorSpansCount}
 					/>
 				) : null
 			}
