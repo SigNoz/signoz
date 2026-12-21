@@ -413,3 +413,33 @@ export const dismissPage = async ({
 		expect(within(canvasElement).queryByTestId('ai-page-pill')).toBeNull(),
 	);
 };
+
+/** Waits for the page pill: the page the next message carries. */
+export const showPagePill = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!composerFree(args)) {
+		return;
+	}
+
+	await within(canvasElement).findByTestId(
+		'ai-page-pill',
+		undefined,
+		untilLoaded,
+	);
+};
+
+/** Picks a dashboard and a service beside the page pill, which stays first. */
+export const pickContextsBesidePage = async (
+	context: PlayContext,
+): Promise<void> => {
+	if (!composerFree(context.args)) {
+		return;
+	}
+
+	await pickContexts(context);
+	// The sent message shows pills too, so the order is checked within the composer's row.
+	const pagePill = within(context.canvasElement).getByTestId('ai-page-pill');
+	await expect(pagePill.parentElement?.firstElementChild).toBe(pagePill);
+};

@@ -7,6 +7,7 @@ import type {
 	ApprovalSummaryDTO,
 	ChipsResponseDTO,
 	ClarificationSummaryDTO,
+	ContextTargetRefDTO,
 	MessageActionDTO,
 	MessageSummaryV2DTO,
 	ThreadDetailResponseV2DTO,
@@ -38,6 +39,13 @@ export const THREAD_ID = 'thread-checkout-latency';
 export const NEW_THREAD_ID = 'thread-new';
 
 export const THREAD_TITLE = 'Checkout p99 regression after 14:00';
+
+/** The dashboard the page pill names. Not one the picker offers, so picker plays never find it instead. */
+export const PAGE_DASHBOARD = {
+	kind: 'dashboard',
+	resourceId: 'dashboard-checkout-latency',
+	resourceName: 'Checkout latency',
+} satisfies ContextTargetRefDTO;
 
 /** What the open thread contains, one entry per turn the builder can add. */
 export const THREAD_PARTS = [
