@@ -7,6 +7,8 @@ import NotificationTemplateEditor from 'pages/AlertList/NotificationTemplates/co
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 
 import TemplatesLibraryDrawer from './TemplatesLibraryDrawer';
+import useRuleTemplateVariables from './useRuleTemplateVariables';
+import useTemplateRule from './useTemplateRule';
 
 import styles from './NotificationBodyEditor.module.scss';
 
@@ -23,6 +25,8 @@ function NotificationBodyEditor({
 	onChange,
 }: NotificationBodyEditorProps): JSX.Element {
 	const editorRef = useRef<MarkdownEditorHandle>(null);
+	const rule = useTemplateRule();
+	const { menuVariables, variables, functions } = useRuleTemplateVariables(rule);
 	const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 
 	// Through the editor rather than onChange, so ⌘Z brings the old message back.
@@ -68,6 +72,9 @@ function NotificationBodyEditor({
 								editorRef={editorRef}
 								value={value}
 								onChange={onChange}
+								variables={variables}
+								functions={functions}
+								menuVariables={menuVariables}
 								testId="notification-body"
 							/>
 						),

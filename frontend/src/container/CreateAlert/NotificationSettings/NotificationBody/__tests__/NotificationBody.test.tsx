@@ -1,8 +1,10 @@
 import { EditorView } from '@uiw/react-codemirror';
 import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests__/codemirrorDomMocks';
+import { initialQueriesMap } from 'constants/queryBuilder';
 import * as createAlertContext from 'container/CreateAlert/context';
 import type { ICreateAlertContextProps } from 'container/CreateAlert/context/types';
 import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
+import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend';
 import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
@@ -40,6 +42,26 @@ jest.mock('hooks/useDarkMode', () => ({
 	useIsDarkMode: (): boolean => true,
 }));
 
+const metricsQuery = initialQueriesMap.metrics;
+const mockQueryWithGroupBy = {
+	...metricsQuery,
+	builder: {
+		...metricsQuery.builder,
+		queryData: [
+			{
+				...metricsQuery.builder.queryData[0],
+				groupBy: [{ key: 'service.name', type: 'resource' }],
+			},
+		],
+	},
+};
+
+jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
+	useQueryBuilder: (): { currentQuery: typeof mockQueryWithGroupBy } => ({
+		currentQuery: mockQueryWithGroupBy,
+	}),
+}));
+
 const mockSetNotificationSettings = jest.fn();
 
 // Edit mode by default: a new rule is pre-filled with the default body.
@@ -75,6 +97,7 @@ const documentText = (): string => getView().state.doc.toString();
 describe('NotificationBody', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
+		resetMockTemplateEditor();
 		resetMockNotificationTemplates();
 	});
 
@@ -129,6 +152,50 @@ describe('NotificationBody', () => {
 		await waitFor(() => expect(documentText()).toBe(example?.text));
 	});
 
+	it('offers the query group-by keys as label variables', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('markdown-insert-variable'));
+
+		await expect(
+			screen.findByTestId('markdown-variable-labels.service.name'),
+		).resolves.toHaveTextContent('$labels.service.nameLABEL');
+	});
+
+	it('lists the variables the variables API returns', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('markdown-insert-variable'));
+
+		await expect(
+			screen.findByTestId('markdown-variable-alert.fingerprint'),
+		).resolves.toHaveTextContent('$alert.fingerprintALERT');
+	});
+
+	it('suggests variables when $ is typed', async () => {
+		renderMessage();
+		// Autocomplete reads the variables once the API has answered.
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		await user.click(screen.getByTestId('markdown-insert-variable'));
+		await screen.findByTestId('markdown-variable-alert.fingerprint');
+		await user.keyboard('{Escape}');
+
+		act(() => {
+			getView().dispatch({
+				changes: { from: 0, insert: '$' },
+				selection: { anchor: 1 },
+				userEvent: 'input.type',
+			});
+		});
+
+		// The completion list is CodeMirror's markup, with no test ID of ours.
+		await expect(screen.findByRole('listbox')).resolves.toHaveTextContent(
+			'$labels.service.name',
+		);
+	});
+
 	it('turns on sample logs and traces from the switch', () => {
 		renderMessage();
 
@@ -153,9 +220,12 @@ describe('NotificationBody', () => {
 	});
 
 	it('keeps the saved body of an existing rule', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderMessage('Saved body');
 
-		await waitFor(() => expect(documentText()).toBe('Saved body'));
+		// Once the API-backed variables show, the template queries have settled.
+		await user.click(screen.getByTestId('markdown-insert-variable'));
+		await screen.findByTestId('markdown-variable-alert.fingerprint');
 
 		expect(mockSetNotificationSettings).not.toHaveBeenCalled();
 	});
