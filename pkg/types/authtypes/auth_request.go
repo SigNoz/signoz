@@ -40,8 +40,9 @@ type GettableAuthRequest struct {
 }
 
 type GettableAuthRequestAuthClient struct {
-	DisplayName string         `json:"displayName" required:"true" description:"The human-readable name of the auth client."`
-	Type        AuthClientType `json:"type" required:"true" description:"managed for auth clients SigNoz provisions; custom for auth clients created by an admin."`
+	DisplayName     string         `json:"displayName" required:"true" description:"The human-readable name of the auth client."`
+	Type            AuthClientType `json:"type" required:"true" description:"managed for auth clients SigNoz provisions; custom for auth clients created by an admin."`
+	ConsentRequired bool           `json:"consentRequired" required:"true" description:"Whether the user must be asked before approving; when false the consent page approves without asking."`
 }
 
 type GettableAuthRequestRedirect struct {
@@ -86,7 +87,7 @@ func NewGettableAuthRequest(request *AuthRequest, client *AuthClient) *GettableA
 	return &GettableAuthRequest{
 		ID:         request.ID,
 		ExpiresAt:  request.ExpiresAt,
-		AuthClient: &GettableAuthRequestAuthClient{DisplayName: client.DisplayName, Type: client.Type},
+		AuthClient: &GettableAuthRequestAuthClient{DisplayName: client.DisplayName, Type: client.Type, ConsentRequired: client.ConsentRequired},
 	}
 }
 
