@@ -316,3 +316,9 @@ go.mod @therealpandey
 /frontend/src/container/AIAssistant/ @SigNoz/nerve @SigNoz/frontend-maintainers
 /frontend/src/hooks/aiAssistant/ @SigNoz/nerve @SigNoz/frontend-maintainers
 /frontend/src/pages/AIAssistantPage/ @SigNoz/nerve @SigNoz/frontend-maintainers
+
+# AI-owned files (keep last, so these override the area owners above)
+
+/tests/e2e/drivers/ @SigNoz/frontend-maintainers
+__story_mockdata__/ @SigNoz/frontend-maintainers
+*.stories.mocks.tsx @SigNoz/frontend-maintainers
