@@ -296,7 +296,7 @@ without being disabled, so Playwright clicks it and nothing opens.
 
 `onboarding/redirect` TC-06 failed its first attempt in 7 of 40 CI jobs with
 `route.fetch: Target page, context or browser has been closed`. `stubFirstRun`
-answers `/api/v2/users` through `route.fetch()`; a request that lands as the
+answers `/api/v3/users` through `route.fetch()`; a request that lands as the
 test ends is still inside the handler when `authedPage` closes its context, and
 Playwright reports the rejection against the test. `authedPage` and `guestPage`
 now call `unrouteAll({ behavior: 'ignoreErrors' })` before closing, which covers
