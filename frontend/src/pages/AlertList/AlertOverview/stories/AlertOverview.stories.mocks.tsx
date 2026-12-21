@@ -75,7 +75,7 @@ export const alertOverviewMocks = defineStoryMocks({
 		lastFired: choiceControl<LastFiredChoice>('Last fired', {
 			group: RULE,
 			description:
-				'What the header says under the rule name with `use_notification_template` on: a relative time, or that it has not fired in the last 30 days.',
+				'What the header says under the rule name with `use_notification_template` on: a relative time, that it last fired over 30 days ago, or that it has not fired in the last 30 days.',
 			options: LAST_FIRED_CHOICES,
 			value: '2h-ago',
 		}),

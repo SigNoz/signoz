@@ -12,10 +12,17 @@ import { useAlertHeaderLock } from './useAlertHeaderLock';
 
 import './styles.scss';
 
-function CreateAlertHeader(): JSX.Element {
+type CreateAlertHeaderProps = {
+	/** Locks renaming and relabelling, shown as the reason. */
+	lockedReason?: string;
+};
+
+function CreateAlertHeader({
+	lockedReason,
+}: CreateAlertHeaderProps): JSX.Element {
 	const { alertState, setAlertState, isEditMode, ruleId } =
 		useCreateAlertState();
-	const updateLock = useAlertHeaderLock(isEditMode, ruleId);
+	const updateLock = useAlertHeaderLock(isEditMode, ruleId, lockedReason);
 	const alertRuleContext = useAlertRuleOptional();
 
 	const { currentQuery } = useQueryBuilder();

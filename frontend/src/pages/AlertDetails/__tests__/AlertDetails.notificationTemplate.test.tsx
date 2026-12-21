@@ -18,8 +18,12 @@ jest.mock('container/AlertHistory', () => ({
 }));
 
 const RULE = alertRulesFixture[0];
+const ALERT_NAME_PLACEHOLDER = 'Enter alert rule name';
 
-const renderDetails = (isFlagOn: boolean): void => {
+const renderDetails = (
+	isFlagOn: boolean,
+	tab: string = ROUTES.ALERT_OVERVIEW,
+): void => {
 	server.use(
 		setupAuthzAdmin(),
 		rest.get(`http://localhost/api/v2/rules/${RULE.id}`, (_req, res, ctx) =>
@@ -32,7 +36,7 @@ const renderDetails = (isFlagOn: boolean): void => {
 		),
 	);
 	render(<AlertDetailsPage />, undefined, {
-		initialRoute: `${ROUTES.ALERT_OVERVIEW}?ruleId=${RULE.id}`,
+		initialRoute: `${tab}?ruleId=${RULE.id}`,
 		appContextOverrides: {
 			featureFlags: featureFlagsWith(
 				FeatureKeys.USE_NOTIFICATION_TEMPLATE,
@@ -56,5 +60,29 @@ describe('AlertDetails with the notification template flag', () => {
 
 		await screen.findByTestId('alert-details-root');
 		expect(screen.queryByTestId('alert-current-state')).not.toBeInTheDocument();
+	});
+
+	it('locks renaming on the History tab with the flag on', async () => {
+		renderDetails(true, ROUTES.ALERT_HISTORY);
+
+		await expect(
+			screen.findByPlaceholderText(ALERT_NAME_PLACEHOLDER),
+		).resolves.toBeDisabled();
+	});
+
+	it('leaves renaming open on the Overview tab with the flag on', async () => {
+		renderDetails(true);
+
+		await expect(
+			screen.findByPlaceholderText(ALERT_NAME_PLACEHOLDER),
+		).resolves.toBeEnabled();
+	});
+
+	it('leaves renaming open on the History tab with the flag off', async () => {
+		renderDetails(false, ROUTES.ALERT_HISTORY);
+
+		await expect(
+			screen.findByPlaceholderText(ALERT_NAME_PLACEHOLDER),
+		).resolves.toBeEnabled();
 	});
 });

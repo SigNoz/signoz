@@ -1,6 +1,6 @@
 import { Color } from '@signozhq/design-tokens';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
+import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import {
 	BellOff,
 	CircleCheck,

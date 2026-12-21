@@ -87,6 +87,27 @@ describe('AlertCurrentState', () => {
 		).resolves.toHaveTextContent(/^Not fired in the last 30 days$/);
 	});
 
+	it('says the rule last fired before the lookback window', async () => {
+		server.use(
+			rest.get(OVERALL_STATUS_URL, (req, res, ctx) => {
+				const start = Number(req.url.searchParams.get('start'));
+				const end = Number(req.url.searchParams.get('end'));
+				return res(
+					ctx.status(200),
+					ctx.json({
+						status: 'success',
+						data: [{ state: RuletypesAlertStateDTO.firing, start, end }],
+					}),
+				);
+			}),
+		);
+		renderState();
+
+		await expect(
+			screen.findByTestId('alert-last-fired'),
+		).resolves.toHaveTextContent(/^Last fired over 30 days ago$/);
+	});
+
 	it('says nothing about the last firing when the lookup fails', async () => {
 		server.use(
 			rest.get(OVERALL_STATUS_URL, (_req, res, ctx) =>

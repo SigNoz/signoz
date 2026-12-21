@@ -9,7 +9,9 @@ import {
 	userEvent,
 } from 'tests/test-utils';
 
-import TabsAndFilters, { OVERALL_STATUS_HINT } from '../TabsAndFilters';
+import { OVERALL_STATUS_HINT } from 'container/AlertHistory/constants';
+
+import TabsAndFilters from '../TabsAndFilters';
 
 const renderTabs = (isFlagOn: boolean): void => {
 	render(

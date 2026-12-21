@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
+import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import { useAlertHistoryQueryParams } from 'pages/AlertDetails/hooks';
 
 import { getRangeDuration } from '../utils/rangeDuration';

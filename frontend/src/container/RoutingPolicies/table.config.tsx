@@ -2,7 +2,7 @@ import type { TableColumnDef } from 'components/TanStackTableView';
 import OverflowBadges from 'components/OverflowBadges/OverflowBadges';
 import TanStackTable from 'components/TanStackTableView';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
-import { toRelativeTime } from 'pages/AlertList/NotificationChannels/utils/relativeTime';
+import { toRelativeTime } from 'utils/timeUtils';
 
 import styles from './RoutingPolicies.module.scss';
 import { RoutingPolicy } from './types';

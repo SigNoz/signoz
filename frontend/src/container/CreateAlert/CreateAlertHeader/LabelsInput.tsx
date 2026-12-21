@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
+import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import { useNotifications } from 'hooks/useNotifications';
 
 import { LabelInputState, LabelsInputProps } from './types';

@@ -10,7 +10,7 @@ import {
 	AlertThresholdOperator,
 } from 'container/CreateAlert/context/types';
 import { getSelectedQueryOptions } from 'container/FormAlertRules/utils';
-import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
+import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { ArrowRight } from '@signozhq/icons';

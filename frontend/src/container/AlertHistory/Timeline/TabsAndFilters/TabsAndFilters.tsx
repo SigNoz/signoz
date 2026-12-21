@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
 import { Color } from '@signozhq/design-tokens';
 import { Tooltip } from '@signozhq/ui/tooltip';
+import { OVERALL_STATUS_HINT } from 'container/AlertHistory/constants';
 import { TimelineFilter, TimelineTab } from 'container/AlertHistory/types';
-import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
+import { useIsNotificationTemplateEnabled } from 'hooks/alerts/useIsNotificationTemplateEnabled';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
 import { Info } from '@signozhq/icons';
@@ -21,8 +22,6 @@ function ComingSoon(): JSX.Element {
 		</div>
 	);
 }
-export const OVERALL_STATUS_HINT =
-	'Firing while at least one series fires; resolved only when every series has resolved.';
 
 function TimelineTabs(): JSX.Element {
 	const shouldExplainOverallStatus = useIsNotificationTemplateEnabled();

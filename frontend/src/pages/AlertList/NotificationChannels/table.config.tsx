@@ -5,7 +5,7 @@ import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { CHANNEL_KIND_LABEL } from './constants';
 import styles from './table.module.scss';
 import type { Channel } from './types';
-import { toRelativeTime } from './utils/relativeTime';
+import { toRelativeTime } from 'utils/timeUtils';
 
 export function getChannelColumns(
 	formatTimezoneAdjustedTimestamp: (date: string, format: string) => string,

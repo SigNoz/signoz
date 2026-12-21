@@ -1,7 +1,5 @@
 import { TooltipProvider } from '@signozhq/ui/tooltip';
-import { FeatureKeys } from 'constants/features';
 import { initialQueryAIWithType } from 'constants/queryBuilder';
-import ROUTES from 'constants/routes';
 import { buildRuleUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
 import { defaultPostableAlertRuleV2 } from 'container/CreateAlert/constants';
@@ -9,7 +7,6 @@ import { getCreateAlertLocalStateFromAlertDef } from 'container/CreateAlert/util
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { mockAppLocation } from 'tests/router-mocks';
 import {
-	featureFlagsWith,
 	fireEvent,
 	NO_DELAY_USER_EVENT,
 	render,
@@ -25,7 +22,6 @@ import { CreateAlertProvider } from '../../context';
 import type { ICreateAlertContextProps } from '../../context/types';
 import { createMockAlertContextState } from '../../EvaluationSettings/__tests__/testUtils';
 import CreateAlertHeader from '../CreateAlertHeader';
-import { HISTORY_TAB_LOCK_TOOLTIP } from '../useAlertHeaderLock';
 
 jest.spyOn(rulesHook, 'useCreateRule').mockReturnValue({
 	mutate: jest.fn(),
@@ -164,6 +160,7 @@ describe('CreateAlertHeader', () => {
 
 	describe('authz', () => {
 		const RULE_ID = 'rule-1';
+		const LOCKED_REASON = 'Locked for this test';
 		const renderEdit = (): void => {
 			render(
 				<CreateAlertProvider
@@ -204,72 +201,30 @@ describe('CreateAlertHeader', () => {
 			expect(screen.getByTestId('label-remove-severity')).toBeEnabled();
 		});
 
-		describe('on the alert details tabs', () => {
-			const renderEditOnTab = (pathname: string, isFlagOn: boolean): void => {
-				mockAppLocation({ pathname });
-				render(
-					<TooltipProvider delay={0}>
-						<CreateAlertProvider
-							isEditMode
-							ruleId={RULE_ID}
-							initialAlertType={AlertTypes.METRICS_BASED_ALERT}
-							initialAlertState={getCreateAlertLocalStateFromAlertDef(
-								defaultPostableAlertRuleV2,
-							)}
-						>
-							<CreateAlertHeader />
-						</CreateAlertProvider>
-					</TooltipProvider>,
-					undefined,
-					{
-						appContextOverrides: {
-							featureFlags: featureFlagsWith(
-								FeatureKeys.USE_NOTIFICATION_TEMPLATE,
-								isFlagOn,
-							),
-						},
-					},
-				);
-			};
+		it('locks renaming and relabelling with the reason it is given', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			render(
+				<TooltipProvider delay={0}>
+					<CreateAlertProvider
+						isEditMode
+						ruleId={RULE_ID}
+						initialAlertType={AlertTypes.METRICS_BASED_ALERT}
+						initialAlertState={getCreateAlertLocalStateFromAlertDef(
+							defaultPostableAlertRuleV2,
+						)}
+					>
+						<CreateAlertHeader lockedReason={LOCKED_REASON} />
+					</CreateAlertProvider>
+				</TooltipProvider>,
+			);
 
-			afterEach(() => {
-				mockAppLocation({ search: '' });
-			});
+			expect(nameField()).toBeDisabled();
+			const addLabel = screen.getByTestId('alert-add-label-button');
+			expect(addLabel).toHaveAttribute('aria-disabled', 'true');
 
-			it('locks renaming and relabelling on the History tab with the flag on', async () => {
-				const user = userEvent.setup(NO_DELAY_USER_EVENT);
-				renderEditOnTab(ROUTES.ALERT_HISTORY, true);
+			await user.hover(addLabel);
 
-				expect(nameField()).toBeDisabled();
-				const addLabel = screen.getByTestId('alert-add-label-button');
-				expect(addLabel).toHaveAttribute('aria-disabled', 'true');
-
-				await user.hover(addLabel);
-
-				await expect(
-					screen.findByText(HISTORY_TAB_LOCK_TOOLTIP),
-				).resolves.toBeInTheDocument();
-			});
-
-			it('leaves the Overview tab editable with the flag on', () => {
-				renderEditOnTab(ROUTES.ALERT_OVERVIEW, true);
-
-				expect(nameField()).toBeEnabled();
-				expect(screen.getByTestId('alert-add-label-button')).not.toHaveAttribute(
-					'aria-disabled',
-					'true',
-				);
-			});
-
-			it('leaves the History tab editable with the flag off', () => {
-				renderEditOnTab(ROUTES.ALERT_HISTORY, false);
-
-				expect(nameField()).toBeEnabled();
-				expect(screen.getByTestId('alert-add-label-button')).not.toHaveAttribute(
-					'aria-disabled',
-					'true',
-				);
-			});
+			await expect(screen.findByText(LOCKED_REASON)).resolves.toBeInTheDocument();
 		});
 
 		it('never locks naming a new rule', () => {
