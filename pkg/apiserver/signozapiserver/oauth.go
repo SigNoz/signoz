@@ -72,7 +72,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.GetOAuthServerMetadata)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                  "GetOAuthServerMetadata",
-			Tags:                []string{"oauth"},
+			Tags:                []string{"sessions"},
 			Summary:             "Get OAuth authorization server metadata",
 			Description:         "Returns the RFC 8414 authorization server metadata, built from global.external_url including its path prefix.",
 			Response:            new(authtypes.OAuthServerMetadata),
@@ -102,7 +102,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.AuthorizeOAuth)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                "AuthorizeOAuth",
-			Tags:              []string{"oauth"},
+			Tags:              []string{"sessions"},
 			Summary:           "Start the OAuth authorization code flow",
 			Description:       "Saves the authorization request and redirects to the consent page. An unknown client or redirect URI returns 400 without redirecting; any other invalid parameter redirects to the redirect URI with error, error_description and state (RFC 6749 §4.1.2.1).",
 			RequestQuery:      new(authtypes.OAuthAuthorizeRequest),
@@ -123,7 +123,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.CreateOAuthToken)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                  "CreateOAuthToken",
-			Tags:                []string{"oauth"},
+			Tags:                []string{"sessions"},
 			Summary:             "Create an OAuth token",
 			Description:         "Issues a token for the authorization_code grant (with PKCE S256) or rotates one for the refresh_token grant. Responses are never cached.",
 			Request:             new(authtypes.PostableOAuthToken),
@@ -147,7 +147,7 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 		handlerFunc: provider.authzMiddleware.OpenAccess(provider.gate.OnWithoutOrg(flagger.FeatureUseAuthClient, provider.sessionHandler.RevokeOAuthToken)),
 		openAPIDef: handler.OpenAPIDef{
 			ID:                 "RevokeOAuthToken",
-			Tags:               []string{"oauth"},
+			Tags:               []string{"sessions"},
 			Summary:            "Revoke an OAuth token",
 			Description:        "Revokes an access or refresh token (RFC 7009). Responds 200 whether or not the token existed.",
 			Request:            new(authtypes.PostableOAuthRevocation),

@@ -13677,7 +13677,7 @@ paths:
           description: Internal Server Error
       summary: Get OAuth authorization server metadata
       tags:
-      - oauth
+      - sessions
       x-signoz-stability: alpha
   /api/v1/ai_observability/fields/keys:
     get:
@@ -34453,7 +34453,7 @@ paths:
           description: Internal Server Error
       summary: Start the OAuth authorization code flow
       tags:
-      - oauth
+      - sessions
       x-signoz-stability: alpha
   /oauth/revoke:
     post:
@@ -34488,7 +34488,7 @@ paths:
           description: Internal Server Error
       summary: Revoke an OAuth token
       tags:
-      - oauth
+      - sessions
       x-signoz-stability: alpha
   /oauth/token:
     post:
@@ -34533,7 +34533,7 @@ paths:
           description: Internal Server Error
       summary: Create an OAuth token
       tags:
-      - oauth
+      - sessions
       x-signoz-stability: alpha
   /prometheus/api/v1/query:
     get:
