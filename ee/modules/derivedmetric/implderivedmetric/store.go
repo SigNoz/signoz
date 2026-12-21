@@ -100,6 +100,23 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID, params *derived
 	return definitions, total, nil
 }
 
+func (store *store) ListActive(ctx context.Context, orgID valuer.UUID) ([]*derivedmetrictypes.Definition, error) {
+	definitions := make([]*derivedmetrictypes.Definition, 0)
+	err := store.sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&definitions).
+		Where("org_id = ?", orgID).
+		Where("deleted_at IS NULL").
+		OrderExpr("created_at ASC").
+		OrderExpr("id ASC").
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return definitions, nil
+}
+
 func (store *store) ListByNames(ctx context.Context, orgID valuer.UUID, names []string) ([]*derivedmetrictypes.Definition, error) {
 	definitions := make([]*derivedmetrictypes.Definition, 0, len(names))
 	if len(names) == 0 {

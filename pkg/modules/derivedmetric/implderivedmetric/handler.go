@@ -147,7 +147,7 @@ func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if err := handler.module.Delete(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email); err != nil {
+	if err := handler.module.Delete(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, valuer.MustNewUUID(claims.IdentityID())); err != nil {
 		render.Error(rw, err)
 		return
 	}
