@@ -8,6 +8,7 @@ import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
+import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from 'pages/AlertList/NotificationTemplates/constants';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EXAMPLE_TEMPLATES } from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/templateHelp';
@@ -208,6 +209,32 @@ describe('NotificationBody', () => {
 
 		expect(rowIds()).toStrictEqual(['template-library-row-tpl-oncall-brief']);
 	});
+
+	it.each([
+		[
+			'the team has templates',
+			NOTIFICATION_TEMPLATE_SEEDS,
+			'template-library-manage',
+		],
+		['the team has none', MANAGED, 'template-library-empty-manage'],
+	])(
+		'opens the templates list in a new tab from Manage templates when %s',
+		async (_, templates, testId) => {
+			resetMockNotificationTemplates(templates);
+			const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderMessage();
+
+			await user.click(screen.getByTestId('notification-browse-templates'));
+			await user.click(await screen.findByTestId(testId));
+
+			expect(open).toHaveBeenCalledWith(
+				expect.stringContaining(NOTIFICATION_TEMPLATES_LIST_ROUTE),
+				'_blank',
+			);
+			open.mockRestore();
+		},
+	);
 
 	it('replaces the message with the body of the row clicked', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
