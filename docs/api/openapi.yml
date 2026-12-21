@@ -2992,6 +2992,7 @@ components:
       - traces-field
       - metrics-field
       - llm-pricing-rule
+      - derived-metric
       type: string
     CoretypesObject:
       properties:
@@ -5884,6 +5885,263 @@ components:
       - center
       - bottom
       type: string
+    DerivedmetrictypesAggregation:
+      discriminator:
+        mapping:
+          count: '#/components/schemas/DerivedmetrictypesAggregationCount'
+          histogram: '#/components/schemas/DerivedmetrictypesAggregationHistogram'
+          sum: '#/components/schemas/DerivedmetrictypesAggregationSum'
+        propertyName: kind
+      oneOf:
+      - $ref: '#/components/schemas/DerivedmetrictypesAggregationCount'
+      - $ref: '#/components/schemas/DerivedmetrictypesAggregationSum'
+      - $ref: '#/components/schemas/DerivedmetrictypesAggregationHistogram'
+      type: object
+    DerivedmetrictypesAggregationCount:
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesAggregationKind'
+          description: 'count: one for every matching span or log record.'
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesCountSpec'
+          description: Empty.
+      required:
+      - kind
+      - spec
+      type: object
+    DerivedmetrictypesAggregationHistogram:
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesAggregationKind'
+          description: 'histogram: the attribute''s values in fixed buckets.'
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesHistogramSpec'
+          description: The attribute and the bucket bounds.
+      required:
+      - kind
+      - spec
+      type: object
+    DerivedmetrictypesAggregationKind:
+      enum:
+      - count
+      - sum
+      - histogram
+      type: string
+    DerivedmetrictypesAggregationSum:
+      properties:
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesAggregationKind'
+          description: 'sum: the attribute''s value added up over the matching spans
+            or log records.'
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesSumSpec'
+          description: The attribute to add up.
+      required:
+      - kind
+      - spec
+      type: object
+    DerivedmetrictypesCountSpec:
+      type: object
+    DerivedmetrictypesDefinition:
+      properties:
+        aggregation:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesAggregation'
+          description: 'What each matching span or log record adds: count, or an attribute''s
+            value as a sum or a histogram.'
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        deletedAt:
+          description: When the metric was stopped; null while it is active.
+          format: date-time
+          nullable: true
+          type: string
+        description:
+          description: The metric's description.
+          type: string
+        filter:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
+          description: The spans or log records measured, in the query builder filter
+            grammar the explorer uses.
+        id:
+          type: string
+        labels:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesLabelList'
+          description: 'The labels as the keys they resolved to at creation: resource.<key>
+            for a resource attribute, attribute.<key> for a span or log attribute.'
+        name:
+          description: The metric name, starting with signoz.derived.; fixed for the
+            metric's life.
+          type: string
+        signal:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesSignal'
+          description: 'The signal measured: traces or logs.'
+        unit:
+          description: The metric's unit. With ns, us, ms or s, a histogram that omits
+            its buckets gets the default set in that unit.
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+        updatedBy:
+          type: string
+      required:
+      - id
+      - name
+      - description
+      - unit
+      - signal
+      - filter
+      - aggregation
+      - labels
+      type: object
+    DerivedmetrictypesGettablePreview:
+      properties:
+        combinations:
+          description: The number of label combinations among the spans or log records
+            the filter matched over the last hour.
+          minimum: 0
+          type: integer
+        maxCombinations:
+          description: The most label combinations a definition may have; create refuses
+            a definition above it.
+          minimum: 0
+          type: integer
+      required:
+      - combinations
+      - maxCombinations
+      type: object
+    DerivedmetrictypesHistogramSpec:
+      properties:
+        attribute:
+          description: The numeric span, log or resource attribute, or span or log
+            field, to bucket.
+          type: string
+        buckets:
+          description: The bucket bounds, strictly increasing. Omitted with a unit
+            of ns, us, ms or s, they are the span metrics latency buckets in that
+            unit.
+          items:
+            format: double
+            type: number
+          nullable: true
+          type: array
+      required:
+      - attribute
+      type: object
+    DerivedmetrictypesLabelList:
+      items:
+        type: string
+      type: array
+    DerivedmetrictypesListOrder:
+      enum:
+      - asc
+      - desc
+      type: string
+    DerivedmetrictypesListSort:
+      enum:
+      - created_at
+      - name
+      type: string
+    DerivedmetrictypesListableDefinitions:
+      properties:
+        definitions:
+          description: The active derived metrics on this page.
+          items:
+            $ref: '#/components/schemas/DerivedmetrictypesDefinition'
+          type: array
+        total:
+          description: The number of active derived metrics across all pages.
+          format: int64
+          type: integer
+      required:
+      - definitions
+      - total
+      type: object
+    DerivedmetrictypesPostableDefinition:
+      properties:
+        aggregation:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesAggregation'
+          description: 'What each matching span or log record adds: count, or an attribute''s
+            value as a sum or a histogram.'
+        description:
+          description: The metric's description.
+          type: string
+        filter:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
+          description: The spans or log records measured, in the query builder filter
+            grammar the explorer uses.
+        labels:
+          description: The span, log or resource attributes that become the metric's
+            labels, at most 10. Every other attribute is summed away.
+          items:
+            type: string
+          nullable: true
+          type: array
+        name:
+          description: The metric name, starting with signoz.derived.; fixed for the
+            metric's life.
+          type: string
+        signal:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesSignal'
+          description: 'The signal measured: traces or logs.'
+        unit:
+          description: The metric's unit. With ns, us, ms or s, a histogram that omits
+            its buckets gets the default set in that unit.
+          type: string
+      required:
+      - name
+      - signal
+      - filter
+      - aggregation
+      - labels
+      type: object
+    DerivedmetrictypesPostablePreview:
+      properties:
+        filter:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
+          description: The spans or log records measured, in the query builder filter
+            grammar the explorer uses.
+        labels:
+          description: The labels whose combinations are counted, at most 10.
+          items:
+            type: string
+          nullable: true
+          type: array
+        signal:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesSignal'
+          description: 'The signal measured: traces or logs.'
+      required:
+      - signal
+      - filter
+      - labels
+      type: object
+    DerivedmetrictypesSumSpec:
+      properties:
+        attribute:
+          description: The numeric span, log or resource attribute, or span or log
+            field, to add up.
+          type: string
+      required:
+      - attribute
+      type: object
     ErrorsJSON:
       properties:
         code:
@@ -21760,6 +22018,442 @@ paths:
       tags:
       - dashboard
       x-signoz-stability: alpha
+  /api/v2/derived_metrics:
+    get:
+      deprecated: false
+      description: Returns a page of the organisation's active derived metric definitions.
+        `sort`/`order` pick the ordering and `limit`/`offset` the page.
+      operationId: ListDerivedMetrics
+      parameters:
+      - description: 'The sort column: created_at (default) or name.'
+        in: query
+        name: sort
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesListSort'
+          description: 'The sort column: created_at (default) or name.'
+      - description: 'The sort order: asc or desc (default).'
+        in: query
+        name: order
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/DerivedmetrictypesListOrder'
+          description: 'The sort order: asc or desc (default).'
+      - description: The page size; defaults to 20 and is capped at 200.
+        in: query
+        name: limit
+        schema:
+          description: The page size; defaults to 20 and is capped at 200.
+          type: integer
+      - description: The number of derived metrics to skip; defaults to 0.
+        in: query
+        name: offset
+        schema:
+          description: The number of derived metrics to skip; defaults to 0.
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DerivedmetrictypesListableDefinitions'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - derived-metric:list
+      - tokenizer:
+        - derived-metric:list
+      summary: List derived metrics
+      tags:
+      - derivedmetrics
+      x-signoz-stability: development
+    post:
+      deprecated: false
+      description: Creates a definition that makes collectors measure the matching
+        spans or log records as a metric, and returns it. The name must start with
+        `signoz.derived.` and must not belong to an existing metric or definition.
+        A filter the translator cannot express, or labels above `maxCombinations`
+        over the last hour, are refused.
+      operationId: CreateDerivedMetric
+      requestBody:
+        content:
+          application/json:
+            examples:
+              count:
+                description: A count of error log lines from the payments service,
+                  split by reason and provider.
+                summary: Payment failures by reason
+                value:
+                  aggregation:
+                    kind: count
+                    spec: {}
+                  filter:
+                    expression: service.name = 'payments' AND severity_text = 'ERROR'
+                      AND body CONTAINS 'payment failed'
+                  labels:
+                  - reason
+                  - provider
+                  name: signoz.derived.payments.failures
+                  signal: logs
+              histogram:
+                description: A histogram of checkout server span durations, split
+                  by route and status code. Buckets are omitted, so the unit `ns`
+                  picks the default set.
+                summary: Request duration per route
+                value:
+                  aggregation:
+                    kind: histogram
+                    spec:
+                      attribute: duration_nano
+                  description: Duration of checkout server spans, split by route and
+                    status code
+                  filter:
+                    expression: service.name = 'checkout' AND kind_string = 'Server'
+                  labels:
+                  - http.route
+                  - http.status_code
+                  name: signoz.derived.checkout.request.duration
+                  signal: traces
+                  unit: ns
+            schema:
+              $ref: '#/components/schemas/DerivedmetrictypesPostableDefinition'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DerivedmetrictypesDefinition'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - derived-metric:create
+      - tokenizer:
+        - derived-metric:create
+      summary: Create derived metric
+      tags:
+      - derivedmetrics
+      x-signoz-stability: development
+  /api/v2/derived_metrics/{id}:
+    delete:
+      deprecated: false
+      description: Stops the metric. The definition stays, marked deleted, so its
+        name cannot be reused.
+      operationId: DeleteDerivedMetric
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - derived-metric:delete
+      - tokenizer:
+        - derived-metric:delete
+      summary: Delete derived metric
+      tags:
+      - derivedmetrics
+      x-signoz-stability: development
+    get:
+      deprecated: false
+      description: Returns a derived metric definition by ID, including a deleted
+        one, whose `deletedAt` is set.
+      operationId: GetDerivedMetric
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DerivedmetrictypesDefinition'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - derived-metric:read
+      - tokenizer:
+        - derived-metric:read
+      summary: Get derived metric by ID
+      tags:
+      - derivedmetrics
+      x-signoz-stability: development
+  /api/v2/derived_metrics/preview:
+    post:
+      deprecated: false
+      description: 'Counts the label combinations among the spans or log records the
+        filter matched over the last hour: the number create compares with `maxCombinations`.
+        Labels resolve as they do on create.'
+      operationId: PreviewDerivedMetric
+      requestBody:
+        content:
+          application/json:
+            examples:
+              traces:
+                description: Counts the route and status code combinations among checkout
+                  server spans over the last hour.
+                summary: Routes and status codes of checkout server spans
+                value:
+                  filter:
+                    expression: service.name = 'checkout' AND kind_string = 'Server'
+                  labels:
+                  - http.route
+                  - http.status_code
+                  signal: traces
+            schema:
+              $ref: '#/components/schemas/DerivedmetrictypesPostablePreview'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/DerivedmetrictypesGettablePreview'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - derived-metric:create
+      - tokenizer:
+        - derived-metric:create
+      summary: Preview derived metric label combinations
+      tags:
+      - derivedmetrics
+      x-signoz-stability: development
   /api/v2/factor_password/forgot:
     post:
       deprecated: false

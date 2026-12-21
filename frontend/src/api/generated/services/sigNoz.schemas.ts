@@ -1996,6 +1996,7 @@ export enum CoretypesKindDTO {
 	'traces-field' = 'traces-field',
 	'metrics-field' = 'metrics-field',
 	'llm-pricing-rule' = 'llm-pricing-rule',
+	'derived-metric' = 'derived-metric',
 }
 export enum CoretypesTypeDTO {
 	user = 'user',
@@ -7267,6 +7268,250 @@ export enum DashboardtypesVariablePluginKindDTO {
 	'signoz/QueryVariable' = 'signoz/QueryVariable',
 	'signoz/CustomVariable' = 'signoz/CustomVariable',
 }
+/**
+ * count: one for every matching span or log record.
+ */
+export enum DerivedmetrictypesAggregationCountDTOKind {
+	count = 'count',
+}
+export interface DerivedmetrictypesCountSpecDTO {
+	[key: string]: unknown;
+}
+
+export interface DerivedmetrictypesAggregationCountDTO {
+	/**
+	 * @type string
+	 * @enum count
+	 * @description count: one for every matching span or log record.
+	 */
+	kind: DerivedmetrictypesAggregationCountDTOKind;
+	/**
+	 * @description Empty.
+	 */
+	spec: DerivedmetrictypesCountSpecDTO;
+}
+
+/**
+ * sum: the attribute's value added up over the matching spans or log records.
+ */
+export enum DerivedmetrictypesAggregationSumDTOKind {
+	sum = 'sum',
+}
+export interface DerivedmetrictypesSumSpecDTO {
+	/**
+	 * @type string
+	 * @description The numeric span, log or resource attribute, or span or log field, to add up.
+	 */
+	attribute: string;
+}
+
+export interface DerivedmetrictypesAggregationSumDTO {
+	/**
+	 * @type string
+	 * @enum sum
+	 * @description sum: the attribute's value added up over the matching spans or log records.
+	 */
+	kind: DerivedmetrictypesAggregationSumDTOKind;
+	/**
+	 * @description The attribute to add up.
+	 */
+	spec: DerivedmetrictypesSumSpecDTO;
+}
+
+/**
+ * histogram: the attribute's values in fixed buckets.
+ */
+export enum DerivedmetrictypesAggregationHistogramDTOKind {
+	histogram = 'histogram',
+}
+export interface DerivedmetrictypesHistogramSpecDTO {
+	/**
+	 * @type string
+	 * @description The numeric span, log or resource attribute, or span or log field, to bucket.
+	 */
+	attribute: string;
+	/**
+	 * @type array,null
+	 * @description The bucket bounds, strictly increasing. Omitted with a unit of ns, us, ms or s, they are the span metrics latency buckets in that unit.
+	 */
+	buckets?: number[] | null;
+}
+
+export interface DerivedmetrictypesAggregationHistogramDTO {
+	/**
+	 * @type string
+	 * @enum histogram
+	 * @description histogram: the attribute's values in fixed buckets.
+	 */
+	kind: DerivedmetrictypesAggregationHistogramDTOKind;
+	/**
+	 * @description The attribute and the bucket bounds.
+	 */
+	spec: DerivedmetrictypesHistogramSpecDTO;
+}
+
+export type DerivedmetrictypesAggregationDTO =
+	| DerivedmetrictypesAggregationCountDTO
+	| DerivedmetrictypesAggregationSumDTO
+	| DerivedmetrictypesAggregationHistogramDTO;
+
+export enum DerivedmetrictypesAggregationKindDTO {
+	count = 'count',
+	sum = 'sum',
+	histogram = 'histogram',
+}
+export type DerivedmetrictypesLabelListDTO = string[];
+
+export interface DerivedmetrictypesDefinitionDTO {
+	/**
+	 * @description What each matching span or log record adds: count, or an attribute's value as a sum or a histogram.
+	 */
+	aggregation: DerivedmetrictypesAggregationDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	createdBy?: string;
+	/**
+	 * @type string,null
+	 * @format date-time
+	 * @description When the metric was stopped; null while it is active.
+	 */
+	deletedAt?: string | null;
+	/**
+	 * @type string
+	 * @description The metric's description.
+	 */
+	description: string;
+	/**
+	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses.
+	 */
+	filter: Querybuildertypesv5FilterDTO;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @description The labels as the keys they resolved to at creation: resource.<key> for a resource attribute, attribute.<key> for a span or log attribute.
+	 */
+	labels: DerivedmetrictypesLabelListDTO;
+	/**
+	 * @type string
+	 * @description The metric name, starting with signoz.derived.; fixed for the metric's life.
+	 */
+	name: string;
+	/**
+	 * @description The signal measured: traces or logs.
+	 */
+	signal: TelemetrytypesSignalDTO;
+	/**
+	 * @type string
+	 * @description The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit.
+	 */
+	unit: string;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+	/**
+	 * @type string
+	 */
+	updatedBy?: string;
+}
+
+export interface DerivedmetrictypesGettablePreviewDTO {
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description The number of label combinations among the spans or log records the filter matched over the last hour.
+	 */
+	combinations: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description The most label combinations a definition may have; create refuses a definition above it.
+	 */
+	maxCombinations: number;
+}
+
+export enum DerivedmetrictypesListOrderDTO {
+	asc = 'asc',
+	desc = 'desc',
+}
+export enum DerivedmetrictypesListSortDTO {
+	created_at = 'created_at',
+	name = 'name',
+}
+export interface DerivedmetrictypesListableDefinitionsDTO {
+	/**
+	 * @type array
+	 * @description The active derived metrics on this page.
+	 */
+	definitions: DerivedmetrictypesDefinitionDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of active derived metrics across all pages.
+	 */
+	total: number;
+}
+
+export interface DerivedmetrictypesPostableDefinitionDTO {
+	/**
+	 * @description What each matching span or log record adds: count, or an attribute's value as a sum or a histogram.
+	 */
+	aggregation: DerivedmetrictypesAggregationDTO;
+	/**
+	 * @type string
+	 * @description The metric's description.
+	 */
+	description?: string;
+	/**
+	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses.
+	 */
+	filter: Querybuildertypesv5FilterDTO;
+	/**
+	 * @type array,null
+	 * @description The span, log or resource attributes that become the metric's labels, at most 10. Every other attribute is summed away.
+	 */
+	labels: string[] | null;
+	/**
+	 * @type string
+	 * @description The metric name, starting with signoz.derived.; fixed for the metric's life.
+	 */
+	name: string;
+	/**
+	 * @description The signal measured: traces or logs.
+	 */
+	signal: TelemetrytypesSignalDTO;
+	/**
+	 * @type string
+	 * @description The metric's unit. With ns, us, ms or s, a histogram that omits its buckets gets the default set in that unit.
+	 */
+	unit?: string;
+}
+
+export interface DerivedmetrictypesPostablePreviewDTO {
+	/**
+	 * @description The spans or log records measured, in the query builder filter grammar the explorer uses.
+	 */
+	filter: Querybuildertypesv5FilterDTO;
+	/**
+	 * @type array,null
+	 * @description The labels whose combinations are counted, at most 10.
+	 */
+	labels: string[] | null;
+	/**
+	 * @description The signal measured: traces or logs.
+	 */
+	signal: TelemetrytypesSignalDTO;
+}
+
 export type FactoryResponseDTOServicesAnyOf = { [key: string]: string[] };
 
 /**
@@ -15652,6 +15897,65 @@ export type GetSystemDashboardPathParameters = {
 };
 export type GetSystemDashboard200 = {
 	data: DashboardtypesGettableSystemDashboardDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListDerivedMetricsParams = {
+	/**
+	 * @description The sort column: created_at (default) or name.
+	 */
+	sort?: DerivedmetrictypesListSortDTO;
+	/**
+	 * @description The sort order: asc or desc (default).
+	 */
+	order?: DerivedmetrictypesListOrderDTO;
+	/**
+	 * @type integer
+	 * @description The page size; defaults to 20 and is capped at 200.
+	 */
+	limit?: number;
+	/**
+	 * @type integer
+	 * @description The number of derived metrics to skip; defaults to 0.
+	 */
+	offset?: number;
+};
+
+export type ListDerivedMetrics200 = {
+	data: DerivedmetrictypesListableDefinitionsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateDerivedMetric201 = {
+	data: DerivedmetrictypesDefinitionDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type DeleteDerivedMetricPathParameters = {
+	id: string;
+};
+export type GetDerivedMetricPathParameters = {
+	id: string;
+};
+export type GetDerivedMetric200 = {
+	data: DerivedmetrictypesDefinitionDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type PreviewDerivedMetric200 = {
+	data: DerivedmetrictypesGettablePreviewDTO;
 	/**
 	 * @type string
 	 */
