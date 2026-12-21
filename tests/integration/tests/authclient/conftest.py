@@ -26,5 +26,6 @@ def signoz_auth_client(
         cache_key="signoz-auth-client",
         env_overrides={
             "SIGNOZ_FLAGGER_CONFIG_BOOLEAN_USE__AUTH__CLIENT": True,
+            "SIGNOZ_GLOBAL_EXTERNAL__URL": "http://localhost:8080",
         },
     )
