@@ -108,6 +108,7 @@ func (n *Notifier) Notify(ctx context.Context, as ...*types.Alert) (bool, error)
 		data     = notify.GetTemplateData(ctx, n.tmpl, as, logger)
 		tmplText = notify.TmplText(n.tmpl, data, &err)
 	)
+	alertmanagertypes.FilterPublicTemplateData(data)
 
 	attachments, err := n.prepareContent(ctx, as, tmplText)
 	if err != nil {

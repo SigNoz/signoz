@@ -354,6 +354,7 @@ func (n *Notifier) createRequests(ctx context.Context, as ...*types.Alert) ([]*h
 	logger.DebugContext(ctx, "extracted group key")
 
 	data := notify.GetTemplateData(ctx, n.tmpl, as, logger)
+	alertmanagertypes.FilterPublicTemplateData(data)
 
 	tmpl := notify.TmplText(n.tmpl, data, &err)
 

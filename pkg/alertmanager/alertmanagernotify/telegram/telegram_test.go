@@ -388,3 +388,15 @@ func TestNotifyPostsToTheBotSendMessageEndpoint(t *testing.T) {
 
 	assert.Equal(t, "/bot123456:tok/sendMessage", gotPath)
 }
+
+func TestNotifyChannelTemplatesOmitPrivateAnnotations(t *testing.T) {
+	mock := newMockBotAPI(t)
+	title := `{{ range .CommonAnnotations.SortedPairs }}{{ .Name }};{{ end }}`
+
+	_, err := newNotifierWithTitle(t, mock, title).Notify(notify.WithGroupKey(context.Background(), "1"), newAlert("web-3", model.LabelSet{"_value": "612"}))
+	require.NoError(t, err)
+
+	text := mock.only(t)["text"]
+	assert.Contains(t, text, "<b>summary;</b>")
+	assert.NotContains(t, text, "_value")
+}

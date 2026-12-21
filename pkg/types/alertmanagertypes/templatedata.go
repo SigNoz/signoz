@@ -50,6 +50,15 @@ func FilterPublicAnnotations(kv template.KV) template.KV {
 	return out
 }
 
+// FilterPublicTemplateData strips private annotations from upstream template
+// data, for notifiers that send it without going through the Templater.
+func FilterPublicTemplateData(data *template.Data) {
+	data.CommonAnnotations = FilterPublicAnnotations(data.CommonAnnotations)
+	for i := range data.Alerts {
+		data.Alerts[i].Annotations = FilterPublicAnnotations(data.Alerts[i].Annotations)
+	}
+}
+
 func IsInternalLabel(name string) bool {
 	_, ok := internalLabelNames[name]
 	return ok
@@ -65,6 +74,19 @@ func UserLabels(labels template.KV) template.Pairs {
 		}
 	}
 	return pairs
+}
+
+// NewRenderedAlerts pairs each alert with its body. bodies is either nil, when
+// the rule has no custom body, or aligned with alerts.
+func NewRenderedAlerts(alerts template.Alerts, bodies []string) []RenderedAlert {
+	rendered := make([]RenderedAlert, len(alerts))
+	for i, alert := range alerts {
+		rendered[i] = RenderedAlert{Alert: alert}
+		if bodies != nil {
+			rendered[i].Body = bodies[i]
+		}
+	}
+	return rendered
 }
 
 // ExpandRequest carries the title/body templates and their defaults handed to
@@ -95,6 +117,13 @@ type ExpandResult struct {
 	// exposed so callers can reuse it when rendering a channel-specific layout
 	// (e.g. the email HTML shell) without rebuilding it from the alerts.
 	NotificationData *NotificationTemplateData
+}
+
+// RenderedAlert is an upstream alert with its rendered body, for payloads that
+// send alerts as JSON.
+type RenderedAlert struct {
+	template.Alert
+	Body string `json:"body,omitempty"`
 }
 
 // AlertData holds per-alert data used when expanding body templates.

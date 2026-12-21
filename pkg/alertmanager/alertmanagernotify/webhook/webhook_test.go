@@ -7,6 +7,7 @@ package webhook
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
@@ -223,6 +224,127 @@ func TestWebhookURLTemplating(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 				assert.Equal(t, tc.expectedPath, calledURL)
+			}
+		})
+	}
+}
+
+func TestWebhookStripsPrivateAnnotations(t *testing.T) {
+	var msg Message
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&msg))
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer srv.Close()
+
+	tmpl := test.CreateTmpl(t)
+	notifier, err := New(
+		&config.WebhookConfig{
+			URL:        config.SecretTemplateURL(srv.URL),
+			HTTPConfig: &commoncfg.HTTPClientConfig{},
+		},
+		tmpl,
+		promslog.NewNopLogger(),
+		alertmanagertemplate.New(tmpl, slog.Default()),
+	)
+	require.NoError(t, err)
+
+	ctx := notify.WithGroupKey(context.Background(), "test-group")
+	annotations := model.LabelSet{
+		"summary":         "error rate high",
+		"related_logs":    "https://signoz.example/logs",
+		"_value":          "612",
+		"_title_template": "High error logs in $labels.service.name",
+	}
+	alerts := []*types.Alert{
+		{Alert: model.Alert{Labels: model.LabelSet{"alertname": "HighErrors"}, Annotations: annotations, StartsAt: time.Now(), EndsAt: time.Now().Add(time.Hour)}},
+	}
+
+	_, err = notifier.Notify(ctx, alerts...)
+	require.NoError(t, err)
+
+	public := map[string]string{"summary": "error rate high", "related_logs": "https://signoz.example/logs"}
+	require.Len(t, msg.Alerts, 1)
+	assert.Equal(t, public, map[string]string(msg.Alerts[0].Annotations))
+	assert.Equal(t, public, map[string]string(msg.CommonAnnotations))
+}
+
+func TestWebhookTitleAndBody(t *testing.T) {
+	testCases := []struct {
+		name          string
+		annotations   []model.LabelSet
+		expectedTitle string
+		expectedBody  []string
+	}{
+		{
+			name: "CustomTemplates_RenderedPerAlert",
+			annotations: []model.LabelSet{
+				{"_title_template": "High errors in $labels.service", "_body_template": "**$labels.service** has $alert.value errors", "_value": "612"},
+				{"_title_template": "High errors in $labels.service", "_body_template": "**$labels.service** has $alert.value errors", "_value": "730"},
+			},
+			expectedTitle: "High errors in checkout, payments",
+			expectedBody:  []string{"**checkout** has 612 errors", "**payments** has 730 errors"},
+		},
+		{
+			name:         "NoTemplates_NoTitleNoBody",
+			annotations:  []model.LabelSet{{"summary": "checkout errors"}, {"summary": "payments errors"}},
+			expectedBody: []string{"", ""},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var raw map[string]any
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				assert.NoError(t, json.NewDecoder(r.Body).Decode(&raw))
+				w.WriteHeader(http.StatusOK)
+			}))
+			defer srv.Close()
+
+			tmpl := test.CreateTmpl(t)
+			notifier, err := New(
+				&config.WebhookConfig{URL: config.SecretTemplateURL(srv.URL), HTTPConfig: &commoncfg.HTTPClientConfig{}},
+				tmpl,
+				promslog.NewNopLogger(),
+				alertmanagertemplate.New(tmpl, slog.Default()),
+			)
+			require.NoError(t, err)
+
+			services := []string{"checkout", "payments"}
+			alerts := make([]*types.Alert, len(testCase.annotations))
+			for i, annotations := range testCase.annotations {
+				alerts[i] = &types.Alert{Alert: model.Alert{
+					Labels:      model.LabelSet{"alertname": "HighErrors", "service": model.LabelValue(services[i])},
+					Annotations: annotations,
+					StartsAt:    time.Now(),
+					EndsAt:      time.Now().Add(time.Hour),
+				}}
+			}
+
+			_, err = notifier.Notify(notify.WithGroupKey(context.Background(), "test-group"), alerts...)
+			require.NoError(t, err)
+
+			title, hasTitle := raw["title"]
+			if testCase.expectedTitle == "" {
+				assert.False(t, hasTitle)
+			} else {
+				assert.Equal(t, testCase.expectedTitle, title)
+			}
+			assert.Equal(t, "4", raw["version"])
+			payloadAlerts, ok := raw["alerts"].([]any)
+			require.True(t, ok)
+			require.Len(t, payloadAlerts, len(testCase.expectedBody))
+			for i, expected := range testCase.expectedBody {
+				alert, ok := payloadAlerts[i].(map[string]any)
+				require.True(t, ok)
+				assert.Equal(t, services[i], alert["labels"].(map[string]any)["service"])
+				assert.Contains(t, alert, "fingerprint")
+				body, hasBody := alert["body"]
+				if expected == "" {
+					assert.False(t, hasBody)
+				} else {
+					assert.Equal(t, expected, body)
+				}
 			}
 		})
 	}

@@ -241,16 +241,22 @@ NOTIFIERS_TEST = [
                                 "source": "SigNoz Alert Manager",
                                 "severity": "critical",
                                 "custom_details": {
-                                    "firing": {
-                                        "Annotations": [
-                                            {"description = This alert is fired when the defined metric (current value": "15) crosses the threshold (10)"},
-                                        ],
-                                        "Labels": [
-                                            "alertname = threshold_above_at_least_once",
-                                            "severity = critical",
-                                            "threshold.name = critical",
-                                        ],
-                                    }
+                                    "firing": [
+                                        {
+                                            "status": "firing",
+                                            "labels": {
+                                                "alertname": "threshold_above_at_least_once",
+                                                "severity": "critical",
+                                                "threshold.name": "critical",
+                                            },
+                                            "annotations": {
+                                                "description": "This alert is fired when the defined metric (current value: 15) crosses the threshold (10)",
+                                            },
+                                            "body": "threshold_above_at_least_once is firing: 15 (threshold 10)",
+                                        }
+                                    ],
+                                    "num_firing": 1,
+                                    "num_resolved": 0,
                                 },
                             },
                             "client": "SigNoz Alert Manager",

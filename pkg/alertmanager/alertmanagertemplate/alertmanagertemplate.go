@@ -96,6 +96,7 @@ func (at *templater) expandDefaultTemplate(
 		return "", nil
 	}
 	data := notify.GetTemplateData(ctx, at.tmpl, alerts, at.logger)
+	alertmanagertypes.FilterPublicTemplateData(data)
 	result, err := at.tmpl.ExecuteTextString(tmplStr, data)
 	if err != nil {
 		return "", errors.NewInvalidInputf(errors.CodeInvalidInput, "failed to execute default template: %s", err.Error())

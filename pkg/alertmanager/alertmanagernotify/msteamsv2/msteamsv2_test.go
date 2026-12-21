@@ -738,3 +738,37 @@ func TestPrepareContentEscapesLabelValues(t *testing.T) {
 		})
 	}
 }
+
+func TestNotifyTitleLinkOmitsPrivateAnnotations(t *testing.T) {
+	var body string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, err := io.ReadAll(r.Body)
+		assert.NoError(t, err)
+		body = string(raw)
+	}))
+	defer srv.Close()
+
+	u, err := url.Parse(srv.URL)
+	require.NoError(t, err)
+	tmpl := test.CreateTmpl(t)
+	notifier, err := New(
+		&config.MSTeamsV2Config{WebhookURL: &config.SecretURL{URL: u}, HTTPConfig: &commoncfg.HTTPClientConfig{}, Title: "{{ .CommonLabels.alertname }}"},
+		tmpl,
+		`https://signoz.example/{{ range .CommonAnnotations.SortedPairs }}{{ .Name }};{{ end }}`,
+		promslog.NewNopLogger(),
+		newTestTemplater(tmpl),
+	)
+	require.NoError(t, err)
+
+	alert := &types.Alert{Alert: model.Alert{
+		Labels:      model.LabelSet{"alertname": "HighErrors"},
+		Annotations: model.LabelSet{"summary": "error rate high", "_value": "612"},
+		StartsAt:    time.Now(),
+		EndsAt:      time.Now().Add(time.Hour),
+	}}
+	_, err = notifier.Notify(notify.WithGroupKey(context.Background(), "1"), alert)
+	require.NoError(t, err)
+
+	assert.Contains(t, body, "https://signoz.example/summary;")
+	assert.NotContains(t, body, "_value")
+}
