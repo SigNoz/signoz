@@ -2,6 +2,7 @@ package implsession
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"net/url"
 	"path"
@@ -14,6 +15,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/session"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/gorilla/mux"
 )
 
 type handler struct {
@@ -170,4 +172,206 @@ func (handler *handler) getRedirectURLFromErr(err error) string {
 		Path:     path.Join(handler.globalConfig.ExternalPath(), "/login"),
 		RawQuery: values.Encode(),
 	}).String()
+}
+
+// OAuth handlers write RFC 6749 responses, never the SigNoz response envelope.
+func (handler *handler) GetOAuthServerMetadata(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	handler.writeOAuthJSON(rw, http.StatusOK, handler.module.GetOAuthServerMetadata(ctx))
+}
+
+func (handler *handler) AuthorizeOAuth(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	consentURL, err := handler.module.CreateAuthRequest(ctx, authtypes.NewOAuthAuthorizeRequestFromValues(req.URL.Query()))
+	if err != nil {
+		handler.writeOAuthError(rw, req, err)
+		return
+	}
+
+	http.Redirect(rw, req, consentURL.String(), http.StatusFound)
+}
+
+func (handler *handler) CreateOAuthToken(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 15*time.Second)
+	defer cancel()
+
+	// RFC 6749 §5.1: token responses, errors included, must not be cached.
+	rw.Header().Set("Cache-Control", "no-store")
+	rw.Header().Set("Pragma", "no-cache")
+
+	if err := req.ParseForm(); err != nil {
+		handler.writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "malformed form body"))
+		return
+	}
+
+	postable, err := authtypes.NewPostableOAuthTokenFromValues(req.PostForm)
+	if err != nil {
+		handler.writeOAuthError(rw, req, err)
+		return
+	}
+
+	var token *authtypes.Token
+
+	switch postable.GrantType {
+	case authtypes.AuthClientGrantTypeAuthorizationCode.StringValue():
+		token, err = handler.module.CreateSessionByAuthCode(ctx, postable.Code, postable.CodeVerifier, postable.ClientID, postable.RedirectURI)
+	case authtypes.AuthClientGrantTypeRefreshToken.StringValue():
+		token, err = handler.module.RotateSessionByRefreshToken(ctx, postable.RefreshToken, postable.ClientID)
+	}
+
+	if err != nil {
+		handler.writeOAuthError(rw, req, err)
+		return
+	}
+
+	handler.writeOAuthJSON(rw, http.StatusOK, authtypes.NewOAuthTokenFromToken(token, handler.module.GetRotationInterval(ctx)))
+}
+
+func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 15*time.Second)
+	defer cancel()
+
+	if err := req.ParseForm(); err != nil {
+		handler.writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "malformed form body"))
+		return
+	}
+
+	postable, err := authtypes.NewPostableOAuthRevocationFromValues(req.PostForm)
+	if err != nil {
+		handler.writeOAuthError(rw, req, err)
+		return
+	}
+
+	// RFC 7009 §2.2: respond 200 whether or not the token existed.
+	if err := handler.module.RevokeSession(ctx, postable.Token, postable.TokenTypeHint); err != nil {
+		handler.writeOAuthError(rw, req, err)
+		return
+	}
+
+	rw.WriteHeader(http.StatusOK)
+}
+
+func (handler *handler) GetAuthRequest(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	if claims.Principal != authtypes.PrincipalUser {
+		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+		return
+	}
+
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	authRequest, err := handler.module.GetAuthRequest(ctx, valuer.MustNewUUID(claims.OrgID), id)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	render.Success(rw, http.StatusOK, authRequest)
+}
+
+func (handler *handler) CreateAuthCode(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	if claims.Principal != authtypes.PrincipalUser {
+		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+		return
+	}
+
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	redirectURL, err := handler.module.CreateAuthCode(ctx, valuer.MustNewUUID(claims.OrgID), valuer.MustNewUUID(claims.UserID), id)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	render.Success(rw, http.StatusCreated, authtypes.NewGettableAuthRequestRedirect(redirectURL))
+}
+
+func (handler *handler) DeleteAuthRequest(rw http.ResponseWriter, req *http.Request) {
+	ctx, cancel := context.WithTimeout(req.Context(), 10*time.Second)
+	defer cancel()
+
+	claims, err := authtypes.ClaimsFromContext(ctx)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	if claims.Principal != authtypes.PrincipalUser {
+		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+		return
+	}
+
+	id, err := valuer.NewUUID(mux.Vars(req)["id"])
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	redirectURL, err := handler.module.DeleteAuthRequest(ctx, valuer.MustNewUUID(claims.OrgID), id)
+	if err != nil {
+		render.Error(rw, err)
+		return
+	}
+
+	render.Success(rw, http.StatusOK, authtypes.NewGettableAuthRequestRedirect(redirectURL))
+}
+
+func (handler *handler) writeOAuthError(rw http.ResponseWriter, req *http.Request, err error) {
+	oauthErr := new(authtypes.OAuthError)
+	if !errors.As(err, &oauthErr) {
+		oauthErr = authtypes.NewOAuthError(http.StatusInternalServerError, authtypes.OAuthErrorCodeServerError, "internal server error")
+	}
+
+	if oauthErr.RedirectURI != "" {
+		redirectURL, err := oauthErr.RedirectURL()
+		if err == nil {
+			http.Redirect(rw, req, redirectURL, http.StatusFound)
+			return
+		}
+
+		oauthErr = authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "invalid redirect_uri")
+	}
+
+	handler.writeOAuthJSON(rw, oauthErr.StatusCode, oauthErr)
+}
+
+func (handler *handler) writeOAuthJSON(rw http.ResponseWriter, statusCode int, body any) {
+	data, err := json.Marshal(body)
+	if err != nil {
+		rw.WriteHeader(http.StatusInternalServerError)
+		return
+	}
+
+	rw.Header().Set("Content-Type", "application/json")
+	rw.WriteHeader(statusCode)
+	_, _ = rw.Write(data)
 }
