@@ -6,7 +6,6 @@
 import removeLocalStorageKey from 'api/browser/localstorage/remove';
 import setLocalStorageKey from 'api/browser/localstorage/set';
 import { RuletypesRuleTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
@@ -115,10 +114,6 @@ const MESSAGE = 'Create alert · notification message';
 const TEMPLATE_APIS = ['ok', 'failing'] as const;
 type TemplateApi = (typeof TEMPLATE_APIS)[number];
 
-/**
- * The template editor's APIs aren't served yet: the form reads in-memory
- * stand-ins, so the message controls seed those modules, not msw.
- */
 export const createAlertMocks = defineStoryMocks({
 	controls: {
 		alertMode: choiceControl<AlertMode>('Alert being created', {
@@ -155,7 +150,7 @@ export const createAlertMocks = defineStoryMocks({
 		templateApi: choiceControl<TemplateApi>('Template APIs', {
 			group: MESSAGE,
 			description:
-				'The variables and templates APIs. `failing` leaves the editor with only group-by label variables, no default body, and an error in the templates drawer.',
+				'The templates API. `failing` leaves a new rule with no default body, and an error in the templates drawer.',
 			options: TEMPLATE_APIS,
 			value: 'ok',
 		}),
@@ -237,7 +232,6 @@ export const createAlertMocks = defineStoryMocks({
 	}),
 	effect: (values) => {
 		const backend = values.templateApi === 'failing' ? 'error' : 'loaded';
-		resetMockTemplateEditor(backend);
 		resetMockNotificationTemplates(
 			values.teamTemplates
 				? NOTIFICATION_TEMPLATE_SEEDS

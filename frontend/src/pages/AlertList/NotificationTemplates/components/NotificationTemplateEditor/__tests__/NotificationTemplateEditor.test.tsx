@@ -1,6 +1,3 @@
-import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
-import { templateFunctionsFixture } from 'api/notificationTemplates/mocks/functions';
-import { templateVariablesFixture } from 'api/notificationTemplates/mocks/variables';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -12,24 +9,13 @@ import {
 import { HELPER_BLOCKS } from '../constants';
 import NotificationTemplateEditor from '../NotificationTemplateEditor';
 
-const VARIABLES = templateVariablesFixture(
-	[],
-	RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
-).bodyVariables;
 const IF_BLOCK = HELPER_BLOCKS.find((block) => block.id === 'if');
 
 describe('NotificationTemplateEditor', () => {
 	it('inserts the picked helper block into the body', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onChange = jest.fn();
-		render(
-			<NotificationTemplateEditor
-				value=""
-				onChange={onChange}
-				variables={VARIABLES}
-				functions={templateFunctionsFixture}
-			/>,
-		);
+		render(<NotificationTemplateEditor value="" onChange={onChange} />);
 
 		await user.click(screen.getByTestId('template-insert-block'));
 		await user.click(await screen.findByTestId('template-block-if'));
@@ -43,14 +29,7 @@ describe('NotificationTemplateEditor', () => {
 
 	it('hides and shows the template help', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(
-			<NotificationTemplateEditor
-				value=""
-				onChange={jest.fn()}
-				variables={VARIABLES}
-				functions={templateFunctionsFixture}
-			/>,
-		);
+		render(<NotificationTemplateEditor value="" onChange={jest.fn()} />);
 
 		expect(screen.getByTestId('template-help-sidebar')).toBeInTheDocument();
 		await user.click(screen.getByTestId('template-help-toggle'));

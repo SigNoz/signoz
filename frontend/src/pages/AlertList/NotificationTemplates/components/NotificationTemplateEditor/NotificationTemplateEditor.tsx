@@ -1,37 +1,24 @@
-import { type RefObject, useCallback, useMemo, useRef, useState } from 'react';
+import { type RefObject, useCallback, useRef, useState } from 'react';
 import { PanelRightClose, PanelRightOpen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import type {
-	TemplateFunction,
-	TemplateVariable,
-} from 'api/notificationTemplates/types';
 import MarkdownEditor from 'components/MarkdownEditor/MarkdownEditor';
 import { insertBlock } from 'components/MarkdownEditor/markdownCommands';
-import type {
-	EditorVariable,
-	MarkdownEditorHandle,
-} from 'components/MarkdownEditor/types';
+import type { MarkdownEditorHandle } from 'components/MarkdownEditor/types';
 
-import { NOTIFICATION_TEMPLATE_COMMANDS, toMenuVariables } from './constants';
+import { NOTIFICATION_TEMPLATE_COMMANDS } from './constants';
 import { goTemplateHighlight } from './goTemplateHighlight';
 import HelperBlocksMenu from './HelperBlocksMenu';
 import TemplateHelpSidebar from './TemplateHelpSidebar';
-import { TEMPLATE_LANGUAGE, templateLanguageData } from './templateLanguage';
 import type { TemplateSnippet } from './types';
 
 import styles from './NotificationTemplateEditor.module.scss';
 
-const TEMPLATE_HIGHLIGHT = goTemplateHighlight();
+const TEMPLATE_EXTENSIONS = [goTemplateHighlight()];
 
 interface NotificationTemplateEditorProps {
 	value: string;
 	onChange: (value: string) => void;
-	/** The body variables from the variables API, for autocomplete and the menu. */
-	variables: TemplateVariable[];
-	functions: TemplateFunction[];
-	/** Shown in the Insert variable menu instead of `variables`. */
-	menuVariables?: EditorVariable[];
 	/** For callers that replace the text so ⌘Z can restore it. */
 	editorRef?: RefObject<MarkdownEditorHandle>;
 	readOnly?: boolean;
@@ -45,9 +32,6 @@ interface NotificationTemplateEditorProps {
 function NotificationTemplateEditor({
 	value,
 	onChange,
-	variables,
-	functions,
-	menuVariables,
 	editorRef: outerRef,
 	readOnly = false,
 	embedded = false,
@@ -57,18 +41,6 @@ function NotificationTemplateEditor({
 	const ownRef = useRef<MarkdownEditorHandle>(null);
 	const editorRef = outerRef ?? ownRef;
 	const [isHelpOpen, setIsHelpOpen] = useState(!readOnly);
-	const menu = useMemo(
-		() => menuVariables ?? toMenuVariables(variables),
-		[menuVariables, variables],
-	);
-	const extensions = useMemo(
-		() => [
-			TEMPLATE_HIGHLIGHT,
-			TEMPLATE_LANGUAGE,
-			templateLanguageData({ variables, functions }),
-		],
-		[variables, functions],
-	);
 
 	const onInsertSnippet = useCallback(
 		(snippet: TemplateSnippet): void => {
@@ -92,9 +64,8 @@ function NotificationTemplateEditor({
 						editorRef={editorRef}
 						value={value}
 						onChange={onChange}
-						variables={menu}
 						commands={NOTIFICATION_TEMPLATE_COMMANDS}
-						extensions={extensions}
+						extensions={TEMPLATE_EXTENSIONS}
 						readOnly={readOnly}
 						toolbarLayout="floating"
 						placeholder={placeholder}
