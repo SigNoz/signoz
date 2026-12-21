@@ -1,34 +1,49 @@
 package logpipelinetypes
 
 import (
+	"crypto/rand"
 	"strings"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/uptrace/bun"
 	"k8s.io/apimachinery/pkg/util/validation"
 )
 
 var (
 	ErrCodeLogPipelineInvalidInput = errors.MustNewCode("log_pipeline_invalid_input")
+	ErrCodeLogPipelineNotFound     = errors.MustNewCode("log_pipeline_not_found")
+	ErrCodeLogPipelineNameTaken    = errors.MustNewCode("log_pipeline_name_taken")
+	ErrCodeLogPipelineStale        = errors.MustNewCode("log_pipeline_stale")
+)
+
+const (
+	dns1123LabelMaxLen     = 63
+	generatedNameSuffixLen = 8
 )
 
 type LogPipeline struct {
+	bun.BaseModel `bun:"table:log_pipeline" json:"-"`
+
 	types.Identifiable
 	types.TimeAuditable
 	types.UserAuditable
-	OrgID       valuer.UUID     `json:"-"`
-	Name        string          `json:"name" required:"true" description:"The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation."`
-	DisplayName string          `json:"displayName" required:"true" description:"The name shown to people."`
-	Description string          `json:"description" required:"true" description:"What the pipeline is for. Empty when not set."`
-	State       State           `json:"state" required:"true" description:"Only an enabled pipeline runs on collectors."`
-	Filter      string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
-	Spec        LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
+	OrgID       valuer.UUID     `json:"-" bun:"org_id,type:text,notnull"`
+	Name        string          `json:"name" bun:"name,type:text,notnull" required:"true" description:"The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation."`
+	DisplayName string          `json:"displayName" bun:"display_name,type:text,notnull" required:"true" description:"The name shown to people."`
+	State       State           `json:"state" bun:"state,type:text,notnull" required:"true" description:"Only an enabled pipeline runs on collectors."`
+	Filter      string          `json:"filter" bun:"filter,type:text,notnull" required:"true" description:"The expression that selects the logs the pipeline processes."`
+	Spec        LogPipelineSpec `json:"spec" bun:"data,type:text,notnull" required:"true" description:"What the pipeline does to the logs it selects."`
+	// Position is 0..N-1 among the pipelines of the org.
+	Position int `json:"-" bun:"position,notnull"`
 }
 
 type LogPipelineSpec struct {
-	Operators []Operator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
+	Description string     `json:"description" description:"What the pipeline is for."`
+	Operators   []Operator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
 }
 
 type GettableLogPipeline struct {
@@ -45,14 +60,12 @@ type PostableLogPipeline struct {
 	Name         string          `json:"name" description:"The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation. Required unless generateName is true, in which case it must be empty."`
 	GenerateName bool            `json:"generateName" description:"When true the server derives name from displayName and appends a random suffix. Defaults to false."`
 	DisplayName  string          `json:"displayName" required:"true" description:"The name shown to people."`
-	Description  string          `json:"description" description:"What the pipeline is for."`
 	Filter       string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
 	Spec         LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
 }
 
 type UpdatableLogPipeline struct {
 	DisplayName string          `json:"displayName" required:"true" description:"The name shown to people."`
-	Description string          `json:"description" description:"What the pipeline is for. Left out, it is cleared."`
 	Filter      string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
 	Spec        LogPipelineSpec `json:"spec" required:"true" description:"The full replacement spec. Fields left out are reset, not preserved."`
 	State       State           `json:"state" required:"true" description:"Whether the pipeline runs on collectors."`
@@ -61,6 +74,94 @@ type UpdatableLogPipeline struct {
 
 type UpdatableLogPipelineOrder struct {
 	IDs []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
+}
+
+func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPipeline, position int) *LogPipeline {
+	now := nextUpdatedAt(time.Time{})
+
+	name := postable.Name
+	if postable.GenerateName {
+		name = generateName(postable.DisplayName)
+	}
+
+	return &LogPipeline{
+		Identifiable:  types.Identifiable{ID: valuer.GenerateUUID()},
+		TimeAuditable: types.TimeAuditable{CreatedAt: now, UpdatedAt: now},
+		UserAuditable: types.UserAuditable{CreatedBy: createdBy, UpdatedBy: createdBy},
+		OrgID:         orgID,
+		Name:          name,
+		DisplayName:   postable.DisplayName,
+		State:         StateDisabled,
+		Filter:        postable.Filter,
+		Spec:          postable.Spec,
+		Position:      position,
+	}
+}
+
+func (pipeline *LogPipeline) Update(updatedBy string, updatable *UpdatableLogPipeline) error {
+	if err := pipeline.checkUpdatedAt(updatable.UpdatedAt); err != nil {
+		return err
+	}
+
+	pipeline.DisplayName = updatable.DisplayName
+	pipeline.Filter = updatable.Filter
+	pipeline.Spec = updatable.Spec
+	pipeline.touch(updatedBy)
+	return nil
+}
+
+func (pipeline *LogPipeline) Patch(updatedBy string, patchable *PatchableLogPipeline) error {
+	if err := pipeline.checkUpdatedAt(patchable.UpdatedAt); err != nil {
+		return err
+	}
+
+	pipeline.State = patchable.State
+	pipeline.touch(updatedBy)
+	return nil
+}
+
+// NewGettableLogPipeline takes the keys logs are known to have. Nil means they
+// could not be looked up, which skips the warnings about filter keys.
+func NewGettableLogPipeline(pipeline *LogPipeline, knownKeys map[string][]*telemetrytypes.TelemetryFieldKey) *GettableLogPipeline {
+	warnings := []Warning{}
+	if knownKeys != nil {
+		warnings = append(warnings, newFilterWarnings(pipeline.Filter, knownKeys)...)
+	}
+	if len(pipeline.Spec.Operators) == 0 {
+		warnings = append(warnings, Warning{Field: "spec.operators", Message: "the pipeline has no operators, so it does nothing"})
+	}
+
+	return &GettableLogPipeline{LogPipeline: *pipeline, Warnings: warnings}
+}
+
+// Apply returns the pipelines whose position changed. It expects every pipeline
+// of the org, in order.
+func (updatable *UpdatableLogPipelineOrder) Apply(pipelines []*LogPipeline) ([]*LogPipeline, error) {
+	byID := make(map[valuer.UUID]*LogPipeline, len(pipelines))
+	for _, pipeline := range pipelines {
+		byID[pipeline.ID] = pipeline
+	}
+
+	moved := []*LogPipeline{}
+	for position, id := range updatable.IDs {
+		pipeline, ok := byID[id]
+		if !ok {
+			return nil, newInvalidInputf("ids[%d]: no pipeline with id %q", position, id.StringValue())
+		}
+		delete(byID, id)
+
+		if pipeline.Position != position {
+			pipeline.Position = position
+			moved = append(moved, pipeline)
+		}
+	}
+	for _, pipeline := range pipelines {
+		if _, ok := byID[pipeline.ID]; ok {
+			return nil, newInvalidInputf("ids: must list every pipeline, %q is missing", pipeline.ID.StringValue())
+		}
+	}
+
+	return moved, nil
 }
 
 func (postable *PostableLogPipeline) Validate() error {
@@ -74,6 +175,11 @@ func (postable *PostableLogPipeline) Validate() error {
 	}
 
 	return validateContent(postable.DisplayName, postable.Filter, postable.Spec)
+}
+
+// Position expects every pipeline of the org, in order.
+func (postable *PostableLogPipeline) Position(pipelines []*LogPipeline) (int, error) {
+	return len(pipelines), nil
 }
 
 func (updatable *UpdatableLogPipeline) Validate() error {
@@ -122,6 +228,30 @@ func (spec LogPipelineSpec) Validate() error {
 	return nil
 }
 
+func (pipeline *LogPipeline) checkUpdatedAt(updatedAt time.Time) error {
+	if !pipeline.UpdatedAt.Equal(updatedAt) {
+		return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipeline %s changed since it was read, read it again and retry", pipeline.ID.StringValue())
+	}
+
+	return nil
+}
+
+func (pipeline *LogPipeline) touch(updatedBy string) {
+	pipeline.UpdatedAt = nextUpdatedAt(pipeline.UpdatedAt)
+	pipeline.UpdatedBy = updatedBy
+}
+
+// nextUpdatedAt is always after previous, so every write invalidates the
+// updatedAt that was read before it. Postgres keeps microseconds.
+func nextUpdatedAt(previous time.Time) time.Time {
+	now := time.Now().UTC().Truncate(time.Microsecond)
+	if !now.After(previous) {
+		return previous.UTC().Add(time.Microsecond)
+	}
+
+	return now
+}
+
 func validateContent(displayName string, filter string, spec LogPipelineSpec) error {
 	if strings.TrimSpace(displayName) == "" {
 		return newInvalidInputf("displayName: is required")
@@ -150,6 +280,43 @@ func validateUpdatedAt(updatedAt time.Time) error {
 	}
 
 	return nil
+}
+
+// generateName follows savedviewtypes.generateSavedViewName.
+func generateName(displayName string) string {
+	suffixAlphabet := []byte("abcdefghijklmnopqrstuvwxyz0123456789")
+
+	var b strings.Builder
+	b.Grow(len(displayName))
+	prevHyphen := false
+	for _, r := range strings.ToLower(displayName) {
+		switch {
+		case (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9'):
+			b.WriteRune(r)
+			prevHyphen = false
+		case b.Len() > 0 && !prevHyphen:
+			b.WriteByte('-')
+			prevHyphen = true
+		}
+	}
+	prefix := strings.TrimRight(b.String(), "-")
+
+	suffix := make([]byte, generatedNameSuffixLen)
+	if _, err := rand.Read(suffix); err != nil {
+		panic(errors.WrapInternalf(err, errors.CodeInternal, "read random for log pipeline name suffix"))
+	}
+	for i := range suffix {
+		suffix[i] = suffixAlphabet[int(suffix[i])%len(suffixAlphabet)]
+	}
+
+	maxPrefix := dns1123LabelMaxLen - 1 - generatedNameSuffixLen
+	if len(prefix) > maxPrefix {
+		prefix = strings.TrimRight(prefix[:maxPrefix], "-")
+	}
+	if prefix == "" {
+		return string(suffix)
+	}
+	return prefix + "-" + string(suffix)
 }
 
 func newInvalidInputf(format string, args ...any) error {

@@ -61,10 +61,9 @@ func (migration *addLogPipeline) Up(ctx context.Context, db *bun.DB) error {
 		},
 	})
 
-	sqls = append(sqls, migration.sqlschema.Operator().CreateIndex(&sqlschema.PartialUniqueIndex{
+	sqls = append(sqls, migration.sqlschema.Operator().CreateIndex(&sqlschema.UniqueIndex{
 		TableName:   "log_pipeline",
 		ColumnNames: []sqlschema.ColumnName{"org_id", "name"},
-		Where:       "state != 'deleted'",
 	})...)
 
 	for _, sql := range sqls {

@@ -176,7 +176,7 @@ func (handler *handler) UpdateOrder(rw http.ResponseWriter, req *http.Request) {
 		return
 	}
 
-	if err := handler.module.UpdateOrder(ctx, valuer.MustNewUUID(claims.OrgID), claims.Email, in); err != nil {
+	if err := handler.module.UpdateOrder(ctx, valuer.MustNewUUID(claims.OrgID), in); err != nil {
 		render.Error(rw, err)
 		return
 	}
