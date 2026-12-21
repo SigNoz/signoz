@@ -269,6 +269,9 @@ type TokenStore interface {
 	// Get a token by userID and refresh token.
 	GetByUserIDAndRefreshToken(context.Context, valuer.UUID, string) (*StorableToken, error)
 
+	// List all tokens by refresh token or previous refresh token.
+	ListByRefreshTokenOrPrevRefreshToken(context.Context, string) ([]*StorableToken, error)
+
 	// List all tokens by orgIDs.
 	ListByOrgIDs(context.Context, []valuer.UUID) ([]*StorableToken, error)
 

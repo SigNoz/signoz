@@ -26,6 +26,9 @@ type Tokenizer interface {
 	// Delete the token by access token.
 	DeleteToken(context.Context, string) error
 
+	// Delete the token by refresh token or previous refresh token.
+	DeleteTokenByRefreshToken(context.Context, string) error
+
 	// Delete all tokens by userID.
 	DeleteTokensByUserID(context.Context, valuer.UUID) error
 

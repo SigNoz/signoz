@@ -137,6 +137,11 @@ func (provider *provider) RotateTokenByRefreshToken(ctx context.Context, refresh
 	return provider.RotateToken(ctx, "", refreshToken)
 }
 
+func (provider *provider) DeleteTokenByRefreshToken(ctx context.Context, _ string) error {
+	provider.settings.Logger().WarnContext(ctx, "Deleting token by refresh token is not supported for this tokenizer, this is a no-op", slog.String("tokenizer_provider", provider.config.Provider))
+	return nil
+}
+
 func (provider *provider) DeleteTokensByUserID(ctx context.Context, userID valuer.UUID) error {
 	provider.settings.Logger().WarnContext(ctx, "Deleting token by user id is not supported for this tokenizer, this is a no-op", slog.String("tokenizer_provider", provider.config.Provider))
 	return nil

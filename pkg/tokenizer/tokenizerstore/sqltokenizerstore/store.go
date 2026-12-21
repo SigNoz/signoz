@@ -225,6 +225,24 @@ func (store *store) DeleteByUserID(ctx context.Context, userID valuer.UUID) erro
 	return nil
 }
 
+func (store *store) ListByRefreshTokenOrPrevRefreshToken(ctx context.Context, refreshToken string) ([]*authtypes.StorableToken, error) {
+	var tokens []*authtypes.StorableToken
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&tokens).
+		WhereOr("refresh_token = ?", refreshToken).
+		WhereOr("prev_refresh_token = ?", refreshToken).
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return tokens, nil
+}
+
 func (store *store) ListByUserID(ctx context.Context, userID valuer.UUID) ([]*authtypes.StorableToken, error) {
 	var tokens []*authtypes.StorableToken
 
