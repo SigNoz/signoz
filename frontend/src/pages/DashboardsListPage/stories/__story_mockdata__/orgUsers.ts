@@ -24,17 +24,30 @@ export const TEAMMATE_EMAILS = [
 	'linus@signoz.io',
 ] as const;
 
+const orgUser = (
+	id: string,
+	email: string,
+	displayName: string,
+): TypesUserDTO => ({
+	id,
+	email,
+	displayName,
+	orgId: 'story-org',
+	isRoot: false,
+	status: 'active',
+	createdAt: '2026-01-01T00:00:00.000Z',
+	updatedAt: '2026-01-01T00:00:00.000Z',
+});
+
 const ORG_USERS: TypesUserDTO[] = [
-	{
-		id: 'storybook-user-me',
-		email: STORY_USER_EMAIL,
-		displayName: 'John Doe',
-	},
-	...TEAMMATE_EMAILS.map((email, index) => ({
-		id: `storybook-user-${index + 1}`,
-		email,
-		displayName: email.split('@')[0].replace(/^./, (c) => c.toUpperCase()),
-	})),
+	orgUser('storybook-user-me', STORY_USER_EMAIL, 'John Doe'),
+	...TEAMMATE_EMAILS.map((email, index) =>
+		orgUser(
+			`storybook-user-${index + 1}`,
+			email,
+			email.split('@')[0].replace(/^./, (c) => c.toUpperCase()),
+		),
+	),
 ];
 
 // The Created-by search sends its text as the first quoted value of `query`;
@@ -49,9 +62,9 @@ export const orgUsersResponse = (params: URLSearchParams): ListUsersV3200 => {
 	const matched = ORG_USERS.filter(
 		(user) =>
 			!text ||
-			user.email?.toLowerCase().includes(text) ||
-			user.displayName?.toLowerCase().includes(text),
-	).sort((a, b) => (a.email ?? '').localeCompare(b.email ?? ''));
+			user.email.toLowerCase().includes(text) ||
+			user.displayName.toLowerCase().includes(text),
+	).sort((a, b) => a.email.localeCompare(b.email));
 	if (params.get('order') === 'desc') {
 		matched.reverse();
 	}

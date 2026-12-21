@@ -30,6 +30,19 @@ const ARGS = {
 const FIRST_PAGE = { limit: 50, sort: 'email', order: 'asc' };
 const ENABLED = { query: { enabled: true, keepPreviousData: true } };
 
+function orgUser(id: string, email: string, displayName: string): TypesUserDTO {
+	return {
+		id,
+		email,
+		displayName,
+		orgId: 'org-1',
+		isRoot: false,
+		status: 'active',
+		createdAt: '2026-01-01T00:00:00Z',
+		updatedAt: '2026-01-01T00:00:00Z',
+	};
+}
+
 function usersResult(users: TypesUserDTO[]): ReturnType<typeof useListUsersV3> {
 	return {
 		data: {
@@ -53,7 +66,7 @@ describe('useCreatorOptions', () => {
 
 	it('lists the first page of users by email with display names', async () => {
 		server.use(setupAuthzAdmin());
-		mockUsers([{ id: '1', email: 'alice@signoz.io', displayName: 'Alice' }]);
+		mockUsers([orgUser('1', 'alice@signoz.io', 'Alice')]);
 
 		const { result } = renderHook(() => useCreatorOptions(ARGS), {
 			wrapper: AllTheProviders,
@@ -71,7 +84,7 @@ describe('useCreatorOptions', () => {
 
 	it('searches name and email on the server with the debounced text', async () => {
 		server.use(setupAuthzAdmin());
-		mockUsers([{ id: '2', email: 'bob@signoz.io', displayName: 'Bob' }]);
+		mockUsers([orgUser('2', 'bob@signoz.io', 'Bob')]);
 
 		const { result } = renderHook(() => useCreatorOptions(ARGS), {
 			wrapper: AllTheProviders,
@@ -96,9 +109,7 @@ describe('useCreatorOptions', () => {
 
 	it('holds the shown list, me included, until the search answers', async () => {
 		server.use(setupAuthzAdmin());
-		const firstPage = usersResult([
-			{ id: '1', email: 'alice@signoz.io', displayName: 'Alice' },
-		]);
+		const firstPage = usersResult([orgUser('1', 'alice@signoz.io', 'Alice')]);
 		jest.mocked(useListUsersV3).mockReturnValue(firstPage);
 
 		const { result, rerender } = renderHook(() => useCreatorOptions(ARGS), {
@@ -117,7 +128,7 @@ describe('useCreatorOptions', () => {
 		expect(result.current.options).toStrictEqual(shownBefore);
 		expect(result.current.isLoading).toBe(true);
 
-		mockUsers([{ id: '2', email: 'bob@signoz.io', displayName: 'Bob' }]);
+		mockUsers([orgUser('2', 'bob@signoz.io', 'Bob')]);
 		rerender();
 
 		expect(result.current.options).toStrictEqual([
@@ -128,7 +139,7 @@ describe('useCreatorOptions', () => {
 
 	it('reports loading while the typed text waits out the debounce', async () => {
 		server.use(setupAuthzAdmin());
-		mockUsers([{ id: '1', email: 'alice@signoz.io', displayName: 'Alice' }]);
+		mockUsers([orgUser('1', 'alice@signoz.io', 'Alice')]);
 		jest.mocked(useDebounce).mockImplementation(() => '');
 
 		const { result } = renderHook(() => useCreatorOptions(ARGS), {
