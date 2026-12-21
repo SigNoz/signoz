@@ -149,7 +149,7 @@ export const invalidateListAuthClients = async (
 };
 
 /**
- * This endpoint creates an auth client
+ * Creates a custom auth client in the organisation and returns its ID. SigNoz generates the `clientId`. Names must be unique in the organisation, and names starting with `signoz` are reserved for managed auth clients.
  * @summary Create auth client
  */
 export const createAuthClient = (
@@ -232,7 +232,7 @@ export const useCreateAuthClient = <
 	return useMutation(getCreateAuthClientMutationOptions(options));
 };
 /**
- * This endpoint deletes an auth client
+ * Deletes a custom auth client. Managed auth clients cannot be deleted.
  * @summary Delete auth client
  */
 export const deleteAuthClient = (
@@ -311,7 +311,7 @@ export const useDeleteAuthClient = <
 	return useMutation(getDeleteAuthClientMutationOptions(options));
 };
 /**
- * This endpoint returns an auth client by ID
+ * Returns an auth client of the organisation by ID.
  * @summary Get auth client by ID
  */
 export const getAuthClient = (
@@ -412,7 +412,7 @@ export const invalidateGetAuthClient = async (
 };
 
 /**
- * This endpoint updates an auth client
+ * Updates a custom auth client. Only the fields sent change; `name` and `clientId` cannot change. Managed auth clients cannot be updated.
  * @summary Update auth client
  */
 export const updateAuthClient = (
