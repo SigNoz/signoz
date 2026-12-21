@@ -208,6 +208,10 @@ func (handler *handler) CreateOAuthToken(rw http.ResponseWriter, req *http.Reque
 	}
 
 	postable := authtypes.NewPostableOAuthTokenFromValues(req.PostForm)
+	if oauthErr := postable.Validate(); oauthErr != nil {
+		handler.writeOAuthError(rw, req, oauthErr)
+		return
+	}
 
 	var (
 		token *authtypes.Token
@@ -219,8 +223,6 @@ func (handler *handler) CreateOAuthToken(rw http.ResponseWriter, req *http.Reque
 		token, err = handler.module.CreateSessionByAuthCode(ctx, postable.Code, postable.CodeVerifier, postable.ClientID, postable.RedirectURI)
 	case authtypes.AuthClientGrantTypeRefreshToken.StringValue():
 		token, err = handler.module.RotateSessionByRefreshToken(ctx, postable.RefreshToken, postable.ClientID)
-	default:
-		err = authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeUnsupportedGrantType, "grant_type must be authorization_code or refresh_token")
 	}
 
 	if err != nil {
@@ -241,8 +243,8 @@ func (handler *handler) RevokeOAuthToken(rw http.ResponseWriter, req *http.Reque
 	}
 
 	postable := authtypes.NewPostableOAuthRevocationFromValues(req.PostForm)
-	if postable.Token == "" {
-		handler.writeOAuthError(rw, req, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "token is required"))
+	if oauthErr := postable.Validate(); oauthErr != nil {
+		handler.writeOAuthError(rw, req, oauthErr)
 		return
 	}
 
