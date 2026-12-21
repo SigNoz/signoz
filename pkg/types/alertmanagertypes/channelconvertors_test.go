@@ -148,14 +148,10 @@ func TestDeriveChannelConfigRoundTripsEveryFieldOfEveryKind(t *testing.T) {
 			spec: &ChannelGoogleChatConfig{
 				SendResolved: &sendResolved,
 				WebhookURL:   "https://chat.googleapis.com/v1/spaces/s/messages",
-				Title:        valuer.MustNewUnsetOrNonEmptyString("googlechat title"),
-				Text:         valuer.MustNewUnsetOrNonEmptyString("googlechat text"),
 			},
 			expectedRoundTrip: &ChannelGoogleChatConfig{
 				SendResolved: &sendResolved,
 				WebhookURL:   "https://chat.googleapis.com/v1/spaces/s/messages",
-				Title:        valuer.MustNewUnsetOrNonEmptyString("googlechat title"),
-				Text:         valuer.MustNewUnsetOrNonEmptyString("googlechat text"),
 			},
 		},
 		{

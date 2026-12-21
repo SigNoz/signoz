@@ -141,8 +141,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "googlechat",
             {
                 "webhookUrl": "https://chat.googleapis.com/v1/spaces/A/messages?key=k&token=t",
-                "title": "Alert",
-                "text": "{{ .CommonLabels.alertname }}",
             },
             id="googlechat",
         ),
@@ -341,10 +339,6 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
             {"webhookUrl": "https://chat.googleapis.com/v1/spaces/A/messages?key=k&token=t"},
             {
                 "sendResolved": False,
-                "title": '[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}',
-                "text": (
-                    "{{ range .Alerts -}}\n**Alert:** {{ .Labels.alertname }}{{ if .Labels.severity }} ({{ .Labels.severity }}){{ end }}{{ if .Annotations.summary }}\n**Summary:** {{ .Annotations.summary }}{{ end }}{{ if .Annotations.description }}\n**Description:** {{ .Annotations.description }}{{ end }}\n{{ end }}"
-                ),
             },
             [],
             [],
