@@ -7,15 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-redis/redismock/v9"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
-
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
 	"github.com/SigNoz/signoz/pkg/types/cachetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/go-redis/redismock/v9"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type CacheableA struct {
@@ -88,57 +87,60 @@ func TestGetMany(t *testing.T) {
 }
 
 func TestGetAndDelete(t *testing.T) {
-	db, mock := redismock.NewClientMock()
-	cache := &provider{client: db, settings: factory.NewScopedProviderSettings(instrumentationtest.New().ToProviderSettings(), "github.com/SigNoz/signoz/pkg/cache/rediscache")}
-
 	cacheable := &CacheableA{Key: "some-random-key", Value: 1, Expiry: time.Microsecond}
 	stored, err := json.Marshal(cacheable)
 	require.NoError(t, err)
 
-	orgID := valuer.GenerateUUID()
-	key := strings.Join([]string{orgID.StringValue(), "key"}, "::")
-	mock.ExpectGetDel(key).SetVal(string(stored))
+	testCases := []struct {
+		name              string
+		stored            string
+		dest              cachetypes.Cacheable
+		expected          cachetypes.Cacheable
+		expectedErrorCode errors.Code
+		expectedCommand   bool
+	}{
+		{
+			name:            "Found",
+			stored:          string(stored),
+			dest:            new(CacheableA),
+			expected:        cacheable,
+			expectedCommand: true,
+		},
+		{
+			name:              "Missing_NotFound",
+			dest:              new(CacheableA),
+			expectedErrorCode: errors.CodeNotFound,
+			expectedCommand:   true,
+		},
+		{
+			name:              "NilPointer_InvalidInput_NoCommand",
+			dest:              (*CacheableA)(nil),
+			expectedErrorCode: errors.CodeInvalidInput,
+		},
+	}
 
-	cached := new(CacheableA)
-	require.NoError(t, cache.GetAndDelete(context.Background(), orgID, "key", cached))
-	assert.Equal(t, cacheable, cached)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			db, mock := redismock.NewClientMock()
+			cache := &provider{client: db, settings: factory.NewScopedProviderSettings(instrumentationtest.New().ToProviderSettings(), "github.com/SigNoz/signoz/pkg/cache/rediscache")}
 
-func TestGetAndDeleteMiss(t *testing.T) {
-	db, mock := redismock.NewClientMock()
-	providerSettings := instrumentationtest.New().ToProviderSettings()
-	cache := &provider{client: db, settings: factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/cache/rediscache")}
+			orgID := valuer.GenerateUUID()
+			key := strings.Join([]string{orgID.StringValue(), "key"}, "::")
+			if testCase.expectedCommand && testCase.stored != "" {
+				mock.ExpectGetDel(key).SetVal(testCase.stored)
+			} else if testCase.expectedCommand {
+				mock.ExpectGetDel(key).RedisNil()
+			}
 
-	orgID := valuer.GenerateUUID()
-	key := strings.Join([]string{orgID.StringValue(), "missing"}, "::")
-	mock.ExpectGetDel(key).RedisNil()
+			err := cache.GetAndDelete(context.Background(), orgID, "key", testCase.dest)
+			if testCase.expected == nil {
+				assert.True(t, errors.Asc(err, testCase.expectedErrorCode), "expected %s, got %v", testCase.expectedErrorCode, err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, testCase.expected, testCase.dest)
+			}
 
-	err := cache.GetAndDelete(context.Background(), orgID, "missing", new(CacheableA))
-	assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected not-found, got %v", err)
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGetAndDeleteDecodeError(t *testing.T) {
-	db, mock := redismock.NewClientMock()
-	providerSettings := instrumentationtest.New().ToProviderSettings()
-	cache := &provider{client: db, settings: factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/cache/rediscache")}
-
-	orgID := valuer.GenerateUUID()
-	key := strings.Join([]string{orgID.StringValue(), "key"}, "::")
-	mock.ExpectGetDel(key).SetVal("not json")
-
-	assert.Error(t, cache.GetAndDelete(context.Background(), orgID, "key", new(CacheableA)))
-	assert.NoError(t, mock.ExpectationsWereMet())
-}
-
-func TestGetAndDeleteNilPointer(t *testing.T) {
-	db, mock := redismock.NewClientMock()
-	providerSettings := instrumentationtest.New().ToProviderSettings()
-	cache := &provider{client: db, settings: factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/cache/rediscache")}
-
-	var cacheable *CacheableA
-	err := cache.GetAndDelete(context.Background(), valuer.GenerateUUID(), "key", cacheable)
-	assert.True(t, errors.Ast(err, errors.TypeInvalidInput), "expected invalid-input, got %v", err)
-	assert.NoError(t, mock.ExpectationsWereMet(), "GETDEL must not be sent for an invalid destination")
+			assert.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
 }

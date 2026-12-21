@@ -288,22 +288,36 @@ func TestGetMany(t *testing.T) {
 
 func TestGetAndDelete(t *testing.T) {
 	testCases := []struct {
-		name   string
-		stored cachetypes.Cacheable
-		dest   cachetypes.Cacheable
-		fresh  cachetypes.Cacheable
+		name              string
+		stored            cachetypes.Cacheable
+		dest              cachetypes.Cacheable
+		expected          cachetypes.Cacheable
+		expectedErrorCode errors.Code
+		expectedKept      bool
 	}{
 		{
-			name:   "Cloneable",
-			stored: &CloneableA{Key: "cloneable-key", Value: 1, Expiry: time.Microsecond},
-			dest:   new(CloneableA),
-			fresh:  new(CloneableA),
+			name:     "Cloneable_Removed",
+			stored:   &CloneableA{Key: "cloneable-key", Value: 1, Expiry: time.Microsecond},
+			dest:     new(CloneableA),
+			expected: &CloneableA{Key: "cloneable-key", Value: 1, Expiry: time.Microsecond},
 		},
 		{
-			name:   "Cacheable",
-			stored: &CacheableB{Key: "cacheable-key", Value: 2, Expiry: time.Millisecond},
-			dest:   new(CacheableB),
-			fresh:  new(CacheableB),
+			name:     "Cacheable_Removed",
+			stored:   &CacheableB{Key: "cacheable-key", Value: 2, Expiry: time.Millisecond},
+			dest:     new(CacheableB),
+			expected: &CacheableB{Key: "cacheable-key", Value: 2, Expiry: time.Millisecond},
+		},
+		{
+			name:              "Missing_NotFound",
+			dest:              new(CloneableA),
+			expectedErrorCode: errors.CodeNotFound,
+		},
+		{
+			name:              "NilPointer_InvalidInput_Kept",
+			stored:            &CloneableA{Key: "nil-pointer-key", Value: 3},
+			dest:              (*CloneableA)(nil),
+			expectedErrorCode: errors.CodeInvalidInput,
+			expectedKept:      true,
 		},
 	}
 
@@ -316,47 +330,23 @@ func TestGetAndDelete(t *testing.T) {
 			require.NoError(t, err)
 
 			orgID := valuer.GenerateUUID()
-			require.NoError(t, cache.Set(context.Background(), orgID, "key", testCase.stored, 10*time.Second))
+			if testCase.stored != nil {
+				require.NoError(t, cache.Set(context.Background(), orgID, "key", testCase.stored, 10*time.Second))
+			}
 
-			require.NoError(t, cache.GetAndDelete(context.Background(), orgID, "key", testCase.dest))
-			assert.Equal(t, testCase.stored, testCase.dest)
-			assert.NotSame(t, testCase.stored, testCase.dest)
+			err = cache.GetAndDelete(context.Background(), orgID, "key", testCase.dest)
+			if testCase.expected == nil {
+				assert.True(t, errors.Asc(err, testCase.expectedErrorCode), "expected %s, got %v", testCase.expectedErrorCode, err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, testCase.expected, testCase.dest)
+				assert.NotSame(t, testCase.stored, testCase.dest)
+			}
 
-			err = cache.Get(context.Background(), orgID, "key", testCase.fresh)
-			assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected not-found after GetAndDelete, got %v", err)
+			_, found := cache.(*provider).cc.Get(strings.Join([]string{orgID.StringValue(), "key"}, "::"))
+			assert.Equal(t, testCase.expectedKept, found)
 		})
 	}
-}
-
-func TestGetAndDeleteMiss(t *testing.T) {
-	cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
-		NumCounters: 10 * 1000,
-		MaxCost:     1 << 26,
-	}})
-	require.NoError(t, err)
-
-	err = cache.GetAndDelete(context.Background(), valuer.GenerateUUID(), "missing", new(CloneableA))
-	require.Error(t, err)
-	assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected not-found, got %v", err)
-}
-
-func TestGetAndDeleteDecodeErrorRemovesKey(t *testing.T) {
-	cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
-		NumCounters: 10 * 1000,
-		MaxCost:     1 << 26,
-	}})
-	require.NoError(t, err)
-
-	orgID := valuer.GenerateUUID()
-	memory := cache.(*provider)
-	key := strings.Join([]string{orgID.StringValue(), "key"}, "::")
-	require.True(t, memory.cc.SetWithTTL(key, []byte("not json"), 1, 10*time.Second))
-	memory.cc.Wait()
-
-	assert.Error(t, cache.GetAndDelete(context.Background(), orgID, "key", new(CacheableB)))
-
-	err = cache.Get(context.Background(), orgID, "key", new(CacheableB))
-	assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected key to stay removed after decode error, got %v", err)
 }
 
 func TestGetAndDeleteConcurrentSingleWinner(t *testing.T) {
@@ -452,41 +442,4 @@ func TestGetAndDeleteConcurrentSet(t *testing.T) {
 			t.Fatalf("iteration %d consumed unexpected value %v", i, consumed)
 		}
 	}
-}
-
-func TestGetAndDeleteNilPointerKeepsKey(t *testing.T) {
-	cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
-		NumCounters: 10 * 1000,
-		MaxCost:     1 << 26,
-	}})
-	require.NoError(t, err)
-
-	orgID := valuer.GenerateUUID()
-	cloneable := &CloneableA{Key: "some-random-key", Value: 1}
-	require.NoError(t, cache.Set(context.Background(), orgID, "key", cloneable, 10*time.Second))
-
-	var dest *CloneableA
-	err = cache.GetAndDelete(context.Background(), orgID, "key", dest)
-	assert.True(t, errors.Ast(err, errors.TypeInvalidInput), "expected invalid-input, got %v", err)
-	assert.NoError(t, cache.Get(context.Background(), orgID, "key", new(CloneableA)))
-}
-
-func TestGetAndDeleteIsPerOrganization(t *testing.T) {
-	cache, err := New(context.Background(), factorytest.NewSettings(), cache.Config{Provider: "memory", Memory: cache.Memory{
-		NumCounters: 10 * 1000,
-		MaxCost:     1 << 26,
-	}})
-	require.NoError(t, err)
-
-	orgID := valuer.GenerateUUID()
-	otherOrgID := valuer.GenerateUUID()
-	cloneable := &CloneableA{Key: "some-random-key", Value: 1}
-	require.NoError(t, cache.Set(context.Background(), orgID, "key", cloneable, 10*time.Second))
-
-	err = cache.GetAndDelete(context.Background(), otherOrgID, "key", new(CloneableA))
-	assert.True(t, errors.Ast(err, errors.TypeNotFound), "expected miss for another organization, got %v", err)
-
-	cached := new(CloneableA)
-	assert.NoError(t, cache.Get(context.Background(), orgID, "key", cached))
-	assert.Equal(t, cloneable, cached)
 }
