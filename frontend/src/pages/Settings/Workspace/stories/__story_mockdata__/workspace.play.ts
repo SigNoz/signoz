@@ -238,11 +238,11 @@ export const openRetentionUnitMenu = async ({
 		undefined,
 		untilLoaded,
 	);
-	await userEvent.click(within(unit).getByRole('combobox'));
+	await userEvent.click(unit);
 	await waitFor(
 		() =>
 			expect(
-				screen.getAllByTestId(/^metrics-total-retention-unit-option-/)[0],
+				screen.getAllByTestId(/^metrics-total-retention-unit-item-/)[0],
 			).toBeVisible(),
 		untilLoaded,
 	);

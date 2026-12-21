@@ -121,19 +121,17 @@ describe('RetentionForm - S3 Logs Retention', () => {
 			).toBeInTheDocument();
 
 			// Click the S3 dropdown to open it
-			await user.click(
-				within(screen.getByTestId('logs-s3-retention-unit')).getByTitle('Days'),
-			);
+			await user.click(screen.getByTestId('logs-s3-retention-unit'));
 
 			// Wait for dropdown options to appear and verify only "Days" is available
 			await expect(
-				screen.findByTestId('logs-s3-retention-unit-option-day'),
+				screen.findByTestId('logs-s3-retention-unit-item-day'),
 			).resolves.toHaveTextContent('Days');
 			expect(
-				screen.queryByTestId('logs-s3-retention-unit-option-hr'),
+				screen.queryByTestId('logs-s3-retention-unit-item-hr'),
 			).not.toBeInTheDocument();
 			expect(
-				screen.queryByTestId('logs-s3-retention-unit-option-month'),
+				screen.queryByTestId('logs-s3-retention-unit-item-month'),
 			).not.toBeInTheDocument();
 		});
 
@@ -227,15 +225,11 @@ describe('RetentionForm - S3 Logs Retention', () => {
 			const totalInput = within(logsRow).getByTestId('logs-total-retention-field');
 
 			// First, change the dropdown to Days (it defaults to Months)
-			await user.click(
-				within(screen.getByTestId('logs-total-retention-unit')).getByTitle(
-					'Months',
-				),
-			);
+			await user.click(screen.getByTestId('logs-total-retention-unit'));
 
 			// Find and click the Days option
 			await user.click(
-				await screen.findByTestId('logs-total-retention-unit-option-day'),
+				await screen.findByTestId('logs-total-retention-unit-item-day'),
 			);
 
 			// Now change the value

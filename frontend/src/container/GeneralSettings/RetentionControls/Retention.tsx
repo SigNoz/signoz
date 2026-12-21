@@ -8,19 +8,16 @@ import {
 	useState,
 } from 'react';
 import { Input as SignozInput } from '@signozhq/ui/input';
-import { Select } from 'antd';
+import { Select, type SelectItemType } from '@signozhq/ui/select';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { find } from 'lodash-es';
 import { TTTLType } from 'types/api/settings/common';
 
 import {
 	convertHoursValueToRelevantUnit,
-	SettingPeriod,
 	TimeUnits,
 	TimeUnitsValues,
 } from './utils';
-
-const { Option } = Select;
 
 function Retention({
 	type,
@@ -72,17 +69,17 @@ function Retention({
 
 	const testId = `${type}-${isS3Field ? 's3' : 'total'}-retention`;
 
-	const menuItems = availableUnits.map((option) => (
-		<Option
-			key={option.value}
-			value={option.value}
-			data-testid={`${testId}-unit-option-${option.value}`}
-		>
-			{option.key}
-		</Option>
-	));
+	const unitItems = useMemo(
+		(): SelectItemType[] =>
+			availableUnits.map((option) => ({
+				type: 'item',
+				value: option.value,
+				label: option.key,
+			})),
+		[availableUnits],
+	);
 
-	const currentSelectedOption = (option: SettingPeriod): void => {
+	const currentSelectedOption = (option: string): void => {
 		const selectedValue = find(availableUnits, (e) => e.value === option)?.value;
 		if (selectedValue) {
 			setSelectTimeUnit(selectedValue);
@@ -138,12 +135,14 @@ function Retention({
 			/>
 			<Select
 				value={selectedTimeUnit}
+				items={unitItems}
+				placeholder="Unit"
 				onChange={currentSelectedOption}
 				disabled={isCloudUserVal}
-				data-testid={`${testId}-unit`}
-			>
-				{menuItems}
-			</Select>
+				disabledTooltip={undefined}
+				width={100}
+				testId={`${testId}-unit`}
+			/>
 		</div>
 	);
 }
