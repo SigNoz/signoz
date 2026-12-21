@@ -25,7 +25,7 @@ describe('ChatInput — context pills', () => {
 	it('names the page by its surface and root, and dismisses it', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onDismissPage = jest.fn() as jest.MockedFunction<
-			NonNullable<ChatInputProps['onDismissPage']>
+			ChatInputProps['onDismissPage']
 		>;
 		render(
 			<ChatInput
@@ -53,7 +53,7 @@ describe('ChatInput — context pills', () => {
 	it('sends picked resources as mentions', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onSend = jest.fn() as jest.MockedFunction<ChatInputProps['onSend']>;
-		render(<ChatInput onSend={onSend} />);
+		render(<ChatInput onSend={onSend} page={null} onDismissPage={jest.fn()} />);
 
 		await user.click(screen.getByTestId('ai-chat-input-add-context'));
 		await user.click(
@@ -74,7 +74,9 @@ describe('ChatInput — context pills', () => {
 
 	it('disables the other options once eight are picked', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(<ChatInput onSend={jest.fn()} />);
+		render(
+			<ChatInput onSend={jest.fn()} page={null} onDismissPage={jest.fn()} />,
+		);
 
 		await user.click(screen.getByTestId('ai-chat-input-add-context'));
 		await screen.findByTestId('ai-context-option-Dashboards-d1');

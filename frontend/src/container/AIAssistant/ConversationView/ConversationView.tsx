@@ -180,7 +180,7 @@ export default function ConversationView({
 				messages={messages}
 				isStreaming={isStreamingHere}
 				onSnakeGameChange={handleSnakeGameChange}
-				onSendSuggestedPrompt={(text): void => handleSend(text)}
+				onSendSuggestedPrompt={handleSend}
 			/>
 			{showDisclaimer && (
 				<div className={disclaimerClass} role="note" aria-live="polite">

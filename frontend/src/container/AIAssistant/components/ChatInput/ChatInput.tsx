@@ -63,9 +63,9 @@ interface ChatInputProps {
 	/** Noz peeks over the top edge; meant for an empty conversation. */
 	showNozPeek?: boolean;
 	/** The page the next message carries, shown as a pill; null when there is none. */
-	page?: PagePill | null;
+	page: PagePill | null;
 	/** Drops the page from the messages sent from it. */
-	onDismissPage?: () => void;
+	onDismissPage: () => void;
 }
 
 const MAX_INPUT_LENGTH = 20000;
@@ -567,8 +567,8 @@ export default function ChatInput({
 			<ContextPills
 				page={page}
 				onDismissPage={onDismissPage}
-				picked={selectedContexts}
-				onRemovePicked={removeContext}
+				selectedContexts={selectedContexts}
+				onRemoveContext={removeContext}
 			/>
 
 			<div className={styles.composer}>

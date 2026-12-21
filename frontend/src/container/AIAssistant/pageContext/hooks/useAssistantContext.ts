@@ -35,9 +35,6 @@ export function useAssistantContext(input: UseAssistantContextInput): void {
 	const { focused = false, tab, isLiveMode, root } = input;
 	const id = useId();
 	const inputRef = useRef(input);
-	const rootKey = root
-		? JSON.stringify([root.kind, root.resourceId, root.resourceName ?? null])
-		: null;
 
 	useLayoutEffect(() => {
 		inputRef.current = input;
@@ -61,7 +58,7 @@ export function useAssistantContext(input: UseAssistantContextInput): void {
 		[id],
 	);
 
-	// Read live, for the page pill; `rootKey` stands in for `root`, a new object each render.
+	// Read live, for the page pill; its fields stand in for `root`, a new object each render.
 	useEffect(() => {
 		const liveRoot = inputRef.current.root;
 		if (liveRoot) {
@@ -69,7 +66,7 @@ export function useAssistantContext(input: UseAssistantContextInput): void {
 		} else {
 			clearAssistantRoot(id);
 		}
-	}, [id, rootKey]);
+	}, [id, root?.kind, root?.resourceId, root?.resourceName]);
 
 	useEffect(
 		() => (focused ? focusAssistantContext(id) : undefined),

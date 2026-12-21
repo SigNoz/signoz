@@ -3,7 +3,7 @@ import * as Sentry from '@sentry/react';
 import { create } from 'zustand';
 
 import { buildPageContext } from '../utils/buildPageContext';
-import { isValidKey } from '../utils/cleanFields';
+import { pickRoot } from '../utils/pickRoot';
 import type {
 	AssistantContextGetter,
 	AssistantPageInput,
@@ -11,7 +11,7 @@ import type {
 } from '../types';
 
 interface AssistantContextState {
-	/** The mounted owners' getters, in the order they registered; read only on Send. */
+	/** The mounted owners' getters, in the order they registered, which picks the page's root; each runs only on Send. */
 	getters: Map<string, AssistantContextGetter>;
 	/** The owner whose path the user is working in. */
 	focusedId: string | null;
@@ -25,7 +25,6 @@ export const usePageContextStore = create<AssistantContextState>()(() => ({
 	roots: new Map(),
 }));
 
-/** Keeps the owner's place, so a name that loads later doesn't reorder the roots. */
 export function setAssistantRoot(id: string, root: ContextTargetRefDTO): void {
 	usePageContextStore.setState((state) => ({
 		roots: new Map(state.roots).set(id, root),
@@ -43,18 +42,14 @@ export function clearAssistantRoot(id: string): void {
 	});
 }
 
-/** The root the page pill shows, picked as Send picks it: the focused owner's, else the last to register. */
+/** The root the page pill shows, picked as Send picks it. */
 export function selectAssistantRoot({
 	getters,
 	roots,
 	focusedId,
 }: AssistantContextState): ContextTargetRefDTO | null {
-	const owners = [...getters.keys()].filter((id) => {
-		const root = roots.get(id);
-		return root && isValidKey(root.kind);
-	});
-	const owner = owners.find((id) => id === focusedId) ?? owners.at(-1);
-	return owner === undefined ? null : (roots.get(owner) ?? null);
+	const owners = [...getters.keys()].map((id) => ({ id, root: roots.get(id) }));
+	return pickRoot(owners, focusedId) ?? null;
 }
 
 /** Returns the cleanup; it removes only this getter and its root, never a later one under the same id. */

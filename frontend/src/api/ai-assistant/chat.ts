@@ -46,6 +46,7 @@ import type {
 	ThreadSummaryDTO,
 	ChipDTO,
 	ChipsResponseDTO,
+	GetChipsApiV2AssistantEmptyStateChipsGetParams,
 	KnownAssistantSurfaceDTO,
 } from '@signozhq/noz-client';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -519,13 +520,14 @@ export async function getEmptyStateChips(
 	{ surface, activeViewPath }: ChipsPage,
 	signal?: AbortSignal,
 ): Promise<ChipDTO[]> {
+	const params: GetChipsApiV2AssistantEmptyStateChipsGetParams = {
+		surface,
+		...(activeViewPath.length ? { active_view_path: activeViewPath } : {}),
+	};
 	const response = await AIAssistantInstance.get<ChipsResponseDTO>(
 		'/empty-state/chips',
 		{
-			params: {
-				surface,
-				...(activeViewPath.length ? { active_view_path: activeViewPath } : {}),
-			},
+			params,
 			// The backend reads `active_view_path=a&active_view_path=b`, not `active_view_path[]=a`.
 			paramsSerializer: { indexes: null },
 			signal,

@@ -14,7 +14,7 @@ import {
 import { useAssistantPage } from '../pageContext/hooks/useAssistantPage';
 import type { PagePill } from '../components/ChatInput/types';
 
-interface UsePageContextResult {
+interface UsePageContextReturn {
 	/** The page the next message carries; null when there is none or it was dismissed. */
 	page: PagePill | null;
 	dismiss: () => void;
@@ -33,7 +33,7 @@ function pageKey(
 }
 
 /** The page context for the composer: what it shows, and what Send carries. */
-export function usePageContext(): UsePageContextResult {
+export function usePageContext(): UsePageContextReturn {
 	const assistantPage = useAssistantPage();
 	// Nothing on Home adds context, so its page would carry only the surface.
 	const surface =
@@ -68,9 +68,10 @@ export function usePageContext(): UsePageContextResult {
 		[surface, activeViewPath, dismissedKey],
 	);
 
-	const isShown = surface !== null && pageKey(surface, root) !== dismissedKey;
+	const isPageVisible =
+		surface !== null && pageKey(surface, root) !== dismissedKey;
 	return {
-		page: isShown ? { surface, root } : null,
+		page: isPageVisible ? { surface, root } : null,
 		dismiss,
 		buildContext,
 	};
