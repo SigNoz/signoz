@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
 	"github.com/SigNoz/signoz/pkg/types/cachetypes"
@@ -83,4 +84,63 @@ func TestGetMany(t *testing.T) {
 	assert.Error(t, err)
 	assert.Equal(t, []cachetypes.Cacheable{&CacheableA{Key: "first", Value: 1, Expiry: time.Microsecond}, nil, nil}, dests)
 	assert.NoError(t, mock.ExpectationsWereMet())
+}
+
+func TestGetAndDelete(t *testing.T) {
+	cacheable := &CacheableA{Key: "some-random-key", Value: 1, Expiry: time.Microsecond}
+	stored, err := json.Marshal(cacheable)
+	require.NoError(t, err)
+
+	testCases := []struct {
+		name              string
+		stored            string
+		dest              cachetypes.Cacheable
+		expected          cachetypes.Cacheable
+		expectedErrorCode errors.Code
+		expectedCommand   bool
+	}{
+		{
+			name:            "Found",
+			stored:          string(stored),
+			dest:            new(CacheableA),
+			expected:        cacheable,
+			expectedCommand: true,
+		},
+		{
+			name:              "Missing_NotFound",
+			dest:              new(CacheableA),
+			expectedErrorCode: errors.CodeNotFound,
+			expectedCommand:   true,
+		},
+		{
+			name:              "NilPointer_InvalidInput_NoCommand",
+			dest:              (*CacheableA)(nil),
+			expectedErrorCode: errors.CodeInvalidInput,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			db, mock := redismock.NewClientMock()
+			cache := &provider{client: db, settings: factory.NewScopedProviderSettings(instrumentationtest.New().ToProviderSettings(), "github.com/SigNoz/signoz/pkg/cache/rediscache")}
+
+			orgID := valuer.GenerateUUID()
+			key := strings.Join([]string{orgID.StringValue(), "key"}, "::")
+			if testCase.expectedCommand && testCase.stored != "" {
+				mock.ExpectGetDel(key).SetVal(testCase.stored)
+			} else if testCase.expectedCommand {
+				mock.ExpectGetDel(key).RedisNil()
+			}
+
+			err := cache.GetAndDelete(context.Background(), orgID, "key", testCase.dest)
+			if testCase.expected == nil {
+				assert.True(t, errors.Asc(err, testCase.expectedErrorCode), "expected %s, got %v", testCase.expectedErrorCode, err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, testCase.expected, testCase.dest)
+			}
+
+			assert.NoError(t, mock.ExpectationsWereMet())
+		})
+	}
 }
