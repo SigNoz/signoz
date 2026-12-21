@@ -112,7 +112,6 @@ func (request *AuthRequest) DeniedRedirectURL() (*url.URL, error) {
 	return request.redirectURL(url.Values{"error": {OAuthErrorCodeAccessDenied.StringValue()}})
 }
 
-
 func (request AuthRequest) MarshalBinary() ([]byte, error) {
 	return json.Marshal(request)
 }
