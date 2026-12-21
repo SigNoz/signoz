@@ -91,37 +91,21 @@ func TestDeriveChannelConfigRoundTripsEveryFieldOfEveryKind(t *testing.T) {
 				URL:          "https://events.example.com/v2/enqueue",
 				Source:       valuer.MustNewUnsetOrNonEmptyString("pagerduty source"),
 				Client:       valuer.MustNewUnsetOrNonEmptyString("pagerduty client"),
-				ClientURL:    valuer.MustNewUnsetOrNonEmptyString("https://client.example.com"),
 				Description:  valuer.MustNewUnsetOrNonEmptyString("pagerduty description"),
-				Severity:     "critical",
 				Component:    "api",
 				Group:        "platform",
 				Class:        "deploy",
-				Details:      map[string]string{"env": "prod"},
 			},
-			// Map-valued fields are merged with the notifier's defaults rather
-			// than replaced, so a read cannot tell the caller's entries from
-			// upstream's. Clients that diff a read against their own input
-			// (Terraform) see the extra keys.
 			expectedRoundTrip: &ChannelPagerdutyConfig{
 				SendResolved: &sendResolved,
 				RoutingKey:   "routing-key",
 				URL:          "https://events.example.com/v2/enqueue",
 				Source:       valuer.MustNewUnsetOrNonEmptyString("pagerduty source"),
 				Client:       valuer.MustNewUnsetOrNonEmptyString("pagerduty client"),
-				ClientURL:    valuer.MustNewUnsetOrNonEmptyString("https://client.example.com"),
 				Description:  valuer.MustNewUnsetOrNonEmptyString("pagerduty description"),
-				Severity:     "critical",
 				Component:    "api",
 				Group:        "platform",
 				Class:        "deploy",
-				Details: map[string]string{
-					"env":          "prod",
-					"firing":       "{{ .Alerts.Firing | toJson }}",
-					"num_firing":   "{{ .Alerts.Firing | len }}",
-					"num_resolved": "{{ .Alerts.Resolved | len }}",
-					"resolved":     "{{ .Alerts.Resolved | toJson }}",
-				},
 			},
 		},
 		{

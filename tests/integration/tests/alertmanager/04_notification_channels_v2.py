@@ -94,7 +94,6 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             "pagerduty",
             {
                 "routingKey": "pd-routing-key",
-                "severity": "critical",
                 "class": "db",
                 "description": "{{ .CommonLabels.alertname }}",
             },
@@ -105,22 +104,11 @@ DNS1123_LABEL = re.compile(r"^[a-z0-9]([-a-z0-9]*[a-z0-9])?$")
             {
                 "routingKey": "pd-routing-key",
                 "url": "",
-                "severity": "",
                 "component": "",
                 "group": "",
                 "class": "",
-                "details": {},
             },
             id="pagerduty_with_empty_values",
-        ),
-        # A sent map reads back as sent, without the default entries.
-        pytest.param(
-            "pagerduty",
-            {
-                "routingKey": "pd-routing-key",
-                "details": {"env": "prod", "team": "platform"},
-            },
-            id="pagerduty_with_details",
         ),
         pytest.param(
             "opsgenie",
@@ -333,16 +321,9 @@ def test_create_channel(  # pylint: disable=too-many-arguments,too-many-position
                 "sendResolved": True,
                 "source": '{{ template "pagerduty.default.client" . }}',
                 "client": '{{ template "pagerduty.default.client" . }}',
-                "clientUrl": '{{ template "pagerduty.default.clientURL" . }}',
                 "description": '{{ template "pagerduty.default.description" .}}',
-                "details": {
-                    "firing": "{{ .Alerts.Firing | toJson }}",
-                    "num_firing": "{{ .Alerts.Firing | len }}",
-                    "num_resolved": "{{ .Alerts.Resolved | len }}",
-                    "resolved": "{{ .Alerts.Resolved | toJson }}",
-                },
             },
-            ["url", "severity", "component", "group", "class"],
+            ["url", "component", "group", "class"],
             [],
             id="pagerduty",
         ),
