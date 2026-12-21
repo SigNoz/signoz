@@ -281,6 +281,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewMigrateMSTeamsDefaultTemplatesFactory(),
 		sqlmigration.NewAddAuditQuickFiltersFactory(),
 		sqlmigration.NewAddAuthClientFactory(sqlstore, sqlschema),
+		sqlmigration.NewAddAuthClientTuplesFactory(sqlstore),
 	)
 }
 
