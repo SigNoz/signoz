@@ -158,7 +158,6 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 							<NotificationTemplateEditor
 								value={field.value}
 								onChange={field.onChange}
-								alertType={alertType}
 								readOnly={isManaged}
 								placeholder="**$rule.name** is $alert.status"
 								testId="template-body"

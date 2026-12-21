@@ -1,4 +1,3 @@
-import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -16,13 +15,7 @@ describe('NotificationTemplateEditor', () => {
 	it('inserts the picked helper block into the body', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onChange = jest.fn();
-		render(
-			<NotificationTemplateEditor
-				value=""
-				onChange={onChange}
-				alertType={RuletypesAlertTypeDTO.METRIC_BASED_ALERT}
-			/>,
-		);
+		render(<NotificationTemplateEditor value="" onChange={onChange} />);
 
 		await user.click(screen.getByTestId('template-insert-block'));
 		await user.click(await screen.findByTestId('template-block-if'));
@@ -36,13 +29,7 @@ describe('NotificationTemplateEditor', () => {
 
 	it('hides and shows the template help', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(
-			<NotificationTemplateEditor
-				value=""
-				onChange={jest.fn()}
-				alertType={RuletypesAlertTypeDTO.METRIC_BASED_ALERT}
-			/>,
-		);
+		render(<NotificationTemplateEditor value="" onChange={jest.fn()} />);
 
 		expect(screen.getByTestId('template-help-sidebar')).toBeInTheDocument();
 		await user.click(screen.getByTestId('template-help-toggle'));
