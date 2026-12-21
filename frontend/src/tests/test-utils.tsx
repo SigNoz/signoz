@@ -35,8 +35,7 @@ class ResizeObserverMock {
 
 global.ResizeObserver = ResizeObserverMock as unknown as typeof ResizeObserver;
 
-/** The client `AllTheProviders` mounts, cleared after each test; seed or read its cache through it. */
-export const queryClient = new QueryClient({
+const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
 			refetchOnWindowFocus: false,

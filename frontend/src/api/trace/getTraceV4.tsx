@@ -8,7 +8,6 @@ import {
 
 const getTraceV4 = async (
 	props: GetTraceV4PayloadProps,
-	signal?: AbortSignal,
 ): Promise<SuccessResponse<GetTraceV4SuccessResponse> | ErrorResponse> => {
 	let uncollapsedSpans = [...props.uncollapsedSpans];
 	if (!props.isSelectedSpanIDUnCollapsed) {
@@ -29,7 +28,6 @@ const getTraceV4 = async (
 			selectedSpanId: props.selectedSpanId,
 			uncollapsedSpans,
 		},
-		signal,
 	);
 
 	// Generated client unwraps the axios response; .data is the waterfall payload.
