@@ -265,6 +265,11 @@ func (handler *handler) GetAuthRequest(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
+	if claims.Principal != authtypes.PrincipalUser {
+		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+		return
+	}
+
 	id, err := valuer.NewUUID(mux.Vars(req)["id"])
 	if err != nil {
 		render.Error(rw, err)
@@ -290,6 +295,11 @@ func (handler *handler) CreateAuthCode(rw http.ResponseWriter, req *http.Request
 		return
 	}
 
+	if claims.Principal != authtypes.PrincipalUser {
+		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
+		return
+	}
+
 	id, err := valuer.NewUUID(mux.Vars(req)["id"])
 	if err != nil {
 		render.Error(rw, err)
@@ -312,6 +322,11 @@ func (handler *handler) DeleteAuthRequest(rw http.ResponseWriter, req *http.Requ
 	claims, err := authtypes.ClaimsFromContext(ctx)
 	if err != nil {
 		render.Error(rw, err)
+		return
+	}
+
+	if claims.Principal != authtypes.PrincipalUser {
+		render.Error(rw, errors.New(errors.TypeForbidden, errors.CodeForbidden, "only users can consent to auth clients"))
 		return
 	}
 
