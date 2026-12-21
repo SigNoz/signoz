@@ -276,8 +276,11 @@ export const hoverAccountEmail = async ({
 	if (!listsActiveAccounts(args)) {
 		return;
 	}
-	const [row] = await screen.findAllByTestId(/^sa-row-/, undefined, untilLoaded);
-	const email = within(row).getByText(/@service\./);
+	const [email] = await screen.findAllByText(
+		/@service\./,
+		undefined,
+		untilLoaded,
+	);
 
 	await userEvent.hover(email);
 	await findVisibleTooltip(email.textContent ?? '');

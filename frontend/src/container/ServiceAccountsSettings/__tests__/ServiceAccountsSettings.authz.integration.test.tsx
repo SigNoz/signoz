@@ -144,8 +144,8 @@ describe('ServiceAccountsSettings (integration)', () => {
 			</NuqsTestingAdapter>,
 		);
 
-		await expect(screen.findByTestId('sa-row-sa-1')).resolves.toHaveTextContent(
-			'CI Bot',
+		await waitFor(() =>
+			expect(screen.getByTestId('sa-row-sa-1')).toHaveTextContent('CI Bot'),
 		);
 		expect(screen.getByTestId('sa-row-sa-2')).toHaveTextContent(
 			'Monitoring Agent',
@@ -185,8 +185,8 @@ describe('ServiceAccountsSettings (integration)', () => {
 		);
 		await user.click(document.body);
 
-		await expect(screen.findByTestId('sa-row-sa-3')).resolves.toHaveTextContent(
-			'Legacy Bot',
+		await waitFor(() =>
+			expect(screen.getByTestId('sa-row-sa-3')).toHaveTextContent('Legacy Bot'),
 		);
 		expect(screen.getByText('DELETED')).toBeInTheDocument();
 		expect(onRequest).toHaveBeenLastCalledWith(
@@ -257,8 +257,10 @@ describe('ServiceAccountsSettings (integration)', () => {
 
 		await user.click(screen.getByTestId('sa-list-search-submit'));
 
-		await expect(screen.findByTestId('sa-row-sa-2')).resolves.toHaveTextContent(
-			'Monitoring Agent',
+		await waitFor(() =>
+			expect(screen.getByTestId('sa-row-sa-2')).toHaveTextContent(
+				'Monitoring Agent',
+			),
 		);
 		await waitFor(() =>
 			expect(screen.queryByTestId('sa-row-sa-1')).not.toBeInTheDocument(),
@@ -359,8 +361,8 @@ describe('ServiceAccountsSettings (integration)', () => {
 			</NuqsTestingAdapter>,
 		);
 
-		await expect(screen.findByTestId('sa-row-sa-0')).resolves.toHaveTextContent(
-			'Bot 0',
+		await waitFor(() =>
+			expect(screen.getByTestId('sa-row-sa-0')).toHaveTextContent('Bot 0'),
 		);
 		expect(screen.getByTestId('sa-table-pagination-total')).toHaveTextContent(
 			'of 45',
@@ -368,8 +370,8 @@ describe('ServiceAccountsSettings (integration)', () => {
 
 		await user.click(screen.getByTestId('sa-table-pagination-page-2'));
 
-		await expect(screen.findByTestId('sa-row-sa-20')).resolves.toHaveTextContent(
-			'Bot 20',
+		await waitFor(() =>
+			expect(screen.getByTestId('sa-row-sa-20')).toHaveTextContent('Bot 20'),
 		);
 		expect(onRequest).toHaveBeenLastCalledWith(
 			listParams({ limit: '20', offset: '20', query: ACTIVE_QUERY }),
@@ -418,8 +420,8 @@ describe('ServiceAccountsSettings (integration)', () => {
 			</NuqsTestingAdapter>,
 		);
 
-		await expect(screen.findByTestId('sa-row-sa-1')).resolves.toHaveTextContent(
-			'CI Bot',
+		await waitFor(() =>
+			expect(screen.getByTestId('sa-row-sa-1')).toHaveTextContent('CI Bot'),
 		);
 		expect(screen.queryByTestId('sa-invalid-query')).not.toBeInTheDocument();
 		expect(onRequest).not.toHaveBeenCalledWith(
@@ -468,8 +470,8 @@ describe('ServiceAccountsSettings (integration)', () => {
 			</NuqsTestingAdapter>,
 		);
 
-		await expect(screen.findByTestId('sa-row-sa-20')).resolves.toHaveTextContent(
-			'Bot 20',
+		await waitFor(() =>
+			expect(screen.getByTestId('sa-row-sa-20')).toHaveTextContent('Bot 20'),
 		);
 		const update = onUrlUpdate.mock.lastCall?.[0];
 		expect(update?.searchParams.get('page')).toBe('2');
