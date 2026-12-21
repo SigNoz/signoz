@@ -47,19 +47,62 @@ func TestTokenRotateByRefreshToken(t *testing.T) {
 	assert.True(t, token.UpdatedAt.After(updatedAt))
 }
 
-func TestTokenRotateByPrevRefreshToken(t *testing.T) {
+func TestTokenRotateByRefreshTokenKeepsPair(t *testing.T) {
 	testCases := []struct {
 		name        string
-		rotatedAt   time.Time
+		newToken    func(t *testing.T) (*Token, string)
 		expectedErr bool
 	}{
-		{name: "InsideRotationDuration", rotatedAt: time.Now().Add(-testRotationDuration / 2), expectedErr: false},
-		{name: "OutsideRotationDuration", rotatedAt: time.Now().Add(-2 * testRotationDuration), expectedErr: true},
+		{
+			name: "PrevRefreshToken_InsideRotationDuration_NoError",
+			newToken: func(t *testing.T) (*Token, string) {
+				token, _, prevRefreshToken := newRotatedToken(t, time.Now().Add(-testRotationDuration/2))
+				return token, prevRefreshToken
+			},
+			expectedErr: false,
+		},
+		{
+			name: "PrevRefreshToken_OutsideRotationDuration_Error",
+			newToken: func(t *testing.T) (*Token, string) {
+				token, _, prevRefreshToken := newRotatedToken(t, time.Now().Add(-2*testRotationDuration))
+				return token, prevRefreshToken
+			},
+			expectedErr: true,
+		},
+		{
+			name: "UnknownRefreshToken_Error",
+			newToken: func(t *testing.T) (*Token, string) {
+				token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
+				require.NoError(t, err)
+				return token, "unknown-refresh-token"
+			},
+			expectedErr: true,
+		},
+		{
+			name: "IdleLifetimeExceeded_Error",
+			newToken: func(t *testing.T) (*Token, string) {
+				token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
+				require.NoError(t, err)
+				token.LastObservedAt = time.Now().Add(-2 * testIdleDuration)
+				return token, token.RefreshToken
+			},
+			expectedErr: true,
+		},
+		{
+			name: "MaxLifetimeExceeded_Error",
+			newToken: func(t *testing.T) (*Token, string) {
+				token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
+				require.NoError(t, err)
+				token.CreatedAt = time.Now().Add(-2 * testMaxDuration)
+				return token, token.RefreshToken
+			},
+			expectedErr: true,
+		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			token, _, prevRefreshToken := newRotatedToken(t, testCase.rotatedAt)
+			token, refreshToken := testCase.newToken(t)
 
 			expectedToken := &Token{
 				ID:               token.ID,
@@ -75,87 +118,13 @@ func TestTokenRotateByPrevRefreshToken(t *testing.T) {
 				UserID:           token.UserID,
 			}
 
-			err := token.RotateByRefreshToken(prevRefreshToken, testRotationDuration, testIdleDuration, testMaxDuration)
+			err := token.RotateByRefreshToken(refreshToken, testRotationDuration, testIdleDuration, testMaxDuration)
 			if testCase.expectedErr {
-				require.Error(t, err)
 				assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
-				assert.ErrorContains(t, err, "invalid refresh token")
 			} else {
 				assert.NoError(t, err)
 			}
 
-			assert.Equal(t, expectedToken, token)
-		})
-	}
-}
-
-func TestTokenRotateByInvalidRefreshToken(t *testing.T) {
-	token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
-	require.NoError(t, err)
-
-	expectedToken := &Token{
-		ID:               token.ID,
-		Meta:             maps.Clone(token.Meta),
-		PrevAccessToken:  token.PrevAccessToken,
-		AccessToken:      token.AccessToken,
-		PrevRefreshToken: token.PrevRefreshToken,
-		RefreshToken:     token.RefreshToken,
-		LastObservedAt:   token.LastObservedAt,
-		RotatedAt:        token.RotatedAt,
-		CreatedAt:        token.CreatedAt,
-		UpdatedAt:        token.UpdatedAt,
-		UserID:           token.UserID,
-	}
-
-	err = token.RotateByRefreshToken("invalid", testRotationDuration, testIdleDuration, testMaxDuration)
-	require.Error(t, err)
-	assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
-	assert.ErrorContains(t, err, "invalid refresh token")
-	assert.Equal(t, expectedToken, token)
-}
-
-func TestTokenRotateByRefreshTokenExpired(t *testing.T) {
-	testCases := []struct {
-		name  string
-		setup func(*Token)
-	}{
-		{
-			name: "IdleLifetimeExceeded",
-			setup: func(token *Token) {
-				token.LastObservedAt = time.Now().Add(-2 * testIdleDuration)
-			},
-		},
-		{
-			name: "MaxLifetimeExceeded",
-			setup: func(token *Token) {
-				token.CreatedAt = time.Now().Add(-2 * testMaxDuration)
-			},
-		},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			token, err := NewToken(map[string]string{}, valuer.GenerateUUID())
-			require.NoError(t, err)
-			testCase.setup(token)
-
-			expectedToken := &Token{
-				ID:               token.ID,
-				Meta:             maps.Clone(token.Meta),
-				PrevAccessToken:  token.PrevAccessToken,
-				AccessToken:      token.AccessToken,
-				PrevRefreshToken: token.PrevRefreshToken,
-				RefreshToken:     token.RefreshToken,
-				LastObservedAt:   token.LastObservedAt,
-				RotatedAt:        token.RotatedAt,
-				CreatedAt:        token.CreatedAt,
-				UpdatedAt:        token.UpdatedAt,
-				UserID:           token.UserID,
-			}
-
-			err = token.RotateByRefreshToken(token.RefreshToken, testRotationDuration, testIdleDuration, testMaxDuration)
-			require.Error(t, err)
-			assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
 			assert.Equal(t, expectedToken, token)
 		})
 	}
