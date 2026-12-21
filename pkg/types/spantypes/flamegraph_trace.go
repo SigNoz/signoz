@@ -137,7 +137,9 @@ func (t *FlamegraphTrace) buildSpanTree() {
 				t.nodeByID[missing.SpanID] = missing
 				t.roots = append(t.roots, missing)
 			}
-		} else if flamegraphSpanIndex(t.roots, node.SpanID) == -1 {
+		} else if !node.synthetic {
+			// A synthetic parent is already a root when inserted, and Go may
+			// visit it again while ranging over nodeByID.
 			t.roots = append(t.roots, node)
 		}
 	}
@@ -219,13 +221,4 @@ func getLevelIndex(levels [][]*FlamegraphSpan, spanID string) int {
 		}
 	}
 	return 0
-}
-
-func flamegraphSpanIndex(spans []*FlamegraphSpan, spanID string) int {
-	for i, s := range spans {
-		if s.SpanID == spanID {
-			return i
-		}
-	}
-	return -1
 }

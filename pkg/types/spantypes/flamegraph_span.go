@@ -12,6 +12,7 @@ type FlamegraphSpan struct {
 	Timestamp    uint64            `json:"timestamp" required:"true"`
 	DurationNano uint64            `json:"durationNano" required:"true"`
 	HasError     bool              `json:"hasError" required:"true"`
+	synthetic    bool              `json:"-"`
 	Name         string            `json:"name" required:"true"`
 	Level        int64             `json:"level" required:"true"`
 	Events       []Event           `json:"event" required:"true" nullable:"false"`
@@ -113,6 +114,7 @@ func NewMissingParentFlamegraphSpan(node *FlamegraphSpan) *FlamegraphSpan {
 	return &FlamegraphSpan{
 		SpanID:       node.ParentSpanID,
 		Name:         "Missing Span",
+		synthetic:    true,
 		Timestamp:    node.Timestamp,
 		DurationNano: node.DurationNano,
 		Events:       []Event{},
