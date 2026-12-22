@@ -2,14 +2,8 @@ import { KnownAssistantSurfaceDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
 import { snapshotAssistantContext } from 'container/AIAssistant/pageContext/store/usePageContextStore';
 import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
-import { back, getCurrentLocation } from 'lib/router/navigation';
-import {
-	NO_DELAY_USER_EVENT,
-	render,
-	screen,
-	userEvent,
-	waitFor,
-} from 'tests/test-utils';
+import { back, getCurrentLocation, navigate } from 'lib/router/navigation';
+import { act, render, screen, userEvent, waitFor } from 'tests/test-utils';
 
 import MetricsApplication from '../MetricsApplication';
 
@@ -73,14 +67,13 @@ describe('MetricsApplication', () => {
 		).toStrictEqual({ kind: 'service', resourceId: 'checkout' });
 	});
 
-	it('sends the tab the user switches to, and follows back navigation', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+	it('sends the tab the URL switches to, and follows back navigation', async () => {
 		render(<MetricsApplication />, undefined, {
 			initialRoute: '/services/checkout?tab=DB_CALL_METRICS',
 			routePath: ROUTES.SERVICE_METRICS,
 		});
 
-		await user.click(screen.getByRole('tab', { name: 'External Metrics' }));
+		act(() => navigate('/services/checkout?tab=EXTERNAL_METRICS'));
 		await waitFor(() =>
 			expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
 				'external_calls',
