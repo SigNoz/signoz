@@ -227,15 +227,7 @@ func NewGettableWaterfallTrace(
 		rootServiceEntryPoint = traceData.TraceRoots[0].Name
 	}
 
-	formattedSpans := 0
-	for _, span := range selectedSpans {
-		if len(span.FormattedInput) > 0 || len(span.FormattedOutput) > 0 {
-			formattedSpans++
-		}
-	}
-
-	return &GettableWaterfallTrace{
-		Spans:                 selectedSpans,
+	result := &GettableWaterfallTrace{
 		UncollapsedSpans:      uncollapsedSpans,
 		StartTimestampMillis:  traceData.StartTime / 1_000_000,
 		EndTimestampMillis:    traceData.EndTime / 1_000_000,
@@ -245,7 +237,19 @@ func NewGettableWaterfallTrace(
 		RootServiceEntryPoint: rootServiceEntryPoint,
 		HasMissingSpans:       traceData.HasMissingSpans,
 		HasMore:               !selectAllSpans,
-		FormattedSpans:        formattedSpans,
+	}
+	result.SetSpans(selectedSpans)
+	return result
+}
+
+// SetSpans attaches the final rows and counts spans with formatted messages.
+func (t *GettableWaterfallTrace) SetSpans(spans []*WaterfallSpan) {
+	t.Spans = spans
+	t.FormattedSpans = 0
+	for _, span := range spans {
+		if len(span.FormattedInput) > 0 || len(span.FormattedOutput) > 0 {
+			t.FormattedSpans++
+		}
 	}
 }
 
