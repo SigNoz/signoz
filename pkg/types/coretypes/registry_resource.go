@@ -19,7 +19,7 @@ var Resources = []Resource{
 	ResourceMetaResourcePublicDashboard,
 	ResourceMetaResourceIngestionKey,
 	ResourceMetaResourceIngestionLimit,
-	ResourceMetaResourcePipeline,
+	ResourceMetaResourceLogPipeline,
 	ResourceMetaResourceUserPreference,
 	ResourceMetaResourceOrgPreference,
 	ResourceMetaResourceQuickFilter,
@@ -63,7 +63,7 @@ var (
 	ResourceMetaResourcePublicDashboard                  = NewResourceMetaResource(KindPublicDashboard)
 	ResourceMetaResourceIngestionKey                     = NewResourceMetaResource(KindIngestionKey)
 	ResourceMetaResourceIngestionLimit                   = NewResourceMetaResource(KindIngestionLimit, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
-	ResourceMetaResourcePipeline                         = NewResourceMetaResource(KindPipeline)
+	ResourceMetaResourceLogPipeline                      = NewResourceMetaResource(KindLogPipeline)
 	ResourceMetaResourceUserPreference                   = NewResourceMetaResource(KindUserPreference)
 	ResourceMetaResourceOrgPreference                    = NewResourceMetaResource(KindOrgPreference)
 	ResourceMetaResourceQuickFilter                      = NewResourceMetaResource(KindQuickFilter, VerbList, VerbRead, VerbUpdate)
