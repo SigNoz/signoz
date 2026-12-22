@@ -69,7 +69,7 @@ export type TimeAxisChromeArgs = PanelChromeArgs &
 const STACKED_AXIS_MARGIN_PX = 8;
 
 /** With this many value axes, hovering a series fades the axes it isn't on. */
-const MIN_AXES_TO_DIM = 3;
+const MIN_AXES_TO_DIM = 2;
 
 /**
  * Builds the panel-agnostic scaffolding of a uPlot chart (scales, thresholds,

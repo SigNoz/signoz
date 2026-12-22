@@ -199,10 +199,10 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 	});
 
 	it.each([
-		{ secondaryKeys: ['B'], strokeType: 'string' },
-		{ secondaryKeys: ['B', 'C'], strokeType: 'function' },
+		{ secondaryKeys: [], strokeType: 'string' },
+		{ secondaryKeys: ['B'], strokeType: 'function' },
 	])(
-		'lets axes dim on focus only past two: $secondaryKeys',
+		'lets axes dim on focus only past one: $secondaryKeys',
 		({ secondaryKeys, strokeType }) => {
 			const plot = buildTimeSeriesConfig({
 				panelId: 'p1',
