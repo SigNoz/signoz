@@ -330,6 +330,10 @@ func (module *module) CreateSessionByAuthCode(ctx context.Context, code string, 
 		return nil, authtypes.NewOAuthError(http.StatusUnauthorized, authtypes.OAuthErrorCodeInvalidClient, "client is disabled")
 	}
 
+	if !client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode) {
+		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeUnauthorizedClient, "client is not allowed the authorization_code grant")
+	}
+
 	if !authCode.VerifyCodeVerifier(codeVerifier) {
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid code_verifier")
 	}
@@ -392,6 +396,88 @@ func (module *module) RevokeSession(ctx context.Context, token string, tokenType
 	}
 
 	return nil
+}
+
+func (module *module) GetAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.GettableAuthRequest, error) {
+	authRequest, client, err := module.getAuthRequestAndClient(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	return authtypes.NewGettableAuthRequest(authRequest, client), nil
+}
+
+func (module *module) CreateAuthCode(ctx context.Context, orgID valuer.UUID, userID valuer.UUID, id valuer.UUID) (*url.URL, error) {
+	_, client, err := module.getAuthRequestAndClient(ctx, orgID, id)
+	if err != nil {
+		return nil, err
+	}
+
+	// Approve at most once: a concurrent approval or denial misses here.
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.GetAndDelete(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, err
+	}
+
+	code, authCode := authtypes.NewAuthCode(orgID, userID, client, authRequest)
+	if err := module.cache.Set(ctx, emptyOrgID, module.authCodeCacheKey(code), authCode, authtypes.AuthCodeTTL); err != nil {
+		return nil, err
+	}
+
+	return authRequest.ApprovedRedirectURL(code)
+}
+
+func (module *module) DeleteAuthRequest(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*url.URL, error) {
+	if _, _, err := module.getAuthRequestAndClient(ctx, orgID, id); err != nil {
+		return nil, err
+	}
+
+	// Deny at most once: a concurrent approval or denial misses here.
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.GetAndDelete(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, err
+	}
+
+	return authRequest.DeniedRedirectURL()
+}
+
+// getAuthRequestAndClient answers not found unless the auth request is live and an enabled client of the org lists its redirect URI and the authorization_code grant.
+func (module *module) getAuthRequestAndClient(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthRequest, *authtypes.AuthClient, error) {
+	authRequest := new(authtypes.AuthRequest)
+	if err := module.cache.Get(ctx, emptyOrgID, module.authRequestCacheKey(id), authRequest); err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, nil, err
+	}
+
+	if authRequest.IsExpired() {
+		return nil, nil, authtypes.ErrAuthRequestNotFound(id)
+	}
+
+	client, err := module.authClient.GetByOrgIDAndClientID(ctx, orgID, authRequest.ClientID)
+	if err != nil {
+		if errors.Ast(err, errors.TypeNotFound) {
+			return nil, nil, authtypes.ErrAuthRequestNotFound(id)
+		}
+
+		return nil, nil, err
+	}
+
+	if !client.Enabled || !client.HasRedirectURI(authRequest.RedirectURI) || !client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode) {
+		return nil, nil, authtypes.ErrAuthRequestNotFound(id)
+	}
+
+	return authRequest, client, nil
 }
 
 func (module *module) newOAuthServerError(ctx context.Context, err error) error {
