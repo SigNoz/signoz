@@ -1,6 +1,7 @@
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import type { DashboardControlsInput } from 'pages/DashboardPage/DashboardContainer/controls/types';
 import { LOCALSTORAGE } from 'constants/localStorage';
+import type { ActionSource } from 'pages/DashboardPage/DashboardContainer/Panels/interactions';
 import { resolveControls } from 'pages/DashboardPage/DashboardContainer/controls/dashboardControls';
 import {
 	NO_DELAY_USER_EVENT,
@@ -21,16 +22,19 @@ jest.mock('pages/DashboardPage/DashboardContainer', () => ({
 		dashboard,
 		readOnly,
 		controls,
+		drilldownActions,
 	}: {
 		dashboard: DashboardtypesGettableDashboardV2DTO;
 		readOnly: boolean;
 		controls: DashboardControlsInput;
+		drilldownActions: readonly ActionSource[];
 	}): JSX.Element => (
 		<div
 			data-testid="dashboard-container"
 			data-dashboard-id={dashboard.id}
 			data-read-only={String(readOnly)}
 			data-controls={JSON.stringify(controls)}
+			data-drilldown-actions={drilldownActions.map((source) => source.id).join()}
 		/>
 	),
 }));
@@ -40,7 +44,7 @@ describe('Cost meter breakdown', () => {
 		localStorage.clear();
 	});
 
-	it('mounts the assembled dashboard read-only as charts only, without auto-refresh', () => {
+	it('mounts the assembled dashboard read-only as charts only, with its own drilldown and no auto-refresh', () => {
 		render(<BreakDown />);
 
 		const dashboard = screen.getByTestId('dashboard-container');
@@ -55,7 +59,8 @@ describe('Cost meter breakdown', () => {
 		);
 		expect(controls.header.breadcrumbs).toBe(false);
 		expect(controls.panelActions.createAlert).toBe(false);
-		expect(controls.panelActions.drilldown).toBe(false);
+		expect(controls.panelActions.drilldown).toBe(true);
+		expect(dashboard).toHaveAttribute('data-drilldown-actions', 'cost-meter');
 		expect(controls.panelActions.zoom).toBe(true);
 		expect(controls.toolbar.autoRefresh).toBe(false);
 		expect(controls.toolbar.timeRange).toBe(true);

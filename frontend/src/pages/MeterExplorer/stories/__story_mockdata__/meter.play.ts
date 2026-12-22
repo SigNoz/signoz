@@ -3,7 +3,12 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import { expect, screen, userEvent, waitFor } from 'storybook/test';
+import {
+	clickPlot,
+	hoverPlot,
+	waitForChart,
+} from '@/storybook/play/chartTooltip';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { MeterArgs } from '../MeterExplorer.stories.mocks';
 
@@ -78,4 +83,35 @@ export const hideQuickFilters = async ({
 
 		await expect(tooltip).toBeVisible();
 	});
+};
+
+/**
+ * Clicks an hourly log bar on the Meter tab. The cost meter offers its own
+ * actions, not the dashboard's: Meter Explorer, and the logs behind the bar.
+ * Low on the plot, so the click lands inside a bar.
+ */
+export const openLogBarActions = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (args.tab === 'explorer' || !args.signals.includes('logs')) {
+		return;
+	}
+
+	const panel = await within(canvasElement).findByTestId(
+		'panel-log-count',
+		{},
+		untilLoaded,
+	);
+	const plot = await waitForChart(panel);
+	hoverPlot(plot, 0.5, 0.95);
+	clickPlot(plot, 0.5, 0.95);
+
+	await screen.findByTestId('drilldown-open-meter-explorer', {}, untilLoaded);
+	await expect(
+		screen.getByTestId('drilldown-view-ingested-logs'),
+	).toBeInTheDocument();
+	await expect(
+		screen.queryByTestId('drilldown-breakout'),
+	).not.toBeInTheDocument();
 };
