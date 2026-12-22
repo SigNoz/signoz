@@ -3,6 +3,7 @@ import {
 	type DashboardtypesAxisChartAppearanceDTO,
 	DashboardtypesAxisSideDTO,
 	type DashboardtypesAxisThresholdDTO,
+	type DashboardtypesPrecisionOptionDTO,
 	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type { PrecisionOption } from 'components/Graph/types';
@@ -47,7 +48,7 @@ export interface ResolvedAxis {
 	show: boolean;
 	/** Secondary axes only: set fields override the panel's chart appearance. */
 	appearance?: DashboardtypesAxisChartAppearanceDTO;
-	/** Secondary axes only: decimals for this axis's ticks and tooltip rows; unset inherits the panel's. */
+	/** Secondary axes only: decimals for this axis's ticks and tooltip rows. */
 	decimalPrecision?: PrecisionOption;
 }
 
@@ -55,6 +56,8 @@ export interface ResolveAxesArgs {
 	axes?: DashboardtypesAxesDTO;
 	/** `formatting.unit`: the primary axis unit. */
 	unit?: string;
+	/** `formatting.decimalPrecision`: inherited by a secondary axis with none of its own. */
+	decimalPrecision?: DashboardtypesPrecisionOptionDTO;
 	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
 	/**
 	 * Scale keys the panel's series resolved to (`resolveSeriesScaleKey`). Decides which
@@ -90,7 +93,7 @@ function groupThresholdsByAxis(
 ): Map<string, DashboardtypesAxisThresholdDTO[]> {
 	const byAxis = new Map<string, DashboardtypesAxisThresholdDTO[]>();
 	(thresholds ?? []).forEach((threshold) => {
-		const axisId = threshold.axis ?? '';
+		const axisId = threshold.axisId ?? '';
 		if (axisId !== '' && !secondaryIds.has(axisId)) {
 			return;
 		}
@@ -103,6 +106,7 @@ function groupThresholdsByAxis(
 export function resolveAxes({
 	axes,
 	unit,
+	decimalPrecision: panelDecimalPrecision,
 	thresholds,
 	usedScaleKeys,
 }: ResolveAxesArgs): ResolvedAxis[] {
@@ -133,7 +137,7 @@ export function resolveAxes({
 		...secondary.map((axis): ResolvedAxis => {
 			const thresholds = mapThresholds(thresholdsByAxis.get(axis.id));
 			const decimalPrecision = resolveDecimalPrecision(
-				axis.decimalPrecision ?? undefined,
+				axis.decimalPrecision ?? panelDecimalPrecision,
 			);
 			return {
 				scaleKey: secondaryScaleKey(axis.id),

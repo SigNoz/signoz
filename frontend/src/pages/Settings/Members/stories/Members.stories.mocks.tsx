@@ -4,7 +4,11 @@
  */
 
 import ROUTES from 'constants/routes';
-import { UserCreatePermission } from 'lib/authz/hooks/useAuthZ/permissions/user.permissions';
+import {
+	UserCreatePermission,
+	UserListPermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/user.permissions';
+import { handleInternalServerError } from 'mocks-server/utils';
 import { rest } from 'msw';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
@@ -18,6 +22,7 @@ import {
 	BLOCKED_INVITE_DOMAIN,
 	createdUserResponse,
 	emptyResetTokenResponse,
+	queryRejectedError,
 	RESET_LINK_OUTCOMES,
 	type ResetLinkOutcome,
 	DELETED_MEMBER_MAX,
@@ -26,7 +31,7 @@ import {
 	type ResetTokenState,
 	resetPasswordTokenResponse,
 	userDetailResponse,
-	usersResponse,
+	usersPage,
 } from './__story_mockdata__/members';
 
 import {
@@ -44,11 +49,20 @@ const LIST = 'Members · list';
 const INVITES = 'Members · invites';
 const DRAWER = 'Members · drawer';
 
+const USERS_URL = 'http://localhost/api/v3/users';
+
+export const usersLoadError = rest.get(USERS_URL, handleInternalServerError);
+
+export const queryRejected = rest.get(USERS_URL, (_req, res, ctx) =>
+	res(ctx.status(400), ctx.json(queryRejectedError())),
+);
+
 export const membersMocks = defineStoryMocks({
 	controls: {
 		active: countControl('Active members', {
 			group: LIST,
-			description: 'The table pages at twenty, so a longer list shows the pager.',
+			description:
+				'The table pages at twenty, so a longer list shows the pager. Search, the status filter, sort and paging are answered the way the API does, one page at a time.',
 			value: 8,
 			max: ACTIVE_MEMBER_MAX,
 		}),
@@ -106,13 +120,16 @@ export const membersMocks = defineStoryMocks({
 	},
 	handlers: (values, response) => [
 		rest.get(
-			'http://localhost/api/v2/users',
-			response.json(() =>
-				usersResponse({
-					active: values.active,
-					invited: values.invited,
-					deleted: values.deleted,
-				}),
+			USERS_URL,
+			response.json((req) =>
+				usersPage(
+					{
+						active: values.active,
+						invited: values.invited,
+						deleted: values.deleted,
+					},
+					req.url.searchParams,
+				),
 			),
 		),
 
@@ -186,15 +203,41 @@ export type MembersArgs = PageStoryArgs<typeof membersMocks>;
 export const canInvite = (args: MembersArgs): boolean =>
 	args.authzState === 'error' || grantsAll(args, UserCreatePermission);
 
+/** The list and its filters load when the check itself fails, as Invite member does. */
+export const canList = (args: MembersArgs): boolean =>
+	args.authzState === 'error' || grantsAll(args, UserListPermission);
+
 /** The roles dropdown lists what the roles endpoint answers, which State holds back or fails. */
 export const offersRole = (args: MembersArgs, role: string): boolean =>
 	args.dataState === 'loaded' &&
 	rolesListResponse(args.roles).data.some((listed) => listed.name === role);
 
 /** The table fetches before it renders a row, which outlasts the 1s default. */
-export const MEMBERS_PAGE_SIZE = 20;
-
 export const untilLoaded = { timeout: 15_000 };
+
+/** The filter box is a CodeMirror editor: its content says whether it takes input. */
+const searchContent = (canvasElement: HTMLElement): HTMLElement => {
+	const content = within(canvasElement)
+		.getByTestId('members-list-search')
+		.querySelector<HTMLElement>('.cm-content');
+	if (!content) {
+		throw new Error('the members filter box has not rendered');
+	}
+	return content;
+};
+
+export const expectSearchEditable = (
+	canvasElement: HTMLElement,
+	editable = true,
+): Promise<void> =>
+	waitFor(
+		() =>
+			expect(searchContent(canvasElement)).toHaveAttribute(
+				'contenteditable',
+				String(editable),
+			),
+		untilLoaded,
+	);
 
 /** A permission-gated control ignores a click until its check has resolved. */
 export const clickWhenEnabled = async (element: HTMLElement): Promise<void> => {

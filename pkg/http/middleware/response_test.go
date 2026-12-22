@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestResponseCapture(t *testing.T) {
@@ -74,8 +75,8 @@ func TestResponseCapture(t *testing.T) {
 			}))
 			defer server.Close()
 
-			resp, err := http.Get(server.URL)
-			assert.NoError(t, err)
+			resp, err := server.Client().Get(server.URL)
+			require.NoError(t, err)
 			defer resp.Body.Close()
 
 			clientBody, _ := io.ReadAll(resp.Body)

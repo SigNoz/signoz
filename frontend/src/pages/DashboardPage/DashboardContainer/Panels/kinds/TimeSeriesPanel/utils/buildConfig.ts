@@ -60,6 +60,7 @@ export function buildTimeSeriesConfig({
 	const axes = resolveAxes({
 		axes: spec.axes,
 		unit: spec.formatting?.unit,
+		decimalPrecision: spec.formatting?.decimalPrecision,
 		thresholds: spec.thresholds,
 		usedScaleKeys: new Set(scaleKeyOfSeries),
 	});
