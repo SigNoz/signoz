@@ -724,9 +724,8 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		}
 
 		if len(query.Order) != 0 {
-			for _, orderBy := range query.Order {
-				_, ok := aggOrderBy(orderBy, query)
-				if !ok {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
 					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
 						orderCol = alias
@@ -758,9 +757,8 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		}
 
 		if len(query.Order) != 0 {
-			for _, orderBy := range query.Order {
-				_, ok := aggOrderBy(orderBy, query)
-				if !ok {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
 					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
 						orderCol = alias
@@ -883,10 +881,9 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 	}
 
 	// Add order by
-	for _, orderBy := range query.Order {
-		idx, ok := aggOrderBy(orderBy, query)
-		if ok {
-			sb.OrderBy(fmt.Sprintf("__result_%d %s", idx, orderBy.Direction.StringValue()))
+	for _, orderBy := range query.ResolvedOrder() {
+		if orderBy.IsAggregation {
+			sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
 		} else {
 			orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 			if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
@@ -970,17 +967,6 @@ func (b *traceQueryStatementBuilder) addFilterCondition(
 	sb.Where(sb.GE("timestamp", fmt.Sprintf("%d", start)), sb.L("timestamp", fmt.Sprintf("%d", end)), sb.GE("ts_bucket_start", startBucket), sb.LE("ts_bucket_start", endBucket))
 
 	return preparedWhereClause, nil
-}
-
-func aggOrderBy(k qbtypes.OrderBy, q qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]) (int, bool) {
-	for i, agg := range q.Aggregations {
-		if k.Key.Name == agg.Alias ||
-			k.Key.Name == agg.Expression ||
-			k.Key.Name == fmt.Sprintf("%d", i) {
-			return i, true
-		}
-	}
-	return 0, false
 }
 
 // groupByColumnAlias returns the positional SQL alias for the i-th group-by dimension;
