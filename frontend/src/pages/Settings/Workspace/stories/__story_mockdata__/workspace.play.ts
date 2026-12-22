@@ -218,10 +218,9 @@ export const confirmRetentionSave = async ({
 		untilLoaded,
 	);
 	await userEvent.click(save);
-	// Every signal's dialog is mounted up front, so wait for this one to show.
 	await waitFor(
 		() =>
-			expect(screen.getByTestId('metrics-retention-confirm-button')).toBeVisible(),
+			expect(screen.getByTestId('metrics-retention-dialog-confirm')).toBeVisible(),
 		untilLoaded,
 	);
 };
@@ -239,11 +238,11 @@ export const openRetentionUnitMenu = async ({
 		undefined,
 		untilLoaded,
 	);
-	await userEvent.click(within(unit).getByRole('combobox'));
+	await userEvent.click(unit);
 	await waitFor(
 		() =>
 			expect(
-				screen.getAllByTestId(/^metrics-total-retention-unit-option-/)[0],
+				screen.getAllByTestId(/^metrics-total-retention-unit-item-/)[0],
 			).toBeVisible(),
 		untilLoaded,
 	);
