@@ -73,7 +73,11 @@ export default function TooltipList({
 				totalListHeightChanged={setTotalListHeight}
 				itemContent={(index, item): JSX.Element => {
 					const row = (
-						<TooltipItem item={item} isItemActive={item.isHighlighted === true} />
+						<TooltipItem
+							item={item}
+							isItemActive={item.isHighlighted === true}
+							hasDivider={index > 0}
+						/>
 					);
 					return onItemClick ? (
 						<button

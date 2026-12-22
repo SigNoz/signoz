@@ -5,6 +5,8 @@ import Styles from './TooltipItem.module.scss';
 interface TooltipItemProps {
 	item: TooltipContentItem;
 	isItemActive: boolean;
+	/** Draws a rule above the group label, for a group that follows another. */
+	hasDivider?: boolean;
 	containerTestId?: string;
 	markerTestId?: string;
 	contentTestId?: string;
@@ -13,6 +15,7 @@ interface TooltipItemProps {
 export default function TooltipItem({
 	item,
 	isItemActive,
+	hasDivider = false,
 	containerTestId = 'uplot-tooltip-item',
 	markerTestId = 'uplot-tooltip-item-marker',
 	contentTestId = 'uplot-tooltip-item-content',
@@ -22,6 +25,7 @@ export default function TooltipItem({
 			{item.groupLabel && (
 				<div
 					className={Styles.uplotTooltipGroupLabel}
+					data-has-divider={hasDivider}
 					data-testid="uplot-tooltip-group-label"
 				>
 					{item.groupLabel}
