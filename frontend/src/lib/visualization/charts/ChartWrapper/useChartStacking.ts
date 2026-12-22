@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { StackMode } from 'lib/uPlotV2/config/types';
-import { has } from 'lodash-es';
+import { has, isEqual } from 'lodash-es';
 import uPlot from 'uplot';
 
 import { stackSeries } from 'lib/visualization/charts/utils/stackSeriesUtils';
@@ -82,11 +82,13 @@ export function useChartStacking({
 	data,
 	config,
 }: UseChartStackingParams): uPlot.AlignedData {
-	const stackModes = config?.getStackModes() ?? {};
-	// Mutated on the config during render, so a primitive signature drives the memos.
-	const stackSignature = Object.entries(stackModes)
-		.map(([scaleKey, mode]) => `${scaleKey}=${mode}`)
-		.join(',');
+	// Mutated on the config during render, so the memos key on the modes' value, not the config.
+	const currentStackModes = config?.getStackModes() ?? {};
+	const stackModesRef = useRef(currentStackModes);
+	if (!isEqual(stackModesRef.current, currentStackModes)) {
+		stackModesRef.current = currentStackModes;
+	}
+	const stackModes = stackModesRef.current;
 	const isStacked = Object.values(stackModes).some(
 		(mode) => mode !== StackMode.None,
 	);
@@ -103,16 +105,11 @@ export function useChartStacking({
 		[config],
 	);
 
-	const modeOf = useMemo(() => {
-		const modes = Object.fromEntries(
-			stackSignature
-				.split(',')
-				.filter(Boolean)
-				.map((entry) => entry.split('=') as [string, StackMode]),
-		);
-		return (seriesIndex: number): StackMode =>
-			modes[groupOf(seriesIndex)] ?? StackMode.None;
-	}, [stackSignature, groupOf]);
+	const modeOf = useCallback(
+		(seriesIndex: number): StackMode =>
+			stackModes[groupOf(seriesIndex)] ?? StackMode.None,
+		[stackModes, groupOf],
+	);
 
 	const chartData = useMemo((): uPlot.AlignedData => {
 		if (!isStacked || !data || data.length < 2) {

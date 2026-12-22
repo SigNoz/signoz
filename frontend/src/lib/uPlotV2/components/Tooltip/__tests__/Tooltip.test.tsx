@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 import { useIsDarkMode } from 'hooks/useDarkMode';
-import { render, RenderResult, screen } from 'tests/test-utils';
+import { render, RenderResult, screen, within } from 'tests/test-utils';
 import uPlot from 'uplot';
 
 import { IRenderTooltipFooterArgs, TooltipContentItem } from '../../types';
@@ -192,6 +192,24 @@ describe('Tooltip', () => {
 		renderTooltip({ uPlotInstance, content });
 
 		expect(screen.getByTestId('uplot-tooltip-list')).toBeInTheDocument();
+	});
+
+	it('rules off every axis group in the list but the first', () => {
+		renderTooltip({
+			content: [
+				createTooltipContent({ groupLabel: 'Traffic' }),
+				createTooltipContent({ label: 'Series B' }),
+				createTooltipContent({ label: 'Series C', groupLabel: 'Latency' }),
+			],
+		});
+
+		const labels = within(
+			screen.getByTestId('uplot-tooltip-list'),
+		).getAllByTestId('uplot-tooltip-group-label');
+		expect(labels.map((label) => label.dataset.hasDivider)).toStrictEqual([
+			'false',
+			'true',
+		]);
 	});
 
 	it('does not render tooltip list when content is empty', () => {

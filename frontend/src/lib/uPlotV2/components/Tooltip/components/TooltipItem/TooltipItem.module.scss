@@ -14,17 +14,16 @@
 
 // Heads the rows of one axis when the tooltip spans several.
 .uplotTooltipGroupLabel {
-	padding: var(--spacing-2) 6px 2px;
+	padding: 0 6px 2px;
 	font-family: var(--code-small-400-font-family);
 	font-size: 10px;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	color: var(--l2-foreground);
-	border-top: 1px solid var(--l2-border);
 
-	&:first-child {
-		border-top: none;
-		padding-top: 0;
+	&[data-has-divider='true'] {
+		padding-top: var(--spacing-2);
+		border-top: 1px solid var(--l2-border);
 	}
 }
 

@@ -15,7 +15,7 @@ function createConfig(stack: StackMode | Record<string, StackMode>): {
 	const stackModes = typeof stack === 'string' ? { y: stack } : stack;
 	const config = {
 		series: [],
-		getStackModes: (): Record<string, StackMode> => stackModes,
+		getStackModes: (): Record<string, StackMode> => ({ ...stackModes }),
 		addHook: jest.fn((type: string, hook: (...args: unknown[]) => void) => {
 			hooks[type] = hook;
 			return jest.fn();
@@ -81,6 +81,33 @@ describe('useChartStacking', () => {
 		const { result } = renderHook(() => useChartStacking({ data: wide, config }));
 
 		expect(result.current).toStrictEqual([[1], [40], [10], [100], [25]]);
+	});
+
+	it('stacks an axis whose id holds a comma or an equals sign', () => {
+		const { config } = createConfig({ 'y:a,b=c': StackMode.Normal });
+		(config as { series: unknown[] }).series = [
+			{ props: { scaleKey: 'y:a,b=c' } },
+			{ props: { scaleKey: 'y:a,b=c' } },
+		];
+		const { result } = renderHook(() => useChartStacking({ data, config }));
+
+		expect(result.current).toStrictEqual([[1], [40], [10]]);
+	});
+
+	it('restacks when a mode on the same config changes, and only then', () => {
+		const stackModes = { y: StackMode.Normal };
+		const { config } = createConfig(stackModes);
+		const { result, rerender } = renderHook(() =>
+			useChartStacking({ data, config }),
+		);
+		const stacked = result.current;
+
+		rerender();
+		expect(result.current).toBe(stacked);
+
+		stackModes.y = StackMode.Percent;
+		rerender();
+		expect(result.current).toStrictEqual([[1], [100], [25]]);
 	});
 
 	it('registers the uPlot hooks that re-stack on data and visibility changes', () => {

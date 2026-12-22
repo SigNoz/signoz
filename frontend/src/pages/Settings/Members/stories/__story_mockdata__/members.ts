@@ -3,16 +3,23 @@
  * Do not hand-edit: regenerate instead.
  */
 
-import type {
-	AuthtypesUserRoleDTO,
-	CreateUser201,
-	GetResetPasswordToken200,
-	GetUser200,
-	ListUsers200,
-	TypesUserDTO,
+import {
+	TypesUserListDSLKeyDTO,
+	type AuthtypesUserRoleDTO,
+	type CreateUser201,
+	type GetResetPasswordToken200,
+	type GetUser200,
+	type ListUsersV3200,
+	type RenderErrorResponseDTO,
+	type TypesUserDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { RoleType } from 'types/roles';
+import {
+	reflectedValues,
+	spliceClause,
+} from 'components/ListFilter/dsl/filterQuery';
+import { MEMBERS_PAGE_SIZE } from 'container/MembersSettings/constants';
 import { UserApiStatus } from 'container/MembersSettings/utils';
+import { RoleType } from 'types/roles';
 
 export const ACTIVE_MEMBER_MAX = 26;
 export const INVITED_MEMBER_MAX = 6;
@@ -66,6 +73,7 @@ const user = (index: number, status: UserApiStatus): TypesUserDTO => {
 		displayName: name,
 		email: emailFor(name),
 		orgId: 'story-org',
+		isRoot: false,
 		status,
 		createdAt: new Date(JOINED_AT - index * DAY).toISOString(),
 		updatedAt: new Date(JOINED_AT - index * DAY + 3600_000).toISOString(),
@@ -78,13 +86,36 @@ interface MemberCounts {
 	deleted: number;
 }
 
-export const usersResponse = ({
-	active,
-	invited,
-	deleted,
-}: MemberCounts): ListUsers200 => ({
-	status: 'success',
-	data: [
+const SORTABLE: Record<string, (row: TypesUserDTO) => string> = {
+	created_at: (row) => row.createdAt ?? '',
+	updated_at: (row) => row.updatedAt ?? '',
+	name: (row) => row.displayName ?? '',
+	email: (row) => row.email ?? '',
+};
+
+/**
+ * The list as the API answers it: filter, sort and paging run on the server, so
+ * the story narrows the rows rather than handing back all of them. Of the DSL
+ * only a top-level status `=` / `IN` term and free text are honoured, which is
+ * what the status chip and a bare search produce.
+ */
+export const usersPage = (
+	{ active, invited, deleted }: MemberCounts,
+	params: URLSearchParams,
+): ListUsersV3200 => {
+	const dsl = params.get('query') ?? '';
+	const statuses = reflectedValues(dsl, 'status');
+	const text = spliceClause(dsl, 'status', null)
+		.replace(/^'(.*)'$/, '$1')
+		.trim()
+		.toLowerCase();
+	const sortBy =
+		SORTABLE[params.get('sort') ?? 'created_at'] ?? SORTABLE.created_at;
+	const direction = params.get('order') === 'asc' ? 1 : -1;
+	const limit = Number(params.get('limit')) || MEMBERS_PAGE_SIZE;
+	const offset = Number(params.get('offset')) || 0;
+
+	const matched = [
 		...Array.from({ length: active }, (_, index) =>
 			user(index, UserApiStatus.Active),
 		),
@@ -94,7 +125,36 @@ export const usersResponse = ({
 		...Array.from({ length: deleted }, (_, index) =>
 			user(index + active + invited, UserApiStatus.Deleted),
 		),
-	],
+	]
+		.filter(
+			(row) =>
+				(statuses.length === 0 || statuses.includes(row.status ?? '')) &&
+				(!text ||
+					(row.displayName ?? '').toLowerCase().includes(text) ||
+					(row.email ?? '').toLowerCase().includes(text)),
+		)
+		.sort((a, b) => sortBy(a).localeCompare(sortBy(b)) * direction);
+
+	return {
+		status: 'success',
+		data: {
+			users: matched.slice(offset, offset + limit),
+			total: matched.length,
+			reservedKeywords: Object.values(TypesUserListDSLKeyDTO),
+		},
+	};
+};
+
+export const queryRejectedError = (): RenderErrorResponseDTO => ({
+	status: 'error',
+	error: {
+		code: 'user_list_filter_invalid',
+		type: 'invalid_input',
+		message: 'invalid filter query: unknown key "team"',
+		url: '',
+		errors: [],
+		suggestions: [],
+	},
 });
 
 const userRole = (userId: string): AuthtypesUserRoleDTO => ({
