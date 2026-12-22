@@ -1,4 +1,7 @@
-import { DashboardtypesHeatmapYScaleDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	type DashboardtypesAxesDTO,
+	DashboardtypesHeatmapYScaleDTO,
+} from 'api/generated/services/sigNoz.schemas';
 
 import type { ConfigTileItem } from '../../controls/ConfigTiles/ConfigTiles';
 import { TILE_DRAWINGS } from '../../controls/drawings/tileDrawings';
@@ -76,11 +79,17 @@ export const TOO_MANY_AXES_HINT = `More than ${MAX_READABLE_AXES} axes squeeze t
 export const SAME_UNIT_LABEL_HINT =
 	'Two axes share a unit; give each a label so the chart tells them apart.';
 
-/** Tile value for a secondary axis that formats with the panel's decimals. */
-export const INHERIT_DECIMALS = 'inherit';
-
 export const NO_SERIES_HINT =
 	'Pick the series to draw on this axis. Until then it shows only if a threshold uses it.';
 
 export const NO_SERIES_KEYS_HINT =
 	'Series keys are known once the query runs; a ClickHouse SQL or PromQL query cannot list them here.';
+
+/** The `axes` keys that hold the primary axis. */
+export const PRIMARY_FIELDS = [
+	'softMin',
+	'softMax',
+	'isLogScale',
+	'side',
+	'label',
+] as const satisfies readonly (keyof DashboardtypesAxesDTO)[];

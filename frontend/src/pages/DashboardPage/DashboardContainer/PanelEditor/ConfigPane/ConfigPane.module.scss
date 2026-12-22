@@ -1,5 +1,14 @@
 @use '../../../../../styles/scrollbar' as *;
 
+// Clips the config and the axis pane as one slides over the other.
+.viewport {
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+}
+
 .config {
 	display: flex;
 	flex-direction: column;
@@ -10,8 +19,18 @@
 	overflow-x: hidden;
 	scrollbar-gutter: stable;
 	padding-bottom: 44px;
+	transition: transform 0.2s ease;
 
 	@include custom-scrollbar;
+}
+
+// Kept mounted, so its open sections and scroll position are there on return.
+.away {
+	visibility: hidden;
+	transform: translateX(-100%);
+	transition:
+		transform 0.2s ease,
+		visibility 0s 0.2s;
 }
 
 .heading {

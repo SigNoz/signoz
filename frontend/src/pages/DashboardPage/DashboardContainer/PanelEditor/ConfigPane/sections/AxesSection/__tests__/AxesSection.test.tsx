@@ -1,13 +1,6 @@
-import { type ComponentProps, useState } from 'react';
-import {
-	type DashboardtypesAxesDTO,
-	DashboardtypesHeatmapYScaleDTO,
-	DashboardtypesLineStyleDTO,
-	DashboardtypesPrecisionOptionDTO,
-	type DashboardtypesSecondaryAxisDTO,
-	DashboardtypesSecondaryAxisSideDTO,
-	DashboardtypesStackModeDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { ComponentProps } from 'react';
+import { DashboardtypesHeatmapYScaleDTO } from 'api/generated/services/sigNoz.schemas';
+import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -183,41 +176,37 @@ describe('AxesSection', () => {
 		expect(onChange).toHaveBeenCalledWith({ softMin: 0, side: 'right' });
 	});
 
-	it('adds a secondary axis on the right and removes it again', async () => {
+	it('adds a secondary axis on the right and opens it', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
-		const { rerender } = render(
+		const onEditAxis = jest.fn() as jest.MockedFunction<(id: string) => void>;
+		render(
 			<AxesSection
 				value={{}}
 				controls={{ secondary: true }}
-				valueColumnKeys={['A', 'B']}
 				onChange={onChange}
+				onEditAxis={onEditAxis}
 			/>,
 		);
+		expect(screen.queryByTestId('primary-axis-view-0')).not.toBeInTheDocument();
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
 
-		const added = onChange.mock.calls[0][0] as DashboardtypesAxesDTO;
-		expect(added.secondary).toHaveLength(1);
-		expect(added.secondary?.[0]).toMatchObject({ side: 'right', series: [] });
-		expect(added.secondary?.[0].id).not.toBe('');
+		const added = onChange.mock.calls[0][0].secondary?.[0];
+		expect(added).toMatchObject({ side: 'right', series: [] });
+		expect(added?.id).not.toBe('');
+		expect(onEditAxis).toHaveBeenCalledWith(added?.id);
+	});
 
-		rerender(
+	it('removes a secondary axis from its card', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
+		render(
 			<AxesSection
-				value={added}
+				value={{ secondary: [{ id: 'a', series: [] }] }}
 				controls={{ secondary: true }}
-				valueColumnKeys={['A', 'B']}
 				onChange={onChange}
 			/>,
-		);
-		// A new axis opens in edit mode and shows its fields.
-		expect(screen.getByTestId('secondary-axis-0-series-hint')).toHaveTextContent(
-			'Pick the series to draw on this axis',
-		);
-
-		await user.click(screen.getByTestId('secondary-axis-save-0'));
-		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent(
-			'Right · no series',
 		);
 
 		await user.click(screen.getByTestId('secondary-axis-remove-0'));
@@ -225,68 +214,30 @@ describe('AxesSection', () => {
 		expect(onChange).toHaveBeenLastCalledWith({ secondary: undefined });
 	});
 
-	it('restores an existing axis when its edit is discarded', async () => {
+	it('collapses the primary axis to a card once there is a secondary axis', async () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
-		const saved: DashboardtypesSecondaryAxisDTO = {
-			id: 'a',
-			side: DashboardtypesSecondaryAxisSideDTO.left,
-			series: [],
-		};
-		function Harness(): JSX.Element {
-			const [value, setValue] = useState<DashboardtypesAxesDTO>({
-				secondary: [saved],
-			});
-			return (
-				<AxesSection
-					value={value}
-					controls={{ secondary: true }}
-					onChange={(next): void => {
-						setValue(next);
-						onChange(next);
-					}}
-				/>
-			);
-		}
-		render(<Harness />);
+		const onEditAxis = jest.fn() as jest.MockedFunction<(id: string) => void>;
+		render(
+			<AxesSection
+				value={{ label: 'Traffic', secondary: [{ id: 'a', series: ['B'] }] }}
+				controls={{ minMax: true, side: true, secondary: true }}
+				valueColumnKeys={['A', 'B']}
+				yAxisUnit="ms"
+				onChange={jest.fn()}
+				onEditAxis={onEditAxis}
+			/>,
+		);
 
-		await user.click(screen.getByTestId('secondary-axis-edit-0'));
-		await user.click(screen.getByTestId('secondary-axis-0-side-button-right'));
-		expect(onChange).toHaveBeenLastCalledWith({
-			secondary: [{ ...saved, side: DashboardtypesSecondaryAxisSideDTO.right }],
-		});
+		const card = screen.getByTestId('primary-axis-view-0');
+		expect(card).toHaveTextContent('Traffic · ms');
+		expect(card).toHaveTextContent('Left · A');
+		expect(screen.queryByTestId('primary-axis-remove-0')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('panel-editor-v2-soft-min'),
+		).not.toBeInTheDocument();
 
-		await user.click(screen.getByTestId('secondary-axis-discard-0'));
-
-		expect(onChange).toHaveBeenLastCalledWith({ secondary: [saved] });
-	});
-
-	it('removes a new axis that is discarded before saving', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
-		// The list only shows the rows its value holds, so the harness feeds edits back.
-		function Harness(): JSX.Element {
-			const [value, setValue] = useState<DashboardtypesAxesDTO>({});
-			return (
-				<AxesSection
-					value={value}
-					controls={{ secondary: true }}
-					onChange={(next): void => {
-						setValue(next);
-						onChange(next);
-					}}
-				/>
-			);
-		}
-		render(<Harness />);
-
-		await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
-		expect(screen.getByTestId('secondary-axis-0')).toBeInTheDocument();
-
-		await user.click(screen.getByTestId('secondary-axis-discard-0'));
-
-		expect(onChange).toHaveBeenLastCalledWith({ secondary: undefined });
-		expect(screen.queryByTestId('secondary-axis-0')).not.toBeInTheDocument();
+		await user.click(screen.getByTestId('primary-axis-edit-0'));
+		expect(onEditAxis).toHaveBeenCalledWith(PRIMARY_AXIS_ID);
 	});
 
 	it('summarises each saved axis by side and series', () => {
@@ -310,78 +261,6 @@ describe('AxesSection', () => {
 		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent('A');
 	});
 
-	it('edits an axis in a dialog, writing its label, decimals and stack mode', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
-		function Harness(): JSX.Element {
-			const [value, setValue] = useState<DashboardtypesAxesDTO>({
-				secondary: [{ id: 'a', series: [] }],
-			});
-			return (
-				<AxesSection
-					value={value}
-					controls={{
-						secondary: true,
-						secondaryStack: true,
-						secondaryPercentStack: true,
-					}}
-					onChange={(next): void => {
-						setValue(next);
-						onChange(next);
-					}}
-				/>
-			);
-		}
-		render(<Harness />);
-		expect(screen.queryByTestId('secondary-axis-dialog')).not.toBeInTheDocument();
-
-		await user.click(screen.getByTestId('secondary-axis-edit-0'));
-		expect(screen.getByTestId('secondary-axis-dialog')).toBeInTheDocument();
-
-		await user.type(
-			screen.getByTestId('secondary-axis-0-label-field'),
-			'Latency',
-		);
-		await user.click(screen.getByTestId('secondary-axis-0-decimals-3'));
-		await user.click(screen.getByTestId('secondary-axis-0-stack-percent'));
-		expect(onChange).toHaveBeenLastCalledWith({
-			secondary: [
-				{
-					id: 'a',
-					series: [],
-					label: 'Latency',
-					decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_3,
-					stack: DashboardtypesStackModeDTO.percent,
-				},
-			],
-		});
-
-		await user.click(screen.getByTestId('secondary-axis-save-0'));
-		expect(screen.queryByTestId('secondary-axis-dialog')).not.toBeInTheDocument();
-		expect(screen.getByTestId('secondary-axis-view-0')).toHaveTextContent(
-			'Latency',
-		);
-	});
-
-	it('offers no percent stack to a kind without one', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		render(
-			<AxesSection
-				value={{ secondary: [{ id: 'a', series: [] }] }}
-				controls={{ secondary: true, secondaryStack: true }}
-				onChange={jest.fn()}
-			/>,
-		);
-		await user.click(screen.getByTestId('secondary-axis-edit-0'));
-
-		expect(
-			screen.getByTestId('secondary-axis-0-stack-normal'),
-		).toBeInTheDocument();
-		expect(
-			screen.queryByTestId('secondary-axis-0-stack-percent'),
-		).not.toBeInTheDocument();
-	});
-
 	it('asks for labels when two axes share a unit', () => {
 		render(
 			<AxesSection
@@ -393,44 +272,5 @@ describe('AxesSection', () => {
 		);
 
 		expect(screen.getByText(SAME_UNIT_LABEL_HINT)).toBeInTheDocument();
-	});
-
-	it('writes a line override and drops it again when it matches the panel', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		const onChange = jest.fn() as jest.MockedFunction<AxesSectionOnChange>;
-		function Harness(): JSX.Element {
-			const [value, setValue] = useState<DashboardtypesAxesDTO>({
-				secondary: [{ id: 'a', series: [] }],
-			});
-			return (
-				<AxesSection
-					value={value}
-					controls={{ secondary: true, secondaryAppearance: true }}
-					chartAppearance={{ lineStyle: DashboardtypesLineStyleDTO.solid }}
-					onChange={(next): void => {
-						setValue(next);
-						onChange(next);
-					}}
-				/>
-			);
-		}
-		render(<Harness />);
-		await user.click(screen.getByTestId('secondary-axis-edit-0'));
-
-		await user.click(screen.getByTestId('secondary-axis-0-line-style-dashed'));
-		expect(onChange).toHaveBeenLastCalledWith({
-			secondary: [
-				{
-					id: 'a',
-					series: [],
-					chartAppearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
-				},
-			],
-		});
-
-		await user.click(screen.getByTestId('secondary-axis-0-line-style-solid'));
-		expect(onChange).toHaveBeenLastCalledWith({
-			secondary: [{ id: 'a', series: [], chartAppearance: undefined }],
-		});
 	});
 });

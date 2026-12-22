@@ -1,4 +1,5 @@
 import type { SectionEditorContext } from '../../sectionContext';
+import { secondaryAxisName } from '../AxesSection/secondaryAxes';
 import type { ThresholdAxisOption } from './rows/shared/ThresholdAxisSelect';
 
 /** The primary axis first, then each secondary axis named by its unit. */
@@ -12,7 +13,7 @@ export function secondaryAxisOptions(
 		{ value: '', label: named('Primary', yAxisUnit), unit: yAxisUnit },
 		...(secondaryAxes ?? []).map((axis, index) => ({
 			value: axis.id,
-			label: named(axis.label || `Secondary axis ${index + 1}`, axis.unit),
+			label: named(secondaryAxisName(axis, index), axis.unit),
 			unit: axis.unit || undefined,
 		})),
 	];

@@ -1,3 +1,7 @@
+import type {
+	DashboardtypesAxesDTO,
+	DashboardtypesSecondaryAxisDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { v4 as uuid } from 'uuid';
 
 /** Ids only need to be unique within the panel; thresholds refer to them. */
@@ -17,3 +21,12 @@ export function hasUnlabelledSameUnit(
 		(sameUnit) => sameUnit.length > 1 && sameUnit.some((axis) => !axis.label),
 	);
 }
+
+export const secondaryAxisName = (
+	axis: DashboardtypesSecondaryAxisDTO,
+	index: number,
+): string => axis.label || `Secondary axis ${index + 1}`;
+
+export const primaryAxisName = (
+	axes: DashboardtypesAxesDTO | undefined,
+): string => axes?.label || 'Primary axis';

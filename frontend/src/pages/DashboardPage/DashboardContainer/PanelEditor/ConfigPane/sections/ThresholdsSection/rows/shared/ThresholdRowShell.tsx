@@ -16,19 +16,20 @@ interface ThresholdRowShellProps {
 	isNew?: boolean;
 	title: ReactNode;
 	subtitle?: ReactNode;
-	/** Edit-mode fields; a row that edits elsewhere (a dialog) has none. */
+	/** Edit-mode fields; a row that edits elsewhere (the axis pane) has none. */
 	children?: ReactNode;
 	onEdit: () => void;
 	onSave?: () => void;
 	onDiscard?: () => void;
-	onRemove: () => void;
+	/** Unset for a row that can't be removed (the primary axis). */
+	onRemove?: () => void;
 }
 
 /**
  * Shared chrome for a list row's V1-style view/edit modes: the view summary with
  * Edit/Delete, and the edit form's Discard/Save actions. Each variant supplies its own
  * `summary` and field `children`; everything else (layout, buttons, testIds) is shared.
- * Secondary axes reuse it with their own `noun`.
+ * Y axes reuse it with their own `noun`.
  */
 function ThresholdRowShell({
 	index,
@@ -68,18 +69,20 @@ function ThresholdRowShell({
 				>
 					<Pencil size={14} />
 				</Button>
-				<Button
-					type="button"
-					variant="solid"
-					color="danger"
-					size="sm"
-					icon
-					aria-label={`Remove ${noun} ${index + 1}`}
-					testId={`${testIdPrefix}-remove-${index}`}
-					onClick={onRemove}
-				>
-					<Trash2 size={14} />
-				</Button>
+				{onRemove && (
+					<Button
+						type="button"
+						variant="solid"
+						color="danger"
+						size="sm"
+						icon
+						aria-label={`Remove ${noun} ${index + 1}`}
+						testId={`${testIdPrefix}-remove-${index}`}
+						onClick={onRemove}
+					>
+						<Trash2 size={14} />
+					</Button>
+				)}
 			</div>
 		);
 	}

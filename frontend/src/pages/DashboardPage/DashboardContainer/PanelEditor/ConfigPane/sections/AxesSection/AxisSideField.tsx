@@ -8,7 +8,7 @@ import {
 	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
-import ConfigInlineField from '../../controls/ConfigInlineField/ConfigInlineField';
+import ConfigField from '../../controls/ConfigField/ConfigField';
 
 /** The primary and secondary side enums share their values; only their defaults differ. */
 type AxisSide = DashboardtypesAxisSideDTO | DashboardtypesSecondaryAxisSideDTO;
@@ -43,7 +43,7 @@ function AxisSideField<T extends AxisSide>({
 	onChange,
 }: AxisSideFieldProps<T>): JSX.Element {
 	return (
-		<ConfigInlineField label="Side">
+		<ConfigField label="Side">
 			<ToggleGroup
 				type="single"
 				variant="outlined"
@@ -57,7 +57,7 @@ function AxisSideField<T extends AxisSide>({
 				// The buttons' values are the enum's members; ToggleGroup reports them as strings.
 				onChange={(side): void => onChange(side as T)}
 			/>
-		</ConfigInlineField>
+		</ConfigField>
 	);
 }
 

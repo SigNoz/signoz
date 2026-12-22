@@ -9,7 +9,11 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import YAxisUnitSelector from 'components/YAxisUnitSelector';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
-import type { PanelChartAppearanceSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
+import {
+	type PanelChartAppearanceSlice,
+	SECTION_METADATA,
+	SectionKind,
+} from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 
 import ConfigField from '../../controls/ConfigField/ConfigField';
 import ConfigInlineField from '../../controls/ConfigInlineField/ConfigInlineField';
@@ -17,33 +21,27 @@ import ConfigMultiSelect from '../../controls/ConfigMultiSelect/ConfigMultiSelec
 import ConfigTiles, {
 	type ConfigTileItem,
 } from '../../controls/ConfigTiles/ConfigTiles';
+import SettingsSection from '../../SettingsSection/SettingsSection';
 import {
 	LINE_INTERPOLATION_HELP,
 	LINE_INTERPOLATION_OPTIONS,
 	LINE_STYLE_OPTIONS,
 } from '../ChartAppearanceSection/options';
-import { DECIMAL_OPTIONS } from '../FormattingSection/options';
+import DecimalsField from '../FormattingSection/DecimalsField';
+import { DEFAULT_DECIMAL_PRECISION } from '../FormattingSection/options';
 import { STACK_MODE_HELP } from '../VisualizationSection/options';
 import AxisFields from './AxisFields';
 import AxisRangeField from './AxisRangeField';
+import AxisScaleField from './AxisScaleField';
 import AxisSideField from './AxisSideField';
 import {
-	INHERIT_DECIMALS,
 	LOG_SCALE_OPTIONS,
 	NO_SERIES_HINT,
 	NO_SERIES_KEYS_HINT,
 	SCALE_HELP,
 } from './options';
-import SecondaryAxisPreview from './SecondaryAxisPreview';
 
 import styles from './AxesSection.module.scss';
-
-type DecimalsTile = DashboardtypesPrecisionOptionDTO | typeof INHERIT_DECIMALS;
-
-const DECIMALS_TILES: ConfigTileItem<DecimalsTile>[] = [
-	{ value: INHERIT_DECIMALS, label: 'Panel' },
-	...DECIMAL_OPTIONS,
-];
 
 interface SecondaryAxisFieldsProps {
 	index: number;
@@ -56,13 +54,15 @@ interface SecondaryAxisFieldsProps {
 	panelAppearance?: PanelChartAppearanceSlice;
 	/** The stack modes the kind offers its secondary axes; unset hides the field. */
 	stackModes?: ConfigTileItem<DashboardtypesStackModeDTO>[];
+	/** The panel's decimals, which the axis follows until it has its own. */
+	panelDecimals?: DashboardtypesPrecisionOptionDTO;
 	metricUnit?: string;
 	onChange: (next: DashboardtypesSecondaryAxisDTO) => void;
 }
 
 /**
- * One secondary axis's edit fields under a sketch of the result: the series it draws
- * and how they are named, the axis itself, and how the series are drawn on it.
+ * One secondary axis's fields, under the same sections the panel itself has: the series
+ * it draws, then their layout, formatting, the axis and the line look.
  */
 function SecondaryAxisFields({
 	index,
@@ -71,6 +71,7 @@ function SecondaryAxisFields({
 	hasKnownKeys,
 	panelAppearance,
 	stackModes,
+	panelDecimals = DEFAULT_DECIMAL_PRECISION,
 	metricUnit,
 	onChange,
 }: SecondaryAxisFieldsProps): JSX.Element {
@@ -80,7 +81,6 @@ function SecondaryAxisFields({
 	const lineStyle = appearance?.lineStyle ?? panelAppearance?.lineStyle;
 	const lineInterpolation =
 		appearance?.lineInterpolation ?? panelAppearance?.lineInterpolation;
-	const scale = axis.isLogScale ? 'log' : 'linear';
 	const stack = axis.stack ?? DashboardtypesStackModeDTO.none;
 
 	// An override equal to the panel's own value is no override: the field inherits again.
@@ -100,142 +100,141 @@ function SecondaryAxisFields({
 	};
 
 	return (
-		<div className={styles.fields} data-testid={testId}>
-			<SecondaryAxisPreview
-				axis={axis}
-				panelAppearance={panelAppearance}
-				isStackable={stackModes !== undefined}
-			/>
-
-			<ConfigField label="Data">
-				<AxisFields>
-					<ConfigInlineField
-						label="Series"
-						help={
-							!hasKnownKeys
-								? NO_SERIES_KEYS_HINT
-								: series.length === 0
-									? NO_SERIES_HINT
-									: undefined
-						}
-						helpTestId={`${testId}-series-hint`}
-					>
-						<ConfigMultiSelect
-							testId={`${testId}-series`}
-							value={series}
-							placeholder="Pick series"
-							items={seriesKeys.map((key) => ({ value: key, label: key }))}
-							onChange={(next): void => onChange({ ...axis, series: next })}
-						/>
-					</ConfigInlineField>
-					<ConfigInlineField label="Label">
-						<Input
-							testId={`${testId}-label`}
-							placeholder="Latency"
-							value={axis.label ?? ''}
-							onChange={(event): void =>
-								onChange({ ...axis, label: event.target.value || undefined })
-							}
-						/>
-					</ConfigInlineField>
-					<ConfigInlineField label="Unit">
-						<YAxisUnitSelector
-							data-testid={`${testId}-unit`}
-							placeholder="Select unit"
-							source={YAxisSource.DASHBOARDS}
-							value={axis.unit}
-							initialValue={metricUnit}
-							containerClassName={styles.unitSelector}
-							onChange={(unit): void => onChange({ ...axis, unit })}
-						/>
-					</ConfigInlineField>
-				</AxisFields>
-			</ConfigField>
-
-			<ConfigField label="Axis">
-				<AxisFields>
-					<AxisSideField
-						testId={`${testId}-side`}
-						value={axis.side}
-						defaultSide={DashboardtypesSecondaryAxisSideDTO.right}
-						onChange={(side): void => onChange({ ...axis, side })}
+		<div data-testid={testId}>
+			<div className={styles.seriesField}>
+				<ConfigField
+					label="Series"
+					help={
+						!hasKnownKeys
+							? NO_SERIES_KEYS_HINT
+							: series.length === 0
+								? NO_SERIES_HINT
+								: undefined
+					}
+				>
+					<ConfigMultiSelect
+						testId={`${testId}-series`}
+						value={series}
+						placeholder="Pick series"
+						items={seriesKeys.map((key) => ({ value: key, label: key }))}
+						onChange={(next): void => onChange({ ...axis, series: next })}
 					/>
-					<AxisRangeField
-						testIdPrefix={testId}
-						value={axis}
-						onChange={(bounds): void => onChange({ ...axis, ...bounds })}
-					/>
-					<ConfigField plain label="Scale" help={SCALE_HELP[scale]}>
+				</ConfigField>
+			</div>
+
+			{stackModes && (
+				<SettingsSection
+					defaultOpen
+					title={SECTION_METADATA[SectionKind.Visualization].title}
+				>
+					<ConfigField label="Series layout" help={STACK_MODE_HELP[stack]}>
 						<ConfigTiles
+							testId={`${testId}-stack`}
+							aria-label={`Secondary axis ${index + 1} series layout`}
+							value={stack}
+							items={stackModes}
+							onChange={(next): void => onChange({ ...axis, stack: next })}
+						/>
+					</ConfigField>
+				</SettingsSection>
+			)}
+
+			<SettingsSection
+				defaultOpen
+				title={SECTION_METADATA[SectionKind.Formatting].title}
+			>
+				<ConfigField label="Unit">
+					<YAxisUnitSelector
+						data-testid={`${testId}-unit`}
+						placeholder="Select unit"
+						source={YAxisSource.DASHBOARDS}
+						value={axis.unit}
+						initialValue={metricUnit}
+						containerClassName={styles.unitSelector}
+						onChange={(unit): void => onChange({ ...axis, unit })}
+					/>
+				</ConfigField>
+				<DecimalsField
+					testId={`${testId}-decimals`}
+					value={axis.decimalPrecision ?? panelDecimals}
+					unit={axis.unit}
+					onChange={(next): void =>
+						onChange({
+							...axis,
+							decimalPrecision: next === panelDecimals ? undefined : next,
+						})
+					}
+				/>
+			</SettingsSection>
+
+			<SettingsSection
+				defaultOpen
+				title={SECTION_METADATA[SectionKind.Axes].title}
+			>
+				<ConfigField label="Y axis">
+					<AxisFields>
+						<ConfigInlineField label="Label">
+							<Input
+								testId={`${testId}-label`}
+								placeholder="Latency"
+								value={axis.label ?? ''}
+								onChange={(event): void =>
+									onChange({ ...axis, label: event.target.value || undefined })
+								}
+							/>
+						</ConfigInlineField>
+						<AxisSideField
+							testId={`${testId}-side`}
+							value={axis.side}
+							defaultSide={DashboardtypesSecondaryAxisSideDTO.right}
+							onChange={(side): void => onChange({ ...axis, side })}
+						/>
+						<AxisRangeField
+							testIdPrefix={testId}
+							value={axis}
+							onChange={(bounds): void => onChange({ ...axis, ...bounds })}
+						/>
+						<AxisScaleField
 							testId={`${testId}-log-scale`}
 							aria-label={`Secondary axis ${index + 1} scale`}
-							value={scale}
+							value={axis.isLogScale ? 'log' : 'linear'}
 							items={LOG_SCALE_OPTIONS}
+							help={SCALE_HELP}
 							onChange={(next): void =>
 								onChange({ ...axis, isLogScale: next === 'log' })
 							}
 						/>
-					</ConfigField>
-					<ConfigInlineField label="Decimals">
-						<ConfigTiles
-							compact
-							testId={`${testId}-decimals`}
-							aria-label={`Secondary axis ${index + 1} decimal places`}
-							value={axis.decimalPrecision ?? INHERIT_DECIMALS}
-							items={DECIMALS_TILES}
-							onChange={(next): void =>
-								onChange({
-									...axis,
-									decimalPrecision: next === INHERIT_DECIMALS ? undefined : next,
-								})
-							}
-						/>
-					</ConfigInlineField>
-				</AxisFields>
-			</ConfigField>
-
-			{(stackModes || panelAppearance) && (
-				<ConfigField label="Drawing">
-					<AxisFields>
-						{stackModes && (
-							<ConfigField plain label="Series layout" help={STACK_MODE_HELP[stack]}>
-								<ConfigTiles
-									testId={`${testId}-stack`}
-									aria-label={`Secondary axis ${index + 1} series layout`}
-									value={stack}
-									items={stackModes}
-									onChange={(next): void => onChange({ ...axis, stack: next })}
-								/>
-							</ConfigField>
-						)}
-						{panelAppearance && (
-							<>
-								<ConfigField plain label="Line">
-									<ConfigTiles
-										testId={`${testId}-line-style`}
-										aria-label={`Secondary axis ${index + 1} line style`}
-										value={lineStyle}
-										items={LINE_STYLE_OPTIONS}
-										onChange={(next): void => setAppearance('lineStyle', next)}
-									/>
-								</ConfigField>
-								<ConfigField
-									plain
-									label="How points connect"
-									help={lineInterpolation && LINE_INTERPOLATION_HELP[lineInterpolation]}
-								>
-									<ConfigTiles
-										testId={`${testId}-line-interpolation`}
-										aria-label={`Secondary axis ${index + 1}: how points connect`}
-										value={lineInterpolation}
-										items={LINE_INTERPOLATION_OPTIONS}
-										onChange={(next): void => setAppearance('lineInterpolation', next)}
-									/>
-								</ConfigField>
-							</>
-						)}
 					</AxisFields>
 				</ConfigField>
+			</SettingsSection>
+
+			{panelAppearance && (
+				<SettingsSection
+					defaultOpen
+					title={SECTION_METADATA[SectionKind.ChartAppearance].title}
+				>
+					<ConfigField label="Line">
+						<ConfigTiles
+							testId={`${testId}-line-style`}
+							aria-label={`Secondary axis ${index + 1} line style`}
+							value={lineStyle}
+							items={LINE_STYLE_OPTIONS}
+							onChange={(next): void => setAppearance('lineStyle', next)}
+						/>
+					</ConfigField>
+					<ConfigField
+						label="How points connect"
+						help={lineInterpolation && LINE_INTERPOLATION_HELP[lineInterpolation]}
+					>
+						<ConfigTiles
+							testId={`${testId}-line-interpolation`}
+							aria-label={`Secondary axis ${index + 1}: how points connect`}
+							value={lineInterpolation}
+							items={LINE_INTERPOLATION_OPTIONS}
+							onChange={(next): void => setAppearance('lineInterpolation', next)}
+						/>
+					</ConfigField>
+				</SettingsSection>
 			)}
 		</div>
 	);

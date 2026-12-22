@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Input } from 'antd';
+import cx from 'classnames';
 import { Typography } from '@signozhq/ui/typography';
 import type {
 	DashboardtypesPanelDTO,
@@ -16,6 +17,8 @@ import type { LegendSeries } from 'pages/DashboardPage/DashboardContainer/Panels
 import type { GeoMapPlacement } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/types';
 
 import type { TableColumnOption } from '../hooks/useTableColumns';
+import AxisPane from './AxisPane/AxisPane';
+import { useAxisPane } from './AxisPane/useAxisPane';
 import ConfigActions from './ConfigActions/ConfigActions';
 import PanelTitleInput from './PanelTitleInput/PanelTitleInput';
 import SectionSlot from './SectionSlot/SectionSlot';
@@ -97,30 +100,43 @@ function ConfigPane({
 
 	const signal = resolveSignal(spec.queries, getSupportedSignals(panelKind)[0]);
 
+	const { axisId, openAxis, saveAxis, discardAxis } = useAxisPane({
+		spec,
+		onChangeSpec,
+	});
+
+	const slotProps = {
+		spec,
+		savedSpec,
+		onChangeSpec,
+		defaults,
+		legendSeries,
+		tableColumns,
+		groupColumns,
+		signal,
+		panelKind,
+		onChangePanelKind,
+		originalPanelKind,
+		queryType,
+		stepInterval,
+		metricUnit,
+		geoMapPlacement,
+		onEditAxis: openAxis,
+	};
+
 	// Title/description are just a slice of the spec — edit them through the same
 	// onChangeSpec path the sections use, so there's a single editing surface.
 	const setDisplayField = (field: 'name' | 'description', value: string): void =>
 		onChangeSpec({ ...spec, display: { ...spec.display, [field]: value } });
 
 	return (
-		<div className={styles.config} data-testid="panel-editor-v2-config">
-			<header className={styles.heading}>
-				<span className={styles.marker} />
-				<Typography
-					variant="paragraph"
-					size="base"
-					weight="regular"
-					color="inherit"
-					as="span"
-					textOverflow="wrap"
-				>
-					Panel Details
-				</Typography>
-			</header>
-			<div className={styles.divider} />
-
-			<div className={styles.group}>
-				<div className={styles.field}>
+		<div className={styles.viewport}>
+			<div
+				className={cx(styles.config, { [styles.away]: axisId !== null })}
+				data-testid="panel-editor-v2-config"
+			>
+				<header className={styles.heading}>
+					<span className={styles.marker} />
 					<Typography
 						variant="paragraph"
 						size="base"
@@ -129,89 +145,79 @@ function ConfigPane({
 						as="span"
 						textOverflow="wrap"
 					>
-						Title
+						Panel Details
 					</Typography>
-					<PanelTitleInput
-						value={spec.display.name}
-						onChange={(value): void => setDisplayField('name', value)}
-					/>
-				</div>
+				</header>
+				<div className={styles.divider} />
 
-				<div className={styles.field}>
-					<Typography
-						variant="paragraph"
-						size="base"
-						weight="regular"
-						color="inherit"
-						as="span"
-						textOverflow="wrap"
-					>
-						Description
-					</Typography>
-					<Input.TextArea
-						data-testid="panel-editor-v2-description"
-						value={spec.display.description ?? ''}
-						placeholder="Add a description"
-						rows={3}
-						onChange={(e): void => setDisplayField('description', e.target.value)}
-					/>
-				</div>
-
-				{headerSection && (
-					<SectionSlot
-						bare
-						config={headerSection}
-						spec={spec}
-						savedSpec={savedSpec}
-						onChangeSpec={onChangeSpec}
-						defaults={defaults}
-						legendSeries={legendSeries}
-						tableColumns={tableColumns}
-						groupColumns={groupColumns}
-						signal={signal}
-						panelKind={panelKind}
-						onChangePanelKind={onChangePanelKind}
-						originalPanelKind={originalPanelKind}
-						queryType={queryType}
-						stepInterval={stepInterval}
-						metricUnit={metricUnit}
-					/>
-				)}
-			</div>
-
-			{sections.length > 0 && (
-				<>
-					<div className={styles.divider} />
-					<div className={styles.sectionsContainer}>
-						<span className={styles.eyebrow}>DISPLAY OPTIONS</span>
-						<div className={styles.sections}>
-							{sections.map((config) => (
-								<SectionSlot
-									key={config.kind}
-									config={config}
-									spec={spec}
-									savedSpec={savedSpec}
-									onChangeSpec={onChangeSpec}
-									defaults={defaults}
-									legendSeries={legendSeries}
-									tableColumns={tableColumns}
-									groupColumns={groupColumns}
-									signal={signal}
-									panelKind={panelKind}
-									onChangePanelKind={onChangePanelKind}
-									originalPanelKind={originalPanelKind}
-									queryType={queryType}
-									stepInterval={stepInterval}
-									metricUnit={metricUnit}
-									geoMapPlacement={geoMapPlacement}
-								/>
-							))}
-						</div>
+				<div className={styles.group}>
+					<div className={styles.field}>
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							Title
+						</Typography>
+						<PanelTitleInput
+							value={spec.display.name}
+							onChange={(value): void => setDisplayField('name', value)}
+						/>
 					</div>
-				</>
-			)}
 
-			<ConfigActions panel={panel} panelId={panelId} />
+					<div className={styles.field}>
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							Description
+						</Typography>
+						<Input.TextArea
+							data-testid="panel-editor-v2-description"
+							value={spec.display.description ?? ''}
+							placeholder="Add a description"
+							rows={3}
+							onChange={(e): void => setDisplayField('description', e.target.value)}
+						/>
+					</div>
+
+					{headerSection && (
+						<SectionSlot bare config={headerSection} {...slotProps} />
+					)}
+				</div>
+
+				{sections.length > 0 && (
+					<>
+						<div className={styles.divider} />
+						<div className={styles.sectionsContainer}>
+							<span className={styles.eyebrow}>DISPLAY OPTIONS</span>
+							<div className={styles.sections}>
+								{sections.map((config) => (
+									<SectionSlot key={config.kind} config={config} {...slotProps} />
+								))}
+							</div>
+						</div>
+					</>
+				)}
+
+				<ConfigActions panel={panel} panelId={panelId} />
+			</div>
+			{axisId !== null && (
+				<AxisPane
+					axisId={axisId}
+					sections={sections}
+					slotProps={slotProps}
+					onSave={saveAxis}
+					onBack={discardAxis}
+				/>
+			)}
 		</div>
 	);
 }

@@ -21,7 +21,7 @@ import {
 import { getSizeColumnLabel } from '../utils/sizeColumnLabel';
 import SectionHeaderQuickAdd from './SectionHeaderQuickAdd';
 
-type SectionSlotProps = {
+export type SectionSlotProps = {
 	config: SectionConfig;
 	spec: DashboardtypesPanelSpecDTO;
 	/** Last saved spec; a section whose slice differs from it is marked changed. */
@@ -31,6 +31,7 @@ type SectionSlotProps = {
 	defaults: SeededPluginSpec;
 	/** Renders the editor alone, for a section promoted into the Panel Details fields. */
 	bare?: boolean;
+	defaultOpen?: boolean;
 } & Omit<SectionEditorContext, 'yAxisUnit' | 'registerHeaderAction'>;
 
 // Per-section header content; `trigger` expands the section and runs the editor's handler.
@@ -68,6 +69,7 @@ function SectionSlot({
 	onChangeSpec,
 	defaults,
 	bare,
+	defaultOpen,
 	legendSeries,
 	tableColumns,
 	groupColumns,
@@ -79,11 +81,13 @@ function SectionSlot({
 	stepInterval,
 	metricUnit,
 	geoMapPlacement,
+	onEditAxis,
 }: SectionSlotProps): JSX.Element | null {
 	const editor = resolveSectionEditor(config.kind);
 	// Controlled so the header slot can expand on click; list sections open when populated.
 	const [open, setOpen] = useState(() => {
 		if (
+			defaultOpen ||
 			config.kind === SectionKind.Visualization ||
 			config.kind === SectionKind.Dimensions ||
 			config.kind === SectionKind.Location
@@ -133,10 +137,9 @@ function SectionSlot({
 	// Atomic sections carry no `controls`; controlled ones do.
 	const controls = 'controls' in config ? config.controls : undefined;
 	// Forwarded to editors that scope to the panel's unit (e.g. the thresholds unit picker).
-	const { formatting, axes, chartAppearance } = spec.plugin.spec as {
+	const { formatting, axes } = spec.plugin.spec as {
 		formatting?: PanelFormattingSlice;
 		axes?: SectionSpecMap[SectionKind.Axes];
-		chartAppearance?: SectionSpecMap[SectionKind.ChartAppearance];
 	};
 	const yAxisUnit = formatting?.unit;
 
@@ -152,7 +155,7 @@ function SectionSlot({
 		axisColumnUnits: getScatterAxisColumnUnits(spec, tableColumns),
 		valueColumnKeys: getTableColumnKeys(spec.queries ?? []),
 		secondaryAxes: axes?.secondary ?? undefined,
-		chartAppearance,
+		onEditAxis,
 		signal,
 		panelKind,
 		onChangePanelKind,

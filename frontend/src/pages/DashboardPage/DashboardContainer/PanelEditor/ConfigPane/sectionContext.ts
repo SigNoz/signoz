@@ -6,7 +6,6 @@ import type {
 import type { GeoMapPlacement } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/types';
 
 import type { PanelKind } from '../../Panels/types/panelKind';
-import type { PanelChartAppearanceSlice } from '../../Panels/types/sections';
 import type { LegendSeries } from 'pages/DashboardPage/DashboardContainer/Panels/utils/legendSeries';
 import type { TableColumnOption } from '../hooks/useTableColumns';
 import { EQueryType } from 'types/common/dashboard';
@@ -31,8 +30,8 @@ export interface SectionEditorContext {
 	valueColumnKeys?: string[];
 	/** The panel's `axes.secondary`, for the threshold axis picker. */
 	secondaryAxes?: DashboardtypesSecondaryAxisDTO[];
-	/** The panel's own line settings, which a secondary axis overrides or inherits. */
-	chartAppearance?: PanelChartAppearanceSlice;
+	/** Slides the pane over to one axis's form; `PRIMARY_AXIS_ID` for the primary axis. */
+	onEditAxis?: (axisId: string) => void;
 	/** Geo Map's rows as the preview places them, for the location status and circle size. */
 	geoMapPlacement?: GeoMapPlacement;
 	signal?: TelemetrytypesSignalDTO;
