@@ -141,6 +141,12 @@ export const saveWithoutName = async ({
 		undefined,
 		UNTIL_LOADED,
 	);
+	// Save waits for a change, like the channel form.
+	await expectLocked(save);
+	await userEvent.type(
+		canvas.getByTestId('template-description-field'),
+		'Short body',
+	);
 	await expectLocked(save, false);
 	await userEvent.click(save);
 
@@ -308,7 +314,7 @@ export const expectDeleteLocked = async ({
 	);
 };
 
-/** The saved template fills the form, and Save follows `update`. */
+/** The saved template fills the form; Save waits for a change, then follows `update`. */
 export const expectPrefilledForm = async ({
 	canvasElement,
 	args,
@@ -335,10 +341,14 @@ export const expectPrefilledForm = async ({
 		await expect(canvas.queryByTestId('template-save')).not.toBeInTheDocument();
 		return;
 	}
-	await expectLocked(
-		canvas.getByTestId('template-save'),
-		!canUpdateTemplate(args),
-	);
+	const save = canvas.getByTestId('template-save');
+	await expectLocked(save);
+	if (template.type === 'managed') {
+		await userEvent.click(canvas.getByTestId('template-is-default'));
+	} else {
+		await userEvent.type(canvas.getByTestId('template-description-field'), '.');
+	}
+	await expectLocked(save, !canUpdateTemplate(args));
 };
 
 /** The request is still in flight: the skeleton stands in for the form. */
