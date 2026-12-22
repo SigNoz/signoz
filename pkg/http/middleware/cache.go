@@ -7,12 +7,12 @@ import (
 	"time"
 )
 
+var noCacheControl = NewCache(0).cacheControl
+
 type Cache struct {
 	cacheControl string
 	successOnly  bool
 }
-
-var noCacheControl = NewCache(0).cacheControl
 
 func NewCache(maxAge time.Duration) *Cache {
 	// Cache-Control: no-cache is equivalent to Cache-Control: max-age=0, must-revalidate as most HTTP/1.0 caches don't support no-cache directives
