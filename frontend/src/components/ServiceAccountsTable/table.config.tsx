@@ -21,7 +21,7 @@ export const SA_COLUMNS: TableColumnDef<ServiceAccountRow>[] = [
 		),
 		accessorKey: 'name',
 		cell: ({ row }): JSX.Element => (
-			<NameEmailCell name={row.name} email={row.email} />
+			<NameEmailCell id={row.id} name={row.name} email={row.email} />
 		),
 	},
 	{

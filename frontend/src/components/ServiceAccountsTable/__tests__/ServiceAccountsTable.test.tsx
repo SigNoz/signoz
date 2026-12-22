@@ -64,9 +64,7 @@ describe('ServiceAccountsTable', () => {
 			/>,
 		);
 
-		await user.click(
-			screen.getByRole('button', { name: /View service account CI Bot/i }),
-		);
+		await user.click(screen.getByTestId('sa-name-sa-1'));
 
 		expect(onRowClick).toHaveBeenCalledTimes(1);
 		expect(onRowClick).toHaveBeenCalledWith(

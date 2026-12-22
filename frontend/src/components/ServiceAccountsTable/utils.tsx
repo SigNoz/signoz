@@ -5,9 +5,11 @@ import { Tooltip } from '@signozhq/ui/tooltip';
 import { ServiceAccountRow } from 'container/ServiceAccountsSettings/utils';
 
 export function NameEmailCell({
+	id,
 	name,
 	email,
 }: {
+	id: string;
 	name: string;
 	email: string;
 }): JSX.Element {
@@ -19,6 +21,7 @@ export function NameEmailCell({
 				color="secondary"
 				size="md"
 				aria-label={`View service account ${name || email}`}
+				testId={`sa-name-${id}`}
 			>
 				{name || email}
 			</Button>
