@@ -8,6 +8,7 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
+	canCreateTemplate,
 	canPickStoryChannel,
 	canWriteRule,
 	clickFooterButton,
@@ -290,4 +291,55 @@ export const openTemplatesLibrary = async ({
 		undefined,
 		untilLoaded,
 	);
+};
+
+/**
+ * An edited message is no saved template, so Save as template appears beside
+ * Browse templates and opens the dialog asking for the rest of the template.
+ */
+export const openSaveAsTemplate = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (
+		!showsTemplateEditor(args) ||
+		args.templateApi === 'failing' ||
+		args.authzState === 'loading'
+	) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	const editor = await canvas.findByTestId(
+		'notification-body-markdown',
+		undefined,
+		untilLoaded,
+	);
+	await userEvent.click(within(editor).getByRole('textbox'));
+	await userEvent.keyboard(' Paged.');
+
+	const save = await canvas.findByTestId(
+		'notification-save-as-template',
+		undefined,
+		untilLoaded,
+	);
+	if (!canCreateTemplate(args)) {
+		await waitFor(
+			() => expect(save).toHaveAttribute('aria-disabled', 'true'),
+			untilLoaded,
+		);
+		return;
+	}
+	await waitFor(
+		() => expect(save).not.toHaveAttribute('aria-disabled', 'true'),
+		untilLoaded,
+	);
+	await userEvent.click(save);
+	await expect(
+		await screen.findByTestId(
+			'save-as-template-name-field',
+			undefined,
+			untilLoaded,
+		),
+	).toBeVisible();
 };

@@ -18,6 +18,7 @@ import { AlertTypes } from 'types/api/alerts/alertTypes';
 
 import { TEMPLATE_ALERT_TYPE } from 'container/CreateAlert/NotificationSettings/NotificationBody/constants';
 import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
+import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
@@ -288,6 +289,10 @@ export const deniedWriteChecks = (args: CreateAlertArgs): string =>
 	getRuleCreateChecks([STORY_CHANNEL_ID])
 		.filter((check) => !grantsAll(args, check))
 		.join(',');
+
+/** Whether Save as template is unlocked: `create` on templates, or the check failed open. */
+export const canCreateTemplate = (args: CreateAlertArgs): boolean =>
+	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_CREATE_CHECKS);
 
 /** Whether an empty picker offers to create a channel. */
 export const offersChannelCreate = (args: CreateAlertArgs): boolean =>
