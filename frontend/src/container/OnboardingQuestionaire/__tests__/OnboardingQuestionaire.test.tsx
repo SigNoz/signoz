@@ -5,7 +5,14 @@ import { navigate } from 'lib/router/navigation';
 import { rest, server } from 'mocks-server/server';
 import type { NotificationInstance } from 'antd/es/notification/interface';
 import { IAppContext } from 'providers/App/types';
-import { act, render, screen, userEvent, waitFor } from 'tests/test-utils';
+import {
+	act,
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import {
 	AboutSigNozQuestions,
@@ -81,11 +88,14 @@ const MIGRATION_QUESTION = /what is your timeline for migrating to signoz/i;
 
 type User = ReturnType<typeof userEvent.setup>;
 
-function renderOrgQuestions(orgDetails: Partial<OrgDetails> = {}): void {
+function renderOrgQuestions(
+	orgDetails: Partial<OrgDetails> = {},
+	onNext: (details: OrgDetails) => void = jest.fn(),
+): void {
 	render(
 		<OrgQuestions
 			orgDetails={{ ...EMPTY_ORG_DETAILS, ...orgDetails }}
-			onNext={jest.fn()}
+			onNext={onNext}
 		/>,
 	);
 }
@@ -207,21 +217,79 @@ describe('OnboardingQuestionaire Component', () => {
 			).resolves.toHaveAttribute('placeholder', 'What tool do you currently use?');
 		});
 
-		it('shows migration timeline options only when specific observability tools are selected', async () => {
-			const user = userEvent.setup();
+		it('asks no timeline before a tool is chosen', () => {
 			renderOrgQuestions();
 
-			// Initially not visible
-			expect(screen.queryByText(MIGRATION_QUESTION)).not.toBeInTheDocument();
+			expect(screen.queryByTestId('migration-timeline')).not.toBeInTheDocument();
+		});
+
+		it.each<[string, RegExp]>([
+			['DataDog', MIGRATION_QUESTION],
+			['None', /when do you want this running in production/i],
+			['SigNozSelfHosted', /when do you plan to move to signoz cloud/i],
+		])('words the timeline question for %s', async (tool, question) => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderOrgQuestions();
+
+			await user.click(screen.getByTestId(`observability-tool-item-${tool}`));
+
+			expect(screen.getByText(question)).toBeInTheDocument();
+			expect(screen.getByTestId('migration-timeline')).toBeInTheDocument();
+		});
+
+		it('clears the timeline when the new tool asks a different question', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderOrgQuestions();
 
 			await user.click(screen.getByTestId('observability-tool-item-DataDog'));
+			await user.click(
+				screen.getByTestId('migration-timeline-item-lessThanMonth'),
+			);
+			await user.click(
+				screen.getByTestId('observability-tool-item-SigNozSelfHosted'),
+			);
 
-			expect(screen.getByText(MIGRATION_QUESTION)).toBeInTheDocument();
+			expect(screen.getByTestId('org-questions-next')).toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
+		});
 
-			// Not visible when None is selected
-			await user.click(screen.getByTestId('observability-tool-item-None'));
+		it('keeps the timeline when the new tool asks the same question', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const onNext = jest.fn() as jest.MockedFunction<(d: OrgDetails) => void>;
+			renderOrgQuestions({}, onNext);
 
-			expect(screen.queryByText(MIGRATION_QUESTION)).not.toBeInTheDocument();
+			await user.click(screen.getByTestId('observability-tool-item-DataDog'));
+			await user.click(screen.getByTestId('uses-otel-item-yes'));
+			await user.click(
+				screen.getByTestId('migration-timeline-item-lessThanMonth'),
+			);
+			await user.click(screen.getByTestId('observability-tool-item-NewRelic'));
+			await user.click(screen.getByTestId('org-questions-next'));
+
+			expect(onNext).toHaveBeenCalledWith(
+				expect.objectContaining({
+					observabilityTool: 'NewRelic',
+					migrationTimeline: 'lessThanMonth',
+				}),
+			);
+		});
+
+		it('rejects an Others tool name of only spaces', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderOrgQuestions({
+				observabilityTool: 'Others',
+				usesOtel: true,
+				migrationTimeline: 'justExploring',
+			});
+
+			await user.type(await screen.findByTestId('other-tool-input-field'), '   ');
+
+			expect(screen.getByTestId('org-questions-next')).toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
 		});
 
 		it('proceeds to step 2 when next is clicked', async () => {
@@ -292,6 +360,45 @@ describe('OnboardingQuestionaire Component', () => {
 			).resolves.toHaveAttribute(
 				'placeholder',
 				'What got you interested in SigNoz?',
+			);
+		});
+	});
+
+	describe('SigNoz as the current tool', () => {
+		it('does not ask SigNoz Cloud users about OpenTelemetry or a timeline', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderOrgQuestions();
+
+			await user.click(screen.getByTestId('observability-tool-item-SigNozCloud'));
+
+			expect(screen.queryByTestId('uses-otel')).not.toBeInTheDocument();
+			expect(screen.queryByTestId('migration-timeline')).not.toBeInTheDocument();
+			expect(screen.getByTestId('org-questions-next')).not.toHaveAttribute(
+				'aria-disabled',
+				'true',
+			);
+		});
+
+		it('sends OpenTelemetry as used for a self-hosted SigNoz user', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const onNext = jest.fn() as jest.MockedFunction<(d: OrgDetails) => void>;
+			renderOrgQuestions({}, onNext);
+
+			await user.click(
+				screen.getByTestId('observability-tool-item-SigNozSelfHosted'),
+			);
+			expect(screen.queryByTestId('uses-otel')).not.toBeInTheDocument();
+			await user.click(
+				screen.getByTestId('migration-timeline-item-oneToThreeMonths'),
+			);
+			await user.click(screen.getByTestId('org-questions-next'));
+
+			expect(onNext).toHaveBeenCalledWith(
+				expect.objectContaining({
+					observabilityTool: 'SigNozSelfHosted',
+					usesOtel: true,
+					migrationTimeline: 'oneToThreeMonths',
+				}),
 			);
 		});
 	});
@@ -537,6 +644,8 @@ describe('OnboardingQuestionaire Component', () => {
 			'AzureAppMonitor',
 			'GCPNativeO11yTools',
 			'Honeycomb',
+			'SigNozSelfHosted',
+			'SigNozCloud',
 			'None',
 			'Others',
 		];
@@ -585,16 +694,16 @@ describe('OnboardingQuestionaire Component', () => {
 			).resolves.toHaveValue('');
 		});
 
-		it('resets the migration timeline when None is chosen', async () => {
+		it('resets the migration timeline when SigNoz Cloud is chosen', async () => {
 			const user = userEvent.setup();
 			renderOrgQuestions({
 				observabilityTool: 'DataDog',
 				migrationTimeline: 'justExploring',
 			});
 
-			await user.click(screen.getByTestId('observability-tool-item-None'));
+			await user.click(screen.getByTestId('observability-tool-item-SigNozCloud'));
 
-			expect(screen.queryByText(MIGRATION_QUESTION)).not.toBeInTheDocument();
+			expect(screen.queryByTestId('migration-timeline')).not.toBeInTheDocument();
 
 			await user.click(screen.getByTestId('observability-tool-item-DataDog'));
 
@@ -610,7 +719,7 @@ describe('OnboardingQuestionaire Component', () => {
 			[
 				'the migration timeline is missing',
 				{ observabilityTool: 'DataDog' },
-				'Select your migration timeline',
+				'Select your timeline',
 			],
 			[
 				'the OpenTelemetry answer is missing',
@@ -738,6 +847,9 @@ describe('OnboardingQuestionaire Component', () => {
 			render(<OnboardingQuestionaire />);
 
 			await user.click(screen.getByTestId('observability-tool-item-None'));
+			await user.click(
+				screen.getByTestId('migration-timeline-item-justExploring'),
+			);
 			await user.click(screen.getByTestId('uses-otel-item-no'));
 			await user.click(screen.getByTestId('org-questions-next'));
 			await completeStep2(user);
