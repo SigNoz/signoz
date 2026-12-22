@@ -113,6 +113,24 @@ func (store *traceStore) GetTraceBounds(ctx context.Context, traceID string) (*s
 	return &bounds, nil
 }
 
+func (store *traceStore) GetTraceDuration(ctx context.Context, traceID string, bounds *spantypes.TraceBounds) (uint64, error) {
+	sb := sqlbuilder.NewSelectBuilder()
+	sb.Select("toUInt64(max(toUnixTimestamp64Nano(timestamp) + duration_nano) - min(toUnixTimestamp64Nano(timestamp))) AS duration_ns")
+	sb.From(fmt.Sprintf("%s.%s", spantypes.TraceDB, spantypes.TraceTable))
+	sb.Where(
+		sb.E("trace_id", traceID),
+		sb.GE("ts_bucket_start", bounds.Start.Unix()-1800),
+		sb.LE("ts_bucket_start", bounds.End.Unix()),
+	)
+	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+
+	var durationNs uint64
+	if err := store.telemetryStore.ClickhouseDB().QueryRow(ctx, query, args...).Scan(&durationNs); err != nil {
+		return 0, errors.WrapInternalf(err, errors.CodeInternal, "error querying trace duration")
+	}
+	return durationNs, nil
+}
+
 func (store *traceStore) GetTraceStats(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds) (*spantypes.TraceStats, error) {
 	table := fmt.Sprintf("%s.%s", spantypes.TraceDB, spantypes.TraceTable)
 	spans := sqlbuilder.NewSelectBuilder()
