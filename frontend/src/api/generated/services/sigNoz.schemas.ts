@@ -3990,7 +3990,7 @@ export interface DashboardtypesSecondaryAxisDTO {
 	 */
 	chartAppearance?: DashboardtypesAxisChartAppearanceDTO;
 	/**
-	 * @description Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Null inherits the panel's.
+	 * @description Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel.
 	 */
 	decimalPrecision?: DashboardtypesPrecisionOptionDTO;
 	/**
@@ -4009,14 +4009,14 @@ export interface DashboardtypesSecondaryAxisDTO {
 	 */
 	label?: string;
 	/**
-	 * @type array,null
-	 * @description Column keys drawn on this axis: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored.
+	 * @type array
+	 * @description Column keys drawn on this axis, [] for none: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored.
 	 */
-	series?: string[] | null;
+	series: string[];
 	/**
 	 * @description The plot edge the axis is drawn on: right (default) or left.
 	 */
-	side?: DashboardtypesSecondaryAxisSideDTO;
+	side: DashboardtypesSecondaryAxisSideDTO;
 	/**
 	 * @type number,null
 	 * @description The highest value the axis always shows; data above it still extends the axis. Null fits the data.
@@ -4030,7 +4030,7 @@ export interface DashboardtypesSecondaryAxisDTO {
 	/**
 	 * @description How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it.
 	 */
-	stack?: DashboardtypesStackModeDTO;
+	stack: DashboardtypesStackModeDTO;
 	/**
 	 * @type string
 	 * @description The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted.
@@ -4054,14 +4054,14 @@ export interface DashboardtypesAxesDTO {
 	 */
 	label?: string;
 	/**
-	 * @type array,null
-	 * @description Further Y axes. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines.
+	 * @type array
+	 * @description Further Y axes, [] for none. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines.
 	 */
-	secondary?: DashboardtypesSecondaryAxisDTO[] | null;
+	secondary: DashboardtypesSecondaryAxisDTO[];
 	/**
 	 * @description The plot edge the primary Y axis is drawn on: left (default) or right.
 	 */
-	side?: DashboardtypesAxisSideDTO;
+	side: DashboardtypesAxisSideDTO;
 	/**
 	 * @type number,null
 	 * @description The highest value the Y axis always shows; data above it still extends the axis. Null fits the data.

@@ -3330,12 +3330,11 @@ components:
           description: Title drawn beside the primary axis.
           type: string
         secondary:
-          description: Further Y axes. Series on none of them use the primary axis.
-            Axes on one side stack outward in array order; only the primary axis draws
-            gridlines.
+          description: Further Y axes, [] for none. Series on none of them use the
+            primary axis. Axes on one side stack outward in array order; only the
+            primary axis draws gridlines.
           items:
             $ref: '#/components/schemas/DashboardtypesSecondaryAxis'
-          nullable: true
           type: array
         side:
           allOf:
@@ -3352,6 +3351,9 @@ components:
             extends the axis. Null fits the data.
           nullable: true
           type: number
+      required:
+      - side
+      - secondary
       type: object
     DashboardtypesAxisChartAppearance:
       properties:
@@ -5525,7 +5527,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesPrecisionOption'
           description: 'Decimal places for ticks, tooltip and legend values on this
-            axis: 0, 1, 2, 3, 4 or full. Null inherits the panel''s.'
+            axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel.'
         id:
           description: Unique within the panel; thresholds[].axisId refers to it.
           type: string
@@ -5537,14 +5539,13 @@ components:
             same unit.
           type: string
         series:
-          description: 'Column keys drawn on this axis: the query name for a builder
-            query with one aggregation (A), the query name dotted with the aggregation
-            expression for several (A.p99(duration_nano)), or a formula name (F1).
-            A key may appear on one axis only; a key the query no longer produces
-            is ignored.'
+          description: 'Column keys drawn on this axis, [] for none: the query name
+            for a builder query with one aggregation (A), the query name dotted with
+            the aggregation expression for several (A.p99(duration_nano)), or a formula
+            name (F1). A key may appear on one axis only; a key the query no longer
+            produces is ignored.'
           items:
             type: string
-          nullable: true
           type: array
         side:
           allOf:
@@ -5572,6 +5573,9 @@ components:
           type: string
       required:
       - id
+      - side
+      - stack
+      - series
       type: object
     DashboardtypesSecondaryAxisSide:
       enum:

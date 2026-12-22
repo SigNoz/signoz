@@ -756,22 +756,38 @@ type Axes struct {
 	SoftMax    *float64        `json:"softMax" description:"The highest value the Y axis always shows; data above it still extends the axis. Null fits the data."`
 	IsLogScale bool            `json:"isLogScale" description:"Whether the Y axis uses a logarithmic scale."`
 	Label      string          `json:"label" description:"Title drawn beside the primary axis."`
-	Side       AxisSide        `json:"side" description:"The plot edge the primary Y axis is drawn on: left (default) or right."`
-	Secondary  []SecondaryAxis `json:"secondary" validate:"dive" description:"Further Y axes. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines."`
+	Side       AxisSide        `json:"side" required:"true" description:"The plot edge the primary Y axis is drawn on: left (default) or right."`
+	Secondary  []SecondaryAxis `json:"secondary" validate:"dive" required:"true" nullable:"false" description:"Further Y axes, [] for none. Series on none of them use the primary axis. Axes on one side stack outward in array order; only the primary axis draws gridlines."`
+}
+
+func (axes Axes) MarshalJSON() ([]byte, error) {
+	type alias Axes
+	if axes.Secondary == nil {
+		axes.Secondary = []SecondaryAxis{}
+	}
+	return json.Marshal(alias(axes))
 }
 
 type SecondaryAxis struct {
 	ID               string               `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axisId refers to it."`
 	Label            string               `json:"label" description:"Title drawn beside the axis; tells apart two axes with the same unit."`
 	Unit             string               `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
-	Side             SecondaryAxisSide    `json:"side" description:"The plot edge the axis is drawn on: right (default) or left."`
+	Side             SecondaryAxisSide    `json:"side" required:"true" description:"The plot edge the axis is drawn on: right (default) or left."`
 	SoftMin          *float64             `json:"softMin" description:"The lowest value the axis always shows; data below it still extends the axis. Null fits the data."`
 	SoftMax          *float64             `json:"softMax" description:"The highest value the axis always shows; data above it still extends the axis. Null fits the data."`
 	IsLogScale       bool                 `json:"isLogScale" description:"Whether the axis uses a logarithmic scale."`
-	DecimalPrecision *PrecisionOption     `json:"decimalPrecision,omitempty" description:"Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Null inherits the panel's."`
-	Stack            StackMode            `json:"stack" description:"How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it."`
-	Series           []string             `json:"series" description:"Column keys drawn on this axis: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
+	DecimalPrecision *PrecisionOption     `json:"decimalPrecision,omitempty" description:"Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Omit to inherit the panel."`
+	Stack            StackMode            `json:"stack" required:"true" description:"How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it."`
+	Series           []string             `json:"series" required:"true" nullable:"false" description:"Column keys drawn on this axis, [] for none: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
 	ChartAppearance  *AxisChartAppearance `json:"chartAppearance,omitempty" description:"Set fields override the panel's chartAppearance for every series on this axis. Omit to inherit the panel. Bar ignores it."`
+}
+
+func (axis SecondaryAxis) MarshalJSON() ([]byte, error) {
+	type alias SecondaryAxis
+	if axis.Series == nil {
+		axis.Series = []string{}
+	}
+	return json.Marshal(alias(axis))
 }
 
 type AxisChartAppearance struct {
