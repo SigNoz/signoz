@@ -54,8 +54,30 @@ function ThresholdRowShell({
 			>
 				{marker}
 				<div className={styles.viewText}>
-					<span className={styles.viewValue}>{title}</span>
-					{subtitle && <span className={styles.viewLabel}>{subtitle}</span>}
+					<Typography
+						variant="code"
+						size="base"
+						weight="regular"
+						color="main"
+						as="span"
+						display="block"
+						textOverflow="ellipsis"
+					>
+						{title}
+					</Typography>
+					{subtitle && (
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="secondary"
+							as="span"
+							display="block"
+							textOverflow="ellipsis"
+						>
+							{subtitle}
+						</Typography>
+					)}
 				</div>
 				<Button
 					type="button"

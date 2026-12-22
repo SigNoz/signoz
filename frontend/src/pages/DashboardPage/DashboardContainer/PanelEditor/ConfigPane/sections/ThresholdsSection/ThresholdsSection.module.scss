@@ -32,23 +32,6 @@
 	min-width: 0;
 }
 
-.viewValue {
-	overflow: hidden;
-	font-family: var(--code-base-400-font-family);
-	font-size: 13px;
-	color: var(--l1-foreground);
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
-.viewLabel {
-	overflow: hidden;
-	font-size: 12px;
-	color: var(--l2-foreground);
-	white-space: nowrap;
-	text-overflow: ellipsis;
-}
-
 .marker {
 	flex: none;
 }

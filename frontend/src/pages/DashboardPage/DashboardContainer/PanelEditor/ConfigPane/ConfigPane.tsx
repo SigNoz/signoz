@@ -197,7 +197,18 @@ function ConfigPane({
 					<>
 						<div className={styles.divider} />
 						<div className={styles.sectionsContainer}>
-							<span className={styles.eyebrow}>DISPLAY OPTIONS</span>
+							<div className={styles.eyebrow}>
+								<Typography
+									variant="uppercase"
+									size="small"
+									weight="regular"
+									color="secondary"
+									as="span"
+									textOverflow="visible"
+								>
+									Display options
+								</Typography>
+							</div>
 							<div className={styles.sections}>
 								{sections.map((config) => (
 									<SectionSlot key={config.kind} config={config} {...slotProps} />
@@ -215,7 +226,7 @@ function ConfigPane({
 					sections={sections}
 					slotProps={slotProps}
 					onSave={saveAxis}
-					onBack={discardAxis}
+					onDiscard={discardAxis}
 				/>
 			)}
 		</div>

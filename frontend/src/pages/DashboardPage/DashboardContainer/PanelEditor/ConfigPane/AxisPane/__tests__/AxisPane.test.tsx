@@ -12,6 +12,7 @@ import {
 	render,
 	screen,
 	userEvent,
+	waitFor,
 	within,
 } from 'tests/test-utils';
 import { EQueryType } from 'types/common/dashboard';
@@ -114,17 +115,17 @@ describe('AxisPane', () => {
 		expect(screen.getByTestId('panel-editor-v2-add-axis')).toHaveFocus();
 	});
 
-	it('drops a new axis on Back', async () => {
+	it.each(['back', 'discard'])('drops a new axis on %s', async (button) => {
 		const { user } = await setup({});
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-axis'));
-		await user.click(screen.getByTestId('axis-pane-back'));
+		await user.click(screen.getByTestId(`axis-pane-${button}`));
 
 		expect(screen.queryByTestId('axis-pane')).not.toBeInTheDocument();
 		expect(screen.queryByTestId('secondary-axis-view-0')).not.toBeInTheDocument();
 	});
 
-	it('writes a secondary axis edit and undoes it on Back', async () => {
+	it('asks before Back drops a secondary axis edit', async () => {
 		const { user, latest } = await setup(ONE_SECONDARY);
 
 		await user.click(screen.getByTestId('secondary-axis-edit-0'));
@@ -135,7 +136,43 @@ describe('AxisPane', () => {
 		});
 
 		await user.click(screen.getByTestId('axis-pane-back'));
+		await user.click(
+			await screen.findByTestId('axis-pane-discard-prompt-cancel'),
+		);
+		expect(latest()).toMatchObject({
+			axes: { secondary: [{ decimalPrecision: '3' }] },
+		});
+
+		await user.click(screen.getByTestId('axis-pane-back'));
+		await user.click(
+			await screen.findByTestId('axis-pane-discard-prompt-confirm'),
+		);
 		expect(latest()).toStrictEqual(ONE_SECONDARY);
+		await waitFor(() =>
+			expect(screen.getByTestId('secondary-axis-edit-0')).toHaveFocus(),
+		);
+	});
+
+	it('drops an edit from Discard without asking', async () => {
+		const { user, latest } = await setup(ONE_SECONDARY);
+
+		await user.click(screen.getByTestId('secondary-axis-edit-0'));
+		await user.click(screen.getByTestId('secondary-axis-0-decimals-3'));
+		await user.click(screen.getByTestId('axis-pane-discard'));
+
+		expect(latest()).toStrictEqual(ONE_SECONDARY);
+		expect(screen.queryByTestId('axis-pane')).not.toBeInTheDocument();
+	});
+
+	it('goes back without asking once an edit is undone by hand', async () => {
+		const { user } = await setup(ONE_SECONDARY);
+
+		await user.click(screen.getByTestId('secondary-axis-edit-0'));
+		await user.click(screen.getByTestId('secondary-axis-0-decimals-3'));
+		await user.click(screen.getByTestId('secondary-axis-0-decimals-2'));
+		await user.click(screen.getByTestId('axis-pane-back'));
+
+		expect(screen.queryByTestId('axis-pane')).not.toBeInTheDocument();
 	});
 
 	it('drops a line override that matches the panel', async () => {
@@ -177,6 +214,9 @@ describe('AxisPane', () => {
 		});
 
 		await user.click(screen.getByTestId('axis-pane-back'));
+		await user.click(
+			await screen.findByTestId('axis-pane-discard-prompt-confirm'),
+		);
 		expect(latest()).toStrictEqual(ONE_SECONDARY);
 	});
 });

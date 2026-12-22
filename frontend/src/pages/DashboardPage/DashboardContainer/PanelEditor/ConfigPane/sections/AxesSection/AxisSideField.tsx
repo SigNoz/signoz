@@ -1,4 +1,3 @@
-import { ArrowLeftToLine, ArrowRightToLine } from '@signozhq/icons';
 import {
 	ToggleGroup,
 	type ToggleGroupItemProps,
@@ -8,7 +7,7 @@ import {
 	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
-import ConfigField from '../../controls/ConfigField/ConfigField';
+import ConfigInlineField from '../../controls/ConfigInlineField/ConfigInlineField';
 
 /** The primary and secondary side enums share their values; only their defaults differ. */
 type AxisSide = DashboardtypesAxisSideDTO | DashboardtypesSecondaryAxisSideDTO;
@@ -17,12 +16,10 @@ const AXIS_SIDE_ITEMS: ToggleGroupItemProps[] = [
 	{
 		value: DashboardtypesAxisSideDTO.left,
 		label: 'Left',
-		prefix: <ArrowLeftToLine size={14} />,
 	},
 	{
 		value: DashboardtypesAxisSideDTO.right,
 		label: 'Right',
-		prefix: <ArrowRightToLine size={14} />,
 	},
 ];
 
@@ -43,12 +40,12 @@ function AxisSideField<T extends AxisSide>({
 	onChange,
 }: AxisSideFieldProps<T>): JSX.Element {
 	return (
-		<ConfigField label="Side">
+		<ConfigInlineField label="Side">
 			<ToggleGroup
 				type="single"
 				variant="outlined"
 				color="secondary"
-				size="md"
+				size="sm"
 				width="100%"
 				aria-label="Axis side"
 				testId={testId}
@@ -57,7 +54,7 @@ function AxisSideField<T extends AxisSide>({
 				// The buttons' values are the enum's members; ToggleGroup reports them as strings.
 				onChange={(side): void => onChange(side as T)}
 			/>
-		</ConfigField>
+		</ConfigInlineField>
 	);
 }
 

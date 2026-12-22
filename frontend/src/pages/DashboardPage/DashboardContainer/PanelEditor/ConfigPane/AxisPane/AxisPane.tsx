@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft } from '@signozhq/icons';
+import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import { Button } from '@signozhq/ui/button';
+import { Typography } from '@signozhq/ui/typography';
 import {
 	type SectionConfig,
 	SectionKind,
@@ -14,7 +16,7 @@ import {
 } from '../sections/AxesSection/secondaryAxes';
 import SectionSlot, { type SectionSlotProps } from '../SectionSlot/SectionSlot';
 import SecondaryAxisSections from './SecondaryAxisSections';
-import { primaryAxisSections } from './utils';
+import { isAxisChanged, primaryAxisSections } from './utils';
 
 import styles from './AxisPane.module.scss';
 
@@ -25,7 +27,7 @@ interface AxisPaneProps {
 	sections: SectionConfig[];
 	slotProps: Omit<SectionSlotProps, 'config'>;
 	onSave: () => void;
-	onBack: () => void;
+	onDiscard: () => void;
 }
 
 /** One Y axis's form, standing in for the whole config pane until Save or Back. */
@@ -34,9 +36,25 @@ function AxisPane({
 	sections,
 	slotProps,
 	onSave,
-	onBack,
+	onDiscard,
 }: AxisPaneProps): JSX.Element {
 	const paneRef = useRef<HTMLElement>(null);
+	const { spec } = slotProps;
+	const [openedSpec] = useState(spec);
+	const [isDiscardPromptOpen, setIsDiscardPromptOpen] = useState(false);
+
+	const handleBack = useCallback((): void => {
+		if (isAxisChanged(spec, openedSpec, axisId)) {
+			setIsDiscardPromptOpen(true);
+			return;
+		}
+		onDiscard();
+	}, [spec, openedSpec, axisId, onDiscard]);
+
+	const handleKeepEditing = useCallback(
+		(): void => setIsDiscardPromptOpen(false),
+		[],
+	);
 
 	// The config pane is hidden meanwhile, so focus follows the slide and returns after it.
 	// preventScroll: focusing a pane still off to the side would scroll it into view.
@@ -50,7 +68,7 @@ function AxisPane({
 		};
 	}, []);
 
-	const axes = SECTION_REGISTRY[SectionKind.Axes]?.get(slotProps.spec);
+	const axes = SECTION_REGISTRY[SectionKind.Axes]?.get(spec);
 	const secondary = axes?.secondary ?? [];
 	const index = secondary.findIndex((axis) => axis.id === axisId);
 	const isPrimary = axisId === PRIMARY_AXIS_ID;
@@ -75,13 +93,23 @@ function AxisPane({
 					prefix={<ArrowLeft size={14} />}
 					aria-label="Back without saving"
 					testId="axis-pane-back"
-					onClick={onBack}
+					onClick={handleBack}
 				>
 					Back
 				</Button>
-				<span className={styles.title} data-testid="axis-pane-title">
+				<Typography
+					variant="paragraph"
+					size="base"
+					weight="regular"
+					color="main"
+					as="span"
+					display="block"
+					textOverflow="ellipsis"
+					minWidth={0}
+					testId="axis-pane-title"
+				>
 					{title}
-				</span>
+				</Typography>
 			</header>
 			<div className={styles.body}>
 				{isPrimary ? (
@@ -105,14 +133,38 @@ function AxisPane({
 				<Button
 					size="md"
 					type="button"
+					variant="outlined"
+					color="secondary"
+					width="100%"
+					testId="axis-pane-discard"
+					onClick={onDiscard}
+				>
+					Discard
+				</Button>
+				<Button
+					size="md"
+					type="button"
 					variant="solid"
 					color="primary"
+					width="100%"
 					testId="axis-pane-save"
 					onClick={onSave}
 				>
 					Save
 				</Button>
 			</footer>
+			<AlertDialog
+				open={isDiscardPromptOpen}
+				title="Discard changes?"
+				color="danger"
+				confirmText="Discard"
+				cancelText="Keep editing"
+				onConfirm={onDiscard}
+				onCancel={handleKeepEditing}
+				testId="axis-pane-discard-prompt"
+			>
+				Your unsaved edits to this axis will be lost.
+			</AlertDialog>
 		</section>
 	);
 }

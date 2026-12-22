@@ -5,7 +5,8 @@ import {
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
 
-import { resolveSectionEditor } from '../sectionRegistry';
+import { resolveSectionEditor, SECTION_REGISTRY } from '../sectionRegistry';
+import { isDifferent } from '../utils/changes';
 
 /**
  * The sections that hold the primary axis: the panel's own, minus the Visualization
@@ -62,4 +63,21 @@ export function restoreAxis(
 		}
 		return editor.update(next, editor.get(openedSpec));
 	}, spec);
+}
+
+/** Whether the axis reads differently from how it did in `openedSpec`. */
+export function isAxisChanged(
+	spec: DashboardtypesPanelSpecDTO,
+	openedSpec: DashboardtypesPanelSpecDTO,
+	axisId: string,
+): boolean {
+	if (axisId === PRIMARY_AXIS_ID) {
+		return isDifferent(spec, restoreAxis(spec, openedSpec, axisId));
+	}
+	const [currentAxis, openedAxis] = [spec, openedSpec].map((panelSpec) =>
+		SECTION_REGISTRY[SectionKind.Axes]
+			?.get(panelSpec)
+			?.secondary?.find((axis) => axis.id === axisId),
+	);
+	return isDifferent(currentAxis, openedAxis);
 }

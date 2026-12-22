@@ -28,14 +28,6 @@
 	border-bottom: 1px solid var(--l1-border);
 }
 
-.title {
-	min-width: 0;
-	overflow: hidden;
-	white-space: nowrap;
-	text-overflow: ellipsis;
-	color: var(--l1-foreground);
-}
-
 .body {
 	flex: 1;
 	min-height: 0;
@@ -48,7 +40,7 @@
 
 .footer {
 	display: flex;
-	justify-content: flex-end;
+	gap: 8px;
 	padding: 12px 16px;
 	border-top: 1px solid var(--l1-border);
 }
