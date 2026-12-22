@@ -113,6 +113,16 @@ export const DraftWhileStreaming: Story = {
 	play: typeDraft,
 };
 
+/** A long thread's earlier messages being summarized before the reply starts, in place of Thinking…. */
+export const Summarizing: Story = {
+	args: { agent: 'summarizing', contents: BRIEF },
+};
+
+/** Earlier messages being summarized mid-answer, below the text and steps so far. */
+export const SummarizingMidReply: Story = {
+	args: { agent: 'summarizing-mid-reply', contents: BRIEF },
+};
+
 /** Scrolled up while Noz replies: a shimmering Latest pill leads back to the end. */
 export const ScrolledUp: Story = {
 	args: { agent: 'streaming' },

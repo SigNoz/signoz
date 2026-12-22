@@ -88,6 +88,8 @@ export const AGENT_STATES = [
 	'idle',
 	'thinking',
 	'streaming',
+	'summarizing',
+	'summarizing-mid-reply',
 	'awaiting-approval',
 	'awaiting-clarification',
 ] as const;
@@ -826,6 +828,27 @@ export const streamingState = (): ConversationStreamState => ({
 		},
 	],
 });
+
+/** Earlier messages being summarized before the reply's first output. */
+export const summarizingState = (): ConversationStreamState => ({
+	...thinkingState(),
+	isCompacting: true,
+});
+
+/** Earlier messages being summarized mid-answer, once the running step has finished. */
+export const summarizingMidReplyState = (): ConversationStreamState => {
+	const stream = streamingState();
+
+	return {
+		...stream,
+		isCompacting: true,
+		streamingEvents: stream.streamingEvents.map((event) =>
+			event.kind === 'tool'
+				? { ...event, toolCall: { ...event.toolCall, done: true } }
+				: event,
+		),
+	};
+};
 
 /**
  * What each interactive block stores once the user has picked. The shape is
