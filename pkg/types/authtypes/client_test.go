@@ -380,3 +380,38 @@ func TestValidateRedirectURIs(t *testing.T) {
 		})
 	}
 }
+
+func TestAuthClientHasRedirectURI(t *testing.T) {
+	testCases := []struct {
+		name        string
+		registered  string
+		redirectURI string
+		expected    bool
+	}{
+		{name: "HTTPS_Same", registered: "https://example.com/callback", redirectURI: "https://example.com/callback", expected: true},
+		{name: "HTTPS_DifferentPort", registered: "https://example.com:8443/callback", redirectURI: "https://example.com:9443/callback"},
+		{name: "HTTPSLocalhost_DifferentPort", registered: "https://localhost:8443/callback", redirectURI: "https://localhost:9443/callback"},
+		{name: "IPv4_DifferentPort", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://127.0.0.1:51004/callback", expected: true},
+		{name: "IPv6_DifferentPort", registered: "http://[::1]:3000/callback", redirectURI: "http://[::1]:51004/callback", expected: true},
+		{name: "Localhost_DifferentPort", registered: "http://localhost:3000/callback", redirectURI: "http://localhost:51004/callback", expected: true},
+		{name: "Localhost_RegisteredWithoutPort", registered: "http://localhost/callback", redirectURI: "http://localhost:51004/callback", expected: true},
+		{name: "Localhost_RequestedWithoutPort", registered: "http://localhost:3000/callback", redirectURI: "http://localhost/callback", expected: true},
+		{name: "Loopback_DifferentHost", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://localhost:3000/callback"},
+		{name: "Loopback_DifferentScheme", registered: "http://127.0.0.1:3000/callback", redirectURI: "https://127.0.0.1:3000/callback"},
+		{name: "Loopback_DifferentPath", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://127.0.0.1:51004/other"},
+		{name: "Loopback_DifferentPathEncoding", registered: "http://127.0.0.1:3000/a/b", redirectURI: "http://127.0.0.1:51004/a%2Fb"},
+		{name: "Loopback_DifferentQuery", registered: "http://127.0.0.1:3000/callback?client=cli", redirectURI: "http://127.0.0.1:51004/callback?client=mcp"},
+		{name: "Loopback_AddedFragment", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://127.0.0.1:51004/callback#"},
+		{name: "Loopback_AddedUserInfo", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://user@127.0.0.1:51004/callback"},
+		{name: "Loopback_UserInfoLookalike", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://127.0.0.1:51004@evil.com/callback"},
+		{name: "Loopback_HostLookalike", registered: "http://localhost:3000/callback", redirectURI: "http://localhost.evil.com:3000/callback"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			client := &AuthClient{RedirectURIs: []string{testCase.registered}}
+
+			assert.Equal(t, testCase.expected, client.HasRedirectURI(testCase.redirectURI))
+		})
+	}
+}

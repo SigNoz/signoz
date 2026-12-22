@@ -126,9 +126,21 @@ func (client *AuthClient) ErrIfManaged() error {
 	return nil
 }
 
-// HasRedirectURI matches redirectURI exactly, as OAuth 2.1 requires.
+// HasRedirectURI matches redirectURI exactly, except that an http loopback URI matches on any port (RFC 8252 §7.3).
 func (client *AuthClient) HasRedirectURI(redirectURI string) bool {
-	return slices.Contains(client.RedirectURIs, redirectURI)
+	if slices.Contains(client.RedirectURIs, redirectURI) {
+		return true
+	}
+
+	requested, ok := trimLoopbackPort(redirectURI)
+	if !ok {
+		return false
+	}
+
+	return slices.ContainsFunc(client.RedirectURIs, func(registeredURI string) bool {
+		registered, ok := trimLoopbackPort(registeredURI)
+		return ok && registered == requested
+	})
 }
 
 func (client *AuthClient) HasGrantType(grantType AuthClientGrantType) bool {
@@ -305,4 +317,14 @@ func validateRedirectURI(redirectURI string) error {
 
 func isLoopbackHTTP(u *url.URL) bool {
 	return u.Scheme == "http" && slices.Contains([]string{"localhost", "127.0.0.1", "::1"}, u.Hostname())
+}
+
+// trimLoopbackPort edits the raw string, since url.URL.String() would normalize the rest of the URI.
+func trimLoopbackPort(redirectURI string) (string, bool) {
+	parsed, err := url.Parse(redirectURI)
+	if err != nil || !isLoopbackHTTP(parsed) {
+		return "", false
+	}
+
+	return strings.Replace(redirectURI, parsed.Host, strings.TrimSuffix(parsed.Host, ":"+parsed.Port()), 1), true
 }
