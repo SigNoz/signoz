@@ -26,7 +26,6 @@ var (
 )
 
 const (
-	authClientRedirectURIsMin      = 1
 	authClientRedirectURIsMax      = 10
 	authClientRedirectURIMaxLength = 2048
 )
@@ -248,7 +247,7 @@ func validateGrantTypes(grantTypes []AuthClientGrantType) error {
 }
 
 func validateRedirectURIs(redirectURIs []string) error {
-	if len(redirectURIs) < authClientRedirectURIsMin {
+	if len(redirectURIs) == 0 {
 		return errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirectUris must contain at least 1 URI")
 	}
 
@@ -282,11 +281,7 @@ func validateRedirectURI(redirectURI string) error {
 
 	parsed, err := url.Parse(redirectURI)
 	if err != nil {
-		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be an absolute URL: %s", redirectURI, err)
-	}
-
-	if !parsed.IsAbs() {
-		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be an absolute URL", redirectURI)
+		return errors.Wrapf(err, errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be an absolute URL", redirectURI)
 	}
 
 	if strings.Contains(redirectURI, "#") {
@@ -297,17 +292,17 @@ func validateRedirectURI(redirectURI string) error {
 		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must not contain user info", redirectURI)
 	}
 
-	if parsed.Host == "" {
+	if !parsed.IsAbs() || parsed.Hostname() == "" {
 		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be an absolute URL with a host", redirectURI)
 	}
 
-	if strings.EqualFold(parsed.Scheme, "https") {
-		return nil
+	if parsed.Scheme != "https" && !isLoopbackHTTP(parsed) {
+		return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must use https, except http on localhost, 127.0.0.1 or [::1]", redirectURI)
 	}
 
-	if strings.EqualFold(parsed.Scheme, "http") && (parsed.Hostname() == "127.0.0.1" || parsed.Hostname() == "::1") {
-		return nil
-	}
+	return nil
+}
 
-	return errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must use https, except http on 127.0.0.1 or [::1]", redirectURI)
+func isLoopbackHTTP(u *url.URL) bool {
+	return u.Scheme == "http" && slices.Contains([]string{"localhost", "127.0.0.1", "::1"}, u.Hostname())
 }
