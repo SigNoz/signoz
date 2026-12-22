@@ -1,6 +1,7 @@
 import { themeColors } from 'constants/theme';
 import type { PieSlice } from 'lib/visualization/charts/types';
 import getLabelName from 'lib/getLabelName';
+import { sortByMeanDesc } from 'lib/visualization/charts/utils/sortByMeanDesc';
 import { generateColor } from 'lib/uPlotLib/utils/generateColor';
 import type { PanelTable } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
@@ -12,7 +13,10 @@ export interface PreparePieDataArgs {
 	isDarkMode: boolean;
 }
 
-/** One pie slice per (row × value column); column name labels slices when a query has several value columns. */
+/**
+ * One pie slice per (row × value column); column name labels slices when a query has several value columns.
+ * Slices are ordered largest first, ties by label: row order on the wire is not stable across refreshes.
+ */
 export function preparePieData({
 	tables,
 	customColors,
@@ -68,7 +72,8 @@ export function preparePieData({
 		});
 	});
 
-	return slices.filter(
-		(slice) => Number.isFinite(slice.value) && slice.value > 0,
+	return sortByMeanDesc(
+		slices.filter((slice) => Number.isFinite(slice.value) && slice.value > 0),
+		{ getValues: (slice) => [slice.value], getKey: (slice) => slice.label },
 	);
 }

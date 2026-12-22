@@ -28,8 +28,8 @@ describe('preparePieData', () => {
 		const slices = preparePieData(args([table]));
 
 		expect(slices.map((s) => [s.label, s.value])).toStrictEqual([
-			['col1', 23399927],
 			['col2', 588691297],
+			['col1', 23399927],
 		]);
 	});
 
@@ -53,8 +53,8 @@ describe('preparePieData', () => {
 		const slices = preparePieData(args([table]));
 
 		expect(slices.map((s) => [s.label, s.value])).toStrictEqual([
-			['{service.name="adservice"}', 100],
 			['{service.name="cartservice"}', 200],
+			['{service.name="adservice"}', 100],
 		]);
 	});
 
@@ -104,8 +104,8 @@ describe('preparePieData', () => {
 		const slices = preparePieData(args([table]));
 
 		expect(slices.map((s) => s.label)).toStrictEqual([
-			'service.name = adservice',
 			'service.name = cartservice',
+			'service.name = adservice',
 		]);
 	});
 
@@ -122,8 +122,8 @@ describe('preparePieData', () => {
 		const slices = preparePieData(args([table]));
 
 		expect(slices.map((s) => s.label)).toStrictEqual([
-			'prod · col1',
 			'prod · col2',
+			'prod · col1',
 		]);
 	});
 
@@ -156,8 +156,10 @@ describe('preparePieData', () => {
 			customColors: { col1: '#ff0000' },
 		});
 
-		expect(slices[0].color).toBe('#ff0000');
-		expect(slices[1].color).not.toBe('#ff0000');
+		const colorOf = (label: string): string | undefined =>
+			slices.find((slice) => slice.label === label)?.color;
+		expect(colorOf('col1')).toBe('#ff0000');
+		expect(colorOf('col2')).not.toBe('#ff0000');
 	});
 
 	it('drops non-positive and non-numeric values', () => {
@@ -173,6 +175,27 @@ describe('preparePieData', () => {
 		const slices = preparePieData(args([table]));
 
 		expect(slices.map((s) => s.label)).toStrictEqual(['col1']);
+	});
+
+	it('orders slices largest first, ties by label, whatever the row order', () => {
+		const columns: PanelTable['columns'] = [
+			{ name: 'env', queryName: 'A', isValueColumn: false, id: 'env' },
+			{ name: 'count', queryName: 'A', isValueColumn: true, id: 'A' },
+		];
+		const rows: PanelTable['rows'] = [
+			{ data: { env: 'qa', A: 5 } },
+			{ data: { env: 'prod', A: 50 } },
+			{ data: { env: 'dev', A: 5 } },
+		];
+
+		const labelsFor = (ordered: PanelTable['rows']): string[] =>
+			preparePieData(args([tableWith(columns, ordered)])).map(
+				(slice) => slice.label,
+			);
+
+		const expected = ['{env="prod"}', '{env="dev"}', '{env="qa"}'];
+		expect(labelsFor(rows)).toStrictEqual(expected);
+		expect(labelsFor([...rows].reverse())).toStrictEqual(expected);
 	});
 
 	it('returns no slices for empty tables', () => {
