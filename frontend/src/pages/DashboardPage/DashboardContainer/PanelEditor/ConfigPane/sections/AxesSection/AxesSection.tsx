@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { type ChangeEvent, useCallback } from 'react';
 import { Input } from '@signozhq/ui/input';
 import {
 	DashboardtypesAxisSideDTO,
@@ -17,7 +17,7 @@ import type { SectionEditorContext } from '../../sectionContext';
 import { createFieldResetter } from '../../utils/changes';
 import AxisCardList from './AxisCardList';
 import AxisFields from './AxisFields';
-import AxisRangeField from './AxisRangeField';
+import AxisRangeField, { type AxisBounds } from './AxisRangeField';
 import AxisScaleField from './AxisScaleField';
 import AxisSideField from './AxisSideField';
 import {
@@ -25,6 +25,7 @@ import {
 	BUCKET_SCALE_OPTIONS,
 	LOG_SCALE_OPTIONS,
 	PRIMARY_FIELDS,
+	PRIMARY_SIDE_ITEMS,
 	SCALE_HELP,
 } from './options';
 
@@ -48,6 +49,24 @@ function AxesSection({
 	onEditAxis,
 }: AxesSectionProps): JSX.Element {
 	const reset = createFieldResetter(value, savedValue, onChange);
+	const handleLabelChange = useCallback(
+		(event: ChangeEvent<HTMLInputElement>): void =>
+			onChange({ ...value, label: event.target.value || undefined }),
+		[onChange, value],
+	);
+	const handleSideChange = useCallback(
+		(side: DashboardtypesAxisSideDTO): void => onChange({ ...value, side }),
+		[onChange, value],
+	);
+	const handleRangeChange = useCallback(
+		(bounds: AxisBounds): void => onChange({ ...value, ...bounds }),
+		[onChange, value],
+	);
+	const handleScaleChange = useCallback(
+		(scale: 'linear' | 'log'): void =>
+			onChange({ ...value, isLogScale: scale === 'log' }),
+		[onChange, value],
+	);
 	const handleSecondaryChange = useCallback(
 		(secondary: DashboardtypesSecondaryAxisDTO[]): void =>
 			onChange({ ...value, secondary }),
@@ -89,9 +108,7 @@ function AxesSection({
 									testId="panel-editor-v2-axis-label"
 									placeholder="Traffic"
 									value={value?.label ?? ''}
-									onChange={(event): void =>
-										onChange({ ...value, label: event.target.value || undefined })
-									}
+									onChange={handleLabelChange}
 								/>
 							</ConfigInlineField>
 						)}
@@ -100,14 +117,15 @@ function AxesSection({
 								testId="panel-editor-v2-axis-side"
 								value={value?.side}
 								defaultSide={DashboardtypesAxisSideDTO.left}
-								onChange={(side): void => onChange({ ...value, side })}
+								items={PRIMARY_SIDE_ITEMS}
+								onChange={handleSideChange}
 							/>
 						)}
 						{controls.minMax && (
 							<AxisRangeField
 								testIdPrefix="panel-editor-v2"
 								value={value}
-								onChange={(bounds): void => onChange({ ...value, ...bounds })}
+								onChange={handleRangeChange}
 							/>
 						)}
 
@@ -118,9 +136,7 @@ function AxesSection({
 								value={value?.isLogScale ? 'log' : 'linear'}
 								items={LOG_SCALE_OPTIONS}
 								help={SCALE_HELP}
-								onChange={(next): void =>
-									onChange({ ...value, isLogScale: next === 'log' })
-								}
+								onChange={handleScaleChange}
 							/>
 						)}
 					</AxisFields>

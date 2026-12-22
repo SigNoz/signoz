@@ -1,13 +1,14 @@
 import { type ReactNode, useCallback, useRef, useState } from 'react';
 import type { DashboardtypesPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
 import {
+	type PanelAxesSlice,
 	type PanelFormattingSlice,
 	SECTION_METADATA,
 	type SectionConfig,
 	SectionKind,
-	type SectionSpecMap,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import type { SeededPluginSpec } from 'pages/DashboardPage/DashboardContainer/Panels/utils/buildPluginSpec';
+import { getPluginSlice } from 'pages/DashboardPage/DashboardContainer/Panels/utils/pluginSlice';
 import { getTableColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getTableColumnKeys';
 
 import type { SectionEditorContext } from '../sectionContext';
@@ -137,11 +138,10 @@ function SectionSlot({
 	// Atomic sections carry no `controls`; controlled ones do.
 	const controls = 'controls' in config ? config.controls : undefined;
 	// Forwarded to editors that scope to the panel's unit (e.g. the thresholds unit picker).
-	const { formatting, axes } = spec.plugin.spec as {
-		formatting?: PanelFormattingSlice;
-		axes?: SectionSpecMap[SectionKind.Axes];
-	};
-	const yAxisUnit = formatting?.unit;
+	const yAxisUnit = getPluginSlice<PanelFormattingSlice>(
+		spec,
+		'formatting',
+	)?.unit;
 
 	const headerSlot = SECTION_HEADER_SLOT[config.kind]?.(triggerHeaderAction);
 
@@ -154,7 +154,7 @@ function SectionSlot({
 		axisColumnNames: getScatterAxisColumnNames(spec, tableColumns),
 		axisColumnUnits: getScatterAxisColumnUnits(spec, tableColumns),
 		valueColumnKeys: getTableColumnKeys(spec.queries ?? []),
-		secondaryAxes: axes?.secondary ?? undefined,
+		secondaryAxes: getPluginSlice<PanelAxesSlice>(spec, 'axes')?.secondary,
 		onEditAxis,
 		signal,
 		panelKind,

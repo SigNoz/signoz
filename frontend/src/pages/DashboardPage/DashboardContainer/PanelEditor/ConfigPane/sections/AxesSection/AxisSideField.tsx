@@ -1,8 +1,6 @@
-import {
-	ToggleGroup,
-	type ToggleGroupItemProps,
-} from '@signozhq/ui/toggle-group';
-import {
+import { useCallback } from 'react';
+import { ToggleGroup } from '@signozhq/ui/toggle-group';
+import type {
 	DashboardtypesAxisSideDTO,
 	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -12,21 +10,16 @@ import ConfigInlineField from '../../controls/ConfigInlineField/ConfigInlineFiel
 /** The primary and secondary side enums share their values; only their defaults differ. */
 type AxisSide = DashboardtypesAxisSideDTO | DashboardtypesSecondaryAxisSideDTO;
 
-const AXIS_SIDE_ITEMS: ToggleGroupItemProps[] = [
-	{
-		value: DashboardtypesAxisSideDTO.left,
-		label: 'Left',
-	},
-	{
-		value: DashboardtypesAxisSideDTO.right,
-		label: 'Right',
-	},
-];
+export interface AxisSideItem<T extends AxisSide> {
+	value: T;
+	label: string;
+}
 
 interface AxisSideFieldProps<T extends AxisSide> {
 	/** Names the group; each button is `${testId}-button-${side}`. */
 	testId: string;
 	value: T | undefined;
+	items: AxisSideItem<T>[];
 	/** What an unset side reads as: left for the primary axis, right for a secondary one. */
 	defaultSide: T;
 	onChange: (side: T) => void;
@@ -36,9 +29,20 @@ interface AxisSideFieldProps<T extends AxisSide> {
 function AxisSideField<T extends AxisSide>({
 	testId,
 	value,
+	items,
 	defaultSide,
 	onChange,
 }: AxisSideFieldProps<T>): JSX.Element {
+	const handleChange = useCallback(
+		(next: string): void => {
+			const picked = items.find((item) => item.value === next);
+			if (picked) {
+				onChange(picked.value);
+			}
+		},
+		[items, onChange],
+	);
+
 	return (
 		<ConfigInlineField label="Side">
 			<ToggleGroup
@@ -50,9 +54,8 @@ function AxisSideField<T extends AxisSide>({
 				aria-label="Axis side"
 				testId={testId}
 				value={value ?? defaultSide}
-				items={AXIS_SIDE_ITEMS}
-				// The buttons' values are the enum's members; ToggleGroup reports them as strings.
-				onChange={(side): void => onChange(side as T)}
+				items={items}
+				onChange={handleChange}
 			/>
 		</ConfigInlineField>
 	);

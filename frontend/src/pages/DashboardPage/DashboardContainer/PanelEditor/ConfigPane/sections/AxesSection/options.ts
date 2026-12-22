@@ -1,10 +1,13 @@
 import {
 	type DashboardtypesAxesDTO,
+	DashboardtypesAxisSideDTO,
 	DashboardtypesHeatmapYScaleDTO,
+	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
 import type { ConfigTileItem } from '../../controls/ConfigTiles/ConfigTiles';
 import { TILE_DRAWINGS } from '../../controls/drawings/tileDrawings';
+import type { AxisSideItem } from './AxisSideField';
 
 /** Every axis scale a panel can offer; each section picks the ones its spec stores. */
 export type AxisScale = 'auto' | 'linear' | 'log' | 'symlog';
@@ -32,6 +35,17 @@ export const SCALE_HELP: Record<AxisScale, string> = {
 };
 
 export const LOG_SCALE_OPTIONS = pickScaleOptions(['linear', 'log'] as const);
+
+export const PRIMARY_SIDE_ITEMS: AxisSideItem<DashboardtypesAxisSideDTO>[] = [
+	{ value: DashboardtypesAxisSideDTO.left, label: 'Left' },
+	{ value: DashboardtypesAxisSideDTO.right, label: 'Right' },
+];
+
+export const SECONDARY_SIDE_ITEMS: AxisSideItem<DashboardtypesSecondaryAxisSideDTO>[] =
+	[
+		{ value: DashboardtypesSecondaryAxisSideDTO.left, label: 'Left' },
+		{ value: DashboardtypesSecondaryAxisSideDTO.right, label: 'Right' },
+	];
 
 /** Heatmap bucket-axis scales; their values match `DashboardtypesHeatmapYScaleDTO`. */
 export const BUCKET_SCALE_OPTIONS: ConfigTileItem<DashboardtypesHeatmapYScaleDTO>[] =
