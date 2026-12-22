@@ -124,6 +124,28 @@ func TestConditionBuilder(t *testing.T) {
 			expectedArgs: []any{"watch", "redis"},
 		},
 		{
+			name: "string_in_long_list",
+			key: &telemetrytypes.TelemetryFieldKey{
+				Name:         "k8s.namespace.name",
+				FieldContext: telemetrytypes.FieldContextResource,
+			},
+			op:           qbtypes.FilterOperatorIn,
+			value:        []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
+			expected:     "simpleJSONExtractString(labels, 'k8s.namespace.name') IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) AND labels LIKE ?",
+			expectedArgs: []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11", "%k8s.namespace.name%"},
+		},
+		{
+			name: "string_not_in_long_list",
+			key: &telemetrytypes.TelemetryFieldKey{
+				Name:         "k8s.namespace.name",
+				FieldContext: telemetrytypes.FieldContextResource,
+			},
+			op:           qbtypes.FilterOperatorNotIn,
+			value:        []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
+			expected:     "simpleJSONExtractString(labels, 'k8s.namespace.name') NOT IN (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			expectedArgs: []any{"a1", "a2", "a3", "a4", "a5", "a6", "a7", "a8", "a9", "a10", "a11"},
+		},
+		{
 			name: "string_exists",
 			key: &telemetrytypes.TelemetryFieldKey{
 				Name:         "k8s.namespace.name",

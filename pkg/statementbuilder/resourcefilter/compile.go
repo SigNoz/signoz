@@ -202,6 +202,10 @@ func (b *storage) conditionForLogicalField(
 		if !ok {
 			return "", qbtypes.ErrInValues
 		}
+		if texts, isLong := querybuilder.LongTextList(value); isLong {
+			// No value-index hint: with this many values it matches every granule.
+			return sb.And(querybuilder.TextListCondition(sb, fieldName, op, texts), keyIdxFilter), nil
+		}
 		inConditions := make([]string, 0, len(values))
 		for _, v := range values {
 			inConditions = append(inConditions, sb.E(fieldName, querybuilder.FormatValueForContains(v)))
@@ -218,6 +222,9 @@ func (b *storage) conditionForLogicalField(
 		values, ok := value.([]any)
 		if !ok {
 			return "", qbtypes.ErrInValues
+		}
+		if texts, isLong := querybuilder.LongTextList(value); isLong {
+			return querybuilder.TextListCondition(sb, fieldName, op, texts), nil
 		}
 		notInConditions := make([]string, 0, len(values))
 		for _, v := range values {
