@@ -410,10 +410,18 @@ func TestServeRouteTemplate(t *testing.T) {
 	})
 	require.NoError(t, routerWeb.AddToRouter(router))
 
-	for _, path := range []string{"/assets/x.js", "/"} {
-		t.Run(path, func(t *testing.T) {
+	testCases := []struct {
+		name string
+		path string
+	}{
+		{name: "Asset", path: "/assets/x.js"},
+		{name: "Index", path: "/"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
 			rw := httptest.NewRecorder()
-			router.ServeHTTP(rw, httptest.NewRequest(http.MethodGet, path, nil))
+			router.ServeHTTP(rw, httptest.NewRequest(http.MethodGet, testCase.path, nil))
 
 			assert.Equal(t, http.StatusOK, rw.Code)
 			assert.Equal(t, "/", <-templates)
