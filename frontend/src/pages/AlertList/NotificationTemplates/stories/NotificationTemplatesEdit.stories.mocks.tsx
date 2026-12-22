@@ -48,7 +48,7 @@ export type NotificationTemplatesEditArgs = PageStoryArgs<
 	typeof notificationTemplatesEditMocks
 >;
 
-export const canListTemplate = (args: NotificationTemplatesEditArgs): boolean =>
+export const canReadTemplate = (args: NotificationTemplatesEditArgs): boolean =>
 	args.authzState === 'error' ||
 	grantsAll(args, ...templateReadChecks(args.template));
 
