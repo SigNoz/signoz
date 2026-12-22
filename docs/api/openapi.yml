@@ -3015,7 +3015,7 @@ components:
       - public-dashboard
       - ingestion-key
       - ingestion-limit
-      - pipeline
+      - log-pipeline
       - user-preference
       - org-preference
       - quick-filter
@@ -24002,9 +24002,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - pipeline:list
+        - log-pipeline:list
       - tokenizer:
-        - pipeline:list
+        - log-pipeline:list
       summary: List log pipelines
       tags:
       - logpipelines
@@ -24091,9 +24091,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - pipeline:create
+        - log-pipeline:create
       - tokenizer:
-        - pipeline:create
+        - log-pipeline:create
       summary: Create log pipeline
       tags:
       - logpipelines
@@ -24144,9 +24144,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - pipeline:delete
+        - log-pipeline:delete
       - tokenizer:
-        - pipeline:delete
+        - log-pipeline:delete
       summary: Delete log pipeline
       tags:
       - logpipelines
@@ -24208,9 +24208,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - pipeline:read
+        - log-pipeline:read
       - tokenizer:
-        - pipeline:read
+        - log-pipeline:read
       summary: Get log pipeline
       tags:
       - logpipelines
@@ -24304,9 +24304,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - pipeline:update
+        - log-pipeline:update
       - tokenizer:
-        - pipeline:update
+        - log-pipeline:update
       summary: Update log pipeline
       tags:
       - logpipelines
@@ -24357,9 +24357,9 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - pipeline:update
+        - log-pipeline:update
       - tokenizer:
-        - pipeline:update
+        - log-pipeline:update
       summary: Reorder log pipelines
       tags:
       - logpipelines
