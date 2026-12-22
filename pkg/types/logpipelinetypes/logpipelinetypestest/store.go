@@ -77,14 +77,12 @@ func (t *StoreTest) ExpectUpdate(orgID valuer.UUID, id valuer.UUID, pipeline *lo
 // ExpectUpdatePositions expects moves in one statement and reports rowsAffected; fewer than the
 // moves is a concurrent reorder.
 func (t *StoreTest) ExpectUpdatePositions(orgID valuer.UUID, moves []*logpipelinetypes.LogPipelineMove, rowsAffected int64) {
-	positions := make([]string, len(moves))
-	matches := make([]string, len(moves))
+	values := make([]string, len(moves))
 	for index, move := range moves {
-		positions[index] = `WHEN ` + quoted(move.ID) + ` THEN ` + strconv.Itoa(move.To)
-		matches[index] = `\(id = ` + quoted(move.ID) + ` AND position = ` + strconv.Itoa(move.From) + `\)`
+		values[index] = `\(` + quoted(move.ID) + `, ` + strconv.Itoa(move.From) + `, ` + strconv.Itoa(move.To) + `\)`
 	}
 
-	t.mock.ExpectExec(`UPDATE "log_pipeline".+SET position = CASE id ` + strings.Join(positions, " ") + ` END WHERE \(org_id = ` + quoted(orgID) + `\) AND \(` + strings.Join(matches, " OR ") + `\)$`).
+	t.mock.ExpectExec(`WITH "moves" \("id", "from_position", "to_position"\) AS \(VALUES ` + strings.Join(values, ", ") + `\) UPDATE "log_pipeline" .+ SET position = moves.to_position FROM moves WHERE \(log_pipeline.org_id = ` + quoted(orgID) + `\) AND \(log_pipeline.id = moves.id\) AND \(log_pipeline.position = moves.from_position\)$`).
 		WillReturnResult(sqlmock.NewResult(0, rowsAffected))
 }
 

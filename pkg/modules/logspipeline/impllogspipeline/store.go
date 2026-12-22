@@ -161,25 +161,23 @@ func (store *store) Update(ctx context.Context, pipeline *logpipelinetypes.LogPi
 }
 
 func (store *store) UpdatePositions(ctx context.Context, orgID valuer.UUID, moves []*logpipelinetypes.LogPipelineMove) error {
-	positions := make([]string, len(moves))
-	positionArgs := make([]any, 0, 2*len(moves))
-	matches := make([]string, len(moves))
-	matchArgs := make([]any, 0, 2*len(moves))
-	for index, move := range moves {
-		positions[index] = "WHEN ? THEN ?"
-		positionArgs = append(positionArgs, move.ID, move.To)
-		matches[index] = "(id = ? AND position = ?)"
-		matchArgs = append(matchArgs, move.ID, move.From)
-	}
+	values := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewValues(&moves).
+		Column("id", "from_position", "to_position")
 
 	result, err := store.
 		sqlstore.
 		BunDBCtx(ctx).
 		NewUpdate().
+		With("moves", values).
 		Model((*logpipelinetypes.LogPipeline)(nil)).
-		Set("position = CASE id "+strings.Join(positions, " ")+" END", positionArgs...).
-		Where("org_id = ?", orgID).
-		Where(strings.Join(matches, " OR "), matchArgs...).
+		TableExpr("moves").
+		Set("position = moves.to_position").
+		Where("log_pipeline.org_id = ?", orgID).
+		Where("log_pipeline.id = moves.id").
+		Where("log_pipeline.position = moves.from_position").
 		Exec(ctx)
 	if err != nil {
 		return errors.WrapInternalf(err, errors.CodeInternal, "error in moving log pipelines")

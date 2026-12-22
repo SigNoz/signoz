@@ -74,9 +74,9 @@ type UpdatableLogPipelineOrder struct {
 }
 
 type LogPipelineMove struct {
-	ID   valuer.UUID
-	From int
-	To   int
+	ID   valuer.UUID `bun:"id"`
+	From int         `bun:"from_position"`
+	To   int         `bun:"to_position"`
 }
 
 func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPipeline) *LogPipeline {
