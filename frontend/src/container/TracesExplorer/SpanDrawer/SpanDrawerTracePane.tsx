@@ -1,3 +1,4 @@
+import { useWindowSize } from 'react-use';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { ChartNoAxesGantt, Flame } from '@signozhq/icons';
 import cx from 'classnames';
@@ -39,11 +40,12 @@ function SpanDrawerTracePane({
 }: SpanDrawerTracePaneProps): JSX.Element {
 	const { view, setView, isPending, areTabsShown, hasFlamegraph, mountedViews } =
 		traceView;
+	const { height: windowHeight } = useWindowSize();
 	const maxHeight = Math.max(
 		TRACE_PANE_HEIGHT.min,
 		Math.min(
 			TRACE_PANE_HEIGHT.max,
-			Math.round(window.innerHeight * TRACE_PANE_MAX_WINDOW_SHARE),
+			Math.round(windowHeight * TRACE_PANE_MAX_WINDOW_SHARE),
 		),
 	);
 
