@@ -5,3 +5,8 @@ export interface FilterValue {
 export interface AlertWithLabels {
 	labels?: Record<string, string>;
 }
+
+export interface LabelFilter {
+	key: string;
+	values: string[];
+}
