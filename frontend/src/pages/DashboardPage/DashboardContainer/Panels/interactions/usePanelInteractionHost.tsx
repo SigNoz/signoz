@@ -51,13 +51,14 @@ export function usePanelInteractionHost(
 	const scope = useMemo<ActionScope>(() => {
 		const queryType = getPanelQueryType(panel);
 		return {
+			panelId,
 			kind,
 			hasBuilderQuery:
 				!!queryType &&
 				isBuilderQueryType(queryType) &&
 				getBuilderQueries(queries).some((query) => !query.disabled),
 		};
-	}, [kind, panel, queries]);
+	}, [panelId, kind, panel, queries]);
 	const sources = useDrilldownActions();
 	const enabled =
 		isVisible &&

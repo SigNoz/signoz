@@ -21,6 +21,7 @@ import { variablesProvider } from '../providers/variables';
 import type { Action, ActionEnvironment, InteractionContext } from '../types';
 
 const BUILDER_SCOPE: ActionScope = {
+	panelId: 'p1',
 	kind: 'signoz/TimeSeriesPanel',
 	hasBuilderQuery: true,
 };
@@ -459,7 +460,7 @@ describe('appliesTo', () => {
 		...overrides,
 	});
 
-	it('scopes a source to its kinds and to panels with a builder query when it needs one', () => {
+	it('scopes a source to its kinds, its panels, and to panels with a builder query when it needs one', () => {
 		const noBuilder = { ...BUILDER_SCOPE, hasBuilderQuery: false };
 		expect(appliesTo(source({}), noBuilder)).toBe(true);
 		expect(appliesTo(source({ needsBuilderQuery: true }), noBuilder)).toBe(false);
@@ -469,5 +470,7 @@ describe('appliesTo', () => {
 		expect(
 			appliesTo(source({ kinds: ['signoz/TimeSeriesPanel'] }), BUILDER_SCOPE),
 		).toBe(true);
+		expect(appliesTo(source({ panels: ['p2'] }), BUILDER_SCOPE)).toBe(false);
+		expect(appliesTo(source({ panels: ['p1', 'p2'] }), BUILDER_SCOPE)).toBe(true);
 	});
 });

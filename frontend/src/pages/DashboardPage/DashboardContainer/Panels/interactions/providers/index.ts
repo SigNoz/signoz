@@ -13,6 +13,7 @@ import { variablesProvider } from './variables';
 
 /** What the panel offers its actions. */
 export interface ActionScope {
+	panelId: string;
 	kind: PanelKind;
 	/** The panel has a builder query that runs. */
 	hasBuilderQuery: boolean;
@@ -34,6 +35,8 @@ export interface ActionSource {
 	needsBuilderQuery: boolean;
 	/** Every kind with actions when absent. */
 	kinds?: PanelKind[];
+	/** Every panel when absent. Scopes it by id, so other panels are not armed for it. */
+	panels?: string[];
 	/** `aggregate` when absent. A group cell offers only its own sources. */
 	target?: ActionTarget;
 }
@@ -72,7 +75,8 @@ export function resolveDrilldownActions(
 export function appliesTo(source: ActionSource, scope: ActionScope): boolean {
 	return (
 		(!source.needsBuilderQuery || scope.hasBuilderQuery) &&
-		(!source.kinds || source.kinds.includes(scope.kind))
+		(!source.kinds || source.kinds.includes(scope.kind)) &&
+		(!source.panels || source.panels.includes(scope.panelId))
 	);
 }
 
