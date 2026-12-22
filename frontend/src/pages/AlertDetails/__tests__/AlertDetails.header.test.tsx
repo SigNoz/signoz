@@ -17,7 +17,6 @@ jest.mock('container/AlertHistory', () => ({
 }));
 
 const RULE = alertRulesFixture[0];
-const ALERT_NAME_PLACEHOLDER = 'Enter alert rule name';
 
 const renderDetails = (tab: string = ROUTES.ALERT_OVERVIEW): void => {
 	server.use(
@@ -49,7 +48,7 @@ describe('AlertDetails header', () => {
 		renderDetails(ROUTES.ALERT_HISTORY);
 
 		await expect(
-			screen.findByPlaceholderText(ALERT_NAME_PLACEHOLDER),
+			screen.findByTestId('alert-name-input-field'),
 		).resolves.toBeDisabled();
 	});
 
@@ -57,7 +56,7 @@ describe('AlertDetails header', () => {
 		renderDetails();
 
 		await expect(
-			screen.findByPlaceholderText(ALERT_NAME_PLACEHOLDER),
+			screen.findByTestId('alert-name-input-field'),
 		).resolves.toBeEnabled();
 	});
 });

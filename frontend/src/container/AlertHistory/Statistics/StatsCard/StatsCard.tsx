@@ -89,7 +89,7 @@ function StatsCard({
 	const urlQuery = useUrlQuery();
 
 	const { relativeTime } = useAlertHistoryQueryParams();
-	const { longLabel } = useAlertHistoryRangeLabel();
+	const rangeLabel = useAlertHistoryRangeLabel();
 
 	const { changePercentage, changeDirection } = calculateChange(
 		totalCurrentCount,
@@ -147,7 +147,7 @@ function StatsCard({
 				<ChangePercentage
 					direction={changeDirection}
 					percentage={changePercentage}
-					duration={longLabel}
+					duration={rangeLabel}
 				/>
 			</div>
 

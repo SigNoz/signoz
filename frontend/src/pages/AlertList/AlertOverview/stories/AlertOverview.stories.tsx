@@ -103,3 +103,18 @@ export const TestNotificationNoAlertsToast: Story = {
 export const Recovering: Story = {
 	args: { ruleState: 'recovering' },
 };
+
+/** A rule whose condition holds but has not yet lasted its pending window. */
+export const Pending: Story = {
+	args: { ruleState: 'pending' },
+};
+
+/** A rule firing since before the 30-day lookback, so its start is unknown. */
+export const LastFiredOverThirtyDaysAgo: Story = {
+	args: { lastFired: 'before-lookback' },
+};
+
+/** A rule that has not fired in the 30-day lookback. */
+export const NotFiredInThirtyDays: Story = {
+	args: { ruleState: 'inactive', lastFired: 'never' },
+};

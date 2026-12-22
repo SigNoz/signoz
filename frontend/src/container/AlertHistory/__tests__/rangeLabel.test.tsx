@@ -50,7 +50,7 @@ describe('alert history range label on a custom range', () => {
 		);
 
 		expect(screen.getByTestId('stats-card-change')).toHaveTextContent(
-			/^50% vs Last 2 days$/,
+			/^50% vs Last 2d$/,
 		);
 	});
 });

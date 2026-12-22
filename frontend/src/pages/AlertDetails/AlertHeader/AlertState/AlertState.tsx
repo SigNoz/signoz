@@ -33,8 +33,8 @@ export default function AlertState({
 			break;
 
 		case RuletypesAlertStateDTO.recovering:
-			icon = <RotateCcw size={18} color={Color.BG_ROBIN_500} />;
-			label = <span style={{ color: Color.BG_ROBIN_500 }}>Recovering</span>;
+			icon = <RotateCcw size={18} color={Color.BG_AMBER_500} />;
+			label = <span style={{ color: Color.BG_AMBER_500 }}>Recovering</span>;
 			break;
 
 		case RuletypesAlertStateDTO.nodata:

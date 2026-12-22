@@ -13,7 +13,7 @@ function GraphWrapper({
 }: {
 	totalCurrentTriggers: number;
 }): JSX.Element {
-	const { shortLabel } = useAlertHistoryRangeLabel();
+	const rangeLabel = useAlertHistoryRangeLabel();
 
 	const { isLoading, isRefetching, isError, data, isValidRuleId, ruleId } =
 		useGetAlertRuleDetailsTimelineGraphData();
@@ -32,7 +32,7 @@ function GraphWrapper({
 	return (
 		<div className="timeline-graph" data-testid="timeline-graph">
 			<div className="timeline-graph__title" data-testid="timeline-graph-title">
-				{totalCurrentTriggers} triggers in {shortLabel}
+				{totalCurrentTriggers} triggers in {rangeLabel}
 			</div>
 			<div className="timeline-graph__chart">
 				<DataStateRenderer

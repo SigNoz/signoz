@@ -1,24 +1,9 @@
-import { useMemo } from 'react';
 import { useAlertHistoryQueryParams } from 'pages/AlertDetails/hooks';
+import { formatAge } from 'utils/timeUtils';
 
-import { getRangeDuration } from '../utils/rangeDuration';
-
-export interface UseAlertHistoryRangeLabelReturn {
-	shortLabel: string | null;
-	longLabel: string | null;
-}
-
-export function useAlertHistoryRangeLabel(): UseAlertHistoryRangeLabelReturn {
+/** The selected window as a short duration, e.g. "6h" or "2d 3h". */
+export function useAlertHistoryRangeLabel(): string {
 	const { relativeTime, startTime, endTime } = useAlertHistoryQueryParams();
 
-	return useMemo(() => {
-		if (relativeTime) {
-			return { shortLabel: relativeTime, longLabel: relativeTime };
-		}
-		const duration = getRangeDuration(startTime, endTime);
-		return {
-			shortLabel: duration?.short ?? null,
-			longLabel: duration?.long ?? null,
-		};
-	}, [relativeTime, startTime, endTime]);
+	return relativeTime || formatAge(endTime - startTime);
 }
