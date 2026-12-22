@@ -17,13 +17,12 @@ function CloudAccountSetupDrawer({
 		);
 	// Set once the agent command exists; closing after that loses the pending setup.
 	const [hasGeneratedCommand, setHasGeneratedCommand] = useState(false);
-	const { isConfirmOpen, setIsConfirmOpen, requestClose } = useCloseSetupConfirm(
-		{ shouldConfirm: hasGeneratedCommand, onClose },
-	);
+	const { isConfirmOpen, setIsConfirmOpen, requestClose, handleDrawerClose } =
+		useCloseSetupConfirm({ shouldConfirm: hasGeneratedCommand, onClose });
 
 	return (
 		<>
-			<SetupDrawerLayout onClose={requestClose}>
+			<SetupDrawerLayout onClose={handleDrawerClose}>
 				{(footerSlot): JSX.Element =>
 					connectionMethod === CloudintegrationtypesGCPConnectionMethodDTO.agent ? (
 						<AgentSetup
