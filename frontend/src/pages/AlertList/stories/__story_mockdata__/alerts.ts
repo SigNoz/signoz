@@ -25,7 +25,6 @@ import {
 	type AlertmanagertypesDeprecatedGettableAlertDTO,
 	type GetAlerts200,
 	type GetRuleByID200,
-	type GetRuleHistoryOverallStatus200,
 	type RenderErrorResponseDTO,
 	type Querybuildertypesv5FunctionDTO,
 	type RuletypesAlertCompositeQueryDTO,
@@ -408,47 +407,6 @@ export const alertRuleByIdResponse = (
 		status: 'success',
 		data: { ...buildRule(Number.isNaN(index) ? 0 : index, shape), id: ruleId },
 	};
-};
-
-export const LAST_FIRED_CHOICES = [
-	'2h-ago',
-	'before-lookback',
-	'never',
-] as const;
-
-export type LastFiredChoice = (typeof LAST_FIRED_CHOICES)[number];
-
-/**
- * What the header's last-fired lookup reads from the rule's overall state. The
- * backend opens the first band at `start` with the state the rule was already
- * in, so `before-lookback` is one firing band from `start`.
- */
-export const lastFiredOverallStatusResponse = (
-	lastFired: LastFiredChoice,
-	{ start, end }: { start: number; end: number },
-): GetRuleHistoryOverallStatus200 => {
-	const firedAt = new Date().getTime() - 2 * HOUR;
-	const bands: Record<
-		LastFiredChoice,
-		NonNullable<GetRuleHistoryOverallStatus200['data']>
-	> = {
-		'2h-ago': [
-			{ state: RuletypesAlertStateDTO.inactive, start, end: firedAt },
-			{
-				state: RuletypesAlertStateDTO.firing,
-				start: firedAt,
-				end: firedAt + HOUR,
-			},
-			{ state: RuletypesAlertStateDTO.inactive, start: firedAt + HOUR, end },
-		],
-		'before-lookback': [
-			{ state: RuletypesAlertStateDTO.firing, start, end: firedAt },
-			{ state: RuletypesAlertStateDTO.inactive, start: firedAt, end },
-		],
-		never: [{ state: RuletypesAlertStateDTO.inactive, start, end }],
-	};
-
-	return { status: 'success', data: bands[lastFired] };
 };
 
 interface TriggeredSeed {

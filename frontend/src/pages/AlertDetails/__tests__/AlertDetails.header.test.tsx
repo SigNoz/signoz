@@ -24,11 +24,6 @@ const renderDetails = (tab: string = ROUTES.ALERT_OVERVIEW): void => {
 		rest.get(`http://localhost/api/v2/rules/${RULE.id}`, (_req, res, ctx) =>
 			res(ctx.status(200), ctx.json({ status: 'success', data: RULE })),
 		),
-		rest.get(
-			`http://localhost/api/v2/rules/${RULE.id}/history/overall_status`,
-			(_req, res, ctx) =>
-				res(ctx.status(200), ctx.json({ status: 'success', data: [] })),
-		),
 	);
 	render(<AlertDetailsPage />, undefined, {
 		initialRoute: `${tab}?ruleId=${RULE.id}`,
@@ -36,14 +31,6 @@ const renderDetails = (tab: string = ROUTES.ALERT_OVERVIEW): void => {
 };
 
 describe('AlertDetails header', () => {
-	it('shows when the rule last fired', async () => {
-		renderDetails();
-
-		await expect(
-			screen.findByTestId('alert-last-fired'),
-		).resolves.toHaveTextContent(/^Not fired in the last 30 days$/);
-	});
-
 	it('locks renaming on the History tab', async () => {
 		renderDetails(ROUTES.ALERT_HISTORY);
 

@@ -5,9 +5,6 @@ import {
 	test,
 	TIMELINE_PAGE_SIZE,
 } from '../../../drivers/alerts';
-import type { Request } from '@playwright/test';
-
-const LAST_FIRED_LOOKBACK_MS = 30 * 24 * 60 * 60 * 1000;
 
 // Whole-page behaviour: deep links, history navigation, what one mount costs,
 // and the states where there is nothing to show.
@@ -130,18 +127,9 @@ test.describe('Alert history — session', () => {
 		await expect(alerts.history.table()).toBeVisible();
 		await expect(alerts.history.statsCardValue('Total Triggered')).toBeVisible();
 
-		// The header's last-fired line asks overall_status over its own 30-day lookback.
-		const isLastFiredLookup = (req: Request): boolean => {
-			const params = new URL(req.url()).searchParams;
-			return (
-				Number(params.get('end')) - Number(params.get('start')) ===
-				LAST_FIRED_LOOKBACK_MS
-			);
-		};
-		const pageRequests = requests.filter((req) => !isLastFiredLookup(req));
 		for (const endpoint of HISTORY_ENDPOINTS) {
 			expect(
-				pageRequests.filter((req) => alerts.history.isRequest(req, endpoint)),
+				requests.filter((req) => alerts.history.isRequest(req, endpoint)),
 				`${endpoint} called exactly once on mount`,
 			).toHaveLength(1);
 		}
@@ -162,7 +150,7 @@ test.describe('Alert history — session', () => {
 			'overall_status',
 			'top_contributors',
 		] as const) {
-			const request = pageRequests
+			const request = requests
 				.filter((req) => alerts.history.isRequest(req, endpoint))
 				.pop();
 			const params = new URL(request?.url() ?? '').searchParams;

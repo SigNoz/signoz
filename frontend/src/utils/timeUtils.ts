@@ -361,9 +361,3 @@ export const formatTimestampOmittingTodaysDate = (
 			: DATE_TIME_FORMATS.MONTH_DATETIME_SECONDS,
 	);
 };
-
-/** "2 months ago". The exact timestamp stays available on hover. */
-export function toRelativeTime(value: string | number | undefined): string {
-	const parsed = value ? dayjs(value) : null;
-	return parsed?.isValid() ? parsed.fromNow() : '-';
-}

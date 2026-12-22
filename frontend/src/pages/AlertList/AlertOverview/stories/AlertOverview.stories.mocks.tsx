@@ -22,14 +22,11 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	alertRuleByIdResponse,
-	lastFiredOverallStatusResponse,
 	notificationChannelsResponse,
 	CHANNEL_MAX,
-	LAST_FIRED_CHOICES,
 	RULE_KINDS,
 	RULE_STATE_CHOICES,
 	SEVERITY_CHOICES,
-	type LastFiredChoice,
 	type RuleKind,
 	type RuleStateChoice,
 	type SeverityChoice,
@@ -66,13 +63,6 @@ export const alertOverviewMocks = defineStoryMocks({
 			options: RULE_STATE_CHOICES,
 			value: 'firing',
 		}),
-		lastFired: choiceControl<LastFiredChoice>('Last fired', {
-			group: RULE,
-			description:
-				'What the header says under the rule name: a relative time, that it last fired over 30 days ago, or that it has not fired in the last 30 days.',
-			options: LAST_FIRED_CHOICES,
-			value: '2h-ago',
-		}),
 		ruleSeverity: choiceControl<SeverityChoice>('Severity', {
 			group: RULE,
 			options: SEVERITY_CHOICES,
@@ -107,16 +97,6 @@ export const alertOverviewMocks = defineStoryMocks({
 					severity: values.ruleSeverity,
 					state: values.ruleState,
 					kind: values.ruleKind,
-				}),
-			),
-		),
-
-		rest.get(
-			'http://localhost/api/v2/rules/:id/history/overall_status',
-			response.json((req) =>
-				lastFiredOverallStatusResponse(values.lastFired, {
-					start: Number(req.url.searchParams.get('start')),
-					end: Number(req.url.searchParams.get('end')),
 				}),
 			),
 		),

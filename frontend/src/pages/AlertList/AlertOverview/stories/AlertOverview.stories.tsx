@@ -98,13 +98,3 @@ export const TestNotificationNoAlertsToast: Story = {
 	args: { testNotification: 'no-alerts' },
 	play: sendTestNotification,
 };
-
-/** A rule firing since before the 30-day lookback, so its start is unknown. */
-export const LastFiredOverThirtyDaysAgo: Story = {
-	args: { lastFired: 'before-lookback' },
-};
-
-/** A rule that has not fired in the 30-day lookback. */
-export const NotFiredInThirtyDays: Story = {
-	args: { lastFired: 'never' },
-};

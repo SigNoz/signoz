@@ -7,7 +7,6 @@ import { useAlertRule } from 'providers/Alert';
 import { PostableAlertRuleV2 } from 'types/api/alerts/alertTypes';
 
 import AlertActionButtons from './ActionButtons/ActionButtons';
-import AlertLastFired from './AlertLastFired/AlertLastFired';
 import { HISTORY_TAB_LOCK_TOOLTIP } from './constants';
 
 import './AlertHeader.styles.scss';
@@ -30,14 +29,11 @@ function AlertHeader({ alertDetails }: AlertHeaderProps): JSX.Element {
 
 	return (
 		<div className="alert-info">
-			<div className="alert-info__details">
-				<CreateAlertHeader
-					lockedReason={
-						pathname === ROUTES.ALERT_HISTORY ? HISTORY_TAB_LOCK_TOOLTIP : undefined
-					}
-				/>
-				{alertDetails.id && <AlertLastFired ruleId={alertDetails.id} />}
-			</div>
+			<CreateAlertHeader
+				lockedReason={
+					pathname === ROUTES.ALERT_HISTORY ? HISTORY_TAB_LOCK_TOOLTIP : undefined
+				}
+			/>
 			<div className="alert-info__action-buttons">
 				<AlertActionButtons
 					alertDetails={alertDetails}

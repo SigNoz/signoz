@@ -5,7 +5,7 @@ import type { TableColumnDef } from 'components/TanStackTableView';
 import OverflowBadges from 'components/OverflowBadges/OverflowBadges';
 import TanStackTable from 'components/TanStackTableView';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
-import { toRelativeTime } from 'utils/timeUtils';
+import { toRelativeTime } from 'pages/AlertList/NotificationChannels/utils/relativeTime';
 
 import styles from './PlannedDowntime.module.scss';
 import {
