@@ -3,6 +3,7 @@ import {
 	act,
 	render as renderBare,
 	screen,
+	NO_DELAY_USER_EVENT,
 	userEvent,
 	waitFor,
 } from 'tests/test-utils';
@@ -112,12 +113,10 @@ const render = (ui: React.ReactElement): ReturnType<typeof renderBare> => {
 	};
 };
 
-function pressKey(key: string): void {
-	act(() => {
-		document.body.dispatchEvent(
-			new KeyboardEvent('keydown', { key, bubbles: true }),
-		);
-	});
+async function pressKey(key: string): Promise<void> {
+	await userEvent
+		.setup(NO_DELAY_USER_EVENT)
+		.keyboard(key.length > 1 ? `{${key}}` : key);
 }
 
 function container(): HTMLElement {
@@ -174,10 +173,10 @@ describe('TooltipPlugin', () => {
 		});
 	}
 
-	function renderPinned(
+	async function renderPinned(
 		config: ConfigMock,
 		extraProps: Partial<React.ComponentProps<typeof TooltipPlugin>> = {},
-	): FakePlot {
+	): Promise<FakePlot> {
 		const fakePlot = renderAndActivateHover(config, undefined, {
 			canPinTooltip: true,
 			...extraProps,
@@ -382,17 +381,21 @@ describe('TooltipPlugin', () => {
 
 		it('dismisses a pinned tooltip via the dismiss callback', async () => {
 			const config = createConfigMock();
-			const fakePlot = renderPinned(config, {
+			const fakePlot = await renderPinned(config, {
 				render: (args: TooltipRenderArgs) =>
 					React.createElement(
 						'button',
-						{ type: 'button', onClick: args.dismiss },
+						{
+							type: 'button',
+							onClick: args.dismiss,
+							'data-testid': 'tooltip-dismiss',
+						},
 						'Dismiss',
 					),
 			});
 
-			const user = userEvent.setup();
-			await user.click(await screen.findByRole('button', { name: 'Dismiss' }));
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			await user.click(await screen.findByTestId('tooltip-dismiss'));
 
 			await waitFor(() => {
 				expect(container().getAttribute('aria-hidden')).toBe('true');
@@ -403,9 +406,9 @@ describe('TooltipPlugin', () => {
 			expect(fakePlot.cursor._lock).toBe(false);
 		});
 
-		it('drops the pin when the underlying data changes, back to a live hover', () => {
+		it('drops the pin when the underlying data changes, back to a live hover', async () => {
 			const config = createConfigMock();
-			const fakePlot = renderPinned(config);
+			const fakePlot = await renderPinned(config);
 
 			act(() => {
 				getHandler(config, 'setData')(fakePlot);
@@ -416,10 +419,10 @@ describe('TooltipPlugin', () => {
 			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
 		});
 
-		it('unpins the tooltip on outside mousedown, but not inside another pinned tooltip', () => {
+		it('unpins the tooltip on outside mousedown, but not inside another pinned tooltip', async () => {
 			jest.useFakeTimers();
 			const config = createConfigMock();
-			renderPinned(config);
+			await renderPinned(config);
 
 			const other = document.createElement('div');
 			other.dataset.pinned = 'true';
@@ -442,17 +445,17 @@ describe('TooltipPlugin', () => {
 			jest.useRealTimers();
 		});
 
-		it('unpins on Escape', () => {
-			renderPinned(createConfigMock());
-			pressKey('Escape');
+		it('unpins on Escape', async () => {
+			await renderPinned(createConfigMock());
+			await pressKey('Escape');
 			expect(container().dataset.pinned).toBe('false');
 		});
 
-		it('leaves an unpinned tooltip alone on Escape and on other keys', () => {
+		it('leaves an unpinned tooltip alone on Escape and on other keys', async () => {
 			const config = createConfigMock();
 			renderAndActivateHover(config, undefined, { canPinTooltip: true });
-			pressKey('Escape');
-			pressKey('ArrowDown');
+			await pressKey('Escape');
+			await pressKey('ArrowDown');
 			expect(container().dataset.pinned).toBe('false');
 			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
 		});

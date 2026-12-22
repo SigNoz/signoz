@@ -1,4 +1,12 @@
-import { act, render, renderHook, screen, waitFor } from 'tests/test-utils';
+import {
+	act,
+	NO_DELAY_USER_EVENT,
+	render,
+	renderHook,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 import {
 	type DashboardtypesPanelDTO,
 	TelemetrytypesSignalDTO,
@@ -117,27 +125,25 @@ describe('usePanelInteractionHost', () => {
 	});
 
 	it('opens the actions in a menu at the point, and closes it from an action', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<Host />);
 		expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument();
 
-		await act(async () => {
-			screen.getByTestId('open').click();
-		});
+		await user.click(screen.getByTestId('open'));
 		await expect(screen.findByTestId('panel-actions')).resolves.toHaveTextContent(
 			'frontend',
 		);
 
-		await act(async () => {
-			screen.getByTestId('panel-actions').click();
-		});
-		expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument();
+		await user.click(screen.getByTestId('panel-actions'));
+		await waitFor(() =>
+			expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument(),
+		);
 	});
 
 	it('closes the menu when the page scrolls, since it would stay behind', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		render(<Host />);
-		await act(async () => {
-			screen.getByTestId('open').click();
-		});
+		await user.click(screen.getByTestId('open'));
 		await screen.findByTestId('panel-actions');
 
 		await act(async () => {
