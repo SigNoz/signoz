@@ -25,24 +25,16 @@ type filterKeyVisitor struct {
 }
 
 // NewFilterKeySelectors returns a selector for every attribute and resource key
-// the filters read.
-func NewFilterKeySelectors(pipelines []*LogPipeline) []*telemetrytypes.FieldKeySelector {
-	seen := map[filterKey]struct{}{}
+// the filter reads.
+func NewFilterKeySelectors(filter string) []*telemetrytypes.FieldKeySelector {
 	selectors := []*telemetrytypes.FieldKeySelector{}
-	for _, pipeline := range pipelines {
-		for _, key := range filterKeys(pipeline.Filter) {
-			if _, ok := seen[key]; ok {
-				continue
-			}
-			seen[key] = struct{}{}
-
-			selectors = append(selectors, &telemetrytypes.FieldKeySelector{
-				Signal:            telemetrytypes.SignalLogs,
-				FieldContext:      filterFieldContexts[key.root],
-				Name:              key.name,
-				SelectorMatchType: telemetrytypes.FieldSelectorMatchTypeExact,
-			})
-		}
+	for _, key := range filterKeys(filter) {
+		selectors = append(selectors, &telemetrytypes.FieldKeySelector{
+			Signal:            telemetrytypes.SignalLogs,
+			FieldContext:      filterFieldContexts[key.root],
+			Name:              key.name,
+			SelectorMatchType: telemetrytypes.FieldSelectorMatchTypeExact,
+		})
 	}
 
 	return selectors

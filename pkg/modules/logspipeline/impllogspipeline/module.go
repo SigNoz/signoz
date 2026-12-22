@@ -67,7 +67,7 @@ func (m *module) List(ctx context.Context, orgID valuer.UUID, params *logpipelin
 		return nil, err
 	}
 
-	return logpipelinetypes.NewListableLogPipelines(pipelines, total, m.knownFilterKeys(ctx, orgID, pipelines...)), nil
+	return logpipelinetypes.NewListableLogPipelines(pipelines, total), nil
 }
 
 func (m *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*logpipelinetypes.GettableLogPipeline, error) {
@@ -76,7 +76,7 @@ func (m *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*l
 		return nil, err
 	}
 
-	return logpipelinetypes.NewGettableLogPipeline(pipeline, m.knownFilterKeys(ctx, orgID, pipeline)), nil
+	return logpipelinetypes.NewGettableLogPipeline(pipeline, nil), nil
 }
 
 func (m *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
@@ -103,7 +103,7 @@ func (m *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, u
 		return nil, err
 	}
 
-	return logpipelinetypes.NewGettableLogPipeline(pipeline, m.knownFilterKeys(ctx, orgID, pipeline)), nil
+	return logpipelinetypes.NewGettableLogPipeline(pipeline, nil), nil
 }
 
 func (m *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
@@ -134,8 +134,8 @@ func (m *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *
 
 // knownFilterKeys returns nil when the lookup fails: the warnings it feeds must
 // not fail a write that is already saved.
-func (m *module) knownFilterKeys(ctx context.Context, orgID valuer.UUID, pipelines ...*logpipelinetypes.LogPipeline) map[string][]*telemetrytypes.TelemetryFieldKey {
-	selectors := logpipelinetypes.NewFilterKeySelectors(pipelines)
+func (m *module) knownFilterKeys(ctx context.Context, orgID valuer.UUID, pipeline *logpipelinetypes.LogPipeline) map[string][]*telemetrytypes.TelemetryFieldKey {
+	selectors := logpipelinetypes.NewFilterKeySelectors(pipeline.Filter)
 	if len(selectors) == 0 {
 		return nil
 	}

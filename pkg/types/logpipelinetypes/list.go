@@ -2,8 +2,6 @@ package logpipelinetypes
 
 import (
 	"unicode/utf8"
-
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 const (
@@ -24,10 +22,10 @@ type ListableLogPipelines struct {
 	ReservedKeywords []LogPipelineListDSLKey `json:"reservedKeywords" required:"true" nullable:"false" description:"The filter keys the query accepts."`
 }
 
-func NewListableLogPipelines(pipelines []*LogPipeline, total int64, knownKeys map[string][]*telemetrytypes.TelemetryFieldKey) *ListableLogPipelines {
+func NewListableLogPipelines(pipelines []*LogPipeline, total int64) *ListableLogPipelines {
 	gettables := make([]*GettableLogPipeline, len(pipelines))
 	for idx, pipeline := range pipelines {
-		gettables[idx] = NewGettableLogPipeline(pipeline, knownKeys)
+		gettables[idx] = NewGettableLogPipeline(pipeline, nil)
 	}
 
 	return &ListableLogPipelines{Pipelines: gettables, Total: total, ReservedKeywords: LogPipelineListReservedFilterKeys()}

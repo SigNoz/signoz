@@ -119,8 +119,8 @@ func NewErrLogPipelineStale(id valuer.UUID) error {
 	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipeline %s changed since it was read, read it again and retry", id.StringValue())
 }
 
-// NewGettableLogPipeline takes the keys logs are known to have. Nil means they
-// could not be looked up, which skips the warnings about filter keys.
+// NewGettableLogPipeline takes the keys logs are known to have. Nil skips the
+// warnings about filter keys.
 func NewGettableLogPipeline(pipeline *LogPipeline, knownKeys map[string][]*telemetrytypes.TelemetryFieldKey) *GettableLogPipeline {
 	warnings := []Warning{}
 	if knownKeys != nil {

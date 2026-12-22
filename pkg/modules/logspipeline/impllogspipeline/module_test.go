@@ -112,6 +112,7 @@ func TestCreate_NameTaken(t *testing.T) {
 func TestGet(t *testing.T) {
 	orgID := valuer.GenerateUUID()
 	stored := newStored(orgID, "checkout", 0)
+	stored.Filter = `attributes["unseen.key"] == "x"`
 
 	testCases := []struct {
 		name         string
@@ -135,6 +136,7 @@ func TestGet(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, stored.Name, got.Name)
 				assert.Equal(t, stored.Spec, got.Spec)
+				assert.Empty(t, got.Warnings)
 			}
 			assert.NoError(t, storeTest.AssertExpectations())
 		})
