@@ -99,7 +99,7 @@ func TestNewAuthClientRedirectURIs(t *testing.T) {
 	}
 }
 
-func TestAuthClientRedirectURIMatches(t *testing.T) {
+func TestAuthClientHasRedirectURI(t *testing.T) {
 	testCases := []struct {
 		name        string
 		registered  string
@@ -127,10 +127,11 @@ func TestAuthClientRedirectURIMatches(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			registered, err := NewAuthClientRedirectURI(testCase.registered)
+			redirectURIs, err := NewAuthClientRedirectURIs([]string{testCase.registered})
 			require.NoError(t, err)
+			client := &AuthClient{RedirectURIs: redirectURIs}
 
-			assert.Equal(t, testCase.expected, registered.Matches(testCase.redirectURI))
+			assert.Equal(t, testCase.expected, client.HasRedirectURI(testCase.redirectURI))
 		})
 	}
 }

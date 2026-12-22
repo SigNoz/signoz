@@ -54,11 +54,12 @@ func NewAuthClientRedirectURI(val string) (AuthClientRedirectURI, error) {
 		return AuthClientRedirectURI{}, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must be an absolute URL with a host", val)
 	}
 
-	if parsed.Scheme != "https" && !isLoopbackHTTP(parsed) {
+	redirectURI := AuthClientRedirectURI{val: val}
+	if parsed.Scheme != "https" && !redirectURI.isLoopbackHTTP() {
 		return AuthClientRedirectURI{}, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q must use https, except http on localhost, 127.0.0.1 or [::1]", val)
 	}
 
-	return AuthClientRedirectURI{val: val}, nil
+	return redirectURI, nil
 }
 
 func NewAuthClientRedirectURIs(vals []string) ([]AuthClientRedirectURI, error) {
@@ -88,18 +89,12 @@ func NewAuthClientRedirectURIs(vals []string) ([]AuthClientRedirectURI, error) {
 }
 
 // Matches compares exactly, except that an http loopback URI matches on any port (RFC 8252 §7.3).
-func (redirectURI AuthClientRedirectURI) Matches(requested string) bool {
-	if redirectURI.val == requested {
+func (redirectURI AuthClientRedirectURI) Matches(requested AuthClientRedirectURI) bool {
+	if redirectURI == requested {
 		return true
 	}
 
-	registeredWithoutPort, ok := trimLoopbackPort(redirectURI.val)
-	if !ok {
-		return false
-	}
-
-	requestedWithoutPort, ok := trimLoopbackPort(requested)
-	return ok && registeredWithoutPort == requestedWithoutPort
+	return redirectURI.isLoopbackHTTP() && redirectURI.withoutPort() == requested.withoutPort()
 }
 
 func (redirectURI AuthClientRedirectURI) String() string {
@@ -139,16 +134,17 @@ func (redirectURI *AuthClientRedirectURI) UnmarshalText(text []byte) error {
 	return nil
 }
 
-func isLoopbackHTTP(u *url.URL) bool {
-	return u.Scheme == "http" && slices.Contains([]string{"localhost", "127.0.0.1", "::1"}, u.Hostname())
+func (redirectURI AuthClientRedirectURI) isLoopbackHTTP() bool {
+	parsed, err := url.Parse(redirectURI.val)
+	return err == nil && parsed.Scheme == "http" && slices.Contains([]string{"localhost", "127.0.0.1", "::1"}, parsed.Hostname())
 }
 
-// trimLoopbackPort edits the raw string, since url.URL.String() would normalize the rest of the URI.
-func trimLoopbackPort(val string) (string, bool) {
-	parsed, err := url.Parse(val)
-	if err != nil || !isLoopbackHTTP(parsed) {
-		return "", false
+// withoutPort edits the raw string, since url.URL.String() would normalize the rest of the URI.
+func (redirectURI AuthClientRedirectURI) withoutPort() string {
+	parsed, err := url.Parse(redirectURI.val)
+	if err != nil {
+		return redirectURI.val
 	}
 
-	return strings.Replace(val, parsed.Host, strings.TrimSuffix(parsed.Host, ":"+parsed.Port()), 1), true
+	return strings.Replace(redirectURI.val, parsed.Host, strings.TrimSuffix(parsed.Host, ":"+parsed.Port()), 1)
 }

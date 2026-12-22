@@ -133,7 +133,12 @@ func (client *AuthClient) ErrIfManaged() error {
 	return nil
 }
 
-func (client *AuthClient) HasRedirectURI(requested string) bool {
+func (client *AuthClient) HasRedirectURI(val string) bool {
+	requested, err := NewAuthClientRedirectURI(val)
+	if err != nil {
+		return false
+	}
+
 	return slices.ContainsFunc(client.RedirectURIs, func(redirectURI AuthClientRedirectURI) bool {
 		return redirectURI.Matches(requested)
 	})
