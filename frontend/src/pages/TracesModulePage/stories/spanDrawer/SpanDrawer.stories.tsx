@@ -74,6 +74,14 @@ export const SpanOutsideList: Story = {
 	play: showsUrlSpan,
 };
 
+/** The url names a span the list doesn't show, and its trace fails to load: an error, with View full trace kept. */
+export const SpanOutsideListTraceError: Story = {
+	args: { drawerUrl: 'outside the list', traceWaterfall: 'error' },
+	// The deliberate 500 is the state under test.
+	parameters: { allowConsoleErrors: true },
+	play: showsUrlSpan,
+};
+
 /** The url names a trace that doesn't exist: the trace page's not-found state. */
 export const UnknownTrace: Story = {
 	args: { drawerUrl: 'unknown trace' },

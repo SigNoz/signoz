@@ -232,6 +232,10 @@ export const TRACE_SUMMARY_STATES = ['found', 'not found', 'loading'] as const;
 
 export type TraceSummaryState = (typeof TRACE_SUMMARY_STATES)[number];
 
+export const TRACE_WATERFALL_STATES = ['loaded', 'loading', 'error'] as const;
+
+export type TraceWaterfallState = (typeof TRACE_WATERFALL_STATES)[number];
+
 const TRACE_PADDING_MS = 250;
 
 type TraceOptions = Pick<SpanRowsOptions, 'count' | 'start' | 'end'> & {

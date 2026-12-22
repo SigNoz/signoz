@@ -50,11 +50,13 @@ import {
 	traceRootSpanRows,
 	traceSpanRows,
 	TRACE_SUMMARY_STATES,
+	TRACE_WATERFALL_STATES,
 	traceSummaryResponse,
 	TRACES_EXPLORER_VIEWS,
 	TRACES_TABS,
 	type TraceSummaryState,
 	type TracesTab,
+	type TraceWaterfallState,
 	traceWaterfallResponse,
 } from './__story_mockdata__/traces';
 
@@ -134,6 +136,13 @@ export const tracesMocks = defineStoryMocks({
 				'What the span drawer gets for the trace start and end. Not found falls back to span-only logs; loading holds the logs tab.',
 			options: TRACE_SUMMARY_STATES,
 			value: 'found',
+		}),
+		traceWaterfall: choiceControl<TraceWaterfallState>('Trace waterfall', {
+			group: LIST,
+			description:
+				'What the span drawer gets when it loads a span from its trace, for a span in the url that the list does not show. A list row never needs it.',
+			options: TRACE_WATERFALL_STATES,
+			value: 'loaded',
 		}),
 		drawerUrl: choiceControl<DrawerUrlState>('Span in the url', {
 			group: LIST,
@@ -270,6 +279,12 @@ export const tracesMocks = defineStoryMocks({
 		rest.post(
 			'http://localhost/api/v4/traces/:traceId/waterfall',
 			(req, res, ctx) => {
+				if (values.traceWaterfall === 'loading') {
+					return res(ctx.delay('infinite'));
+				}
+				if (values.traceWaterfall === 'error') {
+					return res(ctx.status(500), ctx.json({ status: 'error' }));
+				}
 				const waterfall = traceWaterfallResponse({
 					traceId: String(req.params.traceId),
 					count: values.spans,
@@ -422,7 +437,10 @@ export const listsOrdersSpan = (args: TracesArgs): boolean =>
 	args.dataState === 'loaded' &&
 	args.spans >= ORDERS_SPAN_ROWS;
 
-/** What the drawer shows for the span in the url: its operation, or `not found`. Null when the url opens none. */
+/**
+ * What the drawer shows for the span in the url: its operation, `loading`, `error` or `not found`.
+ * Null when the url opens none.
+ */
 export const drawerUrlSpanOf = (args: TracesArgs): string | null => {
 	if (
 		args.drawerUrl === 'none' ||
@@ -431,6 +449,12 @@ export const drawerUrlSpanOf = (args: TracesArgs): string | null => {
 		args.dataState !== 'loaded'
 	) {
 		return null;
+	}
+	if (args.drawerUrl === 'list row') {
+		return ORDERS_OPERATION;
+	}
+	if (args.traceWaterfall !== 'loaded') {
+		return args.traceWaterfall;
 	}
 	const waterfall = traceWaterfallResponse({
 		traceId: drawerUrlParams(args.drawerUrl).traceId,

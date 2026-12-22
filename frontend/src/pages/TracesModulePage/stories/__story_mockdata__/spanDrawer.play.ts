@@ -268,6 +268,34 @@ export const showsUrlSpan = async ({
 		untilLoaded,
 	);
 
+	if (expected === 'loading') {
+		await expect(
+			await within(drawer).findByTestId(
+				'span-drawer-view-full-trace',
+				undefined,
+				untilLoaded,
+			),
+		).toBeVisible();
+		await expect(
+			within(drawer).queryByTestId('trace-waterfall-error'),
+		).not.toBeInTheDocument();
+		return;
+	}
+
+	if (expected === 'error') {
+		await expect(
+			await within(drawer).findByTestId(
+				'trace-waterfall-error',
+				undefined,
+				untilLoaded,
+			),
+		).toBeVisible();
+		await expect(
+			within(drawer).getByTestId('span-drawer-view-full-trace'),
+		).toBeVisible();
+		return;
+	}
+
 	if (expected === 'not found') {
 		await expect(
 			await within(drawer).findByTestId('trace-no-data', undefined, untilLoaded),
