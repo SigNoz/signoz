@@ -450,7 +450,7 @@ export const drawerUrlSpanOf = (args: TracesArgs): string | null => {
 	) {
 		return null;
 	}
-	if (args.drawerUrl === 'list row') {
+	if (args.drawerUrl === 'list row' && listsOrdersSpan(args)) {
 		return ORDERS_OPERATION;
 	}
 	if (args.traceWaterfall !== 'loaded') {
