@@ -66,8 +66,6 @@ export type TimeAxisChromeArgs = PanelChromeArgs &
 
 /** Breathing room between two value axes drawn on the same side. */
 const STACKED_AXIS_MARGIN = 12;
-/** Wider when the inner axis ends in a title, so the title reads as its own and not the next axis's. */
-const LABELLED_AXIS_MARGIN = 28;
 
 /**
  * Builds the panel-agnostic scaffolding of a uPlot chart (scales, thresholds,
@@ -169,7 +167,7 @@ export function buildBaseConfig({
 			...(axis.label && { label: axis.label }),
 			...(axis.show &&
 				outermostBySide.get(axis.side) !== axis.scaleKey && {
-					outerMargin: axis.label ? LABELLED_AXIS_MARGIN : STACKED_AXIS_MARGIN,
+					outerMargin: STACKED_AXIS_MARGIN,
 				}),
 			...(axis.scaleKey !== gridScaleKey && {
 				grid: { show: false },
