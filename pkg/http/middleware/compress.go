@@ -93,6 +93,8 @@ func (writer *eventStreamWriter) Unwrap() http.ResponseWriter {
 	return writer.ResponseWriter
 }
 
+// compressibleContentType leaves out byte ranges: each part names offsets in the
+// plain file. gzhttp itself skips a single range, whose Content-Range is a header.
 func compressibleContentType(contentType string) bool {
 	if !gzhttp.DefaultContentTypeFilter(contentType) {
 		return false
@@ -103,5 +105,5 @@ func compressibleContentType(contentType string) bool {
 		return strings.HasPrefix(contentType, "image/svg") || strings.HasPrefix(contentType, "image/x-icon") || strings.HasPrefix(contentType, "image/vnd.microsoft.icon")
 	}
 
-	return !strings.HasPrefix(contentType, "font/woff")
+	return !strings.HasPrefix(contentType, "font/woff") && !strings.HasPrefix(contentType, "multipart/byteranges")
 }

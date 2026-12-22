@@ -167,6 +167,15 @@ func TestCompress(t *testing.T) {
 			wantEncoding:   "",
 			wantLayers:     0,
 		},
+		{
+			name:           "PartialContent_MultipleRanges_Plain",
+			acceptEncoding: "gzip",
+			contentType:    "multipart/byteranges; boundary=THIS_STRING_SEPARATES",
+			status:         http.StatusPartialContent,
+			payload:        large,
+			wantEncoding:   "",
+			wantLayers:     0,
+		},
 	}
 
 	for _, testCase := range testCases {
