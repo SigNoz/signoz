@@ -22,6 +22,25 @@ describe('UPlotAxisBuilder', () => {
 		jest.clearAllMocks();
 	});
 
+	it('keeps a titled axis margin past its title', () => {
+		const titled = new UPlotAxisBuilder(
+			createAxisProps({ scaleKey: 'y', label: 'p95', outerMargin: 12 }),
+		).getConfig();
+		const untitled = new UPlotAxisBuilder(
+			createAxisProps({ scaleKey: 'y', label: undefined, outerMargin: 12 }),
+		).getConfig();
+		const size = (config: typeof titled): number =>
+			(config.size as uPlot.Axis.Size)(
+				{ axes: [{ ticks: { size: 4 } }] } as unknown as uPlot,
+				[],
+				0,
+				0,
+			);
+
+		expect(titled.labelSize).toBe(42);
+		expect(size(titled)).toBe(size(untitled) - 12);
+	});
+
 	it('builds basic axis config with defaults', () => {
 		const builder = new UPlotAxisBuilder(
 			createAxisProps({

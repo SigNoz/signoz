@@ -89,7 +89,7 @@ export interface AxisProps {
 	gap?: number;
 	/** Explicit axis thickness. Left unset, the y axis sizes itself to its widest label. */
 	size?: uPlot.Axis.Size;
-	/** Pixels kept free beyond a value axis's labels, for an axis stacked outside it. */
+	/** Pixels kept free beyond a value axis's labels, or its title when it has one, for an axis stacked outside it. */
 	outerMargin?: number;
 	/** Minimum pixels between ticks, capping how many uPlot draws. For log scale axes. */
 	space?: number;
