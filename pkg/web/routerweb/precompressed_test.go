@@ -570,7 +570,7 @@ func TestAcceptsGzip(t *testing.T) {
 func TestServePrecompressedSkipsOlderTwin(t *testing.T) {
 	t.Parallel()
 
-	stale := []byte(strings.Repeat(`{"title":"Dashbaord"}`, 100))
+	stale := []byte(strings.Repeat(`{"title":"Workspace"}`, 100))
 	fixed := []byte(strings.Repeat(`{"title":"Dashboard"}`, 100))
 	directory := t.TempDir()
 	require.NoError(t, os.MkdirAll(filepath.Join(directory, "locales", "en"), 0o755))
