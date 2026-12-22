@@ -4,6 +4,7 @@ import {
 } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import {
 	act,
 	AllTheProviders,
@@ -50,11 +51,7 @@ const tracesWithOperator = {
 };
 
 const urlQuery = (): Query =>
-	JSON.parse(
-		decodeURIComponent(
-			new URLSearchParams(window.location.search).get('compositeQuery') ?? '',
-		),
-	);
+	deserialize(new URLSearchParams(window.location.search)) as Query;
 
 const activeLogIdParam = (): string | null =>
 	new URLSearchParams(window.location.search).get('activeLogId');

@@ -2,6 +2,7 @@ import { act, screen, userEvent, waitFor } from 'tests/test-utils';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useGetCompositeQueryParam } from 'hooks/queryBuilder/useGetCompositeQueryParam';
@@ -191,10 +192,8 @@ describe('SavedViewsHeader', () => {
 		);
 		expect(urlParam(history, QueryParams.viewKey)).toBe(JSON.stringify(slow.id));
 		expect(urlParam(history, QueryParams.viewName)).toBeNull();
-		const query = JSON.parse(
-			decodeURIComponent(urlParam(history, QueryParams.compositeQuery) ?? ''),
-		);
-		expect(query.builder.queryData[0].filter.expression).toBe(
+		const query = deserialize(new URLSearchParams(history.location.search));
+		expect(query?.builder.queryData[0].filter?.expression).toBe(
 			'duration_nano > 1000',
 		);
 	});

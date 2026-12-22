@@ -7,6 +7,7 @@ import setLocalStorage from 'api/browser/localstorage/set';
 import { FeatureKeys } from 'constants/features';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
+import { serialize } from 'lib/compositeQuery/serializer';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { FontSize, type LogViewMode } from 'container/OptionsMenu/types';
@@ -101,9 +102,7 @@ const QUERY_WARNING: Warning = {
 const explorerRoute = (view: ExplorerView, urlFilter: UrlFilter): string => {
 	const panelType = encodeURIComponent(JSON.stringify(VIEW_PANEL_TYPES[view]));
 	const query = urlFilterQuery(urlFilter);
-	const compositeQuery = query
-		? `&${QueryParams.compositeQuery}=${encodeURIComponent(JSON.stringify(query))}`
-		: '';
+	const compositeQuery = query ? `&${serialize(query).toString()}` : '';
 
 	return `${ROUTES.LOGS_EXPLORER}?${QueryParams.panelTypes}=${panelType}&${QueryParams.relativeTime}=${RELATIVE_TIME}${compositeQuery}`;
 };

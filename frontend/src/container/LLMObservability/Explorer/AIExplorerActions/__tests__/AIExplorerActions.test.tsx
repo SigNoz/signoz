@@ -1,7 +1,7 @@
 import { logEventMock } from '__tests__/logEventMock';
 import { safeNavigateMock } from '__tests__/safeNavigateMock';
 import { TelemetryFieldKey } from 'api/v5/v5';
-import { QueryParams } from 'constants/query';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import {
 	initialFormulaBuilderFormValues,
 	initialQueryAIWithType,
@@ -105,11 +105,7 @@ async function createAlertFrom(
 	expect(navigate).toHaveBeenCalledTimes(1);
 	const [path, search] = (navigate.mock.calls[0][0] as string).split('?');
 	expect(path).toBe(ROUTES.ALERTS_NEW);
-	return JSON.parse(
-		decodeURIComponent(
-			new URLSearchParams(search).get(QueryParams.compositeQuery) ?? '',
-		),
-	) as Query;
+	return deserialize(new URLSearchParams(search)) as Query;
 }
 
 function exportedPanel(): { panelKind: string | null; query: Query } {
@@ -117,9 +113,7 @@ function exportedPanel(): { panelKind: string | null; query: Query } {
 	const params = new URLSearchParams(link.split('?')[1]);
 	return {
 		panelKind: params.get('panelKind'),
-		query: JSON.parse(
-			decodeURIComponent(params.get(QueryParams.compositeQuery) ?? ''),
-		) as Query,
+		query: deserialize(params) as Query,
 	};
 }
 

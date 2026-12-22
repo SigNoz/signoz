@@ -1,6 +1,7 @@
 import { toast } from '@signozhq/ui/toast';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import ROUTES from 'constants/routes';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
@@ -168,7 +169,7 @@ describe('SavedViewsPanel row menu', () => {
 			JSON.stringify(slow.spec.panelType),
 		);
 		expect(
-			decodeURIComponent(link.searchParams.get(QueryParams.compositeQuery) ?? ''),
+			deserialize(link.searchParams)?.builder.queryData[0].filter?.expression,
 		).toContain('duration_nano > 1000');
 		expect(link.searchParams.get(QueryParams.startTime)).toBe(String(START_MS));
 		expect(link.searchParams.get(QueryParams.endTime)).toBe(String(END_MS));

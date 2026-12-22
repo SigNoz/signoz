@@ -11,11 +11,11 @@ import { SavedViewRowActionConfig, SaveViewModalMode } from './types';
 
 export const SAVED_VIEW_SCHEMA_VERSION = SavedviewtypesSchemaVersionDTO.v2;
 
-// What selecting a view writes to the url, so clearing it removes exactly these.
+// What selecting a view writes to the url besides its query, so clearing it
+// removes exactly these.
 export const SAVED_VIEW_URL_PARAMS = [
 	QueryParams.viewKey,
 	QueryParams.viewName,
-	QueryParams.compositeQuery,
 	QueryParams.panelTypes,
 ];
 

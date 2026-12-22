@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGetSavedView } from 'api/generated/services/saved-view';
 import { QueryParams } from 'constants/query';
 import { useGetSavedViewParams } from 'hooks/saveViews/useGetSavedViewParams';
+import { hasSerializedQuery } from 'lib/compositeQuery/serializer';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
 
 import { UseRestoreLastUsedViewArgs } from '../types';
@@ -19,7 +20,7 @@ export function useRestoreLastUsedView({
 	const [lastUsedViewKey] = useState(() => {
 		const params = getUnstableCurrentSearchParams();
 		const isBare =
-			!params.get(QueryParams.viewKey) && !params.get(QueryParams.compositeQuery);
+			!params.get(QueryParams.viewKey) && !hasSerializedQuery(params);
 		return isBare ? getLastUsedViewKey() : undefined;
 	});
 	const hasRestored = useRef(false);

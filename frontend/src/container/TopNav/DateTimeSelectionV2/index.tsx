@@ -37,7 +37,7 @@ import { persistTimeDurationForRoute } from 'utils/metricsTimeStorageUtils';
 import { normalizeTimeToMs } from 'utils/timeUtils';
 import {
 	applySerializedParams,
-	deserialize,
+	hasSerializedQuery,
 	serialize,
 } from 'lib/compositeQuery/serializer';
 import { v4 as uuid } from 'uuid';
@@ -339,8 +339,7 @@ function DateTimeSelection({
 			// Remove Hidden Filters from URL query parameters on time change
 			urlQuery.delete(QueryParams.activeLogId);
 
-			const staledQuery = deserialize(urlQuery);
-			if (staledQuery) {
+			if (hasSerializedQuery(urlQuery)) {
 				applySerializedParams(getUpdatedCompositeQuery(), urlQuery);
 			}
 
@@ -429,8 +428,7 @@ function DateTimeSelection({
 				urlQuery.set(QueryParams.endTime, endTime?.toDate().getTime().toString());
 				urlQuery.delete(QueryParams.relativeTime);
 
-				const staledQuery = deserialize(urlQuery);
-				if (staledQuery) {
+				if (hasSerializedQuery(urlQuery)) {
 					applySerializedParams(getUpdatedCompositeQuery(), urlQuery);
 				}
 
