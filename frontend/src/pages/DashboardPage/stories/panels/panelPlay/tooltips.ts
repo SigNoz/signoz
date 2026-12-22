@@ -1,7 +1,7 @@
 import { expect, waitFor, within } from 'storybook/test';
 import type uPlot from 'uplot';
 
-import { PANEL_LOAD, type PanelPlayArgs } from './args';
+import { hasData, PANEL_LOAD, type PanelPlayArgs } from './args';
 import { expectPanel } from './expectPanel';
 import { findPlot, waitForPlot } from './plot';
 
@@ -30,10 +30,19 @@ const expectTooltipShown = async (): Promise<HTMLElement> => {
 	return container;
 };
 
+const SERIES_TOOLTIP_KINDS = new Set<PanelPlayArgs['kind']>([
+	'TimeSeries',
+	'Bar',
+	'Area',
+]);
+
 export const expectSeriesTooltip = async (
 	canvasElement: HTMLElement,
 	args: PanelPlayArgs,
-): Promise<HTMLElement> => {
+): Promise<HTMLElement | null> => {
+	if (!SERIES_TOOLTIP_KINDS.has(args.kind) || !hasData(args)) {
+		return null;
+	}
 	await expectPanel(canvasElement, args);
 	const plot = await waitForPlot(canvasElement, args.series);
 	hoverPlot(plot, 0.6, 0.5);
@@ -49,6 +58,9 @@ export const expectPinnedSeriesTooltip = async (
 	args: PanelPlayArgs,
 ): Promise<void> => {
 	const container = await expectSeriesTooltip(canvasElement, args);
+	if (!container) {
+		return;
+	}
 	document.body.dispatchEvent(
 		new KeyboardEvent('keydown', { key: 'p', bubbles: true }),
 	);
@@ -62,6 +74,13 @@ export const expectHeatmapTooltip = async (
 	canvasElement: HTMLElement,
 	args: PanelPlayArgs,
 ): Promise<void> => {
+	if (
+		args.kind !== 'Heatmap' ||
+		args.bucketSource === 'no field' ||
+		!hasData(args)
+	) {
+		return;
+	}
 	await expectPanel(canvasElement, args);
 	let plot: uPlot | undefined;
 	await waitFor(async () => {
