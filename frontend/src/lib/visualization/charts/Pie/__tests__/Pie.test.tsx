@@ -210,6 +210,21 @@ describe('Pie', () => {
 		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('60');
 	});
 
+	it('shows each value column of one query its own value', async () => {
+		const user = userEvent.setup();
+		renderPie({
+			data: [
+				{ label: 'p50', value: 100, color: '#aa0000', queryName: 'A', labels: {} },
+				{ label: 'p99', value: 60, color: '#00aa00', queryName: 'A', labels: {} },
+			],
+		});
+
+		await user.hover(arcGroups()[0]);
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('p50');
+		await user.hover(arcGroups()[1]);
+		expect(screen.getByTestId('pie-tooltip-body')).toHaveTextContent('p99');
+	});
+
 	it('does not re-render the legend while the tooltip follows the cursor', async () => {
 		const user = userEvent.setup();
 		renderPie();
