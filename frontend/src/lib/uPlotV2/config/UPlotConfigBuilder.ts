@@ -4,6 +4,7 @@ import { partialPointsDrawHook } from 'lib/uPlotV2/hooks/partialPointsDrawHook';
 import { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
 import { thresholdsDrawHook } from 'lib/uPlotV2/hooks/useThresholdsDrawHook';
 import { resolveSeriesVisibility } from 'lib/uPlotV2/utils/seriesVisibility';
+import { buildFillBands } from 'lib/visualization/charts/utils/stackSeriesUtils';
 import { merge } from 'lodash-es';
 import noop from 'lodash-es/noop';
 import uPlot, { Cursor, Hooks, Options } from 'uplot';
@@ -12,6 +13,7 @@ import {
 	DEFAULT_CURSOR_CONFIG,
 	DEFAULT_HOVER_PROXIMITY_VALUE,
 	DEFAULT_PLOT_CONFIG,
+	PRIMARY_SCALE_KEY,
 	STEP_INTERVAL_MULTIPLIER,
 } from '../constants';
 import { calculateWidthBasedOnStepInterval } from '../utils';
@@ -160,11 +162,11 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	}
 
 	/** Drives the fill bands, the percent axis unit and the percent range below. */
-	setStackMode(stackMode: StackMode, scaleKey = 'y'): void {
+	setStackMode(stackMode: StackMode, scaleKey = PRIMARY_SCALE_KEY): void {
 		this.stackModes[scaleKey] = stackMode;
 	}
 
-	getStackMode(scaleKey = 'y'): StackMode {
+	getStackMode(scaleKey = PRIMARY_SCALE_KEY): StackMode {
 		return this.stackModes[scaleKey] ?? StackMode.None;
 	}
 
@@ -279,36 +281,19 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 		if (!this.hasStacking() || this.series.length < 2) {
 			return undefined;
 		}
-		const bands: uPlot.Band[] = [];
-		this.series.forEach((series, index) => {
-			if (this.getStackMode(series.props.scaleKey) === StackMode.None) {
-				return;
-			}
-			const nextIndex = this.series.findIndex(
-				(candidate, candidateIndex) =>
-					candidateIndex > index &&
-					candidate.props.scaleKey === series.props.scaleKey,
-			);
-			if (nextIndex !== -1) {
-				// uPlot series are 1-based (index 0 is the timestamp axis).
-				bands.push({ series: [index + 1, nextIndex + 1] });
-			}
-		});
+		// uPlot series are 1-based (index 0 is the timestamp axis).
+		const scaleKeyOf = (seriesIndex: number): string =>
+			this.series[seriesIndex - 1].props.scaleKey;
+		const bands = buildFillBands(
+			this.series.length + 1,
+			(seriesIndex) =>
+				this.getStackMode(scaleKeyOf(seriesIndex)) === StackMode.None,
+			scaleKeyOf,
+		);
 		return bands.length > 0 ? bands : undefined;
 	}
 
-	/** Unit of each value scale, keyed by scale key; the source of truth for tooltips and legends. */
-	getScaleUnits(): Record<string, string> {
-		const units: Record<string, string> = {};
-		Object.values(this.axes).forEach(({ props }) => {
-			if (props.scaleKey !== 'x' && props.yAxisUnit) {
-				units[props.scaleKey] = props.yAxisUnit;
-			}
-		});
-		return units;
-	}
-
-	/** Unit and decimals of each value scale, in axis order; the source of truth for tooltips. */
+	/** Unit and decimals of each value scale, in axis order; the source of truth for tooltips and legends. */
 	getScaleFormats(): Record<string, ScaleFormat> {
 		const formats: Record<string, ScaleFormat> = {};
 		Object.values(this.axes).forEach(({ props }) => {
@@ -475,13 +460,15 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 	getLegendItems(): Record<number, LegendItem> {
 		const { visibleStoredLabels, hiddenStoredLabels, hasActivePreference } =
 			this.getVisibilityResolutionState();
-		const scaleUnits = this.hasMultipleValueAxes() ? this.getScaleUnits() : {};
+		const scaleFormats = this.hasMultipleValueAxes()
+			? this.getScaleFormats()
+			: {};
 
 		return this.series.reduce(
 			(acc, s: UPlotSeriesBuilder, index: number) => {
 				const seriesConfig = s.getConfig();
 				const label = seriesConfig.label ?? '';
-				const unit = scaleUnits[seriesConfig.scale ?? ''];
+				const unit = scaleFormats[seriesConfig.scale ?? '']?.unit;
 				// +1 because uPlot series 0 is x-axis/time; data series are at 1, 2, ... (also matches stored visibility[0]=time, visibility[1]=first data, ...)
 				const seriesIndex = index + 1;
 				const show = resolveSeriesVisibility({

@@ -41,7 +41,7 @@ func newTestDashboardV2(t *testing.T, orgID valuer.UUID, source Source) *Dashboa
 								FillMode:          FillModeSolid,
 								SpanGaps:          SpanGaps{FillLessThan: "60s"},
 							},
-							Axes:   Axes{Side: AxisSideLeft},
+							Axes:   Axes{Side: AxisSideLeft, Secondary: []SecondaryAxis{}},
 							Legend: Legend{Position: LegendPositionBottom, Mode: LegendModeList},
 						},
 					},

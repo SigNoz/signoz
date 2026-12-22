@@ -2473,7 +2473,7 @@ def test_dashboard_v2_secondary_axes_round_trip(
                 "softMax": None,
                 "isLogScale": False,
                 "stack": "none",
-                "series": None,
+                "series": [],
             },
         ],
     }
@@ -2496,7 +2496,7 @@ def test_dashboard_v2_secondary_axes_round_trip(
         "isLogScale": False,
         "label": "",
         "side": "left",
-        "secondary": None,
+        "secondary": [],
     }
 
 

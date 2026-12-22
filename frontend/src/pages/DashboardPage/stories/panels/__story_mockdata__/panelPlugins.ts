@@ -80,6 +80,7 @@ const secondaryAxes = (args: PanelArgs): DashboardtypesSecondaryAxisDTO[] =>
 		unit: axis.unit,
 		side: axis.side,
 		isLogScale: index === 0 && args.secondaryLog,
+		stack: StackMode.none,
 		series: [axis.query],
 		...(index === 0 && {
 			label: axis.legend,

@@ -1,5 +1,16 @@
 import { Cursor, Options } from 'uplot';
 
+/** Every chart's main value scale; further Y axes derive theirs from an id. */
+export const PRIMARY_SCALE_KEY = 'y';
+
+/** `uPlot.Axis.Side`, an ambient const enum that isolated modules can't import. */
+export const AXIS_SIDE = {
+	Top: 0,
+	Right: 1,
+	Bottom: 2,
+	Left: 3,
+} as const;
+
 const POINTS_FILL_COLOR = '#FFFFFF';
 
 export const DEFAULT_HOVER_PROXIMITY_VALUE = 30; // only snap if within 30px horizontally

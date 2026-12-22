@@ -1,8 +1,15 @@
-import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	type DashboardtypesBarChartPanelSpecDTO,
+	DashboardtypesStackModeDTO,
+} from 'api/generated/services/sigNoz.schemas';
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
 import { type ExtendedSeries, StackMode } from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 
+import {
+	axesOf,
+	secondaryAxisOf,
+} from '../../../../utils/axes/__tests__/fixtures';
 import { buildBarChartConfig } from '../buildConfig';
 
 describe('buildBarChartConfig partial buckets', () => {
@@ -36,12 +43,16 @@ describe('buildBarChartConfig partial buckets', () => {
 		const config = buildBarChartConfig({
 			panelId: 'p1',
 			spec: {
-				axes: {
+				axes: axesOf({
 					secondary: [
-						{ id: 'lat', stack: 'normal', series: ['A'] },
-						{ id: 'err', series: ['B'] },
+						secondaryAxisOf({
+							id: 'lat',
+							stack: DashboardtypesStackModeDTO.normal,
+							series: ['A'],
+						}),
+						secondaryAxisOf({ id: 'err', series: ['B'] }),
 					],
-				},
+				}),
 			} as DashboardtypesBarChartPanelSpecDTO,
 			builderQueries: [],
 			series: [],

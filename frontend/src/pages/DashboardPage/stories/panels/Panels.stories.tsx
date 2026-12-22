@@ -95,6 +95,12 @@ export const AreaStacked: Story = {
 	play: playPanel,
 };
 
+/** The services' areas stacked on the left axis beside a lone requests/s area on the right. */
+export const AreaStackedSecondaryAxis: Story = {
+	args: { kind: 'Area', stack: StackMode.normal, secondaryAxes: 1 },
+	play: playPanel,
+};
+
 /** The stacked areas rescaled so every moment sums to 100%, each band its service's share. */
 export const AreaPercent: Story = {
 	args: { kind: 'Area', stack: StackMode.percent },

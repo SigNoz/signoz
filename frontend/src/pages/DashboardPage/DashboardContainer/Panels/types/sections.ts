@@ -165,8 +165,9 @@ export interface PanelVisualizationSlice {
 	fillSpans?: boolean;
 }
 
-// Superset of every kind's axes DTO, gated by the `controls` bag.
-export type PanelAxesSlice = DashboardtypesAxesDTO &
+// Superset of every kind's axes DTO, gated by the `controls` bag. Partial: the server
+// fills in what the editor leaves out.
+export type PanelAxesSlice = Partial<DashboardtypesAxesDTO> &
 	DashboardtypesHeatmapAxesDTO;
 
 export interface SectionSpecMap {

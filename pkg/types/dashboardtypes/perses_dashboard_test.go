@@ -3551,20 +3551,21 @@ func TestMultipleYAxesDefaults(t *testing.T) {
 			stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
 			require.NoError(t, err)
 			assert.Contains(t, string(stored), `"side":"left"`)
-			assert.Contains(t, string(stored), `"secondary":null`)
+			assert.Contains(t, string(stored), `"secondary":[]`)
 			assert.Contains(t, string(stored), `"axisId":""`)
 		})
 	}
 }
 
-// The generated client types chartAppearance as optional, never null.
-func TestSecondaryAxisOmitsUnsetChartAppearance(t *testing.T) {
+// The generated client types series as an array and chartAppearance as optional, neither as null.
+func TestSecondaryAxisDefaults(t *testing.T) {
 	d, err := unmarshalDashboard(wrapTimeSeriesPanelSpec("signoz/TimeSeriesPanel", `{"axes": {"secondary": [{"id": "lat"}]}}`))
 	require.NoError(t, err)
 
 	stored, err := json.Marshal(d.Panels["p1"].Spec.Plugin.Spec)
 	require.NoError(t, err)
 	assert.Contains(t, string(stored), `"id":"lat"`)
+	assert.Contains(t, string(stored), `"series":[]`)
 	assert.NotContains(t, string(stored), `"chartAppearance":null`)
 }
 

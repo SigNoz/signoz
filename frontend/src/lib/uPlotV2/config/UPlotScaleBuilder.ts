@@ -41,6 +41,7 @@ export class UPlotScaleBuilder extends ConfigBuilder<
 			thresholds,
 			logBase = 10,
 			asinhThreshold,
+			hasNoSeries,
 			padMinBy = 0,
 			padMaxBy = 0.05,
 		} = this.props;
@@ -111,6 +112,7 @@ export class UPlotScaleBuilder extends ConfigBuilder<
 			hardMinOnly,
 			hardMaxOnly,
 			hasFixedRange,
+			hasNoSeries,
 			min,
 			max,
 		});

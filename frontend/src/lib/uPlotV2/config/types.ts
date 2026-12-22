@@ -1,6 +1,7 @@
 import { PrecisionOption } from 'components/Graph/types';
 import uPlot, { Series } from 'uplot';
 
+import type { AXIS_SIDE } from '../constants';
 import { ThresholdsDrawHookOptions } from '../hooks/types';
 
 /**
@@ -61,8 +62,8 @@ export interface AxisProps {
 	title?: string;
 	/** Render the axis at all; false keeps the scale but draws no ticks or labels. */
 	show?: boolean;
-	/** Which edge of the plot the axis sits on: 0 | 1 | 2 | 3 — top, right, bottom, left. */
-	side?: 0 | 1 | 2 | 3;
+	/** Which edge of the plot the axis sits on. */
+	side?: (typeof AXIS_SIDE)[keyof typeof AXIS_SIDE];
 	/** Tick/label color. Defaults to black or white from `isDarkMode`. */
 	stroke?: string;
 	/** Fade the tick labels and title while the focused series is on another axis. */
@@ -153,6 +154,8 @@ export interface ScaleProps {
 	auto?: boolean;
 	logBase?: uPlot.Scale.LogBase;
 	distribution?: DistributionType;
+	/** No series is drawn on the scale, only thresholds: with no data to fit, it spans its soft limits. */
+	hasNoSeries?: boolean;
 	/** Half-width of a `SymmetricLog` scale's linear band around zero. Default 1. */
 	asinhThreshold?: number;
 }

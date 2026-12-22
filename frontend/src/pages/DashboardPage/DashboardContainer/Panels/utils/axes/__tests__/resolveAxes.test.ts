@@ -8,28 +8,37 @@ import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import {
-	buildSeriesScaleKeys,
+	buildScaleKeyByColumnKey,
 	resolveAxes,
 	resolveSeriesScaleKey,
 } from '../resolveAxes';
+import { axesOf, secondaryAxisOf } from './fixtures';
+
+const PRIMARY_ONLY = new Set(['y']);
 
 const secondary = [
-	{
+	secondaryAxisOf({
 		id: 'lat',
 		unit: 'ms',
 		side: DashboardtypesSecondaryAxisSideDTO.right,
 		softMax: 1000,
 		series: ['B', 'C.p99(duration_ms)'],
 		chartAppearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
-	},
-	{ id: 'pct', unit: 'percent', isLogScale: true, series: ['F1'] },
+	}),
+	secondaryAxisOf({
+		id: 'pct',
+		unit: 'percent',
+		isLogScale: true,
+		series: ['F1'],
+	}),
 ];
 
 describe('resolveAxes', () => {
 	it('reads the primary axis from the panel fields, on the left by default', () => {
 		const [primary] = resolveAxes({
-			axes: { softMin: 0, isLogScale: true },
+			axes: axesOf({ softMin: 0, isLogScale: true }),
 			unit: 'reqps',
+			usedScaleKeys: PRIMARY_ONLY,
 		});
 
 		expect(primary).toStrictEqual({
@@ -40,24 +49,26 @@ describe('resolveAxes', () => {
 			softMax: undefined,
 			isLogScale: true,
 			thresholds: [],
+			hasSeries: true,
 			show: true,
 		});
 	});
 
 	it('carries each axis label and a secondary axis decimal precision', () => {
 		const [primary, lat, pct] = resolveAxes({
-			axes: {
+			axes: axesOf({
 				label: 'Traffic',
 				secondary: [
-					{
+					secondaryAxisOf({
 						id: 'lat',
 						label: 'Latency',
 						decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_1,
 						series: ['B'],
-					},
-					{ id: 'pct', label: '', series: ['F1'] },
+					}),
+					secondaryAxisOf({ id: 'pct', label: '', series: ['F1'] }),
 				],
-			},
+			}),
+			usedScaleKeys: PRIMARY_ONLY,
 		});
 
 		expect(primary.label).toBe('Traffic');
@@ -68,16 +79,17 @@ describe('resolveAxes', () => {
 
 	it('gives a secondary axis the panel decimals until it has its own', () => {
 		const [, inherits, overrides] = resolveAxes({
-			axes: {
+			axes: axesOf({
 				secondary: [
-					{ id: 'inherits' },
-					{
+					secondaryAxisOf({ id: 'inherits' }),
+					secondaryAxisOf({
 						id: 'overrides',
 						decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_1,
-					},
+					}),
 				],
-			},
+			}),
 			decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_0,
+			usedScaleKeys: PRIMARY_ONLY,
 		});
 
 		expect(inherits.decimalPrecision).toBe(0);
@@ -86,24 +98,25 @@ describe('resolveAxes', () => {
 
 	it('draws a secondary axis only when it carries series or a threshold', () => {
 		const [, bare, withThreshold, withSeries] = resolveAxes({
-			axes: {
+			axes: axesOf({
 				secondary: [
-					{ id: 'bare', series: [] },
-					{ id: 'marked' },
-					{ id: 'bound', series: ['B'] },
+					secondaryAxisOf({ id: 'bare', series: [] }),
+					secondaryAxisOf({ id: 'marked' }),
+					secondaryAxisOf({ id: 'bound', series: ['B'] }),
 				],
-			},
+			}),
 			thresholds: [{ value: 1, color: 'red', axisId: 'marked' }],
+			usedScaleKeys: new Set(['y:bound']),
 		});
 
 		expect(bare.show).toBe(false);
-		expect(withThreshold.show).toBe(true);
-		expect(withSeries.show).toBe(true);
+		expect(withThreshold).toMatchObject({ show: true, hasSeries: false });
+		expect(withSeries).toMatchObject({ show: true, hasSeries: true });
 	});
 
 	it('hides the primary axis too once every series resolved elsewhere', () => {
 		const [primary, lat] = resolveAxes({
-			axes: { secondary: [{ id: 'lat', series: ['A'] }] },
+			axes: axesOf({ secondary: [secondaryAxisOf({ id: 'lat', series: ['A'] })] }),
 			usedScaleKeys: new Set(['y:lat']),
 		});
 
@@ -113,7 +126,8 @@ describe('resolveAxes', () => {
 
 	it('derives one axis per secondary entry, keyed by id, with its own side, scale and appearance', () => {
 		const [, lat, pct] = resolveAxes({
-			axes: { side: DashboardtypesAxisSideDTO.right, secondary },
+			axes: axesOf({ side: DashboardtypesAxisSideDTO.right, secondary }),
+			usedScaleKeys: PRIMARY_ONLY,
 		});
 
 		expect(lat).toMatchObject({
@@ -124,7 +138,6 @@ describe('resolveAxes', () => {
 			isLogScale: false,
 			appearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
 		});
-		// A secondary axis with no side sits across from the primary's default: on the right.
 		expect(pct).toMatchObject({
 			scaleKey: 'y:pct',
 			unit: 'percent',
@@ -136,13 +149,14 @@ describe('resolveAxes', () => {
 
 	it('places each threshold on the axis it names and drops one naming no axis', () => {
 		const axes = resolveAxes({
-			axes: { secondary },
+			axes: axesOf({ secondary }),
 			unit: 'reqps',
 			thresholds: [
 				{ value: 1000, color: '#0f0', label: 'Capacity' },
 				{ value: 500, color: '#f00', label: 'SLO', axisId: 'lat' },
 				{ value: 1, color: '#00f', axisId: 'gone' },
 			],
+			usedScaleKeys: PRIMARY_ONLY,
 		});
 
 		expect(axes.map((axis) => axis.thresholds)).toStrictEqual([
@@ -179,7 +193,7 @@ describe('resolveSeriesScaleKey', () => {
 			],
 		},
 	];
-	const seriesScaleKeys = buildSeriesScaleKeys({ secondary });
+	const scaleKeyByColumnKey = buildScaleKeyByColumnKey(axesOf({ secondary }));
 	const seriesOf = (queryName: string, aggregationIndex = 0): PanelSeries => ({
 		queryName,
 		legend: queryName,
@@ -191,25 +205,25 @@ describe('resolveSeriesScaleKey', () => {
 
 	it('keys a series the way Table column units do', () => {
 		expect(
-			resolveSeriesScaleKey(seriesOf('A'), builderQueries, seriesScaleKeys),
+			resolveSeriesScaleKey(seriesOf('A'), builderQueries, scaleKeyByColumnKey),
 		).toBe('y');
 		expect(
-			resolveSeriesScaleKey(seriesOf('B'), builderQueries, seriesScaleKeys),
+			resolveSeriesScaleKey(seriesOf('B'), builderQueries, scaleKeyByColumnKey),
 		).toBe('y:lat');
 		expect(
-			resolveSeriesScaleKey(seriesOf('C', 0), builderQueries, seriesScaleKeys),
+			resolveSeriesScaleKey(seriesOf('C', 0), builderQueries, scaleKeyByColumnKey),
 		).toBe('y');
 		expect(
-			resolveSeriesScaleKey(seriesOf('C', 1), builderQueries, seriesScaleKeys),
+			resolveSeriesScaleKey(seriesOf('C', 1), builderQueries, scaleKeyByColumnKey),
 		).toBe('y:lat');
 		expect(
-			resolveSeriesScaleKey(seriesOf('F1'), builderQueries, seriesScaleKeys),
+			resolveSeriesScaleKey(seriesOf('F1'), builderQueries, scaleKeyByColumnKey),
 		).toBe('y:pct');
 	});
 
 	it('falls back to the primary axis when no secondary axis names the series', () => {
 		expect(
-			resolveSeriesScaleKey(seriesOf('Z'), builderQueries, seriesScaleKeys),
+			resolveSeriesScaleKey(seriesOf('Z'), builderQueries, scaleKeyByColumnKey),
 		).toBe('y');
 		expect(resolveSeriesScaleKey(seriesOf('B'), builderQueries, new Map())).toBe(
 			'y',

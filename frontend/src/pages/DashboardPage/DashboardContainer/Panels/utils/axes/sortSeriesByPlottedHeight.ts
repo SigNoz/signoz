@@ -1,12 +1,12 @@
 import type { DashboardtypesAxesDTO } from 'api/generated/services/sigNoz.schemas';
 import { sortByMeanDesc } from 'lib/visualization/charts/utils/sortByMeanDesc';
+import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import type { PanelSeries } from '../../../queryV5/types';
 import { seriesKey, sortSeriesByMeanDesc } from '../sortSeriesByMean';
-import { PRIMARY_SCALE_KEY } from './constants';
 import {
-	buildSeriesScaleKeys,
+	buildScaleKeyByColumnKey,
 	resolveSeriesScaleKey,
 	secondaryScaleKey,
 } from './resolveAxes';
@@ -28,14 +28,14 @@ export function sortSeriesByPlottedHeight(
 	builderQueries: BuilderQuery[],
 	axes: DashboardtypesAxesDTO | undefined,
 ): PanelSeries[] {
-	const seriesScaleKeys = buildSeriesScaleKeys(axes);
-	if (seriesScaleKeys.size === 0) {
+	const scaleKeyByColumnKey = buildScaleKeyByColumnKey(axes);
+	if (scaleKeyByColumnKey.size === 0) {
 		return sortSeriesByMeanDesc(series);
 	}
 	const scaleKeyOf = new Map(
 		series.map((entry) => [
 			entry,
-			resolveSeriesScaleKey(entry, builderQueries, seriesScaleKeys),
+			resolveSeriesScaleKey(entry, builderQueries, scaleKeyByColumnKey),
 		]),
 	);
 	// An axis reaches at least its soft max, so a series under it plots shorter.

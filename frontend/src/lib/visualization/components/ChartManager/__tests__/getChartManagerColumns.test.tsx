@@ -3,10 +3,7 @@ import { Y_AXIS_UNIT_NAMES } from 'components/YAxisUnitSelector/constants';
 import { UniversalYAxisUnit } from 'components/YAxisUnitSelector/types';
 
 import { getChartManagerColumns } from 'lib/visualization/components/ChartManager/getChartMangerColumns';
-import {
-	ExtendedChartDataset,
-	getTableColumnTitle,
-} from 'lib/visualization/components/ChartManager/utils';
+import { ExtendedChartDataset } from 'lib/visualization/components/ChartManager/utils';
 
 const createMockDataset = (
 	index: number,
@@ -138,9 +135,7 @@ describe('getChartManagerColumns', () => {
 			scaleFormats: { y: { unit: 'ms' }, 'y:rate': { unit: 'reqps' } },
 		});
 
-		expect(columns.find((c) => c.key === 'avg')!.title).toBe(
-			getTableColumnTitle('Avg', 'reqps'),
-		);
+		expect(columns.find((c) => c.key === 'avg')!.title).toBe('Avg (in reqps)');
 	});
 
 	it('numeric column render formats zero when value is undefined', () => {

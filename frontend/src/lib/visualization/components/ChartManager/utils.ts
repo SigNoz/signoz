@@ -2,6 +2,7 @@ import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
 import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
 import { Y_AXIS_UNIT_NAMES } from 'components/YAxisUnitSelector/constants';
 import type { ScaleFormat } from 'lib/uPlotV2/config/types';
+import { resolveScaleFormat } from 'lib/uPlotV2/utils/scaleFormat';
 import uPlot from 'uplot';
 
 /** Extended series with computed stats for table display */
@@ -46,9 +47,9 @@ export function getDefaultTableDataSet(
 ): ExtendedChartDataset[] {
 	return options.series.map(
 		(series: uPlot.Series, index: number): ExtendedChartDataset => {
-			const decimalPrecision =
-				scaleFormats?.[series.scale ?? '']?.decimalPrecision ??
-				panelDecimalPrecision;
+			const { decimalPrecision } = resolveScaleFormat(scaleFormats, series.scale, {
+				decimalPrecision: panelDecimalPrecision,
+			});
 			const arr = (data[index] as number[]) ?? [];
 			const sum = arr.reduce((a, b) => a + b, 0) || 0;
 			const count = arr.length || 1;
