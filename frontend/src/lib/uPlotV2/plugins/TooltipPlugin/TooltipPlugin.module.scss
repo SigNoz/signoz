@@ -10,9 +10,12 @@
 	transform: translate(-1000px, -1000px); // hide the tooltip initially
 	opacity: 0;
 	pointer-events: none;
+	// Hides only after a brief focus gap between nearby points.
+	transition: opacity 0s linear 100ms;
 }
 
 .visible {
 	opacity: 1;
 	pointer-events: all;
+	transition-delay: 0s;
 }

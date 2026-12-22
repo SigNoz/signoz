@@ -21,20 +21,20 @@ import {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
 } from '../../interaction/types';
-import { DEFAULT_PIN_TOOLTIP_KEY, TooltipPluginProps } from './types';
+import {
+	DEFAULT_PIN_TOOLTIP_KEY,
+	type TooltipLayout,
+	type TooltipPluginProps,
+	type TooltipSide,
+} from './types';
 import {
 	buildClickData,
 	isEditableTarget,
 	isWindowShowingPlot,
 	placeTooltip,
-	type TooltipLayout,
-	type TooltipSide,
 } from './utils';
 
 import Styles from './TooltipPlugin.module.scss';
-
-// Keeps the tooltip through a brief focus gap between nearby points.
-const HOVER_DISMISS_DELAY_MS = 100;
 
 const NO_INDEXES: Array<number | null> = [];
 
@@ -54,8 +54,11 @@ export default function TooltipPlugin({
 	onPinChange,
 	portalRoot: portalRootProp,
 }: TooltipPluginProps): JSX.Element | null {
-	const store = useMemo(createInteractionStore, []);
+	const [store] = useState(createInteractionStore);
 	const containerRef = useRef<HTMLDivElement>(null);
+	// Stays mounted after the hover ends, so the delayed fade-out still has a
+	// body to show through a brief focus gap between nearby points.
+	const lastBodyRef = useRef<ReactNode>(null);
 	const layoutRef = useRef<TooltipLayout>({ width: 0, height: 0 });
 	const sideRef = useRef<TooltipSide>({
 		horizontalOffset: 0,
@@ -80,10 +83,10 @@ export default function TooltipPlugin({
 	const { getPlotInstance } = usePlotContext();
 
 	useLayoutEffect((): (() => void) => {
-		const syncable =
+		const isSyncable =
 			syncMode !== DashboardCursorSync.None && config.scales[0]?.props.time;
 		const plugin = createInteractionPlugin(store, {
-			sync: syncable
+			sync: isSyncable
 				? {
 						key: syncKey,
 						mode: syncMode,
@@ -141,9 +144,10 @@ export default function TooltipPlugin({
 	const dismiss = useCallback((): void => {
 		const state = store.getState();
 		if (state.pinned) {
-			logEvent(Events.TOOLTIP_UNPINNED, { id: config.getId() });
+			void logEvent(Events.TOOLTIP_UNPINNED, { id: config.getId() });
 		}
 		state.unpin();
+		lastBodyRef.current = null;
 		// Cleared here too, so the tooltip is gone before uPlot's cursor hook echoes it.
 		store.setState({ hit: null });
 		state.plot?.setCursor({ left: -10, top: -10 });
@@ -151,7 +155,7 @@ export default function TooltipPlugin({
 
 	const pin = useCallback((): void => {
 		if (store.getState().pin()) {
-			logEvent(Events.TOOLTIP_PINNED, { id: config.getId() });
+			void logEvent(Events.TOOLTIP_PINNED, { id: config.getId() });
 		}
 	}, [store, config]);
 
@@ -340,9 +344,9 @@ export default function TooltipPlugin({
 
 	const pinnedClickData = useMemo(
 		() =>
-			plot && pinned ? buildClickData(plot, pinned.cursor, view.focusIndex) : null,
-		// Frozen with the pin: focus is ignored while pinned.
-		// eslint-disable-next-line react-hooks/exhaustive-deps
+			plot && pinned
+				? buildClickData(plot, pinned.cursor, pinned.seriesIndex)
+				: null,
 		[plot, pinned],
 	);
 
@@ -354,28 +358,16 @@ export default function TooltipPlugin({
 		return (): void => propsRef.current.onPinChange?.(null);
 	}, [pinnedClickData]);
 
-	const hoverVisible =
+	const isHoverVisible =
 		hit != null &&
 		plot != null &&
 		(!view.viaSync ||
 			(syncMode === DashboardCursorSync.Tooltip &&
 				view.syncShow &&
 				isWindowShowingPlot(plot)));
-	const hasContent = isPinned || hoverVisible;
+	const hasContent = isPinned || isHoverVisible;
 
-	// The last body stays up from the first render without content until this expires.
-	const [graceExpired, setGraceExpired] = useState(false);
-	useEffect((): (() => void) | undefined => {
-		if (hasContent) {
-			setGraceExpired(false);
-			return undefined;
-		}
-		const timer = setTimeout(() => setGraceExpired(true), HOVER_DISMISS_DELAY_MS);
-		return (): void => clearTimeout(timer);
-	}, [hasContent]);
-
-	const lastBodyRef = useRef<ReactNode>(null);
-	let body: ReactNode = null;
+	let body: ReactNode = lastBodyRef.current;
 	if (hasContent && plot && hit) {
 		body =
 			isPinned && pinnedTooltipElement != null && pinnedClickData != null
@@ -393,12 +385,7 @@ export default function TooltipPlugin({
 						hit,
 					});
 		lastBodyRef.current = body;
-	} else if (!graceExpired) {
-		body = lastBodyRef.current;
-	} else {
-		lastBodyRef.current = null;
 	}
-	const isTooltipVisible = body != null;
 
 	if (!plot) {
 		return null;
@@ -407,7 +394,7 @@ export default function TooltipPlugin({
 	return createPortal(
 		<div
 			className={cx(Styles.tooltipPluginContainer, {
-				[Styles.visible]: isTooltipVisible,
+				[Styles.visible]: hasContent,
 			})}
 			style={{
 				maxWidth: `${maxWidth}px`,
@@ -416,7 +403,7 @@ export default function TooltipPlugin({
 			}}
 			aria-live="polite"
 			aria-atomic="true"
-			aria-hidden={!isTooltipVisible}
+			aria-hidden={!hasContent}
 			ref={containerRef}
 			data-pinned={isPinned}
 			data-testid="tooltip-plugin-container"
