@@ -218,15 +218,11 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 		};
 	}
 
-	/** Returns the remover, for a plugin that lives with a component. */
-	addPlugin(plugin: uPlot.Plugin): () => void {
+	/**
+	 * Add a plugin
+	 */
+	addPlugin(plugin: uPlot.Plugin): void {
 		this.plugins.push(plugin);
-		return (): void => {
-			const idx = this.plugins.indexOf(plugin);
-			if (idx !== -1) {
-				this.plugins.splice(idx, 1);
-			}
-		};
 	}
 
 	/**

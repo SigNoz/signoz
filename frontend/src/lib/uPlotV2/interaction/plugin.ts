@@ -2,13 +2,14 @@ import type uPlot from 'uplot';
 
 import type { ExtendedSeries } from '../config/types';
 import { seriesHitResolver } from './seriesResolver';
-import type { InteractionStore } from './store';
 import { getCommonGroupByKeys, matchSyncedSeries } from './sync';
 import {
 	type CursorSnapshot,
 	DashboardCursorSync,
 	type Hit,
+	type InteractionPlugin,
 	type InteractionPluginOptions,
+	type InteractionStore,
 	type InteractionSyncOptions,
 	type SyncMeta,
 } from './types';
@@ -33,11 +34,17 @@ export function getInteractionStore(u: uPlot): InteractionStore | undefined {
 	return registrations.get(u)?.store;
 }
 
-function sameIdxs(
-	a: ReadonlyArray<number | null>,
-	b: ReadonlyArray<number | null>,
+function areIdxsEqual(
+	a: ReadonlyArray<number | null> | null,
+	b: ReadonlyArray<number | null> | null,
 ): boolean {
-	return a.length === b.length && a.every((idx, i) => idx === b[i]);
+	return (
+		a === b ||
+		(a != null &&
+			b != null &&
+			a.length === b.length &&
+			a.every((idx, i) => idx === b[i]))
+	);
 }
 
 /** Keeps the previous `idxs` array when nothing in it moved, so a pixel move
@@ -50,15 +57,8 @@ function snapshotCursor(
 	const { left = -10, top = -10, idx = null } = u.cursor;
 	const raw = u.cursor.idxs ?? [];
 	const idxs =
-		previous && sameIdxs(previous.idxs, raw) ? previous.idxs : [...raw];
+		previous && areIdxsEqual(previous.idxs, raw) ? previous.idxs : [...raw];
 	return { left, top, idx, idxs, viaSync };
-}
-
-function sameIndexes(
-	a: readonly number[] | null,
-	b: readonly number[] | null,
-): boolean {
-	return a === b || (a != null && b != null && sameIdxs(a, b));
 }
 
 function sameSnapshot(a: CursorSnapshot | null, b: CursorSnapshot): boolean {
@@ -94,26 +94,6 @@ function focusedLabels(u: uPlot): Record<string, string> | null {
 		: ((u.series[index] as ExtendedSeries).metric ?? null);
 }
 
-export interface InteractionHooks {
-	init: (u: uPlot) => void;
-	setSeries: (u: uPlot, seriesIndex: number | null, opts: uPlot.Series) => void;
-	setCursor: (u: uPlot) => void;
-	setLegend: (u: uPlot) => void;
-	setData: (u: uPlot) => void;
-	destroy: (u: uPlot) => void;
-}
-
-export interface InteractionPlugin {
-	/** Added through the builder's live hooks object, so they reach a plot that
-	 *  already exists; uPlot copies a plugin's hooks only at construction. */
-	hooks: InteractionHooks;
-	/** The cursor sync to set on the builder; absent when sync is off. */
-	cursorSync?: uPlot.Cursor.Sync;
-	/** Drops the series resolver. The plot's own destroy does not: a plot is
-	 *  destroyed and recreated when its data empties and refills. */
-	dispose: () => void;
-}
-
 /**
  * The one set of uPlot hooks that knows what is under the cursor. It snapshots
  * the cursor, asks the resolvers, tracks focus and pin, and on a synced cursor
@@ -125,9 +105,9 @@ export function createInteractionPlugin(
 ): InteractionPlugin {
 	// Weak, so a receiver does not keep a destroyed source plot alive.
 	let sourceRef: WeakRef<uPlot> | null = null;
-	let applyingSyncFocus = false;
 	let yCrosshair: HTMLElement | null = null;
 	let lastSourceGroupBy: SyncMeta['groupByPerQuery'];
+	let lastReceiverGroupBy: SyncMeta['groupByPerQuery'];
 	let commonKeys: string[] = [];
 	const removeSeriesResolver = store.getState().addResolver(seriesHitResolver);
 
@@ -147,25 +127,23 @@ export function createInteractionPlugin(
 		store.setState({ cursor, hit });
 	};
 
-	const focusForSync = (u: uPlot, index: number | null): void => {
-		applyingSyncFocus = true;
-		u.setSeries(index, { focus: true });
-		applyingSyncFocus = false;
-	};
-
 	const applySync = (u: uPlot, options: InteractionSyncOptions): void => {
 		yCrosshair ??= u.root.querySelector<HTMLElement>('.u-cursor-y');
 		const source = sourceRef?.deref();
 		const sourceRegistration = source ? registrations.get(source) : undefined;
 		if (!source || !sourceRegistration || (u.cursor.left ?? -1) < 0) {
 			store.setState({ sync: null });
-			focusForSync(u, null);
+			u.setSeries(null, { focus: true });
 			return;
 		}
 		const sourceMeta = sourceRegistration.getSyncMeta();
 		const receiverMeta = options.getMeta();
-		if (sourceMeta?.groupByPerQuery !== lastSourceGroupBy) {
+		if (
+			sourceMeta?.groupByPerQuery !== lastSourceGroupBy ||
+			receiverMeta?.groupByPerQuery !== lastReceiverGroupBy
+		) {
 			lastSourceGroupBy = sourceMeta?.groupByPerQuery;
+			lastReceiverGroupBy = receiverMeta?.groupByPerQuery;
 			commonKeys = getCommonGroupByKeys(
 				sourceMeta?.groupByPerQuery,
 				receiverMeta?.groupByPerQuery,
@@ -184,13 +162,13 @@ export function createInteractionPlugin(
 		const previous = store.getState().sync;
 		if (
 			previous?.show !== match.show ||
-			!sameIndexes(previous.matchedSeries, match.matchedSeries)
+			!areIdxsEqual(previous.matchedSeries, match.matchedSeries)
 		) {
 			store.setState({
 				sync: { show: match.show, matchedSeries: match.matchedSeries },
 			});
 		}
-		focusForSync(u, match.focusIndex);
+		u.setSeries(match.focusIndex, { focus: true });
 	};
 
 	return {
@@ -206,13 +184,7 @@ export function createInteractionPlugin(
 				if (!('focus' in opts) || store.getState().pinned) {
 					return;
 				}
-				let by: 'cursor' | 'sync' | 'legend' = 'legend';
-				if (applyingSyncFocus) {
-					by = 'sync';
-				} else if (u.cursor.event != null) {
-					by = 'cursor';
-				}
-				store.getState().focusSeries(index ?? null, by);
+				store.getState().focusSeries(index ?? null);
 				refresh(u, u.cursor.event == null && sourceRef != null, true);
 			},
 			setCursor: (u): void => {

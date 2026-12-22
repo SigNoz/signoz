@@ -20,10 +20,19 @@ func NewMockTokenizer(t interface {
 	mock.TestingT
 	Cleanup(func())
 }) *MockTokenizer {
+	if helper, ok := t.(interface{ Helper() }); ok {
+		helper.Helper()
+	}
+
 	mock := &MockTokenizer{}
 	mock.Mock.Test(t)
 
-	t.Cleanup(func() { mock.AssertExpectations(t) })
+	t.Cleanup(func() {
+		if helper, ok := t.(interface{ Helper() }); ok {
+			helper.Helper()
+		}
+		mock.AssertExpectations(t)
+	})
 
 	return mock
 }
@@ -77,7 +86,7 @@ type MockTokenizer_Collect_Call struct {
 // Collect is a helper method to define mock.On call
 //   - context1 context.Context
 //   - uUID valuer.UUID
-func (_e *MockTokenizer_Expecter) Collect(context1 interface{}, uUID interface{}) *MockTokenizer_Collect_Call {
+func (_e *MockTokenizer_Expecter) Collect(context1 any, uUID any) *MockTokenizer_Collect_Call {
 	return &MockTokenizer_Collect_Call{Call: _e.mock.On("Collect", context1, uUID)}
 }
 
@@ -99,8 +108,8 @@ func (_c *MockTokenizer_Collect_Call) Run(run func(context1 context.Context, uUI
 	return _c
 }
 
-func (_c *MockTokenizer_Collect_Call) Return(stringToV map[string]any, err error) *MockTokenizer_Collect_Call {
-	_c.Call.Return(stringToV, err)
+func (_c *MockTokenizer_Collect_Call) Return(stringToAnyMoqParam map[string]any, err error) *MockTokenizer_Collect_Call {
+	_c.Call.Return(stringToAnyMoqParam, err)
 	return _c
 }
 
@@ -190,7 +199,7 @@ type MockTokenizer_CreateToken_Call struct {
 //   - context1 context.Context
 //   - identity *authtypes.Identity
 //   - stringToString map[string]string
-func (_e *MockTokenizer_Expecter) CreateToken(context1 interface{}, identity interface{}, stringToString interface{}) *MockTokenizer_CreateToken_Call {
+func (_e *MockTokenizer_Expecter) CreateToken(context1 any, identity any, stringToString any) *MockTokenizer_CreateToken_Call {
 	return &MockTokenizer_CreateToken_Call{Call: _e.mock.On("CreateToken", context1, identity, stringToString)}
 }
 
@@ -252,7 +261,7 @@ type MockTokenizer_DeleteIdentity_Call struct {
 // DeleteIdentity is a helper method to define mock.On call
 //   - context1 context.Context
 //   - uUID valuer.UUID
-func (_e *MockTokenizer_Expecter) DeleteIdentity(context1 interface{}, uUID interface{}) *MockTokenizer_DeleteIdentity_Call {
+func (_e *MockTokenizer_Expecter) DeleteIdentity(context1 any, uUID any) *MockTokenizer_DeleteIdentity_Call {
 	return &MockTokenizer_DeleteIdentity_Call{Call: _e.mock.On("DeleteIdentity", context1, uUID)}
 }
 
@@ -309,7 +318,7 @@ type MockTokenizer_DeleteToken_Call struct {
 // DeleteToken is a helper method to define mock.On call
 //   - context1 context.Context
 //   - s string
-func (_e *MockTokenizer_Expecter) DeleteToken(context1 interface{}, s interface{}) *MockTokenizer_DeleteToken_Call {
+func (_e *MockTokenizer_Expecter) DeleteToken(context1 any, s any) *MockTokenizer_DeleteToken_Call {
 	return &MockTokenizer_DeleteToken_Call{Call: _e.mock.On("DeleteToken", context1, s)}
 }
 
@@ -341,6 +350,63 @@ func (_c *MockTokenizer_DeleteToken_Call) RunAndReturn(run func(context1 context
 	return _c
 }
 
+// DeleteTokenByRefreshToken provides a mock function for the type MockTokenizer
+func (_mock *MockTokenizer) DeleteTokenByRefreshToken(context1 context.Context, s string) error {
+	ret := _mock.Called(context1, s)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteTokenByRefreshToken")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = returnFunc(context1, s)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockTokenizer_DeleteTokenByRefreshToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DeleteTokenByRefreshToken'
+type MockTokenizer_DeleteTokenByRefreshToken_Call struct {
+	*mock.Call
+}
+
+// DeleteTokenByRefreshToken is a helper method to define mock.On call
+//   - context1 context.Context
+//   - s string
+func (_e *MockTokenizer_Expecter) DeleteTokenByRefreshToken(context1 any, s any) *MockTokenizer_DeleteTokenByRefreshToken_Call {
+	return &MockTokenizer_DeleteTokenByRefreshToken_Call{Call: _e.mock.On("DeleteTokenByRefreshToken", context1, s)}
+}
+
+func (_c *MockTokenizer_DeleteTokenByRefreshToken_Call) Run(run func(context1 context.Context, s string)) *MockTokenizer_DeleteTokenByRefreshToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockTokenizer_DeleteTokenByRefreshToken_Call) Return(err error) *MockTokenizer_DeleteTokenByRefreshToken_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockTokenizer_DeleteTokenByRefreshToken_Call) RunAndReturn(run func(context1 context.Context, s string) error) *MockTokenizer_DeleteTokenByRefreshToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeleteTokensByUserID provides a mock function for the type MockTokenizer
 func (_mock *MockTokenizer) DeleteTokensByUserID(context1 context.Context, uUID valuer.UUID) error {
 	ret := _mock.Called(context1, uUID)
@@ -366,7 +432,7 @@ type MockTokenizer_DeleteTokensByUserID_Call struct {
 // DeleteTokensByUserID is a helper method to define mock.On call
 //   - context1 context.Context
 //   - uUID valuer.UUID
-func (_e *MockTokenizer_Expecter) DeleteTokensByUserID(context1 interface{}, uUID interface{}) *MockTokenizer_DeleteTokensByUserID_Call {
+func (_e *MockTokenizer_Expecter) DeleteTokensByUserID(context1 any, uUID any) *MockTokenizer_DeleteTokensByUserID_Call {
 	return &MockTokenizer_DeleteTokensByUserID_Call{Call: _e.mock.On("DeleteTokensByUserID", context1, uUID)}
 }
 
@@ -434,7 +500,7 @@ type MockTokenizer_GetIdentity_Call struct {
 // GetIdentity is a helper method to define mock.On call
 //   - context1 context.Context
 //   - s string
-func (_e *MockTokenizer_Expecter) GetIdentity(context1 interface{}, s interface{}) *MockTokenizer_GetIdentity_Call {
+func (_e *MockTokenizer_Expecter) GetIdentity(context1 any, s any) *MockTokenizer_GetIdentity_Call {
 	return &MockTokenizer_GetIdentity_Call{Call: _e.mock.On("GetIdentity", context1, s)}
 }
 
@@ -502,7 +568,7 @@ type MockTokenizer_ListMaxLastObservedAtByOrgID_Call struct {
 // ListMaxLastObservedAtByOrgID is a helper method to define mock.On call
 //   - context1 context.Context
 //   - uUID valuer.UUID
-func (_e *MockTokenizer_Expecter) ListMaxLastObservedAtByOrgID(context1 interface{}, uUID interface{}) *MockTokenizer_ListMaxLastObservedAtByOrgID_Call {
+func (_e *MockTokenizer_Expecter) ListMaxLastObservedAtByOrgID(context1 any, uUID any) *MockTokenizer_ListMaxLastObservedAtByOrgID_Call {
 	return &MockTokenizer_ListMaxLastObservedAtByOrgID_Call{Call: _e.mock.On("ListMaxLastObservedAtByOrgID", context1, uUID)}
 }
 
@@ -571,7 +637,7 @@ type MockTokenizer_RotateToken_Call struct {
 //   - context1 context.Context
 //   - s string
 //   - s1 string
-func (_e *MockTokenizer_Expecter) RotateToken(context1 interface{}, s interface{}, s1 interface{}) *MockTokenizer_RotateToken_Call {
+func (_e *MockTokenizer_Expecter) RotateToken(context1 any, s any, s1 any) *MockTokenizer_RotateToken_Call {
 	return &MockTokenizer_RotateToken_Call{Call: _e.mock.On("RotateToken", context1, s, s1)}
 }
 
@@ -608,6 +674,74 @@ func (_c *MockTokenizer_RotateToken_Call) RunAndReturn(run func(context1 context
 	return _c
 }
 
+// RotateTokenByRefreshToken provides a mock function for the type MockTokenizer
+func (_mock *MockTokenizer) RotateTokenByRefreshToken(context1 context.Context, s string) (*authtypes.Token, error) {
+	ret := _mock.Called(context1, s)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RotateTokenByRefreshToken")
+	}
+
+	var r0 *authtypes.Token
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) (*authtypes.Token, error)); ok {
+		return returnFunc(context1, s)
+	}
+	if returnFunc, ok := ret.Get(0).(func(context.Context, string) *authtypes.Token); ok {
+		r0 = returnFunc(context1, s)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*authtypes.Token)
+		}
+	}
+	if returnFunc, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = returnFunc(context1, s)
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
+}
+
+// MockTokenizer_RotateTokenByRefreshToken_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RotateTokenByRefreshToken'
+type MockTokenizer_RotateTokenByRefreshToken_Call struct {
+	*mock.Call
+}
+
+// RotateTokenByRefreshToken is a helper method to define mock.On call
+//   - context1 context.Context
+//   - s string
+func (_e *MockTokenizer_Expecter) RotateTokenByRefreshToken(context1 any, s any) *MockTokenizer_RotateTokenByRefreshToken_Call {
+	return &MockTokenizer_RotateTokenByRefreshToken_Call{Call: _e.mock.On("RotateTokenByRefreshToken", context1, s)}
+}
+
+func (_c *MockTokenizer_RotateTokenByRefreshToken_Call) Run(run func(context1 context.Context, s string)) *MockTokenizer_RotateTokenByRefreshToken_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 context.Context
+		if args[0] != nil {
+			arg0 = args[0].(context.Context)
+		}
+		var arg1 string
+		if args[1] != nil {
+			arg1 = args[1].(string)
+		}
+		run(
+			arg0,
+			arg1,
+		)
+	})
+	return _c
+}
+
+func (_c *MockTokenizer_RotateTokenByRefreshToken_Call) Return(token *authtypes.Token, err error) *MockTokenizer_RotateTokenByRefreshToken_Call {
+	_c.Call.Return(token, err)
+	return _c
+}
+
+func (_c *MockTokenizer_RotateTokenByRefreshToken_Call) RunAndReturn(run func(context1 context.Context, s string) (*authtypes.Token, error)) *MockTokenizer_RotateTokenByRefreshToken_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetLastObservedAt provides a mock function for the type MockTokenizer
 func (_mock *MockTokenizer) SetLastObservedAt(context1 context.Context, s string, time1 time.Time) error {
 	ret := _mock.Called(context1, s, time1)
@@ -634,7 +768,7 @@ type MockTokenizer_SetLastObservedAt_Call struct {
 //   - context1 context.Context
 //   - s string
 //   - time1 time.Time
-func (_e *MockTokenizer_Expecter) SetLastObservedAt(context1 interface{}, s interface{}, time1 interface{}) *MockTokenizer_SetLastObservedAt_Call {
+func (_e *MockTokenizer_Expecter) SetLastObservedAt(context1 any, s any, time1 any) *MockTokenizer_SetLastObservedAt_Call {
 	return &MockTokenizer_SetLastObservedAt_Call{Call: _e.mock.On("SetLastObservedAt", context1, s, time1)}
 }
 
@@ -695,7 +829,7 @@ type MockTokenizer_Start_Call struct {
 
 // Start is a helper method to define mock.On call
 //   - context1 context.Context
-func (_e *MockTokenizer_Expecter) Start(context1 interface{}) *MockTokenizer_Start_Call {
+func (_e *MockTokenizer_Expecter) Start(context1 any) *MockTokenizer_Start_Call {
 	return &MockTokenizer_Start_Call{Call: _e.mock.On("Start", context1)}
 }
 
@@ -746,7 +880,7 @@ type MockTokenizer_Stop_Call struct {
 
 // Stop is a helper method to define mock.On call
 //   - context1 context.Context
-func (_e *MockTokenizer_Expecter) Stop(context1 interface{}) *MockTokenizer_Stop_Call {
+func (_e *MockTokenizer_Expecter) Stop(context1 any) *MockTokenizer_Stop_Call {
 	return &MockTokenizer_Stop_Call{Call: _e.mock.On("Stop", context1)}
 }
 

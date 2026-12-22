@@ -1,0 +1,239 @@
+package implauthclient
+
+import (
+	"context"
+	"strings"
+
+	"github.com/SigNoz/signoz/pkg/errors"
+	"github.com/SigNoz/signoz/pkg/parser/filterquery/sqlcompiler"
+	"github.com/SigNoz/signoz/pkg/sqlstore"
+	"github.com/SigNoz/signoz/pkg/types/authtypes"
+	"github.com/SigNoz/signoz/pkg/valuer"
+)
+
+type store struct {
+	sqlstore sqlstore.SQLStore
+}
+
+func NewStore(sqlstore sqlstore.SQLStore) authtypes.AuthClientStore {
+	return &store{sqlstore: sqlstore}
+}
+
+func (store *store) Create(ctx context.Context, client *authtypes.AuthClient) error {
+	_, err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewInsert().
+		Model(client).
+		Exec(ctx)
+	if err != nil {
+		return store.sqlstore.WrapAlreadyExistsErrf(err, authtypes.ErrCodeAuthClientAlreadyExists, "auth client with name %s or client id %s already exists", client.Name, client.ClientID)
+	}
+
+	return nil
+}
+
+func (store *store) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*authtypes.AuthClient, error) {
+	client := new(authtypes.AuthClient)
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(client).
+		Where("org_id = ?", orgID).
+		Where("id = ?", id).
+		Scan(ctx)
+	if err != nil {
+		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeAuthClientNotFound, "auth client with id %s and org id %s does not exist", id, orgID)
+	}
+
+	return client, nil
+}
+
+func (store *store) GetByOrgIDAndName(ctx context.Context, orgID valuer.UUID, name string) (*authtypes.AuthClient, error) {
+	client := new(authtypes.AuthClient)
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(client).
+		Where("org_id = ?", orgID).
+		Where("name = ?", name).
+		Scan(ctx)
+	if err != nil {
+		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeAuthClientNotFound, "auth client with name %s and org id %s does not exist", name, orgID)
+	}
+
+	return client, nil
+}
+
+func (store *store) GetByOrgIDAndClientID(ctx context.Context, orgID valuer.UUID, clientID string) (*authtypes.AuthClient, error) {
+	client := new(authtypes.AuthClient)
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(client).
+		Where("org_id = ?", orgID).
+		Where("client_id = ?", clientID).
+		Scan(ctx)
+	if err != nil {
+		return nil, store.sqlstore.WrapNotFoundErrf(err, authtypes.ErrCodeAuthClientNotFound, "auth client with client id %s and org id %s does not exist", clientID, orgID)
+	}
+
+	return client, nil
+}
+
+func (store *store) List(ctx context.Context, orgID valuer.UUID, params *authtypes.ListAuthClientsParams) ([]*authtypes.AuthClient, int64, error) {
+	compiled, err := store.compileListFilter(params.Query)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	type listedAuthClient struct {
+		*authtypes.AuthClient `bun:",extend"`
+
+		Total int64 `bun:"total"`
+	}
+
+	rows := make([]*listedAuthClient, 0)
+
+	query := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&rows).
+		ColumnExpr("*").
+		ColumnExpr("COUNT(*) OVER () AS total").
+		Where("org_id = ?", orgID)
+
+	if !compiled.IsEmpty() {
+		query = query.Where(compiled.SQL, compiled.Args...)
+	}
+
+	direction := strings.ToUpper(params.Order.StringValue())
+	query = query.
+		OrderExpr(params.Sort.StringValue() + " " + direction).
+		OrderExpr("id " + direction).
+		Limit(params.Limit).
+		Offset(params.Offset)
+
+	if err := query.Scan(ctx); err != nil {
+		return nil, 0, err
+	}
+
+	var total int64
+	if len(rows) > 0 {
+		total = rows[0].Total
+	} else if params.Offset > 0 {
+		matches, err := query.Count(ctx)
+		if err != nil {
+			return nil, 0, err
+		}
+
+		total = int64(matches)
+	}
+
+	clients := make([]*authtypes.AuthClient, len(rows))
+	for index, row := range rows {
+		clients[index] = row.AuthClient
+	}
+
+	return clients, total, nil
+}
+
+func (store *store) ListByClientID(ctx context.Context, clientID string) ([]*authtypes.AuthClient, error) {
+	clients := make([]*authtypes.AuthClient, 0)
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&clients).
+		Where("client_id = ?", clientID).
+		Order("created_at ASC").
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return clients, nil
+}
+
+func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*authtypes.AuthClient, error) {
+	clients := make([]*authtypes.AuthClient, 0)
+
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&clients).
+		Where("org_id = ?", orgID).
+		Order("created_at ASC").
+		Scan(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return clients, nil
+}
+
+func (store *store) Update(ctx context.Context, client *authtypes.AuthClient) error {
+	result, err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewUpdate().
+		Model(client).
+		WherePK().
+		Where("org_id = ?", client.OrgID).
+		Exec(ctx)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return errors.Newf(errors.TypeNotFound, authtypes.ErrCodeAuthClientNotFound, "auth client with id %s and org id %s does not exist", client.ID, client.OrgID)
+	}
+
+	return nil
+}
+
+func (store *store) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	result, err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewDelete().
+		Model(new(authtypes.AuthClient)).
+		Where("org_id = ?", orgID).
+		Where("id = ?", id).
+		Exec(ctx)
+	if err != nil {
+		return err
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rowsAffected == 0 {
+		return errors.Newf(errors.TypeNotFound, authtypes.ErrCodeAuthClientNotFound, "auth client with id %s and org id %s does not exist", id, orgID)
+	}
+
+	return nil
+}
+
+func (store *store) compileListFilter(query string) (*sqlcompiler.Compiled, error) {
+	compiled, errs := sqlcompiler.Compile(query, store.sqlstore.Formatter(), newAuthClientFieldResolver())
+	if len(errs) > 0 {
+		return nil, errors.NewInvalidInputf(authtypes.ErrCodeAuthClientListFilterInvalid, "invalid filter query: %s", strings.Join(errs, "; "))
+	}
+
+	return compiled, nil
+}
