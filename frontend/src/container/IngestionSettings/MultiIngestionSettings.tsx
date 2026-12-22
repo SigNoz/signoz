@@ -96,7 +96,7 @@ import {
 	UpdateLimitProps,
 } from 'types/api/ingestionKeys/limits/types';
 import { PaginationProps } from 'types/api/ingestionKeys/types';
-import { MeterAggregateOperator } from 'types/common/queryBuilder';
+import { MeterAggregateOperator, ReduceOperators } from 'types/common/queryBuilder';
 import { USER_ROLES } from 'types/roles';
 import { getDaysUntilExpiry } from 'utils/timeUtils';
 
@@ -904,7 +904,7 @@ function MultiIngestionSettings(): JSX.Element {
 			? signal.config?.day?.count || 0
 			: bytesToGb(signal.config?.day?.size);
 
-		const query = {
+		const query: Query = {
 			...initialQueryMeterWithType,
 			unit: yAxisUnit,
 			builder: {
@@ -914,10 +914,11 @@ function MultiIngestionSettings(): JSX.Element {
 						...initialQueryMeterWithType.builder.queryData[0],
 						aggregations: [
 							{
-								...initialQueryMeterWithType.builder.queryData[0].aggregations?.[0],
 								metricName,
+								temporality: '',
 								timeAggregation: MeterAggregateOperator.INCREASE,
 								spaceAggregation: MeterAggregateOperator.SUM,
+								reduceTo: ReduceOperators.AVG,
 							},
 						],
 						filter: {
@@ -937,7 +938,7 @@ function MultiIngestionSettings(): JSX.Element {
 			? `[ingestion][${signal.signal}] ${keyName} has exceeded daily ingestion limit`
 			: `[ingestion][${signal.signal}] ${signal.signal} has exceeded daily ingestion limit`;
 
-		const params = serialize(query as Query);
+		const params = serialize(query);
 		params.set(QueryParams.thresholds, JSON.stringify(thresholds));
 		params.set(QueryParams.ruleName, ruleName);
 		params.set(QueryParams.yAxisUnit, yAxisUnit);

@@ -45,9 +45,6 @@ describe('areUrlsEffectivelySame', () => {
 		).toBe(true);
 	});
 
-	// Regression: a matching compositeQuery must NOT mask differences in other
-	// params. Previously every param was compared via the decoded query, so any
-	// two URLs sharing a compositeQuery were judged identical.
 	it('returns false when compositeQuery matches but another param differs', () => {
 		const url1 = urlFrom(
 			'/logs',

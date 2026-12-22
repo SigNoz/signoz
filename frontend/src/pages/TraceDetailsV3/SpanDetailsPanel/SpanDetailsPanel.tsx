@@ -38,6 +38,7 @@ import { getLeafKeyFromPath } from 'periscope/components/PrettyView/utils';
 import { useMeasure } from 'react-use';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
+import { EQueryType } from 'types/common/dashboard';
 import { DataSource, LogsAggregatorOperator } from 'types/common/queryBuilder';
 import { openInNewTab } from 'utils/navigation';
 
@@ -259,7 +260,7 @@ function SpanDetailsContent({
 
 		const compositeQuery = {
 			...initialQueryState,
-			queryType: 'builder',
+			queryType: EQueryType.QUERY_BUILDER,
 			builder: {
 				...initialQueryState.builder,
 				queryData: [
@@ -273,7 +274,7 @@ function SpanDetailsContent({
 		};
 
 		const searchParams = new URLSearchParams();
-		applySerializedParams(serialize(compositeQuery as any), searchParams);
+		applySerializedParams(serialize(compositeQuery), searchParams);
 		searchParams.set(QueryParams.startTime, startTimeMs.toString());
 		searchParams.set(QueryParams.endTime, endTimeMs.toString());
 
