@@ -6,12 +6,13 @@ import { X } from '@signozhq/icons';
 import type { DslGrammar, SuggestionSource } from '../dsl/types';
 import SearchBar from '../SearchBar/SearchBar';
 import type {
-	CreatorOption,
+	CreatedByFilter,
 	ExtraFiltersApi,
 	FilterAppliedPayload,
 	FilterAppliedType,
+	UseCreatorOptionsReturn,
 } from '../types';
-import FilterChips, { type CreatedByProps } from './FilterChips';
+import FilterChips from './FilterChips';
 import { useFilterZoneDraft } from './useFilterZoneDraft';
 
 import styles from './FilterZone.module.scss';
@@ -24,7 +25,7 @@ interface Props {
 	// `-filter-clear`, `-filter-created-by`, `-filter-updated`.
 	testIdPrefix: string;
 	// Omitted when the entity has no creator, which drops the Created-by chip.
-	creatorOptions?: CreatorOption[];
+	creator?: UseCreatorOptionsReturn;
 	source: SuggestionSource;
 	// Commit (run) the draft — the only path that triggers a fetch.
 	onQueryChange: (value: string) => void;
@@ -57,7 +58,7 @@ function FilterZone({
 	query,
 	grammar,
 	testIdPrefix,
-	creatorOptions,
+	creator,
 	source,
 	onQueryChange,
 	placeholder,
@@ -91,37 +92,39 @@ function FilterZone({
 		onClearAll,
 	});
 
-	const createdByProps: CreatedByProps = creatorOptions
+	const createdBy: CreatedByFilter | undefined = creator
 		? {
-				creatorOptions,
-				createdBy: reflected.createdBy,
-				onCreatedByChange: handleCreatedByChange,
-				onCreatedByCommit: handleCreatedByCommit,
+				...creator,
+				value: reflected.createdBy,
+				onChange: handleCreatedByChange,
+				onCommit: handleCreatedByCommit,
 			}
-		: {};
+		: undefined;
 
 	return (
 		<div className={styles.filterZone}>
 			<div className={styles.searchRow}>
-				{wrapControl(
-					<div
-						className={styles.searchInput}
-						data-testid={`${testIdPrefix}-search-zone`}
-					>
-						<SearchBar
-							value={draft}
-							grammar={grammar}
-							testIdPrefix={`${testIdPrefix}-list-search`}
-							placeholder={placeholder}
-							source={source}
-							dirty={dirty}
-							disabled={disabled}
-							onChange={setDraft}
-							onSubmit={run}
-							onSubmitted={onSubmitted}
-						/>
-					</div>,
-				)}
+				<div className={styles.searchSlot}>
+					{wrapControl(
+						<div
+							className={styles.searchInput}
+							data-testid={`${testIdPrefix}-search-zone`}
+						>
+							<SearchBar
+								value={draft}
+								grammar={grammar}
+								testIdPrefix={`${testIdPrefix}-list-search`}
+								placeholder={placeholder}
+								source={source}
+								dirty={dirty}
+								disabled={disabled}
+								onChange={setDraft}
+								onSubmit={run}
+								onSubmitted={onSubmitted}
+							/>
+						</div>,
+					)}
+				</div>
 				{rightSlot}
 			</div>
 			<div className={styles.filtersRow}>
@@ -146,7 +149,7 @@ function FilterZone({
 							? extraFilters({ draft, applyDraft, setDraft })
 							: extraFilters}
 						<FilterChips
-							{...createdByProps}
+							createdBy={createdBy}
 							updated={reflected.updated}
 							testIdPrefix={testIdPrefix}
 							onUpdatedChange={handleUpdatedChange}
