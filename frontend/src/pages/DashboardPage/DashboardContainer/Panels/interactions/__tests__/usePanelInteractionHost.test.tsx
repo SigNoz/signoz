@@ -140,6 +140,18 @@ describe('usePanelInteractionHost', () => {
 		expect(hasInteractions()).toBe(false);
 	});
 
+	it('leaves a panel alone when every source is scoped to other panels', () => {
+		const usage = {
+			id: 'usage',
+			needsBuilderQuery: false,
+			provide: (): [] => [],
+		};
+		mockDrilldownActions = [{ ...usage, panels: ['p2'] }];
+		expect(hasInteractions()).toBe(false);
+		mockDrilldownActions = [{ ...usage, panels: ['p1'] }];
+		expect(hasInteractions()).toBe(true);
+	});
+
 	it('leaves every panel alone when the host hides the drilldown control', () => {
 		mockDrilldownVisible = false;
 		expect(hasInteractions()).toBe(false);
