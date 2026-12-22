@@ -3986,7 +3986,7 @@ export enum DashboardtypesStackModeDTO {
 }
 export interface DashboardtypesSecondaryAxisDTO {
 	/**
-	 * @description Set fields override the panel's chartAppearance for every series on this axis. Bar ignores it.
+	 * @description Set fields override the panel's chartAppearance for every series on this axis. Omit to inherit the panel. Bar ignores it.
 	 */
 	chartAppearance?: DashboardtypesAxisChartAppearanceDTO;
 	/**

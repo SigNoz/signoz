@@ -5520,7 +5520,7 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesAxisChartAppearance'
           description: Set fields override the panel's chartAppearance for every series
-            on this axis. Bar ignores it.
+            on this axis. Omit to inherit the panel. Bar ignores it.
         decimalPrecision:
           allOf:
           - $ref: '#/components/schemas/DashboardtypesPrecisionOption'

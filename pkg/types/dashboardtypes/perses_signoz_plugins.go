@@ -771,7 +771,7 @@ type SecondaryAxis struct {
 	DecimalPrecision *PrecisionOption     `json:"decimalPrecision,omitempty" description:"Decimal places for ticks, tooltip and legend values on this axis: 0, 1, 2, 3, 4 or full. Null inherits the panel's."`
 	Stack            StackMode            `json:"stack" description:"How the series on this axis combine: none (default) overlays them, normal stacks the values, percent stacks them as shares of the axis total. Bar allows none or normal; Time Series ignores it."`
 	Series           []string             `json:"series" description:"Column keys drawn on this axis: the query name for a builder query with one aggregation (A), the query name dotted with the aggregation expression for several (A.p99(duration_nano)), or a formula name (F1). A key may appear on one axis only; a key the query no longer produces is ignored."`
-	ChartAppearance  *AxisChartAppearance `json:"chartAppearance" description:"Set fields override the panel's chartAppearance for every series on this axis. Bar ignores it."`
+	ChartAppearance  *AxisChartAppearance `json:"chartAppearance,omitempty" description:"Set fields override the panel's chartAppearance for every series on this axis. Omit to inherit the panel. Bar ignores it."`
 }
 
 type AxisChartAppearance struct {

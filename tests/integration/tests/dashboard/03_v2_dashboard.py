@@ -2474,7 +2474,6 @@ def test_dashboard_v2_secondary_axes_round_trip(
                 "isLogScale": False,
                 "stack": "none",
                 "series": None,
-                "chartAppearance": None,
             },
         ],
     }
