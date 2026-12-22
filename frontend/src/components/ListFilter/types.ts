@@ -3,7 +3,7 @@ export interface CreatorOption {
 	label: string;
 }
 
-export interface CreatorOptionsReturnType {
+export interface UseCreatorOptionsReturn {
 	options: CreatorOption[];
 	// Set only with `list:user`; without them the options filter locally.
 	searchValue?: string;

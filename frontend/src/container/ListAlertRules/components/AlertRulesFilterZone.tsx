@@ -1,6 +1,6 @@
 import FilterZone from 'components/ListFilter/FilterZone/FilterZone';
 import type { SuggestionSource } from 'components/ListFilter/dsl/types';
-import type { CreatorOptionsReturnType } from 'components/ListFilter/types';
+import type { UseCreatorOptionsReturn } from 'components/ListFilter/types';
 
 import { RULES_DSL_GRAMMAR } from '../list.config';
 import RuleStatesFilter from './RuleStatesFilter';
@@ -8,7 +8,7 @@ import RuleStatesFilter from './RuleStatesFilter';
 interface Props {
 	query: string;
 	states: string[];
-	creator: CreatorOptionsReturnType;
+	creator: UseCreatorOptionsReturn;
 	source: SuggestionSource;
 	onQueryChange: (query: string) => void;
 	onStatesChange: (states: string[]) => void;

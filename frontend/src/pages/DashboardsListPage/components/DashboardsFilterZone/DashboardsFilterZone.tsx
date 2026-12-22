@@ -3,7 +3,7 @@ import logEvent from 'api/common/logEvent';
 import FilterZone from 'components/ListFilter/FilterZone/FilterZone';
 import type { SuggestionSource } from 'components/ListFilter/dsl/types';
 import type {
-	CreatorOptionsReturnType,
+	UseCreatorOptionsReturn,
 	FilterAppliedPayload,
 	FilterAppliedType,
 } from 'components/ListFilter/types';
@@ -15,7 +15,7 @@ import { DASHBOARDS_DSL_GRAMMAR } from '../../list.config';
 
 interface Props {
 	query: string;
-	creator: CreatorOptionsReturnType;
+	creator: UseCreatorOptionsReturn;
 	source: SuggestionSource;
 	onQueryChange: (value: string) => void;
 	disabled?: boolean;

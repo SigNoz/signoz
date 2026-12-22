@@ -51,7 +51,7 @@ function MultiSelectFilter({
 	const isServerSearch = onSearch !== undefined;
 
 	// Search results can leave out a selected value; list it so it can be unticked.
-	const shownOptions = useMemo((): MultiSelectFilterOption[] => {
+	const visibleOptions = useMemo((): MultiSelectFilterOption[] => {
 		if (!isServerSearch) {
 			return options;
 		}
@@ -94,7 +94,7 @@ function MultiSelectFilter({
 				placeholder={placeholder}
 				aria-label={placeholder}
 				value={value}
-				options={shownOptions}
+				options={visibleOptions}
 				optionFilterProp={isServerSearch ? undefined : 'label'}
 				filterOption={isServerSearch ? false : undefined}
 				searchValue={searchValue}

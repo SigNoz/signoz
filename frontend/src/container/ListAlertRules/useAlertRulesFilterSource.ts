@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { RuletypesLabelPairDTO } from 'api/generated/services/sigNoz.schemas';
 import type { SuggestionSource } from 'components/ListFilter/dsl/types';
-import type { CreatorOptionsReturnType } from 'components/ListFilter/types';
+import type { UseCreatorOptionsReturn } from 'components/ListFilter/types';
 import { useCreatorOptions } from 'components/ListFilter/useCreatorOptions';
 
 import type { AlertRule } from './types';
@@ -16,7 +16,7 @@ interface UseAlertRulesFilterSourceArgs {
 }
 
 interface UseAlertRulesFilterSourceResult {
-	creator: CreatorOptionsReturnType;
+	creator: UseCreatorOptionsReturn;
 	source: SuggestionSource;
 }
 
