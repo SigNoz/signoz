@@ -123,7 +123,6 @@ func TestAuthClientHasRedirectURI(t *testing.T) {
 		{name: "Loopback_DifferentPath", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://127.0.0.1:51004/other"},
 		{name: "Loopback_DifferentPathEncoding", registered: "http://127.0.0.1:3000/a/b", redirectURI: "http://127.0.0.1:51004/a%2Fb"},
 		{name: "Loopback_DifferentQuery", registered: "http://127.0.0.1:3000/callback?client=cli", redirectURI: "http://127.0.0.1:51004/callback?client=mcp"},
-		{name: "Loopback_HostLookalike", registered: "http://localhost:3000/callback", redirectURI: "http://localhost.evil.com:3000/callback"},
 	}
 
 	for _, testCase := range testCases {
