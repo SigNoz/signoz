@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
-import { CREATE } from '../../../stories/channelAuthz';
+import { CREATE } from '../templateAuthz';
 import {
 	type NotificationTemplatesNewArgs,
 	notificationTemplatesNewMocks,
@@ -14,8 +14,7 @@ import AlertList from '../../../index';
 const pageStory = storyMocks(notificationTemplatesNewMocks, { layout: 'app' });
 
 /**
- * The new template form without `create` on notification channels, the
- * permission templates borrow until they have a resource of their own.
+ * The new template form without `create` on notification templates.
  *
  * Route: `/alerts/notification-templates/new`.
  */

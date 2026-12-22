@@ -2,12 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 
-import {
-	CREATE,
-	DELETE,
-	LIST,
-	NOTIFICATION_CHANNEL,
-} from '../../../stories/channelAuthz';
+import { CREATE, DELETE, LIST, NOTIFICATION_TEMPLATE } from '../templateAuthz';
 import {
 	type NotificationTemplatesArgs,
 	notificationTemplatesMocks,
@@ -23,10 +18,9 @@ import AlertList from '../../../index';
 const pageStory = storyMocks(notificationTemplatesMocks, { layout: 'app' });
 
 /**
- * The templates list with one permission missing at a time. Templates have no
- * resource of their own yet, so they borrow the notification channel's: `list`
- * decides whether the table renders, `create` the New Template button, `delete`
- * the Delete row in each row's menu.
+ * The templates list with one notification template permission missing at a
+ * time: `list` decides whether the table renders, `create` the New Template
+ * button, `delete` the Delete row in each row's menu.
  *
  * Route: `/alerts?tab=Configuration&subTab=notification-templates`.
  */
@@ -60,9 +54,9 @@ export const NoDelete: Story = {
 	play: expectDeleteLocked,
 };
 
-/** No channel permission at all: no table and no way to create. */
-export const NoChannelAccess: Story = {
-	args: { revoked: NOTIFICATION_CHANNEL },
+/** No template permission at all: no table and no way to create. */
+export const NoTemplateAccess: Story = {
+	args: { revoked: NOTIFICATION_TEMPLATE },
 	play: async (context): Promise<void> => {
 		await expectListDenied(context);
 		await expectCreateLocked(context);
