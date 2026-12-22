@@ -90,20 +90,11 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 
 func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewUpdatedLogPipeline(orgID, id, updatedBy, updatable)
-	if err := module.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "filter", "data"); err != nil {
+	if err := module.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "filter", "data", "state"); err != nil {
 		return nil, err
 	}
 
 	return logpipelinetypes.NewGettableLogPipeline(pipeline, module.knownFilterKeys(ctx, orgID, pipeline)), nil
-}
-
-func (module *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
-	pipeline := logpipelinetypes.NewPatchedLogPipeline(orgID, id, updatedBy, patchable)
-	if err := module.store.Update(ctx, pipeline, patchable.UpdatedAt, "state"); err != nil {
-		return nil, err
-	}
-
-	return logpipelinetypes.NewGettableLogPipeline(pipeline, nil), nil
 }
 
 func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {

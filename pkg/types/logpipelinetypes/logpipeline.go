@@ -102,17 +102,7 @@ func NewUpdatedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, 
 		DisplayName:   updatable.DisplayName,
 		Filter:        updatable.Filter,
 		Spec:          updatable.Spec,
-	}
-}
-
-// NewPatchedLogPipeline holds only the fields a patch writes.
-func NewPatchedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *PatchableLogPipeline) *LogPipeline {
-	return &LogPipeline{
-		Identifiable:  types.Identifiable{ID: id},
-		TimeAuditable: types.TimeAuditable{UpdatedAt: time.Now()},
-		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
-		OrgID:         orgID,
-		State:         patchable.State,
+		State:         updatable.State,
 	}
 }
 

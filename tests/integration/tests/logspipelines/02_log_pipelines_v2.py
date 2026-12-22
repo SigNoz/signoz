@@ -57,15 +57,15 @@ def test_lifecycle(
     assert got["warnings"] == []
     assert {**got, "warnings": created["warnings"]} == created
 
-    response = requests.put(item, json={**CONTENT, "displayName": "Renamed", "updatedAt": created["updatedAt"]}, headers=headers, timeout=5)
+    response = requests.put(item, json={**CONTENT, "displayName": "Renamed", "state": "disabled", "updatedAt": created["updatedAt"]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
     updated = response.json()["data"]
     assert (updated["displayName"], updated["name"]) == ("Renamed", created["name"])
 
-    response = requests.patch(item, json={"state": "enabled", "updatedAt": created["updatedAt"]}, headers=headers, timeout=5)
+    response = requests.put(item, json={**CONTENT, "state": "enabled", "updatedAt": created["updatedAt"]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.CONFLICT, response.text
 
-    response = requests.patch(item, json={"state": "enabled", "updatedAt": updated["updatedAt"]}, headers=headers, timeout=5)
+    response = requests.put(item, json={**CONTENT, "state": "enabled", "updatedAt": updated["updatedAt"]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
     enabled = response.json()["data"]
     assert enabled["state"] == "enabled"
@@ -167,14 +167,11 @@ def test_roles(
     assert requests.get(collection, headers=viewer, timeout=5).status_code == HTTPStatus.OK
     assert requests.get(item, headers=viewer, timeout=5).status_code == HTTPStatus.OK
     assert requests.post(collection, json={"name": "viewer", **CONTENT}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
-    assert requests.put(item, json={**CONTENT, "updatedAt": created["updatedAt"]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
-    assert requests.patch(item, json={"state": "enabled", "updatedAt": created["updatedAt"]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
+    assert requests.put(item, json={**CONTENT, "state": "enabled", "updatedAt": created["updatedAt"]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
     assert requests.put(order, json={"ids": [created["id"]]}, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
     assert requests.delete(item, headers=viewer, timeout=5).status_code == HTTPStatus.FORBIDDEN
 
-    response = requests.put(item, json={**CONTENT, "updatedAt": created["updatedAt"]}, headers=editor, timeout=5)
-    assert response.status_code == HTTPStatus.OK, response.text
-    response = requests.patch(item, json={"state": "enabled", "updatedAt": response.json()["data"]["updatedAt"]}, headers=editor, timeout=5)
+    response = requests.put(item, json={**CONTENT, "state": "enabled", "updatedAt": created["updatedAt"]}, headers=editor, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
     pipeline_ids = [pipeline["id"] for pipeline in requests.get(collection, headers=editor, timeout=5).json()["data"]["pipelines"]]
     assert requests.put(order, json={"ids": pipeline_ids[::-1]}, headers=editor, timeout=5).status_code == HTTPStatus.NO_CONTENT
