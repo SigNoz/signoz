@@ -2,7 +2,8 @@ import {
 	TypesUserListOrderDTO,
 	TypesUserListSortDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import { MembersSort, MemberStatus } from 'container/MembersSettings/utils';
+import type { MembersSort } from 'container/MembersSettings/types';
+import { MemberStatus } from 'container/MembersSettings/utils';
 import {
 	NO_DELAY_USER_EVENT,
 	render,

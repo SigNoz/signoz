@@ -12,11 +12,8 @@ import {
 } from 'components/ListFilter/dsl/filterQuery';
 import { toISOString } from 'utils/app';
 
-import {
-	MEMBERS_COLUMN_SORT,
-	MEMBERS_DEFAULT_ORDER,
-	MEMBERS_DEFAULT_SORT,
-} from './constants';
+import { MEMBERS_COLUMN_SORT } from './constants';
+import type { MembersSort } from './types';
 
 export enum MemberStatus {
 	Active = 'Active',
@@ -65,11 +62,6 @@ export function withStatuses(query: string, statuses: string[]): string {
 	return spliceClause(query, 'status', valuesClause('status', statuses));
 }
 
-export interface MembersSort {
-	sort: TypesUserListSortDTO;
-	order: TypesUserListOrderDTO;
-}
-
 export function toColumnSortOrder(
 	columnKey: string,
 	sort: TypesUserListSortDTO,
@@ -81,15 +73,22 @@ export function toColumnSortOrder(
 	return order === TypesUserListOrderDTO.asc ? 'ascend' : 'descend';
 }
 
-// A column with no API sort, or a cleared sort, falls back to the default.
+// Throws on a table set up to send a sort the API can't take.
 export function toSortParams({
 	columnKey,
 	order,
 }: SorterResult<MemberRow>): MembersSort {
 	const sort =
 		columnKey === undefined ? undefined : MEMBERS_COLUMN_SORT[String(columnKey)];
-	if (!sort || !order) {
-		return { sort: MEMBERS_DEFAULT_SORT, order: MEMBERS_DEFAULT_ORDER };
+	if (!sort) {
+		throw new Error(
+			`Column "${String(columnKey)}" is sortable but has no entry in MEMBERS_COLUMN_SORT`,
+		);
+	}
+	if (!order) {
+		throw new Error(
+			'The members sort was cleared; SORT_DIRECTIONS must not allow it',
+		);
 	}
 	return {
 		sort,

@@ -23,7 +23,7 @@ interface UseMembersDataArgs {
 	enabled: boolean;
 }
 
-interface MembersData {
+interface UseMembersDataReturn {
 	members: MemberRow[];
 	total: number;
 	reservedKeywords: string[] | undefined;
@@ -40,7 +40,7 @@ export function useMembersData({
 	sort,
 	order,
 	enabled,
-}: UseMembersDataArgs): MembersData {
+}: UseMembersDataArgs): UseMembersDataReturn {
 	const { data, isFetching, isError, error } = useListUsersV3(
 		{
 			limit: MEMBERS_PAGE_SIZE,
@@ -53,7 +53,7 @@ export function useMembersData({
 	);
 
 	const members = useMemo(
-		(): MemberRow[] => (data?.data?.users ?? []).map(toMemberRow),
+		(): MemberRow[] => (data?.data.users ?? []).map(toMemberRow),
 		[data],
 	);
 
@@ -64,8 +64,8 @@ export function useMembersData({
 
 	return {
 		members: isQueryError ? [] : members,
-		total: isQueryError ? 0 : (data?.data?.total ?? 0),
-		reservedKeywords: data?.data?.reservedKeywords,
+		total: isQueryError ? 0 : (data?.data.total ?? 0),
+		reservedKeywords: data?.data.reservedKeywords,
 		isFetching,
 		isError: isError && !isQueryError,
 		error,

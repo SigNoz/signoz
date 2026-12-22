@@ -129,16 +129,15 @@ describe('toSortParams', () => {
 		});
 	});
 
-	it('falls back to newest first for a cleared sort or an unsortable column', () => {
-		const newestFirst = {
-			sort: TypesUserListSortDTO.created_at,
-			order: TypesUserListOrderDTO.desc,
-		};
-		expect(toSortParams({ columnKey: 'name', order: null })).toStrictEqual(
-			newestFirst,
+	it('throws for a column without an API sort', () => {
+		expect(() => toSortParams({ columnKey: 'status', order: 'ascend' })).toThrow(
+			'Column "status" is sortable but has no entry in MEMBERS_COLUMN_SORT',
 		);
-		expect(toSortParams({ columnKey: 'status', order: 'ascend' })).toStrictEqual(
-			newestFirst,
+	});
+
+	it('throws for a cleared sort', () => {
+		expect(() => toSortParams({ columnKey: 'name', order: null })).toThrow(
+			'The members sort was cleared; SORT_DIRECTIONS must not allow it',
 		);
 	});
 });

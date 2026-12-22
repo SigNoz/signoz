@@ -7,6 +7,7 @@ import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
 import type { SuggestionSource } from 'components/ListFilter/dsl/types';
 import FilterZone from 'components/ListFilter/FilterZone/FilterZone';
 import InvalidQueryState from 'components/ListFilter/InvalidQueryState/InvalidQueryState';
+import type { ExtraFiltersApi } from 'components/ListFilter/types';
 import MembersTable, { MemberRow } from 'components/MembersTable/MembersTable';
 import { useRecoverFromEmptyPage } from 'components/TanStackTableView';
 import InviteMembersModal from 'container/MembersSettings/components/InviteMembersModal/InviteMembersModal';
@@ -22,7 +23,7 @@ import { toAPIError } from 'utils/errorUtils';
 import { MEMBERS_PAGE_SIZE } from './constants';
 import { MEMBERS_DEFAULT_QUERY, MEMBERS_DSL_GRAMMAR } from './list.config';
 import MembersStatusFilter from './MembersStatusFilter';
-import type { MembersSort } from './utils';
+import type { MembersSort } from './types';
 import { useMembersData } from './useMembersData';
 import { useMembersQueryParams } from './useMembersQueryParams';
 
@@ -127,6 +128,18 @@ function MembersSettings(): JSX.Element {
 		[],
 	);
 
+	const renderStatusFilter = useCallback(
+		({ draft, applyDraft, setDraft }: ExtraFiltersApi): JSX.Element => (
+			<MembersStatusFilter
+				draft={draft}
+				disabled={controlsDisabled}
+				onApplyDraft={applyDraft}
+				setDraft={setDraft}
+			/>
+		),
+		[controlsDisabled],
+	);
+
 	const refreshMembers = useCallback((): void => {
 		void invalidateListUsersV3(queryClient);
 	}, [queryClient]);
@@ -154,14 +167,7 @@ function MembersSettings(): JSX.Element {
 					disabled={controlsDisabled}
 					wrapControl={wrapControl}
 					onQueryChange={handleQueryChange}
-					extraFilters={({ draft, applyDraft, setDraft }): JSX.Element => (
-						<MembersStatusFilter
-							draft={draft}
-							disabled={controlsDisabled}
-							onApplyDraft={applyDraft}
-							setDraft={setDraft}
-						/>
-					)}
+					extraFilters={renderStatusFilter}
 					rightSlot={
 						<AuthZButton
 							size="md"

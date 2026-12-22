@@ -21,7 +21,7 @@ import { MEMBERS_DEFAULT_QUERY } from './list.config';
 
 type SetParam<T> = (value: T | null) => Promise<URLSearchParams>;
 
-interface MembersQueryParams {
+interface UseMembersQueryParamsReturn {
 	page: number;
 	setPage: SetParam<number>;
 	search: string;
@@ -34,7 +34,7 @@ interface MembersQueryParams {
 	setIsInviteOpen: SetParam<boolean>;
 }
 
-export function useMembersQueryParams(): MembersQueryParams {
+export function useMembersQueryParams(): UseMembersQueryParamsReturn {
 	const [page, setPage] = useQueryState(
 		MEMBERS_QUERY_PARAMS.PAGE,
 		parseAsInteger.withDefault(1),

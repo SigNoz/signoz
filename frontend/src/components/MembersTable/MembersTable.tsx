@@ -8,8 +8,8 @@ import type {
 } from 'api/generated/services/sigNoz.schemas';
 import type { ColumnsType, SortOrder } from 'antd/es/table/interface';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
+import type { MembersSort } from 'container/MembersSettings/types';
 import {
-	MembersSort,
 	MemberStatus,
 	toColumnSortOrder,
 	toSortParams,
@@ -235,7 +235,7 @@ function MembersTable({
 					onSortChange(toSortParams(sorter));
 				}}
 				sortDirections={SORT_DIRECTIONS}
-				showSorterTooltip={true}
+				showSorterTooltip={false}
 				locale={{
 					emptyText: isFiltered ? (
 						<NoResultsEmptyState
