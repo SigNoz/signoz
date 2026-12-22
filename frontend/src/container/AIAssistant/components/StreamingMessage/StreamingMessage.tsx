@@ -101,6 +101,8 @@ const STATUS_LABEL: Record<string, string> = {
 	resumed: 'Resumed…',
 };
 
+const COMPACTING_LABEL = 'Summarizing earlier messages…';
+
 function TypingDots(): JSX.Element {
 	return (
 		<span className={messageStyles.typingIndicator}>
@@ -116,6 +118,7 @@ interface StreamingMessageProps {
 	/** Ordered timeline of text and tool-call events in arrival order. */
 	events: StreamingEventItem[];
 	status?: string;
+	isCompacting?: boolean;
 	pendingApproval?: ApprovalEventDTO | null;
 	pendingClarification?: ClarificationEventDTO | null;
 }
@@ -124,6 +127,7 @@ export default function StreamingMessage({
 	conversationId,
 	events,
 	status = '',
+	isCompacting = false,
 	pendingApproval = null,
 	pendingClarification = null,
 }: StreamingMessageProps): JSX.Element {
@@ -131,7 +135,10 @@ export default function StreamingMessage({
 	const isCompact = variant === 'panel';
 	const statusLabel = STATUS_LABEL[status] ?? '';
 	const isEmpty =
-		events.length === 0 && !pendingApproval && !pendingClarification;
+		events.length === 0 &&
+		!pendingApproval &&
+		!pendingClarification &&
+		!isCompacting;
 	const isWaitingOnUser = Boolean(pendingApproval || pendingClarification);
 
 	const messageClass = cx(messageStyles.message, messageStyles.assistant, {
@@ -177,11 +184,17 @@ export default function StreamingMessage({
 								</ReactMarkdown>
 							);
 						}
-						const groupIsLive = group.isTrailing && !isWaitingOnUser;
+						const groupIsLive = group.isTrailing && !isWaitingOnUser && !isCompacting;
 						return (
 							<ActivityGroup key={group.id} items={group.items} isLive={groupIsLive} />
 						);
 					})}
+
+					{isCompacting && (
+						<div className={styles.statusStep}>
+							<ActivityStep title={COMPACTING_LABEL} isLive />
+						</div>
+					)}
 
 					{/* Approval / clarification cards appended after any streamed text */}
 					{pendingApproval && (

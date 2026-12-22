@@ -185,4 +185,6 @@ export interface ConversationStreamState {
 	pendingClarification: ClarificationEventDTO | null;
 	/** When the reply began; null when nothing is streaming. */
 	startedAt: number | null;
+	/** The backend is summarizing earlier messages; the execution keeps running. */
+	isCompacting?: boolean;
 }

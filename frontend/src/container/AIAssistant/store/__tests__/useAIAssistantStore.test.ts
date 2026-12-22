@@ -1,5 +1,7 @@
 import {
+	CompactionStatusDTO,
 	ErrorCodeDTO,
+	ExecutionStateDTO,
 	MessageContextDTOSource,
 	MessageContextDTOType,
 	MessageRoleDTO,
@@ -11,6 +13,7 @@ import type {
 	ThreadDetailResponse,
 	ThreadSummary,
 } from 'api/ai-assistant/chat';
+import { waitFor } from 'tests/test-utils';
 
 import {
 	openNewAIAssistantChat,
@@ -626,5 +629,93 @@ describe('history list', () => {
 		open();
 
 		expect(useAIAssistantStore.getState().isHistoryOpen).toBe(false);
+	});
+});
+
+describe('useAIAssistantStore — summarizing earlier messages', () => {
+	const compactionEvent = (compaction: CompactionStatusDTO): SSEEvent => ({
+		type: 'status',
+		executionId: 'exec-1',
+		state: ExecutionStateDTO.running,
+		compaction,
+	});
+
+	const isCompacting = (conversationId: string): boolean | undefined =>
+		useAIAssistantStore.getState().streams[conversationId]?.isCompacting;
+
+	beforeEach(() => {
+		jest.clearAllMocks();
+		useAIAssistantStore.setState((s) => {
+			s.conversations = {};
+			s.streams = {};
+			s.loadingThreadIds = [];
+			s.activeConversationId = null;
+		});
+	});
+
+	it.each([
+		CompactionStatusDTO.completed,
+		CompactionStatusDTO.skipped,
+		CompactionStatusDTO.failed,
+	])('shows the status until %s, without failing the reply', async (end) => {
+		let releaseEnd: () => void = () => undefined;
+		let releaseDone: () => void = () => undefined;
+		const endGate = new Promise<void>((resolve) => {
+			releaseEnd = resolve;
+		});
+		const doneGate = new Promise<void>((resolve) => {
+			releaseDone = resolve;
+		});
+		async function* stream(): AsyncGenerator<SSEEvent> {
+			yield compactionEvent(CompactionStatusDTO.started);
+			await endGate;
+			yield compactionEvent(end);
+			await doneGate;
+		}
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.streamEvents.mockReturnValueOnce(stream());
+
+		useAIAssistantStore.getState().startNewConversation();
+		const send = useAIAssistantStore.getState().sendMessage('hello');
+
+		await waitFor(() => expect(isCompacting('thread-1')).toBe(true));
+		releaseEnd();
+		await waitFor(() => expect(isCompacting('thread-1')).toBe(false));
+		expect(
+			useAIAssistantStore.getState().streams['thread-1'].streamingStatus,
+		).toBe(ExecutionStateDTO.running);
+		releaseDone();
+		await send;
+
+		const { messages } = useAIAssistantStore.getState().conversations['thread-1'];
+		expect(messages.some((m) => m.isError)).toBe(false);
+	});
+
+	it('restores the status when a reopened thread replays a running summary', async () => {
+		let release: () => void = () => undefined;
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		async function* replay(): AsyncGenerator<SSEEvent> {
+			yield compactionEvent(CompactionStatusDTO.started);
+			yield compactionEvent(CompactionStatusDTO.completed);
+			yield compactionEvent(CompactionStatusDTO.started);
+			await gate;
+		}
+		chat.getThreadDetail.mockResolvedValue({
+			threadId: 'thread-1',
+			createdAt: '2026-12-22T00:00:00Z',
+			updatedAt: '2026-12-22T00:00:00Z',
+			messages: [],
+			activeExecutionId: 'exec-1',
+		});
+		chat.streamEvents.mockReturnValueOnce(replay());
+
+		const load = useAIAssistantStore.getState().loadThread('thread-1');
+
+		await waitFor(() => expect(isCompacting('thread-1')).toBe(true));
+		release();
+		await load;
 	});
 });

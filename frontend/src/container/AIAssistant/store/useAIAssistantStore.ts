@@ -8,7 +8,11 @@ import type {
 	MessageActionDTO,
 	MessageSummaryDTOBlocksAnyOfItem,
 } from '@signozhq/noz-client';
-import { RetryActionDTO } from '@signozhq/noz-client';
+import {
+	CompactionStatusDTO,
+	ExecutionStateDTO,
+	RetryActionDTO,
+} from '@signozhq/noz-client';
 
 import {
 	approveExecution,
@@ -335,6 +339,9 @@ async function runStreamingLoop(
 				const st = s.streams[conversationId];
 				if (st) {
 					st.streamingStatus = event.state;
+					st.isCompacting = event.compaction
+						? event.compaction === CompactionStatusDTO.started
+						: Boolean(st.isCompacting) && event.state === ExecutionStateDTO.running;
 				}
 			});
 		} else if (event.type === 'message') {
@@ -431,6 +438,7 @@ async function runStreamingLoop(
 					st.pendingApproval = event;
 					st.streamingStatus = 'awaiting_approval';
 					st.isStreaming = false;
+					st.isCompacting = false;
 				}
 			});
 			break;
@@ -445,6 +453,7 @@ async function runStreamingLoop(
 					st.pendingClarification = event;
 					st.streamingStatus = 'awaiting_clarification';
 					st.isStreaming = false;
+					st.isCompacting = false;
 				}
 			});
 			break;
