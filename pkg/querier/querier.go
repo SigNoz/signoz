@@ -1073,18 +1073,7 @@ func (q *querier) mergeTimeSeriesResults(cachedValue *qbtypes.TimeSeriesData, fr
 			for _, series := range aggBucket.Series {
 				key := qbtypes.GetUniqueSeriesKey(series.Labels)
 				if existingSeries, ok := seriesMap[aggBucket.Index][key]; ok {
-					// Merge values from duplicate series in cached data, avoiding duplicate timestamps
-					timestampMap := make(map[int64]bool)
-					for _, v := range existingSeries.Values {
-						timestampMap[v.Timestamp] = true
-					}
-
-					// Only add values with new timestamps
-					for _, v := range series.Values {
-						if !timestampMap[v.Timestamp] {
-							existingSeries.Values = append(existingSeries.Values, v)
-						}
-					}
+					existingSeries.MergeValues(series.Values)
 				} else {
 					// Create a copy to avoid modifying the cached data
 					seriesCopy := &qbtypes.TimeSeries{
@@ -1123,19 +1112,7 @@ func (q *querier) mergeTimeSeriesResults(cachedValue *qbtypes.TimeSeriesData, fr
 				key := qbtypes.GetUniqueSeriesKey(series.Labels)
 
 				if existingSeries, ok := seriesMap[aggBucket.Index][key]; ok {
-					// Merge values, avoiding duplicate timestamps
-					// Create a map to track existing timestamps
-					timestampMap := make(map[int64]bool)
-					for _, v := range existingSeries.Values {
-						timestampMap[v.Timestamp] = true
-					}
-
-					// Only add values with new timestamps
-					for _, v := range series.Values {
-						if !timestampMap[v.Timestamp] {
-							existingSeries.Values = append(existingSeries.Values, v)
-						}
-					}
+					existingSeries.MergeValues(series.Values)
 				} else {
 					// New series
 					seriesMap[aggBucket.Index][key] = series
@@ -1160,16 +1137,7 @@ func (q *querier) mergeTimeSeriesResults(cachedValue *qbtypes.TimeSeriesData, fr
 	for index, series := range seriesMap {
 		var aggSeries []*qbtypes.TimeSeries
 		for _, s := range series {
-			// Sort values by timestamp
-			slices.SortFunc(s.Values, func(a, b *qbtypes.TimeSeriesValue) int {
-				if a.Timestamp < b.Timestamp {
-					return -1
-				}
-				if a.Timestamp > b.Timestamp {
-					return 1
-				}
-				return 0
-			})
+			s.SortValues()
 			aggSeries = append(aggSeries, s)
 		}
 

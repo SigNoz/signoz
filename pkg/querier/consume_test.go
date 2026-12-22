@@ -1,8 +1,11 @@
 package querier
 
 import (
+	"fmt"
+	"math"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/chcol"
 	cmock "github.com/SigNoz/clickhouse-go-mock"
@@ -10,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/spantypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrystoretypes"
 )
@@ -291,6 +295,70 @@ func TestReadAsRawSkipping(t *testing.T) {
 			}
 			assert.Equal(t, testCase.wantSkipped, skipped)
 			assert.Equal(t, testCase.wantIDs, ids)
+		})
+	}
+}
+
+func TestReadAsTimeSeries(t *testing.T) {
+	minute := func(n int64) time.Time { return time.UnixMilli(n * 60_000) }
+	window := &qbtypes.TimeRange{From: 90_000, To: 600_000}
+
+	testCases := []struct {
+		name    string
+		columns []cmock.ColumnType
+		values  [][]any
+		want    map[string][]float64
+	}{
+		{
+			name:    "GroupBy_OneSeriesPerLabelSetAndAggregation",
+			columns: []cmock.ColumnType{{Name: "ts", Type: "DateTime"}, {Name: "__GROUP_BY_KEY_0_service.name", Type: "String"}, {Name: "__result_0", Type: "Float64"}, {Name: "__result_1", Type: "UInt64"}},
+			values:  [][]any{{minute(2), "api", 1.5, uint64(1)}, {minute(2), "web", 2.5, uint64(2)}, {minute(3), "api", 3.5, uint64(3)}},
+			want:    map[string][]float64{"0 service.name=api": {1.5, 3.5}, "0 service.name=web": {2.5}, "1 service.name=api": {1, 3}, "1 service.name=web": {2}},
+		},
+		{
+			name:    "SwappedLabelValues_StayApart",
+			columns: []cmock.ColumnType{{Name: "ts", Type: "DateTime"}, {Name: "client", Type: "String"}, {Name: "server", Type: "String"}, {Name: "__result_0", Type: "Float64"}},
+			values:  [][]any{{minute(2), "a", "b", 1.0}, {minute(2), "b", "a", 2.0}},
+			want:    map[string][]float64{"0 client=a server=b": {1}, "0 client=b server=a": {2}},
+		},
+		{
+			name:    "SingleNumericColumn_IsTheValue",
+			columns: []cmock.ColumnType{{Name: "ts", Type: "DateTime"}, {Name: "total", Type: "UInt64"}},
+			values:  [][]any{{minute(2), uint64(7)}},
+			want:    map[string][]float64{"0": {7}},
+		},
+		{
+			name:    "ReservedAlias_IsTheValueAndOtherNumbersAreLabels",
+			columns: []cmock.ColumnType{{Name: "ts", Type: "DateTime"}, {Name: "code", Type: "UInt64"}, {Name: "value", Type: "Float64"}},
+			values:  [][]any{{minute(2), uint64(200), 1.0}, {minute(2), uint64(500), 2.0}},
+			want:    map[string][]float64{"0 code=200": {1}, "0 code=500": {2}},
+		},
+		{
+			name:    "NaNAndInf_AreDropped",
+			columns: []cmock.ColumnType{{Name: "ts", Type: "DateTime"}, {Name: "__result_0", Type: "Float64"}},
+			values:  [][]any{{minute(2), math.NaN()}, {minute(3), math.Inf(1)}, {minute(4), 4.0}},
+			want:    map[string][]float64{"0": {4}},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			data, err := readAsTimeSeries(cmock.NewRows(testCase.columns, testCase.values), window, qbtypes.Step{Duration: time.Minute}, "A")
+			require.NoError(t, err)
+
+			got := map[string][]float64{}
+			for _, bucket := range data.Aggregations {
+				for _, series := range bucket.Series {
+					key := fmt.Sprint(bucket.Index)
+					for _, label := range series.Labels {
+						key += fmt.Sprintf(" %s=%v", label.Key.Name, label.Value)
+					}
+					for _, value := range series.Values {
+						got[key] = append(got[key], value.Value)
+					}
+				}
+			}
+			assert.Equal(t, testCase.want, got)
 		})
 	}
 }
