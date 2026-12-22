@@ -39,6 +39,7 @@ export function useDrawerSpan({
 		isOpen && !isSummaryNotFound && (isWaterfallMounted || isOutsideList);
 	const waterfall = useTraceWaterfallData(traceId ?? '', {
 		enabled: isWaterfallNeeded,
+		isCacheEnabled: true,
 	});
 	const {
 		traceData,

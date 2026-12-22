@@ -21,6 +21,7 @@ function DrawerFlamegraph({
 			selectedSpan={undefined}
 			totalSpansCount={totalSpansCount ?? 0}
 			loadingFallback={TRACE_VIEW_LOADER}
+			isCacheEnabled
 		/>
 	);
 }

@@ -7,10 +7,8 @@ import {
 	useState,
 } from 'react';
 import { useQueryClient } from 'react-query';
-import useGetTraceV4, {
-	findCompleteWaterfallParams,
-} from 'hooks/trace/useGetTraceV4';
-import { useTraceQueryStaleTime } from 'hooks/trace/useTraceQueryStaleTime';
+import useGetTraceV4 from 'hooks/trace/useGetTraceV4';
+import { findCompleteWaterfallParams } from 'hooks/trace/utils';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import { setTraceStoreAvailableColorByFields } from '../stores/traceStore';
@@ -45,11 +43,13 @@ export interface UseTraceWaterfallDataResult {
 type UseTraceWaterfallDataOptions = {
 	/** False skips the request; cached data for the trace is still returned. */
 	enabled?: boolean;
+	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. It also reuses a cached complete waterfall fetched for another span. */
+	isCacheEnabled?: boolean;
 };
 
 export function useTraceWaterfallData(
 	traceId: string,
-	{ enabled = true }: UseTraceWaterfallDataOptions = {},
+	{ enabled = true, isCacheEnabled = false }: UseTraceWaterfallDataOptions = {},
 ): UseTraceWaterfallDataResult {
 	const [urlSpanId] = useSelectedSpanId();
 	const [interestedSpanId, setInterestedSpanId] = useState<IInterestedSpan>(
@@ -66,13 +66,13 @@ export function useTraceWaterfallData(
 
 	const selectedSpanId = urlSpanId || undefined;
 
-	// A complete waterfall answers every selected span, so a cached one is
-	// reused whichever span it was fetched for. Not for a trace that may still be
-	// ingesting: it refetches, and once grown past the limit it comes back windowed.
+	// A complete waterfall answers every selected span, so a cached one is reused
+	// whichever span it was fetched for. Only one fetched after the trace settled is
+	// reused: an earlier one can miss spans, and a trace that grew past the limit
+	// comes back windowed.
 	const queryClient = useQueryClient();
-	const isCacheReusable = useTraceQueryStaleTime(traceId) > 0;
 	const [cachedParamsOnMount] = useState(() =>
-		isCacheReusable
+		isCacheEnabled
 			? findCompleteWaterfallParams(queryClient, traceId)
 			: undefined,
 	);
@@ -98,7 +98,7 @@ export function useTraceWaterfallData(
 		setResetTraceId(traceId);
 		allSpansRef.current = [];
 		deepLinkResolvedRef.current = false;
-		const cachedParams = isCacheReusable
+		const cachedParams = isCacheEnabled
 			? findCompleteWaterfallParams(queryClient, traceId)
 			: undefined;
 		fullDataLoadedRef.current = !!cachedParams;
@@ -148,7 +148,7 @@ export function useTraceWaterfallData(
 			selectedSpanId: queryParams.selectedSpanId,
 			isSelectedSpanIDUnCollapsed: queryParams.isSelectedSpanIDUnCollapsed,
 		},
-		{ enabled },
+		{ enabled, isCacheEnabled },
 	);
 
 	// keepPreviousData would otherwise hand the last trace's spans to the next one.
@@ -175,8 +175,9 @@ export function useTraceWaterfallData(
 		setTraceStoreAvailableColorByFields(availableColorByFields);
 	}, [availableColorByFields]);
 
-	// Lock the ref once we confirm all data is loaded
-	if (isFullDataLoaded && !fullDataLoadedRef.current) {
+	// Lock the ref once all data is loaded. Not while a refetch runs: cached complete
+	// data can come back windowed for a trace that grew past the limit.
+	if (isFullDataLoaded && !isFetchingTraceData && !fullDataLoadedRef.current) {
 		fullDataLoadedRef.current = true;
 		frozenParamsRef.current = {
 			selectedSpanId: interestedSpanId.spanId,

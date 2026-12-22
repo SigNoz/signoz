@@ -1,31 +1,25 @@
-import {
-	QueryClient,
-	useQuery,
-	useQueryClient,
-	UseQueryResult,
-} from 'react-query';
+import { useQuery, useQueryClient, UseQueryResult } from 'react-query';
 import type { RenderErrorResponseDTO } from 'api/generated/services/sigNoz.schemas';
 import type { ErrorType } from 'api/generatedAPIInstance';
 import getTraceV4 from 'api/trace/getTraceV4';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { ErrorResponse, SuccessResponse } from 'types/api';
-import {
-	GetTraceV4PayloadProps,
-	GetTraceV4SuccessResponse,
-} from 'types/api/trace/getTraceV3';
+import { GetTraceV4PayloadProps } from 'types/api/trace/getTraceV3';
 
+import { TraceV4Response } from './types';
 import { useTraceQueryStaleTime } from './useTraceQueryStaleTime';
+import { isCompleteTrace } from './utils';
 
 type UseGetTraceV4Options = {
 	/** Defaults to true; the query also needs a trace id. */
 	enabled?: boolean;
+	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. */
+	isCacheEnabled?: boolean;
 };
 
 const useGetTraceV4 = (
 	props: GetTraceV4PayloadProps,
-	{ enabled = true }: UseGetTraceV4Options = {},
+	{ enabled = true, isCacheEnabled = false }: UseGetTraceV4Options = {},
 ): UseTraceV4 => {
-	const traceStaleTime = useTraceQueryStaleTime(props.traceId);
 	const queryClient = useQueryClient();
 	const queryKey = [
 		REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
@@ -33,8 +27,14 @@ const useGetTraceV4 = (
 		props.selectedSpanId,
 		props.isSelectedSpanIDUnCollapsed,
 	];
-	// A windowed response depends on `uncollapsedSpans`, which the key leaves out: each
-	// response's list feeds the next request, so keying on it would fetch twice.
+	const traceStaleTime = useTraceQueryStaleTime(
+		props.traceId,
+		queryKey,
+		isCacheEnabled,
+	);
+	// Only a complete waterfall is served from the cache. A windowed one depends on
+	// `uncollapsedSpans`, which the key leaves out: each response's list feeds the next
+	// request, so keying on it would fetch twice.
 	const isCachedTraceComplete = isCompleteTrace(
 		queryClient.getQueryData<UseTraceV4['data']>(queryKey),
 	);
@@ -48,37 +48,8 @@ const useGetTraceV4 = (
 	});
 };
 
-const isCompleteTrace = (data: UseTraceV4['data']): boolean => {
-	const totalSpansCount = data?.payload?.totalSpansCount ?? 0;
-	return (
-		totalSpansCount > 0 && totalSpansCount <= (data?.payload?.spans.length ?? 0)
-	);
-};
-
-/** The key params of a cached waterfall that holds every span of the trace. */
-export const findCompleteWaterfallParams = (
-	queryClient: QueryClient,
-	traceId: string,
-): Omit<GetTraceV4PayloadProps, 'traceId' | 'limit'> | undefined => {
-	const complete = queryClient
-		.getQueriesData<UseTraceV4['data']>([
-			REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
-			traceId,
-		])
-		.find(([, data]) => isCompleteTrace(data));
-	if (!complete) {
-		return undefined;
-	}
-	const [, , selectedSpanId, isSelectedSpanIDUnCollapsed] = complete[0];
-	return {
-		selectedSpanId: String(selectedSpanId),
-		isSelectedSpanIDUnCollapsed: isSelectedSpanIDUnCollapsed === true,
-		uncollapsedSpans: [],
-	};
-};
-
 type UseTraceV4 = UseQueryResult<
-	SuccessResponse<GetTraceV4SuccessResponse> | ErrorResponse,
+	TraceV4Response,
 	ErrorType<RenderErrorResponseDTO>
 >;
 

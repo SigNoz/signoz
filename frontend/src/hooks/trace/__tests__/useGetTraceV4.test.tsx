@@ -3,10 +3,11 @@ import {
 	getWaterfallV4,
 } from 'api/generated/services/tracedetail';
 import type {
-	GetTraceSummary200,
 	GetWaterfallV4200,
 	SpantypesWaterfallSpanDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
+import { traceSummary } from 'tests/fixtures/traceSummary';
 import {
 	AllTheProviders,
 	queryClient,
@@ -67,18 +68,27 @@ const payload = (traceId: string): GetTraceV4PayloadProps => ({
 	isSelectedSpanIDUnCollapsed: false,
 });
 
-const summaryWithMissingSpans: GetTraceSummary200 = {
-	status: 'success',
-	data: {
-		hasMissingSpans: true,
-		rootServiceName: 'frontend',
-		rootServiceEntryPoint: 'GET /',
-		rootSpanStatusCode: 'Unset',
-		startTimestampMillis: 0,
-		endTimestampMillis: 0,
-		totalSpansCount: 1,
-		totalErrorSpansCount: 0,
-	},
+const summaryWithMissingSpans = traceSummary({ hasMissingSpans: true });
+
+const MINUTE_MS = 60 * 1000;
+
+const CACHED = { isCacheEnabled: true };
+
+/** Seeds a trace that ended seven minutes ago, so it settled two minutes ago. Returns when it settled. */
+const seedSettledSummary = (): number => {
+	const endTimestampMillis = Date.now() - 7 * MINUTE_MS;
+	queryClient.setQueryData(
+		getGetTraceSummaryQueryKey({ traceID: 't1' }),
+		traceSummary({ endTimestampMillis }),
+	);
+	return endTimestampMillis + 5 * MINUTE_MS;
+};
+
+const backdateWaterfall = (fetchedAt: number): void => {
+	const key = [REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL, 't1', '', false];
+	queryClient.setQueryData(key, queryClient.getQueryData(key), {
+		updatedAt: fetchedAt,
+	});
 };
 
 const requestSignal = (call: number): AbortSignal | undefined =>
@@ -92,7 +102,7 @@ describe('useGetTraceV4', () => {
 	it('cancels the request for the previous trace when the trace changes', async () => {
 		mockGetWaterfallV4.mockReturnValue(new Promise(() => {}));
 		const { rerender } = renderHook(
-			({ traceId }) => useGetTraceV4(payload(traceId)),
+			({ traceId }) => useGetTraceV4(payload(traceId), CACHED),
 			{ wrapper: AllTheProviders, initialProps: { traceId: 't1' } },
 		);
 		await waitFor(() => expect(mockGetWaterfallV4).toHaveBeenCalledTimes(1));
@@ -108,11 +118,15 @@ describe('useGetTraceV4', () => {
 	it('serves a reopened trace from the cache', async () => {
 		mockGetWaterfallV4.mockResolvedValue(waterfallResponse(1));
 		const wrapper = AllTheProviders;
-		const first = renderHook(() => useGetTraceV4(payload('t1')), { wrapper });
+		const first = renderHook(() => useGetTraceV4(payload('t1'), CACHED), {
+			wrapper,
+		});
 		await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
 		first.unmount();
 
-		const second = renderHook(() => useGetTraceV4(payload('t1')), { wrapper });
+		const second = renderHook(() => useGetTraceV4(payload('t1'), CACHED), {
+			wrapper,
+		});
 
 		expect(second.result.current.isSuccess).toBe(true);
 		expect(mockGetWaterfallV4).toHaveBeenCalledTimes(1);
@@ -121,11 +135,13 @@ describe('useGetTraceV4', () => {
 	it('refetches a reopened windowed trace', async () => {
 		mockGetWaterfallV4.mockResolvedValue(waterfallResponse(20_000));
 		const wrapper = AllTheProviders;
-		const first = renderHook(() => useGetTraceV4(payload('t1')), { wrapper });
+		const first = renderHook(() => useGetTraceV4(payload('t1'), CACHED), {
+			wrapper,
+		});
 		await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
 		first.unmount();
 
-		renderHook(() => useGetTraceV4(payload('t1')), { wrapper });
+		renderHook(() => useGetTraceV4(payload('t1'), CACHED), { wrapper });
 
 		await waitFor(() => expect(mockGetWaterfallV4).toHaveBeenCalledTimes(2));
 	});
@@ -137,11 +153,13 @@ describe('useGetTraceV4', () => {
 			summaryWithMissingSpans,
 		);
 		const wrapper = AllTheProviders;
-		const first = renderHook(() => useGetTraceV4(payload('t1')), { wrapper });
+		const first = renderHook(() => useGetTraceV4(payload('t1'), CACHED), {
+			wrapper,
+		});
 		await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
 		first.unmount();
 
-		renderHook(() => useGetTraceV4(payload('t1')), { wrapper });
+		renderHook(() => useGetTraceV4(payload('t1'), CACHED), { wrapper });
 
 		await waitFor(() => expect(mockGetWaterfallV4).toHaveBeenCalledTimes(2));
 	});
@@ -153,7 +171,7 @@ describe('useGetTraceV4', () => {
 			summaryWithMissingSpans,
 		);
 		const { result, rerender } = renderHook(
-			({ traceId }) => useGetTraceV4(payload(traceId)),
+			({ traceId }) => useGetTraceV4(payload(traceId), CACHED),
 			{ wrapper: AllTheProviders, initialProps: { traceId: 't1' } },
 		);
 		await waitFor(() => expect(result.current.isSuccess).toBe(true));
@@ -164,5 +182,70 @@ describe('useGetTraceV4', () => {
 
 		await waitFor(() => expect(mockGetWaterfallV4).toHaveBeenCalledTimes(3));
 		expect(mockGetWaterfallV4.mock.calls[2][0]).toStrictEqual({ traceID: 't1' });
+	});
+
+	it('refetches a waterfall fetched before its trace settled', async () => {
+		mockGetWaterfallV4.mockResolvedValue(waterfallResponse(1));
+		const wrapper = AllTheProviders;
+		const first = renderHook(() => useGetTraceV4(payload('t1'), CACHED), {
+			wrapper,
+		});
+		await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+		first.unmount();
+		seedSettledSummary();
+		backdateWaterfall(Date.now() - 3 * MINUTE_MS);
+
+		renderHook(() => useGetTraceV4(payload('t1'), CACHED), { wrapper });
+
+		await waitFor(() => expect(mockGetWaterfallV4).toHaveBeenCalledTimes(2));
+	});
+
+	it('serves a waterfall fetched after its trace settled from the cache', async () => {
+		mockGetWaterfallV4.mockResolvedValue(waterfallResponse(1));
+		const wrapper = AllTheProviders;
+		const first = renderHook(() => useGetTraceV4(payload('t1'), CACHED), {
+			wrapper,
+		});
+		await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+		const cached = first.result.current.data;
+		first.unmount();
+		seedSettledSummary();
+		backdateWaterfall(Date.now() - MINUTE_MS);
+
+		const second = renderHook(() => useGetTraceV4(payload('t1'), CACHED), {
+			wrapper,
+		});
+
+		expect(second.result.current.data).toStrictEqual(cached);
+		expect(mockGetWaterfallV4).toHaveBeenCalledTimes(1);
+	});
+
+	it('serves a waterfall fetched exactly when its trace settled from the cache', async () => {
+		mockGetWaterfallV4.mockResolvedValue(waterfallResponse(1));
+		const wrapper = AllTheProviders;
+		const first = renderHook(() => useGetTraceV4(payload('t1'), CACHED), {
+			wrapper,
+		});
+		await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+		first.unmount();
+		backdateWaterfall(seedSettledSummary());
+
+		renderHook(() => useGetTraceV4(payload('t1'), CACHED), { wrapper });
+
+		expect(queryClient.isFetching()).toBe(0);
+		expect(mockGetWaterfallV4).toHaveBeenCalledTimes(1);
+	});
+	it('refetches a settled trace on reopen without the cache', async () => {
+		mockGetWaterfallV4.mockResolvedValue(waterfallResponse(1));
+		const wrapper = AllTheProviders;
+		const first = renderHook(() => useGetTraceV4(payload('t1')), { wrapper });
+		await waitFor(() => expect(first.result.current.isSuccess).toBe(true));
+		first.unmount();
+		seedSettledSummary();
+		backdateWaterfall(Date.now() - MINUTE_MS);
+
+		renderHook(() => useGetTraceV4(payload('t1')), { wrapper });
+
+		await waitFor(() => expect(mockGetWaterfallV4).toHaveBeenCalledTimes(2));
 	});
 });

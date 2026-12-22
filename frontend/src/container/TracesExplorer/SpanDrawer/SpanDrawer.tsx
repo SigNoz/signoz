@@ -67,7 +67,11 @@ function SpanDrawer({
 		data: traceSummary,
 		isLoading: isTraceBoundsLoading,
 		isNotFound: isSummaryNotFound,
-	} = useTraceSummary(traceId ?? '', { keepPreviousData: false, retry: false });
+	} = useTraceSummary(traceId ?? '', {
+		keepPreviousData: false,
+		retry: false,
+		isCacheEnabled: true,
+	});
 	const totalSpansCount = traceSummary?.totalSpansCount;
 	const traceView = useDrawerTraceView({
 		traceId,

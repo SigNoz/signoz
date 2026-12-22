@@ -1,23 +1,22 @@
-import { useQueryClient } from 'react-query';
-import type { GetTraceSummary200 } from 'api/generated/services/sigNoz.schemas';
-import { getGetTraceSummaryQueryKey } from 'api/generated/services/tracedetail';
+import { QueryKey, useQueryClient } from 'react-query';
 
+import { isFetchedAfterSettle } from './utils';
+
+/** How long a query of a settled trace is served from the cache. */
 const TRACE_QUERY_STALE_TIME_MS = 5 * 60 * 1000;
 
-/** Spans can still arrive this long after a trace's last span ends. */
-const RECENT_TRACE_MS = 5 * 60 * 1000;
-
 /**
- * A trace that may still be ingesting refetches on each open instead of
- * serving the cache: its cached summary reports missing spans, or it ended
- * recently. Missing spans alone miss a root that arrived before its children.
+ * Stale time for a query of the trace: 5 minutes when the cache is on and this query's
+ * data was fetched after the trace settled, else 0 so each open refetches. `queryKey`
+ * must be the key the query runs under.
  */
-export function useTraceQueryStaleTime(traceId: string): number {
+export function useTraceQueryStaleTime(
+	traceId: string,
+	queryKey: QueryKey,
+	isCacheEnabled: boolean,
+): number {
 	const queryClient = useQueryClient();
-	const summary = queryClient.getQueryData<GetTraceSummary200>(
-		getGetTraceSummaryQueryKey({ traceID: traceId }),
-	)?.data;
-	const isRecent =
-		!!summary && Date.now() - summary.endTimestampMillis < RECENT_TRACE_MS;
-	return summary?.hasMissingSpans || isRecent ? 0 : TRACE_QUERY_STALE_TIME_MS;
+	return isCacheEnabled && isFetchedAfterSettle(queryClient, traceId, queryKey)
+		? TRACE_QUERY_STALE_TIME_MS
+		: 0;
 }

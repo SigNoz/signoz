@@ -1,4 +1,7 @@
-import { useGetTraceSummary } from 'api/generated/services/tracedetail';
+import {
+	getGetTraceSummaryQueryKey,
+	useGetTraceSummary,
+} from 'api/generated/services/tracedetail';
 import type { SpantypesGettableTraceSummaryDTO } from 'api/generated/services/sigNoz.schemas';
 import { useTraceQueryStaleTime } from 'hooks/trace/useTraceQueryStaleTime';
 import { StatusCodes } from 'http-status-codes';
@@ -7,6 +10,8 @@ interface UseTraceSummaryOptions {
 	/** Show the last trace's summary while the next one loads. Defaults to true. */
 	keepPreviousData?: boolean;
 	retry?: boolean;
+	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. */
+	isCacheEnabled?: boolean;
 }
 
 interface UseTraceSummaryResult {
@@ -18,9 +23,17 @@ interface UseTraceSummaryResult {
 
 export function useTraceSummary(
 	traceId: string,
-	{ keepPreviousData = true, retry }: UseTraceSummaryOptions = {},
+	{
+		keepPreviousData = true,
+		retry,
+		isCacheEnabled = false,
+	}: UseTraceSummaryOptions = {},
 ): UseTraceSummaryResult {
-	const staleTime = useTraceQueryStaleTime(traceId);
+	const staleTime = useTraceQueryStaleTime(
+		traceId,
+		getGetTraceSummaryQueryKey({ traceID: traceId }),
+		isCacheEnabled,
+	);
 	const { data, isLoading, error } = useGetTraceSummary(
 		{ traceID: traceId },
 		{

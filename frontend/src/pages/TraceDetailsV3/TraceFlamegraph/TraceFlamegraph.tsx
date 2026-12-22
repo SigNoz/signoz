@@ -22,6 +22,8 @@ interface TraceFlamegraphProps {
 	traceId?: string;
 	/** Replaces the loading skeleton. */
 	loadingFallback?: ReactNode;
+	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. */
+	isCacheEnabled?: boolean;
 }
 
 function TraceFlamegraph({
@@ -31,6 +33,7 @@ function TraceFlamegraph({
 	totalSpansCount,
 	traceId: traceIdProp,
 	loadingFallback,
+	isCacheEnabled = false,
 }: TraceFlamegraphProps): JSX.Element {
 	const { id: routeTraceId } = useAppParams<'id'>();
 	const traceId = traceIdProp ?? routeTraceId;
@@ -79,6 +82,7 @@ function TraceFlamegraph({
 		selectedSpanId: selectedSpanIdForFetch,
 		selectFields: flamegraphSelectFields,
 		enabled: !!traceId && userPrefsReady,
+		isCacheEnabled,
 	});
 
 	const spans = useMemo(() => data?.spans || [], [data?.spans]);

@@ -14,12 +14,24 @@ export interface GetTraceFlamegraphV3Props {
 	selectedSpanId?: string;
 	selectFields?: TelemetryFieldKey[];
 	enabled?: boolean;
+	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. */
+	isCacheEnabled?: boolean;
 }
 
 const useGetTraceFlamegraphV3 = (
 	props: GetTraceFlamegraphV3Props,
 ): UseQueryResult<SpantypesGettableFlamegraphTraceDTO, unknown> => {
-	const staleTime = useTraceQueryStaleTime(props.traceId);
+	const queryKey = [
+		REACT_QUERY_KEY.GET_TRACE_V3_FLAMEGRAPH,
+		props.traceId,
+		props.selectedSpanId,
+		props.selectFields,
+	];
+	const staleTime = useTraceQueryStaleTime(
+		props.traceId,
+		queryKey,
+		props.isCacheEnabled ?? false,
+	);
 	return useQuery({
 		queryFn: ({ signal }) =>
 			getFlamegraph(
@@ -32,12 +44,7 @@ const useGetTraceFlamegraphV3 = (
 				},
 				signal,
 			).then((res) => res.data),
-		queryKey: [
-			REACT_QUERY_KEY.GET_TRACE_V3_FLAMEGRAPH,
-			props.traceId,
-			props.selectedSpanId,
-			props.selectFields,
-		],
+		queryKey,
 		enabled: props.enabled,
 		keepPreviousData: true,
 		refetchOnWindowFocus: false,
