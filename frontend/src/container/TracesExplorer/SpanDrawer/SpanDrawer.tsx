@@ -21,6 +21,7 @@ import { openInNewTab } from 'utils/navigation';
 
 import { useArrowKeyNavigation } from './useArrowKeyNavigation';
 import { useDrawerSpan } from './useDrawerSpan';
+import { useDebouncedSpan } from './useDebouncedSpan';
 
 export type SpanDrawerProps = {
 	traceId: string | null;
@@ -60,15 +61,21 @@ function SpanDrawer({
 		[isOpen, onClose],
 	);
 
+	const {
+		traceId: shownTraceId,
+		spanId: shownSpanId,
+		row: shownRow,
+		isDebouncing,
+	} = useDebouncedSpan({ traceId, spanId, row });
 	const { span, isStale, isTraceMissing, traceError } = useDrawerSpan({
-		traceId,
-		spanId,
-		row,
+		traceId: shownTraceId,
+		spanId: shownSpanId,
+		row: shownRow,
 		isListLoading,
 	});
 
 	const headerActions = useMemo((): HeaderAction[] => {
-		if (!traceId || !spanId) {
+		if (!shownTraceId || !shownSpanId) {
 			return [];
 		}
 		// The trace page would be empty too.
@@ -85,7 +92,9 @@ function SpanDrawer({
 								prefix={<CornerUpRight />}
 								onClick={(): void => {
 									logOpenTraceClicked(PANEL_TYPES.LIST, OpenTraceSource.SpanDrawer);
-									openInNewTab(getTraceLink({ trace_id: traceId, span_id: spanId }));
+									openInNewTab(
+										getTraceLink({ trace_id: shownTraceId, span_id: shownSpanId }),
+									);
 								}}
 								testId="span-drawer-view-full-trace"
 							>
@@ -130,8 +139,8 @@ function SpanDrawer({
 			},
 		];
 	}, [
-		traceId,
-		spanId,
+		shownTraceId,
+		shownSpanId,
 		isTraceMissing,
 		hasNavigation,
 		goToPrev,
@@ -142,8 +151,8 @@ function SpanDrawer({
 
 	const { data: traceSummary, isLoading: isTraceBoundsLoading } =
 		useGetTraceSummary(
-			{ traceID: traceId ?? '' },
-			{ query: { enabled: !!traceId, retry: false } },
+			{ traceID: shownTraceId ?? '' },
+			{ query: { enabled: !!shownTraceId, retry: false } },
 		);
 
 	return (
@@ -156,7 +165,7 @@ function SpanDrawer({
 			traceEndTime={traceSummary?.data?.endTimestampMillis}
 			// The bounds are for the next span; hold the stale one's logs.
 			isTraceBoundsLoading={isTraceBoundsLoading || isStale}
-			isStale={isStale}
+			isStale={isStale || isDebouncing}
 			emptyState={
 				isTraceMissing ? (
 					<NoData />

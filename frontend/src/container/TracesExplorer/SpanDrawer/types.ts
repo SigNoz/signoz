@@ -1,3 +1,4 @@
+import type { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
 import type { UseTraceWaterfallDataResult } from 'pages/TraceDetailsV3/hooks/useTraceWaterfallData';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
@@ -17,3 +18,15 @@ export type DrawerSpan = {
  * index tells duplicate rows apart.
  */
 export type Anchor = { traceId: string; spanId: string; index: number };
+
+/** The span the url opens in the drawer. */
+export type OpenSpan = {
+	traceId: string | null;
+	spanId: string | null;
+	row: TracesTableRow | null;
+};
+
+export type DebouncedSpan = OpenSpan & {
+	/** The open span moved on; the drawer still shows the last one it loaded. */
+	isDebouncing: boolean;
+};
