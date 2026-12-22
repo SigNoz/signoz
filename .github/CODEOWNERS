@@ -140,6 +140,9 @@ go.mod @therealpandey
 
 # e2e tests
 /tests/e2e/ @AshwinBhatkal @therealpandey
+# Drivers and specs have no owner, so any reviewer can approve them.
+/tests/e2e/drivers/
+/tests/e2e/tests/
 
 # Flagger Owners
 
@@ -316,9 +319,3 @@ go.mod @therealpandey
 /frontend/src/container/AIAssistant/ @SigNoz/nerve @SigNoz/frontend-maintainers
 /frontend/src/hooks/aiAssistant/ @SigNoz/nerve @SigNoz/frontend-maintainers
 /frontend/src/pages/AIAssistantPage/ @SigNoz/nerve @SigNoz/frontend-maintainers
-
-# AI-owned files (keep last, so these override the area owners above)
-
-/tests/e2e/drivers/ @SigNoz/frontend-maintainers
-__story_mockdata__/ @SigNoz/frontend-maintainers
-*.stories.mocks.tsx @SigNoz/frontend-maintainers
