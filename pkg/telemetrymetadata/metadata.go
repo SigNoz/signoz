@@ -70,12 +70,19 @@ type telemetryMetaStore struct {
 	fl                 flagger.Flagger
 	jsonColumnMetadata map[telemetrytypes.Signal]map[telemetrytypes.FieldContext]telemetrytypes.JSONColumnMetadata
 	now                func() time.Time
+
+	cacheTTL         time.Duration
+	materializedKeys *ttlCache[[]*telemetrytypes.TelemetryFieldKey]
+	columnEvolutions *ttlCache[map[string][]*telemetrytypes.EvolutionEntry]
 }
 
+// NewTelemetryMetaStore returns a metadata store that caches key, schema and
+// temporality lookups for cacheTTL. A zero cacheTTL turns the cache off.
 func NewTelemetryMetaStore(
 	settings factory.ProviderSettings,
 	telemetrystore telemetrystore.TelemetryStore,
 	fl flagger.Flagger,
+	cacheTTL time.Duration,
 ) telemetrytypes.MetadataStore {
 	metadataSettings := factory.NewScopedProviderSettings(settings, "github.com/SigNoz/signoz/pkg/telemetrymetadata")
 
@@ -112,9 +119,45 @@ func NewTelemetryMetaStore(
 		fl:      fl,
 		storage: NewStorage(),
 		now:     time.Now,
+
+		cacheTTL:         cacheTTL,
+		materializedKeys: newTTLCache[[]*telemetrytypes.TelemetryFieldKey](),
+		columnEvolutions: newTTLCache[map[string][]*telemetrytypes.EvolutionEntry](),
+	}
+	if cacheTTL > 0 {
+		return newCachedMetadataStore(t, cacheTTL)
 	}
 
 	return t
+}
+
+// tblStatementToFieldKeys returns the materialized keys that the CREATE statement of a table defines.
+func (t *telemetryMetaStore) tblStatementToFieldKeys(ctx context.Context, signal telemetrytypes.Signal, table string, parseErrMessage string) ([]*telemetrytypes.TelemetryFieldKey, error) {
+	cached, err := t.materializedKeys.get(ctx, table, func(ctx context.Context) ([]*telemetrytypes.TelemetryFieldKey, time.Duration, error) {
+		statements := []telemetrytypes.ShowCreateTableStatement{}
+		if err := t.telemetrystore.ClickhouseDB().Select(ctx, &statements, "SHOW CREATE TABLE "+table); err != nil {
+			return nil, 0, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetTblStatement.Error())
+		}
+
+		keys, err := ExtractFieldKeysFromTblStatement(statements[0].Statement)
+		if err != nil {
+			return nil, 0, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, parseErrMessage)
+		}
+		for _, key := range keys {
+			key.Signal = signal
+		}
+
+		return keys, t.cacheTTL, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	keys := make([]*telemetrytypes.TelemetryFieldKey, len(cached))
+	for i, key := range cached {
+		keys[i] = key.Copy()
+	}
+	return keys, nil
 }
 
 // GetMaterializedKeys sets each key's Indexes to the skip indexes built on its column alone.
@@ -194,23 +237,7 @@ func (t *telemetryMetaStore) tracesTblStatementToFieldKeys(ctx context.Context) 
 		instrumentationtypes.CodeNamespace:    "metadata",
 		instrumentationtypes.CodeFunctionName: "tracesTblStatementToFieldKeys",
 	})
-	query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", t.tracesDBName, t.indexV3TblName)
-	statements := []telemetrytypes.ShowCreateTableStatement{}
-	err := t.telemetrystore.ClickhouseDB().Select(ctx, &statements, query)
-	if err != nil {
-		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetTblStatement.Error())
-	}
-
-	materialisedKeys, err := ExtractFieldKeysFromTblStatement(statements[0].Statement)
-	if err != nil {
-		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetTracesKeys.Error())
-	}
-
-	for idx := range materialisedKeys {
-		materialisedKeys[idx].Signal = telemetrytypes.SignalTraces
-	}
-
-	return materialisedKeys, nil
+	return t.tblStatementToFieldKeys(ctx, telemetrytypes.SignalTraces, t.tracesDBName+"."+t.indexV3TblName, ErrFailedToGetTracesKeys.Error())
 }
 
 // getTracesKeys returns the keys from the spans that match the field selection criteria.
@@ -362,7 +389,7 @@ func (t *telemetryMetaStore) getTracesKeys(ctx context.Context, fieldKeySelector
 		keys = append(keys, &field)
 	}
 
-	if err = t.updateColumnEvolutionMetadataForKeys(ctx, keys); err != nil {
+	if err = t.updateColumnEvolutionMetadataForKeys(ctx, telemetrytypes.SignalTraces, keys); err != nil {
 		return nil, false, err
 	}
 
@@ -376,23 +403,7 @@ func (t *telemetryMetaStore) logsTblStatementToFieldKeys(ctx context.Context) ([
 		instrumentationtypes.CodeNamespace:    "metadata",
 		instrumentationtypes.CodeFunctionName: "logsTblStatementToFieldKeys",
 	})
-	query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", t.logsDBName, t.logsV2TblName)
-	statements := []telemetrytypes.ShowCreateTableStatement{}
-	err := t.telemetrystore.ClickhouseDB().Select(ctx, &statements, query)
-	if err != nil {
-		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetTblStatement.Error())
-	}
-
-	materialisedKeys, err := ExtractFieldKeysFromTblStatement(statements[0].Statement)
-	if err != nil {
-		return nil, errors.Wrap(err, errors.TypeInternal, errors.CodeInternal, ErrFailedToGetLogsKeys.Error())
-	}
-
-	for idx := range materialisedKeys {
-		materialisedKeys[idx].Signal = telemetrytypes.SignalLogs
-	}
-
-	return materialisedKeys, nil
+	return t.tblStatementToFieldKeys(ctx, telemetrytypes.SignalLogs, t.logsDBName+"."+t.logsV2TblName, ErrFailedToGetLogsKeys.Error())
 }
 
 // getLogsKeys returns the keys from the spans that match the field selection criteria.
@@ -683,7 +694,7 @@ func (t *telemetryMetaStore) getLogsKeys(ctx context.Context, orgID valuer.UUID,
 		}
 	}
 
-	if err := t.updateColumnEvolutionMetadataForKeys(ctx, keys); err != nil {
+	if err := t.updateColumnEvolutionMetadataForKeys(ctx, telemetrytypes.SignalLogs, keys); err != nil {
 		return nil, false, err
 	}
 
@@ -2037,9 +2048,19 @@ func (t *telemetryMetaStore) FetchTemporalityAndTypeMulti(ctx context.Context, o
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	meterMetricsTemporality, meterMetricsTypes, err := t.fetchMeterSourceMetricsTemporalityAndType(ctx, metricNames...)
-	if err != nil {
-		return nil, nil, nil, err
+
+	unresolved := []string{}
+	for _, metricName := range metricNames {
+		if _, hasType := metricTypes[metricName]; !hasType || len(metricsTemporality[metricName]) == 0 {
+			unresolved = append(unresolved, metricName)
+		}
+	}
+	meterMetricsTemporality, meterMetricsTypes := map[string]metrictypes.Temporality{}, map[string]metrictypes.Type{}
+	if len(unresolved) > 0 {
+		meterMetricsTemporality, meterMetricsTypes, err = t.fetchMeterSourceMetricsTemporalityAndType(ctx, unresolved...)
+		if err != nil {
+			return nil, nil, nil, err
+		}
 	}
 
 	// For metrics not found in the database, set to Unknown
@@ -2238,27 +2259,18 @@ func (t *telemetryMetaStore) fetchMeterSourceMetricsTemporalityAndType(ctx conte
 	return temporalities, types, nil
 }
 
-func fetchEvolutionEntryFromClickHouse(ctx context.Context, telemetryStore telemetrystore.TelemetryStore, table string, selectors []*telemetrytypes.EvolutionSelector) ([]*telemetrytypes.EvolutionEntry, error) {
+func fetchEvolutionEntryFromClickHouse(ctx context.Context, telemetryStore telemetrystore.TelemetryStore, table string, selector *telemetrytypes.EvolutionSelector) ([]*telemetrytypes.EvolutionEntry, error) {
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select("signal", "column_name", "column_type", "field_context", "field_name", "version", "release_time")
 	sb.From(table)
-	sb.OrderBy("release_time ASC")
-
-	var clauses []string
-	for _, selector := range selectors {
-		var clause string
-
-		if selector.FieldContext != telemetrytypes.FieldContextUnspecified {
-			clause = sb.E("field_context", selector.FieldContext)
-		}
-
-		clause = sb.And(clause,
-			sb.Or(sb.E("field_name", selector.FieldName), sb.E("field_name", "__all__")),
-		)
-
-		clauses = append(clauses, sb.And(sb.E("signal", selector.Signal), clause))
+	sb.Where(sb.E("signal", selector.Signal))
+	if selector.FieldContext != telemetrytypes.FieldContextUnspecified {
+		sb.Where(sb.E("field_context", selector.FieldContext))
 	}
-	sb.Where(sb.Or(clauses...))
+	if selector.FieldName != "" {
+		sb.Where(sb.E("field_name", selector.FieldName))
+	}
+	sb.OrderBy("release_time ASC")
 
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
@@ -2296,56 +2308,51 @@ func fetchEvolutionEntryFromClickHouse(ctx context.Context, telemetryStore telem
 	return entries, nil
 }
 
+// getColumnEvolutions returns every evolution of a signal by the qualified name of its field.
+func (k *telemetryMetaStore) getColumnEvolutions(ctx context.Context, signal telemetrytypes.Signal) (map[string][]*telemetrytypes.EvolutionEntry, error) {
+	return k.columnEvolutions.get(ctx, signal.StringValue(), func(ctx context.Context) (map[string][]*telemetrytypes.EvolutionEntry, time.Duration, error) {
+		entries, err := fetchEvolutionEntryFromClickHouse(ctx, k.telemetrystore, fmt.Sprintf("%s.%s", k.relatedMetadataDBName, k.columnEvolutionMetadataTblName), &telemetrytypes.EvolutionSelector{Signal: signal})
+		if err != nil {
+			return nil, 0, errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to fetch evolution from clickhouse %s", err.Error())
+		}
+
+		evolutions := make(map[string][]*telemetrytypes.EvolutionEntry)
+		for _, entry := range entries {
+			selector := &telemetrytypes.EvolutionSelector{Signal: entry.Signal, FieldContext: entry.FieldContext, FieldName: entry.FieldName}
+			evolutions[selector.QualifiedName()] = append(evolutions[selector.QualifiedName()], entry)
+		}
+
+		return evolutions, k.cacheTTL, nil
+	})
+}
+
 // updateColumnEvolutionMetadataForKeys updates the evolution field for keys.
-func (k *telemetryMetaStore) updateColumnEvolutionMetadataForKeys(ctx context.Context, keysToUpdate []*telemetrytypes.TelemetryFieldKey) error {
-	// an empty selector list would run the evolution query without a filter
+func (k *telemetryMetaStore) updateColumnEvolutionMetadataForKeys(ctx context.Context, signal telemetrytypes.Signal, keysToUpdate []*telemetrytypes.TelemetryFieldKey) error {
 	if len(keysToUpdate) == 0 {
 		return nil
 	}
 
-	var metadataKeySelectors []*telemetrytypes.EvolutionSelector
-	for _, keySelector := range keysToUpdate {
-		selector := &telemetrytypes.EvolutionSelector{
-			Signal:       keySelector.Signal,
-			FieldContext: keySelector.FieldContext,
-			FieldName:    keySelector.Name,
-		}
-		metadataKeySelectors = append(metadataKeySelectors, selector)
-	}
-
-	evolutions, err := fetchEvolutionEntryFromClickHouse(ctx, k.telemetrystore, fmt.Sprintf("%s.%s", k.relatedMetadataDBName, k.columnEvolutionMetadataTblName), metadataKeySelectors)
+	evolutions, err := k.getColumnEvolutions(ctx, signal)
 	if err != nil {
-		return errors.Newf(errors.TypeInternal, errors.CodeInternal, "failed to fetch evolution from clickhouse %s", err.Error())
+		return err
 	}
 
-	evolutionsByUniqueKey := make(map[string][]*telemetrytypes.EvolutionEntry)
-	for _, evolution := range evolutions {
-		key := &telemetrytypes.EvolutionSelector{
-			Signal:       evolution.Signal,
-			FieldContext: evolution.FieldContext,
-			FieldName:    evolution.FieldName,
+	for _, key := range keysToUpdate {
+		selector := &telemetrytypes.EvolutionSelector{
+			Signal:       key.Signal,
+			FieldContext: key.FieldContext,
+			FieldName:    telemetrytypes.EvolutionFieldNameAll,
 		}
-		evolutionsByUniqueKey[key.QualifiedName()] = append(evolutionsByUniqueKey[key.QualifiedName()], evolution)
-	}
-
-	if len(keysToUpdate) > 0 {
-		for i, key := range keysToUpdate {
-			selector := &telemetrytypes.EvolutionSelector{
-				Signal:       key.Signal,
-				FieldContext: key.FieldContext,
-				FieldName:    "__all__",
-			}
-			// the per-field entries add to the column-wide ones, they don't replace them.
-			// NOTE: if a field evolved to its own column before an __all__ migration for the
-			// same signal+context, that later __all__ entry does not really apply to this field
-			// (the field had already moved). We ignore that case as it does not occur currently.
-			var keyEvolutions []*telemetrytypes.EvolutionEntry
-			keyEvolutions = append(keyEvolutions, evolutionsByUniqueKey[selector.QualifiedName()]...)
-			selector.FieldName = key.Name
-			keyEvolutions = append(keyEvolutions, evolutionsByUniqueKey[selector.QualifiedName()]...)
-			if len(keyEvolutions) > 0 {
-				keysToUpdate[i].Evolutions = keyEvolutions
-			}
+		// the per-field entries add to the column-wide ones, they don't replace them.
+		// NOTE: if a field evolved to its own column before an __all__ migration for the
+		// same signal+context, that later __all__ entry does not really apply to this field
+		// (the field had already moved). We ignore that case as it does not occur currently.
+		var keyEvolutions []*telemetrytypes.EvolutionEntry
+		keyEvolutions = append(keyEvolutions, evolutions[selector.QualifiedName()]...)
+		selector.FieldName = key.Name
+		keyEvolutions = append(keyEvolutions, evolutions[selector.QualifiedName()]...)
+		if len(keyEvolutions) > 0 {
+			key.Evolutions = keyEvolutions
 		}
 	}
 	return nil

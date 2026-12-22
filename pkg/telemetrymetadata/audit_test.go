@@ -22,7 +22,7 @@ func newAuditTestMetaStore(t *testing.T) (*telemetryMetaStore, cmock.ClickConnMo
 	t.Helper()
 
 	mockTelemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &regexMatcher{})
-	store := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t)).(*telemetryMetaStore)
+	store := NewTelemetryMetaStore(instrumentationtest.New().ToProviderSettings(), mockTelemetryStore, flaggertest.New(t), 0).(*telemetryMetaStore)
 	fixedNow := time.Unix(1730000000, 0).UTC()
 	store.now = func() time.Time { return fixedNow }
 
