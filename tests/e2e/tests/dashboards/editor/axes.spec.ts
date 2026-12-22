@@ -72,8 +72,8 @@ test.describe('Dashboards — editor axes', () => {
 		const target = panels.panel(SINGLE_PANEL_ID);
 		const expectTwoYAxes = async (): Promise<void> => {
 			await target.waitRendered(PanelKind.TimeSeries);
-			// uPlot draws one `.u-axis` per axis: x, the primary y and the secondary y.
-			await expect(target.root().locator('.u-axis')).toHaveCount(3);
+			// x, the primary y and the secondary y.
+			await expect(target.chart.axes()).toHaveCount(3);
 		};
 		await expectTwoYAxes();
 
@@ -102,9 +102,8 @@ test.describe('Dashboards — editor axes', () => {
 		await editor.save();
 
 		const { plugin } = await config.saved(id);
-		// The editor drops an empty list, so the stored spec reads back null.
-		expect(plugin.axes?.secondary).toBeNull();
+		expect(plugin.axes?.secondary).toEqual([]);
 		// The threshold that pointed at the removed axis falls back to the primary axis.
-		expect(plugin.thresholds?.[0]).not.toMatchObject({ axisId: 'lat' });
+		expect(plugin.thresholds?.[0]).toMatchObject({ axisId: '' });
 	});
 });

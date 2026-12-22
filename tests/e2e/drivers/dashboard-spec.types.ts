@@ -71,8 +71,10 @@ export interface SecondaryAxis {
 export interface Threshold {
 	value: number;
 	color: string;
-	/** Scatter's `x`/`y`, or a secondary axis id on the time charts; empty is primary. */
-	axis?: string;
+	/** Scatter only. */
+	axis?: 'x' | 'y';
+	/** Time Series, Bar and Area: a secondary axis id; empty is primary. */
+	axisId?: string;
 	operator?:
 		| 'above'
 		| 'aboveOrEqual'
