@@ -6,6 +6,7 @@ import type { LinkPermissions } from 'lib/authz/hooks/useLinkPickerAccess/types'
 import { useLinkPickerAccess } from 'lib/authz/hooks/useLinkPickerAccess/useLinkPickerAccess';
 
 import type { ChannelOption } from './useChannelOptions';
+import { getChannelIds } from './utils';
 
 interface UseChannelPickerAccessArgs {
 	/** The `attach`/`detach` of the rule or policy being edited; absent when new. */
@@ -44,14 +45,14 @@ export function useChannelPickerAccess({
 	channels,
 	testIdPrefix,
 }: UseChannelPickerAccessArgs): UseChannelPickerAccessReturn {
-	const linkedIds = useMemo(() => {
-		const saved = new Set(savedChannelNames);
-		return channels.filter((c) => saved.has(c.name)).map((c) => c.id);
-	}, [savedChannelNames, channels]);
-	const exemptIds = useMemo(() => {
-		const exempt = new Set(exemptChannelNames);
-		return channels.filter((c) => exempt.has(c.name)).map((c) => c.id);
-	}, [exemptChannelNames, channels]);
+	const linkedIds = useMemo(
+		() => getChannelIds(channels, savedChannelNames),
+		[channels, savedChannelNames],
+	);
+	const exemptIds = useMemo(
+		() => getChannelIds(channels, exemptChannelNames),
+		[channels, exemptChannelNames],
+	);
 	const optionIds = useMemo(() => channels.map((c) => c.id), [channels]);
 
 	const { getAccess, onPickerVisibleChange, isOwnerDenied } =

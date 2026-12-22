@@ -8,7 +8,6 @@ import {
 	apDexToolTipUrl,
 	apDexToolTipUrlText,
 } from 'constants/apDex';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import Graph from 'container/WidgetCard/Card';
 import DisplayThreshold from 'container/WidgetCard/Header/DisplayThreshold';
@@ -21,16 +20,15 @@ import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsAppli
 import { apDexMetricsQueryBuilderQueries } from 'container/MetricsApplication/MetricsPageQueries/OverviewQueries';
 import { EQueryType } from 'types/common/dashboard';
 import { v4 as uuid } from 'uuid';
-import { ApDexMetricsProps } from './types';
+import { ApDexDataSwitcherProps } from './types';
 
 function ApDexMetrics({
-	metricsBuckets,
 	thresholdValue,
 	onDragSelect,
 	tagFilterItems,
 	topLevelOperationsRoute,
 	handleGraphClick,
-}: ApDexMetricsProps): JSX.Element {
+}: ApDexDataSwitcherProps): JSX.Element {
 	const { servicename: encodedServiceName } = useAppParams<'servicename'>();
 	const servicename = decodeURIComponent(encodedServiceName || '');
 	const apDexMetricsWidget = useMemo(
@@ -44,7 +42,6 @@ function ApDexMetrics({
 						tagFilterItems,
 						topLevelOperationsRoute,
 						threshold: thresholdValue || 0,
-						metricsBuckets,
 					}),
 					clickhouse_sql: [],
 					id: uuid(),
@@ -72,13 +69,7 @@ function ApDexMetrics({
 				panelTypes: PANEL_TYPES.TIME_SERIES,
 				id: SERVICE_CHART_ID.apdex,
 			}),
-		[
-			metricsBuckets,
-			servicename,
-			tagFilterItems,
-			thresholdValue,
-			topLevelOperationsRoute,
-		],
+		[servicename, tagFilterItems, thresholdValue, topLevelOperationsRoute],
 	);
 
 	const threshold: ReactNode = useMemo(() => {
@@ -88,8 +79,7 @@ function ApDexMetrics({
 		return null;
 	}, [thresholdValue]);
 
-	const isQueryEnabled =
-		topLevelOperationsRoute.length > 0 && metricsBuckets.length > 0;
+	const isQueryEnabled = topLevelOperationsRoute.length > 0;
 
 	return (
 		<Graph
@@ -98,7 +88,6 @@ function ApDexMetrics({
 			onClickHandler={handleGraphClick('ApDex')}
 			threshold={threshold}
 			isQueryEnabled={isQueryEnabled}
-			version={ENTITY_VERSION_V5}
 			enableDrillDown={SERVICE_DETAIL_DRILLDOWN_ENABLED}
 		/>
 	);

@@ -5,11 +5,17 @@ import (
 	"testing"
 	"time"
 
-	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/valuer"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/SigNoz/signoz/pkg/flagger/flaggertest"
+	"github.com/SigNoz/signoz/pkg/instrumentation/instrumentationtest"
+	"github.com/SigNoz/signoz/pkg/statementbuilder"
+	"github.com/SigNoz/signoz/pkg/statementbuilder/tracesstatementbuilder"
+	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
+	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 // The builder assumes at least one aggregation; request validation is what enforces it.
@@ -317,6 +323,25 @@ SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
 `, stmt)
 }
 
+// A result column name ranks groups by its aggregation, like the expression would;
+// it is not a per-bucket sort key.
+func TestBuild_TimeSeries_GroupLimit_OrderByResultColumn(t *testing.T) {
+	b := newTestBuilder(t)
+	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeTimeSeries,
+		qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Signal:       telemetrytypes.SignalTraces,
+			StepInterval: qbtypes.Step{Duration: 60 * time.Second},
+			Aggregations: []qbtypes.TraceAggregation{{Expression: "sum(trace.input_tokens)"}, {Expression: "sum(trace.output_tokens)"}},
+			GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "gen_ai.request.model"}}},
+			Order:        []qbtypes.OrderBy{{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result_1"}}, Direction: qbtypes.OrderDirectionAsc}},
+			Limit:        3,
+		}, nil)
+	require.NoError(t, err)
+
+	assert.Contains(t, stmt.Query, "ORDER BY __result_1 asc LIMIT ?")
+	assert.Contains(t, stmt.Query, "ORDER BY ts desc SETTINGS")
+}
+
 // A span-level scalar delegates to the trace builder, constrained by __trace_scope;
 // the shape is the delegate's own, hence no SETTINGS suffix.
 func TestBuild_FullSQL_Scalar_SpanAgg_TraceScoped(t *testing.T) {
@@ -346,6 +371,73 @@ SELECT sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'),
 FROM signoz_traces.distributed_signoz_index_v3
 WHERE trace_id GLOBAL IN (SELECT trace_id FROM __trace_scope)
   AND (mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
+  AND timestamp >= '1747947419000000000'
+  AND timestamp < '1747983448000000000'
+  AND ts_bucket_start >= 1747945619
+  AND ts_bucket_start <= 1747983448
+ORDER BY __result_0 DESC
+`, stmt)
+}
+
+func TestBuild_SpanAggregationPredicates(t *testing.T) {
+	metadata := telemetrytypestest.NewMockMetadataStore()
+	metadata.KeysMap = otelKeysMap()
+	traces, err := tracesstatementbuilder.NewFactory(nil, metadata, nil, flaggertest.New(t)).
+		New(context.Background(), instrumentationtest.New().ToProviderSettings(), statementbuilder.Config{})
+	require.NoError(t, err)
+	builders := map[string]qbtypes.StatementBuilder[qbtypes.TraceAggregation]{"traces": traces, "ai": newTestBuilder(t)}
+
+	testCases := []struct{ name, expr, want string }{
+		{"CountIf_BareValue", "countIf(name = trace.foo)", "countIf(name = 'trace.foo')"},
+		{"CountIf_DoubleQuotedValue", `countIf(name = "trace.foo")`, "countIf(name = 'trace.foo')"},
+		{"CountIf_BareValueAndExists", "countIf(name = trace.foo AND gen_ai.request.model EXISTS)", "countIf((name = 'trace.foo' AND mapContains(attributes_string, 'gen_ai.request.model')))"},
+		{"SumIf_BareValue", "sumIf(duration_nano, name = trace.foo)", "sumIf(toFloat64(duration_nano), name = 'trace.foo')"},
+		{"CountIf_Like", "countIf(name LIKE trace.foo)", "countIf(name LIKE 'trace.foo')"},
+		{"SumIf_TypedField", "sumIf(duration_nano:number, name = trace.foo)", "sumIf(toFloat64(duration_nano), name = 'trace.foo')"},
+		{"CountIf_InList", "countIf(name IN (trace.foo, trace.bar))", "countIf((name = 'trace.foo' OR name = 'trace.bar'))"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			for name, builder := range builders {
+				stmt, err := builder.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
+					qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+						Signal:       telemetrytypes.SignalTraces,
+						Aggregations: []qbtypes.TraceAggregation{{Expression: testCase.expr}},
+					}, nil)
+				require.NoError(t, err, name)
+				assert.Contains(t, renderSQL(t, stmt), testCase.want, name)
+			}
+		})
+	}
+}
+
+// A predicate only the filter grammar reads is span-level, so the trace builder
+// resolves it; a materialized gen_ai attribute keeps its column name there.
+func TestBuild_FullSQL_Scalar_SpanAgg_FilterGrammarPredicate(t *testing.T) {
+	keys := otelKeysMap()
+	for _, name := range []string{"gen_ai.request.model", "gen_ai.usage.input_tokens"} {
+		for _, k := range keys[name] {
+			k.Materialized = true
+		}
+	}
+	b := newTestBuilderWithKeys(t, keys)
+	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
+		qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Signal: telemetrytypes.SignalTraces,
+			Aggregations: []qbtypes.TraceAggregation{
+				{Expression: "countIf(gen_ai.request.model EXISTS)"},
+				{Expression: "countIf(gen_ai.usage.input_tokens > 0)"},
+				{Expression: "countIf(name CONTAINS trace.foo)"},
+			},
+		}, nil)
+	require.NoError(t, err)
+
+	assertSQLEqual(t, `
+SELECT countIf(attribute_string_gen_ai$$request$$model_exists = true) AS __result_0,
+    countIf((toFloat64(attribute_number_gen_ai$$usage$$input_tokens) > 0 AND attribute_number_gen_ai$$usage$$input_tokens_exists = true)) AS __result_1,
+    countIf(LOWER(name) LIKE LOWER('%trace.foo%')) AS __result_2
+FROM signoz_traces.distributed_signoz_index_v3
+WHERE (attribute_string_gen_ai$$request$$model_exists = true OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
   AND timestamp >= '1747947419000000000'
   AND timestamp < '1747983448000000000'
   AND ts_bucket_start >= 1747945619

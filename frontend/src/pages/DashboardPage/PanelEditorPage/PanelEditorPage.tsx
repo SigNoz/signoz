@@ -15,6 +15,7 @@ import {
 	buildDashboardUpdatePermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/dashboard.permissions';
 
+import { useDashboardAssistantContext } from '../DashboardContainer/hooks/useDashboardAssistantContext';
 import { useDashboardFetch } from '../DashboardContainer/hooks/useDashboardFetch';
 import { useResolvedVariables } from '../DashboardContainer/hooks/useResolvedVariables';
 import PanelEditorContainer from '../DashboardContainer/PanelEditor';
@@ -63,6 +64,8 @@ function PanelEditorPage(): JSX.Element {
 
 	// Feed variables to the query builder autocomplete inside the editor.
 	useSyncVariablesForSuggestions(dashboard);
+
+	useDashboardAssistantContext(dashboard);
 
 	// An explorer "Add to Dashboard" export rides the query in `compositeQuery` (V1
 	// parity). Captured once at mount: the editor rewrites `compositeQuery` in the URL

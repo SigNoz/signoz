@@ -25,6 +25,8 @@ import {
 	AGENT_STATES,
 	type AgentState,
 	answeredBlocks,
+	APPROVAL_KINDS,
+	type ApprovalKind,
 	chipsResponse,
 	EXECUTION_ID,
 	executionEvents,
@@ -64,10 +66,17 @@ const ANALYSIS: ThreadPart[] = [
 ];
 
 /** Suggestions the `@` picker offers under Dashboards. */
+// More than the 8 mentions a message carries, so the picker can reach its limit.
 const CONTEXT_DASHBOARDS = [
 	'Checkout overview',
 	'Payments upstream',
 	'Ingestion health',
+	'Cart latency',
+	'Search errors',
+	'Kafka lag',
+	'Database pool',
+	'Edge traffic',
+	'Billing jobs',
 ];
 
 /**
@@ -125,11 +134,12 @@ export const aiAssistantMocks = defineStoryMocks({
 			options: AGENT_STATES,
 			value: 'idle',
 		}),
-		approvalDiff: toggleControl('Approval diff', {
+		approval: choiceControl<ApprovalKind>('Approval', {
 			group: AGENT,
 			description:
-				'Off is a delete, which has nothing to compare: its summary sits beside the buttons. Shows while the agent is awaiting approval.',
-			value: true,
+				'What the pending approval asks for. A delete has nothing to compare, so its summary sits beside the buttons; `connector_write` runs a tool on an external connector. Shows while the agent is awaiting approval.',
+			options: APPROVAL_KINDS,
+			value: 'modify',
 		}),
 		history: countControl('Past conversations', {
 			group: CONVERSATIONS,
@@ -184,11 +194,7 @@ export const aiAssistantMocks = defineStoryMocks({
 					false,
 				).threads.find((thread) => thread.threadId === threadId);
 				return {
-					...threadDetailResponse(
-						values.contents,
-						values.agent,
-						values.approvalDiff,
-					),
+					...threadDetailResponse(values.contents, values.agent, values.approval),
 					threadId,
 					...(listed ? { title: listed.title } : {}),
 				};

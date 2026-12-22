@@ -7,6 +7,7 @@ import { RadioGroup } from '@signozhq/ui/radio-group';
 
 import { AIAssistantEvents } from '../../../events';
 import { useAIAssistantAnalyticsContext } from '../../../hooks/useAIAssistantAnalyticsContext';
+import { useSendMessage } from '../../../hooks/useSendMessage';
 import { useAIAssistantStore } from '../../../store/useAIAssistantStore';
 import { useMessageContext } from '../../MessageContext';
 
@@ -39,7 +40,7 @@ export default function InteractiveQuestion({
 	const { messageId } = useMessageContext();
 	const answeredBlocks = useAIAssistantStore((s) => s.answeredBlocks);
 	const markBlockAnswered = useAIAssistantStore((s) => s.markBlockAnswered);
-	const sendMessage = useAIAssistantStore((s) => s.sendMessage);
+	const sendMessage = useSendMessage();
 	const { threadId, page, mode } = useAIAssistantAnalyticsContext();
 
 	// Persist selected state locally only for the pending (not-yet-submitted) case

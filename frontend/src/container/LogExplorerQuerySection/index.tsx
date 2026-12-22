@@ -7,8 +7,6 @@ import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 import { DataSource } from 'types/common/queryBuilder';
 
-import './LogsExplorerQuerySection.styles.scss';
-
 function LogExplorerQuerySection({
 	selectedView,
 }: {

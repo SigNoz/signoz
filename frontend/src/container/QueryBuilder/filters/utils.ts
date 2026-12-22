@@ -13,19 +13,6 @@ import {
 } from './OrderByFilter/utils';
 import { getRemoveOrderFromValue } from './QueryBuilderSearchV2/utils';
 
-export const handleKeyDownLimitFilter: React.KeyboardEventHandler<
-	HTMLInputElement
-> = (event): void => {
-	const keyCode = event.keyCode || event.which;
-	const isBackspace = keyCode === 8;
-	const isNumeric =
-		(keyCode >= 48 && keyCode <= 57) || (keyCode >= 96 && keyCode <= 105);
-
-	if (!isNumeric && !isBackspace) {
-		event.preventDefault();
-	}
-};
-
 export const getUniqueOrderByValues = (values: IOption[]): IOption[] => {
 	const modifiedValues = values.map((item) => {
 		const match = parse(item.value, { delimiter: orderByValueDelimiter });

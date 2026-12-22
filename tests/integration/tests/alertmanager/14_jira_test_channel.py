@@ -1,7 +1,6 @@
 import base64
 import json
 import re
-import uuid
 from collections.abc import Callable
 from http import HTTPStatus
 from typing import NamedTuple
@@ -30,7 +29,7 @@ from fixtures.notification_channel import (
     wait_for_alertmanager_sync,
 )
 
-# channel test (POST /api/v1/channels/test) drives the notifier once, synchronously,
+# channel test (POST /api/v2/notification_channels/test) drives the notifier once, synchronously,
 # with a hardcoded firing test alert and no retry. The search stub decides which
 # branch runs (create / update / reopen), so the whole issue lifecycle is
 # deterministic here; default-template events + retry are in alertmanager/13_jira.py.
@@ -47,13 +46,13 @@ def test_jira_create_issue(
 ) -> None:
     make_http_mocks(notification_channel, [jira_search_mapping([]), jira_create_mapping()])
 
-    receiver = update_raw_channel_config(jira_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jira_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -67,7 +66,7 @@ def test_jira_create_issue(
     jql = json.loads(base64.b64decode(searches[0]["bodyAsBase64"]).decode("utf-8"))["jql"]
     assert 'project="OPS"' in jql, jql
     assert 'labels="ALERT{' in jql, jql
-    # default reopen_duration (72h) becomes the firing reopen window
+    # default reopenDuration (3d) becomes the firing reopen window
     assert "resolutiondate >= -4320m" in jql, jql
 
     creates = find_requests(notification_channel, "POST", f"{JIRA_API_BASE}/issue")
@@ -93,13 +92,13 @@ def test_jira_wont_fix_resolution_in_search_jql(
 ) -> None:
     make_http_mocks(notification_channel, [jira_search_mapping([]), jira_create_mapping()])
 
-    receiver = update_raw_channel_config(jira_config(wont_fix_resolution="Won't Do"), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jira_config(wontFixResolution="Won't Do"), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -129,13 +128,13 @@ def test_jira_updates_existing_open_issue(
         ],
     )
 
-    receiver = update_raw_channel_config(jira_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jira_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -182,13 +181,13 @@ def test_jira_reopens_done_issue(
         ],
     )
 
-    receiver = update_raw_channel_config(jira_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jira_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -257,13 +256,13 @@ def test_jira_permanent_error(  # pylint: disable=too-many-arguments,too-many-po
 ) -> None:
     make_http_mocks(notification_channel, case.mappings)
 
-    receiver = update_raw_channel_config(jira_config(), str(uuid.uuid4()), notification_channel)
+    channel_config = update_raw_channel_config(jira_config(), notification_channel)
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )
@@ -297,17 +296,16 @@ def test_jira_service_account_uses_gateway(
         ],
     )
 
-    receiver = update_raw_channel_config(
-        jira_config(http_config={"basic_auth": {"username": JIRA_SA_EMAIL, "password": JIRA_TEST_TOKEN}}),
-        str(uuid.uuid4()),
+    channel_config = update_raw_channel_config(
+        jira_config(auth={"email": JIRA_SA_EMAIL, "apiToken": JIRA_TEST_TOKEN}),
         notification_channel,
     )
     admin_token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     wait_for_alertmanager_sync(signoz, admin_token, notification_channel)
 
     response = requests.post(
-        signoz.self.host_configs["8080"].get("/api/v1/channels/test"),
-        json=receiver,
+        signoz.self.host_configs["8080"].get("/api/v2/notification_channels/test"),
+        json={"config": channel_config},
         headers={"Authorization": f"Bearer {admin_token}"},
         timeout=30,
     )

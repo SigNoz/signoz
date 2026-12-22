@@ -11,6 +11,7 @@ import {
 	copySpanLink,
 	copyTraceId,
 	downloadTrace,
+	expandEventStacktrace,
 	expandFilterBar,
 	hoverAiSpan,
 	hoverEventStacktrace,
@@ -20,6 +21,7 @@ import {
 	openCreateFunnelStep,
 	openPercentile,
 	openPercentileResourceSelector,
+	openPercentileTimeRange,
 	openSpanEvents,
 	openTraceOptions,
 	showsAnalyticsState,
@@ -89,6 +91,14 @@ export const Loading: Story = {
 /** The strip over a trace with no failing span: the error icon stays neutral. */
 export const BottomStripNoErrors: Story = {
 	args: { errors: false },
+};
+
+/**
+ * A 2 ms span with an event that ends with the trace: its bar sits at the end of
+ * the waterfall's track, with the event dot on the bar.
+ */
+export const ShortSpanAtEnd: Story = {
+	args: { lateSpan: true, spanPanel: false },
 };
 
 /**
@@ -190,6 +200,11 @@ export const SpanPercentileResourceSelector: Story = {
 	play: openPercentileResourceSelector,
 };
 
+/** The percentile's time range list, open over the distribution table. */
+export const SpanPercentileTimeRange: Story = {
+	play: openPercentileTimeRange,
+};
+
 /** The span panel's Events tab on the failing span: its exception event and attributes. */
 export const SpanPanelEvents: Story = {
 	play: openSpanEvents,
@@ -204,6 +219,11 @@ export const SpanPanelNoEvents: Story = {
 /** The exception's stacktrace hovered: the preview popover with its Expand action. */
 export const SpanPanelEventAttributePopover: Story = {
 	play: hoverEventStacktrace,
+};
+
+/** The stacktrace expanded from its preview into the full-value dialog; the preview closes. */
+export const SpanPanelEventAttributeExpanded: Story = {
+	play: expandEventStacktrace,
 };
 
 /** The Events tab hovered: a key that fits has no tooltip, attributes cut short show in full once. */

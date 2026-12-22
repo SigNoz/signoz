@@ -52,6 +52,7 @@ const TELEMETRY_READS = CATALOGUE.filter((permission) =>
 	permissionsType.data.resources.some(
 		(resource) =>
 			resource.type === 'telemetryresource' &&
+			resource.kind !== 'audit-logs' &&
 			permission === `read:${resource.kind}`,
 	),
 );
@@ -87,8 +88,10 @@ export type AccessPreset = (typeof ACCESS_PRESETS)[number];
  * and viewer are telemetry readers and differ through `user.role` alone. On the
  * alerting resources they follow the backend's managed roles: an editor manages
  * rules and downtimes, links channels and reads routing policies; a viewer lists
- * and reads them all. The presets go away with the roles; the permission list
- * does not.
+ * and reads them all. Both list and read the connected cloud integration
+ * accounts, which only an admin connects, edits or disconnects, and list the
+ * workspace's deployment hosts, which only an admin updates. The presets go
+ * away with the roles; the permission list does not.
  */
 const ADMIN_PERMISSIONS = [
 	LEGACY_ROLE_PERMISSIONS[USER_ROLES.ADMIN],
@@ -122,17 +125,26 @@ const EDITOR_ALERTING = [
 	'read:route-policy',
 ];
 
+const CLOUD_INTEGRATION_READS = [
+	'list:cloud-integration',
+	'read:cloud-integration',
+];
+
 const PRESET_PERMISSIONS: Record<AccessPreset, readonly string[]> = {
 	admin: ADMIN_PERMISSIONS,
 	editor: [
 		LEGACY_ROLE_PERMISSIONS[USER_ROLES.EDITOR],
 		...TELEMETRY_READS,
 		...EDITOR_ALERTING,
+		...CLOUD_INTEGRATION_READS,
+		'list:deployment-host',
 	],
 	viewer: [
 		LEGACY_ROLE_PERMISSIONS[USER_ROLES.VIEWER],
 		...TELEMETRY_READS,
 		...VIEWER_ALERTING_READS,
+		...CLOUD_INTEGRATION_READS,
+		'list:deployment-host',
 	],
 	anonymous: [LEGACY_ROLE_PERMISSIONS[USER_ROLES.ANONYMOUS]],
 	'grant-all': [...Object.values(LEGACY_ROLE_PERMISSIONS), ...CATALOGUE],

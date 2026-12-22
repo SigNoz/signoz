@@ -11,6 +11,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/flagger"
 	"github.com/SigNoz/signoz/pkg/modules/apdex"
 	"github.com/SigNoz/signoz/pkg/modules/apdex/implapdex"
+	"github.com/SigNoz/signoz/pkg/modules/authclient"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain"
 	"github.com/SigNoz/signoz/pkg/modules/authdomain/implauthdomain"
 	"github.com/SigNoz/signoz/pkg/modules/cloudintegration"
@@ -78,6 +79,7 @@ type Modules struct {
 	QuickFilter          quickfilter.Module
 	TraceFunnel          tracefunnel.Module
 	RawDataExport        rawdataexport.Module
+	AuthClient           authclient.Module
 	AuthDomain           authdomain.Module
 	Session              session.Module
 	Services             services.Module
@@ -125,6 +127,7 @@ func NewModules(
 	tagModule tag.Module,
 	metricReductionRule metricreductionrule.Module,
 	spanMapper spanmapper.Module,
+	authClient authclient.Module,
 ) Modules {
 	quickfilter := implquickfilter.NewModule(implquickfilter.NewStore(sqlstore))
 	orgSetter := implorganization.NewSetter(implorganization.NewStore(sqlstore), alertmanager, quickfilter, dashboard, spanMapper)
@@ -149,8 +152,9 @@ func NewModules(
 		QuickFilter:          quickfilter,
 		TraceFunnel:          impltracefunnel.NewModule(impltracefunnel.NewStore(sqlstore)),
 		RawDataExport:        implrawdataexport.NewModule(querier),
+		AuthClient:           authClient,
 		AuthDomain:           authDomainModule,
-		Session:              implsession.NewModule(providerSettings, authNs, userSetter, userGetter, authDomainModule, tokenizer, orgGetter, authz, config.Global),
+		Session:              implsession.NewModule(providerSettings, authNs, userSetter, userGetter, authDomainModule, tokenizer, orgGetter, authz, authClient, cache, config.Global),
 		SpanPercentile:       implspanpercentile.NewModule(querier, providerSettings),
 		Services:             implservices.NewModule(querier, telemetryStore),
 		MetricsExplorer:      implmetricsexplorer.NewModule(telemetryStore, telemetryMetadataStore, cache, ruleStore, dashboard, fl, providerSettings, config.MetricsExplorer),

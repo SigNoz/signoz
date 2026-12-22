@@ -4,7 +4,7 @@ import { ButtonGroup } from '@signozhq/ui/button-group';
 import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Typography } from '@signozhq/ui/typography';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import type { AuthZResource, AuthZVerb } from 'lib/authz/hooks/useAuthZ/types';
 
 import { PermissionScope, ResourcePermissions } from '../../types';
@@ -139,7 +139,7 @@ function PermissionEditor({
 	if (isLoading) {
 		return (
 			<div className={styles.permissionEditor}>
-				<Skeleton active paragraph={{ rows: 6 }} />
+				<Skeleton active paragraph={{ rows: 10 }} />
 			</div>
 		);
 	}

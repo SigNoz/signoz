@@ -14,7 +14,10 @@ import {
 	type SectionControls,
 	SectionKind,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
-import { getBuilderQueries } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getBuilderQueries';
+import {
+	getBuilderQueries,
+	resolveSource,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/getBuilderQueries';
 import { useErrorModal } from 'providers/ErrorModalProvider';
 
 import { useDashboardEditContext } from '../hooks/useDashboardEditContext';
@@ -31,6 +34,7 @@ import { useLegendSeries } from './hooks/useLegendSeries';
 import type { PanelEditorDraftApi } from './types';
 import { useGeoMapPlacement } from './hooks/useGeoMapPlacement';
 import { useGroupColumns } from './hooks/useGroupColumns';
+import { usePanelEditorAssistantPath } from './hooks/usePanelEditorAssistantPath';
 import { usePanelEditSession } from './hooks/usePanelEditSession';
 import { usePanelEditorSave } from './hooks/usePanelEditorSave';
 import { useSeedMetricUnit } from './hooks/useSeedMetricUnit';
@@ -167,6 +171,14 @@ function QueryEditorBody({
 		() => isSpecDirty || isQueryDirty || (isNew && panel.spec.queries.length > 0),
 		[isSpecDirty, isQueryDirty, isNew, panel.spec.queries.length],
 	);
+	usePanelEditorAssistantPath({
+		panelId,
+		isNew,
+		isDirty,
+		draft,
+		hasQueryPreview: true,
+		previewRequest: data.requestPayload,
+	});
 
 	const isListPanel = panelKind === 'signoz/ListPanel';
 	// The builder-query `signal` literal matches the TelemetrytypesSignalDTO enum
@@ -175,12 +187,14 @@ function QueryEditorBody({
 	const listSignal =
 		(getBuilderQueries(spec.queries)[0]?.signal as TelemetrytypesSignalDTO) ||
 		TelemetrytypesSignalDTO.logs;
+	const listSource = resolveSource(spec.queries);
 
 	// Swap the List panel's columns to the new signal's defaults on signal change
 	// (V1 had a per-signal field list; V2 has one `selectFields`).
 	useSwitchColumnsOnSignalChange({
 		enabled: isListPanel,
 		signal: listSignal,
+		source: listSource,
 		spec,
 		onChangeSpec: setSpec,
 	});
@@ -190,6 +204,7 @@ function QueryEditorBody({
 	useSeedNewListColumns({
 		enabled: isNew && isListPanel,
 		signal: listSignal,
+		source: listSource,
 		spec,
 		onChangeSpec: setSpec,
 	});

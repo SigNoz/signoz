@@ -1,6 +1,7 @@
 import { ComponentProps } from 'react';
 import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
 import { toast } from '@signozhq/ui/toast';
+import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { rest, server } from 'mocks-server/server';
 import { RestRequest } from 'msw';
 
@@ -62,6 +63,7 @@ describe('GCP AccountSettingsDrawer', () => {
 		updatePayload = null;
 
 		server.use(
+			setupAuthzAdmin(),
 			rest.get(GCP_ACCOUNTS_URL, (_req, res, ctx) =>
 				res(ctx.status(200), ctx.json(listAccountsResponse)),
 			),
