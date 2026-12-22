@@ -15,6 +15,7 @@ import { getBuilderQueries } from '../utils/getBuilderQueries';
 import { getPanelQueryType } from '../utils/getPanelQueryType';
 import PanelActions from './PanelActions';
 import { type ActionScope, hasActions } from './providers';
+import { useDrilldownActions } from './useDrilldownActions';
 import type {
 	InteractionContext,
 	OpenDrilldownView,
@@ -35,9 +36,9 @@ export interface UsePanelInteractionHostResult {
 /**
  * A host's side of a panel's actions: decides whether the panel has any, lends
  * the renderer a way to show them, and owns the menu for surfaces with no
- * tooltip. The panel has actions when any action source applies to it. Every
- * source refines a builder query today, so PromQL, ClickHouse and a panel whose
- * builder queries are all disabled have none.
+ * tooltip. The panel has actions when any of the host's action sources applies
+ * to it. Every built-in source refines a builder query, so with those PromQL,
+ * ClickHouse and a panel whose builder queries are all disabled have none.
  */
 export function usePanelInteractionHost(
 	panel: DashboardtypesPanelDTO,
@@ -57,8 +58,11 @@ export function usePanelInteractionHost(
 				getBuilderQueries(queries).some((query) => !query.disabled),
 		};
 	}, [kind, panel, queries]);
+	const sources = useDrilldownActions();
 	const enabled =
-		isVisible && getPanelDefinition(kind).actions.drilldown && hasActions(scope);
+		isVisible &&
+		getPanelDefinition(kind).actions.drilldown &&
+		hasActions(sources, scope);
 
 	const [menuContext, setMenuContext] = useState<InteractionContext | null>(
 		null,

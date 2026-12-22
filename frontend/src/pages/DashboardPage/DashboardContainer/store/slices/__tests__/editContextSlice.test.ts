@@ -1,5 +1,6 @@
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 
+import type { DrilldownActionsInput } from '../../../Panels/interactions';
 import { useDashboardStore } from '../../useDashboardStore';
 import type { DashboardQuerySource } from '../editContextSlice';
 
@@ -115,5 +116,18 @@ describe('editContextSlice.setEditContext', () => {
 		});
 		expect(store().queryRunner?.key).toBe('public:b');
 		unsubscribe();
+	});
+
+	it("keeps a host's action sources, and drops them on a mount without any", () => {
+		const sources: DrilldownActionsInput = (defaults) => defaults;
+		store().setEditContext({
+			dashboardId: 'dash-1',
+			refetch,
+			drilldownActions: sources,
+		});
+		expect(store().drilldownActions).toBe(sources);
+
+		store().setEditContext({ dashboardId: 'dash-1', refetch });
+		expect(store().drilldownActions).toBeNull();
 	});
 });

@@ -18,8 +18,13 @@ export interface ActionScope {
 	hasBuilderQuery: boolean;
 }
 
+/** Which click a source answers: a value, or a table's group cell. */
+export type ActionTarget = 'aggregate' | 'group';
+
 /** A provider and the panels it applies to. */
 export interface ActionSource {
+	/** Unique in the list; how a host finds a built-in one to drop or move. */
+	id: string;
 	provide: ActionProvider;
 	/**
 	 * Refines the builder query, so the panel needs one that runs. A source
@@ -29,18 +34,40 @@ export interface ActionSource {
 	needsBuilderQuery: boolean;
 	/** Every kind with actions when absent. */
 	kinds?: PanelKind[];
+	/** `aggregate` when absent. A group cell offers only its own sources. */
+	target?: ActionTarget;
 }
 
-const AGGREGATE_SOURCES: ActionSource[] = [
-	{ provide: variablesProvider, needsBuilderQuery: true },
-	{ provide: exploreProvider, needsBuilderQuery: true },
-	{ provide: breakoutProvider, needsBuilderQuery: true },
-	{ provide: linksProvider, needsBuilderQuery: true },
+/** The built-in sources, in menu order. */
+export const DEFAULT_DRILLDOWN_ACTIONS: readonly ActionSource[] = [
+	{ id: 'variables', provide: variablesProvider, needsBuilderQuery: true },
+	{ id: 'explore', provide: exploreProvider, needsBuilderQuery: true },
+	{ id: 'breakout', provide: breakoutProvider, needsBuilderQuery: true },
+	{ id: 'links', provide: linksProvider, needsBuilderQuery: true },
+	{
+		id: 'filter',
+		provide: filterProvider,
+		needsBuilderQuery: true,
+		target: 'group',
+	},
 ];
 
-const GROUP_CELL_SOURCES: ActionSource[] = [
-	{ provide: filterProvider, needsBuilderQuery: true },
-];
+/**
+ * A host's drilldown actions: sources in place of the built-in ones, or a
+ * function of them, which also picks up built-in sources added later.
+ */
+export type DrilldownActionsInput =
+	| readonly ActionSource[]
+	| ((defaults: readonly ActionSource[]) => readonly ActionSource[]);
+
+export function resolveDrilldownActions(
+	input: DrilldownActionsInput | null | undefined,
+): readonly ActionSource[] {
+	if (!input) {
+		return DEFAULT_DRILLDOWN_ACTIONS;
+	}
+	return typeof input === 'function' ? input(DEFAULT_DRILLDOWN_ACTIONS) : input;
+}
 
 export function appliesTo(source: ActionSource, scope: ActionScope): boolean {
 	return (
@@ -50,21 +77,26 @@ export function appliesTo(source: ActionSource, scope: ActionScope): boolean {
 }
 
 /** Whether any action can show on the panel; the host arms its clicks only then. */
-export function hasActions(scope: ActionScope): boolean {
-	return [...AGGREGATE_SOURCES, ...GROUP_CELL_SOURCES].some((source) =>
-		appliesTo(source, scope),
-	);
+export function hasActions(
+	sources: readonly ActionSource[],
+	scope: ActionScope,
+): boolean {
+	return sources.some((source) => appliesTo(source, scope));
 }
 
-/** Every action for a context, in menu order. A group cell offers only its operators. */
+/** Every action for a context, in menu order. */
 export function collectActions(
+	sources: readonly ActionSource[],
 	context: InteractionContext,
 	env: ActionEnvironment,
 	scope: ActionScope,
 ): Action[] {
-	const sources =
-		context.cell?.kind === 'group' ? GROUP_CELL_SOURCES : AGGREGATE_SOURCES;
+	const target: ActionTarget =
+		context.cell?.kind === 'group' ? 'group' : 'aggregate';
 	return sources
-		.filter((source) => appliesTo(source, scope))
+		.filter(
+			(source) =>
+				(source.target ?? 'aggregate') === target && appliesTo(source, scope),
+		)
 		.flatMap((source) => source.provide(context, env));
 }

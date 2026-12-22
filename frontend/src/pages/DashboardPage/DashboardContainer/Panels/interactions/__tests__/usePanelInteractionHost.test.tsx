@@ -13,6 +13,7 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { EQueryType } from 'types/common/dashboard';
 
+import type { ActionSource } from '../providers';
 import type { InteractionContext } from '../types';
 import { usePanelInteractionHost } from '../usePanelInteractionHost';
 
@@ -34,6 +35,14 @@ jest.mock(
 			mockGetPanelQueryType(...args),
 	}),
 );
+let mockDrilldownActions: ActionSource[] | null = null;
+jest.mock('../useDrilldownActions', () => {
+	const actual = jest.requireActual('../providers');
+	return {
+		useDrilldownActions: (): readonly ActionSource[] =>
+			mockDrilldownActions ?? actual.DEFAULT_DRILLDOWN_ACTIONS,
+	};
+});
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/controls/useDashboardControl',
 	() => ({
@@ -93,6 +102,7 @@ function Host({
 describe('usePanelInteractionHost', () => {
 	beforeEach(() => {
 		mockDrilldownVisible = true;
+		mockDrilldownActions = null;
 		mockGetPanelQueryType.mockReturnValue(EQueryType.QUERY_BUILDER);
 		mockGetBuilderQueries.mockReturnValue([{ name: 'A', disabled: false }]);
 	});
@@ -117,6 +127,17 @@ describe('usePanelInteractionHost', () => {
 
 		mockGetBuilderQueries.mockReturnValue([{ name: 'A', disabled: false }]);
 		expect(hasInteractions('signoz/ListPanel')).toBe(false);
+	});
+
+	it("arms a panel for the host's own sources, even without a builder query", () => {
+		mockGetPanelQueryType.mockReturnValue(EQueryType.PROM);
+		mockDrilldownActions = [
+			{ id: 'usage', needsBuilderQuery: false, provide: (): [] => [] },
+		];
+		expect(hasInteractions()).toBe(true);
+		mockDrilldownActions = [];
+		mockGetPanelQueryType.mockReturnValue(EQueryType.QUERY_BUILDER);
+		expect(hasInteractions()).toBe(false);
 	});
 
 	it('leaves every panel alone when the host hides the drilldown control', () => {
