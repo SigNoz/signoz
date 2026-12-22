@@ -57,12 +57,16 @@ export interface AxisProps {
 	scaleKey: string;
 	/** Axis title drawn alongside the ticks; omitted when there's nothing to name. */
 	label?: string;
+	/** Compact, muted title beside a value axis, in place of `label`; needs `axisTitlesDrawHook`. */
+	title?: string;
 	/** Render the axis at all; false keeps the scale but draws no ticks or labels. */
 	show?: boolean;
 	/** Which edge of the plot the axis sits on: 0 | 1 | 2 | 3 — top, right, bottom, left. */
 	side?: 0 | 1 | 2 | 3;
 	/** Tick/label color. Defaults to black or white from `isDarkMode`. */
 	stroke?: string;
+	/** Fade the tick labels and title while the focused series is on another axis. */
+	dimsWithFocus?: boolean;
 	/** Partial override of the grid lines; unset keys fall back to the theme defaults. */
 	grid?: {
 		stroke?: string;
@@ -108,6 +112,9 @@ export interface AxisProps {
 	/** Decimal places for y axis tick values; unset lets the unit formatter decide. */
 	decimalPrecision?: PrecisionOption;
 }
+
+/** An axis carrying the title `axisTitlesDrawHook` draws. */
+export type TitledAxis = uPlot.Axis & { title?: string };
 
 /** How a value scale reads: its axis title, and the unit and decimals its tooltip rows use. */
 export interface ScaleFormat {

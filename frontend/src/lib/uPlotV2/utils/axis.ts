@@ -86,3 +86,16 @@ export function buildYAxisSizeCalculator(
 		return Math.ceil(axisSize);
 	};
 }
+
+/** Whether a series is focused and it is on another scale; uPlot lowers the alpha of the rest. */
+export function isAxisUnfocused(
+	{ series }: Pick<uPlot, 'series'>,
+	scaleKey: string,
+): boolean {
+	const isDimmed = ({ alpha = 1 }: uPlot.Series): boolean => alpha < 1;
+	const dataSeries = series.slice(1);
+	return (
+		dataSeries.some(isDimmed) &&
+		!dataSeries.some((item) => item.scale === scaleKey && !isDimmed(item))
+	);
+}

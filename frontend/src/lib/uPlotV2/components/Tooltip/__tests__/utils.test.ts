@@ -330,11 +330,37 @@ describe('Tooltip utils', () => {
 				['A', 10],
 				['B', 90],
 			]);
-			// The first row of each axis carries its heading: the title, else the unit.
+			// The first row of each axis carries its heading: the title, else which axis it is.
 			expect(result.map((item) => item.groupLabel)).toStrictEqual([
-				'reqps',
+				'Primary axis',
 				undefined,
 				'Latency',
+			]);
+		});
+
+		it('numbers unlabelled secondary axes that share a unit', () => {
+			const series = [
+				{ label: 'x', show: true },
+				{ label: 'A', show: true, scale: 'y:a' },
+				{ label: 'B', show: true, scale: 'y:b' },
+			] as Series[];
+			const uPlotInstance: Partial<uPlot> = {
+				axes: [{ scale: 'x' }, { scale: 'y:a' }, { scale: 'y:b' }],
+			};
+
+			const result = buildTooltipContent({
+				data: [[0], [10], [20]],
+				series,
+				dataIndexes: [null, 0, 0],
+				activeSeriesIndex: null,
+				uPlotInstance: uPlotInstance as uPlot,
+				yAxisUnit: '',
+				scaleFormats: { y: {}, 'y:a': { unit: 's' }, 'y:b': { unit: 's' } },
+			});
+
+			expect(result.map((item) => item.groupLabel)).toStrictEqual([
+				'Secondary axis 1',
+				'Secondary axis 2',
 			]);
 		});
 
@@ -362,7 +388,7 @@ describe('Tooltip utils', () => {
 			expect(
 				result.map((item) => [item.label, item.tooltipValue, item.groupLabel]),
 			).toStrictEqual([
-				['A', 'formatted-10', 'reqps'],
+				['A', 'formatted-10', 'Primary axis'],
 				['B', 'No Data', 'Latency'],
 			]);
 		});
