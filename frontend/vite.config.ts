@@ -202,7 +202,7 @@ export default defineConfig(({ mode }): UserConfig => {
 			sourcemap: true,
 			outDir: 'build',
 			cssMinify: 'esbuild',
-			// The Go server caches /assets/ as immutable, so every file there must carry a content hash.
+			// The Go server caches /assets/ as immutable, so every file there except source maps must carry a content hash.
 			assetsDir: 'assets',
 			rolldownOptions: {
 				treeshake: {

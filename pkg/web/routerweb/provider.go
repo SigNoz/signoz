@@ -140,7 +140,7 @@ func isMissingFile(err error) bool {
 		errors.Is(err, syscall.EINVAL)
 }
 
-// matchAsset matches files under /assets/, which are content-hashed, so their URL changes with their content.
+// matchAsset matches files under /assets/ whose URL changes with their content, because the name carries a content hash.
 func (provider *provider) matchAsset(req *http.Request, _ *mux.RouteMatch) bool {
 	// a non-canonical URL can name a file outside /assets/ or get a redirect
 	if req.URL.Path != path.Clean(req.URL.Path) {
@@ -148,6 +148,13 @@ func (provider *provider) matchAsset(req *http.Request, _ *mux.RouteMatch) bool 
 	}
 
 	if !strings.HasPrefix(req.URL.Path, assetsPathPrefix) {
+		return false
+	}
+
+	// A source map reuses the hash of its chunk, which covers only the minified
+	// code. The map also embeds the original source, so a comment-only edit
+	// changes the map but not its URL, and an immutable copy would go stale.
+	if path.Ext(req.URL.Path) == ".map" {
 		return false
 	}
 

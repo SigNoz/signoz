@@ -263,6 +263,7 @@ func TestServeCacheControl(t *testing.T) {
 	files := map[string]string{
 		"index.html":           "<html>index</html>",
 		"assets/x.js":          "console.log('x')",
+		"assets/x.js.map":      "{\"version\":3}",
 		"assets/nested/y.css":  "body{}",
 		"assets-legacy/z.js":   "console.log('z')",
 		"favicon.ico":          "icon",
@@ -284,6 +285,7 @@ func TestServeCacheControl(t *testing.T) {
 	}{
 		{name: "ExistingAsset_Immutable", path: "/assets/x.js", expectedBody: files["assets/x.js"], expectedCC: "public,max-age=31536000,immutable"},
 		{name: "ExistingNestedAsset_Immutable", path: "/assets/nested/y.css", expectedBody: files["assets/nested/y.css"], expectedCC: "public,max-age=31536000,immutable"},
+		{name: "SourceMap_NoCache", path: "/assets/x.js.map", expectedBody: files["assets/x.js.map"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
 		{name: "MissingAsset_ServesIndex_NoCache", path: "/assets/missing-AAAA.js", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
 		{name: "AssetsDirectory_ServesIndex_NoCache", path: "/assets/nested/", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
 		{name: "BelowFile_ServesIndex_NoCache", path: "/assets/x.js/foo", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
