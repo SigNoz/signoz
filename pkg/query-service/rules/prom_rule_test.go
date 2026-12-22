@@ -1633,6 +1633,7 @@ func TestPromRuleEval_RecoveryTarget_ActiveAlerts(t *testing.T) {
 
 	firstEvalTime := time.Unix(1700000000, 0).Add(5 * time.Minute)
 	secondEvalTime := firstEvalTime.Add(5 * time.Minute)
+	thirdEvalTime := secondEvalTime.Add(5 * time.Minute)
 
 	type seriesValue struct {
 		service string
@@ -1643,6 +1644,7 @@ func TestPromRuleEval_RecoveryTarget_ActiveAlerts(t *testing.T) {
 		name             string
 		firstEvalSeries  []seriesValue
 		secondEvalSeries []seriesValue
+		thirdEvalSeries  []seriesValue
 		expectedStates   map[string]ruletypes.AlertState
 	}{
 		{
@@ -1672,18 +1674,36 @@ func TestPromRuleEval_RecoveryTarget_ActiveAlerts(t *testing.T) {
 				"shipping": ruletypes.StateRecovering,
 			},
 		},
+		{
+			name:             "ResolvedAlert_ValueBetweenRecoveryAndTarget_StaysInactive",
+			firstEvalSeries:  []seriesValue{{"checkout", 250}},
+			secondEvalSeries: []seriesValue{{"checkout", 50}},
+			thirdEvalSeries:  []seriesValue{{"checkout", 150}},
+			expectedStates:   map[string]ruletypes.AlertState{"checkout": ruletypes.StateInactive},
+		},
+		{
+			name:             "ResolvedAlert_ValueAboveTarget_Firing",
+			firstEvalSeries:  []seriesValue{{"checkout", 250}},
+			secondEvalSeries: []seriesValue{{"checkout", 50}},
+			thirdEvalSeries:  []seriesValue{{"checkout", 250}},
+			expectedStates:   map[string]ruletypes.AlertState{"checkout": ruletypes.StateFiring},
+		},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &queryMatcherAny{})
 
-			evals := []struct {
+			type evaluation struct {
 				evalTime time.Time
 				series   []seriesValue
-			}{
+			}
+			evals := []evaluation{
 				{firstEvalTime, testCase.firstEvalSeries},
 				{secondEvalTime, testCase.secondEvalSeries},
+			}
+			if testCase.thirdEvalSeries != nil {
+				evals = append(evals, evaluation{thirdEvalTime, testCase.thirdEvalSeries})
 			}
 			for _, eval := range evals {
 				// see Timestamps on base_rule
@@ -1715,10 +1735,10 @@ func TestPromRuleEval_RecoveryTarget_ActiveAlerts(t *testing.T) {
 			rule, err := NewPromRule("recovery-rule", valuer.GenerateUUID(), &postableRule, instrumentationtest.New().Logger(), promProvider, mustParseURL(t, "http://localhost:8080"))
 			require.NoError(t, err)
 
-			_, err = rule.Eval(context.Background(), firstEvalTime)
-			require.NoError(t, err)
-			_, err = rule.Eval(context.Background(), secondEvalTime)
-			require.NoError(t, err)
+			for _, eval := range evals {
+				_, err = rule.Eval(context.Background(), eval.evalTime)
+				require.NoError(t, err)
+			}
 
 			actualStates := map[string]ruletypes.AlertState{}
 			for _, alert := range rule.Active {
