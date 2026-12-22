@@ -2,6 +2,8 @@ package logpipelinetypes
 
 import (
 	"unicode/utf8"
+
+	"github.com/SigNoz/signoz/pkg/types"
 )
 
 const (
@@ -16,19 +18,39 @@ type ListLogPipelinesParams struct {
 	Offset int    `query:"offset" json:"offset" description:"The number of pipelines to skip; defaults to 0."`
 }
 
+type ListableLogPipeline struct {
+	types.Identifiable
+	types.TimeAuditable
+	types.UserAuditable
+	Name        string `json:"name" required:"true" description:"The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation."`
+	DisplayName string `json:"displayName" required:"true" description:"The name shown to people."`
+	Description string `json:"description" required:"true" description:"What the pipeline is for. Empty when not set."`
+	State       State  `json:"state" required:"true" description:"Only an enabled pipeline runs on collectors."`
+	Filter      string `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
+}
+
 type ListableLogPipelines struct {
-	Pipelines        []*GettableLogPipeline  `json:"pipelines" required:"true" nullable:"false" description:"The pipelines on this page, in the order they run."`
+	Pipelines        []*ListableLogPipeline  `json:"pipelines" required:"true" nullable:"false" description:"The pipelines on this page, in the order they run. Get a pipeline for its spec."`
 	Total            int64                   `json:"total" required:"true" description:"The number of pipelines the filter matches across all pages."`
 	ReservedKeywords []LogPipelineListDSLKey `json:"reservedKeywords" required:"true" nullable:"false" description:"The filter keys the query accepts."`
 }
 
 func NewListableLogPipelines(pipelines []*LogPipeline, total int64) *ListableLogPipelines {
-	gettables := make([]*GettableLogPipeline, len(pipelines))
+	listables := make([]*ListableLogPipeline, len(pipelines))
 	for idx, pipeline := range pipelines {
-		gettables[idx] = NewGettableLogPipeline(pipeline, nil)
+		listables[idx] = &ListableLogPipeline{
+			Identifiable:  pipeline.Identifiable,
+			TimeAuditable: pipeline.TimeAuditable,
+			UserAuditable: pipeline.UserAuditable,
+			Name:          pipeline.Name,
+			DisplayName:   pipeline.DisplayName,
+			Description:   pipeline.Description,
+			State:         pipeline.State,
+			Filter:        pipeline.Filter,
+		}
 	}
 
-	return &ListableLogPipelines{Pipelines: gettables, Total: total, ReservedKeywords: LogPipelineListReservedFilterKeys()}
+	return &ListableLogPipelines{Pipelines: listables, Total: total, ReservedKeywords: LogPipelineListReservedFilterKeys()}
 }
 
 func (params *ListLogPipelinesParams) Validate() error {
