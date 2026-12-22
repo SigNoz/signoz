@@ -60,7 +60,9 @@ At the gate, you are FORBIDDEN from reporting a task as complete until you have:
 
 Claude Code loads `../.claude/rules/` on its own. Other agents read the matching file before editing:
 - Every file: [comments](../.claude/rules/comments.md), [pull requests](../.claude/rules/pull-requests.md)
+- `src/**/*.ts(x)`: [frontend code](../.claude/rules/frontend-code.md)
 - `src/**/*.ts(x)` that holds state, a query, URL params or a form: [frontend state](../.claude/rules/frontend-state.md)
+- `src/**/*.scss`: [frontend styles](../.claude/rules/frontend-styles.md)
 - `*.test.ts(x)`: [frontend tests](../.claude/rules/frontend-tests.md)
 - `*.tsx` that adds a route, page or action: [authz](../.claude/rules/authz.md)
 - `*.tsx` that changes what a page renders: [storybook](../.claude/rules/storybook.md)
