@@ -13,6 +13,7 @@ import (
 	"github.com/antlr4-go/antlr/v4"
 	sqlbuilder "github.com/huandu/go-sqlbuilder"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 // TestPrepareWhereClause_EmptyVariableList ensures PrepareWhereClause errors when a variable has an empty list value.
@@ -1810,4 +1811,76 @@ func TestVisitComparison_SkippableLiteralValues(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestPrepareWhereClause_UnquotedTextWithKeywords(t *testing.T) {
+	testCases := []struct {
+		name     string
+		expr     string
+		wantHint string
+	}{
+		{
+			name:     "Between_InsideText_SuggestsQuotes",
+			expr:     "connection between hosts",
+			wantHint: `To search for this text, put it in quotes: "connection between hosts"`,
+		},
+		{
+			name:     "Like_AtStart_SuggestsQuotes",
+			expr:     "  like a rolling stone ",
+			wantHint: `To search for this text, put it in quotes: "like a rolling stone"`,
+		},
+		{
+			name:     "In_AtEnd_SuggestsQuotes",
+			expr:     "user 42 logged in",
+			wantHint: `To search for this text, put it in quotes: "user 42 logged in"`,
+		},
+		{
+			name:     "FunctionName_WithoutCall_SuggestsQuotes",
+			expr:     "search failed: /api/v1",
+			wantHint: `To search for this text, put it in quotes: "search failed: /api/v1"`,
+		},
+		{
+			name: "IncompleteFilter_NoSuggestion",
+			expr: "a = 'v' AND",
+		},
+		{
+			name: "UnclosedFunctionCall_NoSuggestion",
+			expr: "has(a",
+		},
+		{
+			name: "EmptyExpression_NoSuggestion",
+			expr: " ",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, opts := visitComparisonOpts(t)
+
+			_, err := PrepareWhereClause(testCase.expr, opts)
+
+			require.Error(t, err)
+			messages := additionalMessages(err)
+			if testCase.wantHint == "" {
+				assert.NotContains(t, strings.Join(messages, "\n"), "put it in quotes")
+				return
+			}
+			assert.Contains(t, messages, testCase.wantHint)
+
+			_, suggested, _ := strings.Cut(testCase.wantHint, ": ")
+			clause, err := PrepareWhereClause(suggested, opts)
+			require.NoError(t, err)
+			assert.Equal(t, "body_cond", clause.Expr)
+		})
+	}
+}
+
+func TestPrepareWhereClause_UnquotedTextWithKeywords_FullTextNotSupported(t *testing.T) {
+	_, opts := visitComparisonOpts(t)
+	opts.FullTextColumn = nil
+
+	_, err := PrepareWhereClause("connection between hosts", opts)
+
+	require.Error(t, err)
+	assert.NotContains(t, strings.Join(additionalMessages(err), "\n"), "put it in quotes")
 }

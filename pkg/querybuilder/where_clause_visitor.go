@@ -103,6 +103,9 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 
 	tree, tokens, err := parseSearchExpression(query)
 	if err != nil {
+		if opts.FullTextColumn != nil {
+			err = withQuoteTextHint(err, query)
+		}
 		return PreparedWhereClause{}, err
 	}
 	if opts.Builder == nil {
@@ -147,6 +150,19 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 	whereClause := sqlbuilder.NewWhereClause().AddWhereExpr(visitor.builder.Args, cond)
 
 	return PreparedWhereClause{WhereClause: whereClause, Expr: cond, Warnings: visitor.warnings, WarningsDocURL: visitor.mainWarnURL, RequiresCostGuard: visitor.requiresCostGuard, SearchTerms: visitor.searchTerms}, nil
+}
+
+// withQuoteTextHint adds a hint to err when the expression is plain text that fails to parse
+// because it contains keywords. Plain text has none of the characters FREETEXT excludes.
+func withQuoteTextHint(err error, expression string) error {
+	text := strings.TrimSpace(expression)
+	if text == "" || strings.ContainsAny(text, "=()'\"<>![],") {
+		return err
+	}
+	if _, syntaxErrors := parseFilterQuery(text); len(syntaxErrors) == 0 {
+		return err
+	}
+	return errors.WithAdditionalf(err, "To search for this text, put it in quotes: \"%s\"", text)
 }
 
 func parseSearchExpression(query string) (grammar.IQueryContext, *antlr.CommonTokenStream, error) {
