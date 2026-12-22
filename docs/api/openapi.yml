@@ -7995,6 +7995,9 @@ components:
           type: string
         createdBy:
           type: string
+        description:
+          description: What the pipeline is for. Empty when not set.
+          type: string
         displayName:
           description: The name shown to people.
           type: string
@@ -8029,6 +8032,7 @@ components:
       - id
       - name
       - displayName
+      - description
       - state
       - filter
       - spec
@@ -8065,9 +8069,6 @@ components:
       type: string
     LogpipelinetypesLogPipelineSpec:
       properties:
-        description:
-          description: What the pipeline is for.
-          type: string
         operators:
           description: The operators, in the order they run. Can be empty.
           items:
@@ -8100,6 +8101,9 @@ components:
       type: object
     LogpipelinetypesPostableLogPipeline:
       properties:
+        description:
+          description: What the pipeline is for.
+          type: string
         displayName:
           description: The name shown to people.
           type: string
@@ -8132,6 +8136,9 @@ components:
       type: string
     LogpipelinetypesUpdatableLogPipeline:
       properties:
+        description:
+          description: What the pipeline is for. Left out, it is cleared.
+          type: string
         displayName:
           description: The name shown to people.
           type: string
@@ -23620,11 +23627,11 @@ paths:
                   The server derives the name from displayName.
                 summary: Parse a JSON body
                 value:
+                  description: Moves the fields of the JSON body to attributes.
                   displayName: Checkout JSON logs
                   filter: resource["service.name"] == "checkout"
                   name: checkout-json-logs
                   spec:
-                    description: Moves the fields of the JSON body to attributes.
                     operators:
                     - enabled: true
                       name: parse-body
@@ -23832,10 +23839,10 @@ paths:
                   again unchanged. updatedAt comes from the pipeline that was read.
                 summary: Change the filter
                 value:
+                  description: Moves the fields of the JSON body to attributes.
                   displayName: Checkout JSON logs
                   filter: resource["service.name"] == "checkout-v2"
                   spec:
-                    description: Moves the fields of the JSON body to attributes.
                     operators:
                     - enabled: true
                       name: parse-body

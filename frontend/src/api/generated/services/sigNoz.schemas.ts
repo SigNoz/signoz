@@ -9554,11 +9554,6 @@ export interface LogpipelinetypesOperatorDTO {
 
 export interface LogpipelinetypesLogPipelineSpecDTO {
 	/**
-	 * @type string
-	 * @description What the pipeline is for.
-	 */
-	description?: string;
-	/**
 	 * @type array
 	 * @description The operators, in the order they run. Can be empty.
 	 */
@@ -9592,6 +9587,11 @@ export interface LogpipelinetypesGettableLogPipelineDTO {
 	 * @type string
 	 */
 	createdBy?: string;
+	/**
+	 * @type string
+	 * @description What the pipeline is for. Empty when not set.
+	 */
+	description: string;
 	/**
 	 * @type string
 	 * @description The name shown to people.
@@ -9664,6 +9664,11 @@ export interface LogpipelinetypesListableLogPipelinesDTO {
 export interface LogpipelinetypesPostableLogPipelineDTO {
 	/**
 	 * @type string
+	 * @description What the pipeline is for.
+	 */
+	description?: string;
+	/**
+	 * @type string
 	 * @description The name shown to people.
 	 */
 	displayName: string;
@@ -9689,6 +9694,11 @@ export interface LogpipelinetypesPostableLogPipelineDTO {
 }
 
 export interface LogpipelinetypesUpdatableLogPipelineDTO {
+	/**
+	 * @type string
+	 * @description What the pipeline is for. Left out, it is cleared.
+	 */
+	description?: string;
 	/**
 	 * @type string
 	 * @description The name shown to people.
