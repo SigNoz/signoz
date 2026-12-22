@@ -3,12 +3,16 @@ import { v4 as uuidv4 } from 'uuid';
 import type { FilterValue } from 'components/Alerts/types';
 import {
 	filterByLabels,
+	groupLabelFilters,
 	searchByLabels,
 	sortByColumn,
 } from 'components/Alerts/utils';
+import { valuesClause } from 'components/ListFilter/dsl/filterQuery';
 import type { SortState } from 'components/TanStackTableView/types';
 
 import { getElapsedMs } from 'utils/timeUtils';
+
+import { DEFAULT_ALERT_SORT } from './constants';
 
 import type { Alert } from './types';
 
@@ -46,10 +50,7 @@ export function sortAlerts(
 	alerts: Alert[],
 	orderBy: SortState | null,
 ): Alert[] {
-	return sortByColumn(alerts, orderBy, getAlertSortValue, {
-		columnName: 'duration',
-		order: 'asc',
-	});
+	return sortByColumn(alerts, orderBy, getAlertSortValue, DEFAULT_ALERT_SORT);
 }
 
 export { filterByLabels as filterAlerts, searchByLabels as searchAlerts };
@@ -75,4 +76,13 @@ export function getRuleId(alert: Alert): string | null {
 	}
 
 	return null;
+}
+
+export function toLabelFilterExpression(
+	labelFilters: string[],
+): string | undefined {
+	const clauses = groupLabelFilters(labelFilters).map(({ key, values }) =>
+		valuesClause(key, values),
+	);
+	return clauses.length ? clauses.join(' AND ') : undefined;
 }

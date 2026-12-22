@@ -25,6 +25,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/modules/fields"
 	"github.com/SigNoz/signoz/pkg/modules/inframonitoring"
 	"github.com/SigNoz/signoz/pkg/modules/llmpricingrule"
+	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
 	"github.com/SigNoz/signoz/pkg/modules/metricreductionrule"
 	"github.com/SigNoz/signoz/pkg/modules/metricsexplorer"
 	"github.com/SigNoz/signoz/pkg/modules/organization"
@@ -102,6 +103,7 @@ type provider struct {
 	llmPricingRuleHandler      llmpricingrule.Handler
 	statsHandler               statsreporter.Handler
 	savedViewHandler           savedview.Handler
+	logPipelineHandler         logspipeline.Handler
 	quickFilterModule          quickfilter.Module
 	quickFilterHandler         quickfilter.Handler
 }
@@ -151,6 +153,7 @@ func NewFactory(
 	rulerService ruler.Ruler,
 	statsHandler statsreporter.Handler,
 	savedViewHandler savedview.Handler,
+	logPipelineHandler logspipeline.Handler,
 	globalConfig global.Config,
 	identNResolver identn.IdentNResolver,
 	sharder sharder.Sharder,
@@ -208,6 +211,7 @@ func NewFactory(
 			rulerService,
 			statsHandler,
 			savedViewHandler,
+			logPipelineHandler,
 			globalConfig,
 			identNResolver,
 			sharder,
@@ -267,6 +271,7 @@ func newProvider(
 	rulerService ruler.Ruler,
 	statsHandler statsreporter.Handler,
 	savedViewHandler savedview.Handler,
+	logPipelineHandler logspipeline.Handler,
 	globalConfig global.Config,
 	identNResolver identn.IdentNResolver,
 	sharder sharder.Sharder,
@@ -325,6 +330,7 @@ func newProvider(
 		llmPricingRuleHandler:      llmPricingRuleHandler,
 		statsHandler:               statsHandler,
 		savedViewHandler:           savedViewHandler,
+		logPipelineHandler:         logPipelineHandler,
 		quickFilterModule:          quickFilterModule,
 		quickFilterHandler:         quickFilterHandler,
 	}
@@ -544,6 +550,10 @@ func (provider *provider) AddToRouter(router *mux.Router) error {
 	}
 
 	if err := provider.addSavedViewRoutes(router); err != nil {
+		return err
+	}
+
+	if err := provider.addLogPipelineRoutes(router); err != nil {
 		return err
 	}
 
