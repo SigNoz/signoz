@@ -1,9 +1,9 @@
 import { Dispatch, SetStateAction, useMemo } from 'react';
 import { Skeleton } from 'antd';
-import { AxiosError } from 'axios';
 import Spinner from 'components/Spinner';
 import { ErrorResponse, SuccessResponse } from 'types/api';
 import { GetTraceV4SuccessResponse, SpanV3 } from 'types/api/trace/getTraceV3';
+import type { UseTraceWaterfallDataResult } from '../hooks/useTraceWaterfallData';
 
 import { TraceWaterfallStates } from './constants';
 import Error from './TraceWaterfallStates/Error/Error';
@@ -26,7 +26,7 @@ interface ITraceWaterfallProps {
 		| ErrorResponse
 		| undefined;
 	isFetchingTraceData: boolean;
-	errorFetchingTraceData: unknown;
+	errorFetchingTraceData: UseTraceWaterfallDataResult['errorFetchingTraceData'];
 	interestedSpanId: IInterestedSpan;
 	setInterestedSpanId: Dispatch<SetStateAction<IInterestedSpan>>;
 	selectedSpan: SpanV3 | undefined;
@@ -105,7 +105,7 @@ function TraceWaterfall(props: ITraceWaterfallProps): JSX.Element {
 					</div>
 				);
 			case TraceWaterfallStates.ERROR:
-				return <Error error={errorFetchingTraceData as AxiosError} />;
+				return errorFetchingTraceData && <Error error={errorFetchingTraceData} />;
 			case TraceWaterfallStates.NO_DATA:
 				return <NoData id={traceId} />;
 			case TraceWaterfallStates.SUCCESS:
