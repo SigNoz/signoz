@@ -1,13 +1,13 @@
 import uPlot from 'uplot';
 
 import type { TitledAxis } from '../config/types';
+import { AXIS_SIDE } from '../constants';
 
 /** uPlot keeps the plot-side edge of an axis's title band on the axis, in CSS pixels. */
 type LaidOutAxis = TitledAxis & { _lpos?: number; _show?: boolean };
 
 /** Quieter than the tick labels, which carry the values. */
 const TITLE_ALPHA = 0.6;
-const LEFT = 3;
 
 /**
  * Draws each titled value axis's title rotated beside it. uPlot's own label takes the
@@ -22,7 +22,7 @@ export function axisTitlesDrawHook(u: uPlot): void {
 		if (!title || !axis.show || _show === false || _lpos === undefined) {
 			return;
 		}
-		const outward = side === LEFT ? -1 : 1;
+		const outward = side === AXIS_SIDE.Left ? -1 : 1;
 
 		ctx.save();
 		// uPlot replaces the configured font with [font, size, …], scaled to the pixel ratio.

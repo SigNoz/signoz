@@ -1,5 +1,7 @@
 import uPlot, { type Axis } from 'uplot';
 
+import { AXIS_SIDE } from '../constants';
+
 /** uPlot keeps each laid-out axis's slot on the axis object, in CSS pixels. */
 type LaidOutAxis = Axis & { _pos?: number; _size?: number; _show?: boolean };
 
@@ -19,9 +21,6 @@ export type BaselinePlot = {
 		| 'lineWidth'
 	>;
 };
-
-const RIGHT = 1;
-const LEFT = 3;
 
 /**
  * Draws one line along the bottom of the plot that runs under every value axis, so
@@ -44,9 +43,9 @@ export function axisBaselineDrawHook(plot: BaselinePlot): void {
 			return;
 		}
 		const size = axis._size ?? 0;
-		if (axis.side === LEFT) {
+		if (axis.side === AXIS_SIDE.Left) {
 			left = Math.min(left, axis._pos * pxRatio);
-		} else if (axis.side === RIGHT) {
+		} else if (axis.side === AXIS_SIDE.Right) {
 			right = Math.max(right, (axis._pos + size) * pxRatio);
 		}
 	});

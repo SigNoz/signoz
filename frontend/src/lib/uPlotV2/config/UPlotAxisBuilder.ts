@@ -3,14 +3,10 @@ import uPlot, { Axis } from 'uplot';
 
 import { uPlotXAxisValuesFormat } from '../../uPlotLib/utils/constants';
 import getGridColor from '../../uPlotLib/utils/getGridColor';
+import { AXIS_SIDE } from '../constants';
 import { buildYAxisSizeCalculator, isAxisUnfocused } from '../utils/axis';
 import { AxisProps, ConfigBuilder, TitledAxis } from './types';
 
-/**
- * Builder for uPlot axis configuration
- * Handles creation and merging of axis settings
- * Based on getAxes utility function patterns
- */
 /** Space between an axis title and its tick values; uPlot's default leaves none. */
 const AXIS_LABEL_GAP = 8;
 /** Width of a compact title's band, its gap included. */
@@ -25,6 +21,11 @@ const DIMMED_STROKE = {
 	light: 'rgba(0, 0, 0, 0.3)',
 };
 
+/**
+ * Builder for uPlot axis configuration
+ * Handles creation and merging of axis settings
+ * Based on getAxes utility function patterns
+ */
 export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	/**
 	 * Build grid configuration based on theme and scale type.
@@ -194,7 +195,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 			label,
 			title,
 			show = true,
-			side = 2, // bottom by default
+			side = AXIS_SIDE.Bottom,
 			space,
 			splits,
 			filter,

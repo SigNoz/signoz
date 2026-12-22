@@ -118,7 +118,7 @@ function buildStackedSeries({
  * Bands define fill between consecutive visible series of a group for stacked appearance.
  * uPlot format: [upperSeriesIdx, lowerSeriesIdx].
  */
-function buildFillBands(
+export function buildFillBands(
 	seriesLength: number,
 	omit: (seriesIndex: number) => boolean,
 	groupOf: (seriesIndex: number) => string,

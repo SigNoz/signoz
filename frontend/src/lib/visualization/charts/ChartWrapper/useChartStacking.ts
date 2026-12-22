@@ -7,12 +7,11 @@ import {
 } from 'react';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { StackMode } from 'lib/uPlotV2/config/types';
+import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
 import { has, isEqual } from 'lodash-es';
 import uPlot from 'uplot';
 
 import { stackSeries } from 'lib/visualization/charts/utils/stackSeriesUtils';
-
-const PRIMARY_SCALE_KEY = 'y';
 
 /** Returns true if the series at the given index is hidden (e.g. via legend toggle). */
 function isSeriesHidden(plot: uPlot, seriesIndex: number): boolean {
@@ -89,9 +88,7 @@ export function useChartStacking({
 		stackModesRef.current = currentStackModes;
 	}
 	const stackModes = stackModesRef.current;
-	const isStacked = Object.values(stackModes).some(
-		(mode) => mode !== StackMode.None,
-	);
+	const isStacked = config?.hasStacking() ?? false;
 	const unstackedDataRef = useRef<uPlot.AlignedData | null>(null);
 	unstackedDataRef.current = isStacked ? data : null;
 
