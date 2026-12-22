@@ -40,17 +40,21 @@ test.describe('Dashboards — editor axes', () => {
 		);
 
 		await editor.section.expand(Section.axes);
-		await config.axes.primarySide('right').click();
 		await config.axes.addButton().click();
 		const axis = config.axes.row(0);
-		await expect(axis.dialog()).toBeVisible();
+		await expect(config.axes.pane()).toBeVisible();
 		await axis.label().fill('Latency');
 		await axis.softMax().fill('95');
 		await comboboxAt(page, axis.series()).pick('A');
-		await axis.save().click();
-		await expect(axis.dialog()).toBeHidden();
+		await config.axes.save().click();
+		await expect(config.axes.pane()).toBeHidden();
 		await expect(axis.view()).toContainText('Latency');
 		await expect(axis.view()).toContainText('Right · A');
+
+		await config.axes.primaryEdit().click();
+		await config.axes.primarySide('right').click();
+		await config.axes.save().click();
+		await expect(config.axes.primaryView()).toContainText('Right');
 		await editor.save();
 		await page.waitForURL(PATH.onDashboard(id));
 

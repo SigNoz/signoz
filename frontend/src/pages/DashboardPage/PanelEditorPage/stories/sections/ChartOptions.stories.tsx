@@ -9,6 +9,7 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 import { panelEditorMocks } from '../PanelEditorPage.stories.mocks';
 import {
 	addSecondaryAxis,
+	editPrimaryAxis,
 	moveLegendRight,
 	openAreaChartAppearance,
 	openAxes,
@@ -81,9 +82,14 @@ export const Axes: Story = {
 	play: openAxes,
 };
 
-/** A secondary axis just added, its dialog open on the series, unit and side it takes. */
+/** A secondary axis just added, its form in place of the config pane. */
 export const AxesSecondaryAxis: Story = {
 	play: addSecondaryAxis,
+};
+
+/** The primary axis opened from its card, in the same form. */
+export const AxesPrimaryAxis: Story = {
+	play: editPrimaryAxis,
 };
 
 /** The y axis on a log scale, which the preview redraws with. */

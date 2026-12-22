@@ -15,13 +15,12 @@ import { test as editorTest } from './panel-editor';
 // secondary axes and context links.
 
 /**
- * One `axes.secondary` entry, by its position in the list. A new axis opens its
- * dialog; `save` closes it onto the view row, where `edit` and `remove` live.
+ * One `axes.secondary` entry, by its position in the list. A new axis opens the
+ * axis pane; `Axes.save` returns to its card, where `edit` and `remove` live.
  */
 export interface SecondaryAxisRow {
-	/** The dialog's fields. */
+	/** The axis's fields in the pane. */
 	root(): Locator;
-	dialog(): Locator;
 	label(): Locator;
 	view(): Locator;
 	/** A ToggleGroup button: `secondary-axis-<index>-side-button-<value>`. */
@@ -30,7 +29,6 @@ export interface SecondaryAxisRow {
 	softMax(): Locator;
 	/** The series Combobox trigger, for `comboboxAt`. */
 	series(): Locator;
-	save(): Locator;
 	edit(): Locator;
 	remove(): Locator;
 }
@@ -39,6 +37,15 @@ export interface Axes {
 	/** A ToggleGroup button of the primary axis's side. */
 	primarySide(value: 'left' | 'right'): Locator;
 	addButton(): Locator;
+	/** One axis's form, in place of the config pane while it is open. */
+	pane(): Locator;
+	/** Keeps the edits and returns to the config pane. */
+	save(): Locator;
+	/** Drops the edits and returns to the config pane. */
+	back(): Locator;
+	/** The primary axis's card, shown once there is a secondary axis. */
+	primaryView(): Locator;
+	primaryEdit(): Locator;
 	row(index: number): SecondaryAxisRow;
 }
 
@@ -99,18 +106,21 @@ function panelConfigDriver(page: Page): PanelConfig {
 			primarySide: (value) =>
 				page.getByTestId(`panel-editor-v2-axis-side-button-${value}`),
 			addButton: () => page.getByTestId('panel-editor-v2-add-axis'),
+			pane: () => page.getByTestId('axis-pane'),
+			save: () => page.getByTestId('axis-pane-save'),
+			back: () => page.getByTestId('axis-pane-back'),
+			primaryView: () => page.getByTestId('primary-axis-view-0'),
+			primaryEdit: () => page.getByTestId('primary-axis-edit-0'),
 			row: (index) => {
 				const prefix = `secondary-axis-${index}`;
 				return {
 					root: () => page.getByTestId(prefix),
-					dialog: () => page.getByTestId('secondary-axis-dialog'),
 					label: () => page.getByTestId(`${prefix}-label-field`),
 					side: (value) => page.getByTestId(`${prefix}-side-button-${value}`),
 					softMin: () => page.getByTestId(`${prefix}-soft-min`),
 					softMax: () => page.getByTestId(`${prefix}-soft-max`),
 					series: () => page.getByTestId(`${prefix}-series`),
 					view: () => page.getByTestId(`secondary-axis-view-${index}`),
-					save: () => page.getByTestId(`secondary-axis-save-${index}`),
 					edit: () => page.getByTestId(`secondary-axis-edit-${index}`),
 					remove: () => page.getByTestId(`secondary-axis-remove-${index}`),
 				};

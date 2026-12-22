@@ -51,10 +51,8 @@ export const pickSecondaryThresholdAxis = async (
 		return;
 	}
 	await addSecondaryAxis(context);
-	await userEvent.click(screen.getByTestId('secondary-axis-save-0'));
-	await waitFor(() =>
-		expect(screen.queryByTestId('secondary-axis-dialog')).toBeNull(),
-	);
+	await userEvent.click(screen.getByTestId('axis-pane-save'));
+	await waitFor(() => expect(screen.queryByTestId('axis-pane')).toBeNull());
 	await addLabelThreshold();
 	await openConfigSelect('threshold-axis-0');
 	await userEvent.click(

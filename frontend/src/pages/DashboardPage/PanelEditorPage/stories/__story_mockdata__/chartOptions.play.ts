@@ -58,7 +58,24 @@ export const addSecondaryAxis = async ({
 	}
 	await openAxes();
 	await userEvent.click(screen.getByTestId('panel-editor-v2-add-axis'));
-	await screen.findByTestId('secondary-axis-dialog');
+	await screen.findByTestId('axis-pane');
+};
+
+/** The primary axis is a card once a secondary axis is kept. */
+export const editPrimaryAxis = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	await addSecondaryAxis(context);
+	await userEvent.click(screen.getByTestId('axis-pane-save'));
+	await userEvent.click(await screen.findByTestId('primary-axis-edit-0'));
+	await waitFor(() =>
+		expect(screen.getByTestId('axis-pane-title')).toHaveTextContent(
+			'Primary axis',
+		),
+	);
 };
 
 export const pickLogScale = async (): Promise<void> => {
