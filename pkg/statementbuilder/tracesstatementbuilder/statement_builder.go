@@ -1014,16 +1014,13 @@ func (b *traceQueryStatementBuilder) maybeAttachResourceFilter(
 		}
 	}
 
-	stmt, err := b.resourceFilterResolver.StatementBuilder().Build(
-		ctx, orgID, start, end, qbtypes.RequestTypeRaw, query, variables,
-	)
+	stmt, err := b.resourceFilterResolver.AttachTo(ctx, orgID, sb, b.storage, query, start, end, variables)
 	if err != nil {
 		return "", nil, true, err
 	}
 	if stmt == nil {
 		return "", nil, true, nil
 	}
-	sb.Where("resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
 	return fmt.Sprintf("__resource_filter AS (%s)", stmt.Query), stmt.Args, true, nil
 }
 
