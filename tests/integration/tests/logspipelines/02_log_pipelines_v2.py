@@ -48,17 +48,15 @@ def test_lifecycle(
     created = response.json()["data"]
     assert created["state"] == "disabled"
     assert created["name"].startswith("checkout-logs-")
-    assert [warning["field"] for warning in created["warnings"]] == ["filter"]
     item = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{created['id']}")
 
     response = requests.get(item, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
     got = response.json()["data"]
-    assert got["warnings"] == []
-    assert {**got, "warnings": created["warnings"]} == created
+    assert got == created
 
     listed = requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]
-    assert listed == [{key: value for key, value in got.items() if key not in ("spec", "warnings")}]
+    assert listed == [{key: value for key, value in got.items() if key != "spec"}]
 
     response = requests.put(item, json={**CONTENT, "displayName": "Renamed", "state": "disabled", "updatedAt": created["updatedAt"]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text

@@ -9,7 +9,6 @@ import (
 
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
@@ -41,15 +40,7 @@ type LogPipelineSpec struct {
 	Operators []Operator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
 }
 
-type GettableLogPipeline struct {
-	*LogPipeline
-	Warnings []Warning `json:"warnings" required:"true" nullable:"false" description:"Problems that do not stop the pipeline from being saved."`
-}
-
-type Warning struct {
-	Field   string `json:"field" required:"true" description:"The path of the field the warning is about, for example spec.operators[0].name."`
-	Message string `json:"message" required:"true" description:"What is wrong with the field."`
-}
+type GettableLogPipeline = LogPipeline
 
 type PostableLogPipeline struct {
 	Name         string          `json:"name" description:"The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation. Required unless generateName is true, in which case it must be empty."`
@@ -122,20 +113,6 @@ func NewErrLogPipelineStale(id valuer.UUID) error {
 
 func NewErrLogPipelineOrderStale() error {
 	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipelines were reordered concurrently, read them again and retry")
-}
-
-// NewGettableLogPipeline takes the keys logs are known to have. Nil skips the
-// warnings about filter keys.
-func NewGettableLogPipeline(pipeline *LogPipeline, knownKeys map[string][]*telemetrytypes.TelemetryFieldKey) *GettableLogPipeline {
-	warnings := []Warning{}
-	if knownKeys != nil {
-		warnings = append(warnings, newFilterWarnings(pipeline.Filter, knownKeys)...)
-	}
-	if len(pipeline.Spec.Operators) == 0 {
-		warnings = append(warnings, Warning{Field: "spec.operators", Message: "the pipeline has no operators, so it does nothing"})
-	}
-
-	return &GettableLogPipeline{LogPipeline: pipeline, Warnings: warnings}
 }
 
 // Apply returns the moves of the pipelines whose position changed. It expects

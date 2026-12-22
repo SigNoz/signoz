@@ -3,30 +3,23 @@ package impllogspipeline
 import (
 	"context"
 
-	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 const elementType = "log_pipelines"
 
 type module struct {
-	settings      factory.ScopedProviderSettings
-	sqlStore      sqlstore.SQLStore
-	store         logpipelinetypes.Store
-	metadataStore telemetrytypes.MetadataStore
+	sqlStore sqlstore.SQLStore
+	store    logpipelinetypes.Store
 }
 
-func NewModule(sqlStore sqlstore.SQLStore, store logpipelinetypes.Store, metadataStore telemetrytypes.MetadataStore, providerSettings factory.ProviderSettings) logspipeline.Module {
+func NewModule(sqlStore sqlstore.SQLStore, store logpipelinetypes.Store) logspipeline.Module {
 	return &module{
-		settings:      factory.NewScopedProviderSettings(providerSettings, "github.com/SigNoz/signoz/pkg/modules/logspipeline/impllogspipeline"),
-		sqlStore:      sqlStore,
-		store:         store,
-		metadataStore: metadataStore,
+		sqlStore: sqlStore,
+		store:    store,
 	}
 }
 
@@ -76,7 +69,7 @@ func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID
 		return nil, err
 	}
 
-	return logpipelinetypes.NewGettableLogPipeline(pipeline, nil), nil
+	return pipeline, nil
 }
 
 func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
@@ -85,7 +78,7 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 		return nil, err
 	}
 
-	return logpipelinetypes.NewGettableLogPipeline(pipeline, module.knownFilterKeys(ctx, orgID, pipeline)), nil
+	return pipeline, nil
 }
 
 func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
@@ -94,7 +87,7 @@ func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.U
 		return nil, err
 	}
 
-	return logpipelinetypes.NewGettableLogPipeline(pipeline, module.knownFilterKeys(ctx, orgID, pipeline)), nil
+	return pipeline, nil
 }
 
 func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
@@ -118,21 +111,4 @@ func (module *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updata
 
 		return module.store.UpdatePositions(ctx, orgID, moves)
 	})
-}
-
-// knownFilterKeys returns nil when the lookup fails: the warnings it feeds must
-// not fail a write that is already saved.
-func (module *module) knownFilterKeys(ctx context.Context, orgID valuer.UUID, pipeline *logpipelinetypes.LogPipeline) map[string][]*telemetrytypes.TelemetryFieldKey {
-	selectors := logpipelinetypes.NewFilterKeySelectors(pipeline.Filter)
-	if len(selectors) == 0 {
-		return nil
-	}
-
-	keys, _, err := module.metadataStore.GetKeysMulti(ctx, orgID, selectors)
-	if err != nil {
-		module.settings.Logger().WarnContext(ctx, "failed to look up the filter keys of log pipelines", errors.Attr(err))
-		return nil
-	}
-
-	return keys
 }

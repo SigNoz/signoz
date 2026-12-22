@@ -10,26 +10,19 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/SigNoz/signoz/pkg/errors"
-	"github.com/SigNoz/signoz/pkg/factory/factorytest"
 	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
 	"github.com/SigNoz/signoz/pkg/sqlstore/sqlstoretest"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes/logpipelinetypestest"
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 func newTestModule() (logspipeline.Module, *logpipelinetypestest.StoreTest) {
 	sqlStore := sqlstoretest.New(sqlstore.Config{Provider: "sqlite"}, sqlmock.QueryMatcherRegexp)
 	store := NewStore(sqlStore)
-	metadataStore := telemetrytypestest.NewMockMetadataStore()
-	metadataStore.KeysMap = map[string][]*telemetrytypes.TelemetryFieldKey{
-		"service.name": {{Name: "service.name", Signal: telemetrytypes.SignalLogs, FieldContext: telemetrytypes.FieldContextResource}},
-	}
 
-	return NewModule(sqlStore, store, metadataStore, factorytest.NewSettings()), logpipelinetypestest.New(store, sqlStore.Mock())
+	return NewModule(sqlStore, store), logpipelinetypestest.New(store, sqlStore.Mock())
 }
 
 func newPostable(name string) *logpipelinetypes.PostableLogPipeline {
@@ -57,45 +50,17 @@ func TestCreate(t *testing.T) {
 	orgID := valuer.GenerateUUID()
 	stored := newStored(orgID, "checkout", 3)
 
-	testCases := []struct {
-		name             string
-		postable         *logpipelinetypes.PostableLogPipeline
-		stored           *logpipelinetypes.LogPipeline
-		expectedWarnings []logpipelinetypes.Warning
-	}{
-		{name: "Created", postable: newPostable("checkout"), stored: stored, expectedWarnings: []logpipelinetypes.Warning{}},
-		{
-			name: "UnknownFilterKey_Warns",
-			postable: func() *logpipelinetypes.PostableLogPipeline {
-				postable := newPostable("payments")
-				postable.Filter = `resource["service.name"] == "payments" and attributes["service.name"] == "x"`
-				return postable
-			}(),
-			stored: func() *logpipelinetypes.LogPipeline {
-				pipeline := newStored(orgID, "payments", 0)
-				pipeline.Filter = `resource["service.name"] == "payments" and attributes["service.name"] == "x"`
-				return pipeline
-			}(),
-			expectedWarnings: []logpipelinetypes.Warning{{Field: "filter", Message: `no log has had attributes["service.name"] so far`}},
-		},
-	}
+	module, storeTest := newTestModule()
+	storeTest.ExpectCreate(stored)
 
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			module, storeTest := newTestModule()
-			storeTest.ExpectCreate(testCase.stored)
-
-			created, err := module.Create(ctx, orgID, "user@signoz.test", testCase.postable)
-			require.NoError(t, err)
-			assert.Equal(t, testCase.stored.ID, created.ID)
-			assert.Equal(t, testCase.stored.Name, created.Name)
-			assert.Equal(t, logpipelinetypes.StateDisabled, created.State)
-			assert.Equal(t, "user@signoz.test", created.CreatedBy)
-			assert.True(t, testCase.stored.UpdatedAt.Equal(created.UpdatedAt))
-			assert.Equal(t, testCase.expectedWarnings, created.Warnings)
-			assert.NoError(t, storeTest.AssertExpectations())
-		})
-	}
+	created, err := module.Create(ctx, orgID, "user@signoz.test", newPostable("checkout"))
+	require.NoError(t, err)
+	assert.Equal(t, stored.ID, created.ID)
+	assert.Equal(t, stored.Name, created.Name)
+	assert.Equal(t, logpipelinetypes.StateDisabled, created.State)
+	assert.Equal(t, "user@signoz.test", created.CreatedBy)
+	assert.True(t, stored.UpdatedAt.Equal(created.UpdatedAt))
+	assert.NoError(t, storeTest.AssertExpectations())
 }
 
 func TestCreate_NameTaken(t *testing.T) {
@@ -111,7 +76,6 @@ func TestCreate_NameTaken(t *testing.T) {
 func TestGet(t *testing.T) {
 	orgID := valuer.GenerateUUID()
 	stored := newStored(orgID, "checkout", 0)
-	stored.Filter = `attributes["unseen.key"] == "x"`
 
 	testCases := []struct {
 		name         string
@@ -135,7 +99,6 @@ func TestGet(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, stored.Name, got.Name)
 				assert.Equal(t, stored.Spec, got.Spec)
-				assert.Empty(t, got.Warnings)
 			}
 			assert.NoError(t, storeTest.AssertExpectations())
 		})
