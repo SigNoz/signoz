@@ -3,6 +3,7 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import ROUTES from 'constants/routes';
+import { deserialize } from 'lib/compositeQuery/serializer';
 import { userEvent } from 'tests/test-utils';
 import { DataSource } from 'types/common/queryBuilder';
 
@@ -87,6 +88,9 @@ describe('SavedViewsHeader last used view', () => {
 
 		expect(chip()).toHaveTextContent('My view');
 		expect(urlParam(history, QueryParams.viewKey)).toBeNull();
+		expect(
+			JSON.stringify(deserialize(new URLSearchParams(history.location.search))),
+		).not.toContain('has_error');
 	});
 
 	it('forgets a last used view that no longer loads', async () => {

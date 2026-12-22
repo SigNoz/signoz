@@ -249,6 +249,16 @@ describe('useViewPanel', () => {
 		expect(search.get(QueryParams.graphType)).toBeNull();
 	});
 
+	it('drops the query from the URL on close', async () => {
+		const user = userEvent.setup();
+		renderHarness();
+
+		await user.click(screen.getByTestId('open-b'));
+		await user.click(screen.getByTestId('close'));
+
+		expect(screen.getByTestId('search')).toHaveTextContent(/^$/);
+	});
+
 	it('carries no query in the URL and stages nothing for a static kind', async () => {
 		const user = userEvent.setup();
 		renderHarness();
