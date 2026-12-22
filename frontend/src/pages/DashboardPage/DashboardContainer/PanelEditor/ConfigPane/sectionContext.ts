@@ -28,6 +28,8 @@ export interface SectionEditorContext {
 	axisColumnUnits?: { x?: string; y?: string };
 	/** Value column keys the panel's queries produce; empty when only a run can tell. */
 	valueColumnKeys?: string[];
+	/** The primary axis's own label, for the threshold axis picker. */
+	primaryAxisLabel?: string;
 	/** The panel's `axes.secondary`, for the threshold axis picker. */
 	secondaryAxes?: DashboardtypesSecondaryAxisDTO[];
 	/** Slides the pane over to one axis's form; `PRIMARY_AXIS_ID` for the primary axis. */

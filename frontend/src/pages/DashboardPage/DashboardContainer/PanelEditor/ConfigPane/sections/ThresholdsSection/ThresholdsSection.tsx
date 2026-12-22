@@ -97,6 +97,7 @@ type ThresholdsSectionProps = {
 	| 'yAxisUnit'
 	| 'tableColumns'
 	| 'axisColumnUnits'
+	| 'primaryAxisLabel'
 	| 'secondaryAxes'
 	| 'registerHeaderAction'
 	| 'geoMapPlacement'
@@ -115,6 +116,7 @@ function ThresholdsSection({
 	yAxisUnit,
 	tableColumns = [],
 	axisColumnUnits,
+	primaryAxisLabel,
 	secondaryAxes,
 	registerHeaderAction,
 	geoMapPlacement,
@@ -128,7 +130,7 @@ function ThresholdsSection({
 	// Offered only once there is an axis to pick besides the primary.
 	const axisOptions =
 		controls?.axis === ThresholdAxisPicker.SECONDARY && secondaryAxes?.length
-			? secondaryAxisOptions(yAxisUnit, secondaryAxes)
+			? secondaryAxisOptions(yAxisUnit, primaryAxisLabel, secondaryAxes)
 			: undefined;
 	const thresholds = value ?? [];
 	// Which row is being edited, and whether it was just added (so Discard removes it).

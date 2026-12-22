@@ -143,6 +143,8 @@ function SectionSlot({
 		'formatting',
 	)?.unit;
 
+	const axes = getPluginSlice<PanelAxesSlice>(spec, 'axes');
+
 	const headerSlot = SECTION_HEADER_SLOT[config.kind]?.(triggerHeaderAction);
 
 	const context: SectionEditorContext = {
@@ -154,7 +156,8 @@ function SectionSlot({
 		axisColumnNames: getScatterAxisColumnNames(spec, tableColumns),
 		axisColumnUnits: getScatterAxisColumnUnits(spec, tableColumns),
 		valueColumnKeys: getTableColumnKeys(spec.queries ?? []),
-		secondaryAxes: getPluginSlice<PanelAxesSlice>(spec, 'axes')?.secondary,
+		primaryAxisLabel: axes?.label,
+		secondaryAxes: axes?.secondary,
 		onEditAxis,
 		signal,
 		panelKind,

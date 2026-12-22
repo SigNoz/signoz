@@ -243,6 +243,7 @@ describe('ThresholdsSection with an axis picker', () => {
 					value={value}
 					controls={{ axis: ThresholdAxisPicker.SECONDARY }}
 					yAxisUnit="reqps"
+					primaryAxisLabel="Traffic"
 					secondaryAxes={[secondaryAxisOf({ id: 'lat', unit: 'ms' })]}
 					onChange={(next): void => {
 						setValue(next);
@@ -261,6 +262,9 @@ describe('ThresholdsSection with an axis picker', () => {
 		await user.click(
 			within(screen.getByTestId('threshold-axis-0')).getByRole('combobox'),
 		);
+		await expect(
+			screen.findByRole('option', { name: 'Traffic · reqps' }),
+		).resolves.toBeInTheDocument();
 		await user.click(
 			await screen.findByRole('option', { name: 'Secondary axis 1 · ms' }),
 		);

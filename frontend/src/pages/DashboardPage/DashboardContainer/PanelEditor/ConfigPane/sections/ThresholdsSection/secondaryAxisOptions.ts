@@ -8,15 +8,16 @@ import {
 } from '../AxesSection/secondaryAxes';
 import type { ThresholdAxisOption } from './rows/shared/ThresholdAxisSelect';
 
-/** The primary axis first, then each secondary axis named by its unit. */
+/** The primary axis first, then each secondary axis, named by label and unit. */
 export function secondaryAxisOptions(
 	yAxisUnit: string | undefined,
+	primaryAxisLabel: string | undefined,
 	secondaryAxes: SectionEditorContext['secondaryAxes'],
 ): ThresholdAxisOption[] {
 	return [
 		{
 			value: PRIMARY_AXIS_ID,
-			label: axisTitle(primaryAxisName(undefined), yAxisUnit),
+			label: axisTitle(primaryAxisName({ label: primaryAxisLabel }), yAxisUnit),
 			unit: yAxisUnit,
 		},
 		...(secondaryAxes ?? []).map((axis, index) => ({
