@@ -14,7 +14,10 @@ import type {
 	QueryRunner,
 } from './store/slices/editContextSlice';
 import type { DashboardControlsInput } from './controls/types';
-import type { DrilldownActionsInput } from './Panels/interactions';
+import type {
+	DrilldownActionsInput,
+	PanelMenuActions,
+} from './Panels/interactions';
 import { hasVisibleControl } from './controls/dashboardControls';
 import { useDashboardControlGroup } from './controls/useDashboardControlGroup';
 import styles from './DashboardContainer.module.scss';
@@ -42,6 +45,12 @@ interface DashboardContainerBaseProps {
 	 * `controls.panelActions.drilldown` still decides whether a click opens the menu.
 	 */
 	drilldownActions?: DrilldownActionsInput;
+	/**
+	 * Items the host adds to each panel's ⋮ menu, after the built-in ones. They
+	 * show the menu even when `controls` hide every built-in item. Keep it
+	 * referentially stable, like `drilldownActions`.
+	 */
+	panelMenuActions?: PanelMenuActions;
 }
 
 // Patches write the dashboards API entry, so a host's own entry is only read.
@@ -64,6 +73,7 @@ function DashboardContainer({
 	controls,
 	queryRunner,
 	drilldownActions,
+	panelMenuActions,
 }: DashboardContainerProps): JSX.Element | null {
 	const spec = dashboard.spec;
 	const isTimeInitialized = useDashboardDefaultTime(dashboard.id, spec.duration);
@@ -87,6 +97,7 @@ function DashboardContainer({
 		controls,
 		queryRunner,
 		drilldownActions,
+		panelMenuActions,
 	});
 
 	// Resolve the variable selection into the V5 query payload and publish it to

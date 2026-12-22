@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type {
+	DashboardtypesPanelDTO,
 	DashboardtypesPanelSpecDTO,
 	TelemetrytypesSignalDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -109,3 +110,24 @@ export interface PanelInteractions {
 		anchor: { x: number; y: number },
 	) => void;
 }
+
+/** What a panel's ⋮ menu knows about its panel, for a host's own items. */
+export interface PanelMenuContext {
+	panelId: string;
+	panel: DashboardtypesPanelDTO;
+	/** The panel's query in the explorers' shape, as authored: dashboard variables are not substituted. */
+	query: Query;
+	/** The dashboard's window, in epoch ms. */
+	timeRange: { startMs: number; endMs: number };
+	/** In-app navigation, as a new tab when asked. */
+	navigate: (url: string, newTab: boolean) => void;
+}
+
+/** One host item in a panel's ⋮ menu. `disabledReason` disables it and shows as its tooltip. */
+export type PanelMenuAction = Pick<
+	Action,
+	'id' | 'testId' | 'label' | 'disabledReason'
+> & { icon?: ReactElement; run: () => void };
+
+/** A host's items for a panel's ⋮ menu; return none to leave a panel's menu alone. */
+export type PanelMenuActions = (context: PanelMenuContext) => PanelMenuAction[];

@@ -98,6 +98,10 @@ jest.mock(
 );
 
 const mockOpenView = jest.fn();
+let mockHostItems: unknown[] = [];
+jest.mock('../useHostPanelMenuItems', () => ({
+	useHostPanelMenuItems: (): unknown[] => mockHostItems,
+}));
 jest.mock('../../hooks/useViewPanel', () => ({
 	useViewPanel: (): {
 		openView: jest.Mock;
@@ -198,6 +202,7 @@ describe('usePanelActionItems', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		setEditContextMock({});
+		mockHostItems = [];
 	});
 
 	it('an editable dashboard with a known kind gets the full set, divider-separated', () => {
@@ -216,6 +221,15 @@ describe('usePanelActionItems', () => {
 		]);
 		// The single "Download" entry is a submenu (PNG/SVG, plus CSV on tables);
 		// it's present for every renderable kind.
+	});
+
+	it("puts the host's items in their own group, after the data actions", () => {
+		mockHostItems = [{ type: 'item', value: 'host-explore', label: 'Explore' }];
+		const { result } = renderHook(() => usePanelActionItems(baseArgs));
+		const keys = itemKeys(result.current);
+		expect(
+			keys.slice(keys.indexOf('create-alert'), keys.indexOf('move')),
+		).toStrictEqual(['create-alert', 'separator', 'host-explore', 'separator']);
 	});
 
 	// These used to be dropped from the menu, leaving no trace of why.

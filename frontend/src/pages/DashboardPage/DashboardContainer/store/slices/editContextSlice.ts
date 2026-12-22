@@ -13,6 +13,7 @@ import type {
 	DashboardControlsInput,
 } from '../../controls/types';
 import type { DrilldownActionsInput } from '../../Panels/interactions/providers';
+import type { PanelMenuActions } from '../../Panels/interactions/types';
 import type { DashboardStore } from '../useDashboardStore';
 
 /**
@@ -56,6 +57,8 @@ export interface EditContextSlice {
 	queryRunner: QueryRunner | null;
 	/** `null` offers the built-in drilldown actions. */
 	drilldownActions: DrilldownActionsInput | null;
+	/** `null` adds nothing to the panel ⋮ menu. */
+	panelMenuActions: PanelMenuActions | null;
 	setEditContext: (ctx: {
 		dashboardId: string;
 		refetch: () => void;
@@ -64,6 +67,7 @@ export interface EditContextSlice {
 		controls?: DashboardControlsInput;
 		queryRunner?: QueryRunner;
 		drilldownActions?: DrilldownActionsInput;
+		panelMenuActions?: PanelMenuActions;
 	}) => void;
 }
 
@@ -80,6 +84,7 @@ export const createEditContextSlice: StateCreator<
 	controls: resolveControls(undefined, false),
 	queryRunner: null,
 	drilldownActions: null,
+	panelMenuActions: null,
 	// Idempotent (no-op when unchanged) so it's safe to call during render.
 	setEditContext: (ctx): void => {
 		const prev = get();
@@ -89,6 +94,7 @@ export const createEditContextSlice: StateCreator<
 		const controls = resolveControls(ctx.controls, readOnly);
 		const queryRunner = ctx.queryRunner ?? null;
 		const drilldownActions = ctx.drilldownActions ?? null;
+		const panelMenuActions = ctx.panelMenuActions ?? null;
 		if (
 			prev.dashboardId === ctx.dashboardId &&
 			prev.refetch === ctx.refetch &&
@@ -97,7 +103,8 @@ export const createEditContextSlice: StateCreator<
 			isEqual(prev.controls, controls) &&
 			// The key identifies a runner, so an inline one doesn't re-seed on every render.
 			prev.queryRunner?.key === queryRunner?.key &&
-			prev.drilldownActions === drilldownActions
+			prev.drilldownActions === drilldownActions &&
+			prev.panelMenuActions === panelMenuActions
 		) {
 			return;
 		}
@@ -109,6 +116,7 @@ export const createEditContextSlice: StateCreator<
 			controls,
 			queryRunner,
 			drilldownActions,
+			panelMenuActions,
 		});
 	},
 });

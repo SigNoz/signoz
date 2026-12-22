@@ -29,6 +29,7 @@ import type { AuthZDropdownItemType } from 'lib/authz/components/AuthZDropdown/t
 import { blockedBy } from 'lib/authz/components/AuthZDropdown/utils';
 import { useDashboardEditContext } from '../../../hooks/useDashboardEditContext';
 import { useDashboardControlGroup } from '../../../controls/useDashboardControlGroup';
+import { useHostPanelMenuItems } from './useHostPanelMenuItems';
 
 // Stable fallback so renders without layout context don't churn the mutation
 // hooks' deps (a fresh [] each render would re-create their callbacks).
@@ -69,6 +70,7 @@ export function usePanelActionItems({
 	const openPanelEditor = useOpenPanelEditor();
 	const createAlert = useCreateAlertFromPanel();
 	const { openView } = useViewPanel();
+	const hostGroup = useHostPanelMenuItems(panelId, panel);
 
 	// Mutations are store-backed; the layout tree only supplies `sections`.
 	const sections = panelActions?.sections ?? EMPTY_SECTIONS;
@@ -191,7 +193,7 @@ export function usePanelActionItems({
 					},
 				];
 
-		return [panelGroup, dataGroup, moveGroup, deleteGroup]
+		return [panelGroup, dataGroup, hostGroup, moveGroup, deleteGroup]
 			.filter((group) => group.length > 0)
 			.flatMap<AuthZDropdownItemType>((group, index) =>
 				index === 0
@@ -209,6 +211,7 @@ export function usePanelActionItems({
 		sections,
 		panelId,
 		downloadItem,
+		hostGroup,
 		openView,
 		openPanelEditor,
 		createAlert,

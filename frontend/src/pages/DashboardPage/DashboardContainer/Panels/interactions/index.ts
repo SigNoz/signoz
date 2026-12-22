@@ -10,4 +10,7 @@ export type {
 	ActionEnvironment,
 	ActionProvider,
 	InteractionContext,
+	PanelMenuAction,
+	PanelMenuActions,
+	PanelMenuContext,
 } from './types';
