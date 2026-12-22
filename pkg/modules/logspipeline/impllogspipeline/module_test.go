@@ -46,31 +46,44 @@ func newStored(orgID valuer.UUID, name string, position int) *logpipelinetypes.L
 }
 
 func TestCreate(t *testing.T) {
-	ctx := context.Background()
 	orgID := valuer.GenerateUUID()
 	stored := newStored(orgID, "checkout", 3)
 
-	module, storeTest := newTestModule()
-	storeTest.ExpectCreate(stored)
+	testCases := []struct {
+		name         string
+		expect       func(*logpipelinetypestest.StoreTest)
+		expectedCode errors.Code
+	}{
+		{name: "Created", expect: func(storeTest *logpipelinetypestest.StoreTest) { storeTest.ExpectCreate(stored) }},
+		{
+			name: "NameTaken",
+			expect: func(storeTest *logpipelinetypestest.StoreTest) {
+				storeTest.ExpectCreateError(errors.Newf(errors.TypeInternal, errors.CodeInternal, "UNIQUE constraint failed: log_pipeline.org_id, log_pipeline.name"))
+			},
+			expectedCode: logpipelinetypes.ErrCodeLogPipelineNameTaken,
+		},
+	}
 
-	created, err := module.Create(ctx, orgID, "user@signoz.test", newPostable("checkout"))
-	require.NoError(t, err)
-	assert.Equal(t, stored.ID, created.ID)
-	assert.Equal(t, stored.Name, created.Name)
-	assert.Equal(t, logpipelinetypes.StateDisabled, created.State)
-	assert.Equal(t, "user@signoz.test", created.CreatedBy)
-	assert.True(t, stored.UpdatedAt.Equal(created.UpdatedAt))
-	assert.NoError(t, storeTest.AssertExpectations())
-}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			module, storeTest := newTestModule()
+			testCase.expect(storeTest)
 
-func TestCreate_NameTaken(t *testing.T) {
-	module, storeTest := newTestModule()
-	storeTest.ExpectCreateError(errors.Newf(errors.TypeInternal, errors.CodeInternal, "UNIQUE constraint failed: log_pipeline.org_id, log_pipeline.name"))
-
-	_, err := module.Create(context.Background(), valuer.GenerateUUID(), "user@signoz.test", newPostable("checkout"))
-	require.Error(t, err)
-	assert.True(t, errors.Asc(err, logpipelinetypes.ErrCodeLogPipelineNameTaken), "got %v", err)
-	assert.NoError(t, storeTest.AssertExpectations())
+			created, err := module.Create(context.Background(), orgID, "user@signoz.test", newPostable("checkout"))
+			if testCase.expectedCode != (errors.Code{}) {
+				require.Error(t, err)
+				assert.True(t, errors.Asc(err, testCase.expectedCode), "got %v", err)
+			} else {
+				require.NoError(t, err)
+				assert.Equal(t, stored.ID, created.ID)
+				assert.Equal(t, stored.Name, created.Name)
+				assert.Equal(t, logpipelinetypes.StateDisabled, created.State)
+				assert.Equal(t, "user@signoz.test", created.CreatedBy)
+				assert.True(t, stored.UpdatedAt.Equal(created.UpdatedAt))
+			}
+			assert.NoError(t, storeTest.AssertExpectations())
+		})
+	}
 }
 
 func TestGet(t *testing.T) {
@@ -262,6 +275,7 @@ func TestList(t *testing.T) {
 		expect        func(*logpipelinetypestest.StoreTest)
 		expectedNames []string
 		expectedTotal int64
+		expectedCode  errors.Code
 	}{
 		{
 			name:          "Page",
@@ -304,6 +318,12 @@ func TestList(t *testing.T) {
 			expectedNames: []string{},
 			expectedTotal: 0,
 		},
+		{
+			name:         "UnknownKey",
+			params:       logpipelinetypes.ListLogPipelinesParams{Query: "owner = 'me'"},
+			expect:       func(*logpipelinetypestest.StoreTest) {},
+			expectedCode: logpipelinetypes.ErrCodeLogPipelineListFilterInvalid,
+		},
 	}
 
 	for _, testCase := range testCases {
@@ -313,24 +333,20 @@ func TestList(t *testing.T) {
 			require.NoError(t, testCase.params.Validate())
 
 			list, err := module.List(context.Background(), orgID, &testCase.params)
-			require.NoError(t, err)
-			names := []string{}
-			for _, pipeline := range list.Pipelines {
-				names = append(names, pipeline.Name)
+			if testCase.expectedCode != (errors.Code{}) {
+				require.Error(t, err)
+				assert.True(t, errors.Asc(err, testCase.expectedCode), "got %v", err)
+			} else {
+				require.NoError(t, err)
+				names := []string{}
+				for _, pipeline := range list.Pipelines {
+					names = append(names, pipeline.Name)
+				}
+				assert.Equal(t, testCase.expectedNames, names)
+				assert.Equal(t, testCase.expectedTotal, list.Total)
+				assert.NotEmpty(t, list.ReservedKeywords)
 			}
-			assert.Equal(t, testCase.expectedNames, names)
-			assert.Equal(t, testCase.expectedTotal, list.Total)
-			assert.NotEmpty(t, list.ReservedKeywords)
 			assert.NoError(t, storeTest.AssertExpectations())
 		})
 	}
-}
-
-func TestList_UnknownKey(t *testing.T) {
-	module, storeTest := newTestModule()
-
-	_, err := module.List(context.Background(), valuer.GenerateUUID(), &logpipelinetypes.ListLogPipelinesParams{Query: "owner = 'me'", Limit: 20})
-	require.Error(t, err)
-	assert.True(t, errors.Asc(err, logpipelinetypes.ErrCodeLogPipelineListFilterInvalid), "got %v", err)
-	assert.NoError(t, storeTest.AssertExpectations())
 }
