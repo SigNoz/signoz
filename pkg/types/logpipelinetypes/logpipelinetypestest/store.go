@@ -4,8 +4,6 @@ import (
 	"database/sql/driver"
 	"encoding/json"
 	"regexp"
-	"strconv"
-	"strings"
 
 	"github.com/DATA-DOG/go-sqlmock"
 
@@ -74,16 +72,10 @@ func (t *StoreTest) ExpectUpdate(orgID valuer.UUID, id valuer.UUID, pipeline *lo
 		WillReturnRows(logPipelineRows(pipeline))
 }
 
-// ExpectUpdatePositions expects moves in one statement and reports rowsAffected; fewer than the
-// moves is a concurrent reorder.
-func (t *StoreTest) ExpectUpdatePositions(orgID valuer.UUID, moves []*logpipelinetypes.LogPipelineMove, rowsAffected int64) {
-	values := make([]string, len(moves))
-	for index, move := range moves {
-		values[index] = `\(` + quoted(move.ID) + `, ` + strconv.Itoa(move.From) + `, ` + strconv.Itoa(move.To) + `\)`
-	}
-
-	t.mock.ExpectExec(`WITH "moves" \("id", "from_position", "to_position"\) AS \(VALUES ` + strings.Join(values, ", ") + `\) UPDATE "log_pipeline" .+ SET position = moves.to_position FROM moves WHERE \(log_pipeline.org_id = ` + quoted(orgID) + `\) AND \(log_pipeline.id = moves.id\) AND \(log_pipeline.position = moves.from_position\)$`).
-		WillReturnResult(sqlmock.NewResult(0, rowsAffected))
+// ExpectUpdatePositions expects query verbatim and reports rowsAffected; fewer than the moves is a
+// concurrent reorder.
+func (t *StoreTest) ExpectUpdatePositions(query string, rowsAffected int64) {
+	t.mock.ExpectExec(`^` + regexp.QuoteMeta(query) + `$`).WillReturnResult(sqlmock.NewResult(0, rowsAffected))
 }
 
 // ExpectDelete reports rowsAffected; 0 is an unknown id.

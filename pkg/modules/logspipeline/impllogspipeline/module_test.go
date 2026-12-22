@@ -230,8 +230,10 @@ func TestDelete(t *testing.T) {
 }
 
 func TestUpdateOrder(t *testing.T) {
-	orgID := valuer.GenerateUUID()
-	a, b, c := valuer.GenerateUUID(), valuer.GenerateUUID(), valuer.GenerateUUID()
+	orgID := valuer.MustNewUUID("0196f0a0-0000-7000-8000-000000000000")
+	a := valuer.MustNewUUID("0196f0a0-0000-7000-8000-00000000000a")
+	b := valuer.MustNewUUID("0196f0a0-0000-7000-8000-00000000000b")
+	c := valuer.MustNewUUID("0196f0a0-0000-7000-8000-00000000000c")
 	// c sits after a gap left by a delete.
 	newPipelines := func() []*logpipelinetypes.LogPipeline {
 		pipelines := []*logpipelinetypes.LogPipeline{newStored(orgID, "a", 0), newStored(orgID, "b", 1), newStored(orgID, "c", 3)}
@@ -239,18 +241,30 @@ func TestUpdateOrder(t *testing.T) {
 		return pipelines
 	}
 
-	reordered := []*logpipelinetypes.LogPipelineMove{{ID: c, From: 3, To: 0}, {ID: a, From: 0, To: 1}, {ID: b, From: 1, To: 2}}
+	reordered := `WITH "moves" ("id", "from_position", "to_position") AS (VALUES ` +
+		`('0196f0a0-0000-7000-8000-00000000000c', 3, 0), ` +
+		`('0196f0a0-0000-7000-8000-00000000000a', 0, 1), ` +
+		`('0196f0a0-0000-7000-8000-00000000000b', 1, 2)) ` +
+		`UPDATE "log_pipeline" AS "log_pipeline" SET position = moves.to_position FROM moves ` +
+		`WHERE (log_pipeline.org_id = '0196f0a0-0000-7000-8000-000000000000') AND (log_pipeline.id = moves.id) AND (log_pipeline.position = moves.from_position)`
 
 	testCases := []struct {
 		name         string
 		ids          []valuer.UUID
-		moves        []*logpipelinetypes.LogPipelineMove
+		query        string
 		rowsAffected int64
 		expectedCode errors.Code
 	}{
-		{name: "Reordered", ids: []valuer.UUID{c, a, b}, moves: reordered, rowsAffected: 3},
-		{name: "SameOrder_ClosesGap", ids: []valuer.UUID{a, b, c}, moves: []*logpipelinetypes.LogPipelineMove{{ID: c, From: 3, To: 2}}, rowsAffected: 1},
-		{name: "ReorderedConcurrently", ids: []valuer.UUID{c, a, b}, moves: reordered, rowsAffected: 2, expectedCode: logpipelinetypes.ErrCodeLogPipelineStale},
+		{name: "Reordered", ids: []valuer.UUID{c, a, b}, query: reordered, rowsAffected: 3},
+		{
+			name: "SameOrder_ClosesGap",
+			ids:  []valuer.UUID{a, b, c},
+			query: `WITH "moves" ("id", "from_position", "to_position") AS (VALUES ('0196f0a0-0000-7000-8000-00000000000c', 3, 2)) ` +
+				`UPDATE "log_pipeline" AS "log_pipeline" SET position = moves.to_position FROM moves ` +
+				`WHERE (log_pipeline.org_id = '0196f0a0-0000-7000-8000-000000000000') AND (log_pipeline.id = moves.id) AND (log_pipeline.position = moves.from_position)`,
+			rowsAffected: 1,
+		},
+		{name: "ReorderedConcurrently", ids: []valuer.UUID{c, a, b}, query: reordered, rowsAffected: 2, expectedCode: logpipelinetypes.ErrCodeLogPipelineStale},
 		{name: "MissingID", ids: []valuer.UUID{a, b}, expectedCode: logpipelinetypes.ErrCodeLogPipelineInvalidInput},
 		{name: "UnknownID", ids: []valuer.UUID{a, b, c, valuer.GenerateUUID()}, expectedCode: logpipelinetypes.ErrCodeLogPipelineInvalidInput},
 	}
@@ -259,8 +273,8 @@ func TestUpdateOrder(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			module, storeTest := newTestModule()
 			storeTest.ExpectListByOrgID(orgID, newPipelines()...)
-			if testCase.moves != nil {
-				storeTest.ExpectUpdatePositions(orgID, testCase.moves, testCase.rowsAffected)
+			if testCase.query != "" {
+				storeTest.ExpectUpdatePositions(testCase.query, testCase.rowsAffected)
 			}
 
 			err := module.UpdateOrder(context.Background(), orgID, &logpipelinetypes.UpdatableLogPipelineOrder{IDs: testCase.ids})

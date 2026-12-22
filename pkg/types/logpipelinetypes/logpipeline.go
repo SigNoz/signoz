@@ -74,7 +74,7 @@ type UpdatableLogPipelineOrder struct {
 }
 
 type LogPipelineMove struct {
-	ID   valuer.UUID `bun:"id"`
+	ID   valuer.UUID `bun:"id,type:text"`
 	From int         `bun:"from_position"`
 	To   int         `bun:"to_position"`
 }
