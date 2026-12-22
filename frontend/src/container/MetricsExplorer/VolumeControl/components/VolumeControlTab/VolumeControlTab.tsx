@@ -17,6 +17,7 @@ import { useVolumeControlFeatureGate } from 'hooks/metricsExplorer/useVolumeCont
 import useDebounce from 'hooks/useDebounce';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
+import { useMetricAssistantPath } from '../../../useMetricAssistantPath';
 import { formatCompact } from '../../configUtils';
 import { getLabelVerb, getMatchTypeLabel } from '../../ruleUtils';
 import VolumeControlBadge from '../VolumeControlBadge';
@@ -48,6 +49,7 @@ function VolumeControlTab(): JSX.Element {
 		useVolumeControlFeatureGate();
 	const [selectedRule, setSelectedRule] =
 		useState<MetricreductionruletypesGettableReductionRuleDTO | null>(null);
+	useMetricAssistantPath(selectedRule?.metricName ?? null);
 	const [params, setParams] = useState<VolumeControlTableParams>(DEFAULT_PARAMS);
 
 	const [searchInput, setSearchInput] = useState('');

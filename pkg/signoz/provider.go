@@ -282,6 +282,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddAuditQuickFiltersFactory(),
 		sqlmigration.NewAddAuthClientFactory(sqlstore, sqlschema),
 		sqlmigration.NewAddAuthClientTuplesFactory(sqlstore),
+		sqlmigration.NewAddLogPipelineTuplesFactory(sqlstore),
 	)
 }
 
@@ -393,6 +394,7 @@ func NewAPIServerProviderFactories(orgGetter organization.Getter, authz authz.Au
 			rulerService,
 			handlers.StatsHandler,
 			handlers.SavedView,
+			handlers.LogsPipeline,
 			globalConfig,
 			identNResolver,
 			sharder,

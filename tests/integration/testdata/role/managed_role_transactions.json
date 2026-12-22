@@ -190,7 +190,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "create",
         "read",
@@ -436,7 +436,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "create",
         "read",
@@ -669,7 +669,7 @@
     },
     {
       "type": "metaresource",
-      "kind": "pipeline",
+      "kind": "log-pipeline",
       "verbs": [
         "read",
         "list"
