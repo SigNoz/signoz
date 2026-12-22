@@ -1,47 +1,24 @@
 import { deserialize } from 'lib/compositeQuery/serializer';
 import { COMPOSITE_QUERY_KEY } from 'lib/compositeQuery/constants';
-import { isEqual } from 'lodash-es';
+import { isEqual, omit } from 'lodash-es';
 
 /**
- * Compare the (optional) `compositeQuery` param of two URLSearchParams
- * semantically. Its serialized form is not byte-stable — the volatile `id` and
- * the adapter choice both vary — so we decode and deep-compare, ignoring `id`.
- *
- * compositeQuery is not guaranteed to be present: absent on both sides counts
- * as equal, present on only one side counts as different. When either side is
- * present but can't be decoded, we fall back to comparing the raw values.
+ * Compares the decoded queries, since the same query can be written with another
+ * encoding or another volatile `id`. Falls back to the raw values when either one
+ * cannot be decoded.
  */
 const compositeQueriesEqual = (
 	params1: URLSearchParams,
 	params2: URLSearchParams,
 ): boolean => {
-	const raw1 = params1.get(COMPOSITE_QUERY_KEY);
-	const raw2 = params2.get(COMPOSITE_QUERY_KEY);
+	const query1 = deserialize(params1);
+	const query2 = deserialize(params2);
 
-	if (!raw1 && !raw2) {
-		return true;
-	}
-	if (!raw1 || !raw2) {
-		return false;
+	if (query1 && query2) {
+		return isEqual(omit(query1, 'id'), omit(query2, 'id'));
 	}
 
-	try {
-		const decoded1 = deserialize(params1);
-		const decoded2 = deserialize(params2);
-
-		if (decoded1 && decoded2) {
-			// Ignore the volatile `id` when comparing queries.
-			const { id: _id1, ...rest1 } = decoded1;
-			const { id: _id2, ...rest2 } = decoded2;
-
-			return isEqual(rest1, rest2);
-		}
-	} catch (error) {
-		console.warn('Error comparing compositeQuery:', error);
-	}
-
-	// One or both could not be decoded — compare the raw encoded values.
-	return raw1 === raw2;
+	return params1.get(COMPOSITE_QUERY_KEY) === params2.get(COMPOSITE_QUERY_KEY);
 };
 
 export const areUrlsEffectivelySame = (url1: URL, url2: URL): boolean => {
@@ -52,8 +29,6 @@ export const areUrlsEffectivelySame = (url1: URL, url2: URL): boolean => {
 	const params1 = new URLSearchParams(url1.search);
 	const params2 = new URLSearchParams(url2.search);
 
-	// The compositeQuery is compared semantically (it round-trips through a
-	// non-stable serialized form); every other param is compared by raw value.
 	if (!compositeQueriesEqual(params1, params2)) {
 		return false;
 	}

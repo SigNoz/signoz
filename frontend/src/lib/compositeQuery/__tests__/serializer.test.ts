@@ -1,51 +1,65 @@
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { COMPOSITE_QUERY_KEY } from 'lib/compositeQuery/constants';
 import {
+	applySerializedParams,
 	clearSerializedParams,
 	deserialize,
+	hasSerializedQuery,
 	serialize,
+	serializeToParams,
 } from 'lib/compositeQuery/serializer';
 
+const CORRUPT = '%7Bnot-json';
+
 describe('composite query serializer', () => {
-	it('round-trips through serialize/deserialize', () => {
-		const query = initialQueriesMap.logs;
-		const decoded = deserialize(serialize(query));
-		expect(decoded?.builder.queryData[0].dataSource).toBe('logs');
+	it('round-trips a query, id included', () => {
+		const query = { ...initialQueriesMap.metrics, id: 'query-id' };
+
+		expect(deserialize(serialize(query))).toStrictEqual(query);
+		expect(
+			deserialize(new URLSearchParams(serializeToParams(query))),
+		).toStrictEqual(query);
 	});
 
-	it('returns null on corrupt input instead of throwing', () => {
-		const params = new URLSearchParams();
-		params.set(COMPOSITE_QUERY_KEY, '%7Bnot-json');
-		expect(deserialize(params)).toBeNull();
+	it('returns null for a missing or corrupt query', () => {
+		expect(deserialize(new URLSearchParams())).toBeNull();
+		expect(deserialize(new URLSearchParams({ panelTypes: 'list' }))).toBeNull();
+		expect(
+			deserialize(new URLSearchParams({ [COMPOSITE_QUERY_KEY]: CORRUPT })),
+		).toBeNull();
 	});
 
-	it('returns null for empty/missing value', () => {
-		const params = new URLSearchParams();
-		expect(deserialize(params)).toBeNull();
+	it('detects a query even when it is corrupt', () => {
+		expect(hasSerializedQuery(serialize(initialQueriesMap.logs))).toBe(true);
+		expect(
+			hasSerializedQuery(new URLSearchParams({ [COMPOSITE_QUERY_KEY]: CORRUPT })),
+		).toBe(true);
+		expect(hasSerializedQuery(new URLSearchParams({ panelTypes: 'list' }))).toBe(
+			false,
+		);
 	});
 
-	it('preserves id field through roundtrip', () => {
-		const query = { ...initialQueriesMap.metrics, id: 'test-query-uuid-123' };
-		const serialized = serialize(query);
-		const decoded = deserialize(serialized);
-		expect(decoded?.id).toBe('test-query-uuid-123');
-	});
-
-	it('clearSerializedParams purges every serialized key, leaving others intact', () => {
+	it('replaces the query and keeps the other params', () => {
 		const params = serialize(initialQueriesMap.logs);
 		params.set('panelTypes', 'list');
-		clearSerializedParams(params);
-		expect(params.has(COMPOSITE_QUERY_KEY)).toBe(false);
-		expect(deserialize(params)).toBeNull();
+
+		applySerializedParams(serialize(initialQueriesMap.traces), params);
+
+		expect(deserialize(params)).toStrictEqual(initialQueriesMap.traces);
 		expect(params.get('panelTypes')).toBe('list');
 	});
 
-	it('clearSerializedParams drops a corrupt legacy key via fallback', () => {
-		const params = new URLSearchParams();
-		params.set(COMPOSITE_QUERY_KEY, '%7Bnot-json');
-		params.set('panelTypes', 'list');
-		clearSerializedParams(params);
-		expect(params.has(COMPOSITE_QUERY_KEY)).toBe(false);
-		expect(params.get('panelTypes')).toBe('list');
-	});
+	it.each([JSON.stringify(initialQueriesMap.logs), CORRUPT])(
+		'clears the query and keeps the other params',
+		(raw) => {
+			const params = new URLSearchParams({
+				[COMPOSITE_QUERY_KEY]: raw,
+				panelTypes: 'list',
+			});
+
+			clearSerializedParams(params);
+
+			expect(params.toString()).toBe('panelTypes=list');
+		},
+	);
 });

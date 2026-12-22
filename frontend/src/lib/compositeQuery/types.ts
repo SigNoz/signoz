@@ -1,13 +1,11 @@
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
 
-/**
- * A serialization tier. `encode` returns URLSearchParams (default key =
- * `compositeQuery`). `matches` checks if params belong to this adapter.
- * `decode` receives URLSearchParams and returns Query or null if missing/invalid.
- */
+/** One way to write a query into URL params. */
 export interface CompositeQueryAdapter {
 	readonly name: string;
 	encode(query: Query): URLSearchParams;
+	/** Whether the params hold a query written by this adapter, valid or not. */
 	matches(params: URLSearchParams): boolean;
+	/** The query as it was written, or null when it is missing or invalid. */
 	decode(params: URLSearchParams): Query | null;
 }
