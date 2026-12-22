@@ -300,7 +300,7 @@ export const hoverRevokeKey = async ({ args }: PlayContext): Promise<void> => {
 		return;
 	}
 	const revoke = await enabledButton(
-		() => screen.getAllByRole('button', { name: 'Revoke Key' })[0],
+		() => screen.getAllByTestId('keys-tab-revoke-btn')[0],
 	);
 
 	await userEvent.hover(revoke);
