@@ -27,7 +27,6 @@ const SPECS: Record<string, Record<string, unknown>> = {
 	pagerduty: {
 		routingKey: 'k',
 		client: 'c',
-		description: 'd',
 		component: 'comp',
 		group: 'grp',
 		class: 'cls',
