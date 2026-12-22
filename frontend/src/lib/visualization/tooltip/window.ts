@@ -2,7 +2,9 @@ import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 import { formatTimestampOmittingTodaysDate } from 'utils/timeUtils';
 
-/** The interval a point covers: up to the next point, or one step past the last. */
+/** The interval a point covers: one step, taken as the distance to its nearer
+ *  neighbour, so a point inserted to break the line across missing data never
+ *  stretches the window over the gap. Null end for a lone point. */
 export function resolveTooltipWindow(
 	timestamps: ArrayLike<number>,
 	index: number,
@@ -12,11 +14,12 @@ export function resolveTooltipWindow(
 		return null;
 	}
 	const next = timestamps[index + 1];
-	if (next != null) {
-		return { start, end: next };
-	}
 	const previous = timestamps[index - 1];
-	return { start, end: previous == null ? null : start + (start - previous) };
+	const step = Math.min(
+		next == null ? Infinity : next - start,
+		previous == null ? Infinity : start - previous,
+	);
+	return { start, end: Number.isFinite(step) ? start + step : null };
 }
 
 /**
