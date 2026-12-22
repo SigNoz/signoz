@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UseQueryResult } from 'react-query';
 import { useInterval } from 'react-use';
@@ -587,7 +587,7 @@ function RetentionForm({
 			category.retentionFields.length > 0
 		) {
 			return (
-				<Fragment key={category.name}>
+				<div className="retention-section" key={category.name}>
 					<div
 						className="retention-row"
 						data-testid={`${category.type}-retention-row`}
@@ -611,7 +611,7 @@ function RetentionForm({
 								<Button
 									disabledTooltip={category.save.disabledReason}
 									variant="solid"
-									size="sm"
+									size="md"
 									color="primary"
 									onClick={category.save.modalOpen}
 									disabled={category.save.isDisabled}
@@ -624,9 +624,7 @@ function RetentionForm({
 						</div>
 					</div>
 
-					{!isCloudUserVal && (
-						<div className={styles.status}>{category.statusComponent}</div>
-					)}
+					{!isCloudUserVal && category.statusComponent}
 
 					{!isCloudUserVal && (
 						<AlertDialog
@@ -657,7 +655,7 @@ function RetentionForm({
 							</Typography>
 						</AlertDialog>
 					)}
-				</Fragment>
+				</div>
 			);
 		}
 		return null;

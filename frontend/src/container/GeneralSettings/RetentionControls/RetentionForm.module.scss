@@ -1,16 +1,8 @@
-.status {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: var(--spacing-8);
-	margin-top: 10%;
-}
-
 .footer {
 	display: flex;
 	align-items: center;
 	gap: var(--spacing-8);
-	margin: var(--spacing-16) 0;
+	margin-top: var(--spacing-8);
 
 	> article {
 		margin-right: var(--spacing-8);

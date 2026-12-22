@@ -6,6 +6,8 @@ import { TStatus } from 'types/api/settings/getRetention';
 
 import { convertHoursValueToRelevantUnitString } from './utils';
 
+import styles from './StatusMessage.module.scss';
+
 const STATUS_CALLOUT: Record<
 	Exclude<TStatus, ''>,
 	{ color: CalloutColorType; icon: ReactElement }
@@ -40,13 +42,15 @@ function StatusMessage({
 			: null;
 
 	return statusMessage ? (
-		<Callout
-			color={STATUS_CALLOUT[status].color}
-			size="sm"
-			icon={STATUS_CALLOUT[status].icon}
-		>
-			{statusMessage}
-		</Callout>
+		<div className={styles.status}>
+			<Callout
+				color={STATUS_CALLOUT[status].color}
+				size="sm"
+				icon={STATUS_CALLOUT[status].icon}
+			>
+				{statusMessage}
+			</Callout>
+		</div>
 	) : null;
 }
 
