@@ -8,7 +8,7 @@ from wiremock.resources.mappings import Mapping
 
 from fixtures import types
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, add_license
-from fixtures.authclient import AUTH_CLIENT_BASE, AUTH_CLIENT_DOMAIN, create_auth_client, delete_auth_client, find_auth_client_by_name, get_auth_client
+from fixtures.authclient import AUTH_CLIENT_BASE, AUTH_CLIENT_DOMAIN, create_auth_client, find_auth_client_by_name, get_auth_client
 from fixtures.oauth import create_auth_code, create_auth_request, new_pkce_pair
 
 _EXTERNAL_URL = "http://localhost:8080"
@@ -379,13 +379,3 @@ def test_revoke_access_token(
     response = requests.post(signoz.self.host_configs["8080"].get("/oauth/revoke"), data={}, timeout=5)
     assert response.status_code == HTTPStatus.BAD_REQUEST, f"missing token: {response.text}"
     assert response.json()["error"] == "invalid_request"
-
-
-def test_cleanup(
-    signoz: types.SigNoz,
-    create_user_admin: types.Operation,  # pylint: disable=unused-argument
-    get_token: Callable[[str, str], str],
-) -> None:
-    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    for name in (_CLIENT_NAME, _NO_REFRESH_CLIENT_NAME, _NO_CODE_CLIENT_NAME, _DISABLED_CLIENT_NAME):
-        delete_auth_client(signoz, token, find_auth_client_by_name(signoz, token, name)["id"])

@@ -12,10 +12,9 @@ from fixtures.auth import (
     add_license,
     change_user_role,
     create_active_user,
-    find_user_by_email,
 )
-from fixtures.authclient import AUTH_CLIENT_BASE, create_auth_client, delete_auth_client, find_auth_client_by_name
-from fixtures.role import find_role_by_name, transaction_group
+from fixtures.authclient import AUTH_CLIENT_BASE, create_auth_client, find_auth_client_by_name
+from fixtures.role import transaction_group
 
 _EDITOR_EMAIL = "editor+authclientfga@integration.test"
 _VIEWER_EMAIL = "viewer+authclientfga@integration.test"
@@ -144,29 +143,3 @@ def test_custom_role_reads_granted_only(
 
     response = requests.delete(signoz.self.host_configs["8080"].get(f"{AUTH_CLIENT_BASE}/{target_id}"), headers={"Authorization": f"Bearer {token}"}, timeout=5)
     assert response.status_code == HTTPStatus.FORBIDDEN, f"delete: {response.text}"
-
-
-def test_cleanup(
-    signoz: types.SigNoz,
-    create_user_admin: types.Operation,  # pylint: disable=unused-argument
-    get_token: Callable[[str, str], str],
-) -> None:
-    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-
-    for name in (_TARGET_NAME, _OTHER_NAME):
-        delete_auth_client(signoz, token, find_auth_client_by_name(signoz, token, name)["id"])
-
-    for email in (_EDITOR_EMAIL, _VIEWER_EMAIL, _CUSTOM_ROLE_EMAIL):
-        response = requests.delete(
-            signoz.self.host_configs["8080"].get(f"/api/v2/users/{find_user_by_email(signoz, token, email)['id']}"),
-            headers={"Authorization": f"Bearer {token}"},
-            timeout=5,
-        )
-        assert response.status_code == HTTPStatus.NO_CONTENT, f"delete {email}: {response.text}"
-
-    response = requests.delete(
-        signoz.self.host_configs["8080"].get(f"/api/v1/roles/{find_role_by_name(signoz, token, _CUSTOM_ROLE_NAME)}"),
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=5,
-    )
-    assert response.status_code == HTTPStatus.NO_CONTENT, response.text
