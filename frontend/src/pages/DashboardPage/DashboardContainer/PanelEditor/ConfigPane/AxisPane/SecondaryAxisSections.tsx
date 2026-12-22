@@ -38,6 +38,11 @@ function SecondaryAxisSections({
 	const axes = editor.get(spec);
 	const secondary = axes?.secondary ?? [];
 	const valueColumnKeys = getTableColumnKeys(spec.queries ?? []);
+	// A disabled query's binding is still offered: the picker drops what it doesn't list.
+	const offeredKeys = new Set([
+		...valueColumnKeys,
+		...(secondary[index]?.series ?? []),
+	]);
 	const boundElsewhere = new Set(
 		secondary.flatMap((axis, i) => (i === index ? [] : (axis.series ?? []))),
 	);
@@ -58,7 +63,7 @@ function SecondaryAxisSections({
 		<SecondaryAxisFields
 			index={index}
 			axis={secondary[index]}
-			seriesKeys={valueColumnKeys.filter((key) => !boundElsewhere.has(key))}
+			seriesKeys={[...offeredKeys].filter((key) => !boundElsewhere.has(key))}
 			hasKnownKeys={valueColumnKeys.length > 0}
 			panelAppearance={
 				secondaryAppearance

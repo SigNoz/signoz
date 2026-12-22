@@ -4,6 +4,7 @@ import {
 	DashboardtypesPanelKindDTO,
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	type DashboardtypesPanelSpecDTO,
+	type DashboardtypesQueryDTO,
 	DashboardtypesLineStyleDTO,
 	type DashboardtypesTimeSeriesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -41,9 +42,27 @@ const ONE_SECONDARY: DashboardtypesTimeSeriesPanelSpecDTO = {
 	axes: { secondary: [{ id: 'a', series: [] }] },
 };
 
+// `A` runs; `B` is switched off.
+const QUERIES = [
+	{
+		spec: {
+			plugin: {
+				kind: 'signoz/CompositeQuery',
+				spec: {
+					queries: [
+						{ type: 'builder_query', spec: { name: 'A' } },
+						{ type: 'builder_query', spec: { name: 'B', disabled: true } },
+					],
+				},
+			},
+		},
+	},
+] as DashboardtypesQueryDTO[];
+
 /** Renders the config pane over a stateful spec, its Axes section open. */
 async function setup(
 	pluginSpec: DashboardtypesTimeSeriesPanelSpecDTO,
+	queries: DashboardtypesQueryDTO[] = [],
 ): Promise<{
 	user: ReturnType<typeof userEvent.setup>;
 	latest: () => unknown;
@@ -51,7 +70,7 @@ async function setup(
 	const spec: DashboardtypesPanelSpecDTO = {
 		display: { name: 'CPU' },
 		plugin: { kind: TimeSeriesKind['signoz/TimeSeriesPanel'], spec: pluginSpec },
-		queries: [],
+		queries,
 	};
 	const panel: DashboardtypesPanelDTO = {
 		kind: DashboardtypesPanelKindDTO.Panel,
@@ -173,6 +192,24 @@ describe('AxisPane', () => {
 		await user.click(screen.getByTestId('axis-pane-back'));
 
 		expect(screen.queryByTestId('axis-pane')).not.toBeInTheDocument();
+	});
+
+	it("keeps a disabled query's series when another is picked", async () => {
+		const { user, latest } = await setup(
+			{ axes: { secondary: [{ id: 'a', series: ['B'] }] } },
+			QUERIES,
+		);
+		await user.click(screen.getByTestId('secondary-axis-edit-0'));
+
+		await user.click(screen.getByTestId('secondary-axis-0-series'));
+		await user.type(
+			await screen.findByTestId('secondary-axis-0-series-search'),
+			'A{Enter}',
+		);
+
+		expect(latest()).toMatchObject({
+			axes: { secondary: [{ series: ['A', 'B'] }] },
+		});
 	});
 
 	it('drops a line override that matches the panel', async () => {
