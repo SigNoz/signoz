@@ -736,10 +736,7 @@ func TestServeIndexETag(t *testing.T) {
 			assert.Equal(t, testCase.wantETag, res.header.Get("ETag"))
 			assert.Empty(t, res.header.Get("Content-Range"))
 			assert.Equal(t, testCase.wantBody, res.body)
-
-			if testCase.wantBody != "" {
-				assert.Equal(t, testCase.wantEncoding, res.header.Get("Content-Encoding"))
-			}
+			assert.Equal(t, testCase.wantEncoding, res.header.Get("Content-Encoding"))
 		})
 	}
 }
