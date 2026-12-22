@@ -174,11 +174,14 @@ func (provider *provider) matchAsset(req *http.Request, _ *mux.RouteMatch) bool 
 }
 
 func (provider *provider) serveIndex(rw http.ResponseWriter, req *http.Request) {
-	rw.Header().Set("ETag", provider.indexETag)
+	// On a PUT, a client reads the ETag as the version of what it just stored.
+	if req.Method == http.MethodGet || req.Method == http.MethodHead {
+		rw.Header().Set("ETag", provider.indexETag)
 
-	if (req.Method == http.MethodGet || req.Method == http.MethodHead) && matchesIfNoneMatch(req.Header.Values("If-None-Match"), provider.indexETag) {
-		rw.WriteHeader(http.StatusNotModified)
-		return
+		if matchesIfNoneMatch(req.Header.Values("If-None-Match"), provider.indexETag) {
+			rw.WriteHeader(http.StatusNotModified)
+			return
+		}
 	}
 
 	rw.Header().Set("Content-Type", "text/html; charset=utf-8")
