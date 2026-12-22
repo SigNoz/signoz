@@ -1,7 +1,12 @@
 import type uPlot from 'uplot';
 
 import type { ExtendedSeries } from '../config/types';
-import { type SyncMeta, type SyncState, SyncTooltipFilterMode } from './types';
+import {
+	type SyncMatch,
+	type SyncMatchArgs,
+	type SyncMeta,
+	SyncTooltipFilterMode,
+} from './types';
 
 function collectGroupByKeys(
 	groupByPerQuery: SyncMeta['groupByPerQuery'],
@@ -43,22 +48,6 @@ export function findMatchingSeriesIndexes(
 		}
 	}
 	return matches;
-}
-
-export interface SyncMatchArgs {
-	sourceMeta: SyncMeta | undefined;
-	/** The source's focused series labels; null when nothing is focused there. */
-	sourceLabels: Record<string, string> | null;
-	receiverMeta: SyncMeta | undefined;
-	receiverSeries: uPlot.Series[];
-	commonKeys: string[];
-}
-
-export interface SyncMatch extends SyncState {
-	/** The receiver series to focus, for the dimming; null for none. */
-	focusIndex: number | null;
-	/** Only a comparable unit earns the horizontal crosshair. */
-	showYCrosshair: boolean;
 }
 
 /** Shared, so an unchanged miss is the same array and subscribers skip it. */

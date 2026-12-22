@@ -1,23 +1,14 @@
 import type { ReactNode } from 'react';
-import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 
 import type { TooltipRenderArgs } from '../../components/types';
 import type { UPlotConfigBuilder } from '../../config/UPlotConfigBuilder';
-import {
+import type {
 	DashboardCursorSync,
-	type Hit,
-	SyncTooltipFilterMode,
+	Hit,
+	SyncMeta,
 } from '../../interaction/types';
 
-export { DashboardCursorSync, SyncTooltipFilterMode };
-
 export const TOOLTIP_OFFSET = 10;
-
-export interface TooltipSyncMetadata {
-	yAxisUnit?: string;
-	groupByPerQuery?: Record<string, BaseAutocompleteData[]>;
-	filterMode?: SyncTooltipFilterMode;
-}
 
 export interface TooltipPluginProps {
 	config: UPlotConfigBuilder;
@@ -29,7 +20,7 @@ export interface TooltipPluginProps {
 	onPinChange?: (clickData: ChartClickData | null) => void;
 	syncMode?: DashboardCursorSync;
 	syncKey?: string;
-	syncMetadata?: TooltipSyncMetadata;
+	syncMetadata?: SyncMeta;
 	render: (args: TooltipRenderArgs) => ReactNode;
 	maxWidth?: number;
 	portalRoot?: HTMLElement | null;
@@ -51,4 +42,16 @@ export interface ChartClickData {
 	mouseY: number;
 	absoluteMouseX: number;
 	absoluteMouseY: number;
+}
+
+export interface TooltipLayout {
+	width: number;
+	height: number;
+}
+
+/** Which side of the anchor the tooltip sits on; remembered so it doesn't
+ *  flip back and forth at the edge. */
+export interface TooltipSide {
+	horizontalOffset: number;
+	verticalOffset: number;
 }

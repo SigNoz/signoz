@@ -17,6 +17,15 @@ function series(
 	];
 }
 
+interface OverlapCase {
+	name: string;
+	source: SyncMeta['groupByPerQuery'];
+	receiver: SyncMeta['groupByPerQuery'];
+	sourceLabels: Record<string, string>;
+	metrics: Array<Record<string, string>>;
+	matched: number[];
+}
+
 const byService: SyncMeta = {
 	yAxisUnit: 'ms',
 	groupByPerQuery: { A: [{ key: 'service' }] },
@@ -122,4 +131,65 @@ describe('matchSyncedSeries', () => {
 			}).showYCrosshair,
 		).toBe(false);
 	});
+
+	it.each<OverlapCase>([
+		{
+			name: 'subset: every receiver series on the common key',
+			source: { A: [{ key: 'host' }] },
+			receiver: { A: [{ key: 'host' }, { key: 'service' }] },
+			sourceLabels: { host: 'server1' },
+			metrics: [
+				{ host: 'server1', service: 'api' },
+				{ host: 'server1', service: 'frontend' },
+				{ host: 'server2', service: 'api' },
+			],
+			matched: [1, 2],
+		},
+		{
+			name: 'superset: the one receiver series on the common key',
+			source: { A: [{ key: 'host' }, { key: 'service' }] },
+			receiver: { A: [{ key: 'host' }] },
+			sourceLabels: { host: 'server1', service: 'api' },
+			metrics: [{ host: 'server1' }, { host: 'server2' }],
+			matched: [1],
+		},
+		{
+			name: 'partial: the intersecting key only',
+			source: { A: [{ key: 'host' }, { key: 'service' }] },
+			receiver: { A: [{ key: 'service' }, { key: 'region' }] },
+			sourceLabels: { host: 'server1', service: 'api' },
+			metrics: [
+				{ service: 'api', region: 'us-east' },
+				{ service: 'api', region: 'eu-west' },
+				{ service: 'frontend', region: 'us-east' },
+			],
+			matched: [1, 2],
+		},
+		{
+			name: 'union across queries: a key from any query counts',
+			source: { A: [{ key: 'host' }] },
+			receiver: { A: [{ key: 'host' }], B: [{ key: 'service' }] },
+			sourceLabels: { host: 'server1' },
+			metrics: [{ host: 'server1' }, { host: 'server2' }],
+			matched: [1],
+		},
+	])(
+		'matches on $name',
+		({ source, receiver, sourceLabels, metrics, matched }) => {
+			const sourceMeta: SyncMeta = { yAxisUnit: 'ms', groupByPerQuery: source };
+			const receiverMeta: SyncMeta = {
+				yAxisUnit: 'ms',
+				groupByPerQuery: receiver,
+			};
+			expect(
+				matchSyncedSeries({
+					sourceMeta,
+					sourceLabels,
+					receiverMeta,
+					receiverSeries: series(metrics.map((metric) => ({ metric }))),
+					commonKeys: getCommonGroupByKeys(source, receiver),
+				}),
+			).toMatchObject({ show: true, matchedSeries: matched, focusIndex: 1 });
+		},
+	);
 });

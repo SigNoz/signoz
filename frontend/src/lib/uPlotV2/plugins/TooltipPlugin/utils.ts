@@ -1,7 +1,12 @@
 import type uPlot from 'uplot';
 
 import type { CursorSnapshot, Hit } from '../../interaction/types';
-import { TOOLTIP_OFFSET, type ChartClickData } from './types';
+import {
+	type ChartClickData,
+	TOOLTIP_OFFSET,
+	type TooltipLayout,
+	type TooltipSide,
+} from './types';
 
 const WINDOW_OFFSET = 16;
 
@@ -110,18 +115,6 @@ export function buildTransform(
 	return `translateX(${translateX}px) ${reflectX} translateY(${translateY}px) ${reflectY}`;
 }
 
-export interface TooltipLayout {
-	width: number;
-	height: number;
-}
-
-/** Which side of the anchor the tooltip sits on; remembered so it doesn't
- *  flip back and forth at the edge. */
-export interface TooltipSide {
-	horizontalOffset: number;
-	verticalOffset: number;
-}
-
 /** Moves the tooltip next to a plot-relative anchor, flipping away from the
  *  viewport edges. Written to the DOM directly: it runs on every cursor move. */
 export function placeTooltip(
@@ -131,9 +124,8 @@ export function placeTooltip(
 	layout: TooltipLayout,
 	side: TooltipSide,
 ): void {
-	const rect = plot.rect ?? plot.over.getBoundingClientRect();
-	const clientX = rect.left + anchor.left;
-	const clientY = rect.top + anchor.top;
+	const clientX = plot.rect.left + anchor.left;
+	const clientY = plot.rect.top + anchor.top;
 	const offsets = calculateTooltipOffset(
 		clientX,
 		clientY,
@@ -156,7 +148,7 @@ export function placeTooltip(
 
 export function isWindowShowingPlot(plot: uPlot): boolean {
 	return isPlotInViewport(
-		plot.rect ?? plot.over.getBoundingClientRect(),
+		plot.rect,
 		window.innerWidth - WINDOW_OFFSET,
 		window.innerHeight - WINDOW_OFFSET,
 	);
@@ -164,9 +156,10 @@ export function isWindowShowingPlot(plot: uPlot): boolean {
 
 function resolveStroke(plot: uPlot, seriesIndex: number): string {
 	const { stroke } = plot.series[seriesIndex];
-	return String(
-		typeof stroke === 'function' ? stroke(plot, seriesIndex) : stroke,
-	);
+	const resolved =
+		typeof stroke === 'function' ? stroke(plot, seriesIndex) : stroke;
+	// A gradient or pattern stroke has no single colour to report.
+	return typeof resolved === 'string' ? resolved : '';
 }
 
 /**
@@ -181,7 +174,7 @@ export function buildClickData(
 ): ChartClickData {
 	const xValue = plot.posToVal(cursor.left, 'x');
 	const yValue = plot.posToVal(cursor.top, 'y');
-	const rect = plot.rect ?? plot.over.getBoundingClientRect();
+	const { rect } = plot;
 	const pointer = {
 		mouseX: cursor.left,
 		mouseY: cursor.top,

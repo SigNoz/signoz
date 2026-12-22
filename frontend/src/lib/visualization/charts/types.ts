@@ -21,8 +21,8 @@ import type { ColorRampOptions } from 'lib/visualization/colorRamp/types';
 import {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
-	ChartClickData,
-} from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+} from 'lib/uPlotV2/interaction/types';
+import { ChartClickData } from 'lib/uPlotV2/plugins/TooltipPlugin/types';
 import { BaseAutocompleteData } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import type { StackMode } from 'lib/uPlotV2/config/types';
 import type {

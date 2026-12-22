@@ -6,7 +6,7 @@ import type {
 import type {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
-} from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+} from 'lib/uPlotV2/interaction/types';
 import { PanelMode } from 'lib/visualization/panels/types';
 import type {
 	PanelPagination,

@@ -1,17 +1,10 @@
-import { createStore, type StoreApi } from 'zustand';
+import { createStore } from 'zustand';
 
-import type { FocusSource, HitResolver, InteractionState } from './types';
-
-export interface InteractionActions {
-	/** Freezes the current hit and cursor. False when there is nothing to pin. */
-	pin: () => boolean;
-	unpin: () => void;
-	focusSeries: (seriesIndex: number | null, by: FocusSource) => void;
-	/** Kept in descending priority. Returns the remover. */
-	addResolver: (resolver: HitResolver) => () => void;
-}
-
-export type InteractionStore = StoreApi<InteractionState & InteractionActions>;
+import type {
+	InteractionActions,
+	InteractionState,
+	InteractionStore,
+} from './types';
 
 export function createInteractionStore(): InteractionStore {
 	return createStore<InteractionState & InteractionActions>((set, get) => ({
@@ -19,19 +12,19 @@ export function createInteractionStore(): InteractionStore {
 		cursor: null,
 		hit: null,
 		pinned: null,
-		focus: { seriesIndex: null, by: 'cursor' },
+		focus: { seriesIndex: null },
 		sync: null,
 		resolvers: [],
 
 		pin: (): boolean => {
-			const { hit, cursor, pinned } = get();
+			const { hit, cursor, pinned, focus } = get();
 			if (pinned) {
 				return true;
 			}
 			if (hit == null || cursor == null) {
 				return false;
 			}
-			set({ pinned: { hit, cursor } });
+			set({ pinned: { hit, cursor, seriesIndex: focus.seriesIndex } });
 			return true;
 		},
 		unpin: (): void => {
@@ -39,10 +32,9 @@ export function createInteractionStore(): InteractionStore {
 				set({ pinned: null });
 			}
 		},
-		focusSeries: (seriesIndex, by): void => {
-			const { focus } = get();
-			if (focus.seriesIndex !== seriesIndex || focus.by !== by) {
-				set({ focus: { seriesIndex, by } });
+		focusSeries: (seriesIndex): void => {
+			if (get().focus.seriesIndex !== seriesIndex) {
+				set({ focus: { seriesIndex } });
 			}
 		},
 		addResolver: (resolver): (() => void) => {

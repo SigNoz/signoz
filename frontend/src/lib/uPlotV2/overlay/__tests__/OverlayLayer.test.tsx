@@ -58,7 +58,9 @@ function mount(
 	act(() => {
 		config
 			.getConfig()
-			.hooks?.init?.forEach((hook) => hook?.(plot, {} as never, []));
+			.hooks?.init?.forEach((hook) =>
+				hook?.(plot, { width: 100, height: 100, series: [] }, []),
+			);
 	});
 	const resolve = (left: number, top: number): Hit | null => {
 		const cursor: CursorSnapshot = {
@@ -158,7 +160,9 @@ describe('OverlayLayer', () => {
 		act(() => {
 			config
 				.getConfig()
-				.hooks?.init?.forEach((hook) => hook?.(plot, {} as never, []));
+				.hooks?.init?.forEach((hook) =>
+					hook?.(plot, { width: 100, height: 100, series: [] }, []),
+				);
 		});
 		const listener = jest.fn<void, []>();
 		config.onHitResolversChange(listener);
@@ -182,7 +186,9 @@ describe('OverlayLayer', () => {
 		act(() => {
 			config
 				.getConfig()
-				.hooks?.init?.forEach((hook) => hook?.(plot, {} as never, []));
+				.hooks?.init?.forEach((hook) =>
+					hook?.(plot, { width: 100, height: 100, series: [] }, []),
+				);
 		});
 		expect(config.getHitResolvers()).toHaveLength(1);
 
