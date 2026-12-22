@@ -357,6 +357,13 @@ export const panelQueryResponse = ({
 				},
 			);
 		default:
-			return latencySeries(window, series, gaps, warning, secondaryAxes);
+			return latencySeries(
+				window,
+				series,
+				gaps,
+				warning,
+				// Histogram has no secondary axes, and no series means no data on any axis.
+				kind === 'Histogram' || series === 0 ? 0 : secondaryAxes,
+			);
 	}
 };
