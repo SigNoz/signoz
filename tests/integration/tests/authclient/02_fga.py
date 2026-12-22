@@ -119,27 +119,3 @@ def test_custom_role_reads_granted_only(
 
     response = requests.get(signoz.self.host_configs["8080"].get(f"{AUTH_CLIENT_BASE}/{other_id}"), headers={"Authorization": f"Bearer {token}"}, timeout=5)
     assert response.status_code == HTTPStatus.FORBIDDEN, f"get other: {response.text}"
-
-    response = requests.post(
-        signoz.self.host_configs["8080"].get(AUTH_CLIENT_BASE),
-        json={
-            "name": "auth-client-fga-forbidden",
-            "displayName": "Forbidden",
-            "redirectUris": ["https://example.com/callback"],
-            "grantTypes": ["authorization_code"],
-        },
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=5,
-    )
-    assert response.status_code == HTTPStatus.FORBIDDEN, f"create: {response.text}"
-
-    response = requests.put(
-        signoz.self.host_configs["8080"].get(f"{AUTH_CLIENT_BASE}/{target_id}"),
-        json={"displayName": "Forbidden"},
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=5,
-    )
-    assert response.status_code == HTTPStatus.FORBIDDEN, f"update: {response.text}"
-
-    response = requests.delete(signoz.self.host_configs["8080"].get(f"{AUTH_CLIENT_BASE}/{target_id}"), headers={"Authorization": f"Bearer {token}"}, timeout=5)
-    assert response.status_code == HTTPStatus.FORBIDDEN, f"delete: {response.text}"

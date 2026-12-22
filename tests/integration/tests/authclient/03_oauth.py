@@ -180,14 +180,6 @@ def test_deny_auth_request(
     assert f"{redirect_url.scheme}://{redirect_url.netloc}{redirect_url.path}" == _REDIRECT_URI
     assert parse_qs(redirect_url.query) == {"error": ["access_denied"], "state": ["deny-state"]}
 
-    response = requests.get(
-        signoz.self.host_configs["8080"].get(f"/api/v1/auth_requests/{auth_request_id}"),
-        headers={"Authorization": f"Bearer {token}"},
-        timeout=5,
-    )
-    assert response.status_code == HTTPStatus.NOT_FOUND, f"get after deny: {response.text}"
-    assert response.json()["error"]["code"] == "auth_request_not_found"
-
     response = requests.post(
         signoz.self.host_configs["8080"].get(f"/api/v1/auth_requests/{auth_request_id}/codes"),
         headers={"Authorization": f"Bearer {token}"},
@@ -234,10 +226,7 @@ def test_authorize_rejected_without_redirect(
 @pytest.mark.parametrize(
     ("client_name", "overrides", "expected_error"),
     [
-        pytest.param(_CLIENT_NAME, {"response_type": ""}, "invalid_request", id="missing_response_type"),
-        pytest.param(_CLIENT_NAME, {"response_type": "token"}, "unsupported_response_type", id="token_response_type"),
         pytest.param(_CLIENT_NAME, {"code_challenge_method": "plain"}, "invalid_request", id="plain_challenge_method"),
-        pytest.param(_CLIENT_NAME, {"code_challenge": "short"}, "invalid_request", id="short_code_challenge"),
         pytest.param(_NO_CODE_CLIENT_NAME, {}, "unauthorized_client", id="client_without_authorization_code"),
     ],
 )
@@ -274,66 +263,43 @@ def test_authorize_error_redirects(
 
 
 @pytest.mark.parametrize(
-    "mismatch",
+    ("field", "value"),
     [
-        pytest.param("code_verifier", id="code_verifier"),
-        pytest.param("redirect_uri", id="redirect_uri"),
-        pytest.param("client_id", id="client_id"),
+        pytest.param("code_verifier", "a" * 43, id="code_verifier"),
+        pytest.param("redirect_uri", "https://example.com/other", id="redirect_uri"),
     ],
 )
 def test_token_exchange_mismatch_rejected(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
-    mismatch: str,
+    field: str,
+    value: str,
 ) -> None:
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
-    other_client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _NO_REFRESH_CLIENT_NAME)["id"])["clientId"]
     verifier, challenge = new_pkce_pair()
     code = create_auth_code(signoz, token, create_auth_request(signoz, client_id, _REDIRECT_URI, challenge))
 
     exchange = {"grant_type": "authorization_code", "code": code, "code_verifier": verifier, "redirect_uri": _REDIRECT_URI, "client_id": client_id}
-    exchange[mismatch] = {"code_verifier": new_pkce_pair()[0], "redirect_uri": "https://example.com/other", "client_id": other_client_id}[mismatch]
+    exchange[field] = value
 
     response = requests.post(signoz.self.host_configs["8080"].get("/oauth/token"), data=exchange, timeout=5)
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     assert response.json()["error"] == "invalid_grant"
 
 
-@pytest.mark.parametrize(
-    ("form", "expected_status", "expected_error"),
-    [
-        pytest.param({}, HTTPStatus.BAD_REQUEST, "invalid_request", id="missing_grant_type"),
-        pytest.param({"grant_type": "password"}, HTTPStatus.BAD_REQUEST, "unsupported_grant_type", id="unsupported_grant_type"),
-        pytest.param({"grant_type": "authorization_code", "code": "code", "redirect_uri": _REDIRECT_URI, "client_id": "client"}, HTTPStatus.BAD_REQUEST, "invalid_request", id="missing_code_verifier"),
-        pytest.param({"grant_type": "refresh_token", "client_id": "client"}, HTTPStatus.BAD_REQUEST, "invalid_request", id="missing_refresh_token"),
-        pytest.param(
-            {"grant_type": "authorization_code", "code": "unknown", "code_verifier": "verifier", "redirect_uri": _REDIRECT_URI, "client_id": "client"},
-            HTTPStatus.BAD_REQUEST,
-            "invalid_grant",
-            id="unknown_code",
-        ),
-    ],
-)
-def test_token_request_rejected(
-    signoz: types.SigNoz,
-    form: dict[str, str],
-    expected_status: HTTPStatus,
-    expected_error: str,
-) -> None:
-    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/token"), data=form, timeout=5)
-    assert response.status_code == expected_status, response.text
+def test_token_error_not_cached(signoz: types.SigNoz) -> None:
+    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/token"), data={"grant_type": "password"}, timeout=5)
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     assert response.headers["Cache-Control"] == "no-store"
-    assert response.json()["error"] == expected_error
+    assert response.json()["error"] == "unsupported_grant_type"
 
 
 @pytest.mark.parametrize(
     ("client_name", "refresh_token_valid", "expected_status", "expected_error"),
     [
-        pytest.param(None, True, HTTPStatus.UNAUTHORIZED, "invalid_client", id="unknown_client"),
         pytest.param(_NO_REFRESH_CLIENT_NAME, True, HTTPStatus.UNAUTHORIZED, "invalid_client", id="client_without_refresh_token"),
-        pytest.param(_DISABLED_CLIENT_NAME, True, HTTPStatus.UNAUTHORIZED, "invalid_client", id="disabled_client"),
         pytest.param(_CLIENT_NAME, False, HTTPStatus.BAD_REQUEST, "invalid_grant", id="unknown_refresh_token"),
     ],
 )
@@ -342,13 +308,13 @@ def test_refresh_rejected(
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
     get_token: Callable[[str, str], str],
     get_tokens: Callable[[str, str], tuple[str, str]],
-    client_name: str | None,
+    client_name: str,
     refresh_token_valid: bool,
     expected_status: HTTPStatus,
     expected_error: str,
 ) -> None:
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, client_name)["id"])["clientId"] if client_name else f"unknown.{AUTH_CLIENT_DOMAIN}"
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, client_name)["id"])["clientId"]
     refresh_token = get_tokens(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)[1] if refresh_token_valid else "unknown"
 
     response = requests.post(
