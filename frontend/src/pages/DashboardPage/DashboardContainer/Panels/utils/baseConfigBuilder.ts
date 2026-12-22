@@ -6,6 +6,7 @@ import onClickPlugin, {
 import { DistributionType } from 'lib/uPlotV2/config/types';
 import { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import { axisBaselineDrawHook } from 'lib/uPlotV2/hooks/axisBaselineDrawHook';
+import { axisTitlesDrawHook } from 'lib/uPlotV2/hooks/axisTitlesDrawHook';
 import { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import uPlot from 'uplot';
@@ -65,7 +66,10 @@ export type TimeAxisChromeArgs = PanelChromeArgs &
 	>;
 
 /** Breathing room between two value axes drawn on the same side. */
-const STACKED_AXIS_MARGIN = 12;
+const STACKED_AXIS_MARGIN = 8;
+
+/** With this many value axes, hovering a series fades the axes it isn't on. */
+const MIN_AXES_TO_DIM = 3;
 
 /**
  * Builds the panel-agnostic scaffolding of a uPlot chart (scales, thresholds,
@@ -152,6 +156,9 @@ export function buildBaseConfig({
 	const outermostBySide = new Map(
 		drawnAxes.map((axis) => [axis.side, axis.scaleKey]),
 	);
+	if (drawnAxes.some((axis) => axis.label)) {
+		builder.addHook('draw', axisTitlesDrawHook);
+	}
 	if (drawnAxes.length > 1) {
 		builder.addHook('draw', axisBaselineDrawHook);
 	}
@@ -164,7 +171,8 @@ export function buildBaseConfig({
 			isLogScale: axis.isLogScale,
 			yAxisUnit: axis.unit,
 			decimalPrecision: axis.decimalPrecision,
-			...(axis.label && { label: axis.label }),
+			dimsWithFocus: drawnAxes.length >= MIN_AXES_TO_DIM,
+			...(axis.label && { title: axis.label }),
 			...(axis.show &&
 				outermostBySide.get(axis.side) !== axis.scaleKey && {
 					outerMargin: STACKED_AXIS_MARGIN,

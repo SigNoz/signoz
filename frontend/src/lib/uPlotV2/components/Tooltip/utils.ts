@@ -97,16 +97,26 @@ function formatScaleValue(
 
 const PRIMARY_SCALE_KEY = 'y';
 
-/** What names an axis in a tooltip heading: its title, else its unit, else which axis it is. */
+/**
+ * What names an axis in a tooltip heading: its title, else which axis it is. A unit alone
+ * can't tell two axes apart. Secondary axes are numbered in `scaleFormats` order, which
+ * includes the axes that aren't drawn.
+ */
 function axisHeading(
 	scaleKey: string,
-	format: ScaleFormat | undefined,
+	scaleFormats: Record<string, ScaleFormat> | undefined,
 ): string {
-	return (
-		format?.label ||
-		format?.unit ||
-		(scaleKey === PRIMARY_SCALE_KEY ? 'Primary axis' : 'Secondary axis')
-	);
+	const label = scaleFormats?.[scaleKey]?.label;
+	if (label) {
+		return label;
+	}
+	if (scaleKey === PRIMARY_SCALE_KEY) {
+		return 'Primary axis';
+	}
+	const position = Object.keys(scaleFormats ?? {})
+		.filter((key) => key !== PRIMARY_SCALE_KEY)
+		.indexOf(scaleKey);
+	return position < 0 ? 'Secondary axis' : `Secondary axis ${position + 1}`;
 }
 
 /** Heads the first row of each axis, once the rows are sorted, when more than one axis shows. */
@@ -122,7 +132,7 @@ function headAxisGroups(
 	items.forEach((item, index) => {
 		const scaleKey = scaleKeyOf(item);
 		if (index === 0 || scaleKeyOf(items[index - 1]) !== scaleKey) {
-			item.groupLabel = axisHeading(scaleKey, scaleFormats?.[scaleKey]);
+			item.groupLabel = axisHeading(scaleKey, scaleFormats);
 		}
 	});
 }

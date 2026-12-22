@@ -6,6 +6,7 @@ import {
 import { UTC_TIMEZONE } from 'components/CustomTimePicker/timezoneUtils';
 import { type ExtendedSeries, LineStyle } from 'lib/uPlotV2/config/types';
 import { PanelMode } from 'lib/visualization/panels/types';
+import type { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type uPlot from 'uplot';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
@@ -152,7 +153,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 	});
 
 	it('titles each labelled axis, with the secondary decimals on its ticks', () => {
-		const build = (secondary: object[]): Partial<uPlot.Options> =>
+		const build = (secondary: object[]): UPlotConfigBuilder =>
 			buildTimeSeriesConfig({
 				panelId: 'p1',
 				spec: {
@@ -163,25 +164,53 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 				isDarkMode: false,
 				timezone: UTC_TIMEZONE,
 				panelMode: PanelMode.DASHBOARD_VIEW,
-			}).getConfig();
+			});
 
 		const alone = build([]);
-		expect(alone.axes?.[1].label).toBe('Traffic');
+		expect(alone.getScaleFormats().y.label).toBe('Traffic');
 
 		const paired = build([
 			{ id: 'lat', label: 'Latency', decimalPrecision: '3', series: ['B'] },
 		]);
-		expect(paired.axes?.map((axis) => axis.label)).toStrictEqual([
-			undefined,
-			'Traffic',
-			'Latency',
-		]);
-		const ticks = paired.axes?.[2].values as (
+		expect(
+			Object.values(paired.getScaleFormats()).map(({ label }) => label),
+		).toStrictEqual(['Traffic', 'Latency']);
+		const ticks = paired.getConfig().axes?.[2].values as (
 			self: uPlot | null,
 			splits: number[],
 		) => string[];
 		expect(ticks(null, [1.23456])).toStrictEqual(['1.234']);
 	});
+
+	it.each([
+		{ secondaryKeys: ['B'], strokeType: 'string' },
+		{ secondaryKeys: ['B', 'C'], strokeType: 'function' },
+	])(
+		'lets axes dim on focus only past two: $secondaryKeys',
+		({ secondaryKeys, strokeType }) => {
+			const plot = buildTimeSeriesConfig({
+				panelId: 'p1',
+				spec: {
+					axes: {
+						secondary: secondaryKeys.map((key) => ({ id: key, series: [key] })),
+					},
+				},
+				builderQueries: [],
+				series: ['A', ...secondaryKeys].map((queryName) => ({
+					...series[0],
+					queryName,
+					legend: queryName,
+				})),
+				isDarkMode: true,
+				timezone: UTC_TIMEZONE,
+				panelMode: PanelMode.DASHBOARD_VIEW,
+			}).getConfig();
+
+			expect(plot.axes?.slice(1).map((axis) => typeof axis.stroke)).toStrictEqual(
+				['A', ...secondaryKeys].map(() => strokeType),
+			);
+		},
+	);
 
 	it('hands the gridlines to the secondary axis when every series sits on it', () => {
 		const spec = {
@@ -206,7 +235,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		expect(plot.axes?.[2].grid?.show).toBe(true);
 	});
 
-	it('reserves a margin on every same-side axis that has another outside it, wider after a title', () => {
+	it('reserves the same margin on every same-side axis that has another outside it', () => {
 		const spec = {
 			axes: {
 				secondary: [
@@ -234,15 +263,17 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		const fakeInstance: Partial<uPlot> = {
 			axes: (plot.axes ?? []).map(({ font: _font, ...axis }) => axis),
 		};
-		const widths = (plot.axes ?? [])
-			.slice(1)
-			.map((axis, index) =>
+		const widths = (plot.axes ?? []).slice(1).map((axis, index) => {
+			const size =
 				typeof axis.size === 'function'
 					? axis.size(fakeInstance as uPlot, ['1'], index + 1, 0)
-					: axis.size,
-			);
+					: (axis.size ?? 0);
+			return size + (axis.labelSize ?? 0);
+		});
+		const [primary, titled, outermost] = widths;
 
-		expect(widths[0]).toBe((widths[2] ?? 0) + 12);
-		expect(widths[1]).toBe((widths[2] ?? 0) + 28);
+		expect(primary).toBe(outermost + 8);
+		// The title's own 19px band, then the same margin.
+		expect(titled).toBe(outermost + 19 + 8);
 	});
 });

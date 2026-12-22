@@ -314,7 +314,7 @@ export class UPlotConfigBuilder extends ConfigBuilder<
 		Object.values(this.axes).forEach(({ props }) => {
 			if (props.scaleKey !== 'x') {
 				formats[props.scaleKey] = {
-					label: props.label,
+					label: props.title ?? props.label,
 					unit: props.yAxisUnit,
 					decimalPrecision: props.decimalPrecision,
 				};
