@@ -7,22 +7,12 @@ import { AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { useListViewInfiniteQuery } from '../useListViewInfiniteQuery';
-import { listResponse, listRows, QUERY_RANGE_URL } from './testUtils';
-
-// globalTime starts with loading:true; the hook only reads its window.
-jest.mock('react-redux', () => {
-	const actual = jest.requireActual('react-redux');
-	return {
-		...actual,
-		useSelector: (selector: (state: unknown) => unknown): unknown => {
-			const result = actual.useSelector(selector);
-			if (result && typeof result === 'object' && 'loading' in result) {
-				return { ...result, loading: false };
-			}
-			return result;
-		},
-	};
-});
+import {
+	listResponse,
+	listRows,
+	LOADED_TIME_STATE,
+	QUERY_RANGE_URL,
+} from './testUtils';
 
 type HarnessProps = { query: Query; enabled: boolean };
 
@@ -41,7 +31,10 @@ const renderListQuery = (initialProps: HarnessProps) => {
 			initialProps,
 			wrapper: function Wrapper({ children }: { children: ReactNode }) {
 				return (
-					<AllTheProviders queryBuilderOverrides={overrides}>
+					<AllTheProviders
+						queryBuilderOverrides={overrides}
+						reduxState={LOADED_TIME_STATE}
+					>
 						{children}
 					</AllTheProviders>
 				);

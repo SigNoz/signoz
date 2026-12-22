@@ -3,6 +3,8 @@ import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { VirtuosoMockContext } from 'react-virtuoso';
+import store from 'store';
+import { AppState } from 'store/reducers';
 import { render } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
@@ -87,6 +89,11 @@ export const mockSuccess = (rows: unknown[] = listRows): void => {
 	);
 };
 
+// The list query waits for the global time to finish loading, which it never does in jsdom.
+export const LOADED_TIME_STATE: Partial<AppState> = {
+	globalTime: { ...store.getState().globalTime, loading: false },
+};
+
 export const renderListView = (
 	stagedQuery: Query = initialQueriesMap.traces,
 	viewportHeight = 500,
@@ -103,6 +110,7 @@ export const renderListView = (
 		{},
 		{
 			initialRoute: route,
+			reduxState: LOADED_TIME_STATE,
 			queryBuilderOverrides: {
 				panelType: PANEL_TYPES.LIST,
 				stagedQuery,
