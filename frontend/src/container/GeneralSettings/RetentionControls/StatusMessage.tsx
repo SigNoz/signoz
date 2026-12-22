@@ -1,17 +1,18 @@
+import { ReactElement } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Info } from '@signozhq/icons';
-import { Card } from '@signozhq/ui/card';
-import { Typography, type TypographyColorType } from '@signozhq/ui/typography';
+import { SolidCheckCircle2, SolidClock, SolidXCircle } from '@signozhq/icons';
+import { Callout, type CalloutColorType } from '@signozhq/ui/callout';
 import { TStatus } from 'types/api/settings/getRetention';
 
 import { convertHoursValueToRelevantUnitString } from './utils';
 
-import styles from './StatusMessage.module.scss';
-
-const STATUS_COLOR: Record<Exclude<TStatus, ''>, TypographyColorType> = {
-	success: 'success',
-	pending: 'warning',
-	failed: 'danger',
+const STATUS_CALLOUT: Record<
+	Exclude<TStatus, ''>,
+	{ color: CalloutColorType; icon: ReactElement }
+> = {
+	success: { color: 'success', icon: <SolidCheckCircle2 /> },
+	pending: { color: 'warning', icon: <SolidClock /> },
+	failed: { color: 'danger', icon: <SolidXCircle /> },
 };
 
 function StatusMessage({
@@ -39,21 +40,13 @@ function StatusMessage({
 			: null;
 
 	return statusMessage ? (
-		<Card width="100%" padding={12}>
-			<div className={styles.content}>
-				<Info size="md" />
-				<Typography
-					variant="paragraph"
-					size="base"
-					weight="regular"
-					color={STATUS_COLOR[status]}
-					as="span"
-					textOverflow="wrap"
-				>
-					{statusMessage}
-				</Typography>
-			</div>
-		</Card>
+		<Callout
+			color={STATUS_CALLOUT[status].color}
+			size="sm"
+			icon={STATUS_CALLOUT[status].icon}
+		>
+			{statusMessage}
+		</Callout>
 	) : null;
 }
 
