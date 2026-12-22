@@ -2388,8 +2388,8 @@ def test_dashboard_v2_secondary_axes_round_trip(
                                         ],
                                     },
                                     "thresholds": [
-                                        {"value": 500, "color": "#F1575F", "label": "p99 SLO", "axis": "lat"},
-                                        {"value": 1000, "unit": "", "color": "#25E192", "label": "", "axis": ""},
+                                        {"value": 500, "color": "#F1575F", "label": "p99 SLO", "axisId": "lat"},
+                                        {"value": 1000, "unit": "", "color": "#25E192", "label": "", "axisId": ""},
                                         {"value": 2000, "color": "#25E192"},
                                     ],
                                 },
@@ -2474,14 +2474,13 @@ def test_dashboard_v2_secondary_axes_round_trip(
                 "isLogScale": False,
                 "stack": "none",
                 "series": None,
-                "chartAppearance": None,
             },
         ],
     }
     assert ts["thresholds"] == [
-        {"value": 500, "unit": "", "color": "#F1575F", "label": "p99 SLO", "axis": "lat"},
-        {"value": 1000, "unit": "", "color": "#25E192", "label": "", "axis": ""},
-        {"value": 2000, "unit": "", "color": "#25E192", "label": "", "axis": ""},
+        {"value": 500, "unit": "", "color": "#F1575F", "label": "p99 SLO", "axisId": "lat"},
+        {"value": 1000, "unit": "", "color": "#25E192", "label": "", "axisId": ""},
+        {"value": 2000, "unit": "", "color": "#25E192", "label": "", "axisId": ""},
     ]
     assert panels["bar"]["spec"]["plugin"]["spec"]["axes"] == {
         "softMin": None,

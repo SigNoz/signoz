@@ -38,9 +38,11 @@ function CloudAccountSetupModal({
 		checkConnectionAgain,
 	} = useIntegrationModal({ onClose });
 
-	const { isConfirmOpen, setIsConfirmOpen, requestClose } = useCloseSetupConfirm(
-		{ shouldConfirm: Boolean(connectionCommand), onClose: handleClose },
-	);
+	const { isConfirmOpen, setIsConfirmOpen, requestClose, handleDrawerClose } =
+		useCloseSetupConfirm({
+			shouldConfirm: Boolean(connectionCommand),
+			onClose: handleClose,
+		});
 
 	const renderContent = useCallback(() => {
 		return (
@@ -159,7 +161,7 @@ function CloudAccountSetupModal({
 				type="task"
 				stack="overlay"
 				open
-				onClose={requestClose}
+				onClose={handleDrawerClose}
 				title={modalConfig.title}
 				width="wide"
 				footerSuffix={footerActions}

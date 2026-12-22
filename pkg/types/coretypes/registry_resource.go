@@ -10,6 +10,7 @@ var Resources = []Resource{
 	ResourceMetaResourceRoutePolicy,
 	ResourceMetaResourceApdexSetting,
 	ResourceMetaResourceAuthDomain,
+	ResourceMetaResourceAuthClient,
 	ResourceMetaResourceSession,
 	ResourceMetaResourceCloudIntegration,
 	ResourceMetaResourceCloudIntegrationService,
@@ -18,7 +19,7 @@ var Resources = []Resource{
 	ResourceMetaResourcePublicDashboard,
 	ResourceMetaResourceIngestionKey,
 	ResourceMetaResourceIngestionLimit,
-	ResourceMetaResourcePipeline,
+	ResourceMetaResourceLogPipeline,
 	ResourceMetaResourceUserPreference,
 	ResourceMetaResourceOrgPreference,
 	ResourceMetaResourceQuickFilter,
@@ -53,6 +54,7 @@ var (
 	ResourceMetaResourceRoutePolicy                      = NewResourceMetaResource(KindRoutePolicy)
 	ResourceMetaResourceApdexSetting                     = NewResourceMetaResource(KindApdexSetting)
 	ResourceMetaResourceAuthDomain                       = NewResourceMetaResource(KindAuthDomain)
+	ResourceMetaResourceAuthClient                       = NewResourceMetaResource(KindAuthClient, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourceSession                          = NewResourceMetaResource(KindSession)
 	ResourceMetaResourceCloudIntegration                 = NewResourceMetaResource(KindCloudIntegration, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
 	ResourceMetaResourceCloudIntegrationService          = NewResourceMetaResource(KindCloudIntegrationService)
@@ -61,7 +63,7 @@ var (
 	ResourceMetaResourcePublicDashboard                  = NewResourceMetaResource(KindPublicDashboard)
 	ResourceMetaResourceIngestionKey                     = NewResourceMetaResource(KindIngestionKey)
 	ResourceMetaResourceIngestionLimit                   = NewResourceMetaResource(KindIngestionLimit, VerbCreate, VerbList, VerbRead, VerbUpdate, VerbDelete)
-	ResourceMetaResourcePipeline                         = NewResourceMetaResource(KindPipeline)
+	ResourceMetaResourceLogPipeline                      = NewResourceMetaResource(KindLogPipeline)
 	ResourceMetaResourceUserPreference                   = NewResourceMetaResource(KindUserPreference)
 	ResourceMetaResourceOrgPreference                    = NewResourceMetaResource(KindOrgPreference)
 	ResourceMetaResourceQuickFilter                      = NewResourceMetaResource(KindQuickFilter, VerbList, VerbRead, VerbUpdate)

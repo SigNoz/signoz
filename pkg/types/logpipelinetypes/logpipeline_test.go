@@ -1,0 +1,117 @@
+package logpipelinetypes
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/stretchr/testify/require"
+)
+
+func validPostableLogPipeline() *PostableLogPipeline {
+	enabled := true
+	return &PostableLogPipeline{
+		Name:        "checkout",
+		DisplayName: "Checkout",
+		Filter:      `resource["service.name"] == "checkout"`,
+		Spec: LogPipelineSpec{Operators: []Operator{
+			{Type: "json_parser", Name: "parse-body", Enabled: &enabled, Spec: map[string]any{}},
+		}},
+	}
+}
+
+func TestPostableLogPipelineValidate(t *testing.T) {
+	testCases := []struct {
+		name   string
+		change func(*PostableLogPipeline)
+		errMsg string
+	}{
+		{name: "Valid", change: func(*PostableLogPipeline) {}},
+		{name: "NoOperators_Valid", change: func(p *PostableLogPipeline) { p.Spec.Operators = []Operator{} }},
+		{name: "LongestName_Valid", change: func(p *PostableLogPipeline) { p.Name = strings.Repeat("a", 63) }},
+		{name: "GenerateName_Valid", change: func(p *PostableLogPipeline) { p.Name, p.GenerateName = "", true }},
+		{name: "NameAndGenerateName", change: func(p *PostableLogPipeline) { p.GenerateName = true }, errMsg: "name: must be empty"},
+		{name: "NoName", change: func(p *PostableLogPipeline) { p.Name = "" }, errMsg: "name: is required"},
+		{name: "NameTooLong", change: func(p *PostableLogPipeline) { p.Name = strings.Repeat("a", 64) }, errMsg: "name: must be no more than 63"},
+		{name: "NameNotDNSLabel", change: func(p *PostableLogPipeline) { p.Name = "My LogPipeline" }, errMsg: "name: a lowercase RFC 1123 label"},
+		{name: "BlankDisplayName", change: func(p *PostableLogPipeline) { p.DisplayName = " " }, errMsg: "displayName: is required"},
+		{name: "BlankFilter", change: func(p *PostableLogPipeline) { p.Filter = " " }, errMsg: "filter: is required"},
+		{name: "NilOperators", change: func(p *PostableLogPipeline) { p.Spec.Operators = nil }, errMsg: "spec.operators: is required"},
+		{name: "OperatorNoType", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Type = "" }, errMsg: "spec.operators[0].type: is required"},
+		{name: "OperatorNoName", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Name = "" }, errMsg: "spec.operators[0].name: is required"},
+		{name: "OperatorNoEnabled", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Enabled = nil }, errMsg: "spec.operators[0].enabled: is required"},
+		{name: "OperatorNoSpec", change: func(p *PostableLogPipeline) { p.Spec.Operators[0].Spec = nil }, errMsg: "spec.operators[0].spec: is required"},
+		{name: "OperatorNameTwice", change: func(p *PostableLogPipeline) {
+			p.Spec.Operators = append(p.Spec.Operators, p.Spec.Operators[0])
+		}, errMsg: `spec.operators[1].name: "parse-body" is used by another operator`},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			postable := validPostableLogPipeline()
+			testCase.change(postable)
+
+			err := postable.Validate()
+			if testCase.errMsg == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}
+
+func TestUpdatableLogPipelineValidate(t *testing.T) {
+	valid := validPostableLogPipeline()
+
+	testCases := []struct {
+		name      string
+		state     State
+		updatedAt time.Time
+		errMsg    string
+	}{
+		{name: "Enabled", state: StateEnabled, updatedAt: time.Now()},
+		{name: "Disabled", state: StateDisabled, updatedAt: time.Now()},
+		{name: "UnknownState", state: State{valuer.NewString("deleted")}, updatedAt: time.Now(), errMsg: "state: must be enabled or disabled"},
+		{name: "NoState", updatedAt: time.Now(), errMsg: "state: must be enabled or disabled"},
+		{name: "NoUpdatedAt", state: StateEnabled, errMsg: "updatedAt: is required"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			updatable := UpdatableLogPipeline{DisplayName: valid.DisplayName, Filter: valid.Filter, Spec: valid.Spec, State: testCase.state, UpdatedAt: testCase.updatedAt}
+			err := updatable.Validate()
+			if testCase.errMsg == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}
+
+func TestUpdatableLogPipelineOrderValidate(t *testing.T) {
+	first, second := valuer.GenerateUUID(), valuer.GenerateUUID()
+
+	testCases := []struct {
+		name   string
+		order  UpdatableLogPipelineOrder
+		errMsg string
+	}{
+		{name: "Valid", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first, second}}},
+		{name: "NilIDs", order: UpdatableLogPipelineOrder{}, errMsg: "ids: is required"},
+		{name: "IDTwice", order: UpdatableLogPipelineOrder{IDs: []valuer.UUID{first, second, first}}, errMsg: "is listed more than once"},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			err := testCase.order.Validate()
+			if testCase.errMsg == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorContains(t, err, testCase.errMsg)
+		})
+	}
+}

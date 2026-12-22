@@ -94,6 +94,14 @@ export const BottomStripNoErrors: Story = {
 };
 
 /**
+ * A 2 ms span with an event that ends with the trace: its bar sits at the end of
+ * the waterfall's track, with the event dot on the bar.
+ */
+export const ShortSpanAtEnd: Story = {
+	args: { lateSpan: true, spanPanel: false },
+};
+
+/**
  * One span per HTTP status badge the waterfall draws: informational, success,
  * redirect, client and server errors, and a span with no status code and so no
  * badge.
