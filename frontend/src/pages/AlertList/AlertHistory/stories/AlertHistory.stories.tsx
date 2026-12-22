@@ -69,11 +69,3 @@ export const AuditLogsRowActions: Story = {
 	args: { relatedExplorer: 'audit-logs' },
 	play: openRowActions,
 };
-
-/**
- * A picked start and end rather than a relative time: the graph title and the
- * change labels name the range by its length.
- */
-export const CustomRange: Story = {
-	args: { range: 'custom-2d' },
-};

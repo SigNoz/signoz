@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from 'tests/test-utils';
+import { fireEvent, render, screen } from '@testing-library/react';
 
 import LabelsInput from '../LabelsInput';
 import { LabelsInputProps } from '../types';

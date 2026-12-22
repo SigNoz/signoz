@@ -38,10 +38,6 @@ import {
 
 const STORY_RULE_ID = 'rule-1';
 const STORY_RELATIVE_TIME = '6h';
-const DAY = 24 * 60 * 60 * 1000;
-
-const HISTORY_RANGES = ['relative-6h', 'custom-2d'] as const;
-type HistoryRange = (typeof HISTORY_RANGES)[number];
 
 const STATISTICS = 'Alert history · statistics';
 const TIMELINE = 'Alert history · timeline';
@@ -94,13 +90,6 @@ export const alertHistoryMocks = defineStoryMocks({
 				"Where a row's actions lead, for top contributors and timeline rows alike. The backend picks it from the rule's alert type, and a logs rule on the audit source gets `audit-logs`; `none` is a metrics rule, whose actions are disabled.",
 			options: RELATED_EXPLORERS,
 			value: 'traces',
-		}),
-		range: choiceControl<HistoryRange>('Range', {
-			group: TIMELINE,
-			description:
-				'`custom-2d` is a picked start and end with no relative time, which the graph title and the change labels name by length.',
-			options: HISTORY_RANGES,
-			value: 'relative-6h',
 		}),
 		ruleState: choiceControl<RuleStateChoice>('State', {
 			group: RULE,
@@ -180,18 +169,9 @@ export const alertHistoryMocks = defineStoryMocks({
 			response.json(() => notificationChannelsResponse(CHANNEL_MAX)),
 		),
 	],
-	config: ({ range }) => {
-		// The story clock is frozen, so `new Date()` is the same instant every render.
-		const end = new Date().getTime();
-		const window =
-			range === 'custom-2d'
-				? `startTime=${end - 2 * DAY}&endTime=${end}`
-				: `relativeTime=${STORY_RELATIVE_TIME}`;
-
-		return {
-			route: `/alerts/history?ruleId=${STORY_RULE_ID}&${window}`,
-		};
-	},
+	config: () => ({
+		route: `/alerts/history?ruleId=${STORY_RULE_ID}&relativeTime=${STORY_RELATIVE_TIME}`,
+	}),
 });
 
 export type AlertHistoryArgs = PageStoryArgs<typeof alertHistoryMocks>;
