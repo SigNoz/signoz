@@ -12,6 +12,8 @@ type Cache struct {
 	successOnly  bool
 }
 
+var noCacheControl = NewCache(0).cacheControl
+
 func NewCache(maxAge time.Duration) *Cache {
 	// Cache-Control: no-cache is equivalent to Cache-Control: max-age=0, must-revalidate as most HTTP/1.0 caches don't support no-cache directives
 	directives := []string{
@@ -50,15 +52,16 @@ func (middleware *Cache) Wrap(next http.Handler) http.Handler {
 	})
 }
 
-// successCacheWriter drops Cache-Control from responses other than a 2xx or a
-// 304, so an error does not outlive the fault behind it.
+// successCacheWriter sends no-cache on responses other than a 2xx or a 304, so
+// an error or a redirect does not outlive the fault behind it. Without the
+// header a cache may store a 301 or a 404 for as long as it likes.
 type successCacheWriter struct {
 	http.ResponseWriter
 }
 
 func (writer *successCacheWriter) WriteHeader(code int) {
 	if code >= http.StatusMultipleChoices && code != http.StatusNotModified {
-		writer.Header().Del("Cache-Control")
+		writer.Header().Set("Cache-Control", noCacheControl)
 	}
 
 	writer.ResponseWriter.WriteHeader(code)

@@ -97,9 +97,10 @@ func TestImmutableCacheOnlyOnSuccess(t *testing.T) {
 		{name: "OK", status: http.StatusOK, expected: "public,max-age=31536000,immutable"},
 		{name: "PartialContent", status: http.StatusPartialContent, expected: "public,max-age=31536000,immutable"},
 		{name: "NotModified", status: http.StatusNotModified, expected: "public,max-age=31536000,immutable"},
-		{name: "NotFound", status: http.StatusNotFound, expected: ""},
-		{name: "NotAcceptable", status: http.StatusNotAcceptable, expected: ""},
-		{name: "InternalServerError", status: http.StatusInternalServerError, expected: ""},
+		{name: "MovedPermanently", status: http.StatusMovedPermanently, expected: "max-age=0,no-cache,private,must-revalidate"},
+		{name: "NotFound", status: http.StatusNotFound, expected: "max-age=0,no-cache,private,must-revalidate"},
+		{name: "NotAcceptable", status: http.StatusNotAcceptable, expected: "max-age=0,no-cache,private,must-revalidate"},
+		{name: "InternalServerError", status: http.StatusInternalServerError, expected: "max-age=0,no-cache,private,must-revalidate"},
 	}
 
 	for _, testCase := range testCases {
