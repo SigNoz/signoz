@@ -56,7 +56,6 @@ const SPEC_FIELDS = {
 	[ChannelKind.pagerduty]: [
 		'routingKey',
 		'client',
-		'description',
 		'component',
 		'group',
 		'class',
@@ -125,6 +124,9 @@ type MissingFrom<D, T extends readonly PropertyKey[]> = Exclude<
 	T[number]
 >;
 
+// The spec still accepts these, but notification templates now write them.
+type TemplateOwnedFields = { pagerduty: 'description' };
+
 type SpecFieldsComplete = {
 	slack: MissingFrom<
 		AlertmanagertypesChannelSlackConfigDTO,
@@ -138,9 +140,12 @@ type SpecFieldsComplete = {
 		AlertmanagertypesChannelEmailConfigDTO,
 		(typeof SPEC_FIELDS)['email']
 	>;
-	pagerduty: MissingFrom<
-		AlertmanagertypesChannelPagerdutyConfigDTO,
-		(typeof SPEC_FIELDS)['pagerduty']
+	pagerduty: Exclude<
+		MissingFrom<
+			AlertmanagertypesChannelPagerdutyConfigDTO,
+			(typeof SPEC_FIELDS)['pagerduty']
+		>,
+		TemplateOwnedFields['pagerduty']
 	>;
 	opsgenie: MissingFrom<
 		AlertmanagertypesChannelOpsgenieConfigDTO,

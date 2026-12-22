@@ -76,7 +76,7 @@ function FormAlertChannels({
 			case ChannelKind.webhook:
 				return <WebhookSettings readOnly={readOnly} />;
 			case ChannelKind.pagerduty:
-				return <PagerSettings readOnly={readOnly} />;
+				return <PagerSettings />;
 			case ChannelKind.msteams:
 				return <MsTeamsSettings />;
 			case ChannelKind.googlechat:

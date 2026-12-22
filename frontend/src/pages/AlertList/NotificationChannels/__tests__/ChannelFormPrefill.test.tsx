@@ -52,14 +52,12 @@ const CASES: PrefillCase[] = [
 		kind: 'pagerduty',
 		spec: {
 			routingKey: 'pd-routing-key',
-			description: 'pd description',
 			group: 'pd group',
 			class: 'pd class',
 			client: 'pd client',
 		},
 		fields: [
 			['pager-routing-key-textbox-field', 'pd-routing-key'],
-			['pager-description-textarea', 'pd description'],
 			['pager-group-textarea-field', 'pd group'],
 			['pager-class-textarea-field', 'pd class'],
 			['pager-client-textarea-field', 'pd client'],

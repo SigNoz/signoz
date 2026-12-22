@@ -73,6 +73,15 @@ describe('toChannelConfig', () => {
 		).not.toHaveProperty('fields');
 	});
 
+	it('drops a description stored on a pagerduty channel', () => {
+		expect(
+			toChannelConfig(ChannelKind.pagerduty, {
+				routingKey: 'pagerduty-key',
+				description: '{{ .CommonLabels.alertname }}',
+			}).spec,
+		).toStrictEqual({ routingKey: 'pagerduty-key' });
+	});
+
 	it.each(Object.values(ChannelKind))('stamps the config as %s', (kind) => {
 		expect(toChannelConfig(kind, slackValues).kind).toBe(kind);
 	});
