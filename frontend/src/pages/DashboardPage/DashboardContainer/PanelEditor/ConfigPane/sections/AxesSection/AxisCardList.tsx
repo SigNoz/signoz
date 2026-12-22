@@ -1,12 +1,13 @@
+import { useCallback } from 'react';
 import { Plus } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import {
-	type DashboardtypesAxesDTO,
 	DashboardtypesAxisSideDTO,
 	type DashboardtypesSecondaryAxisDTO,
 	DashboardtypesSecondaryAxisSideDTO,
 	DashboardtypesStackModeDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import type { PanelAxesSlice } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
 
 import ConfigField from '../../controls/ConfigField/ConfigField';
@@ -19,6 +20,7 @@ import {
 	TOO_MANY_AXES_HINT,
 } from './options';
 import {
+	describeSeries,
 	hasUnlabelledSameUnit,
 	newAxisId,
 	primaryAxisName,
@@ -30,13 +32,11 @@ import styles from './AxesSection.module.scss';
 interface AxisCardListProps
 	extends FieldResetProps, Pick<SectionEditorContext, 'onEditAxis'> {
 	/** The `axes` slice, whose own fields are the primary axis. */
-	primary: DashboardtypesAxesDTO | undefined;
+	primary: PanelAxesSlice | undefined;
 	primaryUnit?: string;
 	axes: DashboardtypesSecondaryAxisDTO[];
 	/** Value column keys the panel's queries produce; empty when only a run can tell. */
 	valueColumnKeys: string[];
-	/** Whether the kind stacks secondary axes, so a new one starts with an explicit mode. */
-	seedsStack?: boolean;
 	onChange: (next: DashboardtypesSecondaryAxisDTO[]) => void;
 }
 
@@ -49,15 +49,14 @@ function AxisCardList({
 	primaryUnit,
 	axes,
 	valueColumnKeys,
-	seedsStack,
 	changed,
 	onReset,
 	onEditAxis,
 	onChange,
 }: AxisCardListProps): JSX.Element {
 	const hasSecondary = axes.length > 0;
-	const tooMany = axes.length + 1 > MAX_READABLE_AXES;
-	const help = tooMany
+	const hasTooManyAxes = axes.length + 1 > MAX_READABLE_AXES;
+	const help = hasTooManyAxes
 		? TOO_MANY_AXES_HINT
 		: hasUnlabelledSameUnit([
 					{ unit: primaryUnit, label: primary?.label },
@@ -66,12 +65,10 @@ function AxisCardList({
 			? SAME_UNIT_LABEL_HINT
 			: undefined;
 
-	const bound = new Set(axes.flatMap((axis) => axis.series ?? []));
+	const bound = new Set(axes.flatMap((axis) => axis.series));
 	const primarySeries = valueColumnKeys.filter((key) => !bound.has(key));
-	const describeSeries = (series: string[]): string =>
-		series.length > 0 ? series.join(', ') : 'no series';
 
-	const addAxis = (): void => {
+	const addAxis = useCallback((): void => {
 		const id = newAxisId();
 		onChange([
 			...axes,
@@ -79,11 +76,19 @@ function AxisCardList({
 				id,
 				side: DashboardtypesSecondaryAxisSideDTO.right,
 				series: [],
-				...(seedsStack && { stack: DashboardtypesStackModeDTO.none }),
+				stack: DashboardtypesStackModeDTO.none,
 			},
 		]);
 		onEditAxis?.(id);
-	};
+	}, [axes, onChange, onEditAxis]);
+	const editAxis = useCallback(
+		(axisId: string): void => onEditAxis?.(axisId),
+		[onEditAxis],
+	);
+	const removeAxis = useCallback(
+		(axisId: string): void => onChange(axes.filter(({ id }) => id !== axisId)),
+		[axes, onChange],
+	);
 
 	return (
 		<ConfigField
@@ -95,6 +100,7 @@ function AxisCardList({
 			<div className={styles.axisList}>
 				{hasSecondary && (
 					<AxisCard
+						axisId={PRIMARY_AXIS_ID}
 						index={0}
 						testIdPrefix="primary-axis"
 						noun="primary axis"
@@ -106,21 +112,22 @@ function AxisCardList({
 								? describeSeries(primarySeries)
 								: 'all other series'
 						}
-						onEdit={(): void => onEditAxis?.(PRIMARY_AXIS_ID)}
+						onEdit={editAxis}
 					/>
 				)}
 				{axes.map((axis, index) => (
 					<AxisCard
 						key={axis.id}
+						axisId={axis.id}
 						index={index}
 						testIdPrefix="secondary-axis"
 						noun="secondary axis"
 						name={secondaryAxisName(axis, index)}
 						unit={axis.unit}
 						isLeft={axis.side === DashboardtypesSecondaryAxisSideDTO.left}
-						seriesText={describeSeries(axis.series ?? [])}
-						onEdit={(): void => onEditAxis?.(axis.id)}
-						onRemove={(): void => onChange(axes.filter(({ id }) => id !== axis.id))}
+						seriesText={describeSeries(axis.series)}
+						onEdit={editAxis}
+						onRemove={removeAxis}
 					/>
 				))}
 				<Button

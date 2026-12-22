@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { DashboardtypesAxisThresholdDTO } from 'api/generated/services/sigNoz.schemas';
 import { ThresholdAxisPicker } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import type { AnyThreshold } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
+import { secondaryAxisOf } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/__tests__/fixtures';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -242,7 +243,7 @@ describe('ThresholdsSection with an axis picker', () => {
 					value={value}
 					controls={{ axis: ThresholdAxisPicker.SECONDARY }}
 					yAxisUnit="reqps"
-					secondaryAxes={[{ id: 'lat', unit: 'ms' }]}
+					secondaryAxes={[secondaryAxisOf({ id: 'lat', unit: 'ms' })]}
 					onChange={(next): void => {
 						setValue(next);
 						onChange(next);

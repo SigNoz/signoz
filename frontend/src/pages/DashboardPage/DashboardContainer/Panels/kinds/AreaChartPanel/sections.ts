@@ -1,3 +1,4 @@
+import { DashboardtypesStackModeDTO } from 'api/generated/services/sigNoz.schemas';
 import { resolveTimeSeriesLegendSeries } from '../../utils/legendSeries';
 import {
 	SectionKind,
@@ -27,8 +28,11 @@ export const sections: SectionConfig[] = [
 			side: true,
 			secondary: true,
 			secondaryAppearance: true,
-			secondaryStack: true,
-			secondaryPercentStack: true,
+			secondaryStackModes: [
+				DashboardtypesStackModeDTO.none,
+				DashboardtypesStackModeDTO.normal,
+				DashboardtypesStackModeDTO.percent,
+			],
 		},
 	},
 	{

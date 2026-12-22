@@ -31,6 +31,7 @@ import {
 	ThresholdVariant,
 } from '../types/sections';
 import { DEFAULT_BAR_COLOR } from '../../PanelEditor/ConfigPane/sections/AppearanceSection/barColorOptions';
+import { PRIMARY_AXIS_ID } from './axes/constants';
 import { getTableColumnKeys } from './getTableColumnKeys';
 
 /** Matches what the server writes for unset `chartAppearance.percentiles.values`. */
@@ -127,11 +128,13 @@ function toThresholdVariant(
 	}
 	// A secondary id carries only to a kind that keeps that axis; anything else is primary.
 	const axisId =
-		source.axisId && secondaryAxisIds.has(source.axisId) ? source.axisId : '';
+		source.axisId && secondaryAxisIds.has(source.axisId)
+			? source.axisId
+			: PRIMARY_AXIS_ID;
 	return {
 		...core,
 		...label,
-		...(axisPicker === ThresholdAxisPicker.SECONDARY && axisId && { axisId }),
+		...(axisPicker === ThresholdAxisPicker.SECONDARY && { axisId }),
 	};
 }
 
@@ -321,7 +324,9 @@ const SECTION_SEEDS: SectionSeeds = {
 				// becomes a normal one.
 				...(controls.secondary &&
 					old.secondary?.length && {
-						secondary: controls.secondaryPercentStack
+						secondary: controls.secondaryStackModes?.includes(
+							DashboardtypesStackModeDTO.percent,
+						)
 							? old.secondary
 							: old.secondary.map((axis) =>
 									axis.stack === DashboardtypesStackModeDTO.percent

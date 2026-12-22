@@ -205,7 +205,7 @@ export interface SectionControls {
 	// comes from the response and so takes no soft bounds.
 	// side → the primary axis's edge; secondary → the `axes.secondary[]` list, whose
 	// line style and interpolation fields show only with `secondaryAppearance` and whose
-	// stack mode only with `secondaryStack` (`percent` too only with `secondaryPercentStack`).
+	// stack mode only with `secondaryStackModes`, the modes it offers.
 	[SectionKind.Axes]: {
 		minMax?: boolean;
 		logScale?: boolean;
@@ -213,8 +213,7 @@ export interface SectionControls {
 		side?: boolean;
 		secondary?: boolean;
 		secondaryAppearance?: boolean;
-		secondaryStack?: boolean;
-		secondaryPercentStack?: boolean;
+		secondaryStackModes?: DashboardtypesStackModeDTO[];
 	};
 	[SectionKind.Legend]: {
 		position?: boolean;

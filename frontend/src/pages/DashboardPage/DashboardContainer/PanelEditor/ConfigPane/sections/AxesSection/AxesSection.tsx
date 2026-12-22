@@ -1,7 +1,9 @@
+import { useCallback } from 'react';
 import { Input } from '@signozhq/ui/input';
 import {
 	DashboardtypesAxisSideDTO,
 	DashboardtypesHeatmapYScaleDTO,
+	type DashboardtypesSecondaryAxisDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import type {
 	SectionEditorProps,
@@ -46,6 +48,11 @@ function AxesSection({
 	onEditAxis,
 }: AxesSectionProps): JSX.Element {
 	const reset = createFieldResetter(value, savedValue, onChange);
+	const handleSecondaryChange = useCallback(
+		(secondary: DashboardtypesSecondaryAxisDTO[]): void =>
+			onChange({ ...value, secondary }),
+		[onChange, value],
+	);
 
 	if (controls.y) {
 		const scale = value?.y?.scale ?? DashboardtypesHeatmapYScaleDTO.auto;
@@ -125,14 +132,11 @@ function AxesSection({
 					primaryUnit={yAxisUnit}
 					axes={secondary}
 					valueColumnKeys={valueColumnKeys}
-					seedsStack={controls.secondaryStack}
 					{...(hasCards
 						? reset('secondary', ...PRIMARY_FIELDS)
 						: reset('secondary'))}
 					onEditAxis={onEditAxis}
-					onChange={(next): void =>
-						onChange({ ...value, secondary: next.length > 0 ? next : undefined })
-					}
+					onChange={handleSecondaryChange}
 				/>
 			)}
 		</>

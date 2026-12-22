@@ -3,6 +3,10 @@ import {
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	type DashboardtypesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import {
+	axesOf,
+	secondaryAxisOf,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/__tests__/fixtures';
 
 import { SectionKind } from '../../../Panels/types/sections';
 import { SECTION_REGISTRY } from '../sectionRegistry';
@@ -12,7 +16,9 @@ const specWithSecondary = (ids: string[]): DashboardtypesPanelSpecDTO => ({
 	queries: [],
 	plugin: {
 		kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
-		spec: { axes: { secondary: ids.map((id) => ({ id })) } },
+		spec: {
+			axes: axesOf({ secondary: ids.map((id) => secondaryAxisOf({ id })) }),
+		},
 	},
 });
 
@@ -22,14 +28,15 @@ describe('SECTION_REGISTRY thresholds', () => {
 			{ value: 1, color: 'red', axisId: 'lat' },
 		];
 
-		const next = SECTION_REGISTRY[SectionKind.Thresholds]!.update(
+		const next = SECTION_REGISTRY[SectionKind.Thresholds]?.update(
 			specWithSecondary([]),
 			staleDraft,
 		);
 
-		expect(
-			(next.plugin.spec as { thresholds: DashboardtypesAxisThresholdDTO[] })
-				.thresholds,
-		).toStrictEqual([{ value: 1, color: 'red', axisId: '' }]);
+		expect(next).toMatchObject({
+			plugin: {
+				spec: { thresholds: [{ value: 1, color: 'red', axisId: '' }] },
+			},
+		});
 	});
 });

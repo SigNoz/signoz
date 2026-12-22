@@ -6,8 +6,13 @@ import {
 	type DashboardtypesPanelSpecDTO,
 	type DashboardtypesQueryDTO,
 	DashboardtypesLineStyleDTO,
+	DashboardtypesPrecisionOptionDTO,
 	type DashboardtypesTimeSeriesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import {
+	axesOf,
+	secondaryAxisOf,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/__tests__/fixtures';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -39,7 +44,7 @@ type OnChangeSpec = (next: DashboardtypesPanelSpecDTO) => void;
 const ONE_SECONDARY: DashboardtypesTimeSeriesPanelSpecDTO = {
 	formatting: { unit: 'ms' },
 	chartAppearance: { lineStyle: DashboardtypesLineStyleDTO.solid },
-	axes: { secondary: [{ id: 'a', series: [] }] },
+	axes: axesOf({ secondary: [secondaryAxisOf({ id: 'a' })] }),
 };
 
 // `A` runs; `B` is switched off.
@@ -151,7 +156,14 @@ describe('AxisPane', () => {
 		await user.click(screen.getByTestId('secondary-axis-0-decimals-3'));
 		expect(latest()).toStrictEqual({
 			...ONE_SECONDARY,
-			axes: { secondary: [{ id: 'a', series: [], decimalPrecision: '3' }] },
+			axes: axesOf({
+				secondary: [
+					secondaryAxisOf({
+						id: 'a',
+						decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_3,
+					}),
+				],
+			}),
 		});
 
 		await user.click(screen.getByTestId('axis-pane-back'));
@@ -196,7 +208,9 @@ describe('AxisPane', () => {
 
 	it("keeps a disabled query's series when another is picked", async () => {
 		const { user, latest } = await setup(
-			{ axes: { secondary: [{ id: 'a', series: ['B'] }] } },
+			{
+				axes: axesOf({ secondary: [secondaryAxisOf({ id: 'a', series: ['B'] })] }),
+			},
 			QUERIES,
 		);
 		await user.click(screen.getByTestId('secondary-axis-edit-0'));

@@ -1,7 +1,5 @@
-import {
-	type DashboardtypesSecondaryAxisDTO,
-	DashboardtypesStackModeDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import { useCallback } from 'react';
+import type { DashboardtypesSecondaryAxisDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	type SectionConfig,
 	SectionKind,
@@ -29,35 +27,35 @@ function SecondaryAxisSections({
 }: SecondaryAxisSectionsProps): JSX.Element | null {
 	const editor = SECTION_REGISTRY[SectionKind.Axes];
 	const config = sections.find((section) => section.kind === SectionKind.Axes);
+	const updateAxis = useCallback(
+		(next: DashboardtypesSecondaryAxisDTO): void => {
+			const axes = editor?.get(spec);
+			if (editor && axes?.secondary) {
+				onChangeSpec(
+					editor.update(spec, {
+						...axes,
+						secondary: axes.secondary.map((axis, i) => (i === index ? next : axis)),
+					}),
+				);
+			}
+		},
+		[editor, spec, index, onChangeSpec],
+	);
 	if (!editor || config?.kind !== SectionKind.Axes) {
 		return null;
 	}
 
-	const { secondaryAppearance, secondaryStack, secondaryPercentStack } =
-		config.controls;
-	const axes = editor.get(spec);
-	const secondary = axes?.secondary ?? [];
+	const { secondaryAppearance, secondaryStackModes } = config.controls;
+	const secondary = editor.get(spec)?.secondary ?? [];
 	const valueColumnKeys = getTableColumnKeys(spec.queries ?? []);
 	// A disabled query's binding is still offered: the picker drops what it doesn't list.
-	const offeredKeys = new Set([
-		...valueColumnKeys,
-		...(secondary[index]?.series ?? []),
-	]);
+	const offeredKeys = new Set([...valueColumnKeys, ...secondary[index].series]);
 	const boundElsewhere = new Set(
-		secondary.flatMap((axis, i) => (i === index ? [] : (axis.series ?? []))),
+		secondary.flatMap((axis, i) => (i === index ? [] : axis.series)),
 	);
-	const stackModes = STACK_MODE_OPTIONS.filter(
-		({ value }) =>
-			secondaryPercentStack || value !== DashboardtypesStackModeDTO.percent,
-	);
-
-	const updateAxis = (next: DashboardtypesSecondaryAxisDTO): void =>
-		onChangeSpec(
-			editor.update(spec, {
-				...axes,
-				secondary: secondary.map((axis, i) => (i === index ? next : axis)),
-			}),
-		);
+	const stackModes =
+		secondaryStackModes &&
+		STACK_MODE_OPTIONS.filter(({ value }) => secondaryStackModes.includes(value));
 
 	return (
 		<SecondaryAxisFields
@@ -70,7 +68,7 @@ function SecondaryAxisSections({
 					? (SECTION_REGISTRY[SectionKind.ChartAppearance]?.get(spec) ?? {})
 					: undefined
 			}
-			stackModes={secondaryStack ? stackModes : undefined}
+			stackModes={stackModes}
 			panelDecimals={
 				SECTION_REGISTRY[SectionKind.Formatting]?.get(spec)?.decimalPrecision
 			}

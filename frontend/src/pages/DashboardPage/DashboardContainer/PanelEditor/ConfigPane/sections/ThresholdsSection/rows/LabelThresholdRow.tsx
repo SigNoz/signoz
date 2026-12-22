@@ -6,6 +6,7 @@ import {
 	type DashboardtypesScatterPlotThresholdDTO,
 	DashboardtypesThresholdAxisDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import { PRIMARY_AXIS_ID } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/constants';
 import { formatPanelValue } from 'pages/DashboardPage/DashboardContainer/Panels/utils/formatPanelValue';
 
 import ThresholdAmountField from './shared/ThresholdAmountField';
@@ -72,7 +73,7 @@ function LabelThresholdRow({
 
 	const draftAxis = draft.axis ?? DashboardtypesThresholdAxisDTO.y;
 	const draftAxisOption = axisOptions?.find(
-		(option) => option.value === (draft.axisId ?? ''),
+		(option) => option.value === (draft.axisId ?? PRIMARY_AXIS_ID),
 	);
 	const scopeUnit = axisOptions
 		? draftAxisOption?.unit
@@ -80,8 +81,9 @@ function LabelThresholdRow({
 			? axisUnits?.[draftAxis]
 			: yAxisUnit;
 	const axisName = axisOptions
-		? axisOptions.find((option) => option.value === (threshold.axisId ?? ''))
-				?.label
+		? axisOptions.find(
+				(option) => option.value === (threshold.axisId ?? PRIMARY_AXIS_ID),
+			)?.label
 		: showAxis
 			? `${(threshold.axis ?? DashboardtypesThresholdAxisDTO.y).toUpperCase()} axis`
 			: undefined;
@@ -111,11 +113,9 @@ function LabelThresholdRow({
 			{axisOptions && (
 				<ThresholdAxisSelect
 					testId={`threshold-axis-${index}`}
-					value={draft.axisId ?? ''}
+					value={draft.axisId ?? PRIMARY_AXIS_ID}
 					options={axisOptions}
-					onChange={(axisId): void =>
-						setDraft((d) => ({ ...d, axisId: axisId || undefined }))
-					}
+					onChange={(axisId): void => setDraft((d) => ({ ...d, axisId }))}
 				/>
 			)}
 			<ThresholdAmountField

@@ -9,29 +9,6 @@
 	color: var(--l2-foreground);
 }
 
-// ── View mode: compact summary row ──────────────────────────────────────────
-.viewRow {
-	display: flex;
-	align-items: center;
-	gap: 14px;
-	padding: 8px 10px 8px 16px;
-	border: 1px solid var(--l1-border);
-	border-radius: 4px;
-	background-color: var(--l2-background);
-
-	&:hover {
-		border-color: var(--l2-border);
-	}
-}
-
-.viewText {
-	display: flex;
-	flex: 1;
-	flex-direction: column;
-	gap: 2px;
-	min-width: 0;
-}
-
 .marker {
 	flex: none;
 }

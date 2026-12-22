@@ -4,7 +4,7 @@ import ConfigSelect from '../../../../controls/ConfigSelect/ConfigSelect';
 
 import styles from '../../ThresholdsSection.module.scss';
 
-/** One Y axis a threshold can sit on: `''` is the primary axis. */
+/** One Y axis a threshold can sit on; `PRIMARY_AXIS_ID` is the primary axis. */
 export interface ThresholdAxisOption {
 	value: string;
 	label: string;

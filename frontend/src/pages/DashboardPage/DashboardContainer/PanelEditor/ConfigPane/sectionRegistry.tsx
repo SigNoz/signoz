@@ -1,6 +1,5 @@
 import type { ComponentType } from 'react';
 import {
-	type DashboardtypesAxisThresholdDTO,
 	type DashboardtypesDistributionAxesDTO,
 	type DashboardtypesGeoMapChartAppearanceDTO,
 	DashboardtypesGeoMapLayerDTO,
@@ -25,7 +24,11 @@ import {
 	type SectionSpecMap,
 } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { fitBubbleRadius } from 'pages/DashboardPage/DashboardContainer/Panels/kinds/GeoMapPanel/utils/chartOptions';
-import { dropDanglingThresholdAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/reconcileAxes';
+import { moveDanglingThresholdsToPrimary } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/reconcileAxes';
+import {
+	getPluginSlice,
+	updatePluginSlice,
+} from 'pages/DashboardPage/DashboardContainer/Panels/utils/pluginSlice';
 import type { SeededPluginSpec } from 'pages/DashboardPage/DashboardContainer/Panels/utils/buildPluginSpec';
 
 import type { SectionEditorContext } from './sectionContext';
@@ -58,29 +61,6 @@ export interface SectionDescriptor<K extends SectionKind> {
 	update: (spec: PanelSpec, value: SectionSpecMap[K]) => PanelSpec;
 }
 
-// The plugin spec is a discriminated union over panel kinds; reading/writing a shared
-// slice (formatting, axes, …) by key is the one place the union must be narrowed. The
-// helper concentrates that cast so the registry entries stay declarative.
-type PluginSpecSlice = Partial<Record<string, unknown>>;
-
-function getPluginSlice<T>(spec: PanelSpec, key: string): T | undefined {
-	return (spec.plugin.spec as PluginSpecSlice)[key] as T | undefined;
-}
-
-function updatePluginSlice(
-	spec: PanelSpec,
-	key: string,
-	value: unknown,
-): PanelSpec {
-	return {
-		...spec,
-		plugin: {
-			...spec.plugin,
-			spec: { ...(spec.plugin.spec as PluginSpecSlice), [key]: value },
-		},
-	} as PanelSpec;
-}
-
 /**
  * Registry of section editors. Partial by design: only sections with a built editor
  * appear here, so ConfigPane renders exactly those and silently skips the rest. Adding
@@ -108,10 +88,7 @@ export const SECTION_REGISTRY: {
 				? updatePluginSlice(
 						next,
 						'thresholds',
-						dropDanglingThresholdAxes(
-							thresholds as DashboardtypesAxisThresholdDTO[],
-							axes,
-						),
+						moveDanglingThresholdsToPrimary(thresholds, axes),
 					)
 				: next;
 		},
@@ -233,8 +210,8 @@ export const SECTION_REGISTRY: {
 			updatePluginSlice(
 				spec,
 				'thresholds',
-				dropDanglingThresholdAxes(
-					thresholds as DashboardtypesAxisThresholdDTO[] | undefined,
+				moveDanglingThresholdsToPrimary(
+					thresholds,
 					getPluginSlice<PanelAxesSlice>(spec, 'axes'),
 				),
 			),

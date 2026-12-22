@@ -5,7 +5,7 @@ import {
 	type DashboardtypesPrecisionOptionDTO,
 	type DashboardtypesSecondaryAxisDTO,
 	DashboardtypesSecondaryAxisSideDTO,
-	DashboardtypesStackModeDTO,
+	type DashboardtypesStackModeDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import YAxisUnitSelector from 'components/YAxisUnitSelector';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
@@ -76,12 +76,12 @@ function SecondaryAxisFields({
 	onChange,
 }: SecondaryAxisFieldsProps): JSX.Element {
 	const testId = `secondary-axis-${index}`;
-	const series = axis.series ?? [];
+	const { series } = axis;
 	const appearance = axis.chartAppearance;
 	const lineStyle = appearance?.lineStyle ?? panelAppearance?.lineStyle;
 	const lineInterpolation =
 		appearance?.lineInterpolation ?? panelAppearance?.lineInterpolation;
-	const stack = axis.stack ?? DashboardtypesStackModeDTO.none;
+	const { stack } = axis;
 
 	// An override equal to the panel's own value is no override: the field inherits again.
 	const setAppearance = (
@@ -150,7 +150,6 @@ function SecondaryAxisFields({
 						source={YAxisSource.DASHBOARDS}
 						value={axis.unit}
 						initialValue={metricUnit}
-						containerClassName={styles.unitSelector}
 						onChange={(unit): void => onChange({ ...axis, unit })}
 					/>
 				</ConfigField>

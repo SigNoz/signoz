@@ -1,8 +1,11 @@
+import { useCallback } from 'react';
 import { ArrowLeftToLine, ArrowRightToLine } from '@signozhq/icons';
 
-import ThresholdRowShell from '../ThresholdsSection/rows/shared/ThresholdRowShell';
+import SummaryRow from '../../controls/SummaryRow/SummaryRow';
+import { axisTitle } from './secondaryAxes';
 
 interface AxisCardProps {
+	axisId: string;
 	index: number;
 	testIdPrefix: string;
 	noun: string;
@@ -11,13 +14,14 @@ interface AxisCardProps {
 	isLeft: boolean;
 	/** What the axis draws: its series keys, or a phrase standing in for them. */
 	seriesText: string;
-	onEdit: () => void;
+	onEdit: (axisId: string) => void;
 	/** Unset for the primary axis, which can't be removed. */
-	onRemove?: () => void;
+	onRemove?: (axisId: string) => void;
 }
 
 /** One Y axis as a summary card; it is edited in the axis pane. */
 function AxisCard({
+	axisId,
 	index,
 	testIdPrefix,
 	noun,
@@ -29,17 +33,22 @@ function AxisCard({
 	onRemove,
 }: AxisCardProps): JSX.Element {
 	const SideIcon = isLeft ? ArrowLeftToLine : ArrowRightToLine;
+	const handleEdit = useCallback((): void => onEdit(axisId), [onEdit, axisId]);
+	const handleRemove = useCallback(
+		(): void => onRemove?.(axisId),
+		[onRemove, axisId],
+	);
+
 	return (
-		<ThresholdRowShell
+		<SummaryRow
 			index={index}
 			testIdPrefix={testIdPrefix}
 			noun={noun}
 			marker={<SideIcon size={14} aria-hidden />}
-			isEditing={false}
-			title={unit ? `${name} · ${unit}` : name}
+			title={axisTitle(name, unit)}
 			subtitle={`${isLeft ? 'Left' : 'Right'} · ${seriesText}`}
-			onEdit={onEdit}
-			onRemove={onRemove}
+			onEdit={handleEdit}
+			onRemove={onRemove && handleRemove}
 		/>
 	);
 }

@@ -83,7 +83,7 @@ export const NO_SERIES_HINT =
 	'Pick the series to draw on this axis. Until then it shows only if a threshold uses it.';
 
 export const NO_SERIES_KEYS_HINT =
-	'Series keys are known once the query runs; a ClickHouse SQL or PromQL query cannot list them here.';
+	'Series keys are known once the query runs; a ClickHouse SQL query cannot list them here.';
 
 /** The `axes` keys that hold the primary axis. */
 export const PRIMARY_FIELDS = [

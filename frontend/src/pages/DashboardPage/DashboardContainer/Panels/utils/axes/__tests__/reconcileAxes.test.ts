@@ -1,14 +1,18 @@
 import {
 	type DashboardtypesPanelSpecDTO,
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
+	DashboardtypesThresholdAxisDTO,
 } from 'api/generated/services/sigNoz.schemas';
+import type { AnyThreshold } from 'pages/DashboardPage/DashboardContainer/Panels/types/sections';
 import { getQueryColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getQueryColumnKeys';
 import { getTableColumnKeys } from 'pages/DashboardPage/DashboardContainer/Panels/utils/getTableColumnKeys';
 
 import {
-	dropDanglingThresholdAxes,
+	moveDanglingThresholdsToPrimary,
 	pruneSecondaryAxisSeries,
 } from '../reconcileAxes';
+
+import { axesOf, secondaryAxisOf } from './fixtures';
 
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/Panels/utils/getQueryColumnKeys',
@@ -29,20 +33,22 @@ const specWithAxes = (series: string[]): DashboardtypesPanelSpecDTO => ({
 	queries: [],
 	plugin: {
 		kind: TimeSeriesKind['signoz/TimeSeriesPanel'],
-		spec: { axes: { secondary: [{ id: 'lat', series }] } },
+		spec: {
+			axes: axesOf({ secondary: [secondaryAxisOf({ id: 'lat', series })] }),
+		},
 	},
 });
 
-describe('dropDanglingThresholdAxes', () => {
+describe('moveDanglingThresholdsToPrimary', () => {
 	it('moves a threshold naming a removed axis to the primary axis and leaves the rest', () => {
 		expect(
-			dropDanglingThresholdAxes(
+			moveDanglingThresholdsToPrimary(
 				[
 					{ value: 1, color: 'red', axisId: 'lat' },
 					{ value: 2, color: 'red', axisId: 'gone' },
 					{ value: 3, color: 'red' },
 				],
-				{ secondary: [{ id: 'lat' }] },
+				{ secondary: [secondaryAxisOf({ id: 'lat' })] },
 			),
 		).toStrictEqual([
 			{ value: 1, color: 'red', axisId: 'lat' },
@@ -52,9 +58,11 @@ describe('dropDanglingThresholdAxes', () => {
 	});
 
 	it("keeps Scatter's x and y thresholds", () => {
-		const thresholds = [{ value: 1, color: 'red', axis: 'x' }];
+		const thresholds: AnyThreshold[] = [
+			{ value: 1, color: 'red', axis: DashboardtypesThresholdAxisDTO.x },
+		];
 
-		expect(dropDanglingThresholdAxes(thresholds, undefined)).toStrictEqual(
+		expect(moveDanglingThresholdsToPrimary(thresholds, undefined)).toStrictEqual(
 			thresholds,
 		);
 	});
