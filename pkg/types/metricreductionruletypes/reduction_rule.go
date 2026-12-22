@@ -17,6 +17,7 @@ var (
 	ErrCodeMetricReductionRuleAlreadyExists         = errors.MustNewCode("metric_reduction_rule_already_exists")
 	ErrCodeMetricReductionRuleProtectedLabel        = errors.MustNewCode("metric_reduction_rule_protected_label")
 	ErrCodeMetricReductionRuleUnsupportedMetricType = errors.MustNewCode("metric_reduction_rule_unsupported_metric_type")
+	ErrCodeMetricReductionRuleSpanMetric            = errors.MustNewCode("metric_reduction_rule_span_metric")
 )
 
 type MatchType struct {

@@ -139,6 +139,7 @@ Three habits cover the rest:
 - Use `findAllBy*` and take the first whenever the text can appear twice, such as in a tooltip or a popover title.
 - Wrap `toBeVisible` in `waitFor` for anything that fades in. A tooltip or toast found the moment it mounts is not visible yet.
 - Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first.
+- Close a drawer through its own Esc as well as the footer button. They run different handlers: in the cloud account setup, Cancel calls `requestClose` and Esc, × and the backdrop call the drawer's `onClose`, which refuses with `cancel()`. The close-confirm plays clicked Cancel only, so that refusal went untested. Press Esc, answer the confirm, and check the drawer is still open.
 
 ## Rules
 
