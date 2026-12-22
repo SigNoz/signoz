@@ -53,12 +53,8 @@ type UpdatableLogPipeline struct {
 	DisplayName string          `json:"displayName" required:"true" description:"The name shown to people."`
 	Filter      string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
 	Spec        LogPipelineSpec `json:"spec" required:"true" description:"The full replacement spec. Fields left out are reset, not preserved."`
+	State       State           `json:"state" required:"true" description:"Whether the pipeline runs on collectors."`
 	UpdatedAt   time.Time       `json:"updatedAt" required:"true" description:"The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since."`
-}
-
-type PatchableLogPipeline struct {
-	State     State     `json:"state" required:"true" description:"The state to move the pipeline to."`
-	UpdatedAt time.Time `json:"updatedAt" required:"true" description:"The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since."`
 }
 
 type UpdatableLogPipelineOrder struct {
@@ -82,16 +78,11 @@ func (updatable *UpdatableLogPipeline) Validate() error {
 	if err := validateContent(updatable.DisplayName, updatable.Filter, updatable.Spec); err != nil {
 		return err
 	}
-
-	return validateUpdatedAt(updatable.UpdatedAt)
-}
-
-func (patchable *PatchableLogPipeline) Validate() error {
-	if err := patchable.State.Validate(); err != nil {
+	if err := updatable.State.Validate(); err != nil {
 		return err
 	}
 
-	return validateUpdatedAt(patchable.UpdatedAt)
+	return validateUpdatedAt(updatable.UpdatedAt)
 }
 
 func (updatable *UpdatableLogPipelineOrder) Validate() error {

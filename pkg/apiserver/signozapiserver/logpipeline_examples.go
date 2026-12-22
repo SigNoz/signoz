@@ -23,11 +23,12 @@ func updatableLogPipelineExamples() []handler.OpenAPIExample {
 		{
 			Name:        "replace_filter",
 			Summary:     "Change the filter",
-			Description: "Every field is replaced, so the spec is sent again unchanged. updatedAt comes from the pipeline that was read.",
+			Description: "Every field is replaced, so the spec and state are sent again unchanged. updatedAt comes from the pipeline that was read.",
 			Value: map[string]any{
 				"displayName": "Checkout JSON logs",
 				"filter":      `resource["service.name"] == "checkout-v2"`,
 				"spec":        logPipelineExampleSpec(),
+				"state":       "enabled",
 				"updatedAt":   "2026-01-02T15:04:05.123456Z",
 			},
 		},

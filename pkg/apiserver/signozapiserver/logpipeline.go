@@ -119,7 +119,7 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 			ID:                  "UpdateLogPipeline",
 			Tags:                []string{"logpipelines"},
 			Summary:             "Update log pipeline",
-			Description:         "Replaces the display name, filter and spec of a pipeline. The name and state are left as they are. If the pipeline is enabled, the change reaches collectors at the next sync.",
+			Description:         "Replaces the display name, filter, spec and state of a pipeline; the name stays. Send the state to enable or disable it. Changes reach collectors at the next sync.",
 			Request:             new(logpipelinetypes.UpdatableLogPipeline),
 			RequestContentType:  "application/json",
 			RequestExamples:     updatableLogPipelineExamples(),
@@ -138,33 +138,6 @@ func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {
 			Selector: coretypes.IDSelector,
 		}),
 	)).Methods(http.MethodPut).GetError(); err != nil {
-		return err
-	}
-
-	if err := router.Handle("/api/v2/log_pipelines/{id}", handler.New(
-		provider.authzMiddleware.CheckResources(provider.logPipelineHandler.Patch, authtypes.SigNozAdminRoleName, authtypes.SigNozEditorRoleName),
-		handler.OpenAPIDef{
-			ID:                  "PatchLogPipeline",
-			Tags:                []string{"logpipelines"},
-			Summary:             "Patch log pipeline",
-			Description:         "Enables or disables a pipeline without sending the rest of it. The change reaches collectors at the next sync.",
-			Request:             new(logpipelinetypes.PatchableLogPipeline),
-			RequestContentType:  "application/json",
-			Response:            new(logpipelinetypes.GettableLogPipeline),
-			ResponseContentType: "application/json",
-			SuccessStatusCode:   http.StatusOK,
-			ErrorStatusCodes:    []int{http.StatusBadRequest, http.StatusNotFound, http.StatusConflict},
-			SecuritySchemes:     newScopedSecuritySchemes([]string{coretypes.ResourceMetaResourcePipeline.Scope(coretypes.VerbUpdate)}),
-			Stability:           handler.StabilityDevelopment,
-		},
-		handler.WithResourceDefs(handler.BasicResourceDef{
-			Resource: coretypes.ResourceMetaResourcePipeline,
-			Verb:     coretypes.VerbUpdate,
-			Category: coretypes.ActionCategoryConfigurationChange,
-			ID:       coretypes.PathParam("id"),
-			Selector: coretypes.IDSelector,
-		}),
-	)).Methods(http.MethodPatch).GetError(); err != nil {
 		return err
 	}
 

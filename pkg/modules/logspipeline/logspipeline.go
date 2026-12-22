@@ -22,9 +22,6 @@ type Module interface {
 	// Update fails with already exists if the pipeline changed after updatable.UpdatedAt.
 	Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error)
 
-	// Patch fails with already exists if the pipeline changed after patchable.UpdatedAt.
-	Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error)
-
 	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error
 
 	UpdateOrder(ctx context.Context, orgID valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error
@@ -38,8 +35,6 @@ type Handler interface {
 	Create(rw http.ResponseWriter, req *http.Request)
 
 	Update(rw http.ResponseWriter, req *http.Request)
-
-	Patch(rw http.ResponseWriter, req *http.Request)
 
 	Delete(rw http.ResponseWriter, req *http.Request)
 

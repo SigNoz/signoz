@@ -134,40 +134,6 @@ func (handler *handler) Update(rw http.ResponseWriter, req *http.Request) {
 	render.Success(rw, http.StatusOK, out)
 }
 
-func (handler *handler) Patch(rw http.ResponseWriter, req *http.Request) {
-	ctx := req.Context()
-
-	claims, err := authtypes.ClaimsFromContext(ctx)
-	if err != nil {
-		render.Error(rw, err)
-		return
-	}
-
-	id, err := valuer.NewUUID(mux.Vars(req)["id"])
-	if err != nil {
-		render.Error(rw, err)
-		return
-	}
-
-	in := new(logpipelinetypes.PatchableLogPipeline)
-	if err := binding.JSON.BindBody(req.Body, in, binding.WithDisallowUnknownFields(true)); err != nil {
-		render.Error(rw, err)
-		return
-	}
-	if err := in.Validate(); err != nil {
-		render.Error(rw, err)
-		return
-	}
-
-	out, err := handler.module.Patch(ctx, valuer.MustNewUUID(claims.OrgID), id, claims.Email, in)
-	if err != nil {
-		render.Error(rw, err)
-		return
-	}
-
-	render.Success(rw, http.StatusOK, out)
-}
-
 func (handler *handler) Delete(rw http.ResponseWriter, req *http.Request) {
 	ctx := req.Context()
 
