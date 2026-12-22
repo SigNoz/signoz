@@ -9661,19 +9661,6 @@ export interface LogpipelinetypesListableLogPipelinesDTO {
 	total: number;
 }
 
-export interface LogpipelinetypesPatchableLogPipelineDTO {
-	/**
-	 * @description The state to move the pipeline to.
-	 */
-	state: LogpipelinetypesStateDTO;
-	/**
-	 * @type string
-	 * @format date-time
-	 * @description The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since.
-	 */
-	updatedAt: string;
-}
-
 export interface LogpipelinetypesPostableLogPipelineDTO {
 	/**
 	 * @type string
@@ -9716,6 +9703,10 @@ export interface LogpipelinetypesUpdatableLogPipelineDTO {
 	 * @description The full replacement spec. Fields left out are reset, not preserved.
 	 */
 	spec: LogpipelinetypesLogPipelineSpecDTO;
+	/**
+	 * @description Whether the pipeline runs on collectors.
+	 */
+	state: LogpipelinetypesStateDTO;
 	/**
 	 * @type string
 	 * @format date-time
@@ -16024,17 +16015,6 @@ export type GetLogPipelinePathParameters = {
 	id: string;
 };
 export type GetLogPipeline200 = {
-	data: LogpipelinetypesGettableLogPipelineDTO;
-	/**
-	 * @type string
-	 */
-	status: string;
-};
-
-export type PatchLogPipelinePathParameters = {
-	id: string;
-};
-export type PatchLogPipeline200 = {
 	data: LogpipelinetypesGettableLogPipelineDTO;
 	/**
 	 * @type string

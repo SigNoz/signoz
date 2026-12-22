@@ -24,12 +24,9 @@ import type {
 	GetLogPipelinePathParameters,
 	ListLogPipelines200,
 	ListLogPipelinesParams,
-	LogpipelinetypesPatchableLogPipelineDTO,
 	LogpipelinetypesPostableLogPipelineDTO,
 	LogpipelinetypesUpdatableLogPipelineDTO,
 	LogpipelinetypesUpdatableLogPipelineOrderDTO,
-	PatchLogPipeline200,
-	PatchLogPipelinePathParameters,
 	RenderErrorResponseDTO,
 	UpdateLogPipeline200,
 	UpdateLogPipelinePathParameters,
@@ -419,106 +416,7 @@ export const invalidateGetLogPipeline = async (
 };
 
 /**
- * Enables or disables a pipeline without sending the rest of it. The change reaches collectors at the next sync.
- * @summary Patch log pipeline
- */
-export const patchLogPipeline = (
-	{ id }: PatchLogPipelinePathParameters,
-	logpipelinetypesPatchableLogPipelineDTO?: BodyType<LogpipelinetypesPatchableLogPipelineDTO>,
-	signal?: AbortSignal,
-) => {
-	return GeneratedAPIInstance<PatchLogPipeline200>({
-		url: `/api/v2/log_pipelines/${id}`,
-		method: 'PATCH',
-		headers: { 'Content-Type': 'application/json' },
-		data: logpipelinetypesPatchableLogPipelineDTO,
-		signal,
-	});
-};
-
-export const getPatchLogPipelineMutationOptions = <
-	TError = ErrorType<RenderErrorResponseDTO>,
-	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof patchLogPipeline>>,
-		TError,
-		{
-			pathParams: PatchLogPipelinePathParameters;
-			data?: BodyType<LogpipelinetypesPatchableLogPipelineDTO>;
-		},
-		TContext
-	>;
-}): UseMutationOptions<
-	Awaited<ReturnType<typeof patchLogPipeline>>,
-	TError,
-	{
-		pathParams: PatchLogPipelinePathParameters;
-		data?: BodyType<LogpipelinetypesPatchableLogPipelineDTO>;
-	},
-	TContext
-> => {
-	const mutationKey = ['patchLogPipeline'];
-	const { mutation: mutationOptions } = options
-		? options.mutation &&
-			'mutationKey' in options.mutation &&
-			options.mutation.mutationKey
-			? options
-			: { ...options, mutation: { ...options.mutation, mutationKey } }
-		: { mutation: { mutationKey } };
-
-	const mutationFn: MutationFunction<
-		Awaited<ReturnType<typeof patchLogPipeline>>,
-		{
-			pathParams: PatchLogPipelinePathParameters;
-			data?: BodyType<LogpipelinetypesPatchableLogPipelineDTO>;
-		}
-	> = (props) => {
-		const { pathParams, data } = props ?? {};
-
-		return patchLogPipeline(pathParams, data);
-	};
-
-	return { mutationFn, ...mutationOptions };
-};
-
-export type PatchLogPipelineMutationResult = NonNullable<
-	Awaited<ReturnType<typeof patchLogPipeline>>
->;
-export type PatchLogPipelineMutationBody =
-	| BodyType<LogpipelinetypesPatchableLogPipelineDTO>
-	| undefined;
-export type PatchLogPipelineMutationError = ErrorType<RenderErrorResponseDTO>;
-
-/**
- * @summary Patch log pipeline
- */
-export const usePatchLogPipeline = <
-	TError = ErrorType<RenderErrorResponseDTO>,
-	TContext = unknown,
->(options?: {
-	mutation?: UseMutationOptions<
-		Awaited<ReturnType<typeof patchLogPipeline>>,
-		TError,
-		{
-			pathParams: PatchLogPipelinePathParameters;
-			data?: BodyType<LogpipelinetypesPatchableLogPipelineDTO>;
-		},
-		TContext
-	>;
-}): UseMutationResult<
-	Awaited<ReturnType<typeof patchLogPipeline>>,
-	TError,
-	{
-		pathParams: PatchLogPipelinePathParameters;
-		data?: BodyType<LogpipelinetypesPatchableLogPipelineDTO>;
-	},
-	TContext
-> => {
-	return useMutation(getPatchLogPipelineMutationOptions(options));
-};
-/**
- * Replaces the display name, filter and spec of a pipeline. The name and state are left as they are. If the pipeline is enabled, the change reaches collectors at the next sync.
+ * Replaces the display name, filter, spec and state of a pipeline; the name stays. Send the state to enable or disable it. Changes reach collectors at the next sync.
  * @summary Update log pipeline
  */
 export const updateLogPipeline = (
