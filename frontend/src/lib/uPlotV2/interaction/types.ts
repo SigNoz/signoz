@@ -1,4 +1,5 @@
 import type uPlot from 'uplot';
+import type { StoreApi } from 'zustand';
 
 export enum DashboardCursorSync {
 	Crosshair = 'crosshair',
@@ -50,11 +51,8 @@ export interface CursorSnapshot {
 	viaSync: boolean;
 }
 
-export type FocusSource = 'cursor' | 'sync' | 'legend' | 'tooltip' | 'overlay';
-
 export interface FocusState {
 	seriesIndex: number | null;
-	by: FocusSource;
 }
 
 /** Receiver-side result of a synced cursor. `matchedSeries` null means no
@@ -68,8 +66,13 @@ export interface InteractionState {
 	plot: uPlot | null;
 	cursor: CursorSnapshot | null;
 	hit: Hit | null;
-	/** Frozen cursor and hit while pinned; the live ones keep updating underneath. */
-	pinned: { hit: Hit; cursor: CursorSnapshot } | null;
+	/** Frozen hit, cursor and focused series while pinned; the live ones keep
+	 *  updating underneath. */
+	pinned: {
+		hit: Hit;
+		cursor: CursorSnapshot;
+		seriesIndex: number | null;
+	} | null;
 	focus: FocusState;
 	sync: SyncState | null;
 	resolvers: HitResolver[];
@@ -99,4 +102,56 @@ export interface InteractionSyncOptions {
 
 export interface InteractionPluginOptions {
 	sync?: InteractionSyncOptions;
+}
+
+export interface InteractionActions {
+	/** Freezes the current hit, cursor and focus. False when there is nothing to pin. */
+	pin: () => boolean;
+	unpin: () => void;
+	focusSeries: (seriesIndex: number | null) => void;
+	/** Kept in descending priority. Returns the remover. */
+	addResolver: (resolver: HitResolver) => () => void;
+}
+
+export type InteractionStore = StoreApi<InteractionState & InteractionActions>;
+
+export interface SyncMatchArgs {
+	sourceMeta: SyncMeta | undefined;
+	/** The source's focused series labels; null when nothing is focused there. */
+	sourceLabels: Record<string, string> | null;
+	receiverMeta: SyncMeta | undefined;
+	receiverSeries: uPlot.Series[];
+	commonKeys: string[];
+}
+
+export interface SyncMatch extends SyncState {
+	/** The receiver series to focus, for the dimming; null for none. */
+	focusIndex: number | null;
+	/** Only a comparable unit earns the horizontal crosshair. */
+	showYCrosshair: boolean;
+}
+
+export interface InteractionHooks {
+	init: (u: uPlot) => void;
+	setSeries: (
+		u: uPlot,
+		seriesIndex: number | null,
+		opts: Parameters<uPlot['setSeries']>[1],
+	) => void;
+	setCursor: (u: uPlot) => void;
+	setLegend: (u: uPlot) => void;
+	setData: (u: uPlot) => void;
+	destroy: (u: uPlot) => void;
+}
+
+export interface InteractionPlugin {
+	/** Added through the builder's live hooks object, so they reach a plot that
+	 *  already exists; uPlot copies a plugin's hooks only at construction. */
+	hooks: InteractionHooks;
+	/** The cursor sync to set on the builder; absent when sync is off. */
+	cursorSync?: uPlot.Cursor.Sync;
+	/** Drops the series resolver and the store subscription. The plot's own
+	 *  destroy does not: a plot is destroyed and recreated when its data empties
+	 *  and refills. */
+	dispose: () => void;
 }

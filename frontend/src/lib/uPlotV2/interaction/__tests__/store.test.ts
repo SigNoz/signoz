@@ -15,16 +15,17 @@ const hit: Hit = {
 };
 
 describe('createInteractionStore', () => {
-	it('pins only when there is a hit, and freezes the hit and cursor', () => {
+	it('pins only when there is a hit, and freezes the hit, cursor and focus', () => {
 		const store = createInteractionStore();
 		expect(store.getState().pin()).toBe(false);
 
-		store.setState({ hit, cursor });
+		store.setState({ hit, cursor, focus: { seriesIndex: 1 } });
 		expect(store.getState().pin()).toBe(true);
-		expect(store.getState().pinned).toStrictEqual({ hit, cursor });
+		const pinned = { hit, cursor, seriesIndex: 1 };
+		expect(store.getState().pinned).toStrictEqual(pinned);
 
-		store.setState({ hit: null, cursor: null });
-		expect(store.getState().pinned).toStrictEqual({ hit, cursor });
+		store.setState({ hit: null, cursor: null, focus: { seriesIndex: 2 } });
+		expect(store.getState().pinned).toStrictEqual(pinned);
 
 		store.getState().unpin();
 		expect(store.getState().pinned).toBeNull();
@@ -35,11 +36,11 @@ describe('createInteractionStore', () => {
 		const listener = jest.fn();
 		store.subscribe(listener);
 
-		store.getState().focusSeries(2, 'cursor');
-		store.getState().focusSeries(2, 'cursor');
+		store.getState().focusSeries(2);
+		store.getState().focusSeries(2);
 		expect(listener).toHaveBeenCalledTimes(1);
 
-		store.getState().focusSeries(2, 'legend');
+		store.getState().focusSeries(3);
 		expect(listener).toHaveBeenCalledTimes(2);
 	});
 

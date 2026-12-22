@@ -1,10 +1,19 @@
 import type { DashboardtypesGettableDashboardV2DTO } from 'api/generated/services/sigNoz.schemas';
 import type { DashboardControlsInput } from 'pages/DashboardPage/DashboardContainer/controls/types';
+import { LOCALSTORAGE } from 'constants/localStorage';
 import { resolveControls } from 'pages/DashboardPage/DashboardContainer/controls/dashboardControls';
-import { render, screen } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
+import { getScopedKey } from 'utils/storage';
 
 import BreakDown from '../BreakDown';
 import { COST_METER_DASHBOARD, COST_METER_DASHBOARD_ID } from '../dashboard';
+
+const UTC_NOTICE_KEY = getScopedKey(LOCALSTORAGE.DISSMISSED_COST_METER_INFO);
 
 jest.mock('pages/DashboardPage/DashboardContainer', () => ({
 	__esModule: true,
@@ -27,6 +36,10 @@ jest.mock('pages/DashboardPage/DashboardContainer', () => ({
 }));
 
 describe('Cost meter breakdown', () => {
+	afterEach(() => {
+		localStorage.clear();
+	});
+
 	it('mounts the assembled dashboard read-only as charts only, without auto-refresh', () => {
 		render(<BreakDown />);
 
@@ -54,6 +67,39 @@ describe('Cost meter breakdown', () => {
 		expect(screen.getByTestId('cost-meter-utc-notice')).toHaveTextContent(
 			'Billing is calculated in UTC',
 		);
+	});
+
+	it('keeps the UTC billing notice hidden once it was dismissed', () => {
+		localStorage.setItem(UTC_NOTICE_KEY, 'true');
+
+		render(<BreakDown />);
+
+		expect(screen.queryByTestId('cost-meter-utc-notice')).not.toBeInTheDocument();
+	});
+
+	it('remembers closing the UTC billing notice', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<BreakDown />);
+
+		await user.click(screen.getByTestId('cost-meter-utc-notice-close'));
+
+		expect(localStorage.getItem(UTC_NOTICE_KEY)).toBe('true');
+		expect(screen.queryByTestId('cost-meter-utc-notice')).not.toBeInTheDocument();
+	});
+
+	it('closes the short-range warning', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<BreakDown />);
+
+		expect(
+			screen.getByTestId('cost-meter-short-range-warning'),
+		).toHaveTextContent('aggregated over 1 hour period');
+
+		await user.click(screen.getByTestId('cost-meter-short-range-warning-close'));
+
+		expect(
+			screen.queryByTestId('cost-meter-short-range-warning'),
+		).not.toBeInTheDocument();
 	});
 
 	it('places every panel exactly once, in its section', () => {

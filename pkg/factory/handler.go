@@ -63,5 +63,8 @@ func (handler *handler) Readyz(rw http.ResponseWriter, req *http.Request) {
 }
 
 func (handler *handler) Livez(rw http.ResponseWriter, req *http.Request) {
-	render.Success(rw, http.StatusOK, nil)
+	render.Success(rw, http.StatusOK, Response{
+		Healthy:  handler.registry.IsHealthy(),
+		Services: handler.registry.ServicesByState(),
+	})
 }
