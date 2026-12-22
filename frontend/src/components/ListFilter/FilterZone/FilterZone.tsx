@@ -103,25 +103,27 @@ function FilterZone({
 	return (
 		<div className={styles.filterZone}>
 			<div className={styles.searchRow}>
-				{wrapControl(
-					<div
-						className={styles.searchInput}
-						data-testid={`${testIdPrefix}-search-zone`}
-					>
-						<SearchBar
-							value={draft}
-							grammar={grammar}
-							testIdPrefix={`${testIdPrefix}-list-search`}
-							placeholder={placeholder}
-							source={source}
-							dirty={dirty}
-							disabled={disabled}
-							onChange={setDraft}
-							onSubmit={run}
-							onSubmitted={onSubmitted}
-						/>
-					</div>,
-				)}
+				<div className={styles.searchSlot}>
+					{wrapControl(
+						<div
+							className={styles.searchInput}
+							data-testid={`${testIdPrefix}-search-zone`}
+						>
+							<SearchBar
+								value={draft}
+								grammar={grammar}
+								testIdPrefix={`${testIdPrefix}-list-search`}
+								placeholder={placeholder}
+								source={source}
+								dirty={dirty}
+								disabled={disabled}
+								onChange={setDraft}
+								onSubmit={run}
+								onSubmitted={onSubmitted}
+							/>
+						</div>,
+					)}
+				</div>
 				{rightSlot}
 			</div>
 			<div className={styles.filtersRow}>

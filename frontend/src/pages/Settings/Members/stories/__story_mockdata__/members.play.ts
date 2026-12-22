@@ -3,6 +3,7 @@
  * Do not hand-edit: regenerate instead.
  */
 
+import { MEMBERS_PAGE_SIZE } from 'container/MembersSettings/constants';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { getToastText } from '@/storybook/play/toastText';
@@ -10,10 +11,11 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	canInvite,
+	canList,
 	clickWhenEnabled,
 	closeRoles,
+	expectSearchEditable,
 	findInviteRoleTriggers,
-	MEMBERS_PAGE_SIZE,
 	membersMocks,
 	offersRole,
 	openMember,
@@ -51,66 +53,24 @@ export const openPendingMember = async (
 	await openFirstPendingMember(context);
 };
 
-export const openFilterMenu = async ({
+export const openStatusChip = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
-	await clickWhenEnabled(
-		await within(canvasElement).findByText(
-			/all members/i,
-			undefined,
-			untilLoaded,
-		),
-	);
-	await screen.findByText(/pending invites/i, undefined, untilLoaded);
-};
-
-export const filterPending = async ({
-	canvasElement,
-}: PlayContext): Promise<void> => {
-	await clickWhenEnabled(
-		await within(canvasElement).findByText(
-			/all members/i,
-			undefined,
-			untilLoaded,
-		),
-	);
+	if (!canList(args)) {
+		return;
+	}
+	await expectSearchEditable(canvasElement);
 	await userEvent.click(
-		await screen.findByText(/^pending invites/i, undefined, untilLoaded),
-	);
-	// One badge per pending row.
-	await screen.findAllByText('INVITED', undefined, untilLoaded);
-};
-
-export const filterDeleted = async ({
-	canvasElement,
-}: PlayContext): Promise<void> => {
-	await clickWhenEnabled(
-		await within(canvasElement).findByText(
-			/all members/i,
-			undefined,
-			untilLoaded,
+		within(within(canvasElement).getByTestId('members-filter-status')).getByRole(
+			'combobox',
 		),
 	);
-	await userEvent.click(
-		// The unfiltered table already shows a DELETED badge, so the menu option
-		// is matched on its own count suffix.
-		await screen.findByText(/^deleted ⎯/i, undefined, untilLoaded),
-	);
-	await screen.findAllByText('DELETED', undefined, untilLoaded);
-};
-
-export const searchNoResults = async ({
-	canvasElement,
-}: PlayContext): Promise<void> => {
-	const search = await within(canvasElement).findByPlaceholderText(
-		/search by name or email/i,
+	await screen.findByTestId(
+		'members-filter-status-option-deleted',
 		undefined,
 		untilLoaded,
 	);
-
-	await waitFor(() => expect(search).not.toBeDisabled(), untilLoaded);
-	await userEvent.type(search, 'no-such-member');
-	await screen.findByText(/no results for/i, undefined, untilLoaded);
 };
 
 export const openEditMember = async ({
