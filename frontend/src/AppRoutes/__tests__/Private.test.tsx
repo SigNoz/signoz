@@ -8,7 +8,7 @@ import {
 	useNavigationType,
 } from 'react-router';
 import { act, render, screen, waitFor } from '@testing-library/react';
-import { useListUsers } from 'api/generated/services/users';
+import { useListUsersV3 } from 'api/generated/services/users';
 import { SIGNOZ_ADMIN_EMAIL } from 'constants/app';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { ORG_PREFERENCES } from 'constants/orgPreferences';
@@ -66,12 +66,15 @@ jest.mock('hooks/useGetTenantLicense', () => ({
 	}),
 }));
 
-// Mock react-query for users fetch
-let mockUsersData: { email: string }[] = [];
+// Users other than the SigNoz admin; the first-user check reads only the total.
+let mockNonAdminUsersTotal = 0;
 jest.mock('api/generated/services/users', () => ({
 	...jest.requireActual('api/generated/services/users'),
-	useListUsers: jest.fn(() => ({
-		data: { data: mockUsersData },
+	useListUsersV3: jest.fn(() => ({
+		data: {
+			data: { users: [], total: mockNonAdminUsersTotal, reservedKeywords: [] },
+			status: 'success',
+		},
 		isFetching: false,
 	})),
 }));
@@ -302,7 +305,7 @@ describe('PrivateRoute', () => {
 		queryClient.clear();
 		Object.keys(mockLocalStorage).forEach((key) => delete mockLocalStorage[key]);
 		mockIsCloudUser = true;
-		mockUsersData = [];
+		mockNonAdminUsersTotal = 0;
 	});
 
 	describe('Old Routes Handling', () => {
@@ -1116,7 +1119,7 @@ describe('PrivateRoute', () => {
 	describe('Onboarding Flow (Cloud Users)', () => {
 		it('should redirect to onboarding when first user has not completed onboarding', async () => {
 			// Set up exactly one user (not admin@signoz.cloud) to trigger first user check
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1137,11 +1140,29 @@ describe('PrivateRoute', () => {
 			await assertRedirectsTo(ROUTES.ONBOARDING);
 		});
 
+		it('should not redirect to onboarding when the org has more than one user', async () => {
+			mockNonAdminUsersTotal = 2;
+
+			renderPrivateRoute({
+				initialRoute: ROUTES.HOME,
+				appContext: {
+					isLoggedIn: true,
+					isFetchingOrgPreferences: false,
+					orgPreferences: createMockOrgPreferences(false),
+					user: createMockUser({ role: USER_ROLES.ADMIN as ROLES }),
+				},
+				isCloudUser: true,
+			});
+
+			await act(async () => {
+				await Promise.resolve();
+			});
+
+			assertStaysOnRoute(ROUTES.HOME);
+		});
+
 		it('should not redirect the signoz admin to onboarding while the first user has not completed it', async () => {
-			mockUsersData = [
-				{ email: 'test@example.com' },
-				{ email: SIGNOZ_ADMIN_EMAIL },
-			];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1166,7 +1187,7 @@ describe('PrivateRoute', () => {
 
 		it('fetches the user list for a non-admin role that has list:user', async () => {
 			server.use(setupAuthzAdmin());
-			jest.mocked(useListUsers).mockClear();
+			jest.mocked(useListUsersV3).mockClear();
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1178,9 +1199,10 @@ describe('PrivateRoute', () => {
 			});
 
 			await waitFor(() =>
-				expect(useListUsers).toHaveBeenLastCalledWith({
-					query: { enabled: true },
-				}),
+				expect(useListUsersV3).toHaveBeenLastCalledWith(
+					{ query: `email != '${SIGNOZ_ADMIN_EMAIL}'`, limit: 1 },
+					{ query: { enabled: true } },
+				),
 			);
 		});
 
@@ -1210,7 +1232,7 @@ describe('PrivateRoute', () => {
 
 		it('does not fetch the user list for an admin without list:user', async () => {
 			server.use(setupAuthzDeny(UserListPermission));
-			jest.mocked(useListUsers).mockClear();
+			jest.mocked(useListUsersV3).mockClear();
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1225,7 +1247,7 @@ describe('PrivateRoute', () => {
 				await Promise.resolve();
 			});
 
-			expect(useListUsers).not.toHaveBeenCalledWith({
+			expect(useListUsersV3).not.toHaveBeenCalledWith(expect.anything(), {
 				query: { enabled: true },
 			});
 		});
@@ -1248,7 +1270,7 @@ describe('PrivateRoute', () => {
 		it('should not redirect to onboarding when onboarding is already complete', async () => {
 			// Set up first user condition - this ensures the ONLY reason we don't redirect
 			// is because isOnboardingComplete is true
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1319,7 +1341,7 @@ describe('PrivateRoute', () => {
 		it('should not redirect to onboarding when workspace is blocked and accessing billing', async () => {
 			// This tests the scenario where admin tries to access billing to fix payment
 			// while workspace is blocked and onboarding is not complete
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.BILLING,
@@ -1344,7 +1366,7 @@ describe('PrivateRoute', () => {
 		});
 
 		it('should not redirect to onboarding when workspace is blocked and accessing settings', async () => {
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.SETTINGS,
@@ -1368,7 +1390,7 @@ describe('PrivateRoute', () => {
 		});
 
 		it('should not redirect to onboarding when workspace is suspended (DEFAULTED)', async () => {
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1395,7 +1417,7 @@ describe('PrivateRoute', () => {
 		});
 
 		it('should not redirect to onboarding when workspace is access restricted (TERMINATED)', async () => {
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,
@@ -1422,7 +1444,7 @@ describe('PrivateRoute', () => {
 		});
 
 		it('should not redirect to onboarding when workspace is access restricted (EXPIRED)', async () => {
-			mockUsersData = [{ email: 'test@example.com' }];
+			mockNonAdminUsersTotal = 1;
 
 			renderPrivateRoute({
 				initialRoute: ROUTES.HOME,

@@ -22,10 +22,6 @@ export interface OverlayRange<T = unknown> {
 
 export type OverlayItem<T = unknown> = OverlayPoint<T> | OverlayRange<T>;
 
-export const isOverlayRange = <T>(
-	item: OverlayItem<T>,
-): item is OverlayRange<T> => 'from' in item;
-
 /** Items drawn as one: a stack shares an x value, a cluster shares screen space. */
 export interface OverlayGroup<T = unknown> {
 	members: T[];
