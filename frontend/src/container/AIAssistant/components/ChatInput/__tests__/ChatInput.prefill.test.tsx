@@ -34,7 +34,7 @@ jest.mock('hooks/useQueryService', () => ({
 import ChatInput from '../ChatInput';
 
 function renderChatInput(): void {
-	render(<ChatInput onSend={jest.fn()} />);
+	render(<ChatInput onSend={jest.fn()} page={null} onDismissPage={jest.fn()} />);
 }
 
 function getComposer(): HTMLTextAreaElement {
