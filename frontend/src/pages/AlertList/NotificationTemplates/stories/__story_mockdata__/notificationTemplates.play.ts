@@ -18,7 +18,7 @@ import {
 	type NotificationTemplatesNewArgs,
 } from '../NotificationTemplatesNew.stories.mocks';
 import {
-	canListTemplate,
+	canReadTemplate,
 	canUpdateTemplate,
 	editedTemplate,
 	type NotificationTemplatesEditArgs,
@@ -314,7 +314,7 @@ export const expectPrefilledForm = async ({
 	args,
 }: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
 	const template = editedTemplate(args);
-	if (!template || args.dataState !== 'loaded' || !canListTemplate(args)) {
+	if (!template || args.dataState !== 'loaded' || !canReadTemplate(args)) {
 		return;
 	}
 
@@ -346,7 +346,7 @@ export const expectTemplateLoading = async ({
 	canvasElement,
 	args,
 }: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
-	if (args.dataState !== 'loading' || !canListTemplate(args)) {
+	if (args.dataState !== 'loading' || !canReadTemplate(args)) {
 		return;
 	}
 
@@ -366,7 +366,7 @@ export const expectTemplateLoadFailed = async ({
 	const fails =
 		args.dataState === 'error' ||
 		(args.dataState === 'loaded' && !editedTemplate(args));
-	if (!fails || !canListTemplate(args)) {
+	if (!fails || !canReadTemplate(args)) {
 		return;
 	}
 
@@ -379,12 +379,12 @@ export const expectTemplateLoadFailed = async ({
 	await expect(canvas.queryByTestId('template-form')).not.toBeInTheDocument();
 };
 
-/** The edit page refuses to render without `list`. */
+/** The edit page refuses to render without `read`. */
 export const expectEditPageDenied = async ({
 	canvasElement,
 	args,
 }: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
-	if (canListTemplate(args) || args.authzState !== 'loaded') {
+	if (canReadTemplate(args) || args.authzState !== 'loaded') {
 		return;
 	}
 
