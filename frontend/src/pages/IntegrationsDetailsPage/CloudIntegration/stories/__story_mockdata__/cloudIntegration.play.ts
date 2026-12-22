@@ -4,7 +4,7 @@
  */
 
 import { CloudintegrationtypesGCPConnectionMethodDTO } from 'api/generated/services/sigNoz.schemas';
-import { screen, userEvent, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	canConnect,
@@ -454,7 +454,27 @@ const confirmClosingPendingSetup = async (
 	) {
 		return;
 	}
-	await screen.findByTestId(`${provider}-agent-command`, undefined, untilLoaded);
+	const command = await screen.findByTestId(
+		`${provider}-agent-command`,
+		undefined,
+		untilLoaded,
+	);
+
+	await userEvent.keyboard('{Escape}');
+	await userEvent.click(
+		await screen.findByTestId(
+			`${provider}-continue-setup-btn`,
+			undefined,
+			untilLoaded,
+		),
+	);
+	await waitFor(() =>
+		expect(
+			screen.queryByTestId(`${provider}-continue-setup-btn`),
+		).not.toBeInTheDocument(),
+	);
+	await expect(command).toBeInTheDocument();
+
 	await userEvent.click(
 		await screen.findByTestId(`${provider}-cancel-btn`, undefined, untilLoaded),
 	);
