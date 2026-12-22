@@ -254,7 +254,7 @@ func TestUpdateOrder(t *testing.T) {
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
 			module, storeTest := newTestModule()
-			storeTest.ExpectList(orgID, newPipelines()...)
+			storeTest.ExpectListByOrgID(orgID, newPipelines()...)
 			for _, id := range testCase.ids {
 				if position, ok := testCase.moved[id]; ok {
 					storeTest.ExpectUpdatePosition(orgID, id, position)
@@ -287,7 +287,7 @@ func TestList(t *testing.T) {
 		{
 			name:          "Page",
 			params:        logpipelinetypes.ListLogPipelinesParams{Limit: 2, Offset: 1},
-			expect:        func(storeTest *logpipelinetypestest.StoreTest) { storeTest.ExpectListPage(orgID, "", 4, alpha, beta) },
+			expect:        func(storeTest *logpipelinetypestest.StoreTest) { storeTest.ExpectList(orgID, "", 4, alpha, beta) },
 			expectedNames: []string{"alpha", "beta"},
 			expectedTotal: 4,
 		},
@@ -295,7 +295,7 @@ func TestList(t *testing.T) {
 			name:   "PastTheEnd_Counts",
 			params: logpipelinetypes.ListLogPipelinesParams{Offset: 10},
 			expect: func(storeTest *logpipelinetypestest.StoreTest) {
-				storeTest.ExpectListPage(orgID, "", 0)
+				storeTest.ExpectList(orgID, "", 0)
 				storeTest.ExpectCount(4)
 			},
 			expectedNames: []string{},
@@ -305,7 +305,7 @@ func TestList(t *testing.T) {
 			name:   "State",
 			params: logpipelinetypes.ListLogPipelinesParams{Query: "state = 'disabled'"},
 			expect: func(storeTest *logpipelinetypestest.StoreTest) {
-				storeTest.ExpectListPage(orgID, `.+log_pipeline\.state = 'disabled'`, 2, alpha, beta)
+				storeTest.ExpectList(orgID, `.+log_pipeline\.state = 'disabled'`, 2, alpha, beta)
 			},
 			expectedNames: []string{"alpha", "beta"},
 			expectedTotal: 2,
@@ -314,14 +314,14 @@ func TestList(t *testing.T) {
 			name:   "FreeText",
 			params: logpipelinetypes.ListLogPipelinesParams{Query: "lph"},
 			expect: func(storeTest *logpipelinetypestest.StoreTest) {
-				storeTest.ExpectListPage(orgID, `.+log_pipeline\.name.+%lph%`, 1, alpha)
+				storeTest.ExpectList(orgID, `.+log_pipeline\.name.+%lph%`, 1, alpha)
 			},
 			expectedNames: []string{"alpha"},
 			expectedTotal: 1,
 		},
 		{
 			name:          "Empty",
-			expect:        func(storeTest *logpipelinetypestest.StoreTest) { storeTest.ExpectListPage(orgID, "", 0) },
+			expect:        func(storeTest *logpipelinetypestest.StoreTest) { storeTest.ExpectList(orgID, "", 0) },
 			expectedNames: []string{},
 			expectedTotal: 0,
 		},

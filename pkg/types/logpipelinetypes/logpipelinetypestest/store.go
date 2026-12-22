@@ -43,15 +43,15 @@ func (t *StoreTest) ExpectGet(orgID valuer.UUID, id valuer.UUID, pipeline *logpi
 		WillReturnRows(logPipelineRows(pipeline))
 }
 
-// ExpectList returns pipelines as every pipeline of the org.
-func (t *StoreTest) ExpectList(orgID valuer.UUID, pipelines ...*logpipelinetypes.LogPipeline) {
+// ExpectListByOrgID returns pipelines as every pipeline of the org.
+func (t *StoreTest) ExpectListByOrgID(orgID valuer.UUID, pipelines ...*logpipelinetypes.LogPipeline) {
 	t.mock.ExpectQuery(`SELECT (.+) FROM "log_pipeline".+WHERE \(org_id = ` + quoted(orgID) + `\) ORDER BY "position" ASC, "id" ASC$`).
 		WillReturnRows(logPipelineRows(pipelines...))
 }
 
-// ExpectListPage returns pipelines as a page whose filter matches total pipelines. where must match the
+// ExpectList returns pipelines as a page whose filter matches total pipelines. where must match the
 // compiled filter, or be empty for none.
-func (t *StoreTest) ExpectListPage(orgID valuer.UUID, where string, total int64, pipelines ...*logpipelinetypes.LogPipeline) {
+func (t *StoreTest) ExpectList(orgID valuer.UUID, where string, total int64, pipelines ...*logpipelinetypes.LogPipeline) {
 	rows := sqlmock.NewRows(append(logPipelineColumns, "total"))
 	for _, pipeline := range pipelines {
 		rows.AddRow(append(logPipelineRow(pipeline), total)...)

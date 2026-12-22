@@ -62,7 +62,7 @@ func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[strin
 }
 
 func (module *module) List(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.ListableLogPipelines, error) {
-	pipelines, total, err := module.store.ListPage(ctx, orgID, params)
+	pipelines, total, err := module.store.List(ctx, orgID, params)
 	if err != nil {
 		return nil, err
 	}
@@ -103,7 +103,7 @@ func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.U
 
 func (module *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {
 	return module.store.RunInTx(ctx, func(ctx context.Context) error {
-		ordered, err := module.store.List(ctx, orgID)
+		ordered, err := module.store.ListByOrgID(ctx, orgID)
 		if err != nil {
 			return err
 		}

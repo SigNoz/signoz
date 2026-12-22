@@ -60,7 +60,7 @@ func (store *store) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) 
 	return pipeline, nil
 }
 
-func (store *store) List(ctx context.Context, orgID valuer.UUID) ([]*logpipelinetypes.LogPipeline, error) {
+func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*logpipelinetypes.LogPipeline, error) {
 	pipelines := make([]*logpipelinetypes.LogPipeline, 0)
 	err := store.
 		sqlstore.
@@ -77,7 +77,7 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID) ([]*logpipeline
 	return pipelines, nil
 }
 
-func (store *store) ListPage(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) ([]*logpipelinetypes.LogPipeline, int64, error) {
+func (store *store) List(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) ([]*logpipelinetypes.LogPipeline, int64, error) {
 	compiled, err := store.compileListFilter(params.Query)
 	if err != nil {
 		return nil, 0, err

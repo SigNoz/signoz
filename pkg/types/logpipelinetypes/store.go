@@ -15,11 +15,11 @@ type Store interface {
 
 	Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*LogPipeline, error)
 
-	// List returns every pipeline in order.
-	List(ctx context.Context, orgID valuer.UUID) ([]*LogPipeline, error)
+	// ListByOrgID returns every pipeline in order.
+	ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*LogPipeline, error)
 
-	// ListPage returns the page of pipelines that match params.Query, in order, and how many match in all.
-	ListPage(ctx context.Context, orgID valuer.UUID, params *ListLogPipelinesParams) ([]*LogPipeline, int64, error)
+	// List returns the page of pipelines that match params.Query, in order, and how many match in all.
+	List(ctx context.Context, orgID valuer.UUID, params *ListLogPipelinesParams) ([]*LogPipeline, int64, error)
 
 	// Update writes columns, updated_at and updated_by only if the stored updatedAt
 	// is still previousUpdatedAt, then reads the whole row back into pipeline.
