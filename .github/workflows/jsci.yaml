@@ -143,9 +143,9 @@ jobs:
         uses: actions/checkout@v4
       - name: compare-versions
         run: |
-          frontend=$(jq -r '.dependencies["@signozhq/noz-client"]' frontend/package.json)
-          e2e=$(jq -r '.devDependencies["@signozhq/noz-client"]' tests/e2e/package.json)
-          [ "$frontend" = "$e2e" ] || (echo "@signozhq/noz-client is $frontend in frontend/ but $e2e in tests/e2e/. Pin the same version in both."; exit 1)
+          frontend_version=$(jq -r '.dependencies["@signozhq/noz-client"]' frontend/package.json)
+          e2e_version=$(jq -r '.devDependencies["@signozhq/noz-client"]' tests/e2e/package.json)
+          [ "$frontend_version" = "$e2e_version" ] || (echo "@signozhq/noz-client is $frontend_version in frontend/ but $e2e_version in tests/e2e/. Pin the same version in both."; exit 1)
   geo-outlines:
     if: |
       (github.event_name == 'pull_request' && ! github.event.pull_request.head.repo.fork && github.event.pull_request.user.login != 'dependabot[bot]' && ! contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||
