@@ -34,7 +34,7 @@ pnpmfileChecksum: sha256-fVdsXDIk2MccWYhopCRhXPB0EaoZ9KdQuTYYh1I640Q=
 
 patchedDependencies:
   vite-plugin-checker@1.1.0:
-    hash: bb37dde4a4f38bda196e6a89d03e1ad58a33f59691cbcf892b8c7fe913116206
+    hash: 2e6b1505f0b130f4df988e90f2c7d63f5d169c647334cef696051b9e649bd785
     path: patches/vite-plugin-checker@1.1.0.patch
 
 importers:
@@ -539,7 +539,7 @@ importers:
         version: 1.6.0(react@18.2.0)
       vite-plugin-checker:
         specifier: 1.1.0
-        version: 1.1.0(patch_hash=bb37dde4a4f38bda196e6a89d03e1ad58a33f59691cbcf892b8c7fe913116206)(eslint@10.2.1(jiti@2.6.1))(meow@14.1.0)(optionator@0.9.4)(oxlint@1.88.0(oxlint-tsgolint@7.0.2004))(stylelint@17.15.0)(typescript@7.1.2)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.1)(jiti@2.6.1)(less@4.9.1)(sass@1.97.3)(stylus@0.62.0)(terser@5.46.2)(yaml@2.9.1))
+        version: 1.1.0(patch_hash=2e6b1505f0b130f4df988e90f2c7d63f5d169c647334cef696051b9e649bd785)(eslint@10.2.1(jiti@2.6.1))(meow@14.1.0)(optionator@0.9.4)(oxlint@1.88.0(oxlint-tsgolint@7.0.2004))(stylelint@17.15.0)(typescript@7.1.2)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.1)(jiti@2.6.1)(less@4.9.1)(sass@1.97.3)(stylus@0.62.0)(terser@5.46.2)(yaml@2.9.1))
       vite-plugin-compression:
         specifier: 0.5.1
         version: 0.5.1(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.1)(jiti@2.6.1)(less@4.9.1)(sass@1.97.3)(stylus@0.62.0)(terser@5.46.2)(yaml@2.9.1))
@@ -19007,7 +19007,7 @@ snapshots:
       unist-util-stringify-position: 4.0.0
       vfile-message: 4.0.2
 
-  vite-plugin-checker@1.1.0(patch_hash=bb37dde4a4f38bda196e6a89d03e1ad58a33f59691cbcf892b8c7fe913116206)(eslint@10.2.1(jiti@2.6.1))(meow@14.1.0)(optionator@0.9.4)(oxlint@1.88.0(oxlint-tsgolint@7.0.2004))(stylelint@17.15.0)(typescript@7.1.2)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.1)(jiti@2.6.1)(less@4.9.1)(sass@1.97.3)(stylus@0.62.0)(terser@5.46.2)(yaml@2.9.1)):
+  vite-plugin-checker@1.1.0(patch_hash=2e6b1505f0b130f4df988e90f2c7d63f5d169c647334cef696051b9e649bd785)(eslint@10.2.1(jiti@2.6.1))(meow@14.1.0)(optionator@0.9.4)(oxlint@1.88.0(oxlint-tsgolint@7.0.2004))(stylelint@17.15.0)(typescript@7.1.2)(vite@8.3.8(@types/node@22.20.5)(esbuild@0.28.1)(jiti@2.6.1)(less@4.9.1)(sass@1.97.3)(stylus@0.62.0)(terser@5.46.2)(yaml@2.9.1)):
     dependencies:
       '@babel/code-frame': 8.1.8
       chokidar: 6.0.1
