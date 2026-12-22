@@ -78,6 +78,19 @@ export const editPrimaryAxis = async (
 	);
 };
 
+export const leaveEditedAxis = async (
+	context: PanelEditorPlayContext,
+): Promise<void> => {
+	if (!hasSecondaryAxes(context.args)) {
+		return;
+	}
+	await addSecondaryAxis(context);
+	await userEvent.click(screen.getByTestId('secondary-axis-0-side-button-left'));
+	await userEvent.click(screen.getByTestId('axis-pane-back'));
+	const prompt = await screen.findByTestId('axis-pane-discard-prompt');
+	await waitFor(() => expect(prompt).toBeVisible());
+};
+
 export const pickLogScale = async (): Promise<void> => {
 	await openAxes();
 	await pickSegment('panel-editor-v2-log-scale', 'log');

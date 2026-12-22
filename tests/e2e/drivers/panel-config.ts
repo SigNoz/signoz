@@ -41,7 +41,7 @@ export interface Axes {
 	pane(): Locator;
 	/** Keeps the edits and returns to the config pane. */
 	save(): Locator;
-	/** Drops the edits and returns to the config pane. */
+	/** Returns to the config pane, asking first when there are edits to drop. */
 	back(): Locator;
 	/** The primary axis's card, shown once there is a secondary axis. */
 	primaryView(): Locator;

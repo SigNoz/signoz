@@ -10,6 +10,7 @@ import { panelEditorMocks } from '../PanelEditorPage.stories.mocks';
 import {
 	addSecondaryAxis,
 	editPrimaryAxis,
+	leaveEditedAxis,
 	moveLegendRight,
 	openAreaChartAppearance,
 	openAxes,
@@ -90,6 +91,11 @@ export const AxesSecondaryAxis: Story = {
 /** The primary axis opened from its card, in the same form. */
 export const AxesPrimaryAxis: Story = {
 	play: editPrimaryAxis,
+};
+
+/** Going back from an edited axis without saving asks before dropping the edits. */
+export const AxesDiscardPrompt: Story = {
+	play: leaveEditedAxis,
 };
 
 /** The y axis on a log scale, which the preview redraws with. */
