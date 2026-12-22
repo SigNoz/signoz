@@ -254,7 +254,7 @@ describe('ThresholdsSection with an axis picker', () => {
 
 		await user.click(screen.getByTestId('panel-editor-v2-add-threshold'));
 		expect(onChange).toHaveBeenLastCalledWith([
-			expect.not.objectContaining({ axis: expect.anything() }),
+			expect.not.objectContaining({ axisId: expect.anything() }),
 		]);
 
 		await user.click(
@@ -266,7 +266,7 @@ describe('ThresholdsSection with an axis picker', () => {
 		await user.click(screen.getByTestId('threshold-save-0'));
 
 		expect(onChange).toHaveBeenLastCalledWith([
-			expect.objectContaining({ axis: 'lat' }),
+			expect.objectContaining({ axisId: 'lat' }),
 		]);
 	});
 

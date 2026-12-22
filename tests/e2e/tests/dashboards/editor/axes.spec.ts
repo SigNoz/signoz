@@ -91,7 +91,7 @@ test.describe('Dashboards — editor axes', () => {
 				kind: PanelKind.TimeSeries,
 				pluginSpec: {
 					axes: { secondary: [{ id: 'lat', unit: 'ms', series: ['A'] }] },
-					thresholds: [{ value: 5, color: '#F1575F', axis: 'lat' }],
+					thresholds: [{ value: 5, color: '#F1575F', axisId: 'lat' }],
 				},
 			}),
 			SINGLE_PANEL_ID,
@@ -105,6 +105,6 @@ test.describe('Dashboards — editor axes', () => {
 		// The editor drops an empty list, so the stored spec reads back null.
 		expect(plugin.axes?.secondary).toBeNull();
 		// The threshold that pointed at the removed axis falls back to the primary axis.
-		expect(plugin.thresholds?.[0]).not.toMatchObject({ axis: 'lat' });
+		expect(plugin.thresholds?.[0]).not.toMatchObject({ axisId: 'lat' });
 	});
 });

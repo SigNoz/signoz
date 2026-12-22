@@ -848,6 +848,29 @@ describe('buildPluginSpec', () => {
 			]);
 		});
 
+		it('carries a secondary axis id only to a kind that keeps the axis', () => {
+			const oldSpec = oldSpecWith({
+				axes: { secondary: [{ id: 'x' }] },
+				thresholds: [
+					{ value: 5, color: '#F1575F', axisId: 'x' },
+					{ value: 80, color: '#F1575F', axisId: 'gone' },
+				],
+			});
+			const seedFor = (axis: ThresholdAxisPicker): unknown =>
+				buildPluginSpec([{ kind: SectionKind.Thresholds, controls: { axis } }], {
+					oldSpec,
+				}).thresholds;
+
+			expect(seedFor(ThresholdAxisPicker.SECONDARY)).toStrictEqual([
+				{ value: 5, color: '#F1575F', axisId: 'x' },
+				{ value: 80, color: '#F1575F' },
+			]);
+			expect(seedFor(ThresholdAxisPicker.SCATTER)).toStrictEqual([
+				{ value: 5, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.y },
+				{ value: 80, color: '#F1575F', axis: DashboardtypesThresholdAxisDTO.y },
+			]);
+		});
+
 		it('seeds nothing for an empty or absent threshold list', () => {
 			expect(switchThresholds(ThresholdVariant.LABEL, [])).toBeUndefined();
 			const sections: SectionConfig[] = [

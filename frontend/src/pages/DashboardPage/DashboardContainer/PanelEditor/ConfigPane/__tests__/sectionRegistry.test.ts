@@ -19,7 +19,7 @@ const specWithSecondary = (ids: string[]): DashboardtypesPanelSpecDTO => ({
 describe('SECTION_REGISTRY thresholds', () => {
 	it('moves a threshold written onto a removed axis to the primary axis', () => {
 		const staleDraft: DashboardtypesAxisThresholdDTO[] = [
-			{ value: 1, color: 'red', axis: 'lat' },
+			{ value: 1, color: 'red', axisId: 'lat' },
 		];
 
 		const next = SECTION_REGISTRY[SectionKind.Thresholds]!.update(
@@ -30,6 +30,6 @@ describe('SECTION_REGISTRY thresholds', () => {
 		expect(
 			(next.plugin.spec as { thresholds: DashboardtypesAxisThresholdDTO[] })
 				.thresholds,
-		).toStrictEqual([{ value: 1, color: 'red', axis: '' }]);
+		).toStrictEqual([{ value: 1, color: 'red', axisId: '' }]);
 	});
 });

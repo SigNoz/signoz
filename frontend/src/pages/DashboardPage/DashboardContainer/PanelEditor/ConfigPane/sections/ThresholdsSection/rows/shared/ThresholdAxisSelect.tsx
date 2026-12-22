@@ -15,7 +15,7 @@ interface ThresholdAxisSelectProps {
 	testId: string;
 	value: string;
 	options: ThresholdAxisOption[];
-	onChange: (axis: string) => void;
+	onChange: (axisId: string) => void;
 }
 
 function ThresholdAxisSelect({

@@ -2,20 +2,12 @@ import {
 	type DashboardtypesAxesDTO,
 	type DashboardtypesAxisThresholdDTO,
 	type DashboardtypesPanelSpecDTO,
-	DashboardtypesThresholdAxisDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
 import { getQueryColumnKeys } from '../getQueryColumnKeys';
 import { getTableColumnKeys } from '../getTableColumnKeys';
 
-const SCATTER_THRESHOLD_AXES = new Set<string>(
-	Object.values(DashboardtypesThresholdAxisDTO),
-);
-
-/**
- * A threshold naming a secondary axis that no longer exists moves to the primary axis.
- * Scatter's `x`/`y` name its own axes and stay.
- */
+/** A threshold naming a secondary axis that no longer exists moves to the primary axis. */
 export function dropDanglingThresholdAxes(
 	thresholds: DashboardtypesAxisThresholdDTO[] | null | undefined,
 	axes: DashboardtypesAxesDTO | undefined,
@@ -25,10 +17,8 @@ export function dropDanglingThresholdAxes(
 	}
 	const ids = new Set((axes?.secondary ?? []).map((axis) => axis.id));
 	return thresholds.map((threshold) =>
-		threshold.axis &&
-		!ids.has(threshold.axis) &&
-		!SCATTER_THRESHOLD_AXES.has(threshold.axis)
-			? { ...threshold, axis: '' }
+		threshold.axisId && !ids.has(threshold.axisId)
+			? { ...threshold, axisId: '' }
 			: threshold,
 	);
 }

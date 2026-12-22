@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Typography } from '@signozhq/ui/typography';
 import { Input } from 'antd';
 import {
+	type DashboardtypesAxisThresholdDTO,
 	type DashboardtypesScatterPlotThresholdDTO,
 	DashboardtypesThresholdAxisDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -19,10 +20,9 @@ import { useThresholdDraft } from './shared/useThresholdDraft';
 
 import styles from '../ThresholdsSection.module.scss';
 
-/** `axis` is Scatter Plot's x/y, or a secondary axis id on the time charts. */
-type LabelThreshold = Omit<DashboardtypesScatterPlotThresholdDTO, 'axis'> & {
-	axis?: string;
-};
+/** Scatter Plot sets `axis`; the time charts set `axisId`. */
+type LabelThreshold = DashboardtypesAxisThresholdDTO &
+	Pick<DashboardtypesScatterPlotThresholdDTO, 'axis'>;
 
 interface LabelThresholdRowProps {
 	index: number;
@@ -72,15 +72,16 @@ function LabelThresholdRow({
 
 	const draftAxis = draft.axis ?? DashboardtypesThresholdAxisDTO.y;
 	const draftAxisOption = axisOptions?.find(
-		(option) => option.value === (draft.axis ?? ''),
+		(option) => option.value === (draft.axisId ?? ''),
 	);
 	const scopeUnit = axisOptions
 		? draftAxisOption?.unit
 		: showAxis
-			? axisUnits?.[draftAxis as DashboardtypesThresholdAxisDTO]
+			? axisUnits?.[draftAxis]
 			: yAxisUnit;
 	const axisName = axisOptions
-		? axisOptions.find((option) => option.value === (threshold.axis ?? ''))?.label
+		? axisOptions.find((option) => option.value === (threshold.axisId ?? ''))
+				?.label
 		: showAxis
 			? `${(threshold.axis ?? DashboardtypesThresholdAxisDTO.y).toUpperCase()} axis`
 			: undefined;
@@ -103,17 +104,17 @@ function LabelThresholdRow({
 			{showAxis && (
 				<ThresholdAxisField
 					testId={`threshold-axis-${index}`}
-					value={draftAxis as DashboardtypesThresholdAxisDTO}
+					value={draftAxis}
 					onChange={(axis): void => setDraft((d) => ({ ...d, axis }))}
 				/>
 			)}
 			{axisOptions && (
 				<ThresholdAxisSelect
 					testId={`threshold-axis-${index}`}
-					value={draft.axis ?? ''}
+					value={draft.axisId ?? ''}
 					options={axisOptions}
-					onChange={(axis): void =>
-						setDraft((d) => (axis ? { ...d, axis } : { ...d, axis: undefined }))
+					onChange={(axisId): void =>
+						setDraft((d) => ({ ...d, axisId: axisId || undefined }))
 					}
 				/>
 			)}

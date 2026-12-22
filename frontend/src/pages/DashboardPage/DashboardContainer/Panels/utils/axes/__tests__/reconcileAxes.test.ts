@@ -38,15 +38,15 @@ describe('dropDanglingThresholdAxes', () => {
 		expect(
 			dropDanglingThresholdAxes(
 				[
-					{ value: 1, color: 'red', axis: 'lat' },
-					{ value: 2, color: 'red', axis: 'gone' },
+					{ value: 1, color: 'red', axisId: 'lat' },
+					{ value: 2, color: 'red', axisId: 'gone' },
 					{ value: 3, color: 'red' },
 				],
 				{ secondary: [{ id: 'lat' }] },
 			),
 		).toStrictEqual([
-			{ value: 1, color: 'red', axis: 'lat' },
-			{ value: 2, color: 'red', axis: '' },
+			{ value: 1, color: 'red', axisId: 'lat' },
+			{ value: 2, color: 'red', axisId: '' },
 			{ value: 3, color: 'red' },
 		]);
 	});

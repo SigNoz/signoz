@@ -74,8 +74,10 @@ interface AnyThresholdFields {
 	format?: DashboardtypesThresholdFormatDTO;
 	columnName?: string;
 	label?: string;
-	/** Scatter's x/y, or a secondary axis id. */
-	axis?: string;
+	/** Scatter's x or y. */
+	axis?: DashboardtypesThresholdAxisDTO;
+	/** A secondary axis id, on the time charts. */
+	axisId?: string;
 }
 
 /** Remaps a threshold to the target variant, seeding the fields that variant needs to stay functional. */
@@ -124,12 +126,12 @@ function toThresholdVariant(
 		};
 	}
 	// A secondary id carries only to a kind that keeps that axis; anything else is primary.
-	const axis =
-		source.axis && secondaryAxisIds.has(source.axis) ? source.axis : '';
+	const axisId =
+		source.axisId && secondaryAxisIds.has(source.axisId) ? source.axisId : '';
 	return {
 		...core,
 		...label,
-		...(axisPicker === ThresholdAxisPicker.SECONDARY && axis && { axis }),
+		...(axisPicker === ThresholdAxisPicker.SECONDARY && axisId && { axisId }),
 	};
 }
 
