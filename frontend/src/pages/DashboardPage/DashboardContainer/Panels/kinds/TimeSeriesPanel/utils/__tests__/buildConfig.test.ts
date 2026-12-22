@@ -1,5 +1,6 @@
 import {
 	DashboardtypesLineStyleDTO,
+	DashboardtypesPrecisionOptionDTO,
 	DashboardtypesSecondaryAxisSideDTO,
 	type DashboardtypesTimeSeriesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -211,6 +212,24 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 			);
 		},
 	);
+
+	it('gives a secondary axis the panel decimals', () => {
+		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
+			formatting: { decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_0 },
+			axes: { secondary: [{ id: 'lat', series: ['A'] }] },
+		};
+		const config = buildTimeSeriesConfig({
+			panelId: 'p1',
+			spec,
+			builderQueries: [],
+			series,
+			isDarkMode: false,
+			timezone: UTC_TIMEZONE,
+			panelMode: PanelMode.DASHBOARD_VIEW,
+		});
+
+		expect(config.getScaleFormats()['y:lat'].decimalPrecision).toBe(0);
+	});
 
 	it('hands the gridlines to the secondary axis when every series sits on it', () => {
 		const spec = {

@@ -66,6 +66,24 @@ describe('resolveAxes', () => {
 		expect(pct).not.toHaveProperty('decimalPrecision');
 	});
 
+	it('gives a secondary axis the panel decimals until it has its own', () => {
+		const [, inherits, overrides] = resolveAxes({
+			axes: {
+				secondary: [
+					{ id: 'inherits' },
+					{
+						id: 'overrides',
+						decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_1,
+					},
+				],
+			},
+			decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_0,
+		});
+
+		expect(inherits.decimalPrecision).toBe(0);
+		expect(overrides.decimalPrecision).toBe(1);
+	});
+
 	it('draws a secondary axis only when it carries series or a threshold', () => {
 		const [, bare, withThreshold, withSeries] = resolveAxes({
 			axes: {
