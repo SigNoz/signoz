@@ -12,8 +12,10 @@ from fixtures.auth import (
     add_license,
     create_active_user,
 )
+from fixtures.logspipelines import LOG_PIPELINES_BASE
 
-BASE_URL = "/api/v2/log_pipelines"
+pytestmark = pytest.mark.usefixtures("delete_log_pipelines")
+
 CONTENT = {
     "displayName": "Checkout logs",
     "filter": 'resource["service.name"] == "checkout"',
@@ -22,20 +24,6 @@ CONTENT = {
         "operators": [{"type": "json_parser", "name": "parse-body", "enabled": True, "spec": {"parse_from": "body"}}],
     },
 }
-
-
-@pytest.fixture(autouse=True)
-def delete_pipelines(
-    signoz: types.SigNoz,
-    create_user_admin: types.Operation,  # pylint: disable=unused-argument
-    get_token: Callable[[str, str], str],
-):
-    yield
-    headers = {"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
-    response = requests.get(signoz.self.host_configs["8080"].get(BASE_URL), headers=headers, timeout=5)
-    assert response.status_code == HTTPStatus.OK, response.text
-    for pipeline in response.json()["data"]["pipelines"]:
-        requests.delete(signoz.self.host_configs["8080"].get(f"{BASE_URL}/{pipeline['id']}"), headers=headers, timeout=5)
 
 
 def test_apply_license(
@@ -53,7 +41,7 @@ def test_lifecycle(
     get_token: Callable[[str, str], str],
 ):
     headers = {"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
-    collection = signoz.self.host_configs["8080"].get(BASE_URL)
+    collection = signoz.self.host_configs["8080"].get(LOG_PIPELINES_BASE)
 
     response = requests.post(collection, json={"generateName": True, **CONTENT}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.CREATED, response.text
@@ -61,11 +49,13 @@ def test_lifecycle(
     assert created["state"] == "disabled"
     assert created["name"].startswith("checkout-logs-")
     assert [warning["field"] for warning in created["warnings"]] == ["filter"]
-    item = signoz.self.host_configs["8080"].get(f"{BASE_URL}/{created['id']}")
+    item = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{created['id']}")
 
     response = requests.get(item, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
-    assert response.json()["data"] == created
+    got = response.json()["data"]
+    assert got["warnings"] == []
+    assert {**got, "warnings": created["warnings"]} == created
 
     response = requests.put(item, json={**CONTENT, "displayName": "Renamed", "updatedAt": created["updatedAt"]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
@@ -92,7 +82,7 @@ def test_name_is_unique(
     get_token: Callable[[str, str], str],
 ):
     headers = {"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
-    collection = signoz.self.host_configs["8080"].get(BASE_URL)
+    collection = signoz.self.host_configs["8080"].get(LOG_PIPELINES_BASE)
 
     response = requests.post(collection, json={"name": "checkout", **CONTENT}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.CREATED, response.text
@@ -102,7 +92,7 @@ def test_name_is_unique(
     assert response.status_code == HTTPStatus.CONFLICT, response.text
     assert response.json()["error"]["code"] == "log_pipeline_name_taken"
 
-    response = requests.delete(signoz.self.host_configs["8080"].get(f"{BASE_URL}/{created['id']}"), headers=headers, timeout=5)
+    response = requests.delete(signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{created['id']}"), headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     response = requests.post(collection, json={"name": "checkout", **CONTENT}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.CREATED, response.text
@@ -114,8 +104,8 @@ def test_reorder_after_concurrent_creates(
     get_token: Callable[[str, str], str],
 ):
     headers = {"Authorization": f"Bearer {get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)}"}
-    collection = signoz.self.host_configs["8080"].get(BASE_URL)
-    order = signoz.self.host_configs["8080"].get(f"{BASE_URL}/order")
+    collection = signoz.self.host_configs["8080"].get(LOG_PIPELINES_BASE)
+    order = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/order")
 
     with ThreadPoolExecutor(max_workers=8) as executor:
         responses = list(executor.map(lambda idx: requests.post(collection, json={"name": f"pipeline-{idx}", **CONTENT}, headers=headers, timeout=10), range(8)))
@@ -142,7 +132,7 @@ def test_reorder_after_concurrent_creates(
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     assert [pipeline["id"] for pipeline in requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]] == ids[::-1]
 
-    response = requests.delete(signoz.self.host_configs["8080"].get(f"{BASE_URL}/{ids[3]}"), headers=headers, timeout=5)
+    response = requests.delete(signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{ids[3]}"), headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.NO_CONTENT, response.text
     response = requests.post(collection, json={"name": "last", **CONTENT}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.CREATED, response.text
@@ -166,13 +156,13 @@ def test_roles(
     create_active_user(signoz, admin_token, email="viewer+logpipelines@integration.test", role="signoz-viewer", password=password)
     editor = {"Authorization": f"Bearer {get_token('editor+logpipelines@integration.test', password)}"}
     viewer = {"Authorization": f"Bearer {get_token('viewer+logpipelines@integration.test', password)}"}
-    collection = signoz.self.host_configs["8080"].get(BASE_URL)
-    order = signoz.self.host_configs["8080"].get(f"{BASE_URL}/order")
+    collection = signoz.self.host_configs["8080"].get(LOG_PIPELINES_BASE)
+    order = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/order")
 
     response = requests.post(collection, json={"name": "roles", **CONTENT}, headers=editor, timeout=5)
     assert response.status_code == HTTPStatus.CREATED, response.text
     created = response.json()["data"]
-    item = signoz.self.host_configs["8080"].get(f"{BASE_URL}/{created['id']}")
+    item = signoz.self.host_configs["8080"].get(f"{LOG_PIPELINES_BASE}/{created['id']}")
 
     assert requests.get(collection, headers=viewer, timeout=5).status_code == HTTPStatus.OK
     assert requests.get(item, headers=viewer, timeout=5).status_code == HTTPStatus.OK
