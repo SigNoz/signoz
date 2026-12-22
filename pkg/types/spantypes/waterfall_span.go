@@ -65,6 +65,7 @@ type WaterfallSpan struct {
 	Children         []*WaterfallSpan `json:"-"`
 	SubTreeNodeCount uint64           `json:"sub_tree_node_count" required:"true"`
 	HasChildren      bool             `json:"has_children" required:"true"`
+	synthetic        bool             `json:"-"`
 	Level            uint64           `json:"level" required:"true"`
 }
 
@@ -119,6 +120,7 @@ func NewMissingWaterfallSpan(spanID, traceID string, startTime time.Time, durati
 			References:   make([]OtelSpanRef, 0),
 		},
 		StartTime: startTime,
+		synthetic: true,
 		Children:  make([]*WaterfallSpan, 0),
 	}
 }
@@ -145,13 +147,22 @@ func (postable *PostableWaterfall) Validate() error {
 	return nil
 }
 
-// SortChildren recursively sorts children of each span by StartTime then Name.
+// Minimal spans have no name until after window selection. Break ties by ID
+// so rebuilding the tree from a map keeps the same neighbors in the window.
+func waterfallSpanLess(a, b *WaterfallSpan) bool {
+	if !a.StartTime.Equal(b.StartTime) {
+		return a.StartTime.Before(b.StartTime)
+	}
+	if a.Name != b.Name {
+		return a.Name < b.Name
+	}
+	return a.SpanID < b.SpanID
+}
+
+// SortChildren recursively sorts children of each span by StartTime, Name, then SpanID.
 func (span *WaterfallSpan) SortChildren() {
 	sort.Slice(span.Children, func(i, j int) bool {
-		if span.Children[i].StartTime.Equal(span.Children[j].StartTime) {
-			return span.Children[i].Name < span.Children[j].Name
-		}
-		return span.Children[i].StartTime.Before(span.Children[j].StartTime)
+		return waterfallSpanLess(span.Children[i], span.Children[j])
 	})
 	for _, child := range span.Children {
 		child.SortChildren()
