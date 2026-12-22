@@ -355,9 +355,7 @@ func newProvider(
 	}
 
 	httpHandler := middleware.NewCors().Wrap(router)
-	if config.Compression.Enabled {
-		httpHandler = middleware.NewCompress().Wrap(httpHandler)
-	}
+	httpHandler = wrapCompression(httpHandler, config.Compression)
 
 	routePrefix := globalConfig.ExternalPath()
 	if routePrefix != "" {
@@ -408,6 +406,14 @@ func (provider *provider) Healthy() <-chan struct{} {
 
 func (provider *provider) Router() *mux.Router {
 	return provider.router
+}
+
+func wrapCompression(next http.Handler, config apiserver.Compression) http.Handler {
+	if !config.Enabled {
+		return next
+	}
+
+	return middleware.NewCompress().Wrap(next)
 }
 
 func (provider *provider) AddToRouter(router *mux.Router) error {
