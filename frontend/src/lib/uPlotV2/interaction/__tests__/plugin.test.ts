@@ -111,10 +111,9 @@ describe('createInteractionPlugin', () => {
 
 	it('keeps uPlot from focusing a series while an overlay answers', () => {
 		const { store, plot, plugin } = mount();
-		const distance = (): number =>
-			plugin.focusDistance(plot as never, 1, 2, 10, 25);
+		const distance = (): number => plugin.focusDistance(plot, 1, 2, 10, 25);
 		expect(distance()).toBe(15);
-		expect(isOverlayUnderCursor(plot as never)).toBe(false);
+		expect(isOverlayUnderCursor(plot)).toBe(false);
 
 		store.getState().addResolver({
 			priority: HitPriority.Overlay,
@@ -123,7 +122,7 @@ describe('createInteractionPlugin', () => {
 		expect(distance()).toBe(Infinity);
 
 		plot.cursor.left = -10;
-		expect(isOverlayUnderCursor(plot as never)).toBe(false);
+		expect(isOverlayUnderCursor(plot)).toBe(false);
 	});
 
 	it('asks an overlay once per cursor position, however many series ask', () => {
@@ -137,12 +136,12 @@ describe('createInteractionPlugin', () => {
 		resolve.mockClear();
 
 		[1, 2].forEach((seriesIdx) =>
-			plugin.focusDistance(plot as never, seriesIdx, 2, 10, 25),
+			plugin.focusDistance(plot, seriesIdx, 2, 10, 25),
 		);
 		expect(resolve).toHaveBeenCalledTimes(1);
 
 		plot.cursor.left = 30;
-		plugin.focusDistance(plot as never, 1, 2, 10, 25);
+		plugin.focusDistance(plot, 1, 2, 10, 25);
 		expect(resolve).toHaveBeenCalledTimes(2);
 	});
 

@@ -2,7 +2,11 @@ import type uPlot from 'uplot';
 
 import { DASH_GAP_PX, DASH_PX } from './constants';
 import { groupPoints, type PositionedPoint } from './geometry';
-import { type DrawnGroup, isOverlayRange, type OverlayItem } from './types';
+import type { DrawnGroup, OverlayItem, OverlayRange } from './types';
+
+function isOverlayRange<T>(item: OverlayItem<T>): item is OverlayRange<T> {
+	return 'from' in item;
+}
 
 /** Dashes cycle through the member colours, one dash each. */
 export function dashPattern(colors: string[]): {
