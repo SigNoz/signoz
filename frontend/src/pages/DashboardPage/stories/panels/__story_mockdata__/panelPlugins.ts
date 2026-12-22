@@ -19,6 +19,7 @@ import {
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTopListPanelSpecDTOKind as TopListKind,
 	MetrictypesSpaceAggregationDTO as SpaceAggregation,
 	DashboardtypesDistributionStackModeDTO as DistributionStackMode,
+	DashboardtypesAxisSideDTO as AxisSide,
 	DashboardtypesStackModeDTO as StackMode,
 	DashboardtypesTextModeDTO as TextMode,
 	Querybuildertypesv5RequestTypeDTO as RequestType,
@@ -60,7 +61,11 @@ const timeSeriesQueries = (): DashboardtypesQueryDTO[] => [
 export const panelShape = (args: PanelArgs): PanelShape => {
 	const formatting = { unit: unitOf(args.unit) };
 	const legend = { position: args.legend };
-	const axes = { isLogScale: args.yScale === 'log' };
+	const axes = {
+		isLogScale: args.yScale === 'log',
+		side: AxisSide.left,
+		secondary: [],
+	};
 	const thresholds = labelThresholds(args.thresholds);
 	const chartAppearance = {
 		lineStyle: args.lineStyle,
