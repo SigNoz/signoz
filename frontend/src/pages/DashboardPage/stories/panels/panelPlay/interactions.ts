@@ -82,7 +82,7 @@ export const openTableActions = async (
 	root: HTMLElement,
 	args: PanelPlayArgs,
 ): Promise<void> => {
-	if (args.kind !== 'Table') {
+	if (args.kind !== 'Table' || !hasData(args)) {
 		return;
 	}
 	await waitFor(
