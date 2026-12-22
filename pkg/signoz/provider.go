@@ -282,6 +282,7 @@ func NewSQLMigrationProviderFactories(
 		sqlmigration.NewAddAuditQuickFiltersFactory(),
 		sqlmigration.NewAddAuthClientFactory(sqlstore, sqlschema),
 		sqlmigration.NewAddAuthClientTuplesFactory(sqlstore),
+		sqlmigration.NewAddLogPipelineTuplesFactory(sqlstore),
 	)
 }
 
