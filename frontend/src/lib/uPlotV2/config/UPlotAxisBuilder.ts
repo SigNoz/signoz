@@ -13,6 +13,8 @@ import { AxisProps, ConfigBuilder } from './types';
  */
 /** Space between an axis title and its tick values; uPlot's default leaves none. */
 const AXIS_LABEL_GAP = 8;
+/** uPlot's default thickness of the title band. */
+const AXIS_LABEL_SIZE = 30;
 
 export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 	/**
@@ -146,7 +148,9 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 
 		// Value axes size to their widest label.
 		if (scaleKey !== 'x') {
-			return buildYAxisSizeCalculator(this.props.gap ?? 5, this.props.outerMargin);
+			// uPlot draws the title outside the axis size, so a titled axis keeps its margin past the title.
+			const margin = this.props.label ? 0 : this.props.outerMargin;
+			return buildYAxisSizeCalculator(this.props.gap ?? 5, margin);
 		}
 
 		return undefined;
@@ -198,6 +202,7 @@ export class UPlotAxisBuilder extends ConfigBuilder<AxisProps, Axis> {
 		if (label) {
 			axisConfig.label = label;
 			axisConfig.labelGap = AXIS_LABEL_GAP;
+			axisConfig.labelSize = AXIS_LABEL_SIZE + (this.props.outerMargin ?? 0);
 		}
 		if (stroke) {
 			axisConfig.stroke = stroke;
