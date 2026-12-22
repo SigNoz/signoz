@@ -17,5 +17,6 @@
 	"retention_comparison_error": "Total retention period for {{name}} can’t be lower or equal to the period after which data is moved to s3.",
 	"retention_null_value_error": "Retention Period for {{name}} is not set yet. Please set by choosing below",
 	"retention_confirmation": "Are you sure you want to change the retention period?",
+	"retention_confirmation_confirm": "Change retention",
 	"retention_confirmation_description": "This will change the amount of storage needed for saving {{name}}."
 }

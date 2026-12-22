@@ -5,9 +5,11 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	checkDomainAccess,
+	confirmRetentionSave,
 	copyLicenseKey,
 	openAddCreditCardFromConflict,
 	openCustomDomainMenu,
+	openRetentionUnitMenu,
 	updateCustomDomain,
 } from './__story_mockdata__/workspace.play';
 import { workspaceMocks } from './Workspace.stories.mocks';
@@ -66,6 +68,23 @@ export const RetentionPending: Story = {
 	args: { license: 'enterprise', retentionStatus: 'pending' },
 };
 
+/** A retention change the instance could not apply, reported in red under the signal. */
+export const RetentionFailed: Story = {
+	args: { license: 'enterprise', retentionStatus: 'failed' },
+};
+
+/** Save on a self-hosted signal: the dialog asking to confirm the new retention. */
+export const RetentionSaveConfirm: Story = {
+	args: { license: 'enterprise' },
+	play: confirmRetentionSave,
+};
+
+/** A self-hosted signal's period unit picker, open on its options. */
+export const RetentionPeriodMenu: Story = {
+	args: { license: 'enterprise' },
+	play: openRetentionUnitMenu,
+};
+
 /**
  * A user whose only role is a custom one granting read on the license. The
  * retention and disks endpoints answer 403 on their managed-role check, so the
@@ -83,6 +102,11 @@ export const NoManagedRole: Story = {
 /** An instance with no object storage attached: nothing can be moved to S3. */
 export const NoColdStorage: Story = {
 	args: { license: 'enterprise', coldStorage: false },
+};
+
+/** The workspace URL card while the hosts it lists are still loading. */
+export const CustomDomainLoading: Story = {
+	args: { hosts: 'loading' },
 };
 
 /**
