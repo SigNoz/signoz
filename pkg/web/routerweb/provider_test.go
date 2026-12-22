@@ -48,7 +48,10 @@ func startServer(t *testing.T, config web.Config, globalConfig global.Config) st
 func httpGet(t *testing.T, url string) string {
 	t.Helper()
 
-	res, err := http.DefaultClient.Get(url)
+	transport := &http.Transport{}
+	defer transport.CloseIdleConnections()
+
+	res, err := (&http.Client{Transport: transport}).Get(url)
 	require.NoError(t, err)
 	defer func() { _ = res.Body.Close() }()
 
@@ -318,7 +321,8 @@ func TestServeCacheControl(t *testing.T) {
 			server := httptest.NewServer(handler)
 			t.Cleanup(server.Close)
 
-			client := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			client := server.Client()
+			client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 			res, err := client.Get(server.URL + testCase.basePath + testCase.path)
 			require.NoError(t, err)
 			defer func() { _ = res.Body.Close() }()
