@@ -12,7 +12,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
-var logPipelineColumns = []string{"id", "created_at", "updated_at", "created_by", "updated_by", "org_id", "name", "display_name", "state", "filter", "data", "position"}
+var logPipelineColumns = []string{"id", "created_at", "updated_at", "created_by", "updated_by", "org_id", "name", "display_name", "description", "state", "filter", "data", "position"}
 
 type StoreTest struct {
 	store logpipelinetypes.Store
@@ -110,6 +110,7 @@ func logPipelineRow(pipeline *logpipelinetypes.LogPipeline) []driver.Value {
 		pipeline.OrgID.StringValue(),
 		pipeline.Name,
 		pipeline.DisplayName,
+		pipeline.Description,
 		pipeline.State.StringValue(),
 		pipeline.Filter,
 		string(data),

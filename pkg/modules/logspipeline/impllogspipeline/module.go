@@ -90,7 +90,7 @@ func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy s
 
 func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewUpdatedLogPipeline(orgID, id, updatedBy, updatable)
-	if err := module.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "filter", "data", "state"); err != nil {
+	if err := module.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "description", "filter", "data", "state"); err != nil {
 		return nil, err
 	}
 

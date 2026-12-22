@@ -18,9 +18,9 @@ pytestmark = pytest.mark.usefixtures("delete_log_pipelines")
 
 CONTENT = {
     "displayName": "Checkout logs",
+    "description": "Parses the checkout logs.",
     "filter": 'resource["service.name"] == "checkout"',
     "spec": {
-        "description": "",
         "operators": [{"type": "json_parser", "name": "parse-body", "enabled": True, "spec": {"parse_from": "body"}}],
     },
 }

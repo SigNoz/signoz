@@ -148,6 +148,7 @@ func TestUpdate(t *testing.T) {
 	updated := newStored(orgID, "checkout", 0)
 	updated.ID = stored.ID
 	updated.DisplayName = "New"
+	updated.Description = "Parses checkout logs."
 	updated.State = logpipelinetypes.StateEnabled
 	updated.UpdatedBy = "other@signoz.test"
 	updated.UpdatedAt = stored.UpdatedAt.Add(time.Second)
@@ -181,13 +182,14 @@ func TestUpdate(t *testing.T) {
 			module, storeTest := newTestModule()
 			testCase.expect(storeTest)
 
-			got, err := module.Update(context.Background(), orgID, stored.ID, "other@signoz.test", &logpipelinetypes.UpdatableLogPipeline{DisplayName: "New", Filter: "true", Spec: stored.Spec, State: logpipelinetypes.StateEnabled, UpdatedAt: stored.UpdatedAt})
+			got, err := module.Update(context.Background(), orgID, stored.ID, "other@signoz.test", &logpipelinetypes.UpdatableLogPipeline{DisplayName: "New", Description: "Parses checkout logs.", Filter: "true", Spec: stored.Spec, State: logpipelinetypes.StateEnabled, UpdatedAt: stored.UpdatedAt})
 			if testCase.expectedCode != (errors.Code{}) {
 				require.Error(t, err)
 				assert.True(t, errors.Asc(err, testCase.expectedCode), "got %v", err)
 			} else {
 				require.NoError(t, err)
 				assert.Equal(t, "New", got.DisplayName)
+				assert.Equal(t, "Parses checkout logs.", got.Description)
 				assert.Equal(t, logpipelinetypes.StateEnabled, got.State)
 				assert.Equal(t, "checkout", got.Name)
 				assert.Equal(t, "user@signoz.test", got.CreatedBy)

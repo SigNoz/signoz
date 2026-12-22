@@ -42,6 +42,7 @@ func (migration *addLogPipeline) Up(ctx context.Context, db *bun.DB) error {
 			{Name: "org_id", DataType: sqlschema.DataTypeText, Nullable: false},
 			{Name: "name", DataType: sqlschema.DataTypeText, Nullable: false},
 			{Name: "display_name", DataType: sqlschema.DataTypeText, Nullable: false},
+			{Name: "description", DataType: sqlschema.DataTypeText, Nullable: false},
 			{Name: "state", DataType: sqlschema.DataTypeText, Nullable: false},
 			{Name: "filter", DataType: sqlschema.DataTypeText, Nullable: false},
 			{Name: "data", DataType: sqlschema.DataTypeText, Nullable: false},

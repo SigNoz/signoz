@@ -29,6 +29,7 @@ type LogPipeline struct {
 	OrgID       valuer.UUID     `json:"-" bun:"org_id,type:text,notnull"`
 	Name        string          `json:"name" bun:"name,type:text,notnull" required:"true" description:"The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation."`
 	DisplayName string          `json:"displayName" bun:"display_name,type:text,notnull" required:"true" description:"The name shown to people."`
+	Description string          `json:"description" bun:"description,type:text,notnull" required:"true" description:"What the pipeline is for. Empty when not set."`
 	State       State           `json:"state" bun:"state,type:text,notnull" required:"true" description:"Only an enabled pipeline runs on collectors."`
 	Filter      string          `json:"filter" bun:"filter,type:text,notnull" required:"true" description:"The expression that selects the logs the pipeline processes."`
 	Spec        LogPipelineSpec `json:"spec" bun:"data,type:text,notnull" required:"true" description:"What the pipeline does to the logs it selects."`
@@ -37,8 +38,7 @@ type LogPipeline struct {
 }
 
 type LogPipelineSpec struct {
-	Description string     `json:"description" description:"What the pipeline is for."`
-	Operators   []Operator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
+	Operators []Operator `json:"operators" required:"true" nullable:"false" description:"The operators, in the order they run. Can be empty."`
 }
 
 type GettableLogPipeline struct {
@@ -55,12 +55,14 @@ type PostableLogPipeline struct {
 	Name         string          `json:"name" description:"The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation. Required unless generateName is true, in which case it must be empty."`
 	GenerateName bool            `json:"generateName" description:"When true the server derives name from displayName and appends a random suffix. Defaults to false."`
 	DisplayName  string          `json:"displayName" required:"true" description:"The name shown to people."`
+	Description  string          `json:"description" description:"What the pipeline is for."`
 	Filter       string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
 	Spec         LogPipelineSpec `json:"spec" required:"true" description:"What the pipeline does to the logs it selects."`
 }
 
 type UpdatableLogPipeline struct {
 	DisplayName string          `json:"displayName" required:"true" description:"The name shown to people."`
+	Description string          `json:"description" description:"What the pipeline is for. Left out, it is cleared."`
 	Filter      string          `json:"filter" required:"true" description:"The expression that selects the logs the pipeline processes."`
 	Spec        LogPipelineSpec `json:"spec" required:"true" description:"The full replacement spec. Fields left out are reset, not preserved."`
 	State       State           `json:"state" required:"true" description:"Whether the pipeline runs on collectors."`
@@ -86,6 +88,7 @@ func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPi
 		OrgID:         orgID,
 		Name:          name,
 		DisplayName:   postable.DisplayName,
+		Description:   postable.Description,
 		State:         StateDisabled,
 		Filter:        postable.Filter,
 		Spec:          postable.Spec,
@@ -100,6 +103,7 @@ func NewUpdatedLogPipeline(orgID valuer.UUID, id valuer.UUID, updatedBy string, 
 		UserAuditable: types.UserAuditable{UpdatedBy: updatedBy},
 		OrgID:         orgID,
 		DisplayName:   updatable.DisplayName,
+		Description:   updatable.Description,
 		Filter:        updatable.Filter,
 		Spec:          updatable.Spec,
 		State:         updatable.State,
