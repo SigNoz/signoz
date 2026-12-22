@@ -29,6 +29,8 @@ from fixtures.querier import get_column_data_from_response, make_query_request
         pytest.param("resource.service.name IN ['checkout', 'cart']", {"checkout-handler", "cart-handler"}, id="in_bracket_list"),
         pytest.param("resource.service.name IN ('checkout', 'cart')", {"checkout-handler", "cart-handler"}, id="in_paren_list"),
         pytest.param("resource.service.name NOT IN ['checkout', 'cart']", {"payment-processor", "search-service", "notify-worker"}, id="not_in"),
+        pytest.param("resource.service.name != 'check'", {"checkout-handler", "cart-handler", "payment-processor", "search-service", "notify-worker"}, id="not_equal_prefix_of_another_value"),
+        pytest.param("resource.service.name NOT IN ['check', 'pay']", {"checkout-handler", "cart-handler", "payment-processor", "search-service", "notify-worker"}, id="not_in_prefix_of_another_value"),
         # ── Compound AND + IN, the dominant real-world shape ────────────────────
         pytest.param("resource.deployment.environment = 'prod' AND resource.service.name IN ['checkout', 'search']", {"checkout-handler", "search-service"}, id="and_eq_in"),
         # ── Nested OR within AND ────────────────────────────────────────────────
