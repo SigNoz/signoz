@@ -79,6 +79,12 @@ export interface TracesExplorer {
 	openSpanDrawer(rowKey: string): Promise<void>;
 	spanDrawer(): Locator;
 	spanDrawerTraceId(): Locator;
+	/** The drawer's trace pane button for `view`. */
+	spanDrawerViewButton(view: 'flamegraph' | 'waterfall'): Locator;
+	/** The drawer's flame graph; it shows only once the flame graph response arrives. */
+	spanDrawerFlamegraph(): Locator;
+	/** A row of the drawer's waterfall. */
+	spanDrawerTraceRow(spanId: string): Locator;
 	/** "View full trace" in the drawer, replayed on this page. */
 	openFullTrace(traceId: string, spanId: string): Promise<void>;
 	/** A waterfall row on the trace-details page. */
@@ -211,6 +217,15 @@ export function tracesExplorerDriver(page: Page): TracesExplorer {
 
 		spanDrawerTraceId: () =>
 			explorer.spanDrawer().getByTestId('span-details-trace-id'),
+
+		spanDrawerViewButton: (view) =>
+			explorer.spanDrawer().getByTestId(`span-drawer-trace-view-button-${view}`),
+
+		spanDrawerFlamegraph: () =>
+			explorer.spanDrawer().getByTestId('flamegraph-canvas'),
+
+		spanDrawerTraceRow: (spanId) =>
+			explorer.spanDrawer().getByTestId(`cell-0-${spanId}`),
 
 		openFullTrace: async (traceId, spanId) => {
 			// The button opens trace details in a new tab; replay its URL here so
