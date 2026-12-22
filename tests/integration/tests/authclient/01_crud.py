@@ -10,7 +10,7 @@ from fixtures import types
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, add_license, find_user_by_email
 from fixtures.authclient import (
     AUTH_CLIENT_BASE,
-    DEFAULT_DOMAIN,
+    AUTH_CLIENT_DOMAIN,
     create_auth_client,
     delete_auth_client,
     get_auth_client,
@@ -84,7 +84,7 @@ def test_create_get_list_update_delete(
     assert client["consentRequired"] is True
     assert client["enabled"] is True
     assert client["orgId"] == org_id
-    assert re.fullmatch(rf"{org_id.replace('-', '')}-roundtrip-[0-9a-f]{{16}}\.{re.escape(DEFAULT_DOMAIN)}", client["clientId"])
+    assert re.fullmatch(rf"{org_id.replace('-', '')}-roundtrip-[0-9a-f]{{16}}\.{re.escape(AUTH_CLIENT_DOMAIN)}", client["clientId"])
 
     response = requests.get(
         signoz.self.host_configs["8080"].get(AUTH_CLIENT_BASE),

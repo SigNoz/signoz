@@ -8,7 +8,7 @@ from wiremock.resources.mappings import Mapping
 
 from fixtures import types
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, add_license
-from fixtures.authclient import AUTH_CLIENT_BASE, create_auth_client, delete_auth_client, find_auth_client_by_name, get_auth_client
+from fixtures.authclient import AUTH_CLIENT_BASE, AUTH_CLIENT_DOMAIN, create_auth_client, delete_auth_client, find_auth_client_by_name, get_auth_client
 from fixtures.oauth import create_auth_code, create_auth_request, new_pkce_pair
 
 _EXTERNAL_URL = "http://localhost:8080"
@@ -213,7 +213,7 @@ def test_authorize_rejected_without_redirect(
     redirect_uri: str,
 ) -> None:
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, client_name)["id"])["clientId"] if client_name else "unknown.signozauthclient.com"
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, client_name)["id"])["clientId"] if client_name else f"unknown.{AUTH_CLIENT_DOMAIN}"
 
     response = requests.get(
         signoz.self.host_configs["8080"].get("/oauth/authorize"),
@@ -348,7 +348,7 @@ def test_refresh_rejected(
     expected_error: str,
 ) -> None:
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, client_name)["id"])["clientId"] if client_name else "unknown.signozauthclient.com"
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, client_name)["id"])["clientId"] if client_name else f"unknown.{AUTH_CLIENT_DOMAIN}"
     refresh_token = get_tokens(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)[1] if refresh_token_valid else "unknown"
 
     response = requests.post(

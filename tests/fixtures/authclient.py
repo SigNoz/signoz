@@ -5,7 +5,7 @@ import requests
 from fixtures import types
 
 AUTH_CLIENT_BASE = "/api/v1/auth_clients"
-DEFAULT_DOMAIN = "signozauthclient.com"
+AUTH_CLIENT_DOMAIN = "signozauthclient.integration"
 
 
 def create_auth_client(
