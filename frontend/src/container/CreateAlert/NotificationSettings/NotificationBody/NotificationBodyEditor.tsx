@@ -1,12 +1,18 @@
 import { useCallback, useRef, useState } from 'react';
-import { BellRing, BookOpen } from '@signozhq/icons';
+import { BellRing, BookOpen, Save } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tabs } from '@signozhq/ui/tabs';
 import type { MarkdownEditorHandle } from 'components/MarkdownEditor/types';
+import { useCreateAlertState } from 'container/CreateAlert/context';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import NotificationTemplateEditor from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/NotificationTemplateEditor';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 
+import { TEMPLATE_ALERT_TYPE } from './constants';
+import SaveAsTemplateDialog from './SaveAsTemplateDialog';
 import TemplatesLibraryDrawer from './TemplatesLibraryDrawer';
+import useIsMessageUnsaved from './useIsMessageUnsaved';
 import useRuleTemplateVariables from './useRuleTemplateVariables';
 import useTemplateRule from './useTemplateRule';
 
@@ -28,6 +34,9 @@ function NotificationBodyEditor({
 	const rule = useTemplateRule();
 	const { menuVariables, variables, functions } = useRuleTemplateVariables(rule);
 	const [isLibraryOpen, setIsLibraryOpen] = useState(false);
+	const [isSaveOpen, setIsSaveOpen] = useState(false);
+	const templateAlertType = TEMPLATE_ALERT_TYPE[useCreateAlertState().alertType];
+	const isUnsaved = useIsMessageUnsaved(value, templateAlertType);
 
 	// Through the editor rather than onChange, so ⌘Z brings the old message back.
 	const onApplyTemplate = useCallback(({ body }: NotificationTemplate): void => {
@@ -49,17 +58,33 @@ function NotificationBodyEditor({
 				noTabContentPadding
 				testId="notification-template-tabs"
 				tabBarEndContent={
-					<Button
-						type="button"
-						variant="ghost"
-						color="secondary"
-						size="sm"
-						prefix={<BookOpen size={14} />}
-						testId="notification-browse-templates"
-						onClick={(): void => setIsLibraryOpen(true)}
-					>
-						Browse templates
-					</Button>
+					<div className={styles.tabActions}>
+						{isUnsaved && (
+							<AuthZButton
+								checks={TEMPLATE_CREATE_CHECKS}
+								type="button"
+								variant="ghost"
+								color="secondary"
+								size="sm"
+								prefix={<Save size={14} />}
+								testId="notification-save-as-template"
+								onClick={(): void => setIsSaveOpen(true)}
+							>
+								Save as template
+							</AuthZButton>
+						)}
+						<Button
+							type="button"
+							variant="ghost"
+							color="secondary"
+							size="sm"
+							prefix={<BookOpen size={14} />}
+							testId="notification-browse-templates"
+							onClick={(): void => setIsLibraryOpen(true)}
+						>
+							Browse templates
+						</Button>
+					</div>
 				}
 				items={[
 					{
@@ -87,6 +112,13 @@ function NotificationBodyEditor({
 				onClose={(): void => setIsLibraryOpen(false)}
 				onApply={onApplyTemplate}
 			/>
+			{isSaveOpen && (
+				<SaveAsTemplateDialog
+					body={value}
+					alertType={templateAlertType}
+					onClose={(): void => setIsSaveOpen(false)}
+				/>
+			)}
 		</div>
 	);
 }

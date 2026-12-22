@@ -7,9 +7,12 @@ import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSet
 import { resetMockTemplateEditor } from 'api/notificationTemplates/mocks/backend';
 import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import {
+	mockNotificationTemplates,
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
+import { server } from 'mocks-server/server';
+import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from 'pages/AlertList/NotificationTemplates/constants';
 import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
@@ -395,5 +398,82 @@ describe('NotificationBody', () => {
 				`template-library-suggestion-${metricsManaged.id}-in-use`,
 			),
 		).resolves.toBeInTheDocument();
+	});
+
+	describe('Save as template', () => {
+		const MESSAGE = '**$rule.name** paged payments';
+
+		const saveAsTemplateButton = async (): Promise<HTMLElement> => {
+			const button = await screen.findByTestId('notification-save-as-template');
+			await waitFor(() =>
+				expect(button).not.toHaveAttribute('aria-disabled', 'true'),
+			);
+			return button;
+		};
+
+		beforeEach(() => {
+			server.use(setupAuthzAdmin());
+		});
+
+		it('is offered once the message is no saved template', async () => {
+			renderMessage(MESSAGE);
+
+			await expect(
+				screen.findByTestId('notification-save-as-template'),
+			).resolves.toBeInTheDocument();
+		});
+
+		it('is not offered while the message is a saved template', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const [oncall] = CUSTOM;
+			renderMessage(oncall.body);
+
+			await user.click(screen.getByTestId('notification-browse-templates'));
+			await screen.findByTestId('template-library-table');
+
+			expect(
+				screen.queryByTestId('notification-save-as-template'),
+			).not.toBeInTheDocument();
+		});
+
+		it("saves the message as a template for the rule's signal", async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderMessage(MESSAGE);
+
+			await user.click(await saveAsTemplateButton());
+			await user.type(
+				await screen.findByTestId('save-as-template-name-field'),
+				'Payments page',
+			);
+			await user.click(screen.getByTestId('save-as-template-save'));
+
+			await waitFor(() =>
+				expect(
+					screen.queryByTestId('save-as-template-dialog'),
+				).not.toBeInTheDocument(),
+			);
+			expect(mockNotificationTemplates()[0]).toMatchObject({
+				name: 'Payments page',
+				body: MESSAGE,
+				alertType: RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
+				type: 'custom',
+				isDefault: false,
+			});
+		});
+
+		it('asks for a name before saving', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderMessage(MESSAGE);
+
+			await user.click(await saveAsTemplateButton());
+			await user.click(await screen.findByTestId('save-as-template-save'));
+
+			await expect(
+				screen.findByTestId('save-as-template-name-error'),
+			).resolves.toHaveTextContent('Template name is required');
+			expect(mockNotificationTemplates()).toHaveLength(
+				NOTIFICATION_TEMPLATE_SEEDS.length,
+			);
+		});
 	});
 });
