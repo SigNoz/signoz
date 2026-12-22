@@ -78,14 +78,14 @@ type GettableAuthClient = AuthClient
 type PostableAuthClient struct {
 	Name         string                `json:"name" required:"true" description:"The unique name of the auth client in the organisation: lowercase letters and hyphens, starting and ending with a letter, at most 50 characters. Names starting with signoz are reserved. Cannot be changed later."`
 	DisplayName  string                `json:"displayName" required:"true" description:"The human-readable name of the auth client. Must not be blank."`
-	RedirectURIs []string              `json:"redirectUris" required:"true" description:"The absolute URIs the auth client may be redirected to after authorization."`
+	RedirectURIs []string              `json:"redirectUris" required:"true" description:"The absolute URIs the auth client may be redirected to after authorization: 1 to 10, unique, at most 2048 characters each, without a fragment, user info or *. They must use https, except http on localhost, 127.0.0.1 or [::1]."`
 	GrantTypes   []AuthClientGrantType `json:"grantTypes" required:"true" description:"The OAuth grant types the auth client may use. At least one."`
 	Enabled      *bool                 `json:"enabled" description:"Whether the auth client can be used to authorize. Defaults to true."`
 }
 
 type UpdatableAuthClient struct {
 	DisplayName  *string                `json:"displayName" description:"The new human-readable name. Must not be blank. Omit to keep the current value."`
-	RedirectURIs *[]string              `json:"redirectUris" description:"Replaces the redirect URIs. Omit to keep the current value."`
+	RedirectURIs *[]string              `json:"redirectUris" description:"Replaces the redirect URIs, with the same rules as on create. Omit to keep the current value."`
 	GrantTypes   *[]AuthClientGrantType `json:"grantTypes" description:"Replaces the grant types; at least one. Omit to keep the current value."`
 	Enabled      *bool                  `json:"enabled" description:"Enables or disables the auth client. Omit to keep the current value."`
 }
