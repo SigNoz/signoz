@@ -73,11 +73,12 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 
 func (provider *provider) AddToRouter(router *mux.Router) error {
 	// Registered under "/" so asset requests share the web route template, which logging.excluded_routes names.
+	// The file handler has no index fallback: a file removed after the match must not cache index.html as an asset.
 	assetsCache := middleware.NewImmutableCache(assetsMaxAge)
 	err := router.PathPrefix("/").
 		MatcherFunc(provider.matchAsset).
 		Handler(
-			assetsCache.Wrap(http.HandlerFunc(provider.ServeHTTP)),
+			assetsCache.Wrap(provider.fileHandler),
 		).GetError()
 	if err != nil {
 		return errors.WrapInternalf(err, errors.CodeInternal, "unable to add web assets to router")

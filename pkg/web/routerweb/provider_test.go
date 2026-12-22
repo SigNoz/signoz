@@ -341,6 +341,36 @@ func TestServeCacheControl(t *testing.T) {
 	}
 }
 
+func TestServeAssetRemovedAfterMatch(t *testing.T) {
+	t.Parallel()
+
+	directory := t.TempDir()
+	asset := filepath.Join(directory, "assets", "x.js")
+	require.NoError(t, os.MkdirAll(filepath.Dir(asset), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "index.html"), []byte("<html>index</html>"), 0o644))
+	require.NoError(t, os.WriteFile(asset, []byte("console.log('x')"), 0o644))
+
+	routerWeb, err := New(context.Background(), factorytest.NewSettings(), web.Config{Index: "index.html", Directory: directory}, global.Config{ExternalURL: &url.URL{}})
+	require.NoError(t, err)
+
+	// Router middlewares run after the route matched and before its handler.
+	router := mux.NewRouter()
+	router.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+			assert.NoError(t, os.Remove(asset))
+			next.ServeHTTP(rw, req)
+		})
+	})
+	require.NoError(t, routerWeb.AddToRouter(router))
+
+	rw := httptest.NewRecorder()
+	router.ServeHTTP(rw, httptest.NewRequest(http.MethodGet, "/assets/x.js", nil))
+
+	assert.Equal(t, http.StatusNotFound, rw.Code)
+	assert.NotContains(t, rw.Header().Get("Cache-Control"), "immutable")
+	assert.NotContains(t, rw.Body.String(), "index")
+}
+
 func TestServeRouteTemplate(t *testing.T) {
 	t.Parallel()
 
