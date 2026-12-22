@@ -1,6 +1,7 @@
 package authtypes
 
 import (
+	"crypto/rand"
 	"crypto/subtle"
 	"encoding/json"
 	"regexp"
@@ -32,6 +33,26 @@ type AuthCode struct {
 	CodeChallengeMethod string      `json:"codeChallengeMethod"`
 	ExpiresAt           time.Time   `json:"expiresAt"`
 	CreatedAt           time.Time   `json:"createdAt"`
+}
+
+// NewAuthCode returns the code to hand to the client and the AuthCode to store under its hash.
+func NewAuthCode(orgID valuer.UUID, userID valuer.UUID, client *AuthClient, request *AuthRequest) (string, *AuthCode) {
+	now := time.Now()
+
+	return rand.Text(), &AuthCode{
+		ID:                  valuer.GenerateUUID(),
+		OrgID:               orgID,
+		AuthClientID:        client.ID,
+		UserID:              userID,
+		ClientID:            request.ClientID,
+		RedirectURI:         request.RedirectURI,
+		Scopes:              request.Scopes,
+		Resource:            request.Resource,
+		CodeChallenge:       request.CodeChallenge,
+		CodeChallengeMethod: request.CodeChallengeMethod,
+		ExpiresAt:           now.Add(AuthCodeTTL),
+		CreatedAt:           now,
+	}
 }
 
 func (code *AuthCode) IsExpired() bool {
