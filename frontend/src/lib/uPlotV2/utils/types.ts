@@ -21,6 +21,8 @@ export type RangeFunctionParams = {
 	hardMinOnly: boolean;
 	hardMaxOnly: boolean;
 	hasFixedRange: boolean;
+	/** Spans the soft limits, there being no data to fit. */
+	hasNoSeries?: boolean;
 	min: number | null;
 	max: number | null;
 };

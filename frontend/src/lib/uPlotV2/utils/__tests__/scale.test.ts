@@ -130,22 +130,24 @@ describe('scale utils', () => {
 			expect(result).toStrictEqual([null, null]);
 		});
 
-		it('spans the soft limits when the scale has no data', () => {
-			const { rangeConfig, hardMinOnly, hardMaxOnly, hasFixedRange } =
-				scaleUtils.getRangeConfig(null, null, 0, 80, 0, 0);
-			const rangeFn = scaleUtils.createRangeFunction({
-				rangeConfig,
-				hardMinOnly,
-				hardMaxOnly,
-				hasFixedRange,
-				min: null,
-				max: null,
-			});
-			// No distr skips uPlot.rangeNum, which the uplot mock lacks.
-			const u: Partial<uPlot> = { scales: { y: {} } };
+		it.each([
+			{ hasNoSeries: true, expected: [0, 80] },
+			{ hasNoSeries: false, expected: [null, null] },
+		])(
+			'spans the soft limits without data only on a scale with no series: $hasNoSeries',
+			({ hasNoSeries, expected }) => {
+				const rangeFn = scaleUtils.createRangeFunction({
+					...scaleUtils.getRangeConfig(null, null, 0, 80, 0, 0),
+					hasNoSeries,
+					min: null,
+					max: null,
+				});
+				// No distr skips uPlot.rangeNum, which the uplot mock lacks.
+				const u: Partial<uPlot> = { scales: { y: {} } };
 
-			expect(rangeFn(u as uPlot, null, null, 'y')).toStrictEqual([0, 80]);
-		});
+				expect(rangeFn(u as uPlot, null, null, 'y')).toStrictEqual(expected);
+			},
+		);
 
 		it('applies hard min/max for linear scale when only hard limits are set', () => {
 			const params = {

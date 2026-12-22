@@ -294,10 +294,8 @@ export function createRangeFunction(
 		scaleKey: string,
 	): Range.MinMax => {
 		const scale = u.scales[scaleKey];
-		// A scale with no series (an axis holding only thresholds) spans its soft limits.
-		const hasData = seriesMin != null || seriesMax != null;
-		const dataMin = hasData ? seriesMin : (softMin ?? softMax);
-		const dataMax = hasData ? seriesMax : (softMax ?? softMin);
+		const dataMin = params.hasNoSeries ? (softMin ?? softMax) : seriesMin;
+		const dataMax = params.hasNoSeries ? (softMax ?? softMin) : seriesMax;
 
 		const initialMinMax = getInitialMinMax(
 			dataMin,
