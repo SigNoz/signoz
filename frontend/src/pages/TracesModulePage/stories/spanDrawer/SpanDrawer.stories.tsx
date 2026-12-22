@@ -4,6 +4,7 @@ import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import { tracesMocks } from '../TracesModulePage.stories.mocks';
 import {
+	clicksSpanInWaterfall,
 	hoverOrdersRow,
 	openSpanDetails,
 	showsLogsError,
@@ -69,6 +70,11 @@ export const ArrowKeyNext: Story = {
 /** The Waterfall tab, which lists the trace's other spans under the open one. */
 export const WaterfallTab: Story = {
 	play: showsWaterfallTab,
+};
+
+/** A span clicked in the waterfall: its details open, and ↑/↓ still step from the list row. */
+export const WaterfallSpanClick: Story = {
+	play: clicksSpanInWaterfall,
 };
 
 /** A trace over the flame graph's span limit: only the waterfall is offered. */

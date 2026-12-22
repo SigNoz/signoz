@@ -12,6 +12,7 @@ import {
 	type TracesArgs,
 } from '../TracesModulePage.stories.mocks';
 import {
+	ORDERS_CHILD_OPERATION,
 	ORDERS_OPERATION,
 	ORDERS_SPAN_ROWS,
 	ordersTraceIds,
@@ -317,6 +318,46 @@ export const showsWaterfallTab = async ({
 	await expect(cardLeft).toBeLessThan(rowRight + MAX_CARD_GAP_PX);
 };
 
+/** A span clicked in the waterfall opens in the details, and ↑/↓ still step from the list row. */
+export const clicksSpanInWaterfall = async ({
+	mount,
+	args,
+}: MountContext): Promise<void> => {
+	await mount();
+
+	if (
+		!listsOrdersSpan(args) ||
+		args.traceSummary !== 'found' ||
+		args.traceWaterfall !== 'loaded'
+	) {
+		return;
+	}
+
+	const drawer = await openDrawer();
+
+	await userEvent.click(
+		await within(drawer).findByTestId(
+			'span-drawer-trace-view-button-waterfall',
+			undefined,
+			untilLoaded,
+		),
+	);
+	const childRow = await findChildRow(drawer);
+	await userEvent.click(within(childRow).getByText(ORDERS_CHILD_OPERATION));
+
+	const details = within(drawer).getByTestId('span-details-drawer-panel');
+	await expect(
+		(
+			await within(details).findAllByText(
+				ORDERS_CHILD_OPERATION,
+				undefined,
+				untilLoaded,
+			)
+		)[0],
+	).toBeVisible();
+	await expect(within(drawer).getByTestId('span-drawer-nav')).toBeVisible();
+};
+
 export const showsWaterfallOnly = async ({
 	mount,
 	args,
@@ -436,7 +477,7 @@ export const showsUrlSpan = async ({
 		(await within(drawer).findAllByText(expected, undefined, untilLoaded))[0],
 	).toBeVisible();
 
-	// ↑/↓ step from a list row, so a span the list doesn't show has none.
+	// Opened from the url, a span the list doesn't show has no list row to step from.
 	if (args.drawerUrl === 'list row') {
 		await expect(
 			await within(drawer).findByTestId('span-drawer-nav', undefined, untilLoaded),

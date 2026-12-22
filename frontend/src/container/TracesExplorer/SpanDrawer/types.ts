@@ -18,7 +18,8 @@ export type UseDrawerSpanResult = DrawerSpan & {
 };
 
 /**
- * The highlighted row that ↑/↓ step from: the last row opened from the list. The
- * index tells duplicate rows apart.
+ * The highlighted row that ↑/↓ step from: the last row opened from the list. It
+ * stays while the drawer shows a span outside the list. The index tells duplicate
+ * rows apart.
  */
 export type Anchor = { traceId: string; spanId: string; index: number };

@@ -59,7 +59,10 @@ export function useSpanDrawer(
 		setAnchor(toAnchor(rows[openRowIndex], openRowIndex));
 	}
 
-	const activeRowIndex = isOpen ? openRowIndex : -1;
+	let activeRowIndex = -1;
+	if (isOpen) {
+		activeRowIndex = openRowIndex === -1 ? anchorRowIndex : openRowIndex;
+	}
 
 	const isRowActive = useCallback(
 		(row: TracesTableRow): boolean => row === rows[activeRowIndex],
