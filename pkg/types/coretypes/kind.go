@@ -59,7 +59,7 @@ func (name Kind) Enum() []any {
 		KindPublicDashboard,
 		KindIngestionKey,
 		KindIngestionLimit,
-		KindPipeline,
+		KindLogPipeline,
 		KindUserPreference,
 		KindOrgPreference,
 		KindQuickFilter,
