@@ -262,6 +262,17 @@ function TooltipExample({
 	);
 }
 
+/**
+ * Keeps a click inside a dropdown option's tooltip from selecting the option,
+ * while letting links in it open.
+ */
+export function stopTooltipClick(e: Event): void {
+	e.stopPropagation();
+	if (!(e.target instanceof Element && e.target.closest('a[href]'))) {
+		e.preventDefault();
+	}
+}
+
 const MATCH_TYPE_DOCS_URL =
 	'https://signoz.io/docs/alerts-management/metrics-based-alerts/?utm_source=product&utm_medium=alert-condition-match-type#match-type';
 

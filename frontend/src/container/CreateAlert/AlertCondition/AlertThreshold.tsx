@@ -25,6 +25,7 @@ import {
 	getCategoryByOptionId,
 	getCategorySelectOptionByName,
 	getMatchTypeTooltip,
+	stopTooltipClick,
 	getQueryNames,
 	RoutingPolicyBanner,
 } from './utils';
@@ -78,14 +79,7 @@ function AlertThreshold({
 					'.copyable-tooltip .ant-tooltip-inner',
 				);
 				if (tooltipElement) {
-					tooltipElement.addEventListener(
-						'click',
-						(e) => {
-							e.stopPropagation();
-							e.preventDefault();
-						},
-						true,
-					);
+					tooltipElement.addEventListener('click', stopTooltipClick, true);
 					tooltipElement.addEventListener(
 						'mousedown',
 						(e) => {
