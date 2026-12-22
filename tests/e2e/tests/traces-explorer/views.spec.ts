@@ -136,4 +136,25 @@ test.describe('Traces explorer, views', () => {
 			expect(new Set(services)).toEqual(new Set([seed.service]));
 		}).toPass();
 	});
+	test("TC-09 the span drawer shows the span's trace as a flame graph and a waterfall", async ({
+		traces,
+		tracesExplorerSeed: seed,
+	}) => {
+		await traces.goto();
+		await traces.filterService(seed.service);
+		await traces.waitForRow(seed.errorSpanId);
+		await traces.openSpanDrawer(seed.errorSpanId);
+
+		await expect(traces.spanDrawerViewButton('flamegraph')).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		await expect(traces.spanDrawerFlamegraph()).toBeVisible();
+
+		await traces.spanDrawerViewButton('waterfall').click();
+
+		await expect(traces.spanDrawerTraceRow(seed.rootSpanId)).toBeVisible();
+		await expect(traces.spanDrawerTraceRow(seed.dbSpanId)).toBeVisible();
+		await expect(traces.spanDrawerTraceRow(seed.errorSpanId)).toBeVisible();
+	});
 });
