@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"math"
+	"slices"
 	"sort"
 	"time"
 
@@ -87,18 +88,35 @@ func (e *executor) TryExecuteRange(ctx context.Context, qs string, start, end ti
 		}
 	}
 
-	// Evaluate every unit concurrently on its own grid (the query grid, or a
-	// subquery grid); each is one grid query (see executeUnit for when a
+	// Units that differ only in their scalar ops read the same rows, so
+	// a / b > 0.1 and b > 5 queries b once.
+	type selection struct {
+		source string
+		grid   gridContext
+	}
+	unitsBySelection := make(map[selection][]int, len(plan.units))
+	for i, unit := range plan.units {
+		key := selection{source: unit.core.source, grid: unit.grid}
+		unitsBySelection[key] = append(unitsBySelection[key], i)
+	}
+
+	// Evaluate every selection concurrently on its own grid (the query grid,
+	// or a subquery grid); each is one grid query (see fetchUnit for when a
 	// series lookup precedes it).
 	results := make([][]transpiledSeries, len(plan.units))
 	eg, egCtx := errgroup.WithContext(ctx)
-	for i, unit := range plan.units {
+	for key, indexes := range unitsBySelection {
 		eg.Go(func() error {
-			res, err := e.executeUnit(egCtx, &unit.core, unit.grid)
+			fetched, err := e.fetchUnit(egCtx, &plan.units[indexes[0]].core, key.grid)
 			if err != nil {
 				return err
 			}
-			results[i] = res
+			for _, i := range indexes {
+				results[i], err = assembleUnit(&plan.units[i].core, fetched)
+				if err != nil {
+					return err
+				}
+			}
 			return nil
 		})
 	}
@@ -134,7 +152,9 @@ type transpiledSeries struct {
 	values []*float64
 }
 
-func (e *executor) executeUnit(ctx context.Context, unit *coreUnit, grid gridContext) ([]transpiledSeries, error) {
+// fetchUnit reads the unit's series from ClickHouse, before its scalar ops and
+// with __name__ still on the series.
+func (e *executor) fetchUnit(ctx context.Context, unit *coreUnit, grid gridContext) ([]transpiledSeries, error) {
 	startMs, endMs, stepMs := grid.startMs, grid.endMs, grid.stepMs
 	windowMs := unit.rangeMs
 	if unit.kind == unitInstant {
@@ -174,15 +194,6 @@ func (e *executor) executeUnit(ctx context.Context, unit *coreUnit, grid gridCon
 	}
 	defer rows.Close()
 
-	// Name-dropping units keep __name__ in the SQL group key, so distinct
-	// metrics never merge server-side. The name comes off here. Two
-	// metrics can then share a labelset. The engine merges their samples
-	// into one series when they never overlap in time. It raises the
-	// duplicate-labelset error only when two samples land on the same
-	// evaluation timestamp. mergeSameLabelsetSeries reproduces exactly
-	// that.
-	stripName := !unit.hasAgg && !unit.keepsName()
-
 	// by (...) units return one plain column per grouped label. Everything
 	// else returns the single canonical JSON key (see groupKeyColumns).
 	keyNames := groupKeyColumns(unit)
@@ -216,19 +227,41 @@ func (e *executor) executeUnit(ctx context.Context, unit *coreUnit, grid gridCon
 				return nil, err
 			}
 		}
-		if stripName {
-			lset = labels.NewBuilder(lset).Del(metricNameLabel).Labels()
-		}
 		values := make([]*float64, len(gridValues))
 		copy(values, gridValues)
-		applyScalarOps(unit.ops, values)
 		out = append(out, transpiledSeries{lset: lset, values: values})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
+	return out, nil
+}
+
+// assembleUnit turns fetched series into the unit's output. Other units may
+// share fetched, so it is not modified.
+func assembleUnit(unit *coreUnit, fetched []transpiledSeries) ([]transpiledSeries, error) {
+	// Name-dropping units keep __name__ in the SQL group key, so distinct
+	// metrics never merge server-side. The name comes off here. Two
+	// metrics can then share a labelset. The engine merges their samples
+	// into one series when they never overlap in time. It raises the
+	// duplicate-labelset error only when two samples land on the same
+	// evaluation timestamp. mergeSameLabelsetSeries reproduces exactly
+	// that.
+	stripName := !unit.hasAgg && !unit.keepsName()
+
+	out := make([]transpiledSeries, 0, len(fetched))
+	for _, s := range fetched {
+		lset := s.lset
+		if stripName {
+			lset = labels.NewBuilder(lset).Del(metricNameLabel).Labels()
+		}
+		values := slices.Clone(s.values)
+		applyScalarOps(unit.ops, values)
+		out = append(out, transpiledSeries{lset: lset, values: values})
+	}
 
 	if stripName {
+		var err error
 		if out, err = mergeSameLabelsetSeries(out); err != nil {
 			return nil, err
 		}
