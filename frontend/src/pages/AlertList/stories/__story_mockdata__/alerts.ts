@@ -899,7 +899,6 @@ const CHANNEL_SPECS: Record<ChannelType, Record<string, unknown>> = {
 	webhook: webhookSpec('basic'),
 	pagerduty: {
 		routingKey: 'story-routing-key',
-		description: '{{ .CommonLabels.alertname }}',
 		sendResolved: true,
 	},
 	opsgenie: {
