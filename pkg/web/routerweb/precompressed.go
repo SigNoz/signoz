@@ -26,13 +26,11 @@ func (handler *precompressedHandler) ServeHTTP(rw http.ResponseWriter, req *http
 	name := path.Clean("/" + req.URL.Path)
 
 	// FileServer redirects non-canonical paths and the index (always
-	// "/index.html"), and the configured index is templated in memory. Twins
-	// are sent whole, so Range requests get the identity file.
+	// "/index.html"), and the configured index is templated in memory.
 	if (req.Method != http.MethodGet && req.Method != http.MethodHead) ||
 		name != req.URL.Path ||
 		strings.HasSuffix(name, "/"+handler.index) ||
-		strings.HasSuffix(name, "/index.html") ||
-		req.Header.Get("Range") != "" {
+		strings.HasSuffix(name, "/index.html") {
 		handler.next.ServeHTTP(rw, req)
 		return
 	}
@@ -67,7 +65,8 @@ func (handler *precompressedHandler) ServeHTTP(rw http.ResponseWriter, req *http
 		rw.Header().Add("Vary", "Accept-Encoding")
 	}
 
-	if !acceptsGzip(req.Header.Get("Accept-Encoding")) {
+	// Twins are sent whole, so Range requests get the identity file.
+	if req.Header.Get("Range") != "" || !acceptsGzip(req.Header.Get("Accept-Encoding")) {
 		handler.next.ServeHTTP(rw, req)
 		return
 	}

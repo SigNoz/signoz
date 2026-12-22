@@ -249,6 +249,17 @@ func TestServePrecompressed(t *testing.T) {
 			wantContent:      script[:10],
 		},
 		{
+			name:             "Twin_CompressionDisabled_RangeWithStaleIfRange_PlainWithVary",
+			path:             "/assets/app.js",
+			headers:          map[string]string{"Accept-Encoding": "gzip", "Range": "bytes=0-9", "If-Range": time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC).Format(http.TimeFormat)},
+			noCompress:       true,
+			wantStatus:       http.StatusOK,
+			wantCacheControl: "public,max-age=31536000,immutable",
+			wantVary:         []string{"Accept-Encoding"},
+			wantContent:      script,
+			wantLayers:       0,
+		},
+		{
 			name:             "Twin_Post_CompressionDisabled_Plain",
 			method:           http.MethodPost,
 			path:             "/assets/app.js",
