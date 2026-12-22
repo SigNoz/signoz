@@ -69,18 +69,18 @@ type AuthClient struct {
 type GettableAuthClient = AuthClient
 
 type PostableAuthClient struct {
-	Name         string                `json:"name" required:"true" description:"The unique name of the auth client in the organisation: lowercase letters and hyphens, starting and ending with a letter, at most 50 characters. Names starting with signoz are reserved. Cannot be changed later."`
-	DisplayName  string                `json:"displayName" required:"true" description:"The human-readable name of the auth client. Must not be blank."`
-	RedirectURIs []string              `json:"redirectUris" required:"true" description:"The absolute URIs the auth client may be redirected to after authorization: 1 to 10, unique, at most 2048 characters each, without a fragment, user info or *. They must use https, except http on localhost, 127.0.0.1 or [::1]."`
-	GrantTypes   []AuthClientGrantType `json:"grantTypes" required:"true" description:"The OAuth grant types the auth client may use. At least one."`
-	Enabled      *bool                 `json:"enabled" description:"Whether the auth client can be used to authorize. Defaults to true."`
+	Name         string                  `json:"name" required:"true" description:"The unique name of the auth client in the organisation: lowercase letters and hyphens, starting and ending with a letter, at most 50 characters. Names starting with signoz are reserved. Cannot be changed later."`
+	DisplayName  string                  `json:"displayName" required:"true" description:"The human-readable name of the auth client. Must not be blank."`
+	RedirectURIs []AuthClientRedirectURI `json:"redirectUris" required:"true" description:"The absolute URIs the auth client may be redirected to after authorization: 1 to 10, unique, at most 2048 characters each, without a fragment, user info or *. They must use https, except http on localhost, 127.0.0.1 or [::1]."`
+	GrantTypes   []AuthClientGrantType   `json:"grantTypes" required:"true" description:"The OAuth grant types the auth client may use. At least one."`
+	Enabled      *bool                   `json:"enabled" description:"Whether the auth client can be used to authorize. Defaults to true."`
 }
 
 type UpdatableAuthClient struct {
-	DisplayName  *string                `json:"displayName" description:"The new human-readable name. Must not be blank. Omit to keep the current value."`
-	RedirectURIs *[]string              `json:"redirectUris" description:"Replaces the redirect URIs, with the same rules as on create. Omit to keep the current value."`
-	GrantTypes   *[]AuthClientGrantType `json:"grantTypes" description:"Replaces the grant types; at least one. Omit to keep the current value."`
-	Enabled      *bool                  `json:"enabled" description:"Enables or disables the auth client. Omit to keep the current value."`
+	DisplayName  *string                  `json:"displayName" description:"The new human-readable name. Must not be blank. Omit to keep the current value."`
+	RedirectURIs *[]AuthClientRedirectURI `json:"redirectUris" description:"Replaces the redirect URIs, with the same rules as on create. Omit to keep the current value."`
+	GrantTypes   *[]AuthClientGrantType   `json:"grantTypes" description:"Replaces the grant types; at least one. Omit to keep the current value."`
+	Enabled      *bool                    `json:"enabled" description:"Enables or disables the auth client. Omit to keep the current value."`
 }
 
 func NewAuthClientGrantTypes(grantTypes []AuthClientGrantType) ([]AuthClientGrantType, error) {
@@ -97,7 +97,7 @@ func NewAuthClientGrantTypes(grantTypes []AuthClientGrantType) ([]AuthClientGran
 	return slices.Clone(grantTypes), nil
 }
 
-func NewManagedAuthClient(name, displayName string, redirectURIs []string, grantTypes []AuthClientGrantType, domain string, consentRequired bool, orgID valuer.UUID) (*AuthClient, error) {
+func NewManagedAuthClient(name, displayName string, redirectURIs []AuthClientRedirectURI, grantTypes []AuthClientGrantType, domain string, consentRequired bool, orgID valuer.UUID) (*AuthClient, error) {
 	if !strings.HasPrefix(name, authClientManagedNamePrefix) {
 		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "managed auth client name must start with %q", authClientManagedNamePrefix)
 	}
@@ -133,12 +133,7 @@ func (client *AuthClient) ErrIfManaged() error {
 	return nil
 }
 
-func (client *AuthClient) HasRedirectURI(val string) bool {
-	requested, err := NewAuthClientRedirectURI(val)
-	if err != nil {
-		return false
-	}
-
+func (client *AuthClient) HasRedirectURI(requested AuthClientRedirectURI) bool {
 	return slices.ContainsFunc(client.RedirectURIs, func(redirectURI AuthClientRedirectURI) bool {
 		return redirectURI.Matches(requested)
 	})
@@ -206,7 +201,7 @@ type AuthClientStore interface {
 	Delete(context.Context, valuer.UUID, valuer.UUID) error
 }
 
-func newAuthClient(name, displayName string, clientType AuthClientType, clientID string, redirectURIVals []string, grantTypeVals []AuthClientGrantType, consentRequired bool, enabled bool, orgID valuer.UUID) (*AuthClient, error) {
+func newAuthClient(name, displayName string, clientType AuthClientType, clientID string, redirectURIs []AuthClientRedirectURI, grantTypes []AuthClientGrantType, consentRequired bool, enabled bool, orgID valuer.UUID) (*AuthClient, error) {
 	if !authClientNameRegex.MatchString(name) {
 		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "name must contain only lowercase letters (a-z) and hyphens (-), start and end with a letter, and be at most 50 characters long")
 	}
@@ -215,12 +210,12 @@ func newAuthClient(name, displayName string, clientType AuthClientType, clientID
 		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "displayName is required")
 	}
 
-	redirectURIs, err := NewAuthClientRedirectURIs(redirectURIVals)
+	redirectURIs, err := NewAuthClientRedirectURIs(redirectURIs)
 	if err != nil {
 		return nil, err
 	}
 
-	grantTypes, err := NewAuthClientGrantTypes(grantTypeVals)
+	grantTypes, err = NewAuthClientGrantTypes(grantTypes)
 	if err != nil {
 		return nil, err
 	}

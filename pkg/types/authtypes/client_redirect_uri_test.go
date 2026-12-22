@@ -77,17 +77,21 @@ func TestNewAuthClientRedirectURIs(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			redirectURIs, err := NewAuthClientRedirectURIs(testCase.redirectURIs)
+			body, err := json.Marshal(testCase.redirectURIs)
+			require.NoError(t, err)
+
+			var redirectURIs []AuthClientRedirectURI
+			err = json.Unmarshal(body, &redirectURIs)
+			if err == nil {
+				redirectURIs, err = NewAuthClientRedirectURIs(redirectURIs)
+			}
 
 			if testCase.expectedMessage == "" {
 				require.NoError(t, err)
 
 				got, err := json.Marshal(redirectURIs)
 				require.NoError(t, err)
-
-				expected, err := json.Marshal(testCase.redirectURIs)
-				require.NoError(t, err)
-				assert.Equal(t, string(expected), string(got))
+				assert.Equal(t, string(body), string(got))
 				return
 			}
 
@@ -119,19 +123,14 @@ func TestAuthClientHasRedirectURI(t *testing.T) {
 		{name: "Loopback_DifferentPath", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://127.0.0.1:51004/other"},
 		{name: "Loopback_DifferentPathEncoding", registered: "http://127.0.0.1:3000/a/b", redirectURI: "http://127.0.0.1:51004/a%2Fb"},
 		{name: "Loopback_DifferentQuery", registered: "http://127.0.0.1:3000/callback?client=cli", redirectURI: "http://127.0.0.1:51004/callback?client=mcp"},
-		{name: "Loopback_AddedFragment", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://127.0.0.1:51004/callback#"},
-		{name: "Loopback_AddedUserInfo", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://user@127.0.0.1:51004/callback"},
-		{name: "Loopback_UserInfoLookalike", registered: "http://127.0.0.1:3000/callback", redirectURI: "http://127.0.0.1:51004@evil.com/callback"},
 		{name: "Loopback_HostLookalike", registered: "http://localhost:3000/callback", redirectURI: "http://localhost.evil.com:3000/callback"},
 	}
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			redirectURIs, err := NewAuthClientRedirectURIs([]string{testCase.registered})
-			require.NoError(t, err)
-			client := &AuthClient{RedirectURIs: redirectURIs}
+			client := &AuthClient{RedirectURIs: []AuthClientRedirectURI{MustNewAuthClientRedirectURI(testCase.registered)}}
 
-			assert.Equal(t, testCase.expected, client.HasRedirectURI(testCase.redirectURI))
+			assert.Equal(t, testCase.expected, client.HasRedirectURI(MustNewAuthClientRedirectURI(testCase.redirectURI)))
 		})
 	}
 }

@@ -62,30 +62,31 @@ func NewAuthClientRedirectURI(val string) (AuthClientRedirectURI, error) {
 	return redirectURI, nil
 }
 
-func NewAuthClientRedirectURIs(vals []string) ([]AuthClientRedirectURI, error) {
-	if len(vals) == 0 {
+func MustNewAuthClientRedirectURI(val string) AuthClientRedirectURI {
+	redirectURI, err := NewAuthClientRedirectURI(val)
+	if err != nil {
+		panic(err)
+	}
+
+	return redirectURI
+}
+
+func NewAuthClientRedirectURIs(redirectURIs []AuthClientRedirectURI) ([]AuthClientRedirectURI, error) {
+	if len(redirectURIs) == 0 {
 		return nil, errors.New(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirectUris must contain at least 1 URI")
 	}
 
-	if len(vals) > authClientRedirectURIsMax {
+	if len(redirectURIs) > authClientRedirectURIsMax {
 		return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirectUris must contain at most %d URIs", authClientRedirectURIsMax)
 	}
 
-	redirectURIs := make([]AuthClientRedirectURI, 0, len(vals))
-	for _, val := range vals {
-		redirectURI, err := NewAuthClientRedirectURI(val)
-		if err != nil {
-			return nil, err
+	for index, redirectURI := range redirectURIs {
+		if slices.Contains(redirectURIs[:index], redirectURI) {
+			return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q is duplicated", redirectURI)
 		}
-
-		if slices.Contains(redirectURIs, redirectURI) {
-			return nil, errors.Newf(errors.TypeInvalidInput, ErrCodeAuthClientInvalidInput, "redirect URI %q is duplicated", val)
-		}
-
-		redirectURIs = append(redirectURIs, redirectURI)
 	}
 
-	return redirectURIs, nil
+	return slices.Clone(redirectURIs), nil
 }
 
 // Matches compares exactly, except that an http loopback URI matches on any port (RFC 8252 §7.3).

@@ -37,7 +37,7 @@ func TestNewAuthClient(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			client, err := newAuthClient(testCase.clientName, testCase.displayName, AuthClientTypeCustom, "lens.signozauthclient.com", []string{"https://example.com/callback"}, testCase.grantTypes, true, false, orgID)
+			client, err := newAuthClient(testCase.clientName, testCase.displayName, AuthClientTypeCustom, "lens.signozauthclient.com", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, testCase.grantTypes, true, false, orgID)
 
 			if testCase.expectedMessage == "" {
 				require.NoError(t, err)
@@ -72,7 +72,7 @@ func TestNewManagedAuthClient(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			client, err := NewManagedAuthClient(testCase.clientName, "SigNoz", []string{"https://example.com/callback"}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com", testCase.consentRequired, orgID)
+			client, err := NewManagedAuthClient(testCase.clientName, "SigNoz", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, "signozauthclient.com", testCase.consentRequired, orgID)
 
 			if testCase.expectedError {
 				require.Error(t, err)
@@ -100,12 +100,12 @@ func TestNewCustomAuthClient(t *testing.T) {
 	}{
 		{
 			name:            "EnabledOmitted_Enabled",
-			postable:        &PostableAuthClient{Name: "lens", DisplayName: "Lens", RedirectURIs: []string{"https://example.com/callback"}, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}},
+			postable:        &PostableAuthClient{Name: "lens", DisplayName: "Lens", RedirectURIs: []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}},
 			expectedEnabled: true,
 		},
 		{
 			name:            "EnabledFalse_Disabled",
-			postable:        &PostableAuthClient{Name: "lens", DisplayName: "Lens", RedirectURIs: []string{"https://example.com/callback"}, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, Enabled: new(false)},
+			postable:        &PostableAuthClient{Name: "lens", DisplayName: "Lens", RedirectURIs: []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, Enabled: new(false)},
 			expectedEnabled: false,
 		},
 		{
@@ -114,13 +114,13 @@ func TestNewCustomAuthClient(t *testing.T) {
 			expectedMessage: "input is nil",
 		},
 		{
-			name:            "InvalidRedirectURI_Error",
-			postable:        &PostableAuthClient{Name: "lens", DisplayName: "Lens", RedirectURIs: []string{"/callback"}, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}},
-			expectedMessage: "absolute URL",
+			name:            "NoRedirectURIs_Error",
+			postable:        &PostableAuthClient{Name: "lens", DisplayName: "Lens", RedirectURIs: nil, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}},
+			expectedMessage: "at least 1 URI",
 		},
 		{
 			name:            "ReservedPrefix_Error",
-			postable:        &PostableAuthClient{Name: "signozlens", DisplayName: "Lens", RedirectURIs: []string{"https://example.com/callback"}, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}},
+			postable:        &PostableAuthClient{Name: "signozlens", DisplayName: "Lens", RedirectURIs: []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, GrantTypes: []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}},
 			expectedMessage: "reserved",
 		},
 	}
@@ -192,7 +192,7 @@ func TestAuthClientCreateGetRoundTrip(t *testing.T) {
 func TestAuthClientGetPutRoundTrip(t *testing.T) {
 	orgID := valuer.MustNewUUID("019b8b36-5ca7-7f5d-9a96-d0994f08a2ca")
 
-	client, err := NewManagedAuthClient("signoz-web", "SigNoz Web", []string{"https://example.com/callback"}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}, "signozauthclient.com", false, orgID)
+	client, err := NewManagedAuthClient("signoz-web", "SigNoz Web", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode, AuthClientGrantTypeRefreshToken}, "signozauthclient.com", false, orgID)
 	require.NoError(t, err)
 
 	got, err := json.Marshal(client)
@@ -204,7 +204,7 @@ func TestAuthClientGetPutRoundTrip(t *testing.T) {
 	require.NotNil(t, updatable.DisplayName)
 	assert.Equal(t, client.DisplayName, *updatable.DisplayName)
 	require.NotNil(t, updatable.RedirectURIs)
-	assert.Equal(t, []string{"https://example.com/callback"}, *updatable.RedirectURIs)
+	assert.Equal(t, client.RedirectURIs, *updatable.RedirectURIs)
 	require.NotNil(t, updatable.GrantTypes)
 	assert.Equal(t, client.GrantTypes, *updatable.GrantTypes)
 	require.NotNil(t, updatable.Enabled)
@@ -223,7 +223,7 @@ func TestAuthClientUpdate(t *testing.T) {
 		{
 			name:       "Custom_AllFields",
 			clientType: AuthClientTypeCustom,
-			updatable:  &UpdatableAuthClient{DisplayName: new("Lens updated"), RedirectURIs: &[]string{"https://example.com/updated"}, GrantTypes: &[]AuthClientGrantType{AuthClientGrantTypeRefreshToken}, Enabled: new(false)},
+			updatable:  &UpdatableAuthClient{DisplayName: new("Lens updated"), RedirectURIs: &[]AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/updated")}, GrantTypes: &[]AuthClientGrantType{AuthClientGrantTypeRefreshToken}, Enabled: new(false)},
 		},
 		{
 			name:            "Managed_EnabledOnly_Error",
@@ -244,10 +244,10 @@ func TestAuthClientUpdate(t *testing.T) {
 			expectedMessage: "displayName is required",
 		},
 		{
-			name:            "Custom_InvalidRedirectURI_Error",
+			name:            "Custom_NoRedirectURIs_Error",
 			clientType:      AuthClientTypeCustom,
-			updatable:       &UpdatableAuthClient{RedirectURIs: &[]string{"http://example.com/callback"}},
-			expectedMessage: "must use https",
+			updatable:       &UpdatableAuthClient{RedirectURIs: &[]AuthClientRedirectURI{}},
+			expectedMessage: "at least 1 URI",
 		},
 		{
 			name:            "Custom_NoGrantTypes_Error",
@@ -265,7 +265,7 @@ func TestAuthClientUpdate(t *testing.T) {
 
 	for _, testCase := range testCases {
 		t.Run(testCase.name, func(t *testing.T) {
-			client, err := newAuthClient("lens", "Lens", testCase.clientType, "lens.signozauthclient.com", []string{"https://example.com/callback"}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, true, true, orgID)
+			client, err := newAuthClient("lens", "Lens", testCase.clientType, "lens.signozauthclient.com", []AuthClientRedirectURI{MustNewAuthClientRedirectURI("https://example.com/callback")}, []AuthClientGrantType{AuthClientGrantTypeAuthorizationCode}, true, true, orgID)
 			require.NoError(t, err)
 			originalDisplayName := client.DisplayName
 			originalRedirectURIs := slices.Clone(client.RedirectURIs)
@@ -289,9 +289,7 @@ func TestAuthClientUpdate(t *testing.T) {
 				assert.Equal(t, *testCase.updatable.DisplayName, client.DisplayName)
 			}
 			if testCase.updatable.RedirectURIs != nil {
-				expectedRedirectURIs, err := NewAuthClientRedirectURIs(*testCase.updatable.RedirectURIs)
-				require.NoError(t, err)
-				assert.Equal(t, expectedRedirectURIs, client.RedirectURIs)
+				assert.Equal(t, *testCase.updatable.RedirectURIs, client.RedirectURIs)
 			}
 			if testCase.updatable.GrantTypes != nil {
 				assert.Equal(t, *testCase.updatable.GrantTypes, client.GrantTypes)
