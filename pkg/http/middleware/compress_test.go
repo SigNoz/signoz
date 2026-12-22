@@ -252,7 +252,10 @@ func TestCompressFlushesStream(t *testing.T) {
 	})))
 	t.Cleanup(server.Close)
 
-	req, err := http.NewRequest(http.MethodGet, server.URL, nil)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL, nil)
 	require.NoError(t, err)
 	req.Header.Set("Accept-Encoding", "gzip")
 
@@ -265,18 +268,9 @@ func TestCompressFlushesStream(t *testing.T) {
 	require.NoError(t, err)
 	lines := bufio.NewReader(reader)
 
-	first := make(chan string, 1)
-	go func() {
-		line, _ := lines.ReadString('\n')
-		first <- line
-	}()
-
-	select {
-	case line := <-first:
-		assert.Equal(t, "data: first\n", line)
-	case <-time.After(5 * time.Second):
-		t.Fatal("first event was not flushed before the handler finished")
-	}
+	line, err := lines.ReadString('\n')
+	require.NoError(t, err, "first event was not flushed before the handler finished")
+	assert.Equal(t, "data: first\n", line)
 
 	close(release)
 	rest, err := io.ReadAll(lines)
@@ -345,7 +339,13 @@ func TestCompressKeepsHijacker(t *testing.T) {
 
 	hijacked := make(chan bool, 1)
 	server := httptest.NewServer(NewCompress().Wrap(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-		conn, _, err := rw.(http.Hijacker).Hijack()
+		hijacker, ok := rw.(http.Hijacker)
+		if !ok {
+			hijacked <- false
+			return
+		}
+
+		conn, _, err := hijacker.Hijack()
 		hijacked <- err == nil
 		if err == nil {
 			_ = conn.Close()
