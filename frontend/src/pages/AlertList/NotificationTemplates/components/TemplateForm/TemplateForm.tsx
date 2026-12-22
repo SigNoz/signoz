@@ -1,11 +1,9 @@
 import { Controller, useWatch } from 'react-hook-form';
-import { Info, X } from '@signozhq/icons';
-import { Button } from '@signozhq/ui/button';
+import { Info } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { Input } from '@signozhq/ui/input';
 import { Select } from '@signozhq/ui/select';
 import { Switch } from '@signozhq/ui/switch';
-import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 
 import {
 	SIGNAL_LABEL,
@@ -22,6 +20,7 @@ import {
 	SIGNAL_LOCKED_TOOLTIP,
 } from './constants';
 import TemplateFormField from './TemplateFormField';
+import TemplateFormFooter from './TemplateFormFooter';
 import { useTemplateForm } from './useTemplateForm';
 
 import styles from './TemplateForm.module.scss';
@@ -37,7 +36,7 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 	const {
 		register,
 		control,
-		formState: { errors },
+		formState: { errors, isDirty },
 	} = form;
 	const alertType = useWatch({ control, name: 'alertType' });
 	const isManaged = template?.type === 'managed';
@@ -167,33 +166,15 @@ function TemplateForm({ onDone, template }: TemplateFormProps): JSX.Element {
 				</TemplateFormField>
 			</div>
 
-			<div className={styles.actions}>
-				<Button
-					variant="outlined"
-					color="secondary"
-					size="md"
-					prefix={<X size={14} />}
-					onClick={onDone}
-					testId="template-cancel"
-				>
-					{canSave ? 'Cancel' : 'Close'}
-				</Button>
-				{canSave && (
-					<AuthZButton
-						checks={
-							template ? templateUpdateChecks(template.id) : TEMPLATE_CREATE_CHECKS
-						}
-						type="submit"
-						variant="solid"
-						color="primary"
-						size="md"
-						loading={isSaving}
-						testId="template-save"
-					>
-						Save Template
-					</AuthZButton>
-				)}
-			</div>
+			<TemplateFormFooter
+				isDirty={isDirty}
+				isSaving={isSaving}
+				canSave={canSave}
+				saveChecks={
+					template ? templateUpdateChecks(template.id) : TEMPLATE_CREATE_CHECKS
+				}
+				onDone={onDone}
+			/>
 		</form>
 	);
 }
