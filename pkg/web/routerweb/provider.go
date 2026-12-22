@@ -199,7 +199,7 @@ func matchesIfNoneMatch(values []string, etag string) bool {
 	opaque := strings.TrimPrefix(etag, "W/")
 
 	for _, value := range values {
-		for _, candidate := range strings.Split(value, ",") {
+		for candidate := range strings.SplitSeq(value, ",") {
 			candidate = strings.TrimSpace(candidate)
 			if candidate == "*" || strings.TrimPrefix(candidate, "W/") == opaque {
 				return true
