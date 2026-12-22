@@ -9,7 +9,7 @@ import { useSyncTooltipFilterMode } from 'hooks/dashboard/useSyncTooltipFilterMo
 import {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
-} from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+} from 'lib/uPlotV2/interaction/types';
 import { getAbsoluteUrl } from 'utils/basePath';
 import cx from 'classnames';
 

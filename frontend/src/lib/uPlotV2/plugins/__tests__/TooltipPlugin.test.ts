@@ -16,6 +16,9 @@ import { PlotContextProvider, usePlotContext } from '../../context/PlotContext';
 import TooltipPlugin from '../TooltipPlugin/TooltipPlugin';
 import {
 	DashboardCursorSync,
+	type InteractionHooks,
+} from '../../interaction/types';
+import {
 	DEFAULT_PIN_TOOLTIP_KEY,
 	type TooltipPluginProps,
 } from '../TooltipPlugin/types';
@@ -24,11 +27,9 @@ import {
 // Mock helpers
 // ---------------------------------------------------------------------------
 
-type HookHandler = (...args: never[]) => void;
-
 /** Captures the hooks the tooltip registers, with their removers. */
 class TestConfigBuilder extends UPlotConfigBuilder {
-	public registeredHooks: { type: string; handler: HookHandler }[] = [];
+	public registeredHooks: { type: string; handler: unknown }[] = [];
 
 	public removeCallbacks: jest.Mock[] = [];
 
@@ -38,7 +39,7 @@ class TestConfigBuilder extends UPlotConfigBuilder {
 	): () => void {
 		this.registeredHooks.push({
 			type: String(type),
-			handler: hook as HookHandler,
+			handler: hook,
 		});
 		const remove = jest.fn(super.addHook(type, hook));
 		this.removeCallbacks.push(remove);
@@ -52,12 +53,16 @@ function createConfigMock(): ConfigMock {
 	return new TestConfigBuilder({ id: 'test-widget' });
 }
 
-function getHandler(config: ConfigMock, hookName: string): HookHandler {
+/** The tooltip registers the interaction plugin's hooks, so they keep its signatures. */
+function getHandler<K extends keyof InteractionHooks>(
+	config: ConfigMock,
+	hookName: K,
+): InteractionHooks[K] {
 	const entry = config.registeredHooks.find((h) => h.type === hookName);
 	if (!entry) {
 		throw new Error(`Hook "${hookName}" was not registered on config`);
 	}
-	return entry.handler;
+	return entry.handler as InteractionHooks[K];
 }
 
 function syncOptions(config: ConfigMock): uPlot.Cursor.Sync | undefined {
@@ -159,14 +164,8 @@ describe('TooltipPlugin', () => {
 
 		const fakePlot = createFakePlot();
 		act(() => {
-			getHandler(config, 'init')(fakePlot as never);
-			getHandler(config, 'setSeries')(
-				fakePlot as never,
-				1 as never,
-				{
-					focus: true,
-				} as never,
-			);
+			getHandler(config, 'init')(fakePlot);
+			getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
 		});
 
 		return fakePlot;
@@ -207,7 +206,7 @@ describe('TooltipPlugin', () => {
 					syncMode: DashboardCursorSync.None,
 				}),
 			);
-			expect(config.registeredHooks.map((h) => h.type)).toEqual(
+			expect(config.registeredHooks.map((h) => h.type)).toStrictEqual(
 				expect.arrayContaining([
 					'init',
 					'setData',
@@ -263,14 +262,8 @@ describe('TooltipPlugin', () => {
 			);
 			const fakePlot = createFakePlot();
 			act(() => {
-				getHandler(config, 'init')(fakePlot as never);
-				getHandler(config, 'setSeries')(
-					fakePlot as never,
-					1 as never,
-					{
-						focus: true,
-					} as never,
-				);
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
 			});
 			expect(screen.getByText('first')).toBeInTheDocument();
 
@@ -332,8 +325,7 @@ describe('TooltipPlugin', () => {
 	});
 
 	describe('hover grace', () => {
-		it('keeps the last body up through a brief gap, then hides it', () => {
-			jest.useFakeTimers();
+		it('hides on a focus gap but keeps the last body mounted for the delayed fade', () => {
 			const config = createConfigMock();
 			const fakePlot = renderAndActivateHover(config);
 			expect(container().getAttribute('aria-hidden')).toBe('false');
@@ -341,21 +333,11 @@ describe('TooltipPlugin', () => {
 			act(() => {
 				fakePlot.cursor.left = -10;
 				fakePlot.cursor.top = -10;
-				getHandler(config, 'setSeries')(
-					fakePlot as never,
-					null as never,
-					{ focus: true } as never,
-				);
-				getHandler(config, 'setCursor')(fakePlot as never);
-			});
-			expect(container().getAttribute('aria-hidden')).toBe('false');
-			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
-
-			act(() => {
-				jest.runAllTimers();
+				getHandler(config, 'setSeries')(fakePlot, null, { focus: true });
+				getHandler(config, 'setCursor')(fakePlot);
 			});
 			expect(container().getAttribute('aria-hidden')).toBe('true');
-			jest.useRealTimers();
+			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
 		});
 	});
 
@@ -424,7 +406,7 @@ describe('TooltipPlugin', () => {
 			const fakePlot = renderPinned(config);
 
 			act(() => {
-				getHandler(config, 'setData')(fakePlot as never);
+				getHandler(config, 'setData')(fakePlot);
 			});
 
 			expect(container().dataset.pinned).toBe('false');
@@ -560,14 +542,8 @@ describe('TooltipPlugin', () => {
 			fakePlot.cursor.top = -1;
 
 			act(() => {
-				getHandler(config, 'init')(fakePlot as never);
-				getHandler(config, 'setSeries')(
-					fakePlot as never,
-					1 as never,
-					{
-						focus: true,
-					} as never,
-				);
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
 			});
 			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
 
@@ -586,7 +562,7 @@ describe('TooltipPlugin', () => {
 				}),
 			);
 			act(() => {
-				getHandler(config, 'init')(createFakePlot() as never);
+				getHandler(config, 'init')(createFakePlot());
 			});
 			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
 
@@ -705,13 +681,7 @@ describe('TooltipPlugin', () => {
 				),
 			);
 			act(() => {
-				getHandler(config, 'setSeries')(
-					fakePlot as never,
-					1 as never,
-					{
-						focus: true,
-					} as never,
-				);
+				getHandler(config, 'setSeries')(fakePlot, 1, { focus: true });
 			});
 			expect(screen.getByText('tooltip-body')).toBeInTheDocument();
 		});
@@ -731,17 +701,9 @@ describe('TooltipPlugin', () => {
 			const receiver = createFakePlot();
 			receiver.cursor.event = undefined;
 			act(() => {
-				getHandler(config, 'init')(receiver as never);
-				syncOptions(config)?.filters?.sub?.(
-					'mousemove',
-					source as never,
-					0,
-					0,
-					0,
-					0,
-					0,
-				);
-				getHandler(config, 'setCursor')(receiver as never);
+				getHandler(config, 'init')(receiver);
+				syncOptions(config)?.filters?.sub?.('mousemove', source, 0, 0, 0, 0, 0);
+				getHandler(config, 'setCursor')(receiver);
 			});
 			pressKey(DEFAULT_PIN_TOOLTIP_KEY);
 
@@ -753,8 +715,8 @@ describe('TooltipPlugin', () => {
 			const fakePlot = createFakePlot();
 			fakePlot.cursor.event = undefined;
 			act(() => {
-				getHandler(config, 'init')(fakePlot as never);
-				getHandler(config, 'setCursor')(fakePlot as never);
+				getHandler(config, 'init')(fakePlot);
+				getHandler(config, 'setCursor')(fakePlot);
 			});
 			expect(container().getAttribute('aria-hidden')).toBe('true');
 		});

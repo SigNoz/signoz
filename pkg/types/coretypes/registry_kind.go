@@ -10,6 +10,7 @@ var Kinds = []Kind{
 	KindRoutePolicy,
 	KindApdexSetting,
 	KindAuthDomain,
+	KindAuthClient,
 	KindSession,
 	KindCloudIntegration,
 	KindCloudIntegrationService,
@@ -53,6 +54,7 @@ var (
 	KindRoutePolicy                  = MustNewKind("route-policy")
 	KindApdexSetting                 = MustNewKind("apdex-setting")
 	KindAuthDomain                   = MustNewKind("auth-domain")
+	KindAuthClient                   = MustNewKind("auth-client")
 	KindSession                      = MustNewKind("session")
 	KindCloudIntegration             = MustNewKind("cloud-integration")
 	KindCloudIntegrationService      = MustNewKind("cloud-integration-service")

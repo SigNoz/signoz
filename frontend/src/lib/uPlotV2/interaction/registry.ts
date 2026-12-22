@@ -1,17 +1,12 @@
 import type uPlot from 'uplot';
 
-import type { InteractionStore } from './store';
 import {
 	type CursorSnapshot,
 	HitPriority,
 	type HitResolver,
-	type SyncMeta,
+	type InteractionStore,
+	type Registration,
 } from './types';
-
-export interface Registration {
-	store: InteractionStore;
-	getSyncMeta: () => SyncMeta | undefined;
-}
 
 /** How a receiver reads the source chart's state: uPlot hands it the source
  *  plot, and this maps the plot to its store. */

@@ -5,7 +5,7 @@ import { LOCALSTORAGE } from 'constants/localStorage';
 import {
 	DashboardCursorSync,
 	SyncTooltipFilterMode,
-} from 'lib/uPlotV2/plugins/TooltipPlugin/types';
+} from 'lib/uPlotV2/interaction/types';
 
 // Per-dashboard preferences persisted in localStorage. Add new preference
 // fields here as they are introduced.
