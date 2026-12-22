@@ -8219,12 +8219,52 @@ components:
       - spec
       - warnings
       type: object
+    LogpipelinetypesListableLogPipeline:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        description:
+          description: What the pipeline is for. Empty when not set.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        id:
+          type: string
+        name:
+          description: The machine name of the pipeline, a DNS-1123 label unique within
+            the organization. Immutable after creation.
+          type: string
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: Only an enabled pipeline runs on collectors.
+        updatedAt:
+          format: date-time
+          type: string
+        updatedBy:
+          type: string
+      required:
+      - id
+      - name
+      - displayName
+      - description
+      - state
+      - filter
+      type: object
     LogpipelinetypesListableLogPipelines:
       properties:
         pipelines:
-          description: The pipelines on this page, in the order they run.
+          description: The pipelines on this page, in the order they run. Get a pipeline
+            for its spec.
           items:
-            $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+            $ref: '#/components/schemas/LogpipelinetypesListableLogPipeline'
           type: array
         reservedKeywords:
           description: The filter keys the query accepts.

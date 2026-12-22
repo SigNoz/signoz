@@ -9822,6 +9822,55 @@ export interface LogpipelinetypesGettableLogPipelineDTO {
 	warnings: LogpipelinetypesWarningDTO[];
 }
 
+export interface LogpipelinetypesListableLogPipelineDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	createdBy?: string;
+	/**
+	 * @type string
+	 * @description What the pipeline is for. Empty when not set.
+	 */
+	description: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation.
+	 */
+	name: string;
+	/**
+	 * @description Only an enabled pipeline runs on collectors.
+	 */
+	state: LogpipelinetypesStateDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+	/**
+	 * @type string
+	 */
+	updatedBy?: string;
+}
+
 export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
 	created_at = 'created_at',
 	display_name = 'display_name',
@@ -9832,9 +9881,9 @@ export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
 export interface LogpipelinetypesListableLogPipelinesDTO {
 	/**
 	 * @type array
-	 * @description The pipelines on this page, in the order they run.
+	 * @description The pipelines on this page, in the order they run. Get a pipeline for its spec.
 	 */
-	pipelines: LogpipelinetypesGettableLogPipelineDTO[];
+	pipelines: LogpipelinetypesListableLogPipelineDTO[];
 	/**
 	 * @type array
 	 * @description The filter keys the query accepts.
