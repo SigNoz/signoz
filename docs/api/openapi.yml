@@ -3379,7 +3379,7 @@ components:
       type: string
     DashboardtypesAxisThreshold:
       properties:
-        axis:
+        axisId:
           description: Id of the secondary axis the line is drawn on. Empty means
             the primary axis.
           type: string
@@ -5527,7 +5527,7 @@ components:
           description: 'Decimal places for ticks, tooltip and legend values on this
             axis: 0, 1, 2, 3, 4 or full. Null inherits the panel''s.'
         id:
-          description: Unique within the panel; thresholds[].axis refers to it.
+          description: Unique within the panel; thresholds[].axisId refers to it.
           type: string
         isLogScale:
           description: Whether the axis uses a logarithmic scale.

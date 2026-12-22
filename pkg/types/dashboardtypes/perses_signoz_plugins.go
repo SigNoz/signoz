@@ -761,7 +761,7 @@ type Axes struct {
 }
 
 type SecondaryAxis struct {
-	ID               string               `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axis refers to it."`
+	ID               string               `json:"id" validate:"required" required:"true" description:"Unique within the panel; thresholds[].axisId refers to it."`
 	Label            string               `json:"label" description:"Title drawn beside the axis; tells apart two axes with the same unit."`
 	Unit             string               `json:"unit" description:"The unit id of the axis and of every series on it, such as ms or percent. Values are labelled in it, not converted."`
 	Side             SecondaryAxisSide    `json:"side" description:"The plot edge the axis is drawn on: right (default) or left."`
@@ -799,11 +799,11 @@ func validateAxes(axes Axes, thresholds []AxisThreshold, allowPercentStack bool)
 		}
 	}
 	for i, threshold := range thresholds {
-		if threshold.Axis == "" {
+		if threshold.AxisID == "" {
 			continue
 		}
-		if _, ok := ids[threshold.Axis]; !ok {
-			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "thresholds[%d].axis %q matches no axes.secondary id", i, threshold.Axis)
+		if _, ok := ids[threshold.AxisID]; !ok {
+			return errors.NewInvalidInputf(ErrCodeDashboardInvalidInput, "thresholds[%d].axisId %q matches no axes.secondary id", i, threshold.AxisID)
 		}
 	}
 	return nil
@@ -881,7 +881,7 @@ type ComparisonThreshold struct {
 
 type AxisThreshold struct {
 	ThresholdWithLabel
-	Axis string `json:"axis" description:"Id of the secondary axis the line is drawn on. Empty means the primary axis."`
+	AxisID string `json:"axisId" description:"Id of the secondary axis the line is drawn on. Empty means the primary axis."`
 }
 
 type ScatterPlotThreshold struct {

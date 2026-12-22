@@ -3995,7 +3995,7 @@ export interface DashboardtypesSecondaryAxisDTO {
 	decimalPrecision?: DashboardtypesPrecisionOptionDTO;
 	/**
 	 * @type string
-	 * @description Unique within the panel; thresholds[].axis refers to it.
+	 * @description Unique within the panel; thresholds[].axisId refers to it.
 	 */
 	id: string;
 	/**
@@ -4127,7 +4127,7 @@ export interface DashboardtypesAxisThresholdDTO {
 	 * @type string
 	 * @description Id of the secondary axis the line is drawn on. Empty means the primary axis.
 	 */
-	axis?: string;
+	axisId?: string;
 	/**
 	 * @type string
 	 * @description The CSS color of the line, for example #F1575F, which matches the SigNoz red preset; CSS named colors such as red also work.

@@ -3507,8 +3507,8 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 		},
 		"thresholds": [
 			{"value": 1000, "color": "#25E192", "label": "Capacity"},
-			{"value": 500, "color": "#F1575F", "label": "p99 SLO", "axis": "lat"},
-			{"value": 0.8, "unit": "s", "color": "#F1575F", "axis": "lat"}
+			{"value": 500, "color": "#F1575F", "label": "p99 SLO", "axisId": "lat"},
+			{"value": 0.8, "unit": "s", "color": "#F1575F", "axisId": "lat"}
 		]
 	}`))
 	require.NoError(t, err)
@@ -3527,8 +3527,8 @@ func TestMultipleYAxesPanelSpec(t *testing.T) {
 	assert.Equal(t, "right", spec.Axes.Secondary[1].Side.ValueOrDefault(), "expected secondary axis side default right")
 	assert.Equal(t, []AxisThreshold{
 		{ThresholdWithLabel: ThresholdWithLabel{Value: 1000, Color: "#25E192", Label: "Capacity"}},
-		{ThresholdWithLabel: ThresholdWithLabel{Value: 500, Color: "#F1575F", Label: "p99 SLO"}, Axis: "lat"},
-		{ThresholdWithLabel: ThresholdWithLabel{Value: 0.8, Unit: "s", Color: "#F1575F"}, Axis: "lat"},
+		{ThresholdWithLabel: ThresholdWithLabel{Value: 500, Color: "#F1575F", Label: "p99 SLO"}, AxisID: "lat"},
+		{ThresholdWithLabel: ThresholdWithLabel{Value: 0.8, Unit: "s", Color: "#F1575F"}, AxisID: "lat"},
 	}, spec.Thresholds)
 
 	// Enum zero values marshal as their defaults, so the round trip is compared as JSON.
@@ -3552,7 +3552,7 @@ func TestMultipleYAxesDefaults(t *testing.T) {
 			require.NoError(t, err)
 			assert.Contains(t, string(stored), `"side":"left"`)
 			assert.Contains(t, string(stored), `"secondary":null`)
-			assert.Contains(t, string(stored), `"axis":""`)
+			assert.Contains(t, string(stored), `"axisId":""`)
 		})
 	}
 }
@@ -3585,8 +3585,8 @@ func TestInvalidateMultipleYAxesValues(t *testing.T) {
 		{
 			name:                   "ThresholdAxis_Unknown",
 			panelKind:              "signoz/TimeSeriesPanel",
-			panelSpec:              `{"axes": {"secondary": [{"id": "a"}]}, "thresholds": [{"value": 1, "color": "red", "axis": "b"}]}`,
-			expectedErrorSubstring: `thresholds[0].axis "b" matches no axes.secondary id`,
+			panelSpec:              `{"axes": {"secondary": [{"id": "a"}]}, "thresholds": [{"value": 1, "color": "red", "axisId": "b"}]}`,
+			expectedErrorSubstring: `thresholds[0].axisId "b" matches no axes.secondary id`,
 		},
 		{
 			name:                   "SecondaryStack_PercentOnBar",
