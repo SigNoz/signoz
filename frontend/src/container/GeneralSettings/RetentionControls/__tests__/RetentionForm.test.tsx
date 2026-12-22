@@ -384,5 +384,25 @@ describe('RetentionForm - S3 Logs Retention', () => {
 				).toHaveTextContent('retention_save_button.success');
 			});
 		});
+
+		it('keeps the Save label while a retention change is pending', () => {
+			render(
+				<RetentionForm
+					metricsTtlValuesPayload={{ ...mockMetricsRetention, status: 'pending' }}
+					tracesTtlValuesPayload={{ ...mockTracesRetention, status: 'pending' }}
+					logsTtlValuesPayload={{ ...mockLogsRetentionWithS3, status: 'pending' }}
+					getAvailableDiskPayload={mockDisksWithS3}
+					metricsTtlValuesRefetch={jest.fn()}
+					tracesTtlValuesRefetch={jest.fn()}
+					logsTtlValuesRefetch={jest.fn()}
+				/>,
+			);
+
+			['metrics', 'traces', 'logs'].forEach((type) => {
+				expect(
+					screen.getByTestId(`${type}-retention-save-button`),
+				).toHaveTextContent('retention_save_button.success');
+			});
+		});
 	});
 });
