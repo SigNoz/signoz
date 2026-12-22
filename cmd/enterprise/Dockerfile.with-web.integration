@@ -15,6 +15,7 @@ RUN CI=1 npm i -g pnpm@10
 # the repo's postinstall needs source files that are not copied yet.
 COPY ./frontend/package.json ./frontend/pnpm-lock.yaml ./frontend/pnpm-workspace.yaml ./
 COPY ./frontend/patches/ ./patches/
+COPY ./frontend/scripts/.pnpmfile.cjs ./scripts/
 RUN --mount=type=cache,target=/pnpm/store CI=1 pnpm fetch
 
 COPY ./frontend/ ./
