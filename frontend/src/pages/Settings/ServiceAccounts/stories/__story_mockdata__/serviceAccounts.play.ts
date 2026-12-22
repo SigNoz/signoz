@@ -62,7 +62,12 @@ export const removeStatusTag = async (): Promise<void> => {
 
 export const openSearchSuggestions = async (): Promise<void> => {
 	await userEvent.click(await editableSearch());
-	await screen.findByText('status', undefined, untilLoaded);
+	const suggestions = await screen.findByRole(
+		'listbox',
+		{ name: 'Completions' },
+		untilLoaded,
+	);
+	await within(suggestions).findByText('status');
 };
 
 export const assignRoles = async (): Promise<void> => {
