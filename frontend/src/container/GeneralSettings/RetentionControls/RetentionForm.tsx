@@ -36,7 +36,8 @@ import {
 import Retention from './Retention';
 import RetentionControlsCard from './RetentionControlsCard';
 import StatusMessage from './StatusMessage';
-import { ActionItemsContainer, ErrorText, ErrorTextContainer } from './styles';
+
+import styles from './RetentionForm.module.scss';
 
 import './RetentionControls.styles.scss';
 
@@ -624,7 +625,7 @@ function RetentionForm({
 					</div>
 
 					{!isCloudUserVal && (
-						<ActionItemsContainer>{category.statusComponent}</ActionItemsContainer>
+						<div className={styles.status}>{category.statusComponent}</div>
 					)}
 
 					{!isCloudUserVal && (
@@ -667,7 +668,7 @@ function RetentionForm({
 			<RetentionControlsCard>{renderConfig}</RetentionControlsCard>
 
 			{(!isCloudUserVal || errorText) && (
-				<ErrorTextContainer>
+				<div className={styles.footer}>
 					{!isCloudUserVal && (
 						<TextToolTip
 							{...{
@@ -676,8 +677,8 @@ function RetentionForm({
 							}}
 						/>
 					)}
-					{errorText && <ErrorText>{errorText}</ErrorText>}
-				</ErrorTextContainer>
+					{errorText && <p className={styles.errorText}>{errorText}</p>}
+				</div>
 			)}
 		</>
 	);
