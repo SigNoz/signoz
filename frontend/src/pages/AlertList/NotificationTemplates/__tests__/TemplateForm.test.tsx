@@ -10,6 +10,7 @@ import {
 	screen,
 	userEvent,
 	waitFor,
+	within,
 } from 'tests/test-utils';
 
 import TemplateForm from '../components/TemplateForm/TemplateForm';
@@ -201,5 +202,43 @@ describe('TemplateForm', () => {
 					.map(({ id }) => id),
 			).toStrictEqual([LOGS_DEFAULT.id]),
 		);
+	});
+
+	it('keeps Save off until something changes', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<TemplateForm onDone={jest.fn()} template={ONCALL_BRIEF} />);
+
+		await user.hover(screen.getByTestId('template-save'));
+		await expect(
+			screen.findByText('Nothing has changed yet.'),
+		).resolves.toBeInTheDocument();
+		await user.type(screen.getByTestId('template-description-field'), '.');
+
+		await waitForSave();
+	});
+
+	it('leaves without asking when nothing changed', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onDone = jest.fn();
+		render(<TemplateForm onDone={onDone} template={ONCALL_BRIEF} />);
+
+		await user.click(screen.getByTestId('template-discard'));
+
+		expect(onDone).toHaveBeenCalledTimes(1);
+	});
+
+	it('asks before discarding changes', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onDone = jest.fn();
+		render(<TemplateForm onDone={onDone} template={ONCALL_BRIEF} />);
+
+		await user.type(screen.getByTestId('template-description-field'), '.');
+		await user.click(screen.getByTestId('template-discard'));
+
+		const dialog = await screen.findByRole('dialog');
+		expect(dialog).toHaveTextContent('Discard your changes?');
+		expect(onDone).not.toHaveBeenCalled();
+		await user.click(within(dialog).getByRole('button', { name: 'Discard' }));
+		await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
 	});
 });

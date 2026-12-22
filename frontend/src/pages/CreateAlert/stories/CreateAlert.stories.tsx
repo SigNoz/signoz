@@ -7,6 +7,7 @@ import {
 	breakTemplate,
 	enableRepeatNotifications,
 	openMatchTypeTooltip,
+	openSaveAsTemplate,
 	openTemplatePreview,
 	openTemplatesLibrary,
 	saveValidAlert,
@@ -149,6 +150,12 @@ export const BrowseTemplates: Story = {
 export const BrowseTemplatesEmpty: Story = {
 	args: { notificationTemplates: true, teamTemplates: false },
 	play: openTemplatesLibrary,
+};
+
+/** An edited message offers Save as template, which asks for its name, description and default. */
+export const SaveAsTemplate: Story = {
+	args: { notificationTemplates: true },
+	play: openSaveAsTemplate,
 };
 
 /**
