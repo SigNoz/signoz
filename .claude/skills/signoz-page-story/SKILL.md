@@ -138,7 +138,7 @@ Three habits cover the rest:
 
 - Use `findAllBy*` and take the first whenever the text can appear twice, such as in a tooltip or a popover title.
 - Wrap `toBeVisible` in `waitFor` for anything that fades in. A tooltip or toast found the moment it mounts is not visible yet.
-- Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first.
+- Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first. A picker disabled until its options load drops the click: in the create alert stories, `fillValidAlert` clicked the channel picker before the channels arrived, so `ops-slack` never showed. Wait for the combobox to lose `disabled`, and find the option with `untilLoaded`, not the default one second.
 
 ## Rules
 

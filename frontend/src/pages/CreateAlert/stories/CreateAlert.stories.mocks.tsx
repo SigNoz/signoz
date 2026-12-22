@@ -219,6 +219,22 @@ export const offersChannelCreate = (args: CreateAlertArgs): boolean =>
 	args.authzState === 'error' ||
 	grantsAll(args, NotificationChannelCreatePermission);
 
+export const openChannelPicker = async (
+	canvasElement: HTMLElement,
+): Promise<void> => {
+	const canvas = within(canvasElement);
+	const picker = (): HTMLElement =>
+		within(canvas.getByTestId('threshold-notification-channel-select')).getByRole(
+			'combobox',
+		);
+	// The picker is disabled until the channels load.
+	await waitFor(
+		() => expect(picker()).not.toHaveAttribute('disabled'),
+		untilLoaded,
+	);
+	await userEvent.click(picker());
+};
+
 export const fillValidAlert = async (
 	canvasElement: HTMLElement,
 ): Promise<void> => {
@@ -228,14 +244,16 @@ export const fillValidAlert = async (
 		await canvas.findByTestId('alert-name-input-field', undefined, untilLoaded),
 		'Toast alert',
 	);
-	const channels = await canvas.findByTestId(
+	await canvas.findByTestId(
 		'threshold-notification-channel-select',
 		undefined,
 		untilLoaded,
 	);
 
-	await userEvent.click(within(channels).getByRole('combobox'));
-	await userEvent.click(await screen.findByTitle('ops-slack'));
+	await openChannelPicker(canvasElement);
+	await userEvent.click(
+		await screen.findByTitle('ops-slack', undefined, untilLoaded),
+	);
 	await userEvent.keyboard('{Escape}');
 };
 
