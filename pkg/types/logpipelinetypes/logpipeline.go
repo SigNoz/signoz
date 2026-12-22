@@ -4,12 +4,13 @@ import (
 	"strings"
 	"time"
 
+	"github.com/uptrace/bun"
+	"k8s.io/apimachinery/pkg/util/validation"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/types"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/uptrace/bun"
-	"k8s.io/apimachinery/pkg/util/validation"
 )
 
 var (
@@ -41,7 +42,7 @@ type LogPipelineSpec struct {
 }
 
 type GettableLogPipeline struct {
-	LogPipeline
+	*LogPipeline
 	Warnings []Warning `json:"warnings" required:"true" nullable:"false" description:"Problems that do not stop the pipeline from being saved."`
 }
 
@@ -130,7 +131,7 @@ func NewGettableLogPipeline(pipeline *LogPipeline, knownKeys map[string][]*telem
 		warnings = append(warnings, Warning{Field: "spec.operators", Message: "the pipeline has no operators, so it does nothing"})
 	}
 
-	return &GettableLogPipeline{LogPipeline: *pipeline, Warnings: warnings}
+	return &GettableLogPipeline{LogPipeline: pipeline, Warnings: warnings}
 }
 
 // Apply returns the pipelines whose position changed. It expects every pipeline

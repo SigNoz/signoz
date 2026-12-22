@@ -5,9 +5,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/expr-lang/expr/ast"
 	"github.com/expr-lang/expr/parser"
+
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 var filterFieldContexts = map[string]telemetrytypes.FieldContext{

@@ -5,8 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/SigNoz/signoz/pkg/valuer"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/SigNoz/signoz/pkg/valuer"
 )
 
 func validPostableLogPipeline() *PostableLogPipeline {
@@ -64,31 +66,21 @@ func TestPostableLogPipelineValidate(t *testing.T) {
 
 func TestUpdatableLogPipelineValidate(t *testing.T) {
 	valid := validPostableLogPipeline()
+	updatable := UpdatableLogPipeline{DisplayName: valid.DisplayName, Filter: valid.Filter, Spec: valid.Spec, UpdatedAt: time.Now()}
+	require.NoError(t, updatable.Validate())
 
-	testCases := []struct {
-		name      string
-		state     State
-		updatedAt time.Time
-		errMsg    string
-	}{
-		{name: "Enabled", state: StateEnabled, updatedAt: time.Now()},
-		{name: "Disabled", state: StateDisabled, updatedAt: time.Now()},
-		{name: "UnknownState", state: State{valuer.NewString("deleted")}, updatedAt: time.Now(), errMsg: "state: must be enabled or disabled"},
-		{name: "NoState", updatedAt: time.Now(), errMsg: "state: must be enabled or disabled"},
-		{name: "NoUpdatedAt", state: StateEnabled, errMsg: "updatedAt: is required"},
+	updatable.UpdatedAt = time.Time{}
+	require.ErrorContains(t, updatable.Validate(), "updatedAt: is required")
+}
+
+func TestPatchableLogPipelineValidate(t *testing.T) {
+	for _, state := range []State{StateEnabled, StateDisabled} {
+		require.NoError(t, (&PatchableLogPipeline{State: state, UpdatedAt: time.Now()}).Validate())
 	}
 
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			updatable := UpdatableLogPipeline{DisplayName: valid.DisplayName, Filter: valid.Filter, Spec: valid.Spec, State: testCase.state, UpdatedAt: testCase.updatedAt}
-			err := updatable.Validate()
-			if testCase.errMsg == "" {
-				require.NoError(t, err)
-				return
-			}
-			require.ErrorContains(t, err, testCase.errMsg)
-		})
-	}
+	assert.ErrorContains(t, (&PatchableLogPipeline{State: State{valuer.NewString("deleted")}, UpdatedAt: time.Now()}).Validate(), "state: must be enabled or disabled")
+	require.ErrorContains(t, (&PatchableLogPipeline{UpdatedAt: time.Now()}).Validate(), "state: must be enabled or disabled")
+	require.ErrorContains(t, (&PatchableLogPipeline{State: StateEnabled}).Validate(), "updatedAt: is required")
 }
 
 func TestUpdatableLogPipelineOrderValidate(t *testing.T) {

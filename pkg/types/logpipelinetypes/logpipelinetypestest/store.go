@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/DATA-DOG/go-sqlmock"
+
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
 	"github.com/SigNoz/signoz/pkg/valuer"
 )

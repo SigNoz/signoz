@@ -3,11 +3,12 @@ package signozapiserver
 import (
 	"net/http"
 
+	"github.com/gorilla/mux"
+
 	"github.com/SigNoz/signoz/pkg/http/handler"
 	"github.com/SigNoz/signoz/pkg/types/authtypes"
 	"github.com/SigNoz/signoz/pkg/types/coretypes"
 	"github.com/SigNoz/signoz/pkg/types/logpipelinetypes"
-	"github.com/gorilla/mux"
 )
 
 func (provider *provider) addLogPipelineRoutes(router *mux.Router) error {

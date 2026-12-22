@@ -6,6 +6,9 @@ import (
 	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory/factorytest"
 	"github.com/SigNoz/signoz/pkg/modules/logspipeline"
@@ -16,11 +19,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes/telemetrytypestest"
 	"github.com/SigNoz/signoz/pkg/valuer"
-	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 )
-
-const testUser = "user@signoz.test"
 
 func newTestModule() (logspipeline.Module, *logpipelinetypestest.StoreTest) {
 	sqlStore := sqlstoretest.New(sqlstore.Config{Provider: "sqlite"}, sqlmock.QueryMatcherRegexp)
@@ -46,7 +45,7 @@ func newPostable(name string) *logpipelinetypes.PostableLogPipeline {
 }
 
 func newStored(orgID valuer.UUID, name string, position int) *logpipelinetypes.LogPipeline {
-	pipeline := logpipelinetypes.NewLogPipeline(orgID, testUser, newPostable(name))
+	pipeline := logpipelinetypes.NewLogPipeline(orgID, "user@signoz.test", newPostable(name))
 	pipeline.CreatedAt = pipeline.CreatedAt.Truncate(time.Microsecond)
 	pipeline.UpdatedAt = pipeline.CreatedAt
 	pipeline.Position = position
@@ -86,12 +85,12 @@ func TestCreate(t *testing.T) {
 			module, storeTest := newTestModule()
 			storeTest.ExpectCreate(testCase.stored)
 
-			created, err := module.Create(ctx, orgID, testUser, testCase.postable)
+			created, err := module.Create(ctx, orgID, "user@signoz.test", testCase.postable)
 			require.NoError(t, err)
 			assert.Equal(t, testCase.stored.ID, created.ID)
 			assert.Equal(t, testCase.stored.Name, created.Name)
 			assert.Equal(t, logpipelinetypes.StateDisabled, created.State)
-			assert.Equal(t, testUser, created.CreatedBy)
+			assert.Equal(t, "user@signoz.test", created.CreatedBy)
 			assert.True(t, testCase.stored.UpdatedAt.Equal(created.UpdatedAt))
 			assert.Equal(t, testCase.expectedWarnings, created.Warnings)
 			assert.NoError(t, storeTest.AssertExpectations())
@@ -103,7 +102,7 @@ func TestCreate_NameTaken(t *testing.T) {
 	module, storeTest := newTestModule()
 	storeTest.ExpectCreateError(errors.Newf(errors.TypeInternal, errors.CodeInternal, "UNIQUE constraint failed: log_pipeline.org_id, log_pipeline.name"))
 
-	_, err := module.Create(context.Background(), valuer.GenerateUUID(), testUser, newPostable("checkout"))
+	_, err := module.Create(context.Background(), valuer.GenerateUUID(), "user@signoz.test", newPostable("checkout"))
 	require.Error(t, err)
 	assert.True(t, errors.Asc(err, logpipelinetypes.ErrCodeLogPipelineNameTaken), "got %v", err)
 	assert.NoError(t, storeTest.AssertExpectations())
@@ -189,7 +188,7 @@ func TestUpdate(t *testing.T) {
 				require.NoError(t, err)
 				assert.Equal(t, "New", got.DisplayName)
 				assert.Equal(t, "checkout", got.Name)
-				assert.Equal(t, testUser, got.CreatedBy)
+				assert.Equal(t, "user@signoz.test", got.CreatedBy)
 				assert.Equal(t, "other@signoz.test", got.UpdatedBy)
 			}
 			assert.NoError(t, storeTest.AssertExpectations())
@@ -205,7 +204,7 @@ func TestPatch(t *testing.T) {
 	module, storeTest := newTestModule()
 	storeTest.ExpectUpdate(orgID, stored.ID, stored)
 
-	got, err := module.Patch(context.Background(), orgID, stored.ID, testUser, &logpipelinetypes.PatchableLogPipeline{State: logpipelinetypes.StateEnabled, UpdatedAt: stored.UpdatedAt})
+	got, err := module.Patch(context.Background(), orgID, stored.ID, "user@signoz.test", &logpipelinetypes.PatchableLogPipeline{State: logpipelinetypes.StateEnabled, UpdatedAt: stored.UpdatedAt})
 	require.NoError(t, err)
 	assert.Equal(t, logpipelinetypes.StateEnabled, got.State)
 	assert.Equal(t, "checkout", got.Name)

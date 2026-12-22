@@ -30,8 +30,8 @@ func NewModule(sqlStore sqlstore.SQLStore, store logpipelinetypes.Store, metadat
 	}
 }
 
-func (m *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
-	subq := m.sqlStore.BunDB().NewSelect().
+func (module *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any, error) {
+	subq := module.sqlStore.BunDB().NewSelect().
 		TableExpr("agent_config_version").
 		ColumnExpr("MAX(version)").
 		Where("org_id = ?", orgID).
@@ -41,7 +41,7 @@ func (m *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any
 		Total   int `bun:"total"`
 		Enabled int `bun:"enabled_count"`
 	}
-	err := m.sqlStore.BunDB().NewSelect().
+	err := module.sqlStore.BunDB().NewSelect().
 		TableExpr("agent_config_element AS e").
 		Join("JOIN agent_config_version AS v ON v.id = e.version_id").
 		Join("JOIN pipelines AS p ON p.id = e.element_id").
@@ -61,8 +61,8 @@ func (m *module) Collect(ctx context.Context, orgID valuer.UUID) (map[string]any
 	}, nil
 }
 
-func (m *module) List(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.ListableLogPipelines, error) {
-	pipelines, total, err := m.store.ListPage(ctx, orgID, params)
+func (module *module) List(ctx context.Context, orgID valuer.UUID, params *logpipelinetypes.ListLogPipelinesParams) (*logpipelinetypes.ListableLogPipelines, error) {
+	pipelines, total, err := module.store.ListPage(ctx, orgID, params)
 	if err != nil {
 		return nil, err
 	}
@@ -70,8 +70,8 @@ func (m *module) List(ctx context.Context, orgID valuer.UUID, params *logpipelin
 	return logpipelinetypes.NewListableLogPipelines(pipelines, total), nil
 }
 
-func (m *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*logpipelinetypes.GettableLogPipeline, error) {
-	pipeline, err := m.store.Get(ctx, orgID, id)
+func (module *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*logpipelinetypes.GettableLogPipeline, error) {
+	pipeline, err := module.store.Get(ctx, orgID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -79,40 +79,40 @@ func (m *module) Get(ctx context.Context, orgID valuer.UUID, id valuer.UUID) (*l
 	return logpipelinetypes.NewGettableLogPipeline(pipeline, nil), nil
 }
 
-func (m *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+func (module *module) Create(ctx context.Context, orgID valuer.UUID, createdBy string, postable *logpipelinetypes.PostableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewLogPipeline(orgID, createdBy, postable)
-	if err := m.store.Create(ctx, pipeline); err != nil {
+	if err := module.store.Create(ctx, pipeline); err != nil {
 		return nil, err
 	}
 
-	return logpipelinetypes.NewGettableLogPipeline(pipeline, m.knownFilterKeys(ctx, orgID, pipeline)), nil
+	return logpipelinetypes.NewGettableLogPipeline(pipeline, module.knownFilterKeys(ctx, orgID, pipeline)), nil
 }
 
-func (m *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+func (module *module) Update(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, updatable *logpipelinetypes.UpdatableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewUpdatedLogPipeline(orgID, id, updatedBy, updatable)
-	if err := m.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "filter", "data"); err != nil {
+	if err := module.store.Update(ctx, pipeline, updatable.UpdatedAt, "display_name", "filter", "data"); err != nil {
 		return nil, err
 	}
 
-	return logpipelinetypes.NewGettableLogPipeline(pipeline, m.knownFilterKeys(ctx, orgID, pipeline)), nil
+	return logpipelinetypes.NewGettableLogPipeline(pipeline, module.knownFilterKeys(ctx, orgID, pipeline)), nil
 }
 
-func (m *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
+func (module *module) Patch(ctx context.Context, orgID valuer.UUID, id valuer.UUID, updatedBy string, patchable *logpipelinetypes.PatchableLogPipeline) (*logpipelinetypes.GettableLogPipeline, error) {
 	pipeline := logpipelinetypes.NewPatchedLogPipeline(orgID, id, updatedBy, patchable)
-	if err := m.store.Update(ctx, pipeline, patchable.UpdatedAt, "state"); err != nil {
+	if err := module.store.Update(ctx, pipeline, patchable.UpdatedAt, "state"); err != nil {
 		return nil, err
 	}
 
 	return logpipelinetypes.NewGettableLogPipeline(pipeline, nil), nil
 }
 
-func (m *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
-	return m.store.Delete(ctx, orgID, id)
+func (module *module) Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error {
+	return module.store.Delete(ctx, orgID, id)
 }
 
-func (m *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {
-	return m.store.RunInTx(ctx, func(ctx context.Context) error {
-		ordered, err := m.store.List(ctx, orgID)
+func (module *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelineOrder) error {
+	return module.store.RunInTx(ctx, func(ctx context.Context) error {
+		ordered, err := module.store.List(ctx, orgID)
 		if err != nil {
 			return err
 		}
@@ -123,7 +123,7 @@ func (m *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *
 		}
 
 		for _, pipeline := range moved {
-			if err := m.store.UpdatePosition(ctx, pipeline); err != nil {
+			if err := module.store.UpdatePosition(ctx, pipeline); err != nil {
 				return err
 			}
 		}
@@ -134,15 +134,15 @@ func (m *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updatable *
 
 // knownFilterKeys returns nil when the lookup fails: the warnings it feeds must
 // not fail a write that is already saved.
-func (m *module) knownFilterKeys(ctx context.Context, orgID valuer.UUID, pipeline *logpipelinetypes.LogPipeline) map[string][]*telemetrytypes.TelemetryFieldKey {
+func (module *module) knownFilterKeys(ctx context.Context, orgID valuer.UUID, pipeline *logpipelinetypes.LogPipeline) map[string][]*telemetrytypes.TelemetryFieldKey {
 	selectors := logpipelinetypes.NewFilterKeySelectors(pipeline.Filter)
 	if len(selectors) == 0 {
 		return nil
 	}
 
-	keys, _, err := m.metadataStore.GetKeysMulti(ctx, orgID, selectors)
+	keys, _, err := module.metadataStore.GetKeysMulti(ctx, orgID, selectors)
 	if err != nil {
-		m.settings.Logger().WarnContext(ctx, "failed to look up the filter keys of log pipelines", errors.Attr(err))
+		module.settings.Logger().WarnContext(ctx, "failed to look up the filter keys of log pipelines", errors.Attr(err))
 		return nil
 	}
 
