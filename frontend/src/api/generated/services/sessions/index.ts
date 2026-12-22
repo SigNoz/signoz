@@ -24,14 +24,20 @@ import type {
 	AuthtypesOAuthTokenDTO,
 	AuthtypesPostableEmailPasswordSessionDTO,
 	AuthtypesPostableRotateTokenDTO,
+	CreateAuthCode201,
+	CreateAuthCodePathParameters,
 	CreateSessionByEmailPassword200,
 	CreateSessionByGoogleCallback303,
 	CreateSessionByOIDCCallback303,
 	CreateSessionBySAMLCallback303,
 	CreateSessionBySAMLCallbackBody,
 	CreateSessionBySAMLCallbackParams,
+	DeleteAuthRequest200,
+	DeleteAuthRequestPathParameters,
 	FormDataAuthtypesPostableOAuthRevocationDTO,
 	FormDataAuthtypesPostableOAuthTokenDTO,
+	GetAuthRequest200,
+	GetAuthRequestPathParameters,
 	GetSessionContext200,
 	RenderErrorResponseDTO,
 	RotateSession200,
@@ -146,6 +152,265 @@ export const invalidateGetOAuthServerMetadata = async (
 	return queryClient;
 };
 
+/**
+ * Consumes a pending OAuth auth request and returns the redirect URL carrying error=access_denied and the state (RFC 6749 §4.1.2.1).
+ * @summary Deny OAuth auth request
+ */
+export const deleteAuthRequest = (
+	{ id }: DeleteAuthRequestPathParameters,
+	signal?: AbortSignal,
+) => {
+	return GeneratedAPIInstance<DeleteAuthRequest200>({
+		url: `/api/v1/auth_requests/${id}`,
+		method: 'DELETE',
+		signal,
+	});
+};
+
+export const getDeleteAuthRequestMutationOptions = <
+	TError = ErrorType<RenderErrorResponseDTO>,
+	TContext = unknown,
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteAuthRequest>>,
+		TError,
+		{ pathParams: DeleteAuthRequestPathParameters },
+		TContext
+	>;
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof deleteAuthRequest>>,
+	TError,
+	{ pathParams: DeleteAuthRequestPathParameters },
+	TContext
+> => {
+	const mutationKey = ['deleteAuthRequest'];
+	const { mutation: mutationOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey } };
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof deleteAuthRequest>>,
+		{ pathParams: DeleteAuthRequestPathParameters }
+	> = (props) => {
+		const { pathParams } = props ?? {};
+
+		return deleteAuthRequest(pathParams);
+	};
+
+	return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteAuthRequestMutationResult = NonNullable<
+	Awaited<ReturnType<typeof deleteAuthRequest>>
+>;
+
+export type DeleteAuthRequestMutationError = ErrorType<RenderErrorResponseDTO>;
+
+/**
+ * @summary Deny OAuth auth request
+ */
+export const useDeleteAuthRequest = <
+	TError = ErrorType<RenderErrorResponseDTO>,
+	TContext = unknown,
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof deleteAuthRequest>>,
+		TError,
+		{ pathParams: DeleteAuthRequestPathParameters },
+		TContext
+	>;
+}): UseMutationResult<
+	Awaited<ReturnType<typeof deleteAuthRequest>>,
+	TError,
+	{ pathParams: DeleteAuthRequestPathParameters },
+	TContext
+> => {
+	return useMutation(getDeleteAuthRequestMutationOptions(options));
+};
+/**
+ * Returns what the consent page shows for a pending OAuth auth request. It does not consume the request.
+ * @summary Get OAuth auth request
+ */
+export const getAuthRequest = (
+	{ id }: GetAuthRequestPathParameters,
+	signal?: AbortSignal,
+) => {
+	return GeneratedAPIInstance<GetAuthRequest200>({
+		url: `/api/v1/auth_requests/${id}`,
+		method: 'GET',
+		signal,
+	});
+};
+
+export const getGetAuthRequestQueryKey = ({
+	id,
+}: GetAuthRequestPathParameters) => {
+	return [`/api/v1/auth_requests/${id}`] as const;
+};
+
+export const getGetAuthRequestQueryOptions = <
+	TData = Awaited<ReturnType<typeof getAuthRequest>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	{ id }: GetAuthRequestPathParameters,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getAuthRequest>>,
+			TError,
+			TData
+		>;
+	},
+) => {
+	const { query: queryOptions } = options ?? {};
+
+	const queryKey = queryOptions?.queryKey ?? getGetAuthRequestQueryKey({ id });
+
+	const queryFn: QueryFunction<Awaited<ReturnType<typeof getAuthRequest>>> = ({
+		signal,
+	}) => getAuthRequest({ id }, signal);
+
+	return {
+		queryKey,
+		queryFn,
+		enabled: id !== null && id !== undefined,
+		...queryOptions,
+	} as UseQueryOptions<
+		Awaited<ReturnType<typeof getAuthRequest>>,
+		TError,
+		TData
+	> & { queryKey: QueryKey };
+};
+
+export type GetAuthRequestQueryResult = NonNullable<
+	Awaited<ReturnType<typeof getAuthRequest>>
+>;
+export type GetAuthRequestQueryError = ErrorType<RenderErrorResponseDTO>;
+
+/**
+ * @summary Get OAuth auth request
+ */
+
+export function useGetAuthRequest<
+	TData = Awaited<ReturnType<typeof getAuthRequest>>,
+	TError = ErrorType<RenderErrorResponseDTO>,
+>(
+	{ id }: GetAuthRequestPathParameters,
+	options?: {
+		query?: UseQueryOptions<
+			Awaited<ReturnType<typeof getAuthRequest>>,
+			TError,
+			TData
+		>;
+	},
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+	const queryOptions = getGetAuthRequestQueryOptions({ id }, options);
+
+	const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+		queryKey: QueryKey;
+	};
+
+	return withQueryKey(query, queryOptions.queryKey);
+}
+
+/**
+ * @summary Get OAuth auth request
+ */
+export const invalidateGetAuthRequest = async (
+	queryClient: QueryClient,
+	{ id }: GetAuthRequestPathParameters,
+	options?: InvalidateOptions,
+): Promise<QueryClient> => {
+	await queryClient.invalidateQueries(
+		{ queryKey: getGetAuthRequestQueryKey({ id }) },
+		options,
+	);
+
+	return queryClient;
+};
+
+/**
+ * Consumes a pending OAuth auth request and returns the redirect URL carrying a new auth code and the state.
+ * @summary Approve OAuth auth request
+ */
+export const createAuthCode = (
+	{ id }: CreateAuthCodePathParameters,
+	signal?: AbortSignal,
+) => {
+	return GeneratedAPIInstance<CreateAuthCode201>({
+		url: `/api/v1/auth_requests/${id}/codes`,
+		method: 'POST',
+		signal,
+	});
+};
+
+export const getCreateAuthCodeMutationOptions = <
+	TError = ErrorType<RenderErrorResponseDTO>,
+	TContext = unknown,
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createAuthCode>>,
+		TError,
+		{ pathParams: CreateAuthCodePathParameters },
+		TContext
+	>;
+}): UseMutationOptions<
+	Awaited<ReturnType<typeof createAuthCode>>,
+	TError,
+	{ pathParams: CreateAuthCodePathParameters },
+	TContext
+> => {
+	const mutationKey = ['createAuthCode'];
+	const { mutation: mutationOptions } = options
+		? options.mutation &&
+			'mutationKey' in options.mutation &&
+			options.mutation.mutationKey
+			? options
+			: { ...options, mutation: { ...options.mutation, mutationKey } }
+		: { mutation: { mutationKey } };
+
+	const mutationFn: MutationFunction<
+		Awaited<ReturnType<typeof createAuthCode>>,
+		{ pathParams: CreateAuthCodePathParameters }
+	> = (props) => {
+		const { pathParams } = props ?? {};
+
+		return createAuthCode(pathParams);
+	};
+
+	return { mutationFn, ...mutationOptions };
+};
+
+export type CreateAuthCodeMutationResult = NonNullable<
+	Awaited<ReturnType<typeof createAuthCode>>
+>;
+
+export type CreateAuthCodeMutationError = ErrorType<RenderErrorResponseDTO>;
+
+/**
+ * @summary Approve OAuth auth request
+ */
+export const useCreateAuthCode = <
+	TError = ErrorType<RenderErrorResponseDTO>,
+	TContext = unknown,
+>(options?: {
+	mutation?: UseMutationOptions<
+		Awaited<ReturnType<typeof createAuthCode>>,
+		TError,
+		{ pathParams: CreateAuthCodePathParameters },
+		TContext
+	>;
+}): UseMutationResult<
+	Awaited<ReturnType<typeof createAuthCode>>,
+	TError,
+	{ pathParams: CreateAuthCodePathParameters },
+	TContext
+> => {
+	return useMutation(getCreateAuthCodeMutationOptions(options));
+};
 /**
  * This endpoint creates a session for a user using google callback
  * @summary Create session by google callback
