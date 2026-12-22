@@ -65,6 +65,7 @@ function devBootDataPlugin(env: ImportMetaEnv): Plugin {
 function noPublicAssetsPlugin(): Plugin {
 	return {
 		name: 'no-public-assets',
+		apply: 'build',
 		configResolved(config): void {
 			const directory = config.publicDir && resolve(config.publicDir, 'assets');
 			if (directory && existsSync(directory)) {
