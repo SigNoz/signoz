@@ -289,7 +289,7 @@ func TestServePrecompressed(t *testing.T) {
 			path:             "/assets/app.js",
 			headers:          map[string]string{"Accept-Encoding": "gzip", "If-Unmodified-Since": time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC).Format(http.TimeFormat)},
 			wantStatus:       http.StatusPreconditionFailed,
-			wantCacheControl: "",
+			wantCacheControl: "max-age=0,no-cache,private,must-revalidate",
 			wantVary:         []string{"Accept-Encoding"},
 			wantWire:         []byte{},
 			wantContent:      []byte{},
