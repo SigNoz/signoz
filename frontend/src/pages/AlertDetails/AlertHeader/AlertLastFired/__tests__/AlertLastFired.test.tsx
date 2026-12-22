@@ -6,7 +6,7 @@ import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { render, screen, waitForElementToBeRemoved } from 'tests/test-utils';
 
-import AlertCurrentState from '../AlertCurrentState';
+import AlertLastFired from '../AlertLastFired';
 
 const HOUR = 60 * 60 * 1000;
 const OVERALL_STATUS_URL =
@@ -22,9 +22,7 @@ const band = (
 });
 
 function renderState(): void {
-	render(
-		<AlertCurrentState ruleId="rule-1" state={RuletypesAlertStateDTO.firing} />,
-	);
+	render(<AlertLastFired ruleId="rule-1" />);
 }
 
 function renderWithWindows(
@@ -38,7 +36,7 @@ function renderWithWindows(
 	renderState();
 }
 
-describe('AlertCurrentState', () => {
+describe('AlertLastFired', () => {
 	it('says how long ago the rule last fired', async () => {
 		renderWithWindows([
 			band(RuletypesAlertStateDTO.firing, 5),
@@ -50,9 +48,6 @@ describe('AlertCurrentState', () => {
 		await expect(
 			screen.findByTestId('alert-last-fired'),
 		).resolves.toHaveTextContent(/^Last fired 2 hours ago$/);
-		expect(screen.getByTestId('alert-current-state-badge')).toHaveTextContent(
-			/^\s*Firing$/,
-		);
 	});
 
 	it('shows a skeleton until the last fired time loads', async () => {

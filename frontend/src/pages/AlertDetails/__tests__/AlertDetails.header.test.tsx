@@ -36,12 +36,12 @@ const renderDetails = (tab: string = ROUTES.ALERT_OVERVIEW): void => {
 };
 
 describe('AlertDetails header', () => {
-	it('shows the current state', async () => {
+	it('shows when the rule last fired', async () => {
 		renderDetails();
 
 		await expect(
-			screen.findByTestId('alert-current-state-badge'),
-		).resolves.toHaveTextContent(/^\s*Firing$/);
+			screen.findByTestId('alert-last-fired'),
+		).resolves.toHaveTextContent(/^Not fired in the last 30 days$/);
 	});
 
 	it('locks renaming on the History tab', async () => {

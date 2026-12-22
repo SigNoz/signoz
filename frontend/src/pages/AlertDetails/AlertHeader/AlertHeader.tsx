@@ -1,8 +1,5 @@
 import { useEffect } from 'react';
-import type {
-	RuletypesAlertStateDTO,
-	RuletypesRuleDTO,
-} from 'api/generated/services/sigNoz.schemas';
+import type { RuletypesRuleDTO } from 'api/generated/services/sigNoz.schemas';
 import ROUTES from 'constants/routes';
 import CreateAlertHeader from 'container/CreateAlert/CreateAlertHeader';
 import { useAppLocation } from 'lib/router/useAppLocation';
@@ -10,19 +7,15 @@ import { useAlertRule } from 'providers/Alert';
 import { PostableAlertRuleV2 } from 'types/api/alerts/alertTypes';
 
 import AlertActionButtons from './ActionButtons/ActionButtons';
-import AlertCurrentState from './AlertCurrentState/AlertCurrentState';
+import AlertLastFired from './AlertLastFired/AlertLastFired';
 import { HISTORY_TAB_LOCK_TOOLTIP } from './constants';
 
 import './AlertHeader.styles.scss';
 
 export type AlertHeaderProps = {
 	alertDetails: RuletypesRuleDTO | PostableAlertRuleV2;
-	currentState: RuletypesAlertStateDTO;
 };
-function AlertHeader({
-	alertDetails,
-	currentState,
-}: AlertHeaderProps): JSX.Element {
+function AlertHeader({ alertDetails }: AlertHeaderProps): JSX.Element {
 	const { alert: alertName } = alertDetails;
 	const { pathname } = useAppLocation();
 	const { alertRuleName, setAlertRuleName } = useAlertRule();
@@ -43,9 +36,7 @@ function AlertHeader({
 						pathname === ROUTES.ALERT_HISTORY ? HISTORY_TAB_LOCK_TOOLTIP : undefined
 					}
 				/>
-				{alertDetails.id && (
-					<AlertCurrentState ruleId={alertDetails.id} state={currentState} />
-				)}
+				{alertDetails.id && <AlertLastFired ruleId={alertDetails.id} />}
 			</div>
 			<div className="alert-info__action-buttons">
 				<AlertActionButtons

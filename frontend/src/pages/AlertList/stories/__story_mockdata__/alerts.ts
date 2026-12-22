@@ -59,7 +59,6 @@ export type SeverityChoice = (typeof SEVERITY_CHOICES)[number];
 export const RULE_STATES = [
 	'firing',
 	'pending',
-	'recovering',
 	'inactive',
 	'disabled',
 	'nodata',
