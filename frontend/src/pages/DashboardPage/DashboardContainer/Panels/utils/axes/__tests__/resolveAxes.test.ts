@@ -75,7 +75,7 @@ describe('resolveAxes', () => {
 					{ id: 'bound', series: ['B'] },
 				],
 			},
-			thresholds: [{ value: 1, color: 'red', axis: 'marked' }],
+			thresholds: [{ value: 1, color: 'red', axisId: 'marked' }],
 		});
 
 		expect(bare.show).toBe(false);
@@ -122,8 +122,8 @@ describe('resolveAxes', () => {
 			unit: 'reqps',
 			thresholds: [
 				{ value: 1000, color: '#0f0', label: 'Capacity' },
-				{ value: 500, color: '#f00', label: 'SLO', axis: 'lat' },
-				{ value: 1, color: '#00f', axis: 'gone' },
+				{ value: 500, color: '#f00', label: 'SLO', axisId: 'lat' },
+				{ value: 1, color: '#00f', axisId: 'gone' },
 			],
 		});
 

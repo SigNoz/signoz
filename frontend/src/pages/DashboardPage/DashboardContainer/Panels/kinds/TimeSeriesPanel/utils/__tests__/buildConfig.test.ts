@@ -122,7 +122,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 					},
 				],
 			},
-			thresholds: [{ value: 500, color: '#f00', axis: 'lat' }],
+			thresholds: [{ value: 500, color: '#f00', axisId: 'lat' }],
 		} as DashboardtypesTimeSeriesPanelSpecDTO;
 		const config = buildTimeSeriesConfig({
 			panelId: 'p1',

@@ -54,7 +54,7 @@ export const secondaryAxisThresholds = (
 					value: SECONDARY_THRESHOLD_VALUE,
 					color: THRESHOLD_COLOR,
 					label: 'Capacity',
-					axis: SECONDARY_AXES[0].id,
+					axisId: SECONDARY_AXES[0].id,
 				},
 			]
 		: [];

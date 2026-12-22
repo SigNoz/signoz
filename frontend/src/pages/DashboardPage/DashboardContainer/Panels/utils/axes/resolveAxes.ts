@@ -90,7 +90,7 @@ function groupThresholdsByAxis(
 ): Map<string, DashboardtypesAxisThresholdDTO[]> {
 	const byAxis = new Map<string, DashboardtypesAxisThresholdDTO[]>();
 	(thresholds ?? []).forEach((threshold) => {
-		const axisId = threshold.axis ?? '';
+		const axisId = threshold.axisId ?? '';
 		if (axisId !== '' && !secondaryIds.has(axisId)) {
 			return;
 		}
