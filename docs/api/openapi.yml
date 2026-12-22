@@ -8280,21 +8280,6 @@ components:
       - enabled
       - spec
       type: object
-    LogpipelinetypesPatchableLogPipeline:
-      properties:
-        state:
-          allOf:
-          - $ref: '#/components/schemas/LogpipelinetypesState'
-          description: The state to move the pipeline to.
-        updatedAt:
-          description: The updatedAt of the pipeline this change is based on. The
-            request is rejected if the pipeline changed since.
-          format: date-time
-          type: string
-      required:
-      - state
-      - updatedAt
-      type: object
     LogpipelinetypesPostableLogPipeline:
       properties:
         description:
@@ -8345,6 +8330,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
           description: The full replacement spec. Fields left out are reset, not preserved.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: Whether the pipeline runs on collectors.
         updatedAt:
           description: The updatedAt of the pipeline this change is based on. The
             request is rejected if the pipeline changed since.
@@ -8354,6 +8343,7 @@ components:
       - displayName
       - filter
       - spec
+      - state
       - updatedAt
       type: object
     LogpipelinetypesUpdatableLogPipelineOrder:
@@ -24225,87 +24215,11 @@ paths:
       tags:
       - logpipelines
       x-signoz-stability: development
-    patch:
-      deprecated: false
-      description: Enables or disables a pipeline without sending the rest of it.
-        The change reaches collectors at the next sync.
-      operationId: PatchLogPipeline
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/LogpipelinetypesPatchableLogPipeline'
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: OK
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
-        "409":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Conflict
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - log-pipeline:update
-      - tokenizer:
-        - log-pipeline:update
-      summary: Patch log pipeline
-      tags:
-      - logpipelines
-      x-signoz-stability: development
     put:
       deprecated: false
-      description: Replaces the display name, filter and spec of a pipeline. The name
-        and state are left as they are. If the pipeline is enabled, the change reaches
-        collectors at the next sync.
+      description: Replaces the display name, filter, spec and state of a pipeline;
+        the name stays. Send the state to enable or disable it. Changes reach collectors
+        at the next sync.
       operationId: UpdateLogPipeline
       parameters:
       - in: path
@@ -24318,8 +24232,8 @@ paths:
           application/json:
             examples:
               replace_filter:
-                description: Every field is replaced, so the spec is sent again unchanged.
-                  updatedAt comes from the pipeline that was read.
+                description: Every field is replaced, so the spec and state are sent
+                  again unchanged. updatedAt comes from the pipeline that was read.
                 summary: Change the filter
                 value:
                   description: Moves the fields of the JSON body to attributes.
@@ -24333,6 +24247,7 @@ paths:
                         parse_from: body
                         parse_to: attributes
                       type: json_parser
+                  state: enabled
                   updatedAt: "2026-01-02T15:04:05.123456Z"
             schema:
               $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipeline'
