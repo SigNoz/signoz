@@ -2016,7 +2016,7 @@ export enum CoretypesKindDTO {
 	'public-dashboard' = 'public-dashboard',
 	'ingestion-key' = 'ingestion-key',
 	'ingestion-limit' = 'ingestion-limit',
-	pipeline = 'pipeline',
+	'log-pipeline' = 'log-pipeline',
 	'user-preference' = 'user-preference',
 	'org-preference' = 'org-preference',
 	'quick-filter' = 'quick-filter',
