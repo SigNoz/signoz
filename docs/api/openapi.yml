@@ -1533,6 +1533,51 @@ components:
       required:
       - id
       type: object
+    AuthtypesGettableAuthRequest:
+      properties:
+        authClient:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesGettableAuthRequestAuthClient'
+          description: The auth client asking for access.
+        expiresAt:
+          description: When the auth request expires.
+          format: date-time
+          type: string
+        id:
+          description: The ID of the auth request.
+          type: string
+      required:
+      - id
+      - expiresAt
+      - authClient
+      type: object
+    AuthtypesGettableAuthRequestAuthClient:
+      properties:
+        consentRequired:
+          description: Whether the user must be asked before approving; when false
+            the consent page approves without asking.
+          type: boolean
+        displayName:
+          description: The human-readable name of the auth client.
+          type: string
+        type:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientType'
+          description: managed for auth clients SigNoz provisions; custom for auth
+            clients created by an admin.
+      required:
+      - displayName
+      - type
+      - consentRequired
+      type: object
+    AuthtypesGettableAuthRequestRedirect:
+      properties:
+        redirectURL:
+          description: The URL to send the user back to the auth client.
+          type: string
+      required:
+      - redirectURL
+      type: object
     AuthtypesGettableRole:
       properties:
         createdAt:
@@ -1666,6 +1711,104 @@ components:
       - authClients
       - total
       - reservedKeywords
+      type: object
+    AuthtypesOAuthError:
+      properties:
+        error:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesOAuthErrorCode'
+          description: The RFC 6749 error code.
+        error_description:
+          description: A human-readable description of the error.
+          type: string
+      required:
+      - error
+      type: object
+    AuthtypesOAuthErrorCode:
+      enum:
+      - invalid_request
+      - invalid_client
+      - invalid_grant
+      - unauthorized_client
+      - unsupported_grant_type
+      - unsupported_response_type
+      - server_error
+      - access_denied
+      type: string
+    AuthtypesOAuthServerMetadata:
+      properties:
+        authorization_endpoint:
+          description: The URL of the authorization endpoint.
+          type: string
+        code_challenge_methods_supported:
+          description: Always S256.
+          items:
+            type: string
+          nullable: true
+          type: array
+        grant_types_supported:
+          description: The supported grant types.
+          items:
+            $ref: '#/components/schemas/AuthtypesAuthClientGrantType'
+          nullable: true
+          type: array
+        issuer:
+          description: 'The issuer identifier: global.external_url.'
+          type: string
+        response_types_supported:
+          description: Always code.
+          items:
+            type: string
+          nullable: true
+          type: array
+        revocation_endpoint:
+          description: The URL of the revocation endpoint.
+          type: string
+        revocation_endpoint_auth_methods_supported:
+          description: 'Always none: only public clients are supported.'
+          items:
+            type: string
+          nullable: true
+          type: array
+        token_endpoint:
+          description: The URL of the token endpoint.
+          type: string
+        token_endpoint_auth_methods_supported:
+          description: 'Always none: only public clients are supported.'
+          items:
+            type: string
+          nullable: true
+          type: array
+      required:
+      - issuer
+      - authorization_endpoint
+      - token_endpoint
+      - revocation_endpoint
+      - response_types_supported
+      - grant_types_supported
+      - code_challenge_methods_supported
+      - token_endpoint_auth_methods_supported
+      - revocation_endpoint_auth_methods_supported
+      type: object
+    AuthtypesOAuthToken:
+      properties:
+        access_token:
+          description: The access token.
+          type: string
+        expires_in:
+          description: The lifetime of the access token in seconds.
+          type: integer
+        refresh_token:
+          description: The refresh token.
+          type: string
+        token_type:
+          description: Always Bearer.
+          type: string
+      required:
+      - access_token
+      - token_type
+      - expires_in
+      - refresh_token
       type: object
     AuthtypesOIDCConfig:
       properties:
@@ -5862,6 +6005,44 @@ components:
           additionalProperties: {}
           nullable: true
           type: object
+      type: object
+    FormDataAuthtypesPostableOAuthRevocation:
+      properties:
+        client_id:
+          description: The client ID of the auth client. Not checked.
+          type: string
+        token:
+          description: The access or refresh token to revoke.
+          type: string
+        token_type_hint:
+          description: access_token or refresh_token; the hinted kind is tried first.
+          type: string
+      required:
+      - token
+      type: object
+    FormDataAuthtypesPostableOAuthToken:
+      properties:
+        client_id:
+          description: The client ID of the auth client.
+          type: string
+        code:
+          description: The auth code. Required for authorization_code.
+          type: string
+        code_verifier:
+          description: The PKCE code verifier. Required for authorization_code.
+          type: string
+        grant_type:
+          description: authorization_code or refresh_token.
+          type: string
+        redirect_uri:
+          description: The redirect URI the code was issued for. Required for authorization_code.
+          type: string
+        refresh_token:
+          description: The refresh token. Required for refresh_token.
+          type: string
+      required:
+      - grant_type
+      - client_id
       type: object
     GatewaytypesDeprecatedPostableIngestionKeyLimit:
       properties:
@@ -13516,6 +13697,34 @@ info:
   version: ""
 openapi: 3.0.3
 paths:
+  /.well-known/oauth-authorization-server:
+    get:
+      description: Returns the RFC 8414 authorization server metadata, built from
+        global.external_url including its path prefix.
+      operationId: GetOAuthServerMetadata
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthServerMetadata'
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Internal Server Error
+      summary: Get OAuth authorization server metadata
+      tags:
+      - sessions
+      x-signoz-stability: alpha
   /api/v1/ai_observability/fields/keys:
     get:
       deprecated: false
@@ -14154,6 +14363,194 @@ paths:
       summary: Update auth client
       tags:
       - authclients
+      x-signoz-stability: development
+  /api/v1/auth_requests/{id}:
+    delete:
+      deprecated: false
+      description: Consumes a pending OAuth auth request and returns the redirect
+        URL carrying error=access_denied and the state (RFC 6749 §4.1.2.1).
+      operationId: DeleteAuthRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequestRedirect'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Deny OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
+    get:
+      deprecated: false
+      description: Returns what the consent page shows for a pending OAuth auth request.
+        It does not consume the request.
+      operationId: GetAuthRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequest'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Get OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
+  /api/v1/auth_requests/{id}/codes:
+    post:
+      deprecated: false
+      description: Consumes a pending OAuth auth request and returns the redirect
+        URL carrying a new auth code and the state.
+      operationId: CreateAuthCode
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequestRedirect'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Approve OAuth auth request
+      tags:
+      - sessions
       x-signoz-stability: development
   /api/v1/authz/check:
     post:
@@ -34205,6 +34602,187 @@ paths:
       summary: Replace variables
       tags:
       - querier
+      x-signoz-stability: alpha
+  /oauth/authorize:
+    get:
+      description: Saves the authorization request and redirects to the consent page.
+        An unknown client or redirect URI returns 400 without redirecting; any other
+        invalid parameter redirects to the redirect URI with error, error_description
+        and state (RFC 6749 §4.1.2.1).
+      operationId: AuthorizeOAuth
+      parameters:
+      - description: Must be code.
+        in: query
+        name: response_type
+        required: true
+        schema:
+          description: Must be code.
+          type: string
+      - description: The client ID of an enabled auth client.
+        in: query
+        name: client_id
+        required: true
+        schema:
+          description: The client ID of an enabled auth client.
+          type: string
+      - description: One of the auth client's redirect URIs, matched exactly.
+        in: query
+        name: redirect_uri
+        required: true
+        schema:
+          description: One of the auth client's redirect URIs, matched exactly.
+          type: string
+      - description: 'The PKCE code challenge: 43 base64url characters.'
+        in: query
+        name: code_challenge
+        required: true
+        schema:
+          description: 'The PKCE code challenge: 43 base64url characters.'
+          type: string
+      - description: Must be S256.
+        in: query
+        name: code_challenge_method
+        required: true
+        schema:
+          description: Must be S256.
+          type: string
+      - description: An opaque value returned to the redirect URI unchanged.
+        in: query
+        name: state
+        schema:
+          description: An opaque value returned to the redirect URI unchanged.
+          type: string
+      - description: Space-separated scopes.
+        in: query
+        name: scope
+        schema:
+          description: Space-separated scopes.
+          type: string
+      - description: The RFC 8707 resource indicator.
+        in: query
+        name: resource
+        schema:
+          description: The RFC 8707 resource indicator.
+          type: string
+      responses:
+        "302":
+          description: Found
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Internal Server Error
+      summary: Start the OAuth authorization code flow
+      tags:
+      - sessions
+      x-signoz-stability: alpha
+  /oauth/revoke:
+    post:
+      description: Revokes an access or refresh token (RFC 7009). Responds 200 whether
+        or not the token existed.
+      operationId: RevokeOAuthToken
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FormDataAuthtypesPostableOAuthRevocation'
+      responses:
+        "200":
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Internal Server Error
+      summary: Revoke an OAuth token
+      tags:
+      - sessions
+      x-signoz-stability: alpha
+  /oauth/token:
+    post:
+      description: Issues a token for the authorization_code grant (with PKCE S256)
+        or rotates one for the refresh_token grant. Responses are never cached.
+      operationId: CreateOAuthToken
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            examples:
+              authorization_code:
+                summary: Exchange an auth code
+                value:
+                  client_id: mcp.signozauthclient.com
+                  code: <code>
+                  code_verifier: <code verifier>
+                  grant_type: authorization_code
+                  redirect_uri: https://client.example.com/oauth/callback
+              refresh_token:
+                summary: Rotate a refresh token
+                value:
+                  client_id: mcp.signozauthclient.com
+                  grant_type: refresh_token
+                  refresh_token: <refresh token>
+            schema:
+              $ref: '#/components/schemas/FormDataAuthtypesPostableOAuthToken'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthToken'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Internal Server Error
+      summary: Create an OAuth token
+      tags:
+      - sessions
       x-signoz-stability: alpha
   /prometheus/api/v1/query:
     get:
