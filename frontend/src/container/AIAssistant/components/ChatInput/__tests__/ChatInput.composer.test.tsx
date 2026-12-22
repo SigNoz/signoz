@@ -5,7 +5,9 @@ import ChatInput from '../ChatInput';
 
 describe('ChatInput composer', () => {
 	it('asks the user to ask Noz', () => {
-		render(<ChatInput onSend={jest.fn()} />);
+		render(
+			<ChatInput onSend={jest.fn()} page={null} onDismissPage={jest.fn()} />,
+		);
 
 		expect(screen.getByTestId('ai-chat-input-textarea')).toHaveAttribute(
 			'placeholder',
@@ -15,12 +17,24 @@ describe('ChatInput composer', () => {
 
 	it('focuses the textarea when asked again', () => {
 		const { rerender } = render(
-			<ChatInput onSend={jest.fn()} focusRequest={0} />,
+			<ChatInput
+				onSend={jest.fn()}
+				page={null}
+				onDismissPage={jest.fn()}
+				focusRequest={0}
+			/>,
 		);
 		const textarea = screen.getByTestId('ai-chat-input-textarea');
 		textarea.blur();
 
-		rerender(<ChatInput onSend={jest.fn()} focusRequest={1} />);
+		rerender(
+			<ChatInput
+				onSend={jest.fn()}
+				page={null}
+				onDismissPage={jest.fn()}
+				focusRequest={1}
+			/>,
+		);
 
 		expect(textarea).toHaveFocus();
 	});
@@ -30,7 +44,14 @@ describe('ChatInput composer', () => {
 		const onSend = jest.fn() as jest.MockedFunction<
 			ComponentProps<typeof ChatInput>['onSend']
 		>;
-		render(<ChatInput onSend={onSend} sendDisabled />);
+		render(
+			<ChatInput
+				onSend={onSend}
+				page={null}
+				onDismissPage={jest.fn()}
+				sendDisabled
+			/>,
+		);
 		const textarea = screen.getByTestId('ai-chat-input-textarea');
 
 		await user.type(textarea, 'next question{Enter}');

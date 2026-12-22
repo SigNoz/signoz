@@ -56,6 +56,10 @@ export function snapshot(activeViewPath: string[] = []): PageContextDTO {
 	return page;
 }
 
+export function firstDataView(): DataViewDTO | undefined {
+	return snapshot().state?.dataViews?.[0];
+}
+
 export function panelNode(
 	id: string,
 	view?: Partial<DataViewDTO>,
