@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react';
 import type {
 	ContextTargetRefDTO,
 	KnownAssistantSurfaceDTO,
@@ -16,4 +17,15 @@ export interface SelectedContextItem {
 export interface PagePill {
 	surface: KnownAssistantSurfaceDTO;
 	root: ContextTargetRefDTO | null;
+}
+
+/** What the composer holds until Send. */
+export interface ComposerDraft {
+	text: string;
+	selectedContexts: SelectedContextItem[];
+}
+
+export interface UseComposerDraftReturn extends ComposerDraft {
+	setText: (text: string) => void;
+	setSelectedContexts: Dispatch<SetStateAction<SelectedContextItem[]>>;
 }

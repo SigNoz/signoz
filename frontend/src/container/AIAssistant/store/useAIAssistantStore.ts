@@ -39,6 +39,7 @@ import {
 	resolveAssistantError,
 	type AssistantErrorResolution,
 } from '../utils/resolveAssistantError';
+import { moveDraft } from './useAIAssistantDraftsStore';
 
 // ---------------------------------------------------------------------------
 // Types used by module-level helpers
@@ -1288,6 +1289,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 							// so fetchThreads won't create a duplicate entry later.
 							const oldId = targetConvId;
 							const newId = threadId;
+							moveDraft(oldId, newId);
 							set((s) => {
 								const conv = s.conversations[oldId];
 								if (conv) {

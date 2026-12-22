@@ -10,10 +10,12 @@ import { Maximize2, Minus, X } from '@signozhq/icons';
 import { BOTTOM_STRIP_HEIGHT } from 'container/BottomStrip';
 import { useAIAssistantOpenConversationsStore } from '../store/useAIAssistantOpenConversationsStore';
 import { supportChatObstacle } from 'container/BottomStrip/SupportButton/supportChatObstacle';
+import { useGlobalEventListener } from 'hooks/useGlobalEventListener';
 import { FloatingPanel } from 'periscope/components/FloatingPanel';
 
 import ConversationView from '../ConversationView';
 import { useActiveChatTitle } from '../hooks/useActiveChatTitle';
+import { clearDrafts } from '../store/useAIAssistantDraftsStore';
 import { useAIAssistantStore } from '../store/useAIAssistantStore';
 import { VariantContext } from '../VariantContext';
 
@@ -78,6 +80,9 @@ export default function AIAssistantPanel(): JSX.Element | null {
 			{ state: { fromInApp: true, returnTo: `${pathname}${search}` } },
 		);
 	}, [activeConversationId, closeDrawer, pathname, search]);
+
+	// Logging out keeps the page loaded, so the next user would find the drafts.
+	useGlobalEventListener('LOGOUT', clearDrafts);
 
 	if (!isOpen || isFullScreenPage) {
 		return null;
