@@ -28,6 +28,7 @@ import { useAlertRulesStripInfo } from './useAlertRulesStripInfo';
 import { useAlertRulesData } from './useAlertRulesData';
 import { useAlertRulesFilterSource } from './useAlertRulesFilterSource';
 import { useAlertRulesHandlers } from './useAlertRulesHandlers';
+import { useAlertRulesListAssistantContext } from './useAlertRulesListAssistantContext';
 import { useAlertRulesListFilter } from './useAlertRulesListFilter';
 import { useAlertRuleViews } from './useAlertRuleViews';
 import { useAlertRuleViewsStore } from './useAlertRuleViewsStore';
@@ -135,7 +136,7 @@ function ListAlertRules(): JSX.Element {
 	);
 	const total = clientRules ? clientRules.length : fetchedTotal;
 
-	const { creatorOptions, source } = useAlertRulesFilterSource({
+	const { creator, source } = useAlertRulesFilterSource({
 		rules,
 		labels,
 		reservedKeywords,
@@ -158,6 +159,12 @@ function ListAlertRules(): JSX.Element {
 	useAlertRulesStripInfo({
 		shownCount: rules.length,
 		totalCount: total,
+	});
+	useAlertRulesListAssistantContext({
+		filter,
+		page,
+		pageSize: limit,
+		views: { ...ruleViews, clientView },
 	});
 
 	const columnsWithActions = useMemo(() => {
@@ -279,7 +286,7 @@ function ListAlertRules(): JSX.Element {
 					<AlertRulesFilterZone
 						query={filter.query}
 						states={filter.states}
-						creatorOptions={creatorOptions}
+						creator={creator}
 						source={source}
 						onQueryChange={submitQuery}
 						onStatesChange={changeStates}

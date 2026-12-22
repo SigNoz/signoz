@@ -23,6 +23,7 @@ import { fromRuleDTOToPostableRuleV2 } from 'types/api/alerts/convert';
 import AlertHeader from './AlertHeader/AlertHeader';
 import AlertNotFound from './AlertNotFound';
 import { useGetAlertRuleDetails } from './hooks';
+import { useAlertDetailsAssistantContext } from './useAlertDetailsAssistantContext';
 import { useRouteTabUtils } from './useRouteTabUtils';
 
 import './AlertDetails.styles.scss';
@@ -35,6 +36,12 @@ function AlertDetails(): JSX.Element {
 
 	const { isLoading, isError, ruleId, isValidRuleId, alertDetailsResponse } =
 		useGetAlertRuleDetails();
+
+	useAlertDetailsAssistantContext({
+		ruleId,
+		ruleName: alertDetailsResponse?.data.alert,
+		isError,
+	});
 
 	const isTestAlert = useMemo(() => {
 		return params.get(QueryParams.isTestAlert) === 'true';
