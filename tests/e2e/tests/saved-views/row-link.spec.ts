@@ -48,9 +48,7 @@ test.describe('Saved views: row links', () => {
 		expect(href.searchParams.get('relativeTime')).toBe('1h');
 		expect(href.searchParams.has('startTime')).toBe(false);
 		expect(href.searchParams.has('endTime')).toBe(false);
-		expect(href.searchParams.get('compositeQuery')).toContain(
-			encodeURIComponent(FRONTEND_FILTER),
-		);
+		expect(href.searchParams.get('compositeQuery')).toContain(FRONTEND_FILTER);
 	});
 
 	test('TC-02 a row links to its view in a custom time range, to the millisecond', async ({
