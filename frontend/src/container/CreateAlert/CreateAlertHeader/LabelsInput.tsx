@@ -86,6 +86,13 @@ function LabelsInput({
 					// Reset and continue adding
 					setInputState({ key: '', value: '', isKeyInput: true });
 				}
+			} else if (
+				e.key === 'Backspace' &&
+				!inputState.isKeyInput &&
+				!inputState.value
+			) {
+				e.preventDefault();
+				setInputState((prev) => ({ ...prev, isKeyInput: true }));
 			} else if (e.key === 'Escape') {
 				// Cancel adding
 				setIsAdding(false);
@@ -164,6 +171,14 @@ function LabelsInput({
 				</div>
 			) : (
 				<div className="labels-input__input-container">
+					{!inputState.isKeyInput && (
+						<span
+							className="labels-input__pending-key"
+							data-testid="alert-add-label-pending-key"
+						>
+							{inputState.key.trim()}:
+						</span>
+					)}
 					<input
 						autoFocus
 						type="text"
