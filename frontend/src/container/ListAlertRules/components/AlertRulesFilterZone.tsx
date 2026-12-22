@@ -28,10 +28,7 @@ function AlertRulesFilterZone({
 			grammar={RULES_DSL_GRAMMAR}
 			testIdPrefix="alert-rules"
 			placeholder="DSL Filter — e.g. name CONTAINS 'cpu' AND labels.team = 'infra'"
-			creatorOptions={creator.options}
-			creatorSearchValue={creator.searchValue}
-			onCreatorSearch={creator.onSearch}
-			isCreatorLoading={creator.isLoading}
+			creator={creator}
 			source={source}
 			onQueryChange={onQueryChange}
 			extraFilters={<RuleStatesFilter states={states} onChange={onStatesChange} />}

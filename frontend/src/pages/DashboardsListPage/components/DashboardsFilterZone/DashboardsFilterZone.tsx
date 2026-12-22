@@ -61,10 +61,7 @@ function DashboardsFilterZone({
 			grammar={DASHBOARDS_DSL_GRAMMAR}
 			testIdPrefix="dashboards"
 			placeholder="DSL Filter — e.g. name CONTAINS 'api' AND env IN ['prod','staging']"
-			creatorOptions={creator.options}
-			creatorSearchValue={creator.searchValue}
-			onCreatorSearch={creator.onSearch}
-			isCreatorLoading={creator.isLoading}
+			creator={creator}
 			source={source}
 			disabled={disabled}
 			wrapControl={wrapControl}

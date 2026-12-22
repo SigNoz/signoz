@@ -2,36 +2,15 @@ import { Select } from 'antd';
 import cx from 'classnames';
 
 import type { UpdatedWindow } from '../dsl/types';
-import type { CreatorOption } from '../types';
+import type { CreatedByFilter } from '../types';
 import { UPDATED_OPTIONS } from './constants';
 import MultiSelectFilter from './MultiSelectFilter';
 
 import styles from './FilterZone.module.scss';
 
-// The Created-by chip and everything that drives it exist together or not at all.
-export type CreatedByProps =
-	| {
-			creatorOptions: CreatorOption[];
-			createdBy: string[];
-			onCreatedByChange: (emails: string[]) => void;
-			// Run a Created-by change made with the dropdown closed.
-			onCreatedByCommit: (emails: string[]) => void;
-			// Searching creators on the server; see MultiSelectFilter.
-			creatorSearchValue?: string;
-			onCreatorSearch?: (text: string) => void;
-			isCreatorLoading?: boolean;
-	  }
-	| {
-			creatorOptions?: undefined;
-			createdBy?: undefined;
-			onCreatedByChange?: undefined;
-			onCreatedByCommit?: undefined;
-			creatorSearchValue?: undefined;
-			onCreatorSearch?: undefined;
-			isCreatorLoading?: undefined;
-	  };
-
-type Props = CreatedByProps & {
+interface Props {
+	// Omitted when the entity has no creator, which drops the chip.
+	createdBy?: CreatedByFilter;
 	updated: UpdatedWindow;
 	onUpdatedChange: (window: UpdatedWindow) => void;
 	// Run the staged draft — fired when a dropdown closes.
@@ -39,17 +18,16 @@ type Props = CreatedByProps & {
 	// Ids: `${testIdPrefix}-filter-created-by`, `-filter-updated`.
 	testIdPrefix: string;
 	disabled?: boolean;
-};
+}
 
-function FilterChips(props: Props): JSX.Element {
-	const {
-		updated,
-		onUpdatedChange,
-		onApply,
-		testIdPrefix,
-		disabled = false,
-	} = props;
-
+function FilterChips({
+	createdBy,
+	updated,
+	onUpdatedChange,
+	onApply,
+	testIdPrefix,
+	disabled = false,
+}: Props): JSX.Element {
 	const runOnClose = (open: boolean): void => {
 		if (!open) {
 			onApply();
@@ -58,22 +36,22 @@ function FilterChips(props: Props): JSX.Element {
 
 	return (
 		<div className={styles.chips}>
-			{props.creatorOptions && (
+			{createdBy && (
 				<MultiSelectFilter
-					value={props.createdBy}
-					options={props.creatorOptions.map((o) => ({
+					value={createdBy.value}
+					options={createdBy.options.map((o) => ({
 						value: o.email,
 						label: o.label,
 					}))}
 					placeholder="Created by"
 					testId={`${testIdPrefix}-filter-created-by`}
 					disabled={disabled}
-					onChange={props.onCreatedByChange}
-					onCommit={props.onCreatedByCommit}
+					onChange={createdBy.onChange}
+					onCommit={createdBy.onCommit}
 					onDropdownVisibleChange={runOnClose}
-					searchValue={props.creatorSearchValue}
-					onSearch={props.onCreatorSearch}
-					loading={props.isCreatorLoading}
+					searchValue={createdBy.searchValue}
+					onSearch={createdBy.onSearch}
+					loading={createdBy.isLoading}
 				/>
 			)}
 			<Select

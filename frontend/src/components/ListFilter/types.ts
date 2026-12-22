@@ -11,6 +11,14 @@ export interface UseCreatorOptionsReturn {
 	isLoading?: boolean;
 }
 
+// The Created-by chip: the creator options and search, plus the selection.
+export interface CreatedByFilter extends UseCreatorOptionsReturn {
+	value: string[];
+	onChange: (emails: string[]) => void;
+	// Run a change made with the dropdown closed.
+	onCommit: (emails: string[]) => void;
+}
+
 export type FilterAppliedType = 'createdBy' | 'updatedWindow';
 
 // Analytics payload for a chip change (`valueCount` for Created by).

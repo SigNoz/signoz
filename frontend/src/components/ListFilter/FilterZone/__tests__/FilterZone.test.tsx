@@ -21,13 +21,13 @@ const source = {
 };
 
 describe('FilterZone', () => {
-	it('offers the Created-by chip when creator options are given', () => {
+	it('offers the Created-by chip when a creator source is given', () => {
 		render(
 			<FilterZone
 				query=""
 				grammar={grammar}
 				testIdPrefix="things"
-				creatorOptions={[{ email: 'ada@example.com', label: 'Ada' }]}
+				creator={{ options: [{ email: 'ada@example.com', label: 'Ada' }] }}
 				source={source}
 				onQueryChange={jest.fn()}
 			/>,
@@ -64,7 +64,7 @@ describe('FilterZone', () => {
 				query="created_by = 'ada@example.com'"
 				grammar={grammar}
 				testIdPrefix="things"
-				creatorOptions={[{ email: 'ada@example.com', label: 'Ada' }]}
+				creator={{ options: [{ email: 'ada@example.com', label: 'Ada' }] }}
 				source={source}
 				onQueryChange={onQueryChange}
 			/>,
@@ -95,9 +95,11 @@ describe('FilterZone', () => {
 				query=""
 				grammar={grammar}
 				testIdPrefix="things"
-				creatorOptions={[{ email: 'ada@example.com', label: 'Ada' }]}
-				creatorSearchValue="ad"
-				onCreatorSearch={onCreatorSearch}
+				creator={{
+					options: [{ email: 'ada@example.com', label: 'Ada' }],
+					searchValue: 'ad',
+					onSearch: onCreatorSearch,
+				}}
 				source={source}
 				onQueryChange={jest.fn()}
 			/>,

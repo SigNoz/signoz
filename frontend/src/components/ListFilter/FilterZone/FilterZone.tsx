@@ -6,12 +6,13 @@ import { X } from '@signozhq/icons';
 import type { DslGrammar, SuggestionSource } from '../dsl/types';
 import SearchBar from '../SearchBar/SearchBar';
 import type {
-	CreatorOption,
+	CreatedByFilter,
 	ExtraFiltersApi,
 	FilterAppliedPayload,
 	FilterAppliedType,
+	UseCreatorOptionsReturn,
 } from '../types';
-import FilterChips, { type CreatedByProps } from './FilterChips';
+import FilterChips from './FilterChips';
 import { useFilterZoneDraft } from './useFilterZoneDraft';
 
 import styles from './FilterZone.module.scss';
@@ -24,11 +25,7 @@ interface Props {
 	// `-filter-clear`, `-filter-created-by`, `-filter-updated`.
 	testIdPrefix: string;
 	// Omitted when the entity has no creator, which drops the Created-by chip.
-	creatorOptions?: CreatorOption[];
-	// Searching creators on the server; only with creatorOptions.
-	creatorSearchValue?: string;
-	onCreatorSearch?: (text: string) => void;
-	isCreatorLoading?: boolean;
+	creator?: UseCreatorOptionsReturn;
 	source: SuggestionSource;
 	// Commit (run) the draft — the only path that triggers a fetch.
 	onQueryChange: (value: string) => void;
@@ -61,10 +58,7 @@ function FilterZone({
 	query,
 	grammar,
 	testIdPrefix,
-	creatorOptions,
-	creatorSearchValue,
-	onCreatorSearch,
-	isCreatorLoading,
+	creator,
 	source,
 	onQueryChange,
 	placeholder,
@@ -98,17 +92,14 @@ function FilterZone({
 		onClearAll,
 	});
 
-	const createdByProps: CreatedByProps = creatorOptions
+	const createdBy: CreatedByFilter | undefined = creator
 		? {
-				creatorOptions,
-				createdBy: reflected.createdBy,
-				onCreatedByChange: handleCreatedByChange,
-				onCreatedByCommit: handleCreatedByCommit,
-				creatorSearchValue,
-				onCreatorSearch,
-				isCreatorLoading,
+				...creator,
+				value: reflected.createdBy,
+				onChange: handleCreatedByChange,
+				onCommit: handleCreatedByCommit,
 			}
-		: {};
+		: undefined;
 
 	return (
 		<div className={styles.filterZone}>
@@ -156,7 +147,7 @@ function FilterZone({
 							? extraFilters({ draft, applyDraft, setDraft })
 							: extraFilters}
 						<FilterChips
-							{...createdByProps}
+							createdBy={createdBy}
 							updated={reflected.updated}
 							testIdPrefix={testIdPrefix}
 							onUpdatedChange={handleUpdatedChange}
