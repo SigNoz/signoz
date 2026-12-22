@@ -1,12 +1,17 @@
 import {
 	type ContextNodeDTO,
+	type ContextTargetRefDTO,
 	KnownAssistantSurfaceDTO,
 	type PageContextDTO,
 } from '@signozhq/noz-client';
 import { renderHook } from 'tests/test-utils';
 
 import { useAssistantPageStore } from '../../store/useAssistantPageStore';
-import { snapshotAssistantContext } from '../../store/usePageContextStore';
+import {
+	selectAssistantRoot,
+	snapshotAssistantContext,
+	usePageContextStore,
+} from '../../store/usePageContextStore';
 import type { AssistantPartState } from '../../types';
 import { useAssistantContext } from '../useAssistantContext';
 
@@ -27,6 +32,10 @@ function focusedPanels(): (string | null | undefined)[] {
 	return (snapshot()?.activePaths ?? [])
 		.filter((path) => path.focused)
 		.map((path) => path.nodes[0].target.resourceId);
+}
+
+function pillRoot(): ContextTargetRefDTO | null {
+	return selectAssistantRoot(usePageContextStore.getState());
 }
 
 function activeViewPath(): string[] {
@@ -115,6 +124,21 @@ describe('useAssistantContext', () => {
 		drawer.unmount();
 
 		expect(activeViewPath()).toStrictEqual(['overview']);
+	});
+
+	it("keeps the page pill's root live as its name loads, and clears it with the root", () => {
+		const nameless: ContextTargetRefDTO = { kind: 'dashboard', resourceId: 'd1' };
+		const named: ContextTargetRefDTO = { ...nameless, resourceName: 'Prod' };
+		const initialProps: { root: ContextTargetRefDTO | null } = { root: nameless };
+		const { rerender } = renderHook(({ root }) => useAssistantContext({ root }), {
+			initialProps,
+		});
+
+		rerender({ root: named });
+		expect(pillRoot()).toStrictEqual(named);
+
+		rerender({ root: null });
+		expect(pillRoot()).toBeNull();
 	});
 
 	it('keeps live mode while its newest owner is mounted', () => {
