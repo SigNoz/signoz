@@ -57,6 +57,9 @@ def test_lifecycle(
     assert got["warnings"] == []
     assert {**got, "warnings": created["warnings"]} == created
 
+    listed = requests.get(collection, headers=headers, timeout=5).json()["data"]["pipelines"]
+    assert listed == [{key: value for key, value in got.items() if key not in ("spec", "warnings")}]
+
     response = requests.put(item, json={**CONTENT, "displayName": "Renamed", "state": "disabled", "updatedAt": created["updatedAt"]}, headers=headers, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
     updated = response.json()["data"]
