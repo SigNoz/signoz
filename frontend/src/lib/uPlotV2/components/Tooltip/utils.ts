@@ -1,6 +1,8 @@
 import { PrecisionOption } from 'components/Graph/types';
 import { getToolTipValue } from 'components/Graph/yAxisConfig';
 import type { ScaleFormat } from 'lib/uPlotV2/config/types';
+import { PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
+import { resolveScaleFormat } from 'lib/uPlotV2/utils/scaleFormat';
 import uPlot, { AlignedData, Series } from 'uplot';
 
 import { SyncTooltipFilterMode } from '../../plugins/TooltipPlugin/types';
@@ -81,22 +83,6 @@ function noDataItem(
 	};
 }
 
-/** Formats in the scale's own unit; a scale listed without a unit stays unitless. */
-function formatScaleValue(
-	value: number,
-	format: ScaleFormat | undefined,
-	fallbackUnit: string,
-	fallbackDecimals: PrecisionOption | undefined,
-): string {
-	return getToolTipValue(
-		value,
-		format ? format.unit : fallbackUnit,
-		format?.decimalPrecision ?? fallbackDecimals,
-	);
-}
-
-const PRIMARY_SCALE_KEY = 'y';
-
 /**
  * What names an axis in a tooltip heading: its title, else which axis it is. A unit alone
  * can't tell two axes apart. Secondary axes are numbered in `scaleFormats` order, which
@@ -120,7 +106,7 @@ function axisHeading(
 }
 
 /** Heads the first row of each axis, once the rows are sorted, when more than one axis shows. */
-function headAxisGroups(
+function setAxisGroupLabels(
 	items: TooltipContentItem[],
 	scaleFormats: Record<string, ScaleFormat> | undefined,
 ): void {
@@ -219,15 +205,15 @@ export function buildTooltipContent({
 		});
 
 		if (Number.isFinite(baseValue) && baseValue !== null) {
+			const { unit, decimalPrecision: precision } = resolveScaleFormat(
+				scaleFormats,
+				seriesItem.scale,
+				{ unit: yAxisUnit, decimalPrecision },
+			);
 			items.push({
 				label: String(seriesItem.label ?? ''),
 				value: baseValue,
-				tooltipValue: formatScaleValue(
-					baseValue,
-					scaleFormats?.[seriesItem.scale ?? ''],
-					yAxisUnit,
-					decimalPrecision,
-				),
+				tooltipValue: getToolTipValue(baseValue, unit, precision),
 				scaleKey: seriesItem.scale,
 				color: resolveSeriesColor(seriesItem.stroke, uPlotInstance, seriesIndex),
 				isActive: seriesIndex === activeSeriesIndex,
@@ -242,7 +228,7 @@ export function buildTooltipContent({
 
 	const rankOf = axisRankOf(uPlotInstance);
 	items.sort((a, b) => rankOf(a) - rankOf(b) || b.value - a.value);
-	headAxisGroups(items, scaleFormats);
+	setAxisGroupLabels(items, scaleFormats);
 
 	return items;
 }

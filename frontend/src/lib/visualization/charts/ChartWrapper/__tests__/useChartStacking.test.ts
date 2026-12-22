@@ -16,6 +16,8 @@ function createConfig(stack: StackMode | Record<string, StackMode>): {
 	const config = {
 		series: [],
 		getStackModes: (): Record<string, StackMode> => ({ ...stackModes }),
+		hasStacking: (): boolean =>
+			Object.values(stackModes).some((mode) => mode !== StackMode.None),
 		addHook: jest.fn((type: string, hook: (...args: unknown[]) => void) => {
 			hooks[type] = hook;
 			return jest.fn();

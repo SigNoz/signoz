@@ -1,6 +1,7 @@
 import uPlot from 'uplot';
 
 import { ExtendedSeries } from '../config/types';
+import { PRIMARY_SCALE_KEY } from '../constants';
 import { BarRect, measureBar } from '../utils/barRect';
 
 const DEFAULT_POINT_SIZE = 5;
@@ -17,7 +18,7 @@ function drawRing(
 	const { ctx } = u;
 	const { pxRatio } = uPlot;
 	const cx = u.valToPos(u.data[0][idx], 'x', true);
-	const cy = u.valToPos(value, series.scale ?? 'y', true);
+	const cy = u.valToPos(value, series.scale ?? PRIMARY_SCALE_KEY, true);
 	const radius = ((series.points?.size ?? DEFAULT_POINT_SIZE) / 2) * pxRatio;
 
 	ctx.beginPath();

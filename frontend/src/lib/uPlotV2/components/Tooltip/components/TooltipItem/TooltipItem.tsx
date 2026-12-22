@@ -1,3 +1,5 @@
+import { Typography } from '@signozhq/ui/typography';
+
 import { TooltipContentItem } from '../../../types';
 
 import Styles from './TooltipItem.module.scss';
@@ -28,7 +30,17 @@ export default function TooltipItem({
 					data-has-divider={hasDivider}
 					data-testid="uplot-tooltip-group-label"
 				>
-					{item.groupLabel}
+					<Typography
+						variant="code"
+						size="small"
+						weight="regular"
+						color="tertiary"
+						as="span"
+						display="block"
+						textOverflow="ellipsis"
+					>
+						{item.groupLabel}
+					</Typography>
 				</div>
 			)}
 			<div

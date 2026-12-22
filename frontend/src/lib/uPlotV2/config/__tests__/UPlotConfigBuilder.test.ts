@@ -726,9 +726,9 @@ describe('UPlotConfigBuilder plot mode', () => {
 		}
 
 		it('reports the unit of every value scale', () => {
-			expect(createTwoAxisBuilder().getScaleUnits()).toStrictEqual({
-				y: 'reqps',
-				'y:lat': 'ms',
+			expect(createTwoAxisBuilder().getScaleFormats()).toMatchObject({
+				y: { unit: 'reqps' },
+				'y:lat': { unit: 'ms' },
 			});
 		});
 
