@@ -4,11 +4,13 @@ import (
 	"context"
 	"encoding/json"
 	"html/template"
+	"log/slog"
 	"net/http"
 	"os"
 	"path"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -25,6 +27,7 @@ const (
 )
 
 type provider struct {
+	logger        *slog.Logger
 	config        web.Config
 	indexContents []byte
 	fileHandler   http.Handler
@@ -65,6 +68,7 @@ func New(ctx context.Context, settings factory.ProviderSettings, config web.Conf
 	})
 
 	return &provider{
+		logger:        logger,
 		config:        config,
 		indexContents: indexContents,
 		fileHandler:   http.FileServer(http.Dir(config.Directory)),
@@ -103,15 +107,17 @@ func (provider *provider) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 	// check whether a file exists or is a directory at the given path
 	fi, err := os.Stat(filePath)
 	if err != nil {
-		// if the file doesn't exist, serve index.html
-		if os.IsNotExist(err) {
+		// if no file can exist at this path, serve index.html
+		if isMissingFile(err) {
 			provider.serveIndex(rw)
 			return
 		}
 
 		// if we got an error (that wasn't that the file doesn't exist) stating the
-		// file, return a 500 internal server error and stop
-		http.Error(rw, err.Error(), http.StatusInternalServerError)
+		// file, return a 500 internal server error and stop. The error names the
+		// web directory, so it only goes to the log.
+		provider.logger.ErrorContext(req.Context(), "cannot stat web file", errors.Attr(err))
+		http.Error(rw, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 		return
 	}
 
@@ -123,6 +129,15 @@ func (provider *provider) ServeHTTP(rw http.ResponseWriter, req *http.Request) {
 
 	// otherwise, use http.FileServer to serve the static file
 	provider.fileHandler.ServeHTTP(rw, req)
+}
+
+// isMissingFile also covers paths that cannot name a file: one below a regular
+// file, one with a segment over the file system's limit, one with a NUL byte.
+func isMissingFile(err error) bool {
+	return os.IsNotExist(err) ||
+		errors.Is(err, syscall.ENOTDIR) ||
+		errors.Is(err, syscall.ENAMETOOLONG) ||
+		errors.Is(err, syscall.EINVAL)
 }
 
 // matchAsset matches files under /assets/, which are content-hashed, so their URL changes with their content.

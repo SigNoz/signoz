@@ -286,6 +286,9 @@ func TestServeCacheControl(t *testing.T) {
 		{name: "ExistingNestedAsset_Immutable", path: "/assets/nested/y.css", expectedBody: files["assets/nested/y.css"], expectedCC: "public,max-age=31536000,immutable"},
 		{name: "MissingAsset_ServesIndex_NoCache", path: "/assets/missing-AAAA.js", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
 		{name: "AssetsDirectory_ServesIndex_NoCache", path: "/assets/nested/", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
+		{name: "BelowFile_ServesIndex_NoCache", path: "/assets/x.js/foo", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
+		{name: "NulByte_ServesIndex_NoCache", path: "/a%00b", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
+		{name: "SegmentOver255Bytes_ServesIndex_NoCache", path: "/" + strings.Repeat("a", 256), expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
 		{name: "Root_ServesIndex_NoCache", path: "/", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
 		{name: "UnknownRoute_ServesIndex_NoCache", path: "/does-not-exist", expectedBody: files["index.html"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
 		{name: "NonAssetFile_NoCache", path: "/favicon.ico", expectedBody: files["favicon.ico"], expectedCC: "max-age=0,no-cache,private,must-revalidate"},
@@ -339,6 +342,18 @@ func TestServeCacheControl(t *testing.T) {
 			assert.Equal(t, testCase.expectedBody, string(body))
 		})
 	}
+}
+
+func TestServeStatErrorHidesDirectory(t *testing.T) {
+	t.Parallel()
+
+	directory := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(directory, "index.html"), []byte("<html>index</html>"), 0o644))
+	require.NoError(t, os.Symlink("loop", filepath.Join(directory, "loop")))
+
+	base := startServer(t, web.Config{Index: "index.html", Directory: directory}, global.Config{ExternalURL: &url.URL{}})
+
+	assert.Equal(t, "Internal Server Error\n", httpGet(t, base+"/loop"))
 }
 
 func TestServeAssetRemovedAfterMatch(t *testing.T) {
