@@ -5,6 +5,7 @@ import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { Tooltip, TooltipProvider } from '@signozhq/ui/tooltip';
 import InputWithLabel from 'components/InputWithLabel/InputWithLabel';
 import { PANEL_TYPES } from 'constants/queryBuilder';
+import { isBucketPanelType } from 'lib/query/bucketPanelTypes';
 import { GroupByFilter } from 'container/QueryBuilder/filters/GroupByFilter/GroupByFilter';
 import { OrderByFilter } from 'container/QueryBuilder/filters/OrderByFilter/OrderByFilter';
 import { ReduceToFilter } from 'container/QueryBuilder/filters/ReduceToFilter/ReduceToFilter';
@@ -102,7 +103,7 @@ function QueryAddOns({
 		}
 
 		if (
-			panelType === PANEL_TYPES.HEATMAP &&
+			isBucketPanelType(panelType) &&
 			!(
 				query.dataSource === DataSource.METRICS &&
 				HISTOGRAM_ATTRIBUTE_TYPES.has(query.aggregateAttribute?.type ?? '')
@@ -201,13 +202,16 @@ function QueryAddOns({
 			initializedRef.current = true;
 
 			// Initial seeding from query values on mount. A disabled field never opens.
+			// Bucket options open even when empty: they are what makes a bucket panel.
 			setSelectedViews(
 				offeredAddOns.filter((addOn) => {
 					const resolved = resolvedFields.get(addOn.key);
 
 					return (
 						resolved?.pinned ||
-						(hasValue(get(query, addOn.queryPath)) && !resolved?.disabled)
+						((hasValue(get(query, addOn.queryPath)) ||
+							addOn.key === QueryBuilderField.BucketOptions) &&
+							!resolved?.disabled)
 					);
 				}),
 			);
@@ -496,7 +500,10 @@ function QueryAddOns({
 						{selectedViews.find(
 							(view) => view.key === QueryBuilderField.BucketOptions,
 						) && (
-							<div className="add-on-content" data-testid="bucket-options-content">
+							<div
+								className="add-on-content full-row"
+								data-testid="bucket-options-content"
+							>
 								<BucketOptions
 									bucketOptions={query.bucketOptions}
 									unit={currentQuery.unit}

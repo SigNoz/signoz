@@ -23,6 +23,7 @@ import { useTimezone } from 'providers/Timezone';
 import { AlertRuleTimelineTableResponse } from 'types/api/alerts/def';
 import { DataSource } from 'types/common/queryBuilder';
 
+import { useAlertHistoryAssistantContext } from './useAlertHistoryAssistantContext';
 import { useAlertHistoryFilterSuggestions } from './useAlertHistoryFilterSuggestions';
 import { timelineTableColumns } from './useTimelineTable';
 
@@ -45,7 +46,9 @@ function TimelineTableContent(): JSX.Element {
 		ruleId,
 		refetch,
 		cancel,
+		queryParams,
 	} = useGetAlertRuleDetailsTimelineTable({ filterExpression: expression });
+	useAlertHistoryAssistantContext(queryParams);
 
 	const apiError = useMemo(() => convertToApiError(error), [error]);
 
@@ -68,6 +71,7 @@ function TimelineTableContent(): JSX.Element {
 					value: item.value,
 					labels: labelsArrayToObject(item.labels),
 					relatedLogsLink: item.relatedLogsLink,
+					relatedAuditLogsLink: item.relatedAuditLogsLink,
 					relatedTracesLink: item.relatedTracesLink,
 					relatedAITracesLink: item.relatedAITracesLink,
 				};

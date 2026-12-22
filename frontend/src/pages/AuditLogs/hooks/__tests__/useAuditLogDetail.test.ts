@@ -1,0 +1,98 @@
+import { act, renderHook } from 'tests/test-utils';
+import { QueryParams } from 'constants/query';
+import { useIsTextSelected } from 'hooks/useIsTextSelected';
+import useUrlQuery from 'hooks/useUrlQuery';
+
+import { buildAuditLog } from '../../__tests__/auditLogFixture';
+import { useAuditLogDetail } from '../useAuditLogDetail';
+
+jest.mock('hooks/useIsTextSelected');
+jest.mock('hooks/useUrlQuery');
+
+const mockIsTextSelected = jest.fn<boolean, []>();
+let compositeQuery = 'query-a';
+
+const first = buildAuditLog({ id: 'log-1' });
+const second = buildAuditLog({ id: 'log-2' });
+
+beforeEach(() => {
+	compositeQuery = 'query-a';
+	mockIsTextSelected.mockReturnValue(false);
+	jest.mocked(useIsTextSelected).mockReturnValue(mockIsTextSelected);
+	jest
+		.mocked(useUrlQuery)
+		.mockImplementation(
+			() => new URLSearchParams({ [QueryParams.compositeQuery]: compositeQuery }),
+		);
+});
+
+describe('useAuditLogDetail', () => {
+	it('starts with no active log', () => {
+		const { result } = renderHook(() => useAuditLogDetail());
+
+		expect(result.current.activeLog).toBeNull();
+	});
+
+	it('opens the log it is given', () => {
+		const { result } = renderHook(() => useAuditLogDetail());
+
+		act(() => result.current.handleSetActiveLog(first));
+
+		expect(result.current.activeLog).toStrictEqual(first);
+	});
+
+	it('switches to another log', () => {
+		const { result } = renderHook(() => useAuditLogDetail());
+
+		act(() => result.current.handleSetActiveLog(first));
+		act(() => result.current.handleSetActiveLog(second));
+
+		expect(result.current.activeLog).toStrictEqual(second);
+	});
+
+	it('closes when the active log is selected again', () => {
+		const { result } = renderHook(() => useAuditLogDetail());
+
+		act(() => result.current.handleSetActiveLog(first));
+		act(() => result.current.handleSetActiveLog(first));
+
+		expect(result.current.activeLog).toBeNull();
+	});
+
+	it('ignores a selection made while text is selected', () => {
+		mockIsTextSelected.mockReturnValue(true);
+		const { result } = renderHook(() => useAuditLogDetail());
+
+		act(() => result.current.handleSetActiveLog(first));
+
+		expect(result.current.activeLog).toBeNull();
+	});
+
+	it('closes on handleCloseLogDetail', () => {
+		const { result } = renderHook(() => useAuditLogDetail());
+
+		act(() => result.current.handleSetActiveLog(first));
+		act(() => result.current.handleCloseLogDetail());
+
+		expect(result.current.activeLog).toBeNull();
+	});
+
+	it('closes when the query in the URL changes', () => {
+		const { result, rerender } = renderHook(() => useAuditLogDetail());
+		act(() => result.current.handleSetActiveLog(first));
+
+		compositeQuery = 'query-b';
+		rerender();
+
+		expect(result.current.activeLog).toBeNull();
+	});
+
+	it('stays open when the query in the URL is unchanged', () => {
+		const { result, rerender } = renderHook(() => useAuditLogDetail());
+		act(() => result.current.handleSetActiveLog(first));
+
+		rerender();
+
+		expect(result.current.activeLog).toStrictEqual(first);
+	});
+});

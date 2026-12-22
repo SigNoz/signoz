@@ -279,7 +279,8 @@ func (m *storage) resolveColumnExprs(
 				exprs = append(exprs, expr)
 				existExprs = append(existExprs, existExpr)
 			default:
-				return nil, nil, nil, errors.NewInternalf(errors.CodeInternal, "only resource, scope and attribute context fields are supported for json columns, got %s", key.FieldContext.String)
+				return nil, nil, nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "`%s` is a map of keys and cannot be used as a field", key.Name).
+					WithSuggestions("use one of its keys with a context prefix, for example `attribute.http.route`, `resource.service.name`, or `scope.name`", "leave `selectFields` empty to return every key of each span")
 			}
 		case schema.ColumnTypeEnumString,
 			schema.ColumnTypeEnumUInt64,
@@ -459,7 +460,7 @@ func absentReads(q qbtypes.QueryInfo, key *telemetrytypes.TelemetryFieldKey, col
 // group by, order by, and aggregation cast.
 func (m *storage) Read(ctx context.Context, q qbtypes.QueryInfo, key *telemetrytypes.TelemetryFieldKey) (qbtypes.Read, error) {
 	if isSpanSearchScopeField(key.Name) {
-		return qbtypes.Read{SQL: key.Name, Presence: "true", Absence: "false", WhenAbsent: qbtypes.AlwaysPresent}, nil
+		return qbtypes.Read{SQL: key.Name, Presence: "true", Absence: "false", WhenAbsent: qbtypes.AlwaysPresent, FilterOnly: true}, nil
 	}
 	exprs, existExprs, columns, err := m.resolveColumnExprs(ctx, q, key)
 	if err != nil {
@@ -604,16 +605,24 @@ func stampColumnType(key *telemetrytypes.TelemetryFieldKey, columns []*schema.Co
 
 func (m *storage) Traits() qbtypes.Traits {
 	return qbtypes.Traits{
-		Split:       qbtypes.MainOfSplit,
-		OwnContexts: []telemetrytypes.FieldContext{telemetrytypes.FieldContextSpan, telemetrytypes.FieldContextTrace},
+		Split:                  qbtypes.MainOfSplit,
+		SupportsSearchFunction: true,
+		OwnContexts:            []telemetrytypes.FieldContext{telemetrytypes.FieldContextSpan, telemetrytypes.FieldContextTrace},
 	}
 }
 
-// Compile keeps the trace-specific rules ahead of the shared condition: a
-// span scope key compiles to a structural predicate, a duration operand
+// Compile keeps the trace-specific rules ahead of the shared condition: search()
+// matches text across a span, a span scope key compiles to a structural predicate, a duration operand
 // accepts duration syntax, and a negative operator on a numeric or bool JSON
 // attribute reads the absent key as the map's type default.
 func (m *storage) Compile(ctx context.Context, q qbtypes.QueryInfo, logical *telemetrytypes.LogicalField, operator qbtypes.FilterOperator, value any, sb *sqlbuilder.SelectBuilder) (qbtypes.Compiled, error) {
+	if operator == qbtypes.FilterOperatorSearch {
+		condition, err := searchCondition(sb, logical.FieldContext, fmt.Sprintf("%v", value))
+		if err != nil {
+			return qbtypes.Compiled{}, err
+		}
+		return qbtypes.Compiled{Condition: condition}, nil
+	}
 	if isSpanSearchScopeField(logical.Name) {
 		condition, err := buildSpanScopeCondition(logical.Single(), operator, value, q.StartNs)
 		if err != nil {

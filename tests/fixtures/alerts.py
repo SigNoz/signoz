@@ -66,7 +66,7 @@ def create_alert_rule(signoz: types.SigNoz, get_token: Callable[[str, str], str]
 @pytest.fixture(name="create_alert_rule_with_channel", scope="function")
 def create_alert_rule_with_channel(
     notification_channel: types.TestContainerDocker,
-    create_webhook_notification_channel: Callable[[str, str, dict, bool], str],
+    create_webhook_notification_channel: Callable[[str, str, bool], str],
     create_alert_rule: Callable[[dict], str],
 ) -> Callable[[str], str]:
     """Creates the rule from the given testdata path with a throwaway webhook channel."""
@@ -76,7 +76,6 @@ def create_alert_rule_with_channel(
         create_webhook_notification_channel(
             channel_name=channel_name,
             webhook_url=notification_channel.container_configs["8080"].get(f"/alert/{channel_name}"),
-            http_config={},
             send_resolved=False,
         )
 
@@ -192,7 +191,7 @@ def seed_alert_rules(
         create_notification_channel(
             {
                 "name": channel_name,
-                "webhook_configs": [{"url": notification_channel.container_configs["8080"].get(f"/alert/{channel_name}"), "send_resolved": False}],
+                "config": {"kind": "webhook", "spec": {"url": notification_channel.container_configs["8080"].get(f"/alert/{channel_name}"), "sendResolved": False}},
             }
         )
         for rule in rules:
@@ -573,36 +572,30 @@ def _received_notifications(
 
 def update_raw_channel_config(
     channel_config: dict,
-    channel_name: str,
     notification_channel: types.TestContainerDocker,
 ) -> dict:
     """
     Updates the channel config to point to the given wiremock
     notification_channel container to receive notifications.
     """
-    config = channel_config.copy()
-
-    config["name"] = channel_name
+    kind = channel_config["kind"]
+    spec = channel_config["spec"].copy()
 
     url_field_map = {
-        "slack_configs": "api_url",
-        "msteamsv2_configs": "webhook_url",
-        "webhook_configs": "url",
-        "pagerduty_configs": "url",
-        "opsgenie_configs": "api_url",
-        "googlechat_configs": "webhook_url",
-        "incidentio_configs": "url",
+        "slack": "apiUrl",
+        "msteams": "webhookUrl",
+        "webhook": "url",
+        "pagerduty": "url",
+        "opsgenie": "apiUrl",
+        "googlechat": "webhookUrl",
+        "incidentio": "url",
     }
 
-    for config_key, url_field in url_field_map.items():
-        if config_key in config:
-            for entry in config[config_key]:
-                if url_field in entry:
-                    original_url = entry[url_field]
-                    path = urlparse(original_url).path
-                    entry[url_field] = notification_channel.container_configs["8080"].get(path)
+    if kind in url_field_map:
+        url_field = url_field_map[kind]
+        spec[url_field] = notification_channel.container_configs["8080"].get(urlparse(spec[url_field]).path)
 
-    for entry in config.get("jira_configs", []):
-        entry["site"] = notification_channel.container_configs["8080"].base()
+    if kind == "jira":
+        spec["site"] = notification_channel.container_configs["8080"].base()
 
-    return config
+    return {"kind": kind, "spec": spec}

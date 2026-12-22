@@ -262,43 +262,6 @@ export interface AiobservabilitytypesOutputMessageDTO {
 export type AiobservabilitytypesOutputMessagesDTO =
 	AiobservabilitytypesOutputMessageDTO[];
 
-export interface AlertmanagertypesChannelDTO {
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	createdAt?: string;
-	/**
-	 * @type string
-	 * @description The channel configuration as a JSON document.
-	 */
-	data: string;
-	/**
-	 * @type string
-	 */
-	id: string;
-	/**
-	 * @type string
-	 * @description The channel name. Alert rules and routing policies reference it.
-	 */
-	name: string;
-	/**
-	 * @type string
-	 * @description The organization the channel belongs to.
-	 */
-	orgId: string;
-	/**
-	 * @type string
-	 * @description The channel kind, such as slack.
-	 */
-	type: string;
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	updatedAt?: string;
-}
-
 /**
  * The channel provider kind this variant accepts.
  */
@@ -1384,427 +1347,6 @@ export interface AlertmanagertypesGettableRoutePolicyDTO {
 	updatedBy?: string | null;
 }
 
-export interface ConfigAuthorizationDTO {
-	/**
-	 * @type string
-	 */
-	credentials?: string;
-	/**
-	 * @type string
-	 */
-	credentials_file?: string;
-	/**
-	 * @type string
-	 */
-	credentials_ref?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-}
-
-export interface ConfigBasicAuthDTO {
-	/**
-	 * @type string
-	 */
-	password?: string;
-	/**
-	 * @type string
-	 */
-	password_file?: string;
-	/**
-	 * @type string
-	 */
-	password_ref?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-	/**
-	 * @type string
-	 */
-	username_file?: string;
-	/**
-	 * @type string
-	 */
-	username_ref?: string;
-}
-
-export interface ConfigHeadersDTO {
-	[key: string]: unknown;
-}
-
-export interface ConfigProxyHeaderDTO {
-	[key: string]: string[];
-}
-
-export interface ConfigURLDTO {
-	[key: string]: unknown;
-}
-
-export type ConfigOAuth2DTOClaims = { [key: string]: unknown };
-
-export type ConfigOAuth2DTOEndpointParams = { [key: string]: string };
-
-export interface ConfigOAuth2DTO {
-	/**
-	 * @type string
-	 */
-	audience?: string;
-	/**
-	 * @type object
-	 */
-	claims?: ConfigOAuth2DTOClaims;
-	/**
-	 * @type string
-	 */
-	client_certificate_key?: string;
-	/**
-	 * @type string
-	 */
-	client_certificate_key_file?: string;
-	/**
-	 * @type string
-	 */
-	client_certificate_key_id?: string;
-	/**
-	 * @type string
-	 */
-	client_certificate_key_ref?: string;
-	/**
-	 * @type string
-	 */
-	client_id?: string;
-	/**
-	 * @type string
-	 */
-	client_secret?: string;
-	/**
-	 * @type string
-	 */
-	client_secret_file?: string;
-	/**
-	 * @type string
-	 */
-	client_secret_ref?: string;
-	/**
-	 * @type object
-	 */
-	endpoint_params?: ConfigOAuth2DTOEndpointParams;
-	/**
-	 * @type string
-	 */
-	grant_type?: string;
-	/**
-	 * @type string
-	 */
-	iss?: string;
-	/**
-	 * @type string
-	 */
-	no_proxy?: string;
-	proxy_connect_header?: ConfigProxyHeaderDTO;
-	/**
-	 * @type boolean
-	 */
-	proxy_from_environment?: boolean;
-	proxy_url?: ConfigURLDTO;
-	/**
-	 * @type array
-	 */
-	scopes?: string[];
-	/**
-	 * @type string
-	 */
-	signature_algorithm?: string;
-	/**
-	 * @type string
-	 */
-	token_url?: string;
-}
-
-export interface ConfigTLSConfigDTO {
-	/**
-	 * @type string
-	 */
-	ca?: string;
-	/**
-	 * @type string
-	 */
-	ca_file?: string;
-	/**
-	 * @type string
-	 */
-	ca_ref?: string;
-	/**
-	 * @type string
-	 */
-	cert?: string;
-	/**
-	 * @type string
-	 */
-	cert_file?: string;
-	/**
-	 * @type string
-	 */
-	cert_ref?: string;
-	/**
-	 * @type boolean
-	 */
-	insecure_skip_verify?: boolean;
-	/**
-	 * @type string
-	 */
-	key?: string;
-	/**
-	 * @type string
-	 */
-	key_file?: string;
-	/**
-	 * @type string
-	 */
-	key_ref?: string;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 */
-	max_version?: number;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 */
-	min_version?: number;
-	/**
-	 * @type string
-	 */
-	server_name?: string;
-}
-
-export interface ConfigHTTPClientConfigDTO {
-	authorization?: ConfigAuthorizationDTO;
-	basic_auth?: ConfigBasicAuthDTO;
-	/**
-	 * @type string
-	 */
-	bearer_token?: string;
-	/**
-	 * @type string
-	 */
-	bearer_token_file?: string;
-	/**
-	 * @type boolean
-	 */
-	enable_http2?: boolean;
-	/**
-	 * @type boolean
-	 */
-	follow_redirects?: boolean;
-	http_headers?: ConfigHeadersDTO;
-	/**
-	 * @type string
-	 */
-	no_proxy?: string;
-	oauth2?: ConfigOAuth2DTO;
-	proxy_connect_header?: ConfigProxyHeaderDTO;
-	/**
-	 * @type boolean
-	 */
-	proxy_from_environment?: boolean;
-	proxy_url?: ConfigURLDTO;
-	tls_config?: ConfigTLSConfigDTO;
-}
-
-export interface ConfigSecretURLDTO {
-	[key: string]: unknown;
-}
-
-export interface AlertmanagertypesGoogleChatReceiverConfigDTO {
-	/**
-	 * @description HTTP client settings for the webhook call.
-	 */
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the message body.
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the message title.
-	 */
-	title?: string;
-	/**
-	 * @description The Google Chat space webhook URL.
-	 */
-	webhook_url?: ConfigSecretURLDTO;
-}
-
-/**
- * Extra event metadata keyed by name, merged over the group's common labels; values are Alertmanager templates.
- */
-export type AlertmanagertypesIncidentIOReceiverConfigDTOMetadata = {
-	[key: string]: string;
-};
-
-export interface AlertmanagertypesIncidentIOReceiverConfigDTO {
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert description.
-	 */
-	description?: string;
-	/**
-	 * @description HTTP client settings for the API call.
-	 */
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type object
-	 * @description Extra event metadata keyed by name, merged over the group's common labels; values are Alertmanager templates.
-	 */
-	metadata?: AlertmanagertypesIncidentIOReceiverConfigDTOMetadata;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert title.
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 * @description The alert source secret token, without the Bearer prefix.
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 * @description The alert source HTTP alert events endpoint.
-	 */
-	url?: string;
-}
-
-export interface AlertmanagertypesJSMOpsReceiverConfigDTO {
-	/**
-	 * @type string
-	 * @description The JSM Ops integration API key.
-	 */
-	api_key?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert description.
-	 */
-	description?: string;
-	/**
-	 * @description HTTP client settings for the API call.
-	 */
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert message.
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 * @description The alert priority, P1 to P5.
-	 */
-	priority?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 * @description Comma-separated tags attached to the alert.
-	 */
-	tags?: string;
-}
-
-/**
- * Extra issue fields keyed by Jira field ID. Stored, but not currently included in the issue Jira receives.
- */
-export type AlertmanagertypesJiraReceiverConfigDTOCustomFields = {
-	[key: string]: unknown;
-};
-
-export type ModelDurationDTO = number;
-
-export interface AlertmanagertypesJiraReceiverConfigDTO {
-	/**
-	 * @type object
-	 * @description Extra issue fields keyed by Jira field ID. Stored, but not currently included in the issue Jira receives.
-	 */
-	custom_fields?: AlertmanagertypesJiraReceiverConfigDTOCustomFields;
-	/**
-	 * @description The Jira edition, cloud or selfhosted; defaults to cloud.
-	 */
-	deployment?: AlertmanagertypesJiraDeploymentDTO;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the issue description.
-	 */
-	description?: string;
-	/**
-	 * @description HTTP client settings; basic auth carries the account email and API token on cloud, authorization carries the Bearer personal access token on self-hosted.
-	 */
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 * @description The issue type name.
-	 */
-	issue_type?: string;
-	/**
-	 * @type array
-	 * @description Labels added to every issue.
-	 */
-	labels?: string[];
-	/**
-	 * @type string
-	 * @description The priority name assigned to new issues.
-	 */
-	priority?: string;
-	/**
-	 * @type string
-	 * @description The key of the project issues are created in.
-	 */
-	project?: string;
-	/**
-	 * @description How long after resolution a firing alert reopens the issue; a Prometheus duration, at least 1m.
-	 */
-	reopen_duration?: ModelDurationDTO;
-	/**
-	 * @type string
-	 * @description The transition applied when an alert fires again on a resolved issue.
-	 */
-	reopen_transition?: string;
-	/**
-	 * @type string
-	 * @description The transition applied when the alert resolves.
-	 */
-	resolve_transition?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 * @description The Jira base URL.
-	 */
-	site?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the issue summary.
-	 */
-	summary?: string;
-	/**
-	 * @type string
-	 * @description The resolution name that stops an issue from being reopened.
-	 */
-	wont_fix_resolution?: string;
-}
-
 export interface AlertmanagertypesListableNotificationChannelDTO {
 	/**
 	 * @type array
@@ -1916,1157 +1458,6 @@ export interface AlertmanagertypesPlannedMaintenanceDTO {
 	updatedBy?: string;
 }
 
-export interface ConfigDiscordConfigDTO {
-	/**
-	 * @type string
-	 */
-	avatar_url?: string;
-	/**
-	 * @type string
-	 */
-	content?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-	webhook_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	webhook_url_file?: string;
-}
-
-export interface ConfigHostPortDTO {
-	[key: string]: unknown;
-}
-
-export interface ConfigThreadingConfigDTO {
-	/**
-	 * @type boolean
-	 */
-	enabled?: boolean;
-	/**
-	 * @type string
-	 */
-	thread_by_date?: string;
-}
-
-export type ConfigEmailConfigDTOHeaders = { [key: string]: string };
-
-export interface ConfigEmailConfigDTO {
-	/**
-	 * @type string
-	 */
-	auth_identity?: string;
-	/**
-	 * @type string
-	 */
-	auth_password?: string;
-	/**
-	 * @type string
-	 */
-	auth_password_file?: string;
-	/**
-	 * @type string
-	 */
-	auth_secret?: string;
-	/**
-	 * @type string
-	 */
-	auth_secret_file?: string;
-	/**
-	 * @type string
-	 */
-	auth_username?: string;
-	/**
-	 * @type boolean,null
-	 */
-	force_implicit_tls?: boolean | null;
-	/**
-	 * @type string
-	 */
-	from?: string;
-	/**
-	 * @type object
-	 */
-	headers?: ConfigEmailConfigDTOHeaders;
-	/**
-	 * @type string
-	 */
-	hello?: string;
-	/**
-	 * @type string
-	 */
-	html?: string;
-	/**
-	 * @type boolean,null
-	 */
-	require_tls?: boolean | null;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	smarthost?: ConfigHostPortDTO;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	threading?: ConfigThreadingConfigDTO;
-	tls_config?: ConfigTLSConfigDTO;
-	/**
-	 * @type string
-	 */
-	to?: string;
-}
-
-export interface ConfigMattermostFieldDTO {
-	/**
-	 * @type boolean,null
-	 */
-	short?: boolean | null;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	value?: string;
-}
-
-export interface ConfigMattermostAttachmentDTO {
-	/**
-	 * @type string
-	 */
-	author_icon?: string;
-	/**
-	 * @type string
-	 */
-	author_link?: string;
-	/**
-	 * @type string
-	 */
-	author_name?: string;
-	/**
-	 * @type string
-	 */
-	color?: string;
-	/**
-	 * @type string
-	 */
-	fallback?: string;
-	/**
-	 * @type array
-	 */
-	fields?: ConfigMattermostFieldDTO[];
-	/**
-	 * @type string
-	 */
-	footer?: string;
-	/**
-	 * @type string
-	 */
-	footer_icon?: string;
-	/**
-	 * @type string
-	 */
-	image_url?: string;
-	/**
-	 * @type string
-	 */
-	pretext?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	thumb_url?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	title_link?: string;
-}
-
-export interface ConfigMattermostPriorityDTO {
-	/**
-	 * @type boolean
-	 */
-	persistent_notifications?: boolean;
-	/**
-	 * @type string
-	 */
-	priority?: string;
-	/**
-	 * @type boolean
-	 */
-	requested_ack?: boolean;
-}
-
-export interface ConfigMattermostPropsDTO {
-	/**
-	 * @type string
-	 */
-	card?: string;
-}
-
-export interface ConfigMattermostConfigDTO {
-	/**
-	 * @type array
-	 */
-	attachments?: ConfigMattermostAttachmentDTO[];
-	/**
-	 * @type string
-	 */
-	channel?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	icon_emoji?: string;
-	/**
-	 * @type string
-	 */
-	icon_url?: string;
-	priority?: ConfigMattermostPriorityDTO;
-	props?: ConfigMattermostPropsDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-	webhook_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	webhook_url_file?: string;
-}
-
-export interface ConfigMSTeamsConfigDTO {
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	summary?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	webhook_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	webhook_url_file?: string;
-}
-
-export interface ConfigMSTeamsV2ConfigDTO {
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	webhook_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	webhook_url_file?: string;
-}
-
-export interface ConfigURLType2DTO {
-	[key: string]: unknown;
-}
-
-export interface ConfigOpsGenieConfigResponderDTO {
-	/**
-	 * @type string
-	 */
-	id?: string;
-	/**
-	 * @type string
-	 */
-	name?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-}
-
-export type ConfigOpsGenieConfigDTODetails = { [key: string]: string };
-
-export interface ConfigOpsGenieConfigDTO {
-	/**
-	 * @type string
-	 */
-	actions?: string;
-	/**
-	 * @type string
-	 */
-	api_key?: string;
-	/**
-	 * @type string
-	 */
-	api_key_file?: string;
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	description?: string;
-	/**
-	 * @type object
-	 */
-	details?: ConfigOpsGenieConfigDTODetails;
-	/**
-	 * @type string
-	 */
-	entity?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 */
-	note?: string;
-	/**
-	 * @type string
-	 */
-	priority?: string;
-	/**
-	 * @type array
-	 */
-	responders?: ConfigOpsGenieConfigResponderDTO[];
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	source?: string;
-	/**
-	 * @type string
-	 */
-	tags?: string;
-	/**
-	 * @type boolean
-	 */
-	update_alerts?: boolean;
-}
-
-export interface ConfigPagerdutyImageDTO {
-	/**
-	 * @type string
-	 */
-	alt?: string;
-	/**
-	 * @type string
-	 */
-	href?: string;
-	/**
-	 * @type string
-	 */
-	src?: string;
-}
-
-export interface ConfigPagerdutyLinkDTO {
-	/**
-	 * @type string
-	 */
-	href?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-}
-
-export type TimeDurationDTO = number;
-
-export type ConfigPagerdutyConfigDTODetails = { [key: string]: unknown };
-
-export interface ConfigPagerdutyConfigDTO {
-	/**
-	 * @type string
-	 */
-	class?: string;
-	/**
-	 * @type string
-	 */
-	client?: string;
-	/**
-	 * @type string
-	 */
-	client_url?: string;
-	/**
-	 * @type string
-	 */
-	component?: string;
-	/**
-	 * @type string
-	 */
-	description?: string;
-	/**
-	 * @type object
-	 */
-	details?: ConfigPagerdutyConfigDTODetails;
-	/**
-	 * @type string
-	 */
-	group?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type array
-	 */
-	images?: ConfigPagerdutyImageDTO[];
-	/**
-	 * @type array
-	 */
-	links?: ConfigPagerdutyLinkDTO[];
-	/**
-	 * @type string
-	 */
-	routing_key?: string;
-	/**
-	 * @type string
-	 */
-	routing_key_file?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	service_key?: string;
-	/**
-	 * @type string
-	 */
-	service_key_file?: string;
-	/**
-	 * @type string
-	 */
-	severity?: string;
-	/**
-	 * @type string
-	 */
-	source?: string;
-	timeout?: TimeDurationDTO;
-	url?: ConfigURLType2DTO;
-}
-
-export type ConfigDurationDTO = string;
-
-export interface ConfigPushoverConfigDTO {
-	/**
-	 * @type string
-	 */
-	device?: string;
-	expire?: ConfigDurationDTO;
-	/**
-	 * @type boolean
-	 */
-	html?: boolean;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type boolean
-	 */
-	monospace?: boolean;
-	/**
-	 * @type string
-	 */
-	priority?: string;
-	retry?: ConfigDurationDTO;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	sound?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 */
-	token_file?: string;
-	ttl?: ConfigDurationDTO;
-	/**
-	 * @type string
-	 */
-	url?: string;
-	/**
-	 * @type string
-	 */
-	url_title?: string;
-	/**
-	 * @type string
-	 */
-	user_key?: string;
-	/**
-	 * @type string
-	 */
-	user_key_file?: string;
-}
-
-export interface ConfigRocketchatAttachmentActionDTO {
-	/**
-	 * @type string
-	 */
-	image_url?: string;
-	/**
-	 * @type boolean
-	 */
-	is_webview?: boolean;
-	/**
-	 * @type string
-	 */
-	msg?: string;
-	/**
-	 * @type boolean
-	 */
-	msg_in_chat_window?: boolean;
-	/**
-	 * @type string
-	 */
-	msg_processing_type?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-	/**
-	 * @type string
-	 */
-	url?: string;
-	/**
-	 * @type string
-	 */
-	webview_height_ratio?: string;
-}
-
-export interface ConfigRocketchatAttachmentFieldDTO {
-	/**
-	 * @type boolean,null
-	 */
-	short?: boolean | null;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	value?: string;
-}
-
-export interface ConfigRocketchatConfigDTO {
-	/**
-	 * @type array
-	 */
-	actions?: ConfigRocketchatAttachmentActionDTO[];
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	channel?: string;
-	/**
-	 * @type string
-	 */
-	color?: string;
-	/**
-	 * @type string
-	 */
-	emoji?: string;
-	/**
-	 * @type array
-	 */
-	fields?: ConfigRocketchatAttachmentFieldDTO[];
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	icon_url?: string;
-	/**
-	 * @type string
-	 */
-	image_url?: string;
-	/**
-	 * @type boolean
-	 */
-	link_names?: boolean;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type boolean
-	 */
-	short_fields?: boolean;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	thumb_url?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	title_link?: string;
-	/**
-	 * @type string
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 */
-	token_file?: string;
-	/**
-	 * @type string
-	 */
-	token_id?: string;
-	/**
-	 * @type string
-	 */
-	token_id_file?: string;
-}
-
-export interface ConfigSlackConfirmationFieldDTO {
-	/**
-	 * @type string
-	 */
-	dismiss_text?: string;
-	/**
-	 * @type string
-	 */
-	ok_text?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	title?: string;
-}
-
-export interface ConfigSlackActionDTO {
-	confirm?: ConfigSlackConfirmationFieldDTO;
-	/**
-	 * @type string
-	 */
-	name?: string;
-	/**
-	 * @type string
-	 */
-	style?: string;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	type?: string;
-	/**
-	 * @type string
-	 */
-	url?: string;
-	/**
-	 * @type string
-	 */
-	value?: string;
-}
-
-export interface ConfigSlackFieldDTO {
-	/**
-	 * @type boolean,null
-	 */
-	short?: boolean | null;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	value?: string;
-}
-
-export interface ConfigSlackConfigDTO {
-	/**
-	 * @type array
-	 */
-	actions?: ConfigSlackActionDTO[];
-	api_url?: ConfigSecretURLDTO;
-	/**
-	 * @type string
-	 */
-	api_url_file?: string;
-	/**
-	 * @type string
-	 */
-	app_token?: string;
-	/**
-	 * @type string
-	 */
-	app_token_file?: string;
-	app_url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	callback_id?: string;
-	/**
-	 * @type string
-	 */
-	channel?: string;
-	/**
-	 * @type string
-	 */
-	color?: string;
-	/**
-	 * @type string
-	 */
-	fallback?: string;
-	/**
-	 * @type array
-	 */
-	fields?: ConfigSlackFieldDTO[];
-	/**
-	 * @type string
-	 */
-	footer?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	icon_emoji?: string;
-	/**
-	 * @type string
-	 */
-	icon_url?: string;
-	/**
-	 * @type string
-	 */
-	image_url?: string;
-	/**
-	 * @type boolean
-	 */
-	link_names?: boolean;
-	/**
-	 * @type string
-	 */
-	message_text?: string;
-	/**
-	 * @type array
-	 */
-	mrkdwn_in?: string[];
-	/**
-	 * @type string
-	 */
-	pretext?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type boolean
-	 */
-	short_fields?: boolean;
-	/**
-	 * @type string
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 */
-	thumb_url?: string;
-	timeout?: TimeDurationDTO;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	title_link?: string;
-	/**
-	 * @type string
-	 */
-	username?: string;
-}
-
-export interface Sigv4SigV4ConfigDTO {
-	[key: string]: unknown;
-}
-
-export type ConfigSNSConfigDTOAttributes = { [key: string]: string };
-
-export interface ConfigSNSConfigDTO {
-	/**
-	 * @type string
-	 */
-	api_url?: string;
-	/**
-	 * @type object
-	 */
-	attributes?: ConfigSNSConfigDTOAttributes;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 */
-	phone_number?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	sigv4?: Sigv4SigV4ConfigDTO;
-	/**
-	 * @type string
-	 */
-	subject?: string;
-	/**
-	 * @type string
-	 */
-	target_arn?: string;
-	/**
-	 * @type string
-	 */
-	topic_arn?: string;
-}
-
-export interface AlertmanagertypesTelegramReceiverConfigDTO {
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type integer
-	 * @format int64
-	 */
-	chat?: number;
-	/**
-	 * @type string
-	 */
-	chat_file?: string;
-	/**
-	 * @type boolean
-	 */
-	disable_notifications?: boolean;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type integer
-	 */
-	message_thread_id?: number;
-	/**
-	 * @type string
-	 */
-	parse_mode?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 */
-	token_file?: string;
-}
-
-export type ConfigVictorOpsConfigDTOCustomFields = { [key: string]: string };
-
-export interface ConfigVictorOpsConfigDTO {
-	/**
-	 * @type string
-	 */
-	api_key?: string;
-	/**
-	 * @type string
-	 */
-	api_key_file?: string;
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type object
-	 */
-	custom_fields?: ConfigVictorOpsConfigDTOCustomFields;
-	/**
-	 * @type string
-	 */
-	entity_display_name?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message_type?: string;
-	/**
-	 * @type string
-	 */
-	monitoring_tool?: string;
-	/**
-	 * @type string
-	 */
-	routing_key?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	state_message?: string;
-}
-
-export interface ConfigWebexConfigDTO {
-	api_url?: ConfigURLType2DTO;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 */
-	room_id?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-}
-
-export interface ConfigWebhookConfigDTO {
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 */
-	max_alerts?: number;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	timeout?: TimeDurationDTO;
-	/**
-	 * @type string
-	 */
-	url?: string;
-	/**
-	 * @type string
-	 */
-	url_file?: string;
-}
-
-export interface ConfigWechatConfigDTO {
-	/**
-	 * @type string
-	 */
-	agent_id?: string;
-	/**
-	 * @type string
-	 */
-	api_secret?: string;
-	/**
-	 * @type string
-	 */
-	api_secret_file?: string;
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	corp_id?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 */
-	message_type?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	to_party?: string;
-	/**
-	 * @type string
-	 */
-	to_tag?: string;
-	/**
-	 * @type string
-	 */
-	to_user?: string;
-}
-
-export type AlertmanagertypesPostableChannelDTO = unknown & {
-	/**
-	 * @type array
-	 */
-	discord_configs?: ConfigDiscordConfigDTO[];
-	/**
-	 * @type array
-	 */
-	email_configs?: ConfigEmailConfigDTO[];
-	/**
-	 * @type array
-	 */
-	googlechat_configs?: AlertmanagertypesGoogleChatReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	incidentio_configs?: AlertmanagertypesIncidentIOReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	jira_configs?: AlertmanagertypesJiraReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	jsmops_configs?: AlertmanagertypesJSMOpsReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	mattermost_configs?: ConfigMattermostConfigDTO[];
-	/**
-	 * @type array
-	 */
-	msteams_configs?: ConfigMSTeamsConfigDTO[];
-	/**
-	 * @type array
-	 */
-	msteamsv2_configs?: ConfigMSTeamsV2ConfigDTO[];
-	/**
-	 * @type string
-	 */
-	name: string;
-	/**
-	 * @type array
-	 */
-	opsgenie_configs?: ConfigOpsGenieConfigDTO[];
-	/**
-	 * @type array
-	 */
-	pagerduty_configs?: ConfigPagerdutyConfigDTO[];
-	/**
-	 * @type array
-	 */
-	pushover_configs?: ConfigPushoverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	rocketchat_configs?: ConfigRocketchatConfigDTO[];
-	/**
-	 * @type array
-	 */
-	slack_configs?: ConfigSlackConfigDTO[];
-	/**
-	 * @type array
-	 */
-	sns_configs?: ConfigSNSConfigDTO[];
-	/**
-	 * @type array
-	 */
-	telegram_configs?: AlertmanagertypesTelegramReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	victorops_configs?: ConfigVictorOpsConfigDTO[];
-	/**
-	 * @type array
-	 */
-	webex_configs?: ConfigWebexConfigDTO[];
-	/**
-	 * @type array
-	 */
-	webhook_configs?: ConfigWebhookConfigDTO[];
-	/**
-	 * @type array
-	 */
-	wechat_configs?: ConfigWechatConfigDTO[];
-};
-
 export interface AlertmanagertypesPostableNotificationChannelDTO {
 	/**
 	 * @description The provider kind and its spec.
@@ -3133,93 +1524,6 @@ export interface AlertmanagertypesPostableRoutePolicyDTO {
 	tags?: string[] | null;
 }
 
-export interface AlertmanagertypesReceiverDTO {
-	/**
-	 * @type array
-	 */
-	discord_configs?: ConfigDiscordConfigDTO[];
-	/**
-	 * @type array
-	 */
-	email_configs?: ConfigEmailConfigDTO[];
-	/**
-	 * @type array
-	 */
-	googlechat_configs?: AlertmanagertypesGoogleChatReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	incidentio_configs?: AlertmanagertypesIncidentIOReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	jira_configs?: AlertmanagertypesJiraReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	jsmops_configs?: AlertmanagertypesJSMOpsReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	mattermost_configs?: ConfigMattermostConfigDTO[];
-	/**
-	 * @type array
-	 */
-	msteams_configs?: ConfigMSTeamsConfigDTO[];
-	/**
-	 * @type array
-	 */
-	msteamsv2_configs?: ConfigMSTeamsV2ConfigDTO[];
-	/**
-	 * @type string
-	 */
-	name?: string;
-	/**
-	 * @type array
-	 */
-	opsgenie_configs?: ConfigOpsGenieConfigDTO[];
-	/**
-	 * @type array
-	 */
-	pagerduty_configs?: ConfigPagerdutyConfigDTO[];
-	/**
-	 * @type array
-	 */
-	pushover_configs?: ConfigPushoverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	rocketchat_configs?: ConfigRocketchatConfigDTO[];
-	/**
-	 * @type array
-	 */
-	slack_configs?: ConfigSlackConfigDTO[];
-	/**
-	 * @type array
-	 */
-	sns_configs?: ConfigSNSConfigDTO[];
-	/**
-	 * @type array
-	 */
-	telegram_configs?: AlertmanagertypesTelegramReceiverConfigDTO[];
-	/**
-	 * @type array
-	 */
-	victorops_configs?: ConfigVictorOpsConfigDTO[];
-	/**
-	 * @type array
-	 */
-	webex_configs?: ConfigWebexConfigDTO[];
-	/**
-	 * @type array
-	 */
-	webhook_configs?: ConfigWebhookConfigDTO[];
-	/**
-	 * @type array
-	 */
-	wechat_configs?: ConfigWechatConfigDTO[];
-}
-
 export interface AlertmanagertypesRepairChannelParamsDTO {
 	/**
 	 * @type boolean
@@ -3261,6 +1565,92 @@ export interface AuthtypesAttributeMappingDTO {
 	role?: string;
 }
 
+export enum AuthtypesAuthClientGrantTypeDTO {
+	authorization_code = 'authorization_code',
+	refresh_token = 'refresh_token',
+}
+export enum AuthtypesAuthClientTypeDTO {
+	managed = 'managed',
+	custom = 'custom',
+}
+export interface AuthtypesAuthClientDTO {
+	/**
+	 * @type string
+	 * @description The OAuth client ID, generated by SigNoz.
+	 */
+	clientId?: string;
+	/**
+	 * @type boolean
+	 * @description Whether users must approve the auth client before it gets access. Always true for custom auth clients.
+	 */
+	consentRequired: boolean;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client.
+	 */
+	displayName?: string;
+	/**
+	 * @type boolean
+	 * @description Whether the auth client can be used to authorize.
+	 */
+	enabled: boolean;
+	/**
+	 * @type array,null
+	 * @description The OAuth grant types the auth client may use.
+	 */
+	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The unique name of the auth client in its organisation.
+	 */
+	name?: string;
+	/**
+	 * @type string
+	 * @description The organisation the auth client belongs to.
+	 */
+	orgId?: string;
+	/**
+	 * @type array,null
+	 * @description The absolute URIs the auth client may be redirected to after authorization.
+	 */
+	redirectUris?: string[] | null;
+	/**
+	 * @description managed for auth clients SigNoz provisions, which cannot be updated or deleted; custom for auth clients created through this API.
+	 */
+	type?: AuthtypesAuthClientTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+}
+
+export enum AuthtypesAuthClientListDSLKeyDTO {
+	created_at = 'created_at',
+	display_name = 'display_name',
+	enabled = 'enabled',
+	name = 'name',
+	type = 'type',
+	updated_at = 'updated_at',
+}
+export enum AuthtypesAuthClientListOrderDTO {
+	asc = 'asc',
+	desc = 'desc',
+}
+export enum AuthtypesAuthClientListSortDTO {
+	created_at = 'created_at',
+	name = 'name',
+	updated_at = 'updated_at',
+}
 /**
  * The kind of authn provider.
  */
@@ -3512,6 +1902,49 @@ export interface AuthtypesGettableAuthDomainDTO {
 	updatedAt?: string;
 }
 
+export interface AuthtypesGettableAuthRequestAuthClientDTO {
+	/**
+	 * @type boolean
+	 * @description Whether the user must be asked before approving; when false the consent page approves without asking.
+	 */
+	consentRequired: boolean;
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client.
+	 */
+	displayName: string;
+	/**
+	 * @description managed for auth clients SigNoz provisions; custom for auth clients created by an admin.
+	 */
+	type: AuthtypesAuthClientTypeDTO;
+}
+
+export interface AuthtypesGettableAuthRequestDTO {
+	/**
+	 * @description The auth client asking for access.
+	 */
+	authClient: AuthtypesGettableAuthRequestAuthClientDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description When the auth request expires.
+	 */
+	expiresAt: string;
+	/**
+	 * @type string
+	 * @description The ID of the auth request.
+	 */
+	id: string;
+}
+
+export interface AuthtypesGettableAuthRequestRedirectDTO {
+	/**
+	 * @type string
+	 * @description The URL to send the user back to the auth client.
+	 */
+	redirectURL: string;
+}
+
 export interface AuthtypesGettableRoleDTO {
 	/**
 	 * @type string
@@ -3574,6 +2007,7 @@ export enum CoretypesKindDTO {
 	'route-policy' = 'route-policy',
 	'apdex-setting' = 'apdex-setting',
 	'auth-domain' = 'auth-domain',
+	'auth-client' = 'auth-client',
 	session = 'session',
 	'cloud-integration' = 'cloud-integration',
 	'cloud-integration-service' = 'cloud-integration-service',
@@ -3647,6 +2081,157 @@ export interface AuthtypesGettableTransactionDTO {
 	relation: AuthtypesRelationDTO;
 }
 
+export interface AuthtypesListableAuthClientDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description When the auth client was created.
+	 */
+	createdAt: string;
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client.
+	 */
+	displayName: string;
+	/**
+	 * @type boolean
+	 * @description Whether the auth client can be used to authorize.
+	 */
+	enabled: boolean;
+	/**
+	 * @type string
+	 * @description The ID of the auth client.
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The unique name of the auth client in its organisation.
+	 */
+	name: string;
+	/**
+	 * @description managed for auth clients SigNoz provisions; custom for auth clients created through the API.
+	 */
+	type: AuthtypesAuthClientTypeDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description When the auth client was last updated.
+	 */
+	updatedAt: string;
+}
+
+export interface AuthtypesListableAuthClientsDTO {
+	/**
+	 * @type array
+	 * @description The auth clients on this page.
+	 */
+	authClients: AuthtypesListableAuthClientDTO[];
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: AuthtypesAuthClientListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of auth clients the filter matches across all pages.
+	 */
+	total: number;
+}
+
+export enum AuthtypesOAuthErrorCodeDTO {
+	invalid_request = 'invalid_request',
+	invalid_client = 'invalid_client',
+	invalid_grant = 'invalid_grant',
+	unauthorized_client = 'unauthorized_client',
+	unsupported_grant_type = 'unsupported_grant_type',
+	unsupported_response_type = 'unsupported_response_type',
+	server_error = 'server_error',
+	access_denied = 'access_denied',
+}
+export interface AuthtypesOAuthErrorDTO {
+	/**
+	 * @description The RFC 6749 error code.
+	 */
+	error: AuthtypesOAuthErrorCodeDTO;
+	/**
+	 * @type string
+	 * @description A human-readable description of the error.
+	 */
+	error_description?: string;
+}
+
+export interface AuthtypesOAuthServerMetadataDTO {
+	/**
+	 * @type string
+	 * @description The URL of the authorization endpoint.
+	 */
+	authorization_endpoint: string;
+	/**
+	 * @type array,null
+	 * @description Always S256.
+	 */
+	code_challenge_methods_supported: string[] | null;
+	/**
+	 * @type array,null
+	 * @description The supported grant types.
+	 */
+	grant_types_supported: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type string
+	 * @description The issuer identifier: global.external_url.
+	 */
+	issuer: string;
+	/**
+	 * @type array,null
+	 * @description Always code.
+	 */
+	response_types_supported: string[] | null;
+	/**
+	 * @type string
+	 * @description The URL of the revocation endpoint.
+	 */
+	revocation_endpoint: string;
+	/**
+	 * @type array,null
+	 * @description Always none: only public clients are supported.
+	 */
+	revocation_endpoint_auth_methods_supported: string[] | null;
+	/**
+	 * @type string
+	 * @description The URL of the token endpoint.
+	 */
+	token_endpoint: string;
+	/**
+	 * @type array,null
+	 * @description Always none: only public clients are supported.
+	 */
+	token_endpoint_auth_methods_supported: string[] | null;
+}
+
+export interface AuthtypesOAuthTokenDTO {
+	/**
+	 * @type string
+	 * @description The access token.
+	 */
+	access_token: string;
+	/**
+	 * @type integer
+	 * @description The lifetime of the access token in seconds.
+	 */
+	expires_in: number;
+	/**
+	 * @type string
+	 * @description The refresh token.
+	 */
+	refresh_token: string;
+	/**
+	 * @type string
+	 * @description Always Bearer.
+	 */
+	token_type: string;
+}
+
 export interface ErrorsResponseerroradditionalDTO {
 	/**
 	 * @type string
@@ -3657,6 +2242,8 @@ export interface ErrorsResponseerroradditionalDTO {
 	 */
 	suggestions: string[];
 }
+
+export type TimeDurationDTO = number;
 
 export interface ErrorsResponseretryjsonDTO {
 	delay: TimeDurationDTO;
@@ -3701,6 +2288,34 @@ export interface AuthtypesOrgSessionContextDTO {
 	 */
 	name?: string;
 	warning?: ErrorsJSONDTO;
+}
+
+export interface AuthtypesPostableAuthClientDTO {
+	/**
+	 * @type string
+	 * @description The human-readable name of the auth client. Must not be blank.
+	 */
+	displayName: string;
+	/**
+	 * @type boolean,null
+	 * @description Whether the auth client can be used to authorize. Defaults to true.
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 * @description The OAuth grant types the auth client may use. At least one.
+	 */
+	grantTypes: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type string
+	 * @description The unique name of the auth client in the organisation: lowercase letters and hyphens, starting and ending with a letter, at most 50 characters. Names starting with signoz are reserved. Cannot be changed later.
+	 */
+	name: string;
+	/**
+	 * @type array,null
+	 * @description The absolute URIs the auth client may be redirected to after authorization.
+	 */
+	redirectUris: string[] | null;
 }
 
 export interface AuthtypesPostableAuthDomainDTO {
@@ -3845,6 +2460,29 @@ export interface AuthtypesTransactionDTO {
 	relation: AuthtypesRelationDTO;
 }
 
+export interface AuthtypesUpdatableAuthClientDTO {
+	/**
+	 * @type string,null
+	 * @description The new human-readable name. Must not be blank. Omit to keep the current value.
+	 */
+	displayName?: string | null;
+	/**
+	 * @type boolean,null
+	 * @description Enables or disables the auth client. Omit to keep the current value.
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @type array,null
+	 * @description Replaces the grant types; at least one. Omit to keep the current value.
+	 */
+	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
+	/**
+	 * @type array,null
+	 * @description Replaces the redirect URIs. Omit to keep the current value.
+	 */
+	redirectUris?: string[] | null;
+}
+
 export interface AuthtypesUpdatableAuthDomainDTO {
 	config: AuthtypesAuthDomainConfigDTO;
 	/**
@@ -3893,15 +2531,15 @@ export interface AuthtypesUserWithRolesDTO {
 	 * @type string
 	 * @format date-time
 	 */
-	createdAt?: string;
+	createdAt: string;
 	/**
 	 * @type string
 	 */
-	displayName?: string;
+	displayName: string;
 	/**
 	 * @type string
 	 */
-	email?: string;
+	email: string;
 	/**
 	 * @type string
 	 */
@@ -3909,20 +2547,20 @@ export interface AuthtypesUserWithRolesDTO {
 	/**
 	 * @type boolean
 	 */
-	isRoot?: boolean;
+	isRoot: boolean;
 	/**
 	 * @type string
 	 */
-	orgId?: string;
+	orgId: string;
 	/**
 	 * @type string
 	 */
-	status?: string;
+	status: string;
 	/**
 	 * @type string
 	 * @format date-time
 	 */
-	updatedAt?: string;
+	updatedAt: string;
 	/**
 	 * @type array,null
 	 */
@@ -4774,136 +3412,6 @@ export interface CommonJSONRefDTO {
 	$ref?: string;
 }
 
-export interface ConfigIncidentioConfigDTO {
-	/**
-	 * @type string
-	 */
-	alert_source_token?: string;
-	/**
-	 * @type string
-	 */
-	alert_source_token_file?: string;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type integer
-	 * @minimum 0
-	 */
-	max_alerts?: number;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	timeout?: TimeDurationDTO;
-	url?: ConfigURLType2DTO;
-	/**
-	 * @type string
-	 */
-	url_file?: string;
-}
-
-export type ConfigJiraConfigDTOCustomFields = { [key: string]: unknown };
-
-export interface ConfigJiraFieldConfigDTO {
-	/**
-	 * @type boolean,null
-	 */
-	enable_update?: boolean | null;
-	/**
-	 * @type string
-	 */
-	template?: string;
-}
-
-export interface ConfigJiraConfigDTO {
-	/**
-	 * @type string
-	 */
-	api_type?: string;
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type object
-	 */
-	custom_fields?: ConfigJiraConfigDTOCustomFields;
-	description?: ConfigJiraFieldConfigDTO;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	issue_type?: string;
-	/**
-	 * @type array
-	 */
-	labels?: string[];
-	/**
-	 * @type string
-	 */
-	priority?: string;
-	/**
-	 * @type string
-	 */
-	project?: string;
-	reopen_duration?: ModelDurationDTO;
-	/**
-	 * @type string
-	 */
-	reopen_transition?: string;
-	/**
-	 * @type string
-	 */
-	resolve_transition?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	summary?: ConfigJiraFieldConfigDTO;
-	/**
-	 * @type string
-	 */
-	wont_fix_resolution?: string;
-}
-
-export interface ConfigTelegramConfigDTO {
-	api_url?: ConfigURLType2DTO;
-	/**
-	 * @type integer
-	 * @format int64
-	 */
-	chat?: number;
-	/**
-	 * @type string
-	 */
-	chat_file?: string;
-	/**
-	 * @type boolean
-	 */
-	disable_notifications?: boolean;
-	http_config?: ConfigHTTPClientConfigDTO;
-	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
-	 * @type integer
-	 */
-	message_thread_id?: number;
-	/**
-	 * @type string
-	 */
-	parse_mode?: string;
-	/**
-	 * @type boolean
-	 */
-	send_resolved?: boolean;
-	/**
-	 * @type string
-	 */
-	token?: string;
-	/**
-	 * @type string
-	 */
-	token_file?: string;
-}
-
 export interface DashboardGridItemDTO {
 	content?: CommonJSONRefDTO;
 	/**
@@ -5043,7 +3551,7 @@ export interface Querybuildertypesv5FilterDTO {
 }
 
 /**
- * The argument value as a number, string or boolean, for example the threshold for cutOffMin or the duration for timeShift.
+ * The argument value as a number, string or boolean, for example the threshold for cutoffmin or the duration for timeshift.
  */
 export type Querybuildertypesv5FunctionArgDTOValue = number | string;
 
@@ -5054,7 +3562,7 @@ export interface Querybuildertypesv5FunctionArgDTO {
 	 */
 	name?: string;
 	/**
-	 * @description The argument value as a number, string or boolean, for example the threshold for cutOffMin or the duration for timeShift.
+	 * @description The argument value as a number, string or boolean, for example the threshold for cutoffmin or the duration for timeshift.
 	 */
 	value?: Querybuildertypesv5FunctionArgDTOValue;
 }
@@ -5082,11 +3590,11 @@ export enum Querybuildertypesv5FunctionNameDTO {
 export interface Querybuildertypesv5FunctionDTO {
 	/**
 	 * @type array,null
-	 * @description The function arguments; which ones are required depends on the function, for example a threshold for the cutOff and clamp functions.
+	 * @description Arguments depend on the function. For example, supply a threshold for cutoffmin or clampmax and a duration in seconds for timeshift.
 	 */
 	args?: Querybuildertypesv5FunctionArgDTO[] | null;
 	/**
-	 * @description The function to apply, such as cutOffMin, cutOffMax, clampMin, clampMax, absolute, runningDiff, log2, log10, cumulativeSum, ewma3, ewma5, ewma7, median3, median5, median7, timeShift, anomaly or fillZero.
+	 * @description Use a lowercase name from the enum. Supported functions include cutoffmin, cutoffmax, clampmin, clampmax, absolute, runningdiff, log2, log10, cumulativesum, ewma3, ewma5, ewma7, median3, median5, median7, timeshift, anomaly and fillzero.
 	 */
 	name?: Querybuildertypesv5FunctionNameDTO;
 }
@@ -5314,7 +3822,7 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
 	 * @type array,null
-	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly.
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
@@ -5713,7 +4221,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
 	 * @type array,null
-	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly.
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
@@ -5893,7 +4401,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
 	 * @type array,null
-	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly.
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
@@ -5992,7 +4500,7 @@ export interface Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTyp
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
 	 * @type array,null
-	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativeSum, timeShift or anomaly.
+	 * @description Post-processing functions applied in order to each result series, such as absolute, cumulativesum, timeshift or anomaly.
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
@@ -7248,6 +5756,123 @@ export interface DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDa
 	spec: DashboardtypesTopListPanelSpecDTO;
 }
 
+/**
+ * The panel kind.
+ */
+export enum DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpecDTOKind {
+	'signoz/DistributionPanel' = 'signoz/DistributionPanel',
+}
+export interface DashboardtypesDistributionXAxisDTO {
+	/**
+	 * @type number,null
+	 * @description Buckets wholly above this value are hidden. Null shows them all.
+	 */
+	max?: number | null;
+	/**
+	 * @type number,null
+	 * @description Buckets wholly below this value are hidden. Null shows them all.
+	 */
+	min?: number | null;
+}
+
+export enum DashboardtypesDistributionYScaleDTO {
+	linear = 'linear',
+	log = 'log',
+}
+export interface DashboardtypesDistributionYAxisDTO {
+	/**
+	 * @description How counts are spaced: linear (default) or log.
+	 */
+	scale: DashboardtypesDistributionYScaleDTO;
+}
+
+export interface DashboardtypesDistributionAxesDTO {
+	/**
+	 * @description The bucket axis.
+	 */
+	x?: DashboardtypesDistributionXAxisDTO;
+	/**
+	 * @description The count axis.
+	 */
+	y?: DashboardtypesDistributionYAxisDTO;
+}
+
+/**
+ * @maxItems 5
+ */
+export type DashboardtypesDistributionPercentileValuesDTO = number[];
+
+export interface DashboardtypesDistributionPercentilesDTO {
+	/**
+	 * @type boolean,null
+	 * @description Whether percentile markers are drawn. Null draws them.
+	 */
+	enabled?: boolean | null;
+	/**
+	 * @description The percentiles to mark, each greater than 0 and less than 100, at most 5, no repeats. Null or omitted marks 50, 90 and 99; [] marks none.
+	 */
+	values: DashboardtypesDistributionPercentileValuesDTO;
+}
+
+export interface DashboardtypesDistributionChartAppearanceDTO {
+	/**
+	 * @description Percentile markers drawn across the bucket axis.
+	 */
+	percentiles?: DashboardtypesDistributionPercentilesDTO;
+}
+
+export enum DashboardtypesDistributionStackModeDTO {
+	normal = 'normal',
+	none = 'none',
+	percent = 'percent',
+}
+export interface DashboardtypesDistributionVisualizationDTO {
+	/**
+	 * @description How groups combine in a bucket: normal (default) stacks them, none draws them side by side, percent stacks them as shares of the bucket.
+	 */
+	stack: DashboardtypesDistributionStackModeDTO;
+	/**
+	 * @description The time range the panel queries: global_time (default) follows the dashboard range; last_5_min, last_15_min, last_30_min, last_1_hr, last_6_hr, last_1_day, last_3_days, last_1_week or last_1_month pin a fixed window.
+	 */
+	timePreference?: DashboardtypesTimePreferenceDTO;
+}
+
+export interface DashboardtypesDistributionPanelSpecDTO {
+	/**
+	 * @description The X (bucket) axis range and Y (count) axis scale.
+	 */
+	axes?: DashboardtypesDistributionAxesDTO;
+	/**
+	 * @description Percentile markers.
+	 */
+	chartAppearance?: DashboardtypesDistributionChartAppearanceDTO;
+	/**
+	 * @description Unit and decimal precision of the bucket bounds; counts take no unit.
+	 */
+	formatting?: DashboardtypesPanelFormattingDTO;
+	/**
+	 * @description Legend placement and series colors.
+	 */
+	legend?: DashboardtypesLegendDTO;
+	/**
+	 * @description The time range the bucket counts are summed over, and how groups stack.
+	 */
+	visualization?: DashboardtypesDistributionVisualizationDTO;
+}
+
+export interface DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpecDTO {
+	/**
+	 * @enum signoz/DistributionPanel
+	 * @type string
+	 * @description The panel kind.
+	 */
+	kind: DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpecDTOKind;
+	/**
+	 * @description The options for this panel kind. {} accepts every default.
+	 */
+	spec: DashboardtypesDistributionPanelSpecDTO;
+}
+
 export type DashboardtypesPanelPluginDTO =
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTO
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBarChartPanelSpecDTO
@@ -7261,7 +5886,8 @@ export type DashboardtypesPanelPluginDTO =
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesHeatmapPanelSpecDTO
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesScatterPlotPanelSpecDTO
 	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesGeoMapPanelSpecDTO
-	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTopListPanelSpecDTO;
+	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTopListPanelSpecDTO
+	| DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesDistributionPanelSpecDTO;
 
 export enum Querybuildertypesv5RequestTypeDTO {
 	scalar = 'scalar',
@@ -7750,14 +6376,14 @@ export interface DashboardtypesQuerySpecDTO {
 	 */
 	name?: string;
 	/**
-	 * @description The query: kind is one of signoz/BuilderQuery, signoz/AIBuilderQuery (builder query over AI observability traces), signoz/CompositeQuery (several named queries and formulas), signoz/Formula, signoz/PromQLQuery, signoz/ClickHouseSQL or signoz/TraceOperator, and spec holds that kind's query. Pie and table panels reject signoz/PromQLQuery; heatmap panels reject signoz/AIBuilderQuery and signoz/TraceOperator; list panels accept only signoz/BuilderQuery and signoz/AIBuilderQuery.
+	 * @description The query: kind is one of signoz/BuilderQuery, signoz/AIBuilderQuery (builder query over AI observability traces), signoz/CompositeQuery (several named queries and formulas), signoz/Formula, signoz/PromQLQuery, signoz/ClickHouseSQL or signoz/TraceOperator, and spec holds that kind's query. Pie and table panels reject signoz/PromQLQuery; heatmap and distribution panels reject signoz/AIBuilderQuery and signoz/TraceOperator; list panels accept only signoz/BuilderQuery and signoz/AIBuilderQuery.
 	 */
 	plugin: DashboardtypesQueryPluginDTO;
 }
 
 export interface DashboardtypesQueryDTO {
 	/**
-	 * @description The result shape the panel requests: time_series for time series, bar, area and histogram panels, scalar for number, table and pie panels, raw for list panels, heatmap for heatmap panels, trace for trace panels.
+	 * @description The result shape the panel requests: time_series for time series, bar, area and histogram panels, scalar for number, table and pie panels, raw for list panels, heatmap for heatmap panels, distribution for distribution panels, trace for trace panels.
 	 */
 	kind: Querybuildertypesv5RequestTypeDTO;
 	/**
@@ -7777,7 +6403,7 @@ export interface DashboardtypesPanelSpecDTO {
 	 */
 	links?: DashboardtypesLinkDTO[] | null;
 	/**
-	 * @description The visualization: kind is one of signoz/TimeSeriesPanel, signoz/BarChartPanel, signoz/AreaChartPanel, signoz/NumberPanel, signoz/PieChartPanel, signoz/TablePanel, signoz/HistogramPanel, signoz/ListPanel, signoz/TextPanel or signoz/HeatmapPanel, and spec holds that kind's options ({} accepts every default).
+	 * @description The visualization: kind is one of signoz/TimeSeriesPanel, signoz/BarChartPanel, signoz/AreaChartPanel, signoz/NumberPanel, signoz/PieChartPanel, signoz/TablePanel, signoz/HistogramPanel, signoz/ListPanel, signoz/TextPanel, signoz/HeatmapPanel or signoz/DistributionPanel, and spec holds that kind's options ({} accepts every default).
 	 */
 	plugin: DashboardtypesPanelPluginDTO;
 	/**
@@ -8360,7 +6986,7 @@ export interface DashboardtypesListedDashboardForUserV2DTO {
 	image?: string;
 	/**
 	 * @type boolean
-	 * @description Whether the dashboard is still in the v1 schema. It is listed but cannot be fetched or edited through the v2 endpoints.
+	 * @description Whether SigNoz returned a fallback summary because it could not decode the v2 definition, often due to v1 data. Migrate or repair the dashboard before reading or editing it through v2.
 	 */
 	legacy: boolean;
 	/**
@@ -8457,7 +7083,7 @@ export interface DashboardtypesListedDashboardV2DTO {
 	image?: string;
 	/**
 	 * @type boolean
-	 * @description Whether the dashboard is still in the v1 schema. It is listed but cannot be fetched or edited through the v2 endpoints.
+	 * @description Whether SigNoz returned a fallback summary because it could not decode the v2 definition, often due to v1 data. Migrate or repair the dashboard before reading or editing it through v2.
 	 */
 	legacy: boolean;
 	/**
@@ -8550,6 +7176,7 @@ export enum DashboardtypesPanelPluginKindDTO {
 	'signoz/ScatterPlotPanel' = 'signoz/ScatterPlotPanel',
 	'signoz/GeoMapPanel' = 'signoz/GeoMapPanel',
 	'signoz/TopListPanel' = 'signoz/TopListPanel',
+	'signoz/DistributionPanel' = 'signoz/DistributionPanel',
 }
 /**
  * The RFC 6902 operations, applied in order against the dashboard's postable shape.
@@ -8737,6 +7364,57 @@ export interface FeaturetypesGettableFeatureDTO {
 	 * @type object,null
 	 */
 	variants?: FeaturetypesGettableFeatureDTOVariants;
+}
+
+export interface FormDataAuthtypesPostableOAuthRevocationDTO {
+	/**
+	 * @type string
+	 * @description The client ID of the auth client. Not checked.
+	 */
+	client_id?: string;
+	/**
+	 * @type string
+	 * @description The access or refresh token to revoke.
+	 */
+	token: string;
+	/**
+	 * @type string
+	 * @description access_token or refresh_token; the hinted kind is tried first.
+	 */
+	token_type_hint?: string;
+}
+
+export interface FormDataAuthtypesPostableOAuthTokenDTO {
+	/**
+	 * @type string
+	 * @description The client ID of the auth client.
+	 */
+	client_id: string;
+	/**
+	 * @type string
+	 * @description The auth code. Required for authorization_code.
+	 */
+	code?: string;
+	/**
+	 * @type string
+	 * @description The PKCE code verifier. Required for authorization_code.
+	 */
+	code_verifier?: string;
+	/**
+	 * @type string
+	 * @description authorization_code or refresh_token.
+	 */
+	grant_type: string;
+	/**
+	 * @type string
+	 * @description The redirect URI the code was issued for. Required for authorization_code.
+	 */
+	redirect_uri?: string;
+	/**
+	 * @type string
+	 * @description The refresh token. Required for refresh_token.
+	 */
+	refresh_token?: string;
 }
 
 export interface GatewaytypesLimitValueDTO {
@@ -12580,6 +11258,33 @@ export enum Querybuildertypesv5QueryTypeDTO {
 	clickhouse_sql = 'clickhouse_sql',
 	promql = 'promql',
 }
+/**
+ * The values of the variables the query refers to, keyed by variable name. Each value is a string, number, boolean or a list of these.
+ */
+export type Querybuildertypesv5VariableValuesRequestDTOVariables = {
+	[key: string]: unknown;
+};
+
+export interface Querybuildertypesv5VariableValuesRequestDTO {
+	/**
+	 * @type string
+	 * @description The ClickHouse SQL statement whose result cells become the variable's values. Other variables written as {{name}}, {{.name}}, [[name]] or $name are substituted before execution.
+	 */
+	query: string;
+	/**
+	 * @type object
+	 * @description The values of the variables the query refers to, keyed by variable name. Each value is a string, number, boolean or a list of these.
+	 */
+	variables?: Querybuildertypesv5VariableValuesRequestDTOVariables;
+}
+
+export interface Querybuildertypesv5VariableValuesResponseDTO {
+	/**
+	 * @type array
+	 */
+	variableValues: unknown[];
+}
+
 export enum QuickfiltertypesSourceDTO {
 	traces = 'traces',
 	logs = 'logs',
@@ -12660,6 +11365,10 @@ export interface RulestatehistorytypesGettableRuleStateHistoryDTO {
 	/**
 	 * @type string
 	 */
+	relatedAuditLogsLink?: string;
+	/**
+	 * @type string
+	 */
 	relatedLogsLink?: string;
 	/**
 	 * @type string
@@ -12709,6 +11418,10 @@ export interface RulestatehistorytypesGettableRuleStateHistoryContributorDTO {
 	 * @type string
 	 */
 	relatedAITracesLink?: string;
+	/**
+	 * @type string
+	 */
+	relatedAuditLogsLink?: string;
 	/**
 	 * @type string
 	 */
@@ -13217,12 +11930,12 @@ export interface RuletypesNotificationSettingsDTO {
 }
 
 /**
- * Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels.
+ * Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name.
  */
 export type RuletypesPostableRuleDTOAnnotations = { [key: string]: string };
 
 /**
- * Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored.
+ * Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored.
  */
 export type RuletypesPostableRuleDTOLabels = { [key: string]: string };
 
@@ -13316,7 +12029,7 @@ export interface RuletypesPostableRuleDTO {
 	alertType: RuletypesAlertTypeDTO;
 	/**
 	 * @type object
-	 * @description Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels.
+	 * @description Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name.
 	 */
 	annotations?: RuletypesPostableRuleDTOAnnotations;
 	/**
@@ -13339,7 +12052,7 @@ export interface RuletypesPostableRuleDTO {
 	evaluation: RuletypesEvaluationEnvelopeDTO;
 	/**
 	 * @type object
-	 * @description Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored.
+	 * @description Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored.
 	 */
 	labels?: RuletypesPostableRuleDTOLabels;
 	/**
@@ -13367,12 +12080,12 @@ export interface RuletypesPostableRuleViewDTO {
 }
 
 /**
- * Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels.
+ * Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name.
  */
 export type RuletypesRuleDTOAnnotations = { [key: string]: string };
 
 /**
- * Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored.
+ * Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored.
  */
 export type RuletypesRuleDTOLabels = { [key: string]: string };
 
@@ -13394,7 +12107,7 @@ export interface RuletypesRuleDTO {
 	alertType: RuletypesAlertTypeDTO;
 	/**
 	 * @type object
-	 * @description Free text attached to every alert, conventionally summary and description. Values may use Go templates with $value, $threshold and $labels.
+	 * @description Free text attached to every alert, conventionally summary and description. Use {{$value}} and {{$threshold}} for the measured value and threshold. Reference query group keys directly, for example {{$service.name}} for service.name.
 	 */
 	annotations?: RuletypesRuleDTOAnnotations;
 	/**
@@ -13431,7 +12144,7 @@ export interface RuletypesRuleDTO {
 	id: string;
 	/**
 	 * @type object
-	 * @description Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*; values may use Go templates such as {{$labels.service_name}}. A label named after one the engine writes, such as severity or threshold.name, is ignored.
+	 * @description Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*. Values can include Go templates such as {{$service.name}} when the query groups by service.name. A label named after one the engine writes, such as severity or threshold.name, is ignored.
 	 */
 	labels?: RuletypesRuleDTOLabels;
 	/**
@@ -14280,15 +12993,32 @@ export interface SpantypesOtelSpanRefDTO {
 	traceId?: string;
 }
 
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
 export type SpantypesThreadSpanDTOAttributes = { [key: string]: unknown };
 
+/**
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
+ */
 export type SpantypesThreadSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesThreadSpanDTO {
 	/**
 	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
 	 */
 	attributes: SpantypesThreadSpanDTOAttributes;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_name?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	db_operation?: string;
 	/**
 	 * @type integer
 	 * @minimum 0
@@ -14296,8 +13026,19 @@ export interface SpantypesThreadSpanDTO {
 	duration_nano: number;
 	/**
 	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
 	 */
 	events: SpantypesEventDTO[];
+	/**
+	 * @type string
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_method?: string;
+	/**
+	 * @type string
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
+	 */
+	external_http_url?: string;
 	formattedInput: AiobservabilitytypesInputMessagesDTO;
 	formattedOutput: AiobservabilitytypesOutputMessagesDTO;
 	/**
@@ -14310,6 +13051,22 @@ export interface SpantypesThreadSpanDTO {
 	has_error: boolean;
 	/**
 	 * @type string
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
+	 */
+	http_host?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_method?: string;
+	/**
+	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
+	 */
+	http_url?: string;
+	/**
+	 * @type string
+	 * @description For example Server, Client or Internal.
 	 */
 	kind_string: string;
 	/**
@@ -14318,16 +13075,28 @@ export interface SpantypesThreadSpanDTO {
 	name: string;
 	/**
 	 * @type string
+	 * @description Empty for a root.
 	 */
 	parent_span_id: string;
 	/**
 	 * @type array
+	 * @description The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
 	 */
 	references: SpantypesOtelSpanRefDTO[];
 	/**
 	 * @type object
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
 	 */
 	resource: SpantypesThreadSpanDTOResource;
+	/**
+	 * @type string
+	 * @description HTTP or gRPC status code, for example 404.
+	 */
+	response_status_code: string;
+	/**
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
+	 */
+	scope?: SpantypesScopeDTO;
 	/**
 	 * @type string
 	 */
@@ -14338,17 +13107,24 @@ export interface SpantypesThreadSpanDTO {
 	status_code_string: string;
 	/**
 	 * @type string
+	 * @description Usually the error text.
 	 */
 	status_message: string;
 	/**
 	 * @type integer
 	 * @minimum 0
+	 * @description Start time, in Unix milliseconds.
 	 */
 	time_unix: number;
 	/**
 	 * @type string
 	 */
 	trace_id: string;
+	/**
+	 * @type string
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
+	 */
+	trace_state?: string;
 }
 
 export interface SpantypesGettableTraceThreadDTO {
@@ -14366,57 +13142,57 @@ export interface SpantypesGettableTraceThreadDTO {
 	spans: SpantypesThreadSpanDTO[];
 }
 
-export type SpantypesWaterfallSpanDTOAttributesAnyOf = {
-	[key: string]: unknown;
-};
+/**
+ * All of them for a span read by ID; the selected ones in a list.
+ */
+export type SpantypesWaterfallSpanDTOAttributes = { [key: string]: unknown };
 
 /**
- * @nullable
+ * Always has service.name. All of them for a span read by ID; the selected ones in a list.
  */
-export type SpantypesWaterfallSpanDTOAttributes = SpantypesWaterfallSpanDTOAttributesAnyOf | null;
-
-export type SpantypesWaterfallSpanDTOResourceAnyOf = { [key: string]: string };
-
-/**
- * @nullable
- */
-export type SpantypesWaterfallSpanDTOResource = SpantypesWaterfallSpanDTOResourceAnyOf | null;
+export type SpantypesWaterfallSpanDTOResource = { [key: string]: string };
 
 export interface SpantypesWaterfallSpanDTO {
 	/**
-	 * @type object,null
+	 * @type object
+	 * @description All of them for a span read by ID; the selected ones in a list.
 	 */
-	attributes?: SpantypesWaterfallSpanDTOAttributes;
+	attributes: SpantypesWaterfallSpanDTOAttributes;
 	/**
 	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_name?: string;
 	/**
 	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	db_operation?: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	duration_nano?: number;
+	duration_nano: number;
 	/**
-	 * @type array,null
+	 * @type array
+	 * @description All of them for a span read by ID; none in a list.
 	 */
-	events?: SpantypesEventDTO[] | null;
+	events: SpantypesEventDTO[];
 	/**
 	 * @type string
+	 * @description Method of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_method?: string;
 	/**
 	 * @type string
+	 * @description Host of an outgoing HTTP call. Omitted when empty, and in a list unless selected.
 	 */
 	external_http_url?: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	flags?: number;
+	flags: number;
 	formattedInput?: AiobservabilitytypesInputMessagesDTO;
 	formattedOutput?: AiobservabilitytypesOutputMessagesDTO;
 	/**
@@ -14426,61 +13202,72 @@ export interface SpantypesWaterfallSpanDTO {
 	/**
 	 * @type boolean
 	 */
-	has_children?: boolean;
+	has_children: boolean;
 	/**
 	 * @type boolean
 	 */
-	has_error?: boolean;
+	has_error: boolean;
 	/**
 	 * @type string
+	 * @description Host or server address. Omitted when empty, and in a list unless selected.
 	 */
 	http_host?: string;
 	/**
 	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_method?: string;
 	/**
 	 * @type string
+	 * @description Omitted when empty, and in a list unless selected.
 	 */
 	http_url?: string;
 	/**
 	 * @type string
 	 */
-	is_remote?: string;
+	is_remote: string;
 	/**
 	 * @type string
+	 * @description For example Server, Client or Internal.
 	 */
-	kind_string?: string;
+	kind_string: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	level?: number;
+	level: number;
 	/**
 	 * @type string
 	 */
-	name?: string;
+	name: string;
 	/**
 	 * @type string
+	 * @description Empty for a root.
 	 */
-	parent_span_id?: string;
+	parent_span_id: string;
 	/**
 	 * @type array
+	 * @description The parent as CHILD_OF, and each span link as FOLLOWS_FROM.
 	 */
 	references: SpantypesOtelSpanRefDTO[];
 	/**
-	 * @type object,null
+	 * @type object
+	 * @description Always has service.name. All of them for a span read by ID; the selected ones in a list.
 	 */
-	resource?: SpantypesWaterfallSpanDTOResource;
+	resource: SpantypesWaterfallSpanDTOResource;
 	/**
 	 * @type string
+	 * @description HTTP or gRPC status code, for example 404.
 	 */
-	response_status_code?: string;
+	response_status_code: string;
+	/**
+	 * @description Instrumentation scope. Omitted when empty, and in a list unless selected.
+	 */
 	scope?: SpantypesScopeDTO;
 	/**
 	 * @type string
 	 */
-	span_id?: string;
+	span_id: string;
 	/**
 	 * @type integer
 	 */
@@ -14488,27 +13275,30 @@ export interface SpantypesWaterfallSpanDTO {
 	/**
 	 * @type string
 	 */
-	status_code_string?: string;
+	status_code_string: string;
 	/**
 	 * @type string
+	 * @description Usually the error text.
 	 */
-	status_message?: string;
+	status_message: string;
 	/**
 	 * @type integer
 	 * @minimum 0
 	 */
-	sub_tree_node_count?: number;
+	sub_tree_node_count: number;
 	/**
 	 * @type integer
 	 * @minimum 0
+	 * @description Start time, in Unix milliseconds.
 	 */
-	time_unix?: number;
+	time_unix: number;
 	/**
 	 * @type string
 	 */
-	trace_id?: string;
+	trace_id: string;
 	/**
 	 * @type string
+	 * @description W3C trace state. Omitted when empty, and in a list unless selected.
 	 */
 	trace_state?: string;
 }
@@ -14851,7 +13641,7 @@ export enum SpantypesUnmarkedFailureKindDTO {
 export interface SpantypesSpanItemDTO {
 	/**
 	 * @type array
-	 * @description Where the query's words were found, up to three places. Omitted when the query has no words.
+	 * @description Where the query's search() text was found, up to three places. Omitted when the query has no search().
 	 */
 	matches?: SpantypesSpanTextMatchDTO[];
 	span: SpantypesSpanDTO;
@@ -14896,7 +13686,13 @@ export interface SpantypesTraceServiceStatsDTO {
 	/**
 	 * @type integer
 	 * @minimum 0
-	 * @description Sum of the own time of the service's spans.
+	 * @description Sum of own time across this service's spans excluding Client and Producer spans. This estimates local work and can include other waits.
+	 */
+	ownTimeExcludingOutboundNano: number;
+	/**
+	 * @type integer
+	 * @minimum 0
+	 * @description Sum of own time across all spans of this service, including Client and Producer spans.
 	 */
 	ownTimeNano: number;
 	/**
@@ -14925,7 +13721,7 @@ export interface SpantypesTraceHighlightsDTO {
 	links?: SpantypesSpanListDTO;
 	/**
 	 * @type array
-	 * @description Highest own time first.
+	 * @description Sorted by ownTimeNano, highest first.
 	 */
 	services: SpantypesTraceServiceStatsDTO[];
 	/**
@@ -15185,6 +13981,69 @@ export interface TypesIdentifiableDTO {
 	id: string;
 }
 
+export enum TypesUserListDSLKeyDTO {
+	created_at = 'created_at',
+	email = 'email',
+	name = 'name',
+	status = 'status',
+	updated_at = 'updated_at',
+}
+export interface TypesUserDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt: string;
+	/**
+	 * @type string
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 */
+	email: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type boolean
+	 */
+	isRoot: boolean;
+	/**
+	 * @type string
+	 */
+	orgId: string;
+	/**
+	 * @type string
+	 */
+	status: string;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt: string;
+}
+
+export interface TypesListableUsersDTO {
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: TypesUserListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of users the filter matches across all pages.
+	 */
+	total: number;
+	/**
+	 * @type array
+	 * @description The users on this page.
+	 */
+	users: TypesUserDTO[];
+}
+
 export interface TypesOrganizationDTO {
 	/**
 	 * @type string
@@ -15279,43 +14138,16 @@ export interface TypesUpdatableUserDTO {
 	displayName: string;
 }
 
-export interface TypesUserDTO {
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	createdAt?: string;
-	/**
-	 * @type string
-	 */
-	displayName?: string;
-	/**
-	 * @type string
-	 */
-	email?: string;
-	/**
-	 * @type string
-	 */
-	id: string;
-	/**
-	 * @type boolean
-	 */
-	isRoot?: boolean;
-	/**
-	 * @type string
-	 */
-	orgId?: string;
-	/**
-	 * @type string
-	 */
-	status?: string;
-	/**
-	 * @type string
-	 * @format date-time
-	 */
-	updatedAt?: string;
+export enum TypesUserListOrderDTO {
+	asc = 'asc',
+	desc = 'desc',
 }
-
+export enum TypesUserListSortDTO {
+	created_at = 'created_at',
+	email = 'email',
+	name = 'name',
+	updated_at = 'updated_at',
+}
 export interface ZeustypesHostDTO {
 	/**
 	 * @type boolean
@@ -15502,6 +14334,98 @@ export type GetAlerts200 = {
 	status: string;
 };
 
+export type ListAuthClientsParams = {
+	/**
+	 * @type string
+	 * @description A filter expression over the reserved keys name, display_name, type, enabled, created_at and updated_at using the SigNoz filter grammar: comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, true or false for enabled, RFC3339 timestamps in quotes for created_at and updated_at, combined with AND, OR and NOT, for example type = 'custom' AND enabled = true. A bare or quoted token without a key matches name or display_name case-insensitively. At most 1024 characters. Empty matches every auth client.
+	 */
+	query?: string;
+	/**
+	 * @description The sort column: created_at (default), updated_at or name.
+	 */
+	sort?: AuthtypesAuthClientListSortDTO;
+	/**
+	 * @description The sort order: asc or desc (default).
+	 */
+	order?: AuthtypesAuthClientListOrderDTO;
+	/**
+	 * @type integer
+	 * @description The page size; defaults to 20 and is capped at 200.
+	 */
+	limit?: number;
+	/**
+	 * @type integer
+	 * @description The number of auth clients to skip; defaults to 0.
+	 */
+	offset?: number;
+};
+
+export type ListAuthClients200 = {
+	data: AuthtypesListableAuthClientsDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateAuthClient201 = {
+	data: TypesIdentifiableDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type DeleteAuthClientPathParameters = {
+	id: string;
+};
+export type GetAuthClientPathParameters = {
+	id: string;
+};
+export type GetAuthClient200 = {
+	data: AuthtypesAuthClientDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type UpdateAuthClientPathParameters = {
+	id: string;
+};
+export type DeleteAuthRequestPathParameters = {
+	id: string;
+};
+export type DeleteAuthRequest200 = {
+	data: AuthtypesGettableAuthRequestRedirectDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type GetAuthRequestPathParameters = {
+	id: string;
+};
+export type GetAuthRequest200 = {
+	data: AuthtypesGettableAuthRequestDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateAuthCodePathParameters = {
+	id: string;
+};
+export type CreateAuthCode201 = {
+	data: AuthtypesGettableAuthRequestRedirectDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type AuthzCheck200 = {
 	/**
 	 * @type array
@@ -15513,42 +14437,6 @@ export type AuthzCheck200 = {
 	status: string;
 };
 
-export type ListChannels200 = {
-	/**
-	 * @type array
-	 */
-	data: AlertmanagertypesChannelDTO[];
-	/**
-	 * @type string
-	 */
-	status: string;
-};
-
-export type CreateChannel201 = {
-	data: AlertmanagertypesChannelDTO;
-	/**
-	 * @type string
-	 */
-	status: string;
-};
-
-export type DeleteChannelByIDPathParameters = {
-	id: string;
-};
-export type GetChannelByIDPathParameters = {
-	id: string;
-};
-export type GetChannelByID200 = {
-	data: AlertmanagertypesChannelDTO;
-	/**
-	 * @type string
-	 */
-	status: string;
-};
-
-export type UpdateChannelByIDPathParameters = {
-	id: string;
-};
 export type AgentCheckInDeprecatedPathParameters = {
 	cloudProvider: string;
 };
@@ -15821,7 +14709,7 @@ export type GetFieldsKeysParams = {
 	 */
 	signal?: TelemetrytypesSignalDTO;
 	/**
-	 * @description The data source within the signal. Use meter for Cost Meter metrics; empty means the default source.
+	 * @description The data source within the signal. Use audit for audit logs or meter for Cost Meter metrics; empty means the default source.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -15832,13 +14720,13 @@ export type GetFieldsKeysParams = {
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
+	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day lookback) and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
 	 */
 	startUnixMilli?: number;
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
+	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups, audit lookups (fixed 30 day lookback) and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
 	 */
 	endUnixMilli?: number;
 	/**
@@ -15880,7 +14768,7 @@ export type GetFieldsValuesParams = {
 	 */
 	signal?: TelemetrytypesSignalDTO;
 	/**
-	 * @description The data source within the signal. Use meter for Cost Meter metrics; empty means the default source.
+	 * @description The data source within the signal. Use audit for audit logs or meter for Cost Meter metrics; empty means the default source.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -15891,13 +14779,13 @@ export type GetFieldsValuesParams = {
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
+	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day lookback) and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
 	 */
 	startUnixMilli?: number;
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
+	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups, audit lookups (fixed 30 day lookback) and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
 	 */
 	endUnixMilli?: number;
 	/**
@@ -16437,7 +15325,7 @@ export type ListTraceSpansParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
 	 */
 	query?: string;
 	/**
@@ -16488,7 +15376,7 @@ export type ListTraceSpanAncestorsParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
 	 */
 	query?: string;
 	/**
@@ -16527,7 +15415,7 @@ export type ListTraceSpanChildrenParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
 	 */
 	query?: string;
 	/**
@@ -16566,7 +15454,7 @@ export type ListTraceSpanDescendantsParams = {
 	view?: SpantypesSpanListViewDTO;
 	/**
 	 * @type string
-	 * @description Words, a filter expression, or both, for example: worldpay AND has_error = true. Words match the name, status message, attributes, resource attributes and events, ignoring case. Applied before view.
+	 * @description A filter expression, for example: search('worldpay') AND has_error = true. search() matches text, ignoring case, in the name, status message, attributes, resource attributes and events; a second argument limits it to span, attribute, resource or event. Applied before view.
 	 */
 	query?: string;
 	/**
@@ -16929,12 +15817,6 @@ export type CreateIngestionKeyLimit201 = {
 	status: string;
 };
 
-export type DeleteIngestionKeyLimitPathParameters = {
-	limitId: string;
-};
-export type UpdateIngestionKeyLimitPathParameters = {
-	limitId: string;
-};
 export type SearchIngestionKeysParams = {
 	/**
 	 * @type string
@@ -17626,7 +16508,7 @@ export type GetRuleHistoryFilterKeysParams = {
 	 */
 	signal?: TelemetrytypesSignalDTO;
 	/**
-	 * @description The data source within the signal. Use meter for Cost Meter metrics; empty means the default source.
+	 * @description The data source within the signal. Use audit for audit logs or meter for Cost Meter metrics; empty means the default source.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -17637,13 +16519,13 @@ export type GetRuleHistoryFilterKeysParams = {
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
+	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day lookback) and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
 	 */
 	startUnixMilli?: number;
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
+	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups, audit lookups (fixed 30 day lookback) and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
 	 */
 	endUnixMilli?: number;
 	/**
@@ -17688,7 +16570,7 @@ export type GetRuleHistoryFilterValuesParams = {
 	 */
 	signal?: TelemetrytypesSignalDTO;
 	/**
-	 * @description The data source within the signal. Use meter for Cost Meter metrics; empty means the default source.
+	 * @description The data source within the signal. Use audit for audit logs or meter for Cost Meter metrics; empty means the default source.
 	 */
 	source?: TelemetrytypesSourceDTO;
 	/**
@@ -17699,13 +16581,13 @@ export type GetRuleHistoryFilterValuesParams = {
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
+	 * @description Start of the lookup window in Unix milliseconds, rounded down to a 6 hour boundary. Ignored for key lookups, audit lookups (fixed 30 day lookback) and meter lookups; trace and log values apply it at calendar-day granularity; metric attribute values and relatedValues apply it. Omit for no lower bound.
 	 */
 	startUnixMilli?: number;
 	/**
 	 * @type integer
 	 * @format int64
-	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
+	 * @description End of the lookup window in Unix milliseconds. Ignored for key lookups, trace and log value lookups, audit lookups (fixed 30 day lookback) and meter lookups; applied to metric attribute values and relatedValues. Omit for no upper bound.
 	 */
 	endUnixMilli?: number;
 	/**
@@ -18107,6 +16989,14 @@ export type UnpinDashboardV2PathParameters = {
 export type PinDashboardV2PathParameters = {
 	id: string;
 };
+export type QueryVariableValues200 = {
+	data: Querybuildertypesv5VariableValuesResponseDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type GetHosts200 = {
 	data: ZeustypesGettableHostDTO;
 	/**
@@ -18175,6 +17065,40 @@ export type GetFlamegraphPathParameters = {
 };
 export type GetFlamegraph200 = {
 	data: SpantypesGettableFlamegraphTraceDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type ListUsersV3Params = {
+	/**
+	 * @type string
+	 * @description A filter expression over the reserved keys name, email, status, created_at and updated_at using the SigNoz filter grammar: comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339 timestamps in quotes for created_at and updated_at, combined with AND, OR and NOT, for example name CONTAINS 'ada' AND status = 'active'. A bare or quoted token without a key matches name or email case-insensitively. At most 1024 characters. Empty matches every user.
+	 */
+	query?: string;
+	/**
+	 * @description The sort column: created_at (default), updated_at, name or email.
+	 */
+	sort?: TypesUserListSortDTO;
+	/**
+	 * @description The sort order: asc or desc (default).
+	 */
+	order?: TypesUserListOrderDTO;
+	/**
+	 * @type integer
+	 * @description The page size; defaults to 20 and is capped at 200.
+	 */
+	limit?: number;
+	/**
+	 * @type integer
+	 * @description The number of users to skip; defaults to 0.
+	 */
+	offset?: number;
+};
+
+export type ListUsersV3200 = {
+	data: TypesListableUsersDTO;
 	/**
 	 * @type string
 	 */
@@ -18266,6 +17190,49 @@ export type ReplaceVariables200 = {
 	 * @type string
 	 */
 	status: string;
+};
+
+export type AuthorizeOAuthParams = {
+	/**
+	 * @type string
+	 * @description Must be code.
+	 */
+	response_type: string;
+	/**
+	 * @type string
+	 * @description The client ID of an enabled auth client.
+	 */
+	client_id: string;
+	/**
+	 * @type string
+	 * @description One of the auth client's redirect URIs, matched exactly.
+	 */
+	redirect_uri: string;
+	/**
+	 * @type string
+	 * @description The PKCE code challenge: 43 base64url characters.
+	 */
+	code_challenge: string;
+	/**
+	 * @type string
+	 * @description Must be S256.
+	 */
+	code_challenge_method: string;
+	/**
+	 * @type string
+	 * @description An opaque value returned to the redirect URI unchanged.
+	 */
+	state?: string;
+	/**
+	 * @type string
+	 * @description Space-separated scopes.
+	 */
+	scope?: string;
+	/**
+	 * @type string
+	 * @description The RFC 8707 resource indicator.
+	 */
+	resource?: string;
 };
 
 export type PrometheusQueryParams = {

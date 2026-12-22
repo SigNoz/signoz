@@ -148,4 +148,21 @@ describe('resolveAssistantError', () => {
 			);
 		});
 	});
+
+	describe('external MCP connector errors', () => {
+		it('marks connectors_disabled as non-retryable with clear copy', () => {
+			const err = restError(
+				403,
+				ErrorCodeDTO.connectors_disabled,
+				'raw disabled msg',
+			);
+
+			expect(resolveAssistantError(err, FALLBACK)).toStrictEqual({
+				message: 'External MCP connectors are not enabled for this deployment.',
+				code: ErrorCodeDTO.connectors_disabled,
+				retryAction: RetryActionDTO.none,
+				isRateLimit: false,
+			});
+		});
+	});
 });

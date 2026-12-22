@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { RuletypesLabelPairDTO } from 'api/generated/services/sigNoz.schemas';
 import type { SuggestionSource } from 'components/ListFilter/dsl/types';
-import type { CreatorOption } from 'components/ListFilter/types';
+import type { UseCreatorOptionsReturn } from 'components/ListFilter/types';
 import { useCreatorOptions } from 'components/ListFilter/useCreatorOptions';
 
 import type { AlertRule } from './types';
@@ -16,7 +16,7 @@ interface UseAlertRulesFilterSourceArgs {
 }
 
 interface UseAlertRulesFilterSourceResult {
-	creatorOptions: CreatorOption[];
+	creator: UseCreatorOptionsReturn;
 	source: SuggestionSource;
 }
 
@@ -31,7 +31,7 @@ export function useAlertRulesFilterSource({
 			rules.map((r) => r.createdBy).filter((email): email is string => !!email),
 		[rules],
 	);
-	const creatorOptions = useCreatorOptions({
+	const creator = useCreatorOptions({
 		currentUserEmail: userEmail,
 		fallbackEmails: pageAuthorEmails,
 	});
@@ -48,10 +48,10 @@ export function useAlertRulesFilterSource({
 			reservedKeys: reservedKeywords,
 			dynamicKeys: Array.from(dynamicKeys),
 			valuesByKey,
-			creatorEmails: creatorOptions.map((o) => o.email),
+			creatorEmails: creator.options.map((o) => o.email),
 			currentUserEmail: userEmail,
 		};
-	}, [labels, reservedKeywords, creatorOptions, userEmail]);
+	}, [labels, reservedKeywords, creator.options, userEmail]);
 
-	return { creatorOptions, source };
+	return { creator, source };
 }

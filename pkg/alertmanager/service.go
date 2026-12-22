@@ -7,6 +7,7 @@ import (
 
 	"github.com/prometheus/alertmanager/featurecontrol"
 	"github.com/prometheus/alertmanager/matcher/compat"
+	commoncfg "github.com/prometheus/common/config"
 
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagerserver"
 	"github.com/SigNoz/signoz/pkg/alertmanager/nfmanager"
@@ -138,7 +139,7 @@ func (service *Service) PutAlerts(ctx context.Context, orgID string, alerts aler
 	return server.PutAlerts(ctx, alerts)
 }
 
-func (service *Service) TestReceiver(ctx context.Context, orgID string, receiver *alertmanagertypes.Receiver) error {
+func (service *Service) TestReceiver(ctx context.Context, orgID string, receiver *alertmanagertypes.Receiver, httpOpts ...commoncfg.HTTPClientOption) error {
 	service.serversMtx.RLock()
 	defer service.serversMtx.RUnlock()
 
@@ -147,7 +148,7 @@ func (service *Service) TestReceiver(ctx context.Context, orgID string, receiver
 		return err
 	}
 
-	return server.TestReceiver(ctx, receiver)
+	return server.TestReceiver(ctx, receiver, httpOpts...)
 }
 
 func (service *Service) TestAlert(ctx context.Context, orgID string, receiversMap map[*alertmanagertypes.PostableAlert][]string, config *alertmanagertypes.NotificationConfig) error {

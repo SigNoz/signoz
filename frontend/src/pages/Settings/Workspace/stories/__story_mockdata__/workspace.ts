@@ -28,6 +28,19 @@ const EXPECTED_DAYS = { metrics: 90, traces: 45 };
 
 const hours = (days: number): number => days * HOURS_IN_DAY;
 
+export const RETENTION_ACCESS = ['granted', 'forbidden'] as const;
+
+export type RetentionAccess = (typeof RETENTION_ACCESS)[number];
+
+/** What `ViewAccess` answers a user holding none of the admin, editor or viewer roles. */
+export const managedRoleForbiddenResponse = {
+	status: 'error',
+	error: {
+		code: 'authz_forbidden',
+		message: 'only viewers/editors/admins can access this resource',
+	},
+};
+
 export const disksResponse = (coldStorage: boolean): DisksPayload => [
 	{ name: 'default', type: 'local' },
 	...(coldStorage ? [{ name: 's3', type: 's3' }] : []),
@@ -85,6 +98,10 @@ const CUSTOM_HOST = {
 export const WORKSPACE_URLS = ['default', 'custom'] as const;
 
 export const DOMAIN_UPDATES = ['success', 'loading', 'error'] as const;
+
+export const HOSTS_STATES = ['loaded', 'loading'] as const;
+
+export type HostsState = (typeof HOSTS_STATES)[number];
 
 export type DomainUpdate = (typeof DOMAIN_UPDATES)[number];
 

@@ -7,6 +7,7 @@ import {
 	AlertOverview,
 	AllErrors,
 	ApiMonitoring,
+	AuditLogsPage,
 	ChannelsEdit,
 	ChannelsNew,
 	CreateNewAlerts,
@@ -408,6 +409,12 @@ const routes: AppRoutes[] = [
 		key: 'AI_OBSERVABILITY_CONFIGURATION',
 		isPrivate: true,
 	},
+	{
+		path: ROUTES.AUDIT_LOGS,
+		component: AuditLogsPage,
+		key: 'AUDIT_LOGS',
+		isPrivate: true,
+	},
 ];
 
 export const SUPPORT_ROUTE: AppRoutes = {
@@ -423,6 +430,8 @@ export const LIST_LICENSES: AppRoutes = {
 	isPrivate: true,
 	key: 'LIST_LICENSES',
 };
+
+export const ALL_ROUTES = [...routes, LIST_LICENSES, SUPPORT_ROUTE];
 
 export const oldNewRoutesMapping: Record<string, string> = {
 	'/pipelines': '/logs/pipelines',
@@ -447,6 +456,11 @@ export const oldRoutes = Object.keys(oldNewRoutesMapping);
 export const ROUTES_NOT_TO_BE_OVERRIDEN: string[] = [
 	ROUTES.WORKSPACE_LOCKED,
 	ROUTES.WORKSPACE_SUSPENDED,
+];
+
+export const ROUTES_REQUIRING_AI_ASSISTANT: string[] = [
+	ROUTES.AI_ASSISTANT_BASE,
+	ROUTES.AI_CONNECTORS,
 ];
 
 export interface AppRoutes {

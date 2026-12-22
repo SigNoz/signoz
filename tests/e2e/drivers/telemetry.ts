@@ -13,6 +13,7 @@ import { seederUrl } from './api';
 
 export type TelemetryPath =
 	| '/telemetry/logs'
+	| '/telemetry/audit'
 	| '/telemetry/traces'
 	| '/telemetry/metrics';
 
@@ -20,6 +21,16 @@ export type TelemetryPath =
 export interface SeederLog {
 	timestamp: string;
 	body: string;
+	severity_text?: string;
+	resources?: Record<string, string>;
+	attributes?: Record<string, unknown>;
+}
+
+/** Shape of `AuditLog.from_dict` in `tests/fixtures/audit.py`. */
+export interface SeederAuditLog {
+	timestamp: string;
+	body: string;
+	event_name: string;
 	severity_text?: string;
 	resources?: Record<string, string>;
 	attributes?: Record<string, unknown>;
@@ -84,3 +95,8 @@ export const seedLogs = (
 	request: APIRequestContext,
 	logs: SeederLog[],
 ): Promise<void> => postToSeeder(request, '/telemetry/logs', logs);
+
+export const seedAuditLogs = (
+	request: APIRequestContext,
+	logs: SeederAuditLog[],
+): Promise<void> => postToSeeder(request, '/telemetry/audit', logs);

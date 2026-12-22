@@ -42,7 +42,7 @@ var genAIUsageValues = []struct{ key, alias string }{
 // storableSpanColumns are the columns a waterfall span scans. A row's legacy maps are blanked when its
 // JSON holds the attributes.
 var storableSpanColumns = []string{
-	"DISTINCT ON (span_id) timestamp", "duration_nano", "span_id", "has_error", "kind",
+	"DISTINCT ON (span_id) timestamp", "duration_nano", "span_id", "has_error",
 	colServiceName, "name", "attributes", "resource", "scope",
 	"if(notEmpty(attributes), map(), attributes_string) AS attributes_string",
 	"if(notEmpty(attributes), map(), attributes_number) AS attributes_number",
@@ -72,6 +72,10 @@ type spanDurationRow struct {
 	TotalNs    uint64 `ch:"total_ns"`
 }
 
+type spanIDRow struct {
+	SpanID string `ch:"span_id"`
+}
+
 type traceStore struct {
 	telemetryStore telemetrystore.TelemetryStore
 	metadataStore  telemetrytypes.MetadataStore
@@ -88,7 +92,7 @@ func NewTraceStore(ts telemetrystore.TelemetryStore, metadataStore telemetrytype
 	}
 }
 
-func (s *traceStore) GetTraceBounds(ctx context.Context, traceID string) (*spantypes.TraceBounds, error) {
+func (store *traceStore) GetTraceBounds(ctx context.Context, traceID string) (*spantypes.TraceBounds, error) {
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select("trace_id", "min(start) AS start", "max(end) AS end", "sum(num_spans) AS num_spans")
 	sb.From(fmt.Sprintf("%s.%s", spantypes.TraceDB, spantypes.TraceSummaryTable))
@@ -97,7 +101,7 @@ func (s *traceStore) GetTraceBounds(ctx context.Context, traceID string) (*spant
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var bounds spantypes.TraceBounds
-	err := s.telemetryStore.ClickhouseDB().QueryRow(ctx, query, args...).Scan(
+	err := store.telemetryStore.ClickhouseDB().QueryRow(ctx, query, args...).Scan(
 		&bounds.TraceID, &bounds.Start, &bounds.End, &bounds.NumSpans,
 	)
 	if err != nil {
@@ -109,11 +113,11 @@ func (s *traceStore) GetTraceBounds(ctx context.Context, traceID string) (*spant
 	return &bounds, nil
 }
 
-func (s *traceStore) GetTraceStats(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds) (*spantypes.TraceStats, error) {
+func (store *traceStore) GetTraceStats(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds) (*spantypes.TraceStats, error) {
 	table := fmt.Sprintf("%s.%s", spantypes.TraceDB, spantypes.TraceTable)
 	spans := sqlbuilder.NewSelectBuilder()
 
-	genAIColumns, err := s.genAISpanColumns(ctx, orgID, bounds, spans)
+	genAIColumns, err := store.genAISpanColumns(ctx, orgID, bounds, spans)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +179,7 @@ func (s *traceStore) GetTraceStats(ctx context.Context, orgID valuer.UUID, trace
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var stats spantypes.TraceStats
-	err = s.telemetryStore.ClickhouseDB().QueryRow(ctx, query, args...).Scan(
+	err = store.telemetryStore.ClickhouseDB().QueryRow(ctx, query, args...).Scan(
 		&stats.StartNs, &stats.EndNs, &stats.TotalSpans, &stats.TotalErrorSpans, &stats.HasMissingSpans,
 		&stats.RootServiceName, &stats.RootEntryPoint, &stats.RootSpanStatusCode, &stats.GenAISpanCount, &stats.LLMCallCount, &stats.ToolCallCount,
 		&stats.Tokens.Input, &stats.Tokens.Output, &stats.Tokens.CacheRead, &stats.Tokens.CacheWrite, &stats.Tokens.Reasoning,
@@ -188,30 +192,30 @@ func (s *traceStore) GetTraceStats(ctx context.Context, orgID valuer.UUID, trace
 }
 
 // genAISpanColumns returns the gen_ai columns aggregated per span, resolved across attribute evolutions.
-func (s *traceStore) genAISpanColumns(ctx context.Context, orgID valuer.UUID, bounds *spantypes.TraceBounds, sb *sqlbuilder.SelectBuilder) ([]string, error) {
+func (store *traceStore) genAISpanColumns(ctx context.Context, orgID valuer.UUID, bounds *spantypes.TraceBounds, sb *sqlbuilder.SelectBuilder) ([]string, error) {
 	names := slices.Clone(aiobservabilitytypes.GenAISpanGateKeys)
 	for _, value := range genAIUsageValues {
 		names = append(names, value.key)
 	}
-	keys, err := s.genAIFieldKeys(ctx, orgID, names)
+	keys, err := store.genAIFieldKeys(ctx, orgID, names)
 	if err != nil {
 		return nil, err
 	}
 
-	q := querybuilder.NewQueryInfo(ctx, orgID, s.flagger, telemetrytypes.SignalTraces, nil, uint64(bounds.Start.UnixNano()), uint64(bounds.End.UnixNano()))
-	isGenAI, err := s.anyExistsCondition(ctx, q, aiobservabilitytypes.GenAISpanGateKeys, keys, sb)
+	q := querybuilder.NewQueryInfo(ctx, orgID, store.flagger, telemetrytypes.SignalTraces, nil, uint64(bounds.Start.UnixNano()), uint64(bounds.End.UnixNano()))
+	isGenAI, err := store.anyExistsCondition(ctx, q, aiobservabilitytypes.GenAISpanGateKeys, keys, sb)
 	if err != nil {
 		return nil, err
 	}
-	isLLMCall, err := s.anyExistsCondition(ctx, q, []string{aiobservabilitytypes.GenAIRequestModel}, keys, sb)
+	isLLMCall, err := store.anyExistsCondition(ctx, q, []string{aiobservabilitytypes.GenAIRequestModel}, keys, sb)
 	if err != nil {
 		return nil, err
 	}
-	isToolCall, err := s.anyExistsCondition(ctx, q, []string{aiobservabilitytypes.GenAIToolName}, keys, sb)
+	isToolCall, err := store.anyExistsCondition(ctx, q, []string{aiobservabilitytypes.GenAIToolName}, keys, sb)
 	if err != nil {
 		return nil, err
 	}
-	usageColumns, err := s.genAIUsageColumns(ctx, q, keys)
+	usageColumns, err := store.genAIUsageColumns(ctx, q, keys)
 	if err != nil {
 		return nil, err
 	}
@@ -219,12 +223,12 @@ func (s *traceStore) genAISpanColumns(ctx context.Context, orgID valuer.UUID, bo
 }
 
 // genAIUsageColumns returns the token and cost columns of a span, resolved across attribute evolutions.
-func (s *traceStore) genAIUsageColumns(ctx context.Context, q qbtypes.QueryInfo, keys map[string][]*telemetrytypes.TelemetryFieldKey) ([]string, error) {
+func (store *traceStore) genAIUsageColumns(ctx context.Context, q qbtypes.QueryInfo, keys map[string][]*telemetrytypes.TelemetryFieldKey) ([]string, error) {
 	columns := make([]string, 0, len(genAIUsageValues))
 	for _, value := range genAIUsageValues {
 		// lookup by number, the type metadata stores numeric attributes under; float64 is only the output cast
 		// fixed gen_ai keys that many traces lack, so a not-found warning means nothing here
-		expr, _, err := querybuilder.ResolveColumn(ctx, q, s.storage, attributeKey(value.key, telemetrytypes.FieldDataTypeNumber), telemetrytypes.FieldDataTypeFloat64, keys)
+		expr, _, err := querybuilder.ResolveColumn(ctx, q, store.storage, attributeKey(value.key, telemetrytypes.FieldDataTypeNumber), telemetrytypes.FieldDataTypeFloat64, keys)
 		if err != nil {
 			return nil, err
 		}
@@ -234,7 +238,7 @@ func (s *traceStore) genAIUsageColumns(ctx context.Context, q qbtypes.QueryInfo,
 	return columns, nil
 }
 
-func (s *traceStore) GetTraceSpans(ctx context.Context, traceID string, bounds *spantypes.TraceBounds) ([]spantypes.StorableSpan, error) {
+func (store *traceStore) GetTraceSpans(ctx context.Context, traceID string, bounds *spantypes.TraceBounds) ([]spantypes.StorableSpan, error) {
 	sb := selectStorableSpans()
 	sb.Where(
 		sb.E("trace_id", traceID),
@@ -246,13 +250,13 @@ func (s *traceStore) GetTraceSpans(ctx context.Context, traceID string, bounds *
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var spans []spantypes.StorableSpan
-	if err := s.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
+	if err := store.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error querying trace spans")
 	}
 	return spans, nil
 }
 
-func (s *traceStore) GetMinimalSpans(ctx context.Context, traceID string, start, end time.Time) ([]spantypes.MinimalSpan, error) {
+func (store *traceStore) GetMinimalSpans(ctx context.Context, traceID string, start, end time.Time) ([]spantypes.MinimalSpan, error) {
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select(
 		"DISTINCT ON (span_id) span_id",
@@ -270,13 +274,13 @@ func (s *traceStore) GetMinimalSpans(ctx context.Context, traceID string, start,
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var spans []spantypes.MinimalSpan
-	if err := s.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
+	if err := store.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error querying minimal spans")
 	}
 	return spans, nil
 }
 
-func (s *traceStore) GetTraceSpansByIDs(ctx context.Context, traceID string, start, end time.Time, spanIDs []string) ([]spantypes.StorableSpan, error) {
+func (store *traceStore) GetTraceSpansByIDs(ctx context.Context, traceID string, start, end time.Time, spanIDs []string) ([]spantypes.StorableSpan, error) {
 	if len(spanIDs) == 0 {
 		return []spantypes.StorableSpan{}, nil
 	}
@@ -296,7 +300,7 @@ func (s *traceStore) GetTraceSpansByIDs(ctx context.Context, traceID string, sta
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var spans []spantypes.StorableSpan
-	if err := s.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
+	if err := store.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error querying trace spans by IDs")
 	}
 	return spans, nil
@@ -310,21 +314,24 @@ func selectStorableSpans() *sqlbuilder.SelectBuilder {
 	return sb
 }
 
-func (s *traceStore) GetThreadSpans(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds, page spantypes.ThreadPage) ([]spantypes.StorableSpan, error) {
-	q := querybuilder.NewQueryInfo(ctx, orgID, s.flagger, telemetrytypes.SignalTraces, nil, uint64(bounds.Start.UnixNano()), uint64(bounds.End.UnixNano()))
+func (store *traceStore) GetThreadSpans(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds, page spantypes.ThreadPage) ([]spantypes.StorableSpan, error) {
+	q := querybuilder.NewQueryInfo(ctx, orgID, store.flagger, telemetrytypes.SignalTraces, nil, uint64(bounds.Start.UnixNano()), uint64(bounds.End.UnixNano()))
 	sb := sqlbuilder.NewSelectBuilder()
+	// Every column NewSpan reads. The legacy maps are not blanked as in storableSpanColumns: the
+	// filter below reads them, and an alias of the same name would replace the column there.
 	sb.Select(
 		"DISTINCT ON (span_id) timestamp", "duration_nano", "span_id", "parent_span_id", "has_error", "name", "kind_string",
-		"status_code_string", "status_message", "resource",
+		"status_code_string", "status_message", "response_status_code", colServiceName, "resource", "scope", "trace_state",
+		"db_name", "db_operation", "http_method", "http_url", "http_host", "external_http_method", "external_http_url",
 		"attributes", "attributes_string", "attributes_number", "attributes_bool",
 		"events", "links as references",
 	)
 	sb.From(fmt.Sprintf("%s.%s", spantypes.TraceDB, spantypes.TraceTable))
-	keys, err := s.genAIFieldKeys(ctx, orgID, aiobservabilitytypes.GenAISpanGateKeys)
+	keys, err := store.genAIFieldKeys(ctx, orgID, aiobservabilitytypes.GenAISpanGateKeys)
 	if err != nil {
 		return nil, err
 	}
-	isThreadSpan, err := s.anyExistsCondition(ctx, q, aiobservabilitytypes.GenAISpanGateKeys, keys, sb)
+	isThreadSpan, err := store.anyExistsCondition(ctx, q, aiobservabilitytypes.GenAISpanGateKeys, keys, sb)
 	if err != nil {
 		return nil, err
 	}
@@ -363,13 +370,13 @@ func (s *traceStore) GetThreadSpans(ctx context.Context, orgID valuer.UUID, trac
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var spans []spantypes.StorableSpan
-	if err := s.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
+	if err := store.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error querying thread spans")
 	}
 	return spans, nil
 }
 
-func (s *traceStore) GetThreadCursor(ctx context.Context, traceID string, bounds *spantypes.TraceBounds, spanID string) (*spantypes.ThreadCursor, error) {
+func (store *traceStore) GetThreadCursor(ctx context.Context, traceID string, bounds *spantypes.TraceBounds, spanID string) (*spantypes.ThreadCursor, error) {
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select("toUnixTimestamp64Nano(timestamp)")
 	sb.From(fmt.Sprintf("%s.%s", spantypes.TraceDB, spantypes.TraceTable))
@@ -383,7 +390,7 @@ func (s *traceStore) GetThreadCursor(ctx context.Context, traceID string, bounds
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var timeUnixNano int64
-	if err := s.telemetryStore.ClickhouseDB().QueryRow(ctx, query, args...).Scan(&timeUnixNano); err != nil {
+	if err := store.telemetryStore.ClickhouseDB().QueryRow(ctx, query, args...).Scan(&timeUnixNano); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, errors.NewNotFoundf(spantypes.ErrCodeThreadSpanNotFound, "span %s not found in trace %s", spanID, traceID)
 		}
@@ -392,7 +399,7 @@ func (s *traceStore) GetThreadCursor(ctx context.Context, traceID string, bounds
 	return &spantypes.ThreadCursor{TimeUnixNano: uint64(timeUnixNano), SpanID: spanID}, nil
 }
 
-func (s *traceStore) GetFlamegraphSpans(ctx context.Context, traceID string, start, end time.Time, spanIDs []string) ([]spantypes.StorableSpan, error) {
+func (store *traceStore) GetFlamegraphSpans(ctx context.Context, traceID string, start, end time.Time, spanIDs []string) ([]spantypes.StorableSpan, error) {
 	sb := sqlbuilder.NewSelectBuilder()
 	sb.Select(
 		"span_id",
@@ -429,13 +436,13 @@ func (s *traceStore) GetFlamegraphSpans(ctx context.Context, traceID string, sta
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var spans []spantypes.StorableSpan
-	if err := s.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
+	if err := store.telemetryStore.ClickhouseDB().Select(ctx, &spans, query, args...); err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error querying flamegraph spans")
 	}
 	return spans, nil
 }
 
-func (s *traceStore) GetSpanCountByField(ctx context.Context, traceID string, bounds *spantypes.TraceBounds, fieldKey telemetrytypes.TelemetryFieldKey) (map[string]uint64, error) {
+func (store *traceStore) GetSpanCountByField(ctx context.Context, traceID string, bounds *spantypes.TraceBounds, fieldKey telemetrytypes.TelemetryFieldKey) (map[string]uint64, error) {
 	fieldExpr, err := buildFieldExpr(fieldKey)
 	if err != nil {
 		return nil, err
@@ -453,7 +460,7 @@ func (s *traceStore) GetSpanCountByField(ctx context.Context, traceID string, bo
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
 	var rows []spanCountRow
-	if err := s.telemetryStore.ClickhouseDB().Select(ctx, &rows, query, args...); err != nil {
+	if err := store.telemetryStore.ClickhouseDB().Select(ctx, &rows, query, args...); err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error querying span count by field")
 	}
 	result := make(map[string]uint64, len(rows))
@@ -463,7 +470,7 @@ func (s *traceStore) GetSpanCountByField(ctx context.Context, traceID string, bo
 	return result, nil
 }
 
-func (s *traceStore) GetSpanDurationByField(ctx context.Context, traceID string, bounds *spantypes.TraceBounds, fieldKey telemetrytypes.TelemetryFieldKey) (map[string]uint64, error) {
+func (store *traceStore) GetSpanDurationByField(ctx context.Context, traceID string, bounds *spantypes.TraceBounds, fieldKey telemetrytypes.TelemetryFieldKey) (map[string]uint64, error) {
 	fieldExpr, err := buildFieldExpr(fieldKey)
 	if err != nil {
 		return nil, err
@@ -507,7 +514,7 @@ func (s *traceStore) GetSpanDurationByField(ctx context.Context, traceID string,
 
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 	var rows []spanDurationRow
-	if err := s.telemetryStore.ClickhouseDB().Select(ctx, &rows, query, args...); err != nil {
+	if err := store.telemetryStore.ClickhouseDB().Select(ctx, &rows, query, args...); err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error querying span duration by field")
 	}
 	result := make(map[string]uint64, len(rows))
@@ -522,12 +529,12 @@ func attributeKey(name string, dataType telemetrytypes.FieldDataType) *telemetry
 }
 
 // genAIFieldKeys fetches the metadata keys for the attribute names, expanded across semconv families.
-func (s *traceStore) genAIFieldKeys(ctx context.Context, orgID valuer.UUID, names []string) (map[string][]*telemetrytypes.TelemetryFieldKey, error) {
+func (store *traceStore) genAIFieldKeys(ctx context.Context, orgID valuer.UUID, names []string) (map[string][]*telemetrytypes.TelemetryFieldKey, error) {
 	selectors := make([]*telemetrytypes.FieldKeySelector, 0, len(names))
 	for _, name := range names {
 		selectors = append(selectors, &telemetrytypes.FieldKeySelector{Name: name, Signal: telemetrytypes.SignalTraces, FieldContext: telemetrytypes.FieldContextAttribute, SelectorMatchType: telemetrytypes.FieldSelectorMatchTypeExact})
 	}
-	keys, _, err := s.metadataStore.GetKeysMulti(ctx, orgID, querybuilder.ExpandKeySelectorsForFamilies(ctx, orgID, s.flagger, selectors))
+	keys, _, err := store.metadataStore.GetKeysMulti(ctx, orgID, querybuilder.ExpandKeySelectorsForFamilies(ctx, orgID, store.flagger, selectors))
 	if err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error fetching gen_ai field keys")
 	}
@@ -536,10 +543,10 @@ func (s *traceStore) genAIFieldKeys(ctx context.Context, orgID valuer.UUID, name
 
 // anyExistsCondition ORs an EXISTS test per attribute name, resolved across attribute evolutions
 // and the use_trace_attributes_json flag so the filter reads the same columns the query builder does.
-func (s *traceStore) anyExistsCondition(ctx context.Context, q qbtypes.QueryInfo, names []string, keys map[string][]*telemetrytypes.TelemetryFieldKey, sb *sqlbuilder.SelectBuilder) (string, error) {
+func (store *traceStore) anyExistsCondition(ctx context.Context, q qbtypes.QueryInfo, names []string, keys map[string][]*telemetrytypes.TelemetryFieldKey, sb *sqlbuilder.SelectBuilder) (string, error) {
 	conds := make([]string, 0, len(names))
 	for _, name := range names {
-		keyConds, _, err := querybuilder.Conditions(ctx, q, s.storage, attributeKey(name, telemetrytypes.FieldDataTypeString), qbtypes.FilterOperatorExists, nil, keys, false, sb)
+		keyConds, _, err := querybuilder.Conditions(ctx, q, store.storage, attributeKey(name, telemetrytypes.FieldDataTypeString), qbtypes.FilterOperatorExists, nil, keys, false, sb)
 		if err != nil {
 			return "", err
 		}
@@ -548,17 +555,17 @@ func (s *traceStore) anyExistsCondition(ctx context.Context, q qbtypes.QueryInfo
 	return sb.Or(conds...), nil
 }
 
-func (s *traceStore) GetTraceSkeleton(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds) (*spantypes.TraceSkeleton, error) {
+func (store *traceStore) GetTraceSkeleton(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds) (*spantypes.TraceSkeleton, error) {
 	names := make([]string, 0, len(genAIUsageValues))
 	for _, value := range genAIUsageValues {
 		names = append(names, value.key)
 	}
-	keys, err := s.genAIFieldKeys(ctx, orgID, names)
+	keys, err := store.genAIFieldKeys(ctx, orgID, names)
 	if err != nil {
 		return nil, err
 	}
-	q := querybuilder.NewQueryInfo(ctx, orgID, s.flagger, telemetrytypes.SignalTraces, nil, uint64(bounds.Start.UnixNano()), uint64(bounds.End.UnixNano()))
-	usageColumns, err := s.genAIUsageColumns(ctx, q, keys)
+	q := querybuilder.NewQueryInfo(ctx, orgID, store.flagger, telemetrytypes.SignalTraces, nil, uint64(bounds.Start.UnixNano()), uint64(bounds.End.UnixNano()))
+	usageColumns, err := store.genAIUsageColumns(ctx, q, keys)
 	if err != nil {
 		return nil, err
 	}
@@ -584,7 +591,7 @@ func (s *traceStore) GetTraceSkeleton(ctx context.Context, orgID valuer.UUID, tr
 	sb.OrderByAsc("span_id")
 	query, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
-	rows, err := s.telemetryStore.ClickhouseDB().Query(ctx, query, args...)
+	rows, err := store.telemetryStore.ClickhouseDB().Query(ctx, query, args...)
 	if err != nil {
 		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error querying trace skeleton")
 	}
@@ -617,4 +624,54 @@ func (s *traceStore) GetTraceSkeleton(ctx context.Context, orgID valuer.UUID, tr
 		return nil, spantypes.ErrTraceNotFound
 	}
 	return builder.Build(), nil
+}
+
+func (store *traceStore) SearchTraceSpans(ctx context.Context, orgID valuer.UUID, traceID string, bounds *spantypes.TraceBounds, query string) (*spantypes.SpanSearch, error) {
+	selectors := querybuilder.QueryStringToKeysSelectors(query)
+	for _, selector := range selectors {
+		selector.Signal = telemetrytypes.SignalTraces
+		selector.SelectorMatchType = telemetrytypes.FieldSelectorMatchTypeExact
+	}
+	keys, _, err := store.metadataStore.GetKeysMulti(ctx, orgID, querybuilder.ExpandKeySelectorsForFamilies(ctx, orgID, store.flagger, selectors))
+	if err != nil {
+		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error fetching query field keys")
+	}
+
+	search := &spantypes.SpanSearch{}
+	sb := sqlbuilder.NewSelectBuilder()
+	sb.Select("DISTINCT span_id")
+	sb.From(fmt.Sprintf("%s.%s", spantypes.TraceDB, spantypes.TraceTable))
+	sb.Where(
+		sb.E("trace_id", traceID),
+		sb.GE("ts_bucket_start", bounds.Start.Unix()-1800),
+		sb.LE("ts_bucket_start", bounds.End.Unix()),
+	)
+	prepared, err := querybuilder.PrepareWhereClause(query, querybuilder.FilterExprVisitorOpts{
+		Context:   ctx,
+		Query:     querybuilder.NewQueryInfo(ctx, orgID, store.flagger, telemetrytypes.SignalTraces, nil, uint64(bounds.Start.UnixNano()), uint64(bounds.End.UnixNano())),
+		Storage:   store.storage,
+		FieldKeys: keys,
+		Builder:   sb,
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !prepared.IsEmpty() {
+		sb.AddWhereClause(prepared.WhereClause)
+	}
+	for _, term := range prepared.SearchTerms {
+		search.Words = append(search.Words, spantypes.SearchWord{Text: term.Text, Contexts: term.Contexts})
+	}
+	search.Warnings = prepared.Warnings
+	stmt, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+
+	var rows []spanIDRow
+	if err := store.telemetryStore.ClickhouseDB().Select(ctx, &rows, stmt, args...); err != nil {
+		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error searching trace spans")
+	}
+	search.SpanIDs = make([]string, len(rows))
+	for i, row := range rows {
+		search.SpanIDs[i] = row.SpanID
+	}
+	return search, nil
 }
