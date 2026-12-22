@@ -4,12 +4,8 @@ import {
 	minStepInterval,
 	type TimeAxisChromeArgs,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
-import {
-	buildSeriesScaleKeys,
-	resolveAxes,
-	type ResolvedAxis,
-	resolveSeriesScaleKey,
-} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
+import { resolvePanelAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolvePanelAxes';
+import type { ResolvedAxis } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/types';
 import { FILL_MODE_MAP } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/enumMaps';
 import {
 	resolveLineInterpolation,
@@ -53,16 +49,10 @@ export function buildTimeSeriesConfig({
 	minTimeScale,
 	maxTimeScale,
 }: BuildTimeSeriesConfigArgs): UPlotConfigBuilder {
-	const seriesScaleKeys = buildSeriesScaleKeys(spec.axes);
-	const scaleKeyOfSeries = series.map((s) =>
-		resolveSeriesScaleKey(s, builderQueries, seriesScaleKeys),
-	);
-	const axes = resolveAxes({
-		axes: spec.axes,
-		unit: spec.formatting?.unit,
-		decimalPrecision: spec.formatting?.decimalPrecision,
-		thresholds: spec.thresholds,
-		usedScaleKeys: new Set(scaleKeyOfSeries),
+	const { axes, scaleKeyOfSeries } = resolvePanelAxes({
+		spec,
+		series,
+		builderQueries,
 	});
 	const builder = buildBaseConfig({
 		panelId,

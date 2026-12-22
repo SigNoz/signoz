@@ -9,7 +9,7 @@ import {
 	ScatterAxisScale,
 } from 'lib/visualization/charts/Scatter/types';
 
-import { mapThresholds } from '../../../utils/axes/resolveAxes';
+import { mapThresholds } from '../../../utils/axes/mapThresholds';
 
 const CHART_SCALE: Record<DashboardtypesAxisScaleDTO, ScatterAxisScale> = {
 	[DashboardtypesAxisScaleDTO.auto]: ScatterAxisScale.Auto,

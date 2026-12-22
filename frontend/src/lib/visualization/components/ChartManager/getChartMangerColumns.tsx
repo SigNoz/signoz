@@ -1,6 +1,7 @@
 import { TableColumnType as ColumnType } from 'antd';
 import { PrecisionOption, PrecisionOptionsEnum } from 'components/Graph/types';
 import type { ScaleFormat } from 'lib/uPlotV2/config/types';
+import { resolveScaleFormat } from 'lib/uPlotV2/utils/scaleFormat';
 import CustomCheckBox from 'lib/visualization/components/ChartManager/CustomCheckBox';
 
 import { SeriesLabel } from 'lib/visualization/components/ChartManager/SeriesLabel';
@@ -31,15 +32,13 @@ export function getChartManagerColumns({
 	decimalPrecision = PrecisionOptionsEnum.TWO,
 	scaleFormats,
 }: GetChartManagerColumnsParams): ColumnType<ExtendedChartDataset>[] {
-	const formatOf = (record: ExtendedChartDataset): ScaleFormat => {
-		const format = scaleFormats?.[record.scale ?? ''];
-		return format
-			? {
-					unit: format.unit,
-					decimalPrecision: format.decimalPrecision ?? decimalPrecision,
-				}
-			: { unit: yAxisUnit, decimalPrecision };
-	};
+	const formatOf = (
+		record: ExtendedChartDataset,
+	): Pick<ScaleFormat, 'unit' | 'decimalPrecision'> =>
+		resolveScaleFormat(scaleFormats, record.scale, {
+			unit: yAxisUnit,
+			decimalPrecision,
+		});
 	// Headers carry the unit only while every row shares it.
 	const rowUnits = new Set(
 		tableDataSet.slice(1).map((record) => formatOf(record).unit),

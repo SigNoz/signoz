@@ -4,19 +4,14 @@ import {
 	minStepInterval,
 	type TimeAxisChromeArgs,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
-import {
-	buildSeriesScaleKeys,
-	resolveAxes,
-	type ResolvedAxis,
-	resolveSeriesScaleKey,
-	secondaryScaleKey,
-} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
+import { resolvePanelAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolvePanelAxes';
+import { setSecondaryStackModes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/setSecondaryStackModes';
+import type { ResolvedAxis } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/types';
 import {
 	resolveAreaFillMode,
 	resolveLineInterpolation,
 	resolveLineStyle,
 	resolveSpanGaps,
-	resolveStackMode,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
@@ -59,16 +54,10 @@ export function buildAreaChartConfig({
 	minTimeScale,
 	maxTimeScale,
 }: BuildAreaChartConfigArgs): UPlotConfigBuilder {
-	const seriesScaleKeys = buildSeriesScaleKeys(spec.axes);
-	const scaleKeyOfSeries = series.map((s) =>
-		resolveSeriesScaleKey(s, builderQueries, seriesScaleKeys),
-	);
-	const axes = resolveAxes({
-		axes: spec.axes,
-		unit: spec.formatting?.unit,
-		decimalPrecision: spec.formatting?.decimalPrecision,
-		thresholds: spec.thresholds,
-		usedScaleKeys: new Set(scaleKeyOfSeries),
+	const { axes, scaleKeyOfSeries } = resolvePanelAxes({
+		spec,
+		series,
+		builderQueries,
 	});
 	const builder = buildBaseConfig({
 		panelId,
@@ -84,12 +73,7 @@ export function buildAreaChartConfig({
 		onDragSelect,
 		onClick,
 	});
-	(spec.axes?.secondary ?? []).forEach((axis) => {
-		builder.setStackMode(
-			resolveStackMode(axis.stack),
-			secondaryScaleKey(axis.id),
-		);
-	});
+	setSecondaryStackModes(builder, spec.axes);
 
 	addSeries({
 		builder,

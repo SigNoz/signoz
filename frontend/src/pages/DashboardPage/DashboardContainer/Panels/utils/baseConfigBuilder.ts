@@ -11,7 +11,7 @@ import { ThresholdsDrawHookOptions } from 'lib/uPlotV2/hooks/types';
 import { MetricRangePayloadProps } from 'types/api/metrics/getQueryRange';
 import uPlot from 'uplot';
 
-import type { ResolvedAxis } from './axes/resolveAxes';
+import type { ResolvedAxis } from './axes/types';
 import {
 	resolveSelectionPreferencesSource,
 	shouldSaveSelectionPreference,
@@ -66,7 +66,7 @@ export type TimeAxisChromeArgs = PanelChromeArgs &
 	>;
 
 /** Breathing room between two value axes drawn on the same side. */
-const STACKED_AXIS_MARGIN = 8;
+const STACKED_AXIS_MARGIN_PX = 8;
 
 /** With this many value axes, hovering a series fades the axes it isn't on. */
 const MIN_AXES_TO_DIM = 3;
@@ -127,6 +127,7 @@ export function buildBaseConfig({
 			softMin: axis.softMin,
 			softMax: axis.softMax,
 			thresholds: thresholdOptions,
+			hasNoSeries: !axis.hasSeries,
 			logBase: axis.isLogScale ? 10 : undefined,
 			distribution: axis.isLogScale
 				? DistributionType.Logarithmic
@@ -175,7 +176,7 @@ export function buildBaseConfig({
 			...(axis.label && { title: axis.label }),
 			...(axis.show &&
 				outermostBySide.get(axis.side) !== axis.scaleKey && {
-					outerMargin: STACKED_AXIS_MARGIN,
+					outerMargin: STACKED_AXIS_MARGIN_PX,
 				}),
 			...(axis.scaleKey !== gridScaleKey && {
 				grid: { show: false },

@@ -1,6 +1,7 @@
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
 import { sortSeriesByPlottedHeight } from '../sortSeriesByPlottedHeight';
+import { axesOf, secondaryAxisOf } from './fixtures';
 
 const seriesOf = (queryName: string, values: number[]): PanelSeries => ({
 	queryName,
@@ -20,12 +21,16 @@ describe('sortSeriesByPlottedHeight', () => {
 			seriesOf('P', [4e9, 4e9]),
 		];
 
-		const sorted = sortSeriesByPlottedHeight(series, [], {
-			secondary: [
-				{ id: 'lat', series: ['P'] },
-				{ id: 'cnt', series: ['B'] },
-			],
-		});
+		const sorted = sortSeriesByPlottedHeight(
+			series,
+			[],
+			axesOf({
+				secondary: [
+					secondaryAxisOf({ id: 'lat', series: ['P'] }),
+					secondaryAxisOf({ id: 'cnt', series: ['B'] }),
+				],
+			}),
+		);
 
 		// A and P each fill their axis (share 1); B shares an axis with nothing taller,
 		// so it fills its own too. Ties fall back to the key, so the order is stable.
@@ -41,9 +46,15 @@ describe('sortSeriesByPlottedHeight', () => {
 			seriesOf('cap', [20, 20]),
 		];
 
-		const sorted = sortSeriesByPlottedHeight(series, [], {
-			secondary: [{ id: 'x', series: ['cap', 'other', 'short'] }],
-		});
+		const sorted = sortSeriesByPlottedHeight(
+			series,
+			[],
+			axesOf({
+				secondary: [
+					secondaryAxisOf({ id: 'x', series: ['cap', 'other', 'short'] }),
+				],
+			}),
+		);
 
 		// Primary range 100: full 1, tall 0.8. Secondary range 20: cap 1, other 0.5, short 0.05.
 		expect(sorted.map((entry) => entry.queryName)).toStrictEqual([
@@ -58,11 +69,17 @@ describe('sortSeriesByPlottedHeight', () => {
 	it('measures each axis to its soft max when that is above its data', () => {
 		const series = [seriesOf('A', [100, 100]), seriesOf('B', [50, 50])];
 
-		const sorted = sortSeriesByPlottedHeight(series, [], {
-			softMin: 0,
-			softMax: 10000,
-			secondary: [{ id: 'b', series: ['B'], softMin: 0, softMax: 100 }],
-		});
+		const sorted = sortSeriesByPlottedHeight(
+			series,
+			[],
+			axesOf({
+				softMin: 0,
+				softMax: 10000,
+				secondary: [
+					secondaryAxisOf({ id: 'b', series: ['B'], softMin: 0, softMax: 100 }),
+				],
+			}),
+		);
 
 		// A fills 1% of the primary axis, B half of its own, so B paints first.
 		expect(sorted.map((entry) => entry.queryName)).toStrictEqual(['B', 'A']);

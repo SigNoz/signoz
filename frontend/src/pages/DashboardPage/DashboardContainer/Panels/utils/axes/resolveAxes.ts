@@ -1,100 +1,42 @@
 import {
 	type DashboardtypesAxesDTO,
-	type DashboardtypesAxisChartAppearanceDTO,
 	DashboardtypesAxisSideDTO,
 	type DashboardtypesAxisThresholdDTO,
-	type DashboardtypesPrecisionOptionDTO,
-	DashboardtypesSecondaryAxisSideDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import type { PrecisionOption } from 'components/Graph/types';
-import type { Threshold } from 'lib/uPlotV2/hooks/types';
+import type { AxisProps } from 'lib/uPlotV2/config/types';
+import { AXIS_SIDE, PRIMARY_SCALE_KEY } from 'lib/uPlotV2/constants';
 import type { BuilderQuery } from 'types/api/v5/queryRange';
 
 import { getAggregationColumnKey } from '../../../queryV5/prepareScalarTables';
 import type { PanelSeries } from '../../../queryV5/types';
 import { resolveDecimalPrecision } from '../chartAppearance/resolvers';
-import { PRIMARY_SCALE_KEY } from './constants';
+import { PRIMARY_AXIS_ID } from './constants';
+import { mapThresholds } from './mapThresholds';
+import type { ResolveAxesArgs, ResolvedAxis } from './types';
 
 /** Secondary axes derive their scale key from their id. */
 export function secondaryScaleKey(id: string): string {
 	return `y:${id}`;
 }
 
-/** uPlot axis sides: 1 is right, 3 is left. Keyed by the value both side enums share. */
-const AXIS_SIDE: Record<`${DashboardtypesAxisSideDTO}`, 1 | 3> = {
-	[DashboardtypesAxisSideDTO.left]: 3,
-	[DashboardtypesAxisSideDTO.right]: 1,
+/** Keyed by the value both side enums share. */
+const UPLOT_SIDE: Record<
+	`${DashboardtypesAxisSideDTO}`,
+	NonNullable<AxisProps['side']>
+> = {
+	[DashboardtypesAxisSideDTO.left]: AXIS_SIDE.Left,
+	[DashboardtypesAxisSideDTO.right]: AXIS_SIDE.Right,
 };
 
-/**
- * One Y axis in the shape the chart scaffolding consumes, whether it came from
- * the spec's primary fields (`formatting.unit`, `axes`, unassigned `thresholds`)
- * or from an `axes.secondary[]` entry.
- */
-export interface ResolvedAxis {
-	scaleKey: string;
-	/** Title drawn beside the axis when set. */
-	label?: string;
-	unit?: string;
-	side: 1 | 3;
-	softMin?: number;
-	softMax?: number;
-	isLogScale: boolean;
-	thresholds: Threshold[];
-	/**
-	 * Whether the axis is drawn. The scale always exists, so a threshold can still land
-	 * on it; an axis with neither series nor thresholds has nothing to show.
-	 */
-	show: boolean;
-	/** Secondary axes only: set fields override the panel's chart appearance. */
-	appearance?: DashboardtypesAxisChartAppearanceDTO;
-	/** Secondary axes only: decimals for this axis's ticks and tooltip rows. */
-	decimalPrecision?: PrecisionOption;
-}
-
-export interface ResolveAxesArgs {
-	axes?: DashboardtypesAxesDTO;
-	/** `formatting.unit`: the primary axis unit. */
-	unit?: string;
-	/** `formatting.decimalPrecision`: inherited by a secondary axis with none of its own. */
-	decimalPrecision?: DashboardtypesPrecisionOptionDTO;
-	thresholds?: DashboardtypesAxisThresholdDTO[] | null;
-	/**
-	 * Scale keys the panel's series resolved to (`resolveSeriesScaleKey`). Decides which
-	 * axes are drawn; left out, every axis with a series key or a threshold is.
-	 */
-	usedScaleKeys?: Set<string>;
-}
-
-type LabelThresholdFields = Pick<
-	DashboardtypesAxisThresholdDTO,
-	'value' | 'unit' | 'color' | 'label'
->;
-
-/** Perses-shape thresholds → the draw-hook shape uPlotV2 consumes. */
-export function mapThresholds(
-	thresholds: LabelThresholdFields[] | null | undefined,
-): Threshold[] {
-	if (!thresholds || thresholds.length === 0) {
-		return [];
-	}
-	return thresholds.map((t) => ({
-		thresholdValue: t.value,
-		thresholdColor: t.color,
-		thresholdUnit: t.unit,
-		thresholdLabel: t.label,
-	}));
-}
-
-/** Thresholds by the axis id they name (`''` is the primary); one naming no axis is dropped. */
+/** Thresholds by the axis id they name (`PRIMARY_AXIS_ID` is the primary); one naming no axis is dropped. */
 function groupThresholdsByAxis(
 	thresholds: DashboardtypesAxisThresholdDTO[] | null | undefined,
 	secondaryIds: Set<string>,
 ): Map<string, DashboardtypesAxisThresholdDTO[]> {
 	const byAxis = new Map<string, DashboardtypesAxisThresholdDTO[]>();
 	(thresholds ?? []).forEach((threshold) => {
-		const axisId = threshold.axisId ?? '';
-		if (axisId !== '' && !secondaryIds.has(axisId)) {
+		const axisId = threshold.axisId ?? PRIMARY_AXIS_ID;
+		if (axisId !== PRIMARY_AXIS_ID && !secondaryIds.has(axisId)) {
 			return;
 		}
 		byAxis.set(axisId, [...(byAxis.get(axisId) ?? []), threshold]);
@@ -115,42 +57,40 @@ export function resolveAxes({
 		thresholds,
 		new Set(secondary.map((axis) => axis.id)),
 	);
-	const isUsed = (scaleKey: string, seriesKeys: number): boolean =>
-		usedScaleKeys ? usedScaleKeys.has(scaleKey) : seriesKeys > 0;
-	const primaryThresholds = mapThresholds(thresholdsByAxis.get(''));
+	const hasPrimarySeries = usedScaleKeys.has(PRIMARY_SCALE_KEY);
+	const primaryThresholds = mapThresholds(thresholdsByAxis.get(PRIMARY_AXIS_ID));
 	const primary: ResolvedAxis = {
 		scaleKey: PRIMARY_SCALE_KEY,
 		...(axes?.label && { label: axes.label }),
 		unit,
-		side: AXIS_SIDE[axes?.side ?? DashboardtypesAxisSideDTO.left],
+		side: UPLOT_SIDE[axes?.side ?? DashboardtypesAxisSideDTO.left],
 		softMin: axes?.softMin ?? undefined,
 		softMax: axes?.softMax ?? undefined,
 		isLogScale: axes?.isLogScale ?? false,
 		thresholds: primaryThresholds,
-		// Without the resolved series the primary axis is assumed to carry some.
-		show: usedScaleKeys
-			? usedScaleKeys.has(PRIMARY_SCALE_KEY) || primaryThresholds.length > 0
-			: true,
+		hasSeries: hasPrimarySeries,
+		show: hasPrimarySeries || primaryThresholds.length > 0,
 	};
 	return [
 		primary,
 		...secondary.map((axis): ResolvedAxis => {
+			const scaleKey = secondaryScaleKey(axis.id);
+			const hasSeries = usedScaleKeys.has(scaleKey);
 			const thresholds = mapThresholds(thresholdsByAxis.get(axis.id));
 			const decimalPrecision = resolveDecimalPrecision(
 				axis.decimalPrecision ?? panelDecimalPrecision,
 			);
 			return {
-				scaleKey: secondaryScaleKey(axis.id),
+				scaleKey,
 				...(axis.label && { label: axis.label }),
 				unit: axis.unit || undefined,
-				side: AXIS_SIDE[axis.side ?? DashboardtypesSecondaryAxisSideDTO.right],
+				side: UPLOT_SIDE[axis.side],
 				softMin: axis.softMin ?? undefined,
 				softMax: axis.softMax ?? undefined,
 				isLogScale: axis.isLogScale ?? false,
 				thresholds,
-				show:
-					isUsed(secondaryScaleKey(axis.id), axis.series?.length ?? 0) ||
-					thresholds.length > 0,
+				hasSeries,
+				show: hasSeries || thresholds.length > 0,
 				...(axis.chartAppearance && { appearance: axis.chartAppearance }),
 				...(decimalPrecision !== undefined && { decimalPrecision }),
 			};
@@ -159,16 +99,16 @@ export function resolveAxes({
 }
 
 /** Column key → scale key for every series a secondary axis names. */
-export function buildSeriesScaleKeys(
+export function buildScaleKeyByColumnKey(
 	axes: DashboardtypesAxesDTO | undefined,
 ): Map<string, string> {
-	const scaleKeys = new Map<string, string>();
+	const scaleKeyByColumnKey = new Map<string, string>();
 	(axes?.secondary ?? []).forEach((axis) => {
-		(axis.series ?? []).forEach((key) => {
-			scaleKeys.set(key, secondaryScaleKey(axis.id));
+		axis.series.forEach((key) => {
+			scaleKeyByColumnKey.set(key, secondaryScaleKey(axis.id));
 		});
 	});
-	return scaleKeys;
+	return scaleKeyByColumnKey;
 }
 
 /**
@@ -179,9 +119,9 @@ export function buildSeriesScaleKeys(
 export function resolveSeriesScaleKey(
 	series: PanelSeries,
 	builderQueries: BuilderQuery[],
-	seriesScaleKeys: Map<string, string>,
+	scaleKeyByColumnKey: Map<string, string>,
 ): string {
-	if (seriesScaleKeys.size === 0) {
+	if (scaleKeyByColumnKey.size === 0) {
 		return PRIMARY_SCALE_KEY;
 	}
 	const query = builderQueries.find((q) => q.name === series.queryName);
@@ -193,5 +133,5 @@ export function resolveSeriesScaleKey(
 		aggregations,
 		series.aggregation.index,
 	);
-	return seriesScaleKeys.get(columnKey) ?? PRIMARY_SCALE_KEY;
+	return scaleKeyByColumnKey.get(columnKey) ?? PRIMARY_SCALE_KEY;
 }

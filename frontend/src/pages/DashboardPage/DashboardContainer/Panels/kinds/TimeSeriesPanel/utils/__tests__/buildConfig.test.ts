@@ -1,6 +1,7 @@
 import {
 	DashboardtypesLineStyleDTO,
 	DashboardtypesPrecisionOptionDTO,
+	type DashboardtypesSecondaryAxisDTO,
 	DashboardtypesSecondaryAxisSideDTO,
 	type DashboardtypesTimeSeriesPanelSpecDTO,
 } from 'api/generated/services/sigNoz.schemas';
@@ -11,6 +12,10 @@ import type { UPlotConfigBuilder } from 'lib/uPlotV2/config/UPlotConfigBuilder';
 import type uPlot from 'uplot';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 
+import {
+	axesOf,
+	secondaryAxisOf,
+} from '../../../../utils/axes/__tests__/fixtures';
 import { buildTimeSeriesConfig } from '../buildConfig';
 
 const series: PanelSeries[] = [
@@ -113,16 +118,16 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 	it('draws a series named by a secondary axis on that scale with the axis appearance', () => {
 		const spec = {
 			formatting: { unit: 'reqps' },
-			axes: {
+			axes: axesOf({
 				secondary: [
-					{
+					secondaryAxisOf({
 						id: 'lat',
 						unit: 'ms',
 						series: ['B'],
 						chartAppearance: { lineStyle: DashboardtypesLineStyleDTO.dashed },
-					},
+					}),
 				],
-			},
+			}),
 			thresholds: [{ value: 500, color: '#f00', axisId: 'lat' }],
 		} as DashboardtypesTimeSeriesPanelSpecDTO;
 		const config = buildTimeSeriesConfig({
@@ -148,17 +153,22 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		]);
 		expect(plot.axes?.[2].grid?.show).toBe(false);
 		expect(Object.keys(plot.scales ?? {})).toStrictEqual(['x', 'y', 'y:lat']);
-		expect(config.getScaleUnits()).toStrictEqual({ y: 'reqps', 'y:lat': 'ms' });
+		expect(config.getScaleFormats()).toMatchObject({
+			y: { unit: 'reqps' },
+			'y:lat': { unit: 'ms' },
+		});
 		expect(config.series[1].props.lineStyle).toBe(LineStyle.Dashed);
 		expect(config.series[0].props.lineStyle).toBe(LineStyle.Solid);
 	});
 
 	it('titles each labelled axis, with the secondary decimals on its ticks', () => {
-		const build = (secondary: object[]): UPlotConfigBuilder =>
+		const build = (
+			secondary: DashboardtypesSecondaryAxisDTO[],
+		): UPlotConfigBuilder =>
 			buildTimeSeriesConfig({
 				panelId: 'p1',
 				spec: {
-					axes: { label: 'Traffic', secondary },
+					axes: axesOf({ label: 'Traffic', secondary }),
 				} as DashboardtypesTimeSeriesPanelSpecDTO,
 				builderQueries: [],
 				series: [series[0], { ...series[0], queryName: 'B', legend: 'B' }],
@@ -171,7 +181,12 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 		expect(alone.getScaleFormats().y.label).toBe('Traffic');
 
 		const paired = build([
-			{ id: 'lat', label: 'Latency', decimalPrecision: '3', series: ['B'] },
+			secondaryAxisOf({
+				id: 'lat',
+				label: 'Latency',
+				decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_3,
+				series: ['B'],
+			}),
 		]);
 		expect(
 			Object.values(paired.getScaleFormats()).map(({ label }) => label),
@@ -192,9 +207,11 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 			const plot = buildTimeSeriesConfig({
 				panelId: 'p1',
 				spec: {
-					axes: {
-						secondary: secondaryKeys.map((key) => ({ id: key, series: [key] })),
-					},
+					axes: axesOf({
+						secondary: secondaryKeys.map((key) =>
+							secondaryAxisOf({ id: key, series: [key] }),
+						),
+					}),
 				},
 				builderQueries: [],
 				series: ['A', ...secondaryKeys].map((queryName) => ({
@@ -216,7 +233,7 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 	it('gives a secondary axis the panel decimals', () => {
 		const spec: DashboardtypesTimeSeriesPanelSpecDTO = {
 			formatting: { decimalPrecision: DashboardtypesPrecisionOptionDTO.NUMBER_0 },
-			axes: { secondary: [{ id: 'lat', series: ['A'] }] },
+			axes: axesOf({ secondary: [secondaryAxisOf({ id: 'lat', series: ['A'] })] }),
 		};
 		const config = buildTimeSeriesConfig({
 			panelId: 'p1',
@@ -233,7 +250,9 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 
 	it('hands the gridlines to the secondary axis when every series sits on it', () => {
 		const spec = {
-			axes: { secondary: [{ id: 'lat', unit: 'ms', series: ['A'] }] },
+			axes: axesOf({
+				secondary: [secondaryAxisOf({ id: 'lat', unit: 'ms', series: ['A'] })],
+			}),
 		} as DashboardtypesTimeSeriesPanelSpecDTO;
 		const plot = buildTimeSeriesConfig({
 			panelId: 'p1',
@@ -256,12 +275,17 @@ describe('buildTimeSeriesConfig secondary axes', () => {
 
 	it('reserves the same margin on every same-side axis that has another outside it', () => {
 		const spec = {
-			axes: {
+			axes: axesOf({
 				secondary: [
-					{ id: 'lat', label: 'Latency', series: ['B'], side: LEFT },
-					{ id: 'pct', series: ['C'], side: LEFT },
+					secondaryAxisOf({
+						id: 'lat',
+						label: 'Latency',
+						series: ['B'],
+						side: LEFT,
+					}),
+					secondaryAxisOf({ id: 'pct', series: ['C'], side: LEFT }),
 				],
-			},
+			}),
 		} as DashboardtypesTimeSeriesPanelSpecDTO;
 		const config = buildTimeSeriesConfig({
 			panelId: 'p1',

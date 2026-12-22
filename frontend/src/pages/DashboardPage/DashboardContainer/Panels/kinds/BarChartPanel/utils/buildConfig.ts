@@ -1,15 +1,10 @@
 import type { DashboardtypesBarChartPanelSpecDTO } from 'api/generated/services/sigNoz.schemas';
-import {
-	buildSeriesScaleKeys,
-	resolveAxes,
-	resolveSeriesScaleKey,
-	secondaryScaleKey,
-} from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolveAxes';
+import { resolvePanelAxes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/resolvePanelAxes';
+import { setSecondaryStackModes } from 'pages/DashboardPage/DashboardContainer/Panels/utils/axes/setSecondaryStackModes';
 import {
 	buildBaseConfig,
 	type TimeAxisChromeArgs,
 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/baseConfigBuilder';
-import { resolveStackMode } from 'pages/DashboardPage/DashboardContainer/Panels/utils/chartAppearance/resolvers';
 import { resolveSeriesLabelV5 } from 'pages/DashboardPage/DashboardContainer/Panels/utils/resolveSeriesLabel';
 import type { PanelSeries } from 'pages/DashboardPage/DashboardContainer/queryV5/types';
 import {
@@ -44,23 +39,18 @@ export function buildBarChartConfig({
 	minTimeScale,
 	maxTimeScale,
 }: BuildBarChartConfigArgs): UPlotConfigBuilder {
-	const seriesScaleKeys = buildSeriesScaleKeys(spec.axes);
-	const scaleKeyOfSeries = series.map((s) =>
-		resolveSeriesScaleKey(s, builderQueries, seriesScaleKeys),
-	);
+	const { axes, scaleKeyOfSeries } = resolvePanelAxes({
+		spec,
+		series,
+		builderQueries,
+	});
 	const builder = buildBaseConfig({
 		panelId,
 		isTimeAxis: true,
 		isDarkMode,
 		timezone,
 		panelMode,
-		axes: resolveAxes({
-			axes: spec.axes,
-			unit: spec.formatting?.unit,
-			decimalPrecision: spec.formatting?.decimalPrecision,
-			thresholds: spec.thresholds,
-			usedScaleKeys: new Set(scaleKeyOfSeries),
-		}),
+		axes,
 		stepIntervals,
 		clickPayload: toClickPluginPayload(series),
 		minTimeScale,
@@ -68,12 +58,7 @@ export function buildBarChartConfig({
 		onDragSelect,
 		onClick,
 	});
-	(spec.axes?.secondary ?? []).forEach((axis) => {
-		builder.setStackMode(
-			resolveStackMode(axis.stack),
-			secondaryScaleKey(axis.id),
-		);
-	});
+	setSecondaryStackModes(builder, spec.axes);
 
 	addSeries({
 		builder,
