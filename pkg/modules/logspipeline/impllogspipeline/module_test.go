@@ -239,14 +239,18 @@ func TestUpdateOrder(t *testing.T) {
 		return pipelines
 	}
 
+	reordered := []*logpipelinetypes.LogPipelineMove{{ID: c, From: 3, To: 0}, {ID: a, From: 0, To: 1}, {ID: b, From: 1, To: 2}}
+
 	testCases := []struct {
 		name         string
 		ids          []valuer.UUID
-		moved        map[valuer.UUID]int
+		moves        []*logpipelinetypes.LogPipelineMove
+		rowsAffected int64
 		expectedCode errors.Code
 	}{
-		{name: "Reordered", ids: []valuer.UUID{c, a, b}, moved: map[valuer.UUID]int{c: 0, a: 1, b: 2}},
-		{name: "SameOrder_ClosesGap", ids: []valuer.UUID{a, b, c}, moved: map[valuer.UUID]int{c: 2}},
+		{name: "Reordered", ids: []valuer.UUID{c, a, b}, moves: reordered, rowsAffected: 3},
+		{name: "SameOrder_ClosesGap", ids: []valuer.UUID{a, b, c}, moves: []*logpipelinetypes.LogPipelineMove{{ID: c, From: 3, To: 2}}, rowsAffected: 1},
+		{name: "ReorderedConcurrently", ids: []valuer.UUID{c, a, b}, moves: reordered, rowsAffected: 2, expectedCode: logpipelinetypes.ErrCodeLogPipelineStale},
 		{name: "MissingID", ids: []valuer.UUID{a, b}, expectedCode: logpipelinetypes.ErrCodeLogPipelineInvalidInput},
 		{name: "UnknownID", ids: []valuer.UUID{a, b, c, valuer.GenerateUUID()}, expectedCode: logpipelinetypes.ErrCodeLogPipelineInvalidInput},
 	}
@@ -255,10 +259,8 @@ func TestUpdateOrder(t *testing.T) {
 		t.Run(testCase.name, func(t *testing.T) {
 			module, storeTest := newTestModule()
 			storeTest.ExpectListByOrgID(orgID, newPipelines()...)
-			for _, id := range testCase.ids {
-				if position, ok := testCase.moved[id]; ok {
-					storeTest.ExpectUpdatePosition(orgID, id, position)
-				}
+			if testCase.moves != nil {
+				storeTest.ExpectUpdatePositions(orgID, testCase.moves, testCase.rowsAffected)
 			}
 
 			err := module.UpdateOrder(context.Background(), orgID, &logpipelinetypes.UpdatableLogPipelineOrder{IDs: testCase.ids})

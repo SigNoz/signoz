@@ -25,7 +25,9 @@ type Store interface {
 	// is still previousUpdatedAt, then reads the whole row back into pipeline.
 	Update(ctx context.Context, pipeline *LogPipeline, previousUpdatedAt time.Time, columns ...string) error
 
-	UpdatePosition(ctx context.Context, pipeline *LogPipeline) error
+	// UpdatePositions applies the moves in one statement, and fails with
+	// ErrCodeLogPipelineStale if any pipeline is no longer at its From position.
+	UpdatePositions(ctx context.Context, orgID valuer.UUID, moves []*LogPipelineMove) error
 
 	Delete(ctx context.Context, orgID valuer.UUID, id valuer.UUID) error
 }

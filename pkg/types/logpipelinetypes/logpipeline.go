@@ -73,6 +73,12 @@ type UpdatableLogPipelineOrder struct {
 	IDs []valuer.UUID `json:"ids" required:"true" nullable:"false" description:"The ids of all the pipelines, in the order they should run."`
 }
 
+type LogPipelineMove struct {
+	ID   valuer.UUID
+	From int
+	To   int
+}
+
 func NewLogPipeline(orgID valuer.UUID, createdBy string, postable *PostableLogPipeline) *LogPipeline {
 	now := time.Now()
 
@@ -114,6 +120,10 @@ func NewErrLogPipelineStale(id valuer.UUID) error {
 	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipeline %s changed since it was read, read it again and retry", id.StringValue())
 }
 
+func NewErrLogPipelineOrderStale() error {
+	return errors.Newf(errors.TypeAlreadyExists, ErrCodeLogPipelineStale, "log pipelines were reordered concurrently, read them again and retry")
+}
+
 // NewGettableLogPipeline takes the keys logs are known to have. Nil skips the
 // warnings about filter keys.
 func NewGettableLogPipeline(pipeline *LogPipeline, knownKeys map[string][]*telemetrytypes.TelemetryFieldKey) *GettableLogPipeline {
@@ -128,15 +138,15 @@ func NewGettableLogPipeline(pipeline *LogPipeline, knownKeys map[string][]*telem
 	return &GettableLogPipeline{LogPipeline: pipeline, Warnings: warnings}
 }
 
-// Apply returns the pipelines whose position changed. It expects every pipeline
-// of the org, in order.
-func (updatable *UpdatableLogPipelineOrder) Apply(pipelines []*LogPipeline) ([]*LogPipeline, error) {
+// Apply returns the moves of the pipelines whose position changed. It expects
+// every pipeline of the org, in order.
+func (updatable *UpdatableLogPipelineOrder) Apply(pipelines []*LogPipeline) ([]*LogPipelineMove, error) {
 	byID := make(map[valuer.UUID]*LogPipeline, len(pipelines))
 	for _, pipeline := range pipelines {
 		byID[pipeline.ID] = pipeline
 	}
 
-	moved := []*LogPipeline{}
+	moves := []*LogPipelineMove{}
 	for position, id := range updatable.IDs {
 		pipeline, ok := byID[id]
 		if !ok {
@@ -145,8 +155,7 @@ func (updatable *UpdatableLogPipelineOrder) Apply(pipelines []*LogPipeline) ([]*
 		delete(byID, id)
 
 		if pipeline.Position != position {
-			pipeline.Position = position
-			moved = append(moved, pipeline)
+			moves = append(moves, &LogPipelineMove{ID: id, From: pipeline.Position, To: position})
 		}
 	}
 	for _, pipeline := range pipelines {
@@ -155,7 +164,7 @@ func (updatable *UpdatableLogPipelineOrder) Apply(pipelines []*LogPipeline) ([]*
 		}
 	}
 
-	return moved, nil
+	return moves, nil
 }
 
 func (postable *PostableLogPipeline) Validate() error {

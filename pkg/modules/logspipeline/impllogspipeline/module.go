@@ -108,18 +108,15 @@ func (module *module) UpdateOrder(ctx context.Context, orgID valuer.UUID, updata
 			return err
 		}
 
-		moved, err := updatable.Apply(ordered)
+		moves, err := updatable.Apply(ordered)
 		if err != nil {
 			return err
 		}
-
-		for _, pipeline := range moved {
-			if err := module.store.UpdatePosition(ctx, pipeline); err != nil {
-				return err
-			}
+		if len(moves) == 0 {
+			return nil
 		}
 
-		return nil
+		return module.store.UpdatePositions(ctx, orgID, moves)
 	})
 }
 

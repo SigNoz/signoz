@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"regexp"
 	"strconv"
+	"strings"
 
 	"github.com/DATA-DOG/go-sqlmock"
 
@@ -73,9 +74,18 @@ func (t *StoreTest) ExpectUpdate(orgID valuer.UUID, id valuer.UUID, pipeline *lo
 		WillReturnRows(logPipelineRows(pipeline))
 }
 
-func (t *StoreTest) ExpectUpdatePosition(orgID valuer.UUID, id valuer.UUID, position int) {
-	t.mock.ExpectExec(`UPDATE "log_pipeline".+SET "position" = ` + strconv.Itoa(position) + `.+WHERE \(org_id = ` + quoted(orgID) + `\) AND \(id = ` + quoted(id) + `\)`).
-		WillReturnResult(sqlmock.NewResult(0, 1))
+// ExpectUpdatePositions expects moves in one statement and reports rowsAffected; fewer than the
+// moves is a concurrent reorder.
+func (t *StoreTest) ExpectUpdatePositions(orgID valuer.UUID, moves []*logpipelinetypes.LogPipelineMove, rowsAffected int64) {
+	positions := make([]string, len(moves))
+	matches := make([]string, len(moves))
+	for index, move := range moves {
+		positions[index] = `WHEN ` + quoted(move.ID) + ` THEN ` + strconv.Itoa(move.To)
+		matches[index] = `\(id = ` + quoted(move.ID) + ` AND position = ` + strconv.Itoa(move.From) + `\)`
+	}
+
+	t.mock.ExpectExec(`UPDATE "log_pipeline".+SET position = CASE id ` + strings.Join(positions, " ") + ` END WHERE \(org_id = ` + quoted(orgID) + `\) AND \(` + strings.Join(matches, " OR ") + `\)$`).
+		WillReturnResult(sqlmock.NewResult(0, rowsAffected))
 }
 
 // ExpectDelete reports rowsAffected; 0 is an unknown id.
