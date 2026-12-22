@@ -258,10 +258,12 @@ describe('MembersSettings (integration)', () => {
 
 		render(<MembersSettings />);
 
-		const status = within(
-			await screen.findByTestId('members-filter-status'),
-		).getByRole('combobox');
-		await waitFor(() => expect(status).toBeDisabled());
+		await expect(
+			screen.findByTestId('permission-denied-callout'),
+		).resolves.toBeInTheDocument();
+		expect(
+			within(screen.getByTestId('members-filter-status')).getByRole('combobox'),
+		).toBeDisabled();
 		expect(onRequest).not.toHaveBeenCalled();
 	});
 
