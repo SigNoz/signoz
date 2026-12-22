@@ -22,7 +22,7 @@ COPY ./frontend/ ./
 RUN --mount=type=cache,target=/pnpm/store CI=1 pnpm install --offline
 RUN CI=1 pnpm build
 
-FROM golang:1.25-bookworm
+FROM golang:1.27-bookworm
 
 ARG OS="linux"
 ARG TARGETARCH

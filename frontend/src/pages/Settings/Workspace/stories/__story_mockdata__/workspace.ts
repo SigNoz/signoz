@@ -99,6 +99,10 @@ export const WORKSPACE_URLS = ['default', 'custom'] as const;
 
 export const DOMAIN_UPDATES = ['success', 'loading', 'error'] as const;
 
+export const HOSTS_STATES = ['loaded', 'loading'] as const;
+
+export type HostsState = (typeof HOSTS_STATES)[number];
+
 export type DomainUpdate = (typeof DOMAIN_UPDATES)[number];
 
 export type WorkspaceUrl = (typeof WORKSPACE_URLS)[number];

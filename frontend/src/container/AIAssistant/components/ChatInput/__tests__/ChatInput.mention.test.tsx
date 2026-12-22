@@ -8,7 +8,9 @@ function getComposer(): HTMLTextAreaElement {
 
 describe('ChatInput — @ mention trigger', () => {
 	it('opens the context picker when @ starts a word', async () => {
-		render(<ChatInput onSend={jest.fn()} />);
+		render(
+			<ChatInput onSend={jest.fn()} page={null} onDismissPage={jest.fn()} />,
+		);
 
 		await userEvent.type(getComposer(), 'check @');
 
@@ -18,7 +20,9 @@ describe('ChatInput — @ mention trigger', () => {
 	});
 
 	it('keeps typing an email without opening the context picker', async () => {
-		render(<ChatInput onSend={jest.fn()} />);
+		render(
+			<ChatInput onSend={jest.fn()} page={null} onDismissPage={jest.fn()} />,
+		);
 
 		await userEvent.type(getComposer(), 'mail user@example.com');
 

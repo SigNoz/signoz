@@ -6,6 +6,7 @@ settings:
 
 overrides:
   brace-expansion@>=5.0.0 <5.0.12: '>=5.0.12 <6'
+  cross-spawn@<7.1.1: '>=7.1.1 <8'
 
 importers:
 
@@ -15,8 +16,8 @@ importers:
         specifier: 1.57.0
         version: 1.57.0
       '@signozhq/noz-client':
-        specifier: 1.13.0
-        version: 1.13.0(axios@1.21.1)(react-query@3.39.3(react@18.3.1))(react@18.3.1)
+        specifier: 1.15.0
+        version: 1.15.0(axios@1.21.1)(react-query@3.39.3(react@18.3.1))(react@18.3.1)
       '@types/node':
         specifier: ^20.0.0
         version: 20.19.20
@@ -374,8 +375,8 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
-  '@signozhq/noz-client@1.13.0':
-    resolution: {integrity: sha512-130L2xomHnQZK8ZtAst34qFz9d2rSF/JYpg9gKvJkZVS9+46CPZeTW8Va9PNS9Oa5owezVHIXZStTEbsHIxnwg==}
+  '@signozhq/noz-client@1.15.0':
+    resolution: {integrity: sha512-zRaxwdQCIFbfpb7bwbaGOHUdZ2HIZzMbMLI1hyRlxxPsn8F9cHyqtu3k/bhNmZ89OR2w0jP8j7it3/TPsni2Sw==}
     peerDependencies:
       axios: ^1.20.0
       react: ^18.2.0
@@ -574,8 +575,8 @@ packages:
   concat-map@0.0.1:
     resolution: {integrity: sha512-/Srv4dswyQNBfohGpz9o6Yb3Gz3SrUDqBH5rTuhGR7ahtlbYKnVxw2bCFMRljaA7EXHaXZ8wsHdodFvbkhKmqg==}
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.2:
+    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
     engines: {node: '>= 8'}
 
   debug@4.4.3:
@@ -1192,7 +1193,7 @@ snapshots:
     dependencies:
       playwright: 1.57.0
 
-  '@signozhq/noz-client@1.13.0(axios@1.21.1)(react-query@3.39.3(react@18.3.1))(react@18.3.1)':
+  '@signozhq/noz-client@1.15.0(axios@1.21.1)(react-query@3.39.3(react@18.3.1))(react@18.3.1)':
     dependencies:
       axios: 1.21.1
       react: 18.3.1
@@ -1339,7 +1340,7 @@ snapshots:
 
   concat-map@0.0.1: {}
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.2:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -1409,7 +1410,7 @@ snapshots:
       '@humanwhocodes/retry': 0.4.3
       '@types/estree': 1.0.8
       ajv: 6.15.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3
       escape-string-regexp: 4.0.0
       eslint-scope: 9.1.2

@@ -1,10 +1,11 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { UseQueryResult } from 'react-query';
 import { useInterval } from 'react-use';
 import { BarChart, Compass, ScrollText } from '@signozhq/icons';
+import { AlertDialog } from '@signozhq/ui/alert-dialog';
 import { Button } from '@signozhq/ui/button';
-import { Modal } from 'antd';
+import { Typography } from '@signozhq/ui/typography';
 import setRetentionApi from 'api/settings/setRetention';
 import setRetentionApiV2 from 'api/settings/setRetentionV2';
 import TextToolTip from 'components/TextToolTip';
@@ -35,7 +36,8 @@ import {
 import Retention from './Retention';
 import RetentionControlsCard from './RetentionControlsCard';
 import StatusMessage from './StatusMessage';
-import { ActionItemsContainer, ErrorText, ErrorTextContainer } from './styles';
+
+import styles from './RetentionForm.module.scss';
 
 import './RetentionControls.styles.scss';
 
@@ -55,12 +57,6 @@ function RetentionForm({
 	const [modalMetrics, setModalMetrics] = useState<boolean>(false);
 	const [modalTraces, setModalTraces] = useState<boolean>(false);
 	const [modalLogs, setModalLogs] = useState<boolean>(false);
-
-	const [postApiLoadingMetrics, setPostApiLoadingMetrics] =
-		useState<boolean>(false);
-	const [postApiLoadingTraces, setPostApiLoadingTraces] =
-		useState<boolean>(false);
-	const [postApiLoadingLogs, setPostApiLoadingLogs] = useState<boolean>(false);
 
 	const [availableDisks] = useState<IDiskType[]>(getAvailableDiskPayload);
 
@@ -170,17 +166,6 @@ function RetentionForm({
 		}
 		if (type === 'logs') {
 			setModalLogs((modal) => !modal);
-		}
-	};
-	const onPostApiLoadingHandler = (type: TTTLType): void => {
-		if (type === 'metrics') {
-			setPostApiLoadingMetrics((modal) => !modal);
-		}
-		if (type === 'traces') {
-			setPostApiLoadingTraces((modal) => !modal);
-		}
-		if (type === 'logs') {
-			setPostApiLoadingLogs((modal) => !modal);
 		}
 	};
 
@@ -352,7 +337,6 @@ function RetentionForm({
 			}
 		}
 		try {
-			onPostApiLoadingHandler(type);
 			let hasSetTTLFailed = false;
 
 			try {
@@ -440,7 +424,6 @@ function RetentionForm({
 			});
 		}
 
-		onPostApiLoadingHandler(type);
 		onModalToggleHandler(type);
 	};
 
@@ -489,7 +472,6 @@ function RetentionForm({
 			save: {
 				modal: modalMetrics,
 				modalOpen: (): void => onClickSaveHandler('metrics'),
-				apiLoading: postApiLoadingMetrics,
 				saveButtonText:
 					metricsTtlValuesPayload.status === 'pending' ? (
 						<span>{t('retention_save_button.pending', { name: 'metrics' })}</span>
@@ -534,7 +516,6 @@ function RetentionForm({
 			save: {
 				modal: modalTraces,
 				modalOpen: (): void => onClickSaveHandler('traces'),
-				apiLoading: postApiLoadingTraces,
 				saveButtonText:
 					tracesTtlValuesPayload.status === 'pending' ? (
 						<span>{t('retention_save_button.pending', { name: 'traces' })}</span>
@@ -578,7 +559,6 @@ function RetentionForm({
 			save: {
 				modal: modalLogs,
 				modalOpen: (): void => onClickSaveHandler('logs'),
-				apiLoading: postApiLoadingLogs,
 				saveButtonText:
 					logsTtlValuesPayload.status === 'pending' ? (
 						<span>{t('retention_save_button.pending', { name: 'logs' })}</span>
@@ -607,7 +587,7 @@ function RetentionForm({
 			category.retentionFields.length > 0
 		) {
 			return (
-				<Fragment key={category.name}>
+				<div className="retention-section" key={category.name}>
 					<div
 						className="retention-row"
 						data-testid={`${category.type}-retention-row`}
@@ -621,19 +601,17 @@ function RetentionForm({
 								<Retention
 									key={field.name}
 									type={category.type as TTTLType}
-									text={field.name}
 									retentionValue={field.value}
 									setRetentionValue={field.setValue}
 									hide={!!field.hide}
 									isS3Field={'isS3Field' in field && !!field.isS3Field}
-									compact
 								/>
 							))}
 							{!isCloudUserVal && (
 								<Button
 									disabledTooltip={category.save.disabledReason}
 									variant="solid"
-									size="sm"
+									size="md"
 									color="primary"
 									onClick={category.save.modalOpen}
 									disabled={category.save.isDisabled}
@@ -646,38 +624,38 @@ function RetentionForm({
 						</div>
 					</div>
 
-					{!isCloudUserVal && (
-						<ActionItemsContainer>{category.statusComponent}</ActionItemsContainer>
-					)}
+					{!isCloudUserVal && category.statusComponent}
 
 					{!isCloudUserVal && (
-						<Modal
+						<AlertDialog
+							open={category.save.modal}
 							title={t('retention_confirmation')}
-							focusTriggerAfterClose
-							forceRender
-							destroyOnClose
-							closable
+							color="primary"
+							confirmText={t('retention_confirmation_confirm')}
+							cancelText="Cancel"
+							onConfirm={(): Promise<void> =>
+								onOkHandler(category.name.toLowerCase() as TTTLType)
+							}
 							onCancel={(): void =>
 								onModalToggleHandler(category.name.toLowerCase() as TTTLType)
 							}
-							onOk={(): Promise<void> =>
-								onOkHandler(category.name.toLowerCase() as TTTLType)
-							}
-							centered
-							open={category.save.modal}
-							confirmLoading={category.save.apiLoading}
-							okButtonProps={{
-								'data-testid': `${category.type}-retention-confirm-button`,
-							}}
+							testId={`${category.type}-retention-dialog`}
 						>
-							<p className="retention-modal-description">
+							<Typography
+								variant="paragraph"
+								size="base"
+								weight="regular"
+								color="inherit"
+								as="span"
+								textOverflow="wrap"
+							>
 								{t('retention_confirmation_description', {
 									name: category.name.toLowerCase(),
 								})}
-							</p>
-						</Modal>
+							</Typography>
+						</AlertDialog>
 					)}
-				</Fragment>
+				</div>
 			);
 		}
 		return null;
@@ -688,7 +666,7 @@ function RetentionForm({
 			<RetentionControlsCard>{renderConfig}</RetentionControlsCard>
 
 			{(!isCloudUserVal || errorText) && (
-				<ErrorTextContainer>
+				<div className={styles.footer}>
 					{!isCloudUserVal && (
 						<TextToolTip
 							{...{
@@ -697,8 +675,8 @@ function RetentionForm({
 							}}
 						/>
 					)}
-					{errorText && <ErrorText>{errorText}</ErrorText>}
-				</ErrorTextContainer>
+					{errorText && <p className={styles.errorText}>{errorText}</p>}
+				</div>
 			)}
 		</>
 	);
