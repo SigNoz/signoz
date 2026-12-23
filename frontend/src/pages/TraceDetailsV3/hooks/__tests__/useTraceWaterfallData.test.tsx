@@ -68,12 +68,21 @@ const renderWaterfallData = (
 	spanId: string,
 	enabled = true,
 	isCacheEnabled = true,
+	givenSpanId?: string,
 ) =>
 	renderHook(
-		({ traceId }: { traceId: string }) => ({
-			data: useTraceWaterfallData(traceId, { enabled, isCacheEnabled }),
-			setSpanId: useSelectedSpanId()[1],
-		}),
+		({ traceId }: { traceId: string }) => {
+			const [urlSpanId, setSpanId] = useSelectedSpanId();
+			return {
+				data: useTraceWaterfallData(traceId, {
+					enabled,
+					isCacheEnabled,
+					spanId: givenSpanId,
+				}),
+				urlSpanId,
+				setSpanId,
+			};
+		},
 		{
 			initialProps: { traceId: 't1' },
 			wrapper: function Wrapper({ children }: { children: ReactNode }) {
@@ -389,6 +398,20 @@ describe('useTraceWaterfallData', () => {
 		await waitFor(() =>
 			expect(requests.map((r) => r.selectedSpanId)).toContain('far'),
 		);
+	});
+
+	it('loads the span it is given instead of the url span', async () => {
+		const requests = serveWaterfall(100);
+		const { result } = renderWaterfallData('far', true, true, 'root');
+		await waitFor(() =>
+			expect(result.current.data.selectedSpan?.span_id).toBe('root'),
+		);
+
+		act(() => result.current.setSpanId('elsewhere'));
+		await waitFor(() => expect(result.current.urlSpanId).toBe('elsewhere'));
+
+		expect(result.current.data.interestedSpanId.spanId).toBe('root');
+		expect(requests.map((r) => r.selectedSpanId)).toStrictEqual(['root']);
 	});
 
 	it('refetches a complete trace reopened on another span without the cache', async () => {

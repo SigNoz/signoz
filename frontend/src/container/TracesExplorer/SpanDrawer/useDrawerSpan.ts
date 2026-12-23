@@ -40,6 +40,7 @@ export function useDrawerSpan({
 	const waterfall = useTraceWaterfallData(traceId ?? '', {
 		enabled: isWaterfallNeeded,
 		isCacheEnabled: true,
+		spanId,
 	});
 	const {
 		traceData,

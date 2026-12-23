@@ -45,17 +45,24 @@ type UseTraceWaterfallDataOptions = {
 	enabled?: boolean;
 	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. It also reuses a cached complete waterfall fetched for another span. */
 	isCacheEnabled?: boolean;
+	/** The span to select and load; defaults to the url's `spanId`. */
+	spanId?: string | null;
 };
 
 export function useTraceWaterfallData(
 	traceId: string,
-	{ enabled = true, isCacheEnabled = false }: UseTraceWaterfallDataOptions = {},
+	{
+		enabled = true,
+		isCacheEnabled = false,
+		spanId,
+	}: UseTraceWaterfallDataOptions = {},
 ): UseTraceWaterfallDataResult {
-	const [urlSpanId] = useSelectedSpanId();
+	const [paramSpanId] = useSelectedSpanId();
+	const targetSpanId = spanId === undefined ? paramSpanId : spanId;
 	const [interestedSpanId, setInterestedSpanId] = useState<IInterestedSpan>(
 		() => ({
-			spanId: urlSpanId || '',
-			isUncollapsed: !!urlSpanId,
+			spanId: targetSpanId || '',
+			isUncollapsed: !!targetSpanId,
 		}),
 	);
 	const [uncollapsedNodes, setUncollapsedNodes] = useState<string[]>([]);
@@ -64,7 +71,7 @@ export function useTraceWaterfallData(
 	>(new Set());
 	const [selectedSpan, setSelectedSpan] = useState<SpanV3>();
 
-	const selectedSpanId = urlSpanId || undefined;
+	const selectedSpanId = targetSpanId || undefined;
 
 	// A complete waterfall answers every selected span, so a cached one is reused
 	// whichever span it was fetched for. Only one fetched after the trace settled is
@@ -106,27 +113,27 @@ export function useTraceWaterfallData(
 			frozenParamsRef.current = cachedParams;
 		}
 		setInterestedSpanId({
-			spanId: urlSpanId || '',
-			isUncollapsed: !!urlSpanId,
+			spanId: targetSpanId || '',
+			isUncollapsed: !!targetSpanId,
 		});
 		setUncollapsedNodes([]);
 		setLocalUncollapsedNodes(new Set());
 		setSelectedSpan(undefined);
 	}
 
-	// Refetch only when the URL target isn't already loaded. Keeps row clicks
+	// Refetch only when the target span isn't already loaded. Keeps row clicks
 	// and other in-window URL navigation from triggering a backend window slide.
 	useEffect(() => {
-		if (!urlSpanId) {
+		if (!targetSpanId) {
 			return;
 		}
-		const idx = allSpansRef.current.findIndex((s) => s.span_id === urlSpanId);
+		const idx = allSpansRef.current.findIndex((s) => s.span_id === targetSpanId);
 		if (idx !== -1) {
 			setSelectedSpan(allSpansRef.current[idx]);
 			return;
 		}
-		setInterestedSpanId({ spanId: urlSpanId, isUncollapsed: true });
-	}, [urlSpanId]);
+		setInterestedSpanId({ spanId: targetSpanId, isUncollapsed: true });
+	}, [targetSpanId]);
 
 	const queryParams = fullDataLoadedRef.current
 		? frozenParamsRef.current
