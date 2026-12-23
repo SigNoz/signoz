@@ -1,10 +1,11 @@
-import React from 'react';
-import { Table } from 'antd';
+import { Typography } from '@signozhq/ui/typography';
+import TanStackTable from 'components/TanStackTableView';
 
-import { columns, skeletonColumns, skeletonRows } from './columns';
+import { columns } from './table.config';
 import { UsageRow } from './types';
+import { getRowKey, getRowTestId } from './utils';
 
-import styles from '../BillingContainer.module.scss';
+import styles from './UsageTable.module.scss';
 
 interface UsageTableProps {
 	data: UsageRow[];
@@ -16,44 +17,29 @@ export default function UsageTable({
 	isLoading,
 }: UsageTableProps): JSX.Element {
 	return (
-		<div className={styles.billingDetails}>
-			{isLoading ? (
-				<Table
-					dataSource={skeletonRows}
-					pagination={false}
-					columns={skeletonColumns}
-					// Skeletons have an intrinsic width that stretches an auto layout.
-					tableLayout="fixed"
-				/>
-			) : (
-				<Table
-					columns={columns}
-					dataSource={data}
-					pagination={false}
-					bordered={false}
-					onRow={(
-						record,
-					): React.HTMLAttributes<HTMLElement> & { 'data-testid': string } => ({
-						'data-testid': `billing-usage-row-${record.key}`,
-					})}
-					components={{
-						header: {
-							cell: ({
-								style,
-								...props
-							}: React.ThHTMLAttributes<HTMLTableCellElement>): JSX.Element => {
-								const { background: _, boxShadow: __, ...safeStyle } = style ?? {};
-								return (
-									<th
-										{...props}
-										style={safeStyle}
-										className={`${props.className ?? ''} ${styles.billingDetailsHeaderCell}`}
-									/>
-								);
-							},
-						},
-					}}
-				/>
+		<div className={styles.usageTable}>
+			<TanStackTable<UsageRow>
+				columns={columns}
+				data={isLoading ? [] : data}
+				isLoading={isLoading}
+				skeletonRowCount={3}
+				getRowKey={getRowKey}
+				getRowTestId={getRowTestId}
+				disableVirtualScroll
+			/>
+			{!isLoading && data.length === 0 && (
+				<div className={styles.empty} data-testid="billing-usage-empty">
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="secondary"
+						as="span"
+						textOverflow="wrap"
+					>
+						No data
+					</Typography>
+				</div>
 			)}
 		</div>
 	);
