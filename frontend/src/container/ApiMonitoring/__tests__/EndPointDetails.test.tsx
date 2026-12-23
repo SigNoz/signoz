@@ -37,6 +37,7 @@ jest.mock('container/ApiMonitoring/utils', () => ({
 	getEndPointDetailsQueryPayload: jest.fn(),
 	getLatencyOverTimeWidgetData: jest.fn(),
 	getRateOverTimeWidgetData: jest.fn(),
+	getDomainScopeExpression: jest.fn().mockReturnValue(''),
 }));
 
 jest.mock('components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch', () => ({

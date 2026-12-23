@@ -6,6 +6,7 @@ import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import {
 	END_POINT_DETAILS_QUERY_KEYS_ARRAY,
 	extractPortAndEndpoint,
+	getDomainScopeExpression,
 	getEndPointDetailsQueryPayload,
 	getHttpUrlExpression,
 	getLatencyOverTimeWidgetData,
@@ -68,7 +69,10 @@ function EndPointDetails({
 		endPointName,
 		view: VIEWS.ENDPOINT_STATS,
 		timeRange,
-		filterExpression,
+		filterExpression: combineInitialAndUserExpression(
+			getDomainScopeExpression(domainName, endPointName),
+			filterExpression,
+		),
 	});
 
 	const httpUrlExpression = useMemo(

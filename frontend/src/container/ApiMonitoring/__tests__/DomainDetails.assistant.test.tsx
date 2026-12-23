@@ -1,6 +1,8 @@
 import type { ContextNodeDTO } from '@signozhq/noz-client';
+import type { QueryRangeRequestV5 } from 'api/v5/v5';
 import ROUTES from 'constants/routes';
 import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import { rest, server } from 'mocks-server/server';
 import {
 	NO_DELAY_USER_EVENT,
 	render,
@@ -55,7 +57,7 @@ function openNodes(): ContextNodeDTO[] | undefined {
 }
 
 describe('DomainDetails — assistant context', () => {
-	it('sends the grouping of the endpoint list', async () => {
+	it('sends the filter and grouping the endpoint list ran with', async () => {
 		renderDrawer({
 			selectedView: VIEWS.ALL_ENDPOINTS,
 			groupBy: ['service.name'],
@@ -67,7 +69,14 @@ describe('DomainDetails — assistant context', () => {
 					target: DOMAIN,
 					state: {
 						dataViews: [
-							{ key: 'endpoint_list', groupBy: [{ name: 'service.name' }] },
+							{
+								key: 'endpoint_list',
+								filter: {
+									expression:
+										"http_host = 'api.stripe.com' AND kind_string = 'Client' AND http_url EXISTS",
+								},
+								groupBy: [{ name: 'service.name' }],
+							},
 						],
 					},
 				},
@@ -86,38 +95,47 @@ describe('DomainDetails — assistant context', () => {
 				{ target: DOMAIN },
 				{
 					target: { kind: 'endpoint', resourceId: '/v1/charges' },
-					state: { dataViews: [{ key: 'endpoint_stats' }] },
-				},
-			]),
-		);
-	});
-
-	it('sends the list filter the top errors ran with, and whether errors without a message are left out', async () => {
-		const user = userEvent.setup(NO_DELAY_USER_EVENT);
-		renderDrawer({ selectedView: VIEWS.TOP_ERRORS });
-
-		await user.click(
-			await screen.findByTestId('top-errors-status-message-toggle'),
-		);
-
-		await waitFor(() =>
-			expect(openNodes()).toMatchObject([
-				{
-					target: DOMAIN,
 					state: {
 						dataViews: [
 							{
-								key: 'top_error_list',
+								key: 'endpoint_stats',
 								filter: {
 									expression:
-										"kind_string = 'Client' AND http_host = 'api.stripe.com' AND (service.name = 'checkout')",
+										"kind_string = 'Client' AND http_host = 'api.stripe.com' AND http_url = '/v1/charges'",
 								},
-								settings: [{ name: 'status_message_exists', value: false }],
 							},
 						],
 					},
 				},
 			]),
 		);
+	});
+
+	it('sends the filter the top errors ran with, following the status message toggle', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const requested: (string | undefined)[] = [];
+		server.use(
+			rest.post('*/api/v5/query_range', async (req, res, ctx) => {
+				const { compositeQuery }: QueryRangeRequestV5 = await req.json();
+				const [{ spec }] = compositeQuery.queries;
+				requested.push('filter' in spec ? spec.filter?.expression : undefined);
+				return res(ctx.status(200), ctx.json({ data: { data: { results: [] } } }));
+			}),
+		);
+		const openFilter = (): string | undefined =>
+			openNodes()?.[0].state?.dataViews?.[0].filter?.expression;
+		renderDrawer({ selectedView: VIEWS.TOP_ERRORS });
+
+		const toggle = await screen.findByTestId('top-errors-status-message-toggle');
+		expect(openFilter()).toBe(
+			"kind_string = 'Client' AND http_url EXISTS AND http_host = 'api.stripe.com' AND has_error = true AND status_message EXISTS AND (service.name = 'checkout')",
+		);
+
+		await user.click(toggle);
+
+		expect(openFilter()).toBe(
+			"kind_string = 'Client' AND http_url EXISTS AND http_host = 'api.stripe.com' AND has_error = true AND (service.name = 'checkout')",
+		);
+		await waitFor(() => expect(requested.at(-1)).toBe(openFilter()));
 	});
 });

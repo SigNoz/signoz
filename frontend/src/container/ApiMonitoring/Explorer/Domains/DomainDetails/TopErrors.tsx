@@ -15,6 +15,7 @@ import {
 	getHttpUrlExpression,
 	getTopErrorsColumnsConfig,
 	getTopErrorsCoRelationQueryFilters,
+	getTopErrorsFilterExpression,
 	getTopErrorsQueryPayload,
 } from 'container/ApiMonitoring/utils';
 import { SuccessResponseV2 } from 'types/api';
@@ -45,13 +46,21 @@ function TopErrors({
 	const [showStatusCodeErrors, setShowStatusCodeErrors] =
 		useState<boolean>(true);
 
+	const scopedExpression = combineInitialAndUserExpression(
+		getHttpUrlExpression(endPointName),
+		initialFilterExpression,
+	);
+
 	useDomainAssistantPath({
 		domainName,
 		endPointName,
 		view: VIEWS.TOP_ERRORS,
 		timeRange,
-		filterExpression: initialFilterExpression,
-		isStatusMessageRequired: showStatusCodeErrors,
+		filterExpression: getTopErrorsFilterExpression(
+			domainName,
+			scopedExpression,
+			showStatusCodeErrors,
+		),
 	});
 
 	const queryPayload = useMemo(
@@ -60,20 +69,10 @@ function TopErrors({
 				domainName,
 				minTime,
 				maxTime,
-				combineInitialAndUserExpression(
-					getHttpUrlExpression(endPointName),
-					initialFilterExpression,
-				),
+				scopedExpression,
 				showStatusCodeErrors,
 			),
-		[
-			domainName,
-			endPointName,
-			minTime,
-			maxTime,
-			initialFilterExpression,
-			showStatusCodeErrors,
-		],
+		[domainName, minTime, maxTime, scopedExpression, showStatusCodeErrors],
 	);
 
 	const {

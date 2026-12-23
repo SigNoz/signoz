@@ -3,6 +3,7 @@ import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySear
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import {
 	getAllEndpointsWidgetData,
+	getEndpointListFilterExpression,
 	getGroupByExpressionFromRowData,
 } from 'container/ApiMonitoring/utils';
 import GridCard from 'container/WidgetCard/Card';
@@ -60,7 +61,10 @@ function AllEndPoints({
 		domainName,
 		view: VIEWS.ALL_ENDPOINTS,
 		timeRange,
-		filterExpression,
+		filterExpression: getEndpointListFilterExpression(
+			domainName,
+			filterExpression,
+		),
 		groupBy: groupBy.map(({ key }) => key),
 	});
 

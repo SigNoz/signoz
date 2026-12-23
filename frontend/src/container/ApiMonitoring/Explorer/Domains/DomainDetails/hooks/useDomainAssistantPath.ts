@@ -4,10 +4,8 @@ import {
 	DataShapeDTO,
 	KnownDataSignalDTO,
 } from '@signozhq/noz-client';
-import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { toViewFilter } from 'container/AIAssistant/pageContext/utils/listViews';
-import { getDomainScopeExpression } from 'container/ApiMonitoring/utils';
 
 import { VIEWS } from '../constants';
 
@@ -27,11 +25,9 @@ interface UseDomainAssistantPathArgs {
 	view: VIEWS;
 	/** In seconds. */
 	timeRange: { startTime: number; endTime: number };
-	/** The user's filter as it ran; the domain and endpoint scope is added here. */
+	/** The whole filter the open tab ran with, its domain and endpoint scope included. */
 	filterExpression: string;
 	groupBy?: string[];
-	/** Top errors only: errors without a status message are left out. */
-	isStatusMessageRequired?: boolean;
 }
 
 /** Adds the domain a drawer shows, and its picked endpoint, as the focused path with the open tab's query. */
@@ -42,7 +38,6 @@ export function useDomainAssistantPath({
 	timeRange,
 	filterExpression,
 	groupBy = [],
-	isStatusMessageRequired,
 }: UseDomainAssistantPathArgs): void {
 	useAssistantContext({
 		path: () => {
@@ -57,17 +52,8 @@ export function useDomainAssistantPath({
 					{
 						...TAB_DATA_VIEWS[view],
 						signal: KnownDataSignalDTO.traces,
-						filter: toViewFilter(
-							combineInitialAndUserExpression(
-								getDomainScopeExpression(domainName, endPointName),
-								filterExpression,
-							),
-						),
+						filter: toViewFilter(filterExpression),
 						groupBy: groupBy.map((name) => ({ name })),
-						settings:
-							isStatusMessageRequired === undefined
-								? undefined
-								: [{ name: 'status_message_exists', value: isStatusMessageRequired }],
 					},
 				],
 			};

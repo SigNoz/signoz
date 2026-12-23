@@ -20,6 +20,7 @@ import {
 // Mock the dependencies
 jest.mock('container/ApiMonitoring/utils', () => ({
 	getAllEndpointsWidgetData: jest.fn(),
+	getEndpointListFilterExpression: jest.fn(),
 	getGroupByExpressionFromRowData: jest.fn(),
 }));
 

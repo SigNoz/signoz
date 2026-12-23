@@ -525,7 +525,7 @@ const defaultGroupBy = [
 	// },
 ];
 
-function buildFilterExpression(
+export function getTopErrorsFilterExpression(
 	domainName: string,
 	filterExpression: string,
 	showStatusCodeErrors: boolean,
@@ -552,7 +552,7 @@ export const getTopErrorsQueryPayload = (
 	filterExpression: string,
 	showStatusCodeErrors = true,
 ): QueryRangePayloadV5 => {
-	const combinedExpression = buildFilterExpression(
+	const combinedExpression = getTopErrorsFilterExpression(
 		domainName,
 		filterExpression,
 		showStatusCodeErrors,
@@ -2114,6 +2114,18 @@ export const END_POINT_DETAILS_QUERY_KEYS_ARRAY = [
 	REACT_QUERY_KEY.GET_ENDPOINT_STATUS_CODE_LATENCY_BAR_CHARTS_DATA,
 ];
 
+export function getEndpointListFilterExpression(
+	domainName: string,
+	filterExpression: string,
+): string {
+	return combineInitialAndUserExpression(
+		`${getDomainNameFilterExpression(
+			domainName,
+		)} AND ${clientKindExpression} AND http_url EXISTS`,
+		filterExpression,
+	);
+}
+
 export const getAllEndpointsWidgetData = (
 	groupBy: BaseAutocompleteData[],
 	domainName: string,
@@ -2121,6 +2133,10 @@ export const getAllEndpointsWidgetData = (
 	// eslint-disable-next-line sonarjs/cognitive-complexity
 ): Widgets => {
 	const isGroupedByAttribute = groupBy.length > 0;
+	const endpointListFilterExpression = getEndpointListFilterExpression(
+		domainName,
+		filterExpression,
+	);
 
 	const widget = getWidgetQueryBuilder(
 		getWidgetQuery({
@@ -2139,12 +2155,7 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'A',
 					filter: {
-						expression: combineInitialAndUserExpression(
-							`${getDomainNameFilterExpression(
-								domainName,
-							)} AND ${clientKindExpression} AND http_url EXISTS`,
-							filterExpression,
-						),
+						expression: endpointListFilterExpression,
 					},
 					functions: [],
 					groupBy: isGroupedByAttribute
@@ -2171,12 +2182,7 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'B',
 					filter: {
-						expression: combineInitialAndUserExpression(
-							`${getDomainNameFilterExpression(
-								domainName,
-							)} AND ${clientKindExpression} AND http_url EXISTS`,
-							filterExpression,
-						),
+						expression: endpointListFilterExpression,
 					},
 					functions: [],
 					groupBy: isGroupedByAttribute
@@ -2203,12 +2209,7 @@ export const getAllEndpointsWidgetData = (
 					disabled: false,
 					expression: 'C',
 					filter: {
-						expression: combineInitialAndUserExpression(
-							`${getDomainNameFilterExpression(
-								domainName,
-							)} AND ${clientKindExpression} AND http_url EXISTS`,
-							filterExpression,
-						),
+						expression: endpointListFilterExpression,
 					},
 					functions: [],
 					groupBy: isGroupedByAttribute
