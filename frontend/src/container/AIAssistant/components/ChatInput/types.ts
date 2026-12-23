@@ -19,13 +19,9 @@ export interface PagePill {
 	root: ContextTargetRefDTO | null;
 }
 
-/** What the composer holds until Send. */
-export interface ComposerDraft {
+export interface UseComposerDraftReturn {
 	text: string;
-	selectedContexts: SelectedContextItem[];
-}
-
-export interface UseComposerDraftReturn extends ComposerDraft {
 	setText: (text: string) => void;
+	selectedContexts: SelectedContextItem[];
 	setSelectedContexts: Dispatch<SetStateAction<SelectedContextItem[]>>;
 }

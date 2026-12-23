@@ -7,7 +7,6 @@ import {
 } from '../../store/useAIAssistantDraftsStore';
 import type { SelectedContextItem, UseComposerDraftReturn } from './types';
 
-/** One chat's unsent message, which outlives the composer showing it. */
 export function useComposerDraft(
 	conversationId: string,
 ): UseComposerDraftReturn {

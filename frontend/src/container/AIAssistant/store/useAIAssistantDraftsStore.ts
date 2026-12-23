@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-import type { ComposerDraft } from '../components/ChatInput/types';
+import type { ComposerDraft } from '../types';
 
 interface AIAssistantDraftsState {
 	/** Each chat's unsent message, by conversation id; in memory only. */
