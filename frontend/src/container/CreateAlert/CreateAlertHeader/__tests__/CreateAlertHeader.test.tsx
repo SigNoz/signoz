@@ -29,6 +29,14 @@ jest.spyOn(rulesHook, 'useUpdateRuleByID').mockReturnValue({
 	isLoading: false,
 } as any);
 
+jest.mock('hooks/useIsNotificationTemplateEnabled', () => ({
+	useIsNotificationTemplateEnabled: jest.fn(() => false),
+}));
+
+const { useIsNotificationTemplateEnabled } = jest.requireMock(
+	'hooks/useIsNotificationTemplateEnabled',
+);
+
 jest.mock('uplot', () => {
 	const paths = {
 		spline: jest.fn(),
@@ -72,6 +80,18 @@ describe('CreateAlertHeader', () => {
 			ENTER_ALERT_RULE_NAME_PLACEHOLDER,
 		);
 		expect(nameInput).toBeInTheDocument();
+	});
+
+	it('explains the name is the notification title with templates on', () => {
+		useIsNotificationTemplateEnabled.mockReturnValue(true);
+		renderCreateAlertHeader();
+		useIsNotificationTemplateEnabled.mockReturnValue(false);
+
+		expect(screen.getByTestId('alert-name-input-field')).toHaveAttribute(
+			'placeholder',
+			'Enter alert rule name, e.g. High latency on $labels.service.name',
+		);
+		expect(screen.getByTestId('alert-name-title-help')).toBeInTheDocument();
 	});
 
 	it('renders LabelsInput component', () => {

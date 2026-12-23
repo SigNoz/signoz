@@ -1,7 +1,10 @@
 import { useCallback, useMemo } from 'react';
+import { CircleHelp } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import classNames from 'classnames';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
+import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
 import { buildRuleUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/rule.permissions';
 import { useAuthZDisabled } from 'lib/authz/hooks/useAuthZDisabled/useAuthZDisabled';
 import { getActiveBuilder } from 'lib/query/builderSlot';
@@ -13,6 +16,9 @@ import LabelsInput from './LabelsInput';
 
 import './styles.scss';
 
+const NAME_AS_TITLE_HELP =
+	'The alert name is the notification title. Variables such as $labels.service.name are filled in when the alert fires.';
+
 function CreateAlertHeader(): JSX.Element {
 	const { alertState, setAlertState, isEditMode, ruleId } =
 		useCreateAlertState();
@@ -23,6 +29,7 @@ function CreateAlertHeader(): JSX.Element {
 		[isEditMode, ruleId],
 	);
 	const updateLock = useAuthZDisabled(updateChecks);
+	const isTemplateEnabled = useIsNotificationTemplateEnabled();
 	const alertRuleContext = useAlertRuleOptional();
 
 	const { currentQuery } = useQueryBuilder();
@@ -69,7 +76,22 @@ function CreateAlertHeader(): JSX.Element {
 								alertRuleContext.setAlertRuleName(newName);
 							}
 						}}
-						placeholder="Enter alert rule name"
+						placeholder={
+							isTemplateEnabled
+								? 'Enter alert rule name, e.g. High latency on $labels.service.name'
+								: 'Enter alert rule name'
+						}
+						suffix={
+							isTemplateEnabled ? (
+								<Tooltip title={NAME_AS_TITLE_HELP}>
+									<CircleHelp
+										size={14}
+										aria-label={NAME_AS_TITLE_HELP}
+										data-testid="alert-name-title-help"
+									/>
+								</Tooltip>
+							) : undefined
+						}
 						disabled={updateLock.disabled}
 						disabledTooltip={updateLock.disabledTooltip}
 						testId="alert-name-input"
