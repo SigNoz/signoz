@@ -51,8 +51,7 @@ type Token struct {
 	CreatedAt        time.Time         `bun:"created_at,notnull"`
 	UpdatedAt        time.Time         `bun:"updated_at,notnull"`
 	UserID           valuer.UUID       `bun:"user_id,notnull"`
-	// Nil for tokens issued by SigNoz's own login.
-	AuthClientID *valuer.UUID `bun:"auth_client_id,type:text"`
+	AuthClientID     *valuer.UUID      `bun:"auth_client_id,type:text"`
 }
 
 func NewToken(meta map[string]string, userID valuer.UUID, authClientID *valuer.UUID) (*Token, error) {
