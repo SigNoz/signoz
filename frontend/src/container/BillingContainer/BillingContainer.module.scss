@@ -32,6 +32,14 @@
 		}
 	}
 
+	.pageInfoSkeleton {
+		margin-top: var(--spacing-10);
+	}
+
+	.tableSkeletonCell {
+		margin-top: var(--spacing-5);
+	}
+
 	.usageDenied {
 		margin-bottom: var(--spacing-4);
 	}
@@ -142,16 +150,5 @@
 		font-family: var(--label-base-400-font-family);
 		font-size: var(--label-base-400-font-size);
 		letter-spacing: -0.07px;
-	}
-
-	:global {
-		.ant-skeleton.ant-skeleton-element.ant-skeleton-active {
-			width: 100%;
-			min-width: 100%;
-		}
-
-		.ant-skeleton.ant-skeleton-element .ant-skeleton-input {
-			min-width: 100% !important;
-		}
 	}
 }
