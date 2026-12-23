@@ -8,8 +8,9 @@
  *   node scripts/select-stories.mjs --all <preview-stats.json>
  *
  * A story is selected when it imports a changed file, directly or through other
- * modules. Every story is selected when a changed file reaches
- * `.storybook/` (it renders around every story) or the graph cannot see it.
+ * modules. Every story is selected when a changed file reaches `.storybook/` (it
+ * renders around every story), can configure the build, or is a kind of source
+ * the graph never lists. Any other file missing from the graph reaches no story.
  */
 import { readFileSync } from 'node:fs';
 
@@ -17,16 +18,21 @@ const FULL_RUN_PATHS = [
 	/^\.github\/workflows\/jsci\.yaml$/,
 	/^frontend\/\.storybook\//,
 	/^frontend\/public\//,
-	/^frontend\/(package\.json|pnpm-lock\.yaml|tsconfig\.json)$/,
+	// Every config file sits directly in `frontend/`.
+	/^frontend\/(?!.*\.md$)[^/]+$/,
+	/^frontend\/(vite-plugins|plugins\/rules\/shared)\//,
 	/^frontend\/scripts\/(test-storybook\.sh|select-stories\.mjs)$/,
 ];
-// Sass partials are compiled inside the `.scss` that uses them, so the graph
-// never lists them.
-const STYLE_FILE = /\.(scss|sass|css)$/;
+// Sass partials are compiled inside the `.scss` that uses them and workers are
+// bundled on their own, so the graph never lists them.
+const UNLISTED_SOURCE = /^\.\/src\/.*\.(scss|sass|css|worker\.ts)$/;
+// Lazily imports every page. The app layout reaches it for the route paths, and
+// no story renders a page through it.
+const LAZY_PAGES = './src/AppRoutes/pageComponents.ts';
 const STORY_FILE = /\.stories\.tsx?$/;
 
 const args = process.argv.slice(2);
-const selectAllFlag = args.includes('--all');
+const shouldSelectAll = args.includes('--all');
 const statsPath = args.find((arg) => arg !== '--all');
 if (!statsPath) {
 	console.error('Usage: select-stories.mjs [--all] <preview-stats.json>');
@@ -59,6 +65,9 @@ function findImportingStories(id) {
 	const seen = new Set(pending);
 	while (pending.length > 0) {
 		const current = pending.pop();
+		if (current === LAZY_PAGES) {
+			continue;
+		}
 		if (current.startsWith('./.storybook/')) {
 			return { storybookModule: current, stories };
 		}
@@ -83,12 +92,15 @@ function select(changedFiles) {
 	}
 
 	const selected = new Set();
-	const ids = changedFiles
-		.filter((file) => file.startsWith('frontend/'))
-		.map((file) => `./${file.slice('frontend/'.length)}`);
+	// The graph lists what stories import from the rest of the repo as `./../`.
+	const ids = changedFiles.map((file) =>
+		file.startsWith('frontend/')
+			? `./${file.slice('frontend/'.length)}`
+			: `./../${file}`,
+	);
 	for (const id of ids) {
 		if (!importersById.has(id)) {
-			if (STYLE_FILE.test(id)) {
+			if (UNLISTED_SOURCE.test(id)) {
 				return selectAll(`${id} is not in the module graph`);
 			}
 			continue;
@@ -102,13 +114,13 @@ function select(changedFiles) {
 	return [...selected];
 }
 
-const changedFiles = selectAllFlag
+const changedFiles = shouldSelectAll
 	? []
 	: readFileSync(0, 'utf8')
 			.split('\n')
 			.map((line) => line.trim())
 			.filter(Boolean);
-const stories = selectAllFlag ? selectAll('--all') : select(changedFiles);
+const stories = shouldSelectAll ? selectAll('--all') : select(changedFiles);
 
 const lines = [...stories]
 	.sort((a, b) => a.localeCompare(b))

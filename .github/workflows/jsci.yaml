@@ -87,48 +87,70 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      shards: ${{ steps.select-stories.outputs.shards }}
+      shards: ${{ steps.select-stories.outputs.shards || '[]' }}
     steps:
       - name: self-checkout
         uses: actions/checkout@v4
         with:
           # The pull_request merge commit and its first parent, the base branch.
           fetch-depth: 2
+      - name: changed-files
+        id: changed-files
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          changed="$RUNNER_TEMP/changed-files.txt"
+          git diff --name-only HEAD^1 HEAD > "$changed"
+          # Outside frontend/, a story can only import what frontend/src names by path.
+          if ! grep -qE '^(frontend/|\.github/workflows/jsci\.yaml$)' "$changed" &&
+            ! sed 's|^|/|' "$changed" | git grep -qF -f - -- frontend/src; then
+            echo "No story can import the changed files"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: install-pnpm
+        if: steps.changed-files.outputs.skip != 'true'
         uses: pnpm/action-setup@v6
         with:
           version: 10
       - name: node-install
+        if: steps.changed-files.outputs.skip != 'true'
         uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: pnpm
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: install-frontend
+        if: steps.changed-files.outputs.skip != 'true'
         run: cd frontend && pnpm install
       - name: build-storybook
+        if: steps.changed-files.outputs.skip != 'true'
         run: |
           cd frontend
           mkdir -p storybook-stats
           pnpm storybook:build --quiet --stats-json storybook-stats
       - name: select-stories
         id: select-stories
+        if: steps.changed-files.outputs.skip != 'true'
+        shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
+          STORIES_PER_SHARD: 20
+          MAX_SHARDS: 4
         run: |
           cd frontend
           if [ "$EVENT_NAME" = pull_request ]; then
-            git diff --name-only HEAD^1 HEAD | node scripts/select-stories.mjs storybook-stats/preview-stats.json > storybook-stories.txt
+            node scripts/select-stories.mjs storybook-stats/preview-stats.json < "$RUNNER_TEMP/changed-files.txt" > storybook-stories.txt
           else
             node scripts/select-stories.mjs --all storybook-stats/preview-stats.json > storybook-stories.txt
           fi
           count=$(grep -c . storybook-stories.txt || true)
-          shard_count=$(( count > 80 ? 4 : (count + 19) / 20 ))
+          shard_count=$(( (count + STORIES_PER_SHARD - 1) / STORIES_PER_SHARD ))
+          shard_count=$(( shard_count > MAX_SHARDS ? MAX_SHARDS : shard_count ))
           echo "Testing $count story files on $shard_count shards"
           cat storybook-stories.txt
           echo "shards=[$(seq -s, 1 "$shard_count")]" >> "$GITHUB_OUTPUT"
       - name: upload-storybook
-        if: steps.select-stories.outputs.shards != '[]'
+        if: steps.changed-files.outputs.skip != 'true' && steps.select-stories.outputs.shards != '[]'
         uses: actions/upload-artifact@v4
         with:
           name: storybook-static
@@ -136,7 +158,7 @@ jobs:
           path: |
             frontend/storybook-static
             frontend/storybook-stories.txt
-  storybook:
+  storybook-test:
     needs: storybook-build
     if: needs.storybook-build.outputs.shards != '[]'
     runs-on: ubuntu-latest
@@ -175,6 +197,23 @@ jobs:
           cd frontend
           mapfile -t stories < storybook-stories.txt
           pnpm test:storybook --shard=${{ matrix.shard }}/${{ strategy.job-total }} "${stories[@]}"
+  storybook:
+    needs: [storybook-build, storybook-test]
+    if: |
+      always() &&
+      (github.event_name == 'merge_group' ||
+      (github.event_name == 'pull_request' && ! github.event.pull_request.head.repo.fork && github.event.pull_request.user.login != 'dependabot[bot]' && ! contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||
+      (github.event_name == 'pull_request_target' && contains(github.event.pull_request.labels.*.name, 'safe-to-test')))
+    runs-on: ubuntu-latest
+    steps:
+      - name: check-results
+        env:
+          BUILD_RESULT: ${{ needs.storybook-build.result }}
+          TEST_RESULT: ${{ needs.storybook-test.result }}
+        run: |
+          echo "build: $BUILD_RESULT, test: $TEST_RESULT"
+          # The tests are skipped when the change reaches no story.
+          [ "$BUILD_RESULT" = success ] && { [ "$TEST_RESULT" = success ] || [ "$TEST_RESULT" = skipped ]; }
   web-settings:
     if: |
       github.event_name == 'merge_group' ||
