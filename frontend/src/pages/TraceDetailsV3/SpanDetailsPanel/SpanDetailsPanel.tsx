@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useMemo, useState } from 'react';
+import { memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
 import { Bookmark, ChartColumnBig, List, ScrollText } from '@signozhq/icons';
@@ -79,7 +79,8 @@ const WIDE_PANEL_BREAKPOINT = 720;
 // Context-log window padding around the span's trace time range.
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
-function SpanDetailsContent({
+// Memoized: the drawer re-renders on every ↑/↓ step while it still shows the same span.
+const SpanDetailsContent = memo(function SpanDetailsContent({
 	selectedSpan,
 	traceStartTime,
 	traceEndTime,
@@ -429,7 +430,7 @@ function SpanDetailsContent({
 			)}
 		</>
 	);
-}
+});
 
 function SpanDetailsPanel({
 	panelState,
