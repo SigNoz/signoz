@@ -9,7 +9,7 @@ from wiremock.resources.mappings import Mapping
 from fixtures import types
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, add_license
 from fixtures.authclient import AUTH_CLIENT_BASE, AUTH_CLIENT_DOMAIN, create_auth_client, delete_auth_client, find_auth_client_by_name, get_auth_client
-from fixtures.oauth import create_auth_code, create_auth_request, new_pkce_pair
+from fixtures.oauth import create_auth_code, create_auth_request, create_oauth_token, new_pkce_pair
 
 _EXTERNAL_URL = "http://localhost:8080"
 _REDIRECT_URI = "https://example.com/callback"
@@ -336,6 +336,7 @@ def test_token_error_not_cached(signoz: types.SigNoz) -> None:
     [
         pytest.param(_NO_REFRESH_CLIENT_NAME, True, HTTPStatus.UNAUTHORIZED, "invalid_client", id="client_without_refresh_token"),
         pytest.param(_CLIENT_NAME, False, HTTPStatus.BAD_REQUEST, "invalid_grant", id="unknown_refresh_token"),
+        pytest.param(_CLIENT_NAME, True, HTTPStatus.BAD_REQUEST, "invalid_grant", id="login_refresh_token"),
     ],
 )
 def test_refresh_rejected(
@@ -361,22 +362,133 @@ def test_refresh_rejected(
     assert response.json()["error"] == expected_error
 
 
+def test_refresh_by_other_client_rejected(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
+    other_client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _NO_CODE_CLIENT_NAME)["id"])["clientId"]
+    issued = create_oauth_token(signoz, token, client_id, _REDIRECT_URI)
+
+    response = requests.post(
+        signoz.self.host_configs["8080"].get("/oauth/token"),
+        data={"grant_type": "refresh_token", "refresh_token": issued["refresh_token"], "client_id": other_client_id},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
+    assert response.json()["error"] == "invalid_grant"
+
+    refresh_token = issued["refresh_token"]
+    for _ in range(2):
+        response = requests.post(
+            signoz.self.host_configs["8080"].get("/oauth/token"),
+            data={"grant_type": "refresh_token", "refresh_token": refresh_token, "client_id": client_id},
+            timeout=5,
+        )
+        assert response.status_code == HTTPStatus.OK, response.text
+        assert response.json()["refresh_token"] != refresh_token
+        refresh_token = response.json()["refresh_token"]
+
+
 def test_revoke_access_token(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
-    get_tokens: Callable[[str, str], tuple[str, str]],
+    get_token: Callable[[str, str], str],
 ) -> None:
-    access_token, _ = get_tokens(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
+    access_token = create_oauth_token(signoz, token, client_id, _REDIRECT_URI)["access_token"]
 
-    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/revoke"), data={"token": access_token}, timeout=5)
+    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/revoke"), data={"token": access_token, "client_id": client_id}, timeout=5)
     assert response.status_code == HTTPStatus.OK, response.text
 
     response = requests.get(signoz.self.host_configs["8080"].get("/api/v2/users/me"), headers={"Authorization": f"Bearer {access_token}"}, timeout=5)
     assert response.status_code == HTTPStatus.UNAUTHORIZED, response.text
 
-    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/revoke"), data={"token": access_token}, timeout=5)
+    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/revoke"), data={"token": access_token, "client_id": client_id}, timeout=5)
     assert response.status_code == HTTPStatus.OK, f"revoke again: {response.text}"
 
-    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/revoke"), data={}, timeout=5)
-    assert response.status_code == HTTPStatus.BAD_REQUEST, f"missing token: {response.text}"
+
+@pytest.mark.parametrize(
+    ("client_name", "expected_status", "expected_error"),
+    [
+        pytest.param(_NO_REFRESH_CLIENT_NAME, HTTPStatus.BAD_REQUEST, "invalid_request", id="other_client"),
+        pytest.param(_DISABLED_CLIENT_NAME, HTTPStatus.UNAUTHORIZED, "invalid_client", id="disabled_client"),
+        pytest.param(None, HTTPStatus.UNAUTHORIZED, "invalid_client", id="unknown_client"),
+    ],
+)
+@pytest.mark.parametrize("token_type", ["access_token", "refresh_token"])
+def test_revoke_rejected(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    token_type: str,
+    client_name: str | None,
+    expected_status: HTTPStatus,
+    expected_error: str,
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
+    revoking_client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, client_name)["id"])["clientId"] if client_name else f"unknown.{AUTH_CLIENT_DOMAIN}"
+    issued = create_oauth_token(signoz, token, client_id, _REDIRECT_URI)
+
+    response = requests.post(
+        signoz.self.host_configs["8080"].get("/oauth/revoke"),
+        data={"token": issued[token_type], "token_type_hint": token_type, "client_id": revoking_client_id},
+        timeout=5,
+    )
+    assert response.status_code == expected_status, response.text
+    assert response.json()["error"] == expected_error
+
+    response = requests.get(signoz.self.host_configs["8080"].get("/api/v2/users/me"), headers={"Authorization": f"Bearer {issued['access_token']}"}, timeout=5)
+    assert response.status_code == HTTPStatus.OK, response.text
+
+
+def test_revoke_login_token_ignored(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_tokens: Callable[[str, str], tuple[str, str]],
+) -> None:
+    access_token, refresh_token = get_tokens(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    client_id = get_auth_client(signoz, access_token, find_auth_client_by_name(signoz, access_token, _CLIENT_NAME)["id"])["clientId"]
+
+    for login_token in (access_token, refresh_token):
+        response = requests.post(signoz.self.host_configs["8080"].get("/oauth/revoke"), data={"token": login_token, "client_id": client_id}, timeout=5)
+        assert response.status_code == HTTPStatus.OK, response.text
+
+    response = requests.get(signoz.self.host_configs["8080"].get("/api/v2/users/me"), headers={"Authorization": f"Bearer {access_token}"}, timeout=5)
+    assert response.status_code == HTTPStatus.OK, response.text
+
+
+@pytest.mark.parametrize("missing", ["token", "client_id"])
+def test_revoke_missing_parameter(signoz: types.SigNoz, missing: str) -> None:
+    data = {"token": "unknown", "client_id": f"unknown.{AUTH_CLIENT_DOMAIN}"}
+    del data[missing]
+
+    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/revoke"), data=data, timeout=5)
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     assert response.json()["error"] == "invalid_request"
+
+
+def test_delete_client_revokes_tokens(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    auth_client_id = create_auth_client(signoz, token, "oauth-deleted", redirect_uris=[_REDIRECT_URI], grant_types=["authorization_code", "refresh_token"])
+    client_id = get_auth_client(signoz, token, auth_client_id)["clientId"]
+    issued = create_oauth_token(signoz, token, client_id, _REDIRECT_URI)
+
+    response = requests.get(signoz.self.host_configs["8080"].get("/api/v2/users/me"), headers={"Authorization": f"Bearer {issued['access_token']}"}, timeout=5)
+    assert response.status_code == HTTPStatus.OK, response.text
+
+    delete_auth_client(signoz, token, auth_client_id)
+
+    response = requests.get(signoz.self.host_configs["8080"].get("/api/v2/users/me"), headers={"Authorization": f"Bearer {issued['access_token']}"}, timeout=5)
+    assert response.status_code == HTTPStatus.UNAUTHORIZED, response.text
+
+    response = requests.get(signoz.self.host_configs["8080"].get("/api/v2/users/me"), headers={"Authorization": f"Bearer {token}"}, timeout=5)
+    assert response.status_code == HTTPStatus.OK, response.text
