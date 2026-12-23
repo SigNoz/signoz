@@ -530,3 +530,26 @@ func TestTimeSeriesDataFilterToTimeRange(t *testing.T) {
 		})
 	}
 }
+
+func TestGetUniqueSeriesKey_NullGroupLabels(t *testing.T) {
+	region := telemetrytypes.TelemetryFieldKey{Name: "region"}
+	service := telemetrytypes.TelemetryFieldKey{Name: "service"}
+	missing := &Label{Key: region}
+	empty := &Label{Key: region, Value: ""}
+	api := &Label{Key: service, Value: "api"}
+	labels := []*Label{api, missing}
+	key := GetUniqueSeriesKey(labels)
+
+	assert.Equal(t, key, GetUniqueSeriesKey([]*Label{missing, api}))
+	assert.Same(t, api, labels[0])
+	assert.NotEqual(t, key, GetUniqueSeriesKey([]*Label{api, empty}))
+	assert.NotEqual(t, key, GetUniqueSeriesKey([]*Label{api, {Key: region, Value: "<nil>"}}))
+
+	data := TimeSeriesData{Aggregations: []*AggregationBucket{{Series: []*TimeSeries{{Labels: labels}, {Labels: []*Label{empty}}}}}}
+	data.RestoreNullGroupLabels()
+
+	assert.Equal(t, "", missing.Value)
+	assert.True(t, missing.IsNull)
+	assert.False(t, empty.IsNull)
+	assert.Equal(t, key, GetUniqueSeriesKey(labels))
+}

@@ -1,7 +1,6 @@
 package querier
 
 import (
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -103,7 +102,7 @@ func consume(rows driver.Rows, kind qbtypes.RequestType, queryWindow *qbtypes.Ti
 	return payload, err
 }
 
-func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbtypes.Step, queryName string, rankedGroups bool) (*qbtypes.TimeSeriesData, error) {
+func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbtypes.Step, queryName string, preserveNullGroups bool) (*qbtypes.TimeSeriesData, error) {
 	colTypes := rows.ColumnTypes()
 	colNames := rows.Columns()
 
@@ -167,7 +166,6 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 					fallbackSeen = true
 				} else {
 					// numeric label
-					labelKey = appendLabelKey(labelKey, fmt.Sprint(val))
 					lblObjs = append(lblObjs, &qbtypes.Label{
 						Key:   telemetrytypes.TelemetryFieldKey{Name: name},
 						Value: val,
@@ -189,7 +187,6 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 						fallbackSeen = true
 					} else {
 						// numeric label
-						labelKey = appendLabelKey(labelKey, fmt.Sprint(val))
 						lblObjs = append(lblObjs, &qbtypes.Label{
 							Key:   telemetrytypes.TelemetryFieldKey{Name: name},
 							Value: val,
@@ -198,33 +195,25 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 				}
 
 			case *string:
-				labelKey = appendLabelKey(labelKey, *v)
 				lblObjs = append(lblObjs, &qbtypes.Label{
 					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
 					Value: *v,
 				})
 
 			case **string:
-				var value string
+				var value any
 				if *v != nil {
 					value = **v
-				}
-				// Only ranked pages distinguish NULL from "". Cache keys use the displayed label.
-				isNull := rankedGroups && *v == nil
-				if isNull {
-					labelKey = append(labelKey, 0)
-				} else {
-					labelKey = appendLabelKey(labelKey, value)
+				} else if !preserveNullGroups {
+					value = ""
 				}
 				lblObjs = append(lblObjs, &qbtypes.Label{
-					Key:    telemetrytypes.TelemetryFieldKey{Name: name},
-					Value:  value,
-					IsNull: isNull,
+					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
+					Value: value,
 				})
 
 			case *telemetrystoretypes.JSONValue, *chcol.Variant:
 				val := labelValue(derefValue(ptr))
-				labelKey = appendLabelKey(labelKey, val)
 				lblObjs = append(lblObjs, &qbtypes.Label{
 					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
 					Value: val,
@@ -244,6 +233,9 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 			continue // nothing useful
 		}
 
+		for _, label := range lblObjs {
+			labelKey = label.AppendValueKey(labelKey)
+		}
 		labelsKey := string(labelKey)
 
 		// one point per aggregation in this row
@@ -285,13 +277,6 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 		QueryName:    queryName,
 		Aggregations: nonEmpty,
 	}, nil
-}
-
-// Length-prefix builder group keys to distinguish embedded commas and swapped
-// labels. Zero is reserved for NULL on ranked pages.
-func appendLabelKey(key []byte, value string) []byte {
-	key = binary.AppendUvarint(key, uint64(len(value))+1)
-	return append(key, value...)
 }
 
 func hasHeatmapBucketBounds(colNames []string) bool {

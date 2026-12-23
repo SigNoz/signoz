@@ -310,3 +310,37 @@ func TestRunQueryErrorCancelsSiblings(t *testing.T) {
 	require.ErrorContains(t, err, "query A failed")
 	assert.True(t, bCanceled.Load(), "query B should be canceled once query A fails")
 }
+
+func TestBuildQueries_FormulaInputCacheIdentity(t *testing.T) {
+	logs := func(name string, limit int) qbtypes.QueryEnvelope {
+		return qbtypes.QueryEnvelope{Type: qbtypes.QueryTypeBuilder, Spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+			Name:         name,
+			Signal:       telemetrytypes.SignalLogs,
+			Aggregations: []qbtypes.LogAggregation{{Expression: "max(duration)"}},
+			GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "region"}}},
+			Limit:        limit,
+		}}
+	}
+	req := &qbtypes.QueryRangeRequest{
+		RequestType: qbtypes.RequestTypeTimeSeries,
+		CompositeQuery: qbtypes.CompositeQuery{Queries: []qbtypes.QueryEnvelope{
+			logs("A", 3), logs("B", 0), logs("C", 0),
+			{Type: qbtypes.QueryTypeFormula, Spec: qbtypes.QueryBuilderFormula{Name: "F1", Expression: "A + b"}},
+		}},
+	}
+	q := &querier{}
+	orgID := valuer.GenerateUUID()
+	queries, _, err := q.buildQueries(t.Context(), orgID, req, nil, nil, nil, &qbtypes.QBEvent{})
+	require.NoError(t, err)
+	require.Len(t, queries, 3)
+
+	assert.Empty(t, queries["A"].Fingerprint())
+	input := queries["B"].Fingerprint()
+	assert.NotEmpty(t, input)
+	assert.NotEmpty(t, queries["C"].Fingerprint())
+	assert.NotEqual(t, queries["C"].Fingerprint(), input)
+
+	partial := q.createRangedQuery(orgID, queries["B"], qbtypes.TimeRange{From: 60_000, To: 120_000})
+	require.NotNil(t, partial)
+	assert.Equal(t, input, partial.Fingerprint())
+}

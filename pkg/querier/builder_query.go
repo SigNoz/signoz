@@ -44,6 +44,7 @@ var _ qbtypes.Query = (*builderQuery[any])(nil)
 var _ qbtypes.StatementProvider = (*builderQuery[any])(nil)
 
 type builderConfig struct {
+	formulaInput              bool
 	logTraceIDWindowPaddingMS uint64
 }
 
@@ -72,6 +73,11 @@ func newBuilderQuery[T any](
 		kind:           kind,
 		builderConfig:  cfg,
 	}
+}
+
+func (q *builderQuery[T]) preserveNullGroups() bool {
+	return q.kind == qbtypes.RequestTypeTimeSeries && len(q.spec.GroupBy) > 0 &&
+		(q.spec.HasRankedGroups() || q.builderConfig.formulaInput)
 }
 
 func (q *builderQuery[T]) Fingerprint() string {
@@ -174,6 +180,10 @@ func (q *builderQuery[T]) Fingerprint() string {
 			groupByParts = append(groupByParts, fingerprintGroupByKey(gb))
 		}
 		parts = append(parts, fmt.Sprintf("groupby=[%s]", strings.Join(groupByParts, ",")))
+		// Ordinary unlimited results may already have merged NULL with "".
+		if q.preserveNullGroups() {
+			parts = append(parts, "nullGroups=distinct")
+		}
 	}
 
 	// Add order by
@@ -512,7 +522,7 @@ func (q *builderQuery[T]) executeSkippingRaw(ctx context.Context, query string, 
 	skipped := 0
 	if skip > 0 {
 		payload, skipped, err = readAsRawSkipping(rows, q.spec.Name, skip)
-	} else if kind == qbtypes.RequestTypeTimeSeries && q.spec.HasRankedGroups() {
+	} else if q.preserveNullGroups() {
 		payload, err = readAsTimeSeries(rows, queryWindow, q.spec.StepInterval, q.spec.Name, true)
 	} else {
 		payload, err = consume(rows, kind, queryWindow, q.spec.StepInterval, q.spec.Name)
