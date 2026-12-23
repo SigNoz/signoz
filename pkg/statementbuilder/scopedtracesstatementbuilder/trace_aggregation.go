@@ -203,11 +203,8 @@ func (b *scopedTraceStatementBuilder) buildQualifiedStatement(
 	if resourceStmt != nil {
 		resourcePred = "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)"
 	}
-	sql, args := b.buildPerTraceScan(sb, start, end, resolved, maskExpr, perTraceScanOpts{
-		needed:       having.used,
-		havingPred:   having.pred,
-		resourcePred: resourcePred,
-	})
+	b.selectTraces(sb, start, end, resolved, having.used, maskExpr, filterParts{having: having}, resourcePred)
+	sql, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 	return &qbtypes.Statement{Query: sql, Args: args}, resourceStmt, nil
 }
 
@@ -237,13 +234,11 @@ func orderColumn(orderKey string, groupBy []qbtypes.GroupByKey) string {
 // perTraceScanOpts parametrize one windowed, mask-pruned GROUP BY trace_id scan.
 // All expressions are already resolved against the scan's builder.
 type perTraceScanOpts struct {
-	stepSeconds  int64 // >0 → bucket per-trace values by time (ts column)
-	groupCols    []groupColumn
-	needed       map[string]struct{} // per-trace aliases to select
-	resourcePred string              // resource-fingerprint prune (CTE reference or inline subquery)
-	qualified    bool                // constrain to __qualified
-	limitPred    string              // top-N group prune (GLOBAL IN __limit_cte)
-	havingPred   string              // resolved HAVING predicate over the selected aliases
+	stepSeconds int64 // >0 → bucket per-trace values by time (ts column)
+	groupCols   []groupColumn
+	needed      map[string]struct{} // per-trace aliases to select
+	qualified   bool                // constrain to __qualified
+	limitPred   string              // top-N group prune (GLOBAL IN __limit_cte)
 }
 
 func (b *scopedTraceStatementBuilder) buildPerTraceScan(sb *sqlbuilder.SelectBuilder, start, end uint64, resolved []resolvedColumn, maskExpr string, o perTraceScanOpts) (string, []any) {
@@ -273,9 +268,6 @@ func (b *scopedTraceStatementBuilder) buildPerTraceScan(sb *sqlbuilder.SelectBui
 		sb.LE("ts_bucket_start", endBucket),
 		maskExpr,
 	}
-	if o.resourcePred != "" {
-		where = append(where, o.resourcePred)
-	}
 	if o.qualified {
 		where = append(where, "trace_id GLOBAL IN (SELECT trace_id FROM __qualified)")
 	}
@@ -292,9 +284,6 @@ func (b *scopedTraceStatementBuilder) buildPerTraceScan(sb *sqlbuilder.SelectBui
 		groupBy = append(groupBy, sqlbuilder.Escape(gc.alias))
 	}
 	sb.GroupBy(groupBy...)
-	if strings.TrimSpace(o.havingPred) != "" {
-		sb.Having(o.havingPred)
-	}
 	return sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 }
 
@@ -444,10 +433,10 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 		maps.Copy(selected, fp.having.used)
 	}
 
-	// Selection already yields one row per trace. If the scalar only uses trace_id
-	// (e.g. count or rate), even a resource filter needs no second scan. Other
-	// values may need AI spans from services outside the selection.
-	singleScan := qualified && stepSeconds == 0 && len(groupCols) == 0 && (resourcePred == "" || len(needed) == 0)
+	// Only a resource filter without a trace threshold prunes spans from the
+	// selection scan. Counts and rates need just the selected trace IDs.
+	prunesResources := resourcePred != "" && fp.having == nil
+	singleScan := qualified && stepSeconds == 0 && len(groupCols) == 0 && (!prunesResources || len(needed) == 0)
 	if singleScan {
 		maps.Copy(selected, needed)
 		b.selectTraces(ssc.sb, start, end, ssc.resolved, selected, ssc.maskExpr, fp, resourcePred)

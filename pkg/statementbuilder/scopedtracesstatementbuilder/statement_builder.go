@@ -558,15 +558,23 @@ func (b *scopedTraceStatementBuilder) selectTraces(sb *sqlbuilder.SelectBuilder,
 		sb.LE("ts_bucket_start", endBucket),
 		prune,
 	}
+	// A trace threshold needs in-scope spans from every service. In that case
+	// require the resource on the matching spans without pruning the trace.
+	var having []string
 	if resourcePred != "" {
-		where = append(where, resourcePred)
+		switch {
+		case fp.having == nil:
+			where = append(where, resourcePred)
+		case fp.hasSpanFilter:
+			maskExpr = sb.And(maskExpr, resourcePred)
+			fp.spanPred = sb.And(fp.spanPred, resourcePred)
+		default:
+			having = append(having, "countIf("+resourcePred+") > 0")
+		}
 	}
 	sb.Where(where...)
 	sb.GroupBy("trace_id")
 
-	// gate/span existence checks are only needed when the WHERE was widened;
-	// otherwise the mask alone enforces the gate
-	var having []string
 	if fp.hasSpanFilter {
 		having = append(having, "countIf("+maskExpr+") > 0")
 		having = append(having, "countIf("+fp.spanPred+") > 0")

@@ -13,6 +13,7 @@ from fixtures.querier import (
     RequestType,
     TelemetryFieldKey,
     get_all_series,
+    get_rows,
     get_scalar_columns,
     get_scalar_table_data,
     get_series_values,
@@ -287,6 +288,50 @@ def test_ai_scalar_resource_filter_selects_traces_across_services(
     # grouping by service still attributes the tokens to the service that spent them
     by_service = {row[0]: row[-1] for row in rows(agent_service, "sum(trace.input_tokens)", group_by=[TelemetryFieldKey(name="service.name")])}
     assert by_service[llm_service] == pytest.approx(200), by_service
+
+
+def test_ai_trace_threshold_across_services(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    agent = "ai-it-threshold-agent"
+    insert_traces(ai_trace_split_services(now=now, agent_service=agent, llm_service="ai-it-threshold-gateway"))
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    # The agent has no tokens. Its two gateway calls use 120 tokens each.
+    for condition, expected_tokens in [
+        ("trace.total_tokens > 100", [240]),
+        ("trace.total_tokens < 100", []),
+        ("name = 'POST /api/chat' AND trace.llm_call_count = 2", [240]),
+        ("name = 'chat gpt-4o-mini' AND trace.total_tokens > 100", []),
+    ]:
+        query = BuilderQuery(signal="traces", query_type="builder_ai_query", filter_expression=f"service.name = '{agent}' AND {condition}")
+        response = make_query_request(signoz, token, start_ms, end_ms, [query.to_dict()], request_type="trace")
+        assert response.status_code == HTTPStatus.OK, response.text
+        assert [row["data"]["total_tokens"] for row in get_rows(response)] == expected_tokens, condition
+
+        agg = ai_aggregation_query(agent, "count()", filter_extra=condition)
+        agg["spec"]["grain"] = "traces"
+        agg["spec"]["aggregations"].append({"expression": "sum(trace.total_tokens)"})
+        response = make_query_request(signoz, token, start_ms, end_ms, [agg], request_type=RequestType.SCALAR)
+        assert response.status_code == HTTPStatus.OK, response.text
+        assert get_scalar_table_data(response.json()) == [[len(expected_tokens), sum(expected_tokens)]], condition
+
+    # The same threshold qualifies the trace, but only the agent and tool spans match the service.
+    assert scalar_value(signoz, token, start_ms, end_ms, agent, "count()", filter_extra="trace.total_tokens > 100") == 2
+    spans = BuilderQuery(signal="traces", query_type="builder_ai_query", filter_expression=f"service.name = '{agent}' AND trace.total_tokens > 100")
+    response = make_query_request(signoz, token, start_ms, end_ms, [spans.to_dict()], request_type=RequestType.RAW)
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert sorted(row["data"]["name"] for row in get_rows(response)) == ["agent.step", "execute_tool"]
+
+    query = ai_aggregation_query(agent, "sum(trace.total_tokens)", filter_extra="trace.total_tokens > 100", step_interval=60)
+    response = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.TIME_SERIES)
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert [v["value"] for v in get_series_values(response.json(), "A")] == [240], response.text
 
 
 def test_ai_scalar_group_by_model(
@@ -910,7 +955,11 @@ def test_ai_trace_grain_http_only_service(
     start_ms, end_ms = query_window(now)
 
     # A service filter requires an AI span in the selected service.
-    for condition, expected in [("name = 'POST /ai-ingress'", 1), ("service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress'", 0)]:
+    for condition, expected in [
+        ("name = 'POST /ai-ingress'", 1),
+        ("service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress'", 0),
+        ("service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress' AND trace.total_tokens > 100", 0),
+    ]:
         query = BuilderQuery(signal="traces", query_type="builder_ai_query", name="A", filter_expression=condition, aggregations=[Aggregation(expression="count()")]).to_dict()
         query["spec"]["grain"] = "traces"
         response = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)

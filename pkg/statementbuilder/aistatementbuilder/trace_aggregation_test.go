@@ -354,7 +354,7 @@ WITH __trace_scope AS (
       AND timestamp < '1747983448000000000'
       AND ts_bucket_start >= 1747945619
       AND ts_bucket_start <= 1747983448
-      AND (mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
+      AND ((mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name')))
     GROUP BY trace_id
     HAVING output_tokens > 1000
 )
@@ -740,21 +740,24 @@ func TestBuild_Scalar_ResourceFilterTraceCount(t *testing.T) {
 	require.NoError(t, err)
 	sql := normalizeSQL(renderSQL(t, stmt))
 	assert.Contains(t, sql, "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
-	assert.Contains(t, sql, "countIf(name = 'POST /chat') > 0")
+	assert.Contains(t, sql, "countIf((name = 'POST /chat' AND resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter))) > 0")
 	assert.Contains(t, sql, "llm_call_count > 0")
 	assert.NotContains(t, sql, "__qualified")
 	assert.NotContains(t, sql, "ignore_data_skipping_indices")
 
-	// A second metric may include spans from other services.
+	// The threshold already required all services, so the same scan can supply totals.
 	q.Aggregations = append(q.Aggregations, qbtypes.TraceAggregation{Expression: "sum(trace.input_tokens)"})
+	stmt, err = b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar, q, nil)
+	require.NoError(t, err)
+	assert.NotContains(t, renderSQL(t, stmt), "__qualified")
+
+	// Without the threshold, selection prunes by service and totals need a second scan.
+	q.Filter.Expression = "service.name = 'api' AND name = 'POST /chat'"
 	stmt, err = b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar, q, nil)
 	require.NoError(t, err)
 	assert.Contains(t, renderSQL(t, stmt), "trace_id GLOBAL IN (SELECT trace_id FROM __qualified)")
 }
 
-// Resource conditions on the native path select traces: the __resource_filter CTE prunes
-// the qualification scan by fingerprint, and the per-trace scan reads every in-scope span
-// of the selected traces.
 func TestBuild_FullSQL_Aggregation_ResourceFilter_Native(t *testing.T) {
 	b := newTestBuilder(t)
 	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar,
@@ -774,19 +777,6 @@ WITH __resource_filter AS (
       AND seen_at_ts_bucket_start <= 1747983448
     GROUP BY fingerprint
 ),
-__qualified AS (
-    SELECT trace_id,
-        sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS output_tokens
-    FROM signoz_traces.distributed_signoz_index_v3
-    WHERE timestamp >= '1747947419000000000'
-      AND timestamp < '1747983448000000000'
-      AND ts_bucket_start >= 1747945619
-      AND ts_bucket_start <= 1747983448
-      AND ((mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name')))
-      AND resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)
-    GROUP BY trace_id
-    HAVING output_tokens > 1000
-),
 __scoped_traces AS (
     SELECT trace_id,
         sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS output_tokens
@@ -795,14 +785,14 @@ __scoped_traces AS (
       AND timestamp < '1747983448000000000'
       AND ts_bucket_start >= 1747945619
       AND ts_bucket_start <= 1747983448
-      AND (mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
-      AND trace_id GLOBAL IN (SELECT trace_id FROM __qualified)
+      AND ((mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name')))
     GROUP BY trace_id
+    HAVING countIf(resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)) > 0 AND output_tokens > 1000
 )
 SELECT avg(output_tokens) AS __result_0
 FROM __scoped_traces
 ORDER BY __result_0 DESC
-SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000, ignore_data_skipping_indices='idx_trace_id'
+SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
 `, stmt)
 }
 
@@ -835,10 +825,9 @@ __trace_scope AS (
       AND timestamp < '1747983448000000000'
       AND ts_bucket_start >= 1747945619
       AND ts_bucket_start <= 1747983448
-      AND (mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name'))
-      AND resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)
+      AND ((mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name')))
     GROUP BY trace_id
-    HAVING output_tokens > 1000
+    HAVING countIf(resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)) > 0 AND output_tokens > 1000
 )
 SELECT sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS __result_0
 FROM signoz_traces.distributed_signoz_index_v3

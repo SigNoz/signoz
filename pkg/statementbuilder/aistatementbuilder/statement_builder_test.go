@@ -700,8 +700,7 @@ LIMIT 10
 // Behavior / branch tests not covered by the goldens above
 // ---------------------------------------------------------------------------
 
-// Resource + span + aggregate filter: fingerprint prune, countIf existence check, and
-// HAVING respectively, all AND-combined.
+// The error must occur in checkout, but output_tokens includes every service.
 func TestBuild_TraceList_ResourcePlusSpanPlusAggregateFilter(t *testing.T) {
 	b := newTestBuilder(t)
 	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeTrace,
@@ -716,8 +715,7 @@ func TestBuild_TraceList_ResourcePlusSpanPlusAggregateFilter(t *testing.T) {
 	assert.Contains(t, got, "__resource_filter AS (")
 	assert.Contains(t, got, "resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)")
 	assert.NotContains(t, got, "resources_string['service.name'] = 'checkout'")
-	assert.Contains(t, got, "countIf(has_error = true) > 0")
-	assert.Contains(t, got, "output_tokens")
+	assert.Contains(t, got, "countIf((has_error = true AND resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter))) > 0 AND output_tokens > 1000")
 }
 
 // Trace-level and span-level predicates may not be OR-combined.
