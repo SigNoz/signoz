@@ -28,8 +28,8 @@ export interface ResolveContextArgs {
 }
 
 /**
- * The context of a click, for any panel kind. Null when the clicked query is not
- * a builder query (a formula, or none), which the actions cannot refine.
+ * The context of a click, for any panel kind. Null when the click names no query.
+ * A formula has no group-by of its own, so its context carries no filters.
  */
 export function resolveInteractionContext({
 	panelId,
@@ -43,14 +43,14 @@ export function resolveInteractionContext({
 	color,
 	cell,
 }: ResolveContextArgs): InteractionContext | null {
-	if (!queryName || !isValidQueryName(queryName)) {
+	if (!queryName) {
 		return null;
 	}
 	const builderQuery = builderQueries.find((query) => query.name === queryName);
 	return {
 		panelId,
 		queryName,
-		signal: resolveDrilldownSignal(builderQuery),
+		signal: resolveDrilldownSignal(builderQuery ?? builderQueries[0]),
 		filters:
 			filters ??
 			(builderQuery ? getGroupByFilters(labels, builderQuery, missingKeys) : []),

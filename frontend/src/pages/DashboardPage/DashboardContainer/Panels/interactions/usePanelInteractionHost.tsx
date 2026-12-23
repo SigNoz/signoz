@@ -14,7 +14,7 @@ import { getPanelDefinition } from '../registry';
 import { getBuilderQueries } from '../utils/getBuilderQueries';
 import { getPanelQueryType } from '../utils/getPanelQueryType';
 import PanelActions from './PanelActions';
-import { type ActionScope, hasActions } from './providers';
+import { type ActionScope, hasActions, sourcesForClick } from './providers';
 import { useDrilldownActions } from './useDrilldownActions';
 import type {
 	InteractionContext,
@@ -95,28 +95,32 @@ export function usePanelInteractionHost(
 	}, [isMenuOpen, closeMenu]);
 	const openView = options?.openView;
 
-	const interactions = useMemo<PanelInteractions | undefined>(
-		() =>
-			enabled
-				? {
-						renderActions: (context, onClose): ReactNode => (
-							<PanelActions
-								context={context}
-								panel={panel}
-								panelId={panelId}
-								scope={scope}
-								openView={openView}
-								onClose={onClose}
-							/>
-						),
-						openMenu: (context, anchor): void => {
-							setMenuContext(context);
-							menuHandle.showAt(anchor);
-						},
-					}
-				: undefined,
-		[enabled, panel, panelId, scope, openView, menuHandle],
-	);
+	const interactions = useMemo<PanelInteractions | undefined>(() => {
+		if (!enabled) {
+			return undefined;
+		}
+		const answers = (context: InteractionContext): boolean =>
+			sourcesForClick(sources, context, scope).length > 0;
+		return {
+			renderActions: (context, onClose): ReactNode =>
+				answers(context) && (
+					<PanelActions
+						context={context}
+						panel={panel}
+						panelId={panelId}
+						scope={scope}
+						openView={openView}
+						onClose={onClose}
+					/>
+				),
+			openMenu: (context, anchor): void => {
+				if (answers(context)) {
+					setMenuContext(context);
+					menuHandle.showAt(anchor);
+				}
+			},
+		};
+	}, [enabled, sources, panel, panelId, scope, openView, menuHandle]);
 
 	const menu = (
 		<Popover

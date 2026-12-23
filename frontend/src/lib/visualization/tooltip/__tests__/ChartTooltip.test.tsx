@@ -147,6 +147,18 @@ describe('ChartTooltip', () => {
 		);
 	});
 
+	it.each([
+		[4, false],
+		[5, true],
+	])('pinned with %i rows, shows a search: %s', (count, shown) => {
+		const rows = Array.from({ length: count }, (_, i) => row(`svc-${i}`));
+		renderTooltip({ sections: [{ id: 'series', rows }] }, { isPinned: true });
+
+		expect(screen.queryAllByTestId('chart-tooltip-search')).toHaveLength(
+			shown ? 1 : 0,
+		);
+	});
+
 	it('shows no search while hovering', () => {
 		const rows = Array.from({ length: 12 }, (_, i) => row(`svc-${i}`));
 		renderTooltip({ sections: [{ id: 's', rows }] });

@@ -1,3 +1,5 @@
+import { isValidQueryName } from 'container/QueryTable/Drilldown/drilldownUtils';
+
 import type { PanelKind } from '../../types/panelKind';
 import type {
 	Action,
@@ -28,9 +30,9 @@ export interface ActionSource {
 	id: string;
 	provide: ActionProvider;
 	/**
-	 * Refines the builder query, so the panel needs one that runs. A source
-	 * without it also needs the kind's click resolver to return a context for a
-	 * query that is not a builder query; none does yet.
+	 * Refines the builder query, so the panel needs one that runs and the click
+	 * must be on it, not on a formula. Scatter and Geo Map resolve no click on a
+	 * formula, whatever this says.
 	 */
 	needsBuilderQuery: boolean;
 	/** Every kind with actions when absent. */
@@ -88,6 +90,22 @@ export function hasActions(
 	return sources.some((source) => appliesTo(source, scope));
 }
 
+/** The sources that answer a click. */
+export function sourcesForClick(
+	sources: readonly ActionSource[],
+	context: InteractionContext,
+	scope: ActionScope,
+): ActionSource[] {
+	const target: ActionTarget =
+		context.cell?.kind === 'group' ? 'group' : 'aggregate';
+	return sources.filter(
+		(source) =>
+			(source.target ?? 'aggregate') === target &&
+			(!source.needsBuilderQuery || isValidQueryName(context.queryName)) &&
+			appliesTo(source, scope),
+	);
+}
+
 /** Every action for a context, in menu order. */
 export function collectActions(
 	sources: readonly ActionSource[],
@@ -95,12 +113,7 @@ export function collectActions(
 	env: ActionEnvironment,
 	scope: ActionScope,
 ): Action[] {
-	const target: ActionTarget =
-		context.cell?.kind === 'group' ? 'group' : 'aggregate';
-	return sources
-		.filter(
-			(source) =>
-				(source.target ?? 'aggregate') === target && appliesTo(source, scope),
-		)
-		.flatMap((source) => source.provide(context, env));
+	return sourcesForClick(sources, context, scope).flatMap((source) =>
+		source.provide(context, env),
+	);
 }

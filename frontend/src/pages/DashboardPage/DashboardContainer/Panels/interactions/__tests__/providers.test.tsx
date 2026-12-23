@@ -446,6 +446,12 @@ describe('host action sources', () => {
 		expect(ids([groupUsage])).toStrictEqual([]);
 	});
 
+	it('offers a formula only the sources that need no builder query', () => {
+		expect(
+			ids([...DEFAULT_DRILLDOWN_ACTIONS, usage], context({ queryName: 'F1' })),
+		).toStrictEqual(['usage:frontend']);
+	});
+
 	it('arms a panel without a builder query for a source that needs none', () => {
 		const noBuilder = { ...BUILDER_SCOPE, hasBuilderQuery: false };
 		expect(hasActions([usage], noBuilder)).toBe(true);
