@@ -1830,3 +1830,60 @@ func TestValidateBucketCountingFormulaInputs(t *testing.T) {
 		})
 	}
 }
+
+func TestAggregationGrain(t *testing.T) {
+	testCases := []struct {
+		name      string
+		queryType QueryType
+		kind      RequestType
+		grain     AggregationGrain
+		valid     bool
+	}{
+		{"Scalar_Traces", QueryTypeBuilderAI, RequestTypeScalar, GrainTraces, true},
+		{"TimeSeries_Spans", QueryTypeBuilderAI, RequestTypeTimeSeries, GrainSpans, true},
+		{"Scalar_Omitted", QueryTypeBuilderAI, RequestTypeScalar, "", true},
+		{"Raw_Omitted", QueryTypeBuilderAI, RequestTypeRaw, "", true},
+		{"Raw", QueryTypeBuilderAI, RequestTypeRaw, GrainSpans, false},
+		{"RawStream", QueryTypeBuilderAI, RequestTypeRawStream, GrainTraces, false},
+		{"Trace", QueryTypeBuilderAI, RequestTypeTrace, GrainTraces, false},
+		{"Heatmap", QueryTypeBuilderAI, RequestTypeHeatmap, GrainSpans, false},
+		{"Distribution", QueryTypeBuilderAI, RequestTypeDistribution, GrainTraces, false},
+		{"RegularTraces", QueryTypeBuilder, RequestTypeScalar, GrainSpans, false},
+		{"SubQuery", QueryTypeSubQuery, RequestTypeTimeSeries, GrainTraces, false},
+		{"Unknown", QueryTypeBuilderAI, RequestTypeTimeSeries, "users", false},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			query := QueryEnvelope{Type: testCase.queryType, Spec: QueryBuilderQuery[TraceAggregation]{
+				Name: "A", Signal: telemetrytypes.SignalTraces, Grain: testCase.grain, Aggregations: []TraceAggregation{{Expression: "count()"}},
+			}}
+			opts := GetValidationOptions(testCase.kind)
+			err := query.Validate(opts...)
+			if !testCase.valid {
+				require.ErrorContains(t, err, "grain")
+				return
+			}
+			require.NoError(t, err)
+
+			data, err := json.Marshal(query)
+			require.NoError(t, err)
+			if testCase.grain == "" {
+				assert.NotContains(t, string(data), `"grain"`)
+			}
+			var decoded QueryEnvelope
+			require.NoError(t, json.Unmarshal(data, &decoded))
+			require.NoError(t, decoded.Validate(opts...))
+			spec, ok := decoded.Spec.(QueryBuilderQuery[TraceAggregation])
+			require.True(t, ok)
+			assert.Equal(t, testCase.grain, spec.Copy().Grain)
+		})
+	}
+}
+
+func TestInvalidAggregationGrainJSON(t *testing.T) {
+	for _, value := range []string{`null`, `""`, `"trace"`, `"SPANS"`, `1`} {
+		var e QueryEnvelope
+		err := json.Unmarshal([]byte(fmt.Sprintf(`{"type":"builder_ai_query","spec":{"name":"A","grain":%s}}`, value)), &e)
+		require.ErrorContains(t, err, "grain", value)
+	}
+}

@@ -371,7 +371,7 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 			},
 			{
 				Name:    "ai_traces_scalar",
-				Summary: "Scalar: average per-trace AI cost by model",
+				Summary: "Scalar: trace count and average per-trace AI cost by model",
 				Value: map[string]any{
 					"schemaVersion": "v1",
 					"start":         1640995200000,
@@ -384,7 +384,9 @@ func (provider *provider) addQuerierRoutes(router *mux.Router) error {
 								"spec": map[string]any{
 									"name":   "A",
 									"signal": "traces",
+									"grain":  "traces",
 									"aggregations": []any{
+										map[string]any{"expression": "count()"},
 										map[string]any{"expression": "avg(trace.estimated_total_cost)"},
 									},
 									"groupBy": []any{map[string]any{"name": "gen_ai.request.model", "fieldContext": "attribute"}},

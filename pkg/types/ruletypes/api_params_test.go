@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -607,4 +608,39 @@ func TestParseIntoRuleMultipleThresholds(t *testing.T) {
 	}
 
 	assert.Equal(t, 1, len(vector))
+}
+
+func TestAITraceRuleGrainRoundTrip(t *testing.T) {
+	var rule PostableRule
+	require.NoError(t, json.Unmarshal([]byte(`{
+        "alert": "TraceCount",
+        "alertType": "AI_TRACES_BASED_ALERT",
+        "ruleType": "threshold_rule",
+        "schemaVersion": "v2alpha1",
+        "condition": {
+            "compositeQuery": {
+                "queryType": "builder",
+                "panelType": "graph",
+                "queries": [{
+                    "type": "builder_ai_query",
+                    "spec": {"name": "A", "grain": "traces", "aggregations": [{"expression": "count()"}]}
+                }]
+            },
+            "selectedQueryName": "A",
+            "thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 0, "matchType": "at_least_once", "op": "above", "channels": ["test"]}]}
+        },
+        "evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "15s"}},
+        "notificationSettings": {}
+    }`), &rule))
+	require.NoError(t, rule.Validate())
+
+	encoded, err := json.Marshal(rule)
+	require.NoError(t, err)
+	var saved PostableRule
+	require.NoError(t, json.Unmarshal(encoded, &saved))
+	require.NoError(t, saved.Validate())
+	require.Len(t, saved.RuleCondition.CompositeQuery.Queries, 1)
+	spec, ok := saved.RuleCondition.CompositeQuery.Queries[0].Spec.(qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation])
+	require.True(t, ok)
+	assert.Equal(t, qbtypes.GrainTraces, spec.Grain)
 }

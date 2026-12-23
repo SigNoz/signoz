@@ -2,17 +2,42 @@ package querybuildertypesv5
 
 import (
 	"bytes"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strconv"
 
+	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/http/binding"
 	"github.com/SigNoz/signoz/pkg/types/metrictypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 	"github.com/swaggest/jsonschema-go"
 )
 
+const (
+	GrainSpans  AggregationGrain = "spans"
+	GrainTraces AggregationGrain = "traces"
+)
+
+type AggregationGrain string
+
+func (AggregationGrain) Enum() []any {
+	return []any{GrainSpans, GrainTraces}
+}
+
+func (g *AggregationGrain) UnmarshalJSON(data []byte) error {
+	var value string
+	if err := json.Unmarshal(data, &value); err != nil || (value != string(GrainSpans) && value != string(GrainTraces)) {
+		return errors.NewInvalidInputf(errors.CodeInvalidInput, "grain must be either %q or %q", GrainSpans, GrainTraces)
+	}
+
+	*g = AggregationGrain(value)
+	return nil
+}
+
 type QueryBuilderQuery[T any] struct {
+	Grain AggregationGrain `json:"grain,omitempty" description:"For scalar and time_series AI queries, count() and rate() measure AI spans or traces. With traces, count_distinct(trace_id) also counts traces and other field aggregations require trace.*. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and all other aggregations select spans. Incompatible aggregations return HTTP 400."`
+
 	Name string `json:"name" description:"The unique name of the query, such as A or B; formulas, trace operators and selectedQueryName refer to it."`
 
 	StepInterval Step `json:"stepInterval,omitzero" description:"The time bucket for time_series aggregation: seconds as a number or a Go duration string such as 60s or 1m. Derived from the time range when omitted."`
@@ -66,7 +91,12 @@ type ResolvedOrderBy struct {
 // PrepareJSONSchema pins `signal` to the single value implied by the aggregation
 // type T, as an inline single-value enum, and marks it required. This lets a
 // oneOf over the QueryBuilderQuery[T] instantiations be discriminated by signal.
-func (QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
+func (q QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
+	delete(s.Properties, "grain")
+	return q.prepareSignalSchema(s)
+}
+
+func (QueryBuilderQuery[T]) prepareSignalSchema(s *jsonschema.Schema) error {
 	var signal telemetrytypes.Signal
 	switch any(*new(T)).(type) {
 	case LogAggregation:
