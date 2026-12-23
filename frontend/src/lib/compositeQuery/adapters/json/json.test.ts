@@ -27,6 +27,7 @@ const SPECIAL_EXPRESSIONS = [
 	"body = 'hello world & foo=bar'",
 	"body = '1+2=3'",
 	"path='a+b'",
+	"body='1e+5'",
 	"body LIKE '%error%'",
 	"url = '/a%20b?c=%7B'",
 	`body = 'olá "quoted" # 日本'`,
@@ -65,12 +66,19 @@ describe('jsonAdapter', () => {
 		expect(jsonAdapter.decode(paramsWith(raw))).toStrictEqual(query);
 	});
 
-	it('reads + as a space in a link encoded once with its spaces lost', () => {
-		const query = logsWithExpression("k8s.pod.name = 'x' AND body = 'a b'");
-		const raw = JSON.stringify(query).replace(/ /g, '+');
+	it.each([
+		"k8s.pod.name = 'x' AND body = 'a b'",
+		"body='code1e failed'",
+		`body='"code1e failed"'`,
+	])(
+		'reads + as a space in %s from a link that lost its spaces',
+		(expression) => {
+			const query = { ...logsWithExpression(expression), step: 1e21 };
+			const raw = JSON.stringify(query).replace(/ /g, '+');
 
-		expect(jsonAdapter.decode(throughUrl(paramsWith(raw)))).toStrictEqual(query);
-	});
+			expect(jsonAdapter.decode(throughUrl(paramsWith(raw)))).toStrictEqual(query);
+		},
+	);
 
 	it('keeps + in a link encoded once that still has its spaces', () => {
 		const query = logsWithExpression("path = 'a+b'");

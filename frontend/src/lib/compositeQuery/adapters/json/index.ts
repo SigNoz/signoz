@@ -5,15 +5,19 @@ import type {
 } from 'lib/compositeQuery/types';
 import { isPlainObject } from 'lodash-es';
 
-// Every `+` but the one of an exponent, which JSON writes outside strings (1e+21).
-const PLUS = /(?<!\de)\+/g;
+const JSON_STRING = /"(?:[^"\\]|\\.)*"/g;
+
+/** Replaces every `+` inside strings, leaving the one of an exponent (1e+21). */
+function replacePluses(json: string, replacement: string): string {
+	return json.replace(JSON_STRING, (text) => text.replaceAll('+', replacement));
+}
 
 /**
  * Some saved links hold `+` where the query had a space. `encode` escapes `+`, so
  * raw ones in a query without a single space come from such a link.
  */
 function restoreSpaces(raw: string): string {
-	return raw.includes(' ') ? raw : raw.replace(PLUS, ' ');
+	return raw.includes(' ') ? raw : replacePluses(raw, ' ');
 }
 
 function isSerializedQuery(value: unknown): value is SerializedQuery {
@@ -33,7 +37,7 @@ export const jsonAdapter: CompositeQueryAdapter = {
 	name: 'json',
 	encode: (query) =>
 		new URLSearchParams({
-			[COMPOSITE_QUERY_KEY]: JSON.stringify(query).replace(PLUS, '\\u002B'),
+			[COMPOSITE_QUERY_KEY]: replacePluses(JSON.stringify(query), '\\u002B'),
 		}),
 	matches: (params) => !!params.get(COMPOSITE_QUERY_KEY),
 	decode: (params) => {
