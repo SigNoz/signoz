@@ -131,6 +131,21 @@ describe('useExplorerAssistantContext', () => {
 		expect(explorerView()?.query).toBeUndefined();
 	});
 
+	it('sends the metrics explorer chart as a time series, though its url names no panel type', () => {
+		renderWithExplorerProviders(
+			<Explorer source={SavedviewtypesSourceDTO.metrics} />,
+			explorerUrl(ROUTES.METRICS_EXPLORER_EXPLORER, {
+				query: initialQueriesMap.metrics,
+			}),
+			DataSource.METRICS,
+		);
+
+		expect(explorerView()).toMatchObject({
+			shape: DataShapeDTO.timeseries,
+			query: { requestType: 'time_series' },
+		});
+	});
+
 	it('sends no columns outside the list view', () => {
 		renderExplorer({ panelType: PANEL_TYPES.TIME_SERIES });
 
