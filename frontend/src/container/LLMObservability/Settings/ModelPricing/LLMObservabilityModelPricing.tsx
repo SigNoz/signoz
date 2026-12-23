@@ -52,7 +52,7 @@ function LLMObservabilityModelPricing(): JSX.Element {
 					{
 						key: UNPRICED_MODELS_TAB,
 						label: (
-							<span className={styles.tabLabel}>
+							<span className={styles.tabLabel} data-testid="unpriced-models-tab">
 								Unpriced models
 								{unpricedCount > 0 && (
 									<Badge color="primary" variant="solid" testId="unpriced-models-count">

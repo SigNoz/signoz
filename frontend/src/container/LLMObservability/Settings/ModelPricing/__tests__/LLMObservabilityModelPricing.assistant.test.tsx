@@ -11,7 +11,6 @@ import {
 	screen,
 	userEvent,
 	waitFor,
-	within,
 } from 'tests/test-utils';
 
 import { SEARCH_KEY, SOURCE_KEY } from '../constants';
@@ -54,7 +53,7 @@ describe('LLMObservabilityModelPricing — assistant context', () => {
 		renderPage();
 		await waitFor(() => expect(firstDataView()).toBeDefined());
 
-		await user.click(screen.getByRole('tab', { name: /unpriced models/i }));
+		await user.click(screen.getByTestId('unpriced-models-tab'));
 
 		await waitFor(() => expect(firstDataView()).toBeUndefined());
 		expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
@@ -66,11 +65,10 @@ describe('LLMObservabilityModelPricing — assistant context', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderPage();
 
-		await screen.findByTestId('model-cell-name-rule-openai');
+		await user.click(await screen.findByTestId('model-cost-actions-rule-openai'));
 		await user.click(
-			within(screen.getByTestId('model-cost-row-rule-openai')).getByRole('button'),
+			await screen.findByTestId('model-cost-actions-rule-openai-item-edit'),
 		);
-		await user.click(await screen.findByRole('menuitem', { name: /edit/i }));
 
 		await waitFor(() =>
 			expect(snapshot().activePaths).toStrictEqual([
