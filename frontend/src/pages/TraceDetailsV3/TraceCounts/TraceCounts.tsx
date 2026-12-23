@@ -9,7 +9,6 @@ type TraceCountsProps = {
 	totalErrorSpansCount: number | undefined;
 };
 
-/** The trace's span and error counts. */
 function TraceCounts({
 	totalSpansCount,
 	totalErrorSpansCount,
