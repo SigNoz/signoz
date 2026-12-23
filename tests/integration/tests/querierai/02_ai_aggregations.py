@@ -829,7 +829,6 @@ def test_ai_aggregation_grain_errors(
         ("traces", ["rate() + sum(trace.total_tokens)"], []),
     ]:
         query = ai_aggregation_query("ai-it-grain-invalid", expressions[0])
-        query["spec"]["filter"] = {"expression": "trace_id = '1234567890abcdef1234567890abcdef'"}
         query["spec"]["aggregations"] = [{"expression": expr} for expr in expressions]
         if grain:
             query["spec"]["grain"] = grain
