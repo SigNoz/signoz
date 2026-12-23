@@ -61,6 +61,9 @@ export class MergeState {
 	/** Log of the chance that no release-level change renames each group. */
 	readonly logSurvival: number[];
 
+	/** `churnCost` of each pair, NaN until asked for and after either group changes. */
+	private readonly churn: Float64Array;
+
 	constructor(model: ChunkModel, logSurvival?: number[]) {
 		const n = model.nodes.length;
 		this.model = model;
@@ -75,6 +78,7 @@ export class MergeState {
 		this.weight = model.pages.map((p) => p.weight);
 		this.targeted = model.pages.map((p) => p.targeted);
 		this.logSurvival = logSurvival?.slice() ?? new Array(n).fill(0);
+		this.churn = new Float64Array(n * n).fill(NaN);
 		this.recompute();
 	}
 
@@ -118,6 +122,7 @@ export class MergeState {
 			}
 			return bits;
 		});
+		const previous = this.audience;
 		this.audience = new Array(n);
 		for (const g of live) {
 			this.audience[g] = makeBitset(this.pageCount);
@@ -131,6 +136,19 @@ export class MergeState {
 			});
 			this.requests[p] = requests;
 		});
+		for (const g of live) {
+			if (previous[g]?.some((word, w) => word !== this.audience[g][w])) {
+				this.forgetChurn(g);
+			}
+		}
+	}
+
+	private forgetChurn(group: number): void {
+		const n = this.parent.length;
+		this.churn.fill(NaN, group * n, (group + 1) * n);
+		for (let i = group; i < this.churn.length; i += n) {
+			this.churn[i] = NaN;
+		}
 	}
 
 	/** Whether merging `a` and `b` closes a cycle through another group. */
@@ -180,6 +198,7 @@ export class MergeState {
 		for (const d of this.groupDeps[b]) {
 			this.groupDeps[a].add(d);
 		}
+		this.forgetChurn(a);
 		this.recompute();
 	}
 
@@ -188,6 +207,14 @@ export class MergeState {
 	 * that load either: one renamed member renames the merged file for all of them.
 	 */
 	churnCost(a: number, b: number): number {
+		const key = a * this.parent.length + b;
+		if (Number.isNaN(this.churn[key])) {
+			this.churn[key] = this.computeChurnCost(a, b);
+		}
+		return this.churn[key];
+	}
+
+	private computeChurnCost(a: number, b: number): number {
 		const pa = 1 - Math.exp(this.logSurvival[a]);
 		const pb = 1 - Math.exp(this.logSurvival[b]);
 		const merged =

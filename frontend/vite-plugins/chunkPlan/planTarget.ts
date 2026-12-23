@@ -64,14 +64,16 @@ function scorePairs(
 	lambda: number,
 ): [number, number, number][] {
 	const scored: [number, number, number][] = [];
-	candidates.forEach((a, i) => {
-		for (const b of candidates.slice(i + 1)) {
+	for (let i = 0; i < candidates.length; i++) {
+		for (let j = i + 1; j < candidates.length; j++) {
+			const a = candidates[i];
+			const b = candidates[j];
 			const score = pairScore(state, a, b, overMask, lambda);
 			if (score !== null) {
 				scored.push([score, a, b]);
 			}
 		}
-	});
+	}
 	return scored.sort((x, y) => x[0] - y[0]);
 }
 
