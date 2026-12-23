@@ -16,6 +16,7 @@ import type {
 } from 'types/generated/webSettings';
 import { backgroundPreloadPlugin } from './vite-plugins/backgroundPreloadPlugin';
 import { inlineBootGuardPlugin } from './vite-plugins/inlineBootGuardPlugin';
+import { REACT_COMPILER_SOURCES } from './vite-plugins/reactCompilerSources';
 import { vendorChunkName } from './vite-plugins/vendorChunkName';
 
 // In dev the Go backend is not involved, so replace the [[.BaseHref]] placeholder
@@ -77,7 +78,7 @@ export default defineConfig(({ mode }): UserConfig => {
 		devBootDataPlugin(env),
 		inlineBootGuardPlugin(),
 		backgroundPreloadPlugin(),
-		react(),
+		react({ compiler: { target: '18', sources: REACT_COMPILER_SOURCES } }),
 		vitePluginChecker({
 			typescript: true,
 			// this doubles the build tim
