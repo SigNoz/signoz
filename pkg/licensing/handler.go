@@ -42,7 +42,7 @@ func (handler *handler) Create(rw http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.Success(rw, http.StatusCreated, types.Identifiable{ID: license.ID})
+	render.Success(rw, http.StatusAccepted, types.Identifiable{ID: license.ID})
 }
 
 func (handler *handler) ActivateDeprecated(rw http.ResponseWriter, r *http.Request) {

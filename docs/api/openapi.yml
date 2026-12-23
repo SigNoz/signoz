@@ -33907,7 +33907,7 @@ paths:
             schema:
               $ref: '#/components/schemas/LicensetypesPostableLicense'
       responses:
-        "201":
+        "202":
           content:
             application/json:
               schema:
@@ -33920,7 +33920,7 @@ paths:
                 - status
                 - data
                 type: object
-          description: Created
+          description: Accepted
         "400":
           content:
             application/json:

@@ -204,7 +204,7 @@ def license_applier(
 
         access_token = token_getter(signoz, base_path)(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
 
-        # 201 = applied, 409 = already applied. Retry transient failures —
+        # 202 = applied, 409 = already applied. Retry transient failures —
         # the BE occasionally 5xxs right after startup before the license
         # sync goroutine is ready.
         license_url = signoz.self.host_configs["8080"].get(f"{base_path}/api/v4/licenses")
@@ -216,7 +216,7 @@ def license_applier(
                 headers=auth_header,
                 timeout=5,
             )
-            if resp.status_code in (HTTPStatus.CREATED, HTTPStatus.CONFLICT):
+            if resp.status_code in (HTTPStatus.ACCEPTED, HTTPStatus.CONFLICT):
                 break
             if attempt == 9:
                 resp.raise_for_status()
@@ -318,7 +318,7 @@ def add_license(
     if response.status_code == HTTPStatus.CONFLICT:
         return
 
-    assert response.status_code == HTTPStatus.CREATED
+    assert response.status_code == HTTPStatus.ACCEPTED
 
     response = requests.post(
         url=signoz.zeus.host_configs["8080"].get("/__admin/requests/count"),
