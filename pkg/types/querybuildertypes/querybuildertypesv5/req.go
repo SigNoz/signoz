@@ -65,7 +65,12 @@ type queryEnvelopeBuilder struct {
 type AIBuilderQuerySpec QueryBuilderQuery[TraceAggregation]
 
 func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {
-	return (QueryBuilderQuery[TraceAggregation]{}).prepareSignalSchema(s)
+	if err := (QueryBuilderQuery[TraceAggregation]{}).prepareSignalSchema(s); err != nil {
+		return err
+	}
+
+	describePropertyForSignal(s, "filter", "For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces at either grain.")
+	return nil
 }
 
 // queryEnvelopeBuilderAI is the OpenAPI schema for a builder_ai_query QueryEnvelope.

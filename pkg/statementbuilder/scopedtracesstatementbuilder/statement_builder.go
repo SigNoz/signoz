@@ -35,6 +35,7 @@ type scopedTraceStatementBuilder struct {
 	metadataStore             telemetrytypes.MetadataStore
 	storage                   qbtypes.Storage
 	scope                     TraceScope
+	ignoredIndicesForTraceSet string
 	traceStmtBuilder          qbtypes.StatementBuilder[qbtypes.TraceAggregation]
 	resourceFilterStmtBuilder qbtypes.StatementBuilder[qbtypes.TraceAggregation]
 	fl                        flagger.Flagger
@@ -60,7 +61,7 @@ func NewFactory(
 			if err != nil {
 				return nil, err
 			}
-			return NewScopedTraceStatementBuilder(settings, metadataStore, tracestelemetryschema.NewStorage(schemaMetadataStore), scope, traceStmtBuilder, fl), nil
+			return NewScopedTraceStatementBuilder(settings, metadataStore, tracestelemetryschema.NewStorage(schemaMetadataStore), scope, traceStmtBuilder, fl, cfg.IgnoreDataSkippingIndices), nil
 		},
 	)
 }
@@ -74,6 +75,7 @@ func NewScopedTraceStatementBuilder(
 	scope TraceScope,
 	traceStmtBuilder qbtypes.StatementBuilder[qbtypes.TraceAggregation],
 	fl flagger.Flagger,
+	ignoredIndices string,
 ) qbtypes.StatementBuilder[qbtypes.TraceAggregation] {
 	scopedSettings := factory.NewScopedProviderSettings(settings, "github.com/SigNoz/signoz/pkg/statementbuilder/scopedtracesstatementbuilder")
 
@@ -93,6 +95,7 @@ func NewScopedTraceStatementBuilder(
 		metadataStore:             metadataStore,
 		storage:                   storage,
 		scope:                     scope,
+		ignoredIndicesForTraceSet: withTraceIDIndex(ignoredIndices),
 		traceStmtBuilder:          traceStmtBuilder,
 		resourceFilterStmtBuilder: resourceFilterStmtBuilder,
 		fl:                        fl,
@@ -208,9 +211,6 @@ func (b *scopedTraceStatementBuilder) buildTraceListQuery(
 	variables map[string]qbtypes.VariableItem,
 ) (*qbtypes.Statement, error) {
 
-	startBucket := start/querybuilder.NsToSeconds - querybuilder.BucketAdjustment
-	endBucket := end / querybuilder.NsToSeconds
-
 	limit := query.Limit
 	if limit <= 0 {
 		limit = 100
@@ -227,13 +227,19 @@ func (b *scopedTraceStatementBuilder) buildTraceListQuery(
 		return nil, err
 	}
 	matchedSB := sqlbuilder.NewSelectBuilder()
-	q := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
-	maskExpr, resolved, err := b.resolveFor(ctx, q, keys, matchedSB)
+	fp, err := b.splitFilter(ctx, orgID, query, b.aggregateAliasSet(), keys, start, end, variables, matchedSB)
 	if err != nil {
 		return nil, err
 	}
+	q := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
+	maskExpr, resolved, err := b.resolveFor(ctx, q, keys, matchedSB, fp.hasSpanFilter)
+	if err != nil {
+		return nil, err
+	}
+	// Enrichment reads every span for trace metadata. Keep token and cost
+	// values scoped even when other spans carry the same attributes.
 	enrichSB := sqlbuilder.NewSelectBuilder()
-	_, enrichResolved, err := b.resolveFor(ctx, q, keys, enrichSB)
+	_, enrichResolved, err := b.resolveFor(ctx, q, keys, enrichSB, true)
 	if err != nil {
 		return nil, err
 	}
@@ -246,12 +252,7 @@ func (b *scopedTraceStatementBuilder) buildTraceListQuery(
 		return nil, err
 	}
 
-	fp, err := b.splitFilter(ctx, orgID, query, b.aggregateAliasSet(), keys, start, end, variables, matchedSB)
-	if err != nil {
-		return nil, err
-	}
-
-	matchedFrag, matchedArgs := b.buildMatchedCTE(matchedSB, start, end, startBucket, endBucket, resolved, orders, maskExpr, fp, resourcePred, limit, query.Offset)
+	matchedFrag, matchedArgs := b.buildMatchedCTE(matchedSB, start, end, resolved, orders, maskExpr, fp, resourcePred, limit, query.Offset)
 	rankedFrag, rankedArgs := b.buildRankedCTE(start, end)
 
 	adj := querybuilder.BucketAdjustment // 30-min bucket width in seconds
@@ -348,15 +349,15 @@ func (b *scopedTraceStatementBuilder) resolverFieldKeys() []*telemetrytypes.Tele
 }
 
 // resolveFor renders the gate mask and every scope column with condition args bound
-// into sb.
-func (b *scopedTraceStatementBuilder) resolveFor(ctx context.Context, q qbtypes.QueryInfo, keys map[string][]*telemetrytypes.TelemetryFieldKey, sb *sqlbuilder.SelectBuilder) (string, []resolvedColumn, error) {
+// into sb; maskValues limits attribute values to in-scope spans.
+func (b *scopedTraceStatementBuilder) resolveFor(ctx context.Context, q qbtypes.QueryInfo, keys map[string][]*telemetrytypes.TelemetryFieldKey, sb *sqlbuilder.SelectBuilder, maskValues bool) (string, []resolvedColumn, error) {
 	cols := newColumnResolver(b.storage, keys)
 	preds := newPredicateResolver(b.storage, keys, sb)
 	maskExpr, err := b.resolveMask(ctx, q, preds)
 	if err != nil {
 		return "", nil, err
 	}
-	preds.maskExpr = maskExpr
+	preds.maskExpr, preds.maskValues = maskExpr, maskValues
 	resolved, err := b.resolveColumns(ctx, q, cols, preds)
 	if err != nil {
 		return "", nil, err
@@ -514,8 +515,26 @@ func (b *scopedTraceStatementBuilder) resolveSpanPredicate(ctx context.Context, 
 // span filter + HAVING + ORDER BY + LIMIT/OFFSET, selecting only the aliases ORDER BY
 // / HAVING reference. Expressions carry $n markers bound to sb, so each can appear
 // several times and every occurrence resolves to the same arg.
-func (b *scopedTraceStatementBuilder) buildMatchedCTE(sb *sqlbuilder.SelectBuilder, start, end, startBucket, endBucket uint64, resolved []resolvedColumn, orders []listOrder, maskExpr string, fp filterParts, resourcePred string, limit, offset int) (string, []any) {
-	needed := neededMatchedAliases(orders, fp.having)
+func (b *scopedTraceStatementBuilder) buildMatchedCTE(sb *sqlbuilder.SelectBuilder, start, end uint64, resolved []resolvedColumn, orders []listOrder, maskExpr string, fp filterParts, resourcePred string, limit, offset int) (string, []any) {
+	b.selectTraces(sb, start, end, resolved, neededMatchedAliases(orders, fp.having), maskExpr, fp, resourcePred)
+	sb.OrderBy(orderClause(orders)...)
+	sb.Limit(limit)
+	if offset > 0 {
+		sb.Offset(offset)
+	}
+
+	sql, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
+	return fmt.Sprintf("matched AS (%s)", sql), args
+}
+
+// selectTraces makes sb yield one row per trace with an in-scope span in the window
+// that passes the filter: a span-level condition needs one matching span (in scope or
+// not), a trace-level condition is checked on the trace's window-clipped values.
+// needed are the per-trace aliases to select alongside trace_id.
+func (b *scopedTraceStatementBuilder) selectTraces(sb *sqlbuilder.SelectBuilder, start, end uint64, resolved []resolvedColumn, needed map[string]struct{}, maskExpr string, fp filterParts, resourcePred string) {
+	startBucket := start/querybuilder.NsToSeconds - querybuilder.BucketAdjustment
+	endBucket := end / querybuilder.NsToSeconds
+
 	selects := []string{"trace_id"}
 	for _, rc := range resolved {
 		if _, ok := needed[rc.alias]; !ok {
@@ -558,15 +577,6 @@ func (b *scopedTraceStatementBuilder) buildMatchedCTE(sb *sqlbuilder.SelectBuild
 	if len(having) > 0 {
 		sb.Having(strings.Join(having, " AND "))
 	}
-
-	sb.OrderBy(orderClause(orders)...)
-	sb.Limit(limit)
-	if offset > 0 {
-		sb.Offset(offset)
-	}
-
-	sql, args := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
-	return fmt.Sprintf("matched AS (%s)", sql), args
 }
 
 // buildRankedCTE builds `ranked`: [start,end] bounds per matched trace from the
