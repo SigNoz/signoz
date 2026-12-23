@@ -9,6 +9,11 @@
 	}
 }
 
+.stale {
+	opacity: 0.5;
+	pointer-events: none;
+}
+
 .panelBody {
 	padding: 12px;
 	display: flex;
@@ -101,6 +106,8 @@
 }
 
 .drawerPanel {
+	transition: opacity 0.15s ease-in;
+
 	.panelBody,
 	.logsFooter,
 	:global(.pretty-view__search-wrapper) {

@@ -56,6 +56,11 @@ const ROW_TEST_ID = `traces-table-row-${listRows[0].data.span_id}`;
 const getRowCell = (row: HTMLElement): HTMLElement =>
 	within(row).getAllByRole('cell')[0];
 
+const drawerParams = (): { traceId: string | null; spanId: string | null } => {
+	const params = new URLSearchParams(getCurrentLocation().search);
+	return { traceId: params.get('traceId'), spanId: params.get('spanId') };
+};
+
 describe('Traces ListView - span drawer navigation', () => {
 	beforeEach(() => {
 		mockSuccess();
@@ -78,11 +83,19 @@ describe('Traces ListView - span drawer navigation', () => {
 		expect(within(drawer).getByTestId('span-details-trace-id')).toHaveTextContent(
 			'0000000000000000344ded1387b08a7e',
 		);
+		expect(drawerParams()).toStrictEqual({
+			traceId: listRows[0].data.trace_id,
+			spanId: listRows[0].data.span_id,
+		});
 
 		await user.keyboard('{ArrowDown}');
 		await expect(
 			within(drawer).findByText('authenticate_check_db'),
 		).resolves.toBeInTheDocument();
+		expect(drawerParams()).toStrictEqual({
+			traceId: listRows[1].data.trace_id,
+			spanId: listRows[1].data.span_id,
+		});
 
 		await user.keyboard('{ArrowUp}');
 		await expect(
@@ -102,6 +115,7 @@ describe('Traces ListView - span drawer navigation', () => {
 		await waitFor(() =>
 			expect(screen.queryByTestId('span-details-drawer')).not.toBeInTheDocument(),
 		);
+		expect(drawerParams()).toStrictEqual({ traceId: null, spanId: null });
 	});
 
 	it('stays open on a press in the drawer or the list, and closes on one outside', async () => {
