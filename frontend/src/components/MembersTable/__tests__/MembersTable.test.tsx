@@ -192,8 +192,14 @@ describe('MembersTable', () => {
 			sortedRoute(JOINED_NEWEST_FIRST),
 		);
 
-		expect(sortButton('joinedOn')).toHaveAttribute('data-sort', 'descending');
-		expect(sortButton('name')).toHaveAttribute('data-sort', 'none');
+		expect(screen.getByTestId('tanstack-header-joinedOn')).toHaveAttribute(
+			'aria-sort',
+			'descending',
+		);
+		expect(screen.getByTestId('tanstack-header-name')).toHaveAttribute(
+			'aria-sort',
+			'none',
+		);
 	});
 
 	it('clears a descending sort when its column is clicked', async () => {
