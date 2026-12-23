@@ -6,6 +6,8 @@ import { createAlertMocks } from './CreateAlert.stories.mocks';
 import {
 	enableRepeatNotifications,
 	openMatchTypeTooltip,
+	openSaveAsTemplate,
+	openTemplatesLibrary,
 	saveValidAlert,
 	sendTestNotification,
 } from './__story_mockdata__/createAlert.play';
@@ -20,7 +22,7 @@ const pageStory = storyMocks(createAlertMocks, { layout: 'app' });
  * The new rule builder: the query, the condition, the evaluation preview against
  * `query_range`, and the channels to notify. The mode control picks the alert
  * type. Gated on authz permissions. With `use_notification_template` on, the
- * message is a template body.
+ * message is a template body with Browse templates.
  *
  * Route: `/alerts/new`.
  */
@@ -126,8 +128,27 @@ export const FirstVisitDialog: Story = {
 	args: { notificationTemplates: true, templatesIntro: true },
 };
 
+/** Browse templates: the team's templates by name and last update. */
+export const BrowseTemplates: Story = {
+	args: { notificationTemplates: true },
+	play: openTemplatesLibrary,
+};
+
+/** Browse templates with no team templates: SigNoz's offered under the empty state. */
+export const BrowseTemplatesEmpty: Story = {
+	args: { notificationTemplates: true, teamTemplates: false },
+	play: openTemplatesLibrary,
+};
+
+/** An edited message offers Save as template, which asks for its name, description and default. */
+export const SaveAsTemplate: Story = {
+	args: { notificationTemplates: true },
+	play: openSaveAsTemplate,
+};
+
 /**
- * The templates API down: a new rule starts with no default message.
+ * The templates API down: a new rule starts with no default message, and
+ * Browse templates shows the error.
  */
 export const TemplateApisFailing: Story = {
 	args: { notificationTemplates: true, templateApi: 'failing' },

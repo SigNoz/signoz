@@ -16,7 +16,9 @@ import { rest } from 'msw';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import { AlertTypes } from 'types/api/alerts/alertTypes';
 
+import { TEMPLATE_ALERT_TYPE } from 'container/CreateAlert/NotificationSettings/NotificationBody/constants';
 import { getRuleCreateChecks } from 'container/CreateAlert/ruleSaveChecks';
+import { TEMPLATE_CREATE_CHECKS } from 'pages/AlertList/NotificationTemplates/constants';
 import {
 	NOTIFICATION_TEMPLATE_SEEDS,
 	resetMockNotificationTemplates,
@@ -143,15 +145,21 @@ export const createAlertMocks = defineStoryMocks({
 		notificationTemplates: toggleControl('use_notification_template', {
 			group: MESSAGE,
 			description:
-				'Notification templates: the message becomes a template body, and the alert name is the title.',
+				'Notification templates: the message becomes a template body with Browse templates, and the alert name is the title.',
 			value: false,
 		}),
 		templateApi: choiceControl<TemplateApi>('Template APIs', {
 			group: MESSAGE,
 			description:
-				'The templates API. `failing` leaves a new rule with no default body.',
+				'The templates API. `failing` leaves a new rule with no default body, and an error in the templates drawer.',
 			options: TEMPLATE_APIS,
 			value: 'ok',
+		}),
+		teamTemplates: toggleControl('Team templates', {
+			group: MESSAGE,
+			description:
+				"The team's own templates in Browse templates. Off leaves only SigNoz's, offered under the empty state.",
+			value: true,
 		}),
 		templatesIntro: toggleControl('First-visit dialog', {
 			group: MESSAGE,
@@ -225,7 +233,12 @@ export const createAlertMocks = defineStoryMocks({
 	}),
 	effect: (values) => {
 		const backend = values.templateApi === 'failing' ? 'error' : 'loaded';
-		resetMockNotificationTemplates(NOTIFICATION_TEMPLATE_SEEDS, backend);
+		resetMockNotificationTemplates(
+			values.teamTemplates
+				? NOTIFICATION_TEMPLATE_SEEDS
+				: NOTIFICATION_TEMPLATE_SEEDS.filter(({ type }) => type === 'managed'),
+			backend,
+		);
 		if (values.templatesIntro) {
 			removeLocalStorageKey(LOCALSTORAGE.NOTIFICATION_TEMPLATES_INTRO_SEEN);
 		} else {
@@ -239,6 +252,21 @@ const untilLoaded = { timeout: 15_000 };
 type CreateAlertArgs = PageStoryArgs<typeof createAlertMocks>;
 
 /** `ops-slack`, the channel `fillValidAlert` picks: the first one listed. */
+/** A mode with no type in the URL opens a metrics rule; the AI explorer's carries AI traces. */
+const alertTypeOf = (mode: AlertMode): AlertTypes =>
+	mode === 'ai-traces-explorer'
+		? AlertTypes.AI_TRACES_BASED_ALERT
+		: (ALERT_TYPE_BY_MODE[mode] ?? AlertTypes.METRICS_BASED_ALERT);
+
+/** Browse templates lists a table only when the team has a template for the rule's signal. */
+export const hasTeamTemplatesFor = (args: CreateAlertArgs): boolean =>
+	args.teamTemplates &&
+	NOTIFICATION_TEMPLATE_SEEDS.some(
+		({ type, alertType }) =>
+			type === 'custom' &&
+			alertType === TEMPLATE_ALERT_TYPE[alertTypeOf(args.alertMode)],
+	);
+
 export const STORY_CHANNEL_ID = '1';
 
 /**
@@ -261,6 +289,10 @@ export const deniedWriteChecks = (args: CreateAlertArgs): string =>
 	getRuleCreateChecks([STORY_CHANNEL_ID])
 		.filter((check) => !grantsAll(args, check))
 		.join(',');
+
+/** Whether Save as template is unlocked: `create` on templates, or the check failed open. */
+export const canCreateTemplate = (args: CreateAlertArgs): boolean =>
+	args.authzState === 'error' || grantsAll(args, ...TEMPLATE_CREATE_CHECKS);
 
 /** Whether an empty picker offers to create a channel. */
 export const offersChannelCreate = (args: CreateAlertArgs): boolean =>

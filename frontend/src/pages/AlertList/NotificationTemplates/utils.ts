@@ -49,3 +49,9 @@ export const openTemplate = (
 	}
 	navigate(path);
 };
+
+/** A rule keeps a copy of the body, not the template, so a match is by body. */
+export const isTemplateInUse = (
+	template: NotificationTemplate,
+	body: string | undefined,
+): boolean => !!body?.trim() && template.body.trim() === body.trim();
