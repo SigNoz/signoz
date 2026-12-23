@@ -8,12 +8,14 @@ import (
 	"time"
 
 	"github.com/oklog/ulid/v2"
+	openfgav1 "github.com/openfga/api/proto/openfga/v1"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect"
 	"github.com/uptrace/bun/migrate"
 
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
+	"github.com/SigNoz/signoz/pkg/types/authtypes"
 )
 
 type migrateLogPipelineTuples struct {
@@ -28,17 +30,6 @@ type logPipelineTupleRow struct {
 	userObjectID   string
 	userRelation   string
 	userType       string
-}
-
-type logPipelineTransactionGroup struct {
-	Relation    json.RawMessage `json:"relation"`
-	ObjectGroup struct {
-		Resource struct {
-			Type string `json:"type"`
-			Kind string `json:"kind"`
-		} `json:"resource"`
-		Selectors json.RawMessage `json:"selectors"`
-	} `json:"objectGroup"`
 }
 
 func NewMigrateLogPipelineTuplesFactory(sqlstore sqlstore.SQLStore) factory.ProviderFactory[SQLMigration, Config] {
@@ -89,10 +80,10 @@ func (migration *migrateLogPipelineTuples) Up(ctx context.Context, db *bun.DB) e
 				return err
 			}
 		}
-	}
 
-	if err := migration.updateTransactionGroups(ctx, tx); err != nil {
-		return err
+		if err := migration.updateCustomRoleTransactionGroups(ctx, tx, isPG, storeID, orgID); err != nil {
+			return err
+		}
 	}
 
 	return tx.Commit()
@@ -211,38 +202,55 @@ func (migration *migrateLogPipelineTuples) insertChangelog(ctx context.Context, 
 	return err
 }
 
-func (migration *migrateLogPipelineTuples) updateTransactionGroups(ctx context.Context, tx bun.Tx) error {
-	type roleRow struct {
-		ID                string `bun:"id"`
-		TransactionGroups string `bun:"transaction_groups"`
-	}
-
-	var rows []roleRow
-	if err := tx.NewSelect().Table("role").Column("id", "transaction_groups").Where("transaction_groups LIKE ?", `%"kind":"pipeline"%`).Scan(ctx, &rows); err != nil && err != sql.ErrNoRows {
+func (migration *migrateLogPipelineTuples) updateCustomRoleTransactionGroups(ctx context.Context, tx bun.Tx, isPG bool, storeID string, orgID string) error {
+	customRoles := make([]*roles, 0)
+	if err := tx.NewSelect().Model(&customRoles).Column("id", "name").Where("org_id = ?", orgID).Where("type = ?", authtypes.RoleTypeCustom.StringValue()).Scan(ctx); err != nil {
 		return err
 	}
 
-	for _, row := range rows {
-		var groups []*logPipelineTransactionGroup
-		if err := json.Unmarshal([]byte(row.TransactionGroups), &groups); err != nil {
-			return err
-		}
-
-		for _, group := range groups {
-			if group.ObjectGroup.Resource.Type == "metaresource" && group.ObjectGroup.Resource.Kind == "pipeline" {
-				group.ObjectGroup.Resource.Kind = "log-pipeline"
-			}
-		}
-
-		data, err := json.Marshal(groups)
+	for _, role := range customRoles {
+		tuples, err := migration.readRoleTuples(ctx, tx, isPG, storeID, orgID, role.Name)
 		if err != nil {
 			return err
 		}
 
-		if _, err := tx.NewUpdate().Table("role").Set("transaction_groups = ?", string(data)).Where("id = ?", row.ID).Exec(ctx); err != nil {
+		data, err := json.Marshal(authtypes.MustNewTransactionGroupsFromTuples(tuples))
+		if err != nil {
+			return err
+		}
+
+		if _, err := tx.NewUpdate().Model(new(roles)).Set("transaction_groups = ?", string(data)).Where("id = ?", role.ID).Exec(ctx); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+func (migration *migrateLogPipelineTuples) readRoleTuples(ctx context.Context, tx bun.Tx, isPG bool, storeID string, orgID string, roleName string) ([]*openfgav1.TupleKey, error) {
+	roleSubject := "organization/" + orgID + "/role/" + roleName
+
+	var rows *sql.Rows
+	var err error
+	if isPG {
+		rows, err = tx.QueryContext(ctx, `SELECT object_type, object_id, relation FROM tuple WHERE store = ? AND _user = ?`, storeID, "role:"+roleSubject+"#assignee")
+	} else {
+		rows, err = tx.QueryContext(ctx, `SELECT object_type, object_id, relation FROM tuple WHERE store = ? AND user_object_type = ? AND user_object_id = ? AND user_relation = ?`, storeID, "role", roleSubject, "assignee")
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	tuples := make([]*openfgav1.TupleKey, 0)
+	for rows.Next() {
+		var objectType, objectID, relation string
+		if err := rows.Scan(&objectType, &objectID, &relation); err != nil {
+			return nil, err
+		}
+
+		tuples = append(tuples, &openfgav1.TupleKey{Object: objectType + ":" + objectID, Relation: relation})
+	}
+
+	return tuples, rows.Err()
 }
