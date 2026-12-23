@@ -210,6 +210,10 @@ test.describe('Traces explorer, views', () => {
 		traces,
 		tracesExplorerSeed: seed,
 	}) => {
+		await traces.goto();
+		await traces.filterService(seed.service);
+		await traces.waitForRow(seed.errorSpanId);
+
 		const range = rangeEndingIn(-2 * HOUR_MS);
 		await traces.goto({
 			...range,
