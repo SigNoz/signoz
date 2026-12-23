@@ -8,6 +8,7 @@ import AllAlertRules from 'container/ListAlertRules';
 import { PlannedDowntime } from 'container/PlannedDowntime/PlannedDowntime';
 import RoutingPolicies from 'container/RoutingPolicies';
 import TriggeredAlerts from 'container/TriggeredAlerts';
+import { useIsNotificationTemplateEnabled } from 'hooks/useIsNotificationTemplateEnabled';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { GalleryVerticalEnd, Pyramid } from '@signozhq/icons';
@@ -17,6 +18,7 @@ import ChannelsEdit from 'pages/ChannelsEdit';
 import ChannelsNew from 'pages/ChannelsNew';
 
 import NotificationChannels from './NotificationChannels/NotificationChannels';
+import NotificationTemplates from './NotificationTemplates/NotificationTemplates';
 
 import { AlertListSubTabs, AlertListTabs } from './types';
 
@@ -35,6 +37,11 @@ const CONFIGURATION_SIDEBAR_ITEMS: ConfigurationSidebarItem[] = [
 		itemKey: 'configuration-sidebar-channels',
 	},
 	{
+		key: AlertListSubTabs.NOTIFICATION_TEMPLATES,
+		label: 'Notification Templates',
+		itemKey: 'configuration-sidebar-notification-templates',
+	},
+	{
 		key: AlertListSubTabs.ROUTING_POLICIES,
 		label: 'Routing Policies',
 		itemKey: 'configuration-sidebar-routing-policies',
@@ -50,6 +57,7 @@ function AllAlertList(): JSX.Element {
 	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
 	const { safeNavigate } = useSafeNavigate();
+	const isTemplatesEnabled = useIsNotificationTemplateEnabled();
 
 	const tab = urlQuery.get('tab');
 	const subTab = urlQuery.get('subTab');
@@ -60,6 +68,15 @@ function AllAlertList(): JSX.Element {
 	const isChannelsEdit = location.pathname.startsWith('/alerts/channels/edit/');
 	const isChannelDetails = isChannelsNew || isChannelsEdit;
 	const isDetailsView = isRuleDetails || isChannelDetails;
+
+	const sidebarItems = useMemo(
+		() =>
+			CONFIGURATION_SIDEBAR_ITEMS.filter(
+				(item) =>
+					isTemplatesEnabled || item.key !== AlertListSubTabs.NOTIFICATION_TEMPLATES,
+			),
+		[isTemplatesEnabled],
+	);
 
 	const getActiveTab = useCallback((): string => {
 		if (isRuleDetails) {
@@ -98,8 +115,14 @@ function AllAlertList(): JSX.Element {
 		) {
 			return subTab;
 		}
+		if (
+			subTab === AlertListSubTabs.NOTIFICATION_TEMPLATES &&
+			isTemplatesEnabled
+		) {
+			return subTab;
+		}
 		return AlertListSubTabs.CHANNELS;
-	}, [isChannelDetails, tab, subTab]);
+	}, [isChannelDetails, tab, subTab, isTemplatesEnabled]);
 
 	const handleTopTabChange = useCallback(
 		(newTab: string): void => {
@@ -147,7 +170,7 @@ function AllAlertList(): JSX.Element {
 					className="alert-configuration-sidebar"
 					data-testid="alert-configuration-sidebar"
 				>
-					{CONFIGURATION_SIDEBAR_ITEMS.map((item) => (
+					{sidebarItems.map((item) => (
 						<button
 							key={item.key}
 							type="button"
@@ -172,6 +195,11 @@ function AllAlertList(): JSX.Element {
 							{!isChannelDetails && <NotificationChannels />}
 						</div>
 					)}
+					{activeSubTab === AlertListSubTabs.NOTIFICATION_TEMPLATES && (
+						<div className="alert-rules-container">
+							<NotificationTemplates />
+						</div>
+					)}
 					{activeSubTab === AlertListSubTabs.ROUTING_POLICIES && (
 						<div className="alert-rules-container">
 							<RoutingPolicies />
@@ -187,6 +215,7 @@ function AllAlertList(): JSX.Element {
 		),
 		[
 			activeSubTab,
+			sidebarItems,
 			handleSubTabChange,
 			isChannelsNew,
 			isChannelsEdit,

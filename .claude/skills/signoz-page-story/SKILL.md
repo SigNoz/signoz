@@ -82,6 +82,8 @@ A page that gates UI on `lib/authz` keeps its permission states in a folder of t
 
 **Revoke, never allow-list.** Each story is a full grant minus what its name says: `args: { revoked: ['read:subscription'] }`. The `Revoked` control subtracts from the preset, so the story stays "an admin missing one permission" as the catalogue grows, and the diff against the page's `Default` is the one permission. Rebuilding the allow-list by hand drifts the moment a resource is added.
 
+**Revoke the resource the page checks, not a neighbour's.** Copy each revoked string from the page's own checks (`TEMPLATE_CREATE_CHECKS`, `templateReadChecks`), and name the story after the verb that check uses. The notification templates stories revoked `create:notification-channel` while the pages checked `notification-template`: every story rendered fully allowed, and the plays, which ask `grantsAll` the same question, passed without testing anything. When a page moves to its own resource, move its stories with it.
+
 **Never a role preset in this folder.** `access: 'viewer'` moves the legacy role, the side nav and every other resource's permissions at the same time, so the story no longer shows what its name claims. A persona is a story on the page's own file, and only when the product has that persona.
 
 **Pair the revocation with the state that renders the gated control.** A button that only exists on a trial needs the plan too: `args: { plan: 'on-trial', revoked: ['create:subscription'] }`. A permission whose denial changes nothing on screen gets no story: say so in the PR.
