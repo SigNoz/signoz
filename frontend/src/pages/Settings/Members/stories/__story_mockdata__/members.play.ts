@@ -4,6 +4,7 @@
  */
 
 import { MEMBERS_PAGE_SIZE } from 'container/MembersSettings/constants';
+import { UserApiStatus } from 'container/MembersSettings/utils';
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { getToastText } from '@/storybook/play/toastText';
@@ -22,9 +23,10 @@ import {
 	openResetLink,
 	roleItemTestId,
 	sendInvites,
+	showsMemberDetails,
 	untilLoaded,
 } from '../Members.stories.mocks';
-import { memberName } from './members';
+import { memberId, memberName, ROOT_MEMBER_INDEX } from './members';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -45,6 +47,92 @@ const openFirstPendingMember = async ({
 	await openMember(canvasElement, new RegExp(memberName(args.active), 'i'));
 	await screen.findByText(/invited on/i, undefined, untilLoaded);
 	return true;
+};
+
+/** Jon Snow is the newest member whatever their status, so the default sort lists them first. */
+const listsJonSnow = (args: PlayContext['args']): boolean =>
+	canList(args) &&
+	args.dataState === 'loaded' &&
+	args.active + args.invited + args.deleted > 0;
+
+const findVisibleTooltip = (text: string): Promise<void> =>
+	waitFor(
+		() =>
+			expect(
+				screen
+					.getAllByRole('tooltip')
+					.find((tip) => tip.textContent?.includes(text)),
+			).toBeVisible(),
+		untilLoaded,
+	);
+
+export const hoverMemberEmail = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!listsJonSnow(args)) {
+		return;
+	}
+	const [email] = await within(canvasElement).findAllByText(
+		/^jon\.snow@/,
+		undefined,
+		untilLoaded,
+	);
+
+	await userEvent.hover(email);
+	await findVisibleTooltip(email.textContent ?? '');
+};
+
+export const openFirstMember = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (!listsJonSnow(args)) {
+		return;
+	}
+	await openMember(canvasElement, /jon snow/i);
+	await screen.findByText('Member Details', undefined, untilLoaded);
+};
+
+/** Deleted members follow the active and pending ones in the fixture's numbering. */
+export const openDeletedMember = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	const index = args.active + args.invited;
+
+	if (
+		!canList(args) ||
+		args.dataState !== 'loaded' ||
+		args.deleted === 0 ||
+		!showsMemberDetails(args, memberId(index, UserApiStatus.Deleted))
+	) {
+		return;
+	}
+	await openMember(canvasElement, new RegExp(memberName(index), 'i'));
+	await screen.findByTestId('member-roles-locked', undefined, untilLoaded);
+};
+
+export const hoverRootUserRoles = async ({
+	canvasElement,
+	args,
+}: PlayContext): Promise<void> => {
+	if (
+		!canList(args) ||
+		args.dataState !== 'loaded' ||
+		args.active <= ROOT_MEMBER_INDEX ||
+		!showsMemberDetails(args, memberId(ROOT_MEMBER_INDEX, UserApiStatus.Active))
+	) {
+		return;
+	}
+	await openMember(
+		canvasElement,
+		new RegExp(memberName(ROOT_MEMBER_INDEX), 'i'),
+	);
+	await userEvent.hover(
+		await screen.findByTestId('member-roles-locked', undefined, untilLoaded),
+	);
+	await findVisibleTooltip('not supported for the root user');
 };
 
 export const openPendingMember = async (
