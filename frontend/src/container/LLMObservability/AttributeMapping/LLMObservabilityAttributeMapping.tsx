@@ -1,12 +1,19 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { Tabs } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useConfirmableAction } from 'hooks/useConfirmableAction';
+import { parseAsStringEnum, useQueryState } from 'nuqs';
 
 import AttributeMappingActions from './components/AttributeMappingActions/AttributeMappingActions';
 import AttributeMappingsTab from './AttributeMappingsTab/AttributeMappingsTab';
 import DiscardChangesDialog from './components/DiscardChangesDialog/DiscardChangesDialog';
 import GroupFormDrawer from './components/GroupFormDrawer/GroupFormDrawer';
+import {
+	type AttributeMappingTab,
+	MAPPINGS_TAB,
+	TAB_KEY,
+	TEST_TAB,
+} from './constants';
 import styles from './LLMObservabilityAttributeMapping.module.scss';
 import TestTab from './TestTab/TestTab';
 import { useAttributeMappingAssistantContext } from './hooks/useAttributeMappingAssistantContext';
@@ -15,20 +22,22 @@ import { useGroupAssistantPath } from './hooks/useGroupAssistantPath';
 import { useGroupFormDrawer } from './components/GroupFormDrawer/hooks/useGroupFormDrawer';
 import { useTestSpanMapper } from './TestTab/useTestSpanMapper';
 
-const MAPPINGS_TAB_KEY = 'attribute-mappings';
-const TEST_TAB_KEY = 'test';
+const tabParser = parseAsStringEnum<AttributeMappingTab>([
+	MAPPINGS_TAB,
+	TEST_TAB,
+]).withDefault(MAPPINGS_TAB);
 
 /** The open tab as the assistant knows it; its keys can't hold a hyphen. */
-const TAB_CONTEXT_KEYS: Record<string, string> = {
-	[MAPPINGS_TAB_KEY]: 'attribute_mappings',
-	[TEST_TAB_KEY]: 'test',
+const TAB_CONTEXT_KEYS: Record<AttributeMappingTab, string> = {
+	[MAPPINGS_TAB]: 'attribute_mappings',
+	[TEST_TAB]: 'test',
 };
 
 function LLMObservabilityAttributeMapping(): JSX.Element {
 	const editor = useAttributeMappingEditor();
 	const groupDrawer = useGroupFormDrawer();
 	const spanTest = useTestSpanMapper(editor.snapshot, editor.groups);
-	const [activeTab, setActiveTab] = useState(MAPPINGS_TAB_KEY);
+	const [activeTab, setActiveTab] = useQueryState(TAB_KEY, tabParser);
 
 	useAttributeMappingAssistantContext({
 		tab: TAB_CONTEXT_KEYS[activeTab],
@@ -60,7 +69,7 @@ function LLMObservabilityAttributeMapping(): JSX.Element {
 
 	const tabItems = [
 		{
-			key: MAPPINGS_TAB_KEY,
+			key: MAPPINGS_TAB,
 			label: 'Attribute Mappings',
 			children: (
 				<AttributeMappingsTab
@@ -71,7 +80,7 @@ function LLMObservabilityAttributeMapping(): JSX.Element {
 			),
 		},
 		{
-			key: TEST_TAB_KEY,
+			key: TEST_TAB,
 			label: 'Test',
 			children: <TestTab spanTest={spanTest} />,
 		},
@@ -90,7 +99,9 @@ function LLMObservabilityAttributeMapping(): JSX.Element {
 
 			<Tabs
 				activeKey={activeTab}
-				onChange={setActiveTab}
+				onChange={(key): void => {
+					void setActiveTab(tabParser.parse(key));
+				}}
 				items={tabItems}
 				tabBarExtraContent={
 					<AttributeMappingActions

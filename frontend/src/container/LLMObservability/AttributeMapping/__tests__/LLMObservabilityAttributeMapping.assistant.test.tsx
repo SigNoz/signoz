@@ -1,4 +1,5 @@
 import type { ContextNodeDTO } from '@signozhq/noz-client';
+import ROUTES from 'constants/routes';
 import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
@@ -15,6 +16,7 @@ import {
 	waitFor,
 } from 'tests/test-utils';
 
+import { TAB_KEY, TEST_TAB } from '../constants';
 import LLMObservabilityAttributeMapping from '../LLMObservabilityAttributeMapping';
 import {
 	GROUPS_ENDPOINT,
@@ -62,11 +64,18 @@ describe('LLMObservabilityAttributeMapping — assistant context', () => {
 		]);
 
 		await user.click(toggle);
-		await user.click(screen.getByRole('tab', { name: 'Test' }));
 
 		expect(snapshot().state).toStrictEqual({
 			editor: { mode: 'edit', dirty: true },
 		});
+	});
+
+	it('opens the tab named in the url and sends it', async () => {
+		render(<LLMObservabilityAttributeMapping />, undefined, {
+			initialRoute: `${ROUTES.AI_OBSERVABILITY_ATTRIBUTE_MAPPING}?${TAB_KEY}=${TEST_TAB}`,
+		});
+
+		expect(await screen.findByTestId('test-tab')).toBeInTheDocument();
 		expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
 			'test',
 		]);
@@ -88,7 +97,9 @@ describe('LLMObservabilityAttributeMapping — assistant context', () => {
 		render(<LLMObservabilityAttributeMapping />);
 
 		await user.click(await screen.findByTestId('group-actions-group-1'));
-		await user.click(await screen.findByRole('menuitem', { name: /edit/i }));
+		await user.click(
+			await screen.findByTestId('group-actions-group-1-item-edit'),
+		);
 		await waitFor(() =>
 			expect(openNodes()).toStrictEqual([
 				{ target: GROUP, state: { editor: { mode: 'edit', dirty: false } } },
@@ -122,7 +133,9 @@ describe('LLMObservabilityAttributeMapping — assistant context', () => {
 
 		await user.click(await screen.findByTestId('group-expand-group-1'));
 		await user.click(await screen.findByTestId('mapper-actions-mapper-1'));
-		await user.click(await screen.findByRole('menuitem', { name: /edit/i }));
+		await user.click(
+			await screen.findByTestId('mapper-actions-mapper-1-item-edit'),
+		);
 
 		await waitFor(() =>
 			expect(openNodes()).toStrictEqual([
