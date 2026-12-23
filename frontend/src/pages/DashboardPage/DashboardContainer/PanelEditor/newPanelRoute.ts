@@ -56,9 +56,6 @@ export function parseNewPanelKind(
  * New-panel editor link that exports an explorer query into a V2 dashboard. Carries the
  * raw `Query` as `compositeQuery` (conversion happens in the editor). `null` when the panel
  * type has no V2 kind, so the caller skips the export instead of landing on an unrelated kind.
- *
- * Double-encoded on purpose: `useGetCompositeQueryParam` decodes twice, so a single encode
- * would let a bare `%`/`+` (e.g. `ILIKE 'Inf%'`) break its second decode and drop the query.
  */
 export function buildExportPanelLink({
 	dashboardId,

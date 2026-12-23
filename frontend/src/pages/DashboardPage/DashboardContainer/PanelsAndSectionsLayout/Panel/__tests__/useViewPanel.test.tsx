@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { screen, userEvent } from 'tests/test-utils';
+import { NO_DELAY_USER_EVENT, screen, userEvent } from 'tests/test-utils';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
@@ -250,7 +250,7 @@ describe('useViewPanel', () => {
 	});
 
 	it('drops the query from the URL on close', async () => {
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderHarness();
 
 		await user.click(screen.getByTestId('open-b'));
