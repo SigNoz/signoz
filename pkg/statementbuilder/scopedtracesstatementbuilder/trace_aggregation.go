@@ -43,12 +43,6 @@ func (b *scopedTraceStatementBuilder) buildAggregation(
 	return b.buildTraceAggregationQuery(ctx, orgID, querybuilder.ToNanoSecs(start), querybuilder.ToNanoSecs(end), requestType, query, variables, traceAggs)
 }
 
-// ValidateAggregations checks the grain even when a trace lookup skips SQL generation.
-func (b *scopedTraceStatementBuilder) ValidateAggregations(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]) error {
-	_, err := b.classifyAggregations(query)
-	return err
-}
-
 // A nil result delegates the original expressions to the span builder.
 func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]) ([]querybuilder.TraceAggregationExpr, error) {
 	traceCols := b.orderableColumnSet()

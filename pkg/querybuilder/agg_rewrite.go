@@ -413,8 +413,9 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 	return nil
 }
 
-// Each group and time bucket already has one row per trace. A count of its
-// trace ID can use count() without DISTINCT. Keep predicates and multi-key counts intact.
+// Each group and time bucket already has one row per trace, so both
+// count(trace.trace_id) and count(DISTINCT trace.trace_id) become count().
+// Keep predicates and multi-key counts intact.
 func (v *exprVisitor) rewriteTraceCount(fn *chparser.FunctionExpr, agg AggrFunc, key telemetrytypes.TelemetryFieldKey) bool {
 	if v.countTraceID == nil || agg.FuncCombinator || len(fn.Params.Items.Items) != 1 {
 		return false
