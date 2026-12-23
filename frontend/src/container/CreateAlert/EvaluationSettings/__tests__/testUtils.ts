@@ -35,6 +35,8 @@ export const createMockAlertContextState = (
 	updateAlertRule: jest.fn(),
 	isEditMode: false,
 	ruleId: '',
+	savedChannelNames: [],
+	initialAlertState: undefined,
 	...overrides,
 });
 

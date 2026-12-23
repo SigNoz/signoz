@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from 'react-query';
 import * as Sentry from '@sentry/react';
-import { Button, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import logEvent from 'api/common/logEvent';
 import { QueryBuilderV2 } from 'components/QueryBuilderV2/QueryBuilderV2';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
@@ -82,12 +83,18 @@ function Explorer(): JSX.Element {
 						<div className="explore-header">
 							<div className="explore-header-left-actions">
 								{!showQuickFilters && (
-									<Tooltip title="Show Quick Filters" placement="right" arrow={false}>
+									<Tooltip title="Show Quick Filters" side="right">
 										<Button
-											className="periscope-btn outline"
-											icon={<Filter size={16} />}
+											variant="outlined"
+											color="secondary"
+											size="md"
+											icon
+											aria-label="Show Quick Filters"
+											testId="meter-explorer-show-quick-filters"
 											onClick={(): void => setShowQuickFilters(!showQuickFilters)}
-										/>
+										>
+											<Filter size={16} />
+										</Button>
 									</Tooltip>
 								)}
 							</div>
@@ -109,7 +116,6 @@ function Explorer(): JSX.Element {
 							}}
 							panelType={PANEL_TYPES.TIME_SERIES}
 							showFunctions={false}
-							version="v3"
 						/>
 
 						<div className="explore-content">

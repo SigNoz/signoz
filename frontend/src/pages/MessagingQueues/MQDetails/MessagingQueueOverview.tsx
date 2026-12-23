@@ -3,10 +3,8 @@ import { Dispatch, SetStateAction, useMemo } from 'react';
 import { useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
-import { MessagingQueueServicePayload } from 'api/messagingQueues/getConsumerLagDetails';
-import { getPartitionLatencyOverview } from 'api/messagingQueues/getPartitionLatencyOverview';
-import { getTopicThroughputOverview } from 'api/messagingQueues/getTopicThroughputOverview';
 import useUrlQuery from 'hooks/useUrlQuery';
+import { NANO_SECOND_MULTIPLIER } from 'store/globalTime';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
@@ -16,6 +14,7 @@ import {
 	ProducerLatencyOptions,
 	setConfigDetail,
 } from '../MessagingQueuesUtils';
+import { getOverviewTableSpec } from './MQTables/kafkaTableSpecs';
 import MessagingQueuesTable from './MQTables/MQTables';
 
 import './MQDetails.style.scss';
@@ -58,13 +57,6 @@ function ProducerLatencyTabs({
 	);
 }
 
-const getTableApi = (selectedView: MessagingQueuesViewTypeOptions): any => {
-	if (selectedView === MessagingQueuesViewType.producerLatency.value) {
-		return getTopicThroughputOverview;
-	}
-	return getPartitionLatencyOverview;
-};
-
 function MessagingQueueOverview({
 	selectedView,
 	option,
@@ -78,19 +70,9 @@ function MessagingQueueOverview({
 		(state) => state.globalTime,
 	);
 
-	const tableApiPayload: MessagingQueueServicePayload = useMemo(
-		() => ({
-			variables: {},
-			start: minTime,
-			end: maxTime,
-			detailType:
-				selectedView === MessagingQueuesViewType.producerLatency.value
-					? option === ProducerLatencyOptions.Producers
-						? 'producer'
-						: 'consumer'
-					: undefined,
-		}),
-		[minTime, maxTime, selectedView, option],
+	const spec = useMemo(
+		() => getOverviewTableSpec(selectedView, option),
+		[selectedView, option],
 	);
 
 	return (
@@ -104,8 +86,9 @@ function MessagingQueueOverview({
 			)}
 			<MessagingQueuesTable
 				selectedView={selectedView}
-				tableApiPayload={tableApiPayload}
-				tableApi={getTableApi(selectedView)}
+				spec={spec}
+				startMs={minTime / NANO_SECOND_MULTIPLIER}
+				endMs={maxTime / NANO_SECOND_MULTIPLIER}
 				validConfigPresent
 				type="Overview"
 				option={option}

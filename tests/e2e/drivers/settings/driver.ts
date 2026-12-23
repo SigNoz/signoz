@@ -34,6 +34,10 @@ import { usersApi, type UsersApi } from '../users';
 export type Theme = 'dark' | 'light' | 'auto';
 export type Scope = 'all' | 'none';
 
+/** The user statuses the members status chip offers, as the API names them. */
+const MEMBER_STATUS_VALUES = ['active', 'pending_invite', 'deleted'] as const;
+export type MemberStatusValue = (typeof MEMBER_STATUS_VALUES)[number];
+
 /** `n` in base 26, spelled with `a-z` only. */
 const letters = (n: number): string =>
 	n
@@ -129,11 +133,12 @@ export interface Settings {
 	members: {
 		goto(params?: string): Promise<void>;
 		heading(): Locator;
+		/** Run a free-text search on name and email, replacing the whole filter. */
 		search(text: string): Promise<void>;
 		/** The member's table row. Search for the email first: the list pages at 20. */
 		row(email: string): Locator;
 		inviteButton(): Locator;
-		/** The search Input's frame, which carries its `data-*` attributes. */
+		/** The filter box's wrapper, which carries the denial's `data-*` attributes. */
 		searchInput(): Locator;
 		resetLinkButton(): Locator;
 		/** The "is not authorized" message a denied list or drawer renders. */
@@ -156,7 +161,8 @@ export interface Settings {
 		/** Mint a reset or invite link from the drawer and return it. */
 		generateLink(): Promise<string>;
 		deleteMember(): Promise<void>;
-		filter(label: 'All members' | 'Pending invites' | 'Deleted'): Promise<void>;
+		/** Leave exactly these statuses picked in the status chip and run the filter. */
+		filter(statuses: MemberStatusValue[]): Promise<void>;
 	};
 
 	roles: {
@@ -344,7 +350,7 @@ export function settingsDriver(page: Page): Settings {
 			userName: () => page.getByTestId('user-info-name'),
 			rename: async (name) => {
 				await page.getByTestId('update-name-open-btn').click();
-				await page.getByTestId('update-name-input').fill(name);
+				await page.getByTestId('update-name-input-field').fill(name);
 				const saved = page.waitForResponse(
 					(response) =>
 						response.request().method() === 'PUT' &&
@@ -356,8 +362,8 @@ export function settingsDriver(page: Page): Settings {
 			},
 			changePassword: async (current, next) => {
 				await page.getByTestId('reset-password-open-btn').click();
-				await page.getByTestId('current-password-textbox').fill(current);
-				await page.getByTestId('new-password-textbox').fill(next);
+				await page.getByTestId('current-password-textbox-field').fill(current);
+				await page.getByTestId('new-password-textbox-field').fill(next);
 				await page.getByTestId('reset-password-btn').click();
 				await expect(settings.toast('Password updated successfully')).toBeVisible();
 			},
@@ -396,12 +402,24 @@ export function settingsDriver(page: Page): Settings {
 			},
 			heading: () => page.getByRole('heading', { name: 'Members', exact: true }),
 			search: async (text) => {
-				await inputField(page, 'members-search-input').fill(text);
+				// Quoted, so an email's `@`, `.` and `-` stay one free-text token.
+				const query = `'${text}'`;
+				const search = page
+					.getByTestId('members-list-search')
+					.locator('.cm-content');
+				await search.click();
+				await page.keyboard.press('ControlOrMeta+A');
+				await page.keyboard.insertText(query);
+				await expect(search).toHaveText(query);
+				await page.getByTestId('members-list-search-submit').click();
+				await page.waitForURL(
+					(url) => (url.searchParams.get('search') ?? '') === query,
+				);
 			},
 			// antd keys each row by the member id; the email is what callers hold.
 			row: (email) => page.locator('tr[data-row-key]').filter({ hasText: email }),
 			inviteButton: () => page.getByTestId('invite-member-btn'),
-			searchInput: () => page.getByTestId('members-search-input'),
+			searchInput: () => page.getByTestId('members-search-zone'),
 			resetLinkButton: () => page.getByTestId('member-reset-link-btn'),
 			deniedMessage: () => page.getByText(/is not authorized/).first(),
 			openInvite: async () => {
@@ -469,9 +487,27 @@ export function settingsDriver(page: Page): Settings {
 				await settings.members.deleteButton().click();
 				await page.getByTestId('member-delete-confirm').click();
 			},
-			filter: async (label) => {
-				await page.getByTestId('members-filter-trigger').click();
-				await page.getByRole('menuitem', { name: new RegExp(`^${label}`) }).click();
+			filter: async (statuses) => {
+				await page
+					.getByTestId('members-filter-status')
+					.locator('.ant-select-selector')
+					.click();
+				for (const status of MEMBER_STATUS_VALUES) {
+					const option = page.locator('.ant-select-item-option', {
+						has: page.getByTestId(`members-filter-status-option-${status}`),
+					});
+					const picked = (await option.getAttribute('aria-selected')) === 'true';
+					if (picked !== statuses.includes(status)) {
+						await option.click();
+					}
+				}
+				// The picks run when the dropdown closes.
+				await page.keyboard.press('Escape');
+				await page.waitForURL((url) =>
+					statuses.every((status) =>
+						(url.searchParams.get('search') ?? '').includes(`'${status}'`),
+					),
+				);
 			},
 		},
 

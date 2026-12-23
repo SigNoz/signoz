@@ -89,12 +89,21 @@ func TestMetricLabelSpellingsStaysLiteralOutsideTheVocabulary(t *testing.T) {
 
 func TestFamilyMetricNames(t *testing.T) {
 	on := flaggertest.WithBooleanFlags(t, map[string]bool{
-		flagger.FeatureResolveSemconvFamilies.String(): true,
+		flagger.FeatureResolveSemconvMetricFamilies.String(): true,
 	})
 	assert.Equal(t, []string{"k8s.pod.cpu.usage", "k8s.pod.cpu.utilization"}, FamilyMetricNames(context.Background(), valuer.UUID{}, on, "k8s.pod.cpu.utilization"))
 	assert.Equal(t, []string{"k8s.pod.cpu.usage", "k8s.pod.cpu.utilization"}, FamilyMetricNames(context.Background(), valuer.UUID{}, on, "k8s.pod.cpu.usage"))
 	assert.Equal(t, []string{"http.server.duration"}, FamilyMetricNames(context.Background(), valuer.UUID{}, on, "http.server.duration"))
 
-	off := flaggertest.WithBooleanFlags(t, map[string]bool{})
-	assert.Equal(t, []string{"k8s.pod.cpu.utilization"}, FamilyMetricNames(context.Background(), valuer.UUID{}, off, "k8s.pod.cpu.utilization"))
+	attributeFamiliesOnly := flaggertest.WithBooleanFlags(t, map[string]bool{
+		flagger.FeatureResolveSemconvFamilies.String(): true,
+	})
+	assert.Equal(t, []string{"k8s.pod.cpu.utilization"}, FamilyMetricNames(context.Background(), valuer.UUID{}, attributeFamiliesOnly, "k8s.pod.cpu.utilization"))
+}
+
+func TestIsSpanMetric(t *testing.T) {
+	assert.True(t, IsSpanMetric("signoz_calls_total"))
+	assert.True(t, IsSpanMetric("signoz_latency.bucket"))
+	assert.False(t, IsSpanMetric("signoz_orders"))
+	assert.False(t, IsSpanMetric("otelcol_exporter_sent_spans"))
 }

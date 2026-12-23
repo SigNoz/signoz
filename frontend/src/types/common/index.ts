@@ -26,9 +26,3 @@ export type ErrorStatusCode =
 	| ServerError
 	| BadRequest
 	| Conflict;
-
-export enum ErrorType {
-	NotFound = 'not_found',
-}
-
-export type StatusCode = SuccessStatusCode | ErrorStatusCode;

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type {
 	DashboardtypesPanelSpecDTO,
 	TelemetrytypesSignalDTO,
+	TelemetrytypesSourceDTO,
 } from 'api/generated/services/sigNoz.schemas';
 
 import {
@@ -15,6 +16,7 @@ interface UseSeedNewListColumnsArgs {
 	enabled: boolean;
 	/** Default signal for the new panel — its kind's first supported signal. */
 	signal: TelemetrytypesSignalDTO;
+	source?: TelemetrytypesSourceDTO;
 	spec: DashboardtypesPanelSpecDTO;
 	onChangeSpec: (next: DashboardtypesPanelSpecDTO) => void;
 }
@@ -28,6 +30,7 @@ interface UseSeedNewListColumnsArgs {
 export function useSeedNewListColumns({
 	enabled,
 	signal,
+	source,
 	spec,
 	onChangeSpec,
 }: UseSeedNewListColumnsArgs): void {
@@ -42,6 +45,8 @@ export function useSeedNewListColumns({
 			return;
 		}
 		seededRef.current = true;
-		onChangeSpec(writeSelectFields(spec, defaultColumnsForSignal(signal)));
-	}, [enabled, signal, spec, onChangeSpec]);
+		onChangeSpec(
+			writeSelectFields(spec, defaultColumnsForSignal(signal, source)),
+		);
+	}, [enabled, signal, source, spec, onChangeSpec]);
 }

@@ -11,8 +11,6 @@ import { createFieldResetter } from '../../utils/changes';
 import ColumnUnits from './ColumnUnits';
 import DecimalsField from './DecimalsField';
 
-import styles from './FormattingSection.module.scss';
-
 type FormattingSectionProps = SectionEditorProps<SectionKind.Formatting> &
 	Pick<SectionEditorContext, 'tableColumns' | 'metricUnit'>;
 
@@ -40,7 +38,6 @@ function FormattingSection({
 					{...reset('unit')}
 				>
 					<YAxisUnitSelector
-						containerClassName={styles.unitSelector}
 						data-testid="panel-editor-v2-unit"
 						source={YAxisSource.DASHBOARDS}
 						value={value?.unit}

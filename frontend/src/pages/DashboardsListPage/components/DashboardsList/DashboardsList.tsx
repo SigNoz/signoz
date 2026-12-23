@@ -18,6 +18,7 @@ import {
 	useAccumulatedTags,
 } from '../../hooks/useAccumulatedTags';
 import { useActiveView } from '../../hooks/useActiveView';
+import { useDashboardListAssistantContext } from '../../hooks/useDashboardListAssistantContext';
 import { useDashboardViewCtx } from '../../hooks/useDashboardViewCtx';
 import { useCreatorOptions } from 'components/ListFilter/useCreatorOptions';
 import { useDashboardFilters } from '../../hooks/useDashboardFilters';
@@ -39,9 +40,9 @@ import ListHeaderZone from 'components/ListViews/ListHeaderZone/ListHeaderZone';
 import ListStatusBar from 'components/ListViews/ListStatusBar/ListStatusBar';
 import type { ViewSaveMode } from 'components/ListViews/types';
 import ViewsRail from 'components/ListViews/ViewsRail/ViewsRail';
+import ViewsRailGuard from 'components/ListViews/ViewsRail/ViewsRailGuard';
 import DashboardsResults from './DashboardsResults';
 import NewDashboardButton from './NewDashboardButton';
-import ViewsRailGuard from './ViewsRailGuard';
 import WorkspaceEmptyState from './WorkspaceEmptyState';
 
 import styles from './DashboardsList.module.scss';
@@ -67,6 +68,7 @@ function DashboardsList(): JSX.Element {
 
 	const {
 		activeViewId,
+		activeView,
 		builtinViews,
 		customViews,
 		customViewsLoading,
@@ -88,6 +90,15 @@ function DashboardsList(): JSX.Element {
 		setSortColumn,
 		setSortOrder,
 		canListDashboards: canList,
+	});
+
+	const pageSize = clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE;
+
+	useDashboardListAssistantContext({
+		filter: { query, sort: sortColumn, order: sortOrder },
+		page,
+		pageSize,
+		views: { activeViewId, activeView, isCustomActive, isModified, clientView },
 	});
 
 	const railCollapsed = useDashboardViewsStore((s) => s.railCollapsed);
@@ -133,7 +144,7 @@ function DashboardsList(): JSX.Element {
 	}, [setRailCollapsed, railCollapsed]);
 	const guardViewsRail = useCallback(
 		(content: ReactElement): ReactElement => (
-			<ViewsRailGuard>{content}</ViewsRailGuard>
+			<ViewsRailGuard checks={LIST_CHECKS}>{content}</ViewsRailGuard>
 		),
 		[],
 	);
@@ -152,10 +163,10 @@ function DashboardsList(): JSX.Element {
 			query: query || undefined,
 			sort: sortColumn,
 			order: sortOrder,
-			limit: clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE,
+			limit: pageSize,
 			offset: clientView ? 0 : (page - 1) * PAGE_SIZE,
 		}),
-		[query, sortColumn, sortOrder, page, clientView],
+		[query, sortColumn, sortOrder, page, clientView, pageSize],
 	);
 
 	const {
@@ -207,7 +218,7 @@ function DashboardsList(): JSX.Element {
 				.filter((email): email is string => !!email),
 		[rawDashboards],
 	);
-	const creatorOptions = useCreatorOptions({
+	const creator = useCreatorOptions({
 		currentUserEmail: user.email,
 		fallbackEmails: pageAuthorEmails,
 	});
@@ -236,10 +247,10 @@ function DashboardsList(): JSX.Element {
 			reservedKeys: response?.data?.reservedKeywords,
 			dynamicKeys: Array.from(dynamicKeys),
 			valuesByKey,
-			creatorEmails: creatorOptions.map((o) => o.email),
+			creatorEmails: creator.options.map((o) => o.email),
 			currentUserEmail: user.email,
 		};
-	}, [availableTags, creatorOptions, response, user.email]);
+	}, [availableTags, creator.options, response, user.email]);
 
 	const [isCreateOpen, setIsCreateOpen] = useState(false);
 	const visibleColumns = useDashboardsListVisibleColumnsStore(
@@ -340,7 +351,7 @@ function DashboardsList(): JSX.Element {
 						/>
 						<DashboardsFilterZone
 							query={query}
-							creatorOptions={creatorOptions}
+							creator={creator}
 							source={source}
 							disabled={!canList}
 							onQueryChange={handleQueryChange}
@@ -373,7 +384,7 @@ function DashboardsList(): JSX.Element {
 									sortOrder={sortOrder}
 									onOrderChange={onOrderChange}
 									page={page}
-									pageSize={clientView ? CLIENT_VIEW_LIMIT : PAGE_SIZE}
+									pageSize={pageSize}
 									total={total}
 									onPageChange={setPage}
 									showUpdatedAt={visibleColumns.updatedAt}

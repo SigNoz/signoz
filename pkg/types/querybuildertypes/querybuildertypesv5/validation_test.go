@@ -1435,6 +1435,65 @@ func TestQueryRangeRequest_ValidateOrderByForAggregation(t *testing.T) {
 	}
 }
 
+func TestValidateOrderByResultColumns(t *testing.T) {
+	order := func(key string) []OrderBy {
+		return []OrderBy{{Direction: OrderDirectionDesc, Key: OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: key}}}}
+	}
+	opts := GetValidationOptions(RequestTypeScalar)
+	traces := func(key string, expressions ...string) error {
+		q := QueryBuilderQuery[TraceAggregation]{Name: "A", Signal: telemetrytypes.SignalTraces, Order: order(key)}
+		for _, expression := range expressions {
+			q.Aggregations = append(q.Aggregations, TraceAggregation{Expression: expression})
+		}
+		return q.Validate(opts...)
+	}
+	logs := func(key string, expressions ...string) error {
+		q := QueryBuilderQuery[LogAggregation]{Name: "A", Signal: telemetrytypes.SignalLogs, Order: order(key)}
+		for _, expression := range expressions {
+			q.Aggregations = append(q.Aggregations, LogAggregation{Expression: expression})
+		}
+		return q.Validate(opts...)
+	}
+	metrics := func(key string) error {
+		q := QueryBuilderQuery[MetricAggregation]{
+			Name:   "A",
+			Signal: telemetrytypes.SignalMetrics,
+			Aggregations: []MetricAggregation{{
+				MetricName:       "test",
+				TimeAggregation:  metrictypes.TimeAggregationAvg,
+				SpaceAggregation: metrictypes.SpaceAggregationMax,
+				ReduceTo:         ReduceToAvg,
+			}},
+			Order: order(key),
+		}
+		return q.Validate(opts...)
+	}
+
+	testCases := []struct {
+		name    string
+		err     error
+		wantErr bool
+	}{
+		{"Traces_ResultColumn_Accepted", traces("__result_1", "count()", "avg(duration_nano)"), false},
+		{"Traces_ResultColumnOutOfRange_Rejected", traces("__result_2", "count()", "avg(duration_nano)"), true},
+		{"Traces_BareResult_OneAggregation_Accepted", traces("__result", "count()"), false},
+		{"Traces_BareResult_TwoAggregations_Rejected", traces("__result", "count()", "avg(duration_nano)"), true},
+		{"Logs_ResultColumn_Accepted", logs("__result_0", "count()"), false},
+		{"Logs_BareResult_OneAggregation_Accepted", logs("__result", "count()"), false},
+		{"Metrics_FirstResultColumn_Accepted", metrics("__result_0"), false},
+		{"Metrics_SecondResultColumn_Rejected", metrics("__result_1"), true},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if testCase.wantErr {
+				assert.ErrorContains(t, testCase.err, "invalid order by key")
+			} else {
+				assert.NoError(t, testCase.err)
+			}
+		})
+	}
+}
+
 func TestRequestType_IsAggregation(t *testing.T) {
 	tests := []struct {
 		name        string
@@ -1687,6 +1746,87 @@ func TestMetricAggregationValidateForTypeAndTemporality(t *testing.T) {
 			if !tc.wantErr && err != nil {
 				t.Errorf("expected no error, got: %v", err)
 			}
+		})
+	}
+}
+
+func TestValidateBucketCountingFormulaInputs(t *testing.T) {
+	logsQuery := func(name string, expression string, disabled bool) QueryEnvelope {
+		return QueryEnvelope{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[LogAggregation]{
+			Name:         name,
+			Signal:       telemetrytypes.SignalLogs,
+			Disabled:     disabled,
+			Aggregations: []LogAggregation{{Expression: expression}},
+		}}
+	}
+	metricsQuery := func(name string, metricName string) QueryEnvelope {
+		return QueryEnvelope{Type: QueryTypeBuilder, Spec: QueryBuilderQuery[MetricAggregation]{
+			Name:     name,
+			Signal:   telemetrytypes.SignalMetrics,
+			Disabled: true,
+			Aggregations: []MetricAggregation{{
+				MetricName:       metricName,
+				Temporality:      metrictypes.Delta,
+				TimeAggregation:  metrictypes.TimeAggregationRate,
+				SpaceAggregation: metrictypes.SpaceAggregationSum,
+			}},
+		}}
+	}
+
+	testCases := []struct {
+		name            string
+		queries         []QueryEnvelope
+		expression      string
+		formulaDisabled bool
+		expectedErr     string
+	}{
+		{
+			name:       "MetricsInputs_Valid",
+			queries:    []QueryEnvelope{metricsQuery("A", "http_requests_total"), metricsQuery("B", "http_errors_total")},
+			expression: "B / A",
+		},
+		{
+			name:            "DisabledFormulaOverDrawnLogsQuery_Valid",
+			queries:         []QueryEnvelope{logsQuery("A", "attribute.quantity", false)},
+			expression:      "A * 2",
+			formulaDisabled: true,
+		},
+		{
+			name:        "LogsBareField_Rejected",
+			queries:     []QueryEnvelope{logsQuery("A", "attribute.quantity", true), logsQuery("B", "attribute.code.lineno", true)},
+			expression:  "A + B",
+			expectedErr: `formula "F1" reads logs or traces query "A", but logs and traces heatmaps do not support formulas`,
+		},
+		{
+			name:        "LogsAggregation_Rejected",
+			queries:     []QueryEnvelope{logsQuery("A", "avg(attribute.quantity)", true)},
+			expression:  "A * 2",
+			expectedErr: `formula "F1" reads logs or traces query "A"`,
+		},
+		{
+			name:        "LowercaseReferenceToLogs_Rejected",
+			queries:     []QueryEnvelope{metricsQuery("A", "http_requests_total"), logsQuery("B", "count()", true)},
+			expression:  "A / b",
+			expectedErr: `formula "F1" reads logs or traces query "B"`,
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			req := &QueryRangeRequest{
+				RequestType: RequestTypeDistribution,
+				CompositeQuery: CompositeQuery{Queries: append(testCase.queries,
+					QueryEnvelope{Type: QueryTypeFormula, Spec: QueryBuilderFormula{Name: "F1", Expression: testCase.expression, Disabled: testCase.formulaDisabled}},
+				)},
+			}
+
+			err := req.validateBucketCounting()
+			if testCase.expectedErr == "" {
+				assert.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), testCase.expectedErr)
 		})
 	}
 }

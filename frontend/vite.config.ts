@@ -2,10 +2,11 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { visualizer } from 'rollup-plugin-visualizer';
-import type { Plugin, TransformResult, UserConfig } from 'vite';
+import type { Plugin, UserConfig } from 'vite';
 import { defineConfig, loadEnv } from 'vite';
 import vitePluginChecker from 'vite-plugin-checker';
 import viteCompression from 'vite-plugin-compression';
+import { MONACO_STRIPPED_FEATURES } from './plugins/rules/shared/monaco-stripped-features.mjs';
 import type {
 	Appcues,
 	Posthog,
@@ -13,6 +14,8 @@ import type {
 	Sentry,
 	WebSettings,
 } from 'types/generated/webSettings';
+import { inlineBootGuardPlugin } from './vite-plugins/inlineBootGuardPlugin';
+import { vendorChunkName } from './vite-plugins/vendorChunkName';
 
 // In dev the Go backend is not involved, so replace the [[.BaseHref]] placeholder
 // with the configured base path so relative assets resolve correctly from the Vite dev server.
@@ -59,20 +62,9 @@ function devBootDataPlugin(env: ImportMetaEnv): Plugin {
 	};
 }
 
-function rawMarkdownPlugin(): Plugin {
-	return {
-		name: 'raw-markdown',
-		transform(code, id): TransformResult | undefined {
-			if (!id.endsWith('.md')) {
-				return undefined;
-			}
-			return {
-				code: `export default ${JSON.stringify(code)};`,
-				map: null,
-			};
-		},
-	};
-}
+// Monaco contributions that need a provider SigNoz never registers. monaco-editor
+// declares no `sideEffects`, so its bare imports keep all of them.
+const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
 
 export default defineConfig(({ mode }): UserConfig => {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
@@ -80,9 +72,9 @@ export default defineConfig(({ mode }): UserConfig => {
 	const basePath = env.VITE_BASE_PATH || '/';
 
 	const plugins = [
-		rawMarkdownPlugin(),
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
+		inlineBootGuardPlugin(),
 		react(),
 		vitePluginChecker({
 			typescript: true,
@@ -111,7 +103,13 @@ export default defineConfig(({ mode }): UserConfig => {
 				project: env.VITE_SENTRY_PROJECT_ID,
 				// Pin the sourcemap-upload release to the same value injected as
 				// process.env.VERSION so uploaded sourcemaps resolve. Ref: platform-pod#2393
-				release: { name: env.VITE_VERSION, setCommits: { auto: true } },
+				// `inject: false`: the release string would otherwise land in every chunk
+				// and change all their hashes on each release. Sentry.init sets it.
+				release: {
+					name: env.VITE_VERSION,
+					inject: false,
+					setCommits: { auto: true },
+				},
 			}),
 		);
 	}
@@ -151,11 +149,6 @@ export default defineConfig(({ mode }): UserConfig => {
 			},
 		},
 		css: {
-			preprocessorOptions: {
-				less: {
-					javascriptEnabled: true,
-				},
-			},
 			modules: {
 				localsConvention: 'camelCaseOnly',
 			},
@@ -180,12 +173,43 @@ export default defineConfig(({ mode }): UserConfig => {
 			sourcemap: true,
 			outDir: 'build',
 			cssMinify: 'esbuild',
+			chunkImportMap: true,
 			rolldownOptions: {
+				treeshake: {
+					moduleSideEffects: [
+						{
+							test: new RegExp(
+								`monaco-editor/esm/vs/editor/contrib/(${MONACO_STRIPPED_FEATURE_NAMES.join('|')})/`,
+							),
+							sideEffects: false,
+						},
+					],
+				},
 				output: {
-					// Without this group Rolldown splits the entry's static graph into ~300
-					// chunks, 324 requests on first load.
+					// Export aliases are renumbered whenever a chunk's exports change, which
+					// re-hashes every importer.
+					minifyInternalExports: false,
+					// Without these groups Rolldown splits the entry's static graph into ~300
+					// chunks, 324 requests on first load. `initial` keeps the app code of that
+					// graph in one chunk, so the packages around it can keep their hashes.
 					codeSplitting: {
-						groups: [{ name: 'initial', tags: ['$initial'] }],
+						groups: [
+							{
+								name: vendorChunkName,
+								debugName: 'per-package',
+								test: 'node_modules',
+								tags: ['$initial'],
+								minSize: 100 * 1024,
+								priority: 5,
+							},
+							{
+								name: 'vendor-misc',
+								test: 'node_modules',
+								tags: ['$initial'],
+								priority: 1,
+							},
+							{ name: 'initial', tags: ['$initial'] },
+						],
 					},
 				},
 			},

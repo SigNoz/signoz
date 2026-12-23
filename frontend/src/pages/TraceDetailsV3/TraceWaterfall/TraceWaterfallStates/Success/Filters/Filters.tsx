@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import { navigate } from 'lib/router/navigation';
 import { ArrowRightFromLine, Search, X } from '@signozhq/icons';
 import { Switch } from '@signozhq/ui/switch';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
@@ -8,11 +7,10 @@ import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
-import { ENTITY_VERSION_V5 } from 'constants/app';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { useGetQueryRange } from 'hooks/queryBuilder/useGetQueryRange';
 import { uniqBy } from 'lodash-es';
-import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
+import { useSelectedSpanId } from 'pages/TraceDetailsV3/hooks/useSelectedSpanId';
 import NozButton from 'pages/TraceDetailsV3/TraceDetailsHeader/NozButton';
 import CopyButton from 'periscope/components/CopyButton/CopyButton';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -164,18 +162,13 @@ function Filters({
 	const { selectedCategory, categories, handleCategoryChange } =
 		useSpanCategoryFilter(filterProps);
 
+	const [, setSelectedSpanId] = useSelectedSpanId();
+
 	const handlePrevNext = useCallback(
 		(index: number, spanId?: string): void => {
-			const searchParams = getUnstableCurrentSearchParams();
-			if (spanId) {
-				searchParams.set('spanId', spanId);
-			} else {
-				searchParams.set('spanId', filteredSpanIds[index]);
-			}
-
-			navigate({ search: searchParams.toString() }, { replace: true });
+			setSelectedSpanId(spanId || filteredSpanIds[index]);
 		},
-		[filteredSpanIds],
+		[filteredSpanIds, setSelectedSpanId],
 	);
 
 	const isFilterActive = committedExpression.trim().length > 0;
@@ -206,7 +199,6 @@ function Filters({
 				],
 			},
 		},
-		ENTITY_VERSION_V5,
 		{
 			queryKey: [committedExpression, traceID, startTime, endTime],
 			enabled: isFilterActive,

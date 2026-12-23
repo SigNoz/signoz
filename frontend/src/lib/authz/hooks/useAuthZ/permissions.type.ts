@@ -17,9 +17,19 @@ export default {
 				],
 			},
 			{
+				kind: 'cloud-integration',
+				type: 'metaresource',
+				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
 				kind: 'dashboard',
 				type: 'metaresource',
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
+				kind: 'deployment-host',
+				type: 'metaresource',
+				allowedVerbs: ['list', 'update'],
 			},
 			{
 				kind: 'factor-api-key',
@@ -56,6 +66,19 @@ export default {
 			},
 			{
 				kind: 'notification-channel',
+				type: 'metaresource',
+				allowedVerbs: [
+					'attach',
+					'create',
+					'delete',
+					'detach',
+					'list',
+					'read',
+					'update',
+				],
+			},
+			{
+				kind: 'planned-maintenance',
 				type: 'metaresource',
 				allowedVerbs: [
 					'attach',
@@ -139,6 +162,11 @@ export default {
 					'read',
 					'update',
 				],
+			},
+			{
+				kind: 'audit-logs',
+				type: 'telemetryresource',
+				allowedVerbs: ['read'],
 			},
 			{
 				kind: 'logs',

@@ -250,6 +250,18 @@ const AI_TEMPLATES: SpanTemplate[] = [
 	},
 ];
 
+const LATE_SPAN_TEMPLATE: SpanTemplate = {
+	service: 'notifications',
+	name: 'email.enqueue',
+	kind: 'Producer',
+	attributes: {
+		'messaging.system': 'kafka',
+		'messaging.destination.name': 'order-emails',
+	},
+};
+
+const LATE_SPAN_DURATION_MS = 2;
+
 export const TRACE_SCENARIOS = ['checkout', 'status-codes', 'ai'] as const;
 
 export type TraceScenario = (typeof TRACE_SCENARIOS)[number];
@@ -283,6 +295,7 @@ interface BuiltSpan {
 	hasChildren: boolean;
 	subTreeNodeCount: number;
 	hasError: boolean;
+	isLate?: boolean;
 	template: SpanTemplate;
 }
 
@@ -292,6 +305,8 @@ interface TraceOptions {
 	errors: boolean;
 	/** Epoch milliseconds the root span starts at. */
 	traceStart: number;
+	/** One more span under the root, starting where the trace ends. */
+	lateSpan?: boolean;
 }
 
 export const spanIdAt = (index: number): string =>
@@ -314,11 +329,35 @@ export const focusSpanIndex = (
 	return index >= 0 && index < spans ? index : 0;
 };
 
+/** Ends with the root, so its bar is the narrowest one at the track's end. */
+const appendLateSpan = (built: BuiltSpan[]): void => {
+	const root = built[0];
+	if (!root) {
+		return;
+	}
+	built.push({
+		index: built.length,
+		spanId: spanIdAt(built.length),
+		parentSpanId: root.spanId,
+		level: 1,
+		startMs: root.startMs + root.durationMs - LATE_SPAN_DURATION_MS,
+		durationMs: LATE_SPAN_DURATION_MS,
+		hasChildren: false,
+		subTreeNodeCount: 0,
+		hasError: false,
+		isLate: true,
+		template: LATE_SPAN_TEMPLATE,
+	});
+	root.hasChildren = true;
+	root.subTreeNodeCount += 1;
+};
+
 const buildSpans = ({
 	scenario,
 	spans,
 	errors,
 	traceStart,
+	lateSpan,
 }: TraceOptions): BuiltSpan[] => {
 	const built: BuiltSpan[] = [];
 	const templates = SCENARIO_TEMPLATES[scenario];
@@ -358,10 +397,14 @@ const buildSpans = ({
 		parent.hasChildren = true;
 	});
 
+	if (lateSpan) {
+		appendLateSpan(built);
+	}
+
 	// Descendant counts, cheapest bottom-up: a child is always built after its
 	// parent, so one reverse pass is enough.
 	[...built].reverse().forEach((span) => {
-		if (span.index === 0) {
+		if (span.index === 0 || span.isLate) {
 			return;
 		}
 
@@ -402,25 +445,38 @@ const UPSTREAM_RESPONSE = JSON.stringify({
 	region: 'us-east-2',
 });
 
+const lateSpanEvents = (
+	span: BuiltSpan,
+): SpantypesWaterfallSpanDTO['events'] => [
+	{
+		name: 'message.sent',
+		timeUnixNano: Math.round((span.startMs + span.durationMs / 2) * 1_000_000),
+		attributeMap: { 'messaging.destination.name': 'order-emails' },
+		isError: false,
+	},
+];
+
 const eventsOf = (span: BuiltSpan): SpantypesWaterfallSpanDTO['events'] =>
-	span.hasError
-		? [
-				{
-					name: 'exception',
-					timeUnixNano: Math.round(
-						(span.startMs + span.durationMs * 0.8) * 1_000_000,
-					),
-					attributeMap: {
-						'exception.type': 'UpstreamUnavailable',
-						'exception.message': `${span.template.service} refused the request`,
-						'exception.stacktrace': stacktraceOf(span),
-						[LONG_EVENT_ATTRIBUTES.endpointKey]: LONG_EVENT_ATTRIBUTES.endpoint,
-						[LONG_EVENT_ATTRIBUTES.responseKey]: UPSTREAM_RESPONSE,
+	span.isLate
+		? lateSpanEvents(span)
+		: span.hasError
+			? [
+					{
+						name: 'exception',
+						timeUnixNano: Math.round(
+							(span.startMs + span.durationMs * 0.8) * 1_000_000,
+						),
+						attributeMap: {
+							'exception.type': 'UpstreamUnavailable',
+							'exception.message': `${span.template.service} refused the request`,
+							'exception.stacktrace': stacktraceOf(span),
+							[LONG_EVENT_ATTRIBUTES.endpointKey]: LONG_EVENT_ATTRIBUTES.endpoint,
+							[LONG_EVENT_ATTRIBUTES.responseKey]: UPSTREAM_RESPONSE,
+						},
+						isError: true,
 					},
-					isError: true,
-				},
-			]
-		: [];
+				]
+			: [];
 
 /** Events on the span the panel opens on, which is what its Events tab lists. */
 export const focusSpanEventCount = (options: TraceOptions): number => {
@@ -527,7 +583,12 @@ const traceAiSummary = (
 	const sum = (key: string): number =>
 		aiSpans.reduce((total, span) => total + numberAttribute(span, key), 0);
 
+	const countWith = (key: string): number =>
+		aiSpans.filter(({ template }) => key in template.attributes).length;
+
 	return {
+		llmCallCount: countWith('gen_ai.request.model'),
+		toolCallCount: countWith('gen_ai.tool.name'),
 		tokens: {
 			input: sum('gen_ai.usage.input_tokens'),
 			output: sum('gen_ai.usage.output_tokens'),

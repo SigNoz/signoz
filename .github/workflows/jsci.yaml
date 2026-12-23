@@ -198,6 +198,20 @@ jobs:
         run: |
           cd frontend && pnpm generate:config:web-settings
           git diff --compact-summary --exit-code || (echo; echo "Unexpected difference in generated web settings types. Run pnpm generate:config:web-settings in frontend/ locally and commit."; exit 1)
+  noz-client:
+    if: |
+      github.event_name == 'merge_group' ||
+      (github.event_name == 'pull_request' && ! github.event.pull_request.head.repo.fork && github.event.pull_request.user.login != 'dependabot[bot]' && ! contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||
+      (github.event_name == 'pull_request_target' && contains(github.event.pull_request.labels.*.name, 'safe-to-test'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: self-checkout
+        uses: actions/checkout@v4
+      - name: compare-versions
+        run: |
+          frontend_version=$(jq -r '.dependencies["@signozhq/noz-client"]' frontend/package.json)
+          e2e_version=$(jq -r '.devDependencies["@signozhq/noz-client"]' tests/e2e/package.json)
+          [ "$frontend_version" = "$e2e_version" ] || (echo "@signozhq/noz-client is $frontend_version in frontend/ but $e2e_version in tests/e2e/. Pin the same version in both."; exit 1)
   geo-outlines:
     if: |
       (github.event_name == 'pull_request' && ! github.event.pull_request.head.repo.fork && github.event.pull_request.user.login != 'dependabot[bot]' && ! contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||

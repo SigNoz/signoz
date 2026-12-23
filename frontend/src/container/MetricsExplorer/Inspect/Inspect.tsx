@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from 'react-query';
+import { KnownNavigationKeyDTO } from '@signozhq/noz-client';
 import * as Sentry from '@sentry/react';
 import { Color } from '@signozhq/design-tokens';
 import { Button, Drawer, Skeleton } from 'antd';
@@ -28,6 +29,7 @@ import {
 	MetricInspectionAction,
 } from './types';
 import { useInspectMetrics } from './useInspectMetrics';
+import { useMetricAssistantPath } from '../useMetricAssistantPath';
 
 import './Inspect.styles.scss';
 
@@ -60,7 +62,6 @@ function Inspect({
 	const { handleChangeQueryData } = useQueryOperations({
 		index: 0,
 		query: currentQuery.builder.queryData[0],
-		entityVersion: '',
 	});
 
 	const updatedCurrentQuery = useMemo(
@@ -107,6 +108,7 @@ function Inspect({
 		timeAggregatedSeriesMap,
 		reset,
 	} = useInspectMetrics(appliedMetricName);
+	useMetricAssistantPath(appliedMetricName, KnownNavigationKeyDTO.inspect);
 
 	const [isCancelled, setIsCancelled] = useState(false);
 

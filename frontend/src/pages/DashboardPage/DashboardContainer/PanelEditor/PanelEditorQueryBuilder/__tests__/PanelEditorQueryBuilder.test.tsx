@@ -1,6 +1,7 @@
 import { render, screen, userEvent } from 'tests/test-utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { EQueryType } from 'types/common/dashboard';
+import type { IAppContext } from 'providers/App/types';
 
 import { requireQueryPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
 import type { PanelKind } from 'pages/DashboardPage/DashboardContainer/Panels/types/panelKind';
@@ -50,7 +51,7 @@ const mockUseQueryBuilder = useQueryBuilder as unknown as jest.Mock;
 
 const BUILDER_QUERY = {
 	queryType: EQueryType.QUERY_BUILDER,
-	builder: { queryData: [{ dataSource: 'traces' }] },
+	builder: { queryData: [{ dataSource: 'traces' }], queryFormulas: [] },
 };
 const AI_QUERY = {
 	queryType: EQueryType.AI_QUERY_BUILDER,
@@ -73,8 +74,13 @@ function BuilderHost({ panelKind }: { panelKind: PanelKind }): JSX.Element {
 	);
 }
 
-function renderBuilder(panelKind: string): void {
-	render(<BuilderHost panelKind={panelKind as PanelKind} />);
+function renderBuilder(
+	panelKind: string,
+	appContextOverrides?: Partial<IAppContext>,
+): void {
+	render(<BuilderHost panelKind={panelKind as PanelKind} />, undefined, {
+		appContextOverrides,
+	});
 }
 
 function lastQueryBuilderProps(): {
@@ -83,6 +89,7 @@ function lastQueryBuilderProps(): {
 	showTraceOperator: boolean;
 	fieldsConfig: unknown;
 	allowedDataSources: string[];
+	logsSourceChangeEnabled: boolean;
 } {
 	const calls = mockQueryBuilderV2.mock.calls;
 	return calls[calls.length - 1][0];
@@ -353,5 +360,27 @@ describe('PanelEditorQueryBuilder signal dropdown (driven by the capabilities gu
 			'logs',
 			'traces',
 		]);
+	});
+});
+
+describe('PanelEditorQueryBuilder audit source', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+		mockUseQueryBuilder.mockReturnValue({
+			currentQuery: BUILDER_QUERY,
+			redirectWithQueryBuilderData: jest.fn(),
+		});
+	});
+
+	it('offers the audit source on an install with audit logs', () => {
+		renderBuilder('signoz/TimeSeriesPanel');
+
+		expect(lastQueryBuilderProps().logsSourceChangeEnabled).toBe(true);
+	});
+
+	it('hides the audit source on an install without audit logs', () => {
+		renderBuilder('signoz/TimeSeriesPanel', { activeLicense: null });
+
+		expect(lastQueryBuilderProps().logsSourceChangeEnabled).toBe(false);
 	});
 });

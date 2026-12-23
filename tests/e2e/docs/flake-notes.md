@@ -242,22 +242,13 @@ NoData. When several people share a stack, run with `--no-deps`.
 
 `apply` retypes inside `toPass` until the editor text equals the expression, because the caret can jump after mount and rotate typed characters (`8s.pod.name...k`). The Volume Control tab ignores the URL range and uses 15m, so the label-picker spec reseeds the gauge right before opening the tab; the worker seed can be older than 15m under load.
 
-## The Apdex panel's metadata 500 lands after the panels render
+## The AI observability overview's 400s land after the marker renders
 
-The service Overview's Apdex card mounts once its settings load, and only then
-asks `/metric/metric_metadata` for `signoz_latency.bucket`. The stack never
-ingests that metric and the endpoint answers 500 rather than 404, so whether a
-spec saw the error depended on whether the response beat its last assertion. In
-three full passes at four workers, `services/list` TC-02 failed all three and
-`app-shell/routes` TC-03 two. They now drop that one URL (`withoutMissingMetadata`,
-`allowFailures`), which the console watcher can match because a failed load's
-entry ends with its URL. The axios error the DB Call and External tabs log for it
-names no URL, so `withoutMissingMetadata` drops it only once the 500 was seen.
-
-`app-shell/routes` TC-19 has the same shape: the AI observability overview's
-dashboard toolbar asks for the public meta and an authz check under the
-synthetic id `useSystemDashboard` assigns, both answer 400, and the probe failed
-one pass in three.
+The overview's dashboard toolbar asks for the public meta and an authz check
+under the synthetic id `useSystemDashboard` assigns, and both answer 400. Whether
+`app-shell/routes` TC-19 saw them depended on whether the responses beat its last
+assertion, and the probe failed one pass in three. It allows those two URLs
+(`allowFailures`).
 
 ## Traces never finish writing under Node 26
 
@@ -305,7 +296,7 @@ without being disabled, so Playwright clicks it and nothing opens.
 
 `onboarding/redirect` TC-06 failed its first attempt in 7 of 40 CI jobs with
 `route.fetch: Target page, context or browser has been closed`. `stubFirstRun`
-answers `/api/v2/users` through `route.fetch()`; a request that lands as the
+answers `/api/v3/users` through `route.fetch()`; a request that lands as the
 test ends is still inside the handler when `authedPage` closes its context, and
 Playwright reports the rejection against the test. `authedPage` and `guestPage`
 now call `unrouteAll({ behavior: 'ignoreErrors' })` before closing, which covers
@@ -331,8 +322,8 @@ kept a copy of its query in state and refreshed it one render late, so when the
 top-level operations arrived the latency chart first sent the previous query with
 `name in []`. [#13722](https://github.com/SigNoz/signoz/pull/13722) sends the
 widget query directly. The specs needed no change: the six runs after it (60
-jobs) had no such 400, and a pinned local shard 10 passes. Do not widen
-`withoutMissingMetadata` to hide a 400 on `query_range`.
+jobs) had no such 400, and a pinned local shard 10 passes. Do not filter a 400 on
+`query_range` out of these specs.
 
 ## wheelTo retries a wheel the page drops
 
@@ -388,3 +379,24 @@ freshly seeded stack. The likely cause is the golden dataset, which `global.setu
 rebases to the moment it runs: its newest log is 15 minutes old and its newest
 span 30, so a spec that reads it through a short window only sees it for a while
 after the seed. Reproduce CI with `--shard=N/10` per shard, not with one long run.
+
+## AuthZ-gated select options drop clicks while their check runs
+
+`alerts/planned-downtime` TC-01 failed all three attempts in 2 of about 15 CI
+runs after planned downtime FGA (#13516). Opening the rule picker starts a
+per-rule `attach` check (~400 ms on CI); until it answers, `AuthZSelect` renders
+each option disabled. antd draws the option as a role-less `div`, so Playwright
+ignores its `aria-disabled` and clicks it anyway, antd drops the click, and the
+trace shows the click landing ~170 ms into the check with no tag after.
+`pickRule` and `antd.pickByName` now match only
+`.ant-select-item-option:not(.ant-select-item-option-disabled)`, so the click
+waits for the check.
+
+## A view link applies its filter after its permission check
+
+`alerts/views` TC-03 failed all three attempts in most merge-queue runs after
+alert rule views FGA (#13756). The views query now waits for the rule list
+`useAuthZ` check, but the rules query does not, so `list.goto({ view })` returned
+on unfiltered rows. The view's filter then landed mid-`runSearch` and replaced
+the typed query (the failure snapshot shows the view's `warning` query in the
+editor). The spec now waits for the view's query in the editor before editing.

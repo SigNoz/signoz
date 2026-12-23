@@ -1591,3 +1591,140 @@ func TestPromRuleEval_RequireMinPoints(t *testing.T) {
 		})
 	}
 }
+
+func TestPromRuleEval_RecoveryTarget_ActiveAlerts(t *testing.T) {
+	target := 200.0
+	recoveryTarget := 100.0
+	evalWindow := valuer.MustParseTextDuration("5m")
+	lookBackDelta := time.Minute
+
+	postableRule := ruletypes.PostableRule{
+		AlertName: valuer.NewDisplayName("Recovery test"),
+		AlertType: ruletypes.AlertTypeMetric,
+		RuleType:  ruletypes.RuleTypeProm,
+		Evaluation: &ruletypes.EvaluationEnvelope{Kind: ruletypes.RollingEvaluation, Spec: ruletypes.RollingWindow{
+			EvalWindow: evalWindow,
+			Frequency:  valuer.MustParseTextDuration("1m"),
+		}},
+		RuleCondition: &ruletypes.RuleCondition{
+			CompositeQuery: &ruletypes.AlertCompositeQuery{
+				QueryType: ruletypes.QueryTypePromQL,
+				Queries: []qbtypes.QueryEnvelope{
+					{
+						Type: qbtypes.QueryTypePromQL,
+						Spec: qbtypes.PromQuery{Query: "test_metric"},
+					},
+				},
+			},
+			Thresholds: &ruletypes.RuleThresholdData{
+				Kind: ruletypes.BasicThresholdKind,
+				Spec: ruletypes.BasicRuleThresholds{
+					{
+						Name:            "critical",
+						TargetValue:     &target,
+						RecoveryTarget:  &recoveryTarget,
+						MatchType:       ruletypes.AtleastOnce,
+						CompareOperator: ruletypes.ValueIsAbove,
+					},
+				},
+			},
+		},
+	}
+
+	firstEvalTime := time.Unix(1700000000, 0).Add(5 * time.Minute)
+	secondEvalTime := firstEvalTime.Add(5 * time.Minute)
+
+	type seriesValue struct {
+		service string
+		value   float64
+	}
+
+	testCases := []struct {
+		name             string
+		firstEvalSeries  []seriesValue
+		secondEvalSeries []seriesValue
+		expectedStates   map[string]ruletypes.AlertState
+	}{
+		{
+			name:             "ActiveAlert_ValueBetweenRecoveryAndTarget_Recovering",
+			firstEvalSeries:  []seriesValue{{"checkout", 250}},
+			secondEvalSeries: []seriesValue{{"checkout", 150}},
+			expectedStates:   map[string]ruletypes.AlertState{"checkout": ruletypes.StateRecovering},
+		},
+		{
+			name:             "NoActiveAlert_ValueBetweenRecoveryAndTarget_NoAlert",
+			firstEvalSeries:  []seriesValue{{"cart", 50}},
+			secondEvalSeries: []seriesValue{{"cart", 150}},
+			expectedStates:   map[string]ruletypes.AlertState{},
+		},
+		{
+			name:             "ActiveAlert_ValueAboveTarget_Firing",
+			firstEvalSeries:  []seriesValue{{"inventory", 250}},
+			secondEvalSeries: []seriesValue{{"inventory", 260}},
+			expectedStates:   map[string]ruletypes.AlertState{"inventory": ruletypes.StateFiring},
+		},
+		{
+			name:             "MixedSeries_ValueBetweenRecoveryAndTarget_OnlyActiveSeriesRecovering",
+			firstEvalSeries:  []seriesValue{{"payments", 250}, {"search", 50}, {"shipping", 300}},
+			secondEvalSeries: []seriesValue{{"payments", 150}, {"search", 150}, {"shipping", 180}},
+			expectedStates: map[string]ruletypes.AlertState{
+				"payments": ruletypes.StateRecovering,
+				"shipping": ruletypes.StateRecovering,
+			},
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			telemetryStore := telemetrystoretest.New(telemetrystore.Config{}, &queryMatcherAny{})
+
+			evals := []struct {
+				evalTime time.Time
+				series   []seriesValue
+			}{
+				{firstEvalTime, testCase.firstEvalSeries},
+				{secondEvalTime, testCase.secondEvalSeries},
+			}
+			for _, eval := range evals {
+				// see Timestamps on base_rule
+				gridEnd := (eval.evalTime.UnixMilli() / 60000) * 60000
+				gridStart := gridEnd - evalWindow.Milliseconds()
+
+				rows := make([][]any, 0, len(eval.series))
+				for _, series := range eval.series {
+					grid := prometheustest.LastSampleGrid(
+						[]int64{gridStart, gridStart + 60_000, gridStart + 120_000},
+						[]float64{series.value, series.value, series.value},
+						gridStart, gridEnd, 60_000, lookBackDelta.Milliseconds(),
+					)
+					rows = append(rows, []any{`[["service","` + series.service + `"]]`, grid})
+				}
+				telemetryStore.Mock().
+					ExpectQuery("SELECT gkey").
+					WithArgs("test_metric", nil, nil, "test_metric", nil, nil).
+					WillReturnRows(cmock.NewRows(prometheustest.GridCols, rows))
+			}
+
+			promProvider := prometheustest.New(
+				context.Background(),
+				instrumentationtest.New().ToProviderSettings(),
+				prometheus.Config{Timeout: 2 * time.Minute, LookbackDelta: lookBackDelta},
+				telemetryStore,
+			)
+
+			rule, err := NewPromRule("recovery-rule", valuer.GenerateUUID(), &postableRule, instrumentationtest.New().Logger(), promProvider, mustParseURL(t, "http://localhost:8080"))
+			require.NoError(t, err)
+
+			_, err = rule.Eval(context.Background(), firstEvalTime)
+			require.NoError(t, err)
+			_, err = rule.Eval(context.Background(), secondEvalTime)
+			require.NoError(t, err)
+
+			actualStates := map[string]ruletypes.AlertState{}
+			for _, alert := range rule.Active {
+				actualStates[alert.QueryResultLabels.Map()["service"]] = alert.State
+			}
+			assert.Equal(t, testCase.expectedStates, actualStates)
+		})
+	}
+}

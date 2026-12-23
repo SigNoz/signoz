@@ -13,6 +13,7 @@ import { isDefaultRuleListFilter, isSameRuleListFilter } from './utils';
 interface UseAlertRuleViewsArgs {
 	filter: RuleListFilter;
 	applyFilter: (next: RuleListFilter) => void;
+	enabled: boolean;
 }
 
 export interface UseAlertRuleViewsResult extends UseListViewsResult<RuleListFilter> {
@@ -24,8 +25,9 @@ export interface UseAlertRuleViewsResult extends UseListViewsResult<RuleListFilt
 export function useAlertRuleViews({
 	filter,
 	applyFilter,
+	enabled,
 }: UseAlertRuleViewsArgs): UseAlertRuleViewsResult {
-	const api = useRuleViews();
+	const api = useRuleViews({ enabled });
 
 	const ctx = useRuleViewCtx();
 
