@@ -738,6 +738,7 @@ def build_heatmap_query(
     source: str | None = None,
     group_by: list[dict] | None = None,
     order: list[dict] | None = None,
+    limit: int | None = None,
     filter_expression: str | None = None,
     bucket_options: dict | None = None,
     step_interval: int = DEFAULT_STEP_INTERVAL,
@@ -760,6 +761,9 @@ def build_heatmap_query(
 
     if order:
         spec["order"] = order
+
+    if limit is not None:
+        spec["limit"] = limit
 
     if filter_expression:
         spec["filter"] = {"expression": filter_expression}

@@ -493,3 +493,46 @@ def test_preview_reads_formula_inputs_off_the_whole_request(
     assert previews["A"]["valid"], previews["A"]
     assert previews["A"]["statements"] == []
     assert 'query "A" is disabled and no enabled formula reads it, so it does not run' in previews["A"]["warnings"]
+
+
+def test_grouped_heatmap_limit_keeps_whole_window_group_order(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_logs: Callable[[list[Logs]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    # heatmap-steady: one log in each of three minutes, 3 in all. heatmap-spike: two logs in one minute.
+    # steady has the larger total, spike the larger average per minute.
+    insert_logs(
+        [
+            Logs(
+                timestamp=now - timedelta(minutes=minute, seconds=second),
+                resources={"service.name": service},
+                attributes={"response_bytes": 50},
+                body=f"{service} served 50 bytes",
+            )
+            for service, minute, second in [("heatmap-steady", 1, 1), ("heatmap-steady", 2, 1), ("heatmap-steady", 3, 1), ("heatmap-spike", 1, 2), ("heatmap-spike", 1, 3)]
+        ]
+    )
+
+    response = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        int((now - timedelta(minutes=5)).timestamp() * 1000),
+        int(now.timestamp() * 1000),
+        [
+            build_heatmap_query(
+                "A",
+                "logs",
+                "response_bytes",
+                group_by=[build_group_by_field("service.name", "string", "resource")],
+                limit=2,
+                filter_expression="service.name IN ('heatmap-steady', 'heatmap-spike')",
+                bucket_options=build_linear_bucket_options(100, 2),
+            )
+        ],
+        request_type=RequestType.HEATMAP,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert [series["labels"][0]["value"] for series in get_all_series(response.json(), "A")] == ["heatmap-steady", "heatmap-spike"]
