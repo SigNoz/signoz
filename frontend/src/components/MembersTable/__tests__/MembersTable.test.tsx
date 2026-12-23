@@ -132,6 +132,18 @@ describe('MembersTable', () => {
 		);
 	});
 
+	it('opens a row from the keyboard', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<MembersTable {...defaultProps} data={mockActiveMembers} />);
+
+		screen.getByRole('button', { name: 'View member Alice Smith' }).focus();
+		await user.keyboard('{Enter}');
+
+		expect(defaultProps.onRowClick).toHaveBeenCalledWith(
+			expect.objectContaining({ id: 'user-1' }),
+		);
+	});
+
 	it('shows "No members found" when the default view is empty', () => {
 		render(<MembersTable {...defaultProps} data={[]} total={0} />);
 
@@ -180,12 +192,14 @@ describe('MembersTable', () => {
 	it('marks the column the list is sorted by', () => {
 		render(<MembersTable {...defaultProps} data={mockActiveMembers} />);
 
-		expect(
-			screen.getByRole('columnheader', { name: /Joined On/ }),
-		).toHaveAttribute('aria-sort', 'descending');
-		expect(
-			screen.getByRole('columnheader', { name: /Name \/ Email/ }),
-		).not.toHaveAttribute('aria-sort');
+		expect(screen.getByRole('button', { name: 'Joined On' })).toHaveAttribute(
+			'data-sort',
+			'descending',
+		);
+		expect(screen.getByRole('button', { name: 'Name / Email' })).toHaveAttribute(
+			'data-sort',
+			'none',
+		);
 	});
 
 	it('flips the order when the sorted column is clicked', async () => {
@@ -238,9 +252,9 @@ describe('MembersTable', () => {
 			/>,
 		);
 
-		await user.click(screen.getByTitle('2'));
+		await user.click(screen.getByRole('button', { name: /\b2\b/ }));
 
-		expect(defaultProps.onPageChange).toHaveBeenCalledWith(2, 20);
+		expect(defaultProps.onPageChange).toHaveBeenCalledWith(2);
 		expect(onSortChange).not.toHaveBeenCalled();
 	});
 

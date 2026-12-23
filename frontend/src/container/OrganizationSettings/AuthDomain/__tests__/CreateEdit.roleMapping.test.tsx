@@ -1,3 +1,5 @@
+import { type ReactNode, useEffect } from 'react';
+import { FormProvider, useForm } from 'react-hook-form';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 import { rest, server } from 'mocks-server/server';
 import {
@@ -6,9 +8,8 @@ import {
 	managedRoles,
 } from 'mocks-server/__mockdata__/roles';
 
-import { Form } from 'antd';
-
 import CreateEdit from '../CreateEdit/CreateEdit';
+import type { FormValues } from '../CreateEdit/CreateEdit.utils';
 import RoleMappingSection from '../CreateEdit/Providers/components/RoleMappingSection';
 import { captureUpdatePayload } from './createEditTestUtils';
 import {
@@ -75,19 +76,46 @@ const pickDefaultRole = async (user: User, roleName: string): Promise<void> => {
 const getDefaultRoleOption = (roleName: string): HTMLElement =>
 	screen.getByTestId(`${DEFAULT_ROLE_TEST_ID}-item-${roleName}`);
 
-type OnValuesChange = (changed: unknown) => void;
+type OnValuesChange = (values: unknown) => void;
+
+function FormHarness({
+	defaultRole,
+	onValuesChange,
+	children,
+}: {
+	defaultRole?: string;
+	onValuesChange?: OnValuesChange;
+	children: ReactNode;
+}): JSX.Element {
+	const form = useForm<FormValues>({
+		defaultValues: defaultRole ? { roleMapping: { defaultRole } } : undefined,
+	});
+	const { subscribe } = form;
+
+	useEffect(
+		() =>
+			subscribe({
+				formState: { values: true },
+				callback: ({ name, values }) => {
+					if (name) {
+						onValuesChange?.(values);
+					}
+				},
+			}),
+		[subscribe, onValuesChange],
+	);
+
+	return <FormProvider {...form}>{children}</FormProvider>;
+}
 
 function renderExpandedRoleMappingSection({
 	onValuesChange,
 	defaultRole,
 }: { onValuesChange?: OnValuesChange; defaultRole?: string } = {}): void {
 	render(
-		<Form
-			onValuesChange={onValuesChange}
-			initialValues={defaultRole ? { roleMapping: { defaultRole } } : undefined}
-		>
-			<RoleMappingSection fieldNamePrefix={['roleMapping']} isExpanded />
-		</Form>,
+		<FormHarness onValuesChange={onValuesChange} defaultRole={defaultRole}>
+			<RoleMappingSection isExpanded onExpandChange={jest.fn()} />
+		</FormHarness>,
 	);
 }
 
@@ -155,10 +183,9 @@ describe('CreateEdit — role mapping uses API roles', () => {
 
 		await pickDefaultRole(user, editorRole.name);
 
-		expect(onValuesChange).toHaveBeenLastCalledWith(
-			{ roleMapping: { defaultRole: editorRole.name } },
-			expect.anything(),
-		);
+		expect(onValuesChange).toHaveBeenLastCalledWith({
+			roleMapping: expect.objectContaining({ defaultRole: editorRole.name }),
+		});
 		expect(editorRole.name).not.toBe(editorRole.id);
 	});
 
@@ -168,7 +195,7 @@ describe('CreateEdit — role mapping uses API roles', () => {
 		const payload = captureUpdatePayload();
 
 		// mockSamlAuthDomain has no roleMapping, so the defaultRole field falls
-		// back to the Form.Item initialValue (viewerRole.name). That initialValue
+		// back to the default of its Controller (viewerRole.name). That default
 		// is only applied when the field mounts, so the roles fetch MUST resolve
 		// before the panel is expanded — otherwise viewerRole is still undefined.
 		render(
@@ -185,7 +212,7 @@ describe('CreateEdit — role mapping uses API roles', () => {
 		await screen.findByText(/edit saml authentication/i);
 
 		await expandRoleMapping(user);
-		await screen.findByText(/default role/i);
+		await screen.findByText(/^default role$/i);
 
 		await saveChanges(user);
 
@@ -212,13 +239,15 @@ describe('CreateEdit — role mapping uses API roles', () => {
 
 		// Section still renders without crashing even though the fetch was empty.
 		await expandRoleMapping(user);
-		await expect(screen.findByText(/default role/i)).resolves.toBeInTheDocument();
+		await expect(
+			screen.findByText(/^default role$/i),
+		).resolves.toBeInTheDocument();
 
 		await saveChanges(user);
 
 		await waitFor(() => expect(payload.get()).not.toBeNull());
 
-		// The Form.Item initialValue (signoz-viewer) survives an empty roles list.
+		// The field default (signoz-viewer) survives an empty roles list.
 		expect(payload.get()?.roleMapping?.defaultRole).toBe(viewerRole.name);
 	});
 

@@ -1,18 +1,23 @@
-import type React from 'react';
 import { Badge } from '@signozhq/ui/badge';
-import { Table, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Pagination } from '@signozhq/ui/pagination';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState/NoResultsEmptyState';
 import type {
 	TypesUserListOrderDTO,
 	TypesUserListSortDTO,
 } from 'api/generated/services/sigNoz.schemas';
-import type { ColumnsType, SortOrder } from 'antd/es/table/interface';
+import TanStackTable from 'components/TanStackTableView';
+import type {
+	SortState,
+	TableColumnDef,
+} from 'components/TanStackTableView/types';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import type { MembersSort } from 'container/MembersSettings/types';
 import {
 	MemberStatus,
-	toColumnSortOrder,
 	toSortParams,
+	toSortState,
 } from 'container/MembersSettings/utils';
 import { useTimezone } from 'providers/Timezone';
 
@@ -43,8 +48,14 @@ interface MembersTableProps {
 	onSortChange: (next: MembersSort) => void;
 }
 
-// No third "unsorted" click: the list always has a server sort.
-const SORT_DIRECTIONS: SortOrder[] = ['ascend', 'descend', 'ascend'];
+const STATIC_COLUMN = {
+	enableMove: false,
+	enableResize: false,
+	enableRemove: false,
+	canBeHidden: false,
+} as const;
+
+const getMemberRowKey = (row: MemberRow): string => row.id;
 
 function NameEmailCell({
 	name,
@@ -55,14 +66,20 @@ function NameEmailCell({
 }): JSX.Element {
 	return (
 		<div className="member-name-email-cell">
+			{/* A button, so the row opens from the keyboard: Enter and Space click it, and the click reaches the row. */}
+			<Button
+				variant="link"
+				color="secondary"
+				size="md"
+				aria-label={`View member ${name || email}`}
+			>
+				{name || email}
+			</Button>
 			{name && (
-				<span className="member-name" title={name}>
-					{name}
-				</span>
+				<Tooltip title={email}>
+					<span className="member-email">{email}</span>
+				</Tooltip>
 			)}
-			<Tooltip title={email} overlayClassName="member-tooltip">
-				<span className="member-email">{email}</span>
-			</Tooltip>
 		</div>
 	);
 }
@@ -140,38 +157,41 @@ function MembersTable({
 		return formatTimezoneAdjustedTimestamp(date, DATE_TIME_FORMATS.DASH_DATETIME);
 	};
 
-	const columns: ColumnsType<MemberRow> = [
+	const columns: TableColumnDef<MemberRow>[] = [
 		{
-			title: 'Name / Email',
-			dataIndex: 'name',
-			key: 'name',
-			sorter: true,
-			sortOrder: toColumnSortOrder('name', sort, order),
-			render: (_, record): JSX.Element => (
-				<NameEmailCell name={record.name} email={record.email} />
+			...STATIC_COLUMN,
+			id: 'name',
+			header: (): JSX.Element => (
+				<span className="members-table-header">Name / Email</span>
+			),
+			accessorKey: 'name',
+			enableSort: true,
+			width: { default: '100%' },
+			cell: ({ row }): JSX.Element => (
+				<NameEmailCell name={row.name} email={row.email} />
 			),
 		},
 		{
-			title: 'Status',
-			dataIndex: 'status',
-			key: 'status',
-			width: 100,
-			align: 'right' as const,
-			className: 'member-status-cell',
-			render: (status: MemberRow['status']): JSX.Element => (
-				<StatusBadge status={status} />
+			...STATIC_COLUMN,
+			id: 'status',
+			header: (): JSX.Element => (
+				<span className="members-table-header">Status</span>
 			),
+			accessorKey: 'status',
+			width: { fixed: 120 },
+			cell: ({ row }): JSX.Element => <StatusBadge status={row.status} />,
 		},
 		{
-			title: 'Joined On',
-			dataIndex: 'joinedOn',
-			key: 'joinedOn',
-			width: 250,
-			sorter: true,
-			sortOrder: toColumnSortOrder('joinedOn', sort, order),
-			align: 'right' as const,
-			render: (joinedOn: string | null): JSX.Element => {
-				const formatted = formatJoinedOn(joinedOn);
+			...STATIC_COLUMN,
+			id: 'joinedOn',
+			header: (): JSX.Element => (
+				<span className="members-table-header">Joined On</span>
+			),
+			accessorKey: 'joinedOn',
+			enableSort: true,
+			width: { fixed: 250, ignoreLastColumnFill: true },
+			cell: ({ row }): JSX.Element => {
+				const formatted = formatJoinedOn(row.joinedOn);
 				const isDash = formatted === '—';
 				return (
 					<span className={isDash ? 'member-joined-dash' : 'member-joined-date'}>
@@ -182,62 +202,34 @@ function MembersTable({
 		},
 	];
 
-	const showPaginationTotal = (_total: number, range: number[]): JSX.Element => (
-		<>
-			<span className="members-pagination-range">
-				{range[0]} &#8212; {range[1]}
-			</span>
-			<span
-				className="members-pagination-total"
-				data-testid="members-pagination-total"
-			>
-				{' '}
-				of {_total}
-			</span>
-		</>
-	);
+	const orderBy = toSortState(sort, order);
+
+	// No third "unsorted" click: the list always has a server sort.
+	const handleSort = (next: SortState | null): void => {
+		const state: SortState | null =
+			next ?? (orderBy && { columnName: orderBy.columnName, order: 'asc' });
+		if (state) {
+			onSortChange(toSortParams(state));
+		}
+	};
+
+	const handleRowClick = (row: MemberRow): void => onRowClick?.(row);
+
+	const rangeStart = (currentPage - 1) * pageSize + 1;
+	const rangeEnd = Math.min(currentPage * pageSize, total);
 
 	return (
 		<div className="members-table-wrapper">
-			<Table<MemberRow>
+			<TanStackTable<MemberRow>
 				columns={columns}
-				dataSource={data}
-				rowKey="id"
-				loading={loading}
-				pagination={{
-					current: currentPage,
-					pageSize,
-					total,
-					showTotal: showPaginationTotal,
-					showSizeChanger: false,
-					onChange: onPageChange,
-					className: 'members-table-pagination',
-					hideOnSinglePage: true,
-				}}
-				rowClassName={(_, index): string =>
-					index % 2 === 0 ? 'members-table-row--tinted' : ''
-				}
-				onRow={(record): React.HTMLAttributes<HTMLElement> => {
-					const isClickable = !!onRowClick;
-					return {
-						onClick: (): void => {
-							if (isClickable) {
-								onRowClick(record);
-							}
-						},
-						style: isClickable ? { cursor: 'pointer' } : undefined,
-					};
-				}}
-				onChange={(_, __, sorter, extra): void => {
-					if (extra.action !== 'sort' || Array.isArray(sorter)) {
-						return;
-					}
-					onSortChange(toSortParams(sorter));
-				}}
-				sortDirections={SORT_DIRECTIONS}
-				showSorterTooltip={false}
-				locale={{
-					emptyText: isFiltered ? (
+				data={data}
+				isLoading={loading}
+				getRowKey={getMemberRowKey}
+				onRowClick={handleRowClick}
+				orderBy={orderBy}
+				onSort={handleSort}
+				emptyContent={
+					isFiltered ? (
 						<NoResultsEmptyState
 							title="No matching members"
 							subtitle="No members match your search. Try adjusting your search criteria."
@@ -246,10 +238,36 @@ function MembersTable({
 						/>
 					) : (
 						<MembersEmptyState />
-					),
-				}}
+					)
+				}
+				enableAlternatingRowColors
+				disableVirtualScroll
 				className="members-table"
 			/>
+			{total > pageSize && (
+				<div className="members-table-pagination">
+					<span className="members-table-pagination__total">
+						<span className="members-pagination-range">
+							{rangeStart} &#8212; {rangeEnd}
+						</span>
+						<span
+							className="members-pagination-total"
+							data-testid="members-pagination-total"
+						>
+							{' '}
+							of {total}
+						</span>
+					</span>
+					<Pagination
+						testId="members-table-pagination"
+						current={currentPage}
+						pageSize={pageSize}
+						total={total}
+						showTotal={false}
+						onPageChange={onPageChange}
+					/>
+				</div>
+			)}
 		</div>
 	);
 }

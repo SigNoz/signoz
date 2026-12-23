@@ -1,8 +1,9 @@
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { server } from 'mocks-server/server';
 import { rest, RestRequest } from 'msw';
-import { screen, userEvent, waitFor, within } from 'tests/test-utils';
+import { screen, userEvent, waitFor } from 'tests/test-utils';
 
+import { addTags } from '../../__tests__/tagsTestUtils';
 import {
 	accountsResponse,
 	buildServiceDetailsResponse,
@@ -12,7 +13,6 @@ import {
 import {
 	assertGenericModalElements,
 	assertS3SyncSpecificElements,
-	bucketSelectInput,
 	renderServiceDetails,
 } from './utils';
 
@@ -35,10 +35,7 @@ const addBucket = async (
 	bucketName: string,
 ): Promise<void> => {
 	await screen.findByTestId('s3-buckets-select-ap-south-1');
-	await user.click(bucketSelectInput('ap-south-1'));
-	// antd reads the legacy keyCode on Enter, which user-event leaves at 0, so
-	// commit the tag with the select's comma separator instead.
-	await user.paste(`${bucketName},`);
+	await addTags(user, 's3-buckets-select-ap-south-1', [bucketName]);
 };
 
 // --- TEST SUITE ---
@@ -89,11 +86,9 @@ describe('ServiceDetails for S3 Sync service', () => {
 		const newBucketName = 'a-newly-added-bucket';
 		await addBucket(user, newBucketName);
 
-		expect(
-			within(screen.getByTestId('s3-buckets-select-ap-south-1')).getByTitle(
-				newBucketName,
-			),
-		).toHaveTextContent(newBucketName);
+		expect(screen.getByTestId('s3-buckets-select-ap-south-1')).toHaveTextContent(
+			newBucketName,
+		);
 		await waitFor(() =>
 			expect(screen.getByTestId('cloud-service-save-btn')).not.toHaveAttribute(
 				'aria-disabled',

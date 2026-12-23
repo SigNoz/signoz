@@ -1,5 +1,4 @@
 import {
-	fireEvent,
 	NO_DELAY_USER_EVENT,
 	render,
 	screen,
@@ -57,8 +56,7 @@ describe('MembersStatusFilter', () => {
 
 		await user.click(statusInput());
 		await screen.findByTestId('members-filter-status-option-deleted');
-		// rc-select reads `keyCode`, which user-event's Escape doesn't set.
-		fireEvent.keyDown(statusInput(), { key: 'Escape', keyCode: 27 });
+		await user.keyboard('{Escape}');
 
 		expect(onApplyDraft).toHaveBeenCalledWith(MEMBERS_DEFAULT_QUERY);
 	});
@@ -67,13 +65,7 @@ describe('MembersStatusFilter', () => {
 		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const { onApplyDraft } = renderFilter();
 
-		// antd renders the tag's × aria-hidden.
-		await user.click(
-			within(screen.getByTitle('Active')).getByRole('img', {
-				name: 'close',
-				hidden: true,
-			}),
-		);
+		await user.click(screen.getByRole('button', { name: 'Remove tag Active' }));
 
 		expect(onApplyDraft).toHaveBeenCalledWith("status = 'pending_invite'");
 	});

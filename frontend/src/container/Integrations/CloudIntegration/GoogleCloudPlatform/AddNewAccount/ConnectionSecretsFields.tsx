@@ -2,7 +2,7 @@ import { Lock } from '@signozhq/icons';
 import { Input } from '@signozhq/ui/input';
 import { toast } from '@signozhq/ui/toast';
 import { Typography } from '@signozhq/ui/typography';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { CloudintegrationtypesCredentialsDTO } from 'api/generated/services/sigNoz.schemas';
 import CopyButton from 'periscope/components/CopyButton/CopyButton';
 import { Control, Controller } from 'react-hook-form';
@@ -108,8 +108,10 @@ function ConnectionSecretsFields({
 				<div className={styles.secretsBody} data-testid="gcp-secrets-skeleton">
 					{FIELDS.map((field) => (
 						<div key={field.name} className={styles.drawerSection}>
-							<Skeleton.Input active size="small" className={styles.skeletonLabel} />
-							<Skeleton.Input active block className={styles.skeletonInput} />
+							<Skeleton title={{ width: 120 }} paragraph={false} />
+							<div className={styles.skeletonInput}>
+								<Skeleton.Input size="md" />
+							</div>
 						</div>
 					))}
 				</div>

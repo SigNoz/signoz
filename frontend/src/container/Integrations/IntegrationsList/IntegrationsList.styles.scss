@@ -28,11 +28,6 @@
 				flex-direction: row;
 				gap: 16px;
 				align-items: center;
-
-				.retry-btn {
-					display: flex;
-					align-items: center;
-				}
 			}
 
 			.error-state-svg {
@@ -176,11 +171,6 @@
 		flex-direction: column;
 		gap: 8px;
 		margin-top: 16px;
-
-		.skeleton-item {
-			height: 32px;
-			width: 100%;
-		}
 	}
 }
 

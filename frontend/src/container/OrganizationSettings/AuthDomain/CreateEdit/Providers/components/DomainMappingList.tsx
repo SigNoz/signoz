@@ -1,29 +1,25 @@
+import { useEffect } from 'react';
+import { useFieldArray, useFormContext } from 'react-hook-form';
 import { Plus, Trash2 } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import { Input } from '@signozhq/ui/input';
-import { Form } from 'antd';
+
+import type { FormValues } from '../../CreateEdit.utils';
+import { required, validateAdminEmail } from '../validators';
+import { FormRowInput } from './FormTextField';
 
 import './DomainMappingList.styles.scss';
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const LIST_NAME = 'googleAuthConfig.domainToAdminEmailList';
 
-const validateEmail = (_: unknown, value: string): Promise<void> => {
-	if (!value) {
-		return Promise.reject(new Error('Admin email is required'));
-	}
-	if (!EMAIL_REGEX.test(value)) {
-		return Promise.reject(new Error('Please enter a valid email'));
-	}
-	return Promise.resolve();
-};
+const validateDomain = required('Domain is required');
 
-interface DomainMappingListProps {
-	fieldNamePrefix: string[];
-}
+function DomainMappingList(): JSX.Element {
+	const { control, clearErrors } = useFormContext<FormValues>();
+	const { fields, append, remove } = useFieldArray({ control, name: LIST_NAME });
 
-function DomainMappingList({
-	fieldNamePrefix,
-}: DomainMappingListProps): JSX.Element {
+	// The values outlive the list, the errors of its unmounted fields must not.
+	useEffect(() => (): void => clearErrors(LIST_NAME), [clearErrors]);
+
 	return (
 		<div className="domain-mapping-list">
 			<div className="domain-mapping-list__header">
@@ -36,53 +32,51 @@ function DomainMappingList({
 				</p>
 			</div>
 
-			<Form.List name={fieldNamePrefix}>
-				{(fields, { add, remove }): JSX.Element => (
-					<div className="domain-mapping-list__items">
-						{fields.map((field) => (
-							<div key={field.key} className="domain-mapping-list__row">
-								<Form.Item
-									name={[field.name, 'domain']}
-									className="domain-mapping-list__field"
-									rules={[{ required: true, message: 'Domain is required' }]}
-								>
-									<Input placeholder="Domain (e.g., example.com or *)" />
-								</Form.Item>
+			<div className="domain-mapping-list__items">
+				{fields.map((field, index) => (
+					<div key={field.id} className="domain-mapping-list__row">
+						<div className="domain-mapping-list__field">
+							<FormRowInput
+								name={`${LIST_NAME}.${index}.domain`}
+								placeholder="Domain (e.g., example.com or *)"
+								validate={validateDomain}
+							/>
+						</div>
 
-								<Form.Item
-									name={[field.name, 'adminEmail']}
-									className="domain-mapping-list__field"
-									rules={[{ validator: validateEmail }]}
-								>
-									<Input placeholder="Admin Email" />
-								</Form.Item>
-
-								<Button
-									size="md"
-									variant="ghost"
-									color="secondary"
-									onClick={(): void => remove(field.name)}
-									aria-label="Remove mapping"
-									testId="domain-mapping-remove"
-									icon
-								>
-									<Trash2 size={12} />
-								</Button>
-							</div>
-						))}
+						<div className="domain-mapping-list__field">
+							<FormRowInput
+								name={`${LIST_NAME}.${index}.adminEmail`}
+								placeholder="Admin Email"
+								validate={validateAdminEmail}
+							/>
+						</div>
 
 						<Button
 							size="md"
-							variant="outlined"
+							variant="ghost"
 							color="secondary"
-							onClick={(): void => add({ domain: '', adminEmail: '' })}
-							prefix={<Plus size={14} />}
+							onClick={(): void => remove(index)}
+							aria-label="Remove mapping"
+							testId="domain-mapping-remove"
+							icon
 						>
-							Add Domain Mapping
+							<Trash2 size={12} />
 						</Button>
 					</div>
-				)}
-			</Form.List>
+				))}
+
+				<Button
+					size="md"
+					variant="outlined"
+					color="secondary"
+					onClick={(): void =>
+						append({ domain: '', adminEmail: '' }, { shouldFocus: false })
+					}
+					prefix={<Plus size={14} />}
+				>
+					Add Domain Mapping
+				</Button>
+			</div>
 		</div>
 	);
 }

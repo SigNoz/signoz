@@ -368,13 +368,11 @@ function RetentionForm({
 					notifications.error({
 						message: 'Error',
 						description: t('retention_request_race_condition'),
-						placement: 'topRight',
 					});
 				} else {
 					notifications.error({
 						message: 'Error',
 						description: (error as APIError).getErrorMessage(),
-						placement: 'topRight',
 					});
 				}
 			}
@@ -420,7 +418,6 @@ function RetentionForm({
 			notifications.error({
 				message: 'Error',
 				description: t('retention_failed_message'),
-				placement: 'topRight',
 			});
 		}
 

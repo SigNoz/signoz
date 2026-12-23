@@ -3,6 +3,10 @@
 }
 
 .billingGraphCard {
+	height: 40vh;
+	padding: var(--padding-6);
+	background: var(--l2-background);
+
 	:global {
 		.uplot-no-data {
 			display: flex;
@@ -10,12 +14,8 @@
 			justify-content: center;
 		}
 
-		.ant-card-body {
-			height: 40vh;
-
-			.uplot-graph-container {
-				padding: 8px;
-			}
+		.uplot-graph-container {
+			padding: 8px;
 		}
 	}
 }

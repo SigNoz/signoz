@@ -1,12 +1,12 @@
-import { useCallback, useState } from 'react';
-import { CircleHelp, TriangleAlert } from '@signozhq/icons';
+import { useState } from 'react';
+import { TriangleAlert } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
-import { Checkbox } from '@signozhq/ui/checkbox';
-import { Input } from '@signozhq/ui/input';
-import { Form, Tooltip } from 'antd';
 
 import ClaimMappingSection from './components/ClaimMappingSection';
+import FormCheckbox from './components/FormCheckbox';
+import { FormTextField } from './components/FormTextField';
 import RoleMappingSection from './components/RoleMappingSection';
+import { requiredText } from './validators';
 
 import './Providers.styles.scss';
 
@@ -17,178 +17,61 @@ function ConfigureOIDCAuthnProvider({
 }: {
 	isCreate: boolean;
 }): JSX.Element {
-	const form = Form.useFormInstance();
-
 	const [expandedSection, setExpandedSection] = useState<ExpandedSection>(null);
-
-	const handleClaimMappingChange = useCallback((expanded: boolean): void => {
-		setExpandedSection(expanded ? 'claim-mapping' : null);
-	}, []);
-
-	const handleRoleMappingChange = useCallback((expanded: boolean): void => {
-		setExpandedSection(expanded ? 'role-mapping' : null);
-	}, []);
 
 	return (
 		<div className="authn-provider">
-			<section className="authn-provider__header">
-				<h3 className="authn-provider__title">Edit OIDC Authentication</h3>
-				<p className="authn-provider__description">
-					Configure OpenID Connect Single Sign-On with your Identity Provider. Read
-					the{' '}
-					<a
-						href="https://signoz.io/docs/manage/administrator-guide/sso/overview/"
-						target="_blank"
-						rel="noreferrer"
-					>
-						docs
-					</a>{' '}
-					for more information.
-				</p>
-			</section>
-
 			<div className="authn-provider__columns">
 				{/* Left Column - Core OIDC Settings */}
 				<div className="authn-provider__left">
-					<div className="authn-provider__field-group">
-						<label className="authn-provider__label" htmlFor="oidc-domain">
-							Domain
-							<Tooltip title="The email domain for users who should use SSO (e.g., `example.com` for users with `@example.com` emails)">
-								<CircleHelp size={14} color="var(--l3-foreground)" cursor="help" />
-							</Tooltip>
-						</label>
-						<Form.Item
-							name="name"
-							className="authn-provider__form-item"
-							rules={[
-								{ required: true, message: 'Domain is required', whitespace: true },
-							]}
-						>
-							<Input
-								id="oidc-domain"
-								disabled={!isCreate}
-								disabledTooltip={undefined}
-							/>
-						</Form.Item>
-					</div>
+					<FormTextField
+						name="name"
+						id="oidc-domain"
+						label="Domain"
+						labelTooltip="The email domain for users who should use SSO (e.g., `example.com` for users with `@example.com` emails)"
+						validate={requiredText('Domain is required')}
+						disabled={!isCreate}
+					/>
+					<FormTextField
+						name="oidcConfig.issuer"
+						id="oidc-issuer"
+						label="Issuer URL"
+						labelTooltip='The URL identifier for the OIDC provider. For example: "https://accounts.google.com" or "https://login.salesforce.com".'
+						validate={requiredText('Issuer URL is required')}
+					/>
+					<FormTextField
+						name="oidcConfig.issuerAlias"
+						id="oidc-issuer-alias"
+						label="Issuer Alias"
+						labelTooltip="Optional: Override the issuer URL from .well-known/openid-configuration for providers like Azure or Oracle IDCS."
+					/>
+					<FormTextField
+						name="oidcConfig.clientId"
+						id="oidc-client-id"
+						label="Client ID"
+						labelTooltip="The application's client ID from your OIDC provider."
+						validate={requiredText('Client ID is required')}
+					/>
+					<FormTextField
+						name="oidcConfig.clientSecret"
+						id="oidc-client-secret"
+						label="Client Secret"
+						labelTooltip="The application's client secret from your OIDC provider."
+						validate={requiredText('Client Secret is required')}
+					/>
+					<FormCheckbox
+						name="oidcConfig.insecureSkipEmailVerified"
+						id="oidc-skip-email-verification"
+						label="Skip Email Verification"
+						tooltip='Whether to skip email verification. Defaults to "false"'
+					/>
+					<FormCheckbox
+						name="oidcConfig.getUserInfo"
+						id="oidc-get-user-info"
+						label="Get User Info"
+						tooltip="Use the userinfo endpoint to get additional claims. Useful when providers return thin ID tokens."
+					/>
 
-					<div className="authn-provider__field-group">
-						<label className="authn-provider__label" htmlFor="oidc-issuer">
-							Issuer URL
-							<Tooltip title='The URL identifier for the OIDC provider. For example: "https://accounts.google.com" or "https://login.salesforce.com".'>
-								<CircleHelp size={14} color="var(--l3-foreground)" cursor="help" />
-							</Tooltip>
-						</label>
-						<Form.Item
-							name={['oidcConfig', 'issuer']}
-							className="authn-provider__form-item"
-							rules={[
-								{ required: true, message: 'Issuer URL is required', whitespace: true },
-							]}
-						>
-							<Input id="oidc-issuer" />
-						</Form.Item>
-					</div>
-
-					<div className="authn-provider__field-group">
-						<label className="authn-provider__label" htmlFor="oidc-issuer-alias">
-							Issuer Alias
-							<Tooltip title="Optional: Override the issuer URL from .well-known/openid-configuration for providers like Azure or Oracle IDCS.">
-								<CircleHelp size={14} color="var(--l3-foreground)" cursor="help" />
-							</Tooltip>
-						</label>
-						<Form.Item
-							name={['oidcConfig', 'issuerAlias']}
-							className="authn-provider__form-item"
-						>
-							<Input id="oidc-issuer-alias" />
-						</Form.Item>
-					</div>
-
-					<div className="authn-provider__field-group">
-						<label className="authn-provider__label" htmlFor="oidc-client-id">
-							Client ID
-							<Tooltip title="The application's client ID from your OIDC provider.">
-								<CircleHelp size={14} color="var(--l3-foreground)" cursor="help" />
-							</Tooltip>
-						</label>
-						<Form.Item
-							name={['oidcConfig', 'clientId']}
-							className="authn-provider__form-item"
-							rules={[
-								{ required: true, message: 'Client ID is required', whitespace: true },
-							]}
-						>
-							<Input id="oidc-client-id" />
-						</Form.Item>
-					</div>
-
-					<div className="authn-provider__field-group">
-						<label className="authn-provider__label" htmlFor="oidc-client-secret">
-							Client Secret
-							<Tooltip title="The application's client secret from your OIDC provider.">
-								<CircleHelp size={14} color="var(--l3-foreground)" cursor="help" />
-							</Tooltip>
-						</label>
-						<Form.Item
-							name={['oidcConfig', 'clientSecret']}
-							className="authn-provider__form-item"
-							rules={[
-								{
-									required: true,
-									message: 'Client Secret is required',
-									whitespace: true,
-								},
-							]}
-						>
-							<Input id="oidc-client-secret" />
-						</Form.Item>
-					</div>
-
-					<div className="authn-provider__checkbox-row">
-						<Form.Item
-							name={['oidcConfig', 'insecureSkipEmailVerified']}
-							valuePropName="value"
-							noStyle
-						>
-							<Checkbox
-								color="primary"
-								id="oidc-skip-email-verification"
-								onChange={(checked: boolean): void => {
-									form.setFieldValue(
-										['oidcConfig', 'insecureSkipEmailVerified'],
-										checked,
-									);
-								}}
-							>
-								Skip Email Verification
-							</Checkbox>
-						</Form.Item>
-						<Tooltip title='Whether to skip email verification. Defaults to "false"'>
-							<CircleHelp size={14} color="var(--l3-foreground)" cursor="help" />
-						</Tooltip>
-					</div>
-
-					<div className="authn-provider__checkbox-row">
-						<Form.Item
-							name={['oidcConfig', 'getUserInfo']}
-							valuePropName="value"
-							noStyle
-						>
-							<Checkbox
-								color="primary"
-								id="oidc-get-user-info"
-								onChange={(checked: boolean): void => {
-									form.setFieldValue(['oidcConfig', 'getUserInfo'], checked);
-								}}
-							>
-								Get User Info
-							</Checkbox>
-						</Form.Item>
-						<Tooltip title="Use the userinfo endpoint to get additional claims. Useful when providers return thin ID tokens.">
-							<CircleHelp size={14} color="var(--l3-foreground)" cursor="help" />
-						</Tooltip>
-					</div>
 					<div className="authn-provider__callout-wrapper">
 						<div className="callout">
 							<Callout color="warning" size="sm" icon={<TriangleAlert />}>
@@ -201,15 +84,17 @@ function ConfigureOIDCAuthnProvider({
 				{/* Right Column - Advanced Settings */}
 				<div className="authn-provider__right">
 					<ClaimMappingSection
-						fieldNamePrefix={['oidcConfig', 'claimMapping']}
 						isExpanded={expandedSection === 'claim-mapping'}
-						onExpandChange={handleClaimMappingChange}
+						onExpandChange={(expanded): void =>
+							setExpandedSection(expanded ? 'claim-mapping' : null)
+						}
 					/>
 
 					<RoleMappingSection
-						fieldNamePrefix={['roleMapping']}
 						isExpanded={expandedSection === 'role-mapping'}
-						onExpandChange={handleRoleMappingChange}
+						onExpandChange={(expanded): void =>
+							setExpandedSection(expanded ? 'role-mapping' : null)
+						}
 					/>
 				</div>
 			</div>

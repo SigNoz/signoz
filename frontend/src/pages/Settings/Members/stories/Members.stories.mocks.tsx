@@ -264,7 +264,7 @@ export const openMember = async (
 		untilLoaded,
 	);
 
-	await userEvent.click(cell.closest('tr') as HTMLElement);
+	await userEvent.click(cell);
 };
 
 export const roleItemTestId = (triggerTestId: string, role: string): string =>

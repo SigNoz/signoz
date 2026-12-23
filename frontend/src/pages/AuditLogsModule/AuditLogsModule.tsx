@@ -4,18 +4,10 @@ import { TabRoutes } from 'components/RouteTab/types';
 
 import { auditLogsExplorer } from './constants';
 
-import styles from './AuditLogsModule.module.scss';
-
 const routes: TabRoutes[] = [auditLogsExplorer];
 
 export default function AuditLogsModule(): JSX.Element {
 	const { pathname } = useLocation();
 
-	return (
-		<RouteTab
-			className={styles.auditLogsModule}
-			routes={routes}
-			activeKey={pathname}
-		/>
-	);
+	return <RouteTab routes={routes} activeKey={pathname} flushTabBar />;
 }

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useAppParams } from 'lib/router/useAppParams';
 import { navigate } from 'lib/router/navigation';
 import { Button } from '@signozhq/ui/button';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import Flex from 'periscope/components/Flex/Flex';
 import { Typography } from '@signozhq/ui/typography';
 import ROUTES from 'constants/routes';
@@ -139,7 +139,9 @@ function IntegrationDetailPage(): JSX.Element {
 
 					{loading && (
 						<div className="loading-container">
-							<Skeleton active className="skeleton-item" />
+							<div className="skeleton-item">
+								<Skeleton paragraph={{ rows: 5 }} />
+							</div>
 						</div>
 					)}
 

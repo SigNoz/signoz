@@ -5,7 +5,7 @@ import { Button } from '@signozhq/ui/button';
 import { toast } from '@signozhq/ui/toast';
 import { Switch } from '@signozhq/ui/switch';
 import { Tabs } from '@signozhq/ui/tabs';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import logEvent from 'api/common/logEvent';
 import {
 	getListAccountServicesMetadataQueryKey,
@@ -362,8 +362,8 @@ function ServiceDetails({
 	if (isServiceDetailsLoading) {
 		return (
 			<div className="service-details-loading">
-				<Skeleton active />
-				<Skeleton active />
+				<Skeleton paragraph={{ rows: 5 }} />
+				<Skeleton paragraph={{ rows: 5 }} />
 			</div>
 		);
 	}

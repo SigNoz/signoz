@@ -35,6 +35,24 @@
 			border-radius: 3px;
 		}
 
+		.version-fields {
+			display: grid;
+			grid-template-columns: 12.5% 1fr;
+			align-items: center;
+			gap: 24px 0;
+		}
+
+		.version-field {
+			display: flex;
+			align-items: center;
+			gap: 16px;
+		}
+
+		.version-release-notes {
+			flex-shrink: 0;
+			color: var(--accent-primary);
+		}
+
 		.version-page-stale-version-container {
 			padding: 16px;
 			background-color: color-mix(
@@ -73,6 +91,22 @@
 			display: flex;
 			justify-content: flex-start;
 			margin-top: 16px;
+		}
+
+		.version-page-upgrade-link {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			padding: 6px 16px;
+			border-radius: 2px;
+			background: var(--primary-background);
+			color: var(--primary-foreground);
+			font-size: 12px;
+			line-height: 20px;
+
+			&:hover {
+				background: var(--primary-background-hover);
+			}
 		}
 	}
 }

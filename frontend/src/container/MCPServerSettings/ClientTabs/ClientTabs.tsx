@@ -115,11 +115,13 @@ function ClientTabs({
 								</div>
 							)}
 
-							<LearnMore
-								text={`${client.label} setup docs`}
-								url={docsUrl(client.docsPath)}
-								onClick={(): void => onDocsLinkClick(`client-${client.key}`)}
-							/>
+							<div className="mcp-client-tabs__docs-link">
+								<LearnMore
+									text={`${client.label} setup docs`}
+									url={docsUrl(client.docsPath)}
+									onClick={(): void => onDocsLinkClick(`client-${client.key}`)}
+								/>
+							</div>
 						</div>
 					),
 				};

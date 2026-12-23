@@ -26,10 +26,13 @@
 
 	.pageInfo {
 		margin-bottom: var(--spacing-4);
+		padding: var(--padding-6);
+		border-radius: 8px;
+		background: var(--l2-background);
+	}
 
-		:global(.ant-card) {
-			padding: var(--padding-3);
-		}
+	.pageInfoSkeleton {
+		margin-top: var(--spacing-10);
 	}
 
 	.usageDenied {
@@ -41,68 +44,6 @@
 		border: 1px solid var(--l1-border);
 		border-radius: 2px;
 		overflow: hidden;
-
-		:global {
-			.ant-table {
-				background: var(--l2-background);
-			}
-
-			.ant-table-thead > tr > th {
-				height: 52px;
-				padding: 0 var(--padding-4);
-				color: var(--l3-foreground);
-				font-size: var(--uppercase-small-500-font-size);
-				font-weight: var(--uppercase-small-500-font-weight);
-				letter-spacing: 0.48px;
-				text-transform: uppercase;
-			}
-
-			.ant-table-tbody > tr > td {
-				height: 52px;
-				padding: 0 var(--padding-4);
-				background: var(--l2-background);
-				border-bottom: 1px solid var(--l1-border);
-				color: var(--l2-foreground);
-				font-size: var(--label-base-400-font-size);
-
-				&:first-child {
-					color: var(--l1-foreground);
-				}
-
-				&:not(:first-child) {
-					font-feature-settings:
-						'zero' 1,
-						'lnum' 1,
-						'tnum' 1;
-				}
-			}
-
-			.ant-table-tbody > tr:last-child > td {
-				border-bottom: none;
-			}
-
-			.ant-table-tbody > tr:hover > td {
-				background: var(--l2-background) !important;
-			}
-		}
-
-		.billingDetailsHeaderCell {
-			position: relative;
-			background: var(--l2-background) !important;
-			border: none !important;
-			border-bottom: 1px solid var(--l1-border) !important;
-			box-shadow: none !important;
-
-			&::after {
-				content: '';
-				position: absolute;
-				inset-block: 0;
-				inset-inline-end: 0;
-				width: 2px;
-				background: var(--l2-background);
-				z-index: 1;
-			}
-		}
 	}
 
 	.upgradePlanBenefits {
@@ -129,12 +70,11 @@
 	}
 
 	.emptyGraphCard {
-		:global(.ant-card-body) {
-			height: 40vh;
-			display: flex;
-			justify-content: center;
-			align-items: center;
-		}
+		height: 40vh;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		background: var(--l2-background);
 	}
 
 	.billingUpdateNote {
@@ -142,16 +82,5 @@
 		font-family: var(--label-base-400-font-family);
 		font-size: var(--label-base-400-font-size);
 		letter-spacing: -0.07px;
-	}
-
-	:global {
-		.ant-skeleton.ant-skeleton-element.ant-skeleton-active {
-			width: 100%;
-			min-width: 100%;
-		}
-
-		.ant-skeleton.ant-skeleton-element .ant-skeleton-input {
-			min-width: 100% !important;
-		}
 	}
 }
