@@ -23,7 +23,7 @@ describe('metricsTableColumns', () => {
 		);
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[0].width,
-		).toStrictEqual({ default: '28%', min: '28%' });
+		).toStrictEqual({ default: '28%', min: 280 });
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[0].enableSort,
 		).toBe(false);
@@ -34,7 +34,7 @@ describe('metricsTableColumns', () => {
 		);
 		expect(
 			getMetricsTableColumns(mockQueryExpression, mockOnChange)[1].width,
-		).toStrictEqual({ default: '28%', min: '28%' });
+		).toStrictEqual({ default: '28%', min: 280 });
 
 		// Type column
 		expect(getMetricsTableColumns(mockQueryExpression, mockOnChange)[2].id).toBe(

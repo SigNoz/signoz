@@ -5,6 +5,8 @@ import { useEventSource } from 'providers/EventSource';
 import { validateQuery } from 'utils/queryValidationUtils';
 import { CirclePause, CirclePlay } from '@signozhq/icons';
 
+import styles from './LiveLogsPauseResume.module.scss';
+
 function LiveLogsPauseResume(): JSX.Element {
 	const {
 		isConnectionOpen,
@@ -72,7 +74,7 @@ function LiveLogsPauseResume(): JSX.Element {
 	);
 
 	return (
-		<div className="live-logs-pause-resume">
+		<div className={styles.root}>
 			<Button
 				variant="solid"
 				color={isPlaying ? 'warning' : 'primary'}

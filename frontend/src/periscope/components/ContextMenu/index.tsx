@@ -124,6 +124,7 @@ export function ContextMenu({
 				maxHeight={254}
 				container={containerRef}
 				initialFocus={false}
+				testId="context-menu"
 			>
 				{title && <div className="context-menu-title">{title}</div>}
 				{items}

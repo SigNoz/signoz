@@ -40,7 +40,7 @@ export const getMetricsTableColumns = (
 				/>
 			</div>
 		),
-		width: { default: '28%', min: '28%' },
+		width: { default: '28%', min: 280 },
 		cell: ({ row }): React.ReactNode => (
 			<div className="metric-name-column-value">{row.metric_name}</div>
 		),
@@ -49,7 +49,7 @@ export const getMetricsTableColumns = (
 		...STATIC_COLUMN,
 		id: 'description',
 		header: 'DESCRIPTION',
-		width: { default: '28%', min: '28%' },
+		width: { default: '28%', min: 280 },
 		cell: ({ row }): React.ReactNode => (
 			<div className="metric-description-column-value">{row.description}</div>
 		),
@@ -66,21 +66,21 @@ export const getMetricsTableColumns = (
 				/> */}
 			</div>
 		),
-		width: { default: '11%', min: '11%' },
+		width: { default: '11%', min: 150 },
 		cell: ({ row }): React.ReactNode => row.metric_type,
 	},
 	{
 		...STATIC_COLUMN,
 		id: 'unit',
 		header: 'UNIT',
-		width: { default: '11%', min: '11%' },
+		width: { default: '11%', min: 150 },
 		cell: ({ row }): React.ReactNode => row.unit,
 	},
 	{
 		...STATIC_COLUMN,
 		id: MetricsexplorertypesTreemapModeDTO.samples,
 		header: 'SAMPLES',
-		width: { default: '11%', min: '11%' },
+		width: { default: '11%', min: 150 },
 		enableSort: true,
 		cell: ({ row }): React.ReactNode => row.samples,
 	},
@@ -88,7 +88,7 @@ export const getMetricsTableColumns = (
 		...STATIC_COLUMN,
 		id: MetricsexplorertypesTreemapModeDTO.timeseries,
 		header: 'TIME SERIES',
-		width: { default: '11%', min: '11%', ignoreLastColumnFill: true },
+		width: { default: '11%', min: 150, ignoreLastColumnFill: true },
 		enableSort: true,
 		cell: ({ row }): React.ReactNode => row.timeseries,
 	},

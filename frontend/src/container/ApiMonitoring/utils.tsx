@@ -127,7 +127,7 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 		id: 'domainName',
 		accessorKey: 'domainName',
 		header: () => <div className="domain-list-name-col-header">Domain</div>,
-		width: { default: '23.7%' },
+		width: { default: '23.7%', min: 190 },
 		cell: ({ row: { domainName } }): React.ReactNode => (
 			<div className="domain-list-name-col-value">{domainName}</div>
 		),
@@ -137,7 +137,7 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 		id: 'endpointCount',
 		accessorKey: 'endpointCount',
 		header: () => <div>Endpoints in use</div>,
-		width: { default: '14.2%' },
+		width: { default: '14.2%', min: 170 },
 		cell: ({ row }): React.ReactNode => (
 			<div className="api-monitoring-cell-right">{row.endpointCount}</div>
 		),
@@ -171,7 +171,7 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 		id: 'lastUsed',
 		accessorKey: 'lastUsed',
 		header: () => <div>Last used</div>,
-		width: { default: '14.2%' },
+		width: { default: '14.2%', min: 130 },
 		cell: ({ row: { lastUsed } }): React.ReactNode => (
 			<div className="api-monitoring-cell-right">
 				{lastUsed === 'n/a' || lastUsed === '-'
@@ -202,7 +202,7 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 				Rate <span className="round-metric-tag">ops/s</span>
 			</div>
 		),
-		width: { default: '14.2%' },
+		width: { default: '14.2%', min: 140 },
 		cell: ({ row }): React.ReactNode => (
 			<div className="api-monitoring-cell-right">{row.rate}</div>
 		),
@@ -222,7 +222,7 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 				Error <span className="round-metric-tag">%</span>
 			</div>
 		),
-		width: { default: '14.2%' },
+		width: { default: '14.2%', min: 170 },
 		cell: ({ row: { errorRate } }): React.ReactNode => {
 			const errorRateValue =
 				errorRate === 'n/a' || errorRate === '-' ? 0 : errorRate;
@@ -259,7 +259,7 @@ export const columnsConfig: SortableColumn<APIDomainsRowData>[] = [
 				Avg. Latency <span className="round-metric-tag">ms</span>
 			</div>
 		),
-		width: { default: '14.2%' },
+		width: { default: '14.2%', min: 190 },
 		cell: ({ row }): React.ReactNode => (
 			<div className="api-monitoring-cell-right">{row.latency}</div>
 		),

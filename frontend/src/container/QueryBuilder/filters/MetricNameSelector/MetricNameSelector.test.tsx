@@ -37,9 +37,10 @@ jest.mock('api/generated/services/metrics', () => ({
 		mockUseListMetrics(...args),
 }));
 
+const mockDebounce = { isPending: false };
 jest.mock('hooks/useDebounce', () => ({
 	__esModule: true,
-	default: <T,>(value: T): T => value,
+	default: (value: string): string => (mockDebounce.isPending ? '' : value),
 }));
 
 jest.mock('../OptionRenderer/OptionRenderer', () => ({
@@ -228,6 +229,23 @@ describe('MetricNameSelector', () => {
 			'role',
 			'status',
 		);
+	});
+
+	it('offers to create a metric only once the typed name was searched', async () => {
+		returnMetrics([]);
+		mockDebounce.isPending = true;
+
+		const { rerender } = render(
+			<MetricNameSelector query={makeQuery()} onChange={jest.fn()} />,
+		);
+		await typeMetricName('http_requests_total');
+		expect(screen.queryByText(/^Create/)).not.toBeInTheDocument();
+
+		mockDebounce.isPending = false;
+		rerender(
+			<MetricNameSelector query={{ ...makeQuery() }} onChange={jest.fn()} />,
+		);
+		await expect(screen.findByText(/^Create/)).resolves.toBeInTheDocument();
 	});
 
 	it('preserves metric search text for signalSource normalization transition (undefined -> empty)', async () => {

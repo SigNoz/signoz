@@ -318,7 +318,7 @@ function AllErrors(): JSX.Element {
 	const columns: ResizeTableColumn<Exception>[] = [
 		{
 			title: 'Exception Type',
-			width: 100,
+			width: 115,
 			dataIndex: 'exceptionType',
 			key: 'exceptionType',
 			...getFilter(onExceptionTypeFilter, 'Search By Exception', 'exceptionType'),
@@ -352,7 +352,7 @@ function AllErrors(): JSX.Element {
 		},
 		{
 			title: 'Count',
-			width: 50,
+			width: 70,
 			dataIndex: 'exceptionCount',
 			key: 'exceptionCount',
 			sorter: true,
@@ -393,7 +393,7 @@ function AllErrors(): JSX.Element {
 		{
 			title: 'Application',
 			dataIndex: 'serviceName',
-			width: 100,
+			width: 115,
 			key: 'serviceName',
 			sorter: true,
 			defaultSortOrder: getDefaultOrder(

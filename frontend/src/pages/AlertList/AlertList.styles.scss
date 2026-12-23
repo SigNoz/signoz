@@ -9,7 +9,9 @@
 
 	&__bar {
 		flex-shrink: 0;
-		padding: 0 8px;
+		// The active tab's indicator hangs 8px below the tabs, onto this border.
+		padding: 8px;
+		border-bottom: 1px solid var(--l1-border);
 	}
 
 	&__pane {

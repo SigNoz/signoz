@@ -162,6 +162,8 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 		},
 	);
 
+	const isSearching = isFetching || searchText !== debouncedValue;
+
 	const metrics = useMemo(
 		() => listMetricsData?.data?.metrics ?? [],
 		[listMetricsData],
@@ -302,8 +304,9 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 			onKeyDownCapture={handleEscape}
 		>
 			<Combobox
-				// The create row would replace the error.
-				allowCreate={!isError}
+				// The create row would replace the error, and picking it before the results
+				// arrive would lose the metric's type.
+				allowCreate={!isError && !isSearching}
 				items={optionsData}
 				value={inputValue}
 				onChange={handleSelect}
@@ -314,7 +317,7 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 					filter: false,
 					onChange: setSearchText,
 				}}
-				loading={isFetching}
+				loading={isSearching}
 				loadingContent={
 					<Spinner
 						size={14}

@@ -23,6 +23,20 @@ const opensAbove = (
 		: below < needed && above > below;
 };
 
+/** The popup's left edge, moved in when it would run past the viewport. */
+const getViewportLeft = (
+	trigger: DOMRect,
+	popupWidth: number,
+	placement: SelectPlacement,
+): number => {
+	const aligned = placement.endsWith('Right')
+		? trigger.right - popupWidth
+		: trigger.left;
+	const furthest = window.innerWidth - popupWidth - GAP;
+
+	return Math.max(GAP, Math.min(aligned, furthest));
+};
+
 /** Where an absolutely positioned popup lands, relative to its offset parent. */
 export const getPopupPosition = (
 	triggerElement: HTMLElement,
@@ -41,9 +55,7 @@ export const getPopupPosition = (
 			(opensAbove(trigger, popup.height, placement)
 				? trigger.top - GAP - popup.height
 				: trigger.bottom + GAP) + toParentTop,
-		left:
-			(placement.endsWith('Right') ? trigger.right - popup.width : trigger.left) +
-			toParentLeft,
+		left: getViewportLeft(trigger, popup.width, placement) + toParentLeft,
 		width: trigger.width,
 	};
 };

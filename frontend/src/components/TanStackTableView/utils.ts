@@ -42,7 +42,7 @@ export const getColumnWidthStyle = <TData>(
 	) {
 		return {
 			width: '100%',
-			minWidth: persistedWidth ?? column?.width?.min,
+			minWidth: persistedWidth ?? column?.width?.fixed ?? column?.width?.min,
 		};
 	}
 
