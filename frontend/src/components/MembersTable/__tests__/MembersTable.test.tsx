@@ -5,7 +5,6 @@ import {
 	render,
 	screen,
 	userEvent,
-	within,
 } from 'tests/test-utils';
 
 import MembersTable, { MemberRow } from '../MembersTable';
@@ -55,10 +54,6 @@ const JOINED_NEWEST_FIRST: SortState = {
 const sortedRoute = (sort: SortState): { initialRoute: string } => ({
 	initialRoute: `/settings/members?orderBy=${encodeURIComponent(JSON.stringify(sort))}`,
 });
-
-// The sort button belongs to TanStackTableView, which gives it no test ID.
-const sortButton = (columnId: string): HTMLElement =>
-	within(screen.getByTestId(`tanstack-header-${columnId}`)).getByRole('button');
 
 const sortSpy = (): jest.MockedFunction<(next: SortState | null) => void> =>
 	jest.fn() as jest.MockedFunction<(next: SortState | null) => void>;
@@ -215,7 +210,7 @@ describe('MembersTable', () => {
 			sortedRoute(JOINED_NEWEST_FIRST),
 		);
 
-		await user.click(sortButton('joinedOn'));
+		await user.click(screen.getByTestId('tanstack-header-joinedOn-sort'));
 
 		expect(onSortChange).toHaveBeenCalledWith(null);
 	});
@@ -231,7 +226,7 @@ describe('MembersTable', () => {
 			/>,
 		);
 
-		await user.click(sortButton('name'));
+		await user.click(screen.getByTestId('tanstack-header-name-sort'));
 
 		expect(onSortChange).toHaveBeenCalledWith({
 			columnName: 'name',

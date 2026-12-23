@@ -191,6 +191,7 @@ function TanStackHeaderRow<TData>({
 						title={headerTitleAttr}
 						onClick={handleSortClick}
 						data-sort={sortState}
+						data-testid={`tanstack-header-${columnId}-sort`}
 					>
 						<span className={headerStyles.tanstackSortLabel}>
 							{header?.column?.columnDef
