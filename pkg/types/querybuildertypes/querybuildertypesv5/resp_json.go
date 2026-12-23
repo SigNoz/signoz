@@ -11,6 +11,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
+	"golang.org/x/sync/errgroup"
 )
 
 // The appenders below write a whole query range response into one buffer. A
@@ -22,6 +23,8 @@ const (
 	hexDigits           = "0123456789abcdef"
 	estimatedRowBytes   = 1024
 	estimatedPointBytes = 48
+	minPointsPerEncoder = 4096
+	maxSeriesEncoders   = 4
 )
 
 func appendResult(dst []byte, result any) ([]byte, error) {
@@ -122,7 +125,7 @@ func appendAggregationBucket(dst []byte, bucket *AggregationBucket) ([]byte, err
 	}
 
 	dst = append(dst, `,"series":`...)
-	if dst, err = appendArray(dst, bucket.Series, appendTimeSeries); err != nil {
+	if dst, err = appendSeries(dst, bucket.Series); err != nil {
 		return nil, err
 	}
 
@@ -139,11 +142,75 @@ func appendAggregationBucket(dst []byte, bucket *AggregationBucket) ([]byte, err
 			continue
 		}
 		dst = append(dst, optional.field...)
-		if dst, err = appendArray(dst, optional.series, appendTimeSeries); err != nil {
+		if dst, err = appendSeries(dst, optional.series); err != nil {
 			return nil, err
 		}
 	}
 	return append(dst, '}'), nil
+}
+
+// appendSeries encodes large sets of series on several goroutines.
+func appendSeries(dst []byte, series []*TimeSeries) ([]byte, error) {
+	chunks := splitSeriesByPoints(series, minPointsPerEncoder, maxSeriesEncoders)
+	if len(chunks) < 2 {
+		return appendArray(dst, series, appendTimeSeries)
+	}
+
+	encoded := make([][]byte, len(chunks))
+	var group errgroup.Group
+	for i, chunk := range chunks {
+		group.Go(func() error {
+			var err error
+			encoded[i], err = appendSlice(make([]byte, 0, countPoints(chunk)*estimatedPointBytes), chunk, appendTimeSeries)
+			return err
+		})
+	}
+	if err := group.Wait(); err != nil {
+		return nil, err
+	}
+
+	dst = append(dst, '[')
+	for i, chunk := range encoded {
+		if i > 0 {
+			dst = append(dst, ',')
+		}
+		dst = append(dst, chunk[1:len(chunk)-1]...)
+	}
+	return append(dst, ']'), nil
+}
+
+// splitSeriesByPoints cuts series into at most maxChunks consecutive parts with
+// about as many points each, and no more parts than minPoints allows.
+func splitSeriesByPoints(series []*TimeSeries, minPoints int, maxChunks int) [][]*TimeSeries {
+	total := countPoints(series)
+	count := min(maxChunks, len(series), total/minPoints)
+	if count < 2 {
+		return [][]*TimeSeries{series}
+	}
+
+	chunks := make([][]*TimeSeries, 0, count)
+	start, points := 0, 0
+	for i := range series {
+		points += countPoints(series[i : i+1])
+		if len(chunks) < count-1 && points >= total*(len(chunks)+1)/count {
+			chunks = append(chunks, series[start:i+1])
+			start = i + 1
+		}
+	}
+	if start < len(series) {
+		chunks = append(chunks, series[start:])
+	}
+	return chunks
+}
+
+func countPoints(series []*TimeSeries) int {
+	points := 0
+	for _, one := range series {
+		if one != nil {
+			points += len(one.Values)
+		}
+	}
+	return points
 }
 
 func appendTimeSeries(dst []byte, series *TimeSeries) ([]byte, error) {

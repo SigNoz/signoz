@@ -5,6 +5,8 @@ import (
 	"math"
 	"math/rand/v2"
 	"reflect"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -188,4 +190,64 @@ func TestQueryRangeResponseMarshalJSONShape(t *testing.T) {
 			assert.Equal(t, `{"type":"raw","meta":`+string(meta)+`,"warning":{"message":"w"},"data":{"results":[`+testCase.expected+`]}}`, string(body))
 		})
 	}
+}
+
+func TestAppendSeries(t *testing.T) {
+	seriesOf := func(points ...int) []*TimeSeries {
+		series := make([]*TimeSeries, len(points))
+		for i, count := range points {
+			if count < 0 {
+				continue
+			}
+			series[i] = &TimeSeries{
+				Labels: []*Label{{Key: telemetrytypes.TelemetryFieldKey{Name: "pod"}, Value: "pod-" + strconv.Itoa(i)}},
+				Values: make([]*TimeSeriesValue, count),
+			}
+			for j := range series[i].Values {
+				series[i].Values[j] = &TimeSeriesValue{Timestamp: int64(j) * 60000, Value: float64(i) + float64(j)/8}
+			}
+		}
+		return series
+	}
+
+	testCases := []struct {
+		name           string
+		series         []*TimeSeries
+		expectedChunks int
+	}{
+		{name: "NilSeries_OneChunk", series: nil, expectedChunks: 1},
+		{name: "FewPoints_OneChunk", series: seriesOf(10, 20, 30), expectedChunks: 1},
+		{name: "ManyPointsInOneSeries_OneChunk", series: seriesOf(4 * minPointsPerEncoder), expectedChunks: 1},
+		{name: "TwoEncodersWorthOfPoints_TwoChunks", series: seriesOf(minPointsPerEncoder, minPointsPerEncoder), expectedChunks: 2},
+		{name: "ManySeries_AllEncoders", series: seriesOf(slices.Repeat([]int{360}, 200)...), expectedChunks: maxSeriesEncoders},
+		{name: "NilAndEmptySeries_AllEncoders", series: seriesOf(slices.Repeat([]int{-1, 0, 720}, 60)...), expectedChunks: maxSeriesEncoders},
+		{name: "LargestSeriesFirst_SeriesNotCut", series: seriesOf(8*minPointsPerEncoder, 1, 1, 1), expectedChunks: 4},
+		{name: "LargestSeriesLast_NothingLeftToSplit", series: seriesOf(1, 1, 1, 8*minPointsPerEncoder), expectedChunks: 1},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			chunks := splitSeriesByPoints(testCase.series, minPointsPerEncoder, maxSeriesEncoders)
+			assert.Len(t, chunks, testCase.expectedChunks)
+			assert.Equal(t, testCase.series, slices.Concat(chunks...))
+
+			expected, err := appendArray([]byte("prefix"), testCase.series, appendTimeSeries)
+			require.NoError(t, err)
+
+			actual, err := appendSeries([]byte("prefix"), testCase.series)
+			require.NoError(t, err)
+			assert.Equal(t, string(expected), string(actual))
+		})
+	}
+}
+
+func TestAppendSeries_UnsupportedLabel(t *testing.T) {
+	series := make([]*TimeSeries, 4)
+	for i := range series {
+		series[i] = &TimeSeries{Values: make([]*TimeSeriesValue, minPointsPerEncoder)}
+	}
+	series[2].Labels = []*Label{{Value: make(chan int)}}
+
+	_, err := appendSeries(nil, series)
+	require.Error(t, err)
 }
