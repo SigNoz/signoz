@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/react';
-import { AxiosError } from 'axios';
-import { ErrorCodeDTO } from '@signozhq/noz-client';
+import { AxiosError, AxiosHeaders } from 'axios';
+import { ErrorCodeDTO, type ErrorResponseDTO } from '@signozhq/noz-client';
 import { SSEStreamError } from 'api/ai-assistant/chat';
 
 import { reportAssistantError } from '../reportAssistantError';
@@ -11,13 +11,18 @@ jest.mock('@sentry/react', () => ({
 
 const mockCaptureException = jest.mocked(Sentry.captureException);
 
-function restError(status: number, code: string): AxiosError {
-	const err = new AxiosError('Request failed');
-	err.response = {
+function restError(
+	status: number,
+	code: ErrorCodeDTO,
+): AxiosError<ErrorResponseDTO> {
+	const config = { headers: new AxiosHeaders() };
+	return new AxiosError('Request failed', undefined, config, undefined, {
 		status,
+		statusText: '',
+		headers: {},
+		config,
 		data: { error: { code, message: 'backend message' } },
-	} as AxiosError['response'];
-	return err;
+	});
 }
 
 describe('reportAssistantError', () => {
@@ -47,6 +52,13 @@ describe('reportAssistantError', () => {
 		['an unauthorized stream', new SSEStreamError(401, 'Unauthorized')],
 		['a forbidden stream', new SSEStreamError(403, 'Forbidden')],
 		['a rate-limited stream', new SSEStreamError(429, 'Too Many Requests')],
+		['a dropped connection in Chromium', new TypeError('Failed to fetch')],
+		['a dropped stream in Chromium', new TypeError('network error')],
+		[
+			'a dropped connection in Firefox',
+			new TypeError('NetworkError when attempting to fetch resource.'),
+		],
+		['a dropped connection in Safari', new TypeError('Load failed')],
 	])('does not report %s', (_, err) => {
 		reportAssistantError('sendMessage', err);
 
