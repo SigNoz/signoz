@@ -22,7 +22,8 @@ const pageStory = storyMocks(createAlertMocks, { layout: 'app' });
  * The new rule builder: the query, the condition, the evaluation preview against
  * `query_range`, and the channels to notify. The mode control picks the alert
  * type. Gated on authz permissions. With `use_notification_template` on, the
- * message is a template body with Browse templates.
+ * message is a template body with Browse templates; the variables API is an
+ * in-memory stand-in until the backend serves it.
  *
  * Route: `/alerts/new`.
  */
@@ -147,8 +148,8 @@ export const SaveAsTemplate: Story = {
 };
 
 /**
- * The templates API down: a new rule starts with no default message, and
- * Browse templates shows the error.
+ * The template APIs down: the editor offers only the group-by labels, and a
+ * new rule starts with no default message.
  */
 export const TemplateApisFailing: Story = {
 	args: { notificationTemplates: true, templateApi: 'failing' },

@@ -1,10 +1,14 @@
+import type { TemplateVariable } from 'api/notificationTemplates/types';
 import {
 	IMAGE_COMMAND,
 	MARKDOWN_COMMANDS,
 	QUOTE_COMMAND,
 	STRIKETHROUGH_COMMAND,
 } from 'components/MarkdownEditor/markdownCommands';
-import type { EditorCommand } from 'components/MarkdownEditor/types';
+import type {
+	EditorCommand,
+	EditorVariable,
+} from 'components/MarkdownEditor/types';
 
 import type { TemplateSnippet } from './types';
 
@@ -60,3 +64,24 @@ export const HELPER_BLOCKS: TemplateSnippet[] = [
 			'{{ range $key, $value := $labels }}\n- **{{ $key }}**: {{ $value }}\n{{ end }}',
 	},
 ];
+
+export const LABEL_VARIABLE_BADGE = 'LABEL';
+
+const BADGE_BY_GROUP: Record<string, string> = {
+	labels: LABEL_VARIABLE_BADGE,
+	alert: 'ALERT',
+	rule: 'RULE',
+	log: 'LINK',
+	trace: 'LINK',
+	exception: 'LINK',
+	annotations: 'ANNOTATION',
+};
+
+/** The Insert variable menu's entries for the variables API's variables. */
+export const toMenuVariables = (
+	variables: TemplateVariable[],
+): EditorVariable[] =>
+	variables.map(({ name, group }) => ({
+		name,
+		badge: BADGE_BY_GROUP[group] ?? group.toUpperCase(),
+	}));

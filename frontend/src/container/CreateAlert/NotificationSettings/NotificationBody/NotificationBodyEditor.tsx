@@ -13,6 +13,8 @@ import { TEMPLATE_ALERT_TYPE } from './constants';
 import SaveAsTemplateDialog from './SaveAsTemplateDialog';
 import TemplatesLibraryDrawer from './TemplatesLibraryDrawer';
 import useIsMessageUnsaved from './useIsMessageUnsaved';
+import useRuleTemplateVariables from './useRuleTemplateVariables';
+import useTemplateRule from './useTemplateRule';
 
 import styles from './NotificationBodyEditor.module.scss';
 
@@ -29,6 +31,8 @@ function NotificationBodyEditor({
 	onChange,
 }: NotificationBodyEditorProps): JSX.Element {
 	const editorRef = useRef<MarkdownEditorHandle>(null);
+	const rule = useTemplateRule();
+	const { menuVariables, variables, functions } = useRuleTemplateVariables(rule);
 	const [isLibraryOpen, setIsLibraryOpen] = useState(false);
 	const [isSaveOpen, setIsSaveOpen] = useState(false);
 	const templateAlertType = TEMPLATE_ALERT_TYPE[useCreateAlertState().alertType];
@@ -93,6 +97,9 @@ function NotificationBodyEditor({
 								editorRef={editorRef}
 								value={value}
 								onChange={onChange}
+								variables={variables}
+								functions={functions}
+								menuVariables={menuVariables}
 								testId="notification-body"
 							/>
 						),
