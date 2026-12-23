@@ -100,8 +100,15 @@ jobs:
         shell: bash
         run: |
           make docker-build-community
+      # Builds the frontend with the Sentry plugin, as releases do, and uploads nothing.
       - name: docker-enterprise
         shell: bash
+        env:
+          SIGNOZ_SENTRY_UPLOAD: "off"
+          VITE_SENTRY_AUTH_TOKEN: unused
+          VITE_SENTRY_ORG: unused
+          VITE_SENTRY_PROJECT_ID: unused
+          VITE_VERSION: ci
         run: |
           make docker-build-enterprise
   openapi:

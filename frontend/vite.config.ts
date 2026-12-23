@@ -69,7 +69,7 @@ function devBootDataPlugin(env: ImportMetaEnv): Plugin {
 // declares no `sideEffects`, so its bare imports keep all of them.
 const MONACO_STRIPPED_FEATURE_NAMES = Object.keys(MONACO_STRIPPED_FEATURES);
 
-/** `sideEffects: false` leaves out the plugins that upload or write files. */
+/** `sideEffects: false` leaves out plugins that write files, and Sentry's uploads. */
 function createConfig({ mode }: ConfigEnv, sideEffects: boolean): UserConfig {
 	const env = loadEnv(mode, process.cwd(), '') as ImportMetaEnv;
 	// Base path for serving the app (e.g., '/signoz/'). Defaults to '/'.
@@ -88,7 +88,8 @@ function createConfig({ mode }: ConfigEnv, sideEffects: boolean): UserConfig {
 		}),
 	];
 
-	if (sideEffects && env.VITE_SENTRY_AUTH_TOKEN) {
+	if (env.VITE_SENTRY_AUTH_TOKEN) {
+		const upload = sideEffects && env.SIGNOZ_SENTRY_UPLOAD !== 'off';
 		if (!env.VITE_SENTRY_ORG || !env.VITE_SENTRY_PROJECT_ID) {
 			throw new Error(
 				'VITE_SENTRY_ORG and VITE_SENTRY_PROJECT_ID must be defined when VITE_SENTRY_AUTH_TOKEN is present.',
@@ -105,6 +106,12 @@ function createConfig({ mode }: ConfigEnv, sideEffects: boolean): UserConfig {
 				authToken: env.VITE_SENTRY_AUTH_TOKEN,
 				org: env.VITE_SENTRY_ORG,
 				project: env.VITE_SENTRY_PROJECT_ID,
+				telemetry: upload,
+				// Debug ids add bytes to every chunk, so the chunk plan would differ from the
+				// one of a build without Sentry.
+				sourcemaps: {
+					disable: !sideEffects || (upload ? false : 'disable-upload'),
+				},
 				// Pin the sourcemap-upload release to the same value injected as
 				// process.env.VERSION so uploaded sourcemaps resolve. Ref: platform-pod#2393
 				// `inject: false`: the release string would otherwise land in every chunk
@@ -112,7 +119,9 @@ function createConfig({ mode }: ConfigEnv, sideEffects: boolean): UserConfig {
 				release: {
 					name: env.VITE_VERSION,
 					inject: false,
-					setCommits: { auto: true },
+					create: upload,
+					finalize: upload,
+					setCommits: upload && { auto: true },
 				},
 			}),
 		);

@@ -16,6 +16,8 @@ interface ImportMetaEnv {
 	readonly VITE_SENTRY_AUTH_TOKEN: string;
 	readonly VITE_SENTRY_ORG: string;
 	readonly VITE_SENTRY_PROJECT_ID: string;
+	/** `off` builds with the Sentry plugin and uploads nothing. */
+	readonly SIGNOZ_SENTRY_UPLOAD: string;
 	readonly VITE_SENTRY_ENABLED: string;
 	readonly VITE_SENTRY_TUNNEL: string;
 	readonly VITE_SENTRY_DSN: string;
