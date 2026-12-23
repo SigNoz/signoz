@@ -13,13 +13,6 @@ const slackValues: ChannelFormValues = {
 	name: 'prod alerts',
 	apiUrl: 'https://hooks.slack.com/services/T/B/X',
 	channel: '#alerts',
-	title: 'title template',
-	titleLink: 'https://signoz.io',
-	text: 'body template',
-	pretext: 'pretext',
-	fallback: 'fallback',
-	footer: 'footer',
-	color: 'danger',
 	fields: [{ title: 'env', value: 'prod', short: true }],
 	actions: [{ type: 'button', text: 'Runbook', url: 'https://runbook' }],
 	sendResolved: true,
@@ -32,13 +25,6 @@ describe('toChannelConfig', () => {
 			spec: {
 				apiUrl: 'https://hooks.slack.com/services/T/B/X',
 				channel: '#alerts',
-				title: 'title template',
-				titleLink: 'https://signoz.io',
-				text: 'body template',
-				pretext: 'pretext',
-				fallback: 'fallback',
-				footer: 'footer',
-				color: 'danger',
 				fields: [{ title: 'env', value: 'prod', short: true }],
 				actions: [{ type: 'button', text: 'Runbook', url: 'https://runbook' }],
 				sendResolved: true,
@@ -87,6 +73,15 @@ describe('toChannelConfig', () => {
 		).not.toHaveProperty('fields');
 	});
 
+	it('drops a description stored on a pagerduty channel', () => {
+		expect(
+			toChannelConfig(ChannelKind.pagerduty, {
+				routingKey: 'pagerduty-key',
+				description: '{{ .CommonLabels.alertname }}',
+			}).spec,
+		).toStrictEqual({ routingKey: 'pagerduty-key' });
+	});
+
 	it.each(Object.values(ChannelKind))('stamps the config as %s', (kind) => {
 		expect(toChannelConfig(kind, slackValues).kind).toBe(kind);
 	});
@@ -94,14 +89,14 @@ describe('toChannelConfig', () => {
 	it('sends only the selected kind s fields, not another kind s leftovers', () => {
 		const config = toChannelConfig(ChannelKind.msteams, {
 			webhookUrl: 'https://teams.example.com/hook',
-			title: 'shared title',
+			sendResolved: true,
 			routingKey: 'pagerduty-key',
 			apiUrl: 'https://hooks.slack.com/services/T/B/X',
 		});
 
 		expect(config.spec).toStrictEqual({
 			webhookUrl: 'https://teams.example.com/hook',
-			title: 'shared title',
+			sendResolved: true,
 		});
 	});
 });
