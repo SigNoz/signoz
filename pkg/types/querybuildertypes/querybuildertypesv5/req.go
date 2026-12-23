@@ -65,7 +65,10 @@ type queryEnvelopeBuilder struct {
 type AIBuilderQuerySpec QueryBuilderQuery[TraceAggregation]
 
 func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {
-	return (QueryBuilderQuery[TraceAggregation]{}).prepareSignalSchema(s)
+	pinBuilderSignal(s, telemetrytypes.SignalTraces)
+	describePropertyForSignal(s, "signal", "AI builder queries always use traces. The signal can be omitted.")
+	describePropertyForSignal(s, "filter", filterDescriptionsBySignal[telemetrytypes.SignalTraces])
+	return nil
 }
 
 // queryEnvelopeBuilderAI is the OpenAPI schema for a builder_ai_query QueryEnvelope.
