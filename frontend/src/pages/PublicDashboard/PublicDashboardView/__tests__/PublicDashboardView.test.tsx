@@ -1,101 +1,192 @@
-import { render, screen } from '@testing-library/react';
-import type { DashboardtypesGettablePublicDashboardDataV2DTO } from 'api/generated/services/sigNoz.schemas';
+import type { GetPublicDashboardDataV2200 } from 'api/generated/services/sigNoz.schemas';
+import { useGetResolvedPublicDashboard } from 'hooks/dashboard/useGetResolvedPublicDashboard';
+import { rest, server } from 'mocks-server/server';
+import { dashboardResponse } from 'pages/DashboardPage/stories/__story_mockdata__/dashboard';
+import { emptyPanelResponse } from 'pages/DashboardPage/stories/__story_mockdata__/panelData';
+import {
+	selectAssistantRoot,
+	usePageContextStore,
+} from 'container/AIAssistant/pageContext/store/usePageContextStore';
+import { fireEvent, render, screen, waitFor } from 'tests/test-utils';
 
 import PublicDashboardView from '../PublicDashboardView';
 
-const mockGrid = jest.fn();
+const PUBLIC_ID = 'pub-1';
+const NOW = new Date('2026-01-01T12:00:00Z').getTime();
 
-jest.mock('../PublicSectionGrid/PublicSectionGrid', () => ({
-	__esModule: true,
-	default: (props: unknown): JSX.Element => {
-		mockGrid(props);
-		return <div data-testid="public-section-grid" />;
-	},
+jest.mock('hooks/useIntersectionObserver', () => ({
+	useIntersectionObserver: (): boolean => true,
 }));
 jest.mock('container/TopNav/DateTimeSelectionV2', () => ({
 	__esModule: true,
-	default: (): JSX.Element => <div data-testid="datetime-selection" />,
-}));
-jest.mock('../PublicAutoRefresh/PublicAutoRefresh', () => ({
-	__esModule: true,
-	default: (): JSX.Element => <div data-testid="auto-refresh" />,
+	default: ({
+		onTimeChange,
+	}: {
+		onTimeChange: (interval: string, range?: [number, number]) => void;
+	}): JSX.Element => (
+		<div data-testid="datetime-selection">
+			<button type="button" onClick={(): void => onTimeChange('1h')}>
+				last hour
+			</button>
+			<button type="button" onClick={(): void => onTimeChange('custom', [5, 9])}>
+				custom
+			</button>
+		</div>
+	),
 }));
 
-function buildData(
-	timeRangeEnabled: boolean,
-): DashboardtypesGettablePublicDashboardDataV2DTO {
-	return {
-		dashboard: {
-			schemaVersion: 'v6',
-			spec: {
-				display: { name: 'My V2 Dashboard' },
-				layouts: [
-					{
-						kind: 'Grid',
-						spec: {
-							display: { title: 'Section A' },
-							items: [
-								{
-									x: 0,
-									y: 0,
-									width: 6,
-									height: 6,
-									content: { $ref: '#/spec/panels/p1' },
-								},
-							],
-						},
+function Host(): JSX.Element | null {
+	const { data } = useGetResolvedPublicDashboard(PUBLIC_ID);
+	return data?.schema === 'v2' ? (
+		<PublicDashboardView publicDashboardId={PUBLIC_ID} data={data.data} />
+	) : null;
+}
+
+interface Published {
+	panels?: number;
+	timeRangeEnabled?: boolean;
+	defaultTimeRange?: string;
+}
+
+function publish({
+	panels = 3,
+	timeRangeEnabled = true,
+	defaultTimeRange = '30m',
+}: Published = {}): void {
+	const { id: _id, ...dashboard } = dashboardResponse({
+		panels,
+		sectioned: panels > 0,
+		variables: ['query', 'dynamic'],
+		locked: true,
+	}).data;
+	server.use(
+		rest.get('*/api/v2/public/dashboards/:id', (_req, res, ctx) =>
+			res(
+				ctx.json({
+					status: 'success',
+					data: {
+						dashboard,
+						publicDashboard: { timeRangeEnabled, defaultTimeRange, publicPath: '' },
 					},
-				],
-				panels: {
-					p1: {
-						kind: 'Panel',
-						spec: {
-							display: { name: 'p1' },
-							plugin: { kind: 'signoz/TimeSeriesPanel', spec: {} },
-							queries: [],
-						},
-					},
-				},
-				variables: [],
-			},
-		},
-		publicDashboard: { timeRangeEnabled, defaultTimeRange: '30m' },
-	} as unknown as DashboardtypesGettablePublicDashboardDataV2DTO;
+				} as GetPublicDashboardDataV2200),
+			),
+		),
+		rest.get(
+			'*/api/v2/public/dashboards/:id/panels/:key/query_range',
+			(_req, res, ctx) => res(ctx.json(emptyPanelResponse())),
+		),
+	);
 }
 
 describe('PublicDashboardView', () => {
-	beforeEach(() => mockGrid.mockReset());
+	let requests: URL[] = [];
+	const track = (req: { url: URL }): void => {
+		requests.push(req.url);
+	};
+	const panelRequests = (): URL[] =>
+		requests.filter((url) => url.pathname.endsWith('/query_range'));
+	const lastWindow = (): number[] => {
+		const params = panelRequests().at(-1)?.searchParams;
+		return [Number(params?.get('startTime')), Number(params?.get('endTime'))];
+	};
 
-	it('renders the dashboard title, section title, and a grid per section', () => {
-		render(
-			<PublicDashboardView publicDashboardId="pub-1" data={buildData(true)} />,
-		);
-
-		expect(screen.getByText('My V2 Dashboard')).toBeInTheDocument();
-		expect(screen.getByText('Section A')).toBeInTheDocument();
-		expect(screen.getByTestId('public-section-grid')).toBeInTheDocument();
-
-		const gridProps = mockGrid.mock.calls[0][0];
-		expect(gridProps.publicDashboardId).toBe('pub-1');
-		expect(gridProps.items).toHaveLength(1);
-		expect(gridProps.items[0].id).toBe('p1');
-		expect(typeof gridProps.startMs).toBe('number');
-		expect(typeof gridProps.endMs).toBe('number');
-		// Times are handed to the endpoint in milliseconds.
-		expect(gridProps.endMs).toBeGreaterThan(gridProps.startMs);
+	beforeEach(() => {
+		requests = [];
+		localStorage.clear();
+		jest.spyOn(Date, 'now').mockReturnValue(NOW);
+		server.events.on('request:start', track);
 	});
 
-	it('shows the time controls only when the publisher enabled the time range', () => {
-		const { rerender } = render(
-			<PublicDashboardView publicDashboardId="pub-1" data={buildData(true)} />,
-		);
-		expect(screen.getByTestId('datetime-selection')).toBeInTheDocument();
-		expect(screen.getByTestId('auto-refresh')).toBeInTheDocument();
+	afterEach(() => {
+		server.events.removeAllListeners();
+		jest.restoreAllMocks();
+	});
 
-		rerender(
-			<PublicDashboardView publicDashboardId="pub-1" data={buildData(false)} />,
+	it('asks only the public endpoints for a dashboard with variables', async () => {
+		publish();
+		render(<Host />, undefined, {
+			initialRoute: `/public/dashboard/${PUBLIC_ID}?expandedWidgetId=request-rate`,
+		});
+
+		await expect(screen.findAllByTestId(/^panel-/)).resolves.not.toHaveLength(0);
+		await waitFor(() => expect(panelRequests()).toHaveLength(3));
+
+		const isPublic = ({ pathname }: URL): boolean =>
+			pathname.startsWith(`/api/v2/public/dashboards/${PUBLIC_ID}`);
+		expect(requests.filter((url) => !isPublic(url)).map(String)).toStrictEqual(
+			[],
 		);
+		expect(
+			screen.queryByTestId('dashboard-variables-bar'),
+		).not.toBeInTheDocument();
+		// The assistant would look the public id up as a dashboard's own.
+		expect(selectAssistantRoot(usePageContextStore.getState())).toBeNull();
+	});
+
+	it('hides the time controls when the publisher pinned the range', async () => {
+		publish({ timeRangeEnabled: false });
+		render(<Host />);
+
+		await screen.findAllByTestId(/^panel-/);
 		expect(screen.queryByTestId('datetime-selection')).not.toBeInTheDocument();
-		expect(screen.queryByTestId('auto-refresh')).not.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('public-dashboard-refresh'),
+		).not.toBeInTheDocument();
+	});
+
+	it.each([true, false])(
+		'offers to extend an empty panel only when the visitor may change the time: %s',
+		async (timeRangeEnabled) => {
+			publish({ panels: 1, timeRangeEnabled });
+			render(<Host />);
+
+			await screen.findByText('No data in this time range');
+			expect(screen.queryAllByText('Extend time range')).toHaveLength(
+				timeRangeEnabled ? 1 : 0,
+			);
+			expect(screen.queryAllByText(/Try widening the range/)).toHaveLength(
+				timeRangeEnabled ? 1 : 0,
+			);
+			expect(screen.getByText('Retry')).toBeInTheDocument();
+		},
+	);
+
+	it('queries the range the visitor picks', async () => {
+		publish({ panels: 1 });
+		render(<Host />);
+
+		await waitFor(() => expect(panelRequests()).toHaveLength(1));
+		const [start, end] = lastWindow();
+		expect(end - start).toBe(30 * 60 * 1000);
+
+		fireEvent.click(screen.getByText('last hour'));
+		await waitFor(() => {
+			const [from, to] = lastWindow();
+			expect(to - from).toBe(60 * 60 * 1000);
+		});
+
+		fireEvent.click(screen.getByText('custom'));
+		await waitFor(() => expect(lastWindow()).toStrictEqual([5, 9]));
+	});
+
+	it('falls back to the default range when the published one is not a picker range', async () => {
+		publish({ panels: 1, defaultTimeRange: '1h30m' });
+		render(<Host />);
+
+		await waitFor(() => expect(panelRequests()).toHaveLength(1));
+		const [start, end] = lastWindow();
+		expect(end - start).toBe(30 * 60 * 1000);
+	});
+
+	it('does not tell a visitor to set up an empty dashboard', async () => {
+		publish({ panels: 0 });
+		render(<Host />);
+
+		await expect(
+			screen.findByText('This dashboard is empty'),
+		).resolves.toBeInTheDocument();
+		expect(
+			screen.queryByText('Welcome to your new dashboard'),
+		).not.toBeInTheDocument();
 	});
 });

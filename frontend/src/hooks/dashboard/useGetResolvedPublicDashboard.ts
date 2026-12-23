@@ -2,7 +2,7 @@ import { getPublicDashboardDataV2 } from 'api/generated/services/dashboard';
 import { DashboardtypesGettablePublicDashboardDataV2DTO } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError, isAxiosError } from 'axios';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
-import { useQuery, UseQueryResult } from 'react-query';
+import { type QueryKey, useQuery, UseQueryResult } from 'react-query';
 import { ErrorV2Resp } from 'types/api';
 
 export enum PublicDashboardSchema {
@@ -46,11 +46,16 @@ async function resolvePublicDashboard(
 	}
 }
 
+export const getPublicDashboardQueryKey = (id: string): QueryKey => [
+	REACT_QUERY_KEY.GET_PUBLIC_DASHBOARD_RESOLVED,
+	id,
+];
+
 export const useGetResolvedPublicDashboard = (
 	id: string,
 ): UseQueryResult<ResolvedPublicDashboard, Error> =>
 	useQuery<ResolvedPublicDashboard, Error>({
 		queryFn: () => resolvePublicDashboard(id),
-		queryKey: [REACT_QUERY_KEY.GET_PUBLIC_DASHBOARD_RESOLVED, id],
+		queryKey: getPublicDashboardQueryKey(id),
 		enabled: !!id,
 	});
