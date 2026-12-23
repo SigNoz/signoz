@@ -8,14 +8,12 @@ import (
 	"time"
 
 	"github.com/oklog/ulid/v2"
-	openfgav1 "github.com/openfga/api/proto/openfga/v1"
 	"github.com/uptrace/bun"
 	"github.com/uptrace/bun/dialect"
 	"github.com/uptrace/bun/migrate"
 
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/sqlstore"
-	"github.com/SigNoz/signoz/pkg/types/authtypes"
 )
 
 type migrateLogPipelineTuples struct {
@@ -30,6 +28,24 @@ type logPipelineTupleRow struct {
 	userObjectID   string
 	userRelation   string
 	userType       string
+}
+
+type logPipelineRoleRow struct {
+	bun.BaseModel `bun:"table:role"`
+
+	ID                string  `bun:"id,pk"`
+	TransactionGroups *string `bun:"transaction_groups"`
+}
+
+type logPipelineTransactionGroup struct {
+	Relation    string `json:"relation"`
+	ObjectGroup struct {
+		Resource struct {
+			Type string `json:"type"`
+			Kind string `json:"kind"`
+		} `json:"resource"`
+		Selectors []string `json:"selectors"`
+	} `json:"objectGroup"`
 }
 
 func NewMigrateLogPipelineTuplesFactory(sqlstore sqlstore.SQLStore) factory.ProviderFactory[SQLMigration, Config] {
@@ -81,7 +97,7 @@ func (migration *migrateLogPipelineTuples) Up(ctx context.Context, db *bun.DB) e
 			}
 		}
 
-		if err := migration.updateCustomRoleTransactionGroups(ctx, tx, isPG, storeID, orgID); err != nil {
+		if err := migration.updateCustomRoleTransactionGroups(ctx, tx, orgID); err != nil {
 			return err
 		}
 	}
@@ -202,24 +218,27 @@ func (migration *migrateLogPipelineTuples) insertChangelog(ctx context.Context, 
 	return err
 }
 
-func (migration *migrateLogPipelineTuples) updateCustomRoleTransactionGroups(ctx context.Context, tx bun.Tx, isPG bool, storeID string, orgID string) error {
-	customRoles := make([]*roles, 0)
-	if err := tx.NewSelect().Model(&customRoles).Column("id", "name").Where("org_id = ?", orgID).Where("type = ?", authtypes.RoleTypeCustom.StringValue()).Scan(ctx); err != nil {
+func (migration *migrateLogPipelineTuples) updateCustomRoleTransactionGroups(ctx context.Context, tx bun.Tx, orgID string) error {
+	customRoles := make([]*logPipelineRoleRow, 0)
+	if err := tx.NewSelect().Model(&customRoles).Column("id", "transaction_groups").Where("org_id = ?", orgID).Where("type = ?", "custom").Scan(ctx); err != nil {
 		return err
 	}
 
 	for _, role := range customRoles {
-		tuples, err := migration.readRoleTuples(ctx, tx, isPG, storeID, orgID, role.Name)
+		if role.TransactionGroups == nil || *role.TransactionGroups == "" {
+			continue
+		}
+
+		data, changed, err := migration.renameTransactionGroups([]byte(*role.TransactionGroups))
 		if err != nil {
 			return err
 		}
 
-		data, err := json.Marshal(authtypes.MustNewTransactionGroupsFromTuples(tuples))
-		if err != nil {
-			return err
+		if !changed {
+			continue
 		}
 
-		if _, err := tx.NewUpdate().Model(new(roles)).Set("transaction_groups = ?", string(data)).Where("id = ?", role.ID).Exec(ctx); err != nil {
+		if _, err := tx.NewUpdate().Model(new(logPipelineRoleRow)).Set("transaction_groups = ?", string(data)).Where("id = ?", role.ID).Exec(ctx); err != nil {
 			return err
 		}
 	}
@@ -227,30 +246,42 @@ func (migration *migrateLogPipelineTuples) updateCustomRoleTransactionGroups(ctx
 	return nil
 }
 
-func (migration *migrateLogPipelineTuples) readRoleTuples(ctx context.Context, tx bun.Tx, isPG bool, storeID string, orgID string, roleName string) ([]*openfgav1.TupleKey, error) {
-	roleSubject := "organization/" + orgID + "/role/" + roleName
-
-	var rows *sql.Rows
-	var err error
-	if isPG {
-		rows, err = tx.QueryContext(ctx, `SELECT object_type, object_id, relation FROM tuple WHERE store = ? AND _user = ?`, storeID, "role:"+roleSubject+"#assignee")
-	} else {
-		rows, err = tx.QueryContext(ctx, `SELECT object_type, object_id, relation FROM tuple WHERE store = ? AND user_object_type = ? AND user_object_id = ? AND user_relation = ?`, storeID, "role", roleSubject, "assignee")
+// Telemetry selectors exist only in this JSON (their tuples hold a hash), so it is patched, never rebuilt from tuples.
+func (migration *migrateLogPipelineTuples) renameTransactionGroups(data []byte) ([]byte, bool, error) {
+	var rawGroups []json.RawMessage
+	if err := json.Unmarshal(data, &rawGroups); err != nil {
+		return nil, false, err
 	}
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
 
-	tuples := make([]*openfgav1.TupleKey, 0)
-	for rows.Next() {
-		var objectType, objectID, relation string
-		if err := rows.Scan(&objectType, &objectID, &relation); err != nil {
-			return nil, err
+	changed := false
+	for index, rawGroup := range rawGroups {
+		var group logPipelineTransactionGroup
+		if err := json.Unmarshal(rawGroup, &group); err != nil {
+			return nil, false, err
 		}
 
-		tuples = append(tuples, &openfgav1.TupleKey{Object: objectType + ":" + objectID, Relation: relation})
+		if group.ObjectGroup.Resource.Type != "metaresource" || group.ObjectGroup.Resource.Kind != "pipeline" {
+			continue
+		}
+
+		group.ObjectGroup.Resource.Kind = "log-pipeline"
+		encoded, err := json.Marshal(group)
+		if err != nil {
+			return nil, false, err
+		}
+
+		rawGroups[index] = encoded
+		changed = true
 	}
 
-	return tuples, rows.Err()
+	if !changed {
+		return data, false, nil
+	}
+
+	encoded, err := json.Marshal(rawGroups)
+	if err != nil {
+		return nil, false, err
+	}
+
+	return encoded, true, nil
 }

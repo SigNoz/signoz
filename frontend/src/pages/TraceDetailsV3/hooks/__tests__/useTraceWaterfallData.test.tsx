@@ -5,6 +5,7 @@ import type {
 	SpantypesWaterfallSpanDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { rest, server } from 'mocks-server/server';
+import { waterfallSpan } from 'tests/fixtures/waterfallSpans';
 import { act, AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
 
 import { useSelectedSpanId } from '../useSelectedSpanId';
@@ -14,28 +15,16 @@ const span = (
 	spanId: string,
 	parentSpanId: string,
 	level: number,
-): SpantypesWaterfallSpanDTO => ({
-	span_id: spanId,
-	parent_span_id: parentSpanId,
-	trace_id: 't1',
-	level,
-	has_children: level < 2,
-	name: spanId,
-	time_unix: 1_700_000_000_000 + level,
-	duration_nano: 1_000_000,
-	references: [],
-	attributes: {},
-	resource: {},
-	events: [],
-	flags: 0,
-	has_error: false,
-	is_remote: '',
-	kind_string: '',
-	response_status_code: '',
-	status_code_string: '',
-	status_message: '',
-	sub_tree_node_count: 0,
-});
+	traceId = 't1',
+): SpantypesWaterfallSpanDTO =>
+	waterfallSpan({
+		span_id: spanId,
+		parent_span_id: parentSpanId,
+		trace_id: traceId,
+		level,
+		has_children: level < 2,
+		time_unix: 1_700_000_000_000 + level,
+	});
 
 const SPANS = [
 	span('root', '', 0),
@@ -66,13 +55,14 @@ const serveWaterfall = (
 	return requests;
 };
 
-const renderWaterfallData = (spanId: string) =>
+const renderWaterfallData = (spanId: string, enabled = true) =>
 	renderHook(
-		() => ({
-			data: useTraceWaterfallData('t1'),
+		({ traceId }: { traceId: string }) => ({
+			data: useTraceWaterfallData(traceId, { enabled }),
 			setSpanId: useSelectedSpanId()[1],
 		}),
 		{
+			initialProps: { traceId: 't1' },
 			wrapper: function Wrapper({ children }: { children: ReactNode }) {
 				return (
 					<AllTheProviders initialRoute={`/trace/t1?spanId=${spanId}`}>
@@ -137,5 +127,61 @@ describe('useTraceWaterfallData', () => {
 
 		expect(requests[0].selectedSpanId).toBe('far');
 		expect(result.current.data.selectedSpan).toBeUndefined();
+	});
+
+	it('returns the cached trace while disabled', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		const first = renderWaterfallData('root');
+		await waitFor(() =>
+			expect(first.result.current.data.isFullDataLoaded).toBe(true),
+		);
+		first.unmount();
+
+		const { result } = renderWaterfallData('root', false);
+
+		expect(result.current.data.allSpans).toHaveLength(SPANS.length);
+		expect(requests).toHaveLength(1);
+	});
+
+	it('sends no request while disabled', async () => {
+		const requests = serveWaterfall(SPANS.length);
+		const { result } = renderWaterfallData('root', false);
+
+		await waitFor(() =>
+			expect(result.current.data.isFetchingTraceData).toBe(false),
+		);
+		expect(requests).toHaveLength(0);
+	});
+
+	it('starts the next trace from scratch while it loads', async () => {
+		const requests: SpantypesPostableWaterfallDTO[] = [];
+		server.use(
+			rest.post('*/api/v4/traces/:traceId/waterfall', async (req, res, ctx) => {
+				requests.push(await req.json());
+				const traceId = String(req.params.traceId);
+				const body: GetWaterfallV4200 = {
+					status: 'success',
+					data: {
+						spans: [span(`${traceId}-root`, '', 0, traceId)],
+						totalSpansCount: 1,
+						uncollapsedSpans: [],
+						startTimestampMillis: 0,
+						endTimestampMillis: 1,
+					},
+				};
+				return res(ctx.status(200), ctx.json(body));
+			}),
+		);
+		const { result, rerender } = renderWaterfallData('t1-root');
+		await waitFor(() => expect(result.current.data.isFullDataLoaded).toBe(true));
+
+		act(() => result.current.setSpanId('t2-root'));
+		rerender({ traceId: 't2' });
+
+		expect(result.current.data.allSpans).toStrictEqual([]);
+		await waitFor(() =>
+			expect(result.current.data.selectedSpan?.span_id).toBe('t2-root'),
+		);
+		expect(requests[1].selectedSpanId).toBe('t2-root');
 	});
 });
