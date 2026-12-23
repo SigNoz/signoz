@@ -392,6 +392,31 @@ def test_refresh_by_other_client_rejected(
         refresh_token = response.json()["refresh_token"]
 
 
+def test_rotate_session_with_oauth_token_rejected(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    client_id = get_auth_client(signoz, token, find_auth_client_by_name(signoz, token, _CLIENT_NAME)["id"])["clientId"]
+    issued = create_oauth_token(signoz, token, client_id, _REDIRECT_URI)
+
+    response = requests.post(
+        signoz.self.host_configs["8080"].get("/api/v2/sessions/rotate"),
+        json={"refreshToken": issued["refresh_token"]},
+        headers={"Authorization": f"Bearer {issued['access_token']}"},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.UNAUTHORIZED, response.text
+
+    response = requests.post(
+        signoz.self.host_configs["8080"].get("/oauth/token"),
+        data={"grant_type": "refresh_token", "refresh_token": issued["refresh_token"], "client_id": client_id},
+        timeout=5,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+
+
 def test_revoke_access_token(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
