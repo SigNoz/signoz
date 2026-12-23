@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQuery } from 'react-query';
 import { Input } from '@signozhq/ui/input';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { getKeySuggestions } from 'api/querySuggestions/getKeySuggestions';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import useDebounce from 'hooks/useDebounce';
@@ -19,12 +19,8 @@ function OptionsSkeleton(): JSX.Element {
 	return (
 		<div className="breakout-options-skeleton">
 			{Array.from({ length: 5 }).map((_, index) => (
-				<Skeleton.Input
-					active
-					size="small"
-					// eslint-disable-next-line react/no-array-index-key
-					key={index}
-				/>
+				// eslint-disable-next-line react/no-array-index-key
+				<Skeleton.Input size="sm" key={index} />
 			))}
 		</div>
 	);

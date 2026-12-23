@@ -1,7 +1,13 @@
 import { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from 'react-query';
 import { render } from '@testing-library/react';
-import { screen, userEvent, waitFor, within } from 'tests/test-utils';
+import {
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from 'tests/test-utils';
 import ROUTES from 'constants/routes';
 import { ResourceProvider } from 'hooks/useResourceAttribute';
 import { IResourceAttribute } from 'hooks/useResourceAttribute/types';
@@ -25,6 +31,12 @@ function routeWithQueries(
 	}
 
 	return `${pathname}?resourceAttribute=${encode(JSON.stringify(queries))}`;
+}
+
+// Base UI prevents the pointerdown of a row, and user-event 14.4 then skips the
+// click, which a browser still fires.
+async function pickOption(name: string): Promise<void> {
+	fireEvent.click(await screen.findByRole('option', { name }));
 }
 
 function renderFilter(route: string): void {
@@ -101,10 +113,10 @@ describe('ResourceAttributesFilter', () => {
 		);
 		await waitFor(() =>
 			expect(
-				within(screen.getByTestId('resource-environment-filter')).getByTitle(
+				within(screen.getByTestId('resource-environment-filter')).getByText(
 					'production',
 				),
-			).toHaveTextContent('production'),
+			).toBeInTheDocument(),
 		);
 	});
 
@@ -113,25 +125,57 @@ describe('ResourceAttributesFilter', () => {
 		renderFilter('/services');
 
 		const environmentFilter = screen.getByTestId('resource-environment-filter');
-		const environmentInput = within(environmentFilter).getByRole('combobox');
-		await user.click(environmentInput);
+		await user.click(environmentFilter);
 
-		await user.click(await screen.findByTitle('production'));
+		await pickOption('production');
 
 		await waitFor(() =>
-			expect(environmentInput).toHaveAttribute('aria-expanded', 'true'),
+			expect(environmentFilter).toHaveAttribute('aria-expanded', 'true'),
 		);
 
-		await user.click(screen.getByTitle('staging'));
+		await pickOption('staging');
 
 		await waitFor(() => {
 			const selected = within(environmentFilter)
-				.getAllByText(/^(production|staging)$/, {
-					selector: '.ant-select-selection-item-content',
-				})
+				.getAllByText(/^(production|staging)$/)
 				.map((node) => node.textContent);
 			expect(selected).toStrictEqual(['production', 'staging']);
 		});
+	});
+
+	it('builds a filter from a searched key, an operator and its values', async () => {
+		server.use(
+			rest.get('*/api/v1/fields/keys', (_req, res, ctx) =>
+				res(
+					ctx.status(200),
+					ctx.json(
+						metricFieldKeysResponse(['resource_host.name', 'resource_service.name']),
+					),
+				),
+			),
+		);
+		const user = userEvent.setup();
+		renderFilter('/services');
+
+		const filter = screen.getByTestId('resource-attributes-filter');
+		await user.click(filter);
+		await screen.findByRole('option', { name: 'host.name' });
+		await user.keyboard('host');
+		expect(
+			screen.queryByRole('option', { name: 'service.name' }),
+		).not.toBeInTheDocument();
+		await pickOption('host.name');
+		await pickOption('IN');
+		await pickOption('production');
+		await pickOption('staging');
+		await waitFor(() => expect(filter).toHaveTextContent('productionstaging'));
+
+		await user.click(document.body);
+
+		await expect(
+			screen.findByText('production, staging'),
+		).resolves.toBeInTheDocument();
+		expect(filter).not.toHaveTextContent('production');
 	});
 
 	it('lists environments from the span metric on the v5 fields API', async () => {

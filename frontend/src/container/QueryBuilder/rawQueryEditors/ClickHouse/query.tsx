@@ -1,7 +1,8 @@
 import { ChangeEvent, useCallback } from 'react';
 import MEditor, { Monaco } from '@monaco-editor/react';
 import { Color } from '@signozhq/design-tokens';
-import { Input } from 'antd';
+import { Input } from '@signozhq/ui/input';
+import InputPrefixLabel from 'container/QueryBuilder/components/InputPrefixLabel/InputPrefixLabel';
 import { LEGEND } from 'constants/global';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
@@ -121,10 +122,10 @@ function ClickHouseQueryBuilder({
 			<Input
 				onChange={handleUpdateInput}
 				name="legend"
-				size="middle"
+				size="md"
 				defaultValue={queryData?.legend}
 				value={queryData?.legend}
-				addonBefore="Legend Format"
+				prefix={<InputPrefixLabel text="Legend Format" />}
 			/>
 		</QueryHeader>
 	);

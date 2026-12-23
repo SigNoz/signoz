@@ -6,7 +6,7 @@ import {
 	EyeOpen,
 	Trash2,
 } from '@signozhq/icons';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import Row from 'periscope/components/Row/Row';
 
 import { QueryWrapper } from 'container/QueryBuilder/rawQueryEditors/styles';
@@ -36,29 +36,37 @@ function QueryHeader({
 			<Row style={{ justifyContent: 'space-between', marginBottom: '0.4rem' }}>
 				<Row>
 					<Button
-						type="default"
-						icon={disabled ? <EyeClosed size="md" /> : <EyeOpen size="md" />}
+						variant="outlined"
+						color="secondary"
+						size="md"
+						prefix={disabled ? <EyeClosed size="md" /> : <EyeOpen size="md" />}
 						onClick={onDisable}
-						className="action-btn"
 					>
 						{name}
 					</Button>
 					<Button
-						type="default"
-						icon={collapse ? <ChevronRight size="md" /> : <ChevronDown size="md" />}
+						variant="outlined"
+						color="secondary"
+						size="md"
+						icon
+						aria-label={collapse ? 'Expand query' : 'Collapse query'}
 						onClick={(): void => setCollapse(!collapse)}
-						className="action-btn"
-					/>
+					>
+						{collapse ? <ChevronRight size="md" /> : <ChevronDown size="md" />}
+					</Button>
 				</Row>
 
 				{deletable && (
 					<Button
-						type="default"
-						danger
-						icon={<Trash2 size="md" />}
+						variant="solid"
+						color="danger"
+						size="md"
+						icon
+						aria-label="Delete query"
 						onClick={onDelete}
-						className="action-btn"
-					/>
+					>
+						<Trash2 size="md" />
+					</Button>
 				)}
 			</Row>
 			{!collapse && children}

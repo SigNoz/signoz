@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Input } from '@signozhq/ui/input';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import cx from 'classnames';
 import { X } from '@signozhq/icons';
 
@@ -27,7 +27,7 @@ function InputWithLabel({
 	labelAfter?: boolean;
 	onChange: (value: string) => void;
 	className?: string;
-	closeIcon?: React.ReactNode;
+	closeIcon?: React.ReactElement;
 	disabled?: boolean;
 	/** Rewrites the typed value before it is shown and reported. */
 	sanitize?: (value: string) => string;
@@ -69,11 +69,18 @@ function InputWithLabel({
 			</div>
 			{labelAfter && <div className="label">{label}</div>}
 			{onClose && (
-				<Button
-					className="periscope-btn ghost close-btn"
-					icon={closeIcon || <X size={16} />}
-					onClick={onClose}
-				/>
+				<div className="close-btn">
+					<Button
+						variant="ghost"
+						color="secondary"
+						size="md"
+						icon
+						aria-label="Remove"
+						onClick={onClose}
+					>
+						{closeIcon || <X size={16} />}
+					</Button>
+				</div>
 			)}
 		</div>
 	);

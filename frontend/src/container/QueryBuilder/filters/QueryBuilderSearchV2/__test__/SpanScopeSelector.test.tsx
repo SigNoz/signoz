@@ -1,11 +1,5 @@
 import { QueryClient, QueryClientProvider } from 'react-query';
-import {
-	fireEvent,
-	render,
-	RenderResult,
-	screen,
-	within,
-} from 'tests/test-utils';
+import { render, RenderResult, screen, userEvent } from 'tests/test-utils';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import { QueryBuilderContext } from 'providers/QueryBuilder';
 import {
@@ -111,20 +105,9 @@ const renderWithContext = (
 	);
 
 const selectOption = async (optionText: string): Promise<void> => {
-	const selector = within(screen.getByTestId('span-scope-selector')).getByRole(
-		'combobox',
-	);
-
-	fireEvent.mouseDown(selector);
-
-	// Wait for dropdown to appear
-	await screen.findByRole('listbox');
-
-	// Find the option by its content text and click it
-	const option = await screen.findByText(optionText, {
-		selector: '.ant-select-item-option-content',
-	});
-	fireEvent.click(option);
+	const user = userEvent.setup({ pointerEventsCheck: 0 });
+	await user.click(screen.getByTestId('span-scope-selector'));
+	await user.click(await screen.findByRole('option', { name: optionText }));
 };
 
 describe('SpanScopeSelector', () => {
@@ -303,9 +286,9 @@ describe('SpanScopeSelector', () => {
 
 			expect(mockRedirectWithQueryBuilderData).not.toHaveBeenCalled();
 			assertOnChangePayload(0, 'isRoot', []);
-			expect(
-				within(screen.getByTestId('span-scope-selector')).getByTitle('Root Spans'),
-			).toBeInTheDocument();
+			expect(screen.getByTestId('span-scope-selector')).toHaveTextContent(
+				'Root Spans',
+			);
 		});
 
 		it('should call onChange with removed scope when selecting ALL_SPANS (from ROOT_SPANS)', async () => {
@@ -319,9 +302,9 @@ describe('SpanScopeSelector', () => {
 			expect(mockRedirectWithQueryBuilderData).not.toHaveBeenCalled();
 			assertOnChangePayload(0, null, []);
 
-			expect(
-				within(screen.getByTestId('span-scope-selector')).getByTitle('All Spans'),
-			).toBeInTheDocument();
+			expect(screen.getByTestId('span-scope-selector')).toHaveTextContent(
+				'All Spans',
+			);
 		});
 
 		it('should call onChange, replacing isRoot with isEntryPoint', async () => {
@@ -334,11 +317,9 @@ describe('SpanScopeSelector', () => {
 
 			expect(mockRedirectWithQueryBuilderData).not.toHaveBeenCalled();
 			assertOnChangePayload(0, 'isEntryPoint', []);
-			expect(
-				within(screen.getByTestId('span-scope-selector')).getByTitle(
-					'Entrypoint Spans',
-				),
-			).toBeInTheDocument();
+			expect(screen.getByTestId('span-scope-selector')).toHaveTextContent(
+				'Entrypoint Spans',
+			);
 		});
 
 		it('should preserve non-scope filters from query prop when changing scope', async () => {
@@ -353,11 +334,9 @@ describe('SpanScopeSelector', () => {
 
 			expect(mockRedirectWithQueryBuilderData).not.toHaveBeenCalled();
 			assertOnChangePayload(0, 'isEntryPoint', [nonScopeItem]);
-			expect(
-				within(screen.getByTestId('span-scope-selector')).getByTitle(
-					'Entrypoint Spans',
-				),
-			).toBeInTheDocument();
+			expect(screen.getByTestId('span-scope-selector')).toHaveTextContent(
+				'Entrypoint Spans',
+			);
 		});
 
 		it('should preserve non-scope filters when changing to ALL_SPANS', async () => {
@@ -379,9 +358,9 @@ describe('SpanScopeSelector', () => {
 
 			expect(mockRedirectWithQueryBuilderData).not.toHaveBeenCalled();
 			assertOnChangePayload(0, null, [nonScopeItem1, nonScopeItem2]);
-			expect(
-				within(screen.getByTestId('span-scope-selector')).getByTitle('All Spans'),
-			).toBeInTheDocument();
+			expect(screen.getByTestId('span-scope-selector')).toHaveTextContent(
+				'All Spans',
+			);
 		});
 
 		it('should not duplicate non-scope filters when changing span scope', async () => {

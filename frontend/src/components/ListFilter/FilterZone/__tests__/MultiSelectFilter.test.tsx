@@ -84,8 +84,7 @@ describe('MultiSelectFilter', () => {
 		await user.click(searchInput());
 		await screen.findByTestId('creators-option-ada@example.com');
 		onSearch.mockClear();
-		// rc-select reads `keyCode`, which user-event's Escape doesn't set.
-		fireEvent.keyDown(searchInput(), { key: 'Escape', keyCode: 27 });
+		await user.keyboard('{Escape}');
 
 		expect(onSearch).toHaveBeenCalledWith('');
 	});
@@ -111,5 +110,18 @@ describe('MultiSelectFilter', () => {
 		expect(
 			screen.queryByTestId('creators-option-zed@example.com'),
 		).not.toBeInTheDocument();
+	});
+
+	it('removes the last value on Backspace, but not while the key is held', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onChange = jest.fn();
+		renderFilter({ value: ['ada@example.com', 'bob@example.com'], onChange });
+		await user.click(searchInput());
+
+		fireEvent.keyDown(searchInput(), { key: 'Backspace', repeat: true });
+		expect(onChange).not.toHaveBeenCalled();
+
+		await user.keyboard('{Backspace}');
+		expect(onChange).toHaveBeenCalledWith(['ada@example.com']);
 	});
 });

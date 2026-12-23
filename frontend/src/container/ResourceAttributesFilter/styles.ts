@@ -1,4 +1,3 @@
-import { grey } from '@ant-design/colors';
 import { Badge } from '@signozhq/ui/badge';
 import styled from 'styled-components';
 
@@ -18,7 +17,7 @@ export const QueryChipContainer = styled.span`
 	margin-right: 0.5rem;
 	&:hover {
 		& > * {
-			background: ${grey.primary}44;
+			background: color-mix(in srgb, var(--l3-foreground) 27%, transparent);
 		}
 	}
 `;

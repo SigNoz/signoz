@@ -550,8 +550,8 @@ describe('Quick Filters with custom filters', () => {
 		// Open the duration section (use role if it’s a button/collapse)
 		await user.click(screen.getByText('Duration'));
 
-		const minDuration = screen.getByTestId('min-input') as HTMLInputElement;
-		const maxDuration = screen.getByTestId('max-input') as HTMLInputElement;
+		const minDuration = screen.getByTestId('min-input-field') as HTMLInputElement;
+		const maxDuration = screen.getByTestId('max-input-field') as HTMLInputElement;
 
 		expect(minDuration).toHaveValue(null);
 		expect(minDuration).toHaveProperty('placeholder', '0');

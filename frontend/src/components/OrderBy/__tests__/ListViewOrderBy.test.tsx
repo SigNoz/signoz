@@ -55,7 +55,7 @@ const mockGenericKeys = (names: string[]): void => {
 };
 
 const openDropdown = (): void => {
-	fireEvent.mouseDown(screen.getByRole('combobox'));
+	fireEvent.click(screen.getByTestId('list-view-order-by'));
 };
 
 const getOptionLabels = (): string[] =>
@@ -134,7 +134,7 @@ describe('ListViewOrderBy', () => {
 		});
 
 		openDropdown();
-		fireEvent.change(screen.getByRole('combobox'), {
+		fireEvent.change(await screen.findByPlaceholderText('Search'), {
 			target: { value: 'activity' },
 		});
 

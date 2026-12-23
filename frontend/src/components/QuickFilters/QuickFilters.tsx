@@ -6,7 +6,7 @@ import {
 	Settings2 as SettingsIcon,
 } from '@signozhq/icons';
 import { Combobox, type ComboboxItemType } from '@signozhq/ui/combobox';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import { Switch } from '@signozhq/ui/switch';
@@ -380,7 +380,7 @@ export default function QuickFilters(props: IQuickFiltersProps): JSX.Element {
 		<div className="quick-filters-skeleton" data-testid="quick-filters-skeleton">
 			{Array.from({ length: 5 }).map((_, index) => (
 				// eslint-disable-next-line react/no-array-index-key
-				<Skeleton.Input active size="small" key={index} />
+				<Skeleton.Input size="sm" width={236} active key={index} />
 			))}
 		</div>
 	);

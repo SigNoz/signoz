@@ -1,5 +1,7 @@
 import { ChangeEvent, useCallback, useMemo, useState } from 'react';
-import { Input, Select } from 'antd';
+import { Input } from '@signozhq/ui/input';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
+import InputPrefixLabel from 'container/QueryBuilder/components/InputPrefixLabel/InputPrefixLabel';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
 import InputWithLabel from 'components/InputWithLabel/InputWithLabel';
@@ -15,7 +17,7 @@ import {
 	OrderByPayload,
 } from 'types/api/queryBuilder/queryBuilderData';
 import { getFormatedLegend } from 'utils/getFormatedLegend';
-import { popupContainer } from 'utils/selectPopupContainer';
+import { usePopupContainer } from 'utils/selectPopupContainer';
 
 import QBEntityOptions from '../QBEntityOptions/QBEntityOptions';
 // ** Types
@@ -42,6 +44,7 @@ export function Formula({
 		formula,
 	});
 
+	const container = usePopupContainer();
 	const [isCollapse, setIsCollapsed] = useState(false);
 
 	const handleDelete = useCallback(() => {
@@ -99,8 +102,16 @@ export function Formula({
 
 	const qbV2OrderByOptions = useMemo(
 		() => [
-			{ label: `${formula.queryName} asc`, value: `${formula.queryName} asc` },
-			{ label: `${formula.queryName} desc`, value: `${formula.queryName} desc` },
+			{
+				type: SelectItemKind.Item,
+				label: `${formula.queryName} asc`,
+				value: `${formula.queryName} asc`,
+			},
+			{
+				type: SelectItemKind.Item,
+				label: `${formula.queryName} desc`,
+				value: `${formula.queryName} desc`,
+			},
 		],
 		[formula.queryName],
 	);
@@ -109,7 +120,7 @@ export function Formula({
 		() =>
 			formula.orderBy?.length
 				? `${formula.orderBy[0].columnName} ${formula.orderBy[0].order}`
-				: undefined,
+				: '',
 		[formula.orderBy],
 	);
 
@@ -134,11 +145,11 @@ export function Formula({
 				<Row gutter={[0, 15]} className="formula-container">
 					<Col span={24} className="formula-item">
 						<Input.TextArea
+							enterKeyHint="enter"
 							name="expression"
-							className="formula-expression"
-							data-testid="formula-expression"
+							testId="formula-expression"
 							onChange={handleChange}
-							size="middle"
+							size="md"
 							value={formula.expression}
 							placeholder="Enter formula"
 							rows={2}
@@ -147,12 +158,11 @@ export function Formula({
 					<Col span={24} className="formula-item">
 						<Input
 							name="legend"
-							className="formula-legend"
-							data-testid="formula-legend"
+							testId="formula-legend"
 							onChange={handleChange}
-							size="middle"
+							size="md"
 							value={formula.legend}
-							addonBefore="Legend Format"
+							prefix={<InputPrefixLabel text="Legend Format" />}
 						/>
 					</Col>
 					{isQBV2 && (
@@ -162,15 +172,11 @@ export function Formula({
 									<div className="label">Order By</div>
 									<div className="input">
 										<Select
-											getPopupContainer={popupContainer}
-											showSearch
-											filterOption={false}
-											showArrow={false}
+											container={container}
 											placeholder="Select order by"
-											options={qbV2OrderByOptions}
+											items={qbV2OrderByOptions}
 											onChange={handleQBV2OrderByChange}
 											value={qbV2OrderByValue}
-											style={{ width: '100%' }}
 										/>
 									</div>
 								</div>

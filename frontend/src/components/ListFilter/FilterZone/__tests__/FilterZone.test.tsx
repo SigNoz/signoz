@@ -70,13 +70,7 @@ describe('FilterZone', () => {
 			/>,
 		);
 
-		// antd renders the tag's × aria-hidden.
-		await user.click(
-			within(screen.getByTitle('Ada')).getByRole('img', {
-				name: 'close',
-				hidden: true,
-			}),
-		);
+		await user.click(screen.getByRole('button', { name: 'Remove tag Ada' }));
 
 		expect(
 			within(screen.getByTestId('things-filter-created-by')).getByRole('combobox'),

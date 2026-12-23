@@ -1,6 +1,21 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+	type FocusEvent,
+	type FormEvent,
+	type KeyboardEvent as ReactKeyboardEvent,
+	memo,
+	useCallback,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from 'react';
 import { flushSync } from 'react-dom';
-import { AutoComplete, Spin } from 'antd';
+import { Spinner } from '@signozhq/ui/spinner';
+import {
+	Combobox,
+	ComboboxItemKind,
+	type ComboboxItemType,
+} from '@signozhq/ui/combobox';
 import { Typography } from '@signozhq/ui/typography';
 import { useListMetrics } from 'api/generated/services/metrics';
 import { MetricsexplorertypesListMetricDTO } from 'api/generated/services/sigNoz.schemas';
@@ -13,13 +28,10 @@ import {
 } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import { IBuilderQuery } from 'types/api/queryBuilder/queryBuilderData';
 import { MetricAggregation } from 'types/api/v5/queryRange';
-import { ExtendedSelectOption } from 'types/common/select';
-import { useSelectPopupContainer } from 'utils/selectPopupContainer';
+import { usePopupContainer } from 'utils/selectPopupContainer';
 
 import { selectStyle } from '../QueryBuilderSearchV2/config';
 import OptionRenderer from '../OptionRenderer/OptionRenderer';
-
-import './MetricNameSelector.styles.scss';
 
 export type MetricNameSelectorProps = {
 	query: IBuilderQuery;
@@ -59,7 +71,7 @@ function createAutocompleteData(
 //      since the option came from the current API results.
 //   - Blur: user typed a name and tabbed/clicked away without selecting from
 //      the dropdown. If the name differs from the current metric, it's resolved
-//      and committed. If the input is empty, it resets to the current metric name.
+//      and committed. An empty search or Escape keeps the current metric name.
 //   - Cmd/Ctrl+Enter: resolves the typed name and commits it using flushSync
 //      so the state update is processed synchronously before QueryBuilderV2's
 //      onKeyDownCapture fires handleRunQuery. Uses document-level capture phase
@@ -85,7 +97,7 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 	signalSource,
 	'data-testid': dataTestId,
 }: MetricNameSelectorProps): JSX.Element {
-	const getPopupContainer = useSelectPopupContainer();
+	const container = usePopupContainer();
 	const currentMetricName =
 		(query.aggregations?.[0] as MetricAggregation)?.metricName ||
 		query.aggregateAttribute?.key ||
@@ -95,9 +107,11 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 		currentMetricName || defaultValue || '',
 	);
 	const [searchText, setSearchText] = useState<string>(currentMetricName);
+	// Typed and not committed. The combobox empties its search as it closes, before
+	// the blur, so the text is read off the input events instead.
+	const [typedName, setTypedName] = useState<string>('');
 
 	const metricsRef = useRef<MetricsexplorertypesListMetricDTO[]>([]);
-	const selectedFromDropdownRef = useRef(false);
 	const prevSignalSourceRef = useRef(signalSource);
 
 	useEffect(() => {
@@ -124,6 +138,7 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 
 			setSearchText('');
 			setInputValue('');
+			setTypedName('');
 		}
 	}, [signalSource, currentMetricName, defaultValue]);
 
@@ -156,12 +171,13 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 		metricsRef.current = metrics;
 	}, [metrics]);
 
-	const optionsData = useMemo((): ExtendedSelectOption[] => {
+	const optionsData = useMemo((): ComboboxItemType[] => {
 		if (!metrics.length) {
 			return [];
 		}
 
 		return metrics.map((metric) => ({
+			type: ComboboxItemKind.Item,
 			label: (
 				<OptionRenderer
 					label={metric.metricName}
@@ -170,8 +186,8 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 					type={getAttributeType(metric) || ''}
 				/>
 			),
+			displayValue: metric.metricName,
 			value: metric.metricName,
-			key: metric.metricName,
 		}));
 	}, [metrics]);
 
@@ -216,19 +232,14 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 		return 'Search for a metric...';
 	}, [signalSource]);
 
-	const handleChange = useCallback((value: string): void => {
-		setInputValue(value);
-	}, []);
-
-	const handleSearch = useCallback((value: string): void => {
-		setSearchText(value);
-		selectedFromDropdownRef.current = false;
-	}, []);
-
 	const handleSelect = useCallback(
-		(value: string): void => {
-			selectedFromDropdownRef.current = true;
+		(value: string | undefined): void => {
+			setTypedName('');
+			if (value === undefined) {
+				return;
+			}
 			const resolved = resolveMetricFromText(value);
+			setInputValue(value);
 			onChange(resolved);
 			if (onSelect) {
 				onSelect(resolved);
@@ -238,29 +249,42 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 		[onChange, onSelect, resolveMetricFromText],
 	);
 
-	const handleBlur = useCallback(() => {
-		if (selectedFromDropdownRef.current) {
-			selectedFromDropdownRef.current = false;
-			return;
-		}
-
-		const typedValue = inputValue?.trim() || '';
+	const commitTypedName = useCallback((): void => {
+		const typedValue = typedName.trim();
 		if (typedValue && typedValue !== currentMetricName) {
+			setInputValue(typedValue);
 			onChange(resolveMetricFromText(typedValue));
-		} else if (!typedValue && currentMetricName) {
-			setInputValue(currentMetricName);
 		}
-	}, [inputValue, currentMetricName, onChange, resolveMetricFromText]);
+	}, [typedName, currentMetricName, onChange, resolveMetricFromText]);
+
+	const handleBlur = useCallback(() => {
+		commitTypedName();
+		setTypedName('');
+	}, [commitTypedName]);
+
+	const handleInput = (event: FormEvent<HTMLElement>): void => {
+		if (event.target instanceof HTMLInputElement) {
+			setTypedName(event.target.value);
+		}
+	};
+
+	// The search opens empty, so it lists every metric instead of the current one.
+	const handleFocus = (event: FocusEvent<HTMLElement>): void => {
+		if (event.target instanceof HTMLInputElement && !typedName) {
+			setSearchText('');
+		}
+	};
+
+	const handleEscape = (event: ReactKeyboardEvent<HTMLElement>): void => {
+		if (event.key === 'Escape') {
+			setTypedName('');
+		}
+	};
 
 	useEffect(() => {
 		const handleKeyDown = (e: KeyboardEvent): void => {
 			if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-				const typedValue = inputValue?.trim() || '';
-				if (typedValue && typedValue !== currentMetricName) {
-					flushSync(() => {
-						onChange(resolveMetricFromText(typedValue));
-					});
-				}
+				flushSync(commitTypedName);
 			}
 		};
 
@@ -268,39 +292,57 @@ export const MetricNameSelector = memo(function MetricNameSelector({
 		return (): void => {
 			document.removeEventListener('keydown', handleKeyDown, true);
 		};
-	}, [inputValue, currentMetricName, onChange, resolveMetricFromText]);
+	}, [commitTypedName]);
 
 	return (
-		<AutoComplete
-			className="metric-name-selector"
-			getPopupContainer={getPopupContainer}
+		<div
 			style={selectStyle}
-			filterOption={false}
-			placeholder={placeholder}
-			onSearch={handleSearch}
-			onChange={handleChange}
-			notFoundContent={
-				isFetching ? (
-					<Spin size="small" data-testid="metric-name-selector-loading" />
-				) : isError ? (
-					<Typography
-						variant="paragraph"
-						size="small"
-						weight="regular"
-						color="danger"
-						as="span"
-						textOverflow="wrap"
-					>
-						Failed to load metrics
-					</Typography>
-				) : null
-			}
-			data-testid={dataTestId}
-			options={optionsData}
-			value={inputValue}
-			onBlur={handleBlur}
-			onSelect={handleSelect}
-			disabled={disabled}
-		/>
+			onInput={handleInput}
+			onFocus={handleFocus}
+			onKeyDownCapture={handleEscape}
+		>
+			<Combobox
+				// The create row would replace the error.
+				allowCreate={!isError}
+				items={optionsData}
+				value={inputValue}
+				onChange={handleSelect}
+				onBlur={handleBlur}
+				placeholder={placeholder}
+				searchInputProps={{
+					placeholder,
+					filter: false,
+					onChange: setSearchText,
+				}}
+				loading={isFetching}
+				loadingContent={
+					<Spinner
+						size={14}
+						role="status"
+						aria-label="Loading"
+						testId="metric-name-selector-loading"
+					/>
+				}
+				noContent={
+					isError ? (
+						<Typography
+							variant="paragraph"
+							size="small"
+							weight="regular"
+							color="danger"
+							as="span"
+							textOverflow="wrap"
+						>
+							Failed to load metrics
+						</Typography>
+					) : undefined
+				}
+				disabled={disabled}
+				disabledTooltip={undefined}
+				testId={dataTestId}
+				container={container}
+				contentMaxWidth="32rem"
+			/>
+		</div>
 	);
 });

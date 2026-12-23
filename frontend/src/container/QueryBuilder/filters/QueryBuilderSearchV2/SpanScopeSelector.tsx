@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Select } from 'antd';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { removeKeysFromExpression } from 'components/QueryBuilderV2/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { cloneDeep } from 'lodash-es';
@@ -8,6 +8,7 @@ import {
 	TagFilter,
 	TagFilterItem,
 } from 'types/api/queryBuilder/queryBuilderData';
+import { usePopupContainer } from 'utils/selectPopupContainer';
 import { v4 as uuid } from 'uuid';
 
 enum SpanScope {
@@ -57,6 +58,7 @@ function SpanScopeSelector({
 	query,
 	skipQueryBuilderRedirect,
 }: SpanScopeSelectorProps): JSX.Element {
+	const container = usePopupContainer();
 	const { currentQuery, redirectWithQueryBuilderData } = useQueryBuilder();
 	const [selectedScope, setSelectedScope] = useState<SpanScope>(
 		SpanScope.ALL_SPANS,
@@ -91,7 +93,14 @@ function SpanScopeSelector({
 		setSelectedScope(currentScope);
 	}, [currentQuery, onChange, query]);
 
-	const handleScopeChange = (newScope: SpanScope): void => {
+	const handleScopeChange = (value: string): void => {
+		const newScope = SELECT_OPTIONS.find(
+			(option) => option.value === value,
+		)?.value;
+		if (!newScope) {
+			return;
+		}
+
 		const newQuery = cloneDeep(currentQuery);
 
 		const getUpdatedFilters = (
@@ -145,11 +154,17 @@ function SpanScopeSelector({
 
 	return (
 		<Select
+			aria-label="Span scope"
+			placeholder="Select a span scope"
 			value={selectedScope}
-			className="span-scope-selector"
-			data-testid="span-scope-selector"
+			testId="span-scope-selector"
 			onChange={handleScopeChange}
-			options={SELECT_OPTIONS}
+			items={SELECT_OPTIONS.map((option) => ({
+				type: SelectItemKind.Item,
+				...option,
+			}))}
+			container={container}
+			width="fit-content"
 		/>
 	);
 }

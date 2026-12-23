@@ -14,7 +14,7 @@ import {
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import { GripVertical } from '@signozhq/icons';
@@ -60,16 +60,19 @@ function SortableFilter({
 				</Typography>
 			</div>
 			{allowRemove && (
-				<Button
-					className="remove-filter-btn periscope-btn"
-					size="small"
-					data-testid={`quick-filters-remove-${filter.key}`}
-					onClick={(): void => {
-						onRemove(filter);
-					}}
-				>
-					Remove
-				</Button>
+				<div className="remove-filter-btn">
+					<Button
+						variant="outlined"
+						color="secondary"
+						size="sm"
+						testId={`quick-filters-remove-${filter.key}`}
+						onClick={(): void => {
+							onRemove(filter);
+						}}
+					>
+						Remove
+					</Button>
+				</div>
 			)}
 		</div>
 	);

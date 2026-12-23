@@ -1,18 +1,16 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 import {
 	KeyboardEvent,
-	ReactElement,
 	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
 	useState,
 } from 'react';
-import { type RefSelectProps, Select, Spin } from 'antd';
+import { Spinner } from '@signozhq/ui/spinner';
 import { getActiveBuilder } from 'lib/query/builderSlot';
 import { Pill } from '@signozhq/ui/pill';
 import { TelemetrytypesFieldContextDTO } from 'api/generated/services/sigNoz.schemas';
-import cx from 'classnames';
 import {
 	OperatorConfigKeys,
 	OPERATORS,
@@ -31,7 +29,6 @@ import { useFieldKeysSuggestion } from 'hooks/querySuggestions/useFieldKeysSugge
 import { useFieldValuesSuggestion } from 'hooks/querySuggestions/useFieldValuesSuggestion';
 import useDebounceValue from 'hooks/useDebounce';
 import { isArray, isEmpty, isEqual, isObject, isUndefined } from 'lodash-es';
-import { ChevronDown, ChevronUp } from '@signozhq/icons';
 import {
 	BaseAutocompleteData,
 	DataTypes,
@@ -47,10 +44,8 @@ import {
 } from 'types/common/queryBuilder';
 import { attributeTypeToFieldContext } from 'utils/fieldContext';
 import { getValuesForDataType } from 'utils/fieldValues';
-import { useSelectPopupContainer } from 'utils/selectPopupContainer';
 import { v4 as uuid } from 'uuid';
 
-import { selectStyle } from './config';
 import { PLACEHOLDER } from './constant';
 import {
 	checkCommaInValue,
@@ -62,6 +57,7 @@ import {
 import { toAttributeKey } from '../GroupByFilter/utils';
 import { filterByOperatorConfig, getMetricNameForQuery } from '../utils';
 import QueryBuilderSearchDropdown from './QueryBuilderSearchDropdown';
+import SearchCombobox from './SearchCombobox/SearchCombobox';
 import SpanScopeSelector from './SpanScopeSelector';
 import Suggestions from './Suggestions';
 
@@ -76,40 +72,18 @@ export interface ITag {
 
 const SPAN_SEARCH_SCOPE_KEYS = ['isRoot', 'isEntryPoint'];
 
-interface CustomTagProps {
-	label: React.ReactNode;
-	value: string;
-	disabled: boolean;
-	onClose: () => void;
-	closable: boolean;
-}
-
 interface QueryBuilderSearchV2Props {
 	query: IBuilderQuery;
 	onChange: (value: TagFilter) => void;
 	placeholder?: string;
-	className?: string;
-	suffixIcon?: React.ReactNode;
 	hardcodedAttributeKeys?: BaseAutocompleteData[];
 	hasPopupContainer?: boolean;
 	rootClassName?: string;
-	maxTagCount?: number | 'responsive';
 	operatorConfigKey?: OperatorConfigKeys;
 	hideSpanScopeSelector?: boolean;
 	// Determines whether to call onChange when a tag is closed
 	triggerOnChangeOnClose?: boolean;
 	skipQueryBuilderRedirect?: boolean;
-	/** Additional props passed through to the underlying Ant Design Select (e.g. listHeight, listItemHeight) */
-	selectProps?: Partial<
-		Pick<
-			React.ComponentProps<typeof Select>,
-			| 'listHeight'
-			| 'listItemHeight'
-			| 'popupClassName'
-			| 'dropdownMatchSelectWidth'
-			| 'popupMatchSelectWidth'
-		>
-	>;
 }
 
 export interface Option {
@@ -141,27 +115,21 @@ function QueryBuilderSearchV2(
 		query,
 		onChange,
 		placeholder,
-		className,
-		suffixIcon,
 		hardcodedAttributeKeys,
 		hasPopupContainer,
 		rootClassName,
-		maxTagCount,
 		operatorConfigKey,
 		hideSpanScopeSelector,
 		triggerOnChangeOnClose,
 		skipQueryBuilderRedirect,
-		selectProps,
 	} = props;
-
-	const getPopupContainer = useSelectPopupContainer();
 
 	const { registerShortcut, deregisterShortcut } = useKeyboardHotkeys();
 
 	const { currentQuery } = useQueryBuilder();
 	const runQuery = useRunQueryWithFilterItems();
 
-	const selectRef = useRef<RefSelectProps>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
 
 	const [isOpen, setIsOpen] = useState<boolean>(false);
 
@@ -418,7 +386,7 @@ function QueryBuilderSearchV2(
 	}, []);
 
 	const onInputKeyDownHandler = useCallback(
-		(event: KeyboardEvent<Element>): void => {
+		(event: KeyboardEvent<HTMLInputElement>): void => {
 			if (event.key === 'Backspace' && !searchValue) {
 				event.stopPropagation();
 				setTags((prev) => prev.slice(0, -1));
@@ -831,7 +799,7 @@ function QueryBuilderSearchV2(
 			registerShortcut(LogsExplorerShortcuts.FocusTheSearchBar, () => {
 				// set timeout is needed here else the select treats the hotkey as input value
 				setTimeout(() => {
-					selectRef.current?.focus();
+					inputRef.current?.focus();
 				}, 0);
 			});
 		}
@@ -855,98 +823,83 @@ function QueryBuilderSearchV2(
 		[tags],
 	);
 
-	const onTagRender = ({
-		value,
-		closable,
-		onClose,
-	}: CustomTagProps): React.ReactElement => {
-		const { tagOperator } = getTagToken(value);
-		const isInNin = isInNInOperator(tagOperator);
-		const chipValue = isInNin
-			? value?.trim()?.replace(/,\s*$/, '')
-			: value?.trim();
+	const chips = queryTags.map((queryTag, index) => {
+		const tagDetails = tags[index];
+		const isInNin = isInNInOperator(getTagToken(queryTag).tagOperator);
 
-		const indexInQueryTags = queryTags.findIndex((qTag) => isEqual(qTag, value));
-		const tagDetails = tags[indexInQueryTags];
+		const removeTag = (): void =>
+			setTags((prev) => prev.filter((t) => !isEqual(t, tagDetails)));
 
 		const onCloseHandler = (): void => {
-			onClose();
 			setSearchValue('');
-			setTags((prev) => prev.filter((t) => !isEqual(t, tagDetails)));
+			removeTag();
 			if (triggerOnChangeOnClose) {
 				onChange(query.filters || { items: [], op: 'AND' });
 			}
 		};
 
-		const tagEditHandler = (value: string): void => {
+		const tagEditHandler = (): void => {
 			setCurrentFilterItem(tagDetails);
-			setSearchValue(value);
+			setSearchValue(queryTag);
 			setCurrentState(DropdownState.ATTRIBUTE_VALUE);
-			setTags((prev) => prev.filter((t) => !isEqual(t, tagDetails)));
+			removeTag();
+			inputRef.current?.focus();
 		};
 
 		return (
 			<Pill.Closeable
-				disabled={!!searchValue || !closable}
+				key={tagDetails.id ?? queryTag}
+				disabled={!!searchValue}
 				maxWidth={isInNin ? '10rem' : '100%'}
-				onClick={(): void => tagEditHandler(value)}
+				onClick={tagEditHandler}
 				onClose={onCloseHandler}
 			>
-				{chipValue}
+				{isInNin ? queryTag.trim().replace(/,\s*$/, '') : queryTag.trim()}
 			</Pill.Closeable>
 		);
-	};
+	});
+
+	const comboboxOptions = dropdownOptions.map((option) => ({
+		value: isObject(option.value) ? JSON.stringify(option.value) : option.value,
+		label: `${option.label}`,
+		content: (
+			<Suggestions
+				label={option.label}
+				value={option.value}
+				option={currentState}
+				searchValue={searchValue}
+			/>
+		),
+	}));
+
+	const isListShortened =
+		!currentFilterItem?.key && !showAllFilters && dropdownOptions.length > 3;
 
 	return (
 		<div className="query-builder-search-v2">
-			<Select
-				{...selectProps}
-				data-testid={'qb-search-select'}
-				ref={selectRef}
-				{...(hasPopupContainer ? { getPopupContainer } : {})}
-				{...(maxTagCount ? { maxTagCount } : {})}
-				key={queryTags.join('.')}
-				virtual={false}
-				showSearch
-				tagRender={onTagRender}
-				transitionName=""
-				choiceTransitionName=""
-				filterOption={false}
-				autoFocus={isOpen}
-				open={isOpen}
-				suffixIcon={
-					!isUndefined(suffixIcon) ? (
-						suffixIcon
-					) : isOpen ? (
-						<ChevronUp size={14} />
-					) : (
-						<ChevronDown size={14} />
-					)
-				}
-				onDropdownVisibleChange={setIsOpen}
-				autoClearSearchValue={false}
-				mode="multiple"
+			<SearchCombobox
+				inputRef={inputRef}
+				testId="qb-search-select"
+				chips={chips}
 				placeholder={placeholder}
-				value={queryTags}
-				searchValue={searchValue}
-				className={cx(
-					!currentFilterItem?.key && !showAllFilters && dropdownOptions.length > 3
-						? 'show-all-filters'
-						: '',
-					className,
-				)}
-				rootClassName={cx('query-builder-search', rootClassName)}
 				disabled={isMetricsDataSource && !query.aggregateAttribute?.key}
-				style={selectStyle}
+				options={comboboxOptions}
+				noContent={
+					loading ? <Spinner size={14} role="status" aria-label="Loading" /> : null
+				}
+				searchValue={searchValue}
 				onSearch={handleSearch}
 				onSelect={handleDropdownSelect}
+				open={isOpen}
+				onOpenChange={setIsOpen}
 				onInputKeyDown={onInputKeyDownHandler}
-				notFoundContent={loading ? <Spin size="small" /> : null}
-				showAction={['focus']}
 				onBlur={handleOnBlur}
-				dropdownRender={(menu): ReactElement => (
+				portalled={!hasPopupContainer}
+				className={rootClassName}
+				renderPopup={(menu): JSX.Element => (
 					<QueryBuilderSearchDropdown
 						menu={menu}
+						isListShortened={isListShortened}
 						options={dropdownOptions}
 						onChange={(val: TagFilter): void => {
 							setTags((prev) => [...prev, ...(val.items as ITag[])]);
@@ -958,30 +911,7 @@ function QueryBuilderSearchV2(
 						isLogsDataSource={isLogsDataSource}
 					/>
 				)}
-			>
-				{dropdownOptions.map((option) => {
-					let val = option.value;
-					try {
-						if (isObject(option.value)) {
-							val = JSON.stringify(option.value);
-						} else {
-							val = option.value;
-						}
-					} catch {
-						val = option.value;
-					}
-					return (
-						<Select.Option key={isObject(val) ? `select-option` : val} value={val}>
-							<Suggestions
-								label={option.label}
-								value={option.value}
-								option={currentState}
-								searchValue={searchValue}
-							/>
-						</Select.Option>
-					);
-				})}
-			</Select>
+			/>
 			{!hideSpanScopeSelector && (
 				<SpanScopeSelector
 					query={query}
@@ -995,17 +925,13 @@ function QueryBuilderSearchV2(
 
 QueryBuilderSearchV2.defaultProps = {
 	placeholder: PLACEHOLDER,
-	className: '',
-	suffixIcon: null,
 	hasPopupContainer: true,
 	rootClassName: '',
 	hardcodedAttributeKeys: undefined,
-	maxTagCount: undefined,
 	operatorConfigKey: undefined,
 	hideSpanScopeSelector: true,
 	triggerOnChangeOnClose: false,
 	skipQueryBuilderRedirect: false,
-	selectProps: undefined,
 };
 
 export default QueryBuilderSearchV2;

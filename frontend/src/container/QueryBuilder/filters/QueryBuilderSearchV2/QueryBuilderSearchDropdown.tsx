@@ -18,7 +18,8 @@ import { ITag, Option } from './QueryBuilderSearchV2';
 import './QueryBuilderSearchV2.styles.scss';
 
 interface ICustomDropdownProps {
-	menu: React.ReactElement;
+	menu: React.ReactNode;
+	isListShortened: boolean;
 	searchValue: string;
 	tags: ITag[];
 	options: Option[];
@@ -33,6 +34,7 @@ export default function QueryBuilderSearchDropdown(
 ): React.ReactElement {
 	const {
 		menu,
+		isListShortened,
 		currentFilterItem,
 		searchValue,
 		tags,
@@ -43,9 +45,11 @@ export default function QueryBuilderSearchDropdown(
 	} = props;
 	const userOs = getUserOperatingSystem();
 	return (
-		<>
+		<div className="query-builder-search-popup">
 			<div
-				className={cx('content', { 'non-logs-data-source': !isLogsDataSource })}
+				className={cx('content', {
+					'shortened-list': isListShortened && isLogsDataSource,
+				})}
 			>
 				{!currentFilterItem?.key ? (
 					<div className="suggested-filters">
@@ -152,7 +156,7 @@ export default function QueryBuilderSearchDropdown(
 					</section>
 				)}
 			</div>
-		</>
+		</div>
 	);
 }
 
