@@ -23,6 +23,13 @@ export const AUDIT_FIELD = {
 	RESOURCE_ID: 'signoz.resource.id',
 } as const;
 
+/** Fields whose column header has a filter. */
+export const FILTERABLE_AUDIT_COLUMNS: ReadonlySet<string> = new Set([
+	AUDIT_FIELD.PRINCIPAL_EMAIL,
+	AUDIT_FIELD.EVENT_NAME,
+	AUDIT_FIELD.RESOURCE_KIND,
+]);
+
 export const AUDIT_FIELD_KEYS_CONFIG = {
 	source: TelemetrytypesSourceDTO.audit,
 };

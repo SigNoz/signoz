@@ -24,6 +24,7 @@ import {
 	ListMinus,
 	LogOut,
 	MessageSquareText,
+	Plug2,
 	Plus,
 	Receipt,
 	Rocket,
@@ -73,7 +74,6 @@ export const aiAssistantMenuItem = {
 	label: 'Noz',
 	icon: <Noz size={16} />,
 	itemKey: 'ai-assistant',
-	isBeta: true,
 	tooltip: NOZ_TOOLTIP_TITLE,
 };
 
@@ -164,7 +164,6 @@ export const defaultMoreMenuItems: SidebarItem[] = [
 		key: ROUTES.AI_OBSERVABILITY_OVERVIEW,
 		label: 'AI Observability',
 		icon: <Brain size={16} />,
-		isBeta: true,
 		isEnabled: true,
 		itemKey: 'ai-observability',
 	},
@@ -231,6 +230,13 @@ export const settingsNavSections: SettingsNavSection[] = [
 				icon: <Sparkles size={16} />,
 				isEnabled: false,
 				itemKey: 'mcp-server',
+			},
+			{
+				key: ROUTES.AI_CONNECTORS,
+				label: 'AI Connectors',
+				icon: <Plug2 size={16} />,
+				isEnabled: false,
+				itemKey: 'ai-connectors',
 			},
 		],
 	},

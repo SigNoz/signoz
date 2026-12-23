@@ -1,9 +1,11 @@
+import { TelemetryFieldKey } from 'api/v5/v5';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { LogViewMode } from 'container/OptionsMenu/types';
 
 interface StoredAuditFormatting {
 	format?: LogViewMode;
 	maxLines?: number;
+	selectColumns?: TelemetryFieldKey[];
 }
 
 export function seedAuditFormatting(formatting: StoredAuditFormatting): void {

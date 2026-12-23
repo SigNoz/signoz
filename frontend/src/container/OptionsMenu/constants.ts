@@ -49,55 +49,7 @@ export const defaultLogsSelectedColumns: TelemetryFieldKey[] = [
 ];
 
 export const defaultAuditLogsSelectedColumns: TelemetryFieldKey[] = [
-	{
-		name: 'timestamp',
-		signal: 'logs',
-		fieldContext: 'log',
-		fieldDataType: '',
-		isIndexed: false,
-	},
-	{
-		name: 'signoz.principal.email',
-		signal: 'logs',
-		fieldContext: 'attribute',
-		fieldDataType: 'string',
-		isIndexed: false,
-	},
-	{
-		name: 'event_name',
-		signal: 'logs',
-		fieldContext: 'log',
-		fieldDataType: 'string',
-		isIndexed: false,
-	},
-	{
-		name: 'signoz.resource.kind',
-		signal: 'logs',
-		fieldContext: 'resource',
-		fieldDataType: 'string',
-		isIndexed: false,
-	},
-	{
-		name: 'signoz.resource.id',
-		signal: 'logs',
-		fieldContext: 'resource',
-		fieldDataType: 'string',
-		isIndexed: false,
-	},
-	{
-		name: 'signoz.audit.outcome',
-		signal: 'logs',
-		fieldContext: 'attribute',
-		fieldDataType: 'string',
-		isIndexed: false,
-	},
-	{
-		name: 'body',
-		signal: 'logs',
-		fieldContext: 'log',
-		fieldDataType: '',
-		isIndexed: false,
-	},
+	...defaultLogsSelectedColumns,
 ];
 
 // Names that must always be present in logs selectColumns (writer invariant).

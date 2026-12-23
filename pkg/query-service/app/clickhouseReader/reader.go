@@ -573,13 +573,29 @@ func String(length int) string {
 	return StringWithCharset(length, charset)
 }
 
-func buildQueryWithTagParams(_ context.Context, tags []model.TagQuery) (string, []interface{}, *model.ApiError) {
+func buildQueryWithTagParams(_ context.Context, tags []model.TagQuery, resolveSemconvFamilies bool) (string, []interface{}, *model.ApiError) {
 	query := ""
 	var args []interface{}
 	for _, item := range tags {
 		var subQuery string
 		var argsSubQuery []interface{}
 		tagMapType := item.GetTagMapColumn()
+		if resolveSemconvFamilies && tagMapType == model.ResourceTagMapCol {
+			members := semconv.Members(semconv.KindAttribute, telemetrytypes.FieldKeySelector{
+				Name:         item.GetKey(),
+				Signal:       telemetrytypes.SignalTraces,
+				FieldContext: telemetrytypes.FieldContextResource,
+			})
+			if len(members) > 1 {
+				familyQuery, familyArgs, err := addFamilyOperator(item, tagMapType, members)
+				if err != nil {
+					return "", nil, err
+				}
+				query += familyQuery
+				args = append(args, familyArgs...)
+				continue
+			}
+		}
 		switch item.GetOperator() {
 		case model.EqualOperator:
 			subQuery, argsSubQuery = addArithmeticOperator(item, tagMapType, "=")
@@ -702,58 +718,78 @@ func addExistsOperator(item model.TagQuery, tagMapType string, not bool) (string
 	return fmt.Sprintf(" AND %s (%s)", notStr, strings.Join(tagOperatorPair, " OR ")), args
 }
 
-func (r *ClickHouseReader) GetEntryPointOperations(ctx context.Context, orgID valuer.UUID, queryParams *model.GetTopOperationsParams) (*[]model.TopOperationsItem, error) {
-	// Step 1: Get top operations for the given service
-	topOps, err := r.GetTopOperations(ctx, orgID, queryParams)
-	if err != nil {
-		return nil, errorsV2.Wrapf(err, errorsV2.TypeInternal, errorsV2.CodeInternal, "Error in getting Top Operations")
-	}
-	if topOps == nil {
-		return nil, errorsV2.Newf(errorsV2.TypeNotFound, errorsV2.CodeNotFound, "no top operations found")
-	}
-
-	// Step 2: Get entry point operation names for the given service using GetTopLevelOperations
-	// instead of running a separate query
-	serviceName := []string{queryParams.ServiceName}
-	var startTime, endTime time.Time
-	if queryParams.Start != nil {
-		startTime = *queryParams.Start
-	}
-	if queryParams.End != nil {
-		endTime = *queryParams.End
-	}
-	topLevelOpsResult, apiErr := r.GetTopLevelOperations(ctx, startTime, endTime, serviceName)
-
-	if apiErr != nil {
-		return nil, errorsV2.Wrapf(apiErr.Err, errorsV2.TypeInternal, errorsV2.CodeInternal, "failed to get top level operations")
+// addFamilyOperator filters on the merged value of a semantic-convention
+// family: the first member with a non-empty value, as the query builder does.
+// A negative operator compares the merged value too, so the current name wins
+// when the members differ.
+func addFamilyOperator(item model.TagQuery, tagMapType string, members []string) (string, []interface{}, *model.ApiError) {
+	args := []interface{}{}
+	memberValues := make([]string, 0, len(members))
+	values := make([]string, 0, len(members))
+	presence := make([]string, 0, len(members))
+	for _, member := range members {
+		tagKey := "familyTagKey" + String(5)
+		memberValues = append(memberValues, fmt.Sprintf("%s[@%s]", tagMapType, tagKey))
+		values = append(values, fmt.Sprintf("NULLIF(%s[@%s], '')", tagMapType, tagKey))
+		presence = append(presence, fmt.Sprintf("mapContains(%s, @%s)", tagMapType, tagKey))
+		args = append(args, clickhouse.Named(tagKey, member))
 	}
 
-	// Create a set of entry point operations
-	entryPointSet := map[string]struct{}{}
+	var operator string
+	notStr := ""
+	pattern := false
+	switch item.GetOperator() {
+	case model.ExistsOperator:
+		return fmt.Sprintf(" AND (%s)", strings.Join(presence, " OR ")), args, nil
+	case model.NotExistsOperator:
+		return fmt.Sprintf(" AND NOT (%s)", strings.Join(presence, " OR ")), args, nil
+	case model.EqualOperator, model.InOperator:
+		operator = "="
+	case model.NotInOperator, model.NotEqualOperator:
+		operator, notStr = "=", "NOT "
+	case model.LessThanOperator:
+		operator = "<"
+	case model.GreaterThanOperator:
+		operator = ">"
+	case model.LessThanEqualOperator:
+		operator = "<="
+	case model.GreaterThanEqualOperator:
+		operator = ">="
+	case model.ContainsOperator, model.StartsWithOperator:
+		operator, pattern = "ILIKE", true
+	case model.NotContainsOperator, model.NotStartsWithOperator:
+		operator, notStr, pattern = "ILIKE", "NOT ", true
+	default:
+		return "", nil, &model.ApiError{Typ: model.ErrorExec, Err: errorsV2.Newf(errorsV2.TypeInvalidInput, errorsV2.CodeInvalidInput, "filter operator %s not supported", item.GetOperator())}
+	}
 
-	// Extract operations for the requested service from topLevelOpsResult
-	if serviceOperations, ok := (*topLevelOpsResult)[queryParams.ServiceName]; ok {
-		// Skip the first "overflow_operation" if present
-		startIdx := 0
-		if len(serviceOperations) > 0 && serviceOperations[0] == "overflow_operation" {
-			startIdx = 1
+	merged := "COALESCE(" + strings.Join(values, ", ") + ", '')"
+	conditions := []string{}
+	valueNames := []string{}
+	hasEmptyValue := false
+	for _, value := range item.GetValues() {
+		tagValue := "familyTagValue" + String(5)
+		conditions = append(conditions, fmt.Sprintf("%s %s @%s", merged, operator, tagValue))
+		valueNames = append(valueNames, "@"+tagValue)
+		hasEmptyValue = hasEmptyValue || value == ""
+		if pattern {
+			value = "%" + fmt.Sprintf("%v", value) + "%"
 		}
-
-		// Add each operation name to the entry point set
-		for i := startIdx; i < len(serviceOperations); i++ {
-			entryPointSet[serviceOperations[i]] = struct{}{}
-		}
+		args = append(args, clickhouse.Named(tagValue, value))
 	}
 
-	// Step 3: Filter topOps based on entryPointSet (same as original)
-	var filtered []model.TopOperationsItem
-	for _, op := range *topOps {
-		if _, ok := entryPointSet[op.Name]; ok {
-			filtered = append(filtered, op)
+	// The merged value cannot use the skip indexes of the map. It equals a
+	// value only when a member holds it, so this condition changes no row.
+	// An empty value also matches a row with no member, so it gets none.
+	memberCondition := ""
+	if operator == "=" && notStr == "" && len(valueNames) > 0 && !hasEmptyValue {
+		memberConditions := make([]string, 0, len(memberValues))
+		for _, memberValue := range memberValues {
+			memberConditions = append(memberConditions, fmt.Sprintf("%s IN (%s)", memberValue, strings.Join(valueNames, ", ")))
 		}
+		memberCondition = fmt.Sprintf(" AND (%s)", strings.Join(memberConditions, " OR "))
 	}
-
-	return &filtered, nil
+	return memberCondition + fmt.Sprintf(" AND %s(%s)", notStr, strings.Join(conditions, " OR ")), args, nil
 }
 
 func (r *ClickHouseReader) GetTopOperations(ctx context.Context, orgID valuer.UUID, queryParams *model.GetTopOperationsParams) (*[]model.TopOperationsItem, *model.ApiError) {
@@ -2208,7 +2244,7 @@ func (r *ClickHouseReader) GetTTL(ctx context.Context, orgID string, ttlParams *
 
 }
 
-func (r *ClickHouseReader) ListErrors(ctx context.Context, queryParams *model.ListErrorsParams) (*[]model.Error, *model.ApiError) {
+func (r *ClickHouseReader) ListErrors(ctx context.Context, orgID valuer.UUID, queryParams *model.ListErrorsParams) (*[]model.Error, *model.ApiError) {
 
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
 		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalTraces.StringValue(),
@@ -2242,7 +2278,7 @@ func (r *ClickHouseReader) ListErrors(ctx context.Context, queryParams *model.Li
 
 	// create TagQuery from TagQueryParams
 	tags := createTagQueryFromTagQueryParams(queryParams.Tags)
-	subQuery, argsSubQuery, errStatus := buildQueryWithTagParams(ctx, tags)
+	subQuery, argsSubQuery, errStatus := buildQueryWithTagParams(ctx, tags, r.fl.BooleanOrEmpty(ctx, flagger.FeatureResolveSemconvFamilies, featuretypes.NewFlaggerEvaluationContext(orgID)))
 	query += subQuery
 	args = append(args, argsSubQuery...)
 
@@ -2285,7 +2321,7 @@ func (r *ClickHouseReader) ListErrors(ctx context.Context, queryParams *model.Li
 	return &getErrorResponses, nil
 }
 
-func (r *ClickHouseReader) CountErrors(ctx context.Context, queryParams *model.CountErrorsParams) (uint64, *model.ApiError) {
+func (r *ClickHouseReader) CountErrors(ctx context.Context, orgID valuer.UUID, queryParams *model.CountErrorsParams) (uint64, *model.ApiError) {
 
 	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
 		instrumentationtypes.TelemetrySignal:  telemetrytypes.SignalTraces.StringValue(),
@@ -2308,7 +2344,7 @@ func (r *ClickHouseReader) CountErrors(ctx context.Context, queryParams *model.C
 
 	// create TagQuery from TagQueryParams
 	tags := createTagQueryFromTagQueryParams(queryParams.Tags)
-	subQuery, argsSubQuery, errStatus := buildQueryWithTagParams(ctx, tags)
+	subQuery, argsSubQuery, errStatus := buildQueryWithTagParams(ctx, tags, r.fl.BooleanOrEmpty(ctx, flagger.FeatureResolveSemconvFamilies, featuretypes.NewFlaggerEvaluationContext(orgID)))
 	query += subQuery
 	args = append(args, argsSubQuery...)
 
@@ -2904,45 +2940,6 @@ func (r *ClickHouseReader) UpdateTraceField(ctx context.Context, field *model.Up
 	}
 
 	return nil
-}
-func (r *ClickHouseReader) QueryDashboardVars(ctx context.Context, query string) (*model.DashboardVar, error) {
-	ctx = ctxtypes.NewContextWithCommentVals(ctx, map[string]string{
-		instrumentationtypes.CodeNamespace:    "clickhouse-reader",
-		instrumentationtypes.CodeFunctionName: "QueryDashboardVars",
-	})
-	var result = model.DashboardVar{VariableValues: make([]interface{}, 0)}
-	rows, err := r.db.Query(ctx, query)
-
-	r.logger.Info(query)
-
-	if err != nil {
-		r.logger.Error("Error in processing sql query", errorsV2.Attr(err))
-		return nil, err
-	}
-
-	var (
-		columnTypes = rows.ColumnTypes()
-		vars        = make([]interface{}, len(columnTypes))
-	)
-	for i := range columnTypes {
-		vars[i] = reflect.New(columnTypes[i].ScanType()).Interface()
-	}
-
-	defer rows.Close()
-	for rows.Next() {
-		if err := rows.Scan(vars...); err != nil {
-			return nil, err
-		}
-		for _, v := range vars {
-			switch v := v.(type) {
-			case *string, *int8, *int16, *int32, *int64, *uint8, *uint16, *uint32, *uint64, *float32, *float64, *time.Time, *bool:
-				result.VariableValues = append(result.VariableValues, reflect.ValueOf(v).Elem().Interface())
-			default:
-				return nil, fmt.Errorf("unsupported value type encountered")
-			}
-		}
-	}
-	return &result, nil
 }
 
 func (r *ClickHouseReader) GetMetricAggregateAttributes(ctx context.Context, orgID valuer.UUID, req *v3.AggregateAttributeRequest, skipSignozMetrics bool) (*v3.AggregateAttributeResponse, error) {

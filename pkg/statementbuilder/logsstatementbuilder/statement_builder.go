@@ -603,9 +603,8 @@ func (b *logQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		}
 
 		if len(query.Order) != 0 {
-			for _, orderBy := range query.Order {
-				_, ok := aggOrderBy(orderBy, query)
-				if !ok {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
 					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
 						orderCol = alias
@@ -637,9 +636,8 @@ func (b *logQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		}
 
 		if len(query.Order) != 0 {
-			for _, orderBy := range query.Order {
-				_, ok := aggOrderBy(orderBy, query)
-				if !ok {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
 					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
 						orderCol = alias
@@ -759,10 +757,9 @@ func (b *logQueryStatementBuilder) buildScalarQuery(
 	}
 
 	// Add order by
-	for _, orderBy := range query.Order {
-		idx, ok := aggOrderBy(orderBy, query)
-		if ok {
-			sb.OrderBy(fmt.Sprintf("__result_%d %s", idx, orderBy.Direction.StringValue()))
+	for _, orderBy := range query.ResolvedOrder() {
+		if orderBy.IsAggregation {
+			sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
 		} else {
 			orderCol := clickhousesql.Identifier(orderBy.Key.Name)
 			if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
@@ -856,17 +853,6 @@ func (b *logQueryStatementBuilder) addFilterCondition(
 	}
 
 	return preparedWhereClause, nil
-}
-
-func aggOrderBy(k qbtypes.OrderBy, q qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]) (int, bool) {
-	for i, agg := range q.Aggregations {
-		if k.Key.Name == agg.Alias ||
-			k.Key.Name == agg.Expression ||
-			k.Key.Name == fmt.Sprintf("%d", i) {
-			return i, true
-		}
-	}
-	return 0, false
 }
 
 func groupByColumnAlias(i int, name string) string {

@@ -10,6 +10,8 @@ import { useSignalFieldApis } from 'components/QuickFilters/hooks/useSignalField
 import { QuickFiltersSource } from 'components/QuickFilters/types';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { LOCALSTORAGE } from 'constants/localStorage';
+import { useExplorerAssistantContext } from 'container/AIAssistant/pageContext/hooks/useExplorerAssistantContext';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { usePageActions } from 'container/AIAssistant/pageActions/usePageActions';
 import LogExplorerQuerySection from 'container/LogExplorerQuerySection';
 import LogsExplorerViewsContainer from 'container/LogsExplorerViews';
@@ -37,6 +39,7 @@ import './LogsExplorer.styles.scss';
 
 function LogsExplorer(): JSX.Element {
 	const [showLiveLogs, setShowLiveLogs] = useState<boolean>(false);
+	useAssistantContext({ isLiveMode: showLiveLogs });
 
 	const { selectedView, handleChangeSelectedView } = useLogsExplorerView();
 
@@ -62,6 +65,9 @@ function LogsExplorer(): JSX.Element {
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
+	useExplorerAssistantContext(SavedviewtypesSourceDTO.logs, {
+		enabled: !showLiveLogs,
+	});
 
 	const quickFilterFieldApis = useSignalFieldApis();
 

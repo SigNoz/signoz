@@ -80,6 +80,7 @@ function groupBlocks(blocks: MessageBlock[]): RenderGroup[] {
 							result: block.result,
 							done: true,
 							displayText: block.displayText,
+							iconKey: block.iconKey,
 						},
 					};
 		const last = groups[groups.length - 1];
@@ -231,7 +232,9 @@ export default function MessageBubble({
 					{isUser && <UserMessageActions message={message} />}
 				</div>
 			</div>
-			{isUser && message.contexts && <AddedContexts contexts={message.contexts} />}
+			{isUser && message.context?.mentions && (
+				<AddedContexts mentions={message.context.mentions} />
+			)}
 		</>
 	);
 }

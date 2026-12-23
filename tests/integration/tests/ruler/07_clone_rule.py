@@ -61,7 +61,7 @@ def test_clone_rule(
 
     response = requests.post(
         signoz.self.host_configs["8080"].get(CHANNELS_URL),
-        json={"name": CHANNEL_NAME, "config": {"kind": "webhook", "spec": {"url": "https://webhook.test/hook"}}},
+        json={"name": CHANNEL_NAME, "config": {"kind": "email", "spec": {"to": "clone-rule@integration.test", "html": "<p>body</p>"}}},
         headers={"Authorization": f"Bearer {token}"},
         timeout=5,
     )

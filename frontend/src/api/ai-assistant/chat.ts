@@ -2,9 +2,9 @@
  * AI Assistant API client.
  *
  * Flow:
- *   1. POST /api/v1/assistant/threads                                           → { threadId }
- *   2. POST /api/v1/assistant/threads/{threadId}/messages                       → { executionId }
- *   3. GET  /api/v1/assistant/executions/{executionId}/events                    → SSE stream (closes on 'done')
+ *   1. POST /api/v2/assistant/threads                                           → { threadId }
+ *   2. POST /api/v2/assistant/threads/{threadId}/messages                       → { executionId }
+ *   3. GET  /api/v2/assistant/executions/{executionId}/events                    → SSE stream (closes on 'done')
  *
  * For subsequent messages in the same thread, repeat steps 2–3.
  * Approval/clarification events pause the stream; use approveExecution/clarifyExecution
@@ -33,22 +33,21 @@ import type {
 	ApproveResponseDTO,
 	CancelResponseDTO,
 	ClarifyResponseDTO,
+	CreateMessageRequestV2DTO,
 	CreateMessageResponseDTO,
 	CreateThreadResponseDTO,
 	FeedbackRatingDTO,
-	ListThreadsApiV1AssistantThreadsGetArchived,
-	ListThreadsApiV1AssistantThreadsGetParams,
-	MessageContextDTO,
-	MessageContextDTOSource,
-	MessageContextDTOType,
-	MessageSummaryDTO,
+	ListThreadsApiV2AssistantThreadsGetArchived,
+	ListThreadsApiV2AssistantThreadsGetParams,
+	MessageSummaryV2DTO,
 	RegenerateResponseDTO,
-	ThreadDetailResponseDTO,
+	ThreadDetailResponseV2DTO,
 	ThreadListResponseDTO,
 	ThreadSummaryDTO,
 	ChipDTO,
 	ChipsResponseDTO,
-	PageTypeDTO,
+	GetChipsApiV2AssistantEmptyStateChipsGetParams,
+	KnownAssistantSurfaceDTO,
 } from '@signozhq/noz-client';
 import { LOCALSTORAGE } from 'constants/localStorage';
 
@@ -57,7 +56,7 @@ import {
 	getAIBaseUrl,
 	SIGNOZ_URL_HEADER,
 } from '../AIAPIInstance';
-import { getSigNozInstanceUrl } from 'utils/signozInstanceUrl';
+import { getSigNozUrlHeaderValue } from 'utils/signozInstanceUrl';
 
 import type { SSEEvent } from './sseEvent';
 
@@ -129,9 +128,11 @@ async function fetchSSEWithAuth(
 	signal?: AbortSignal,
 ): Promise<Response> {
 	const send = async (token: string | null): Promise<Response> => {
-		const headers: Record<string, string> = {
-			[SIGNOZ_URL_HEADER]: getSigNozInstanceUrl(),
-		};
+		const headers: Record<string, string> = {};
+		const signozUrl = getSigNozUrlHeaderValue();
+		if (signozUrl) {
+			headers[SIGNOZ_URL_HEADER] = signozUrl;
+		}
 		if (token) {
 			headers.Authorization = `Bearer ${token}`;
 		}
@@ -182,26 +183,16 @@ async function fetchSSEWithAuth(
 
 export type ThreadSummary = ThreadSummaryDTO;
 export type ThreadListResponse = ThreadListResponseDTO;
-export type ThreadDetailResponse = ThreadDetailResponseDTO;
-export type MessageSummary = MessageSummaryDTO;
+export type ThreadDetailResponse = ThreadDetailResponseV2DTO;
+export type MessageSummary = MessageSummaryV2DTO;
 export type CancelResponse = CancelResponseDTO;
 
-/**
- * Construction-friendly view of `MessageContextDTO`: enum fields are widened
- * to their string-literal unions so call-sites can pass `'mention'` instead
- * of `MessageContextDTOSource.mention`.
- */
-export type MessageContext = Omit<MessageContextDTO, 'source' | 'type'> & {
-	source: `${MessageContextDTOSource}`;
-	type: `${MessageContextDTOType}`;
-};
-
-/** Construction-friendly view of `ListThreadsApiV1AssistantThreadsGetParams`. */
+/** Construction-friendly view of `ListThreadsApiV2AssistantThreadsGetParams`. */
 export type ListThreadsOptions = Omit<
-	ListThreadsApiV1AssistantThreadsGetParams,
+	ListThreadsApiV2AssistantThreadsGetParams,
 	'archived'
 > & {
-	archived?: `${ListThreadsApiV1AssistantThreadsGetArchived}`;
+	archived?: `${ListThreadsApiV2AssistantThreadsGetArchived}`;
 };
 
 /** String-literal view of `FeedbackRatingDTO` so call-sites can pass `'positive'`/`'negative'`. */
@@ -256,7 +247,7 @@ export async function getThreadDetail(
 
 // ---------------------------------------------------------------------------
 // Step 1 — Create thread
-// POST /api/v1/assistant/threads → { threadId }
+// POST /api/v2/assistant/threads → { threadId }
 // ---------------------------------------------------------------------------
 
 export async function createThread(signal?: AbortSignal): Promise<string> {
@@ -270,13 +261,13 @@ export async function createThread(signal?: AbortSignal): Promise<string> {
 
 // ---------------------------------------------------------------------------
 // Step 2 — Send message
-// POST /api/v1/assistant/threads/{threadId}/messages → { executionId }
+// POST /api/v2/assistant/threads/{threadId}/messages → { executionId }
 // ---------------------------------------------------------------------------
 
 /** Fetches the thread's active executionId for reconnect on thread_busy (409). */
 async function getActiveExecutionId(threadId: string): Promise<string | null> {
 	try {
-		const response = await AIAssistantInstance.get<ThreadDetailResponseDTO>(
+		const response = await AIAssistantInstance.get<ThreadDetailResponse>(
 			`/threads/${threadId}`,
 		);
 		return response.data.activeExecutionId ?? null;
@@ -287,17 +278,13 @@ async function getActiveExecutionId(threadId: string): Promise<string | null> {
 
 export async function sendMessage(
 	threadId: string,
-	content: string,
-	contexts?: MessageContext[],
+	body: CreateMessageRequestV2DTO,
 	signal?: AbortSignal,
 ): Promise<string> {
 	try {
 		const response = await AIAssistantInstance.post<CreateMessageResponseDTO>(
 			`/threads/${threadId}/messages`,
-			{
-				content,
-				...(contexts && contexts.length > 0 ? { contexts } : {}),
-			},
+			body,
 			{ signal },
 		);
 		return response.data.executionId;
@@ -316,7 +303,7 @@ export async function sendMessage(
 
 // ---------------------------------------------------------------------------
 // Step 3 — Stream execution events
-// GET /api/v1/assistant/executions/{executionId}/events → SSE
+// GET /api/v2/assistant/executions/{executionId}/events → SSE
 // ---------------------------------------------------------------------------
 
 function parseSSELine(line: string): SSEEvent | null {
@@ -517,16 +504,34 @@ export async function submitFeedback(
 
 // ---------------------------------------------------------------------------
 // Contextual empty-state chips
-// GET /api/v1/assistant/empty-state/chips?page_type=… → { chips }
+// GET /api/v2/assistant/empty-state/chips?surface=…&active_view_path=… → { chips }
 // ---------------------------------------------------------------------------
 
+// Not a known surface, so the backend answers with the general chips.
+export const NO_SURFACE = 'other';
+
+export interface ChipsPage {
+	surface: KnownAssistantSurfaceDTO | typeof NO_SURFACE;
+	/** Selected tabs, outermost first. */
+	activeViewPath: string[];
+}
+
 export async function getEmptyStateChips(
-	pageType: PageTypeDTO,
+	{ surface, activeViewPath }: ChipsPage,
 	signal?: AbortSignal,
 ): Promise<ChipDTO[]> {
+	const params: GetChipsApiV2AssistantEmptyStateChipsGetParams = {
+		surface,
+		...(activeViewPath.length ? { active_view_path: activeViewPath } : {}),
+	};
 	const response = await AIAssistantInstance.get<ChipsResponseDTO>(
 		'/empty-state/chips',
-		{ params: { page_type: pageType }, signal },
+		{
+			params,
+			// The backend reads `active_view_path=a&active_view_path=b`, not `active_view_path[]=a`.
+			paramsSerializer: { indexes: null },
+			signal,
+		},
 	);
 	return response.data.chips;
 }

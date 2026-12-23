@@ -108,16 +108,6 @@
 }
 
 // ── Shared ──────────────────────────────────────────────────────────────────
-// Match Formatting: make the YAxisUnitSelector fill the row width.
-.unitSelector {
-	:global(.ant-select) {
-		width: 100%;
-	}
-	:global(.ant-select-selector) {
-		border-color: var(--l2-border) !important;
-	}
-}
-
 .invalidUnit {
 	display: flex;
 	align-items: flex-start;

@@ -35,7 +35,7 @@ describe('RolesListingTable - pagination', () => {
 		});
 
 		await screen.findByText('custom-role-0');
-		await user.click(screen.getByTitle('2'));
+		await user.click(screen.getByTestId('roles-pagination-page-2'));
 
 		await waitFor(() => {
 			expect(getCurrentLocation().search).toBe('?page=2');

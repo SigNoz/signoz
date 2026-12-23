@@ -184,7 +184,7 @@ export const Toast: StoryObj<GlobalMockArgs> = {
 	play: withTrialBanner(raiseToast),
 };
 
-/** Panel editor: a full-screen route with no bottom strip. */
+/** Panel editor: a full-screen route that keeps the bottom strip. */
 export const PanelEditor: StoryObj<PanelEditorArgs> = {
 	...panelEditor,
 	loaders: [loadPanelEditor],

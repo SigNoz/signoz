@@ -2,6 +2,7 @@ import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import { ArrowUpRight } from '@signozhq/icons';
 import { handleContactSupport } from 'container/Integrations/utils';
+import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 
 import awwSnapUrl from '@/assets/Icons/awwSnap.svg';
 
@@ -11,7 +12,6 @@ import styles from './InvalidQueryState.module.scss';
 interface Props {
 	/** The backend's parse error for the list's DSL filter. */
 	errorMessage?: string;
-	isCloudUser: boolean;
 	testIdPrefix: string;
 	/** Runs before support opens, for analytics. */
 	onContactSupport?: () => void;
@@ -21,10 +21,11 @@ const INVALID_QUERY_FALLBACK = 'Please review the syntax and try again.';
 
 function InvalidQueryState({
 	errorMessage,
-	isCloudUser,
 	testIdPrefix,
 	onContactSupport,
 }: Props): JSX.Element {
+	const { isCloudUser } = useGetTenantLicense();
+
 	const handleContactSupportClick = (): void => {
 		onContactSupport?.();
 		handleContactSupport(isCloudUser);
