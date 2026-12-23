@@ -39,7 +39,7 @@ TEST_CASE = types.AlertTestCase(
 def test_promql_rule_subquery_without_step(
     notification_channel: types.TestContainerDocker,
     make_http_mocks: Callable[[types.TestContainerDocker, list[Mapping]], None],
-    create_webhook_notification_channel: Callable[[str, str, dict, bool], str],
+    create_webhook_notification_channel: Callable[[str, str, bool], str],
     create_alert_rule: Callable[[dict], str],
     insert_alert_data: Callable[[list[types.AlertData], datetime], None],
 ):
@@ -71,7 +71,6 @@ def test_promql_rule_subquery_without_step(
     create_webhook_notification_channel(
         channel_name=notification_channel_name,
         webhook_url=notification_url,
-        http_config={},
         send_resolved=False,
     )
 

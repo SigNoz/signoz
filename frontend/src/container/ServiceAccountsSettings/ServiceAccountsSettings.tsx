@@ -2,7 +2,6 @@ import { type ReactElement, useCallback, useMemo } from 'react';
 import { useQueryClient } from 'react-query';
 import { Plus } from '@signozhq/icons';
 import { invalidateListServiceAccounts } from 'api/generated/services/serviceaccount';
-import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import { AuthZGuardContent } from 'lib/authz/components/AuthZGuard/AuthZGuardContent';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -40,7 +39,6 @@ import './ServiceAccountsSettings.styles.scss';
 
 function ServiceAccountsSettings(): JSX.Element {
 	const queryClient = useQueryClient();
-	const { isCloudUser } = useGetTenantLicense();
 	const { permissions: authzPermissions, isLoading: isAuthZLoading } = useAuthZ([
 		SAListPermission,
 	]);
@@ -197,11 +195,7 @@ function ServiceAccountsSettings(): JSX.Element {
 							)}
 						/>
 					) : queryError ? (
-						<InvalidQueryState
-							errorMessage={queryError}
-							isCloudUser={!!isCloudUser}
-							testIdPrefix="sa"
-						/>
+						<InvalidQueryState errorMessage={queryError} testIdPrefix="sa" />
 					) : (
 						<ServiceAccountsTable
 							data={accounts}

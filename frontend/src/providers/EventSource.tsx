@@ -31,8 +31,14 @@ interface IEventSourceContext {
 	isConnectionError: boolean;
 	initialLoading: boolean;
 	reconnectDueToError: boolean;
+	/** Streaming or about to; false once paused. */
+	isPlaying: boolean;
+	/** The filter the last stream opened with, kept while paused; '' for none. */
+	streamFilter: string;
 	handleStartOpenConnection: (filterExpression?: string) => void;
 	handleCloseConnection: () => void;
+	/** Closes the stream and forgets its filter, for when live logs is left. */
+	handleResetConnection: () => void;
 	handleSetInitialLoading: (value: boolean) => void;
 }
 
@@ -43,8 +49,11 @@ const EventSourceContext = createContext<IEventSourceContext>({
 	initialLoading: true,
 	isConnectionError: false,
 	reconnectDueToError: false,
+	isPlaying: true,
+	streamFilter: '',
 	handleStartOpenConnection: () => {},
 	handleCloseConnection: () => {},
+	handleResetConnection: () => {},
 	handleSetInitialLoading: () => {},
 });
 
@@ -58,6 +67,8 @@ export function EventSourceProvider({
 	const [reconnectDueToError, setReconnectDueToError] = useState<boolean>(false);
 
 	const [initialLoading, setInitialLoading] = useState<boolean>(true);
+
+	const [streamFilter, setStreamFilter] = useState<string>('');
 
 	const eventSourceRef = useRef<EventSourcePolyfill | null>(null);
 
@@ -128,8 +139,14 @@ export function EventSourceProvider({
 		destroyEventSourceSession();
 	}, [destroyEventSourceSession]);
 
+	const handleResetConnection = useCallback(() => {
+		handleCloseConnection();
+		setStreamFilter('');
+	}, [handleCloseConnection]);
+
 	const handleStartOpenConnection = useCallback(
 		(filterExpression?: string): void => {
+			setStreamFilter(filterExpression || '');
 			const apiPath = `${apiV3}logs/livetail?filter=${encodeURIComponent(
 				filterExpression || '',
 			)}`;
@@ -169,8 +186,11 @@ export function EventSourceProvider({
 			isConnectionOpen,
 			initialLoading,
 			reconnectDueToError,
+			isPlaying: isConnectionOpen || isConnectionLoading || initialLoading,
+			streamFilter,
 			handleStartOpenConnection,
 			handleCloseConnection,
+			handleResetConnection,
 			handleSetInitialLoading,
 		}),
 		[
@@ -179,8 +199,10 @@ export function EventSourceProvider({
 			isConnectionOpen,
 			initialLoading,
 			reconnectDueToError,
+			streamFilter,
 			handleStartOpenConnection,
 			handleCloseConnection,
+			handleResetConnection,
 			handleSetInitialLoading,
 		],
 	);
