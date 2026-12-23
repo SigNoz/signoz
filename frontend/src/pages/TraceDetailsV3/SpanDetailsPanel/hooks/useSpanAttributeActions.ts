@@ -6,6 +6,7 @@ import ROUTES from 'constants/routes';
 import { getOperatorValue } from 'container/QueryBuilder/filters/QueryBuilderSearchV2/utils';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { chooseAutocompleteFromCustomValue } from 'lib/newQueryBuilder/chooseAutocompleteFromCustomValue';
+import { getLeafKeyFromPath } from 'periscope/components/PrettyView/utils';
 import { ArrowDownToDot, ArrowUpFromDot } from '@signozhq/icons';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 import { DataSource } from 'types/common/queryBuilder';
@@ -52,6 +53,30 @@ const shouldHideForKey = (
 	fieldKeyPath.some(
 		(seg) => typeof seg === 'string' && NON_FILTERABLE_ANCESTOR_KEYS.has(seg),
 	);
+
+const SCOPE_ATTRIBUTES_PREFIX = 'scope.attributes.';
+
+/**
+ * Derives the query key for a PrettyView field. Scope name/version keep their
+ * `scope.` prefix, scope attributes are queried by their bare key, and every
+ * other field resolves to its leaf key as before.
+ */
+export function getSpanActionKey(
+	fieldKeyPath: (string | number)[],
+	fieldKey: string,
+): string {
+	const displayKey = String(fieldKey);
+
+	if (displayKey === 'scope.name' || displayKey === 'scope.version') {
+		return displayKey;
+	}
+
+	if (displayKey.startsWith(SCOPE_ATTRIBUTES_PREFIX)) {
+		return displayKey.slice(SCOPE_ATTRIBUTES_PREFIX.length);
+	}
+
+	return getLeafKeyFromPath(fieldKeyPath, fieldKey);
+}
 
 // Action identifiers
 export const SPAN_ACTION = {
