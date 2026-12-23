@@ -4,27 +4,59 @@
  */
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import { antdDriver } from '../antd';
 import { inputField } from '../input';
 
 import { editorAt } from './editor';
 import type { AddOnField, AddOns, MetricControls } from './types';
 
-/**
- * Opens the antd select inside `select` and returns its options. Scoped to the
- * list the select owns: a previous select's list can still be mid-close.
- */
+/** The options of the open `@signozhq/ui` Select or Combobox. */
+const openOptions = (page: Page): Locator =>
+	page.getByRole('listbox').locator('visible=true').getByRole('option');
+
+/** Opens a `@signozhq/ui` Select or Combobox and returns its options. */
 export async function openSelect(
 	page: Page,
 	select: Locator,
 ): Promise<Locator> {
-	await select.locator('.ant-select-selector').click();
-	const list = await antdDriver(page).ownDropdown(select);
-	await expect(list).toBeVisible();
-	return list.locator('.ant-select-item-option');
+	await select.click();
+	await expect(select).toHaveAttribute('aria-expanded', 'true');
+	return openOptions(page);
 }
 
-/** antd renders select options with trailing whitespace ("Sum "). */
+/** Picks `name` in a metric name selector; options load as you type. */
+export async function pickMetricAt(
+	page: Page,
+	selector: Locator,
+	name: string,
+	timeout?: number,
+): Promise<void> {
+	const options = await openSelect(page, selector);
+	await page
+		.locator('[data-slot="combobox-search-input"][aria-expanded="true"]')
+		.fill(name);
+	// Options carry the metric's type and unit next to its name.
+	await options.filter({ hasText: name }).first().click({ timeout });
+	await expect(selector).toHaveText(name);
+}
+
+/** Adds `key` to a group by field. */
+export async function addGroupByAt(
+	page: Page,
+	groupBy: Locator,
+	key: string,
+): Promise<void> {
+	await openSelect(page, groupBy);
+	await page
+		.locator('[data-slot="combobox-search-input"][aria-expanded="true"]')
+		.fill(key);
+	await page.getByTestId(`group-by-option-${key}`).first().click();
+	await page.keyboard.press('Escape');
+	await expect(groupBy).toHaveAttribute('aria-expanded', 'false');
+	await expect(
+		groupBy.locator('[data-slot="combobox-chip"]', { hasText: key }),
+	).toBeVisible();
+}
+
 export const exactly = (label: string): RegExp =>
 	new RegExp(`^\\s*${label}\\s*$`);
 
@@ -57,26 +89,17 @@ export function addOnsAt(page: Page, root: () => Locator): AddOns {
 		content,
 		groupBy: {
 			async add(key) {
-				const options = await openSelect(page, groupBy());
-				await groupBy().locator('input').fill(key);
-				await options
-					.filter({ hasText: exactly(key) })
-					.first()
-					.click();
-				await page.keyboard.press('Escape');
-				await expect(
-					groupBy().locator('.ant-select-selection-item', { hasText: key }),
-				).toBeVisible();
+				await addGroupByAt(page, groupBy(), key);
 			},
 			async remove(key) {
 				await groupBy()
-					.locator('.ant-select-selection-item', { hasText: key })
-					.locator('.ant-select-selection-item-remove')
+					.locator('[data-slot="combobox-chip"]', { hasText: key })
+					.locator('[data-slot="combobox-chip-remove"]')
 					.click();
 			},
 			async values() {
 				const texts = await groupBy()
-					.locator('.ant-select-selection-item-content')
+					.locator('[data-slot="combobox-chip"]')
 					.allTextContents();
 				return texts.map((text) => text.trim());
 			},
@@ -85,8 +108,7 @@ export function addOnsAt(page: Page, root: () => Locator): AddOns {
 		limit: () => inputField(content('limit'), 'input-Limit'),
 		legend: () => inputField(content('legend_format'), 'input-Legend format'),
 		reduceTo: {
-			value: () =>
-				root().getByTestId('reduce-to').locator('.ant-select-selection-item'),
+			value: () => root().getByTestId('reduce-to'),
 			// Labels read "<Op> of values in timeframe"; matched on the operator.
 			async set(label) {
 				const options = await openSelect(page, root().getByTestId('reduce-to'));
@@ -100,23 +122,16 @@ export function addOnsAt(page: Page, root: () => Locator): AddOns {
 
 export function metricAt(page: Page, root: () => Locator): MetricControls {
 	const picker = (): Locator =>
-		root().locator('[data-testid^="metric-name-selector-"]');
+		root().locator('[data-testid^="metric-name-selector-"][role="combobox"]');
 	const time = (): Locator => root().getByTestId('metrics-time-aggregation');
 	const space = (): Locator => root().getByTestId('metrics-space-aggregation');
 	return {
 		async select(name) {
-			// An antd AutoComplete: the testid is on a wrapper.
-			const field = picker();
-			const options = await openSelect(page, field);
-			await field.locator('input').fill(name);
-			// Options carry the metric's type and unit next to its name.
-			await options.filter({ hasText: name }).first().click();
+			await pickMetricAt(page, picker(), name);
 		},
-		// The selection item, not the root: these selects render their list
-		// inside the root, so its text includes every option.
-		input: () => picker().locator('input'),
-		timeAggregation: () => time().locator('.ant-select-selection-item'),
-		spaceAggregation: () => space().locator('.ant-select-selection-item'),
+		input: picker,
+		timeAggregation: time,
+		spaceAggregation: space,
 		async setTimeAggregation(label) {
 			const options = await openSelect(page, time());
 			await options.filter({ hasText: exactly(label) }).click();

@@ -13,7 +13,7 @@ import type {
 
 import { toolbarAt } from './dashboard-page';
 import { inputField } from './input';
-import { boxOf, dragBy, openSelectOption } from './panels/dom';
+import { boxOf, dragBy } from './panels/dom';
 import { PATH } from './dashboards';
 import { driver } from './kit';
 import { test as panelsTest } from './panels';
@@ -258,10 +258,8 @@ function timePickerDriver(page: Page): TimePicker {
 				autoRefreshMenu().getByRole('button', { name: label, exact: true }),
 			selected: () =>
 				autoRefreshMenu()
-					.locator('.refresh-interval-btns')
-					.filter({
-						has: page.locator('svg'),
-					}),
+					.getByRole('button')
+					.filter({ has: page.locator('svg') }),
 		},
 	};
 	return picker;
@@ -352,7 +350,7 @@ function variablesBarDriver(page: Page): VariablesBar {
 		},
 		label: (name) => variable(name).getByTitle(`$${name}`, { exact: true }),
 		variable,
-		textbox: (name) => page.getByTestId(`variable-input-${name}`),
+		textbox: (name) => inputField(page, `variable-input-${name}`),
 		async type(name, value) {
 			const input = bar.textbox(name);
 			await input.fill(value);
@@ -529,7 +527,7 @@ function settingsDriver(page: Page): DashboardSettings {
 		panel: panelLocator,
 		overview: {
 			name: () => inputField(dialog(), 'dashboard-name'),
-			description: () => dialog().getByTestId('dashboard-desc'),
+			description: () => inputField(dialog(), 'dashboard-desc'),
 			tagInput: () => inputField(dialog(), 'tag-key-value-input'),
 			async addTag(tag) {
 				const input = settings.overview.tagInput();
@@ -576,12 +574,12 @@ function settingsDriver(page: Page): DashboardSettings {
 		form: {
 			name: () => inputField(dialog(), 'variable-name'),
 			type: (type) => dialog().getByTestId(`variable-type-${type}`),
-			customValues: () => dialog().getByTestId('variable-custom-input'),
+			customValues: () => inputField(dialog(), 'variable-custom-input'),
 			async dynamicField(field) {
 				const select = dialog().getByTestId('variable-field-select');
 				await select.click();
 				await page.keyboard.type(field);
-				await openSelectOption(page, field).click();
+				await page.getByTestId(`option-item-${field}`).click();
 				await expect(select).toContainText(field);
 			},
 			textDefault: () => inputField(dialog(), 'variable-text-input'),

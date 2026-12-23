@@ -73,17 +73,17 @@ export function authFlowsDriver(page: Page): AuthFlows {
 			await expect(flows.emailInput()).toBeVisible();
 		},
 
-		emailInput: () => page.getByTestId('email'),
+		emailInput: () => page.getByTestId('email-field'),
 		forgotEmailInput: () => inputField(page, 'email'),
 
 		enterEmail: async (email) => {
 			await flows.emailInput().fill(email);
 			await page.getByTestId('initiate_login').click();
-			await expect(page.getByTestId('password')).toBeVisible();
+			await expect(page.getByTestId('password-field')).toBeVisible();
 		},
 
 		enterPassword: async (password) => {
-			await page.getByTestId('password').fill(password);
+			await page.getByTestId('password-field').fill(password);
 		},
 
 		submitPassword: async () => {
@@ -121,8 +121,8 @@ export function authFlowsDriver(page: Page): AuthFlows {
 		},
 
 		setNewPassword: async (password) => {
-			await page.getByTestId('password').fill(password);
-			await page.getByTestId('confirmPassword').fill(password);
+			await page.getByTestId('password-field').fill(password);
+			await page.getByTestId('confirmPassword-field').fill(password);
 			await page.getByTestId('reset-password-submit').click();
 			await flows.expectOnLogin();
 		},

@@ -174,8 +174,7 @@ export function dashboardListDriver(page: Page): DashboardList {
 	const rowMenu = (): Locator => page.getByRole('menu', { name: 'Action' });
 	const newDashboardDialog = (): Locator =>
 		page.getByRole('dialog', { name: 'New dashboard' });
-	// The antd confirm carries no test id.
-	const deleteConfirm = (): Locator => page.locator('.ant-modal-confirm');
+	const deleteConfirm = (): Locator => page.getByRole('alertdialog');
 
 	// The sort popover stays open after a pick, and its trigger toggles it.
 	const pickSortOption = async (testId: string): Promise<void> => {

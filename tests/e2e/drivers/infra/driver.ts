@@ -434,7 +434,7 @@ export function infraDriver(page: Page): Infra {
 		emptyState: () => page.getByTestId(DRAWER_STATE.emptyState),
 		errorState: () => page.getByTestId(DRAWER_STATE.errorState),
 		eventsNotConfigured: () => page.getByTestId(DRAWER_STATE.eventsNotConfigured),
-		timePicker: () => page.getByTestId(DRAWER.timeSelection),
+		timePicker: () => page.getByTestId(`${DRAWER.timeSelection}-field`),
 		logRows: () => drawerPanel().locator('[data-testid^="logs-raw-row-"]'),
 		logRow: (body) => drawer.logRows().filter({ hasText: body }),
 		logDetail: logDetailDriver(page),

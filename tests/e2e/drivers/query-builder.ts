@@ -117,7 +117,9 @@ function queryBuilderDriver(page: Page): QueryBuilderDriver {
 			// Index-suffixed testids follow screen position, not the query's
 			// name (A, C, B after a delete and re-add): match them in the block.
 			const signalSelect = (): Locator =>
-				root().locator('[data-testid^="query-data-source-selector-"]');
+				root().locator(
+					'[data-testid^="query-data-source-selector-"][role="combobox"]',
+				);
 			return {
 				root,
 				filter: editorAt(page, () =>
@@ -150,7 +152,7 @@ function queryBuilderDriver(page: Page): QueryBuilderDriver {
 					await afterRender(page);
 				},
 				collapse: () => root().getByTestId('qb-entity-collapse').click(),
-				signal: () => signalSelect().locator('.ant-select-selection-item'),
+				signal: () => signalSelect(),
 				async setSignal(label) {
 					const options = await openSelect(page, signalSelect());
 					await options.filter({ hasText: exactly(label) }).click();
@@ -159,7 +161,7 @@ function queryBuilderDriver(page: Page): QueryBuilderDriver {
 			};
 		},
 		tab: (queryType) => page.getByTestId(`query-type-tab-${queryType}`),
-		promql: () => page.getByTestId('promql-query-input').first(),
+		promql: () => inputField(page, 'promql-query-input').first(),
 		async addQuery(name) {
 			await page.getByTestId('add-new-query-button').click();
 			const block = qb.query(name);
@@ -177,8 +179,8 @@ function queryBuilderDriver(page: Page): QueryBuilderDriver {
 			const root = (): Locator => page.getByTestId(`formula-${name}`);
 			return {
 				root,
-				expression: () => root().getByTestId('formula-expression'),
-				legend: () => root().getByTestId('formula-legend'),
+				expression: () => inputField(root(), 'formula-expression'),
+				legend: () => inputField(root(), 'formula-legend'),
 				async delete() {
 					await root().getByTestId('qb-entity-delete').click();
 					await expect(root()).toHaveCount(0);
@@ -212,11 +214,9 @@ function queryBuilderDriver(page: Page): QueryBuilderDriver {
 		async addToDashboard(title) {
 			await page.getByTestId('explorer-add-to-dashboard').click();
 			const dialog = page.getByTestId('export-panel-dialog');
-			await dialog
-				.getByTestId('export-dashboard-select')
-				.locator('input')
-				.fill(title);
-			await dialog.locator(`.ant-select-item-option[title="${title}"]`).click();
+			await dialog.getByTestId('export-dashboard-select').click();
+			await page.getByPlaceholder('Search dashboards').fill(title);
+			await page.getByRole('option', { name: title, exact: true }).click();
 			await dialog.getByTestId('export-panel-export').click();
 			await page.waitForURL(/\/panel\/new\?/);
 			await expect(qb.query('A').filter.content()).toBeVisible();

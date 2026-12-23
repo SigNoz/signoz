@@ -416,8 +416,7 @@ export function settingsDriver(page: Page): Settings {
 					(url) => (url.searchParams.get('search') ?? '') === query,
 				);
 			},
-			// antd keys each row by the member id; the email is what callers hold.
-			row: (email) => page.locator('tr[data-row-key]').filter({ hasText: email }),
+			row: (email) => page.locator('tbody tr').filter({ hasText: email }),
 			inviteButton: () => page.getByTestId('invite-member-btn'),
 			searchInput: () => page.getByTestId('members-search-zone'),
 			resetLinkButton: () => page.getByTestId('member-reset-link-btn'),
@@ -488,14 +487,9 @@ export function settingsDriver(page: Page): Settings {
 				await page.getByTestId('member-delete-confirm').click();
 			},
 			filter: async (statuses) => {
-				await page
-					.getByTestId('members-filter-status')
-					.locator('.ant-select-selector')
-					.click();
+				await page.getByTestId('members-filter-status').click();
 				for (const status of MEMBER_STATUS_VALUES) {
-					const option = page.locator('.ant-select-item-option', {
-						has: page.getByTestId(`members-filter-status-option-${status}`),
-					});
+					const option = page.getByTestId(`members-filter-status-option-${status}`);
 					const picked = (await option.getAttribute('aria-selected')) === 'true';
 					if (picked !== statuses.includes(status)) {
 						await option.click();
@@ -697,11 +691,8 @@ export function settingsDriver(page: Page): Settings {
 				await expect(settings.toast('Service account deleted')).toBeVisible();
 			},
 			filter: async (label) => {
-				await page
-					.getByTestId('sa-filter-status')
-					.locator('.ant-select-selector')
-					.click();
-				await page.locator('.ant-select-item-option', { hasText: label }).click();
+				await page.getByTestId('sa-filter-status').click();
+				await page.getByRole('option', { name: label, exact: true }).click();
 				await page.keyboard.press('Escape');
 			},
 			callWithKey: async (key, path) =>

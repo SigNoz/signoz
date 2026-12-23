@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-import { antdDriver } from './antd';
+import { comboboxAt } from './combobox';
 import { apiDriver } from './api';
 import { inputField } from './input';
 import {
@@ -179,8 +179,6 @@ export function funnelSeed(page: Page): FunnelSeed {
 const stepResets = new WeakMap<Page, Set<string>>();
 
 export function funnelsDriver(page: Page): Funnels {
-	const antd = antdDriver(page);
-
 	/**
 	 * Unsaved steps live in `FUNNEL_STEPS_<id>` and are restored over the saved
 	 * ones, so the key is cleared before every navigation, reloads included.
@@ -288,7 +286,7 @@ export function funnelsDriver(page: Page): Funnels {
 		stepSelect: (index, which) =>
 			page
 				.getByTestId(`funnel-step-${which}-select-${index}`)
-				.locator('.ant-select'),
+				.getByRole('combobox'),
 
 		setStep: async (index, service, span) => {
 			for (const [which, value] of [
@@ -297,18 +295,7 @@ export function funnelsDriver(page: Page): Funnels {
 			] as const) {
 				const select = funnels.stepSelect(index, which);
 				// eslint-disable-next-line no-await-in-loop
-				await select.click();
-				// eslint-disable-next-line no-await-in-loop
-				await select.locator('input[role="combobox"]').fill(value);
-				// eslint-disable-next-line no-await-in-loop
-				const dropdown = await antd.ownDropdown(select);
-				// FilterSelect prepends the typed text as an option, so the exact
-				// title exists even before the options request returns.
-				// eslint-disable-next-line no-await-in-loop
-				await dropdown
-					.locator(`.ant-select-item-option[title="${value}"]`)
-					.first()
-					.click();
+				await comboboxAt(page, select).pick(value);
 				// eslint-disable-next-line no-await-in-loop
 				await expect(select).toContainText(value);
 			}
