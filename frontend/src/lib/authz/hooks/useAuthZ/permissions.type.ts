@@ -73,6 +73,11 @@ export default {
 				],
 			},
 			{
+				kind: 'notification-template',
+				type: 'metaresource',
+				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
+			},
+			{
 				kind: 'planned-maintenance',
 				type: 'metaresource',
 				allowedVerbs: [
