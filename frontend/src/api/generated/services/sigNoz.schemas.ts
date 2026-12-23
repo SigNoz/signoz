@@ -2313,7 +2313,7 @@ export interface AuthtypesPostableAuthClientDTO {
 	name: string;
 	/**
 	 * @type array,null
-	 * @description The absolute URIs the auth client may be redirected to after authorization.
+	 * @description The absolute URIs the auth client may be redirected to after authorization: 1 to 10, unique, at most 2048 characters each, without a fragment, user info or *. They must use https, except http on localhost, 127.0.0.1 or [::1].
 	 */
 	redirectUris: string[] | null;
 }
@@ -2478,7 +2478,7 @@ export interface AuthtypesUpdatableAuthClientDTO {
 	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
 	/**
 	 * @type array,null
-	 * @description Replaces the redirect URIs. Omit to keep the current value.
+	 * @description Replaces the redirect URIs, with the same rules as on create. Omit to keep the current value.
 	 */
 	redirectUris?: string[] | null;
 }
@@ -17473,7 +17473,7 @@ export type AuthorizeOAuthParams = {
 	client_id: string;
 	/**
 	 * @type string
-	 * @description One of the auth client's redirect URIs, matched exactly.
+	 * @description One of the auth client's redirect URIs, matched exactly except for the port of an http loopback URI.
 	 */
 	redirect_uri: string;
 	/**

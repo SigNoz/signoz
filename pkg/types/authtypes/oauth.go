@@ -41,7 +41,7 @@ type OAuthToken struct {
 type OAuthAuthorizeRequest struct {
 	ResponseType        string `query:"response_type" required:"true" description:"Must be code."`
 	ClientID            string `query:"client_id" required:"true" description:"The client ID of an enabled auth client."`
-	RedirectURI         string `query:"redirect_uri" required:"true" description:"One of the auth client's redirect URIs, matched exactly."`
+	RedirectURI         string `query:"redirect_uri" required:"true" description:"One of the auth client's redirect URIs, matched exactly except for the port of an http loopback URI."`
 	CodeChallenge       string `query:"code_challenge" required:"true" description:"The PKCE code challenge: 43 base64url characters."`
 	CodeChallengeMethod string `query:"code_challenge_method" required:"true" description:"Must be S256."`
 	State               string `query:"state" description:"An opaque value returned to the redirect URI unchanged."`
