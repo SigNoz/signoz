@@ -1,5 +1,7 @@
 import {
+	ApprovalActionTypeDTO,
 	ErrorCodeDTO,
+	type ManualReferenceDTO,
 	type MessageContextV2DTO,
 	MessageRoleDTO,
 	type MessageTimeContextDTO,
@@ -10,6 +12,7 @@ import type {
 	ThreadDetailResponse,
 	ThreadSummary,
 } from 'api/ai-assistant/chat';
+import { holdResponse } from 'tests/holdResponse';
 
 import {
 	openNewAIAssistantChat,
@@ -26,6 +29,8 @@ jest.mock('api/ai-assistant/chat', () => ({
 	streamEvents: jest.fn(),
 	approveExecution: jest.fn(),
 	clarifyExecution: jest.fn(),
+	rejectExecution: jest.fn(),
+	cancelExecution: jest.fn(),
 	listThreads: jest.fn(),
 	getThreadDetail: jest.fn(),
 	updateThread: jest.fn(),
@@ -59,6 +64,30 @@ function errorEvent(
 		executionId,
 		error: { code, message: 'backend message' },
 		retryAction,
+	};
+}
+
+const correction = {
+	type: 'steering',
+	inputId: 'guide',
+	content: 'Check only checkout.',
+};
+
+function acceptedCorrection(
+	executionId: string,
+): Extract<SSEEvent, { type: 'input_status' }> {
+	return {
+		type: 'input_status',
+		eventId: 2,
+		executionId,
+		input: {
+			executionId,
+			inputId: correction.inputId,
+			mode: 'steer',
+			status: 'accepted',
+			content: correction.content,
+			revision: 3,
+		},
 	};
 }
 
@@ -110,13 +139,14 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		);
 	});
 
-	it('replays the send on retry without re-pushing the user message', async () => {
+	it('rejoins a dropped reply on retry without repeating the question or correction', async () => {
 		chat.createThread.mockResolvedValue('thread-1');
 		chat.sendMessage.mockResolvedValue('exec-1');
 		chat.streamEvents.mockReturnValueOnce(
-			eventStream([
-				errorEvent('exec-1', ErrorCodeDTO.thread_busy, RetryActionDTO.manual),
-			]),
+			(async function* disconnect(): AsyncGenerator<SSEEvent> {
+				yield acceptedCorrection('exec-1');
+				throw new TypeError('Connection closed');
+			})(),
 		);
 
 		useAIAssistantStore.getState().startNewConversation();
@@ -124,9 +154,10 @@ describe('useAIAssistantStore — streaming error handling', () => {
 			.getState()
 			.sendMessage('hello', { timeContext: TIME });
 
-		// The retry succeeds this time.
+		// A busy thread reconnects the retry to the same execution and replays the receipt.
 		chat.streamEvents.mockReturnValueOnce(
 			eventStream([
+				acceptedCorrection('exec-1'),
 				{
 					type: 'message',
 					executionId: 'exec-1',
@@ -146,6 +177,7 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		expect(conv.messages[1]).toMatchObject({
 			role: 'assistant',
 			content: 'Hi there',
+			blocks: [correction, { type: 'text', content: 'Hi there' }],
 		});
 		expect(conv.messages[1].isError).toBeUndefined();
 		// Thread already existed on retry; the user message was never re-sent as new.
@@ -214,10 +246,11 @@ describe('useAIAssistantStore — streaming error handling', () => {
 	it('recovers silently when an auto-flagged error succeeds on retry', async () => {
 		jest.useFakeTimers();
 		chat.createThread.mockResolvedValue('thread-4');
-		chat.sendMessage.mockResolvedValue('exec');
+		chat.sendMessage.mockResolvedValueOnce('exec').mockResolvedValueOnce('retry');
 		chat.streamEvents
 			.mockReturnValueOnce(
 				eventStream([
+					acceptedCorrection('exec'),
 					errorEvent('exec', ErrorCodeDTO.internal_error, RetryActionDTO.auto),
 				]),
 			)
@@ -225,7 +258,7 @@ describe('useAIAssistantStore — streaming error handling', () => {
 				eventStream([
 					{
 						type: 'message',
-						executionId: 'exec',
+						executionId: 'retry',
 						messageId: 'm1',
 						delta: 'Recovered',
 						done: true,
@@ -243,12 +276,11 @@ describe('useAIAssistantStore — streaming error handling', () => {
 		// 1 initial attempt + 1 silent auto retry, then success — no error bubble.
 		expect(chat.sendMessage).toHaveBeenCalledTimes(2);
 		const conv = useAIAssistantStore.getState().conversations['thread-4'];
-		expect(conv.messages).toHaveLength(2);
-		expect(conv.messages[0]).toMatchObject({ role: 'user', content: 'hi' });
-		expect(conv.messages[1]).toMatchObject({
-			role: 'assistant',
-			content: 'Recovered',
-		});
+		expect(conv.messages).toMatchObject([
+			{ role: 'user', content: 'hi' },
+			{ blocks: [correction] },
+			{ role: 'assistant', content: 'Recovered' },
+		]);
 		expect(conv.messages.some((m) => m.isError)).toBe(false);
 	});
 
@@ -366,6 +398,53 @@ describe('useAIAssistantStore — message context', () => {
 		});
 	});
 
+	it('keeps a selected dashboard on a live and saved correction after dismissing its receipt', async () => {
+		const pickedDashboard: ManualReferenceDTO = {
+			kind: 'dashboard',
+			resourceId: 'dash-1',
+			resourceName: 'Checkout latency',
+		};
+		const accepted = acceptedCorrection('exec-1');
+		accepted.input.mentions = [pickedDashboard];
+		const dismissed = holdResponse();
+		const finish = holdResponse();
+		chat.createThread.mockResolvedValue('thread-1');
+		chat.sendMessage.mockResolvedValue('exec-1');
+		chat.streamEvents.mockReturnValueOnce(
+			(async function* events(): AsyncGenerator<SSEEvent> {
+				yield accepted;
+				yield {
+					...accepted,
+					eventId: 3,
+					input: { ...accepted.input, status: 'dismissed', revision: 4 },
+				};
+				dismissed.release();
+				await finish.held;
+			})(),
+		);
+
+		useAIAssistantStore.getState().startNewConversation();
+		const sending = useAIAssistantStore
+			.getState()
+			.sendMessage('Why is checkout slow?', { timeContext: TIME });
+		await dismissed.held;
+		const { streamingEvents } =
+			useAIAssistantStore.getState().streams['thread-1'];
+		finish.release();
+		await sending;
+
+		expect(streamingEvents).toMatchObject([
+			{
+				kind: 'steering',
+				inputId: correction.inputId,
+				mentions: [pickedDashboard],
+			},
+		]);
+		expect(lastMessage('thread-1').blocks).toStrictEqual([
+			{ ...correction, mentions: [pickedDashboard] },
+		]);
+	});
+
 	async function askWithContext(): Promise<void> {
 		chat.createThread.mockResolvedValue('thread-1');
 		chat.sendMessage.mockResolvedValue('exec-1');
@@ -437,7 +516,13 @@ describe('useAIAssistantStore — unread replies', () => {
 		});
 	});
 
-	it('marks a finished reply unread under its thread id and saves it', async () => {
+	it('keeps a new reply and its unread mark when an older history request finishes', async () => {
+		const history = holdResponse();
+		chat.listThreads.mockImplementation(async () => {
+			await history.held;
+			return { threads: [], hasMore: false };
+		});
+		const loading = useAIAssistantStore.getState().fetchThreads();
 		chat.createThread.mockResolvedValue('thread-reply');
 		chat.sendMessage.mockResolvedValue('exec');
 		chat.streamEvents.mockReturnValueOnce(
@@ -454,7 +539,12 @@ describe('useAIAssistantStore — unread replies', () => {
 
 		useAIAssistantStore.getState().startNewConversation();
 		await useAIAssistantStore.getState().sendMessage('hi', { timeContext: TIME });
+		history.release();
+		await loading;
 
+		expect(
+			useAIAssistantStore.getState().conversations['thread-reply']?.messages,
+		).toMatchObject([{ content: 'hi' }, { content: 'Done' }]);
 		expect(useAIAssistantStore.getState().unreadReplyIds).toStrictEqual([
 			'thread-reply',
 		]);
@@ -527,10 +617,213 @@ describe('useAIAssistantStore — loading threads', () => {
 		jest.clearAllMocks();
 		useAIAssistantStore.setState((s) => {
 			s.conversations = {};
+			s.streams = {};
 			s.loadingThreadIds = [];
 			s.activeConversationId = null;
 		});
 	});
+
+	it.each(['done', 'cancel', 'error', 'rejection'] as const)(
+		'keeps a correction when %s comes before the first assistant text',
+		async (end) => {
+			chat.getThreadDetail.mockResolvedValueOnce({
+				...detail('chat'),
+				activeExecutionId: 'run',
+			});
+			chat.streamEvents.mockReturnValueOnce(
+				(async function* events(): AsyncGenerator<SSEEvent> {
+					yield acceptedCorrection('run');
+					if (end === 'rejection') {
+						yield {
+							type: 'tool_call',
+							executionId: 'run',
+							toolCallId: 'lookup',
+							toolName: 'get_dashboard',
+							toolInput: {},
+						};
+						yield {
+							type: 'approval',
+							executionId: 'run',
+							approvalId: 'request',
+							actionType: ApprovalActionTypeDTO.modify,
+							resourceType: 'dashboard',
+							summary: 'Change alert threshold',
+						};
+					} else if (end === 'cancel') {
+						// Cancel can be acknowledged before the worker has committed its final reply.
+						chat.cancelExecution.mockResolvedValueOnce({
+							executionId: 'run',
+							state: 'canceled',
+						});
+						chat.getThreadDetail.mockResolvedValueOnce({
+							...detail('chat'),
+							activeExecutionId: 'run',
+						});
+						useAIAssistantStore.getState().cancelStream('chat');
+					} else if (end === 'error') {
+						yield errorEvent(
+							'run',
+							ErrorCodeDTO.internal_error,
+							RetryActionDTO.manual,
+						);
+					}
+				})(),
+			);
+
+			const store = useAIAssistantStore.getState();
+			await store.loadThread('chat');
+			if (end === 'rejection') {
+				await store.rejectAction('chat', 'request');
+			}
+
+			const { messages } = useAIAssistantStore.getState().conversations.chat;
+			expect(messages).toMatchObject([
+				{
+					blocks:
+						end === 'rejection'
+							? [correction, { type: 'tool_call', toolName: 'get_dashboard' }]
+							: [correction],
+				},
+				...(end === 'error' ? [{ isError: true }] : []),
+			]);
+		},
+	);
+
+	it('restores corrections from a stopped turn and replays the active checkpoint only once', async () => {
+		const saved = {
+			role: MessageRoleDTO.assistant,
+			complete: false,
+			createdAt: '2026-11-17T00:00:00Z',
+			updatedAt: '2026-11-17T00:00:01Z',
+		};
+		const earlier = { ...correction, inputId: 'prior', content: 'Check errors.' };
+		const response: ThreadDetailResponse = {
+			...detail('chat'),
+			activeExecutionId: 'run',
+			messages: [
+				{
+					...saved,
+					messageId: 'stopped',
+					executionId: 'old',
+					content: null,
+					blocks: [
+						{
+							...earlier,
+							mentions: [
+								{ kind: 'service', resourceId: 'checkout' },
+								{ kind: 'alert', resourceId: null },
+							],
+						},
+					],
+				},
+				{
+					...saved,
+					messageId: 'current',
+					executionId: 'run',
+					content: 'Loading',
+					blocks: [correction],
+				},
+			],
+		};
+		chat.getThreadDetail.mockResolvedValueOnce(response);
+		chat.streamEvents.mockReturnValueOnce(
+			eventStream([
+				acceptedCorrection('run'),
+				{
+					type: 'message',
+					messageId: 'current',
+					executionId: 'run',
+					delta: 'Ready',
+					done: true,
+				},
+			]),
+		);
+
+		await useAIAssistantStore.getState().loadThread('chat');
+
+		expect(
+			useAIAssistantStore.getState().conversations.chat.messages,
+		).toMatchObject([
+			{
+				id: 'stopped',
+				blocks: [
+					{
+						...earlier,
+						mentions: [{ kind: 'service', resourceId: 'checkout' }],
+					},
+				],
+			},
+			{ id: 'current', blocks: [correction, { type: 'text', content: 'Ready' }] },
+		]);
+	});
+
+	it.each(['before', 'after'])(
+		'restores one saved reply across two loads when replay stops %s the correction',
+		async (phase) => {
+			const text = { type: 'text', content: 'Checking checkout latency.' };
+			const snapshot = {
+				...detail('chat'),
+				activeExecutionId: 'run',
+				messages: [
+					{
+						messageId: 'current',
+						executionId: 'run',
+						role: MessageRoleDTO.assistant,
+						content: text.content,
+						blocks: [text, correction],
+					},
+				],
+			};
+			chat.getThreadDetail
+				.mockResolvedValueOnce(snapshot)
+				.mockResolvedValueOnce(snapshot);
+			chat.streamEvents.mockReturnValueOnce(
+				eventStream([
+					...(phase === 'after' ? [acceptedCorrection('run')] : []),
+					errorEvent('run', ErrorCodeDTO.replay_unavailable, RetryActionDTO.none),
+				]),
+			);
+
+			const { loadThread } = useAIAssistantStore.getState();
+			await Promise.all([loadThread('chat'), loadThread('chat')]);
+
+			expect(
+				useAIAssistantStore.getState().conversations.chat.messages,
+			).toMatchObject([
+				{ id: 'current', content: text.content, blocks: [text, correction] },
+				{
+					isError: true,
+					content: 'The live reply is unavailable. Checking for saved updates…',
+				},
+			]);
+		},
+	);
+
+	it.each([
+		['archiveConversation', { archived: true }],
+		['clearConversation', { threadId: undefined }],
+	] as const)(
+		'ignores a background response after %s',
+		async (action, expected) => {
+			const store = useAIAssistantStore.getState();
+			chat.getThreadDetail.mockResolvedValueOnce(detail('chat'));
+			await store.loadThread('chat');
+			chat.updateThread.mockResolvedValueOnce(undefined);
+			chat.getThreadDetail.mockResolvedValueOnce({
+				...detail('chat'),
+				activeExecutionId: 'run',
+			});
+
+			const loading = store.loadThread('chat', { background: true });
+			store[action]('chat');
+			await loading;
+
+			const { conversations, loadingThreadIds } = useAIAssistantStore.getState();
+			expect(loadingThreadIds).toStrictEqual([]);
+			expect(chat.streamEvents).not.toHaveBeenCalled();
+			expect(conversations.chat).toMatchObject(expected);
+		},
+	);
 
 	it('keeps each thread loading until its own request settles', async () => {
 		let resolveA: (value: ThreadDetailResponse) => void = () => undefined;

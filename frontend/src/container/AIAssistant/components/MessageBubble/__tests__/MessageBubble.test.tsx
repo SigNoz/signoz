@@ -1,7 +1,8 @@
-import { render, screen, userEvent } from 'tests/test-utils';
+import { render, screen, userEvent, within } from 'tests/test-utils';
 import { ErrorCodeDTO, RetryActionDTO } from '@signozhq/noz-client';
 
-import { Message } from '../../../types';
+import { Message, SteeringBlock } from '../../../types';
+import StreamingMessage from '../../StreamingMessage';
 import MessageBubble from '../MessageBubble';
 
 function errorMessage(overrides: Partial<Message> = {}): Message {
@@ -63,6 +64,69 @@ describe('MessageBubble — error rendering', () => {
 		render(<MessageBubble message={errorMessage()} />);
 		expect(retryButton()).not.toBeInTheDocument();
 	});
+});
+
+it('shows a correction without feedback controls when there is no reply to rate', () => {
+	render(
+		<MessageBubble
+			message={{
+				id: 'stopped',
+				role: 'assistant',
+				content: '',
+				blocks: [{ type: 'steering', inputId: 'guide', content: 'Skip retries.' }],
+				createdAt: 0,
+			}}
+		/>,
+	);
+
+	expect(screen.getByTestId('ai-steering-guide')).toHaveTextContent(
+		'Skip retries.',
+	);
+	expect(screen.queryByLabelText('Copy message')).not.toBeInTheDocument();
+});
+
+it('keeps the selected resource with a correction as the reply finishes', () => {
+	const correction: Omit<SteeringBlock, 'type'> = {
+		inputId: 'guide',
+		content: 'Check this service instead.',
+		mentions: [
+			{
+				kind: 'service',
+				resourceId: 'payments',
+				resourceName: 'Payment API',
+			},
+		],
+	};
+	const { rerender } = render(
+		<StreamingMessage
+			conversationId="thread"
+			events={[{ kind: 'steering', ...correction }]}
+		/>,
+	);
+
+	expect(
+		within(screen.getByTestId('ai-steering-guide')).getByTestId(
+			'ai-context-pill',
+		),
+	).toHaveAttribute('title', 'Service: Payment API');
+
+	rerender(
+		<MessageBubble
+			message={{
+				id: 'reply',
+				role: 'assistant',
+				content: '',
+				blocks: [{ type: 'steering', ...correction }],
+				createdAt: 0,
+			}}
+		/>,
+	);
+
+	expect(
+		within(screen.getByTestId('ai-steering-guide')).getByTestId(
+			'ai-context-pill',
+		),
+	).toHaveAttribute('title', 'Service: Payment API');
 });
 
 describe('MessageBubble — added contexts', () => {
