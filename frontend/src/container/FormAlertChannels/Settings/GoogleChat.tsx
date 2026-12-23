@@ -1,13 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
-import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-
-const { TextArea } = AntdInput;
 
 interface GoogleChatProps {
 	readOnly: boolean;
@@ -42,10 +39,12 @@ function GoogleChat({ readOnly }: GoogleChatProps): JSX.Element {
 						control={control}
 						name="title"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								disabled={readOnly}
 								rows={4}
-								data-testid="title-textarea"
+								testId="title-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 							/>
@@ -61,10 +60,12 @@ function GoogleChat({ readOnly }: GoogleChatProps): JSX.Element {
 						control={control}
 						name="text"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								disabled={readOnly}
 								rows={4}
-								data-testid="description-textarea"
+								testId="description-textarea"
 								placeholder={t('placeholder_slack_description')}
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}

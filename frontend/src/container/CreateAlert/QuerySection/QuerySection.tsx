@@ -1,7 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useQueryClient } from 'react-query';
-import { Button } from 'antd';
-import classNames from 'classnames';
+import { ToggleGroup } from '@signozhq/ui/toggle-group';
 import { YAxisSource } from 'components/YAxisUnitSelector/types';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -143,6 +142,13 @@ function QuerySection(): JSX.Element {
 		? AlertTypes.METRICS_BASED_ALERT
 		: alertType;
 
+	const handleTabChange = (value: string): void => {
+		const selectedTab = tabs.find((tab) => tab.value === value);
+		if (selectedTab) {
+			setAlertType(selectedTab.value);
+		}
+	};
+
 	return (
 		<div className="query-section">
 			<Stepper stepNumber={1} label="Define the query" />
@@ -153,26 +159,21 @@ function QuerySection(): JSX.Element {
 				onFetchingStateChange={handleFetchingStateChange}
 			/>
 			<div className="query-section-tabs">
-				<div className="query-section-query-actions">
-					{tabs.map((tab) => (
-						<Button
-							key={tab.value}
-							className={classNames('list-view-tab', 'explorer-view-option', {
-								'active-tab': activeTab === tab.value,
-							})}
-							data-testid={`query-section-tab-${tab.value}`}
-							onClick={(): void => {
-								if (isAnomalyDetection && tab.value === activeTab) {
-									return;
-								}
-								setAlertType(tab.value as AlertTypes);
-							}}
-						>
-							{tab.icon}
-							{tab.label}
-						</Button>
-					))}
-				</div>
+				<ToggleGroup
+					type="single"
+					variant="outlined"
+					color="secondary"
+					size="md"
+					aria-label="Signal"
+					value={activeTab}
+					onChange={handleTabChange}
+					items={tabs.map((tab) => ({
+						value: tab.value,
+						label: tab.label,
+						prefix: tab.icon,
+						testId: `query-section-tab-${tab.value}`,
+					}))}
+				/>
 			</div>
 			<QuerySectionComponent
 				queryCategory={currentQuery.queryType}

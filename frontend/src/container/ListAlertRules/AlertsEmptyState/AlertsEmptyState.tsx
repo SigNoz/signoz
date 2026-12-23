@@ -150,12 +150,12 @@ export function AlertsEmptyState({
 					</div>
 				</section>
 				<div className={styles.getStartedText}>
-					<Divider>
+					<Divider dashed>
 						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="inherit"
+							variant="uppercase"
+							size="small"
+							weight="medium"
+							color="secondary"
 							as="span"
 							textOverflow="wrap"
 						>

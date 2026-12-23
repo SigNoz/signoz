@@ -53,7 +53,6 @@ export function getUseRoutingPoliciesMockData(
 		handleDeleteModalOpen: jest.fn(),
 		handleDeleteModalClose: jest.fn(),
 		handleDeleteRoutingPolicy: jest.fn(),
-		isDeletingRoutingPolicy: false,
 		policyDetailsModalState: {
 			mode: null,
 			isOpen: false,

@@ -1,4 +1,4 @@
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import ROUTES from 'constants/routes';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { matchRoute } from 'lib/router/matchRoute';

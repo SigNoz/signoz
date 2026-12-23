@@ -1,10 +1,10 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 
 import DeleteRoutingPolicy from '../DeleteRoutingPolicy';
 import { MOCK_ROUTING_POLICY_1 } from './testUtils';
 
 const mockRoutingPolicy = MOCK_ROUTING_POLICY_1;
-const mockHandleDelete = jest.fn();
+const mockHandleDelete = jest.fn(async (): Promise<void> => {});
 const mockHandleClose = jest.fn();
 
 const DELETE_BUTTON_TEXT = 'Delete Routing Policy';
@@ -15,13 +15,12 @@ describe('DeleteRoutingPolicy', () => {
 		render(
 			<DeleteRoutingPolicy
 				routingPolicy={mockRoutingPolicy}
-				isDeletingRoutingPolicy={false}
 				handleDelete={mockHandleDelete}
 				handleClose={mockHandleClose}
 			/>,
 		);
 		expect(
-			screen.getByRole('dialog', { name: DELETE_BUTTON_TEXT }),
+			screen.getByRole('alertdialog', { name: DELETE_BUTTON_TEXT }),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(/Are you sure you want to delete/i),
@@ -44,7 +43,6 @@ describe('DeleteRoutingPolicy', () => {
 		render(
 			<DeleteRoutingPolicy
 				routingPolicy={mockRoutingPolicy}
-				isDeletingRoutingPolicy={false}
 				handleDelete={mockHandleDelete}
 				handleClose={mockHandleClose}
 			/>,
@@ -57,7 +55,6 @@ describe('DeleteRoutingPolicy', () => {
 		render(
 			<DeleteRoutingPolicy
 				routingPolicy={mockRoutingPolicy}
-				isDeletingRoutingPolicy={false}
 				handleDelete={mockHandleDelete}
 				handleClose={mockHandleClose}
 			/>,
@@ -66,20 +63,23 @@ describe('DeleteRoutingPolicy', () => {
 		expect(mockHandleClose).toHaveBeenCalled();
 	});
 
-	it('should be disabled when deleting routing policy', () => {
+	it('should be disabled when deleting routing policy', async () => {
+		mockHandleDelete.mockReturnValueOnce(new Promise(() => {}));
 		render(
 			<DeleteRoutingPolicy
 				routingPolicy={mockRoutingPolicy}
-				isDeletingRoutingPolicy
 				handleDelete={mockHandleDelete}
 				handleClose={mockHandleClose}
 			/>,
 		);
-		expect(
-			screen.getByRole('button', { name: DELETE_BUTTON_TEXT }),
-		).toBeDisabled();
+		fireEvent.click(screen.getByRole('button', { name: DELETE_BUTTON_TEXT }));
+		await waitFor(() =>
+			expect(
+				screen.getByRole('button', { name: DELETE_BUTTON_TEXT }),
+			).toHaveAttribute('aria-busy', 'true'),
+		);
 		expect(
 			screen.getByRole('button', { name: CANCEL_BUTTON_TEXT }),
-		).toBeDisabled();
+		).toHaveAttribute('aria-disabled', 'true');
 	});
 });

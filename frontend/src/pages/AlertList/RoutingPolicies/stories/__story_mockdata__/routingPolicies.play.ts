@@ -51,30 +51,27 @@ const rowAction = (label: string): Promise<HTMLElement> =>
 	screen.findByRole('menuitem', { name: label }, untilLoaded);
 
 const channelOption = async (channelId: string): Promise<HTMLElement> => {
-	await userEvent.click(
-		within(await screen.findByTestId('routing-policy-channels-select')).getByRole(
-			'combobox',
-		),
-	);
+	const picker = within(
+		await screen.findByTestId('routing-policy-channels-select'),
+	).getByRole('combobox');
+	if (picker.getAttribute('aria-expanded') !== 'true') {
+		await userEvent.click(picker);
+	}
 	return screen.findByTestId(`routing-policy-channel-option-${channelId}`);
 };
 
-/** A pending option is disabled too, so a denial is read only once its description names it. */
+/** A pending option is disabled too, so a denial is read only once its tooltip names it. */
 const expectOptionLocked = async (option: HTMLElement): Promise<void> => {
-	await waitFor(
-		() =>
-			expect(option).toHaveAttribute(
-				'aria-description',
-				expect.stringMatching(/is not authorized/),
-			),
-		untilLoaded,
-	);
+	await userEvent.hover(within(option).getByText(/./));
+	await expect(
+		screen.findAllByText(/is not authorized/, undefined, untilLoaded),
+	).resolves.not.toHaveLength(0);
 	await expect(option).toHaveAttribute('aria-disabled', 'true');
 };
 
 const expectOptionOpen = (option: HTMLElement): Promise<void> =>
 	waitFor(
-		() => expect(option).toHaveAttribute('aria-disabled', 'false'),
+		() => expect(option).not.toHaveAttribute('aria-disabled', 'true'),
 		untilLoaded,
 	);
 
@@ -273,7 +270,7 @@ export const expectNoChannelCreateLink = async (
 		);
 	// The picker is disabled until the channels load.
 	await waitFor(
-		() => expect(picker()).not.toHaveAttribute('disabled'),
+		() => expect(picker()).not.toHaveAttribute('aria-disabled', 'true'),
 		untilLoaded,
 	);
 	await userEvent.click(picker());

@@ -1,14 +1,11 @@
 import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
-import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
 import PagerDetails from './PagerDetails';
-
-const { TextArea } = AntdInput;
 
 interface PagerFormProps {
 	readOnly: boolean;
@@ -46,10 +43,12 @@ function PagerForm({ readOnly }: PagerFormProps): JSX.Element {
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								rows={4}
 								placeholder={t('placeholder_pager_description')}
-								data-testid="pager-description-textarea"
+								testId="pager-description-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 								disabled={readOnly}

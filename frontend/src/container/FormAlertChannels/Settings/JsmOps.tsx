@@ -1,14 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import { Controller, useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
-import { Input as AntdInput, Select } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
+import TagsInput from 'components/TagsInput/TagsInput';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-
-const { TextArea } = AntdInput;
 
 interface JsmOpsSettingsProps {
 	readOnly: boolean;
@@ -33,10 +31,12 @@ function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
 					control={control}
 					name="priority"
 					render={({ field }): JSX.Element => (
-						<TextArea
+						<Input.TextArea
+							disabledTooltip={undefined}
+							enterKeyHint="enter"
 							disabled={readOnly}
 							rows={2}
-							data-testid="jsmops-priority-textarea"
+							testId="jsmops-priority-textarea"
 							value={(field.value as string) ?? ''}
 							onChange={field.onChange}
 						/>
@@ -53,17 +53,20 @@ function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
 				<Controller
 					control={control}
 					name="tags"
-					render={({ field }): JSX.Element => (
-						<Select
-							disabled={readOnly}
-							mode="tags"
-							open={false}
-							placeholder={t('placeholder_jsmops_tags')}
-							value={field.value ? String(field.value).split(',') : []}
-							onChange={(value): void => field.onChange((value as string[]).join(','))}
-							data-testid="jsmops-tags-select"
-						/>
-					)}
+					render={({ field }): JSX.Element => {
+						const tags = field.value ? String(field.value).split(',') : [];
+
+						return (
+							<TagsInput
+								disabled={readOnly}
+								ariaLabel={t('field_jsmops_tags')}
+								placeholder={t('placeholder_jsmops_tags')}
+								value={tags}
+								onChange={(value): void => field.onChange(value.join(','))}
+								testId="jsmops-tags-select"
+							/>
+						);
+					}}
 				/>
 			</FormField>
 		</>
@@ -118,10 +121,12 @@ function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
 						control={control}
 						name="message"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								disabled={readOnly}
 								rows={2}
-								data-testid="jsmops-message-textarea"
+								testId="jsmops-message-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 							/>
@@ -138,10 +143,12 @@ function JsmOpsSettings({ readOnly }: JsmOpsSettingsProps): JSX.Element {
 						control={control}
 						name="description"
 						render={({ field }): JSX.Element => (
-							<TextArea
+							<Input.TextArea
+								disabledTooltip={undefined}
+								enterKeyHint="enter"
 								disabled={readOnly}
 								rows={6}
-								data-testid="jsmops-description-textarea"
+								testId="jsmops-description-textarea"
 								value={(field.value as string) ?? ''}
 								onChange={field.onChange}
 							/>
