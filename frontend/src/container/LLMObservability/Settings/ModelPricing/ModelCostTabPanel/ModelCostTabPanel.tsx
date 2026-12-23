@@ -22,6 +22,7 @@ import {
 	SOURCE_KEY,
 	type SourceFilter,
 } from '../constants';
+import { useModelCostListAssistantContext } from '../hooks/useModelCostListAssistantContext';
 import type { PricingRule } from '../types';
 import DeleteConfirmDialog from './components/DeleteConfirmDialog';
 import ModelCostDrawer, {
@@ -72,6 +73,13 @@ function ModelCostTabPanel(): JSX.Element {
 	};
 
 	const isOverride = SOURCE_FILTER_TO_IS_OVERRIDE[source];
+
+	useModelCostListAssistantContext({
+		hasSearch: !!debouncedSearch,
+		source,
+		page,
+		pageSize: limit,
+	});
 
 	const listParams: ListLLMPricingRulesParams = {
 		offset: (page - 1) * limit,

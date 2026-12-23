@@ -9,6 +9,7 @@ import PatternEditor from './components/PatternEditor';
 import PricingFields from './components/PricingFields';
 import SourceSelector from './components/SourceSelector';
 import { PROVIDER_OPTIONS } from '../../../constants';
+import { useModelCostAssistantPath } from '../../../hooks/useModelCostAssistantPath';
 import styles from './ModelCostDrawer.module.scss';
 import {
 	validateModelName,
@@ -49,6 +50,8 @@ function ModelCostDrawer({
 	} = useForm<DrawerDraft>({
 		defaultValues: initialDraft,
 	});
+
+	useModelCostAssistantPath({ ruleId: initialDraft.id, isDirty, canManage });
 
 	const isOverride = watch('isOverride');
 

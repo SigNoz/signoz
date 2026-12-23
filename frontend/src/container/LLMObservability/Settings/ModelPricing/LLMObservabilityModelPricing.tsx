@@ -3,20 +3,27 @@ import { Badge } from '@signozhq/ui/badge';
 import { Tabs } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useListUnmappedLLMModels } from 'api/generated/services/llmpricingrules';
-import { parseAsStringEnum, useQueryState } from 'nuqs';
+import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 
-import { MODEL_COSTS_TAB, TAB_KEY, UNPRICED_MODELS_TAB } from './constants';
+import {
+	MODEL_COSTS_TAB,
+	type ModelPricingTab,
+	UNPRICED_MODELS_TAB,
+} from './constants';
+import { useModelPricingTab } from './hooks/useModelPricingTab';
 import styles from './LLMObservabilityModelPricing.module.scss';
 import ModelCostTabPanel from './ModelCostTabPanel';
 import UnpricedModelsTab from './UnpricedModelsTab';
 
+/** The open tab as the assistant knows it; its keys can't hold a hyphen. */
+const TAB_CONTEXT_KEYS: Record<ModelPricingTab, string> = {
+	[MODEL_COSTS_TAB]: 'model_costs',
+	[UNPRICED_MODELS_TAB]: 'unpriced_models',
+};
+
 function LLMObservabilityModelPricing(): JSX.Element {
-	const [activeTab, setActiveTab] = useQueryState(
-		TAB_KEY,
-		parseAsStringEnum([MODEL_COSTS_TAB, UNPRICED_MODELS_TAB]).withDefault(
-			MODEL_COSTS_TAB,
-		),
-	);
+	const [activeTab, setActiveTab] = useModelPricingTab();
+	useAssistantContext({ tab: TAB_CONTEXT_KEYS[activeTab] });
 
 	// Count powers the tab badge; deduped with the tab's own fetch by react-query.
 	const { data } = useListUnmappedLLMModels();

@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Tabs } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useConfirmableAction } from 'hooks/useConfirmableAction';
@@ -9,17 +9,36 @@ import DiscardChangesDialog from './components/DiscardChangesDialog/DiscardChang
 import GroupFormDrawer from './components/GroupFormDrawer/GroupFormDrawer';
 import styles from './LLMObservabilityAttributeMapping.module.scss';
 import TestTab from './TestTab/TestTab';
+import { useAttributeMappingAssistantContext } from './hooks/useAttributeMappingAssistantContext';
 import { useAttributeMappingEditor } from './hooks/useAttributeMappingEditor';
+import { useGroupAssistantPath } from './hooks/useGroupAssistantPath';
 import { useGroupFormDrawer } from './components/GroupFormDrawer/hooks/useGroupFormDrawer';
 import { useTestSpanMapper } from './TestTab/useTestSpanMapper';
 
 const MAPPINGS_TAB_KEY = 'attribute-mappings';
 const TEST_TAB_KEY = 'test';
 
+/** The open tab as the assistant knows it; its keys can't hold a hyphen. */
+const TAB_CONTEXT_KEYS: Record<string, string> = {
+	[MAPPINGS_TAB_KEY]: 'attribute_mappings',
+	[TEST_TAB_KEY]: 'test',
+};
+
 function LLMObservabilityAttributeMapping(): JSX.Element {
 	const editor = useAttributeMappingEditor();
 	const groupDrawer = useGroupFormDrawer();
 	const spanTest = useTestSpanMapper(editor.snapshot, editor.groups);
+	const [activeTab, setActiveTab] = useState(MAPPINGS_TAB_KEY);
+
+	useAttributeMappingAssistantContext({
+		tab: TAB_CONTEXT_KEYS[activeTab],
+		isDirty: editor.isDirty,
+	});
+	useGroupAssistantPath({
+		isOpen: groupDrawer.isOpen,
+		groups: editor.groups,
+		draft: groupDrawer.draft,
+	});
 
 	useEffect(() => {
 		void logEvent('AI Observability Attribute Mapping: Page visited', {});
@@ -70,7 +89,8 @@ function LLMObservabilityAttributeMapping(): JSX.Element {
 			)}
 
 			<Tabs
-				defaultActiveKey={MAPPINGS_TAB_KEY}
+				activeKey={activeTab}
+				onChange={setActiveTab}
 				items={tabItems}
 				tabBarExtraContent={
 					<AttributeMappingActions
