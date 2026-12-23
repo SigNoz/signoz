@@ -11,7 +11,7 @@ import {
 	Wrench,
 } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
-import { Popover } from 'antd';
+import { Popover } from '@signozhq/ui/popover';
 import logEvent from 'api/common/logEvent';
 import { useGetMetricsOnboardingStatus } from 'api/generated/services/metrics';
 import listUserPreferences from 'api/v1/user/preferences/list';
@@ -38,7 +38,6 @@ import { UserPreference } from 'types/api/preferences/preference';
 import { DataSource } from 'types/common/queryBuilder';
 import { USER_ROLES } from 'types/roles';
 import { isIngestionActive, isModifierKeyPressed } from 'utils/app';
-import { popupContainer } from 'utils/selectPopupContainer';
 
 import crackerUrl from '@/assets/Icons/cracker.svg';
 import dashboardUrl from '@/assets/Icons/dashboard.svg';
@@ -293,10 +292,9 @@ export default function Home(): JSX.Element {
 							/>
 							{isWelcomeChecklistSkipped && (
 								<Popover
-									placement="bottomRight"
-									arrow={false}
-									trigger="click"
-									autoAdjustOverflow
+									side="bottom"
+									align="end"
+									nativeButton
 									onOpenChange={(visible): void => {
 										if (visible) {
 											void logEvent('Welcome Checklist: Expanded', {});
@@ -304,19 +302,21 @@ export default function Home(): JSX.Element {
 											void logEvent('Welcome Checklist: Minimized', {});
 										}
 									}}
-									content={renderWelcomeChecklistModal()}
-									getPopupContainer={popupContainer}
-									rootClassName="welcome-checklist-popover"
+									trigger={
+										<Button
+											size="md"
+											variant="solid"
+											color="secondary"
+											prefix={<ClipboardList size={14} />}
+											testId="welcome-checklist-btn"
+										>
+											Welcome checklist
+										</Button>
+									}
 								>
-									<Button
-										size="md"
-										variant="solid"
-										color="secondary"
-										prefix={<ClipboardList size={14} />}
-										testId="welcome-checklist-btn"
-									>
-										Welcome checklist
-									</Button>
+									<div className="welcome-checklist-popover">
+										{renderWelcomeChecklistModal()}
+									</div>
 								</Popover>
 							)}
 						</div>

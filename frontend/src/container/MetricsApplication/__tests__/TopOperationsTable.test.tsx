@@ -1,3 +1,4 @@
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { QueryClientProvider } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
@@ -67,7 +68,9 @@ const renderComponent = (store = createMockStore()): any =>
 	render(
 		<Provider store={store}>
 			<QueryClientProvider client={queryClient}>
-				<TopOperation />
+				<NuqsTestingAdapter>
+					<TopOperation />
+				</NuqsTestingAdapter>
 			</QueryClientProvider>
 		</Provider>,
 	);

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { QueryFunctionContext, useQuery } from 'react-query';
-import { Spin, Table, Tooltip } from 'antd';
-import { Info, Loader } from '@signozhq/icons';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Info } from '@signozhq/icons';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import { getQueryRangeV5 } from 'api/v5/queryRange/getQueryRange';
@@ -9,6 +9,7 @@ import { MetricRangePayloadV5, ScalarData } from 'api/v5/v5';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { withErrorBoundary } from 'components/ErrorBoundaryHOC';
+import TanStackTable from 'components/TanStackTableView';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import {
 	formatTopErrorsDataForTable,
@@ -16,6 +17,7 @@ import {
 	getTopErrorsColumnsConfig,
 	getTopErrorsCoRelationQueryFilters,
 	getTopErrorsQueryPayload,
+	TopErrorsTableRowData,
 } from 'container/ApiMonitoring/utils';
 import { SuccessResponseV2 } from 'types/api';
 import { DataSource } from 'types/common/queryBuilder';
@@ -97,6 +99,22 @@ function TopErrors({
 	);
 
 	const navigateToExplorer = useNavigateToExplorer();
+	const isTableLoading = isLoading || isRefetching;
+
+	const handleRowClick = (record: TopErrorsTableRowData): void => {
+		const filters = getTopErrorsCoRelationQueryFilters(
+			domainName,
+			record.endpointName,
+			record.statusCode,
+		);
+		navigateToExplorer({
+			filters: [...(filters?.items || [])],
+			dataSource: DataSource.TRACES,
+			startTime: minTime,
+			endTime: maxTime,
+			shouldResolveQuery: true,
+		});
+	};
 
 	if (isError) {
 		return (
@@ -133,7 +151,10 @@ function TopErrors({
 				</div>
 			</div>
 
-			<div className="endpoints-table-container" data-testid="top-errors-table">
+			<div
+				className="endpoints-table-container highlight-endpoint-column"
+				data-testid="top-errors-table"
+			>
 				<div className="endpoints-table-header">
 					{showStatusCodeErrors ? 'Errors with Status Message' : 'All Errors'}{' '}
 					<Tooltip
@@ -146,66 +167,43 @@ function TopErrors({
 						<Info size={16} color="white" />
 					</Tooltip>
 				</div>
-				<Table
+				<TanStackTable<TopErrorsTableRowData>
 					columns={topErrorsColumnsConfig}
-					loading={{
-						spinning: isLoading || isRefetching,
-						indicator: (
-							<Spin indicator={<Loader size={14} className="animate-spin" />} />
-						),
-					}}
-					dataSource={isLoading || isRefetching ? [] : formattedTopErrorsData}
-					locale={{
-						emptyText:
-							isLoading || isRefetching ? null : (
-								<div className="no-filtered-endpoints-message-container">
-									<div className="no-filtered-endpoints-message-content">
-										<img
-											src={emptyStateUrl}
-											alt="thinking-emoji"
-											className="empty-state-svg"
-										/>
+					data={isTableLoading ? [] : formattedTopErrorsData}
+					isLoading={isTableLoading}
+					emptyContent={
+						<div className="no-filtered-endpoints-message-container">
+							<div className="no-filtered-endpoints-message-content">
+								<img
+									src={emptyStateUrl}
+									alt="thinking-emoji"
+									className="empty-state-svg"
+								/>
 
-										<div className="no-filtered-endpoints-message">
-											<Typography
-												variant="paragraph"
-												size="base"
-												weight="regular"
-												color="inherit"
-												as="p"
-												textOverflow="wrap"
-											>
-												{showStatusCodeErrors
-													? 'Please disable "Status Message Exists" toggle to see all errors'
-													: 'This query had no results. Edit your query and try again!'}
-											</Typography>
-										</div>
-									</div>
+								<div className="no-filtered-endpoints-message">
+									<Typography
+										variant="paragraph"
+										size="base"
+										weight="regular"
+										color="inherit"
+										as="p"
+										textOverflow="wrap"
+									>
+										{showStatusCodeErrors
+											? 'Please disable "Status Message Exists" toggle to see all errors'
+											: 'This query had no results. Edit your query and try again!'}
+									</Typography>
 								</div>
-							),
-					}}
-					scroll={{ x: true }}
-					tableLayout="fixed"
-					rowClassName={(_, index): string =>
-						index % 2 === 0 ? 'table-row-dark' : 'table-row-light'
+							</div>
+						</div>
 					}
-					onRow={(record): { 'data-testid': string; onClick: () => void } => ({
-						'data-testid': `top-errors-row-${record.endpointName}-${record.statusCode}`,
-						onClick: (): void => {
-							const filters = getTopErrorsCoRelationQueryFilters(
-								domainName,
-								record.endpointName,
-								record.statusCode,
-							);
-							navigateToExplorer({
-								filters: [...(filters?.items || [])],
-								dataSource: DataSource.TRACES,
-								startTime: minTime,
-								endTime: maxTime,
-								shouldResolveQuery: true,
-							});
-						},
-					})}
+					getRowKey={(row): string => row.key}
+					getRowTestId={(row): string =>
+						`top-errors-row-${row.endpointName}-${row.statusCode}`
+					}
+					onRowClick={handleRowClick}
+					enableAlternatingRowColors
+					disableVirtualScroll
 				/>
 			</div>
 		</div>

@@ -1,16 +1,9 @@
-import { useRef } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { useAppParams } from 'lib/router/useAppParams';
-import { Search } from '@signozhq/icons';
-import {
-	InputRef,
-	TableColumnsType as ColumnsType,
-	TableColumnType as ColumnType,
-} from 'antd';
 import { Switch } from '@signozhq/ui/switch';
 import { Button } from '@signozhq/ui/button';
-import { ResizeTable } from 'components/ResizeTable';
+import { ResizeTable, type ResizeTableColumn } from 'components/ResizeTable';
 import TextToolTip from 'components/TextToolTip';
 import Download from 'container/Download/Download';
 import { filterDropdown } from 'container/ServiceApplication/Filter/FilterDropdown';
@@ -38,7 +31,6 @@ function TopOperationsTable({
 	isEntryPoint,
 	onEntryPointToggle,
 }: TopOperationsTableProps): JSX.Element {
-	const searchInput = useRef<InputRef>(null);
 	const { servicename: encodedServiceName } = useAppParams<'servicename'>();
 	const { safeNavigate } = useSafeNavigate();
 	const servicename = decodeURIComponent(encodedServiceName || '');
@@ -100,19 +92,13 @@ function TopOperationsTable({
 		});
 	};
 
-	const getSearchOption = (): ColumnType<TopOperationList> => ({
+	const getSearchOption = (): ResizeTableColumn<TopOperationList> => ({
 		filterDropdown,
-		filterIcon: <Search size="md" />,
 		onFilter: (value, record): boolean =>
 			record.name
 				.toString()
 				.toLowerCase()
 				.includes((value as string).toLowerCase()),
-		onFilterDropdownOpenChange: (visible): void => {
-			if (visible) {
-				setTimeout(() => searchInput.current?.select(), 100);
-			}
-		},
 		render: (text: string): JSX.Element => (
 			<Button
 				variant="link"
@@ -135,7 +121,7 @@ function TopOperationsTable({
 		),
 	});
 
-	const columns: ColumnsType<TopOperationList> = [
+	const columns: ResizeTableColumn<TopOperationList>[] = [
 		{
 			title: 'Name',
 			dataIndex: 'name',
@@ -204,13 +190,11 @@ function TopOperationsTable({
 	return (
 		<div className="top-operation" data-testid="top-operations">
 			<div className="top-operation__controls">
-				<div className="top-operation__download">
-					<Download
-						data={downloadableData}
-						isLoading={isLoading}
-						fileName={`top-operations-${servicename}`}
-					/>
-				</div>
+				<Download
+					data={downloadableData}
+					isLoading={isLoading}
+					fileName={`top-operations-${servicename}`}
+				/>
 				<div className="top-operation__entry-point">
 					<Switch
 						testId="top-operations-entrypoint-toggle"
@@ -236,7 +220,6 @@ function TopOperationsTable({
 				title={(): string =>
 					isEntryPoint ? 'Key Entrypoint Operations' : 'Key Operations'
 				}
-				tableLayout="fixed"
 				dataSource={data}
 				rowKey="name"
 				pagination={paginationConfig}

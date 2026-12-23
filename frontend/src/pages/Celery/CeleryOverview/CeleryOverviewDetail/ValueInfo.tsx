@@ -3,7 +3,7 @@ import { useQueries } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { FileSearch } from '@signozhq/icons';
-import { Button, Card } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
 import logEvent from 'api/common/logEvent';
@@ -132,7 +132,7 @@ export default function ValueInfo({
 		'MQ Overview Page: Right drawer navigation to trace page';
 
 	return (
-		<Card className="value-info-card">
+		<div className="value-info-card">
 			<Row gutter={16}>
 				<Col span={8} className="metric-column">
 					<div className="metric-title">Request Rate</div>
@@ -146,28 +146,32 @@ export default function ValueInfo({
 						</div>
 						<div className="metric-unit">req/s</div>
 					</div>
-					<Button
-						type="primary"
-						icon={<FileSearch size="md" />}
-						className="trace-button"
-						disabled={isLoading}
-						onClick={(): void => {
-							logEvent(mqAnalyticsTitle, {
-								filters,
-								minTime,
-								maxTime,
-								source: 'request rate',
-							});
-							navigateToExplorer({
-								filters: filters ?? [],
-								dataSource: DataSource.TRACES,
-								startTime: minTime,
-								endTime: maxTime,
-							});
-						}}
-					>
-						View Traces
-					</Button>
+					<div className="trace-button">
+						<Button
+							variant="solid"
+							color="secondary"
+							size="md"
+							prefix={<FileSearch size="md" />}
+							disabled={isLoading}
+							disabledTooltip={undefined}
+							onClick={(): void => {
+								logEvent(mqAnalyticsTitle, {
+									filters,
+									minTime,
+									maxTime,
+									source: 'request rate',
+								});
+								navigateToExplorer({
+									filters: filters ?? [],
+									dataSource: DataSource.TRACES,
+									startTime: minTime,
+									endTime: maxTime,
+								});
+							}}
+						>
+							View Traces
+						</Button>
+					</div>
 				</Col>
 				<Col span={8} className="metric-column">
 					<div className="metric-title">Error Rate</div>
@@ -181,41 +185,45 @@ export default function ValueInfo({
 						</div>
 						<div className="metric-unit">%</div>
 					</div>
-					<Button
-						type="primary"
-						icon={<FileSearch size="md" />}
-						className="trace-button"
-						disabled={isLoading}
-						onClick={(): void => {
-							logEvent(mqAnalyticsTitle, {
-								filters,
-								minTime,
-								maxTime,
-								source: 'error rate',
-							});
-							navigateToExplorer({
-								filters: [
-									...(filters ?? []),
-									{
-										id: uuidv4(),
-										key: {
-											dataType: DataTypes.bool,
-											id: 'has_error--bool----true',
-											key: 'has_error',
-											type: '',
+					<div className="trace-button">
+						<Button
+							variant="solid"
+							color="secondary"
+							size="md"
+							prefix={<FileSearch size="md" />}
+							disabled={isLoading}
+							disabledTooltip={undefined}
+							onClick={(): void => {
+								logEvent(mqAnalyticsTitle, {
+									filters,
+									minTime,
+									maxTime,
+									source: 'error rate',
+								});
+								navigateToExplorer({
+									filters: [
+										...(filters ?? []),
+										{
+											id: uuidv4(),
+											key: {
+												dataType: DataTypes.bool,
+												id: 'has_error--bool----true',
+												key: 'has_error',
+												type: '',
+											},
+											op: '=',
+											value: 'true',
 										},
-										op: '=',
-										value: 'true',
-									},
-								],
-								dataSource: DataSource.TRACES,
-								startTime: minTime,
-								endTime: maxTime,
-							});
-						}}
-					>
-						View Traces
-					</Button>
+									],
+									dataSource: DataSource.TRACES,
+									startTime: minTime,
+									endTime: maxTime,
+								});
+							}}
+						>
+							View Traces
+						</Button>
+					</div>
 				</Col>
 				<Col span={8} className="metric-column">
 					<div className="metric-title">Average Latency</div>
@@ -229,31 +237,35 @@ export default function ValueInfo({
 						</div>
 						<div className="metric-unit">ms</div>
 					</div>
-					<Button
-						type="primary"
-						icon={<FileSearch size="md" />}
-						className="trace-button"
-						disabled={isLoading}
-						onClick={(): void => {
-							logEvent(mqAnalyticsTitle, {
-								filters,
-								minTime,
-								maxTime,
-								source: 'average latency',
-							});
-							navigateToExplorer({
-								filters: filters ?? [],
-								dataSource: DataSource.TRACES,
-								startTime: minTime,
-								endTime: maxTime,
-							});
-						}}
-					>
-						View Traces
-					</Button>
+					<div className="trace-button">
+						<Button
+							variant="solid"
+							color="secondary"
+							size="md"
+							prefix={<FileSearch size="md" />}
+							disabled={isLoading}
+							disabledTooltip={undefined}
+							onClick={(): void => {
+								logEvent(mqAnalyticsTitle, {
+									filters,
+									minTime,
+									maxTime,
+									source: 'average latency',
+								});
+								navigateToExplorer({
+									filters: filters ?? [],
+									dataSource: DataSource.TRACES,
+									startTime: minTime,
+									endTime: maxTime,
+								});
+							}}
+						>
+							View Traces
+						</Button>
+					</div>
 				</Col>
 			</Row>
-		</Card>
+		</div>
 	);
 }
 

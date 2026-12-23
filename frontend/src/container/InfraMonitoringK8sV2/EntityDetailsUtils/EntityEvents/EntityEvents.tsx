@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo } from 'react';
-import { Table, TableColumnsType } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import TanStackTable, {
+	type TableColumnDef,
+} from 'components/TanStackTableView';
 import {
 	QuerySearchV2Provider,
 	useExpression,
@@ -155,51 +158,59 @@ function EntityEventsContent({
 	);
 
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
-	const columns: TableColumnsType<EventDataType> = useMemo(
+	const columns: TableColumnDef<EventDataType>[] = useMemo(
 		() => [
-			{ title: 'Severity', dataIndex: 'severity', key: 'severity', width: 100 },
 			{
-				title: 'Timestamp',
-				dataIndex: 'timestamp',
-				width: 240,
-				ellipsis: true,
-				key: 'timestamp',
-				render: (value: string | number): string =>
-					formatTimezoneAdjustedTimestamp(
-						typeof value === 'string' ? value : value / 1e6,
-					),
+				id: 'expand',
+				header: '',
+				width: { fixed: 48 },
+				enableMove: false,
+				enableRemove: false,
+				enableResize: false,
+				cell: ({ canExpand, isExpanded, toggleExpanded }): JSX.Element | null =>
+					canExpand ? (
+						<Button
+							variant="ghost"
+							color="secondary"
+							size="sm"
+							icon
+							aria-label={isExpanded ? 'Collapse row' : 'Expand row'}
+							onClick={toggleExpanded}
+						>
+							{isExpanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+						</Button>
+					) : null,
 			},
-			{ title: 'Body', dataIndex: 'body', key: 'body' },
+			{
+				id: 'severity',
+				header: 'Severity',
+				accessorKey: 'severity',
+				width: { default: 100 },
+				enableMove: false,
+				cell: ({ row }): string => row.severity,
+			},
+			{
+				id: 'timestamp',
+				header: 'Timestamp',
+				accessorKey: 'timestamp',
+				width: { default: 240 },
+				enableMove: false,
+				cell: ({ row }): JSX.Element => (
+					<TanStackTable.Text>
+						{formatTimezoneAdjustedTimestamp(row.timestamp)}
+					</TanStackTable.Text>
+				),
+			},
+			{
+				id: 'body',
+				header: 'Body',
+				accessorKey: 'body',
+				enableMove: false,
+				cell: ({ row }): string => row.body,
+			},
 		],
 		[formatTimezoneAdjustedTimestamp],
 	);
-
-	const handleExpandRowIcon = ({
-		expanded,
-		onExpand,
-		record,
-	}: {
-		expanded: boolean;
-		onExpand: (
-			record: EventDataType,
-			e: React.MouseEvent<HTMLElement, MouseEvent>,
-		) => void;
-		record: EventDataType;
-	}): JSX.Element => {
-		const handleClick = (e: React.MouseEvent<SVGSVGElement>): void => {
-			onExpand(record, e as unknown as React.MouseEvent<HTMLElement, MouseEvent>);
-		};
-
-		return expanded ? (
-			<ChevronDown className={styles.expandIcon} size={14} onClick={handleClick} />
-		) : (
-			<ChevronRight
-				className={styles.expandIcon}
-				size={14}
-				onClick={handleClick}
-			/>
-		);
-	};
 
 	useEffect(() => {
 		return (): void => {
@@ -278,17 +289,14 @@ function EntityEventsContent({
 						/>
 					</div>
 
-					<Table<EventDataType>
-						loading={isFetching && formattedEvents.length === 0}
+					<TanStackTable<EventDataType>
+						data={formattedEvents}
 						columns={columns}
-						expandable={{
-							expandedRowRender: handleExpandRow,
-							rowExpandable: (record): boolean => record.body !== 'Not Expandable',
-							expandIcon: handleExpandRowIcon,
-						}}
-						dataSource={formattedEvents}
-						pagination={false}
-						rowKey={(record): string => record.id}
+						isLoading={isFetching && formattedEvents.length === 0}
+						getRowKey={(record): string => record.id}
+						getRowCanExpand={(record): boolean => record.body !== 'Not Expandable'}
+						renderExpandedRow={handleExpandRow}
+						disableVirtualScroll
 					/>
 				</div>
 			)}

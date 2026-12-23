@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen } from 'tests/test-utils';
 
 import '@testing-library/jest-dom';
 
@@ -22,32 +22,6 @@ jest.mock('../Explorer/Domains/DomainDetails/components/ErrorState', () =>
 		</div>
 	)),
 );
-
-// Mock antd components
-jest.mock('antd', () => {
-	const originalModule = jest.requireActual('antd');
-	return {
-		...originalModule,
-		Table: jest
-			.fn()
-			.mockImplementation(({ loading, dataSource, columns, locale }) => (
-				<div data-testid="table-mock">
-					{loading && <div data-testid="loading-indicator">Loading...</div>}
-					{dataSource &&
-						dataSource.length === 0 &&
-						!loading &&
-						locale?.emptyText && (
-							<div data-testid="empty-table">{locale.emptyText}</div>
-						)}
-					{dataSource && dataSource.length > 0 && (
-						<div data-testid="table-data">
-							Data loaded with {dataSource.length} rows and {columns.length} columns
-						</div>
-					)}
-				</div>
-			)),
-	};
-});
 
 // Create a mock query result type
 interface MockQueryResult {
@@ -76,7 +50,13 @@ describe('StatusCodeTable', () => {
 		render(<StatusCodeTable endPointStatusCodeDataQuery={mockQuery as any} />);
 
 		// Assert
-		expect(screen.getByTestId('loading-indicator')).toBeInTheDocument();
+		expect(screen.getByTestId('endpoint-status-code-table')).toHaveAttribute(
+			'aria-busy',
+			'true',
+		);
+		expect(
+			screen.queryByText(/This query had no results/),
+		).not.toBeInTheDocument();
 	});
 
 	it('renders error state correctly', () => {
@@ -123,7 +103,7 @@ describe('StatusCodeTable', () => {
 		render(<StatusCodeTable endPointStatusCodeDataQuery={mockQuery as any} />);
 
 		// Assert
-		expect(screen.getByTestId('empty-table')).toBeInTheDocument();
+		expect(screen.getByText(/This query had no results/)).toBeInTheDocument();
 	});
 
 	it('renders table data correctly when data is available', () => {
@@ -163,6 +143,7 @@ describe('StatusCodeTable', () => {
 		render(<StatusCodeTable endPointStatusCodeDataQuery={mockQuery as any} />);
 
 		// Assert
-		expect(screen.getByTestId('table-data')).toBeInTheDocument();
+		expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+		expect(screen.getByText('200')).toBeInTheDocument();
 	});
 });

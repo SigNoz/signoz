@@ -1,5 +1,5 @@
 import { UseMutateAsyncFunction } from 'react-query';
-import type { NotificationInstance } from 'antd/es/notification/interface';
+import type { NotificationInstance } from 'hooks/useNotifications';
 import {
 	ApDexPayloadAndSettingsProps,
 	SetApDexPayloadProps,

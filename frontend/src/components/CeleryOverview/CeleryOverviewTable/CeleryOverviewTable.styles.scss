@@ -14,82 +14,49 @@
 
 .celery-overview-table-container {
 	width: 100%;
+	--tanstack-cell-padding-override: 12px;
+	--tanstack-table-header-cell-color: var(--l2-foreground);
+	--tanstack-table-cell-color: var(--l1-foreground);
 
-	> .ant-input-search {
+	th {
+		font-size: 11px;
+		line-height: 18px;
+		letter-spacing: 0.44px;
+
+		.tanstack-header-title > span:first-child {
+			white-space: normal;
+			overflow-wrap: break-word;
+		}
+	}
+
+	td {
+		font-size: 13px;
+	}
+
+	.search-all {
 		margin-bottom: 8px;
 	}
 
-	.celery-overview-table {
-		.ant-table {
-			.ant-table-thead > tr > th {
-				padding: 12px;
-				font-size: 12px;
-				line-height: 18px;
-
-				background: var(--l1-background);
-				border-bottom: none;
-
-				color: var(--l2-foreground);
-				font-size: 11px;
-				line-height: 18px; /* 163.636% */
-				letter-spacing: 0.44px;
-
-				&::before {
-					background-color: transparent;
-				}
-			}
-
-			.ant-table-cell {
-				padding: 12px;
-				line-height: 20px;
-				color: var(--l1-foreground);
-				background: var(--l1-background);
-			}
-
-			.ant-table-tbody > tr:hover > td {
-				background: color-mix(in srgb, var(--l1-foreground) 4%, transparent);
-			}
-
-			.ant-table-cell:first-child {
-				text-align: justify;
-			}
-
-			.ant-table-cell:nth-child(2) {
-				padding-left: 16px;
-				padding-right: 16px;
-			}
-
-			.ant-table-cell:nth-child(n + 3) {
-				padding-right: 24px;
-			}
-			.ant-table-tbody > tr > td {
-				border-bottom: none;
-			}
-		}
-
-		.ant-pagination {
-			position: relative;
-			bottom: 0;
-			width: 100%;
-			background: var(--l1-background);
-			padding: 4px;
-			margin: 0;
-
-			// this is to offset chat support icon
-			padding-right: 72px;
-
-			.ant-pagination-item {
-				border-radius: 4px;
-
-				&-active {
-					background: var(--primary-background);
-					border-color: var(--primary-background);
-
-					a {
-						color: var(--primary-foreground) !important;
-					}
-				}
-			}
-		}
+	.cell-text {
+		display: block;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
+
+	// this is to offset chat support icon
+	.celery-overview-pagination {
+		padding-right: 72px;
+	}
+}
+
+.column-search {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.column-search-actions {
+	display: flex;
+	gap: 8px;
 }

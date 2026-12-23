@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { screen, userEvent, waitFor, within } from 'storybook/test';
+import { screen, userEvent, waitFor } from 'storybook/test';
 
 import { storyMocks } from '@/storybook/controls/defineStoryMocks';
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
@@ -47,31 +47,21 @@ export const FailingQueues: Story = {
 export const QueueDetails: Story = {
 	play: async ({ canvasElement }): Promise<void> => {
 		// Every row opens the same panel, so the first one will do. The header row
-		// and antd's zero-height measuring row both answer to the row role, and the
-		// header is there before the fetch returns, so waiting on the role alone
-		// resolves against a table that has no data in it yet. The measuring row is
-		// non-interactive, so it is excluded along with anything a loading mask has
-		// left without pointer events.
-		const firstRow = await waitFor(() => {
-			const [row] = within(canvasElement)
-				.getAllByRole('row')
-				.filter(
-					(candidate) =>
-						candidate.classList.contains('ant-table-row') &&
-						!candidate.classList.contains('ant-table-measure-row') &&
-						getComputedStyle(candidate).pointerEvents !== 'none',
-				);
+		// is there before the fetch returns, so wait for a body row with data.
+		const firstCell = await waitFor(() => {
+			const cell = canvasElement.querySelector<HTMLElement>(
+				'[data-testid="mq-overview-table"] tbody tr td',
+			);
 
-			if (!row) {
+			if (!cell?.textContent?.trim()) {
 				throw new Error('the queue table has not rendered a clickable row yet');
 			}
 
-			return row;
+			return cell;
 		}, untilLoaded);
 
-		// The click handler is on the row, and a click routed at one of its cells
-		// does not reach it.
-		await userEvent.click(firstRow);
+		// The click handler is on the cells, so a click on the row does not reach it.
+		await userEvent.click(firstCell);
 		await screen.findByText('Request Rate', undefined, untilLoaded);
 	},
 };

@@ -1,0 +1,86 @@
+.root {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	min-height: 0;
+
+	--tanstack-cell-padding-override: 16px;
+	--tanstack-table-cell-color: var(--l1-foreground);
+	--tanstack-table-cell-bg: var(--l2-background);
+
+	tbody > tr {
+		cursor: default;
+	}
+
+	tbody > tr.clickableRow {
+		cursor: pointer;
+	}
+
+	tbody > tr > td {
+		overflow-wrap: break-word;
+		border-bottom: 1px solid var(--l1-border);
+	}
+
+	th :global(.tanstack-header-title),
+	th :global(.tanstack-header-title) > span:first-child {
+		white-space: normal;
+		overflow-wrap: break-word;
+	}
+
+	thead {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+	}
+}
+
+.sizeMiddle {
+	--tanstack-cell-padding-top-override: 12px;
+	--tanstack-cell-padding-bottom-override: 12px;
+	--tanstack-cell-padding-left-override: 8px;
+	--tanstack-cell-padding-right-override: 8px;
+}
+
+.sizeSmall {
+	--tanstack-cell-padding-override: 8px;
+}
+
+.fillParent {
+	height: 100%;
+}
+
+.title {
+	padding: 16px;
+}
+
+.limitedHeight {
+	flex: none;
+	max-height: var(--resize-table-max-height);
+
+	&.virtual {
+		height: var(--resize-table-max-height);
+	}
+}
+
+.ellipsis {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.activeFilter {
+	color: var(--primary);
+}
+
+.pagination {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 8px;
+	margin: 16px 0;
+	white-space: nowrap;
+}
+
+.paginationStart {
+	justify-content: flex-start;
+}

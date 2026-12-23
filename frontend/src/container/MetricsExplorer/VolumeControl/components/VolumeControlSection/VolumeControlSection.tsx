@@ -1,6 +1,6 @@
 import { Gauge } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
-import { Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { useListMetricReductionRules } from 'api/generated/services/metrics';
 import { useVolumeControlFeatureGate } from 'hooks/metricsExplorer/useVolumeControlFeatureGate';
 import { useState } from 'react';

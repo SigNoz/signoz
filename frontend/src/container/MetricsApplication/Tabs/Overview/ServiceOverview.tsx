@@ -10,7 +10,8 @@ import {
 } from 'container/MetricsApplication/constant';
 import { getWidgetQueryBuilder } from 'container/MetricsApplication/MetricsApplication.factory';
 import { latency } from 'container/MetricsApplication/MetricsPageQueries/OverviewQueries';
-import { Card, GraphContainer } from 'container/MetricsApplication/styles';
+import { Card } from 'container/MetricsApplication/Cards';
+import { GraphContainer } from 'container/MetricsApplication/styles';
 import useResourceAttribute from 'hooks/useResourceAttribute';
 import {
 	resourceAttributesToTagFilterItems,

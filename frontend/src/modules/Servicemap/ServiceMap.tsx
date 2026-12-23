@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { connect } from 'react-redux';
-import { Card } from 'antd';
 import Spinner from 'components/Spinner';
 import TextToolTip from 'components/TextToolTip';
 import ResourceAttributesFilter from 'container/ResourceAttributesFilter';
@@ -13,30 +12,11 @@ import { IResourceAttribute } from 'hooks/useResourceAttribute/types';
 import { filterServiceMapSupportedQueries } from 'hooks/useResourceAttribute/utils';
 import { getDetailedServiceMapItems, ServiceMapStore } from 'store/actions';
 import { AppState } from 'store/reducers';
-import styled from 'styled-components';
 import { GlobalTime } from 'types/actions/globalTime';
 
 import Map from './Map';
 
-const Container = styled.div`
-	.force-graph-container {
-		overflow: scroll;
-	}
-
-	.force-graph-container .graph-tooltip {
-		background: black;
-		padding: 1px;
-		.keyval {
-			display: flex;
-			.key {
-				margin-right: 4px;
-			}
-			.val {
-				margin-left: auto;
-			}
-		}
-	}
-`;
+import styles from './ServiceMap.module.scss';
 
 interface ServiceMapProps {
 	serviceMap: ServiceMapStore;
@@ -93,14 +73,21 @@ function ServiceMap(props: ServiceMapProps): JSX.Element {
 		}
 
 		if (serviceMap.items.length === 0) {
-			return <Card data-testid="service-map-empty">No Service Found</Card>;
+			return (
+				<div className={styles.emptyState} data-testid="service-map-empty">
+					No Service Found
+				</div>
+			);
 		}
 
 		return <Map fgRef={fgRef} serviceMap={serviceMap} />;
 	};
 
 	return (
-		<Container className="service-map-container" data-testid="service-map">
+		<div
+			className={`${styles.container} service-map-container`}
+			data-testid="service-map"
+		>
 			<ResourceAttributesFilter
 				suffixIcon={
 					<TextToolTip
@@ -114,7 +101,7 @@ function ServiceMap(props: ServiceMapProps): JSX.Element {
 			/>
 
 			{renderBody()}
-		</Container>
+		</div>
 	);
 }
 

@@ -1,13 +1,4 @@
 .messaging-queues-module-container {
-	.ant-tabs-nav {
-		padding: 0 8px;
-		margin-bottom: 0px;
-
-		&::before {
-			border-bottom: 1px solid var(--l1-border) !important;
-		}
-	}
-
 	.tab-item {
 		display: flex;
 		justify-content: center;

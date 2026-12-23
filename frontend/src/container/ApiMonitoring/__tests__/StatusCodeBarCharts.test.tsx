@@ -120,32 +120,6 @@ jest.mock('../Explorer/Domains/DomainDetails/components/ErrorState', () => ({
 	)),
 }));
 
-// Mock antd components
-jest.mock('antd', () => {
-	const originalModule = jest.requireActual('antd');
-	return {
-		...originalModule,
-		Card: jest.fn().mockImplementation(({ children, className }) => (
-			<div data-testid="card-mock" className={className}>
-				{children}
-			</div>
-		)),
-		Button: {
-			...originalModule.Button,
-			Group: jest.fn().mockImplementation(({ children, className }) => (
-				<div data-testid="button-group" className={className}>
-					{children}
-				</div>
-			)),
-		},
-		Skeleton: jest
-			.fn()
-			.mockImplementation(() => (
-				<div data-testid="skeleton-mock">Loading skeleton...</div>
-			)),
-	};
-});
-
 describe('StatusCodeBarCharts', () => {
 	// Default props for tests
 	const mockTimeRange = {
@@ -249,7 +223,9 @@ describe('StatusCodeBarCharts', () => {
 		);
 
 		// Assert
-		expect(screen.getByTestId('skeleton-mock')).toBeInTheDocument();
+		expect(
+			screen.getByTestId('status-code-bar-chart-skeleton'),
+		).toBeInTheDocument();
 	});
 
 	it('renders error state correctly', () => {

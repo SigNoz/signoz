@@ -1,19 +1,6 @@
-import { Card as CardComponent } from 'antd';
 import ColComponent from 'periscope/components/Col/Col';
 import RowComponent from 'periscope/components/Row/Row';
 import styled from 'styled-components';
-
-export const Card = styled(CardComponent)`
-	&&& {
-		height: 40vh;
-		overflow: hidden;
-	}
-
-	.ant-card-body {
-		height: 100%;
-		padding: 0;
-	}
-`;
 
 export const Row = styled(RowComponent)`
 	&&& {

@@ -2,13 +2,14 @@
 import { Provider } from 'react-redux';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { MetrictypesTypeDTO } from 'api/generated/services/sigNoz.schemas';
 import store from 'store';
 import { AlignedData } from 'uplot';
 
 import GraphView from '../GraphView';
-import { InspectMetricsSeries } from '../types';
 import {
+	InspectMetricsSeries,
 	InspectionStep,
 	SpaceAggregationOptions,
 	TimeAggregationOptions,
@@ -71,6 +72,7 @@ describe('GraphView', () => {
 			<Provider store={store}>
 				<GraphView {...defaultProps} />
 			</Provider>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 		expect(screen.getByRole('switch')).toBeInTheDocument();
 		expect(screen.getByText('Graph View')).toBeInTheDocument();
@@ -81,6 +83,7 @@ describe('GraphView', () => {
 			<Provider store={store}>
 				<GraphView {...defaultProps} />
 			</Provider>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		const switchButton = screen.getByRole('switch');
@@ -95,6 +98,7 @@ describe('GraphView', () => {
 			<Provider store={store}>
 				<GraphView {...defaultProps} />
 			</Provider>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 		expect(screen.getByText('test_metric')).toBeInTheDocument();
 		expect(screen.getByText('1 time series')).toBeInTheDocument();

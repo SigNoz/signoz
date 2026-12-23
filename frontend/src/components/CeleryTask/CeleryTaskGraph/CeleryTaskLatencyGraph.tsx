@@ -11,7 +11,7 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
 import { Card } from 'container/WidgetCard/styles';
-import { Button } from 'container/MetricsApplication/Tabs/styles';
+import { ViewTracesButton } from 'container/MetricsApplication/Cards';
 import { useGraphClickHandler } from 'container/MetricsApplication/Tabs/util';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useUrlQuery from 'hooks/useUrlQuery';
@@ -191,14 +191,7 @@ function CeleryTaskLatencyGraph({
 			<div className="celery-task-graph-grid-content">
 				{graphState === CeleryTaskGraphState.P99 && (
 					<>
-						<Button
-							type="default"
-							size="small"
-							id="Celery_p99_latency_button"
-							onClick={goToTraces}
-						>
-							View Traces
-						</Button>
+						<ViewTracesButton id="Celery_p99_latency_button" onClick={goToTraces} />
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}
@@ -212,14 +205,7 @@ function CeleryTaskLatencyGraph({
 
 				{graphState === CeleryTaskGraphState.P95 && (
 					<>
-						<Button
-							type="default"
-							size="small"
-							id="Celery_p95_latency_button"
-							onClick={goToTraces}
-						>
-							View Traces
-						</Button>
+						<ViewTracesButton id="Celery_p95_latency_button" onClick={goToTraces} />
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}
@@ -232,14 +218,7 @@ function CeleryTaskLatencyGraph({
 				)}
 				{graphState === CeleryTaskGraphState.P90 && (
 					<>
-						<Button
-							type="default"
-							size="small"
-							id="Celery_p90_latency_button"
-							onClick={goToTraces}
-						>
-							View Traces
-						</Button>
+						<ViewTracesButton id="Celery_p90_latency_button" onClick={goToTraces} />
 						<GridCard
 							widget={updatedWidgetData}
 							headerMenuList={[...ViewMenuAction]}

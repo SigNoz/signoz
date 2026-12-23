@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useQueries } from 'react-query';
-import { Skeleton, Tooltip } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Progress } from '@signozhq/ui/progress';
 import { Typography } from '@signozhq/ui/typography';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -135,7 +136,7 @@ function DomainMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button active size="small" />
+								<Skeleton.Button size="sm" active testId="domain-metrics-skeleton" />
 							) : (
 								<Tooltip title={formattedDomainMetricsData.endpointCount}>
 									<span className="round-metric-tag">
@@ -156,7 +157,7 @@ function DomainMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button active size="small" />
+								<Skeleton.Button size="sm" active testId="domain-metrics-skeleton" />
 							) : (
 								<Tooltip title={formattedDomainMetricsData.latency}>
 									<span className="round-metric-tag">
@@ -179,7 +180,7 @@ function DomainMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button active size="small" />
+								<Skeleton.Button size="sm" active testId="domain-metrics-skeleton" />
 							) : (
 								<Tooltip title={formattedDomainMetricsData.errorRate}>
 									{formattedDomainMetricsData.errorRate !== '-' ? (
@@ -199,7 +200,7 @@ function DomainMetrics({
 											/>
 										</div>
 									) : (
-										'-'
+										<span>-</span>
 									)}
 								</Tooltip>
 							)}
@@ -215,10 +216,10 @@ function DomainMetrics({
 							textOverflow="visible"
 						>
 							{isLoading || isRefetching ? (
-								<Skeleton.Button active size="small" />
+								<Skeleton.Button size="sm" active testId="domain-metrics-skeleton" />
 							) : (
 								<Tooltip title={formattedDomainMetricsData.lastUsed}>
-									{formattedDomainMetricsData.lastUsed}
+									<span>{formattedDomainMetricsData.lastUsed}</span>
 								</Tooltip>
 							)}
 						</Typography>

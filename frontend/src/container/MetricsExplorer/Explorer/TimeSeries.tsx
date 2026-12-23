@@ -4,8 +4,8 @@ import { useQueries, useQueryClient } from 'react-query';
 import { useSelector } from 'react-redux';
 import { Color } from '@signozhq/design-tokens';
 import { toast } from '@signozhq/ui/toast';
-import { Button, Tooltip } from 'antd';
-import { Button as SignozButton } from '@signozhq/ui/button';
+import { Button } from '@signozhq/ui/button';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Typography } from '@signozhq/ui/typography';
 import {
 	invalidateGetMetricMetadata,
@@ -236,9 +236,11 @@ function TimeSeries({
 									Set the selected unit as the metric unit?
 								</Typography>
 								<Button
-									type="primary"
-									size="small"
+									variant="solid"
+									color="primary"
+									size="sm"
 									disabled={isUpdatingMetricMetadata}
+									disabledTooltip={undefined}
 									onClick={handleSaveUnit}
 								>
 									<Typography
@@ -300,7 +302,6 @@ function TimeSeries({
 							>
 								{isMetricUnitEmpty && metricName && (
 									<Tooltip
-										className="no-unit-warning"
 										title={
 											<Typography
 												variant="paragraph"
@@ -311,24 +312,26 @@ function TimeSeries({
 												textOverflow="wrap"
 											>
 												No unit is set for this metric. You can assign one from the{' '}
-												<SignozButton
+												<Button
 													variant="link"
 													color="primary"
 													size="md"
 													onClick={(): void => handleOpenMetricDetails(metricName)}
 												>
 													metric details
-												</SignozButton>{' '}
+												</Button>{' '}
 												page.
 											</Typography>
 										}
 									>
-										<TriangleAlert
-											size={16}
-											color={Color.BG_AMBER_400}
-											role="img"
-											aria-label="no unit warning"
-										/>
+										<span className="no-unit-warning">
+											<TriangleAlert
+												size={16}
+												color={Color.BG_AMBER_400}
+												role="img"
+												aria-label="no unit warning"
+											/>
+										</span>
 									</Tooltip>
 								)}
 								<TimeSeriesView

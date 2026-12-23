@@ -1,8 +1,7 @@
-import { grey } from '@ant-design/colors';
 import styled from 'styled-components';
 
 export const DashedContainer = styled.div`
-	border: ${`1px dashed ${grey[0]}`};
+	border: 1px dashed var(--l3-foreground);
 	box-sizing: border-box;
 	border-radius: 0.25rem;
 	display: flex;

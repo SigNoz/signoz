@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { connect, useSelector } from 'react-redux';
-import { Select } from 'antd';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import Space from 'periscope/components/Space/Space';
 import { Typography } from '@signozhq/ui/typography';
 import Graph from 'components/Graph';
@@ -14,9 +14,7 @@ import { GlobalReducer } from 'types/reducer/globalTime';
 import MetricReducer from 'types/reducer/metrics';
 import { isOnboardingSkipped } from 'utils/app';
 
-import { Card } from './styles';
-
-const { Option } = Select;
+import styles from './UsageExplorer.module.scss';
 
 interface UsageExplorerProps {
 	usageData: UsageDataItem[];
@@ -106,57 +104,57 @@ function _UsageExplorer(props: UsageExplorerProps): JSX.Element {
 	return (
 		<>
 			<Space style={{ marginTop: 40, marginLeft: 20 }}>
-				<Space>
-					<Select
-						onSelect={(value): void => {
-							setSelectedTime(
-								// eslint-disable-next-line eqeqeq
-								timeDaysOptions.filter((item) => item.value == parseInt(value))[0],
-							);
-						}}
-						value={selectedTime.label}
-					>
-						{timeDaysOptions.map(({ value, label }) => (
-							<Option key={value} value={value}>
-								{label}
-							</Option>
-						))}
-					</Select>
-				</Space>
-				<Space>
-					<Select
-						onSelect={(value): void => {
-							setSelectedInterval(
-								interval.filter((item) => item.value === parseInt(value))[0],
-							);
-						}}
-						value={selectedInterval.label}
-					>
-						{interval
-							.filter((interval) => interval.applicableOn.includes(selectedTime))
-							.map((item) => (
-								<Option key={item.label} value={item.value}>
-									{item.label}
-								</Option>
-							))}
-					</Select>
-				</Space>
-
-				<Space>
-					<Select
-						onSelect={(value): void => {
-							setSelectedService(value);
-						}}
-						value={selectedService || 'All Services'}
-					>
-						<Option value="">All Services</Option>
-						{services?.map((service) => (
-							<Option key={service.serviceName} value={service.serviceName}>
-								{service.serviceName}
-							</Option>
-						))}
-					</Select>
-				</Space>
+				<Select
+					testId="usage-time-range"
+					value={String(selectedTime.value)}
+					items={timeDaysOptions.map(({ value, label }) => ({
+						type: SelectItemKind.Item,
+						value: String(value),
+						label,
+					}))}
+					placeholder="Time range"
+					onChange={(value): void => {
+						const next = timeDaysOptions.find((item) => String(item.value) === value);
+						if (next) {
+							setSelectedTime(next);
+						}
+					}}
+				/>
+				<Select
+					testId="usage-interval"
+					value={String(selectedInterval.value)}
+					items={interval
+						.filter((interval) => interval.applicableOn.includes(selectedTime))
+						.map((item) => ({
+							type: SelectItemKind.Item,
+							value: String(item.value),
+							label: item.label,
+						}))}
+					placeholder="Interval"
+					displayValue={(): string => selectedInterval.label}
+					onChange={(value): void => {
+						const next = interval.find((item) => String(item.value) === value);
+						if (next) {
+							setSelectedInterval(next);
+						}
+					}}
+				/>
+				<Select
+					testId="usage-service"
+					value={selectedService || 'all'}
+					items={[
+						{ type: SelectItemKind.Item, value: 'all', label: 'All Services' },
+						...(services ?? []).map((service) => ({
+							type: SelectItemKind.Item,
+							value: service.serviceName,
+							label: service.serviceName,
+						})),
+					]}
+					placeholder="Service"
+					onChange={(value): void => {
+						setSelectedService(value === 'all' ? '' : String(value));
+					}}
+				/>
 
 				{isOnboardingSkipped() && totalCount === 0 ? (
 					<Space
@@ -201,9 +199,9 @@ function _UsageExplorer(props: UsageExplorerProps): JSX.Element {
 				)}
 			</Space>
 
-			<Card>
+			<div className={styles.graphCard}>
 				<Graph name="usage" data={data} type="bar" />
-			</Card>
+			</div>
 		</>
 	);
 }

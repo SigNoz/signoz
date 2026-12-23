@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { UseQueryResult } from 'react-query';
-import { Table, TablePaginationConfig } from 'antd';
+import { Spinner } from '@signozhq/ui/spinner';
 import { Typography } from '@signozhq/ui/typography';
+import TanStackTable from 'components/TanStackTableView';
 import { QueryParams } from 'constants/query';
 import {
 	dependentServicesColumns,
 	DependentServicesData,
 	getFormattedDependentServicesData,
 } from 'container/ApiMonitoring/utils';
+import { useSortedRows } from 'container/ApiMonitoring/useSortedRows';
 import { UnfoldVertical } from '@signozhq/icons';
 import { SuccessResponse } from 'types/api';
 import { openInNewTab } from 'utils/navigation';
@@ -45,14 +47,21 @@ function DependentServices({
 		[data],
 	);
 
-	const paginationConfig = useMemo(
-		(): TablePaginationConfig => ({
-			pageSize: isExpanded ? dependentServicesData.length : 5,
-			hideOnSinglePage: true,
-			position: ['none', 'none'],
-		}),
-		[isExpanded, dependentServicesData.length],
+	const { sortedRows, orderBy, onSort } = useSortedRows(
+		dependentServicesData,
+		dependentServicesColumns,
 	);
+
+	const handleRowClick = (record: DependentServicesData): void => {
+		const serviceName =
+			record.serviceData.serviceName && record.serviceData.serviceName !== '-'
+				? record.serviceData.serviceName
+				: '';
+		const urlQuery = new URLSearchParams();
+		urlQuery.set(QueryParams.startTime, timeRange.startTime.toString());
+		urlQuery.set(QueryParams.endTime, timeRange.endTime.toString());
+		openInNewTab(`/services/${serviceName}?${urlQuery.toString()}`);
+	};
 
 	if (isError) {
 		return <ErrorState refetch={refetch} />;
@@ -63,54 +72,53 @@ function DependentServices({
 			<div
 				className="dependent-services-container"
 				data-testid="dependent-services-table"
+				aria-busy={isLoading || isRefetching}
 			>
-				<Table
-					loading={isLoading || isRefetching}
-					dataSource={dependentServicesData || []}
+				<TanStackTable<DependentServicesData>
 					columns={dependentServicesColumns}
-					rowClassName="table-row-dark"
-					pagination={paginationConfig}
-					locale={{
-						emptyText:
-							isLoading || isRefetching ? null : (
-								<div className="no-status-code-data-message-container">
-									<div className="no-status-code-data-message-content">
-										<img
-											src={emptyStateUrl}
-											alt="thinking-emoji"
-											className="empty-state-svg"
-										/>
+					data={isExpanded ? sortedRows : sortedRows.slice(0, 5)}
+					orderBy={orderBy}
+					onSort={onSort}
+					isLoading={isLoading}
+					skeletonRowCount={5}
+					emptyContent={
+						isRefetching ? null : (
+							<div className="no-status-code-data-message-container">
+								<div className="no-status-code-data-message-content">
+									<img
+										src={emptyStateUrl}
+										alt="thinking-emoji"
+										className="empty-state-svg"
+									/>
 
-										<div className="no-status-code-data-message">
-											<Typography
-												variant="paragraph"
-												size="base"
-												weight="regular"
-												color="inherit"
-												as="p"
-												textOverflow="wrap"
-											>
-												This query had no results. Edit your query and try again!
-											</Typography>
-										</div>
+									<div className="no-status-code-data-message">
+										<Typography
+											variant="paragraph"
+											size="base"
+											weight="regular"
+											color="inherit"
+											as="p"
+											textOverflow="wrap"
+										>
+											This query had no results. Edit your query and try again!
+										</Typography>
 									</div>
 								</div>
-							),
-					}}
-					onRow={(record): { onClick: () => void; className: string } => ({
-						onClick: (): void => {
-							const serviceName =
-								record.serviceData.serviceName && record.serviceData.serviceName !== '-'
-									? record.serviceData.serviceName
-									: '';
-							const urlQuery = new URLSearchParams();
-							urlQuery.set(QueryParams.startTime, timeRange.startTime.toString());
-							urlQuery.set(QueryParams.endTime, timeRange.endTime.toString());
-							openInNewTab(`/services/${serviceName}?${urlQuery.toString()}`);
-						},
-						className: 'clickable-row',
-					})}
+							</div>
+						)
+					}
+					getRowKey={(row): string => row.key}
+					getRowTestId={(row): string =>
+						`dependent-services-row-${row.serviceData?.serviceName}`
+					}
+					onRowClick={handleRowClick}
+					disableVirtualScroll
 				/>
+				{isRefetching && (
+					<div className="api-monitoring-table-spinner">
+						<Spinner size={20} role="status" aria-label="Loading" />
+					</div>
+				)}
 
 				{dependentServicesData.length > 5 && (
 					<div

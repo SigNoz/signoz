@@ -2,17 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from 'react-query';
 import { KnownNavigationKeyDTO } from '@signozhq/noz-client';
 import * as Sentry from '@sentry/react';
-import { Color } from '@signozhq/design-tokens';
-import { Button, Drawer, Skeleton } from 'antd';
+import { Dialog } from '@signozhq/ui/dialog';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import Empty from 'periscope/components/Empty/Empty';
-import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { useGetMetricMetadata } from 'api/generated/services/metrics';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useQueryOperations } from 'hooks/queryBuilder/useQueryBuilderOperations';
-import { useIsDarkMode } from 'hooks/useDarkMode';
 import { Compass } from '@signozhq/icons';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
@@ -38,7 +36,6 @@ function Inspect({
 	isOpen,
 	onClose,
 }: InspectProps): JSX.Element {
-	const isDarkMode = useIsDarkMode();
 	const [currentMetricName, setCurrentMetricName] =
 		useState<string>(defaultMetricName);
 	const [appliedMetricName, setAppliedMetricName] =
@@ -211,7 +208,7 @@ function Inspect({
 		}
 
 		if (isInspectMetricsLoading && !isInspectMetricsRefetching) {
-			return renderFallback('inspect-metrics-loading', <Skeleton active />);
+			return renderFallback('inspect-metrics-loading', <Skeleton />);
 		}
 
 		if (isInspectMetricsError) {
@@ -283,83 +280,59 @@ function Inspect({
 
 	return (
 		<Sentry.ErrorBoundary fallback={<ErrorBoundaryFallback />}>
-			<Drawer
-				width="100%"
-				title={
-					<div className="inspect-metrics-title">
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="inherit"
-							as="span"
-							textOverflow="wrap"
-						>
-							Metrics Explorer —
-						</Typography>
-						<Button
-							className="inspect-metrics-button"
-							size="small"
-							icon={<Compass size={14} />}
-							disabled
-						>
-							Inspect Metric
-						</Button>
-					</div>
-				}
+			<Dialog
+				width="full"
+				title="Metrics Explorer — Inspect Metric"
+				titleIcon={<Compass size={14} />}
 				open={isOpen}
 				onClose={onClose}
-				style={{
-					overscrollBehavior: 'contain',
-					background: isDarkMode ? Color.BG_INK_400 : Color.BG_VANILLA_100,
-				}}
-				className="inspect-metrics-modal"
-				destroyOnClose
 			>
-				<div
-					className="inspect-metrics-content"
-					data-testid="inspect-metrics-content"
-				>
-					<div className="inspect-metrics-content-first-col">
-						{chartArea}
-						<QueryBuilder
-							currentMetricName={currentMetricName}
-							setCurrentMetricName={setCurrentMetricName}
-							setAppliedMetricName={setAppliedMetricName}
-							spaceAggregationLabels={spaceAggregationLabels}
-							currentMetricInspectionOptions={metricInspectionOptions.currentOptions}
-							dispatchMetricInspectionOptions={handleDispatchMetricInspectionOptions}
-							inspectionStep={inspectionStep}
-							inspectMetricsTimeSeries={inspectMetricsTimeSeries}
-							currentQuery={currentQueryData}
-							setCurrentQuery={setCurrentQueryData}
-							isLoadingQueries={isInspectMetricsLoading || isInspectMetricsRefetching}
-							handleCancelQuery={handleCancelInspectQuery}
-							onRunQuery={(): void => {
-								setIsCancelled(false);
-								queryClient.invalidateQueries([
-									REACT_QUERY_KEY.GET_INSPECT_METRICS_DETAILS,
-								]);
-							}}
-						/>
-					</div>
-					<div className="inspect-metrics-content-second-col">
-						<Stepper
-							inspectionStep={inspectionStep}
-							resetInspection={resetInspection}
-						/>
-						{showExpandedView && (
-							<ExpandedView
-								options={expandedViewOptions}
-								spaceAggregationSeriesMap={spaceAggregationSeriesMap}
-								step={inspectionStep}
-								metricInspectionAppliedOptions={metricInspectionOptions.appliedOptions}
-								timeAggregatedSeriesMap={timeAggregatedSeriesMap}
+				<div className="inspect-metrics-modal">
+					<div
+						className="inspect-metrics-content"
+						data-testid="inspect-metrics-content"
+					>
+						<div className="inspect-metrics-content-first-col">
+							{chartArea}
+							<QueryBuilder
+								currentMetricName={currentMetricName}
+								setCurrentMetricName={setCurrentMetricName}
+								setAppliedMetricName={setAppliedMetricName}
+								spaceAggregationLabels={spaceAggregationLabels}
+								currentMetricInspectionOptions={metricInspectionOptions.currentOptions}
+								dispatchMetricInspectionOptions={handleDispatchMetricInspectionOptions}
+								inspectionStep={inspectionStep}
+								inspectMetricsTimeSeries={inspectMetricsTimeSeries}
+								currentQuery={currentQueryData}
+								setCurrentQuery={setCurrentQueryData}
+								isLoadingQueries={isInspectMetricsLoading || isInspectMetricsRefetching}
+								handleCancelQuery={handleCancelInspectQuery}
+								onRunQuery={(): void => {
+									setIsCancelled(false);
+									queryClient.invalidateQueries([
+										REACT_QUERY_KEY.GET_INSPECT_METRICS_DETAILS,
+									]);
+								}}
 							/>
-						)}
+						</div>
+						<div className="inspect-metrics-content-second-col">
+							<Stepper
+								inspectionStep={inspectionStep}
+								resetInspection={resetInspection}
+							/>
+							{showExpandedView && (
+								<ExpandedView
+									options={expandedViewOptions}
+									spaceAggregationSeriesMap={spaceAggregationSeriesMap}
+									step={inspectionStep}
+									metricInspectionAppliedOptions={metricInspectionOptions.appliedOptions}
+									timeAggregatedSeriesMap={timeAggregatedSeriesMap}
+								/>
+							)}
+						</div>
 					</div>
 				</div>
-			</Drawer>
+			</Dialog>
 		</Sentry.ErrorBoundary>
 	);
 }

@@ -10,43 +10,12 @@ import {
 } from 'components/YAxisUnitSelector/types';
 import * as useNotificationsHooks from 'hooks/useNotifications';
 import { render, screen, userEvent } from 'tests/test-utils';
-import { SelectOption } from 'types/common/select';
 
 import Metadata from '../Metadata';
 import { MetricMetadata } from '../types';
 import { transformMetricMetadata } from '../utils';
 import { getMockMetricMetadataData, MOCK_METRIC_NAME } from './testUtlls';
 
-// Mock antd select for testing
-jest.mock('antd', () => ({
-	...jest.requireActual('antd'),
-	Select: ({
-		children,
-		onChange,
-		value,
-		'data-testid': dataTestId,
-		options,
-	}: {
-		children: React.ReactNode;
-		onChange: (value: string) => void;
-		value: string;
-		'data-testid': string;
-		options: SelectOption<string, string>[];
-	}): JSX.Element => (
-		<select
-			data-testid={dataTestId}
-			value={value}
-			onChange={(e): void => onChange?.(e.target.value)}
-		>
-			{options?.map((option: SelectOption<string, string>) => (
-				<option key={option.value} value={option.value}>
-					{option.label}
-				</option>
-			))}
-			{children}
-		</select>
-	),
-}));
 jest.mock(
 	'components/YAxisUnitSelector',
 	() =>
@@ -174,13 +143,14 @@ describe('Metadata', () => {
 
 		const metricTypeSelect = screen.getByTestId('metric-type-select');
 		expect(metricTypeSelect).toBeInTheDocument();
-		await userEvent.selectOptions(metricTypeSelect, MetrictypesTypeDTO.sum);
+		await userEvent.click(metricTypeSelect);
+		await userEvent.click(await screen.findByRole('option', { name: 'Sum' }));
 
 		const temporalitySelect = screen.getByTestId('temporality-select');
 		expect(temporalitySelect).toBeInTheDocument();
-		await userEvent.selectOptions(
-			temporalitySelect,
-			MetrictypesTemporalityDTO.cumulative,
+		await userEvent.click(temporalitySelect);
+		await userEvent.click(
+			await screen.findByRole('option', { name: 'Cumulative' }),
 		);
 
 		const unitSelect = screen.getByTestId('unit-select');
@@ -335,7 +305,10 @@ describe('Metadata', () => {
 		);
 
 		expect(screen.getByText('Metadata')).toBeInTheDocument();
-		expect(screen.getByTestId('metadata-edit-button')).toBeDisabled();
+		expect(screen.getByTestId('metadata-edit-button')).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
 	});
 
 	it('should not allow editing of unit if it is already set', async () => {

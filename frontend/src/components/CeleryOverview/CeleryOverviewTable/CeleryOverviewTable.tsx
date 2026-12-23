@@ -1,58 +1,25 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Loader, Search } from '@signozhq/icons';
-import { Color } from '@signozhq/design-tokens';
-import {
-	Button,
-	Input,
-	InputRef,
-	Spin,
-	TableColumnsType,
-	TableColumnType,
-	Tooltip,
-} from 'antd';
-import Space from 'periscope/components/Space/Space';
-import Flex from 'periscope/components/Flex/Flex';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, X } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
+import { Input } from '@signozhq/ui/input';
+import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import { Progress } from '@signozhq/ui/progress';
 import { Typography } from '@signozhq/ui/typography';
-import type { FilterDropdownProps } from 'antd/lib/table/interface';
 import logEvent from 'api/common/logEvent';
-import { ResizeTable } from 'components/ResizeTable';
+import TanStackTable, {
+	type SortState,
+	type TableColumnDef,
+	type TanStackTableHandle,
+} from 'components/TanStackTableView';
 import { LOCALSTORAGE } from 'constants/localStorage';
-import useDragColumns from 'hooks/useDragColumns';
-import { getDraggedColumns } from 'hooks/useDragColumns/utils';
 import { formatNumericValue } from 'utils/numericUtils';
 
 import { useQueueOverview } from './useQueueOverview';
 
 import './CeleryOverviewTable.styles.scss';
 
-const INITIAL_PAGE_SIZE = 20;
-
-const showPaginationItem = (total: number, range: number[]): JSX.Element => (
-	<>
-		<Typography
-			variant="paragraph"
-			size="base"
-			weight="regular"
-			color="inherit"
-			as="span"
-			textOverflow="wrap"
-		>
-			{range[0]} &#8212; {range[1]}
-		</Typography>
-		<Typography
-			variant="paragraph"
-			size="base"
-			weight="regular"
-			color="inherit"
-			as="span"
-			textOverflow="wrap"
-		>
-			{' '}
-			of {total}
-		</Typography>
-	</>
-);
+const PAGE_SIZE = 20;
 
 export type RowData = {
 	key: string | number;
@@ -76,195 +43,178 @@ function ProgressRender(item: string | number): JSX.Element {
 	);
 }
 
-const getColumnSearchProps = (
-	searchInput: React.RefObject<InputRef>,
-	handleReset: (
-		clearFilters: () => void,
-		confirm: FilterDropdownProps['confirm'],
-	) => void,
-	handleSearch: (selectedKeys: string[], confirm: () => void) => void,
-	dataIndex?: string,
-): TableColumnType<RowData> => ({
-	filterDropdown: ({
-		setSelectedKeys,
-		selectedKeys,
-		confirm,
-		clearFilters,
-		close,
-	}): JSX.Element => (
-		<div style={{ padding: 8 }} onKeyDown={(e): void => e.stopPropagation()}>
-			<Input
-				ref={searchInput}
-				placeholder={`Search ${dataIndex}`}
-				value={selectedKeys[0]}
-				onChange={(e): void =>
-					setSelectedKeys(e.target.value ? [e.target.value] : [])
+function ColumnSearch({
+	columnId,
+	value,
+	onSearch,
+	onReset,
+}: {
+	columnId: string;
+	value: string;
+	onSearch: (columnId: string, value: string) => void;
+	onReset: (columnId: string) => void;
+}): JSX.Element {
+	const handle = usePopoverHandle();
+	const [draft, setDraft] = useState(value);
+	const label = `Filter ${columnId}`;
+
+	const handleSearch = (): void => {
+		onSearch(columnId, draft);
+		handle.close();
+	};
+
+	return (
+		// Events from the portalled popover bubble through React to the header cell.
+		<span
+			onMouseDown={(e): void => e.stopPropagation()}
+			onClick={(e): void => e.stopPropagation()}
+			onKeyDown={(e): void => e.stopPropagation()}
+		>
+			<Popover
+				handle={handle}
+				nativeButton
+				side="bottom"
+				align="end"
+				aria-label={label}
+				trigger={
+					<Button
+						type="button"
+						variant="ghost"
+						color="secondary"
+						size="sm"
+						icon
+						aria-label={label}
+						testId={`celery-overview-filter-${columnId}`}
+					>
+						<Search size={14} color={value ? 'var(--primary)' : undefined} />
+					</Button>
 				}
-				onPressEnter={(): void => handleSearch(selectedKeys as string[], confirm)}
-				style={{ marginBottom: 8, display: 'block' }}
-			/>
-			<Space>
-				<Button
-					type="primary"
-					size="small"
-					onClick={(): void => handleSearch(selectedKeys as string[], confirm)}
-				>
-					<Flex align="center" gap={4}>
-						<Search size="md" />
-						Search
-					</Flex>
-				</Button>
-				<Button
-					onClick={(): void => clearFilters && handleReset(clearFilters, confirm)}
-					size="small"
-					style={{ width: 90 }}
-				>
-					Reset
-				</Button>
-				<Button
-					type="link"
-					size="small"
-					onClick={(): void => {
-						close();
-					}}
-				>
-					close
-				</Button>
-			</Space>
-		</div>
-	),
-	filterIcon: (filtered: boolean): JSX.Element => (
-		<Search
-			style={{ color: filtered ? Color.BG_ROBIN_500 : undefined }}
-			size="md"
-		/>
-	),
-	onFilter: (value, record): boolean =>
-		record[dataIndex || '']
-			.toString()
-			.toLowerCase()
-			.includes((value as string).toLowerCase()),
-});
+			>
+				<div className="column-search">
+					<Input
+						autoFocus
+						placeholder={`Search ${columnId}`}
+						value={draft}
+						onChange={(e): void => setDraft(e.target.value)}
+						onKeyDown={(e): void => {
+							if (e.key === 'Enter') {
+								handleSearch();
+							}
+						}}
+					/>
+					<div className="column-search-actions">
+						<Button
+							variant="solid"
+							color="primary"
+							size="sm"
+							prefix={<Search size="md" />}
+							onClick={handleSearch}
+						>
+							Search
+						</Button>
+						<Button
+							variant="outlined"
+							color="secondary"
+							size="sm"
+							onClick={(): void => {
+								setDraft('');
+								onReset(columnId);
+								handle.close();
+							}}
+						>
+							Reset
+						</Button>
+						<Button
+							variant="link"
+							color="primary"
+							size="sm"
+							onClick={(): void => handle.close()}
+						>
+							close
+						</Button>
+					</div>
+				</div>
+			</Popover>
+		</span>
+	);
+}
 
-function getColumns(data: RowData[]): TableColumnsType<RowData> {
-	if (data?.length === 0) {
-		return [];
-	}
+type ColumnSpec = {
+	id: string;
+	title: string;
+	width: number;
+	pin?: 'left';
+	isNumeric?: boolean;
+	render: (value: string | number) => JSX.Element | string;
+};
 
-	const tooltipRender = (item: string): JSX.Element => (
-		<Tooltip placement="topLeft" title={item}>
-			{item}
+function renderText(value: string | number): JSX.Element {
+	return (
+		<Tooltip side="top" align="start" title={value}>
+			<span className="cell-text">{value}</span>
 		</Tooltip>
 	);
+}
 
-	return [
-		{
-			title: 'SERVICE NAME',
-			dataIndex: 'service_name',
-			key: 'service_name',
-			ellipsis: {
-				showTitle: false,
-			},
-			width: 200,
-			sorter: (a: RowData, b: RowData): number =>
-				String(a.service_name).localeCompare(String(b.service_name)),
-			render: tooltipRender,
-			fixed: 'left',
-		},
-		{
-			title: 'SPAN NAME',
-			dataIndex: 'span_name',
-			key: 'span_name',
-			ellipsis: {
-				showTitle: false,
-			},
-			width: 200,
-			sorter: (a: RowData, b: RowData): number =>
-				String(a.span_name).localeCompare(String(b.span_name)),
-			render: tooltipRender,
-		},
-		{
-			title: 'MESSAGING SYSTEM',
-			dataIndex: 'messaging_system',
-			key: 'messaging_system',
-			ellipsis: {
-				showTitle: false,
-			},
-			width: 200,
-			sorter: (a: RowData, b: RowData): number =>
-				String(a.messaging_system).localeCompare(String(b.messaging_system)),
-			render: tooltipRender,
-		},
-		{
-			title: 'DESTINATION',
-			dataIndex: 'destination',
-			key: 'destination',
-			ellipsis: {
-				showTitle: false,
-			},
-			render: tooltipRender,
-			width: 200,
-			sorter: (a: RowData, b: RowData): number =>
-				String(a.destination).localeCompare(String(b.destination)),
-		},
-		{
-			title: 'KIND',
-			dataIndex: 'kind_string',
-			key: 'kind_string',
-			ellipsis: {
-				showTitle: false,
-			},
-			width: 100,
-			sorter: (a: RowData, b: RowData): number =>
-				String(a.kind_string).localeCompare(String(b.kind_string)),
-			render: tooltipRender,
-		},
-		{
-			title: 'ERROR %',
-			dataIndex: 'error_percentage',
-			key: 'error_percentage',
-			ellipsis: {
-				showTitle: false,
-			},
-			width: 200,
-			sorter: (a: RowData, b: RowData): number => {
-				const aValue = Number(a.error_percentage);
-				const bValue = Number(b.error_percentage);
-				return aValue - bValue;
-			},
-			render: ProgressRender,
-		},
-		{
-			title: 'LATENCY (P95) in ms',
-			dataIndex: 'p95_latency',
-			key: 'p95_latency',
-			ellipsis: {
-				showTitle: false,
-			},
-			width: 100,
-			sorter: (a: RowData, b: RowData): number => {
-				const aValue = Number(a.p95_latency);
-				const bValue = Number(b.p95_latency);
-				return aValue - bValue;
-			},
-			render: formatNumericValue,
-		},
-		{
-			title: 'THROUGHPUT (ops/s)',
-			dataIndex: 'throughput',
-			key: 'throughput',
-			ellipsis: {
-				showTitle: false,
-			},
-			width: 100,
-			sorter: (a: RowData, b: RowData): number => {
-				const aValue = Number(a.throughput);
-				const bValue = Number(b.throughput);
-				return aValue - bValue;
-			},
-			render: formatNumericValue,
-		},
-	];
+const COLUMN_SPECS: ColumnSpec[] = [
+	{
+		id: 'service_name',
+		title: 'SERVICE NAME',
+		width: 200,
+		pin: 'left',
+		render: renderText,
+	},
+	{ id: 'span_name', title: 'SPAN NAME', width: 200, render: renderText },
+	{
+		id: 'messaging_system',
+		title: 'MESSAGING SYSTEM',
+		width: 200,
+		render: renderText,
+	},
+	{ id: 'destination', title: 'DESTINATION', width: 200, render: renderText },
+	{ id: 'kind_string', title: 'KIND', width: 130, render: renderText },
+	{
+		id: 'error_percentage',
+		title: 'ERROR %',
+		width: 200,
+		isNumeric: true,
+		render: ProgressRender,
+	},
+	{
+		id: 'p95_latency',
+		title: 'LATENCY (P95) in ms',
+		width: 160,
+		isNumeric: true,
+		render: formatNumericValue,
+	},
+	{
+		id: 'throughput',
+		title: 'THROUGHPUT (ops/s)',
+		width: 180,
+		isNumeric: true,
+		render: formatNumericValue,
+	},
+];
+
+const includesText = (
+	value: string | number | undefined,
+	search: string,
+): boolean =>
+	value !== undefined &&
+	value.toString().toLowerCase().includes(search.toLowerCase());
+
+function sortRows(rows: RowData[], sort: SortState | null): RowData[] {
+	const spec = COLUMN_SPECS.find(({ id }) => id === sort?.columnName);
+	if (!sort || !spec) {
+		return rows;
+	}
+	const direction = sort.order === 'asc' ? 1 : -1;
+	return [...rows].sort((a, b) => {
+		const result = spec.isNumeric
+			? Number(a[spec.id]) - Number(b[spec.id])
+			: String(a[spec.id]).localeCompare(String(b[spec.id]));
+		return result * direction;
+	});
 }
 
 export default function CeleryOverviewTable({
@@ -275,104 +225,74 @@ export default function CeleryOverviewTable({
 	const { data, isFetching: isLoading } = useQueueOverview();
 	const tableData = useMemo(() => data ?? [], [data]);
 
-	const { draggedColumns, onDragColumns } = useDragColumns<RowData>(
-		LOCALSTORAGE.CELERY_OVERVIEW_COLUMNS,
-	);
-
+	const tableRef = useRef<TanStackTableHandle>(null);
+	const [page, setPage] = useState(1);
 	const [searchText, setSearchText] = useState('');
-	const searchInput = useRef<InputRef>(null);
-
-	const handleSearch = (
-		selectedKeys: string[],
-		confirm: FilterDropdownProps['confirm'],
-	): void => {
-		confirm();
-		setSearchText(selectedKeys[0]);
-	};
-
-	const handleReset = (
-		clearFilters: () => void,
-		confirm: FilterDropdownProps['confirm'],
-	): void => {
-		clearFilters();
-		setSearchText('');
-		confirm();
-	};
-
-	// Add defaultSorting state
-	const [sortedInfo, setSortedInfo] = useState<{
-		columnKey: string;
-		order: 'ascend' | 'descend';
-	}>({
-		columnKey: 'error_percentage',
-		order: 'descend',
+	const [columnSearch, setColumnSearch] = useState<Record<string, string>>({});
+	const [sort, setSort] = useState<SortState | null>({
+		columnName: 'error_percentage',
+		order: 'desc',
 	});
 
-	const columns = useMemo(
-		() =>
-			getDraggedColumns<RowData>(
-				getColumns(tableData).map((item) => ({
-					...item,
-					...getColumnSearchProps(
-						searchInput,
-						handleReset,
-						handleSearch,
-						item.key?.toString(),
-					),
-					// Only set defaultSortOrder for error_percentage, but allow sorting for all columns
-					...(item.key === 'error_percentage' && {
-						defaultSortOrder: 'descend',
-					}),
-					sortOrder: sortedInfo.columnKey === item.key ? sortedInfo.order : null,
-				})),
-				draggedColumns,
-			),
-		[tableData, draggedColumns, sortedInfo],
-	);
-	const handleDragColumn = useCallback(
-		(fromIndex: number, toIndex: number) =>
-			onDragColumns(columns, fromIndex, toIndex),
-		[columns, onDragColumns],
-	);
+	const goToFirstPage = (): void => {
+		tableRef.current?.goToPage(1);
+	};
 
-	const paginationConfig = useMemo(
-		() =>
-			tableData?.length > INITIAL_PAGE_SIZE && {
-				pageSize: INITIAL_PAGE_SIZE,
-				showTotal: showPaginationItem,
-				showSizeChanger: false,
-				hideOnSinglePage: true,
-			},
-		[tableData],
-	);
+	const handleSearchText = (value: string): void => {
+		setSearchText(value);
+		goToFirstPage();
+	};
+
+	const handleColumnSearch = (columnId: string, value: string): void => {
+		setColumnSearch((prev) => ({ ...prev, [columnId]: value }));
+		handleSearchText(value);
+	};
+
+	const handleColumnReset = (columnId: string): void => {
+		setColumnSearch((prev) => ({ ...prev, [columnId]: '' }));
+		handleSearchText('');
+	};
+
+	const columns: TableColumnDef<RowData>[] =
+		tableData.length === 0
+			? []
+			: COLUMN_SPECS.map((spec) => ({
+					id: spec.id,
+					header: spec.title,
+					accessorFn: (row): string | number => row[spec.id],
+					cell: ({ row }): JSX.Element | string => spec.render(row[spec.id]),
+					headerFilter: (): JSX.Element => (
+						<ColumnSearch
+							columnId={spec.id}
+							value={columnSearch[spec.id] ?? ''}
+							onSearch={handleColumnSearch}
+							onReset={handleColumnReset}
+						/>
+					),
+					width: { default: spec.width, min: spec.width },
+					pin: spec.pin,
+					enableSort: true,
+					enableRemove: false,
+				}));
 
 	const handleRowClick = (record: RowData): void => {
 		onRowClick(record);
 		logEvent('MQ Overview Page: Right Panel', { ...record });
 	};
 
-	const getFilteredData = useCallback(
-		(data: RowData[]): RowData[] => {
-			if (!searchText) {
-				return data;
-			}
-
-			const searchLower = searchText.toLowerCase();
-			return data.filter((record) =>
-				Object.values(record).some(
-					(value) =>
-						value !== undefined &&
-						value.toString().toLowerCase().includes(searchLower),
+	const filteredData = useMemo(() => {
+		const rows = tableData.filter(
+			(record) =>
+				(!searchText ||
+					Object.values(record).some((value) => includesText(value, searchText))) &&
+				Object.entries(columnSearch).every(
+					([columnId, value]) => !value || includesText(record[columnId], value),
 				),
-			);
-		},
-		[searchText],
-	);
+		);
+		return sortRows(rows, sort);
+	}, [tableData, searchText, columnSearch, sort]);
 
-	const filteredData = useMemo(
-		() => getFilteredData(tableData),
-		[getFilteredData, tableData],
-	);
+	const pageData = filteredData.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
 	const prevTableDataRef = useRef<string>();
 
@@ -392,54 +312,65 @@ export default function CeleryOverviewTable({
 
 	return (
 		<div className="celery-overview-table-container">
-			<Input.Search
-				placeholder="Search across all columns"
-				onChange={(e): void => setSearchText(e.target.value)}
-				value={searchText}
-				allowClear
-			/>
-			<ResizeTable
-				data-testid="mq-overview-table"
+			<div className="search-all">
+				<Input
+					placeholder="Search across all columns"
+					prefix={<Search size="md" />}
+					onChange={(e): void => handleSearchText(e.target.value)}
+					value={searchText}
+					suffix={
+						searchText ? (
+							<Button
+								variant="ghost"
+								color="secondary"
+								size="sm"
+								icon
+								aria-label="Clear search"
+								onClick={(): void => handleSearchText('')}
+							>
+								<X size="md" />
+							</Button>
+						) : undefined
+					}
+				/>
+			</div>
+			<TanStackTable<RowData>
+				ref={tableRef}
+				testId="mq-overview-table"
 				className="celery-overview-table"
-				pagination={paginationConfig}
-				size="middle"
 				columns={columns}
-				dataSource={filteredData}
-				bordered={false}
-				loading={{
-					spinning: isLoading,
-					indicator: (
-						<Spin indicator={<Loader size={14} className="animate-spin" />} />
-					),
+				data={pageData}
+				columnStorageKey={LOCALSTORAGE.CELERY_OVERVIEW_COLUMNS}
+				getRowKey={(row): string => String(row.key)}
+				isLoading={isLoading}
+				orderBy={sort}
+				onSort={(value): void => {
+					setSort(value);
+					goToFirstPage();
 				}}
-				locale={{
-					emptyText: isLoading ? null : (
-						<Typography
-							variant="paragraph"
-							size="base"
-							weight="regular"
-							color="inherit"
-							as="span"
-							textOverflow="wrap"
-						>
-							No data
-						</Typography>
-					),
+				pagination={{
+					total: filteredData.length,
+					defaultLimit: PAGE_SIZE,
+					showPageSize: false,
+					showTotalCount: filteredData.length > PAGE_SIZE,
+					onPageChange: setPage,
 				}}
-				scroll={{ x: 'max-content' }}
-				showSorterTooltip
-				onDragColumn={handleDragColumn}
-				onRow={(record): { onClick: () => void; className: string } => ({
-					onClick: (): void => handleRowClick(record),
-					className: 'clickable-row',
-				})}
-				tableLayout="fixed"
-				onChange={(_pagination, _filters, sorter): void => {
-					setSortedInfo({
-						columnKey: (sorter as { columnKey: string }).columnKey,
-						order: (sorter as { order: 'ascend' | 'descend' }).order,
-					});
-				}}
+				paginationClassname="celery-overview-pagination"
+				onRowClick={handleRowClick}
+				getRowClassName={(): string => 'clickable-row'}
+				emptyContent={
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="inherit"
+						as="span"
+						textOverflow="wrap"
+					>
+						No data
+					</Typography>
+				}
+				disableVirtualScroll
 			/>
 		</div>
 	);

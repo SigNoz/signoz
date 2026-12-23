@@ -19,6 +19,4 @@ export enum ColumnWidth {
 	Operations = 150,
 }
 
-export const SORTING_ORDER = 'descend';
-
 export const SEARCH_PLACEHOLDER = 'Search by service';

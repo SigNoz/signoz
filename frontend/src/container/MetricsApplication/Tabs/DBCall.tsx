@@ -35,8 +35,8 @@ import {
 	SERVICE_DETAIL_DRILLDOWN_ENABLED,
 } from '../constant';
 import { getWidgetQueryBuilder } from '../MetricsApplication.factory';
-import { Card, GraphContainer, Row } from '../styles';
-import { Button } from './styles';
+import { Card, ViewTracesButton } from '../Cards';
+import { GraphContainer, Row } from '../styles';
 import {
 	dbSystemTags,
 	handleNonInQueryRange,
@@ -171,9 +171,7 @@ function DBCall(): JSX.Element {
 	return (
 		<Row gutter={24}>
 			<Col span={12}>
-				<Button
-					type="default"
-					size="small"
+				<ViewTracesButton
 					id="database_call_rps_button"
 					onClick={onViewTracePopupClick({
 						servicename,
@@ -183,9 +181,7 @@ function DBCall(): JSX.Element {
 						stepInterval,
 						safeNavigate,
 					})}
-				>
-					View Traces
-				</Button>
+				/>
 				<Card data-testid="database_call_rps">
 					<GraphContainer>
 						<Graph
@@ -207,9 +203,7 @@ function DBCall(): JSX.Element {
 			</Col>
 
 			<Col span={12}>
-				<Button
-					type="default"
-					size="small"
+				<ViewTracesButton
 					id="database_call_avg_duration_button"
 					onClick={onViewTracePopupClick({
 						servicename,
@@ -219,9 +213,7 @@ function DBCall(): JSX.Element {
 						stepInterval,
 						safeNavigate,
 					})}
-				>
-					View Traces
-				</Button>
+				/>
 
 				<Card data-testid="database_call_avg_duration">
 					<GraphContainer>

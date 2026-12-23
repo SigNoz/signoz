@@ -4,14 +4,13 @@ import { useDispatch, useSelector } from 'react-redux';
 import { Color } from '@signozhq/design-tokens';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { navigate } from 'lib/router/navigation';
-import { Card } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { useGetGraphCustomSeries } from 'components/CeleryTask/useGetGraphCustomSeries';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
+import { ViewTracesButton } from 'container/MetricsApplication/Cards';
 import { QueryParams } from 'constants/query';
 import { ViewMenuAction } from 'container/WidgetCard/config';
 import GridCard from 'container/WidgetCard/Card';
-import { Button } from 'container/MetricsApplication/Tabs/styles';
 import { useGraphClickHandler } from 'container/MetricsApplication/Tabs/util';
 import useUrlQuery from 'hooks/useUrlQuery';
 import { OnClickPluginOpts } from 'lib/uPlotLib/plugins/onClickPlugin';
@@ -141,18 +140,14 @@ export default function OverviewRightPanelGraph({
 	}, [requestRateStatus, errorRateStatus, avgLatencyStatus]);
 
 	return (
-		<Card className="overview-right-panel-graph-card">
+		<div className="overview-right-panel-graph-card">
 			<div className="request-rate-card">
-				<Button
-					type="default"
-					size="small"
+				<ViewTracesButton
 					id="Celery_request_rate_button"
 					onClick={(): void => {
 						goToTraces(requestRateWidget);
 					}}
-				>
-					View Traces
-				</Button>
+				/>
 				<GridCard
 					widget={requestRateWidget}
 					headerMenuList={[...ViewMenuAction]}
@@ -165,14 +160,10 @@ export default function OverviewRightPanelGraph({
 				/>
 			</div>
 			<div className="error-rate-card">
-				<Button
-					type="default"
-					size="small"
+				<ViewTracesButton
 					id="Celery_error_rate_button"
 					onClick={(): void => goToTraces(errorRateWidget)}
-				>
-					View Traces
-				</Button>
+				/>
 				<GridCard
 					widget={errorRateWidget}
 					headerMenuList={[...ViewMenuAction]}
@@ -185,14 +176,10 @@ export default function OverviewRightPanelGraph({
 				/>
 			</div>
 			<div className="avg-latency-card">
-				<Button
-					type="default"
-					size="small"
+				<ViewTracesButton
 					id="Celery_avg_latency_button"
 					onClick={(): void => goToTraces(avgLatencyWidget)}
-				>
-					View Traces
-				</Button>
+				/>
 				<GridCard
 					widget={avgLatencyWidget}
 					headerMenuList={[...ViewMenuAction]}
@@ -203,7 +190,7 @@ export default function OverviewRightPanelGraph({
 					}}
 				/>
 			</div>
-		</Card>
+		</div>
 	);
 }
 

@@ -16,6 +16,7 @@ export default function InfrastructureMonitoringPage(): JSX.Element {
 			className="infra-monitoring-module-container"
 			routes={routes}
 			activeKey={pathname}
+			flushTabBar
 		/>
 	);
 }

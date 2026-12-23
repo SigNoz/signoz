@@ -1626,8 +1626,10 @@ describe('K8sBaseList', () => {
 			);
 
 			// Wait for options to load and click on the namespace option
-			const namespaceOption = await screen.findByTitle('k8s.namespace.name');
-			await user.click(namespaceOption);
+			const namespaceOption = await screen.findByRole('option', {
+				name: 'k8s.namespace.name',
+			});
+			fireEvent.click(namespaceOption);
 
 			// Verify orderBy was cleared (set to null) for name column
 			await waitFor(() => {
@@ -1668,8 +1670,10 @@ describe('K8sBaseList', () => {
 			);
 
 			// Wait for options to load and click on the namespace option
-			const namespaceOption = await screen.findByTitle('k8s.namespace.name');
-			await user.click(namespaceOption);
+			const namespaceOption = await screen.findByRole('option', {
+				name: 'k8s.namespace.name',
+			});
+			fireEvent.click(namespaceOption);
 
 			// Verify orderBy was NOT cleared for non-name column
 			await waitFor(() => {

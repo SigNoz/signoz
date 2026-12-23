@@ -6,19 +6,17 @@ import { useQueries } from 'react-query';
 import { useSelector } from 'react-redux';
 import { AppLink } from 'lib/router/AppLink';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { Button, Card, Input, TableProps, Tooltip } from 'antd';
-import Space from 'periscope/components/Space/Space';
-import Flex from 'periscope/components/Flex/Flex';
-import { Search } from '@signozhq/icons';
-import type { ColumnType, TablePaginationConfig } from 'antd/es/table';
-import type { FilterValue, SorterResult } from 'antd/es/table/interface';
-import type { ColumnsType } from 'antd/lib/table';
-import { FilterConfirmProps } from 'antd/lib/table/interface';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import logEvent from 'api/common/logEvent';
 import getAll from 'api/errors/getAll';
 import getErrorCounts from 'api/errors/getErrorCounts';
 import QueryCancelledPlaceholder from 'components/QueryCancelledPlaceholder';
-import { ResizeTable } from 'components/ResizeTable';
+import {
+	type ColumnFilterDropdownProps,
+	ResizeTable,
+	type ResizeTableColumn,
+	type ResizeTableProps,
+} from 'components/ResizeTable';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import ROUTES from 'constants/routes';
 import { useGetCompositeQueryParam } from 'hooks/queryBuilder/useGetCompositeQueryParam';
@@ -34,12 +32,14 @@ import createQueryParams from 'lib/createQueryParams';
 import { navigate } from 'lib/router/navigation';
 import { isUndefined } from 'lodash-es';
 import { useAllErrorsQueryState } from 'pages/AllErrors/QueryStateContext';
+import LineClampedText from 'periscope/components/LineClampedText/LineClampedText';
 import { useTimezone } from 'providers/Timezone';
 import { AppState } from 'store/reducers';
 import { ErrorResponse, SuccessResponse } from 'types/api';
 import { Exception, PayloadProps } from 'types/api/errors/getAll';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
+import ExceptionFilterDropdown from './ExceptionFilterDropdown';
 import { FilterDropdownExtendsProps } from './types';
 import { useExceptionsStripInfo } from './useExceptionsStripInfo';
 import {
@@ -206,11 +206,9 @@ function AllErrors(): JSX.Element {
 		</Typography>
 	);
 
-	const filterIcon = useCallback(() => <Search size="md" />, []);
-
 	const handleSearch = useCallback(
 		(
-			confirm: (param?: FilterConfirmProps) => void,
+			confirm: ColumnFilterDropdownProps['confirm'],
 			filterValue: string,
 			filterKey: string,
 		): VoidFunction =>
@@ -263,49 +261,28 @@ function AllErrors(): JSX.Element {
 			placeholder,
 			filterKey,
 		}: FilterDropdownExtendsProps) => (
-			<Card size="small">
-				<Space align="start" direction="vertical">
-					<Input
-						placeholder={placeholder}
-						value={selectedKeys[0]}
-						onChange={
-							(e): void => setSelectedKeys(e.target.value ? [e.target.value] : [])
-
-							// Need to fix this logic, when the value in empty, it's setting undefined string as value
-						}
-						allowClear
-						defaultValue={getDefaultFilterValue(
-							filterKey,
-							getUpdatedServiceName,
-							getUpdatedExceptionType,
-						)}
-						onPressEnter={handleSearch(confirm, String(selectedKeys[0]), filterKey)}
-					/>
-					<Button
-						type="primary"
-						onClick={handleSearch(confirm, String(selectedKeys[0]), filterKey)}
-						size="small"
-					>
-						<Flex align="center" justify="center" gap={4}>
-							<Search size="md" />
-							Search
-						</Flex>
-					</Button>
-				</Space>
-			</Card>
+			<ExceptionFilterDropdown
+				placeholder={placeholder}
+				selectedKeys={selectedKeys}
+				setSelectedKeys={setSelectedKeys}
+				defaultValue={getDefaultFilterValue(
+					filterKey,
+					getUpdatedServiceName,
+					getUpdatedExceptionType,
+				)}
+				onSearch={handleSearch(confirm, String(selectedKeys[0]), filterKey)}
+			/>
 		),
 		[getUpdatedExceptionType, getUpdatedServiceName, handleSearch],
 	);
 
-	const onExceptionTypeFilter: ColumnType<Exception>['onFilter'] = useCallback(
-		(value: unknown, record: Exception): boolean => {
+	const onExceptionTypeFilter: ResizeTableColumn<Exception>['onFilter'] =
+		useCallback((value: unknown, record: Exception): boolean => {
 			if (record.exceptionType && typeof value === 'string') {
 				return record.exceptionType.toLowerCase().includes(value.toLowerCase());
 			}
 			return false;
-		},
-		[],
-	);
+		}, []);
 
 	const onApplicationTypeFilter = useCallback(
 		(value: unknown, record: Exception): boolean => {
@@ -319,12 +296,11 @@ function AllErrors(): JSX.Element {
 
 	const getFilter = useCallback(
 		(
-			onFilter: ColumnType<Exception>['onFilter'],
+			onFilter: ResizeTableColumn<Exception>['onFilter'],
 			placeholder: string,
 			filterKey: string,
-		): ColumnType<Exception> => ({
+		): ResizeTableColumn<Exception> => ({
 			onFilter,
-			filterIcon,
 			filterDropdown: ({ confirm, selectedKeys, setSelectedKeys }): JSX.Element =>
 				filterDropdownWrapper({
 					setSelectedKeys,
@@ -334,20 +310,20 @@ function AllErrors(): JSX.Element {
 					filterKey,
 				}),
 		}),
-		[filterIcon, filterDropdownWrapper],
+		[filterDropdownWrapper],
 	);
 
 	const { formatTimezoneAdjustedTimestamp } = useTimezone();
 
-	const columns: ColumnsType<Exception> = [
+	const columns: ResizeTableColumn<Exception>[] = [
 		{
 			title: 'Exception Type',
 			width: 100,
 			dataIndex: 'exceptionType',
 			key: 'exceptionType',
 			...getFilter(onExceptionTypeFilter, 'Search By Exception', 'exceptionType'),
-			render: (value, record): JSX.Element => (
-				<Tooltip overlay={(): JSX.Element => value}>
+			render: (value: string, record): JSX.Element => (
+				<Tooltip title={value}>
 					<AppLink
 						data-testid="exception-row-link"
 						to={`${ROUTES.ERROR_DETAIL}?groupId=${
@@ -370,20 +346,8 @@ function AllErrors(): JSX.Element {
 			dataIndex: 'exceptionMessage',
 			key: 'exceptionMessage',
 			width: 100,
-			render: (value): JSX.Element => (
-				<Tooltip overlay={(): JSX.Element => value}>
-					<Typography
-						variant="paragraph"
-						size="base"
-						weight="regular"
-						color="inherit"
-						as="p"
-						textOverflow="ellipsis"
-						maxLines={2}
-					>
-						{value}
-					</Typography>
-				</Tooltip>
+			render: (value: string): JSX.Element => (
+				<LineClampedText text={value} lines={2} />
 			),
 		},
 		{
@@ -403,7 +367,7 @@ function AllErrors(): JSX.Element {
 			dataIndex: 'lastSeen',
 			width: 80,
 			key: 'lastSeen',
-			render: (value): JSX.Element =>
+			render: (value: string): JSX.Element =>
 				getDateValue(value, formatTimezoneAdjustedTimestamp),
 			sorter: true,
 			defaultSortOrder: getDefaultOrder(
@@ -417,7 +381,7 @@ function AllErrors(): JSX.Element {
 			dataIndex: 'firstSeen',
 			width: 80,
 			key: 'firstSeen',
-			render: (value): JSX.Element =>
+			render: (value: string): JSX.Element =>
 				getDateValue(value, formatTimezoneAdjustedTimestamp),
 			sorter: true,
 			defaultSortOrder: getDefaultOrder(
@@ -445,13 +409,9 @@ function AllErrors(): JSX.Element {
 		},
 	];
 
-	const onChangeHandler: TableProps<Exception>['onChange'] = useCallback(
-		(
-			paginations: TablePaginationConfig,
-			filters: Record<string, FilterValue | null>,
-			sorter: SorterResult<Exception>[] | SorterResult<Exception>,
-		) => {
-			if (!Array.isArray(sorter)) {
+	const onChangeHandler: NonNullable<ResizeTableProps<Exception>['onChange']> =
+		useCallback(
+			(paginations, filters, sorter) => {
 				const { pageSize = 0, current = 0 } = paginations;
 				const { columnKey = '', order } = sorter;
 				const updatedOrder = order === 'ascend' ? 'ascending' : 'descending';
@@ -473,10 +433,9 @@ function AllErrors(): JSX.Element {
 					})}`,
 					{ replace: true },
 				);
-			}
-		},
-		[pathname],
-	);
+			},
+			[pathname],
+		);
 
 	useEffect(() => {
 		if (!isUndefined(errorCountResponse.data?.payload)) {
@@ -508,15 +467,13 @@ function AllErrors(): JSX.Element {
 		<ResizeTable
 			data-testid="exceptions-table"
 			columns={columns}
-			tableLayout="fixed"
 			dataSource={data?.payload as Exception[]}
 			rowKey="firstSeen"
 			loading={isLoading || false || errorCountResponse.status === 'loading'}
 			pagination={{
 				pageSize: getUpdatedPageSize,
-				responsive: true,
 				current: Math.floor(getUpdatedOffset / getUpdatedPageSize) + 1,
-				position: ['bottomLeft'],
+				align: 'start',
 				total: errorCountResponse.data?.payload || 0,
 			}}
 			onChange={onChangeHandler}

@@ -1,6 +1,7 @@
 // eslint-disable-next-line no-restricted-imports
 import { Provider } from 'react-redux';
 import { fireEvent, render, screen } from '@testing-library/react';
+import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import * as metricsGeneratedAPI from 'api/generated/services/metrics';
 import { Filter } from 'api/v5/v5';
 import * as useQueryBuilderOperationsHooks from 'hooks/queryBuilder/useQueryBuilderOperations';
@@ -92,6 +93,7 @@ describe('MetricsTable', () => {
 					/>
 				</Provider>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByText('List View')).toBeInTheDocument();
@@ -118,6 +120,7 @@ describe('MetricsTable', () => {
 					/>
 				</Provider>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByTestId('metrics-table-loading-state')).toBeInTheDocument();
@@ -153,6 +156,7 @@ describe('MetricsTable', () => {
 					/>
 				</Provider>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByText('400')).toBeInTheDocument();
@@ -178,6 +182,7 @@ describe('MetricsTable', () => {
 					/>
 				</Provider>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		expect(screen.getByTestId('metrics-table-empty-state')).toBeInTheDocument();
@@ -208,6 +213,7 @@ describe('MetricsTable', () => {
 					/>
 				</Provider>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		fireEvent.click(screen.getByText('Metric 1'));
@@ -238,6 +244,7 @@ describe('MetricsTable', () => {
 					/>
 				</Provider>
 			</TestRouter>,
+			{ wrapper: NuqsTestingAdapter },
 		);
 
 		const samplesHeader = screen.getByText('SAMPLES');

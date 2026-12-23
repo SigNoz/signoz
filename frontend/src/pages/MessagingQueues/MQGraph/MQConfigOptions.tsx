@@ -1,10 +1,14 @@
 import { useState } from 'react';
 import { useCopyToClipboard } from 'react-use';
 import { Color } from '@signozhq/design-tokens';
-import { Button, Select, Spin, Tooltip } from 'antd';
-import type { DefaultOptionType } from 'antd/es/select';
-import { useGetAllFilters } from 'components/CeleryTask/CeleryTaskConfigOptions/useGetCeleryFilters';
-import { SelectMaxTagPlaceholder } from 'components/MessagingQueues/MQCommon/MQCommon';
+import { Spinner } from '@signozhq/ui/spinner';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
+import { Combobox } from '@signozhq/ui/combobox';
+import {
+	type FilterOption,
+	useGetAllFilters,
+} from 'components/CeleryTask/CeleryTaskConfigOptions/useGetCeleryFilters';
 import { QueryParams } from 'constants/query';
 import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
@@ -38,7 +42,7 @@ const useConfigOptions = (
 	searchText: string;
 	handleSearch: (value: string) => void;
 	isFetching: boolean;
-	options: DefaultOptionType[];
+	options: FilterOption[];
 } => {
 	const [searchText, setSearchText] = useState<string>('');
 	const { isFetching, options } = useGetAllFilters({
@@ -78,6 +82,58 @@ function getConfigValuesFromQueryParams(
 	return value ? value.split(',') : [];
 }
 
+function ConfigSelect({
+	type,
+	options,
+	isFetching,
+	value,
+	onSearch,
+	onChange,
+}: {
+	type: ConfigOptionType;
+	options: FilterOption[];
+	isFetching: boolean;
+	value: string[];
+	onSearch: (value: string) => void;
+	onChange: (value: string[]) => void;
+}): JSX.Element {
+	const placeholder = getPlaceholder(type);
+
+	return (
+		<div className="config-select-option">
+			<Combobox
+				multiple
+				testId={`mq-config-${type}`}
+				aria-label={placeholder}
+				placeholder={placeholder}
+				searchInputProps={{
+					placeholder: `Search ${placeholder}`,
+					onChange: onSearch,
+				}}
+				items={options.map((option) => ({
+					type: 'item',
+					value: option.value,
+					label: option.label,
+				}))}
+				loading={isFetching}
+				loadingContent={
+					<span>
+						<Spinner size={14} role="status" aria-label="Loading" /> Loading...
+					</span>
+				}
+				noContent={<span>No {placeholder} found</span>}
+				maxDisplayedPills={4}
+				width="100%"
+				value={value}
+				onChange={(next): void => {
+					onSearch('');
+					onChange(next);
+				}}
+			/>
+		</div>
+	);
+}
+
 function MessagingQueuesConfigOptions(): JSX.Element {
 	const urlQuery = useUrlQuery();
 	const location = useAppLocation();
@@ -111,30 +167,13 @@ function MessagingQueuesConfigOptions(): JSX.Element {
 	return (
 		<div className="mq-config">
 			<div className="config-options">
-				<Select
-					placeholder={getPlaceholder('group')}
-					showSearch
-					mode="multiple"
+				<ConfigSelect
+					type="group"
 					options={consumerGrpOptions}
-					loading={isFetchingConsumerGrp}
-					className="config-select-option"
+					isFetching={isFetchingConsumerGrp}
+					value={getConfigValuesFromQueryParams(QueryParams.consumerGrp, urlQuery)}
 					onSearch={handleConsumerGrpSearch}
-					maxTagCount={4}
-					maxTagPlaceholder={SelectMaxTagPlaceholder}
-					value={
-						getConfigValuesFromQueryParams(QueryParams.consumerGrp, urlQuery) || []
-					}
-					notFoundContent={
-						isFetchingConsumerGrp ? (
-							<span>
-								<Spin size="small" /> Loading...
-							</span>
-						) : (
-							<span>No Consumer Groups found</span>
-						)
-					}
 					onChange={(value): void => {
-						handleConsumerGrpSearch('');
 						setQueryParamsForConfigOptions(
 							value,
 							urlQuery,
@@ -144,28 +183,13 @@ function MessagingQueuesConfigOptions(): JSX.Element {
 						resetTabularConfigDetailsOnChange();
 					}}
 				/>
-				<Select
-					placeholder={getPlaceholder('topic')}
-					showSearch
-					mode="multiple"
+				<ConfigSelect
+					type="topic"
 					options={topicOptions}
-					loading={isFetchingTopic}
+					isFetching={isFetchingTopic}
+					value={getConfigValuesFromQueryParams(QueryParams.topic, urlQuery)}
 					onSearch={handleTopicSearch}
-					className="config-select-option"
-					maxTagCount={4}
-					value={getConfigValuesFromQueryParams(QueryParams.topic, urlQuery) || []}
-					maxTagPlaceholder={SelectMaxTagPlaceholder}
-					notFoundContent={
-						isFetchingTopic ? (
-							<span>
-								<Spin size="small" /> Loading...
-							</span>
-						) : (
-							<span>No Topics found</span>
-						)
-					}
 					onChange={(value): void => {
-						handleTopicSearch('');
 						setQueryParamsForConfigOptions(
 							value,
 							urlQuery,
@@ -175,30 +199,13 @@ function MessagingQueuesConfigOptions(): JSX.Element {
 						resetTabularConfigDetailsOnChange();
 					}}
 				/>
-				<Select
-					placeholder={getPlaceholder('partition')}
-					showSearch
-					mode="multiple"
+				<ConfigSelect
+					type="partition"
 					options={partitionOptions}
-					loading={isFetchingPartition}
-					className="config-select-option"
+					isFetching={isFetchingPartition}
+					value={getConfigValuesFromQueryParams(QueryParams.partition, urlQuery)}
 					onSearch={handlePartitionSearch}
-					maxTagCount={4}
-					value={
-						getConfigValuesFromQueryParams(QueryParams.partition, urlQuery) || []
-					}
-					maxTagPlaceholder={SelectMaxTagPlaceholder}
-					notFoundContent={
-						isFetchingPartition ? (
-							<span>
-								<Spin size="small" /> Loading...
-							</span>
-						) : (
-							<span>No Partitions found</span>
-						)
-					}
 					onChange={(value): void => {
-						handlePartitionSearch('');
 						setQueryParamsForConfigOptions(
 							value,
 							urlQuery,
@@ -209,9 +216,13 @@ function MessagingQueuesConfigOptions(): JSX.Element {
 					}}
 				/>
 			</div>
-			<Tooltip title="Share This" arrow={false}>
+			<Tooltip title="Share This">
 				<Button
-					className="periscope-btn copy-url-btn"
+					variant="outlined"
+					color="secondary"
+					size="md"
+					icon
+					aria-label="Share This"
 					onClick={(): void => {
 						handleCopyToClipboard(window.location.href);
 						setIsURLCopied(true);
@@ -219,14 +230,13 @@ function MessagingQueuesConfigOptions(): JSX.Element {
 							setIsURLCopied(false);
 						}, 1000);
 					}}
-					icon={
-						isURLCopied ? (
-							<Check size={14} color={Color.BG_FOREST_500} />
-						) : (
-							<Share2 size={14} />
-						)
-					}
-				/>
+				>
+					{isURLCopied ? (
+						<Check size={14} color={Color.BG_FOREST_500} />
+					) : (
+						<Share2 size={14} />
+					)}
+				</Button>
 			</Tooltip>
 		</div>
 	);

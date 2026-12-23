@@ -51,7 +51,7 @@ import ServiceOverview from './Overview/ServiceOverview';
 import TopLevelOperation from './Overview/TopLevelOperations';
 import TopOperation from './Overview/TopOperation';
 import TopOperationMetrics from './Overview/TopOperationMetrics';
-import { Button, Card } from './styles';
+import { PaddedCard, ViewTracesButton } from '../Cards';
 import {
 	generateExplorerPath,
 	handleNonInQueryRange,
@@ -318,9 +318,7 @@ function Application(): JSX.Element {
 				</Col>
 
 				<Col span={12}>
-					<Button
-						type="default"
-						size="small"
+					<ViewTracesButton
 						id="Rate_button"
 						onClick={onViewTracePopupClick({
 							servicename,
@@ -330,9 +328,7 @@ function Application(): JSX.Element {
 							stepInterval,
 							safeNavigate,
 						})}
-					>
-						View Traces
-					</Button>
+					/>
 					<TopLevelOperation
 						handleGraphClick={handleGraphClick}
 						onDragSelect={onDragSelect}
@@ -348,9 +344,7 @@ function Application(): JSX.Element {
 			<Row gutter={24}>
 				<Col span={12}>
 					<ColApDexContainer>
-						<Button
-							type="default"
-							size="small"
+						<ViewTracesButton
 							id="ApDex_button"
 							onClick={onViewTracePopupClick({
 								servicename,
@@ -360,9 +354,7 @@ function Application(): JSX.Element {
 								stepInterval,
 								safeNavigate,
 							})}
-						>
-							View Traces
-						</Button>
+						/>
 						<ApDex
 							handleGraphClick={handleGraphClick}
 							onDragSelect={onDragSelect}
@@ -398,9 +390,9 @@ function Application(): JSX.Element {
 				</Col>
 
 				<Col span={12}>
-					<Card>
+					<PaddedCard>
 						{isSpanMetricEnabled ? <TopOperationMetrics /> : <TopOperation />}{' '}
-					</Card>
+					</PaddedCard>
 				</Col>
 			</Row>
 		</>

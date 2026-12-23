@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useRef } from 'react';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
-import { Card } from 'antd';
 import LogDetail from 'components/LogDetail';
 import RawLogView from 'components/Logs/RawLogView';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
@@ -234,7 +233,7 @@ function EntityLogsContent({
 
 	const renderContent = useMemo(
 		() => (
-			<Card bordered={false} className={styles.listCard}>
+			<div className={styles.listCard}>
 				<OverlayScrollbar isVirtuoso>
 					<Virtuoso
 						data-testid="entity-logs-virtuoso-scroller"
@@ -250,7 +249,7 @@ function EntityLogsContent({
 						}}
 					/>
 				</OverlayScrollbar>
-			</Card>
+			</div>
 		),
 		[logs, loadMoreLogs, getItemContent, renderFooter],
 	);

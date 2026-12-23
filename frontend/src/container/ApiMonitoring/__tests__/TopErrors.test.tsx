@@ -112,7 +112,9 @@ describe('TopErrors', () => {
 		// Wait for data to load
 		const row = await screen.findByTestId(ROW_TEST_ID);
 
-		expect(within(row).getByText('/api/test')).toBeInTheDocument();
+		await expect(
+			within(row).findByText('/api/test'),
+		).resolves.toBeInTheDocument();
 		expect(within(row).getByText('500')).toBeInTheDocument();
 		expect(within(row).getByText('Internal Server Error')).toBeInTheDocument();
 	});
@@ -149,7 +151,7 @@ describe('TopErrors', () => {
 		const row = await screen.findByTestId(ROW_TEST_ID);
 
 		// Find and click on the table cell containing the endpoint
-		await user.click(within(row).getByText('/api/test'));
+		await user.click(await within(row).findByText('/api/test'));
 
 		// Check if navigateToExplorer was called with correct params
 		expect(navigateMock).toHaveBeenCalledWith({

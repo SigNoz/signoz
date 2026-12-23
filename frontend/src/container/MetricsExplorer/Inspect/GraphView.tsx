@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { Color } from '@signozhq/design-tokens';
-import { Button, Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Switch } from '@signozhq/ui/switch';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
@@ -184,32 +184,39 @@ function GraphView({
 	return (
 		<div className="inspect-metrics-graph-view" ref={graphRef}>
 			<div className="inspect-metrics-graph-view-header">
-				<Button.Group>
-					<Button
-						className="metric-name-button-label"
-						size="middle"
-						icon={
-							MetricTypeIcon && metricType ? (
-								<MetricTypeIcon
-									size={14}
-									color={METRIC_TYPE_TO_COLOR_MAP[metricType]}
-								/>
-							) : null
-						}
-						disabled
+				<div className="inspect-metrics-graph-view-labels">
+					<span
+						className="inspect-metrics-graph-view-label"
+						data-testid="inspect-metric-name"
 					>
-						{metricName}
-					</Button>
-					<Button
-						className="time-series-button-label"
-						size="middle"
-						disabled
-						data-testid="inspect-time-series-count"
-					>
-						{/* First time series in that of timestamps. Hence -1 */}
-						{`${formattedInspectMetricsTimeSeries.length - 1} time series`}
-					</Button>
-				</Button.Group>
+						{MetricTypeIcon && metricType && (
+							<MetricTypeIcon size={14} color={METRIC_TYPE_TO_COLOR_MAP[metricType]} />
+						)}
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="inherit"
+							as="span"
+							textOverflow="wrap"
+						>
+							{metricName}
+						</Typography>
+					</span>
+					<span data-testid="inspect-time-series-count">
+						<Typography
+							variant="paragraph"
+							size="base"
+							weight="regular"
+							color="secondary"
+							as="span"
+							textOverflow="wrap"
+						>
+							{/* First time series in that of timestamps. Hence -1 */}
+							{`${formattedInspectMetricsTimeSeries.length - 1} time series`}
+						</Typography>
+					</span>
+				</div>
 				<div className="view-toggle-button">
 					<Switch
 						testId="inspect-view-toggle"
@@ -240,7 +247,7 @@ function GraphView({
 			<div className="graph-view-container">
 				{viewType === 'graph' &&
 					(isInspectMetricsRefetching ? (
-						<Skeleton active />
+						<Skeleton />
 					) : (
 						<Uplot data={formattedInspectMetricsTimeSeries} options={options} />
 					))}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Select } from 'antd';
+import { Select, SelectItemKind } from '@signozhq/ui/select';
 import { getCurrentLocation, navigate } from 'lib/router/navigation';
 import logEvent from 'api/common/logEvent';
 import { QueryParams } from 'constants/query';
@@ -79,34 +79,28 @@ function MQDetailPage(): JSX.Element {
 					>
 						Kafka / views /
 					</div>
-					<Select
-						data-testid="mq-view-select"
-						className="messaging-queue-options"
-						defaultValue={MessagingQueuesViewType.consumerLag.value}
-						popupClassName="messaging-queue-options-popup"
-						onChange={(value): void => {
-							updateUrlQuery({ [QueryParams.mqServiceView]: value });
-						}}
-						value={selectedView}
-						options={[
-							{
-								label: MessagingQueuesViewType.consumerLag.label,
-								value: MessagingQueuesViewType.consumerLag.value,
-							},
-							{
-								label: MessagingQueuesViewType.partitionLatency.label,
-								value: MessagingQueuesViewType.partitionLatency.value,
-							},
-							{
-								label: MessagingQueuesViewType.producerLatency.label,
-								value: MessagingQueuesViewType.producerLatency.value,
-							},
-							{
-								label: MessagingQueuesViewType.metricPage.label,
-								value: MessagingQueuesViewType.metricPage.value,
-							},
-						]}
-					/>
+					<div className="messaging-queue-options">
+						<Select
+							testId="mq-view-select"
+							aria-label="View"
+							placeholder="Select view"
+							onChange={(value): void => {
+								updateUrlQuery({ [QueryParams.mqServiceView]: String(value) });
+							}}
+							value={selectedView}
+							width="100%"
+							items={[
+								MessagingQueuesViewType.consumerLag,
+								MessagingQueuesViewType.partitionLatency,
+								MessagingQueuesViewType.producerLatency,
+								MessagingQueuesViewType.metricPage,
+							].map(({ label, value }) => ({
+								type: SelectItemKind.Item,
+								label,
+								value,
+							}))}
+						/>
+					</div>
 				</div>
 				<DateTimeSelectionV2 showAutoRefresh={false} hideShareModal />
 			</div>

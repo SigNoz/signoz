@@ -153,10 +153,13 @@ describe('QueryBuilder', () => {
 
 		expect(screen.getByText('From')).toBeInTheDocument();
 
-		const input = within(metricNameSearch).getByRole('combobox');
-		fireEvent.change(input, { target: { value: 'test_metric_2' } });
+		await user.click(within(metricNameSearch).getByRole('combobox'));
+		fireEvent.change(await screen.findByPlaceholderText(/search/i), {
+			target: { value: 'test_metric_2' },
+		});
 
-		await user.click(screen.getByTestId('metric-option-test_metric_2'));
+		// Base UI prevents the row's pointerdown, which makes user-event skip the click.
+		fireEvent.click(screen.getByTestId('metric-option-test_metric_2'));
 
 		expect(mockSetCurrentMetricName).toHaveBeenCalledWith('test_metric_2');
 	});

@@ -1,4 +1,3 @@
-import { Card } from 'antd';
 import GridCard from 'container/WidgetCard/Card';
 import { Widgets } from 'types/api/widgets/widget';
 
@@ -13,7 +12,7 @@ function MetricOverTimeGraph({
 }): JSX.Element {
 	return (
 		<div>
-			<Card bordered className="endpoint-details-card">
+			<div className="endpoint-details-card">
 				<div className="graph-container">
 					<GridCard
 						widget={widget}
@@ -24,7 +23,7 @@ function MetricOverTimeGraph({
 						customTimeRangeWindowForCoRelation="5m"
 					/>
 				</div>
-			</Card>
+			</div>
 		</div>
 	);
 }

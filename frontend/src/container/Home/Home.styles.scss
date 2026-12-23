@@ -143,18 +143,6 @@
 
 			.checklist-footer-container {
 				text-align: center;
-
-				.ant-btn.ant-btn-link {
-					color: var(--l2-foreground) !important;
-					font-family: Inter;
-					font-size: 12px;
-					font-style: normal;
-					font-weight: 400;
-					line-height: 24px; /* 150% */
-					letter-spacing: 0.12px;
-
-					padding: 0px;
-				}
 			}
 		}
 	}
@@ -189,12 +177,6 @@
 		flex-direction: row;
 		justify-content: space-between;
 		align-items: center;
-
-		.ant-btn.periscope-btn.secondary {
-			border-radius: 2px;
-			border: 1px solid var(--l1-border);
-			background: var(--l2-background);
-		}
 	}
 
 	.workspace-ready-title {
@@ -367,24 +349,6 @@
 			gap: 14px;
 
 			justify-content: flex-end;
-
-			.ant-btn {
-				color: var(--l2-foreground);
-				font-family: Inter;
-				font-size: 11px;
-				font-style: normal;
-				font-weight: 400;
-				line-height: 18px; /* 150% */
-				letter-spacing: 0.12px;
-
-				padding: 8px;
-
-				justify-content: flex-start;
-
-				&:hover {
-					background-color: var(--l1-background-hover) !important;
-				}
-			}
 		}
 	}
 }
@@ -415,26 +379,6 @@
 			display: flex;
 			flex-direction: row;
 			gap: 8px;
-
-			.views-tabs {
-				.tab {
-					display: flex;
-					flex-direction: row;
-					align-items: center;
-					gap: 8px;
-
-					font-size: 11px;
-
-					border-radius: 2px;
-					border: 1px solid var(--l1-border);
-					background: var(--l2-background);
-
-					&.selected {
-						background: var(--l3-background);
-						color: var(--primary);
-					}
-				}
-			}
 		}
 	}
 
@@ -450,15 +394,6 @@
 			display: flex;
 			flex-direction: row;
 			gap: 8px;
-
-			.ant-select {
-				width: 150px;
-
-				.ant-select-selector {
-					background-color: transparent !important;
-					border: none !important;
-				}
-			}
 		}
 	}
 
@@ -520,7 +455,7 @@
 			height: 268px !important;
 			overflow: hidden;
 
-			.ant-table-row {
+			tbody tr {
 				cursor: pointer;
 			}
 		}
@@ -636,26 +571,6 @@
 		display: flex;
 		flex-direction: row;
 		gap: 12px;
-
-		.ant-btn.periscope-btn.secondary {
-			display: flex;
-			height: 32px;
-			padding: 8px 16px;
-			justify-content: center;
-			align-items: center;
-			gap: 8px;
-
-			border-radius: 1.484px;
-			border: 1px solid var(--l1-border);
-			background: var(--l2-background);
-
-			color: var(--l3-foreground);
-			font-family: Inter;
-			font-size: 11px;
-			font-style: normal;
-			font-weight: 500;
-			line-height: 17.812px; /* 150% */
-		}
 	}
 }
 
@@ -670,19 +585,7 @@
 
 .welcome-checklist-popover {
 	padding: 12px 24px;
-	border-radius: 2px;
-	border: 1px solid var(--l2-border);
-	background: var(--l2-background);
 	color: var(--l2-foreground);
-
-	.ant-popover-content {
-		border: none;
-	}
-
-	.ant-popover-inner {
-		box-shadow: none !important;
-		background-color: transparent !important;
-	}
 
 	.home-checklist-container {
 		background-color: transparent !important;
@@ -691,32 +594,22 @@
 }
 
 .home-services-container {
-	.ant-table-thead {
-		.ant-table-cell {
-			background-color: transparent !important;
-			color: var(--l2-foreground);
-			font-size: 11px;
-			line-height: 18px; /* 150% */
-			letter-spacing: 0.6px;
-			text-transform: uppercase;
-			padding: 12px !important;
+	--tanstack-cell-padding-override: 12px;
+	--tanstack-table-header-cell-color: var(--l2-foreground);
+	--tanstack-table-cell-color: var(--l1-foreground);
 
-			border-bottom: none !important;
-
-			&::before {
-				content: none !important;
-			}
-		}
+	th {
+		font-size: 11px;
+		line-height: 18px;
+		letter-spacing: 0.6px;
+		text-transform: uppercase;
 	}
 
-	.ant-table-row {
-		.ant-table-cell {
-			padding: 12px !important;
-			border-bottom: none !important;
-		}
+	td {
+		font-size: 13px;
+	}
 
-		&:nth-child(odd) {
-			background: color-mix(in srgb, var(--l1-foreground) 1%, transparent);
-		}
+	tbody tr:nth-child(odd) {
+		background: color-mix(in srgb, var(--l1-foreground) 1%, transparent);
 	}
 }

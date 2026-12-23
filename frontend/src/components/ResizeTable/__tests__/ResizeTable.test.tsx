@@ -1,31 +1,13 @@
-import { act } from '@testing-library/react';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	act,
+	fireEvent,
+	render,
+	screen,
+	userEvent,
+	within,
+} from 'tests/test-utils';
 
 import ResizeTable from '../ResizeTable';
-
-jest.mock('react-resizable', () => ({
-	Resizable: ({
-		children,
-		onResize,
-		width,
-	}: {
-		children: React.ReactNode;
-		onResize: (
-			e: React.SyntheticEvent,
-			data: { size: { width: number } },
-		) => void;
-		width: number;
-	}): JSX.Element => (
-		<div>
-			{children}
-			<button
-				data-testid="resize-trigger"
-				type="button"
-				onClick={(e): void => onResize(e, { size: { width: width + 50 } })}
-			/>
-		</div>
-	),
-}));
 
 // Make debounce synchronous so onColumnWidthsChange fires immediately
 jest.mock('lodash-es', () => ({
@@ -42,6 +24,20 @@ const baseDataSource = [
 	{ key: '1', name: 'Alice', value: 42 },
 	{ key: '2', name: 'Bob', value: 99 },
 ];
+
+function dragResizeHandle(index: number, distance: number): void {
+	const handle = screen.getAllByTitle('Drag to resize column')[index];
+	fireEvent.mouseDown(handle, { clientX: 0 });
+	fireEvent.mouseMove(document, { clientX: distance });
+	fireEvent.mouseUp(document, { clientX: distance });
+}
+
+function getColumnTexts(column: number): (string | null)[] {
+	return screen
+		.getAllByRole('row')
+		.slice(1)
+		.map((row) => within(row).getAllByRole('cell')[column].textContent);
+}
 
 describe('ResizeTable', () => {
 	it('renders column headers and data rows', () => {
@@ -176,8 +172,7 @@ describe('ResizeTable', () => {
 		expect(onColumnWidthsChange).not.toHaveBeenCalled();
 	});
 
-	it('calls onColumnWidthsChange with the new width after a column is resized', async () => {
-		const user = userEvent.setup();
+	it('calls onColumnWidthsChange with the new width after a column is resized', () => {
 		const onColumnWidthsChange = jest.fn();
 
 		render(
@@ -191,17 +186,14 @@ describe('ResizeTable', () => {
 
 		onColumnWidthsChange.mockClear();
 
-		// Click the first column's resize trigger — mock adds 50px to the current width (100 → 150)
-		const [firstResizeTrigger] = screen.getAllByTestId('resize-trigger');
-		await user.click(firstResizeTrigger);
+		dragResizeHandle(0, 50);
 
 		expect(onColumnWidthsChange).toHaveBeenCalledWith(
 			expect.objectContaining({ name: 150, value: 100 }),
 		);
 	});
 
-	it('does not affect other columns when only one column is resized', async () => {
-		const user = userEvent.setup();
+	it('does not affect other columns when only one column is resized', () => {
 		const onColumnWidthsChange = jest.fn();
 
 		render(
@@ -216,29 +208,203 @@ describe('ResizeTable', () => {
 		onColumnWidthsChange.mockClear();
 
 		// Resize only the second column (value: 100 → 150), name should stay at 100
-		const resizeTriggers = screen.getAllByTestId('resize-trigger');
-		await user.click(resizeTriggers[1]);
+		dragResizeHandle(1, 50);
 
 		expect(onColumnWidthsChange).toHaveBeenCalledWith(
 			expect.objectContaining({ name: 100, value: 150 }),
 		);
 	});
 
-	it('wraps column titles in drag handler spans when onDragColumn is provided', () => {
-		const onDragColumn = jest.fn();
+	it('shows the empty text when there are no rows', () => {
+		render(
+			<ResizeTable
+				columns={baseColumns}
+				dataSource={[]}
+				locale={{ emptyText: 'Nothing here' }}
+			/>,
+		);
+
+		expect(screen.getByText('Nothing here')).toBeInTheDocument();
+	});
+
+	it('hides the header row when showHeader is false', () => {
+		render(
+			<ResizeTable
+				columns={baseColumns}
+				dataSource={baseDataSource}
+				showHeader={false}
+			/>,
+		);
+
+		expect(screen.queryByText('Name')).not.toBeInTheDocument();
+		expect(screen.getByText('Alice')).toBeInTheDocument();
+	});
+
+	it('sorts the rows with the column sorter and reports the sort', async () => {
+		const user = userEvent.setup();
+		const onChange = jest.fn();
+
+		render(
+			<ResizeTable
+				columns={[
+					baseColumns[0],
+					{
+						...baseColumns[1],
+						key: 'value',
+						sorter: (a: { value: number }, b: { value: number }): number =>
+							a.value - b.value,
+						defaultSortOrder: 'descend',
+					},
+				]}
+				dataSource={baseDataSource}
+				onChange={onChange}
+			/>,
+		);
+
+		expect(getColumnTexts(0)).toStrictEqual(['Bob', 'Alice']);
+
+		await user.click(screen.getByText('Value'));
+		await user.click(screen.getByText('Value'));
+
+		expect(getColumnTexts(0)).toStrictEqual(['Alice', 'Bob']);
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.anything(),
+			expect.anything(),
+			expect.objectContaining({ columnKey: 'value', order: 'ascend' }),
+		);
+	});
+
+	it('filters the rows with the keys the dropdown confirms', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ResizeTable
+				columns={[
+					{
+						...baseColumns[0],
+						filterDropdown: ({ setSelectedKeys, confirm }): JSX.Element => (
+							<>
+								<button type="button" onClick={(): void => setSelectedKeys(['Bob'])}>
+									Pick Bob
+								</button>
+								<button type="button" onClick={(): void => confirm()}>
+									Apply
+								</button>
+							</>
+						),
+						onFilter: (value, record: { name: string }): boolean =>
+							record.name === value,
+					},
+				]}
+				dataSource={baseDataSource}
+			/>,
+		);
+
+		await user.click(screen.getByRole('button', { name: 'Filter Name' }));
+		await user.click(await screen.findByText('Pick Bob'));
+		expect(screen.getByText('Alice')).toBeInTheDocument();
+
+		await user.click(screen.getByText('Apply'));
+		expect(screen.queryByText('Alice')).not.toBeInTheDocument();
+		expect(getColumnTexts(0)).toStrictEqual(['Bob']);
+	});
+
+	it('shows the empty text when a filter matches no row', async () => {
+		const user = userEvent.setup();
+
+		render(
+			<ResizeTable
+				columns={[
+					{
+						...baseColumns[0],
+						filterDropdown: ({ setSelectedKeys, confirm }): JSX.Element => (
+							<button
+								type="button"
+								onClick={(): void => {
+									setSelectedKeys(['Nobody']);
+									confirm();
+								}}
+							>
+								Apply
+							</button>
+						),
+						onFilter: (value, record: { name: string }): boolean =>
+							record.name === value,
+					},
+				]}
+				dataSource={baseDataSource}
+				locale={{ emptyText: 'Nothing here' }}
+			/>,
+		);
+
+		await user.click(screen.getByRole('button', { name: 'Filter Name' }));
+		await user.click(await screen.findByText('Apply'));
+
+		await expect(screen.findByText('Nothing here')).resolves.toBeInTheDocument();
+		expect(screen.queryByText('Alice')).not.toBeInTheDocument();
+	});
+
+	it('does not call a column render with a placeholder row while it loads', () => {
+		const renderCell = jest.fn((value: unknown) => String(value));
+		const columns = [{ dataIndex: 'name', title: 'Name', render: renderCell }];
+		const { rerender } = render(
+			<ResizeTable columns={columns} dataSource={[]} loading />,
+		);
+
+		expect(renderCell).not.toHaveBeenCalled();
+
+		rerender(<ResizeTable columns={columns} dataSource={baseDataSource} />);
+		expect(screen.getByText('Alice')).toBeInTheDocument();
+	});
+
+	it('splits the rows into pages', async () => {
+		const user = userEvent.setup();
 
 		render(
 			<ResizeTable
 				columns={baseColumns}
 				dataSource={baseDataSource}
-				rowKey="key"
-				onDragColumn={onDragColumn}
+				pagination={{ defaultPageSize: 1 }}
 			/>,
 		);
 
-		const dragTitles = screen.getAllByTestId('drag-column-title');
-		expect(dragTitles).toHaveLength(baseColumns.length);
-		expect(dragTitles[0]).toHaveTextContent('Name');
-		expect(dragTitles[1]).toHaveTextContent('Value');
+		expect(getColumnTexts(0)).toStrictEqual(['Alice']);
+		await user.click(screen.getByText('2'));
+		expect(getColumnTexts(0)).toStrictEqual(['Bob']);
+	});
+
+	it('calls the row click handler with the record', async () => {
+		const user = userEvent.setup();
+		const onClick = jest.fn();
+
+		render(
+			<ResizeTable
+				columns={baseColumns}
+				dataSource={baseDataSource}
+				onRow={(record): { onClick: () => void } => ({
+					onClick: (): void => onClick(record.name),
+				})}
+			/>,
+		);
+
+		await user.click(screen.getByText('Bob'));
+		expect(onClick).toHaveBeenCalledWith('Bob');
+	});
+
+	it('re-renders the cells when only a render closure changes', () => {
+		const getColumns = (
+			suffix: string,
+		): { dataIndex: string; render: (value: unknown) => string }[] => [
+			{ dataIndex: 'name', render: (value) => `${String(value)} ${suffix}` },
+		];
+		const { rerender } = render(
+			<ResizeTable columns={getColumns('one')} dataSource={baseDataSource} />,
+		);
+		expect(screen.getByText('Alice one')).toBeInTheDocument();
+
+		rerender(
+			<ResizeTable columns={getColumns('two')} dataSource={baseDataSource} />,
+		);
+		expect(screen.getByText('Alice two')).toBeInTheDocument();
 	});
 });

@@ -15,6 +15,7 @@ function MeterExplorerPage(): JSX.Element {
 	return (
 		<RouteTab
 			className="meter-explorer-page"
+			flushTabBar
 			routes={routes}
 			activeKey={pathname}
 			defaultActiveKey={ROUTES.METER}

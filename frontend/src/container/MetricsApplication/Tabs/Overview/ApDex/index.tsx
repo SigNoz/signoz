@@ -1,7 +1,8 @@
 import { memo, useEffect } from 'react';
 import { useAppParams } from 'lib/router/useAppParams';
 import Spinner from 'components/Spinner';
-import { Card, GraphContainer } from 'container/MetricsApplication/styles';
+import { Card } from 'container/MetricsApplication/Cards';
+import { GraphContainer } from 'container/MetricsApplication/styles';
 import { useGetApDexSettings } from 'hooks/apDex/useGetApDexSettings';
 import { useNotifications } from 'hooks/useNotifications';
 import ApDexMetricsApplication from './ApDexMetricsApplication';

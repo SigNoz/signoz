@@ -1,12 +1,13 @@
 import { ReactNode, useEffect, useMemo, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
-import { Histogram, RefreshCw } from '@signozhq/icons';
+import { Histogram, Info, RefreshCw } from '@signozhq/icons';
 import { KnownContextTargetKindDTO } from '@signozhq/noz-client';
 import { AppLink } from 'lib/router/AppLink';
 import { useAppParams } from 'lib/router/useAppParams';
-import { Alert, Table } from 'antd';
+import { Callout } from '@signozhq/ui/callout';
 import { Typography } from '@signozhq/ui/typography';
+import { ResizeTable, type ResizeTableColumn } from 'components/ResizeTable';
 import ROUTES from 'constants/routes';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import useErrorNotification from 'hooks/useErrorNotification';
@@ -89,10 +90,11 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 		</div>
 	);
 
-	const columns = [
+	const columns: ResizeTableColumn<{ operation: string }>[] = [
 		{
 			title: 'Top Level Operation',
 			key: 'top-level-operation',
+			dataIndex: 'operation',
 			render: (operation: string): JSX.Element => (
 				<div className="top-level-operations-list-item" key={operation}>
 					<Typography
@@ -137,7 +139,9 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 			</Typography>
 
 			<div className="info-alert">
-				<Alert message={alertDesc()} type="info" showIcon />
+				<Callout color="info" size="sm" icon={<Info />}>
+					{alertDesc()}
+				</Callout>
 			</div>
 
 			{isLoading && (
@@ -161,17 +165,15 @@ export default function ServiceTopLevelOperations(): JSX.Element {
 					className="top-level-operations-list"
 					data-testid="top-level-operations-table"
 				>
-					<Table
+					<ResizeTable
 						columns={columns}
-						bordered
 						title={(): string => 'Top Level Operations'}
-						// @ts-expect-error
-						dataSource={topLevelOperations}
+						dataSource={topLevelOperations.map((operation) => ({ operation }))}
+						rowKey="operation"
 						loading={isLoading}
 						showHeader={false}
 						pagination={{
 							pageSize: 100,
-							hideOnSinglePage: true,
 							showTotal: (total: number, range: number[]): string =>
 								`${range[0]}-${range[1]} of ${total}`,
 						}}

@@ -2,7 +2,10 @@ import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { QueryKey } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
-import { Button, Select, Skeleton, Table } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Select } from '@signozhq/ui/select';
+import { Skeleton } from '@signozhq/ui/skeleton';
+import TanStackTable from 'components/TanStackTableView';
 import logEvent from 'api/common/logEvent';
 import ROUTES from 'constants/routes';
 import {
@@ -29,13 +32,16 @@ import { ServicesList } from 'types/api/metrics/getService';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { Tags } from 'hooks/useResourceAttribute/types';
 import { USER_ROLES } from 'types/roles';
-import { isModifierKeyPressed } from 'utils/app';
 import { openInNewTab } from 'utils/navigation';
 
 import triangleRulerUrl from '@/assets/Icons/triangle-ruler.svg';
 
 import { DOCS_LINKS } from '../constants';
-import { getColumns, TIME_PICKER_OPTIONS } from './constants';
+import {
+	getColumns,
+	TIME_PICKER_ITEMS,
+	TIME_PICKER_OPTIONS,
+} from './constants';
 
 const homeInterval = 30 * 60 * 1000;
 
@@ -67,8 +73,10 @@ const EmptyState = memo(
 				{user?.role !== USER_ROLES.VIEWER && (
 					<div className="empty-actions-container">
 						<Button
-							type="default"
-							className="periscope-btn secondary"
+							variant="solid"
+							color="secondary"
+							size="md"
+							suffix={<ArrowRight size={16} />}
 							onClick={(): void => {
 								void logEvent('Homepage: Get Started clicked', {
 									source: 'Service Metrics',
@@ -84,12 +92,14 @@ const EmptyState = memo(
 								}
 							}}
 						>
-							Get Started &nbsp; <ArrowRight size={16} />
+							Get Started
 						</Button>
 
 						<Button
-							type="link"
-							className="learn-more-link"
+							variant="link"
+							color="primary"
+							size="sm"
+							suffix={<ArrowUpRight size={12} />}
 							onClick={(): void => {
 								void logEvent('Homepage: Learn more clicked', {
 									source: 'Service Metrics',
@@ -100,7 +110,7 @@ const EmptyState = memo(
 								);
 							}}
 						>
-							Learn more <ArrowUpRight size={12} />
+							Learn more
 						</Button>
 					</div>
 				)}
@@ -117,22 +127,23 @@ const ServicesListTable = memo(
 		onRowClick,
 	}: {
 		services: ServicesList[];
-		onRowClick: (record: ServicesList, event: React.MouseEvent) => void;
+		onRowClick: (record: ServicesList, newTab: boolean) => void;
 	}): JSX.Element => (
 		<div
 			className="services-list-container home-data-item-container metrics-services-list"
 			data-testid="home-services-table"
 		>
 			<div className="services-list">
-				<Table<ServicesList>
+				<TanStackTable<ServicesList>
 					columns={columns}
-					dataSource={services}
-					pagination={false}
-					className="services-table"
-					onRow={(record: ServicesList): Record<string, unknown> => ({
-						'data-testid': `home-services-row-${record.serviceName}`,
-						onClick: (event: React.MouseEvent): void => onRowClick(record, event),
-					})}
+					data={services}
+					getRowKey={(record): string => record.serviceName}
+					getRowTestId={(record): string =>
+						`home-services-row-${record.serviceName}`
+					}
+					onRowClick={(record): void => onRowClick(record, false)}
+					onRowClickNewTab={(record): void => onRowClick(record, true)}
+					disableVirtualScroll
 				/>
 			</div>
 		</div>
@@ -276,12 +287,12 @@ function ServiceMetrics({
 	}, [onUpdateChecklistDoneItem, loadingUserPreferences, servicesExist]);
 
 	const handleRowClick = useCallback(
-		(record: ServicesList, event: React.MouseEvent) => {
+		(record: ServicesList, newTab: boolean) => {
 			void logEvent('Homepage: Service clicked', {
 				serviceName: record.serviceName,
 			});
 			safeNavigate(`${ROUTES.APPLICATION}/${record.serviceName}`, {
-				newTab: isModifierKeyPressed(event),
+				newTab,
 			});
 		},
 		[safeNavigate],
@@ -319,10 +330,13 @@ function ServiceMetrics({
 						Services
 						<div className="services-header-actions">
 							<Select
-								value={timeRange.selectedInterval}
-								onChange={handleTimeIntervalChange}
-								options={TIME_PICKER_OPTIONS}
-								className="services-header-select"
+								value={String(timeRange.selectedInterval)}
+								onChange={(value: string): void =>
+									handleTimeIntervalChange(Number(value))
+								}
+								items={TIME_PICKER_ITEMS}
+								placeholder="Select time range"
+								width={150}
 							/>
 						</div>
 					</div>
@@ -341,13 +355,15 @@ function ServiceMetrics({
 					<div className="services-footer home-data-card-footer">
 						<AppLink to="/services">
 							<Button
-								type="link"
-								className="periscope-btn link learn-more-link"
+								variant="link"
+								color="secondary"
+								size="sm"
+								suffix={<ArrowRight size={12} />}
 								onClick={(): void => {
 									void logEvent('Homepage: All Services clicked', {});
 								}}
 							>
-								All Services <ArrowRight size={12} />
+								All Services
 							</Button>
 						</AppLink>
 					</div>
