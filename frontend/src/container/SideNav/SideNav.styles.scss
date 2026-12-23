@@ -164,6 +164,10 @@
 	.get-started-nav-items {
 		display: flex;
 		margin: 4px 10px 12px 8px;
+
+		--button-padding: var(--spacing-4);
+		--button-icon-size: 16px;
+		--button-gap: 0;
 	}
 
 	.nav-wrapper {
@@ -700,6 +704,11 @@
 			}
 		}
 
+		.get-started-nav-items {
+			--button-justify-content: flex-start;
+			--button-gap: var(--spacing-4);
+		}
+
 		.nav-item-label {
 			display: block;
 		}
@@ -863,6 +872,11 @@
 					align-items: flex-start;
 				}
 			}
+		}
+
+		.get-started-nav-items {
+			--button-justify-content: flex-start;
+			--button-gap: var(--spacing-4);
 		}
 
 		.nav-item-label {
