@@ -19,7 +19,7 @@ import { usePinDashboard } from '../../hooks/usePinDashboard';
 import { useDashboardViewsStore } from '../../store/useDashboardViewsStore';
 import type { DashboardListItem } from '../../utils/helpers';
 import { lastUpdatedLabel, tagsToStrings } from '../../utils/helpers';
-import ActionsPopover from '../ActionsPopover/ActionsPopover';
+import DeferredActionsPopover from '../ActionsPopover/DeferredActionsPopover';
 import DashboardRowTags from './DashboardRowTags/DashboardRowTags';
 import LegacyDashboardDialog from '../LegacyDashboardDialog/LegacyDashboardDialog';
 
@@ -190,7 +190,7 @@ function DashboardRow({
 						</Tooltip>
 					</span>
 
-					<ActionsPopover
+					<DeferredActionsPopover
 						link={link}
 						dashboardId={id}
 						dashboardName={name}

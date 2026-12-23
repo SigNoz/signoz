@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux';
 import { initialQueriesMap, PANEL_TYPES } from 'constants/queryBuilder';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import { GetQueryResultsProps } from 'lib/dashboard/getQueryResults';
+import { useLastVisitData } from 'hooks/useLastVisitData';
 import { AppState } from 'store/reducers';
 import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -16,13 +17,17 @@ import { useQueryBuilder } from './useQueryBuilder';
 export const useGetExplorerQueryRange = (
 	requestData: Query | null,
 	panelType: PANEL_TYPES | null,
-	options?: UseQueryOptions<MetricQueryRangeSuccessResponse, Error>,
+	options?: UseQueryOptions<MetricQueryRangeSuccessResponse, Error> & {
+		/** Show the last visit's answer while this one loads. */
+		showLastVisit?: boolean;
+	},
 	params?: Record<string, unknown>,
 	isDependentOnQB = true,
 	keyRef?: MutableRefObject<any>,
 	headers?: Record<string, string>,
 	selectedTimeInterval?: GetQueryResultsProps['globalSelectedInterval'],
 ): UseQueryResult<MetricQueryRangeSuccessResponse, Error> => {
+	const { showLastVisit, ...queryOptions } = options ?? {};
 	const { isEnabledQuery } = useQueryBuilder();
 	const {
 		selectedTime: globalSelectedInterval,
@@ -46,8 +51,12 @@ export const useGetExplorerQueryRange = (
 		return isEnabledQuery;
 	}, [options, isEnabledQuery, isDependentOnQB]);
 
+	const queryKey = [key, globalSelectedInterval, requestData, minTime, maxTime];
+	const lastVisitData =
+		useLastVisitData<MetricQueryRangeSuccessResponse>(queryKey);
+
 	if (keyRef) {
-		keyRef.current = [key, globalSelectedInterval, requestData, minTime, maxTime];
+		keyRef.current = queryKey;
 	}
 
 	return useGetQueryRange(
@@ -60,8 +69,9 @@ export const useGetExplorerQueryRange = (
 			params,
 		},
 		{
-			...options,
-			queryKey: [key, globalSelectedInterval, requestData, minTime, maxTime],
+			...queryOptions,
+			placeholderData: showLastVisit ? lastVisitData : undefined,
+			queryKey,
 			enabled: isEnabled,
 		},
 		headers,

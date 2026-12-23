@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
+import DelayedSpinner from 'components/DelayedSpinner/DelayedSpinner';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
-import Spinner from 'components/Spinner';
 
 import type { TabRoutes } from './types';
 
@@ -14,14 +14,7 @@ function RouteTabPane({
 	return (
 		<OverlayScrollbar>
 			<Suspense
-				fallback={
-					<Spinner
-						size="large"
-						tip="Loading..."
-						height="100%"
-						testId="route-tab-loading"
-					/>
-				}
+				fallback={<DelayedSpinner height="100%" testId="route-tab-loading" />}
 			>
 				<Component />
 			</Suspense>

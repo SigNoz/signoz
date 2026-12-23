@@ -1,4 +1,4 @@
-import { lazy } from 'react';
+import { lazy, Profiler } from 'react';
 import { navigate } from 'lib/router/navigation';
 import { fireEvent, render, screen, within } from 'tests/test-utils';
 
@@ -96,6 +96,26 @@ describe('RouteTab component', () => {
 		);
 		fireEvent.click(screen.getByRole('tab', { name: 'Tab2' }));
 		expect(onChangeHandler).toHaveBeenCalled();
+	});
+
+	it('shows the tab the user switches to without a loading step', () => {
+		const loadingCounts: number[] = [];
+		const tabs = (activeKey: string): JSX.Element => (
+			<Profiler
+				id="tabs"
+				onRender={(): void => {
+					loadingCounts.push(screen.queryAllByTestId('route-tab-loading').length);
+				}}
+			>
+				<RouteTab routes={testRoutes} activeKey={activeKey} />
+			</Profiler>
+		);
+
+		const { rerender } = render(tabs('Tab1'));
+		rerender(tabs('Tab2'));
+
+		expect(screen.getByText('Dummy Component 2')).toBeInTheDocument();
+		expect(Math.max(...loadingCounts)).toBe(0);
 	});
 
 	it('keeps the tab bar while a lazy tab loads', async () => {

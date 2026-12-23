@@ -21,6 +21,7 @@ import { AlertsEmptyState } from './AlertsEmptyState/AlertsEmptyState';
 import { ActionsMenu } from './components';
 import AlertRulesFilterZone from './components/AlertRulesFilterZone';
 import AlertRulesHeaderActions from './components/AlertRulesHeaderActions';
+import { DEFAULT_PAGE_SIZE, TABLE_STORAGE_KEY } from './constants';
 import styles from './ListAlertRules.module.scss';
 import { getAlertRuleColumns } from './table.config';
 import type { AlertRule } from './types';
@@ -38,7 +39,7 @@ import {
 	RULE_BUILTIN_VIEWS,
 } from './list.config';
 import { useRuleViewCtx } from './useRuleViewCtx';
-import { ruleListEmptyState } from './utils';
+import { ruleListEmptyState, toListRulesParams } from './utils';
 
 const QUERY_PARAMS_CONFIG = {
 	orderBy: 'orderBy',
@@ -50,7 +51,6 @@ const QUERY_PARAMS_CONFIG = {
 const CLIENT_VIEW_LIMIT = 200;
 
 const DEFAULT_PAGE = 1;
-const DEFAULT_LIMIT = 10;
 
 function ListAlertRules(): JSX.Element {
 	const { user } = useAppContext();
@@ -64,8 +64,8 @@ function ListAlertRules(): JSX.Element {
 		QUERY_PARAMS_CONFIG,
 		{
 			page: DEFAULT_PAGE,
-			limit: DEFAULT_LIMIT,
-			storageKey: 'alert-rules',
+			limit: DEFAULT_PAGE_SIZE,
+			storageKey: TABLE_STORAGE_KEY,
 			calculatedPageSize,
 			cleanupOnUnmount: true,
 		},
@@ -101,14 +101,12 @@ function ListAlertRules(): JSX.Element {
 	const clientView = !!clientFilter;
 
 	const listParams = useMemo(
-		() => ({
-			query: filter.query || undefined,
-			states: filter.states.length ? filter.states : undefined,
-			sort: filter.sort,
-			order: filter.order,
-			limit: clientView ? CLIENT_VIEW_LIMIT : limit,
-			offset: clientView ? 0 : (page - 1) * limit,
-		}),
+		() =>
+			toListRulesParams({
+				filter,
+				limit: clientView ? CLIENT_VIEW_LIMIT : limit,
+				offset: clientView ? 0 : (page - 1) * limit,
+			}),
 		[filter, limit, page, clientView],
 	);
 
@@ -117,7 +115,7 @@ function ListAlertRules(): JSX.Element {
 		total: fetchedTotal,
 		labels,
 		reservedKeywords,
-		isFetching,
+		isLoadingRows,
 		isError,
 		queryError,
 		refetch,
@@ -193,7 +191,7 @@ function ListAlertRules(): JSX.Element {
 	const hasActiveFilters = filter.query.length > 0 || filter.states.length > 0;
 	const { isEmptyDueToFilters, isEmptyNoRules, noResults, onClear } =
 		ruleListEmptyState({
-			isFetching,
+			isLoadingRows,
 			isError,
 			queryError,
 			hasActiveFilters,
@@ -224,7 +222,7 @@ function ListAlertRules(): JSX.Element {
 		<TanStackTable<AlertRule>
 			data={rules}
 			columns={columnsWithActions}
-			isLoading={isFetching}
+			isLoading={isLoadingRows}
 			getRowKey={(row): string => row.id}
 			getRowTestId={(row): string => `alert-row-${row.id}`}
 			getItemKey={(row): string => row.id}
@@ -272,7 +270,7 @@ function ListAlertRules(): JSX.Element {
 					<ListCommandHeader
 						label={activeLabel}
 						count={total}
-						isCountLoading={isFetching}
+						isCountLoading={isLoadingRows}
 						isModified={ruleViews.isModified}
 						testIdPrefix="alert-rules"
 						action={

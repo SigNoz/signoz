@@ -4,6 +4,8 @@ import {
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import { getPaginationQueryDataV2 } from 'lib/newQueryBuilder/getPaginationQueryData';
+import { ILog } from 'types/api/logs/log';
+import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { DataTypes } from 'types/api/queryBuilder/queryAutocompleteResponse';
 import {
 	IBuilderQuery,
@@ -13,6 +15,16 @@ import {
 import { Filter } from 'types/api/v5/queryRange';
 import { LogsAggregatorOperator } from 'types/common/queryBuilder';
 import { v4 } from 'uuid';
+
+export function getLogsFromResponse(
+	response: MetricQueryRangeSuccessResponse | undefined,
+): ILog[] {
+	const [first] = response?.payload?.data?.newResult?.data?.result ?? [];
+	return (first?.list ?? []).map((item) => ({
+		...item.data,
+		timestamp: item.timestamp,
+	}));
+}
 
 export const getListQuery = (
 	stagedQuery: Query | null,

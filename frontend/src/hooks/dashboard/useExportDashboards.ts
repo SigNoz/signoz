@@ -35,12 +35,15 @@ function toNameQuery(search: string): string | undefined {
 }
 
 /** Picker source: searches the V2 dashboard list server-side (debounced). */
-export function useExportDashboards(search = ''): UseExportDashboardsResult {
+export function useExportDashboards(
+	search = '',
+	enabled = true,
+): UseExportDashboardsResult {
 	const debouncedSearch = useDebounce(search, SEARCH_DEBOUNCE_MS);
 
 	const listQuery = useListDashboardsForUserV2(
 		{ limit: V2_LIST_LIMIT, query: toNameQuery(debouncedSearch) },
-		{ query: { keepPreviousData: true } },
+		{ query: { keepPreviousData: true, enabled } },
 	);
 
 	const dashboards = useMemo<ExportDashboard[]>(

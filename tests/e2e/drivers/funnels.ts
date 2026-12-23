@@ -342,6 +342,11 @@ export function funnelsDriver(page: Page): Funnels {
 			await funnels.latencyPointer(index).click();
 			await page.getByRole('menuitemradio', { name: pointer }).click();
 			await expect(funnels.latencyPointer(index)).toContainText(pointer);
+			// The menu stays open after a choice and can cover the save button.
+			await page.keyboard.press('Escape');
+			await expect(
+				page.getByRole('menuitemradio', { name: pointer }),
+			).toBeHidden();
 		},
 
 		saveButton: () => page.getByTestId('funnel-save-btn'),

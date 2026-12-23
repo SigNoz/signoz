@@ -92,7 +92,7 @@ import {
 	DropdownSeparator,
 	SidebarItem,
 } from './sideNav.types';
-import { getActiveMenuKeyFromPath } from './sideNav.utils';
+import { useMenuNavigation } from './useMenuNavigation';
 
 import './SideNav.styles.scss';
 
@@ -130,6 +130,7 @@ function SortableFilter({ item }: { item: SidebarItem }): JSX.Element {
 function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 	const { openCmdK } = useCmdK();
 	const pathname = useAppPathname();
+	const { activeMenuKey, openMenuItem } = useMenuNavigation(pathname);
 	const { currentVersion, latestVersion, isCurrentVersionError } = useSelector<
 		AppState,
 		AppReducer
@@ -485,28 +486,26 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 		}
 	};
 
-	const onClickHandler = useCallback((key: string, event: MouseEvent | null) => {
-		const { pathname: currentPathname, search } = getCurrentLocation();
-		const params = new URLSearchParams(search);
-		const availableParams = routeConfig[key];
+	const onClickHandler = useCallback(
+		(key: string, event: MouseEvent | null) => {
+			const { pathname: currentPathname, search } = getCurrentLocation();
+			const params = new URLSearchParams(search);
+			const availableParams = routeConfig[key];
 
-		const queryString = getQueryString(availableParams || [], params);
-		const url = buildNavUrl(key, queryString);
+			const queryString = getQueryString(availableParams || [], params);
+			const url = buildNavUrl(key, queryString);
 
-		if (currentPathname !== key) {
-			if (event && isModifierKeyPressed(event)) {
-				openInNewTab(url);
-			} else {
-				navigate(url, {
-					state: { from: currentPathname },
-				});
+			if (currentPathname !== key) {
+				if (event && isModifierKeyPressed(event)) {
+					openInNewTab(url);
+				} else {
+					openMenuItem(key, url, {
+						state: { from: currentPathname },
+					});
+				}
 			}
-		}
-	}, []);
-
-	const activeMenuKey = useMemo(
-		() => getActiveMenuKeyFromPath(pathname),
-		[pathname],
+		},
+		[openMenuItem],
 	);
 
 	const isSettingsPage = useMemo(
@@ -627,7 +626,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				if (isModifierKeyPressed(event)) {
 					openInNewTab(ROUTES.ORG_SETTINGS);
 				} else {
-					navigate(ROUTES.ORG_SETTINGS);
+					openMenuItem(ROUTES.SETTINGS, ROUTES.ORG_SETTINGS);
 				}
 			} else if (item.key === 'quick-search') {
 				openCmdK();
@@ -645,7 +644,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				if (isModifierKeyPressed(event)) {
 					openInNewTab(aiPath);
 				} else {
-					navigate(aiPath);
+					openMenuItem(aiAssistantMenuItem.key, aiPath);
 				}
 			} else if (item) {
 				onClickHandler(item?.key as string, event);
@@ -655,7 +654,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				menuLabel: item?.label,
 			});
 		},
-		[aiAssistantActiveConversationId, onClickHandler, openCmdK],
+		[aiAssistantActiveConversationId, onClickHandler, openCmdK, openMenuItem],
 	);
 
 	useEffect(() => {

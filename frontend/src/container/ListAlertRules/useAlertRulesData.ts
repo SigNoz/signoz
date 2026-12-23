@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import logEvent from 'api/common/logEvent';
 import { convertToApiError } from 'api/ErrorResponseHandlerForGeneratedAPIs';
 import { useListRulesV3 } from 'api/generated/services/rules';
@@ -19,7 +19,8 @@ interface UseAlertRulesDataReturn {
 	/** Label pairs across the org's rules, for DSL autocomplete. */
 	labels: RuletypesLabelPairDTO[];
 	reservedKeywords: string[] | undefined;
-	isFetching: boolean;
+	/** The rows for these params are not here yet; a refetch keeps them shown. */
+	isLoadingRows: boolean;
 	/** A failure other than an invalid filter query. */
 	isError: boolean;
 	/** The backend's message when the filter query is invalid. */
@@ -35,6 +36,18 @@ export function useAlertRulesData(
 	const rulesResponse = useListRulesV3(params, {
 		query: { keepPreviousData: true },
 	});
+
+	// The first page of another size already holds the rows this one starts with.
+	const firstPageKey =
+		params.offset === 0 ? JSON.stringify({ ...params, limit: undefined }) : null;
+	const [shownFirstPageKey, setShownFirstPageKey] = useState(firstPageKey);
+	if (!rulesResponse.isPreviousData && shownFirstPageKey !== firstPageKey) {
+		setShownFirstPageKey(firstPageKey);
+	}
+	const isResizing =
+		rulesResponse.isPreviousData &&
+		firstPageKey !== null &&
+		shownFirstPageKey === firstPageKey;
 
 	const rules = useMemo(
 		() => rulesResponse.data?.data.rules ?? [],
@@ -71,7 +84,8 @@ export function useAlertRulesData(
 		total: isQueryError ? 0 : total,
 		labels,
 		reservedKeywords: rulesResponse.data?.data.reservedKeywords,
-		isFetching: rulesResponse.isFetching,
+		isLoadingRows:
+			rulesResponse.isLoading || (rulesResponse.isPreviousData && !isResizing),
 		isError: rulesResponse.isError && !isQueryError,
 		queryError: isQueryError ? (apiError?.getErrorMessage() ?? null) : null,
 		refetch: rulesResponse.refetch,

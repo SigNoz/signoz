@@ -41,7 +41,7 @@ describe('useExportDashboards', () => {
 		expect(mockUseListV2).toHaveBeenCalledWith(
 			expect.objectContaining({ query: undefined }),
 			expect.objectContaining({
-				query: { keepPreviousData: true },
+				query: { keepPreviousData: true, enabled: true },
 			}),
 		);
 	});
@@ -52,6 +52,17 @@ describe('useExportDashboards', () => {
 		expect(mockUseListV2).toHaveBeenCalledWith(
 			expect.objectContaining({ query: "name CONTAINS 'payments'" }),
 			expect.anything(),
+		);
+	});
+
+	it('requests nothing while its dialog is closed', () => {
+		renderHook(() => useExportDashboards('', false));
+
+		expect(mockUseListV2).toHaveBeenCalledWith(
+			expect.anything(),
+			expect.objectContaining({
+				query: { keepPreviousData: true, enabled: false },
+			}),
 		);
 	});
 

@@ -8,6 +8,7 @@ import {
 import { getKeySuggestions } from 'api/querySuggestions/getKeySuggestions';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import { AxiosResponse } from 'axios';
+import { FIELD_METADATA_STALE_TIME_MS } from 'constants/reactQuery';
 import { useGetQueryKeySuggestions } from 'hooks/querySuggestions/useGetQueryKeySuggestions';
 import useDebounce from 'hooks/useDebounce';
 import { useNotifications } from 'hooks/useNotifications';
@@ -88,7 +89,13 @@ const useOptionsMenu = ({
 	const initialQueriesV5 = useMemo(
 		() =>
 			initialOptions?.selectColumns?.map((column) => ({
-				queryKey: column,
+				queryKey: [
+					'initialColumnField',
+					initialQueryParamsV5.signal,
+					initialQueryParamsV5.signalSource,
+					column,
+				],
+				staleTime: FIELD_METADATA_STALE_TIME_MS,
 				queryFn: (): Promise<AxiosResponse<QueryKeySuggestionsResponseProps>> =>
 					getKeySuggestions({
 						...initialQueryParamsV5,

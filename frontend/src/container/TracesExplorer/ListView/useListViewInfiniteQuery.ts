@@ -1,11 +1,13 @@
 import { useCallback, useMemo } from 'react';
-import { QueryKey, useInfiniteQuery } from 'react-query';
+import { InfiniteData, QueryKey, useInfiniteQuery } from 'react-query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { DEFAULT_PER_PAGE_VALUE } from 'container/Controls/config';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
 import { useKeepRowsForSameQuery } from 'container/TracesExplorer/TracesTable/useKeepRowsForSameQuery';
+import { useLastVisitData } from 'hooks/useLastVisitData';
 import { GetMetricQueryRange } from 'lib/dashboard/getQueryResults';
 import { Warning } from 'types/api';
+import { MetricQueryRangeSuccessResponse } from 'types/api/metrics/getQueryRange';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
 
 import { getListLimit, getNextPageOffset, transformSpanRows } from './utils';
@@ -32,6 +34,9 @@ export function useListViewInfiniteQuery({
 	enabled,
 }: UseListViewInfiniteQueryParams): UseListViewInfiniteQueryResult {
 	const limit = getListLimit(query);
+
+	const lastVisitData =
+		useLastVisitData<InfiniteData<MetricQueryRangeSuccessResponse>>(queryKey);
 
 	const {
 		data,
@@ -75,6 +80,7 @@ export function useListViewInfiniteQuery({
 				limit,
 			),
 		keepPreviousData: true,
+		placeholderData: lastVisitData,
 		enabled,
 	});
 

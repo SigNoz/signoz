@@ -10,6 +10,7 @@ import {
 	CustomTimeType,
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
+import { useLastVisitData } from 'hooks/useLastVisitData';
 import { PayloadProps } from 'types/api/metrics/getService';
 import { Tags } from 'hooks/useResourceAttribute/types';
 
@@ -19,12 +20,17 @@ export const useQueryService = ({
 	selectedTime,
 	selectedTags,
 	options,
-}: UseQueryServiceProps): UseQueryResult<PayloadProps, AxiosError> =>
-	useQuery<PayloadProps, AxiosError>({
+}: UseQueryServiceProps): UseQueryResult<PayloadProps, AxiosError> => {
+	const queryKey = [minTime, maxTime, selectedTime, selectedTags];
+	const lastVisitData = useLastVisitData<PayloadProps>(queryKey);
+
+	return useQuery<PayloadProps, AxiosError>({
 		queryFn: () => getService({ end: maxTime, selectedTags, start: minTime }),
-		queryKey: [minTime, maxTime, selectedTime, selectedTags],
+		queryKey,
+		placeholderData: lastVisitData,
 		...options,
 	});
+};
 
 interface UseQueryServiceProps {
 	minTime: number;

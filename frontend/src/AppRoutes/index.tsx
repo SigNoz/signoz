@@ -16,6 +16,7 @@ import AppShell from 'app/AppShell';
 import AppLoading from 'components/AppLoading/AppLoading';
 import { CmdKPalette } from 'components/cmdKPalette/cmdKPalette';
 import { ShiftHoldOverlayController } from 'components/ShiftOverlay/ShiftHoldOverlayController';
+import DelayedSpinner from 'components/DelayedSpinner/DelayedSpinner';
 import Spinner from 'components/Spinner';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import ROUTES from 'constants/routes';
@@ -417,7 +418,7 @@ function App(): JSX.Element {
 				{isLoggedInState && !!userFetchError && <UserErrorRedirect />}
 				<PrivateRoute>
 					<AppPageProviders layout={appLayout}>
-						<Suspense fallback={<Spinner size="large" tip="Loading..." />}>
+						<Suspense fallback={<DelayedSpinner testId="route-loading" />}>
 							<Outlet context={enabledRouteKeys} />
 						</Suspense>
 					</AppPageProviders>

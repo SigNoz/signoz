@@ -88,6 +88,7 @@ import {
 } from 'utils/timeUtils';
 
 import { ChildrenContainer, Layout, LayoutContent } from './styles';
+import { useSideNavPin } from './useSideNavPin';
 import { getRouteKey } from './utils';
 
 import './AppLayout.styles.scss';
@@ -114,7 +115,6 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		activeLicense,
 		isFetchingActiveLicense,
 		userPreferences,
-		isFetchingUserPreferences,
 		updateChangelog,
 		toggleChangelogModal,
 		showChangelogModal,
@@ -676,34 +676,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 		},
 	);
 
-	const sideNavPinnedPreference = userPreferences?.find(
-		(preference) => preference.name === USER_PREFERENCES.SIDENAV_PINNED,
-	)?.value as boolean;
-
-	// Add loading state to prevent layout shift during initial load
-	const [isSidebarLoaded, setIsSidebarLoaded] = useState(false);
-
-	// Get sidebar state from localStorage as fallback until preferences are loaded
-	const getSidebarStateFromLocalStorage = useCallback((): boolean => {
-		try {
-			const storedValue = getLocalStorageApi(USER_PREFERENCES.SIDENAV_PINNED);
-			return storedValue === 'true';
-		} catch {
-			return false;
-		}
-	}, []);
-
-	// Set sidebar as loaded after user preferences fetch completes (success or error)
-	useEffect(() => {
-		if (!isFetchingUserPreferences) {
-			setIsSidebarLoaded(true);
-		}
-	}, [isFetchingUserPreferences]);
-
-	// Use localStorage value as fallback until preferences are loaded
-	const isSideNavPinned = isSidebarLoaded
-		? sideNavPinnedPreference
-		: getSidebarStateFromLocalStorage();
+	const { isPinned: isSideNavPinned, isWidthKnown } = useSideNavPin();
 
 	const handleToggleSidebar = useCallback((): void => {
 		const newState = !isSideNavPinned;
@@ -838,7 +811,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 										{isToDisplayLayout && !renderFullScreen && !isAIAssistantPage && (
 											<TopNav />
 										)}
-										{children}
+										{(isWidthKnown || !isToDisplayLayout) && children}
 									</ChildrenContainer>
 								</OverlayScrollbar>
 							</LayoutContent>
