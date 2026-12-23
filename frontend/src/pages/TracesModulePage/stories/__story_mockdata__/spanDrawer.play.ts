@@ -7,6 +7,7 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import {
 	drawerLogsOf,
+	drawerUrlSpanOf,
 	listsOrdersSpan,
 	type TracesArgs,
 } from '../TracesModulePage.stories.mocks';
@@ -247,4 +248,77 @@ export const stepToNextSpan = async ({
 			untilLoaded,
 		),
 	).toBeVisible();
+};
+
+/** No row click: the url opens the drawer. */
+export const showsUrlSpan = async ({
+	mount,
+	args,
+}: MountContext): Promise<void> => {
+	await mount();
+
+	const expected = drawerUrlSpanOf(args);
+	if (!expected) {
+		return;
+	}
+
+	const drawer = await screen.findByTestId(
+		'span-details-drawer',
+		undefined,
+		untilLoaded,
+	);
+
+	if (expected === 'loading') {
+		await expect(
+			await within(drawer).findByTestId(
+				'span-drawer-view-full-trace',
+				undefined,
+				untilLoaded,
+			),
+		).toBeVisible();
+		await expect(
+			within(drawer).queryByTestId('trace-waterfall-error'),
+		).not.toBeInTheDocument();
+		return;
+	}
+
+	if (expected === 'error') {
+		await expect(
+			await within(drawer).findByTestId(
+				'trace-waterfall-error',
+				undefined,
+				untilLoaded,
+			),
+		).toBeVisible();
+		await expect(
+			within(drawer).getByTestId('span-drawer-view-full-trace'),
+		).toBeVisible();
+		return;
+	}
+
+	if (expected === 'not found') {
+		await expect(
+			await within(drawer).findByTestId('trace-no-data', undefined, untilLoaded),
+		).toBeVisible();
+		await expect(
+			within(drawer).queryByTestId('span-drawer-view-full-trace'),
+		).not.toBeInTheDocument();
+		return;
+	}
+
+	await expect(
+		(await within(drawer).findAllByText(expected, undefined, untilLoaded))[0],
+	).toBeVisible();
+
+	// ↑/↓ step from a list row, so a span the list doesn't show has none.
+	if (args.drawerUrl === 'list row') {
+		await expect(
+			await within(drawer).findByTestId('span-drawer-nav', undefined, untilLoaded),
+		).toBeVisible();
+	}
+	if (args.drawerUrl === 'outside the list') {
+		await expect(
+			within(drawer).queryByTestId('span-drawer-nav'),
+		).not.toBeInTheDocument();
+	}
 };

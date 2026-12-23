@@ -31,6 +31,11 @@ import {
 } from '@/storybook/msw/__story_mockdata__/queryRange';
 
 import {
+	DRAWER_URL_STATES,
+	ORDERS_CHILD_OPERATION,
+	ORDERS_OPERATION,
+	type DrawerUrlState,
+	drawerUrlParams,
 	exportDashboardsResponse,
 	ORDERS_SPAN_ROWS,
 	savedTraceViewsResponse,
@@ -45,11 +50,14 @@ import {
 	traceRootSpanRows,
 	traceSpanRows,
 	TRACE_SUMMARY_STATES,
+	TRACE_WATERFALL_STATES,
 	traceSummaryResponse,
 	TRACES_EXPLORER_VIEWS,
 	TRACES_TABS,
 	type TraceSummaryState,
 	type TracesTab,
+	type TraceWaterfallState,
+	traceWaterfallResponse,
 } from './__story_mockdata__/traces';
 
 const VIEW = 'Traces · view';
@@ -60,9 +68,10 @@ const SAVED = 'Traces · saved';
 interface RouteValues {
 	tab: TracesTab;
 	view: ExplorerViews;
+	drawerUrl: DrawerUrlState;
 }
 
-const tracesRoute = ({ tab, view }: RouteValues): string => {
+const tracesRoute = ({ tab, view, drawerUrl }: RouteValues): string => {
 	if (tab === 'funnels') {
 		return ROUTES.TRACES_FUNNELS;
 	}
@@ -70,6 +79,7 @@ const tracesRoute = ({ tab, view }: RouteValues): string => {
 	const params = new URLSearchParams({
 		[QueryParams.panelTypes]: JSON.stringify(explorerViewToPanelType[view]),
 		[QueryParams.selectedExplorerView]: view,
+		...drawerUrlParams(drawerUrl),
 	});
 
 	return `${ROUTES.TRACES_EXPLORER}?${params.toString()}`;
@@ -126,6 +136,20 @@ export const tracesMocks = defineStoryMocks({
 				'What the span drawer gets for the trace start and end. Not found falls back to span-only logs; loading holds the logs tab.',
 			options: TRACE_SUMMARY_STATES,
 			value: 'found',
+		}),
+		traceWaterfall: choiceControl<TraceWaterfallState>('Trace waterfall', {
+			group: LIST,
+			description:
+				'What the span drawer gets when it loads a span from its trace, for a span in the url that the list does not show. A list row never needs it.',
+			options: TRACE_WATERFALL_STATES,
+			value: 'loaded',
+		}),
+		drawerUrl: choiceControl<DrawerUrlState>('Span in the url', {
+			group: LIST,
+			description:
+				'Opens the span drawer from the url: on a list row, on a span of that trace the list does not show, on a span id the trace does not have (falls back to its root span), or on a trace that does not exist.',
+			options: DRAWER_URL_STATES,
+			value: 'none',
 		}),
 		spanLogs: choiceControl<SpanLogsState>('Span logs', {
 			group: LIST,
@@ -248,6 +272,28 @@ export const tracesMocks = defineStoryMocks({
 
 				return summary
 					? res(ctx.status(200), ctx.json(summary))
+					: res(ctx.status(404), ctx.json({ status: 'error' }));
+			},
+		),
+
+		rest.post(
+			'http://localhost/api/v4/traces/:traceId/waterfall',
+			(req, res, ctx) => {
+				if (values.traceWaterfall === 'loading') {
+					return res(ctx.delay('infinite'));
+				}
+				if (values.traceWaterfall === 'error') {
+					return res(ctx.status(500), ctx.json({ status: 'error' }));
+				}
+				const waterfall = traceWaterfallResponse({
+					traceId: String(req.params.traceId),
+					count: values.spans,
+					errors: values.errors,
+					...listWindow,
+				});
+
+				return waterfall
+					? res(ctx.status(200), ctx.json(waterfall))
 					: res(ctx.status(404), ctx.json({ status: 'error' }));
 			},
 		),
@@ -390,6 +436,39 @@ export const listsOrdersSpan = (args: TracesArgs): boolean =>
 	args.view === ExplorerViews.LIST &&
 	args.dataState === 'loaded' &&
 	args.spans >= ORDERS_SPAN_ROWS;
+
+/**
+ * What the drawer shows for the span in the url: its operation, `loading`, `error` or `not found`.
+ * Null when the url opens none.
+ */
+export const drawerUrlSpanOf = (args: TracesArgs): string | null => {
+	if (
+		args.drawerUrl === 'none' ||
+		args.tab !== 'explorer' ||
+		args.view !== ExplorerViews.LIST ||
+		args.dataState !== 'loaded'
+	) {
+		return null;
+	}
+	if (args.drawerUrl === 'list row' && listsOrdersSpan(args)) {
+		return ORDERS_OPERATION;
+	}
+	if (args.traceWaterfall !== 'loaded') {
+		return args.traceWaterfall;
+	}
+	const waterfall = traceWaterfallResponse({
+		traceId: drawerUrlParams(args.drawerUrl).traceId,
+		count: args.spans,
+		errors: args.errors,
+		...listWindow,
+	});
+	if (!waterfall) {
+		return 'not found';
+	}
+	return args.drawerUrl === 'outside the list'
+		? ORDERS_CHILD_OPERATION
+		: ORDERS_OPERATION;
+};
 
 /** What the drawer's Logs tab settles on, from the two controls that decide it. */
 export type DrawerLogs =

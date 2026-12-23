@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { render, screen, userEvent } from 'tests/test-utils';
+import { fireEvent, render, screen, userEvent } from 'tests/test-utils';
 
 import { useCloseOnOutsidePress } from '../useCloseOnOutsidePress';
 
@@ -67,6 +67,18 @@ describe('useCloseOnOutsidePress', () => {
 
 		await userEvent.click(screen.getByTestId('inside'));
 		await userEvent.click(screen.getByTestId('inside-portal'));
+		await flush();
+
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it('stays open on inside presses that come before the first one is checked', async () => {
+		const onClose = jest.fn() as jest.MockedFunction<() => void>;
+		render(<Harness onClose={onClose} />);
+
+		// userEvent lets timers run between presses, which hides the overlap.
+		fireEvent.pointerDown(screen.getByTestId('inside'));
+		fireEvent.pointerDown(screen.getByTestId('inside'));
 		await flush();
 
 		expect(onClose).not.toHaveBeenCalled();

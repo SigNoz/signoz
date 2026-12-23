@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { Badge } from '@signozhq/ui/badge';
 import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
 import { Bookmark, ChartColumnBig, List, ScrollText } from '@signozhq/icons';
@@ -71,6 +71,10 @@ interface SpanDetailsPanelProps {
 	traceEndTime?: number;
 	/** The trace bounds are still being fetched; logs wait for them. */
 	isTraceBoundsLoading?: boolean;
+	/** `selectedSpan` is the previous span, kept dimmed while the next one loads. */
+	isStale?: boolean;
+	/** Shown in place of the span when there is none to show. */
+	emptyState?: ReactNode;
 }
 
 // At/above this panel width the summary moves inside the Overview tab (bottom
@@ -80,7 +84,8 @@ const WIDE_PANEL_BREAKPOINT = 720;
 // Context-log window padding around the span's trace time range.
 const FIVE_MINUTES_IN_MS = 5 * 60 * 1000;
 
-function SpanDetailsContent({
+// Memoized: the drawer re-renders on every ↑/↓ step while it still shows the same span.
+const SpanDetailsContent = memo(function SpanDetailsContent({
 	selectedSpan,
 	traceStartTime,
 	traceEndTime,
@@ -430,7 +435,7 @@ function SpanDetailsContent({
 			)}
 		</>
 	);
-}
+});
 
 function SpanDetailsPanel({
 	panelState,
@@ -441,6 +446,8 @@ function SpanDetailsPanel({
 	traceStartTime,
 	traceEndTime,
 	isTraceBoundsLoading,
+	isStale = false,
+	emptyState,
 }: SpanDetailsPanelProps): JSX.Element {
 	const headerActions = useMemo((): HeaderAction[] => {
 		const actions: HeaderAction[] = [
@@ -488,7 +495,9 @@ function SpanDetailsPanel({
 			traceEndTime={traceEndTime}
 			isTraceBoundsLoading={isTraceBoundsLoading}
 		/>
-	) : null;
+	) : (
+		emptyState
+	);
 
 	const content = (
 		<>
@@ -526,10 +535,18 @@ function SpanDetailsPanel({
 						<HeaderActions actions={headerActions} />
 					) : undefined
 				}
-				loading={!selectedSpan}
+				loading={!spanContent}
 				testId="span-details-drawer"
 			>
-				<div className={cx(styles.panel, styles.drawerPanel)}>{spanContent}</div>
+				<div
+					className={cx(styles.panel, styles.drawerPanel, {
+						[styles.stale]: isStale,
+					})}
+					aria-busy={isStale}
+					data-testid="span-details-drawer-panel"
+				>
+					{spanContent}
+				</div>
 			</DetailsPanelDrawer>
 		);
 	}
