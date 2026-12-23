@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"slices"
 	"strings"
 	"time"
 
@@ -254,68 +253,32 @@ func (migration *migrateLogPipelineTuples) renameTransactionGroups(data []byte) 
 		return nil, false, err
 	}
 
-	groups := make([]logPipelineTransactionGroup, len(rawGroups))
-	targetIndexByRelation := make(map[string]int)
+	changed := false
 	for index, rawGroup := range rawGroups {
-		if err := json.Unmarshal(rawGroup, &groups[index]); err != nil {
+		var group logPipelineTransactionGroup
+		if err := json.Unmarshal(rawGroup, &group); err != nil {
 			return nil, false, err
 		}
 
-		resource := groups[index].ObjectGroup.Resource
-		if resource.Type == "metaresource" && resource.Kind == "log-pipeline" {
-			if _, ok := targetIndexByRelation[groups[index].Relation]; !ok {
-				targetIndexByRelation[groups[index].Relation] = index
-			}
-		}
-	}
-
-	modified := make(map[int]bool)
-	dropped := make(map[int]bool)
-	for index := range groups {
-		resource := groups[index].ObjectGroup.Resource
-		if resource.Type != "metaresource" || resource.Kind != "pipeline" {
+		if group.ObjectGroup.Resource.Type != "metaresource" || group.ObjectGroup.Resource.Kind != "pipeline" {
 			continue
 		}
 
-		targetIndex, ok := targetIndexByRelation[groups[index].Relation]
-		if !ok {
-			groups[index].ObjectGroup.Resource.Kind = "log-pipeline"
-			targetIndexByRelation[groups[index].Relation] = index
-			modified[index] = true
-			continue
+		group.ObjectGroup.Resource.Kind = "log-pipeline"
+		encoded, err := json.Marshal(group)
+		if err != nil {
+			return nil, false, err
 		}
 
-		for _, selector := range groups[index].ObjectGroup.Selectors {
-			if !slices.Contains(groups[targetIndex].ObjectGroup.Selectors, selector) {
-				groups[targetIndex].ObjectGroup.Selectors = append(groups[targetIndex].ObjectGroup.Selectors, selector)
-			}
-		}
-		modified[targetIndex] = true
-		dropped[index] = true
+		rawGroups[index] = encoded
+		changed = true
 	}
 
-	if len(modified) == 0 && len(dropped) == 0 {
+	if !changed {
 		return data, false, nil
 	}
 
-	output := make([]json.RawMessage, 0, len(rawGroups))
-	for index, rawGroup := range rawGroups {
-		if dropped[index] {
-			continue
-		}
-
-		if modified[index] {
-			encoded, err := json.Marshal(groups[index])
-			if err != nil {
-				return nil, false, err
-			}
-			rawGroup = encoded
-		}
-
-		output = append(output, rawGroup)
-	}
-
-	encoded, err := json.Marshal(output)
+	encoded, err := json.Marshal(rawGroups)
 	if err != nil {
 		return nil, false, err
 	}
