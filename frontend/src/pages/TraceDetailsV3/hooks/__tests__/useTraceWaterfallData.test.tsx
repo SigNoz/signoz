@@ -362,6 +362,35 @@ describe('useTraceWaterfallData', () => {
 		await waitFor(() => expect(requests).toHaveLength(2));
 		expect(requests[1].selectedSpanId).toBe('far');
 	});
+
+	it('keeps fetching windows when a complete trace reused from the cache refetches windowed', async () => {
+		serveWaterfall(SPANS.length);
+		seedSummary(false);
+		const first = renderWaterfallData('root');
+		await waitFor(() =>
+			expect(first.result.current.data.isFullDataLoaded).toBe(true),
+		);
+		first.unmount();
+		const { result } = renderWaterfallData('leaf');
+		await waitFor(() =>
+			expect(result.current.data.selectedSpan?.span_id).toBe('leaf'),
+		);
+		const requests = serveWaterfall(100);
+
+		await act(() =>
+			queryClient.invalidateQueries([
+				REACT_QUERY_KEY.GET_TRACE_V4_WATERFALL,
+				't1',
+			]),
+		);
+		await waitFor(() => expect(result.current.data.isFullDataLoaded).toBe(false));
+		act(() => result.current.setSpanId('far'));
+
+		await waitFor(() =>
+			expect(requests.map((r) => r.selectedSpanId)).toContain('far'),
+		);
+	});
+
 	it('refetches a complete trace reopened on another span without the cache', async () => {
 		const requests = serveWaterfall(SPANS.length);
 		seedSummary(false);

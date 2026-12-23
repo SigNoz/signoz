@@ -175,8 +175,8 @@ export function useTraceWaterfallData(
 		setTraceStoreAvailableColorByFields(availableColorByFields);
 	}, [availableColorByFields]);
 
-	// Lock the ref once all data is loaded. Not while a refetch runs: cached complete
-	// data can come back windowed for a trace that grew past the limit.
+	// Lock the ref once all data is loaded, and unlock it when a refetch comes back
+	// windowed: a trace can grow past the limit after its complete data was cached.
 	if (isFullDataLoaded && !isFetchingTraceData && !fullDataLoadedRef.current) {
 		fullDataLoadedRef.current = true;
 		frozenParamsRef.current = {
@@ -184,6 +184,14 @@ export function useTraceWaterfallData(
 			isSelectedSpanIDUnCollapsed: interestedSpanId.isUncollapsed,
 			uncollapsedSpans: uncollapsedNodes,
 		};
+	} else if (
+		fullDataLoadedRef.current &&
+		traceData &&
+		!isPreviousData &&
+		!isFetchingTraceData &&
+		!isFullDataLoaded
+	) {
+		fullDataLoadedRef.current = false;
 	}
 
 	useEffect(() => {
