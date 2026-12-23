@@ -7,15 +7,12 @@ import {
 } from 'lib/compositeQuery/serializer';
 import { getCurrentLocation } from 'lib/router/navigation';
 import { readCompleteQuery } from 'tests/composite-query';
+import { unmockSafeNavigate } from 'tests/router-mocks';
 import { AllTheProviders, renderHook, waitFor } from 'tests/test-utils';
-
-// The mock `jest.config.ts` maps never navigates; the extension slips past it.
-jest.mock('hooks/useSafeNavigate', () =>
-	jest.requireActual('../../hooks/useSafeNavigate.ts'),
-);
 
 describe('QueryBuilderProvider on a complete url query without an id', () => {
 	it('stages the query and writes its id to the url', async () => {
+		unmockSafeNavigate();
 		const { id: _, ...query } = initialQueriesMap.logs;
 		// An object `having` leaves the missing id as the only thing to repair.
 		query.builder = {
