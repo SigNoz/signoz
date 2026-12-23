@@ -27,7 +27,7 @@ import { useOptionsMenu } from 'container/OptionsMenu';
 import TraceExplorerControls from 'container/TracesExplorer/Controls';
 import { getListViewQuery } from 'container/TracesExplorer/explorerUtils';
 import SpanDrawer from 'container/TracesExplorer/SpanDrawer/SpanDrawer';
-import { useSpanDrawer } from 'container/TracesExplorer/SpanDrawer/useSpanDrawer';
+import { useSpanListDrawer } from 'container/TracesExplorer/SpanDrawer/useSpanListDrawer';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { getListOrderBy, setListOrderBy } from 'utils/explorerUtils';
 import { ArrowUp10, Minus } from '@signozhq/icons';
@@ -145,7 +145,7 @@ function ListView({
 	}, [isLoading, isFetching, setIsLoadingQueries]);
 
 	const { tableProps, openTraceColumn, drawerProps, onPressInside } =
-		useSpanDrawer(rows, isFirstPageLoading);
+		useSpanListDrawer(rows, isFirstPageLoading);
 
 	const columns = useMemo<TableColumnDef<TracesTableRow>[]>(() => {
 		const fields = [

@@ -22,6 +22,7 @@ import { openInNewTab } from 'utils/navigation';
 import SpanDrawerTracePane from './SpanDrawerTracePane';
 import { useArrowKeyNavigation } from './useArrowKeyNavigation';
 import { useDrawerSpan } from './useDrawerSpan';
+import { useDebouncedSpan } from './useDebouncedSpan';
 import { useDrawerTraceView } from './useDrawerTraceView';
 
 export type SpanDrawerProps = {
@@ -62,28 +63,34 @@ function SpanDrawer({
 		[isOpen, onClose],
 	);
 
+	const {
+		traceId: shownTraceId,
+		spanId: shownSpanId,
+		row: shownRow,
+		isDebouncing,
+	} = useDebouncedSpan({ traceId, spanId, row });
 	// Each trace's own summary: the counts and the 404 must not describe the last one.
 	const {
 		data: traceSummary,
 		isLoading: isTraceBoundsLoading,
 		isNotFound: isSummaryNotFound,
-	} = useTraceSummary(traceId ?? '', {
+	} = useTraceSummary(shownTraceId ?? '', {
 		keepPreviousData: false,
 		retry: false,
 		isCacheEnabled: true,
 	});
 	const totalSpansCount = traceSummary?.totalSpansCount;
 	const traceView = useDrawerTraceView({
-		traceId,
+		traceId: shownTraceId,
 		totalSpansCount,
 		isSummaryLoading: isTraceBoundsLoading,
 	});
 
 	const { span, isStale, isTraceMissing, traceError, waterfall } = useDrawerSpan(
 		{
-			traceId,
-			spanId,
-			row,
+			traceId: shownTraceId,
+			spanId: shownSpanId,
+			row: shownRow,
 			isListLoading,
 			isWaterfallMounted: traceView.isWaterfallMounted,
 			isSummaryNotFound,
@@ -91,7 +98,7 @@ function SpanDrawer({
 	);
 
 	const headerActions = useMemo((): HeaderAction[] => {
-		if (!traceId || !spanId) {
+		if (!shownTraceId || !shownSpanId) {
 			return [];
 		}
 		// The trace page would be empty too.
@@ -108,7 +115,9 @@ function SpanDrawer({
 								prefix={<CornerUpRight />}
 								onClick={(): void => {
 									logOpenTraceClicked(PANEL_TYPES.LIST, OpenTraceSource.SpanDrawer);
-									openInNewTab(getTraceLink({ trace_id: traceId, span_id: spanId }));
+									openInNewTab(
+										getTraceLink({ trace_id: shownTraceId, span_id: shownSpanId }),
+									);
 								}}
 								testId="span-drawer-view-full-trace"
 							>
@@ -153,8 +162,8 @@ function SpanDrawer({
 			},
 		];
 	}, [
-		traceId,
-		spanId,
+		shownTraceId,
+		shownSpanId,
 		isTraceMissing,
 		hasNavigation,
 		goToPrev,
@@ -173,7 +182,7 @@ function SpanDrawer({
 			traceEndTime={traceSummary?.endTimestampMillis}
 			// The bounds are for the next span; hold the stale one's logs.
 			isTraceBoundsLoading={isTraceBoundsLoading || isStale}
-			isStale={isStale}
+			isStale={isStale || isDebouncing}
 			emptyState={
 				isTraceMissing ? (
 					<NoData />
@@ -182,9 +191,9 @@ function SpanDrawer({
 				)
 			}
 			tracePane={
-				traceId && !isTraceMissing && !isSummaryNotFound ? (
+				shownTraceId && !isTraceMissing && !isSummaryNotFound ? (
 					<SpanDrawerTracePane
-						traceId={traceId}
+						traceId={shownTraceId}
 						traceView={traceView}
 						waterfall={waterfall}
 						totalSpansCount={totalSpansCount}

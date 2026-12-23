@@ -11,7 +11,7 @@ import type { Anchor } from './types';
 import { useSpanDrawerParams } from './useSpanDrawerParams';
 import { findSpanRow, toAnchor } from './utils';
 
-type UseSpanDrawerResult = {
+type UseSpanListDrawerResult = {
 	tableProps: Pick<
 		TracesTableProps,
 		'onRowClick' | 'isRowActive' | 'activeRowIndex'
@@ -23,10 +23,10 @@ type UseSpanDrawerResult = {
 	onPressInside: (event: PointerEvent) => void;
 };
 
-export function useSpanDrawer(
+export function useSpanListDrawer(
 	rows: TracesTableRow[],
 	isListLoading: boolean,
-): UseSpanDrawerResult {
+): UseSpanListDrawerResult {
 	const [{ traceId, spanId }, setSpanDrawerParams] = useSpanDrawerParams();
 	const isOpen = !!traceId && !!spanId;
 	const [anchor, setAnchor] = useState<Anchor | null>(null);

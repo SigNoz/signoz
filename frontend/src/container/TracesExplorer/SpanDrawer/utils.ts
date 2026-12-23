@@ -1,7 +1,7 @@
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
-import { Anchor, DrawerSpan } from './types';
+import { Anchor, DrawerSpan, OpenSpan } from './types';
 
 type ListSpanEvent = {
 	name: string;
@@ -96,3 +96,6 @@ export const toAnchor = (row: TracesTableRow, index: number): Anchor => ({
 	spanId: String(row.span_id),
 	index,
 });
+
+export const isSameSpan = (a: OpenSpan, b: OpenSpan): boolean =>
+	a.traceId === b.traceId && a.spanId === b.spanId;

@@ -22,7 +22,7 @@ export function useRestoreLastUsedView({
 		const isBare =
 			!params.get(QueryParams.viewKey) &&
 			!params.get(QueryParams.compositeQuery) &&
-			!ROW_LINK_PARAMS[source].some((param) => params.get(param));
+			!(ROW_LINK_PARAMS[source] ?? []).some((param) => params.get(param));
 		return isBare ? getLastUsedViewKey() : undefined;
 	});
 	const hasRestored = useRef(false);

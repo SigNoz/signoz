@@ -3,17 +3,20 @@ import { act, AllTheProviders, renderHook } from 'tests/test-utils';
 import { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
 import { useSelectedSpanId } from 'pages/TraceDetailsV3/hooks/useSelectedSpanId';
 
-import { useSpanDrawer } from '../useSpanDrawer';
+import { useSpanListDrawer } from '../useSpanListDrawer';
 
 const rows: TracesTableRow[] = [
 	{ id: 'row-a', trace_id: 'trace-1', span_id: 'span-a' },
 	{ id: 'row-b', trace_id: 'trace-1', span_id: 'span-b' },
 ];
 
-const renderSpanDrawer = (initialRows: TracesTableRow[], initialRoute = '/') =>
+const renderSpanListDrawer = (
+	initialRows: TracesTableRow[],
+	initialRoute = '/',
+) =>
 	renderHook(
 		({ current }: { current: TracesTableRow[] }) => ({
-			drawer: useSpanDrawer(current, false),
+			drawer: useSpanListDrawer(current, false),
 			setSpanId: useSelectedSpanId()[1],
 		}),
 		{
@@ -26,9 +29,12 @@ const renderSpanDrawer = (initialRows: TracesTableRow[], initialRoute = '/') =>
 		},
 	);
 
-describe('useSpanDrawer', () => {
+describe('useSpanListDrawer', () => {
 	it('opens the span the url names, with ↑/↓ from its row', () => {
-		const { result } = renderSpanDrawer(rows, '/?traceId=trace-1&spanId=span-b');
+		const { result } = renderSpanListDrawer(
+			rows,
+			'/?traceId=trace-1&spanId=span-b',
+		);
 
 		expect(result.current.drawer.drawerProps.row).toBe(rows[1]);
 		expect(result.current.drawer.tableProps.activeRowIndex).toBe(1);
@@ -38,7 +44,7 @@ describe('useSpanDrawer', () => {
 	});
 
 	it('keeps a span open after its row leaves the list, without ↑/↓', () => {
-		const { result, rerender } = renderSpanDrawer(rows);
+		const { result, rerender } = renderSpanListDrawer(rows);
 
 		act(() => result.current.drawer.tableProps.onRowClick?.(rows[1]));
 		expect(result.current.drawer.drawerProps.navigation).not.toBeNull();
@@ -53,7 +59,7 @@ describe('useSpanDrawer', () => {
 	});
 
 	it('keeps ↑/↓ on the last list row while the url names a span outside the list', () => {
-		const { result } = renderSpanDrawer(rows);
+		const { result } = renderSpanListDrawer(rows);
 
 		act(() => result.current.drawer.tableProps.onRowClick?.(rows[0]));
 		act(() => result.current.setSpanId('span-b'));
@@ -74,7 +80,7 @@ describe('useSpanDrawer', () => {
 			span_id: 'span-b',
 		};
 		const spanA = { id: 'row-a', trace_id: 'trace-1', span_id: 'span-a' };
-		const { result, rerender } = renderSpanDrawer([spanA, spanB]);
+		const { result, rerender } = renderSpanListDrawer([spanA, spanB]);
 
 		act(() => result.current.drawer.tableProps.onRowClick?.(spanB));
 		rerender({ current: [spanB, spanA, spanBCopy] });
@@ -89,7 +95,7 @@ describe('useSpanDrawer', () => {
 			{ id: 'row-a-copy', trace_id: 'trace-1', span_id: 'span-a' },
 			{ id: 'row-b', trace_id: 'trace-1', span_id: 'span-b' },
 		];
-		const { result } = renderSpanDrawer(withDuplicate);
+		const { result } = renderSpanListDrawer(withDuplicate);
 
 		act(() => result.current.drawer.tableProps.onRowClick?.(withDuplicate[0]));
 		act(() => result.current.drawer.drawerProps.navigation?.goToNext());
@@ -100,7 +106,7 @@ describe('useSpanDrawer', () => {
 	});
 
 	it('forgets the ↑/↓ row once the url closes the drawer', () => {
-		const { result } = renderSpanDrawer(rows);
+		const { result } = renderSpanListDrawer(rows);
 
 		act(() => result.current.drawer.tableProps.onRowClick?.(rows[1]));
 		act(() => result.current.setSpanId(null));

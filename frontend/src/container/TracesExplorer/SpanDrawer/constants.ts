@@ -10,3 +10,6 @@ export const TRACE_PANE_MAX_WINDOW_SHARE = 0.5;
 
 /** The drawer's trace views have no span filter. */
 export const NO_FILTERED_SPANS: string[] = [];
+
+/** Steps closer together than this are one run: a held ↓ or quick clicks. */
+export const SPAN_DEBOUNCE_MS = 150;
