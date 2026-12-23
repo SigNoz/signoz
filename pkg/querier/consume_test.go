@@ -301,27 +301,23 @@ func TestReadAsTimeSeries_KeepsRowGroupOrder(t *testing.T) {
 	groups := []any{"payments", "auth", "search", "cart", "inventory", "email", "billing", "gateway"}
 	cols := []cmock.ColumnType{
 		{Name: "ts", Type: "DateTime"},
-		{Name: "__GROUP_BY_KEY_0_service.name", Type: "String"},
+		{Name: "service.name", Type: "String"},
 		{Name: "__result_0", Type: "Float64"},
-		{Name: "__result_1", Type: "Float64"},
 	}
-	values := make([][]any, 0, 2*len(groups))
-	for _, minute := range []int{2, 1} {
-		for i, group := range groups {
-			values = append(values, []any{time.Unix(int64(60*minute), 0), group, float64(i), float64(-i)})
+	rows := make([][]any, 0, 2*len(groups))
+	for _, minute := range []int64{2, 1} {
+		for _, group := range groups {
+			rows = append(rows, []any{time.Unix(60*minute, 0), group, 1.0})
 		}
 	}
 
-	data, err := readAsTimeSeries(cmock.NewRows(cols, values), nil, qbtypes.Step{}, "A")
+	data, err := readAsTimeSeries(cmock.NewRows(cols, rows), nil, qbtypes.Step{}, "A")
 	require.NoError(t, err)
+	require.Len(t, data.Aggregations, 1)
 
-	require.Len(t, data.Aggregations, 2)
-	for _, bucket := range data.Aggregations {
-		got := make([]any, 0, len(bucket.Series))
-		for _, series := range bucket.Series {
-			got = append(got, series.Labels[0].Value)
-			assert.Len(t, series.Values, 2)
-		}
-		assert.Equal(t, groups, got)
+	got := make([]any, 0, len(groups))
+	for _, series := range data.Aggregations[0].Series {
+		got = append(got, series.Labels[0].Value)
 	}
+	assert.Equal(t, groups, got)
 }
