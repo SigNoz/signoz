@@ -506,8 +506,7 @@ SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
 `, stmt)
 }
 
-// Resource filter: routed into the __resource_filter CTE narrowing the matched scan
-// by fingerprint, and dropped from the span predicate — no span-level existence check.
+// The service qualifies the trace, but the last activity may be in another service.
 func TestBuild_FullSQL_TraceList_ResourceFilter(t *testing.T) {
 	b := newTestBuilder(t)
 	stmt, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeTrace,
@@ -536,8 +535,8 @@ matched AS (
       AND ts_bucket_start >= 1747945619
       AND ts_bucket_start <= 1747983448
       AND ((mapContains(attributes_string, 'gen_ai.request.model') OR mapContains(attributes_string, 'gen_ai.tool.name') OR mapContains(attributes_string, 'gen_ai.agent.name')))
-      AND resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)
     GROUP BY trace_id
+    HAVING countIf(resource_fingerprint GLOBAL IN (SELECT fingerprint FROM __resource_filter)) > 0
     ORDER BY last_activity_time DESC, trace_id DESC
     LIMIT 20
 ),

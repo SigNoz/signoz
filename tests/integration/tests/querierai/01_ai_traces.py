@@ -12,11 +12,13 @@ from fixtures.querier import (
     OrderBy,
     RequestType,
     TelemetryFieldKey,
+    get_rows,
     make_query_request,
 )
 from fixtures.querierai import (
     ai_trace,
     ai_trace_mixed_spans,
+    ai_trace_split_services,
     query_window,
     root_span,
 )
@@ -149,6 +151,37 @@ def test_ai_list_order_limit_offset(
 
     assert page(0) == [500, 400], "first page: highest output_tokens, desc"
     assert page(2) == [300, 200], "second page (offset 2): next two, desc"
+
+
+def test_ai_list_ranks_across_services_before_pagination(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-rank-agent"
+    split = ai_trace_split_services(now=now, agent_service=service, llm_service="ai-it-rank-gateway")
+    local = ai_trace(now=now, service=service, in_tokens=30, out_tokens=10)
+    insert_traces(split + local)
+
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+    # The first trace uses all 240 tokens in the gateway.
+    for threshold in ("", " AND trace.total_tokens > 0"):
+        for limit, offset, expected in [(2, 0, [240, 40]), (1, 0, [240]), (1, 1, [40])]:
+            query = BuilderQuery(
+                signal="traces",
+                query_type="builder_ai_query",
+                name="A",
+                filter_expression=f"service.name = '{service}'{threshold}",
+                order=[OrderBy(key=TelemetryFieldKey(name="total_tokens"), direction="desc")],
+                limit=limit,
+                offset=offset,
+            )
+            response = make_query_request(signoz, token, start_ms, end_ms, [query.to_dict()], request_type="trace")
+            assert response.status_code == HTTPStatus.OK, response.text
+            assert [row["data"]["total_tokens"] for row in get_rows(response)] == expected, (threshold, limit, offset)
 
 
 def test_ai_span_list_limit(

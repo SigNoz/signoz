@@ -558,12 +558,12 @@ func (b *scopedTraceStatementBuilder) selectTraces(sb *sqlbuilder.SelectBuilder,
 		sb.LE("ts_bucket_start", endBucket),
 		prune,
 	}
-	// A trace threshold needs in-scope spans from every service. In that case
-	// require the resource on the matching spans without pruning the trace.
+	// Ranking and thresholds need values from every service before pagination.
+	// Only a scan selecting trace IDs alone can prune by resource.
 	var having []string
 	if resourcePred != "" {
 		switch {
-		case fp.having == nil:
+		case len(needed) == 0:
 			where = append(where, resourcePred)
 		case fp.hasSpanFilter:
 			maskExpr = sb.And(maskExpr, resourcePred)
