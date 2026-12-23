@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"time"
 	"unicode/utf8"
+
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 // The appenders below write a whole query range response into one buffer. A
@@ -153,7 +155,7 @@ func appendTimeSeries(dst []byte, series *TimeSeries) ([]byte, error) {
 	var err error
 	if len(series.Labels) > 0 {
 		dst = append(dst, `"labels":`...)
-		if dst, err = appendMarshaled(dst, series.Labels); err != nil {
+		if dst, err = appendSlice(dst, series.Labels, appendLabel); err != nil {
 			return nil, err
 		}
 		dst = append(dst, ',')
@@ -164,6 +166,47 @@ func appendTimeSeries(dst []byte, series *TimeSeries) ([]byte, error) {
 		return nil, err
 	}
 	return append(dst, '}'), nil
+}
+
+func appendLabel(dst []byte, label *Label) ([]byte, error) {
+	if label == nil {
+		return append(dst, "null"...), nil
+	}
+
+	dst = append(dst, `{"key":`...)
+	dst = appendFieldKey(dst, &label.Key)
+	dst = append(dst, `,"value":`...)
+	if value, ok := label.Value.(string); ok {
+		return append(appendString(dst, value), '}'), nil
+	}
+
+	// unlike other values, a numeric label is not rounded
+	dst, err := appendMarshaled(dst, label.Value)
+	if err != nil {
+		return nil, err
+	}
+	return append(dst, '}'), nil
+}
+
+func appendFieldKey(dst []byte, key *telemetrytypes.TelemetryFieldKey) []byte {
+	dst = append(dst, `{"name":`...)
+	dst = appendString(dst, key.Name)
+	if key.Description != "" {
+		dst = append(dst, `,"description":`...)
+		dst = appendString(dst, key.Description)
+	}
+	if key.Unit != "" {
+		dst = append(dst, `,"unit":`...)
+		dst = appendString(dst, key.Unit)
+	}
+
+	dst = append(dst, `,"signal":`...)
+	dst = appendString(dst, key.Signal.StringValue())
+	dst = append(dst, `,"fieldContext":`...)
+	dst = appendString(dst, key.FieldContext.StringValue())
+	dst = append(dst, `,"fieldDataType":`...)
+	dst = appendString(dst, key.FieldDataType.StringValue())
+	return append(dst, '}')
 }
 
 func appendTimeSeriesValue(dst []byte, value *TimeSeriesValue) ([]byte, error) {

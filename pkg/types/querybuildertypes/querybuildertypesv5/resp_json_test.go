@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"math"
 	"math/rand/v2"
+	"reflect"
 	"testing"
 	"time"
 
@@ -106,6 +107,44 @@ func TestAppendValueMatchesEncodingJSON(t *testing.T) {
 
 		if string(expected) != string(actual) {
 			require.Equal(t, string(expected), string(actual), "%#v", value)
+		}
+	}
+}
+
+func TestAppendLabelMatchesEncodingJSON(t *testing.T) {
+	full := telemetrytypes.TelemetryFieldKey{
+		Name:          "http.route",
+		Description:   "The matched <route>",
+		Unit:          "By",
+		Signal:        telemetrytypes.SignalTraces,
+		FieldContext:  telemetrytypes.FieldContextAttribute,
+		FieldDataType: telemetrytypes.FieldDataTypeString,
+	}
+
+	labels := []*Label{
+		nil,
+		{},
+		{Key: full, Value: "/users"},
+		{Key: full, Value: 3.14159265},
+		{Key: full, Value: uint64(18446744073709551615)},
+		{Key: full, Value: true},
+	}
+	for _, awkward := range awkwardStrings {
+		labels = append(labels, &Label{Key: telemetrytypes.TelemetryFieldKey{Name: awkward, Unit: awkward}, Value: awkward})
+	}
+
+	for _, label := range labels {
+		expected, err := json.Marshal(label)
+		require.NoError(t, err)
+		actual, err := appendLabel(nil, label)
+		require.NoError(t, err)
+		assert.Equal(t, string(expected), string(actual))
+	}
+
+	fieldType := reflect.TypeFor[telemetrytypes.TelemetryFieldKey]()
+	for i := range fieldType.NumField() {
+		if fieldType.Field(i).Tag.Get("json") != "-" {
+			assert.False(t, reflect.ValueOf(full).Field(i).IsZero(), "set %s above and write it in appendFieldKey", fieldType.Field(i).Name)
 		}
 	}
 }
