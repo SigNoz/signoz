@@ -168,7 +168,7 @@ describe('buildCreateAlertUrl', () => {
 
 			const decoded = deserialize(params);
 			expect(decoded?.queryType).toBe(EQueryType.AI_QUERY_BUILDER);
-			expect(decoded?.builder.queryData).toHaveLength(0);
+			expect(decoded?.builder?.queryData).toHaveLength(0);
 			expect(decoded?.builder_ai_query?.queryData[0].queryName).toBe('A');
 		});
 

@@ -69,10 +69,6 @@ describe('newPanelRoute', () => {
 			return { path, params: new URLSearchParams(search) };
 		};
 
-		// The real reader — the same entry point `useGetCompositeQueryParam` uses.
-		const readCompositeQuery = (params: URLSearchParams): Query | null =>
-			deserialize(params);
-
 		it.each([
 			[PANEL_TYPES.TIME_SERIES, 'signoz/TimeSeriesPanel'],
 			[PANEL_TYPES.TABLE, 'signoz/TablePanel'],
@@ -98,7 +94,7 @@ describe('newPanelRoute', () => {
 				query,
 			});
 			const { params } = parseLink(link);
-			expect(readCompositeQuery(params)).toStrictEqual(query);
+			expect(deserialize(params)).toStrictEqual(query);
 		});
 
 		// Regression: a bare `%`/`+` must survive URL encode/decode intact.
@@ -117,9 +113,9 @@ describe('newPanelRoute', () => {
 				query: queryWithLiterals,
 			});
 			const { params } = parseLink(link);
-			expect(
-				readCompositeQuery(params)?.builder.queryData[0].filter?.expression,
-			).toBe(expression);
+			expect(deserialize(params)?.builder?.queryData[0].filter?.expression).toBe(
+				expression,
+			);
 		});
 
 		it('returns null for a panel type with no V2 kind', () => {

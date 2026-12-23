@@ -162,7 +162,7 @@ describe('K8s URL writes queued by nuqs', () => {
 
 		await waitFor(() => {
 			const query = deserialize(new URLSearchParams(window.location.search));
-			expect(query?.builder.queryData[0].filter?.expression).toBe(
+			expect(query?.builder?.queryData[0].filter?.expression).toBe(
 				"k8s.node.name = 'node-1'",
 			);
 		});
@@ -188,7 +188,7 @@ describe('K8s URL writes queued by nuqs', () => {
 
 		await waitFor(() => {
 			const query = deserialize(new URLSearchParams(window.location.search));
-			expect(query?.builder.queryData[0].filter?.expression).toBe(
+			expect(query?.builder?.queryData[0].filter?.expression).toBe(
 				"k8s.pod.name = 'pod-1'",
 			);
 		});

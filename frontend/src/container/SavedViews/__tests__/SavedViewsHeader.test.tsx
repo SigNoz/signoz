@@ -193,7 +193,7 @@ describe('SavedViewsHeader', () => {
 		expect(urlParam(history, QueryParams.viewKey)).toBe(JSON.stringify(slow.id));
 		expect(urlParam(history, QueryParams.viewName)).toBeNull();
 		const query = deserialize(new URLSearchParams(history.location.search));
-		expect(query?.builder.queryData[0].filter?.expression).toBe(
+		expect(query?.builder?.queryData[0].filter?.expression).toBe(
 			'duration_nano > 1000',
 		);
 	});

@@ -1,7 +1,9 @@
 import { jsonAdapter } from 'lib/compositeQuery/adapters/json';
 import { COMPOSITE_QUERY_KEY } from 'lib/compositeQuery/constants';
-import type { CompositeQueryAdapter } from 'lib/compositeQuery/types';
-import type { Query } from 'types/api/queryBuilder/queryBuilderData';
+import type {
+	CompositeQueryAdapter,
+	SerializedQuery,
+} from 'lib/compositeQuery/types';
 
 // The first adapter writes; the first one that matches reads.
 const ADAPTERS: CompositeQueryAdapter[] = [jsonAdapter];
@@ -12,7 +14,7 @@ function adapterFor(
 	return ADAPTERS.find((adapter) => adapter.matches(params));
 }
 
-export function serialize(query: Query): URLSearchParams {
+export function serialize(query: SerializedQuery): URLSearchParams {
 	return ADAPTERS[0].encode(query);
 }
 
@@ -23,7 +25,7 @@ export function serialize(query: Query): URLSearchParams {
  * legacy fields. To load it in the query builder use `useGetCompositeQueryParam`,
  * which repairs both.
  */
-export function deserialize(params: URLSearchParams): Query | null {
+export function deserialize(params: URLSearchParams): SerializedQuery | null {
 	return adapterFor(params)?.decode(params) ?? null;
 }
 
@@ -32,10 +34,12 @@ export function hasSerializedQuery(params: URLSearchParams): boolean {
 	return adapterFor(params) !== undefined;
 }
 
+/** Replaces the query in `target`, keeping every other param. */
 export function applySerializedParams(
 	source: URLSearchParams,
 	target: URLSearchParams,
 ): void {
+	clearSerializedParams(target);
 	source.forEach((value, key) => target.set(key, value));
 }
 
@@ -53,6 +57,8 @@ export function clearSerializedParams(target: URLSearchParams): void {
 }
 
 /** `serialize` as a plain record, for callers that build a params object. */
-export function serializeToParams(query: Query): Record<string, string> {
+export function serializeToParams(
+	query: SerializedQuery,
+): Record<string, string> {
 	return Object.fromEntries(serialize(query));
 }

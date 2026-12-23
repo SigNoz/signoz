@@ -111,7 +111,7 @@ describe('useOpenPanelEditor', () => {
 		const [url] = mockSafeNavigate.mock.calls[0];
 		const parsed = deserialize(new URLSearchParams(url.split('?')[1]));
 		expect(parsed?.queryType).toBe(EQueryType.PROM);
-		expect(parsed?.promql[0].query).toBe('up{job="alpha"}');
+		expect(parsed?.promql?.[0].query).toBe('up{job="alpha"}');
 	});
 
 	it('merges search with the time window (leading ? tolerated)', () => {

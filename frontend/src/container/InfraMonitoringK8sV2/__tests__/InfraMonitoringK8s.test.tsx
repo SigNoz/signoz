@@ -59,7 +59,7 @@ function getNavigatedQueryData(): IBuilderQuery {
 	const [to] = safeNavigateMock.mock.calls.at(-1) ?? [];
 	const url = typeof to === 'string' ? to : (to?.search ?? '');
 	const query = deserialize(new URL(url, 'http://localhost').searchParams);
-	if (!query) {
+	if (!query?.builder) {
 		throw new Error(`no query in ${url}`);
 	}
 

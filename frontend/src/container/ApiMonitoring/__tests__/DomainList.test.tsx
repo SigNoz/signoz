@@ -76,6 +76,6 @@ describe('DomainList', () => {
 		await waitFor(() => expect(listRequests).toBe(2));
 		const [url] = safeNavigateMock.mock.calls[0];
 		const query = deserialize(new URLSearchParams(String(url).split('?')[1]));
-		expect(query?.builder.queryData[0].filter?.expression).toBe(FILTER);
+		expect(query?.builder?.queryData[0].filter?.expression).toBe(FILTER);
 	});
 });

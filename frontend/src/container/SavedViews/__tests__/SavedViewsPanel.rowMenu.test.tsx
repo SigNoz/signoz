@@ -169,7 +169,7 @@ describe('SavedViewsPanel row menu', () => {
 			JSON.stringify(slow.spec.panelType),
 		);
 		expect(
-			deserialize(link.searchParams)?.builder.queryData[0].filter?.expression,
+			deserialize(link.searchParams)?.builder?.queryData[0].filter?.expression,
 		).toContain('duration_nano > 1000');
 		expect(link.searchParams.get(QueryParams.startTime)).toBe(String(START_MS));
 		expect(link.searchParams.get(QueryParams.endTime)).toBe(String(END_MS));

@@ -1,5 +1,7 @@
-import { deserialize } from 'lib/compositeQuery/serializer';
-import { COMPOSITE_QUERY_KEY } from 'lib/compositeQuery/constants';
+import {
+	clearSerializedParams,
+	deserialize,
+} from 'lib/compositeQuery/serializer';
 import { isEqual, omit } from 'lodash-es';
 
 /**
@@ -7,20 +9,6 @@ import { isEqual, omit } from 'lodash-es';
  * encoding or another volatile `id`. Falls back to the raw values when either one
  * cannot be decoded.
  */
-const compositeQueriesEqual = (
-	params1: URLSearchParams,
-	params2: URLSearchParams,
-): boolean => {
-	const query1 = deserialize(params1);
-	const query2 = deserialize(params2);
-
-	if (query1 && query2) {
-		return isEqual(omit(query1, 'id'), omit(query2, 'id'));
-	}
-
-	return params1.get(COMPOSITE_QUERY_KEY) === params2.get(COMPOSITE_QUERY_KEY);
-};
-
 export const areUrlsEffectivelySame = (url1: URL, url2: URL): boolean => {
 	if (url1.pathname !== url2.pathname) {
 		return false;
@@ -28,18 +16,20 @@ export const areUrlsEffectivelySame = (url1: URL, url2: URL): boolean => {
 
 	const params1 = new URLSearchParams(url1.search);
 	const params2 = new URLSearchParams(url2.search);
+	const query1 = deserialize(params1);
+	const query2 = deserialize(params2);
 
-	if (!compositeQueriesEqual(params1, params2)) {
-		return false;
+	if (query1 && query2) {
+		if (!isEqual(omit(query1, 'id'), omit(query2, 'id'))) {
+			return false;
+		}
+		clearSerializedParams(params1);
+		clearSerializedParams(params2);
 	}
 
-	const otherKeys = new Set(
-		[...params1.keys(), ...params2.keys()].filter(
-			(key) => key !== COMPOSITE_QUERY_KEY,
-		),
-	);
+	const keys = new Set([...params1.keys(), ...params2.keys()]);
 
-	return [...otherKeys].every((key) => params1.get(key) === params2.get(key));
+	return [...keys].every((key) => params1.get(key) === params2.get(key));
 };
 
 /**

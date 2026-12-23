@@ -26,6 +26,7 @@ const logsWithExpression = (expression: string): Query => ({
 const SPECIAL_EXPRESSIONS = [
 	"body = 'hello world & foo=bar'",
 	"body = '1+2=3'",
+	"path='a+b'",
 	"body LIKE '%error%'",
 	"url = '/a%20b?c=%7B'",
 	`body = 'olá "quoted" # 日本'`,
@@ -62,6 +63,29 @@ describe('jsonAdapter', () => {
 		const raw = encodeURIComponent(JSON.stringify(query)).replace(/%20/g, '+');
 
 		expect(jsonAdapter.decode(paramsWith(raw))).toStrictEqual(query);
+	});
+
+	it('reads + as a space in a link encoded once with its spaces lost', () => {
+		const query = logsWithExpression("k8s.pod.name = 'x' AND body = 'a b'");
+		const raw = JSON.stringify(query).replace(/ /g, '+');
+
+		expect(jsonAdapter.decode(throughUrl(paramsWith(raw)))).toStrictEqual(query);
+	});
+
+	it('keeps + in a link encoded once that still has its spaces', () => {
+		const query = logsWithExpression("path = 'a+b'");
+
+		expect(jsonAdapter.decode(paramsWith(JSON.stringify(query)))).toStrictEqual(
+			query,
+		);
+	});
+
+	it('round-trips a number written with an exponent', () => {
+		const query = { ...initialQueriesMap.logs, step: 1e21 };
+
+		expect(
+			jsonAdapter.decode(throughUrl(jsonAdapter.encode(query))),
+		).toStrictEqual(query);
 	});
 
 	it('returns a legacy query as it was written', () => {
