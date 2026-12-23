@@ -58,8 +58,9 @@
 			width: 100%;
 		}
 
-		.ant-form-item {
-			margin-bottom: 0;
+		.signup-field-error {
+			color: var(--danger-background);
+			font-size: 13px;
 		}
 	}
 

@@ -22,7 +22,7 @@ export const showPasswordMismatch = async ({
 	if (!showsResetForm(args)) {
 		return;
 	}
-	const password = await screen.findByTestId('password', undefined, {
+	const password = await screen.findByTestId('password-field', undefined, {
 		timeout: 15000,
 	});
 	const confirm = await screen.findByPlaceholderText(

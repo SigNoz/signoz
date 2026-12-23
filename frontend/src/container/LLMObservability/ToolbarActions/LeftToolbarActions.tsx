@@ -1,6 +1,6 @@
 import { ArrowUpToLine, Filter } from '@signozhq/icons';
-import { Button, Tooltip } from 'antd';
-import cx from 'classnames';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
 import { ExplorerViews } from 'pages/LogsExplorer/utils';
 
 import { TOOLBAR_VIEW_CONFIG } from './toolbarViewsConfig';
@@ -22,7 +22,8 @@ interface LeftToolbarActionsProps {
 	handleFilterVisibilityChange: () => void;
 }
 
-const activeTab = 'active-tab';
+const SELECTED_VARIANT = { variant: 'solid', color: 'primary' } as const;
+const IDLE_VARIANT = { variant: 'ghost', color: 'secondary' } as const;
 
 export default function LeftToolbarActions({
 	items,
@@ -34,12 +35,20 @@ export default function LeftToolbarActions({
 	return (
 		<div className="left-toolbar">
 			{!showFilter && (
-				<Tooltip title="Show Filters">
-					<Button onClick={handleFilterVisibilityChange} className="filter-btn">
-						<Filter size={12} />
-						<ArrowUpToLine size={12} style={{ transform: 'rotate(90deg)' }} />
-					</Button>
-				</Tooltip>
+				<div className="filter-btn">
+					<Tooltip title="Show Filters">
+						<Button
+							variant="outlined"
+							color="secondary"
+							size="md"
+							aria-label="Show Filters"
+							onClick={handleFilterVisibilityChange}
+							prefix={<Filter size={12} />}
+						>
+							<ArrowUpToLine size={12} style={{ transform: 'rotate(90deg)' }} />
+						</Button>
+					</Tooltip>
+				</div>
 			)}
 			{/* Buttons render in the order the caller declares its views. */}
 			<div className="left-toolbar-query-actions">
@@ -50,20 +59,20 @@ export default function LeftToolbarActions({
 						return null;
 					}
 
-					const { icon: Icon, label, className, testId } = config;
+					const { icon: Icon, label, testId } = config;
+					const isSelected = selectedView === item.key;
 
 					return (
 						<Tooltip key={item.key} title={label}>
 							<Button
+								{...(isSelected ? SELECTED_VARIANT : IDLE_VARIANT)}
+								size="md"
 								disabled={item.disabled}
-								className={cx(
-									className,
-									'explorer-view-option',
-									selectedView === item.key ? activeTab : '',
-								)}
+								disabledTooltip={undefined}
+								aria-pressed={isSelected}
 								onClick={(): void => onChangeSelectedView(item.key as ExplorerViews)}
+								prefix={<Icon size={14} data-testid={testId} />}
 							>
-								<Icon size={14} data-testid={testId} />
 								{label}
 							</Button>
 						</Tooltip>

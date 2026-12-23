@@ -26,7 +26,7 @@ function LLMObservabilityPage(): JSX.Element {
 			className="ai-observability-module-container"
 			data-testid="llm-observability-page"
 		>
-			<RouteTab routes={routes} activeKey={pathname} />
+			<RouteTab routes={routes} activeKey={pathname} flushTabBar />
 		</div>
 	);
 }

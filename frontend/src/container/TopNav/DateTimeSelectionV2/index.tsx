@@ -4,7 +4,7 @@ import { connect, useDispatch, useSelector } from 'react-redux';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { useAppNavigationType } from 'lib/router/useAppNavigationType';
 import { RefreshCw, Undo } from '@signozhq/icons';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import getLocalStorageKey from 'api/browser/localstorage/get';
 import setLocalStorageKey from 'api/browser/localstorage/set';
 import CustomTimePicker from 'components/CustomTimePicker/CustomTimePicker';
@@ -47,7 +47,7 @@ import {
 	RelativeTimeMap,
 } from './constants';
 import RefreshText from './Refresh';
-import { Form, FormContainer, FormItem } from './styles';
+import { FormContainer } from './styles';
 import {
 	CustomTimeType,
 	LocalStorageTimeRange,
@@ -77,7 +77,6 @@ function DateTimeSelection({
 	showRecentlyUsed = true,
 }: Props): JSX.Element {
 	const location = useAppLocation();
-	const [formSelector] = Form.useForm();
 	const { safeNavigate } = useSafeNavigate();
 	const navigationType = useAppNavigationType(); // Returns 'POP' for back/forward navigation
 	const dispatch = useDispatch();
@@ -675,17 +674,17 @@ function DateTimeSelection({
 	return (
 		<div className="date-time-selector">
 			{showResetButton && selectedTime !== defaultRelativeTime && (
-				<FormItem>
+				<div className="reset-button" title={`Reset to ${defaultRelativeTime}`}>
 					<Button
-						type="default"
-						className="reset-button"
+						variant="outlined"
+						color="secondary"
+						size="md"
 						onClick={handleReset}
-						title={`Reset to ${defaultRelativeTime}`}
-						icon={<Undo size={14} />}
+						prefix={<Undo size={14} />}
 					>
 						Reset
 					</Button>
-				</FormItem>
+				</div>
 			)}
 
 			{!hasSelectedTimeError && !refreshButtonHidden && showRefreshText && (
@@ -699,11 +698,7 @@ function DateTimeSelection({
 				</div>
 			)}
 
-			<Form
-				form={formSelector}
-				layout="inline"
-				initialValues={{ interval: selectedTime }}
-			>
+			<div>
 				<FormContainer>
 					<CustomTimePicker
 						open={isOpen}
@@ -738,24 +733,30 @@ function DateTimeSelection({
 
 					{showAutoRefresh && selectedTime !== 'custom' && (
 						<div className="refresh-actions">
-							<FormItem hidden={refreshButtonHidden} className="refresh-btn">
+							<div className="refresh-btn" hidden={refreshButtonHidden}>
 								<Button
-									icon={<RefreshCw size={16} />}
+									icon
+									variant="ghost"
+									color="secondary"
+									size="md"
+									aria-label="Refresh"
 									loading={!!isRefreshingQueries}
 									onClick={onRefreshHandler}
-								/>
-							</FormItem>
+								>
+									<RefreshCw size={16} />
+								</Button>
+							</div>
 
-							<FormItem>
+							<div>
 								<AutoRefresh
 									disabled={refreshButtonHidden}
 									showAutoRefreshBtnPrimary={false}
 								/>
-							</FormItem>
+							</div>
 						</div>
 					)}
 				</FormContainer>
-			</Form>
+			</div>
 		</div>
 	);
 }

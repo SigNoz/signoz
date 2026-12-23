@@ -1,4 +1,3 @@
-import { Form } from 'antd';
 import styled from 'styled-components';
 
 export const Label = styled.label`
@@ -12,52 +11,11 @@ export const Label = styled.label`
 	display: block;
 `;
 
-export const FormContainer = styled(Form)`
+export const FormContainer = styled.form`
 	display: flex;
 	flex-direction: column;
 	align-items: flex-start;
 	width: 100%;
-
-	& .ant-form-item {
-		margin-bottom: 0px;
-		width: 100%;
-
-		& .ant-select {
-			width: 100%;
-			margin: 0;
-		}
-
-		& .ant-form-item-control {
-			width: 100%;
-		}
-
-		& .ant-form-item-control-input {
-			width: 100%;
-		}
-
-		& .ant-form-item-control-input-content {
-			width: 100%;
-		}
-	}
-
-	& .ant-input,
-	& .ant-input-password,
-	& .ant-select-selector {
-		background: var(--l3-background) !important;
-		border-color: var(--l1-border) !important;
-		color: var(--l1-foreground) !important;
-	}
-
-	& .ant-input::placeholder {
-		color: var(--l3-foreground) !important;
-	}
-
-	& .ant-input:focus,
-	& .ant-input-password:focus,
-	& .ant-select-focused .ant-select-selector {
-		border-color: var(--primary) !important;
-		box-shadow: none !important;
-	}
 `;
 
 export const ParentContainer = styled.div`

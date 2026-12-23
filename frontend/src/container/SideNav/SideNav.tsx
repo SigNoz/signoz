@@ -26,7 +26,9 @@ import {
 	verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Button, Modal, Tooltip } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Dialog } from '@signozhq/ui/dialog';
+import { Tooltip } from '@signozhq/ui/tooltip';
 import logEvent from 'api/common/logEvent';
 import { Logout } from 'api/utils';
 import updateUserPreference from 'api/v1/user/preferences/name/update';
@@ -995,12 +997,10 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 
 									{currentVersion && (
 										<Tooltip
-											placement="bottomLeft"
-											overlayClassName="version-tooltip-overlay"
-											arrow={false}
-											overlay={
-												showVersionUpdateNotification &&
-												changelog && (
+											side="bottom"
+											align="start"
+											title={
+												showVersionUpdateNotification && changelog ? (
 													<div className="version-update-notification-tooltip">
 														<div className="version-update-notification-tooltip-title">
 															There&apos;s a new version available.
@@ -1010,7 +1010,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 															{latestVersion}
 														</div>
 													</div>
-												)
+												) : undefined
 											}
 										>
 											<div
@@ -1050,17 +1050,21 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 						{isCloudUser && user?.role !== USER_ROLES.VIEWER && (
 							<div className="get-started-nav-items">
 								<Button
-									className="get-started-btn"
+									variant="outlined"
+									color="secondary"
+									size="md"
+									width="100%"
 									disabled={isWorkspaceBlocked}
+									disabledTooltip={undefined}
 									onClick={(event: MouseEvent): void => {
 										if (isWorkspaceBlocked) {
 											return;
 										}
 										onClickGetStarted(event);
 									}}
+									prefix={<PackagePlus size={16} />}
 								>
-									<PackagePlus size={16} />
-									<div className="license tag nav-item-label"> New source </div>
+									<span className="license tag nav-item-label">New source</span>
 								</Button>
 							</div>
 						)}
@@ -1084,7 +1088,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 											<div className="nav-section-title-text">SHORTCUTS</div>
 
 											{pinnedMenuItems.length > 1 && (
-												<Tooltip title="Manage shortcuts" placement="right">
+												<Tooltip title="Manage shortcuts" side="right">
 													<div
 														className="nav-section-title-icon reorder"
 														data-testid="manage-shortcuts-btn"
@@ -1235,37 +1239,40 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 				</div>
 			</div>
 
-			<Modal
-				className="reorder-shortcut-nav-items-modal"
-				title={<span className="title">Manage Shortcuts</span>}
+			<Dialog
+				title="Manage Shortcuts"
+				width="narrow"
 				open={isReorderShortcutNavItemsModalOpen}
-				closable
-				onCancel={(): void => {
+				onClose={(): void => {
 					void logEvent('Sidebar V2: Manage shortcuts dismissed', {});
 					hideReorderShortcutNavItemsModal();
 				}}
-				footer={[
-					<Button
-						key="cancel"
-						onClick={(): void => {
-							void logEvent('Sidebar V2: Manage shortcuts dismissed', {});
-							hideReorderShortcutNavItemsModal();
-						}}
-						className="periscope-btn cancel-btn secondary-btn"
-						icon={<X size={16} />}
-					>
-						Cancel
-					</Button>,
-					<Button
-						key="submit"
-						type="primary"
-						icon={<Check size={16} />}
-						onClick={handleReorderShortcutNavItems}
-						data-testid="save-changes-btn"
-					>
-						Save Changes
-					</Button>,
-				]}
+				footerSuffix={
+					<>
+						<Button
+							variant="solid"
+							color="secondary"
+							size="md"
+							onClick={(): void => {
+								void logEvent('Sidebar V2: Manage shortcuts dismissed', {});
+								hideReorderShortcutNavItemsModal();
+							}}
+							prefix={<X size={16} />}
+						>
+							Cancel
+						</Button>
+						<Button
+							variant="solid"
+							color="primary"
+							size="md"
+							prefix={<Check size={16} />}
+							onClick={handleReorderShortcutNavItems}
+							testId="save-changes-btn"
+						>
+							Save Changes
+						</Button>
+					</>
+				}
 			>
 				<div className="reorder-shortcut-nav-items-container">
 					<div className="reorder-shortcut-nav-items">
@@ -1285,7 +1292,7 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 						</DndContext>
 					</div>
 				</div>
-			</Modal>
+			</Dialog>
 		</div>
 	);
 }

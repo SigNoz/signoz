@@ -1,9 +1,10 @@
-import { FloatButton } from 'antd';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 // hooks
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useScrollToTop from 'hooks/useScrollToTop';
 import { ArrowUp } from '@signozhq/icons';
+
+import styles from './GoToTop.module.scss';
 
 function GoToTop(): JSX.Element | null {
 	const { isVisible, scrollToTop } = useScrollToTop();
@@ -16,12 +17,14 @@ function GoToTop(): JSX.Element | null {
 
 	if (panelType === PANEL_TYPES.LIST) {
 		return (
-			<FloatButton
+			<button
+				type="button"
+				className={styles.goToTop}
 				onClick={scrollToTop}
-				shape="circle"
-				type="primary"
-				icon={<ArrowUp size="md" />}
-			/>
+				aria-label="Go to top"
+			>
+				<ArrowUp size="md" />
+			</button>
 		);
 	}
 

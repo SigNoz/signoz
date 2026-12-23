@@ -10,7 +10,6 @@ import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Popover, usePopoverHandle } from '@signozhq/ui/popover';
 import { Tooltip } from '@signozhq/ui/tooltip';
-import type { UploadFile } from 'antd';
 import type { ManualReferenceDTO } from '@signozhq/noz-client';
 import { useListDashboardsForUserV2 } from 'api/generated/services/dashboard';
 import { useListRulesV3 } from 'api/generated/services/rules';
@@ -42,6 +41,13 @@ import {
 	MAX_MENTIONS,
 	toMention,
 } from './contextPicker';
+
+interface PendingFile {
+	uid: string;
+	name: string;
+	type?: string;
+	originFileObj?: File;
+}
 
 interface ChatInputProps {
 	onSend: (
@@ -120,7 +126,7 @@ export default function ChatInput({
 	);
 	const isCompact = useVariant() === 'panel';
 	const [text, setText] = useState('');
-	const [pendingFiles, setPendingFiles] = useState<UploadFile[]>([]);
+	const [pendingFiles, setPendingFiles] = useState<PendingFile[]>([]);
 	const [selectedContexts, setSelectedContexts] = useState<
 		SelectedContextItem[]
 	>([]);

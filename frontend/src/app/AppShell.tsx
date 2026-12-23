@@ -1,7 +1,4 @@
 import { ReactNode } from 'react';
-import { ConfigProvider } from 'antd';
-import { useThemeConfig } from 'hooks/useDarkMode';
-import { NotificationProvider } from 'hooks/useNotifications';
 import { CmdKProvider } from 'providers/cmdKProvider';
 import { ErrorModalProvider } from 'providers/ErrorModalProvider';
 
@@ -19,24 +16,15 @@ export interface AppShellProps {
  * A new provider belongs here if it needs the user and has to outlive the page:
  * a global overlay, a shortcut host, anything one route opens and the next one
  * keeps. The router itself is higher up, in `AppProviders`.
- *
- * `ConfigProvider` reads `useThemeConfig`, which needs `ThemeProvider` above it,
- * so the antd theme is settled here instead of by the caller.
  */
 function AppShell({ children, overlays }: AppShellProps): JSX.Element {
-	const themeConfig = useThemeConfig();
-
 	return (
-		<ConfigProvider theme={themeConfig}>
-			<CmdKProvider>
-				<NotificationProvider>
-					<ErrorModalProvider>
-						{overlays}
-						{children}
-					</ErrorModalProvider>
-				</NotificationProvider>
-			</CmdKProvider>
-		</ConfigProvider>
+		<CmdKProvider>
+			<ErrorModalProvider>
+				{overlays}
+				{children}
+			</ErrorModalProvider>
+		</CmdKProvider>
 	);
 }
 

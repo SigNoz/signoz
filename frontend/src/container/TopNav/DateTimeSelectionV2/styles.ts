@@ -1,17 +1,4 @@
-import { Form as FormComponent } from 'antd';
 import styled from 'styled-components';
-
-export const Form = styled(FormComponent)`
-	&&& {
-		justify-content: flex-end;
-	}
-`;
-
-export const FormItem = styled(Form.Item)`
-	&&& {
-		margin: 0;
-	}
-`;
 
 interface Props {
 	refreshButtonHidden: boolean;
@@ -25,4 +12,5 @@ export const RefreshTextContainer = styled.div<Props>`
 
 export const FormContainer = styled.div`
 	display: flex;
+	justify-content: flex-end;
 `;

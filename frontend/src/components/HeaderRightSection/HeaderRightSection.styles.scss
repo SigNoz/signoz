@@ -116,14 +116,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
-
-		.feedback-input {
-			resize: none;
-
-			text-area {
-				resize: none;
-			}
-		}
 	}
 
 	.feedback-modal-content-footer {

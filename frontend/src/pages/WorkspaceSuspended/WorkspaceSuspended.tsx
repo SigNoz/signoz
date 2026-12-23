@@ -1,7 +1,8 @@
 import { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useMutation } from 'react-query';
-import { Button, Modal, Skeleton } from 'antd';
+import { Button } from '@signozhq/ui/button';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import Space from 'periscope/components/Space/Space';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
@@ -9,6 +10,7 @@ import Flex from 'periscope/components/Flex/Flex';
 import { Typography } from '@signozhq/ui/typography';
 import { updateSubscription } from 'api/generated/services/subscriptions';
 import RefreshPaymentStatus from 'components/RefreshPaymentStatus/RefreshPaymentStatus';
+import BlockingScreen from 'components/BlockingScreen/BlockingScreen';
 import ROUTES from 'constants/routes';
 import { useNotifications } from 'hooks/useNotifications';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -69,108 +71,100 @@ function WorkspaceSuspended(): JSX.Element {
 		}
 	}, [isFetchingActiveLicense, activeLicense]);
 	return (
-		<div>
-			<Modal
-				rootClassName="workspace-suspended__modal"
-				title={
-					<div className="workspace-suspended__modal__header">
-						<span className="workspace-suspended__modal__title">
-							{t('workspaceSuspended')}
-						</span>
-						<span className="workspace-suspended__modal__header__actions">
-							<Typography
-								variant="paragraph"
-								size="base"
-								weight="regular"
-								color="secondary"
-								as="span"
-								textOverflow="wrap"
-							>
-								Got Questions?
-							</Typography>
-							<Button
-								type="default"
-								shape="round"
-								size="middle"
-								href="mailto:cloud-support@signoz.io"
-								role="button"
-							>
-								Contact Us
-							</Button>
-						</span>
-					</div>
-				}
-				open
-				closable={false}
-				footer={null}
-				width="65%"
-			>
-				<div className="workspace-suspended__container">
-					{isFetchingActiveLicense || !activeLicense ? (
-						<Skeleton />
-					) : (
-						<>
-							<Row justify="center" align="middle">
-								<Col>
-									<Space direction="vertical" align="center">
-										<Typography
-											variant="label"
-											size="large"
-											weight="bold"
-											color="inherit"
-											as="h2"
-											marginY={4}
-											textOverflow="wrap"
-										>
-											<div className="workspace-suspended__title">{t('actionHeader')}</div>
-										</Typography>
-										<Typography
-											variant="paragraph"
-											size="medium"
-											weight="regular"
-											color="secondary"
-											as="span"
-											display="inline-block"
-											align="center"
-											textOverflow="wrap"
-										>
-											{t('actionDescription')}
-										</Typography>
-									</Space>
-								</Col>
-							</Row>
-							<Row
-								justify="center"
-								align="middle"
-								className="workspace-suspended__modal__cta"
-								gutter={[8, 8]}
-							>
-								<Flex gap={8} justify="center" align="center">
-									<AuthZTooltip
-										checks={SubscriptionManagePermissions}
-										withPortal={false}
+		<BlockingScreen
+			labelledBy="workspace-suspended-title"
+			testId="workspace-suspended"
+		>
+			<div className="workspace-suspended__modal__header">
+				<span
+					className="workspace-suspended__modal__title"
+					id="workspace-suspended-title"
+				>
+					{t('workspaceSuspended')}
+				</span>
+				<span className="workspace-suspended__modal__header__actions">
+					<Typography
+						variant="paragraph"
+						size="base"
+						weight="regular"
+						color="secondary"
+						as="span"
+						textOverflow="wrap"
+					>
+						Got Questions?
+					</Typography>
+					<a
+						className="workspace-suspended__contact"
+						href="mailto:cloud-support@signoz.io"
+						role="button"
+					>
+						Contact Us
+					</a>
+				</span>
+			</div>
+
+			<div className="workspace-suspended__container">
+				{isFetchingActiveLicense || !activeLicense ? (
+					<Skeleton />
+				) : (
+					<>
+						<Row justify="center" align="middle">
+							<Col>
+								<Space direction="vertical" align="center">
+									<Typography
+										variant="label"
+										size="large"
+										weight="bold"
+										color="inherit"
+										as="h2"
+										marginY={4}
+										textOverflow="wrap"
 									>
-										<Button
-											type="primary"
-											shape="round"
-											size="middle"
-											loading={isLoading}
-											onClick={handleUpdateCreditCard}
-										>
-											{t('continueMyJourney')}
-										</Button>
-									</AuthZTooltip>
-									<RefreshPaymentStatus withPortal={false} />
-								</Flex>
-							</Row>
-							<div className="workspace-suspended__creative">
-								<img src={featureGraphicCorrelationUrl} alt="correlation-graphic" />
-							</div>
-						</>
-					)}
-				</div>
-			</Modal>
-		</div>
+										<div className="workspace-suspended__title">{t('actionHeader')}</div>
+									</Typography>
+									<Typography
+										variant="paragraph"
+										size="medium"
+										weight="regular"
+										color="secondary"
+										as="span"
+										display="inline-block"
+										align="center"
+										textOverflow="wrap"
+									>
+										{t('actionDescription')}
+									</Typography>
+								</Space>
+							</Col>
+						</Row>
+						<Row
+							justify="center"
+							align="middle"
+							className="workspace-suspended__modal__cta"
+							gutter={[8, 8]}
+						>
+							<Flex gap={8} justify="center" align="center">
+								<AuthZTooltip checks={SubscriptionManagePermissions} withPortal={false}>
+									<Button
+										variant="solid"
+										color="primary"
+										size="md"
+										loading={isLoading}
+										onClick={handleUpdateCreditCard}
+									>
+										{t('continueMyJourney')}
+									</Button>
+								</AuthZTooltip>
+								<RefreshPaymentStatus withPortal={false} />
+							</Flex>
+						</Row>
+						<div className="workspace-suspended__creative">
+							<img src={featureGraphicCorrelationUrl} alt="correlation-graphic" />
+						</div>
+					</>
+				)}
+			</div>
+		</BlockingScreen>
 	);
 }
 

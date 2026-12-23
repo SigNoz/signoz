@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAppLocation } from 'lib/router/useAppLocation';
 import { toast } from '@signozhq/ui/toast';
-import { Button, Input } from 'antd';
+import { Input } from '@signozhq/ui/input';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
-import { Button as SignozButton } from '@signozhq/ui/button';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import logEvent from 'api/common/logEvent';
 import { handleContactSupport } from 'container/Integrations/utils';
@@ -118,9 +118,9 @@ function FeedbackModal({ onClose }: { onClose: () => void }): JSX.Element {
 				<div className="feedback-modal-content-header">
 					<Input.TextArea
 						placeholder="Write your feedback here..."
+						enterKeyHint={undefined}
 						rows={6}
 						required
-						className="feedback-input"
 						value={feedback}
 						onChange={handleFeedbackChange}
 					/>
@@ -129,11 +129,14 @@ function FeedbackModal({ onClose }: { onClose: () => void }): JSX.Element {
 
 			<div className="feedback-modal-content-footer">
 				<Button
-					className="periscope-btn primary"
-					type="primary"
+					variant="solid"
+					color="primary"
+					size="md"
+					width="100%"
 					onClick={handleSubmit}
 					loading={isLoading}
 					disabled={feedback.length === 0}
+					disabledTooltip="Write your feedback to submit."
 				>
 					Submit
 				</Button>
@@ -147,14 +150,14 @@ function FeedbackModal({ onClose }: { onClose: () => void }): JSX.Element {
 						textOverflow="wrap"
 					>
 						Have a specific issue?{' '}
-						<SignozButton
+						<Button
 							variant="link"
 							color="primary"
 							size="sm"
 							onClick={handleContactSupportClick}
 						>
 							Contact Support{' '}
-						</SignozButton>
+						</Button>
 						or{' '}
 						<a
 							href="https://signoz.io/docs/introduction/"

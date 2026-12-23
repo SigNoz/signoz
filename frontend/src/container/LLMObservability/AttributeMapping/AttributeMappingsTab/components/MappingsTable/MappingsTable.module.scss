@@ -31,59 +31,6 @@
 	}
 }
 
-.groupsCollapse:global(.ant-collapse) {
-	background: transparent;
-	border: none;
-	border-radius: 0;
-
-	> :global(.ant-collapse-item) {
-		border-bottom: none;
-		border-top: 1px solid var(--l2-border);
-		border-radius: 0;
-
-		&:last-child {
-			border-bottom: 1px solid var(--l2-border);
-			border-radius: 0;
-		}
-
-		> :global(.ant-collapse-header) {
-			align-items: center;
-			gap: var(--spacing-3);
-			background: var(--l2-background);
-			border-radius: 0;
-			padding: var(--spacing-3) var(--spacing-6);
-			color: var(--l3-foreground);
-
-			:global(.ant-collapse-expand-icon) {
-				display: flex;
-				align-items: center;
-				height: auto;
-				padding-inline-end: 0;
-				color: var(--l3-foreground);
-			}
-
-			:global(.ant-collapse-header-text) {
-				min-width: 0;
-			}
-
-			:global(.ant-collapse-extra) {
-				display: flex;
-				align-items: center;
-			}
-		}
-	}
-
-	:global(.ant-collapse-content) {
-		background: transparent;
-		border-top: none;
-		color: inherit;
-
-		> :global(.ant-collapse-content-box) {
-			padding: 0;
-		}
-	}
-}
-
 .tableState {
 	display: flex;
 	flex-direction: column;
@@ -112,14 +59,6 @@
 
 	&:last-child {
 		border-bottom: 1px solid var(--l2-border);
-	}
-	:global(.ant-skeleton-input) {
-		min-height: 18px !important;
-		height: 18px !important;
-	}
-	:global(.ant-skeleton-button) {
-		min-height: 18px !important;
-		height: 18px !important;
 	}
 }
 

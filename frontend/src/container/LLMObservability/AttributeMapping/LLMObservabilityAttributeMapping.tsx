@@ -1,5 +1,5 @@
 import { useCallback, useEffect } from 'react';
-import { Tabs } from 'antd';
+import { Tabs } from '@signozhq/ui/tabs';
 import logEvent from 'api/common/logEvent';
 import { useConfirmableAction } from 'hooks/useConfirmableAction';
 
@@ -44,17 +44,23 @@ function LLMObservabilityAttributeMapping(): JSX.Element {
 			key: MAPPINGS_TAB_KEY,
 			label: 'Attribute Mappings',
 			children: (
-				<AttributeMappingsTab
-					editor={editor}
-					onEditGroup={groupDrawer.openForEdit}
-					onAddGroup={groupDrawer.openForAdd}
-				/>
+				<div className={styles.tabPanel}>
+					<AttributeMappingsTab
+						editor={editor}
+						onEditGroup={groupDrawer.openForEdit}
+						onAddGroup={groupDrawer.openForAdd}
+					/>
+				</div>
 			),
 		},
 		{
 			key: TEST_TAB_KEY,
 			label: 'Test',
-			children: <TestTab spanTest={spanTest} />,
+			children: (
+				<div className={styles.tabPanel}>
+					<TestTab spanTest={spanTest} />
+				</div>
+			),
 		},
 	];
 
@@ -70,9 +76,13 @@ function LLMObservabilityAttributeMapping(): JSX.Element {
 			)}
 
 			<Tabs
-				defaultActiveKey={MAPPINGS_TAB_KEY}
+				variant="secondary"
+				orientation="horizontal"
+				alignment="start"
+				noTabContentPadding
+				defaultValue={MAPPINGS_TAB_KEY}
 				items={tabItems}
-				tabBarExtraContent={
+				tabBarEndContent={
 					<AttributeMappingActions
 						isDirty={editor.isDirty}
 						isSaving={editor.isSaving}
