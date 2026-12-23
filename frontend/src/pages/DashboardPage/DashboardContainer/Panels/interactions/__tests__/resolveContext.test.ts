@@ -119,14 +119,18 @@ describe('resolveInteractionContext', () => {
 		});
 	});
 
-	it('resolves nothing for a formula, a missing query or no query at all', () => {
+	it('resolves a formula without filters, on the signal it is computed from', () => {
 		expect(
 			resolveInteractionContext({
 				panelId: 'p1',
 				queryName: 'F1',
-				builderQueries: [],
+				builderQueries: [grouped('A', 'traces')],
+				labels: { 'service.name': 'frontend' },
 			}),
-		).toBeNull();
+		).toMatchObject({ queryName: 'F1', signal: 'traces', filters: [] });
+	});
+
+	it('resolves nothing without a query', () => {
 		expect(
 			resolveInteractionContext({
 				panelId: 'p1',
@@ -181,7 +185,7 @@ describe('resolveSeriesClickContext', () => {
 		});
 	});
 
-	it('resolves nothing without a focused series, off the series list, or on a formula', () => {
+	it('resolves nothing without a focused series, or off the series list', () => {
 		expect(
 			resolveSeriesClickContext({
 				panelId: 'p1',
@@ -195,14 +199,6 @@ describe('resolveSeriesClickContext', () => {
 				panelId: 'p1',
 				click: chartClick(99),
 				series,
-				builderQueries,
-			}),
-		).toBeNull();
-		expect(
-			resolveSeriesClickContext({
-				panelId: 'p1',
-				click: chartClick(1),
-				series: [panelSeries({ queryName: 'F1' })],
 				builderQueries,
 			}),
 		).toBeNull();

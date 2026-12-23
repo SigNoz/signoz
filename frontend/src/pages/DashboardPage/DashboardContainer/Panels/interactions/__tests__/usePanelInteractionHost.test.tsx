@@ -81,8 +81,10 @@ const context: InteractionContext = {
 
 function Host({
 	kind = 'signoz/TimeSeriesPanel',
+	click = context,
 }: {
 	kind?: string;
+	click?: InteractionContext;
 }): JSX.Element {
 	const { interactions, menu } = usePanelInteractionHost(panel(kind), 'p1');
 	return (
@@ -90,7 +92,7 @@ function Host({
 			<button
 				type="button"
 				data-testid="open"
-				onClick={(): void => interactions?.openMenu(context, { x: 10, y: 20 })}
+				onClick={(): void => interactions?.openMenu(click, { x: 10, y: 20 })}
 			>
 				open
 			</button>
@@ -171,6 +173,21 @@ describe('usePanelInteractionHost', () => {
 		await waitFor(() =>
 			expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument(),
 		);
+	});
+
+	it('shows nothing for a click that no source answers, such as a formula', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const formula = { ...context, queryName: 'F1' };
+		const { result } = renderHook(() =>
+			usePanelInteractionHost(panel('signoz/TimeSeriesPanel'), 'p1'),
+		);
+		expect(result.current.interactions?.renderActions(formula, jest.fn())).toBe(
+			false,
+		);
+
+		render(<Host click={formula} />);
+		await user.click(screen.getByTestId('open'));
+		expect(screen.queryByTestId('panel-actions')).not.toBeInTheDocument();
 	});
 
 	it('closes the menu when the page scrolls, since it would stay behind', async () => {
