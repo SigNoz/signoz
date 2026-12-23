@@ -1,3 +1,4 @@
+import { TooltipProvider } from '@signozhq/ui/tooltip';
 import ROUTES from 'constants/routes';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { getCurrentLocation } from 'lib/router/navigation';
@@ -15,6 +16,10 @@ import {
 	resetMockNotificationTemplates,
 } from 'mocks-server/__mockdata__/notificationTemplates';
 import NotificationTemplates from '../NotificationTemplates';
+import {
+	DEFAULT_BADGE_TOOLTIP,
+	MANAGED_BADGE_TOOLTIP,
+} from '../table.constants';
 import type { NotificationTemplate } from '../types';
 
 const seed = (id: string): NotificationTemplate => {
@@ -76,6 +81,24 @@ describe('NotificationTemplates', () => {
 		expect(
 			screen.queryByTestId(`template-row-${K8S.id}-managed`),
 		).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['default', DEFAULT_BADGE_TOOLTIP(LATENCY.alertType)],
+		['managed', MANAGED_BADGE_TOOLTIP],
+	])('explains the %s badge in its tooltip', async (badge, text) => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<TooltipProvider delay={0}>
+				<NotificationTemplates />
+			</TooltipProvider>,
+		);
+
+		await user.hover(
+			await screen.findByTestId(`template-row-${LATENCY.id}-${badge}`),
+		);
+
+		expect((await screen.findAllByText(text))[0]).toBeInTheDocument();
 	});
 
 	it('offers Edit but no Delete on a managed template', async () => {

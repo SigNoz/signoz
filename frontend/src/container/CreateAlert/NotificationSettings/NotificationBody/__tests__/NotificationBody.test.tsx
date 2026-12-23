@@ -3,7 +3,17 @@ import { mockCodeMirrorDomApis } from 'components/QueryBuilderV2/QueryV2/__tests
 import * as createAlertContext from 'container/CreateAlert/context';
 import type { ICreateAlertContextProps } from 'container/CreateAlert/context/types';
 import { createMockAlertContextState } from 'container/CreateAlert/EvaluationSettings/__tests__/testUtils';
-import { resetMockNotificationTemplates } from 'mocks-server/__mockdata__/notificationTemplates';
+import { RuletypesAlertTypeDTO } from 'api/generated/services/sigNoz.schemas';
+import {
+	mockNotificationTemplates,
+	NOTIFICATION_TEMPLATE_SEEDS,
+	resetMockNotificationTemplates,
+} from 'mocks-server/__mockdata__/notificationTemplates';
+import { server } from 'mocks-server/server';
+import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
+import { NOTIFICATION_TEMPLATES_LIST_ROUTE } from 'pages/AlertList/NotificationTemplates/constants';
+import type { NotificationTemplate } from 'pages/AlertList/NotificationTemplates/types';
+import { AlertTypes } from 'types/api/alerts/alertTypes';
 import { EXAMPLE_TEMPLATES } from 'pages/AlertList/NotificationTemplates/components/NotificationTemplateEditor/templateHelp';
 import {
 	act,
@@ -16,6 +26,10 @@ import {
 } from 'tests/test-utils';
 
 import NotificationBody from '../NotificationBody';
+import {
+	DEFAULT_TEMPLATE_SORT,
+	sortTemplates,
+} from '../templatesLibraryTable.utils';
 
 beforeAll(() => {
 	mockCodeMirrorDomApis();
@@ -148,5 +162,248 @@ describe('NotificationBody', () => {
 		await waitFor(() => expect(documentText()).toBe('Saved body'));
 
 		expect(mockSetNotificationSettings).not.toHaveBeenCalled();
+	});
+
+	const rowIds = (): string[] =>
+		screen
+			.getAllByTestId(/^template-library-row-/)
+			.map(({ dataset }) => dataset.testid ?? '');
+
+	const CUSTOM = NOTIFICATION_TEMPLATE_SEEDS.filter(
+		({ type }) => type === 'custom',
+	);
+	const MANAGED = NOTIFICATION_TEMPLATE_SEEDS.filter(
+		({ type }) => type === 'managed',
+	);
+	const signalSeeds = (
+		alertType: RuletypesAlertTypeDTO,
+	): NotificationTemplate[] =>
+		NOTIFICATION_TEMPLATE_SEEDS.filter((seed) => seed.alertType === alertType);
+
+	it("lists the rule's signal's templates with their descriptions, last updated first", async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+
+		expect(rowIds()).toStrictEqual(
+			sortTemplates(
+				signalSeeds(RuletypesAlertTypeDTO.METRIC_BASED_ALERT),
+				DEFAULT_TEMPLATE_SORT,
+			).map(({ id }) => `template-library-row-${id}`),
+		);
+		const [first] = CUSTOM;
+		expect(
+			screen.getByTestId(`template-row-${first.id}-description`),
+		).toHaveTextContent(first.description ?? '');
+	});
+
+	it('filters the templates by the search term', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage();
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+		// fireEvent: typing walks the DOM selection APIs the CodeMirror mocks stub out.
+		fireEvent.change(screen.getByTestId('template-library-search-field'), {
+			target: { value: 'pager' },
+		});
+
+		expect(rowIds()).toStrictEqual(['template-library-row-tpl-oncall-brief']);
+	});
+
+	it.each([
+		[
+			'the team has templates',
+			NOTIFICATION_TEMPLATE_SEEDS,
+			'template-library-manage',
+		],
+		['the team has none', MANAGED, 'template-library-empty-manage'],
+	])(
+		'opens the templates list in a new tab from Manage templates when %s',
+		async (_, templates, testId) => {
+			resetMockNotificationTemplates(templates);
+			const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderMessage();
+
+			await user.click(screen.getByTestId('notification-browse-templates'));
+			await user.click(await screen.findByTestId(testId));
+
+			expect(open).toHaveBeenCalledWith(
+				expect.stringContaining(NOTIFICATION_TEMPLATES_LIST_ROUTE),
+				'_blank',
+			);
+			open.mockRestore();
+		},
+	);
+
+	it('replaces the message with the body of the row clicked', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('Old message');
+		await waitFor(() => expect(documentText()).toBe('Old message'));
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		fireEvent.click(
+			await screen.findByTestId('template-row-tpl-oncall-brief-name'),
+		);
+
+		const oncall = CUSTOM.find(({ id }) => id === 'tpl-oncall-brief');
+		await waitFor(() => expect(documentText()).toBe(oncall?.body));
+		expect(
+			screen.queryByTestId('template-library-table'),
+		).not.toBeInTheDocument();
+	});
+
+	const inUseIds = (): string[] =>
+		screen
+			.queryAllByTestId(/^template-row-.*-in-use$/)
+			.map(({ dataset }) => dataset.testid ?? '');
+
+	it('marks the template whose body the rule uses as In use', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const [oncall] = CUSTOM;
+		renderMessage(oncall.body);
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+
+		expect(inUseIds()).toStrictEqual([`template-row-${oncall.id}-in-use`]);
+	});
+
+	it('lists only logs templates for a logs rule', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('', {
+			isEditMode: true,
+			alertType: AlertTypes.LOGS_BASED_ALERT,
+		});
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-table');
+
+		expect(rowIds()).toStrictEqual(
+			sortTemplates(
+				signalSeeds(RuletypesAlertTypeDTO.LOGS_BASED_ALERT),
+				DEFAULT_TEMPLATE_SORT,
+			).map(({ id }) => `template-library-row-${id}`),
+		);
+	});
+
+	it("offers SigNoz's template for the rule's signal when the team has none", async () => {
+		resetMockNotificationTemplates(MANAGED);
+		const [metricsManaged] = MANAGED.filter(
+			({ alertType }) => alertType === RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
+		);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage('Old message');
+		await waitFor(() => expect(documentText()).toBe('Old message'));
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+		await screen.findByTestId('template-library-empty');
+		expect(
+			screen
+				.getAllByTestId(/^template-library-suggestion-/)
+				.map(({ dataset }) => dataset.testid),
+		).toStrictEqual([`template-library-suggestion-${metricsManaged.id}`]);
+
+		fireEvent.click(
+			screen.getByTestId(`template-library-suggestion-${metricsManaged.id}`),
+		);
+		await waitFor(() => expect(documentText()).toBe(metricsManaged.body));
+	});
+
+	it('marks the suggestion the rule uses as In use', async () => {
+		resetMockNotificationTemplates(MANAGED);
+		const [metricsManaged] = MANAGED.filter(
+			({ alertType }) => alertType === RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
+		);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		renderMessage(metricsManaged.body);
+
+		await user.click(screen.getByTestId('notification-browse-templates'));
+
+		await expect(
+			screen.findByTestId(
+				`template-library-suggestion-${metricsManaged.id}-in-use`,
+			),
+		).resolves.toBeInTheDocument();
+	});
+
+	describe('Save as template', () => {
+		const MESSAGE = '**$rule.name** paged payments';
+
+		const saveAsTemplateButton = async (): Promise<HTMLElement> => {
+			const button = await screen.findByTestId('notification-save-as-template');
+			await waitFor(() =>
+				expect(button).not.toHaveAttribute('aria-disabled', 'true'),
+			);
+			return button;
+		};
+
+		beforeEach(() => {
+			server.use(setupAuthzAdmin());
+		});
+
+		it('is offered once the message is no saved template', async () => {
+			renderMessage(MESSAGE);
+
+			await expect(
+				screen.findByTestId('notification-save-as-template'),
+			).resolves.toBeInTheDocument();
+		});
+
+		it('is not offered while the message is a saved template', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			const [oncall] = CUSTOM;
+			renderMessage(oncall.body);
+
+			await user.click(screen.getByTestId('notification-browse-templates'));
+			await screen.findByTestId('template-library-table');
+
+			expect(
+				screen.queryByTestId('notification-save-as-template'),
+			).not.toBeInTheDocument();
+		});
+
+		it("saves the message as a template for the rule's signal", async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderMessage(MESSAGE);
+
+			await user.click(await saveAsTemplateButton());
+			await user.type(
+				await screen.findByTestId('save-as-template-name-field'),
+				'Payments page',
+			);
+			await user.click(screen.getByTestId('save-as-template-save'));
+
+			await waitFor(() =>
+				expect(
+					screen.queryByTestId('save-as-template-dialog'),
+				).not.toBeInTheDocument(),
+			);
+			expect(mockNotificationTemplates()[0]).toMatchObject({
+				name: 'Payments page',
+				body: MESSAGE,
+				alertType: RuletypesAlertTypeDTO.METRIC_BASED_ALERT,
+				type: 'custom',
+				isDefault: false,
+			});
+		});
+
+		it('asks for a name before saving', async () => {
+			const user = userEvent.setup(NO_DELAY_USER_EVENT);
+			renderMessage(MESSAGE);
+
+			await user.click(await saveAsTemplateButton());
+			await user.click(await screen.findByTestId('save-as-template-save'));
+
+			await expect(
+				screen.findByTestId('save-as-template-name-error'),
+			).resolves.toHaveTextContent('Template name is required');
+			expect(mockNotificationTemplates()).toHaveLength(
+				NOTIFICATION_TEMPLATE_SEEDS.length,
+			);
+		});
 	});
 });
