@@ -101,6 +101,12 @@ export const SpanOutsideList: Story = {
 	play: showsUrlSpan,
 };
 
+/** The url names a span the list doesn't show, and its trace is still loading: the span details skeleton. */
+export const SpanLoading: Story = {
+	args: { drawerUrl: 'outside the list', traceWaterfall: 'loading' },
+	play: showsUrlSpan,
+};
+
 /** The url names a span the list doesn't show, and its trace fails to load: an error, with View full trace kept. */
 export const SpanOutsideListTraceError: Story = {
 	args: { drawerUrl: 'outside the list', traceWaterfall: 'error' },

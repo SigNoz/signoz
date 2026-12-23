@@ -282,4 +282,21 @@ describe('SpanDetailsPanel – drawer', () => {
 		expect(screen.getByTestId('drawer-empty-state')).toBeInTheDocument();
 		expect(screen.queryByTestId('span-details-trace-id')).not.toBeInTheDocument();
 	});
+
+	it('shows the span details skeleton while the span loads', () => {
+		mockWidth = 400;
+		render(
+			<SpanDetailsPanel
+				panelState={panelState}
+				selectedSpan={undefined}
+				variant={SpanDetailVariant.DRAWER}
+			/>,
+		);
+
+		expect(
+			within(screen.getByTestId('span-details-drawer-panel')).getByTestId(
+				'span-details-skeleton',
+			),
+		).toBeInTheDocument();
+	});
 });

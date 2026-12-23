@@ -444,6 +444,9 @@ export const showsUrlSpan = async ({
 			),
 		).toBeVisible();
 		await expect(
+			within(drawer).getByTestId('span-details-skeleton'),
+		).toBeVisible();
+		await expect(
 			within(drawer).queryByTestId('trace-waterfall-error'),
 		).not.toBeInTheDocument();
 		return;

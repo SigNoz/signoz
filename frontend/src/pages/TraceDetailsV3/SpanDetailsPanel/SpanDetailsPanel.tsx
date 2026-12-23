@@ -1,6 +1,5 @@
 import { memo, ReactNode, useCallback, useMemo, useState } from 'react';
 import { Badge } from '@signozhq/ui/badge';
-import { Skeleton as DrawerSkeleton } from '@signozhq/ui/skeleton';
 import { Tabs, type TabsItemProps } from '@signozhq/ui/tabs';
 import { Bookmark, ChartColumnBig, List, ScrollText } from '@signozhq/icons';
 import { Skeleton } from 'antd';
@@ -52,6 +51,7 @@ import OpenInLogsExplorer from './SpanLogs/OpenInLogsExplorer';
 import SpanLogs from './SpanLogs/SpanLogs';
 import { useSpanContextLogs } from './SpanLogs/useSpanContextLogs';
 import SpanAIMessages from './SpanAIMessages/SpanAIMessages';
+import SpanDetailsSkeleton from './SpanDetailsSkeleton';
 import SpanSummary from './SpanSummary';
 
 import styles from './SpanDetailsPanel.module.scss';
@@ -534,8 +534,6 @@ function SpanDetailsPanel({
 						<HeaderActions actions={headerActions} />
 					) : undefined
 				}
-				// The trace pane loads on its own; only the span details wait.
-				loading={!spanContent && !tracePane}
 				testId="span-details-drawer"
 				width="entity"
 			>
@@ -548,7 +546,7 @@ function SpanDetailsPanel({
 					>
 						{spanContent ?? (
 							<div className={styles.panelBody}>
-								<DrawerSkeleton testId="span-details-drawer-skeleton" />
+								<SpanDetailsSkeleton />
 							</div>
 						)}
 					</div>
