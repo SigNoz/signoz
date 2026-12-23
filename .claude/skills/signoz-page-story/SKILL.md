@@ -141,6 +141,13 @@ These habits cover the rest:
 - Wrap `toBeVisible` in `waitFor` for anything that fades in. A tooltip or toast found the moment it mounts is not visible yet.
 - Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first.
 - Close a drawer through its own Esc as well as the footer button. They run different handlers: in the cloud account setup, Cancel calls `requestClose` and Esc, × and the backdrop call the drawer's `onClose`, which refuses with `cancel()`. The close-confirm plays clicked Cancel only, so that refusal went untested. Press Esc, answer the confirm, and check the drawer is still open.
+- Drive `@signozhq/ui` through what it renders, and check the state the play opened: a play that hits the wrong element still shoots as an ordinary screen.
+  - A `Combobox` row ignores `userEvent.click`: use `fireEvent.click`, or press Enter on the active row.
+  - A field error is in the page twice, once for screen readers: narrow it with `{ selector: '[data-slot="field-row-text"]' }`.
+  - A disabled row or button gives its reason in a tooltip, not in `aria-description`: hover it and find the text.
+  - A calendar cell and a time option have no `title`: use the text, or `getByRole('option', { name })`.
+  - A popover renders outside `canvasElement`: find its content from `screen`.
+- Click the element that holds the handler. `TanStackTableView` puts the row click on the `td`: the members play clicked the `tr`, so its drawer never opened.
 
 ## Rules
 
