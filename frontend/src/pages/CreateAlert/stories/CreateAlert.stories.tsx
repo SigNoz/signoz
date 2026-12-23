@@ -19,7 +19,8 @@ const pageStory = storyMocks(createAlertMocks, { layout: 'app' });
 /**
  * The new rule builder: the query, the condition, the evaluation preview against
  * `query_range`, and the channels to notify. The mode control picks the alert
- * type. Gated on authz permissions.
+ * type. Gated on authz permissions. With `use_notification_template` on, the
+ * message is a template body.
  *
  * Route: `/alerts/new`.
  */
@@ -107,4 +108,28 @@ export const TestNotificationNoAlertsToast: Story = {
  */
 export const RepeatNotifications: Story = {
 	play: enableRepeatNotifications,
+};
+
+/**
+ * With notification templates on: the message is a template body, pre-filled
+ * with the signal's default, and the alert name is the title.
+ */
+export const NotificationTemplates: Story = {
+	args: { notificationTemplates: true },
+};
+
+/**
+ * The first time anyone opens the form with templates on: the dialog saying
+ * the notification is now written on the alert, not on each channel.
+ */
+export const FirstVisitDialog: Story = {
+	args: { notificationTemplates: true, templatesIntro: true },
+};
+
+/**
+ * The templates API down: a new rule starts with no default message.
+ */
+export const TemplateApisFailing: Story = {
+	args: { notificationTemplates: true, templateApi: 'failing' },
+	parameters: { allowConsoleErrors: true },
 };

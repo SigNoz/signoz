@@ -195,6 +195,8 @@ describe('Footer utils', () => {
 			const props = getNotificationSettingsProps(notificationSettings);
 			expect(props).toBeDefined();
 			expect(props).toStrictEqual({
+				notificationBody: '',
+				includeSamples: false,
 				groupBy: [],
 				renotify: {
 					enabled: false,
@@ -219,6 +221,8 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: [],
 			renotify: {
 				enabled: true,
@@ -237,6 +241,8 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: [],
 			renotify: {
 				enabled: false,
@@ -255,6 +261,8 @@ describe('Footer utils', () => {
 		const props = getNotificationSettingsProps(notificationSettings);
 		expect(props).toBeDefined();
 		expect(props).toStrictEqual({
+			notificationBody: '',
+			includeSamples: false,
 			groupBy: ['test group'],
 			renotify: {
 				enabled: false,
@@ -551,6 +559,8 @@ describe('Footer utils', () => {
 				},
 				labels: {},
 				notificationSettings: {
+					notificationBody: '',
+					includeSamples: false,
 					groupBy: [],
 					renotify: {
 						enabled: false,
@@ -728,6 +738,64 @@ describe('Footer utils', () => {
 			});
 			expect(props.ruleType).toBe('threshold_rule');
 			expect(props.condition.seasonality).toBeUndefined();
+		});
+	});
+
+	describe('notification templates', () => {
+		const build = (
+			settings: Partial<typeof INITIAL_NOTIFICATION_SETTINGS_STATE>,
+			templatesEnabled: boolean,
+		): ReturnType<typeof buildCreateThresholdAlertRulePayload> =>
+			buildCreateThresholdAlertRulePayload({
+				alertType: AlertTypes.METRICS_BASED_ALERT,
+				basicAlertState: INITIAL_ALERT_STATE,
+				thresholdState: INITIAL_ALERT_THRESHOLD_STATE,
+				advancedOptions: INITIAL_ADVANCED_OPTIONS_STATE,
+				evaluationWindow: INITIAL_EVALUATION_WINDOW_STATE,
+				notificationSettings: {
+					...INITIAL_NOTIFICATION_SETTINGS_STATE,
+					...settings,
+				},
+				query: initialQueriesMap.metrics,
+				templatesEnabled,
+			});
+
+		it('keeps the message in both annotations and still sends the body with templates off', () => {
+			const payload = build(
+				{ description: 'Checkout is down', notificationBody: 'Default body' },
+				false,
+			);
+
+			expect(payload.annotations).toStrictEqual({
+				description: 'Checkout is down',
+				summary: 'Checkout is down',
+			});
+			expect(payload.notificationSettings).toMatchObject({
+				notificationBody: 'Default body',
+			});
+			expect(payload.notificationSettings).not.toHaveProperty('useTemplates');
+		});
+
+		it('sends the body and no annotations for a new rule with templates on', () => {
+			const payload = build(
+				{ notificationBody: '$labels.service.name is down', includeSamples: true },
+				true,
+			);
+
+			expect(payload.annotations).toBeUndefined();
+			expect(payload.notificationSettings).toMatchObject({
+				notificationBody: '$labels.service.name is down',
+				includeSamples: true,
+			});
+		});
+
+		it('drops the summary and description of a loaded rule', () => {
+			const payload = build(
+				{ description: 'Old message', notificationBody: 'New body' },
+				true,
+			);
+
+			expect(payload.annotations).toBeUndefined();
 		});
 	});
 });

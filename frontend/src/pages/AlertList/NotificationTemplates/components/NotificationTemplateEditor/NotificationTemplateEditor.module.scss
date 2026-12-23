@@ -1,15 +1,24 @@
-.card {
+.card,
+.embedded {
 	// Read by the decoration theme in `goTemplateHighlight`, which can't see SCSS.
 	--tmpl-syntax-action: var(--text-sakura-400);
 	--tmpl-syntax-keyword: var(--text-sakura-300);
 
-	border: 1px solid var(--l1-border);
-	border-radius: 4px;
 	background: var(--l1-background);
 	overflow: hidden;
 }
 
-:global(body.lightMode) .card {
+.card {
+	border: 1px solid var(--l1-border);
+	border-radius: 4px;
+}
+
+.embedded {
+	border-top: 1px solid var(--l1-border);
+}
+
+:global(body.lightMode) .card,
+:global(body.lightMode) .embedded {
 	--tmpl-syntax-action: var(--text-sakura-600);
 	--tmpl-syntax-keyword: var(--text-sakura-700);
 }

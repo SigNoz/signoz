@@ -68,21 +68,39 @@ export function validateCreateAlertState(
 export function getNotificationSettingsProps(
 	notificationSettings: NotificationSettingsState,
 ): PostableAlertRuleV2['notificationSettings'] {
-	const notificationSettingsProps: PostableAlertRuleV2['notificationSettings'] =
-		{
-			groupBy: notificationSettings.multipleNotifications || [],
-			usePolicy: notificationSettings.routingPolicies,
-			renotify: {
-				enabled: notificationSettings.reNotification.enabled,
-				interval: getFormattedTimeValue(
-					notificationSettings.reNotification.value,
-					notificationSettings.reNotification.unit,
-				),
-				alertStates: notificationSettings.reNotification.conditions,
-			},
-		};
+	return {
+		groupBy: notificationSettings.multipleNotifications || [],
+		usePolicy: notificationSettings.routingPolicies,
+		renotify: {
+			enabled: notificationSettings.reNotification.enabled,
+			interval: getFormattedTimeValue(
+				notificationSettings.reNotification.value,
+				notificationSettings.reNotification.unit,
+			),
+			alertStates: notificationSettings.reNotification.conditions,
+		},
+		// Required by the API, flag or not: with templates off the body is the
+		// saved one or the signal's default, kept but not shown.
+		notificationBody: notificationSettings.notificationBody,
+		includeSamples: notificationSettings.includeSamples,
+	};
+}
 
-	return notificationSettingsProps;
+/**
+ * Without templates the message is both annotations. With them the body is
+ * the message, and existing rules' annotations are migrated into bodies.
+ */
+export function getAnnotationsProps(
+	notificationSettings: NotificationSettingsState,
+	templatesEnabled: boolean,
+): PostableAlertRuleV2['annotations'] {
+	if (!templatesEnabled) {
+		return {
+			description: notificationSettings.description,
+			summary: notificationSettings.description,
+		};
+	}
+	return undefined;
 }
 
 // Get alert on absent props for create alert api payload
@@ -226,6 +244,7 @@ export function buildCreateThresholdAlertRulePayload(
 		advancedOptions,
 		notificationSettings,
 		query: authoredQuery,
+		templatesEnabled = false,
 	} = args;
 	const query = foldAISlot(authoredQuery);
 
@@ -289,10 +308,7 @@ export function buildCreateThresholdAlertRulePayload(
 		},
 		evaluation: evaluationProps,
 		labels: basicAlertState.labels,
-		annotations: {
-			description: notificationSettings.description,
-			summary: notificationSettings.description,
-		},
+		annotations: getAnnotationsProps(notificationSettings, templatesEnabled),
 		notificationSettings: notificationSettingsProps,
 		schemaVersion: 'v2alpha1',
 	};

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { type RefObject, useCallback, useRef, useState } from 'react';
 import { PanelRightClose, PanelRightOpen } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
@@ -19,7 +19,11 @@ const TEMPLATE_EXTENSIONS = [goTemplateHighlight()];
 interface NotificationTemplateEditorProps {
 	value: string;
 	onChange: (value: string) => void;
+	/** For callers that replace the text so ⌘Z can restore it. */
+	editorRef?: RefObject<MarkdownEditorHandle>;
 	readOnly?: boolean;
+	/** Inside a card of the caller's: no border of its own, a divider on top. */
+	embedded?: boolean;
 	placeholder?: string;
 	testId?: string;
 }
@@ -28,23 +32,32 @@ interface NotificationTemplateEditorProps {
 function NotificationTemplateEditor({
 	value,
 	onChange,
+	editorRef: outerRef,
 	readOnly = false,
+	embedded = false,
 	placeholder = 'Enter notification message…',
 	testId = 'notification-template-editor',
 }: NotificationTemplateEditorProps): JSX.Element {
-	const editorRef = useRef<MarkdownEditorHandle>(null);
+	const ownRef = useRef<MarkdownEditorHandle>(null);
+	const editorRef = outerRef ?? ownRef;
 	const [isHelpOpen, setIsHelpOpen] = useState(!readOnly);
 
-	const onInsertSnippet = useCallback((snippet: TemplateSnippet): void => {
-		editorRef.current?.run((snapshot) =>
-			insertBlock(snapshot, snippet.text, snippet.select),
-		);
-	}, []);
+	const onInsertSnippet = useCallback(
+		(snippet: TemplateSnippet): void => {
+			editorRef.current?.run((snapshot) =>
+				insertBlock(snapshot, snippet.text, snippet.select),
+			);
+		},
+		[editorRef],
+	);
 
 	const helpLabel = isHelpOpen ? 'Hide template help' : 'Show template help';
 
 	return (
-		<div className={styles.card} data-testid={testId}>
+		<div
+			className={embedded ? styles.embedded : styles.card}
+			data-testid={testId}
+		>
 			<div className={styles.panel}>
 				<div className={styles.editor}>
 					<MarkdownEditor
