@@ -358,7 +358,8 @@ function variablesBarDriver(page: Page): VariablesBar {
 		},
 		select,
 		async open(name) {
-			await select(name).click();
+			// The middle can be a chip's remove button.
+			await select(name).click({ position: { x: 4, y: 12 } });
 			await expect(listbox()).toBeVisible();
 		},
 		async close(name) {

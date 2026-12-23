@@ -221,7 +221,7 @@ export function dashboardListDriver(page: Page): DashboardList {
 		},
 		newDashboardButton: () => page.getByTestId('new-dashboard-cta'),
 		nameInput: () => inputField(page, 'create-dashboard-name'),
-		descriptionInput: () => page.getByTestId('create-dashboard-description'),
+		descriptionInput: () => inputField(page, 'create-dashboard-description'),
 		tagsInput: () => inputField(page, 'create-dashboard-tags'),
 		tagChips: () => page.getByTestId('create-dashboard-tags-chip'),
 		submit: () => page.getByTestId('create-dashboard-submit'),

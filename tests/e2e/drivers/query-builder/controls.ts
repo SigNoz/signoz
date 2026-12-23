@@ -124,7 +124,8 @@ export function metricAt(page: Page, root: () => Locator): MetricControls {
 	const picker = (): Locator =>
 		root().locator('[data-testid^="metric-name-selector-"][role="combobox"]');
 	const time = (): Locator => root().getByTestId('metrics-time-aggregation');
-	const space = (): Locator => root().getByTestId('metrics-space-aggregation');
+	const space = (): Locator =>
+		root().getByTestId('metrics-space-aggregation').getByRole('combobox');
 	return {
 		async select(name) {
 			await pickMetricAt(page, picker(), name);
