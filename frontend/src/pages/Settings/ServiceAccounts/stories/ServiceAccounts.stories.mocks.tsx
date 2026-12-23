@@ -90,6 +90,11 @@ export const keysLoadingForever = rest.get(
 	(_req, res, ctx) => res(ctx.delay('infinite')),
 );
 
+export const accountLoadingForever = rest.get(
+	'http://localhost/api/v1/service_accounts/:id',
+	(_req, res, ctx) => res(ctx.delay('infinite')),
+);
+
 export const serviceAccountsMocks = defineStoryMocks({
 	controls: {
 		accounts: countControl('Active accounts', {
@@ -287,3 +292,18 @@ export const canRevokeKey = (
 		buildAPIKeyDeletePermission(keyId),
 		buildSADetachPermission(id),
 	);
+
+/** The active list has a row to hover once the list and its check have answered. */
+export const listsActiveAccounts = (args: ServiceAccountsArgs): boolean =>
+	args.dataState === 'loaded' &&
+	args.authzState === 'loaded' &&
+	args.accounts > 0 &&
+	canListAccounts(args);
+
+/** The Keys tab and its key dialogs render for an account that is still active. */
+export const opensKeysTab = (args: ServiceAccountsArgs, id: string): boolean =>
+	args.dataState === 'loaded' &&
+	args.authzState === 'loaded' &&
+	!isDeletedAccount(id, args.accounts) &&
+	canReadAccount(args, id) &&
+	canListKeys(args);
