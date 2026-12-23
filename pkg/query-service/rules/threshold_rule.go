@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net/url"
 	"reflect"
-	"slices"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/contextlinks"
@@ -183,79 +182,12 @@ func (r *ThresholdRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID,
 		return ruletypes.Vector{*missingDataAlert}, nil
 	}
 
-	var resultVector ruletypes.Vector
-
 	if queryResult == nil || len(queryResult.Aggregations) == 0 || queryResult.Aggregations[0] == nil {
 		r.logger.WarnContext(ctx, "query result is nil", slog.String("query.name", selectedQuery))
-		return resultVector, nil
+		return nil, nil
 	}
 
-	// Filter out new series if newGroupEvalDelay is configured
-	seriesToProcess := queryResult.Aggregations[0].Series
-	if r.ShouldSkipNewGroups() {
-		filteredSeries, filterErr := r.BaseRule.FilterNewSeries(ctx, ts, seriesToProcess)
-		// In case of error we log the error and continue with the original series
-		if filterErr != nil {
-			r.logger.ErrorContext(ctx, "error filtering new series", errors.Attr(filterErr))
-		} else {
-			seriesToProcess = filteredSeries
-		}
-	}
-
-	activeAlerts := r.ActiveAlertsLabelFP()
-	hasNullGroup := false
-	for _, series := range seriesToProcess {
-		if !r.Condition().ShouldEval(series) {
-			r.logger.InfoContext(
-				ctx, "not enough data points to evaluate series, skipping",
-				slog.Int("series.num_points", len(series.Values)),
-				slog.Int("series.required_points", r.Condition().RequiredNumPoints),
-			)
-			continue
-		}
-		resultSeries, err := r.Threshold.Eval(series, r.Unit(), ruletypes.EvalData{
-			ActiveAlerts:  activeAlerts,
-			SendUnmatched: r.ShouldSendUnmatched(),
-		})
-		if err != nil {
-			return nil, err
-		}
-		if len(resultSeries) > 0 && !hasNullGroup {
-			hasNullGroup = slices.ContainsFunc(series.Labels, func(label *qbtypes.Label) bool { return label.IsNull })
-		}
-		resultVector = append(resultVector, resultSeries...)
-	}
-
-	if hasNullGroup {
-		resultVector = coalesceRankedAlerts(resultVector)
-	}
-
-	return resultVector, nil
-}
-
-// SQL ranks NULL and "" separately, but they share an alert identity. Evaluate
-// each group first, then prefer a firing sample over a recovery for the same alert.
-func coalesceRankedAlerts(samples ruletypes.Vector) ruletypes.Vector {
-	seen := make(map[uint64]int)
-	result := samples[:0]
-	for _, sample := range samples {
-		if !slices.ContainsFunc(sample.Metric, func(label ruletypes.Label) bool { return label.Value == "" }) {
-			result = append(result, sample)
-			continue
-		}
-
-		key := sample.Metric.Hash()
-		if i, ok := seen[key]; ok && ruletypes.Equal(result[i].Metric, sample.Metric) {
-			if result[i].IsRecovering && !sample.IsRecovering {
-				result[i] = sample
-			}
-			continue
-		}
-
-		seen[key] = len(result)
-		result = append(result, sample)
-	}
-	return result
+	return r.EvalSeries(ctx, ts, queryResult.Aggregations[0].Series)
 }
 
 func (r *ThresholdRule) Eval(ctx context.Context, ts time.Time) (int, error) {
