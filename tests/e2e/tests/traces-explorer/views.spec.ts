@@ -4,6 +4,17 @@ import {
 	withoutParserNoise,
 } from '../../drivers/traces-explorer';
 
+const HOUR_MS = 3_600_000;
+
+/** A one-hour custom range, ending `offsetMs` from the next whole minute, in whole milliseconds as the URL carries them. */
+function rangeEndingIn(offsetMs: number): {
+	startTime: string;
+	endTime: string;
+} {
+	const end = Math.ceil(Date.now() / 60_000) * 60_000 + offsetMs;
+	return { startTime: String(end - HOUR_MS), endTime: String(end) };
+}
+
 test.describe('Traces explorer, views', () => {
 	test('TC-01 list view renders seeded spans from the real backend', async ({
 		traces,
@@ -156,5 +167,59 @@ test.describe('Traces explorer, views', () => {
 		await expect(traces.spanDrawerTraceRow(seed.rootSpanId)).toBeVisible();
 		await expect(traces.spanDrawerTraceRow(seed.dbSpanId)).toBeVisible();
 		await expect(traces.spanDrawerTraceRow(seed.errorSpanId)).toBeVisible();
+	});
+
+	test('TC-10 the span drawer reopens on its span after a reload in a relative time range', async ({
+		traces,
+		tracesExplorerSeed: seed,
+	}) => {
+		await traces.goto();
+		await traces.filterService(seed.service);
+		await traces.waitForRow(seed.errorSpanId);
+		await traces.openSpanDrawer(seed.errorSpanId);
+
+		await traces.reload();
+
+		await expect(traces.spanDrawerDetails()).toContainText(seed.errorSpanId);
+		await expect(traces.spanDrawerTraceId()).toHaveText(seed.traceId);
+		expect(traces.urlParam('spanId')).toBe(seed.errorSpanId);
+		expect(traces.urlParam('relativeTime')).toBe('15m');
+	});
+
+	test('TC-11 the span drawer reopens on its span after a reload in a custom time range', async ({
+		traces,
+		tracesExplorerSeed: seed,
+	}) => {
+		const range = rangeEndingIn(0);
+		await traces.goto(range);
+		await traces.filterService(seed.service);
+		await traces.waitForRow(seed.errorSpanId);
+		await traces.openSpanDrawer(seed.errorSpanId);
+
+		await traces.reload();
+
+		await expect(traces.spanDrawerDetails()).toContainText(seed.errorSpanId);
+		await expect(traces.spanDrawerTraceId()).toHaveText(seed.traceId);
+		expect(traces.urlParam('spanId')).toBe(seed.errorSpanId);
+		expect(traces.urlParam('startTime')).toBe(range.startTime);
+		expect(traces.urlParam('endTime')).toBe(range.endTime);
+		expect(traces.urlParam('relativeTime')).toBeNull();
+	});
+
+	test('TC-12 a span link opens its span from a custom time range that leaves it out of the list', async ({
+		traces,
+		tracesExplorerSeed: seed,
+	}) => {
+		const range = rangeEndingIn(-2 * HOUR_MS);
+		await traces.goto({
+			...range,
+			traceId: seed.traceId,
+			spanId: seed.errorSpanId,
+		});
+
+		await expect(traces.spanDrawerDetails()).toContainText(seed.errorSpanId);
+		await expect(traces.spanDrawerTraceId()).toHaveText(seed.traceId);
+		await expect(traces.row(seed.errorSpanId)).toHaveCount(0);
+		expect(traces.urlParam('spanId')).toBe(seed.errorSpanId);
 	});
 });
