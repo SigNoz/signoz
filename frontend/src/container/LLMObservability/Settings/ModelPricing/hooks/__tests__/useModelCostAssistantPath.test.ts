@@ -1,12 +1,7 @@
-import type { ContextNodeDTO } from '@signozhq/noz-client';
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import { openNodes } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { renderHook } from 'tests/test-utils';
 
 import { useModelCostAssistantPath } from '../useModelCostAssistantPath';
-
-function openNodes(): ContextNodeDTO[] | undefined {
-	return snapshot().activePaths?.[0].nodes;
-}
 
 describe('useModelCostAssistantPath', () => {
 	it('sends a new model cost without an id, as unsaved', () => {

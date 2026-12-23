@@ -1,4 +1,7 @@
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import {
+	openNodes,
+	snapshot,
+} from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
 import { render, waitFor } from 'tests/test-utils';
 
@@ -105,9 +108,7 @@ describe('K8sBaseDetails — assistant context', () => {
 		});
 
 		await waitFor(() =>
-			expect(
-				snapshot().activePaths?.[0].nodes.at(-1)?.state?.dataViews,
-			).toStrictEqual([
+			expect(openNodes()?.at(-1)?.state?.dataViews).toStrictEqual([
 				{
 					key: 'entity_events',
 					shape: 'table',
@@ -127,7 +128,7 @@ describe('K8sBaseDetails — assistant context', () => {
 		});
 
 		await waitFor(() =>
-			expect(snapshot().activePaths?.[0].nodes.at(-1)?.state).toStrictEqual({
+			expect(openNodes()?.at(-1)?.state).toStrictEqual({
 				time: expect.objectContaining({ preset: '1h' }),
 				activeViewPath: ['metrics'],
 			}),

@@ -1,6 +1,8 @@
-import type { ContextNodeDTO } from '@signozhq/noz-client';
 import ROUTES from 'constants/routes';
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import {
+	openNodes,
+	snapshot,
+} from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { useAssistantPageStore } from 'container/AIAssistant/pageContext/store/useAssistantPageStore';
 import { useAuthZ } from 'lib/authz/hooks/useAuthZ/useAuthZ';
 import {
@@ -34,10 +36,6 @@ const GROUP = {
 	resourceId: 'group-1',
 	resourceName: 'demo',
 };
-
-function openNodes(): ContextNodeDTO[] | undefined {
-	return snapshot().activePaths?.[0].nodes;
-}
 
 describe('LLMObservabilityAttributeMapping — assistant context', () => {
 	beforeEach(() => {
@@ -75,7 +73,7 @@ describe('LLMObservabilityAttributeMapping — assistant context', () => {
 			initialRoute: `${ROUTES.AI_OBSERVABILITY_ATTRIBUTE_MAPPING}?${TAB_KEY}=${TEST_TAB}`,
 		});
 
-		expect(await screen.findByTestId('test-tab')).toBeInTheDocument();
+		await expect(screen.findByTestId('test-tab')).resolves.toBeInTheDocument();
 		expect(useAssistantPageStore.getState().activeViewPath).toStrictEqual([
 			'test',
 		]);

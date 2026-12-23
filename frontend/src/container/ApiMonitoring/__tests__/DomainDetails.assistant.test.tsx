@@ -1,7 +1,6 @@
-import type { ContextNodeDTO } from '@signozhq/noz-client';
 import type { QueryRangeRequestV5 } from 'api/v5/v5';
 import ROUTES from 'constants/routes';
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import { openNodes } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { rest, server } from 'mocks-server/server';
 import {
 	NO_DELAY_USER_EVENT,
@@ -50,10 +49,6 @@ function renderDrawer(params: ApiMonitoringParams): void {
 			initialRoute: `${ROUTES.API_MONITORING}?apiMonitoringParams=${apiMonitoringParams}`,
 		},
 	);
-}
-
-function openNodes(): ContextNodeDTO[] | undefined {
-	return snapshot().activePaths?.[0].nodes;
 }
 
 describe('DomainDetails — assistant context', () => {

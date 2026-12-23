@@ -1,4 +1,7 @@
-import { snapshot } from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
+import {
+	openNodes,
+	snapshot,
+} from 'container/AIAssistant/pageContext/store/__tests__/pageContextTestUtils';
 import { renderHook } from 'tests/test-utils';
 
 import { VIEWS } from '../../constants';
@@ -58,7 +61,7 @@ describe('useDomainAssistantPath', () => {
 			}),
 		);
 
-		expect(snapshot().activePaths?.[0].nodes).toStrictEqual([
+		expect(openNodes()).toStrictEqual([
 			{ target: { kind: 'domain', resourceId: DOMAIN } },
 			{
 				target: { kind: 'endpoint', resourceId: ENDPOINT },
