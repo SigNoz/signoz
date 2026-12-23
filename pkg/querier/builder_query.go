@@ -275,6 +275,14 @@ func (q *builderQuery[T]) Execute(ctx context.Context) (*qbtypes.Result, error) 
 		var warning string
 		fromMS, toMS, overlap, warning = q.narrowWindowByTraceID(ctx, fromMS, toMS)
 		if !overlap {
+			if validator, ok := q.stmtBuilder.(interface {
+				ValidateAggregations(qbtypes.QueryBuilderQuery[T]) error
+			}); ok && q.kind.IsAggregation() {
+				if err := validator.ValidateAggregations(q.spec); err != nil {
+					return nil, err
+				}
+			}
+
 			res := emptyResultFor(q.kind, q.spec.Name)
 			if warning != "" {
 				res.Warnings = []string{warning}

@@ -223,7 +223,7 @@ __scoped_traces AS (
       AND trace_id GLOBAL IN (SELECT trace_id FROM __qualified)
     GROUP BY trace_id, __GROUP_BY_KEY_0_gen_ai.request.model
 )
-SELECT __GROUP_BY_KEY_0_gen_ai.request.model, avg(output_tokens) AS __result_0, count(trace_id) AS __result_1
+SELECT __GROUP_BY_KEY_0_gen_ai.request.model, avg(output_tokens) AS __result_0, count() AS __result_1
 FROM __scoped_traces
 GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model
 HAVING __result_0 > 50
@@ -496,7 +496,7 @@ __scoped_traces_total AS (
     GROUP BY trace_id, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
 ),
 __limit_cte AS (
-    SELECT __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count(trace_id) AS __result_1
+    SELECT __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count() AS __result_1
     FROM __scoped_traces_total
     GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
     ORDER BY __result_0 DESC
@@ -519,7 +519,7 @@ __scoped_traces AS (
       AND (toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)), toString(multiIf(mapContains(attributes_string, 'gen_ai.user.id'), attributes_string['gen_ai.user.id'], NULL))) GLOBAL IN (SELECT __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id FROM __limit_cte)
     GROUP BY trace_id, ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
 )
-SELECT ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count(trace_id) AS __result_1
+SELECT ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count() AS __result_1
 FROM __scoped_traces
 GROUP BY ts, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
 SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
@@ -560,6 +560,8 @@ func TestBuild_Aggregation_MixedDomainsRejected(t *testing.T) {
 			},
 		}, nil)
 	require.ErrorContains(t, err, "cannot be mixed")
+	assert.ErrorContains(t, err, "avg(trace.output_tokens)")
+	assert.ErrorContains(t, err, "sum(gen_ai.usage.output_tokens)")
 }
 
 // Output-only aggregates are rejected in trace-level filters on the aggregation
@@ -711,7 +713,7 @@ __scoped_traces AS (
       AND trace_id GLOBAL IN (SELECT trace_id FROM __qualified)
     GROUP BY trace_id
 )
-SELECT count(trace_id) AS __result_0
+SELECT count() AS __result_0
 FROM __scoped_traces
 ORDER BY __result_0 DESC
 SETTINGS distributed_product_mode='allow', max_memory_usage=10000000000
@@ -842,4 +844,33 @@ func TestBuild_Aggregation_RateDividesByInterval(t *testing.T) {
 	stmt, err = b.Build(ctx, valuer.UUID{}, testStartMs, testStartMs+500, qbtypes.RequestTypeScalar, q, nil)
 	require.NoError(t, err)
 	assert.Contains(t, stmt.Query, "count(llm_call_count)/1 AS __result_0")
+}
+
+func TestBuild_GrainMismatch(t *testing.T) {
+	testCases := []struct {
+		name    string
+		grain   qbtypes.AggregationGrain
+		invalid []string
+	}{
+		{"Traces", qbtypes.GrainTraces, []string{"p95(duration_nano)", "count(trace_id)"}},
+		{"Spans", qbtypes.GrainSpans, []string{"sum(trace.total_tokens)", "count(trace.trace_id)"}},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			b := newTestBuilder(t)
+			query := qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+				Name: "A", Signal: telemetrytypes.SignalTraces, Grain: testCase.grain,
+				Aggregations: []qbtypes.TraceAggregation{{Expression: "rate()"}},
+			}
+			for _, expr := range testCase.invalid {
+				query.Aggregations = append(query.Aggregations, qbtypes.TraceAggregation{Expression: expr})
+			}
+			_, err := b.Build(context.Background(), valuer.UUID{}, testStartMs, testEndMs, qbtypes.RequestTypeScalar, query, nil)
+			require.ErrorContains(t, err, `query "A"`)
+			assert.NotContains(t, err.Error(), "rate()")
+			for _, expr := range testCase.invalid {
+				assert.ErrorContains(t, err, expr)
+			}
+		})
+	}
 }

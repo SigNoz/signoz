@@ -21,8 +21,7 @@ import (
 // unlike the list's enrichment pass over every span of the whole trace, so the same
 // column reads differently in each.
 
-// buildAggregation routes by aggregation domain: bare keys delegate to the standard
-// trace builder, trace.-prefixed aggregates run over the per-trace scan.
+// Without an explicit grain, only trace.-prefixed aggregates use the per-trace scan.
 func (b *scopedTraceStatementBuilder) buildAggregation(
 	ctx context.Context,
 	orgID valuer.UUID,
@@ -31,7 +30,7 @@ func (b *scopedTraceStatementBuilder) buildAggregation(
 	query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation],
 	variables map[string]qbtypes.VariableItem,
 ) (*qbtypes.Statement, error) {
-	traceAggs, err := b.classifyAggregations(query.Aggregations)
+	traceAggs, err := b.classifyAggregations(query)
 	if err != nil {
 		return nil, err
 	}
@@ -44,28 +43,52 @@ func (b *scopedTraceStatementBuilder) buildAggregation(
 	return b.buildTraceAggregationQuery(ctx, orgID, querybuilder.ToNanoSecs(start), querybuilder.ToNanoSecs(end), requestType, query, variables, traceAggs)
 }
 
-// classifyAggregations returns the rewritten trace-domain aggregations, nil when all
-// are span-domain; mixing the two domains is rejected.
-func (b *scopedTraceStatementBuilder) classifyAggregations(aggs []qbtypes.TraceAggregation) ([]querybuilder.TraceAggregationExpr, error) {
-	// permission, not recognition: unknown names are reported against exactly this set
+// ValidateAggregations checks the grain even when a trace lookup skips SQL generation.
+func (b *scopedTraceStatementBuilder) ValidateAggregations(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]) error {
+	_, err := b.classifyAggregations(query)
+	return err
+}
+
+// A nil result delegates the original expressions to the span builder.
+func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]) ([]querybuilder.TraceAggregationExpr, error) {
 	traceCols := b.orderableColumnSet()
 	var out []querybuilder.TraceAggregationExpr
-	spanCount := 0
-	for _, agg := range aggs {
-		ta, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols)
+	var spans, traces, problems []string
+	for _, agg := range query.Aggregations {
+		ta, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, query.Grain)
 		if err != nil {
-			return nil, err
+			_, _, message, _, _, _ := errors.Unwrapb(err)
+			problems = append(problems, fmt.Sprintf("aggregation %q: %s", agg.Expression, message))
+			continue
 		}
+
 		if isTrace {
 			out = append(out, ta)
+			traces = append(traces, agg.Expression)
 		} else {
-			spanCount++
+			spans = append(spans, agg.Expression)
 		}
 	}
-	if len(out) > 0 && spanCount > 0 {
-		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput,
-			"span-level and trace-level (trace.) aggregations cannot be mixed in one query")
+
+	switch query.Grain {
+	case qbtypes.GrainTraces:
+		if len(spans) > 0 {
+			problems = append(problems, fmt.Sprintf("grain %q cannot use span aggregations %q", query.Grain, spans))
+		}
+	case qbtypes.GrainSpans:
+		if len(traces) > 0 {
+			problems = append(problems, fmt.Sprintf("grain %q cannot use trace aggregations %q", query.Grain, traces))
+		}
+	default:
+		if len(spans) > 0 && len(traces) > 0 {
+			problems = append(problems, fmt.Sprintf("span aggregations %q and trace aggregations %q cannot be mixed in one query", spans, traces))
+		}
 	}
+
+	if len(problems) > 0 {
+		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "query %q: %s", query.Name, strings.Join(problems, ". "))
+	}
+
 	return out, nil
 }
 

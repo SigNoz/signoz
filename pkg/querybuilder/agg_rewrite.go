@@ -42,10 +42,9 @@ func (t TraceAggregationExpr) Rendered(rateInterval uint64) string {
 	return t.expr
 }
 
-// RewriteTraceAggregation classifies and rewrites an aggregation over
-// trace.-prefixed columns to run on the per-trace scan. Pure span-level
-// expressions return (zero, false, nil) for the caller to delegate.
-func RewriteTraceAggregation(expr string, traceCols map[string]struct{}) (TraceAggregationExpr, bool, error) {
+// RewriteTraceAggregation returns (zero, false, nil) for span expressions.
+// Bare counts, rates and distinct trace IDs use spans unless grain is explicitly traces.
+func RewriteTraceAggregation(expr string, traceCols map[string]struct{}, grain qbtypes.AggregationGrain) (TraceAggregationExpr, bool, error) {
 	item, arguments, err := parseAggregation(expr)
 	if err != nil {
 		return TraceAggregationExpr{}, false, err
@@ -104,7 +103,30 @@ func RewriteTraceAggregation(expr string, traceCols map[string]struct{}) (TraceA
 			return parseFragment(clickhousesql.Identifier(key.Name))
 		},
 		onZeroArg: func() {
-			hasSpan = true
+			if grain == qbtypes.GrainTraces {
+				hasTrace = true
+			} else {
+				hasSpan = true
+			}
+		},
+		countTraceID: func(key telemetrytypes.TelemetryFieldKey, distinct bool) bool {
+			if key.FieldDataType != telemetrytypes.FieldDataTypeUnspecified {
+				return false
+			}
+			switch key.FieldContext {
+			case telemetrytypes.FieldContextTrace:
+				if key.Name != "trace_id" {
+					return false
+				}
+			case telemetrytypes.FieldContextSpan, telemetrytypes.FieldContextUnspecified:
+				if grain != qbtypes.GrainTraces || !distinct || (key.Name != "trace_id" && key.Name != "traceID") {
+					return false
+				}
+			default:
+				return false
+			}
+			hasTrace = true
+			return true
 		},
 		onBareColumn: func(ref string, key telemetrytypes.TelemetryFieldKey) error {
 			if key.FieldContext != telemetrytypes.FieldContextTrace || key.Name == "" {
@@ -285,6 +307,7 @@ type exprVisitor struct {
 	rewritePredicate func(fnName string, origPred string, arg chparser.Expr) (chparser.Expr, error)
 	rewriteValue     func(fnName string, aggFunc AggrFunc, key telemetrytypes.TelemetryFieldKey, orig string, arg chparser.Expr) (chparser.Expr, error)
 	onZeroArg        func()
+	countTraceID     func(telemetrytypes.TelemetryFieldKey, bool) bool
 	onBareColumn     func(ref string, key telemetrytypes.TelemetryFieldKey) error
 	stack            []chparser.Expr
 	aggCount         int
@@ -375,6 +398,16 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 		if err != nil {
 			return err
 		}
+		// The per-trace scan already has one row per trace in each group and bucket.
+		if v.countTraceID != nil && len(args) == 1 && !aggFunc.FuncCombinator &&
+			(aggFunc.FuncName == "count" || aggFunc.Name == AggrFuncCountDistinct.Name) &&
+			v.countTraceID(fieldKey, fn.Params.Items.HasDistinct || aggFunc.Name == AggrFuncCountDistinct.Name) {
+			fn.Name.Name = "count"
+			fn.Params.Items.HasDistinct = false
+			fn.Params.Items.Items = nil
+			return nil
+		}
+
 		parsed, err := v.rewriteValue(rawName, aggFunc, fieldKey, orig, arg)
 		if err != nil {
 			return err

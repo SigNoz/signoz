@@ -18,7 +18,7 @@ from fixtures.querier import (
     get_series_values,
     make_query_request,
 )
-from fixtures.querierai import ai_aggregation_query, ai_trace, query_window, scalar_value, tool_only_trace
+from fixtures.querierai import ai_aggregation_query, ai_trace, ai_trace_mixed_spans, query_window, scalar_value, tool_only_trace
 from fixtures.traces import TraceIdGenerator, Traces, TracesKind, TracesStatusCode
 
 
@@ -565,3 +565,62 @@ def test_ai_aggregation_rejections(
         ai_aggregation_query(service, "avg(trace.output_tokens)", order=[OrderBy(key=TelemetryFieldKey(name="trace.total_tokens"), direction="desc")]),
         "invalid order by key",
     )
+
+
+def test_ai_aggregation_grain(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-grain"
+    insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice"))
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    for grain, expected in [(None, 3), ("spans", 3), ("traces", 1)]:
+        query = ai_aggregation_query(service, "count()", filter_extra="trace.total_tokens > 100", step_interval=60)
+        if grain:
+            query["spec"]["grain"] = grain
+        resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.TIME_SERIES)
+        assert resp.status_code == HTTPStatus.OK, resp.text
+        assert [v["value"] for v in get_series_values(resp.json(), "A")] == [expected], resp.text
+
+    query = ai_aggregation_query(service, "count()", having="count() > 0", order=[OrderBy(key=TelemetryFieldKey(name="count()"), direction="desc")], limit=1)
+    query["spec"]["grain"] = "traces"
+    query["spec"]["aggregations"] += [
+        {"expression": "count_distinct(trace_id)"},
+        {"expression": "sum(trace.total_tokens) / count()"},
+        {"expression": "rate()"},
+    ]
+    window_seconds = 100
+    resp = make_query_request(signoz, token, end_ms - window_seconds * 1000, end_ms, [query], request_type=RequestType.SCALAR)
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    data = get_scalar_table_data(resp.json())
+    assert len(data) == 1 and [float(v) for v in data[0]] == pytest.approx([1, 1, 120, 1 / window_seconds]), data
+
+
+def test_ai_aggregation_grain_errors(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(datetime.now(tz=UTC))
+
+    for grain, expressions in [
+        (None, ["count()", "sum(trace.total_tokens)"]),
+        ("spans", ["count(trace.trace_id)", "avg(trace.input_tokens)"]),
+        ("traces", ["p95(duration_nano)", "count(trace_id)"]),
+        ("traces", ["rate() + sum(trace.total_tokens)"]),
+    ]:
+        query = ai_aggregation_query("ai-it-grain-invalid", expressions[0])
+        query["spec"]["filter"] = {"expression": "trace_id = '1234567890abcdef1234567890abcdef'"}
+        query["spec"]["aggregations"] = [{"expression": expr} for expr in expressions]
+        if grain:
+            query["spec"]["grain"] = grain
+        resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
+        assert resp.status_code == HTTPStatus.BAD_REQUEST, resp.text
+        for expr in expressions:
+            assert expr in resp.text, resp.text
