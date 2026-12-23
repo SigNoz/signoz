@@ -8,7 +8,12 @@ import {
 import { server } from 'mocks-server/server';
 import { rest } from 'msw';
 import { mockNavigate } from 'tests/router-mocks';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import EditRules from '..';
 
@@ -20,6 +25,7 @@ describe('EditRules', () => {
 				res(ctx.status(404), ctx.json({ status: 'error' })),
 			),
 		);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const navigate = mockNavigate();
 		const params = new URLSearchParams({ ruleId: 'rule-1', tab: 'rules' });
 		applySerializedParams(serialize(initialQueriesMap.logs), params);
@@ -27,7 +33,7 @@ describe('EditRules', () => {
 			initialRoute: `/alerts/edit?${params.toString()}`,
 		});
 
-		await userEvent.click(await screen.findByText('Return to Alerts Page'));
+		await user.click(await screen.findByTestId('edit-rules-return-button'));
 
 		expect(navigate).toHaveBeenCalledWith(`${ROUTES.LIST_ALL_ALERT}?tab=rules`);
 	});

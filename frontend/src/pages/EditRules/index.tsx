@@ -82,7 +82,12 @@ function EditRules(): JSX.Element {
 				<Card size="small" className="edit-rules-card">
 					<p className="content">{errorMsg || t('something_went_wrong')}</p>
 					<div className="btn-container">
-						<Button type="default" size="large" onClick={clickHandler}>
+						<Button
+							type="default"
+							size="large"
+							data-testid="edit-rules-return-button"
+							onClick={clickHandler}
+						>
 							Return to Alerts Page
 						</Button>
 					</div>
