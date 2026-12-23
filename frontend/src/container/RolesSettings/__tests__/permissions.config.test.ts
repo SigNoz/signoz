@@ -43,6 +43,25 @@ describe('audit-logs permissions in the roles editor', () => {
 	});
 });
 
+describe('cloud-integration permissions in the roles editor', () => {
+	it('lists cloud-integration as Cloud Integrations', () => {
+		expect(RESOURCE_ORDER).toContain('cloud-integration');
+		expect(getResourcePanel('cloud-integration').label).toBe(
+			'Cloud Integrations',
+		);
+	});
+
+	it('offers every verb but attach and detach for cloud-integration', () => {
+		expect([...getResourceVerbs('cloud-integration')].sort()).toStrictEqual([
+			'create',
+			'delete',
+			'list',
+			'read',
+			'update',
+		]);
+	});
+});
+
 describe('deployment-host permissions in the roles editor', () => {
 	it('lists deployment-host as Workspace URLs', () => {
 		expect(RESOURCE_ORDER).toContain('deployment-host');

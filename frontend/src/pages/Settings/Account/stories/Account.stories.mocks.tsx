@@ -8,6 +8,7 @@ import { rest } from 'msw';
 
 import { choiceControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	MUTATION_OUTCOMES,
@@ -63,3 +64,5 @@ export const accountMocks = defineStoryMocks({
 	config: () => ({ route: ROUTES.MY_SETTINGS }),
 	effect: ({ timezone }) => seedTimezone(timezone),
 });
+
+export type AccountArgs = PageStoryArgs<typeof accountMocks>;

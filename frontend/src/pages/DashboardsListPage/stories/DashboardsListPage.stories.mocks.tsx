@@ -33,6 +33,7 @@ import {
 } from 'storybook/test';
 
 import { grantsAll } from '@/storybook/access/access';
+import { UserListPermission } from 'lib/authz/hooks/useAuthZ/permissions/user.permissions';
 import {
 	choiceControl,
 	countControl,
@@ -374,8 +375,8 @@ export const dashboardsListMocks = defineStoryMocks({
 		),
 
 		rest.get(
-			'http://localhost/api/v2/users',
-			response.json(() => orgUsersResponse()),
+			'http://localhost/api/v3/users',
+			response.json((req) => orgUsersResponse(req.url.searchParams)),
 		),
 
 		// The writes the rows and the rail offer. Pinning is the one the page can
@@ -555,6 +556,10 @@ const PAGE_SIZE = 20;
 
 export const canList = (args: DashboardsListArgs): boolean =>
 	grantsAll(args, ...LIST_CHECKS);
+
+/** Created-by lists and searches the org's users only with `list:user`. */
+export const canSearchCreators = (args: DashboardsListArgs): boolean =>
+	grantsAll(args, UserListPermission);
 
 /** `AuthZButton` leaves New dashboard enabled when the check itself fails. */
 export const canCreate = (args: DashboardsListArgs): boolean =>

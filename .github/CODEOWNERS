@@ -139,7 +139,11 @@ go.mod @therealpandey
 /tests/integration/ @therealpandey @srikanthccv
 
 # e2e tests
-/tests/e2e/ @AshwinBhatkal
+/tests/e2e/ @AshwinBhatkal @therealpandey
+# Drivers, specs and flake notes have no owner, so any reviewer can approve them.
+/tests/e2e/drivers/
+/tests/e2e/tests/
+/tests/e2e/docs/flake-notes.md
 
 # Flagger Owners
 

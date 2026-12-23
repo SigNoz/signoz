@@ -111,6 +111,36 @@ describe('SettingsPage nav sections', () => {
 		});
 	});
 
+	describe('Integrations', () => {
+		it.each([
+			['cloud', USER_ROLES.VIEWER],
+			['cloud', USER_ROLES.ANONYMOUS],
+			['self-hosted', USER_ROLES.VIEWER],
+			['self-hosted', USER_ROLES.ANONYMOUS],
+		])('shows "integrations" to a %s %s', (platform, role) => {
+			render(<SettingsPage />, undefined, {
+				role,
+				appContextOverrides:
+					platform === 'cloud'
+						? getCloudAdminOverrides()
+						: getSelfHostedAdminOverrides(),
+				initialRoute: '/settings',
+			});
+
+			expect(screen.getByTestId('integrations')).toBeInTheDocument();
+		});
+
+		it('hides "integrations" without a cloud or self-hosted license', () => {
+			render(<SettingsPage />, undefined, {
+				role: USER_ROLES.ADMIN,
+				appContextOverrides: { activeLicense: null },
+				initialRoute: '/settings',
+			});
+
+			expect(screen.queryByTestId('integrations')).not.toBeInTheDocument();
+		});
+	});
+
 	describe('Self-hosted Admin', () => {
 		beforeEach(() => {
 			render(<SettingsPage />, undefined, {

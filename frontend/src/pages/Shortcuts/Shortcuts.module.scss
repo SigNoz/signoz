@@ -1,0 +1,60 @@
+.page {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-12);
+	box-sizing: border-box;
+	width: 80%;
+	// On narrow screens the page widens past 80%, so the tables keep 480px
+	// (plus their 1px left border) before their columns start to squeeze.
+	min-width: min(100%, calc(480px + 1px + 2 * var(--spacing-8)));
+	margin: 0 auto;
+	padding: var(--spacing-8);
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.table {
+	--tanstack-cell-padding-override: var(--spacing-8);
+	--tanstack-table-row-height: 54px;
+	--tanstack-table-header-height: 54px;
+	--tanstack-plain-cell-font-size: var(--paragraph-base-400-font-size);
+	--tanstack-plain-cell-line-height: var(--paragraph-base-400-line-height);
+	--tanstack-table-cell-color: var(--l1-foreground);
+	--tanstack-table-row-hover-bg: var(--l2-background);
+
+	border-top: 1px solid var(--l2-border);
+	border-left: 1px solid var(--l2-border);
+	border-radius: 2px 2px 0 0;
+	overflow: hidden;
+
+	// Auto layout keeps a column at least as wide as its content's min-width,
+	// which a fixed layout ignores.
+	:global(table) {
+		table-layout: auto;
+	}
+
+	// TanStackTable has no variable for cell borders, and its header cells set
+	// `border: none !important`, so the grid is drawn with an inset shadow.
+	:global(th),
+	:global(td) {
+		box-shadow: inset -1px -1px 0 var(--l2-border);
+		cursor: default;
+	}
+}
+
+.headerLabel {
+	white-space: normal;
+	font-size: var(--paragraph-base-600-font-size);
+	font-weight: var(--paragraph-base-600-font-weight);
+	line-height: var(--paragraph-base-600-line-height);
+}
+
+.shortcutKey {
+	min-width: calc(126px - 2 * var(--spacing-8));
+	font-family: 'Space Mono', monospace;
+	text-transform: uppercase;
+}
