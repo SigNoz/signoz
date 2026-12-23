@@ -11,7 +11,11 @@ import {
 	findInDrawer,
 	openMemberDrawer,
 } from './membersAuthz';
-import { openMember, untilLoaded } from '../Members.stories.mocks';
+import {
+	expectSearchEditable,
+	openMember,
+	untilLoaded,
+} from '../Members.stories.mocks';
 
 interface PlayContext {
 	canvasElement: HTMLElement;
@@ -25,11 +29,11 @@ export const expectListDenied = async ({
 		undefined,
 		untilLoaded,
 	);
+	await expectSearchEditable(canvasElement, false);
 	await expectDenied(
-		await findInCanvas(canvasElement, 'members-search-input-field'),
-	);
-	await expectDenied(
-		await findInCanvas(canvasElement, 'members-filter-trigger'),
+		within(await findInCanvas(canvasElement, 'members-filter-status')).getByRole(
+			'combobox',
+		),
 	);
 };
 

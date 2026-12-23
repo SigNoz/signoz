@@ -1,5 +1,15 @@
+import {
+	TypesUserListOrderDTO,
+	TypesUserListSortDTO,
+} from 'api/generated/services/sigNoz.schemas';
+import type { MembersSort } from 'container/MembersSettings/types';
 import { MemberStatus } from 'container/MembersSettings/utils';
-import { render, screen, userEvent } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
 import MembersTable, { MemberRow } from '../MembersTable';
 
@@ -33,10 +43,17 @@ const defaultProps = {
 	total: 2,
 	currentPage: 1,
 	pageSize: 20,
-	searchQuery: '',
+	isFiltered: false,
+	onClearSearch: jest.fn(),
 	onPageChange: jest.fn(),
 	onRowClick: jest.fn(),
+	sort: TypesUserListSortDTO.created_at,
+	order: TypesUserListOrderDTO.desc,
+	onSortChange: jest.fn(),
 };
+
+const sortSpy = (): jest.MockedFunction<(next: MembersSort) => void> =>
+	jest.fn() as jest.MockedFunction<(next: MembersSort) => void>;
 
 describe('MembersTable', () => {
 	beforeEach(() => {
@@ -68,7 +85,7 @@ describe('MembersTable', () => {
 		const onRowClick = jest.fn() as jest.MockedFunction<
 			(member: MemberRow) => void
 		>;
-		const user = userEvent.setup();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 
 		render(
 			<MembersTable
@@ -87,8 +104,10 @@ describe('MembersTable', () => {
 	});
 
 	it('renders DELETED badge and calls onRowClick when a deleted member row is clicked', async () => {
-		const onRowClick = jest.fn();
-		const user = userEvent.setup();
+		const onRowClick = jest.fn() as jest.MockedFunction<
+			(member: MemberRow) => void
+		>;
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		const deletedMember: MemberRow = {
 			id: 'user-del',
 			name: 'Dave Deleted',
@@ -113,19 +132,116 @@ describe('MembersTable', () => {
 		);
 	});
 
-	it('shows "No members found" empty state when no data and no search query', () => {
-		render(<MembersTable {...defaultProps} data={[]} total={0} searchQuery="" />);
+	it('shows "No members found" when the default view is empty', () => {
+		render(<MembersTable {...defaultProps} data={[]} total={0} />);
 
 		expect(screen.getByText('No members found')).toBeInTheDocument();
+		expect(
+			screen.queryByTestId('no-results-empty-state'),
+		).not.toBeInTheDocument();
 	});
 
-	it('shows "No results for X" when no data and a search query is set', () => {
+	it('offers Clear Search when a filter matches nothing', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onClearSearch = jest.fn() as jest.MockedFunction<() => void>;
 		render(
-			<MembersTable {...defaultProps} data={[]} total={0} searchQuery="unknown" />,
+			<MembersTable
+				{...defaultProps}
+				data={[]}
+				total={0}
+				isFiltered
+				onClearSearch={onClearSearch}
+			/>,
 		);
 
-		expect(screen.getByText(/No results for/i)).toBeInTheDocument();
-		expect(screen.getByText('unknown')).toBeInTheDocument();
+		expect(screen.getByTestId('no-results-title')).toHaveTextContent(
+			'No matching members',
+		);
+		await user.click(screen.getByTestId('no-results-clear-button'));
+		expect(onClearSearch).toHaveBeenCalledTimes(1);
+	});
+
+	it('keeps the server order when a column header is clicked', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<MembersTable
+				{...defaultProps}
+				data={[mockActiveMembers[1], mockActiveMembers[0]]}
+			/>,
+		);
+
+		await user.click(screen.getByText('Name / Email'));
+
+		expect(
+			screen.getAllByText(/@signoz\.io$/).map((cell) => cell.textContent),
+		).toStrictEqual(['bob@signoz.io', 'alice@signoz.io']);
+	});
+
+	it('marks the column the list is sorted by', () => {
+		render(<MembersTable {...defaultProps} data={mockActiveMembers} />);
+
+		expect(
+			screen.getByRole('columnheader', { name: /Joined On/ }),
+		).toHaveAttribute('aria-sort', 'descending');
+		expect(
+			screen.getByRole('columnheader', { name: /Name \/ Email/ }),
+		).not.toHaveAttribute('aria-sort');
+	});
+
+	it('flips the order when the sorted column is clicked', async () => {
+		const onSortChange = sortSpy();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<MembersTable
+				{...defaultProps}
+				data={mockActiveMembers}
+				onSortChange={onSortChange}
+			/>,
+		);
+
+		await user.click(screen.getByText('Joined On'));
+
+		expect(onSortChange).toHaveBeenCalledWith({
+			sort: TypesUserListSortDTO.created_at,
+			order: TypesUserListOrderDTO.asc,
+		});
+	});
+
+	it('sorts Name / Email by email, ascending first', async () => {
+		const onSortChange = sortSpy();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<MembersTable
+				{...defaultProps}
+				data={mockActiveMembers}
+				onSortChange={onSortChange}
+			/>,
+		);
+
+		await user.click(screen.getByText('Name / Email'));
+
+		expect(onSortChange).toHaveBeenCalledWith({
+			sort: TypesUserListSortDTO.email,
+			order: TypesUserListOrderDTO.asc,
+		});
+	});
+
+	it('does not report a sort when the page changes', async () => {
+		const onSortChange = sortSpy();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(
+			<MembersTable
+				{...defaultProps}
+				data={mockActiveMembers}
+				total={45}
+				onSortChange={onSortChange}
+			/>,
+		);
+
+		await user.click(screen.getByTitle('2'));
+
+		expect(defaultProps.onPageChange).toHaveBeenCalledWith(2, 20);
+		expect(onSortChange).not.toHaveBeenCalled();
 	});
 
 	it('hides pagination when total does not exceed pageSize', () => {

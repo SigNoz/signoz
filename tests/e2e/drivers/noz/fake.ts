@@ -5,20 +5,20 @@ import type { Page, Route } from '@playwright/test';
 import type { GetGlobalConfig200 } from '../schemas';
 import type {
 	ChipsResponseDTO,
-	CreateMessageRequestDTO,
+	CreateMessageRequestV2DTO,
 	CreateMessageResponseDTO,
 	CreateThreadResponseDTO,
 	ExecutionStateDTO,
 	MessageRoleDTO,
-	MessageSummaryDTO,
+	MessageSummaryV2DTO,
 	SSEEvent,
-	ThreadDetailResponseDTO,
+	ThreadDetailResponseV2DTO,
 	ThreadListResponseDTO,
 } from './schemas';
 
 export interface SentMessage {
 	threadId: string;
-	body: CreateMessageRequestDTO;
+	body: CreateMessageRequestV2DTO;
 }
 
 export interface FakeAssistant {
@@ -28,7 +28,7 @@ export interface FakeAssistant {
 	sentMessages(): SentMessage[];
 }
 
-const ASSISTANT_PATH = '/api/v1/assistant';
+const ASSISTANT_PATH = '/api/v2/assistant';
 
 /** The path under the assistant API, or `null` for any other request. */
 function assistantPath(url: URL): string | null {
@@ -63,7 +63,7 @@ const sse = (events: SSEEvent[]): string =>
 
 /** Fakes the AI service the stack doesn't run, and enables Noz for this page only. */
 export async function installFakeAssistant(page: Page): Promise<FakeAssistant> {
-	const threads = new Map<string, ThreadDetailResponseDTO>();
+	const threads = new Map<string, ThreadDetailResponseV2DTO>();
 	const executions = new Map<string, SSEEvent[]>();
 	const replies: string[] = [];
 	const sent: SentMessage[] = [];
@@ -73,8 +73,8 @@ export async function installFakeAssistant(page: Page): Promise<FakeAssistant> {
 	const message = (
 		messageRole: `${MessageRoleDTO}`,
 		content: string,
-		extra: Partial<MessageSummaryDTO> = {},
-	): MessageSummaryDTO => ({
+		extra: Partial<MessageSummaryV2DTO> = {},
+	): MessageSummaryV2DTO => ({
 		messageId: randomUUID(),
 		role: role(messageRole),
 		content,
@@ -120,9 +120,9 @@ export async function installFakeAssistant(page: Page): Promise<FakeAssistant> {
 
 	const postMessage = async (
 		route: Route,
-		thread: ThreadDetailResponseDTO,
+		thread: ThreadDetailResponseV2DTO,
 	): Promise<void> => {
-		const body = route.request().postDataJSON() as CreateMessageRequestDTO;
+		const body = route.request().postDataJSON() as CreateMessageRequestV2DTO;
 		sent.push({ threadId: thread.threadId, body });
 		const text = replies.shift();
 		if (text === undefined) {
@@ -133,7 +133,7 @@ export async function installFakeAssistant(page: Page): Promise<FakeAssistant> {
 		const reply = message('assistant', text, { executionId });
 		executions.set(executionId, replyEvents(executionId, reply.messageId, text));
 		thread.messages?.push(
-			message('user', body.content, { contexts: body.contexts }),
+			message('user', body.content, { context: body.context }),
 			reply,
 		);
 		thread.title ??= body.content;
