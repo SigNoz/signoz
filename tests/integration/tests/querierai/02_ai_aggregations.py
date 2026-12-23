@@ -957,11 +957,24 @@ def test_ai_trace_grain_http_only_service(
     # A service filter requires an AI span in the selected service.
     for condition, expected in [
         ("name = 'POST /ai-ingress'", 1),
+        ("service.name = 'ai-it-ingress'", 0),
+        ("service.name = 'ai-it-ingress' OR name = 'never-matches'", 0),
+        ("(service.name = 'ai-it-ingress' OR name = 'never-matches') AND trace.total_tokens > 100", 0),
+        ("service.name = 'ai-it-ingress' OR name = 'POST /ai-ingress'", 1),
+        ("name = 'never-matches' OR resource.service.name = 'ai-it-gateway'", 1),
+        ("(service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress') OR (service.name = 'ai-it-gateway' AND name = 'never-matches')", 0),
+        ("name = 'POST /ai-ingress' AND (service.name = 'ai-it-ingress' OR gen_ai.request.model = 'gpt-4o-mini')", 0),
         ("service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress'", 0),
         ("service.name = 'ai-it-ingress' AND name = 'POST /ai-ingress' AND trace.total_tokens > 100", 0),
     ]:
-        query = BuilderQuery(signal="traces", query_type="builder_ai_query", name="A", filter_expression=condition, aggregations=[Aggregation(expression="count()")]).to_dict()
-        query["spec"]["grain"] = "traces"
-        response = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
+        query = BuilderQuery(signal="traces", query_type="builder_ai_query", name="A", filter_expression=condition)
+        response = make_query_request(signoz, token, start_ms, end_ms, [query.to_dict()], request_type="trace")
         assert response.status_code == HTTPStatus.OK, response.text
-        assert get_scalar_table_data(response.json()) == [[expected]], response.text
+        assert len(get_rows(response)) == expected, condition
+
+        query.aggregations = [Aggregation(expression="count()")]
+        envelope = query.to_dict()
+        envelope["spec"]["grain"] = "traces"
+        response = make_query_request(signoz, token, start_ms, end_ms, [envelope], request_type=RequestType.SCALAR)
+        assert response.status_code == HTTPStatus.OK, response.text
+        assert get_scalar_table_data(response.json()) == [[expected]], condition

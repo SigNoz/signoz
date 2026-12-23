@@ -438,6 +438,7 @@ func (b *scopedTraceStatementBuilder) resolveListOrders(order []qbtypes.OrderBy,
 // trace-level HAVING (nil when there is none).
 type filterParts struct {
 	spanPred      string
+	branches      []querybuilder.TraceFilterBranch
 	hasSpanFilter bool
 	having        *traceHaving
 	warnings      []string
@@ -457,16 +458,25 @@ func (b *scopedTraceStatementBuilder) splitFilter(ctx context.Context, orgID val
 		}
 		havingExpr = traceExpr
 		if strings.TrimSpace(spanExpr) != "" {
-			pred, warnings, url, err := b.resolveSpanPredicate(ctx, querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end), spanExpr, keys, variables, sb)
+			prepared, branches, err := querybuilder.PrepareTraceFilter(spanExpr, querybuilder.FilterExprVisitorOpts{
+				Context:   ctx,
+				Query:     querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end),
+				Storage:   b.storage,
+				Logger:    b.logger,
+				FieldKeys: keys,
+				Builder:   sb,
+				Variables: variables,
+			})
 			if err != nil {
 				return fp, err
 			}
-			// pred is empty when all span-level keys were resource attributes
-			// already handled by __resource_filter
-			if strings.TrimSpace(pred) != "" {
-				fp.spanPred, fp.hasSpanFilter = pred, true
+			// The scoped query has no scan budget to guard search() with.
+			if prepared.RequiresCostGuard {
+				return fp, errors.NewInvalidInputf(errors.CodeInvalidInput, "function `search` is not supported in trace-scoped queries").WithSuggestions("use `search` in a regular traces query")
 			}
-			fp.warnings, fp.warningsURL = warnings, url
+			fp.spanPred, fp.hasSpanFilter = prepared.Expr, !prepared.IsEmpty()
+			fp.branches = branches
+			fp.warnings, fp.warningsURL = prepared.Warnings, prepared.WarningsDocURL
 		}
 	}
 	if query.Having != nil && strings.TrimSpace(query.Having.Expression) != "" {
@@ -482,33 +492,6 @@ func (b *scopedTraceStatementBuilder) splitFilter(ctx context.Context, orgID val
 	}
 	fp.having = having
 	return fp, nil
-}
-
-// resolveSpanPredicate resolves a span-level filter expression to a bare boolean
-// predicate, args bound into sb; keys must cover the expression's selectors.
-func (b *scopedTraceStatementBuilder) resolveSpanPredicate(ctx context.Context, q qbtypes.QueryInfo, expr string, keys map[string][]*telemetrytypes.TelemetryFieldKey, variables map[string]qbtypes.VariableItem, sb *sqlbuilder.SelectBuilder) (string, []string, string, error) {
-	prepared, err := querybuilder.PrepareWhereClause(expr, querybuilder.FilterExprVisitorOpts{
-		Context:   ctx,
-		Query:     q,
-		Storage:   b.storage,
-		Logger:    b.logger,
-		FieldKeys: keys,
-		Builder:   sb,
-		// resource conditions are handled by __resource_filter
-		SkipResourceFilter: true,
-		Variables:          variables,
-	})
-	if err != nil {
-		return "", nil, "", err
-	}
-	// The scoped query has no scan budget to guard search() with.
-	if prepared.RequiresCostGuard {
-		return "", nil, "", errors.NewInvalidInputf(errors.CodeInvalidInput, "function `search` is not supported in trace-scoped queries").WithSuggestions("use `search` in a regular traces query")
-	}
-	if prepared.IsEmpty() {
-		return "", nil, "", nil
-	}
-	return prepared.Expr, prepared.Warnings, prepared.WarningsDocURL, nil
 }
 
 // buildMatchedCTE builds `matched`: one windowed GROUP BY trace_id scan fusing gate +
@@ -575,7 +558,18 @@ func (b *scopedTraceStatementBuilder) selectTraces(sb *sqlbuilder.SelectBuilder,
 	sb.Where(where...)
 	sb.GroupBy("trace_id")
 
-	if fp.hasSpanFilter {
+	if len(fp.branches) > 0 {
+		// An AI span in one service must not qualify a different OR branch.
+		alternatives := make([]string, 0, len(fp.branches))
+		for _, branch := range fp.branches {
+			match := "countIf(" + sb.And(maskExpr, branch.Resource) + ") > 0"
+			if branch.Span != "" {
+				match = sb.And(match, "countIf("+sb.And(branch.Span, branch.Resource)+") > 0")
+			}
+			alternatives = append(alternatives, match)
+		}
+		having = append(having, sb.Or(alternatives...))
+	} else if fp.hasSpanFilter {
 		having = append(having, "countIf("+maskExpr+") > 0")
 		having = append(having, "countIf("+fp.spanPred+") > 0")
 	}

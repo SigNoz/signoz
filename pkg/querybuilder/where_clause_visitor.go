@@ -100,10 +100,17 @@ func (p PreparedWhereClause) IsEmpty() bool {
 
 // PrepareWhereClause generates a ClickHouse compatible WHERE clause from the filter query.
 func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhereClause, error) {
-
-	tree, tokens, err := parseSearchExpression(query)
+	tree, visitor, err := parseWhereClause(query, opts)
 	if err != nil {
 		return PreparedWhereClause{}, err
+	}
+	return visitor.whereClause(visitor.Visit(tree).(string))
+}
+
+func parseWhereClause(query string, opts FilterExprVisitorOpts) (grammar.IQueryContext, *filterExpressionVisitor, error) {
+	tree, tokens, err := parseSearchExpression(query)
+	if err != nil {
+		return nil, nil, err
 	}
 	if opts.Builder == nil {
 		sb := sqlbuilder.NewSelectBuilder()
@@ -119,11 +126,10 @@ func PrepareWhereClause(query string, opts FilterExprVisitorOpts) (PreparedWhere
 	}
 	tokens.Reset()
 
-	visitor := newFilterExpressionVisitor(opts)
+	return tree, newFilterExpressionVisitor(opts), nil
+}
 
-	// Visit the parse tree with our ClickHouse visitor
-	cond := visitor.Visit(tree).(string)
-
+func (visitor *filterExpressionVisitor) whereClause(cond string) (PreparedWhereClause, error) {
 	if len(visitor.errors) > 0 {
 		// combine all errors into a single error
 		combinedErrors := errors.Newf(
