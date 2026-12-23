@@ -113,6 +113,8 @@ type timeSeriesColumn struct {
 	name string
 	// aggregation is the N of a __result_N column, or -1.
 	aggregation int
+	// slot is the position of aggregation among the aggregations of the query.
+	slot int
 	// isFallback marks the value column of a query without __result_N columns.
 	isFallback bool
 }
@@ -144,6 +146,26 @@ func newTimeSeriesColumns(rows driver.Rows) (columns []timeSeriesColumn, slots [
 	}
 
 	return columns, slots
+}
+
+// listAggregations returns the sorted aggregations of the columns and sets their
+// slots. Slot 0 is aggregation 0, where the value of a fallback column goes.
+func listAggregations(columns []timeSeriesColumn) []int {
+	aggregations := []int{0}
+	for _, column := range columns {
+		if column.aggregation >= 0 {
+			aggregations = append(aggregations, column.aggregation)
+		}
+	}
+	slices.Sort(aggregations)
+	aggregations = slices.Compact(aggregations)
+
+	for i := range columns {
+		if columns[i].aggregation >= 0 {
+			columns[i].slot, _ = slices.BinarySearch(aggregations, columns[i].aggregation)
+		}
+	}
+	return aggregations
 }
 
 // readNumericSlot returns the value of a scan slot of a numeric column. A type
@@ -194,12 +216,15 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 		value  any
 	}
 	type aggregationValue struct {
-		aggregation int
-		value       float64
+		slot  int
+		value float64
 	}
 
-	// one series per aggregation, by the labels of the row
-	seriesByLabels := map[string]map[int]*qbtypes.TimeSeries{}
+	aggregations := listAggregations(columns)
+
+	// the labels of a row lead to its group, and a group has one series for each of aggregations
+	groupByLabels := map[string]int{}
+	var groups [][]*qbtypes.TimeSeries
 	stepMs := uint64(step.Milliseconds())
 
 	// reused by every row
@@ -254,7 +279,7 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 				case !isNumeric || !isValid:
 					continue
 				case column.aggregation >= 0:
-					aggValues = append(aggValues, aggregationValue{aggregation: column.aggregation, value: val})
+					aggValues = append(aggValues, aggregationValue{slot: column.slot, value: val})
 				case column.isFallback:
 					fallbackValue = val
 					fallbackSeen = true
@@ -276,10 +301,11 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 			continue // nothing useful
 		}
 
-		seriesByAggregation, ok := seriesByLabels[string(key)]
+		group, ok := groupByLabels[string(key)]
 		if !ok {
-			seriesByAggregation = make(map[int]*qbtypes.TimeSeries, len(aggValues))
-			seriesByLabels[string(key)] = seriesByAggregation
+			group = len(groups)
+			groupByLabels[string(key)] = group
+			groups = append(groups, make([]*qbtypes.TimeSeries, len(aggregations)))
 		}
 
 		// one point per aggregation in this row
@@ -288,8 +314,8 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 				continue
 			}
 
-			series, ok := seriesByAggregation[agg.aggregation]
-			if !ok {
+			series := groups[group][agg.slot]
+			if series == nil {
 				series = &qbtypes.TimeSeries{Labels: make([]*qbtypes.Label, len(labels))}
 				for i, label := range labels {
 					series.Labels[i] = &qbtypes.Label{
@@ -297,7 +323,7 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 						Value: label.value,
 					}
 				}
-				seriesByAggregation[agg.aggregation] = series
+				groups[group][agg.slot] = series
 			}
 
 			if len(points) == cap(points) {
@@ -315,28 +341,18 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 		return nil, err
 	}
 
-	maxAgg := -1
-	for _, seriesByAggregation := range seriesByLabels {
-		for aggregation := range seriesByAggregation {
-			maxAgg = max(maxAgg, aggregation)
+	buckets := make([]*qbtypes.AggregationBucket, len(aggregations))
+	for slot, aggregation := range aggregations {
+		buckets[slot] = &qbtypes.AggregationBucket{
+			Index: aggregation,
+			Alias: "__result_" + strconv.Itoa(aggregation),
 		}
 	}
-	if maxAgg < 0 {
-		return &qbtypes.TimeSeriesData{
-			QueryName: queryName,
-		}, nil
-	}
-
-	buckets := make([]*qbtypes.AggregationBucket, maxAgg+1)
-	for i := range buckets {
-		buckets[i] = &qbtypes.AggregationBucket{
-			Index: i,
-			Alias: "__result_" + strconv.Itoa(i),
-		}
-	}
-	for _, seriesByAggregation := range seriesByLabels {
-		for aggregation, series := range seriesByAggregation {
-			buckets[aggregation].Series = append(buckets[aggregation].Series, series)
+	for _, group := range groups {
+		for slot, series := range group {
+			if series != nil {
+				buckets[slot].Series = append(buckets[slot].Series, series)
+			}
 		}
 	}
 

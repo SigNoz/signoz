@@ -300,6 +300,12 @@ func TestReadAsTimeSeries(t *testing.T) {
 			values:  [][]any{{minute(2), math.NaN()}, {minute(3), math.Inf(1)}, {minute(4), 4.0}},
 			want:    map[string][]float64{"0": {4}},
 		},
+		{
+			name:    "AggregationsOutOfOrderAndFarApart_KeepTheirIndex",
+			columns: []cmock.ColumnType{{Name: "ts", Type: "DateTime"}, {Name: "pod", Type: "String"}, {Name: "__result_2000000000", Type: "Float64"}, {Name: "__result_3", Type: "Float64"}},
+			values:  [][]any{{minute(2), "a", 1.0, 2.0}, {minute(2), "b", math.NaN(), 4.0}},
+			want:    map[string][]float64{"2000000000 pod=a": {1}, "3 pod=a": {2}, "3 pod=b": {4}},
+		},
 	}
 
 	for _, testCase := range testCases {
