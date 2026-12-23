@@ -2,6 +2,8 @@ from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from http import HTTPStatus
 
+import pytest
+
 from fixtures import types
 from fixtures.audit import AuditLog
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD
@@ -9,6 +11,7 @@ from fixtures.querier import (
     RequestType,
     build_aggregation,
     build_group_by_field,
+    build_order_by,
     build_scalar_query,
     get_all_series,
     index_series_by_label,
@@ -210,3 +213,56 @@ def test_audit_time_series_count_by_verb(
         "update": {two_minutes_ago_ms: 2, one_minute_ago_ms: 1},
         "delete": {one_minute_ago_ms: 1},
     }
+
+
+@pytest.mark.parametrize(
+    "order, expected_verbs",
+    [
+        pytest.param(None, ["update", "delete"], id="default_order"),
+        pytest.param([build_order_by("signoz.audit.verb", "asc")], ["delete", "update"], id="group_key"),
+    ],
+)
+def test_audit_time_series_limit_keeps_whole_window_group_order(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_audit_logs: Callable[[list[AuditLog]], None],
+    order: list[dict] | None,
+    expected_verbs: list[str],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    # update: one event in each of three minutes, 3 in all. delete: two events in one minute.
+    # update has the larger total, delete the larger average per minute.
+    insert_audit_logs(
+        [
+            AuditLog(
+                timestamp=now - timedelta(minutes=minute, seconds=second),
+                resources={"service.name": "signoz", "signoz.resource.kind": "dashboard", "signoz.resource.id": "dash-001"},
+                attributes={"signoz.principal.id": "user-001", "signoz.principal.type": "user", "signoz.audit.verb": verb, "signoz.audit.outcome": "success"},
+                body=f"user-001 {verb} dashboard (dash-001)",
+                event_name=f"signoz.audit.{verb}",
+            )
+            for verb, minute, second in [("update", 1, 10), ("update", 2, 10), ("update", 3, 10), ("delete", 1, 20), ("delete", 1, 30)]
+        ]
+    )
+
+    response = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        start_ms=int((now - timedelta(minutes=5)).timestamp() * 1000),
+        end_ms=int((now + timedelta(seconds=5)).timestamp() * 1000),
+        queries=[
+            build_scalar_query(
+                name="A",
+                signal="logs",
+                source="audit",
+                aggregations=[build_aggregation("count()")],
+                group_by=[build_group_by_field("signoz.audit.verb", "string", "attribute")],
+                order=order,
+                limit=2,
+            )
+        ],
+        request_type=RequestType.TIME_SERIES,
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert [next(label["value"] for label in series["labels"] if label["key"]["name"] == "signoz.audit.verb") for series in get_all_series(response.json(), "A")] == expected_verbs

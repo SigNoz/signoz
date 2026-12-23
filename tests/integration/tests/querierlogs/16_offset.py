@@ -206,3 +206,58 @@ def test_logs_time_series_limit_keeps_whole_window_group_order(
         assert [series["labels"][0]["value"] for series in aggregation["series"]] == expected_severities
         if aggregation["index"] == 1:
             assert [sorted(point["value"] for point in series["values"]) for series in aggregation["series"]] == [sorted(durations[severity]) for severity in expected_severities]
+
+
+@pytest.mark.parametrize(
+    "order, expected_severities",
+    [
+        pytest.param([], ["ERROR", "WARN", "INFO"], id="default_order"),
+        pytest.param([OrderBy(TelemetryFieldKey("severity_text"), "desc")], ["WARN", "INFO", "ERROR"], id="group_key"),
+        pytest.param([OrderBy(TelemetryFieldKey("count()"), "desc"), OrderBy(TelemetryFieldKey("severity_text"), "asc")], ["ERROR", "INFO", "WARN"], id="aggregation_then_group_key"),
+    ],
+)
+def test_logs_time_series_limit_ranks_groups_by_order_keys(
+    signoz: types.SigNoz,
+    create_user_admin: None,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    insert_logs: Callable[[list[Logs]], None],
+    order: list[OrderBy],
+    expected_severities: list[str],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    start = now - timedelta(minutes=2)
+    # Maximum over the window: ERROR 10, WARN 8, INFO 6. Average of the two minutes: WARN 8, INFO 6, ERROR 5.
+    # Every severity has two logs, so count() ties.
+    durations = {"ERROR": [10, 0], "INFO": [6, 6], "WARN": [8, 8]}
+    insert_logs(
+        [
+            Logs(
+                timestamp=start + timedelta(minutes=minute, seconds=10),
+                severity_text=severity,
+                attributes={"duration": duration},
+                body=f"{severity} request {minute}",
+            )
+            for severity, values in durations.items()
+            for minute, duration in enumerate(values)
+        ]
+    )
+
+    response = make_query_request(
+        signoz,
+        get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD),
+        start_ms=int(start.timestamp() * 1000),
+        end_ms=int(now.timestamp() * 1000),
+        request_type=RequestType.TIME_SERIES,
+        queries=[
+            BuilderQuery(
+                signal="logs",
+                aggregations=[Aggregation("max(duration)"), Aggregation("count()")],
+                group_by=[TelemetryFieldKey("severity_text")],
+                order=order,
+                step_interval=60,
+                limit=3,
+            ).to_dict()
+        ],
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    assert [series["labels"][0]["value"] for series in get_all_series(response.json(), "A")] == expected_severities
