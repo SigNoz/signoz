@@ -8,3 +8,8 @@ tests/e2e/drivers/** linguist-generated=true
 # by the specs that read them, so they are collapsed in review.
 tests/e2e/testdata/** linguist-generated=true
 tests/e2e/**/__generated__/** linguist-generated=true
+
+# Chunk planner: reviewed through its README, its settings and the build output.
+frontend/vite-plugins/chunkPlan/** linguist-generated=true
+frontend/vite-plugins/chunkPlan/README.md linguist-generated=false
+frontend/vite-plugins/chunkPlan/constants.ts linguist-generated=false
