@@ -108,7 +108,7 @@ css: {
 
 // GOOD: Targeted global for third-party overrides
 .container {
-  :global(.ant-modal-content) {
+  :global(.uplot .u-legend) {
     padding: 0;
   }
 }

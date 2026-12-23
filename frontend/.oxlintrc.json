@@ -284,8 +284,6 @@
     // Prevents navigator.clipboard - use useCopyToClipboard hook instead (disabled in tests via override)
     "signoz/no-raw-absolute-path": "error",
     // Prevents window.open(path), window.location.origin + path, window.location.href = path
-    "signoz/no-antd-components": "error",
-    // Prevents the usage of specific antd components in favor of our lib
     "signoz/no-signozhq-ui-barrel": "error",
     // Forces subpath imports (@signozhq/ui/<component>) instead of the eagerly-loaded barrel
     "signoz/no-css-module-bracket-access": "warn",
@@ -348,13 +346,14 @@
             "message": "[dashboard-v2] Don't call patchDashboardV2/usePatchDashboardV2 directly — use useOptimisticPatch().patchAsync so spec edits update the react-query cache optimistically and reconcile on settle."
           },
           {
-            "name": "antd/lib",
-            "allowTypeImports": true,
-            "message": "[bundle] antd/lib is the CommonJS root and bundles every antd component. Import from 'antd' instead."
-          },
-          {
             "name": "motion/react-client",
             "message": "[motion] motion/react-client is for React Server Components only. Use 'motion/react' instead — it provides the same exports and works correctly in client-side SPAs."
+          }
+        ],
+        "patterns": [
+          {
+            "group": ["antd", "antd/**", "@ant-design/**"],
+            "message": "[ui] antd was removed. Use @signozhq/ui, or a local component in periscope/components when the library does not cover it."
           }
         ]
       }
