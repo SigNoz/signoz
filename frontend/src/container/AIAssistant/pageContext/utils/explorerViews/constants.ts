@@ -37,7 +37,6 @@ export const EXPLORER_VIEWS: Record<
 	[SavedviewtypesSourceDTO.metrics]: {
 		key: KnownDataViewKeyDTO.metric_chart,
 		signal: KnownDataSignalDTO.metrics,
-		panelType: PANEL_TYPES.TIME_SERIES,
 	},
 	[SavedviewtypesSourceDTO.meter]: {
 		key: KnownDataViewKeyDTO.metric_chart,
