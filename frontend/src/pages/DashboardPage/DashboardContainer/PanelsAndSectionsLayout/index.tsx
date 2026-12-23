@@ -16,6 +16,7 @@ import styles from './PanelsAndSectionsLayout.module.scss';
 
 import 'react-grid-layout/css/styles.css';
 import 'react-resizable/css/styles.css';
+import { useDashboardControlGroup } from '../controls/useDashboardControlGroup';
 import { useDashboardEditContext } from '../hooks/useDashboardEditContext';
 
 interface PanelsAndSectionsLayoutProps {
@@ -35,7 +36,10 @@ function PanelsAndSectionsLayout({
 	// drilldown refinement rides in the URL (`compositeQuery`/`graphType`) and is
 	// hydrated inside the modal, so the host just hands it the saved panel.
 	const { expandedPanelId, closeView } = useViewPanel();
-	const expandedPanel = expandedPanelId ? panels[expandedPanelId] : undefined;
+	// Only these open the modal, so without them a hand-typed URL must not either.
+	const { view, drilldown } = useDashboardControlGroup('panelActions');
+	const expandedPanel =
+		expandedPanelId && (view || drilldown) ? panels[expandedPanelId] : undefined;
 
 	const sections = useMemo(
 		() => layoutsToSections(layouts, panels),

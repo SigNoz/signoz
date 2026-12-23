@@ -100,7 +100,11 @@ export function usePanelQuery({
 		() => !!getBuilderQueries(queries)[0]?.limit,
 		[queries],
 	);
-	const isPaginated = queryCapabilities.serverPaginated && !hasExplicitLimit;
+	const queryRunner = useDashboardStore((s) => s.queryRunner);
+	const isPaginated =
+		queryCapabilities.serverPaginated &&
+		!hasExplicitLimit &&
+		queryRunner?.supportsPaging !== false;
 
 	const [pageSize, setPageSize] = useState(DEFAULT_LIST_PAGE_SIZE);
 	const [offset, setOffset] = useState(0);
@@ -128,7 +132,6 @@ export function usePanelQuery({
 	// use it (V1 parity). Names come from the fetch context (all variables, even
 	// unresolved ones); null before the variable bar initializes it.
 	const dashboardId = useDashboardStore((s) => s.dashboardId);
-	const queryRunner = useDashboardStore((s) => s.queryRunner);
 	const variables = useDashboardStore(selectResolvedVariables(dashboardId));
 	const fetchContext = useDashboardStore((s) => s.variableFetchContext);
 

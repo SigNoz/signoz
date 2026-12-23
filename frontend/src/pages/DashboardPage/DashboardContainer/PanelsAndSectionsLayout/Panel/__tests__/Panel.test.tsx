@@ -1,4 +1,5 @@
 import { render, screen } from 'tests/test-utils';
+import { useUpdatePanelText } from 'pages/DashboardPage/DashboardContainer/Panels/hooks/useUpdatePanelText';
 import type { DashboardtypesPanelDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	TEXT_BACKGROUND_PAIRS,
@@ -61,11 +62,12 @@ jest.mock('periscope/components/ContextMenu', () => ({
 jest.mock(
 	'pages/DashboardPage/DashboardContainer/Panels/hooks/useUpdatePanelText',
 	() => ({
-		useUpdatePanelText: (): undefined => undefined,
+		useUpdatePanelText: jest.fn(),
 	}),
 );
 
 const mockUsePanelQuery = usePanelQuery as jest.Mock;
+const mockUseUpdatePanelText = useUpdatePanelText as jest.Mock;
 const mockGetPanelDefinition = getPanelDefinition as jest.Mock;
 
 const panel = {
@@ -136,12 +138,22 @@ describe('Panel — authoring-mode fork', () => {
 			},
 		} as unknown as DashboardtypesPanelDTO;
 
-		render(<Panel panel={hiddenHeaderPanel} panelId="p1" />);
+		mockUseUpdatePanelText.mockReturnValueOnce(jest.fn());
+
+		const { unmount } = render(<Panel panel={hiddenHeaderPanel} panelId="p1" />);
 
 		expect(screen.queryByTestId('panel-header')).not.toBeInTheDocument();
 		const dragHandle = screen.getByTestId('hidden-header-drag-handle');
 		expect(dragHandle).toHaveClass('panel-drag-handle');
 		expect(screen.getByTestId('panel-actions-menu')).toBeInTheDocument();
+		unmount();
+
+		// A viewer has nothing to drag.
+		mockGetPanelDefinition.mockReturnValueOnce(staticDefinition);
+		render(<Panel panel={hiddenHeaderPanel} panelId="p1" />);
+		expect(
+			screen.queryByTestId('hidden-header-drag-handle'),
+		).not.toBeInTheDocument();
 	});
 
 	it('renders the static body in dashboard-view mode with panel chrome', () => {
