@@ -41,13 +41,21 @@ const openFirstPendingMember = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<boolean> => {
-	if (args.invited === 0 || args.active >= MEMBERS_PAGE_SIZE) {
+	if (
+		args.invited === 0 ||
+		args.active >= MEMBERS_PAGE_SIZE ||
+		!showsMemberDetails(args, memberId(args.active, UserApiStatus.PendingInvite))
+	) {
 		return false;
 	}
 	await openMember(canvasElement, new RegExp(memberName(args.active), 'i'));
 	await screen.findByText(/invited on/i, undefined, untilLoaded);
 	return true;
 };
+
+/** Jon Snow, the first active member, whose drawer the edit plays open. */
+const showsJonSnow = (args: PlayContext['args']): boolean =>
+	args.active > 0 && showsMemberDetails(args, memberId(0, UserApiStatus.Active));
 
 /** Jon Snow is the newest member whatever their status, so the default sort lists them first. */
 const listsJonSnow = (args: PlayContext['args']): boolean =>
@@ -165,7 +173,7 @@ export const openEditMember = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
-	if (args.active === 0) {
+	if (!showsJonSnow(args)) {
 		return;
 	}
 	await openMember(canvasElement, /jon snow/i);
@@ -174,7 +182,11 @@ export const openEditMember = async ({
 
 export const confirmDeleteMember = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openMember(canvasElement, /jon snow/i);
 	await clickWhenEnabled(
 		await screen.findByRole('button', { name: 'Delete Member' }, untilLoaded),
@@ -196,7 +208,11 @@ export const confirmRevokeInvite = async (
 
 export const openRoleDropdown = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openMember(canvasElement, /jon snow/i);
 	await userEvent.click(
 		await screen.findByTestId('member-roles-select', undefined, untilLoaded),
@@ -316,6 +332,9 @@ export const saveMemberName = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openMember(canvasElement, /jon snow/i);
 	const name = await screen.findByPlaceholderText(
 		/enter name/i,
@@ -346,6 +365,9 @@ export const deleteMemberToast = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openMember(canvasElement, /jon snow/i);
 	await clickWhenEnabled(
 		await screen.findByRole('button', { name: 'Delete Member' }, untilLoaded),
@@ -391,7 +413,11 @@ export const revokeInviteToast = async (
 
 export const copyResetLink = async ({
 	canvasElement,
+	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openResetLink(canvasElement);
 	await userEvent.click(
 		await screen.findByRole('button', { name: /^copy$/i }, untilLoaded),
@@ -416,6 +442,9 @@ export const failResetLink = async ({
 	canvasElement,
 	args,
 }: PlayContext): Promise<void> => {
+	if (!showsJonSnow(args)) {
+		return;
+	}
 	await openResetLink(canvasElement);
 	if (args.resetLink === 'no-token') {
 		await waitFor(() =>
