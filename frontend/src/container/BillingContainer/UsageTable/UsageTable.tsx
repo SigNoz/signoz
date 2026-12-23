@@ -16,9 +16,13 @@ export default function UsageTable({
 	data,
 	isLoading,
 }: UsageTableProps): JSX.Element {
+	const isEmpty = !isLoading && data.length === 0;
+
 	return (
 		<div className={styles.usageTable}>
 			<TanStackTable<UsageRow>
+				// TanStackTable keeps the last rows when given none; remounting drops them.
+				key={isEmpty ? 'usage-table-without-rows' : 'usage-table-with-rows'}
 				columns={columns}
 				data={isLoading ? [] : data}
 				isLoading={isLoading}
@@ -27,7 +31,7 @@ export default function UsageTable({
 				getRowTestId={getRowTestId}
 				disableVirtualScroll
 			/>
-			{!isLoading && data.length === 0 && (
+			{isEmpty && (
 				<div className={styles.empty} data-testid="billing-usage-empty">
 					<Typography
 						variant="paragraph"
