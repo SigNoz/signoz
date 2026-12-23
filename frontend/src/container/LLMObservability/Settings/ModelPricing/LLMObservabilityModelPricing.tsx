@@ -6,8 +6,8 @@ import { useListUnmappedLLMModels } from 'api/generated/services/llmpricingrules
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 
 import {
+	ASSISTANT_VIEWS,
 	MODEL_COSTS_TAB,
-	type ModelPricingTab,
 	UNPRICED_MODELS_TAB,
 } from './constants';
 import { useModelPricingTab } from './hooks/useModelPricingTab';
@@ -15,15 +15,9 @@ import styles from './LLMObservabilityModelPricing.module.scss';
 import ModelCostTabPanel from './ModelCostTabPanel';
 import UnpricedModelsTab from './UnpricedModelsTab';
 
-/** The open tab as the assistant knows it; its keys can't hold a hyphen. */
-const TAB_CONTEXT_KEYS: Record<ModelPricingTab, string> = {
-	[MODEL_COSTS_TAB]: 'model_costs',
-	[UNPRICED_MODELS_TAB]: 'unpriced_models',
-};
-
 function LLMObservabilityModelPricing(): JSX.Element {
 	const [activeTab, setActiveTab] = useModelPricingTab();
-	useAssistantContext({ tab: TAB_CONTEXT_KEYS[activeTab] });
+	useAssistantContext({ tab: ASSISTANT_VIEWS[activeTab] });
 
 	// Count powers the tab badge; deduped with the tab's own fetch by react-query.
 	const { data } = useListUnmappedLLMModels();
