@@ -332,4 +332,24 @@ describe('CustomMultiSelect Component', () => {
 			});
 		});
 	});
+
+	it('keeps the selected values while a Backspace is held', async () => {
+		const user = userEvent.setup();
+		const handleChange = jest.fn();
+		renderWithVirtuoso(
+			<CustomMultiSelect
+				options={mockOptions}
+				value={['option1', 'option2']}
+				onChange={handleChange}
+			/>,
+		);
+		const combobox = screen.getByRole('combobox');
+		await user.click(combobox);
+
+		fireEvent.keyDown(combobox, { key: 'Backspace', repeat: true });
+		expect(handleChange).not.toHaveBeenCalled();
+
+		fireEvent.keyDown(combobox, { key: 'Backspace' });
+		expect(handleChange).toHaveBeenCalledTimes(1);
+	});
 });

@@ -78,10 +78,6 @@
 	flex: 1;
 	min-height: 0;
 	overflow: hidden;
-
-	:global(.ant-skeleton-input) {
-		width: 50% !important;
-	}
 }
 
 .noValues {

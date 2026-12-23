@@ -1,4 +1,3 @@
-import { grey } from '@ant-design/colors';
 import { Chart } from 'chart.js';
 
 export const emptyGraph = {
@@ -10,7 +9,7 @@ export const emptyGraph = {
 		ctx.textAlign = 'center';
 		ctx.textBaseline = 'middle';
 		ctx.font = '1.5rem sans-serif';
-		ctx.fillStyle = `${grey.primary}`;
+		ctx.fillStyle = '#666666';
 		ctx.fillText('No data', width / 2, height / 2);
 		ctx.restore();
 	},

@@ -1,178 +1,5 @@
-// Main container styles
-
 // make const of #2c3044
 $custom-border-color: #2c3044;
-
-.custom-select {
-	width: 100%;
-	position: relative;
-
-	&.ant-select-focused {
-		.ant-select-selector {
-			border-color: var(--primary-background);
-			box-shadow: 0 0 0 2px
-				color-mix(in srgb, var(--primary-background) 20%, transparent);
-		}
-	}
-
-	.ant-select-selection-placeholder {
-		color: color-mix(in srgb, var(--l2-foreground) 45%, transparent);
-	}
-
-	// Base styles are for dark mode
-	.ant-select-selector {
-		background-color: var(--l2-background);
-		border-color: var(--l1-border);
-	}
-
-	.ant-select-clear {
-		background-color: var(--l2-background);
-		color: color-mix(in srgb, var(--border) 70%, transparent);
-	}
-
-	// The search input overlays the selected value; lift the value above it while
-	// closed so hovers reach its tooltip. Clicks still open the select and focus the input.
-	&:not(.ant-select-open) .ant-select-selection-item {
-		position: relative;
-		z-index: 1;
-	}
-}
-
-// Keep chip styles ONLY in the multi-select
-.custom-multiselect {
-	width: 100%;
-	position: relative;
-
-	&.is-all-selected {
-		.ant-select-selection-search-input {
-			caret-color: transparent;
-		}
-
-		.ant-select-selection-placeholder {
-			opacity: 1 !important;
-			color: var(--l2-foreground) !important;
-			font-weight: 500;
-			visibility: visible !important;
-			pointer-events: none;
-			z-index: 2;
-		}
-
-		&.ant-select-focused .ant-select-selection-placeholder {
-			opacity: 0.45 !important;
-		}
-	}
-
-	.ant-select-selector {
-		max-height: 200px;
-		overflow: auto;
-		scrollbar-width: thin;
-		background-color: var(--l2-background);
-		border-color: var(--l1-border);
-		cursor: text;
-
-		&::-webkit-scrollbar {
-			width: 6px;
-		}
-
-		&::-webkit-scrollbar-thumb {
-			background-color: $custom-border-color;
-			border-radius: 3px;
-		}
-
-		&::-webkit-scrollbar-track {
-			background-color: var(--l1-border);
-		}
-	}
-
-	// Ensure adequate space for input area
-	.ant-select-selection-search {
-		min-width: 60px !important;
-		flex: 1 1 auto;
-		.ant-select-selection-search-input {
-			min-width: 60px !important;
-			cursor: text;
-		}
-	}
-
-	&.ant-select-focused {
-		.ant-select-selector {
-			border-color: var(--primary-background);
-			box-shadow: 0 0 0 2px
-				color-mix(in srgb, var(--primary-background) 20%, transparent);
-		}
-	}
-
-	.ant-select-selection-placeholder {
-		color: color-mix(in srgb, var(--l2-foreground) 45%, transparent);
-	}
-
-	.ant-select-clear {
-		background-color: var(--l2-background);
-		color: var(--l2-foreground);
-		font-size: 12px;
-
-		&:hover {
-			color: var(--l1-foreground);
-		}
-	}
-
-	// Customize tags in multiselect (dark mode by default)
-	.ant-select-selection-item {
-		background-color: var(--l1-border);
-		border-radius: 4px;
-		border: 1px solid $custom-border-color;
-		margin-right: 4px;
-		transition: all 0.2s;
-		color: var(--l2-foreground);
-
-		// Style for active tag (keyboard navigation)
-		&-active {
-			border-color: var(--primary-background) !important;
-			background-color: color-mix(
-				in srgb,
-				var(--primary-background) 15%,
-				transparent
-			) !important;
-			outline: 2px solid
-				color-mix(in srgb, var(--primary-background) 20%, transparent);
-		}
-
-		// Style for selected tags (via keyboard or mouse selection)
-		&-selected {
-			border-color: var(--primary-background) !important;
-			background-color: color-mix(
-				in srgb,
-				var(--primary-background) 15%,
-				transparent
-			) !important;
-			box-shadow: 0 0 0 2px
-				color-mix(in srgb, var(--primary-background) 20%, transparent);
-		}
-
-		.ant-select-selection-item-content {
-			color: var(--l2-foreground);
-		}
-
-		.ant-select-selection-item-remove {
-			color: color-mix(in srgb, var(--border) 70%, transparent);
-			&:hover {
-				color: var(--l1-border);
-			}
-		}
-	}
-
-	// Class applied when in selection mode
-	&.has-selection {
-		.ant-select-selection-item-selected {
-			cursor: move; // Indicate draggable
-		}
-
-		// Change cursor for selection
-		.ant-select-selector {
-			cursor: text;
-		}
-	}
-}
 
 // Dropdown styles
 .custom-select-dropdown-container,
@@ -185,24 +12,6 @@ $custom-border-color: #2c3044;
 		0 9px 28px 8px rgba(0, 0, 0, 0.3);
 	background-color: var(--l2-background);
 	border: 1px solid var(--l1-border);
-
-	.ant-select-item {
-		padding: 8px 12px;
-		color: var(--l2-foreground);
-
-		// Make keyboard navigation visible
-		&-option-active {
-			background-color: var(--l1-border) !important;
-		}
-
-		&-option-selected {
-			background-color: color-mix(
-				in srgb,
-				var(--primary-background) 15%,
-				transparent
-			) !important;
-		}
-	}
 }
 
 .custom-select-dropdown-container,
@@ -212,12 +21,43 @@ $custom-border-color: #2c3044;
 	overflow-y: hidden;
 	resize: horizontal;
 	min-width: 300px !important;
+}
 
-	.empty-message {
-		padding: 12px;
-		text-align: center;
-		color: color-mix(in srgb, var(--l1-foreground) 45%, transparent);
+// The ALL choice, shown in the control in place of the chips.
+.all-text {
+	padding-left: 7px;
+	color: var(--l2-foreground);
+	font-weight: 500;
+	pointer-events: none;
+	transition: opacity 0.2s ease;
+
+	:focus-within > & {
+		opacity: 0.45;
 	}
+}
+
+// The search input overlays the selected value; lift the value above it while
+// closed so hovers reach its tooltip. Clicks still open the select and focus the input.
+.selected-value {
+	position: relative;
+	z-index: 1;
+
+	&.is-open {
+		z-index: 0;
+		opacity: 0.45;
+		pointer-events: none;
+	}
+}
+
+// The row handles the press, so the checkbox never toggles by itself.
+.option-checkbox {
+	display: flex;
+	flex-shrink: 0;
+	pointer-events: none;
+}
+
+.info-icon {
+	color: var(--l1-foreground);
 }
 
 // Ellipsized option label; also the selected value in the closed single select.
@@ -351,15 +191,16 @@ $custom-border-color: #2c3044;
 			}
 		}
 	}
-
-	.loading-container {
-		display: flex;
-		justify-content: center;
-		padding: 12px;
-	}
 }
 
 .navigation-footer {
+	.retry-button {
+		padding: 0;
+		border: none;
+		background: transparent;
+		cursor: pointer;
+	}
+
 	display: flex;
 	align-items: center;
 	padding: 8px 12px;
@@ -440,16 +281,6 @@ $custom-border-color: #2c3044;
 	width: 100%;
 	background-color: var(--l2-background);
 
-	.select-all-option {
-		padding: 8px 12px;
-		border-bottom: 1px solid $custom-border-color;
-		margin-bottom: 8px;
-		background-color: var(--l1-border);
-		position: sticky;
-		top: 0;
-		z-index: 1;
-	}
-
 	.select-group {
 		margin-bottom: 12px;
 		overflow: hidden;
@@ -474,9 +305,10 @@ $custom-border-color: #2c3044;
 
 	.option-item {
 		padding: 8px 12px;
-		// Not the whole row — only the checkbox and the action buttons get the
-		// pointer (set below), so inert areas don't look clickable.
-		cursor: default;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		cursor: pointer;
 		white-space: nowrap;
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -521,6 +353,8 @@ $custom-border-color: #2c3044;
 			justify-content: space-between;
 			align-items: center;
 			width: 100%;
+			min-width: 0;
+			color: var(--l1-foreground);
 
 			.option-label-text {
 				flex: 1 1 auto;
@@ -601,26 +435,6 @@ $custom-border-color: #2c3044;
 			}
 		}
 	}
-
-	.loading-container {
-		display: flex;
-		justify-content: center;
-		padding: 12px;
-	}
-
-	.empty-message {
-		padding: 12px;
-		text-align: center;
-		color: color-mix(in srgb, var(--l1-foreground) 45%, transparent);
-	}
-
-	.status-message {
-		padding: 8px 12px;
-		text-align: center;
-		font-style: italic;
-		color: color-mix(in srgb, var(--border) 65%, transparent);
-		border-top: 1px dashed $custom-border-color;
-	}
 }
 
 // Custom styles for highlight text
@@ -637,8 +451,7 @@ $custom-border-color: #2c3044;
 
 // Improve the sticky headers appearance
 .custom-select-dropdown-container {
-	.group-label,
-	.ant-select-item-group {
+	.group-label {
 		position: sticky;
 		top: 0;
 		z-index: 2;
@@ -646,6 +459,7 @@ $custom-border-color: #2c3044;
 		border-bottom: 1px solid $custom-border-color;
 		padding: 4px 12px;
 		margin: 0;
+		box-sizing: border-box;
 		width: 100%; // Ensure the header spans full width
 		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2); // Add subtle shadow for separation
 	}
@@ -731,92 +545,6 @@ $custom-border-color: #2c3044;
 
 // Light Mode Overrides
 .lightMode {
-	.custom-select {
-		.ant-select-selector {
-			background-color: var(--l1-background);
-			border-color: #e9e9e9;
-		}
-
-		.ant-select-selection-placeholder {
-			color: rgba(0, 0, 0, 0.45);
-		}
-
-		.ant-select-clear {
-			background-color: var(--l1-background);
-			color: rgba(0, 0, 0, 0.45);
-		}
-
-		&.ant-select-focused {
-			.ant-select-selector {
-				border-color: #1890ff;
-				box-shadow: 0 0 0 2px rgba(24, 144, 255, 0.2);
-			}
-		}
-	}
-
-	.custom-multiselect {
-		.ant-select-selector {
-			background-color: var(--l1-background);
-			border-color: #e9e9e9;
-			cursor: text; // Make entire selector clickable for input focus
-
-			&::-webkit-scrollbar-thumb {
-				background-color: #ccc;
-			}
-
-			&::-webkit-scrollbar-track {
-				background-color: #f0f0f0;
-			}
-		}
-
-		.ant-select-selection-search {
-			min-width: 60px !important;
-			flex: 1 1 auto;
-
-			.ant-select-selection-search-input {
-				min-width: 60px !important;
-				cursor: text;
-			}
-		}
-
-		.ant-select-selector {
-			cursor: text;
-		}
-
-		.ant-select-selection-placeholder {
-			color: rgba(0, 0, 0, 0.45);
-		}
-
-		.ant-select-selection-item {
-			background-color: #f5f5f5;
-			border: 1px solid #e8e8e8;
-			color: rgba(0, 0, 0, 0.85);
-			height: 20px;
-			line-height: 18px;
-
-			.ant-select-selection-item-content {
-				color: rgba(0, 0, 0, 0.85);
-			}
-
-			.ant-select-selection-item-remove {
-				color: rgba(0, 0, 0, 0.45);
-				&:hover {
-					color: rgba(0, 0, 0, 0.85);
-				}
-			}
-
-			&-active {
-				border-color: var(--primary-background) !important;
-				background-color: var(--l3-background) !important;
-			}
-
-			&-selected {
-				border-color: var(--primary-background) !important;
-				background-color: var(--l3-background) !important;
-			}
-		}
-	}
-
 	.custom-select-dropdown-container,
 	.custom-multiselect-dropdown-container {
 		background-color: var(--l1-background);
@@ -825,22 +553,6 @@ $custom-border-color: #2c3044;
 			0 3px 6px -4px rgba(0, 0, 0, 0.12),
 			0 6px 16px 0 rgba(0, 0, 0, 0.08),
 			0 9px 28px 8px rgba(0, 0, 0, 0.05);
-
-		.empty-message {
-			color: var(--l2-foreground);
-		}
-
-		.ant-select-item {
-			color: var(--l1-foreground);
-
-			&-option-active {
-				background-color: var(--l3-background) !important;
-			}
-
-			&-option-selected {
-				background-color: var(--l2-background) !important;
-			}
-		}
 	}
 
 	.custom-select-dropdown,
@@ -918,16 +630,6 @@ $custom-border-color: #2c3044;
 	}
 
 	.custom-multiselect-dropdown {
-		.select-all-option {
-			border-bottom: 1px solid #f0f0f0;
-			background-color: #fafafa;
-		}
-
-		.status-message {
-			color: rgba(0, 0, 0, 0.65);
-			border-top: 1px dashed #f0f0f0;
-		}
-
 		.option-item {
 			&.all-option {
 				border-bottom: 1px solid #f0f0f0;
@@ -940,8 +642,7 @@ $custom-border-color: #2c3044;
 	}
 
 	.custom-select-dropdown-container {
-		.group-label,
-		.ant-select-item-group {
+		.group-label {
 			background-color: #f5f0f0;
 			border-bottom: 1px solid #e8e8e8;
 			box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
@@ -965,39 +666,6 @@ $custom-border-color: #2c3044;
 			&:hover {
 				background-color: rgba(0, 0, 0, 0.3);
 			}
-		}
-	}
-}
-
-.custom-multiselect-wrapper {
-	position: relative;
-	width: 100%;
-
-	&.all-selected {
-		.all-text {
-			position: absolute;
-			left: 12px;
-			top: 50%;
-			transform: translateY(-50%);
-			color: var(--l2-foreground);
-			font-weight: 500;
-			z-index: 2;
-			pointer-events: none;
-			transition:
-				opacity 0.2s ease,
-				visibility 0.2s ease;
-		}
-
-		&:focus-within .all-text {
-			opacity: 0.45;
-		}
-
-		.ant-select-selection-search-input {
-			caret-color: auto;
-		}
-
-		.ant-select-selection-placeholder {
-			display: none;
 		}
 	}
 }

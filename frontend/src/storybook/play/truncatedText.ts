@@ -14,7 +14,7 @@ const tooltipsHolding = (text: string): HTMLElement[] =>
  * Hovers a `Typography` with `textOverflow="ellipsis"` and checks its tooltip:
  * one tooltip with the full text once while the text is cut, none while it
  * fits. Nested tooltips on one trigger merge into one, so a duplicate shows as
- * the text repeated inside it; an outer antd tooltip shows as a second one.
+ * the text repeated inside it.
  *
  * `cut` fails the play when the layout stops cutting the text, or starts to;
  * leave it out where a control decides the width. `label` is the Typography
@@ -49,7 +49,7 @@ export const hoverTruncatableText = async (
 	await waitFor(async () => {
 		await expect(tooltipsHolding(text)[0]).toBeVisible();
 	});
-	// antd opens after 100ms and `Typography` after 300ms, so count once both have.
+	// Tooltips open after different delays, so count once every one has.
 	await new Promise((resolve) => {
 		setTimeout(resolve, PAST_OPEN_DELAY_MS);
 	});

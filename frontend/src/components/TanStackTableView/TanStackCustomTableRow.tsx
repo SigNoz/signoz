@@ -69,7 +69,8 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 
 	const isActive = context?.isRowActive?.(rowData) ?? false;
 	const extraClass = context?.getRowClassName?.(rowData) ?? '';
-	const rowStyle = context?.getRowStyle?.(rowData);
+	const rowProps = context?.getRowProps?.(rowData);
+	const rowStyle = context?.getRowStyle?.(rowData) ?? rowProps?.style;
 	const enableAlternatingRowColors =
 		context?.enableAlternatingRowColors ?? false;
 
@@ -81,16 +82,24 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 				? tableStyles.tableRowEven
 				: tableStyles.tableRowOdd),
 		extraClass,
+		rowProps?.className,
 	);
 
 	return (
 		<tr
 			{...props}
+			{...rowProps}
 			className={rowClassName}
 			style={rowStyle}
-			data-testid={context?.getRowTestId?.(rowData)}
-			onMouseEnter={handleMouseEnter}
-			onMouseLeave={clearHovered}
+			data-testid={context?.getRowTestId?.(rowData) ?? rowProps?.['data-testid']}
+			onMouseEnter={(event): void => {
+				handleMouseEnter();
+				rowProps?.onMouseEnter?.(event);
+			}}
+			onMouseLeave={(event): void => {
+				clearHovered();
+				rowProps?.onMouseLeave?.(event);
+			}}
 		>
 			<TanStackRowCells
 				row={item.row}
@@ -135,10 +144,17 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 	if (prev.context?.columnVisibilityKey !== next.context?.columnVisibilityKey) {
 		return false;
 	}
+	if (prev.context?.columnDefs !== next.context?.columnDefs) {
+		return false;
+	}
 	if (
 		prev.context?.enableAlternatingRowColors !==
 		next.context?.enableAlternatingRowColors
 	) {
+		return false;
+	}
+
+	if (prev.context?.getRowProps !== next.context?.getRowProps) {
 		return false;
 	}
 

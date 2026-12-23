@@ -1,6 +1,5 @@
 import { ReactNode } from 'react';
 import { Color } from '@signozhq/design-tokens';
-import { Button } from 'antd';
 import ErrorIcon from 'assets/Error';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import { BookOpenText, ChevronsDown } from '@signozhq/icons';
@@ -49,16 +48,16 @@ function ErrorContent({ error, icon }: ErrorContentProps): JSX.Element {
 
 					{errorUrl && (
 						<div className="error-content__summary-right">
-							<Button
-								type="default"
+							<a
 								className="error-content__docs-button"
 								href={errorUrl}
 								target="_blank"
+								rel="noreferrer"
 								data-testid="error-docs-button"
 							>
 								<BookOpenText size={14} />
 								Open Docs
-							</Button>
+							</a>
 						</div>
 					)}
 				</header>

@@ -105,6 +105,7 @@ function areRowCellsPropsEqual<TData>(
 		prev.hasSingleColumn === next.hasSingleColumn &&
 		prev.columnOrderKey === next.columnOrderKey &&
 		prev.columnVisibilityKey === next.columnVisibilityKey &&
+		prev.context?.columnDefs === next.context?.columnDefs &&
 		prev.context?.onRowClick === next.context?.onRowClick &&
 		prev.context?.onRowClickNewTab === next.context?.onRowClickNewTab &&
 		prev.context?.isRowActive === next.context?.isRowActive &&

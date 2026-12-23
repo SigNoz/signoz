@@ -171,7 +171,8 @@ describe('CustomTimePicker', () => {
 		await user.click(input);
 		await user.clear(input);
 		await user.type(input, '5m');
-		await user.tab();
+		// `user.tab()` hands jsdom a non-element `relatedTarget`, which Base UI reads.
+		fireEvent.blur(input);
 
 		// Click the chevron (which triggers handleClose)
 		await user.click(screen.getByTestId('time-picker-close-chevron'));

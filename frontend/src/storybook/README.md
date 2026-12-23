@@ -98,7 +98,7 @@ props.
 | Component               | What it holds                                                         | What the runner chooses               |
 | ----------------------- | --------------------------------------------------------------------- | ------------------------------------- |
 | `app/AppProviders`      | Helmet, nuqs, theme, timezone, react-query, redux, `AppContext`         | store, query client, nuqs adapter, `AppContext` |
-| `app/AppShell`          | antd config, router, cmd-K, notifications, the error modal              | router, the overlays beside the routes |
+| `app/AppShell`          | cmd-K, the error modal                                                | the overlays beside the routes        |
 | `app/AppPageProviders`  | resource attributes, query builder, hotkeys, the layout, preferences    | the layout, a fixed query-builder context |
 
 What stays with the app and never reaches a story: Sentry, posthog, `AppProvider`

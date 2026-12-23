@@ -1,11 +1,3 @@
-.periscope-btn-group {
-	display: inline-flex;
-
-	.ant-btn {
-		border-radius: 0;
-	}
-}
-
 // Dark buttons take the translucent control fill; hooks so local overrides still win.
 body.dark {
 	--periscope-btn-background-color: var(--secondary-background);
@@ -129,13 +121,6 @@ body.dark {
 	gap: 8px;
 }
 
-.periscope-input {
-	&.borderless {
-		border: none;
-		border-radius: 0;
-	}
-}
-
 .periscope-input-with-label {
 	display: flex;
 	flex-direction: row;
@@ -179,44 +164,6 @@ body.dark {
 		border-bottom-left-radius: 0px;
 
 		min-width: 0;
-
-		.ant-select {
-			font-family: 'Space Mono', monospace !important;
-
-			border: none;
-			min-height: 36px;
-			.ant-select-selection-search-input {
-				min-width: max-content !important;
-				max-width: 100% !important;
-			}
-		}
-
-		.ant-select-selector {
-			min-height: 36px;
-			border-color: var(--input-with-label-border-color, var(--l2-border));
-			background: var(
-				--input-with-label-background-color,
-				var(--input-background)
-			);
-			border-radius: 0;
-			position: relative;
-		}
-
-		.ant-select:hover .ant-select-selector,
-		.ant-select-focused .ant-select-selector {
-			z-index: 1;
-		}
-
-		.ant-select-disabled .ant-select-selector {
-			background: var(
-				--input-with-label-background-color,
-				var(--input-background)
-			) !important;
-		}
-
-		.ant-select-selection-placeholder {
-			color: var(--input-with-label-color, var(--l2-foreground));
-		}
 	}
 
 	.close-btn {
@@ -227,17 +174,5 @@ body.dark {
 		height: 100%;
 		width: 38px;
 		position: relative;
-
-		&:hover,
-		&:focus {
-			z-index: 2;
-		}
-
-		&:focus:not(:focus-visible),
-		&.ant-btn:focus:not(:focus-visible) {
-			border-color: var(--l2-border);
-			outline: none;
-			box-shadow: none;
-		}
 	}
 }

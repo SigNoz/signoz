@@ -26,10 +26,6 @@
 	padding-bottom: var(--spacing-5, 10px);
 }
 
-.searchInput {
-	font-size: var(--label-small-400-font-size);
-}
-
 .searchIcon {
 	color: var(--l3-foreground);
 }
@@ -56,9 +52,4 @@
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
-}
-
-.searchInputInline {
-	width: 100%;
-	height: 24px;
 }

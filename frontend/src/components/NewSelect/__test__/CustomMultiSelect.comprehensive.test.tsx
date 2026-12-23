@@ -175,7 +175,10 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 
 			// Should create selection with exact match
 			await waitFor(() => {
-				expect(mockOnChange).toHaveBeenCalledWith(['frontend'], ['frontend']);
+				expect(mockOnChange).toHaveBeenCalledWith(
+					['frontend'],
+					[{ label: 'Frontend', value: 'frontend' }],
+				);
 			});
 		});
 
@@ -252,7 +255,11 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 					['test2'],
 					[{ label: 'test2', value: 'test2' }],
 				);
-				expect(mockOnChange).toHaveBeenNthCalledWith(3, ['test3'], ['test3']);
+				expect(mockOnChange).toHaveBeenNthCalledWith(
+					3,
+					['test3'],
+					[{ label: 'test3', value: 'test3' }],
+				);
 			});
 		});
 	});
@@ -478,7 +485,10 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			await user.keyboard('{Enter}');
 
 			// Should have triggered onChange - based on the actual behavior, it selects frontend
-			expect(mockOnChange).toHaveBeenCalledWith(['frontend'], ['frontend']);
+			expect(mockOnChange).toHaveBeenCalledWith(
+				['frontend'],
+				[{ label: 'Frontend', value: 'frontend' }],
+			);
 		});
 
 		it('KN-04: Chip deletion with keyboard', async () => {
@@ -499,8 +509,9 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 
 			// Should have an active chip
 			await waitFor(() => {
-				expect(screen.getByTestId('selected-tag-database')).toHaveClass(
-					'ant-select-selection-item-active',
+				expect(screen.getByTestId('selected-tag-database')).toHaveAttribute(
+					'data-active',
+					'true',
 				);
 			});
 
@@ -510,13 +521,17 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			// Should have triggered onChange with database removed
 			expect(mockOnChange).toHaveBeenCalledWith(
 				['frontend', 'backend'],
-				['frontend', 'backend'],
+				[
+					{ label: 'Frontend', value: 'frontend' },
+					{ label: 'Backend', value: 'backend' },
+				],
 			);
 
 			// Verify that the active chip (backend) is highlighted for deletion
 			await waitFor(() => {
-				expect(screen.getByTestId('selected-tag-backend')).toHaveClass(
-					'ant-select-selection-item-active',
+				expect(screen.getByTestId('selected-tag-backend')).toHaveAttribute(
+					'data-active',
+					'true',
 				);
 			});
 		});
@@ -747,9 +762,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 				// All chips should be selected (have selected class)
 				const selectedChips = screen
 					.getAllByTestId(/^selected-tag-/)
-					.filter((chip) =>
-						chip.classList.contains('ant-select-selection-item-selected'),
-					);
+					.filter((chip) => chip.hasAttribute('data-selected'));
 				expect(selectedChips.length).toBeGreaterThan(0);
 
 				// Verify that all expected chips are present AND selected
@@ -757,9 +770,9 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 				const backendChip = screen.getByTestId('selected-tag-backend');
 				const databaseChip = screen.getByTestId('selected-tag-database');
 
-				expect(frontendChip).toHaveClass('ant-select-selection-item-selected');
-				expect(backendChip).toHaveClass('ant-select-selection-item-selected');
-				expect(databaseChip).toHaveClass('ant-select-selection-item-selected');
+				expect(frontendChip).toHaveAttribute('data-selected', 'true');
+				expect(backendChip).toHaveAttribute('data-selected', 'true');
+				expect(databaseChip).toHaveAttribute('data-selected', 'true');
 
 				// Verify all chips are present
 				expect(screen.getByText('frontend')).toBeInTheDocument();
@@ -778,7 +791,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 				/>,
 			);
 
-			await user.click(screen.getByLabelText('close-circle'));
+			await user.click(screen.getByRole('button', { name: 'Clear' }));
 			expect(mockOnChange).toHaveBeenCalledWith([], []);
 		});
 
@@ -884,7 +897,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			await waitFor(() => {
 				expect(mockOnChange).toHaveBeenCalledWith(
 					['custom-input'],
-					['custom-input'],
+					[{ label: 'custom-input', value: 'custom-input' }],
 				);
 			});
 		});
@@ -1083,8 +1096,9 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			// Should have an active chip - verify initial chip
 			await waitFor(() => {
 				// Verify we're on the last chip (database)
-				expect(screen.getByTestId('selected-tag-database')).toHaveClass(
-					'ant-select-selection-item-active',
+				expect(screen.getByTestId('selected-tag-database')).toHaveAttribute(
+					'data-active',
+					'true',
 				);
 			});
 
@@ -1094,8 +1108,9 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			// Verify we're on a different chip (backend)
 			await waitFor(() => {
 				// Verify we moved to the previous chip (backend)
-				expect(screen.getByTestId('selected-tag-backend')).toHaveClass(
-					'ant-select-selection-item-active',
+				expect(screen.getByTestId('selected-tag-backend')).toHaveAttribute(
+					'data-active',
+					'true',
 				);
 			});
 
@@ -1112,7 +1127,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 				// Verify onChange was called with the updated value (without backend)
 				expect(mockOnChange).toHaveBeenCalledWith(
 					['frontend'],
-					[{ label: 'frontend', value: 'frontend' }],
+					[{ label: 'Frontend', value: 'frontend' }],
 				);
 			});
 
@@ -1224,7 +1239,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			await waitFor(() => {
 				expect(mockOnChange).toHaveBeenCalledWith(
 					['custom-value'],
-					['custom-value'],
+					[{ label: 'custom-value', value: 'custom-value' }],
 				);
 			});
 		});
@@ -1250,7 +1265,7 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			);
 
 			// Click clear button
-			await user.click(screen.getByLabelText('close-circle'));
+			await user.click(screen.getByRole('button', { name: 'Clear' }));
 
 			// Should call onChange immediately (no loading state in this component)
 			expect(mockOnChangeWithDelay).toHaveBeenCalledWith([], []);
@@ -1312,16 +1327,8 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			const longSearchValue = 'a'.repeat(50); // Reduced length to avoid timeout
 			await user.type(combobox, longSearchValue);
 
-			// Should not overflow or break layout
 			await waitFor(() => {
-				// oxlint-disable-next-line signoz/no-dom-node-access -- antd's search wrapper has no test hook; the test reads its computed overflow
-				const searchContainer = document.querySelector(
-					'.ant-select-selection-search',
-				);
-				const computedStyle = window.getComputedStyle(searchContainer as Element);
-
-				// Should not have overflow issues
-				expect(computedStyle.overflow).not.toBe('hidden');
+				expect(combobox).toHaveValue(longSearchValue);
 			});
 		});
 	});
@@ -1361,7 +1368,10 @@ describe('CustomMultiSelect - Comprehensive Tests', () => {
 			await user.keyboard('{Enter}');
 
 			await waitFor(() => {
-				expect(mockOnChange).toHaveBeenCalledWith(['.*test.*'], ['.*test.*']);
+				expect(mockOnChange).toHaveBeenCalledWith(
+					['.*test.*'],
+					[{ label: '.*test.*', value: '.*test.*' }],
+				);
 			});
 		});
 

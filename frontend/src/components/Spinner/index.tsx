@@ -1,38 +1,25 @@
-import { CSSProperties } from 'react';
+import { CSSProperties, ReactNode } from 'react';
 import { Loader } from '@signozhq/icons';
-import { Spin, SpinProps } from 'antd';
 
 import { SpinerStyle } from './styles';
 
-function Spinner({
-	size,
-	tip,
-	height,
-	style,
-	testId,
-}: SpinnerProps): JSX.Element {
+function Spinner({ height, style, testId }: SpinnerProps): JSX.Element {
 	return (
-		<SpinerStyle height={height} style={style} data-testid={testId}>
-			<Spin
-				spinning
-				size={size}
-				tip={tip}
-				indicator={
-					<Loader
-						className="animate-spin"
-						role="img"
-						aria-label="loading"
-						size="md"
-					/>
-				}
-			/>
+		<SpinerStyle
+			height={height}
+			style={style}
+			data-testid={testId}
+			aria-live="polite"
+			aria-busy
+		>
+			<Loader className="animate-spin" role="img" aria-label="loading" size="md" />
 		</SpinerStyle>
 	);
 }
 
 interface SpinnerProps {
-	size?: SpinProps['size'];
-	tip?: SpinProps['tip'];
+	size?: 'small' | 'default' | 'large' | number;
+	tip?: ReactNode;
 	height?: CSSProperties['height'];
 	style?: CSSProperties;
 	testId?: string;

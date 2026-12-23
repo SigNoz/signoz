@@ -21,7 +21,7 @@ function mockOverflow(clientWidth: number, scrollWidth: number): void {
 	});
 }
 
-const ANTD_TOOLTIP_OPEN_DELAY_MS = 100;
+const TOOLTIP_OPEN_DELAY_MS = 600;
 
 async function hoverPastOpenDelay(element: HTMLElement): Promise<void> {
 	jest.useFakeTimers();
@@ -30,7 +30,7 @@ async function hoverPastOpenDelay(element: HTMLElement): Promise<void> {
 	});
 	await user.hover(element);
 	act(() => {
-		jest.advanceTimersByTime(ANTD_TOOLTIP_OPEN_DELAY_MS * 2);
+		jest.advanceTimersByTime(TOOLTIP_OPEN_DELAY_MS * 2);
 	});
 }
 
@@ -104,6 +104,8 @@ describe('OverflowInputToolTip', () => {
 		expect(input).toHaveValue('Snapshot');
 
 		// width should be set inline (component calculates width on mount)
-		expect(input.getAttribute('style')).toContain('width:');
+		expect(screen.getByTestId('overflow-input').getAttribute('style')).toContain(
+			'width',
+		);
 	});
 });

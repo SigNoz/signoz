@@ -1,5 +1,5 @@
 import { Suspense } from 'react';
-import { Tabs, TabsProps } from 'antd';
+import { Tabs } from '@signozhq/ui/tabs';
 import cx from 'classnames';
 import HeaderRightSection from 'components/HeaderRightSection/HeaderRightSection';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
@@ -31,8 +31,11 @@ function RouteTab({
 	onChangeHandler,
 	showRightSection,
 	className,
-	...rest
-}: RouteTabProps & TabsProps): JSX.Element {
+	defaultActiveKey,
+	tabBarExtraContent,
+	tabBarStyle,
+	flushTabBar,
+}: RouteTabProps): JSX.Element {
 	const params = useAppParams<Params>();
 	const location = useAppLocation();
 
@@ -54,55 +57,68 @@ function RouteTab({
 		}
 	};
 
-	const items = routes.map(({ Component, name, route, key }) => ({
-		label: name,
-		key,
-		tabKey: route,
-		children: (
-			<OverlayScrollbar>
-				<Suspense
-					fallback={
-						<Spinner
-							size="large"
-							tip="Loading..."
-							height="100%"
-							testId="route-tab-loading"
-						/>
-					}
-				>
-					<Component />
-				</Suspense>
-			</OverlayScrollbar>
-		),
-	}));
+	const selectedKey = currentRoute?.key || activeKey || defaultActiveKey;
+	const selected = routes.find((route) => route.key === selectedKey);
 
 	return (
-		<Tabs
-			className={cx(styles.routeTab, className)}
-			data-testid="route-tab"
-			onChange={onChange}
-			destroyInactiveTabPane
-			activeKey={currentRoute?.key || activeKey}
-			defaultActiveKey={currentRoute?.key || activeKey}
-			animated
-			items={items}
-			tabBarExtraContent={
-				showRightSection && (
-					<HeaderRightSection
-						enableAnnouncements={false}
-						enableShare
-						enableFeedback
+		<div className={cx(styles.routeTab, className)} data-testid="route-tab">
+			{tabBarStyle?.display !== 'none' && (
+				<div className={cx(styles.bar, { [styles.isFlush]: flushTabBar })}>
+					<Tabs
+						variant="primary"
+						orientation="horizontal"
+						alignment="start"
+						value={selectedKey ?? ''}
+						onChange={onChange}
+						items={routes.map(({ name, route, key }) => ({
+							key,
+							label: name,
+							testId: `route-tab-${route}`,
+							render: <button type="button" />,
+						}))}
+						tabBarEndContent={
+							tabBarExtraContent ??
+							(showRightSection && (
+								<HeaderRightSection
+									enableAnnouncements={false}
+									enableShare
+									enableFeedback
+								/>
+							))
+						}
 					/>
-				)
-			}
-			{...rest}
-		/>
+				</div>
+			)}
+			{selected && (
+				<div key={selected.key} className={styles.pane} role="tabpanel">
+					<OverlayScrollbar>
+						<Suspense
+							fallback={
+								<Spinner
+									size="large"
+									tip="Loading..."
+									height="100%"
+									testId="route-tab-loading"
+								/>
+							}
+						>
+							<selected.Component />
+						</Suspense>
+					</OverlayScrollbar>
+				</div>
+			)}
+		</div>
 	);
 }
 
 RouteTab.defaultProps = {
 	onChangeHandler: undefined,
 	showRightSection: true,
+	defaultActiveKey: undefined,
+	className: undefined,
+	tabBarExtraContent: undefined,
+	tabBarStyle: undefined,
+	flushTabBar: false,
 };
 
 export default RouteTab;

@@ -1,4 +1,4 @@
-import { Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
 
 import 'lib/visualization/components/ChartManager/ChartManager.styles.scss';
 
@@ -16,7 +16,7 @@ export function SeriesLabel({
 	disabled,
 }: SeriesLabelProps): JSX.Element {
 	return (
-		<Tooltip placement="topLeft" title={label}>
+		<Tooltip side="top" align="start" title={label}>
 			<button
 				className="chart-manager-series-label"
 				disabled={disabled}

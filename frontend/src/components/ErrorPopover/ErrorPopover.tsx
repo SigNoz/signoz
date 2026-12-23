@@ -1,16 +1,16 @@
 import { ReactNode } from 'react';
-import { Popover, PopoverProps } from 'antd';
+import { Popover, PopoverSideType } from '@signozhq/ui/popover';
 
-interface ErrorPopoverProps extends Omit<PopoverProps, 'content'> {
+interface ErrorPopoverProps {
 	/** Content to display in the popover */
 	content: ReactNode;
 	/** Element that triggers the popover */
 	children: ReactNode;
+	placement?: PopoverSideType;
 }
 
 /**
- * ErrorPopover - A clean wrapper around Ant Design's Popover
- * that provides a simple interface for displaying content in a popover.
+ * ErrorPopover - A simple interface for displaying content in a hover popover.
  *
  * @example
  * <ErrorPopover content={<ErrorContent error={error} />}>
@@ -20,11 +20,18 @@ interface ErrorPopoverProps extends Omit<PopoverProps, 'content'> {
 function ErrorPopover({
 	content,
 	children,
-	...popoverProps
+	placement = 'top',
 }: ErrorPopoverProps): JSX.Element {
 	return (
-		<Popover content={content} {...popoverProps}>
-			{children}
+		<Popover
+			trigger={<span>{children}</span>}
+			nativeButton={false}
+			openOnHover
+			side={placement}
+			align="center"
+			maxWidth={600}
+		>
+			{content}
 		</Popover>
 	);
 }
