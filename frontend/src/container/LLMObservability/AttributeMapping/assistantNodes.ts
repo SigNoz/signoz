@@ -1,8 +1,4 @@
-import {
-	type ContextTargetRefDTO,
-	EditorModeDTO,
-	type EditorStateDTO,
-} from '@signozhq/noz-client';
+import type { ContextTargetRefDTO } from '@signozhq/noz-client';
 
 import type { DraftGroup, DraftMapper } from './types';
 
@@ -12,7 +8,7 @@ export function toGroupTarget(
 ): ContextTargetRefDTO {
 	return {
 		kind: 'attribute_mapping_group',
-		resourceId: group?.serverId ?? undefined,
+		resourceId: group?.serverId,
 		resourceName: group?.name,
 	};
 }
@@ -22,17 +18,7 @@ export function toMapperTarget(
 ): ContextTargetRefDTO {
 	return {
 		kind: 'attribute_mapping',
-		resourceId: mapper?.serverId ?? undefined,
+		resourceId: mapper?.serverId,
 		resourceName: mapper?.name,
-	};
-}
-
-export function toEditorState(
-	row: DraftGroup | DraftMapper | undefined,
-	isDirty: boolean,
-): EditorStateDTO {
-	return {
-		mode: row?.serverId ? EditorModeDTO.edit : EditorModeDTO.create,
-		dirty: isDirty || !row?.serverId,
 	};
 }

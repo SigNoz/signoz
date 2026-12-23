@@ -1,11 +1,8 @@
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
+import { toEditorState } from 'container/AIAssistant/pageContext/utils/editorState';
 import { isEqual } from 'lodash-es';
 
-import {
-	toEditorState,
-	toGroupTarget,
-	toMapperTarget,
-} from '../assistantNodes';
+import { toGroupTarget, toMapperTarget } from '../assistantNodes';
 import type { DraftGroup, MapperDraft } from '../types';
 import { mapperDraftFromNode } from '../utils';
 
@@ -36,7 +33,7 @@ export function useMapperAssistantPath({
 				{ target: toGroupTarget(group) },
 				{
 					target: toMapperTarget(mapper),
-					state: { editor: toEditorState(mapper, isDirty) },
+					state: { editor: toEditorState({ isNew: !mapper?.serverId, isDirty }) },
 				},
 			];
 		},

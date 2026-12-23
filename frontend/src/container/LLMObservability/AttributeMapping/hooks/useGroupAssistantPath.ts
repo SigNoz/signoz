@@ -1,7 +1,8 @@
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
+import { toEditorState } from 'container/AIAssistant/pageContext/utils/editorState';
 import { isEqual } from 'lodash-es';
 
-import { toEditorState, toGroupTarget } from '../assistantNodes';
+import { toGroupTarget } from '../assistantNodes';
 import type { DraftGroup, GroupDraft } from '../types';
 import { groupDraftFromNode } from '../utils';
 
@@ -28,7 +29,7 @@ export function useGroupAssistantPath({
 			return [
 				{
 					target: toGroupTarget(group),
-					state: { editor: toEditorState(group, isDirty) },
+					state: { editor: toEditorState({ isNew: !group?.serverId, isDirty }) },
 				},
 			];
 		},

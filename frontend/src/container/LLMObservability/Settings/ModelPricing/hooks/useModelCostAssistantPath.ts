@@ -1,5 +1,5 @@
-import { EditorModeDTO } from '@signozhq/noz-client';
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
+import { toEditorState } from 'container/AIAssistant/pageContext/utils/editorState';
 
 interface UseModelCostAssistantPathArgs {
 	/** `null` for a model cost that is not created yet. */
@@ -18,14 +18,9 @@ export function useModelCostAssistantPath({
 	useAssistantContext({
 		path: () => [
 			{
-				target: { kind: 'model_pricing_rule', resourceId: ruleId ?? undefined },
+				target: { kind: 'model_pricing_rule', resourceId: ruleId },
 				state: canManage
-					? {
-							editor: {
-								mode: ruleId ? EditorModeDTO.edit : EditorModeDTO.create,
-								dirty: !ruleId || isDirty,
-							},
-						}
+					? { editor: toEditorState({ isNew: !ruleId, isDirty }) }
 					: undefined,
 			},
 		],
