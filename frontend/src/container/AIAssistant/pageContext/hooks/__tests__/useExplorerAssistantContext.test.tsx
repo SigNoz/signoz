@@ -13,6 +13,7 @@ import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import {
 	initialQueriesMap,
 	initialQueryAIWithType,
+	initialQueryMeterWithType,
 	PANEL_TYPES,
 } from 'constants/queryBuilder';
 import { QueryParams } from 'constants/query';
@@ -130,6 +131,35 @@ describe('useExplorerAssistantContext', () => {
 		});
 		expect(explorerView()?.query).toBeUndefined();
 	});
+
+	it.each([
+		{
+			source: SavedviewtypesSourceDTO.metrics,
+			path: ROUTES.METRICS_EXPLORER_EXPLORER,
+			query: initialQueriesMap.metrics,
+		},
+		{
+			source: SavedviewtypesSourceDTO.meter,
+			path: ROUTES.METER_EXPLORER,
+			query: initialQueryMeterWithType,
+		},
+	])(
+		'sends the $source explorer chart, whose url names no panel type, as a time series',
+		({ source, path, query }) => {
+			renderWithExplorerProviders(
+				<Explorer source={source} />,
+				explorerUrl(path, { query }),
+				DataSource.METRICS,
+			);
+
+			expect(explorerView()).toMatchObject({
+				key: 'metric_chart',
+				shape: DataShapeDTO.timeseries,
+				signal: 'metrics',
+				query: { requestType: 'time_series' },
+			});
+		},
+	);
 
 	it('sends no columns outside the list view', () => {
 		renderExplorer({ panelType: PANEL_TYPES.TIME_SERIES });
