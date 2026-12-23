@@ -33,6 +33,29 @@ describe('linkifyText', () => {
 		expect(link).toHaveAttribute('href', 'https://signoz.io');
 	});
 
+	it('shows the label of a [label](url) link, beside a bare URL', () => {
+		const { container } = render(
+			<div>
+				{linkifyText('CPU. [Learn more](https://signoz.io/docs#cpu). www.a.com')}
+			</div>,
+		);
+
+		expect(screen.getByRole('link', { name: 'Learn more' })).toHaveAttribute(
+			'href',
+			'https://signoz.io/docs#cpu',
+		);
+		expect(screen.getByRole('link', { name: 'www.a.com' })).toBeInTheDocument();
+		expect(container).toHaveTextContent('CPU. Learn more. www.a.com');
+	});
+
+	it('leaves a label on anything but an http(s) URL as text', () => {
+		const text = '[Learn more](javascript:alert(1))';
+		render(<div>{linkifyText(text)}</div>);
+
+		expect(screen.queryByRole('link')).not.toBeInTheDocument();
+		expect(screen.getByText(text)).toBeInTheDocument();
+	});
+
 	it('linkifies multiple URLs in the same string', () => {
 		render(
 			<div>{linkifyText('a https://one.com and b https://two.com end')}</div>,

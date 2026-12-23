@@ -133,6 +133,21 @@ describe('PanelHeader title and description', () => {
 		expect(screen.getByTestId('panel-header-info-icon')).toBeInTheDocument();
 	});
 
+	it('links a URL in the description', async () => {
+		render(
+			<PanelHeader
+				{...baseProps}
+				panel={makePanel({ description: 'CPU time. https://signoz.io/docs' })}
+			/>,
+		);
+		await userEvent.hover(screen.getByTestId('panel-header-info-icon'));
+		const [link] = await screen.findAllByRole('link', {
+			name: 'https://signoz.io/docs',
+		});
+		expect(link).toHaveAttribute('href', 'https://signoz.io/docs');
+		expect(link).toHaveAttribute('target', '_blank');
+	});
+
 	it('renders no description info icon when there is no description', () => {
 		render(<PanelHeader {...baseProps} />);
 		expect(

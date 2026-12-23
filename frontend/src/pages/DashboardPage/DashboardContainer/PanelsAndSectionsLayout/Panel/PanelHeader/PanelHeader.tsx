@@ -6,6 +6,7 @@ import type {
 	Querybuildertypesv5QueryWarnDataDTO as WarningDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import cx from 'classnames';
+import { linkifyText } from 'utils/linkifyText';
 import { createStore, useStore } from 'zustand';
 import type { PanelTimePreferenceLabel } from 'pages/DashboardPage/DashboardContainer/hooks/resolvePanelTimeWindow';
 import { getQueryPanelDefinition } from 'pages/DashboardPage/DashboardContainer/Panels/capabilities';
@@ -135,7 +136,13 @@ function PanelHeader(props: PanelHeaderProps): JSX.Element {
 					</Typography>
 				</span>
 				{description && (
-					<Tooltip title={description}>
+					<Tooltip
+						title={
+							<span className={styles.descriptionTooltip}>
+								{linkifyText(description)}
+							</span>
+						}
+					>
 						<Info
 							className={styles.headerInfoIcon}
 							size={14}
