@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -183,7 +184,7 @@ func (b *traceQueryStatementBuilder) Build(
 	case qbtypes.RequestTypeHeatmap, qbtypes.RequestTypeDistribution:
 		return b.buildHeatmapTimeSeriesQuery(ctx, orgID, q, query, start, end, keys, variables)
 	case qbtypes.RequestTypeScalar:
-		return b.buildScalarQuery(ctx, orgID, q, query, start, end, keys, variables, nil, false)
+		return b.buildScalarQuery(ctx, orgID, q, query, start, end, keys, variables, false, false)
 	case qbtypes.RequestTypeTrace:
 		return b.buildTraceQuery(ctx, orgID, q, query, start, end, keys, variables)
 	}
@@ -651,9 +652,9 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 			return nil, err
 		}
 		columnWarnings = append(columnWarnings, keyWarnings...)
-		fieldAlias := querybuilder.GroupByColumnAlias(i, gb.Name)
-		sb.SelectMore(fmt.Sprintf("toString(%s) AS %s", sqlbuilder.Escape(expr), fieldAlias))
-		fieldNames = append(fieldNames, fieldAlias)
+		fieldAlias := groupByColumnAlias(i, gb.Name)
+		sb.SelectMore(sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, fieldAlias)))
+		fieldNames = append(fieldNames, sqlbuilder.Escape(fieldAlias))
 	}
 
 	var bucketAliases []string
@@ -691,39 +692,96 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		return nil, err
 	}
 
-	var limitOrder []string
+	var finalSQL string
+	var finalArgs []any
+
 	if query.Limit > 0 && len(query.GroupBy) > 0 {
 		// build the scalar “top/bottom-N” query in its own builder.
-		limitOrder = querybuilder.AggregationOrder(query.ResolvedOrder(), query.GroupBy, fieldNames, heatmapField == nil)
 		cteSB := sqlbuilder.NewSelectBuilder()
-		cteStmt, err := b.buildScalarQuery(ctx, orgID, cteSB, query, start, end, keys, variables, limitOrder, true)
+		cteStmt, err := b.buildScalarQuery(ctx, orgID, cteSB, query, start, end, keys, variables, true, true)
 		if err != nil {
 			return nil, err
 		}
 
 		cteFragments = append(cteFragments, fmt.Sprintf("__limit_cte AS (%s)", cteStmt.Query))
 		cteArgs = append(cteArgs, cteStmt.Args)
-	}
 
-	sb.GroupBy("ts")
-	sb.GroupBy(fieldNames...)
-	sb.GroupBy(bucketAliases...)
-	if query.Having != nil && query.Having.Expression != "" {
-		rewriter := querybuilder.NewHavingExpressionRewriter()
-		rewrittenExpr, err := rewriter.RewriteForTraces(query.Having.Expression, query.Aggregations)
-		if err != nil {
-			return nil, err
+		// Constrain the main query to the rows that appear in the CTE.
+		if heatmapField == nil {
+			querybuilder.JoinRankedGroups(sb, query.ResolvedOrder(), query.GroupBy, fieldNames, fieldNames)
+		} else {
+			tuple := fmt.Sprintf("(%s)", strings.Join(fieldNames, ", "))
+			sb.Where(fmt.Sprintf("%s GLOBAL IN (SELECT %s FROM __limit_cte)", tuple, strings.Join(fieldNames, ", ")))
 		}
-		sb.Having(rewrittenExpr)
+
+		// Group by all dimensions
+		sb.GroupBy("ts")
+		sb.GroupBy(fieldNames...)
+		sb.GroupBy(bucketAliases...)
+		if query.Having != nil && query.Having.Expression != "" {
+			rewriter := querybuilder.NewHavingExpressionRewriter()
+			rewrittenExpr, err := rewriter.RewriteForTraces(query.Having.Expression, query.Aggregations)
+			if err != nil {
+				return nil, err
+			}
+			sb.Having(rewrittenExpr)
+		}
+
+		if heatmapField == nil {
+			sb.OrderBy("min(__page.__rank)", "ts desc")
+		} else if len(query.Order) != 0 {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
+					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
+					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
+						orderCol = alias
+					}
+					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderCol), orderBy.Direction.StringValue()))
+				}
+			}
+			sb.OrderBy("ts desc")
+		}
+
+		combinedArgs := allAggChArgs
+		mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)
+
+		// Stitch it all together:  WITH … SELECT …
+		finalSQL = querybuilder.CombineCTEs(cteFragments) + mainSQL
+		finalArgs = querybuilder.PrependArgs(cteArgs, mainArgs)
+
+	} else {
+		sb.GroupBy("ts")
+		sb.GroupBy(fieldNames...)
+		sb.GroupBy(bucketAliases...)
+		if query.Having != nil && query.Having.Expression != "" {
+			rewriter := querybuilder.NewHavingExpressionRewriter()
+			rewrittenExpr, err := rewriter.RewriteForTraces(query.Having.Expression, query.Aggregations)
+			if err != nil {
+				return nil, err
+			}
+			sb.Having(rewrittenExpr)
+		}
+
+		if len(query.Order) != 0 {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
+					orderCol := clickhousesql.Identifier(orderBy.Key.Name)
+					if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
+						orderCol = alias
+					}
+					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderCol), orderBy.Direction.StringValue()))
+				}
+			}
+			sb.OrderBy("ts desc")
+		}
+
+		combinedArgs := allAggChArgs
+		mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)
+
+		// Stitch it all together:  WITH … SELECT …
+		finalSQL = querybuilder.CombineCTEs(cteFragments) + mainSQL
+		finalArgs = querybuilder.PrependArgs(cteArgs, mainArgs)
 	}
-
-	querybuilder.ApplyTimeSeriesPage(sb, &query, fieldNames, limitOrder, heatmapField != nil)
-
-	mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, allAggChArgs...)
-
-	// Stitch it all together:  WITH … SELECT …
-	finalSQL := querybuilder.CombineCTEs(cteFragments) + mainSQL
-	finalArgs := querybuilder.PrependArgs(cteArgs, mainArgs)
 
 	stmt := &qbtypes.Statement{
 		Query:          finalSQL,
@@ -744,12 +802,9 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 	start, end uint64,
 	keys map[string][]*telemetrytypes.TelemetryFieldKey,
 	variables map[string]qbtypes.VariableItem,
-	limitOrder []string,
+	skipResourceCTE bool,
 	skipHaving bool,
 ) (*qbtypes.Statement, error) {
-	// Only __limit_cte receives an order from the outer query, which already
-	// defines the resource CTE.
-	skipResourceCTE := limitOrder != nil
 
 	var (
 		cteFragments   []string
@@ -783,9 +838,9 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 			return nil, err
 		}
 		columnWarnings = append(columnWarnings, keyWarnings...)
-		fieldAlias := querybuilder.GroupByColumnAlias(i, gb.Name)
-		sb.SelectMore(fmt.Sprintf("toString(%s) AS %s", sqlbuilder.Escape(expr), fieldAlias))
-		fieldNames = append(fieldNames, fieldAlias)
+		fieldAlias := groupByColumnAlias(i, gb.Name)
+		sb.SelectMore(sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, fieldAlias)))
+		fieldNames = append(fieldNames, sqlbuilder.Escape(fieldAlias))
 	}
 
 	// for scalar queries, the rate would be end-start
@@ -832,10 +887,22 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 	}
 
 	// Add order by
-	if limitOrder == nil {
-		limitOrder = querybuilder.AggregationOrder(query.ResolvedOrder(), query.GroupBy, fieldNames, false)
+	for _, orderBy := range query.ResolvedOrder() {
+		if orderBy.IsAggregation {
+			sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
+		} else {
+			orderCol := clickhousesql.Identifier(orderBy.Key.Name)
+			if alias, ok := groupByOrderAlias(orderBy.Key.Name, query.GroupBy); ok {
+				orderCol = alias
+			}
+			sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderCol), orderBy.Direction.StringValue()))
+		}
 	}
-	sb.OrderBy(limitOrder...)
+
+	// if there is no order by, then use the __result_0 as the order by
+	if len(query.Order) == 0 {
+		sb.OrderBy("__result_0 DESC")
+	}
 
 	// Add limit and offset
 	if query.Limit > 0 {
@@ -908,10 +975,27 @@ func (b *traceQueryStatementBuilder) addFilterCondition(
 	return preparedWhereClause, nil
 }
 
+// groupByColumnAlias returns the positional SQL alias for the i-th group-by dimension;
+// the querier (consume.go stripKeyAlias) strips the prefix to recover the field name.
+func groupByColumnAlias(i int, name string) string {
+	return clickhousesql.Identifier(fmt.Sprintf("__GROUP_BY_KEY_%d_%s", i, name))
+}
+
 // selectColumnAlias returns the positional SQL alias for the i-th raw select field. Like
-// querybuilder.GroupByColumnAlias, the prefix is stripped by the querier.
+// groupByColumnAlias, the prefix is stripped by the querier.
 func selectColumnAlias(i int, name string) string {
 	return clickhousesql.Identifier(fmt.Sprintf("__SELECT_KEY_%d_%s", i, name))
+}
+
+// groupByOrderAlias returns the group-by column alias to order by when orderKey names a
+// group-by dimension (matching how the SELECT aliases it), else ("", false).
+func groupByOrderAlias(orderKey string, groupBy []qbtypes.GroupByKey) (string, bool) {
+	for i := range groupBy {
+		if groupBy[i].Name == orderKey {
+			return groupByColumnAlias(i, groupBy[i].Name), true
+		}
+	}
+	return "", false
 }
 
 func (b *traceQueryStatementBuilder) maybeAttachResourceFilter(

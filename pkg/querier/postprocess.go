@@ -199,14 +199,12 @@ func postProcessBuilderQuery[T any](
 		}
 	}
 
-	// The top-N statement has already ordered and paged these groups over the
-	// whole window. Re-ranking by bucket averages can invert that order.
-	rankedInSQL := requestTypeForQuery(req.RequestType, query.Disabled) == qbtypes.RequestTypeTimeSeries && query.HasRankedGroups()
-	if tsData, ok := result.Value.(*qbtypes.TimeSeriesData); ok && tsData != nil {
-		tsData.RestoreNullGroupLabels()
-		if !rankedInSQL {
-			query.OrderAndLimitSeries(tsData.Aggregations, 0)
-		}
+	// the statement's top-N already skipped offset groups by their whole-window value; only reorder here.
+	// A limited logs or traces time series already arrives in that order, which bucket averages would undo.
+	rankedInSQL := requestTypeForQuery(req.RequestType, query.Disabled) == qbtypes.RequestTypeTimeSeries &&
+		(query.Signal == telemetrytypes.SignalLogs || query.Signal == telemetrytypes.SignalTraces) && len(query.GroupBy) > 0 && query.Limit > 0
+	if tsData, ok := result.Value.(*qbtypes.TimeSeriesData); ok && tsData != nil && !rankedInSQL {
+		query.OrderAndLimitSeries(tsData.Aggregations, 0)
 	}
 
 	// Apply functions
@@ -276,9 +274,6 @@ func postProcessTraceOperator(
 	req *qbtypes.QueryRangeRequest,
 ) *qbtypes.Result {
 
-	if data, ok := result.Value.(*qbtypes.TimeSeriesData); ok && data != nil {
-		data.RestoreNullGroupLabels()
-	}
 	result = q.applySeriesLimit(result, query.Limit, query.Offset, query.Order)
 
 	// Apply functions if any

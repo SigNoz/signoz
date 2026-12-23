@@ -44,7 +44,6 @@ var _ qbtypes.Query = (*builderQuery[any])(nil)
 var _ qbtypes.StatementProvider = (*builderQuery[any])(nil)
 
 type builderConfig struct {
-	formulaInput              bool
 	logTraceIDWindowPaddingMS uint64
 }
 
@@ -75,11 +74,6 @@ func newBuilderQuery[T any](
 	}
 }
 
-func (q *builderQuery[T]) preserveNullGroups() bool {
-	return q.kind == qbtypes.RequestTypeTimeSeries && len(q.spec.GroupBy) > 0 &&
-		(q.spec.HasRankedGroups() || q.builderConfig.formulaInput)
-}
-
 func (q *builderQuery[T]) Fingerprint() string {
 
 	if (q.spec.Signal == telemetrytypes.SignalTraces ||
@@ -97,7 +91,7 @@ func (q *builderQuery[T]) Fingerprint() string {
 	// A limit ranks the groups over the statement window, so the pieces of a
 	// window rank differently from the window. Such a query is never served
 	// from the cache.
-	if q.spec.HasRankedGroups() {
+	if (q.spec.Signal == telemetrytypes.SignalLogs || q.spec.Signal == telemetrytypes.SignalTraces) && len(q.spec.GroupBy) > 0 && q.spec.Limit > 0 {
 		return ""
 	}
 
@@ -180,10 +174,6 @@ func (q *builderQuery[T]) Fingerprint() string {
 			groupByParts = append(groupByParts, fingerprintGroupByKey(gb))
 		}
 		parts = append(parts, fmt.Sprintf("groupby=[%s]", strings.Join(groupByParts, ",")))
-		// Ordinary unlimited results may already have merged NULL with "".
-		if q.preserveNullGroups() {
-			parts = append(parts, "nullGroups=distinct")
-		}
 	}
 
 	// Add order by
@@ -523,7 +513,7 @@ func (q *builderQuery[T]) executeSkippingRaw(ctx context.Context, query string, 
 	if skip > 0 {
 		payload, skipped, err = readAsRawSkipping(rows, q.spec.Name, skip)
 	} else {
-		payload, err = consume(rows, kind, queryWindow, q.spec.StepInterval, q.spec.Name, q.preserveNullGroups())
+		payload, err = consume(rows, kind, queryWindow, q.spec.StepInterval, q.spec.Name)
 	}
 	if err != nil {
 		return nil, 0, err

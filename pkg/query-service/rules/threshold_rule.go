@@ -182,12 +182,46 @@ func (r *ThresholdRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID,
 		return ruletypes.Vector{*missingDataAlert}, nil
 	}
 
+	var resultVector ruletypes.Vector
+
 	if queryResult == nil || len(queryResult.Aggregations) == 0 || queryResult.Aggregations[0] == nil {
 		r.logger.WarnContext(ctx, "query result is nil", slog.String("query.name", selectedQuery))
-		return nil, nil
+		return resultVector, nil
 	}
 
-	return r.EvalSeries(ctx, ts, queryResult.Aggregations[0].Series)
+	// Filter out new series if newGroupEvalDelay is configured
+	seriesToProcess := queryResult.Aggregations[0].Series
+	if r.ShouldSkipNewGroups() {
+		filteredSeries, filterErr := r.BaseRule.FilterNewSeries(ctx, ts, seriesToProcess)
+		// In case of error we log the error and continue with the original series
+		if filterErr != nil {
+			r.logger.ErrorContext(ctx, "error filtering new series", errors.Attr(filterErr))
+		} else {
+			seriesToProcess = filteredSeries
+		}
+	}
+
+	activeAlerts := r.ActiveAlertsLabelFP()
+	for _, series := range seriesToProcess {
+		if !r.Condition().ShouldEval(series) {
+			r.logger.InfoContext(
+				ctx, "not enough data points to evaluate series, skipping",
+				slog.Int("series.num_points", len(series.Values)),
+				slog.Int("series.required_points", r.Condition().RequiredNumPoints),
+			)
+			continue
+		}
+		resultSeries, err := r.Threshold.Eval(series, r.Unit(), ruletypes.EvalData{
+			ActiveAlerts:  activeAlerts,
+			SendUnmatched: r.ShouldSendUnmatched(),
+		})
+		if err != nil {
+			return nil, err
+		}
+		resultVector = append(resultVector, resultSeries...)
+	}
+
+	return resultVector, nil
 }
 
 func (r *ThresholdRule) Eval(ctx context.Context, ts time.Time) (int, error) {

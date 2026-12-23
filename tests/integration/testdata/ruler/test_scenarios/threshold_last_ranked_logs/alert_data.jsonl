@@ -1,9 +1,0 @@
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {}, "body": "ranked alert request 0 0", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:02:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {}, "body": "ranked alert request 0 1", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:02:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {}, "body": "ranked alert request 0 2", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {"region": ""}, "body": "ranked alert request 1 0", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:02:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {"region": ""}, "body": "ranked alert request 1 1", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:02:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {"region": ""}, "body": "ranked alert request 1 2", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "search"}, "attributes": {"region": "west"}, "body": "ranked alert request 2 0", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:02:00.000000Z", "resources": {"service.name": "search"}, "attributes": {"region": "west"}, "body": "ranked alert request 2 1", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:02:00.000000Z", "resources": {"service.name": "search"}, "attributes": {"region": "west"}, "body": "ranked alert request 2 2", "severity_text": "INFO"}

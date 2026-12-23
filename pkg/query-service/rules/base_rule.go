@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/url"
-	"slices"
 	"sync"
 	"time"
 
@@ -414,75 +413,6 @@ func (r *BaseRule) RecordRuleStateHistory(ctx context.Context, itemsToAdd []rule
 	r.handledRestart = true
 
 	return nil
-}
-
-func (r *BaseRule) EvalSeries(ctx context.Context, ts time.Time, seriesToProcess []*qbtypes.TimeSeries) (ruletypes.Vector, error) {
-	// Filter out new series if newGroupEvalDelay is configured
-	if r.ShouldSkipNewGroups() {
-		filteredSeries, filterErr := r.FilterNewSeries(ctx, ts, seriesToProcess)
-		// In case of error we log the error and continue with the original series
-		if filterErr != nil {
-			r.logger.ErrorContext(ctx, "error filtering new series", errors.Attr(filterErr))
-		} else {
-			seriesToProcess = filteredSeries
-		}
-	}
-
-	var resultVector ruletypes.Vector
-	activeAlerts := r.ActiveAlertsLabelFP()
-	hasNullGroup := false
-	for _, series := range seriesToProcess {
-		if !r.Condition().ShouldEval(series) {
-			r.logger.InfoContext(
-				ctx, "not enough data points to evaluate series, skipping",
-				slog.Int("series.num_points", len(series.Values)),
-				slog.Int("series.required_points", r.Condition().RequiredNumPoints),
-			)
-			continue
-		}
-		resultSeries, err := r.Threshold.Eval(series, r.Unit(), ruletypes.EvalData{
-			ActiveAlerts:  activeAlerts,
-			SendUnmatched: r.ShouldSendUnmatched(),
-		})
-		if err != nil {
-			return nil, err
-		}
-		if len(resultSeries) > 0 && !hasNullGroup {
-			hasNullGroup = slices.ContainsFunc(series.Labels, func(label *qbtypes.Label) bool { return label.IsNull })
-		}
-		resultVector = append(resultVector, resultSeries...)
-	}
-
-	if hasNullGroup {
-		resultVector = coalesceRankedAlerts(resultVector)
-	}
-
-	return resultVector, nil
-}
-
-// SQL groups NULL and "" separately, but they share an alert identity. Evaluate
-// each group first, then prefer a firing sample over a recovery for the same alert.
-func coalesceRankedAlerts(samples ruletypes.Vector) ruletypes.Vector {
-	seen := make(map[uint64]int)
-	result := samples[:0]
-	for _, sample := range samples {
-		if !slices.ContainsFunc(sample.Metric, func(label ruletypes.Label) bool { return label.Value == "" }) {
-			result = append(result, sample)
-			continue
-		}
-
-		key := sample.Metric.Hash()
-		if i, ok := seen[key]; ok && ruletypes.Equal(result[i].Metric, sample.Metric) {
-			if result[i].IsRecovering && !sample.IsRecovering {
-				result[i] = sample
-			}
-			continue
-		}
-
-		seen[key] = len(result)
-		result = append(result, sample)
-	}
-	return result
 }
 
 // ShouldSkipNewGroups returns true if new group filtering should be applied

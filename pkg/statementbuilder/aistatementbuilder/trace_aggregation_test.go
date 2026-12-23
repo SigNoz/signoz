@@ -297,7 +297,7 @@ __limit_cte AS (
     SELECT __GROUP_BY_KEY_0_gen_ai.request.model, sum(output_tokens) AS __result_0
     FROM __scoped_traces_total
     GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model
-    ORDER BY __result_0 desc, __GROUP_BY_KEY_0_gen_ai.request.model
+    ORDER BY __result_0 desc
     LIMIT 3
 ),
 __scoped_traces AS (
@@ -307,11 +307,8 @@ __scoped_traces AS (
         sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS output_tokens,
         min(__page.__rank) AS __group_rank
     FROM signoz_traces.distributed_signoz_index_v3
-    GLOBAL INNER JOIN (
-        SELECT __GROUP_BY_KEY_0_gen_ai.request.model AS __key_0,
-            row_number() OVER (ORDER BY __result_0 desc, __GROUP_BY_KEY_0_gen_ai.request.model) AS __rank
-        FROM __limit_cte
-    ) AS __page ON __GROUP_BY_KEY_0_gen_ai.request.model <=> __page.__key_0
+    GLOBAL INNER JOIN (SELECT __GROUP_BY_KEY_0_gen_ai.request.model AS __key_0, row_number() OVER (ORDER BY __result_0 desc) AS __rank FROM __limit_cte) AS __page
+        ON toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)) = __page.__key_0
     WHERE timestamp >= '1747947419000000000'
       AND timestamp < '1747983448000000000'
       AND ts_bucket_start >= 1747945619
@@ -343,7 +340,8 @@ func TestBuild_TimeSeries_GroupLimit_OrderByResultColumn(t *testing.T) {
 		}, nil)
 	require.NoError(t, err)
 
-	assert.Contains(t, stmt.Query, "ORDER BY __result_1 asc, `__GROUP_BY_KEY_0_gen_ai.request.model` LIMIT ?")
+	assert.Contains(t, stmt.Query, "ORDER BY __result_1 asc LIMIT ?")
+	assert.Contains(t, stmt.Query, "row_number() OVER (ORDER BY __result_1 asc) AS __rank")
 	assert.Contains(t, stmt.Query, "ORDER BY min(__group_rank), ts desc SETTINGS")
 }
 
@@ -451,7 +449,7 @@ ORDER BY __result_0 DESC
 `, stmt)
 }
 
-// Two group keys make the top-N prune a two-column GLOBAL JOIN, and the qualification plus
+// Two group keys make the top-N prune a two-key join, and the qualification plus
 // span predicate apply to the ranking scan and the main scan alike.
 func TestBuild_FullSQL_TimeSeries_GroupLimit_MultiKey(t *testing.T) {
 	b := newTestBuilder(t)
@@ -504,7 +502,7 @@ __limit_cte AS (
     SELECT __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id, sum(output_tokens) AS __result_0, count(trace_id) AS __result_1
     FROM __scoped_traces_total
     GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
-    ORDER BY __result_0 DESC, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
+    ORDER BY __result_0 DESC
     LIMIT 2
 ),
 __scoped_traces AS (
@@ -515,11 +513,8 @@ __scoped_traces AS (
         sum(multiIf(mapContains(attributes_number, 'gen_ai.usage.output_tokens'), toFloat64(attributes_number['gen_ai.usage.output_tokens']), NULL)) AS output_tokens,
         min(__page.__rank) AS __group_rank
     FROM signoz_traces.distributed_signoz_index_v3
-    GLOBAL INNER JOIN (
-        SELECT __GROUP_BY_KEY_0_gen_ai.request.model AS __key_0, __GROUP_BY_KEY_1_gen_ai.user.id AS __key_1,
-            row_number() OVER (ORDER BY __result_0 DESC, __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id) AS __rank
-        FROM __limit_cte
-    ) AS __page ON __GROUP_BY_KEY_0_gen_ai.request.model <=> __page.__key_0 AND __GROUP_BY_KEY_1_gen_ai.user.id <=> __page.__key_1
+    GLOBAL INNER JOIN (SELECT __GROUP_BY_KEY_0_gen_ai.request.model AS __key_0, __GROUP_BY_KEY_1_gen_ai.user.id AS __key_1, row_number() OVER (ORDER BY __result_0 DESC) AS __rank FROM __limit_cte) AS __page
+        ON toString(multiIf(mapContains(attributes_string, 'gen_ai.request.model'), attributes_string['gen_ai.request.model'], NULL)) = __page.__key_0 AND toString(multiIf(mapContains(attributes_string, 'gen_ai.user.id'), attributes_string['gen_ai.user.id'], NULL)) = __page.__key_1
     WHERE timestamp >= '1747947419000000000'
       AND timestamp < '1747983448000000000'
       AND ts_bucket_start >= 1747945619

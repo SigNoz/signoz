@@ -29,7 +29,6 @@ HOSTILE_KEYS = {
     "backslash": "at\\back",
     "trailing_backslash": "at\\",
     "dollar": "at$0dollar",
-    "double_dollar": "at$$dollar",
     "brace": "at${x}",
     "injection": "x` OR 1=1 --",
 }
@@ -85,17 +84,6 @@ def test_logs_group_by_order_by_and_select_hostile_attribute(
     assert response.status_code == HTTPStatus.OK, response.text
     ordered = [str(row[0]) for row in get_scalar_table_data(response.json()) if row and str(row[0]).startswith(("alpha-", "beta-"))]
     assert ordered == [f"alpha-{key_id}", f"beta-{key_id}"], response.text
-
-    response = make_query_request(
-        signoz,
-        token,
-        start_ms,
-        end_ms,
-        [build_scalar_query("A", "logs", [build_aggregation("count()")], group_by=[field], order=[{"key": {"name": key}, "direction": "asc"}], limit=2, filter_expression=f"service.name = '{SERVICE}'")],
-        request_type="time_series",
-    )
-    assert response.status_code == HTTPStatus.OK, response.text
-    assert [series["labels"][0]["value"] for series in get_all_series(response.json(), "A")] == [f"alpha-{key_id}", f"beta-{key_id}"]
 
     response = make_query_request(
         signoz,

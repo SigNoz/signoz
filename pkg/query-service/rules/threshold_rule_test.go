@@ -2418,37 +2418,3 @@ func TestThresholdRuleEval_RecoveryTarget_ActiveAlerts(t *testing.T) {
 		})
 	}
 }
-
-func TestCoalesceRankedAlerts(t *testing.T) {
-	empty := ruletypes.Labels{{Name: "region", Value: ""}, {Name: ruletypes.LabelThresholdName, Value: "critical"}}
-	west := ruletypes.Labels{{Name: "region", Value: "west"}, {Name: ruletypes.LabelThresholdName, Value: "critical"}}
-	samples := ruletypes.Vector{
-		{Metric: empty, Point: ruletypes.Point{V: 3}},
-		{Metric: west, Point: ruletypes.Point{V: 4}},
-		{Metric: empty, Point: ruletypes.Point{V: 2}},
-	}
-
-	testCases := []struct {
-		name       string
-		recovering int
-		want       float64
-	}{
-		{name: "BothFiring_KeepFirstRank", recovering: -1, want: 3},
-		{name: "FirstRecovering_KeepFiring", recovering: 0, want: 2},
-		{name: "SecondRecovering_KeepFiring", recovering: 2, want: 3},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			input := append(ruletypes.Vector(nil), samples...)
-			if testCase.recovering >= 0 {
-				input[testCase.recovering].IsRecovering = true
-			}
-
-			got := coalesceRankedAlerts(input)
-			require.Len(t, got, 2)
-			assert.Equal(t, testCase.want, got[0].V)
-			assert.False(t, got[0].IsRecovering)
-			assert.Equal(t, samples[1], got[1])
-		})
-	}
-}

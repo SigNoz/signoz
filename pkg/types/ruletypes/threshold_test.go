@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 
 	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
@@ -475,48 +474,4 @@ func TestPrepareSampleLabelsForRule(t *testing.T) {
 	t.Logf("Total hashes: %d", len(alertAllHashes))
 	// there should be only one hash for all the samples
 	assert.Equal(t, 1, len(alertAllHashes), "Expected only one hash for all the samples")
-}
-
-func TestBasicRuleThresholdEval_Last(t *testing.T) {
-	target := 100.0
-	thresholds := BasicRuleThresholds{{
-		Name:            CriticalThresholdName,
-		TargetValue:     &target,
-		MatchType:       Last,
-		CompareOperator: ValueIsAbove,
-	}}
-
-	testCases := []struct {
-		name        string
-		points      []*qbtypes.TimeSeriesValue
-		shouldAlert bool
-	}{
-		{
-			name:        "NewestFirst_Rising",
-			points:      []*qbtypes.TimeSeriesValue{{Timestamp: 2, Value: 500}, {Timestamp: 1, Value: 3}},
-			shouldAlert: true,
-		},
-		{
-			name:   "NewestFirst_Recovered",
-			points: []*qbtypes.TimeSeriesValue{{Timestamp: 2, Value: 3}, {Timestamp: 1, Value: 500}},
-		},
-		{
-			name:        "Unordered_SkipPartial",
-			points:      []*qbtypes.TimeSeriesValue{{Timestamp: 3, Value: 7, Partial: true}, {Timestamp: 2, Value: 500}, {Timestamp: 1, Value: 3}},
-			shouldAlert: true,
-		},
-	}
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			vector, err := thresholds.Eval(&qbtypes.TimeSeries{Values: testCase.points}, "", EvalData{})
-			require.NoError(t, err)
-			if !testCase.shouldAlert {
-				assert.Empty(t, vector)
-				return
-			}
-
-			require.Len(t, vector, 1)
-			assert.Equal(t, 500.0, vector[0].V)
-		})
-	}
 }

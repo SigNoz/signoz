@@ -465,15 +465,10 @@ func (b BasicRuleThreshold) shouldAlertWithTarget(series *qbtypes.TimeSeries, ta
 		alertSmpl = Sample{Point: Point{V: sum}, Metric: lbls}
 		shouldAlert = matchesCompareOp(op, sum, target)
 	case Last:
-		latest := series.Values[0]
-		for _, point := range series.Values[1:] {
-			if point.Timestamp >= latest.Timestamp {
-				latest = point
-			}
-		}
-
-		alertSmpl = Sample{Point: Point{V: latest.Value}, Metric: lbls}
-		shouldAlert = matchesCompareOp(op, latest.Value, target)
+		// If the last sample matches the condition, the rule is firing.
+		lastValue := series.Values[len(series.Values)-1].Value
+		alertSmpl = Sample{Point: Point{V: lastValue}, Metric: lbls}
+		shouldAlert = matchesCompareOp(op, lastValue, target)
 	}
 	return alertSmpl, shouldAlert
 }

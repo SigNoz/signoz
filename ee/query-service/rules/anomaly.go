@@ -162,11 +162,44 @@ func (r *AnomalyRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID, t
 		return ruletypes.Vector{}, nil
 	}
 
+	var resultVector ruletypes.Vector
+
 	scoresJSON, _ := json.Marshal(queryResult.Aggregations[0].AnomalyScores)
 	// TODO(srikanthccv): this could be noisy but we do this to answer false alert requests
 	r.logger.InfoContext(ctx, "anomaly scores", slog.String("anomaly.scores", string(scoresJSON)))
 
-	return r.EvalSeries(ctx, ts, queryResult.Aggregations[0].AnomalyScores)
+	// Filter out new series if newGroupEvalDelay is configured
+	seriesToProcess := queryResult.Aggregations[0].AnomalyScores
+	if r.ShouldSkipNewGroups() {
+		filteredSeries, filterErr := r.BaseRule.FilterNewSeries(ctx, ts, seriesToProcess)
+		// In case of error we log the error and continue with the original series
+		if filterErr != nil {
+			r.logger.ErrorContext(ctx, "error filtering new series", errors.Attr(filterErr))
+		} else {
+			seriesToProcess = filteredSeries
+		}
+	}
+
+	activeAlerts := r.ActiveAlertsLabelFP()
+	for _, series := range seriesToProcess {
+		if !r.Condition().ShouldEval(series) {
+			r.logger.InfoContext(
+				ctx, "not enough data points to evaluate series, skipping",
+				slog.Int("series.num_points", len(series.Values)),
+				slog.Int("series.required_points", r.Condition().RequiredNumPoints),
+			)
+			continue
+		}
+		results, err := r.Threshold.Eval(series, r.Unit(), ruletypes.EvalData{
+			ActiveAlerts:  activeAlerts,
+			SendUnmatched: r.ShouldSendUnmatched(),
+		})
+		if err != nil {
+			return nil, err
+		}
+		resultVector = append(resultVector, results...)
+	}
+	return resultVector, nil
 }
 
 func (r *AnomalyRule) Eval(ctx context.Context, ts time.Time) (int, error) {

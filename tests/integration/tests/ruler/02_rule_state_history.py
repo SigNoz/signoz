@@ -11,7 +11,6 @@ from fixtures.alerts import (
 )
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD
 from fixtures.logger import setup_logger
-from fixtures.logs import Logs
 
 logger = setup_logger(__name__)
 
@@ -230,31 +229,3 @@ def test_formula_logs_rule_history_related_links(
             "filter": {"expression": "((body CONTAINS 'payment success') AND service.name='payment-service') OR ((severity_text='INFO') AND service.name='payment-service')"},
         }
     ]
-
-
-def test_anomaly_rule_missing_and_empty_regions_share_one_alert(
-    signoz: types.SigNoz,
-    create_alert_rule_with_channel: Callable[[str], str],
-    insert_logs: Callable[[list[Logs]], None],
-    get_token: Callable[[str, str], str],
-) -> None:
-    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
-    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
-    # Two different historical counts give each group a nonzero standard deviation.
-    insert_logs(
-        [
-            Logs(
-                timestamp=now - timedelta(minutes=minutes, seconds=i + 1),
-                attributes=attrs,
-                body=f"ranked anomaly request {minutes} {i}",
-            )
-            for attrs in [{}, {"region": ""}, {"region": "west"}]
-            for minutes, count in [(25, 1), (20, 2), (5, 5)]
-            for i in range(count)
-        ]
-    )
-    rule_id = create_alert_rule_with_channel("ruler/test_scenarios/anomaly_ranked_logs/rule.json")
-    start_ms = int((now - timedelta(minutes=10)).timestamp() * 1000)
-    _, end_ms = wait_for_firing_timeline_entry(signoz, token, rule_id, start_ms)
-    contributors = get_rule_history_top_contributors(signoz, token, rule_id, start_ms, end_ms)
-    assert sorted(labels_to_map(item["labels"]).get("region", "") for item in contributors) == ["", "west"]

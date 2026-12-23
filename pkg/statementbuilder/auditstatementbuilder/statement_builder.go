@@ -4,8 +4,10 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
+	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/factory"
 	"github.com/SigNoz/signoz/pkg/flagger"
@@ -112,7 +114,7 @@ func (b *auditQueryStatementBuilder) Build(
 	case qbtypes.RequestTypeHeatmap, qbtypes.RequestTypeDistribution:
 		stmt, err = b.buildHeatmapTimeSeriesQuery(ctx, orgID, q, query, start, end, keys, variables)
 	case qbtypes.RequestTypeScalar:
-		stmt, err = b.buildScalarQuery(ctx, orgID, q, query, start, end, keys, nil, variables)
+		stmt, err = b.buildScalarQuery(ctx, orgID, q, query, start, end, keys, false, variables)
 	default:
 		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "unsupported request type: %s", requestType)
 	}
@@ -384,18 +386,23 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		int64(query.StepInterval.Seconds()),
 	))
 
+	var allGroupByArgs []any
+
 	fieldNames := make([]string, 0, len(query.GroupBy))
+	// Audit aliases a group key by its own name, which a JOIN ON would read as the table column.
+	groupExprs := make([]string, 0, len(query.GroupBy))
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalLogs, nil, start, end)
-	for i, gb := range query.GroupBy {
+	for _, gb := range query.GroupBy {
 		expr, keyWarnings, err := querybuilder.ResolveColumn(ctx, info, b.storage, &gb.TelemetryFieldKey, telemetrytypes.FieldDataTypeString, keys)
 		if err != nil {
 			return nil, err
 		}
 		columnWarnings = append(columnWarnings, keyWarnings...)
 
-		fieldAlias := querybuilder.GroupByColumnAlias(i, gb.Name)
-		sb.SelectMore(fmt.Sprintf("toString(%s) AS %s", sqlbuilder.Escape(expr), fieldAlias))
-		fieldNames = append(fieldNames, fieldAlias)
+		colExpr := sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, clickhousesql.Identifier(gb.Name)))
+		sb.SelectMore(colExpr)
+		fieldNames = append(fieldNames, sqlbuilder.Escape(clickhousesql.Identifier(gb.Name)))
+		groupExprs = append(groupExprs, sqlbuilder.Escape(fmt.Sprintf("toString(%s)", expr)))
 	}
 
 	var bucketAliases []string
@@ -427,37 +434,82 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		return nil, err
 	}
 
-	var limitOrder []string
+	var finalSQL string
+	var finalArgs []any
+
 	if query.Limit > 0 && len(query.GroupBy) > 0 {
-		limitOrder = querybuilder.AggregationOrder(query.ResolvedOrder(), query.GroupBy, fieldNames, heatmapField == nil)
 		cteSB := sqlbuilder.NewSelectBuilder()
-		cteStmt, err := b.buildScalarQuery(ctx, orgID, cteSB, query, start, end, keys, limitOrder, variables)
+		cteStmt, err := b.buildScalarQuery(ctx, orgID, cteSB, query, start, end, keys, true, variables)
 		if err != nil {
 			return nil, err
 		}
 
 		cteFragments = append(cteFragments, fmt.Sprintf("__limit_cte AS (%s)", cteStmt.Query))
 		cteArgs = append(cteArgs, cteStmt.Args)
-	}
 
-	sb.GroupBy("ts")
-	sb.GroupBy(fieldNames...)
-	sb.GroupBy(bucketAliases...)
-	if query.Having != nil && query.Having.Expression != "" {
-		rewriter := querybuilder.NewHavingExpressionRewriter()
-		rewrittenExpr, err := rewriter.RewriteForLogs(query.Having.Expression, query.Aggregations)
-		if err != nil {
-			return nil, err
+		if heatmapField == nil {
+			querybuilder.JoinRankedGroups(sb, query.ResolvedOrder(), query.GroupBy, groupExprs, fieldNames)
+		} else {
+			tuple := fmt.Sprintf("(%s)", strings.Join(fieldNames, ", "))
+			sb.Where(fmt.Sprintf("%s GLOBAL IN (SELECT %s FROM __limit_cte)", tuple, strings.Join(fieldNames, ", ")))
 		}
-		sb.Having(rewrittenExpr)
+
+		sb.GroupBy("ts")
+		sb.GroupBy(querybuilder.GroupByKeys(query.GroupBy)...)
+		sb.GroupBy(bucketAliases...)
+		if query.Having != nil && query.Having.Expression != "" {
+			rewriter := querybuilder.NewHavingExpressionRewriter()
+			rewrittenExpr, err := rewriter.RewriteForLogs(query.Having.Expression, query.Aggregations)
+			if err != nil {
+				return nil, err
+			}
+			sb.Having(rewrittenExpr)
+		}
+
+		if heatmapField == nil {
+			sb.OrderBy("min(__page.__rank)", "ts desc")
+		} else if len(query.Order) != 0 {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
+					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(clickhousesql.Identifier(orderBy.Key.Name)), orderBy.Direction.StringValue()))
+				}
+			}
+			sb.OrderBy("ts desc")
+		}
+
+		combinedArgs := append(allGroupByArgs, allAggChArgs...)
+		mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)
+
+		finalSQL = querybuilder.CombineCTEs(cteFragments) + mainSQL
+		finalArgs = querybuilder.PrependArgs(cteArgs, mainArgs)
+	} else {
+		sb.GroupBy("ts")
+		sb.GroupBy(querybuilder.GroupByKeys(query.GroupBy)...)
+		sb.GroupBy(bucketAliases...)
+		if query.Having != nil && query.Having.Expression != "" {
+			rewriter := querybuilder.NewHavingExpressionRewriter()
+			rewrittenExpr, err := rewriter.RewriteForLogs(query.Having.Expression, query.Aggregations)
+			if err != nil {
+				return nil, err
+			}
+			sb.Having(rewrittenExpr)
+		}
+
+		if len(query.Order) != 0 {
+			for _, orderBy := range query.ResolvedOrder() {
+				if !orderBy.IsAggregation {
+					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(clickhousesql.Identifier(orderBy.Key.Name)), orderBy.Direction.StringValue()))
+				}
+			}
+			sb.OrderBy("ts desc")
+		}
+
+		combinedArgs := append(allGroupByArgs, allAggChArgs...)
+		mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)
+
+		finalSQL = querybuilder.CombineCTEs(cteFragments) + mainSQL
+		finalArgs = querybuilder.PrependArgs(cteArgs, mainArgs)
 	}
-
-	querybuilder.ApplyTimeSeriesPage(sb, &query, fieldNames, limitOrder, heatmapField != nil)
-
-	mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, allAggChArgs...)
-
-	finalSQL := querybuilder.CombineCTEs(cteFragments) + mainSQL
-	finalArgs := querybuilder.PrependArgs(cteArgs, mainArgs)
 
 	stmt := &qbtypes.Statement{
 		Query:          finalSQL,
@@ -476,12 +528,9 @@ func (b *auditQueryStatementBuilder) buildScalarQuery(
 	query qbtypes.QueryBuilderQuery[qbtypes.LogAggregation],
 	start, end uint64,
 	keys map[string][]*telemetrytypes.TelemetryFieldKey,
-	limitOrder []string,
+	skipResourceCTE bool,
 	variables map[string]qbtypes.VariableItem,
 ) (*qbtypes.Statement, error) {
-	// Only __limit_cte receives an order from the outer query, which already
-	// defines the resource CTE.
-	skipResourceCTE := limitOrder != nil
 	var (
 		cteFragments   []string
 		cteArgs        [][]any
@@ -497,18 +546,18 @@ func (b *auditQueryStatementBuilder) buildScalarQuery(
 
 	allAggChArgs := []any{}
 
-	fieldNames := make([]string, 0, len(query.GroupBy))
+	var allGroupByArgs []any
+
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalLogs, nil, start, end)
-	for i, gb := range query.GroupBy {
+	for _, gb := range query.GroupBy {
 		expr, keyWarnings, err := querybuilder.ResolveColumn(ctx, info, b.storage, &gb.TelemetryFieldKey, telemetrytypes.FieldDataTypeString, keys)
 		if err != nil {
 			return nil, err
 		}
 		columnWarnings = append(columnWarnings, keyWarnings...)
 
-		fieldAlias := querybuilder.GroupByColumnAlias(i, gb.Name)
-		sb.SelectMore(fmt.Sprintf("toString(%s) AS %s", sqlbuilder.Escape(expr), fieldAlias))
-		fieldNames = append(fieldNames, fieldAlias)
+		colExpr := sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, clickhousesql.Identifier(gb.Name)))
+		sb.SelectMore(colExpr)
 	}
 
 	rateInterval := (end - start) / querybuilder.NsToSeconds
@@ -533,7 +582,7 @@ func (b *auditQueryStatementBuilder) buildScalarQuery(
 		return nil, err
 	}
 
-	sb.GroupBy(fieldNames...)
+	sb.GroupBy(querybuilder.GroupByKeys(query.GroupBy)...)
 
 	if query.Having != nil && query.Having.Expression != "" {
 		rewriter := querybuilder.NewHavingExpressionRewriter()
@@ -544,10 +593,17 @@ func (b *auditQueryStatementBuilder) buildScalarQuery(
 		sb.Having(rewrittenExpr)
 	}
 
-	if limitOrder == nil {
-		limitOrder = querybuilder.AggregationOrder(query.ResolvedOrder(), query.GroupBy, fieldNames, false)
+	for _, orderBy := range query.ResolvedOrder() {
+		if orderBy.IsAggregation {
+			sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
+		} else {
+			sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(clickhousesql.Identifier(orderBy.Key.Name)), orderBy.Direction.StringValue()))
+		}
 	}
-	sb.OrderBy(limitOrder...)
+
+	if len(query.Order) == 0 {
+		sb.OrderBy("__result_0 DESC")
+	}
 
 	if query.Limit > 0 {
 		sb.Limit(query.Limit)
@@ -557,7 +613,9 @@ func (b *auditQueryStatementBuilder) buildScalarQuery(
 		sb.Offset(query.Offset)
 	}
 
-	mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, allAggChArgs...)
+	combinedArgs := append(allGroupByArgs, allAggChArgs...)
+
+	mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)
 
 	finalSQL := querybuilder.CombineCTEs(cteFragments) + mainSQL
 	finalArgs := querybuilder.PrependArgs(cteArgs, mainArgs)

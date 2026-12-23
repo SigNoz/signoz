@@ -369,14 +369,14 @@ func TestConvertTimeSeriesDataToScalar_RaggedLabels(t *testing.T) {
 	assert.Equal(t, []any{"box-0", "rpc-0", 10.0}, sd.Data[1])
 }
 
-func TestPostProcessBuilderQuery_UnlimitedResultOrder(t *testing.T) {
+func TestPostProcessBuilderQuery_ResultOrder(t *testing.T) {
 	testCases := []struct {
 		name, group, order string
 		want               []string
 	}{
-		{"FirstResult", "service", "__result_0", []string{"b", "a", "c"}},
-		{"SecondResult", "service", "__result_1", []string{"c", "a", "b"}},
-		{"GroupTakesPrecedence", "__result_0", "__result_0", []string{"a", "b", "c"}},
+		{"FirstResult", "service", "__result_0", []string{"b", "a"}},
+		{"SecondResult", "service", "__result_1", []string{"c", "a"}},
+		{"GroupTakesPrecedence", "__result_0", "__result_0", []string{"a", "b"}},
 	}
 
 	for _, testCase := range testCases {
@@ -396,6 +396,7 @@ func TestPostProcessBuilderQuery_UnlimitedResultOrder(t *testing.T) {
 				Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}, {Expression: "max(size)"}},
 				GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: key}},
 				Order:        []qbtypes.OrderBy{{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: testCase.order}}, Direction: qbtypes.OrderDirectionAsc}},
+				Limit:        2,
 			}
 			postProcessBuilderQuery(&querier{}, &qbtypes.Result{Value: data}, query, &qbtypes.QueryRangeRequest{RequestType: qbtypes.RequestTypeTimeSeries})
 			for _, bucket := range data.Aggregations {
@@ -403,6 +404,47 @@ func TestPostProcessBuilderQuery_UnlimitedResultOrder(t *testing.T) {
 				for i, group := range testCase.want {
 					assert.Equal(t, group, bucket.Series[i].Labels[0].Value)
 				}
+			}
+		})
+	}
+}
+
+func TestPostProcessBuilderQuery_RankedGroupOrder(t *testing.T) {
+	testCases := []struct {
+		name        string
+		requestType qbtypes.RequestType
+		want        []string
+	}{
+		{name: "TimeSeries_KeepsSQLOrder", requestType: qbtypes.RequestTypeTimeSeries, want: []string{"error", "info"}},
+		{name: "Heatmap_SortsByBucketAverage", requestType: qbtypes.RequestTypeHeatmap, want: []string{"info", "error"}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			key := telemetrytypes.TelemetryFieldKey{Name: "severity_text"}
+			series := func(group string, values ...float64) *qbtypes.TimeSeries {
+				points := make([]*qbtypes.TimeSeriesValue, len(values))
+				for i, value := range values {
+					points[i] = &qbtypes.TimeSeriesValue{Timestamp: int64(i), Value: value}
+				}
+				return &qbtypes.TimeSeries{Labels: []*qbtypes.Label{{Key: key, Value: group}}, Values: points}
+			}
+			data := &qbtypes.TimeSeriesData{Aggregations: []*qbtypes.AggregationBucket{
+				{Index: 0, Series: []*qbtypes.TimeSeries{series("error", 10, 0), series("info", 6, 6)}},
+			}}
+			query := qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+				Signal:       telemetrytypes.SignalLogs,
+				Aggregations: []qbtypes.LogAggregation{{Expression: "max(duration)"}},
+				GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: key}},
+				Order:        []qbtypes.OrderBy{{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result_0"}}, Direction: qbtypes.OrderDirectionDesc}},
+				Limit:        2,
+			}
+
+			postProcessBuilderQuery(&querier{}, &qbtypes.Result{Value: data}, query, &qbtypes.QueryRangeRequest{RequestType: testCase.requestType})
+
+			require.Len(t, data.Aggregations[0].Series, len(testCase.want))
+			for i, group := range testCase.want {
+				assert.Equal(t, group, data.Aggregations[0].Series[i].Labels[0].Value)
 			}
 		})
 	}

@@ -1,7 +1,6 @@
 package querybuildertypesv5
 
 import (
-	"encoding/binary"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -161,21 +160,6 @@ func (t *TimeSeriesData) FilterToTimeRange(startMs, endMs uint64) *TimeSeriesDat
 	return filtered
 }
 
-// Keep JSON null through cache merges. The API displays it as "" while
-// formulas and alerts still need to distinguish the two groups.
-func (t *TimeSeriesData) RestoreNullGroupLabels() {
-	for _, bucket := range t.Aggregations {
-		for _, series := range bucket.Series {
-			for _, label := range series.Labels {
-				if label.Value == nil {
-					label.Value = ""
-					label.IsNull = true
-				}
-			}
-		}
-	}
-}
-
 type AggregationBucket struct {
 	Index  int             `json:"index" description:"The zero-based position of the aggregation in the query."`
 	Alias  string          `json:"alias" description:"The alias of the aggregation, or the internal name __result_N, with N its index, when no alias was given."`
@@ -316,8 +300,6 @@ func (ts *TimeSeries) filterToTimeRange(startMs, endMs uint64) *TimeSeries {
 type Label struct {
 	Key   telemetrytypes.TelemetryFieldKey `json:"key" description:"The group-by field this label value belongs to."`
 	Value any                              `json:"value" description:"The label value as a string, number or boolean."`
-	// Missing group keys display as empty strings but match separately in formulas.
-	IsNull bool `json:"-"`
 }
 
 var _ jsonschema.Preparer = Label{}
@@ -341,37 +323,51 @@ func (Label) PrepareJSONSchema(s *jsonschema.Schema) error {
 	return nil
 }
 
-// Length prefixes keep delimiters inside names and values unambiguous.
-// Zero is reserved for NULL, including after a cache round trip.
-func (l *Label) AppendValueKey(key []byte) []byte {
-	if l.IsNull || l.Value == nil {
-		return append(key, 0)
-	}
-
-	value, ok := l.Value.(string)
-	if !ok {
-		value = fmt.Sprint(l.Value)
-	}
-	key = binary.AppendUvarint(key, uint64(len(value))+1)
-	return append(key, value...)
-}
-
 func GetUniqueSeriesKey(labels []*Label) string {
-	if len(labels) > 1 {
-		labels = slices.Clone(labels)
-		slices.SortFunc(labels, func(a, b *Label) int {
-			return strings.Compare(a.Key.Name, b.Key.Name)
-		})
+	// Fast path for common cases
+	if len(labels) == 0 {
+		return ""
+	}
+	if len(labels) == 1 {
+		return fmt.Sprintf("%s=%v,", labels[0].Key.Name, labels[0].Value)
 	}
 
-	var key []byte
+	// Use a map to collect labels for consistent ordering without copying
+	labelMap := make(map[string]string, len(labels))
+	keys := make([]string, 0, len(labels))
+
+	// Estimate total size for string builder
+	estimatedSize := 0
 	for _, label := range labels {
-		key = binary.AppendUvarint(key, uint64(len(label.Key.Name)))
-		key = append(key, label.Key.Name...)
-		key = label.AppendValueKey(key)
+		if _, exists := labelMap[label.Key.Name]; !exists {
+			keys = append(keys, label.Key.Name)
+			estimatedSize += len(label.Key.Name) + 2 // key + '=' + ','
+		}
+		// get the value as string
+		value, ok := label.Value.(string)
+		if !ok {
+			value = fmt.Sprintf("%v", label.Value)
+		}
+		estimatedSize += len(value)
+
+		labelMap[label.Key.Name] = value
 	}
 
-	return string(key)
+	// Sort just the keys
+	slices.Sort(keys)
+
+	// Build the key using sorted keys with better size estimation
+	var key strings.Builder
+	key.Grow(estimatedSize)
+
+	for _, k := range keys {
+		key.WriteString(k)
+		key.WriteByte('=')
+		key.WriteString(labelMap[k])
+		key.WriteByte(',')
+	}
+
+	return key.String()
 }
 
 type TimeSeriesValue struct {

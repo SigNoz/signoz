@@ -1,8 +1,0 @@
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {}, "body": "ranked formula request checkout 0", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {}, "body": "ranked formula request checkout 1", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {}, "body": "ranked formula request checkout 2", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {"region": ""}, "body": "ranked formula request checkout 3", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "checkout"}, "attributes": {"region": ""}, "body": "ranked formula request checkout 4", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "search"}, "attributes": {}, "body": "ranked formula request search 0", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "search"}, "attributes": {}, "body": "ranked formula request search 1", "severity_text": "INFO"}
-{"timestamp": "2026-01-29T10:00:00.000000Z", "resources": {"service.name": "search"}, "attributes": {"region": ""}, "body": "ranked formula request search 2", "severity_text": "INFO"}

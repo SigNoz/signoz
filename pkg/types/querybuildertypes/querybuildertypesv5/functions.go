@@ -1,7 +1,6 @@
 package querybuildertypesv5
 
 import (
-	"cmp"
 	"fmt"
 	"math"
 	"slices"
@@ -133,24 +132,22 @@ func ApplyFunction(fn Function, result *TimeSeries) *TimeSeries {
 	case FunctionNameAbsolute:
 		return funcAbsolute(result)
 	case FunctionNameRunningDiff:
-		return applyInTimeOrder(result, funcRunningDiff)
+		return funcRunningDiff(result)
 	case FunctionNameLog2:
 		return funcLog2(result)
 	case FunctionNameLog10:
 		return funcLog10(result)
 	case FunctionNameCumulativeSum:
-		return applyInTimeOrder(result, funcCumulativeSum)
+		return funcCumulativeSum(result)
 	case FunctionNameEWMA3, FunctionNameEWMA5, FunctionNameEWMA7:
 		alpha := getEWMAAlpha(name, args)
-		return applyInTimeOrder(result, func(series *TimeSeries) *TimeSeries {
-			return funcEWMA(series, alpha)
-		})
+		return funcEWMA(result, alpha)
 	case FunctionNameMedian3:
-		return applyInTimeOrder(result, funcMedian3)
+		return funcMedian3(result)
 	case FunctionNameMedian5:
-		return applyInTimeOrder(result, funcMedian5)
+		return funcMedian5(result)
 	case FunctionNameMedian7:
-		return applyInTimeOrder(result, funcMedian7)
+		return funcMedian7(result)
 	case FunctionNameTimeShift:
 		if len(args) == 0 {
 			return result
@@ -329,26 +326,6 @@ func funcAbsolute(result *TimeSeries) *TimeSeries {
 		result.Values[idx] = point
 	}
 	return result
-}
-
-// Evaluate from oldest to newest, preserving newest-first presentation when requested.
-func applyInTimeOrder(series *TimeSeries, apply func(*TimeSeries) *TimeSeries) *TimeSeries {
-	byTime := func(a, b *TimeSeriesValue) int {
-		return cmp.Compare(a.Timestamp, b.Timestamp)
-	}
-	if slices.IsSortedFunc(series.Values, byTime) {
-		return apply(series)
-	}
-
-	if slices.IsSortedFunc(series.Values, func(a, b *TimeSeriesValue) int { return byTime(b, a) }) {
-		slices.Reverse(series.Values)
-		result := apply(series)
-		slices.Reverse(result.Values)
-		return result
-	}
-
-	slices.SortStableFunc(series.Values, byTime)
-	return apply(series)
 }
 
 // funcRunningDiff returns the running difference of each point.
