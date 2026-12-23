@@ -522,10 +522,8 @@ func (q *builderQuery[T]) executeSkippingRaw(ctx context.Context, query string, 
 	skipped := 0
 	if skip > 0 {
 		payload, skipped, err = readAsRawSkipping(rows, q.spec.Name, skip)
-	} else if q.preserveNullGroups() {
-		payload, err = readAsTimeSeries(rows, queryWindow, q.spec.StepInterval, q.spec.Name, true)
 	} else {
-		payload, err = consume(rows, kind, queryWindow, q.spec.StepInterval, q.spec.Name)
+		payload, err = consume(rows, kind, queryWindow, q.spec.StepInterval, q.spec.Name, q.preserveNullGroups())
 	}
 	if err != nil {
 		return nil, 0, err

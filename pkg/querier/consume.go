@@ -81,7 +81,7 @@ func labelValue(val any) string {
 // * Scalar      - *qbtypes.ScalarData
 // * Raw         - *qbtypes.RawData
 // * Heatmap and distribution - *qbtypes.TimeSeriesData with one count per bucket at each point.
-func consume(rows driver.Rows, kind qbtypes.RequestType, queryWindow *qbtypes.TimeRange, step qbtypes.Step, queryName string) (any, error) {
+func consume(rows driver.Rows, kind qbtypes.RequestType, queryWindow *qbtypes.TimeRange, step qbtypes.Step, queryName string, preserveNullGroups bool) (any, error) {
 	var (
 		payload any
 		err     error
@@ -89,7 +89,7 @@ func consume(rows driver.Rows, kind qbtypes.RequestType, queryWindow *qbtypes.Ti
 
 	switch kind {
 	case qbtypes.RequestTypeTimeSeries:
-		payload, err = readAsTimeSeries(rows, queryWindow, step, queryName, false)
+		payload, err = readAsTimeSeries(rows, queryWindow, step, queryName, preserveNullGroups)
 	case qbtypes.RequestTypeScalar:
 		payload, err = readAsScalar(rows, queryName)
 	case qbtypes.RequestTypeHeatmap, qbtypes.RequestTypeDistribution:

@@ -18,6 +18,7 @@ type traceOperatorQuery struct {
 	orgID          valuer.UUID
 	stmtBuilder    qbtypes.TraceOperatorStatementBuilder
 	spec           qbtypes.QueryBuilderTraceOperator
+	formulaInput   bool
 	compositeQuery *qbtypes.CompositeQuery
 	fromMS         uint64
 	toMS           uint64
@@ -88,8 +89,7 @@ func (q *traceOperatorQuery) executeWithContext(ctx context.Context, query strin
 	// Pass query window and step for partial value detection
 	queryWindow := &qbtypes.TimeRange{From: q.fromMS, To: q.toMS}
 
-	// Use the consume function like builderQuery does
-	payload, err := consume(rows, q.kind, queryWindow, q.spec.StepInterval, q.spec.Name)
+	payload, err := consume(rows, q.kind, queryWindow, q.spec.StepInterval, q.spec.Name, q.formulaInput)
 	if err != nil {
 		return nil, err
 	}

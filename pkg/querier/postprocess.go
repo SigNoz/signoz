@@ -276,6 +276,9 @@ func postProcessTraceOperator(
 	req *qbtypes.QueryRangeRequest,
 ) *qbtypes.Result {
 
+	if data, ok := result.Value.(*qbtypes.TimeSeriesData); ok && data != nil {
+		data.RestoreNullGroupLabels()
+	}
 	result = q.applySeriesLimit(result, query.Limit, query.Offset, query.Order)
 
 	// Apply functions if any

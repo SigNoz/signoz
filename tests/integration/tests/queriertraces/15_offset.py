@@ -11,6 +11,7 @@ from fixtures.querier import (
     BuilderQuery,
     RequestType,
     TelemetryFieldKey,
+    build_formula_query,
     find_named_result,
     get_all_series,
     make_query_request,
@@ -225,3 +226,77 @@ def test_traces_time_series_offset_pages_are_disjoint(
     assert first == [("steady", [2, 2, 2, 2, 2])]
     assert second == [("spike", [6])]
     assert both == first + second
+
+
+@pytest.mark.parametrize("limit", [3, None], ids=["limited", "unlimited"])
+def test_trace_operator_formula_matches_missing_and_empty_groups(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+    limit: int | None,
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    insert_traces(
+        [
+            Traces(
+                timestamp=now - timedelta(seconds=10),
+                duration=timedelta(seconds=duration),
+                trace_id=TraceIdGenerator.trace_id(),
+                span_id=TraceIdGenerator.span_id(),
+                name="formula-groups",
+                kind=TracesKind.SPAN_KIND_SERVER,
+                status_code=TracesStatusCode.STATUS_CODE_OK,
+                resources={"service.name": "checkout"},
+                attributes={"operation.type": "formula-groups", **attrs},
+            )
+            for duration, attrs in [(7, {}), (3, {"region": ""}), (1, {"region": "west"})]
+        ]
+    )
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    group = TelemetryFieldKey("region", "string", "attribute")
+    aggregation = Aggregation("max(duration_nano)")
+    expression = "operation.type = 'formula-groups'"
+    response = make_query_request(
+        signoz,
+        token,
+        start_ms=int((now - timedelta(minutes=1)).timestamp() * 1000),
+        end_ms=int(now.timestamp() * 1000),
+        request_type=RequestType.TIME_SERIES,
+        queries=[
+            {
+                "type": "builder_query",
+                "spec": {
+                    "name": "A",
+                    "signal": "traces",
+                    "disabled": True,
+                    "filter": {"expression": expression},
+                    "aggregations": [aggregation.to_dict()],
+                },
+            },
+            BuilderQuery(
+                signal="traces",
+                name="B",
+                filter_expression=expression,
+                aggregations=[aggregation],
+                group_by=[group],
+                step_interval=60,
+                limit=limit,
+            ).to_dict(),
+            {
+                "type": "builder_trace_operator",
+                "spec": {
+                    "name": "C",
+                    "expression": "A",
+                    "aggregations": [aggregation.to_dict()],
+                    "groupBy": [group.to_dict()],
+                    "stepInterval": 60,
+                },
+            },
+            build_formula_query("F1", "B + C"),
+        ],
+    )
+    assert response.status_code == HTTPStatus.OK, response.text
+    series = get_all_series(response.json(), "F1")
+    assert len(series) == 3
+    assert [(item["labels"][0]["value"], point["value"]) for item in series for point in item["values"]] == [("", 14_000_000_000), ("", 6_000_000_000), ("west", 2_000_000_000)]
