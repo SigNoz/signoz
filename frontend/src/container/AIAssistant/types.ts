@@ -194,5 +194,5 @@ export interface ConversationStreamState {
 	/** When the reply began; null when nothing is streaming. */
 	startedAt: number | null;
 	/** The backend is summarizing earlier messages; the execution keeps running. */
-	isCompacting?: boolean;
+	isCompacting: boolean;
 }

@@ -99,7 +99,7 @@ export const DraftWhileStreaming: Story = {
 	play: typeDraft,
 };
 
-/** A long thread's earlier messages being summarized before the reply starts, in place of Thinking…. */
+/** A long thread's earlier messages being summarized before the reply starts, in place of Thinking… */
 export const Summarizing: Story = {
 	args: { agent: 'summarizing', contents: BRIEF },
 	play: openModal,

@@ -17,6 +17,7 @@ import { RichCodeBlock } from '../blocks';
 import MarkdownExternalLink from '../MarkdownExternalLink/MarkdownExternalLink';
 import MarkdownTable from '../MarkdownTable/MarkdownTable';
 import ClarificationForm from '../ClarificationForm';
+import { COMPACTING_LABEL } from './constants';
 
 import messageStyles from '../MessageBubble/MessageBubble.module.scss';
 import styles from './StreamingMessage.module.scss';
@@ -101,8 +102,6 @@ const STATUS_LABEL: Record<string, string> = {
 	resumed: 'Resumed…',
 };
 
-const COMPACTING_LABEL = 'Summarizing earlier messages…';
-
 function TypingDots(): JSX.Element {
 	return (
 		<span className={messageStyles.typingIndicator}>
@@ -135,10 +134,8 @@ export default function StreamingMessage({
 	const isCompact = variant === 'panel';
 	const statusLabel = STATUS_LABEL[status] ?? '';
 	const isEmpty =
-		events.length === 0 &&
-		!pendingApproval &&
-		!pendingClarification &&
-		!isCompacting;
+		events.length === 0 && !pendingApproval && !pendingClarification;
+	const isAwaitingOutput = isEmpty && !isCompacting;
 	const isWaitingOnUser = Boolean(pendingApproval || pendingClarification);
 
 	const messageClass = cx(messageStyles.message, messageStyles.assistant, {
@@ -160,12 +157,12 @@ export default function StreamingMessage({
 			<div className={bodyClass}>
 				<div className={cx(messageStyles.bubble, styles.bubble)}>
 					{/* Pre-output indicator — only before any events arrive. */}
-					{isEmpty && statusLabel && (
-						<div className={styles.statusStep}>
+					{isAwaitingOutput && statusLabel && (
+						<div className={styles.statusStep} data-testid="ai-streaming-status">
 							<ActivityStep title={statusLabel} isLive />
 						</div>
 					)}
-					{isEmpty && !statusLabel && <TypingDots />}
+					{isAwaitingOutput && !statusLabel && <TypingDots />}
 
 					{/* Runs of consecutive thinking + tool events collapse into a
 				    single ActivityGroup; text events render inline between
@@ -191,7 +188,7 @@ export default function StreamingMessage({
 					})}
 
 					{isCompacting && (
-						<div className={styles.statusStep}>
+						<div className={styles.statusStep} data-testid="ai-compacting-status">
 							<ActivityStep title={COMPACTING_LABEL} isLive />
 						</div>
 					)}

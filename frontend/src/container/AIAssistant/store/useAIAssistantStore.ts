@@ -207,6 +207,7 @@ function resetStreamingState(
 		pendingApproval: null,
 		pendingClarification: null,
 		startedAt: Date.now(),
+		isCompacting: false,
 	};
 }
 
@@ -338,9 +339,11 @@ async function runStreamingLoop(
 				const st = s.streams[conversationId];
 				if (st) {
 					st.streamingStatus = event.state;
-					st.isCompacting = event.compaction
-						? event.compaction === CompactionStatusDTO.started
-						: Boolean(st.isCompacting) && event.state === ExecutionStateDTO.running;
+					if (event.compaction) {
+						st.isCompacting = event.compaction === CompactionStatusDTO.started;
+					} else if (event.state !== ExecutionStateDTO.running) {
+						st.isCompacting = false;
+					}
 				}
 			});
 		} else if (event.type === 'message') {
@@ -1037,6 +1040,7 @@ export const useAIAssistantStore = create<AIAssistantStore>()(
 								pendingApproval: detail.pendingApproval ?? null,
 								pendingClarification: detail.pendingClarification ?? null,
 								startedAt: null,
+								isCompacting: false,
 							};
 						}
 						setThreadLoading(s, threadId, false);

@@ -337,6 +337,7 @@ describe('useAIAssistantStore — resumed replies', () => {
 				pendingApproval: null,
 				pendingClarification: null,
 				startedAt: null,
+				isCompacting: false,
 			};
 		});
 

@@ -774,6 +774,7 @@ export const thinkingState = (): ConversationStreamState => ({
 	pendingApproval: null,
 	pendingClarification: null,
 	startedAt: Date.now(),
+	isCompacting: false,
 	streamingContent: '',
 	streamingEvents: [],
 });
@@ -790,6 +791,7 @@ export const streamingState = (): ConversationStreamState => ({
 	pendingApproval: null,
 	pendingClarification: null,
 	startedAt: Date.now(),
+	isCompacting: false,
 	streamingContent:
 		'The quota is per tenant rather than per endpoint, so every service shares the same 600 requests a minute.',
 	streamingEvents: [

@@ -1,8 +1,7 @@
 import { render, screen } from 'tests/test-utils';
 
 import StreamingMessage from '../StreamingMessage';
-
-const SUMMARIZING = 'Summarizing earlier messages…';
+import { COMPACTING_LABEL } from '../constants';
 
 describe('StreamingMessage — summarizing earlier messages', () => {
 	it('replaces the thinking indicator before any output', () => {
@@ -15,11 +14,13 @@ describe('StreamingMessage — summarizing earlier messages', () => {
 			/>,
 		);
 
-		expect(screen.getByText(SUMMARIZING)).toBeInTheDocument();
-		expect(screen.queryByText('Thinking…')).not.toBeInTheDocument();
+		expect(screen.getByTestId('ai-compacting-status')).toHaveTextContent(
+			COMPACTING_LABEL,
+		);
+		expect(screen.queryByTestId('ai-streaming-status')).not.toBeInTheDocument();
 	});
 
-	it('keeps streamed text visible above the status', () => {
+	it('keeps streamed text visible alongside the status', () => {
 		render(
 			<StreamingMessage
 				conversationId="conv-1"
@@ -30,6 +31,8 @@ describe('StreamingMessage — summarizing earlier messages', () => {
 		);
 
 		expect(screen.getByText('Error rate is up')).toBeInTheDocument();
-		expect(screen.getByText(SUMMARIZING)).toBeInTheDocument();
+		expect(screen.getByTestId('ai-compacting-status')).toHaveTextContent(
+			COMPACTING_LABEL,
+		);
 	});
 });
