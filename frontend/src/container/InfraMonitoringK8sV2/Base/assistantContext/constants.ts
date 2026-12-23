@@ -1,4 +1,5 @@
 import { DataShapeDTO, KnownDataSignalDTO } from '@signozhq/noz-client';
+import { parseAsString } from 'nuqs';
 
 import { InfraMonitoringEntity, VIEWS } from '../../constants';
 import { K8S_ENTITY_EVENTS_EXPRESSION_KEY } from '../../EntityDetailsUtils/EntityEvents/hooks';
@@ -45,6 +46,13 @@ export const ENTITY_PARENTS: Record<
 	[InfraMonitoringEntity.DAEMONSETS]: NAMESPACED,
 	[InfraMonitoringEntity.JOBS]: NAMESPACED,
 	[InfraMonitoringEntity.VOLUMES]: NAMESPACED,
+};
+
+/** The URL params that hold the filter typed on each drawer tab. */
+export const ENTITY_EXPRESSION_PARSERS = {
+	[K8S_ENTITY_LOGS_EXPRESSION_KEY]: parseAsString,
+	[K8S_ENTITY_TRACES_EXPRESSION_KEY]: parseAsString,
+	[K8S_ENTITY_EVENTS_EXPRESSION_KEY]: parseAsString,
 };
 
 /** The drawer tabs that run a filtered query; the others show fixed charts. */

@@ -3,15 +3,12 @@ import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/Query
 import { useAssistantContext } from 'container/AIAssistant/pageContext/hooks/useAssistantContext';
 import { toViewFilter } from 'container/AIAssistant/pageContext/utils/listViews';
 import { toPageTime } from 'container/AIAssistant/pageContext/utils/time';
-import { parseAsString, useQueryStates } from 'nuqs';
+import { useQueryStates } from 'nuqs';
 import { useGlobalTime } from 'store/globalTime';
 
 import { InfraMonitoringEntity, VIEWS } from '../../constants';
-import { K8S_ENTITY_EVENTS_EXPRESSION_KEY } from '../../EntityDetailsUtils/EntityEvents/hooks';
-import { K8S_ENTITY_LOGS_EXPRESSION_KEY } from '../../EntityDetailsUtils/EntityLogs/hooks';
-import { K8S_ENTITY_TRACES_EXPRESSION_KEY } from '../../EntityDetailsUtils/EntityTraces/hooks';
 import type { EntityAttributes } from '../relations';
-import { ENTITY_TAB_DATA_VIEWS } from './constants';
+import { ENTITY_EXPRESSION_PARSERS, ENTITY_TAB_DATA_VIEWS } from './constants';
 import { toEntityPath } from './toEntityPath';
 
 interface UseInfraEntityAssistantPathArgs {
@@ -33,11 +30,7 @@ export function useInfraEntityAssistantPath({
 }: UseInfraEntityAssistantPathArgs): void {
 	// The drawer has its own time picker, so this is not the page's time.
 	const selectedTime = useGlobalTime((s) => s.selectedTime);
-	const [userExpressions] = useQueryStates({
-		[K8S_ENTITY_LOGS_EXPRESSION_KEY]: parseAsString,
-		[K8S_ENTITY_TRACES_EXPRESSION_KEY]: parseAsString,
-		[K8S_ENTITY_EVENTS_EXPRESSION_KEY]: parseAsString,
-	});
+	const [userExpressions] = useQueryStates(ENTITY_EXPRESSION_PARSERS);
 
 	const toTabDataViews = (): DataViewDTO[] | undefined => {
 		const tabDataView = ENTITY_TAB_DATA_VIEWS.get(view);
