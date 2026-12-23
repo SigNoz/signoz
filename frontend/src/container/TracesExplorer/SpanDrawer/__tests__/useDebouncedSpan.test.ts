@@ -76,6 +76,22 @@ describe('useDebouncedSpan', () => {
 		expect(result.current).toStrictEqual({ ...openOf('d'), isDebouncing: false });
 	});
 
+	it('keeps waiting for a step queued behind a slow render', () => {
+		const { result, rerender } = renderHook(
+			({ open, renderMs }: { open: OpenSpan; renderMs: number }) => {
+				const debounced = useDebouncedSpan(open);
+				jest.setSystemTime(Date.now() + renderMs);
+				return debounced;
+			},
+			{ initialProps: { open: openOf('a'), renderMs: 0 } },
+		);
+		rerender({ open: openOf('b'), renderMs: SPAN_DEBOUNCE_MS });
+
+		rerender({ open: openOf('c'), renderMs: 0 });
+
+		expect(result.current).toStrictEqual({ ...openOf('b'), isDebouncing: true });
+	});
+
 	it('closes and reopens without waiting', () => {
 		const { result, rerender } = renderDebouncedSpan(openOf('a'));
 
