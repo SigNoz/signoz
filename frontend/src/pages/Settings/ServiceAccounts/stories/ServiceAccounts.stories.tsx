@@ -236,8 +236,6 @@ export const NoKeys: Story = {
 /**
  * Enough keys to paginate. The drawer resets the page to 1 whenever the account
  * loads, so the second page is reached by clicking rather than by the route.
- * The table carries a second, hidden pagination of its own, so the page number
- * has to be taken from the visible one.
  */
 export const KeysSecondPage: Story = {
 	args: { keys: 20 },
