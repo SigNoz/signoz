@@ -19,8 +19,7 @@ interface UseExceptionsListAssistantContextArgs {
 	serviceName: string;
 	orderBy: OrderBy;
 	order: Order;
-	/** Rows skipped before the page. */
-	offset: number;
+	page: number;
 	pageSize: number;
 }
 
@@ -31,7 +30,7 @@ export function useExceptionsListAssistantContext({
 	serviceName,
 	orderBy,
 	order,
-	offset,
+	page,
 	pageSize,
 }: UseExceptionsListAssistantContextArgs): void {
 	useAssistantContext({
@@ -50,7 +49,7 @@ export function useExceptionsListAssistantContext({
 							filters && convertFiltersToExpression(filters).expression,
 						),
 						sort: toViewSort(orderBy, order === 'ascending' ? 'asc' : 'desc'),
-						pagination: { page: Math.floor(offset / pageSize) + 1, pageSize },
+						pagination: { page, pageSize },
 						settings,
 					},
 				],

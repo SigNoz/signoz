@@ -27,7 +27,7 @@ describe('useExceptionsListAssistantContext', () => {
 				serviceName: 'checkout',
 				orderBy: 'lastSeen',
 				order: 'descending',
-				offset: 20,
+				page: 3,
 				pageSize: 10,
 			}),
 		);
@@ -54,7 +54,7 @@ describe('useExceptionsListAssistantContext', () => {
 				serviceName: '',
 				orderBy: 'serviceName',
 				order: 'ascending',
-				offset: 0,
+				page: 1,
 				pageSize: 10,
 			}),
 		);
