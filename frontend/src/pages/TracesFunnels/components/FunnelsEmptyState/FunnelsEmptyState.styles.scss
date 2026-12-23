@@ -44,19 +44,4 @@
 		align-items: center;
 		width: 100%;
 	}
-
-	&__new-btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		gap: 6px;
-		background: var(--primary-background);
-		border: none;
-		width: 153px;
-		height: 32px;
-
-		&:hover {
-			background: var(--bg-robin-600);
-		}
-	}
 }

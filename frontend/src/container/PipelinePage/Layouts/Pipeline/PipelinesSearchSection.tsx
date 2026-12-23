@@ -1,25 +1,56 @@
-import { BaseSyntheticEvent, Dispatch, SetStateAction } from 'react';
+import {
+	ChangeEvent,
+	Dispatch,
+	SetStateAction,
+	useEffect,
+	useMemo,
+	useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { Input } from 'antd';
+import { X } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
+import { Input } from '@signozhq/ui/input';
 import { debounce } from 'lodash-es';
 
 function PipelinesSearchSection({
 	setPipelineSearchValue,
 }: PipelinesSearchSectionProps): JSX.Element {
 	const { t } = useTranslation(['pipeline']);
+	const [searchValue, setSearchValue] = useState('');
 
-	const handleSearch = (searchEv: BaseSyntheticEvent): void => {
-		setPipelineSearchValue(searchEv?.target?.value || '');
+	const debouncedSearch = useMemo(
+		() => debounce(setPipelineSearchValue, 300),
+		[setPipelineSearchValue],
+	);
+	useEffect(() => (): void => debouncedSearch.cancel(), [debouncedSearch]);
+
+	const handleSearch = (value: string): void => {
+		setSearchValue(value);
+		debouncedSearch(value);
 	};
-
-	const debouncedHandleSearch = debounce(handleSearch, 300);
 
 	return (
 		<Input
 			type="text"
-			allowClear
 			placeholder={t('search_pipeline_placeholder')}
-			onChange={debouncedHandleSearch}
+			value={searchValue}
+			onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+				handleSearch(event.target.value)
+			}
+			suffix={
+				searchValue ? (
+					<Button
+						size="sm"
+						variant="ghost"
+						color="secondary"
+						icon
+						aria-label="Clear search"
+						onClick={(): void => handleSearch('')}
+					>
+						<X />
+					</Button>
+				) : undefined
+			}
 		/>
 	);
 }

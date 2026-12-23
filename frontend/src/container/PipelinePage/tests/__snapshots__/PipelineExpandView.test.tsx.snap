@@ -2,7 +2,7 @@
 
 exports[`PipelinePage should render PipelineExpandView section 1`] = `
 <DocumentFragment>
-  .c1 {
+  .c0 {
   margin: 0.125rem;
   padding: 0.313rem;
   border: none;
@@ -12,175 +12,125 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
   line-height: 1.25rem;
 }
 
-.c0 .ant-table-tbody > tr > td {
-  border: none;
-}
-
-.c0 .ant-table-tbody > tr:last-child > td {
-  border: none;
-}
-
-.c0 .ant-table-content {
-  background: #1d1d1d;
-}
-
 <div
-    class="ant-table-wrapper c0 css-dev-only-do-not-override-2i2tap"
+    class=""
+    data-testid="pipeline-expand-view"
   >
-    <div
-      class="ant-spin-nested-loading css-dev-only-do-not-override-2i2tap"
-    >
-      <div
-        class="ant-spin-container"
-      >
-        <div
-          class="ant-table ant-table-small"
-          data-testid="pipeline-expand-view"
+    <table>
+      <tbody>
+        <tr
+          data-row-key="grokusecommon"
+          draggable="true"
         >
-          <div
-            class="ant-table-container"
+          <td
+            class=""
+            style="width: 150px;"
+          >
+            <span
+              class="_badge_1wurm_1"
+              data-color="primary"
+              data-single-char="true"
+              data-slot="badge"
+              data-text-overflow="ellipsis"
+              data-text-transform="uppercase"
+              data-trigger-disabled=""
+              data-variant="solid"
+              id="base-ui-:r1:"
+            >
+              <span
+                class="_badge__label_1wurm_141"
+                data-slot="badge-label"
+              >
+                1
+              </span>
+            </span>
+          </td>
+          <td
+            class=""
           >
             <div
-              class="ant-table-content"
+              class="c0"
             >
-              <table
-                style="table-layout: auto;"
-              >
-                <colgroup>
-                  <col
-                    style="width: 150px;"
-                  />
-                </colgroup>
-                <tbody
-                  class="ant-table-tbody"
-                >
-                  <tr
-                    class="ant-table-row ant-table-row-level-0"
-                    data-row-key="grokusecommon"
-                    draggable="true"
-                  >
-                    <td
-                      class="ant-table-cell"
-                      style="text-align: right;"
-                    >
-                      <span
-                        class="_badge_1wurm_1"
-                        data-color="primary"
-                        data-single-char="true"
-                        data-slot="badge"
-                        data-text-overflow="ellipsis"
-                        data-text-transform="uppercase"
-                        data-trigger-disabled=""
-                        data-variant="solid"
-                        id="base-ui-:r1:"
-                      >
-                        <span
-                          class="_badge__label_1wurm_141"
-                          data-slot="badge-label"
-                        >
-                          1
-                        </span>
-                      </span>
-                    </td>
-                    <td
-                      class="ant-table-cell"
-                      style="text-align: left;"
-                    >
-                      <div
-                        class="c1"
-                      >
-                        grok use common asd
-                      </div>
-                    </td>
-                  </tr>
-                  <tr
-                    class="ant-table-row ant-table-row-level-0"
-                    data-row-key="renameauth"
-                    draggable="true"
-                  >
-                    <td
-                      class="ant-table-cell"
-                      style="text-align: right;"
-                    >
-                      <span
-                        class="_badge_1wurm_1"
-                        data-color="primary"
-                        data-single-char="true"
-                        data-slot="badge"
-                        data-text-overflow="ellipsis"
-                        data-text-transform="uppercase"
-                        data-trigger-disabled=""
-                        data-variant="solid"
-                        id="base-ui-:r3:"
-                      >
-                        <span
-                          class="_badge__label_1wurm_141"
-                          data-slot="badge-label"
-                        >
-                          2
-                        </span>
-                      </span>
-                    </td>
-                    <td
-                      class="ant-table-cell"
-                      style="text-align: left;"
-                    >
-                      <div
-                        class="c1"
-                      >
-                        rename auth
-                      </div>
-                    </td>
-                  </tr>
-                  <tr
-                    class="ant-table-row ant-table-row-level-0"
-                    data-row-key="jsonparser"
-                    draggable="true"
-                  >
-                    <td
-                      class="ant-table-cell"
-                      style="text-align: right;"
-                    >
-                      <span
-                        class="_badge_1wurm_1"
-                        data-color="primary"
-                        data-single-char="true"
-                        data-slot="badge"
-                        data-text-overflow="ellipsis"
-                        data-text-transform="uppercase"
-                        data-trigger-disabled=""
-                        data-variant="solid"
-                        id="base-ui-:r5:"
-                      >
-                        <span
-                          class="_badge__label_1wurm_141"
-                          data-slot="badge-label"
-                        >
-                          3
-                        </span>
-                      </span>
-                    </td>
-                    <td
-                      class="ant-table-cell"
-                      style="text-align: left;"
-                    >
-                      <div
-                        class="c1"
-                      >
-                        json parser
-                      </div>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              grok use common asd
             </div>
-          </div>
-          <div
-            class="ant-table-footer"
-          />
-        </div>
-      </div>
-    </div>
+          </td>
+        </tr>
+        <tr
+          data-row-key="renameauth"
+          draggable="true"
+        >
+          <td
+            class=""
+            style="width: 150px;"
+          >
+            <span
+              class="_badge_1wurm_1"
+              data-color="primary"
+              data-single-char="true"
+              data-slot="badge"
+              data-text-overflow="ellipsis"
+              data-text-transform="uppercase"
+              data-trigger-disabled=""
+              data-variant="solid"
+              id="base-ui-:r3:"
+            >
+              <span
+                class="_badge__label_1wurm_141"
+                data-slot="badge-label"
+              >
+                2
+              </span>
+            </span>
+          </td>
+          <td
+            class=""
+          >
+            <div
+              class="c0"
+            >
+              rename auth
+            </div>
+          </td>
+        </tr>
+        <tr
+          data-row-key="jsonparser"
+          draggable="true"
+        >
+          <td
+            class=""
+            style="width: 150px;"
+          >
+            <span
+              class="_badge_1wurm_1"
+              data-color="primary"
+              data-single-char="true"
+              data-slot="badge"
+              data-text-overflow="ellipsis"
+              data-text-transform="uppercase"
+              data-trigger-disabled=""
+              data-variant="solid"
+              id="base-ui-:r5:"
+            >
+              <span
+                class="_badge__label_1wurm_141"
+                data-slot="badge-label"
+              >
+                3
+              </span>
+            </span>
+          </td>
+          <td
+            class=""
+          >
+            <div
+              class="c0"
+            >
+              json parser
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </DocumentFragment>
 `;

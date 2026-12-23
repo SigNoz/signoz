@@ -1,4 +1,3 @@
-import { Spin } from 'antd';
 import {
 	CircleMinus,
 	Loader,
@@ -28,9 +27,10 @@ export function getDeploymentStageIcon(value: string): JSX.Element {
 	switch (value) {
 		case 'in_progress':
 			return (
-				<Spin
+				<Loader
+					size="md"
+					className="animate-spin"
 					data-testid="deployment-icon-in-progress"
-					indicator={<Loader style={{ fontSize: 15 }} className="animate-spin" />}
 				/>
 			);
 		case 'deployed':

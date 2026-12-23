@@ -16,10 +16,10 @@
 	margin: 1rem 0;
 	height: 300px;
 	padding: 10px;
-
-	.ant-card-body {
-		padding: 0;
-	}
+	position: relative;
+	box-sizing: border-box;
+	border: 1px solid var(--l3-border);
+	border-radius: 2px;
 
 	.chart-container {
 		width: 100%;

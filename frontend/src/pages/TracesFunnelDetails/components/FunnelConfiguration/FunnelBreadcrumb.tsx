@@ -1,5 +1,5 @@
 import { AppLink } from 'lib/router/AppLink';
-import { Breadcrumb } from 'antd';
+import { Breadcrumb } from '@signozhq/ui/breadcrumb';
 import ROUTES from 'constants/routes';
 
 import './FunnelBreadcrumb.styles.scss';
@@ -25,8 +25,8 @@ function FunnelBreadcrumb({ funnelName }: FunnelBreadcrumbProps): JSX.Element {
 	];
 
 	return (
-		<div>
-			<Breadcrumb className="funnel-breadcrumb" items={breadcrumbItems} />
+		<div className="funnel-breadcrumb">
+			<Breadcrumb items={breadcrumbItems} />
 		</div>
 	);
 }

@@ -1,4 +1,3 @@
-import { Button } from 'antd';
 import styled from 'styled-components';
 
 export const ButtonContainer = styled.div`
@@ -10,10 +9,8 @@ export const ButtonContainer = styled.div`
 	}
 `;
 
-export const CustomButton = styled(Button)`
-	&&& {
-		margin-left: 1rem;
-	}
+export const ButtonWrapper = styled.div`
+	margin-left: 1rem;
 `;
 
 export const ModalFooterTitle = styled.span`

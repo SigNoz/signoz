@@ -84,7 +84,7 @@ function TracesTableComponent({
 	);
 
 	const handleRow = useCallback(
-		(record: RowData): HTMLAttributes<RowData> => ({
+		(record: RowData): HTMLAttributes<HTMLElement> => ({
 			onClick: (event): void => {
 				event.preventDefault();
 				event.stopPropagation();
@@ -127,8 +127,6 @@ function TracesTableComponent({
 				<OverlayScrollbar>
 					<ResizeTable
 						pagination={false}
-						tableLayout="fixed"
-						scroll={{ x: 'max-content' }}
 						loading={queryResponse.isFetching}
 						style={tableStyles}
 						dataSource={transformedQueryTableData}

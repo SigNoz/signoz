@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { ILog } from 'types/api/logs/log';
 import { PipelineData } from 'types/api/pipeline/def';
 
@@ -17,9 +17,12 @@ function LogsProcessingSimulator({
 			<div>
 				<Button
 					disabled={(inputLogs?.length || 0) < 1}
-					type="primary"
+					disabledTooltip="No sample logs to process"
+					size="md"
+					variant="solid"
+					color="primary"
 					onClick={simulate}
-					data-testid="pipeline-simulate-processing"
+					testId="pipeline-simulate-processing"
 				>
 					Simulate Processing
 				</Button>

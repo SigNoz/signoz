@@ -3,7 +3,6 @@ import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCopyToClipboard } from 'react-use';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
 import { toast } from '@signozhq/ui/toast';
-import { Card } from 'antd';
 import logEvent from 'api/common/logEvent';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -20,7 +19,6 @@ import { LogsLoadingFooter } from 'components/Logs/LogsLoadingFooter/LogsLoading
 import type { TanStackTableHandle } from 'components/TanStackTableView';
 import TanStackTable from 'components/TanStackTableView';
 import type { TableColumnDef } from 'components/TanStackTableView/types';
-import { CARD_BODY_STYLE } from 'constants/card';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { QueryParams } from 'constants/query';
 import EmptyLogsSearch from 'container/EmptyLogsSearch/EmptyLogsSearch';
@@ -263,9 +261,9 @@ function LogsExplorerList({
 		}
 
 		return (
-			<Card
+			<div
+				className="logs-list-card"
 				style={{ width: '100%', marginTop: getMarginTop() }}
-				bodyStyle={CARD_BODY_STYLE}
 			>
 				<OverlayScrollbar isVirtuoso>
 					<Virtuoso
@@ -280,7 +278,7 @@ function LogsExplorerList({
 						components={components}
 					/>
 				</OverlayScrollbar>
-			</Card>
+			</div>
 		);
 	}, [
 		isLoading,

@@ -1,7 +1,7 @@
 import { ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
-import { Spin } from 'antd';
+import { Spinner } from '@signozhq/ui/spinner';
 import cx from 'classnames';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
 import SignozModal from 'components/SignozModal/SignozModal';
@@ -10,7 +10,7 @@ import {
 	useFunnelsList,
 } from 'hooks/TracesFunnels/useFunnels';
 import { isEqual } from 'lodash-es';
-import { ArrowLeft, Check, Plus, Search, LoaderCircle } from '@signozhq/icons';
+import { ArrowLeft, Check, Plus, Search } from '@signozhq/icons';
 import FunnelConfiguration from 'pages/TracesFunnelDetails/components/FunnelConfiguration/FunnelConfiguration';
 import { TracesFunnelsContentRenderer } from 'pages/TracesFunnels';
 import CreateFunnel from 'pages/TracesFunnels/components/CreateFunnel/CreateFunnel';
@@ -125,6 +125,8 @@ function AddSpanToFunnelModal({
 		funnelId: selectedFunnelId,
 	});
 
+	const isLoadingDetails = isFunnelDetailsLoading || isFunnelDetailsFetching;
+
 	const handleFunnelClick = (funnel: FunnelData): void => {
 		setSelectedFunnelId(funnel.funnel_id);
 		setActiveView(ModalView.DETAILS);
@@ -204,22 +206,30 @@ function AddSpanToFunnelModal({
 
 	const renderDetailsView = ({ span }: { span: SpanV3 }): JSX.Element => (
 		<div className={cx(styles.root, styles.isDetails)}>
-			<Button
-				size="md"
-				variant="ghost"
-				color="secondary"
-				onClick={handleBack}
-				prefix={<ArrowLeft size={14} />}
-			>
-				All funnels
-			</Button>
+			<div className={styles.back}>
+				<Button
+					size="md"
+					variant="ghost"
+					color="secondary"
+					onClick={handleBack}
+					prefix={<ArrowLeft size={14} />}
+				>
+					All funnels
+				</Button>
+			</div>
 			<div className="traces-funnel-details">
 				<div className="traces-funnel-details__steps-config">
-					<Spin
-						className={styles.loadingSpinner}
-						spinning={isFunnelDetailsLoading || isFunnelDetailsFetching}
-						indicator={<LoaderCircle size={14} className="animate-spin" />}
+					<div
+						className={cx(styles.loading, {
+							[styles.isLoading]: isLoadingDetails,
+						})}
+						aria-busy={isLoadingDetails}
 					>
+						{isLoadingDetails && (
+							<div className={styles.loadingSpinner}>
+								<Spinner size={14} />
+							</div>
+						)}
 						{selectedFunnelId && funnelDetails?.payload && (
 							<FunnelProvider
 								funnelId={selectedFunnelId}
@@ -235,7 +245,7 @@ function AddSpanToFunnelModal({
 								/>
 							</FunnelProvider>
 						)}
-					</Spin>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -247,7 +257,6 @@ function AddSpanToFunnelModal({
 			onCancel={onClose}
 			width={570}
 			title="Add span to funnel"
-			className={styles.container}
 			footer={
 				activeView === ModalView.DETAILS
 					? [

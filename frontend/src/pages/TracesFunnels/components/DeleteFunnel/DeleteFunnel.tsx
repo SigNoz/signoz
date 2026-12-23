@@ -12,7 +12,6 @@ import { Trash2, X } from '@signozhq/icons';
 import { FunnelStepData } from 'types/api/traceFunnels';
 
 import '../RenameFunnel/RenameFunnel.styles.scss';
-import './DeleteFunnel.styles.scss';
 
 interface DeleteFunnelProps {
 	isOpen: boolean;
@@ -84,19 +83,15 @@ function DeleteFunnel({
 			cancelText="Cancel"
 			okText="Delete Funnel"
 			okButtonProps={{
+				color: 'danger',
 				icon: <Trash2 size={14} />,
 				loading: deleteFunnelMutation.isLoading,
-				type: 'primary',
-				className: 'funnel-modal__ok-btn',
 				onClick: handleDelete,
 			}}
 			cancelButtonProps={{
 				icon: <X size={14} />,
-				type: 'text',
-				className: 'funnel-modal__cancel-btn',
 				onClick: handleCancel,
 			}}
-			destroyOnClose
 		>
 			<div className="delete-funnel-modal-content">
 				Deleting the funnel would stop further analytics using this funnel. This is

@@ -1,158 +1,176 @@
+import {
+	Controller,
+	useFormContext,
+	useFormState,
+	useWatch,
+} from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@signozhq/ui/input';
-import { Switch } from '@signozhq/ui/switch';
-import { Form, Select } from 'antd';
-import Space from 'periscope/components/Space/Space';
-import { ModalFooterTitle } from 'container/PipelinePage/styles';
-import { useIsBodyJsonEnabled } from 'hooks/logs/useIsBodyJsonEnabled';
+import { InputField } from '@signozhq/ui/input';
+import { SelectField, SelectItemKind } from '@signozhq/ui/select';
+import { get } from 'lodash-es';
 import { ProcessorData } from 'types/api/pipeline/def';
 
-import { formValidationRules } from '../config';
-import { ProcessorFormField } from './config';
+import { getRequiredError } from '../formRules';
+import { ProcessorFormField, ProcessorFormValues } from './config';
 import CSVInput from './FormFields/CSVInput';
 import JsonFlattening from './FormFields/JsonFlattening';
-import { FormWrapper, PipelineIndexIcon, StyledSelect } from './styles';
-import { resolveProcessorFields } from './utils';
+import { FormWrapper, PipelineIndexIcon } from './styles';
 
 import './styles.scss';
 
-// eslint-disable-next-line sonarjs/cognitive-complexity
 function ProcessorFieldInput({
 	fieldData,
-	selectedProcessorData,
-	isAdd,
-}: ProcessorFieldInputProps): JSX.Element | null {
+}: Pick<ProcessorFieldProps, 'fieldData'>): JSX.Element {
 	const { t } = useTranslation('pipeline');
+	const form = useFormContext<ProcessorFormValues>();
+	const { dirtyFields, errors } = useFormState({ control: form.control });
+
+	const validate = (
+		value: unknown,
+		values: ProcessorFormValues,
+	): string | undefined =>
+		fieldData.rules
+			? fieldData.rules.map((rule) => rule(values)).find(Boolean)
+			: getRequiredError(value, fieldData.name);
+
+	const validateDependencies = (): void => {
+		const shownDependencies = (fieldData.dependencies ?? []).filter(
+			(name) => get(dirtyFields, name) || get(errors, name),
+		);
+		if (shownDependencies.length > 0) {
+			void form.trigger(shownDependencies);
+		}
+	};
+
+	return (
+		<Controller
+			control={form.control}
+			name={fieldData.name}
+			rules={{ validate }}
+			render={({ field, fieldState }): JSX.Element => {
+				const error = fieldState.error?.message;
+
+				if (fieldData.options) {
+					return (
+						<SelectField
+							label={fieldData.fieldName}
+							placeholder=""
+							width="12.5rem"
+							items={fieldData.options.map(({ value, label }) => ({
+								type: SelectItemKind.Item,
+								value,
+								label,
+							}))}
+							value={typeof field.value === 'string' ? field.value : ''}
+							onChange={(value: string | undefined): void => {
+								if (value === undefined) {
+									return;
+								}
+								field.onChange(value);
+								fieldData.onValueChanged?.(value, form);
+							}}
+							onBlur={field.onBlur}
+							error={error}
+						/>
+					);
+				}
+
+				if (Array.isArray(fieldData.initialValue)) {
+					return (
+						<CSVInput
+							label={fieldData.fieldName}
+							placeholder={t(fieldData.placeholder)}
+							value={Array.isArray(field.value) ? field.value : undefined}
+							onChange={field.onChange}
+							error={error}
+						/>
+					);
+				}
+
+				return (
+					<InputField
+						ref={field.ref}
+						label={fieldData.fieldName}
+						placeholder={t(fieldData.placeholder)}
+						value={typeof field.value === 'string' ? field.value : ''}
+						onChange={(event): void => {
+							field.onChange(event);
+							validateDependencies();
+						}}
+						onBlur={field.onBlur}
+						error={error}
+					/>
+				);
+			}}
+		/>
+	);
+}
+
+function ProcessorField({
+	fieldData,
+	selectedProcessorData,
+}: ProcessorFieldProps): JSX.Element | null {
+	const { control, getValues } = useFormContext<ProcessorFormValues>();
 
 	// Watch form values so we can evaluate shouldRender on
 	// conditional fields when form values are updated.
-	const form = Form.useFormInstance();
-	Form.useWatch(fieldData?.dependencies || [], form);
-
-	if (fieldData.shouldRender && !fieldData.shouldRender(form)) {
-		return null;
-	}
+	useWatch({ control, name: fieldData.dependencies ?? [] });
 
 	// Do not render display elements for hidden inputs.
-	if (fieldData?.hidden) {
-		return (
-			<Form.Item
-				name={fieldData.name}
-				initialValue={fieldData.initialValue}
-				dependencies={fieldData.dependencies || []}
-				style={{ display: 'none' }}
-			>
-				<Input type="hidden" />
-			</Form.Item>
-		);
-	}
-
-	let inputField;
-	if (fieldData?.options) {
-		inputField = (
-			<StyledSelect>
-				{fieldData.options.map(({ value, label }) => (
-					<Select.Option key={value + label} value={value}>
-						{label}
-					</Select.Option>
-				))}
-			</StyledSelect>
-		);
-	} else if (Array.isArray(fieldData?.initialValue)) {
-		inputField = <CSVInput placeholder={t(fieldData.placeholder)} />;
-	} else if (fieldData?.name === 'enable_flattening') {
-		inputField = (
-			<JsonFlattening
-				selectedProcessorData={selectedProcessorData}
-				isAdd={isAdd}
-			/>
-		);
-	} else {
-		inputField = <Input placeholder={t(fieldData.placeholder)} />;
+	if (
+		fieldData.hidden ||
+		(fieldData.shouldRender && !fieldData.shouldRender(getValues()))
+	) {
+		return null;
 	}
 
 	return (
 		<div
 			className={
-				fieldData?.compact
+				fieldData.compact
 					? 'compact-processor-field-container'
 					: 'processor-field-container'
 			}
 		>
-			{!fieldData?.compact && (
+			{!fieldData.compact && (
 				<PipelineIndexIcon>{Number(fieldData.id) + 1}</PipelineIndexIcon>
 			)}
 			<FormWrapper>
 				{fieldData.name === 'enable_flattening' ? (
-					<Form.Item
-						required={false}
-						name="enable_flattening"
-						initialValue={
-							selectedProcessorData?.enable_flattening ?? fieldData.initialValue
-						}
-						valuePropName="checked"
-						className="enable-flattening-switch"
-					>
-						<Space>
-							<Switch
-								color="primary"
-								textPlacement="right"
-								testId="enable-flattening-switch"
-								value={form.getFieldValue('enable_flattening')}
-								onChange={(checked: boolean): void => {
-									form.setFieldValue('enable_flattening', checked);
-								}}
-							/>
-							<ModalFooterTitle>{fieldData.fieldName}</ModalFooterTitle>
-						</Space>
-					</Form.Item>
+					<JsonFlattening
+						label={fieldData.fieldName}
+						selectedProcessorData={selectedProcessorData}
+					/>
 				) : (
-					<Form.Item
-						required={false}
-						label={<ModalFooterTitle>{fieldData.fieldName}</ModalFooterTitle>}
-						name={fieldData.name}
-						initialValue={fieldData.initialValue}
-						rules={fieldData.rules ? fieldData.rules : formValidationRules}
-						dependencies={fieldData.dependencies || []}
-					>
-						{inputField}
-					</Form.Item>
+					<ProcessorFieldInput fieldData={fieldData} />
 				)}
-				{fieldData.name === 'enable_flattening' && inputField}
 			</FormWrapper>
 		</div>
 	);
 }
 
-ProcessorFieldInput.defaultProps = {
+ProcessorField.defaultProps = {
 	selectedProcessorData: undefined,
 };
 
-interface ProcessorFieldInputProps {
+interface ProcessorFieldProps {
 	fieldData: ProcessorFormField;
 	selectedProcessorData?: ProcessorData;
-	isAdd: boolean;
 }
 
 function ProcessorForm({
-	processorType,
+	fields,
 	selectedProcessorData,
-	isAdd,
 }: ProcessorFormProps): JSX.Element {
-	const isBodyJsonEnabled = useIsBodyJsonEnabled();
-
 	return (
 		<div className="processor-form-container">
-			{resolveProcessorFields(processorType, isBodyJsonEnabled).map(
-				(fieldData: ProcessorFormField) => (
-					<ProcessorFieldInput
-						key={fieldData.name + String(fieldData.initialValue)}
-						fieldData={fieldData}
-						selectedProcessorData={selectedProcessorData}
-						isAdd={isAdd}
-					/>
-				),
-			)}
+			{fields.map((fieldData) => (
+				<ProcessorField
+					key={fieldData.name + String(fieldData.initialValue)}
+					fieldData={fieldData}
+					selectedProcessorData={selectedProcessorData}
+				/>
+			))}
 		</div>
 	);
 }
@@ -162,9 +180,8 @@ ProcessorForm.defaultProps = {
 };
 
 interface ProcessorFormProps {
-	processorType: string;
+	fields: Array<ProcessorFormField>;
 	selectedProcessorData?: ProcessorData;
-	isAdd: boolean;
 }
 
 export default ProcessorForm;

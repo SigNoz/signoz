@@ -1,47 +1,25 @@
-import { Form, Select } from 'antd';
-
-import { PREDEFINED_MAPPING } from '../config';
+import TagsInput from 'components/TagsInput/TagsInput';
 
 interface KeyValueListProps {
-	value?: Record<string, string[]>;
-	onChange?: (value: Record<string, string[]>) => void;
+	value: Record<string, string[]>;
+	onChange: (value: Record<string, string[]>) => void;
 }
 
-function KeyValueList({
-	value = PREDEFINED_MAPPING,
-	onChange,
-}: KeyValueListProps): JSX.Element {
-	const handleValueChange = (key: string, newValue: string[]): void => {
-		const newMapping = {
-			...value,
-			[key]: newValue,
-		};
-		if (onChange) {
-			onChange(newMapping);
-		}
-	};
-
+function KeyValueList({ value, onChange }: KeyValueListProps): JSX.Element {
 	return (
-		<div>
-			{Object.keys(value).map((key) => (
-				<Form.Item key={key} label={key}>
-					<Select
-						mode="tags"
-						style={{ width: '100%' }}
-						placeholder="Values"
-						onChange={(newValue: string[]): void => handleValueChange(key, newValue)}
-						value={value[key]}
-						tokenSeparators={[',']}
-					/>
-				</Form.Item>
+		<>
+			{Object.entries(value).map(([key, keyValues]) => (
+				<TagsInput
+					key={key}
+					label={key}
+					placeholder="Values"
+					searchPlaceholder="Type a value and press Enter"
+					value={keyValues ?? []}
+					onChange={(newValues): void => onChange({ ...value, [key]: newValues })}
+				/>
 			))}
-		</div>
+		</>
 	);
 }
-
-KeyValueList.defaultProps = {
-	value: PREDEFINED_MAPPING,
-	onChange: (): void => {},
-};
 
 export default KeyValueList;

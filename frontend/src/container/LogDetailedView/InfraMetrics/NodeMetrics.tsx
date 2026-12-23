@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { useQueries, UseQueryResult } from 'react-query';
-import { Card, Skeleton } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import { Typography } from '@signozhq/ui/typography';
 import cx from 'classnames';
 import Uplot from 'components/Uplot';
@@ -161,9 +161,9 @@ function NodeMetrics({
 					>
 						{widgetInfo[idx].title}
 					</Typography>
-					<Card bordered className="infra-metrics-card" ref={graphRef}>
+					<div className="infra-metrics-card" ref={graphRef}>
 						{renderCardContent(query, idx)}
-					</Card>
+					</div>
 				</div>
 			))}
 		</div>

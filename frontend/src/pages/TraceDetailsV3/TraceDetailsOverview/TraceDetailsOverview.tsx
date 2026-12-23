@@ -1,15 +1,9 @@
 /* eslint-disable sonarjs/cognitive-complexity */
 import { MutableRefObject, useCallback, useEffect, useState } from 'react';
 import { useAppParams } from 'lib/router/useAppParams';
-import {
-	ChartNoAxesGantt,
-	ChevronDown,
-	ChevronRight,
-	Info,
-	TriangleAlert,
-} from '@signozhq/icons';
+import { ChartNoAxesGantt, Info, TriangleAlert } from '@signozhq/icons';
 import getLocalStorageKey from 'api/browser/localstorage/get';
-import { Collapse } from 'antd';
+import { Collapse } from '@signozhq/ui/collapse';
 import { useDetailsPanel } from 'components/DetailsPanel';
 import WarningPopover from 'components/WarningPopover/WarningPopover';
 import { LOCALSTORAGE } from 'constants/localStorage';
@@ -36,16 +30,6 @@ import TraceWaterfall from '../TraceWaterfall/TraceWaterfall';
 import cx from 'classnames';
 
 import styles from './TraceDetailsOverview.module.scss';
-
-// Lucide chevrons for the flame/waterfall accordion headers, matching the
-// span-tree chevrons in the waterfall.
-function renderPanelExpandIcon({
-	isActive,
-}: {
-	isActive?: boolean;
-}): JSX.Element {
-	return isActive ? <ChevronDown size={14} /> : <ChevronRight size={14} />;
-}
 
 interface TraceDetailsOverviewProps {
 	filteredSpanIds: string[];
@@ -208,88 +192,83 @@ function TraceDetailsOverview({
 				<>
 					<div className={styles.layoutRow}>
 						<div className={styles.content}>
-							<Collapse
-								// @ts-expect-error motion is passed through to rc-collapse to disable animation
-								motion={false}
-								activeKey={activeKeys.filter((k) => k === 'flame')}
-								onChange={(): void => handleCollapseChange('flame')}
-								size="small"
-								expandIcon={renderPanelExpandIcon}
-								className={styles.flameCollapse}
-								items={[
-									{
-										key: 'flame',
-										label: (
-											<div className={styles.collapseLabel}>
-												<span className={styles.collapseTitle}>
-													Flame Graph
-													{traceData?.payload?.totalSpansCount &&
-														traceData.payload.totalSpansCount > FLAMEGRAPH_SPAN_LIMIT && (
-															<WarningPopover
-																message="The total span count exceeds the visualization limit. Displaying a sampled subset of spans in flamegraph."
-																placement="bottomLeft"
-															>
-																<Info
-																	size={16}
-																	color="var(--l2-foreground)"
-																	style={{ cursor: 'pointer' }}
-																/>
-															</WarningPopover>
-														)}
-												</span>
-												{traceData?.payload?.totalSpansCount ? (
-													<span className={styles.collapseCount}>
-														<span className={styles.collapseCountItem}>
-															<ChartNoAxesGantt size={13} />
-															Spans: {traceData.payload.totalSpansCount}
-														</span>
-														<span
-															className={cx(styles.collapseCountItem, {
-																[styles.hasErrors]: traceData.payload.totalErrorSpansCount > 0,
-															})}
+							<div className={styles.flameCollapse}>
+								<Collapse
+									size="sm"
+									variant="ghost"
+									keepMounted
+									noContentPadding
+									expanded={activeKeys.includes('flame')}
+									onExpandedChange={(): void => handleCollapseChange('flame')}
+									title={
+										<div className={styles.collapseLabel}>
+											<span className={styles.collapseTitle}>
+												Flame Graph
+												{traceData?.payload?.totalSpansCount &&
+													traceData.payload.totalSpansCount > FLAMEGRAPH_SPAN_LIMIT && (
+														<WarningPopover
+															message="The total span count exceeds the visualization limit. Displaying a sampled subset of spans in flamegraph."
+															placement="bottomLeft"
 														>
-															<TriangleAlert size={13} />
-															Errors:{' '}
-															{traceData.payload.totalErrorSpansCount ?? (
-																<span className="translate-safe">{0}</span>
-															)}
-														</span>
+															<Info
+																size={16}
+																color="var(--l2-foreground)"
+																style={{ cursor: 'pointer' }}
+															/>
+														</WarningPopover>
+													)}
+											</span>
+											{traceData?.payload?.totalSpansCount ? (
+												<span className={styles.collapseCount}>
+													<span className={styles.collapseCountItem}>
+														<ChartNoAxesGantt size={13} />
+														Spans: {traceData.payload.totalSpansCount}
 													</span>
-												) : null}
-											</div>
-										),
-										children: (
-											<ResizableBox defaultHeight={300} minHeight={100} maxHeight={400}>
-												<TraceFlamegraph
-													filteredSpanIds={filteredSpanIds}
-													isFilterActive={isFilterActive}
-													selectedSpan={selectedSpan}
-													totalSpansCount={totalSpansCount}
-												/>
-											</ResizableBox>
-										),
-									},
-								]}
-							/>
+													<span
+														className={cx(styles.collapseCountItem, {
+															[styles.hasErrors]: traceData.payload.totalErrorSpansCount > 0,
+														})}
+													>
+														<TriangleAlert size={13} />
+														Errors:{' '}
+														{traceData.payload.totalErrorSpansCount ?? (
+															<span className="translate-safe">{0}</span>
+														)}
+													</span>
+												</span>
+											) : null}
+										</div>
+									}
+								>
+									<div className={styles.flameBody}>
+										<ResizableBox defaultHeight={300} minHeight={100} maxHeight={400}>
+											<TraceFlamegraph
+												filteredSpanIds={filteredSpanIds}
+												isFilterActive={isFilterActive}
+												selectedSpan={selectedSpan}
+												totalSpansCount={totalSpansCount}
+											/>
+										</ResizableBox>
+									</div>
+								</Collapse>
+							</div>
 
-							<Collapse
-								// @ts-expect-error motion is passed through to rc-collapse to disable animation
-								motion={false}
-								activeKey={activeKeys.filter((k) => k === 'waterfall')}
-								onChange={(): void => handleCollapseChange('waterfall')}
-								size="small"
-								expandIcon={renderPanelExpandIcon}
+							<div
 								className={cx(styles.waterfallCollapse, {
 									[styles.isDocked]: isWaterfallDocked,
 								})}
-								items={[
-									{
-										key: 'waterfall',
-										label: 'Waterfall',
-										children: activeKeys.includes('waterfall') ? waterfallChildren : null,
-									},
-								]}
-							/>
+							>
+								<Collapse
+									size="sm"
+									variant="ghost"
+									noContentPadding
+									expanded={activeKeys.includes('waterfall')}
+									onExpandedChange={(): void => handleCollapseChange('waterfall')}
+									title="Waterfall"
+								>
+									<div className={styles.waterfallBody}>{waterfallChildren}</div>
+								</Collapse>
+							</div>
 
 							{panelState.isOpen && isDocked && (
 								<div className={styles.dockedSpanDetails}>

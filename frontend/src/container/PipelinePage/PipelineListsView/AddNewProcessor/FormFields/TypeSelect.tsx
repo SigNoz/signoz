@@ -1,14 +1,8 @@
 import { useTranslation } from 'react-i18next';
-import { Select } from 'antd';
+import { SelectField, SelectItemKind } from '@signozhq/ui/select';
 
-import { DEFAULT_PROCESSOR_TYPE, processorTypes } from '../config';
-import {
-	PipelineIndexIcon,
-	ProcessorType,
-	ProcessorTypeContainer,
-	ProcessorTypeWrapper,
-	StyledSelect,
-} from '../styles';
+import { processorTypes } from '../config';
+import { PipelineIndexIcon, ProcessorTypeWrapper } from '../styles';
 
 function TypeSelect({ onChange, value }: TypeSelectProps): JSX.Element {
 	const { t } = useTranslation('pipeline');
@@ -16,30 +10,29 @@ function TypeSelect({ onChange, value }: TypeSelectProps): JSX.Element {
 	return (
 		<ProcessorTypeWrapper>
 			<PipelineIndexIcon>1</PipelineIndexIcon>
-			<ProcessorTypeContainer>
-				<ProcessorType>{t('processor_type')}</ProcessorType>
-				<StyledSelect
-					onChange={(value: string | unknown): void => onChange(value)}
-					value={value}
-					data-testid="processor-type-select"
-				>
-					{processorTypes.map(({ value, label }) => (
-						<Select.Option key={value + label} value={value}>
-							{label}
-						</Select.Option>
-					))}
-				</StyledSelect>
-			</ProcessorTypeContainer>
+			<SelectField
+				label={t('processor_type')}
+				placeholder=""
+				width="12.5rem"
+				items={processorTypes.map(({ value: type, label }) => ({
+					type: SelectItemKind.Item,
+					value: type,
+					label,
+				}))}
+				value={value}
+				onChange={(type: string | undefined): void => {
+					if (type) {
+						onChange(type);
+					}
+				}}
+				testId="processor-type-select"
+			/>
 		</ProcessorTypeWrapper>
 	);
 }
 
-TypeSelect.defaultProps = {
-	value: DEFAULT_PROCESSOR_TYPE,
-};
-
 interface TypeSelectProps {
-	onChange: (value: string | unknown) => void;
-	value?: string;
+	onChange: (value: string) => void;
+	value: string;
 }
 export default TypeSelect;

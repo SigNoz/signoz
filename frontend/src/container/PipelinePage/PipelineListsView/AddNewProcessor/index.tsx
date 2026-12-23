@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Form, Modal } from 'antd';
-import { Typography } from '@signozhq/ui/typography';
+import { Button } from '@signozhq/ui/button';
+import { Dialog } from '@signozhq/ui/dialog';
 import {
 	ActionMode,
 	ActionType,
@@ -10,11 +10,11 @@ import {
 } from 'types/api/pipeline/def';
 import { v4 } from 'uuid';
 
-import { ModalButtonWrapper } from '../styles';
 import { getEditedDataSource, getRecordIndex } from '../utils';
-import { DEFAULT_PROCESSOR_TYPE, processorFields } from './config';
-import TypeSelect from './FormFields/TypeSelect';
-import ProcessorForm from './ProcessorForm';
+import { ProcessorFormValues } from './config';
+import ProcessorDialogForm from './ProcessorDialogForm';
+
+const FORM_ID = 'add-new-processor';
 
 function AddNewProcessor({
 	isActionType,
@@ -24,41 +24,15 @@ function AddNewProcessor({
 	expandedPipelineData,
 	setExpandedPipelineData,
 }: AddNewProcessorProps): JSX.Element {
-	const [form] = Form.useForm();
 	const { t } = useTranslation('pipeline');
-	const [processorType, setProcessorType] = useState<string>(
-		DEFAULT_PROCESSOR_TYPE,
-	);
 
 	const isEdit = isActionType === 'edit-processor';
 	const isAdd = isActionType === 'add-processor';
 
-	useEffect(() => {
-		if (isEdit || isAdd) {
-			// Reset form first to clear any stale fields from previous processors
-			form.resetFields();
-		}
-		if (isEdit && selectedProcessorData && expandedPipelineData?.config) {
-			const findRecordIndex = getRecordIndex(
-				expandedPipelineData?.config,
-				selectedProcessorData,
-				'id',
-			);
-
-			const updatedProcessorData = {
-				...expandedPipelineData?.config?.[findRecordIndex],
-			};
-			setProcessorType(updatedProcessorData.type);
-			form.setFieldsValue(updatedProcessorData);
-		}
-	}, [form, isEdit, isAdd, selectedProcessorData, expandedPipelineData?.config]);
-
-	const handleProcessorType = (value: string | unknown): void => {
-		const typedValue = String(value) || DEFAULT_PROCESSOR_TYPE;
-		setProcessorType(typedValue);
-	};
-
-	const onFinish = (values: { name: string }): void => {
+	const onSubmit = (
+		processorType: string,
+		values: ProcessorFormValues & { name: string },
+	): void => {
 		const totalDataLength = expandedPipelineData?.config?.length || 0;
 
 		const newProcessorData = {
@@ -120,12 +94,10 @@ function AddNewProcessor({
 			setExpandedPipelineData(modifiedProcessorData);
 		}
 		setActionType(undefined);
-		handleProcessorType(DEFAULT_PROCESSOR_TYPE);
 	};
 
 	const onCancelModal = (): void => {
 		setActionType(undefined);
-		handleProcessorType(DEFAULT_PROCESSOR_TYPE);
 	};
 
 	const modalTitle = useMemo(
@@ -143,71 +115,43 @@ function AddNewProcessor({
 
 	const isOpen = useMemo(() => isEdit || isAdd, [isAdd, isEdit]);
 
-	const onFormValuesChanged = useCallback(
-		(changedValues: ProcessorData): void => {
-			processorFields[processorType].forEach((field) => {
-				if (field.onFormValuesChanged) {
-					field.onFormValuesChanged(changedValues, form);
-				}
-			});
-		},
-		[form, processorType],
-	);
-
 	return (
-		<Modal
-			title={
-				<Typography
-					variant="label"
-					size="large"
-					weight="bold"
-					color="inherit"
-					as="h4"
-					marginY={4}
-					textOverflow="wrap"
-				>
-					{modalTitle}
-				</Typography>
-			}
-			centered
+		<Dialog
+			title={modalTitle}
 			open={isOpen}
-			width={800}
-			footer={null}
-			onCancel={onCancelModal}
-			destroyOnClose
+			width="extra-wide"
+			onClose={onCancelModal}
+			footerSuffix={
+				<>
+					<Button
+						size="md"
+						variant="outlined"
+						color="secondary"
+						onClick={onCancelModal}
+					>
+						{t('cancel')}
+					</Button>
+					<Button
+						size="md"
+						variant="solid"
+						color="primary"
+						type="submit"
+						form={FORM_ID}
+						onClick={onOkModalHandler}
+					>
+						{isEdit ? t('update') : t('create')}
+					</Button>
+				</>
+			}
 		>
-			<Form
-				name="add-new-processor"
-				layout="vertical"
-				onFinish={onFinish}
-				autoComplete="off"
-				form={form}
-				onValuesChange={onFormValuesChanged}
-			>
-				<TypeSelect value={processorType} onChange={handleProcessorType} />
-				<ProcessorForm
-					processorType={processorType}
-					selectedProcessorData={selectedProcessorData}
-					isAdd={isAdd}
-				/>
-
-				<Form.Item>
-					<ModalButtonWrapper>
-						<Button
-							key="submit"
-							type="primary"
-							htmlType="submit"
-							onClick={onOkModalHandler}
-						>
-							{isEdit ? t('update') : t('create')}
-						</Button>
-						<Button key="cancel" onClick={onCancelModal}>
-							{t('cancel')}
-						</Button>
-					</ModalButtonWrapper>
-				</Form.Item>
-			</Form>
-		</Modal>
+			<ProcessorDialogForm
+				id={FORM_ID}
+				isAdd={isAdd}
+				selectedProcessorData={selectedProcessorData}
+				processors={expandedPipelineData?.config}
+				onSubmit={onSubmit}
+			/>
+		</Dialog>
 	);
 }
 

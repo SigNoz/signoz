@@ -1,8 +1,8 @@
 import { AppLink } from 'lib/router/AppLink';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
-import type { TableColumnsType as ColumnsType } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
 import { Typography } from '@signozhq/ui/typography';
+import type { ResizeTableColumn } from 'components/ResizeTable';
 import { TelemetryFieldKey } from 'api/v5/v5';
 import type { TracesTableRow } from 'container/TracesExplorer/TracesTable/getFieldColumn';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
@@ -30,7 +30,7 @@ export function BlockLink({
 	return (
 		<AppLink
 			to={to}
-			style={{ display: 'block' }}
+			style={{ display: 'block', textDecoration: 'none' }}
 			target={openInNewTab ? '_blank' : '_self'}
 			data-testid="trace-block-link"
 		>
@@ -75,14 +75,14 @@ export const getListColumns = (
 		input: TimestampInput,
 		format?: string,
 	) => string | number,
-): ColumnsType<RowData> => {
-	const initialColumns: ColumnsType<RowData> = [
+): ResizeTableColumn<RowData>[] => {
+	const initialColumns: ResizeTableColumn<RowData>[] = [
 		{
 			dataIndex: 'date',
 			key: 'date',
 			title: 'Timestamp',
 			width: 145,
-			render: (value, item): JSX.Element => {
+			render: (value: string | number, item): JSX.Element => {
 				const date =
 					typeof value === 'string'
 						? formatTimezoneAdjustedTimestamp(
@@ -111,7 +111,7 @@ export const getListColumns = (
 		},
 	];
 
-	const columns: ColumnsType<RowData> =
+	const columns: ResizeTableColumn<RowData>[] =
 		selectedColumns.map((props) => {
 			const name = props?.name || (props as any)?.key;
 			const fieldContext = props?.fieldContext || (props as any)?.type;
@@ -120,7 +120,7 @@ export const getListColumns = (
 				dataIndex: name,
 				key: buildCompositeKey(name, fieldContext),
 				width: 145,
-				render: (value, item): JSX.Element => {
+				render: (value: string, item): JSX.Element => {
 					if (value === '') {
 						return (
 							<BlockLink to={getTraceLink(item)} openInNewTab={false}>
@@ -193,7 +193,6 @@ export const getListColumns = (
 						</BlockLink>
 					);
 				},
-				responsive: ['md'],
 			};
 		}) || [];
 

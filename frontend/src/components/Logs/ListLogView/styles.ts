@@ -1,4 +1,3 @@
-import { Card } from 'antd';
 import { FontSize } from 'container/OptionsMenu/types';
 import styled from 'styled-components';
 import { getActiveLogBackground } from 'utils/logs';
@@ -11,7 +10,7 @@ interface LogContainerProps {
 	fontSize: FontSize;
 }
 
-export const Container = styled(Card)<{
+export const Container = styled.div<{
 	$isActiveLog: boolean;
 	$isDarkMode: boolean;
 	$logType: string;
@@ -29,12 +28,17 @@ export const Container = styled(Card)<{
 					? `margin-bottom:0.3rem;`
 					: ``}
 	cursor: pointer;
+	position: relative;
+	border: 1px solid var(--l1-border);
+	border-radius: 8px;
+	background: var(--l1-background);
 
 	&:not(:hover) .log-line-action-buttons {
 		display: none;
 	}
 
-	.ant-card-body {
+	.log-card-body {
+		border-radius: inherit;
 		padding: 0.3rem 0.6rem;
 
 		${({ fontSize }): string =>
@@ -50,7 +54,7 @@ export const Container = styled(Card)<{
 			getActiveLogBackground($isActiveLog, $isDarkMode, $logType)}
 	}
 
-	&:hover .ant-card-body {
+	&:hover .log-card-body {
 		${({ $isDarkMode, $logType }): string =>
 			getActiveLogBackground(true, $isDarkMode, $logType)}
 	}

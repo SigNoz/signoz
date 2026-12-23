@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AppLink } from 'lib/router/AppLink';
 import { buildRoutePath } from 'lib/router/buildRoutePath';
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import ROUTES from 'constants/routes';
 import dayjs from 'dayjs';
@@ -39,9 +39,10 @@ export function FunnelListItem({
 
 				{isSpanDetailsPage ? (
 					<Button
-						type="default"
-						className="funnel-item__open-button"
-						icon={<DecimalsArrowRight size={12} />}
+						variant="outlined"
+						color="secondary"
+						size="md"
+						prefix={<DecimalsArrowRight size={12} />}
 					>
 						Open funnel
 					</Button>

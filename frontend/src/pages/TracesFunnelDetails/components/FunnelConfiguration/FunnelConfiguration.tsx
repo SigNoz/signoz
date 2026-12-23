@@ -1,5 +1,6 @@
 import { memo, useState } from 'react';
-import { Button, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Button } from '@signozhq/ui/button';
 import { Divider } from '@signozhq/ui/divider';
 import cx from 'classnames';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
@@ -68,13 +69,17 @@ function FunnelConfiguration({
 							}
 						>
 							<Button
-								type="text"
-								className="funnel-item__action-btn funnel-configuration__rename-btn"
-								icon={<PencilLine size={14} />}
+								variant="ghost"
+								color="secondary"
+								size="md"
+								icon
 								onClick={(): void => setIsDescriptionModalOpen(true)}
 								aria-label="Edit Funnel Description"
 								disabled={!hasEditPermission}
-							/>
+								disabledTooltip={undefined}
+							>
+								<PencilLine size={14} />
+							</Button>
 						</Tooltip>
 						<CopyToClipboard textToCopy={window.location.href} />
 						<span className="funnel-configuration__divider">

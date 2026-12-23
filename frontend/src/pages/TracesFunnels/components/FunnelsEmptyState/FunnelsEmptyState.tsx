@@ -1,4 +1,4 @@
-import { Button } from 'antd';
+import { Button } from '@signozhq/ui/button';
 import LearnMore from 'components/LearnMore/LearnMore';
 import { Plus } from '@signozhq/icons';
 import { useAppContext } from 'providers/App/App';
@@ -36,11 +36,12 @@ function FunnelsEmptyState({
 				<div className="funnels-empty__actions">
 					{hasEditPermission && (
 						<Button
-							type="primary"
-							icon={<Plus size={16} />}
+							variant="solid"
+							color="primary"
+							size="md"
+							prefix={<Plus size={16} />}
 							onClick={onCreateFunnel}
-							className="funnels-empty__new-btn"
-							data-testid="traces-funnels-empty-new-btn"
+							testId="traces-funnels-empty-new-btn"
 						>
 							New funnel
 						</Button>

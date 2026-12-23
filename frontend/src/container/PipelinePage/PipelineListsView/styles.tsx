@@ -1,18 +1,10 @@
 import { ReactNode } from 'react';
 import { Badge } from '@signozhq/ui/badge';
-import { Button, Table, TableProps } from 'antd';
 import { themeColors } from 'constants/theme';
-import { StyledCSS } from 'types/styledComponents';
 import styled from 'styled-components';
 
-export const FooterButton = styled(Button)`
-	display: flex;
-	gap: 0.5rem;
+export const FooterButtonWrapper = styled.div`
 	margin-left: 6.2rem;
-	align-items: center;
-	font-weight: 400;
-	font-size: 0.875rem;
-	line-height: 1.25rem;
 `;
 
 export const IconListStyle = styled.div`
@@ -47,34 +39,6 @@ export function ProcessorIndexIcon({
 	);
 }
 
-export const StyledTable: React.FC<TableProps<any> & { isDarkMode: boolean }> =
-	styled(Table)`
-		.ant-table-tbody > tr > td {
-			border: none;
-		}
-
-		.ant-table-tbody > tr:last-child > td {
-			border: none;
-		}
-		.ant-table-content {
-			background: ${({ isDarkMode }: { isDarkMode: boolean }): StyledCSS =>
-				isDarkMode ? themeColors.neroBlack : themeColors.snowWhite};
-		}
-	`;
-
-export const AlertContentWrapper = styled.div`
-	font-weight: 400;
-	font-style: normal;
-	font-size: 0.75rem;
-	margin-bottom: 0.5rem;
-`;
-
-export const AlertModalTitle = styled.h1`
-	font-weight: 600;
-	font-size: 0.875rem;
-	line-height: 1rem;
-`;
-
 export const Container = styled.div`
 	margin-top: 3rem;
 `;
@@ -84,12 +48,6 @@ export const LastActionColumn = styled.div`
 	justify-content: center;
 	gap: 1.25rem;
 	align-items: center;
-`;
-
-export const ModalButtonWrapper = styled.div`
-	display: flex;
-	flex-direction: row-reverse;
-	gap: 0.625rem;
 `;
 
 export const ModeAndConfigWrapper = styled.div`

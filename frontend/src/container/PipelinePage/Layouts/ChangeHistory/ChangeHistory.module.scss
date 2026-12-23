@@ -1,0 +1,13 @@
+.table {
+	--tanstack-table-row-height: 54px;
+	--tanstack-cell-padding-left-override: 16px;
+	--tanstack-cell-header-padding-left-override: 16px;
+	--tanstack-table-cell-color: var(--l1-foreground);
+	flex: none;
+}
+
+.pagination {
+	display: flex;
+	justify-content: flex-end;
+	margin: 16px 0;
+}

@@ -3,7 +3,6 @@ import { memo, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useCopyToClipboard } from 'react-use';
 import { Virtuoso, VirtuosoHandle } from 'react-virtuoso';
 import { toast } from '@signozhq/ui/toast';
-import { Card } from 'antd';
 import { Typography } from '@signozhq/ui/typography';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
 import LogDetail from 'components/LogDetail';
@@ -250,7 +249,10 @@ function LiveLogsList({
 							)}
 						/>
 					) : (
-						<Card style={{ width: '100%' }} bodyStyle={CARD_BODY_STYLE}>
+						<div
+							className="live-logs-list-card"
+							style={{ ...CARD_BODY_STYLE, width: '100%' }}
+						>
 							<OverlayScrollbar isVirtuoso>
 								<Virtuoso
 									ref={ref as React.Ref<VirtuosoHandle>}
@@ -260,7 +262,7 @@ function LiveLogsList({
 									itemContent={getItemContent}
 								/>
 							</OverlayScrollbar>
-						</Card>
+						</div>
 					)}
 				</InfinityWrapperStyled>
 			)}
