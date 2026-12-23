@@ -2154,6 +2154,183 @@ components:
       - createdAt
       - updatedAt
       type: object
+    ChangetypesChange:
+      discriminator:
+        mapping:
+          deployment: '#/components/schemas/ChangetypesChangeDeployment'
+        propertyName: kind
+      oneOf:
+      - $ref: '#/components/schemas/ChangetypesChangeDeployment'
+      type: object
+    ChangetypesChangeDeployment:
+      properties:
+        kind:
+          $ref: '#/components/schemas/ChangetypesKind'
+        spec:
+          $ref: '#/components/schemas/ChangetypesDeploymentSpec'
+      required:
+      - kind
+      - spec
+      type: object
+    ChangetypesChanges:
+      properties:
+        historyAvailableFrom:
+          description: The earliest time a detected change is held for, in epoch milliseconds.
+            Null when there is none.
+          nullable: true
+          type: integer
+        records:
+          items:
+            $ref: '#/components/schemas/ChangetypesChange'
+          type: array
+        total:
+          description: All changes that matched, for paging.
+          minimum: 0
+          type: integer
+        warning:
+          $ref: '#/components/schemas/Querybuildertypesv5QueryWarnData'
+      required:
+      - records
+      - total
+      - historyAvailableFrom
+      - warning
+      type: object
+    ChangetypesDeploymentEvent:
+      nullable: true
+      properties:
+        deploymentId:
+          type: string
+        name:
+          type: string
+        pipelineRunUrl:
+          type: string
+        status:
+          type: string
+        vcsRefName:
+          type: string
+        vcsRepositoryUrl:
+          type: string
+        vcsRevision:
+          type: string
+      required:
+      - name
+      type: object
+    ChangetypesDeploymentEvidence:
+      properties:
+        logId:
+          type: string
+        metricName:
+          type: string
+        spanId:
+          type: string
+        traceId:
+          type: string
+      type: object
+    ChangetypesDeploymentSpec:
+      properties:
+        environment:
+          type: string
+        event:
+          allOf:
+          - $ref: '#/components/schemas/ChangetypesDeploymentEvent'
+          description: What the pipeline sent. Null unless the earliest row is a pushed
+            event.
+        evidence:
+          allOf:
+          - $ref: '#/components/schemas/ChangetypesDeploymentEvidence'
+          description: The trace, log or metric that showed the version. Only the
+            fields its row has.
+        firstSeen:
+          description: Epoch milliseconds of the earliest matching row.
+          format: int64
+          type: integer
+        labels:
+          additionalProperties:
+            type: string
+          description: Resource labels of the earliest row, without service, environment
+            and version.
+          type: object
+        lastSeen:
+          description: Epoch milliseconds the version was last reported, accurate
+            to 30 minutes.
+          format: int64
+          type: integer
+        service:
+          type: string
+        serviceAttribute:
+          description: The attribute the service name was read from.
+          type: string
+        signal:
+          allOf:
+          - $ref: '#/components/schemas/TelemetrytypesSignal'
+          description: The telemetry that carried the earliest row. A pushed event
+            reads as logs.
+        source:
+          allOf:
+          - $ref: '#/components/schemas/ChangetypesSource'
+          description: 'How the deployment was learnt: detected from telemetry or
+            pushed as an event.'
+        version:
+          type: string
+        versionAttribute:
+          description: The attribute the version was read from.
+          type: string
+      required:
+      - source
+      - signal
+      - service
+      - environment
+      - version
+      - serviceAttribute
+      - versionAttribute
+      - firstSeen
+      - lastSeen
+      - evidence
+      - event
+      - labels
+      type: object
+    ChangetypesKind:
+      enum:
+      - deployment
+      type: string
+    ChangetypesPostableChanges:
+      properties:
+        end:
+          description: End of the time range, in epoch milliseconds.
+          format: int64
+          type: integer
+        filter:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
+          description: Filter on any column, label or metadata key of a change.
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ChangetypesKind'
+          description: The kind of change to list. One kind per call.
+        limit:
+          description: Maximum records to return. Values above 5000 are clamped.
+          type: integer
+        offset:
+          type: integer
+        orderBy:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5OrderBy'
+          description: The only sort key is time.
+        start:
+          description: Start of the time range, in epoch milliseconds.
+          format: int64
+          type: integer
+      required:
+      - kind
+      - start
+      - end
+      - limit
+      type: object
+    ChangetypesSource:
+      enum:
+      - detected
+      - pushed
+      type: string
     CloudintegrationtypesAWSAccountConfig:
       properties:
         regions:
@@ -3038,6 +3215,7 @@ components:
       - traces-field
       - metrics-field
       - llm-pricing-rule
+      - change
       type: string
     CoretypesObject:
       properties:
@@ -9079,6 +9257,51 @@ components:
       additionalProperties:
         type: string
       type: object
+    OverlaytypesOverlays:
+      properties:
+        historyAvailableFrom:
+          description: The earliest time a detected change is held for, in epoch milliseconds.
+            Null when there is none.
+          nullable: true
+          type: integer
+        records:
+          items:
+            $ref: '#/components/schemas/ChangetypesChange'
+          type: array
+        warning:
+          $ref: '#/components/schemas/Querybuildertypesv5QueryWarnData'
+      required:
+      - records
+      - historyAvailableFrom
+      - warning
+      type: object
+    OverlaytypesPostableOverlays:
+      properties:
+        end:
+          description: End of the time range, in epoch milliseconds.
+          format: int64
+          type: integer
+        filter:
+          allOf:
+          - $ref: '#/components/schemas/Querybuildertypesv5Filter'
+          description: Filter on any column, label or metadata key of a change.
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/ChangetypesKind'
+          description: The kind of change to overlay. One kind per call.
+        limit:
+          description: Maximum records to return. Values above 5000 are clamped.
+          type: integer
+        start:
+          description: Start of the time range, in epoch milliseconds.
+          format: int64
+          type: integer
+      required:
+      - kind
+      - start
+      - end
+      - limit
+      type: object
     PreferencetypesPreference:
       properties:
         allowedScopes:
@@ -14790,6 +15013,251 @@ paths:
       tags:
       - authz
       x-signoz-stability: alpha
+  /api/v1/changes:
+    post:
+      deprecated: false
+      description: Returns one page of changes of a kind in a time range, newest first
+        by default. A deployment is one record per service, environment and version,
+        placed at the first time the version was seen.
+      operationId: ListChanges
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangetypesPostableChanges'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/ChangetypesChanges'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - change:list
+      - tokenizer:
+        - change:list
+      summary: List changes
+      tags:
+      - changes
+      x-signoz-stability: alpha
+  /api/v1/changes/fields/keys:
+    get:
+      deprecated: false
+      description: 'Returns the keys a changes or overlays filter can use: the columns,
+        and every label and metadata key seen in the time range.'
+      operationId: ListChangesFieldKeys
+      parameters:
+      - description: The kind of change to look up keys for.
+        in: query
+        name: kind
+        required: true
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/ChangetypesKind'
+          description: The kind of change to look up keys for.
+      - description: Text the key name must contain.
+        in: query
+        name: searchText
+        schema:
+          description: Text the key name must contain.
+          type: string
+      - description: Start of the time range, in epoch milliseconds.
+        in: query
+        name: startUnixMilli
+        schema:
+          description: Start of the time range, in epoch milliseconds.
+          format: int64
+          type: integer
+      - description: End of the time range, in epoch milliseconds.
+        in: query
+        name: endUnixMilli
+        schema:
+          description: End of the time range, in epoch milliseconds.
+          format: int64
+          type: integer
+      - description: Maximum keys to return. Defaults to 50.
+        in: query
+        name: limit
+        schema:
+          description: Maximum keys to return. Defaults to 50.
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TelemetrytypesGettableFieldKeys'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - change:list
+      - tokenizer:
+        - change:list
+      summary: List change field keys
+      tags:
+      - changes
+      x-signoz-stability: alpha
+  /api/v1/changes/fields/values:
+    get:
+      deprecated: false
+      description: Returns the distinct values of one filter key seen in the time
+        range.
+      operationId: ListChangesFieldValues
+      parameters:
+      - description: The kind of change to look up keys for.
+        in: query
+        name: kind
+        required: true
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/ChangetypesKind'
+          description: The kind of change to look up keys for.
+      - description: Text the key name must contain.
+        in: query
+        name: searchText
+        schema:
+          description: Text the key name must contain.
+          type: string
+      - description: Start of the time range, in epoch milliseconds.
+        in: query
+        name: startUnixMilli
+        schema:
+          description: Start of the time range, in epoch milliseconds.
+          format: int64
+          type: integer
+      - description: End of the time range, in epoch milliseconds.
+        in: query
+        name: endUnixMilli
+        schema:
+          description: End of the time range, in epoch milliseconds.
+          format: int64
+          type: integer
+      - description: Maximum keys to return. Defaults to 50.
+        in: query
+        name: limit
+        schema:
+          description: Maximum keys to return. Defaults to 50.
+          type: integer
+      - description: The key to return values of.
+        in: query
+        name: name
+        required: true
+        schema:
+          description: The key to return values of.
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TelemetrytypesGettableFieldValues'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - change:list
+      - tokenizer:
+        - change:list
+      summary: List change field values
+      tags:
+      - changes
+      x-signoz-stability: alpha
   /api/v1/cloud-integrations/{cloud_provider}/agent-check-in:
     post:
       deprecated: true
@@ -17066,6 +17534,65 @@ paths:
       summary: Update org preference
       tags:
       - preferences
+      x-signoz-stability: alpha
+  /api/v1/overlays:
+    post:
+      deprecated: false
+      description: Returns the changes of a kind in a time range, to draw on a chart.
+        It takes the same filter as the changes list and has no paging.
+      operationId: ListOverlays
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OverlaytypesPostableOverlays'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/OverlaytypesOverlays'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - change:list
+      - tokenizer:
+        - change:list
+      summary: List overlays
+      tags:
+      - overlays
       x-signoz-stability: alpha
   /api/v1/promoted_paths:
     get:
