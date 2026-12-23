@@ -15,7 +15,4 @@ function TraceViewLoader(): JSX.Element {
 	);
 }
 
-/** One element, so the views' memoised content doesn't rebuild on each render. */
-export const TRACE_VIEW_LOADER = <TraceViewLoader />;
-
 export default TraceViewLoader;

@@ -1,7 +1,6 @@
 import TraceFlamegraph from 'pages/TraceDetailsV3/TraceFlamegraph/TraceFlamegraph';
 
-import { NO_FILTERED_SPANS } from './constants';
-import { TRACE_VIEW_LOADER } from './TraceViewLoader';
+import { NO_FILTERED_SPANS, TRACE_VIEW_LOADER } from './constants';
 
 type DrawerFlamegraphProps = {
 	traceId: string;

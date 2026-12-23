@@ -1,8 +1,7 @@
 import type { UseTraceWaterfallDataResult } from 'pages/TraceDetailsV3/hooks/useTraceWaterfallData';
 import TraceWaterfall from 'pages/TraceDetailsV3/TraceWaterfall/TraceWaterfall';
 
-import { NO_FILTERED_SPANS } from './constants';
-import { TRACE_VIEW_LOADER } from './TraceViewLoader';
+import { NO_FILTERED_SPANS, TRACE_VIEW_LOADER } from './constants';
 
 type DrawerWaterfallProps = {
 	traceId: string;
