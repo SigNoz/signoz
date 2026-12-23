@@ -5,7 +5,7 @@ import { Badge } from '@signozhq/ui/badge';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { ToggleGroup } from '@signozhq/ui/toggle-group';
-import { DatePicker } from 'antd';
+import DayjsDatePicker from 'components/DayjsDatePicker/DayjsDatePicker';
 import type { ServiceaccounttypesGettableFactorAPIKeyDTO } from 'api/generated/services/sigNoz.schemas';
 import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
 import AuthZTooltip from 'lib/authz/components/AuthZTooltip/AuthZTooltip';
@@ -14,7 +14,6 @@ import {
 	buildAPIKeyUpdatePermission,
 	buildSADetachPermission,
 } from 'lib/authz/hooks/useAuthZ/permissions/service-account.permissions';
-import { popupContainer } from 'utils/selectPopupContainer';
 
 import { disabledDate, formatLastObservedAt } from '../utils';
 import type { FormValues } from './types';
@@ -130,14 +129,20 @@ function EditKeyForm({
 							name="expiresAt"
 							control={control}
 							render={({ field }): JSX.Element => (
-								<DatePicker
-									value={field.value}
+								<DayjsDatePicker
 									id="edit-key-datepicker"
+									nullable
+									value={field.value}
 									onChange={field.onChange}
-									popupClassName="edit-key-modal-datepicker-popup"
-									getPopupContainer={popupContainer}
+									placeholder="Select date"
 									disabledDate={disabledDate}
 									disabled={!canUpdate}
+									disabledTooltip={
+										isUpdateDenied
+											? 'You do not have permission to update this key'
+											: undefined
+									}
+									testId="edit-key-expiry-date"
 								/>
 							)}
 						/>
