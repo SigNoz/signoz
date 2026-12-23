@@ -59,13 +59,18 @@
 			"types/*": ["./src/types/*"],
 			"utils/*": ["./src/utils/*"]
 		},
-		"plugins": [
-			{
-				"name": "typescript-plugin-css-modules"
-			}
-		],
 		"types": ["vite/client", "node", "jest", "testing-library__jest-dom"]
 	},
+	"contentMappers": [
+		{
+			"package": "css-modules-content-mapper",
+			"options": { "localsConvention": "camelCaseOnly" }
+		},
+		{
+			"package": "sass-content-mapper",
+			"options": { "localsConvention": "camelCaseOnly" }
+		}
+	],
 	"exclude": [
 		"node_modules",
 		"src/parser/*.ts",

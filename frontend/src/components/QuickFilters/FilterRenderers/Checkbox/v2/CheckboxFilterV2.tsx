@@ -211,7 +211,7 @@ export default function CheckboxFilterV2(
 			{isOpen && (!isLoading || hasLoadedOnce.current) && (
 				<>
 					{isSearchShown && (
-						<section className={styles.search}>
+						<section>
 							<Input
 								placeholder="Filter values"
 								autoFocus={!collapsible}

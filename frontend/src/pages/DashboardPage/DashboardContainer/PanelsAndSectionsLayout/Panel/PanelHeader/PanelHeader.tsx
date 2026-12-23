@@ -136,11 +136,7 @@ function PanelHeader(props: PanelHeaderProps): JSX.Element {
 				</span>
 				{description && (
 					<Tooltip title={description}>
-						<Info
-							className={styles.headerInfoIcon}
-							size={14}
-							data-testid="panel-header-info-icon"
-						/>
+						<Info size={14} data-testid="panel-header-info-icon" />
 					</Tooltip>
 				)}
 				{query?.isFetching && (

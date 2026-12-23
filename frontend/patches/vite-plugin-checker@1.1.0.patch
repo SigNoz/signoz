@@ -1,0 +1,17 @@
+Passes --runExternalCode to tsc, since the plugin has no option for extra flags.
+Remove once fixed upstream: https://github.com/fi3ework/vite-plugin-checker/issues/928
+
+diff --git a/dist/checkers/typescript/main.js b/dist/checkers/typescript/main.js
+index 24629adff90c5488c27c96278a5c7fed46606722..57a46645c4500e4401d57cd687cea0aee53e2874 100644
+--- a/dist/checkers/typescript/main.js
++++ b/dist/checkers/typescript/main.js
+@@ -46,7 +46,8 @@ const createDiagnostic = (pluginConfig) => {
+ 					...isBuildMode ? ["-b"] : ["--noEmit"],
+ 					"--watch",
+ 					"--pretty",
+-					"false"
++					"false",
++					"--runExternalCode"
+ 				];
+ 				if (isBuildMode) args.push(tsconfigPath);
+ 				else args.push("-p", tsconfigPath);

@@ -140,7 +140,7 @@ These habits cover the rest:
 - Wait for a row's content, not the row. `TanStackTableView` renders skeleton rows (`<prefix>-skeleton-N`) on a first load and skeleton cells for one render after the data lands, so the first `sa-row-*` the service accounts email play found had no email in it. Find the text itself: `findAllByText(/@service\./)`.
 - Use `findAllBy*` and take the first whenever the text can appear twice, such as in a tooltip or a popover title.
 - Wrap `toBeVisible` in `waitFor` for anything that fades in. A tooltip or toast found the moment it mounts is not visible yet.
-- Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first.
+- Wait for what a click depends on before clicking. A control can do something else until a request answers: in the cloud account setup, Cancel closes the drawer outright until the agent command exists, and asks to confirm only after. Clicking Cancel straight after Generate raced the account POST on CI; find `<provider>-agent-command` first. A picker disabled until its options load drops the click: in the create alert stories, `fillValidAlert` clicked the channel picker before the channels arrived, so `ops-slack` never showed. Wait for the combobox to lose `disabled`, and find the option with `untilLoaded`, not the default one second.
 - Close a drawer through its own Esc as well as the footer button. They run different handlers: in the cloud account setup, Cancel calls `requestClose` and Esc, × and the backdrop call the drawer's `onClose`, which refuses with `cancel()`. The close-confirm plays clicked Cancel only, so that refusal went untested. Press Esc, answer the confirm, and check the drawer is still open.
 
 ## Rules
@@ -186,4 +186,4 @@ These habits cover the rest:
 - [ ] every request a reachable state makes (a selected row, an opened view, a switched tab) has a handler
 - [ ] console clean: no `[storybook] no msw handler`, no 501, no msw unhandled request, no React warning
 - [ ] no navigation overlay on mount
-- [ ] `pnpm tsgo --noEmit`, `pnpm exec oxlint <files>`, `pnpm exec oxfmt --check <files>` all clean. The repo has no prettier: `pnpm exec prettier` prints a pass while exiting 254
+- [ ] `pnpm tsc --noEmit`, `pnpm exec oxlint <files>`, `pnpm exec oxfmt --check <files>` all clean. The repo has no prettier: `pnpm exec prettier` prints a pass while exiting 254

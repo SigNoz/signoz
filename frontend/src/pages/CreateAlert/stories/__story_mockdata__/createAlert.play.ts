@@ -15,6 +15,7 @@ import {
 	offersChannelCreate,
 	type createAlertMocks,
 	fillValidAlert,
+	openChannelPicker,
 	STORY_CHANNEL_ID,
 } from '../CreateAlert.stories.mocks';
 
@@ -140,20 +141,6 @@ export const enableRepeatNotifications = async ({
 	await waitFor(() =>
 		expect(canvas.getByTestId('repeat-notifications-time-input')).toBeVisible(),
 	);
-};
-
-const openChannelPicker = async (canvasElement: HTMLElement): Promise<void> => {
-	const canvas = within(canvasElement);
-	const picker = (): HTMLElement =>
-		within(canvas.getByTestId('threshold-notification-channel-select')).getByRole(
-			'combobox',
-		);
-	// The picker is disabled until the channels load.
-	await waitFor(
-		() => expect(picker()).not.toHaveAttribute('disabled'),
-		untilLoaded,
-	);
-	await userEvent.click(picker());
 };
 
 /** The story channel's option in the first threshold's picker. */

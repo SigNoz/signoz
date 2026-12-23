@@ -82,7 +82,7 @@ Mock `pages/DashboardPage/DashboardContainer` with a stub that echoes `dashboard
 ## Verify
 
 ```bash
-pnpm exec tsc --noEmit -p tsconfig.json
+pnpm tsc --noEmit -p tsconfig.json
 pnpm exec jest <page dir>
 pnpm exec oxlint <page dir>
 ```
