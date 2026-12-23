@@ -1,6 +1,6 @@
 # Chunk plan
 
-Rolldown splits the lazy part of the app into about 670 chunks, so a page such as the logs explorer makes over 280 requests on a cold load. The chunk plan merges lazy chunks that the same pages load, so every page stays under `MAX_OBSERVED_REQUESTS` (92) requests in the browser.
+Rolldown splits the lazy part of the app into about 690 chunks, so a page such as the logs explorer makes over 280 requests on a cold load. The chunk plan merges lazy chunks that the same pages load, so every page stays under `MAX_OBSERVED_REQUESTS` (92) requests in the browser.
 
 The plan is stateless: it is computed from the build's own chunk graph, with no recorded pages, no stored change rates, no name lock and no git history. Two builds of the same tree give the same files.
 
@@ -13,7 +13,7 @@ Production builds (`vite build`) run twice:
 3. `planTarget.ts` merges lazy chunks greedily until every page makes at most `PLAN_TARGET` requests, first load included. Each step takes the merge with the lowest cost per request saved, weighed over every page that loads either chunk: the bytes it adds to those pages plus `CHURN_WEIGHT` times the bytes it adds to what a returning visitor re-downloads per release (see Cache across releases). First-load chunks and dynamic entries are never merged, and no merge may close an import cycle.
 4. Pass 2 is the real build. `applyChunkPlan.ts` adds one `name()` code-splitting group after the vendor and first-load groups, mapping each planned module to its group (`pm-<largest chunk>`, see Group names), with `includeDependenciesRecursively: false`.
 
-Pass 1 adds about 6 s to the build.
+The plan adds about 7 s to the build: 4 s for pass 1 and 3 s to pick the merges.
 
 ## Request target
 
@@ -56,10 +56,10 @@ Group names do not affect these checks. The build warns when a page is over 91 r
 
 ## Turning it off
 
-`SIGNOZ_CHUNK_PLAN=off pnpm build` builds without the plan. Dev, preview and Storybook builds never plan.
+`SIGNOZ_CHUNK_PLAN=off pnpm build` builds without the plan. Dev, preview and Storybook builds never plan; `pnpm storybook:build` sets the variable itself.
 
 ## Verifying
 
-- `pnpm jest vite-plugins` runs the planner tests.
+- `pnpm jest chunkPlan` runs the planner tests.
 - A build prints `chunk plan: N lazy chunks merged into M groups (target 90, target)` and `chunk plan: pass 2 matches the plan; at most 91 requests per page`, with no planner warning.
 - Two builds of one tree emit the same file names and bytes.

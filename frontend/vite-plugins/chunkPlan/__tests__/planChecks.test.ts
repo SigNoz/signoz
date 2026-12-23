@@ -1,5 +1,5 @@
-import { checkMembership } from '../chunkPlan/checkMembership';
-import { plannedCycles } from '../chunkPlan/plannedCycles';
+import { checkMembership } from '../checkMembership';
+import { plannedCycles } from '../plannedCycles';
 import { chunk, graph, ROOT } from './chunkPlanGraph';
 
 describe('pass 2 checks', () => {
@@ -35,6 +35,12 @@ describe('pass 2 checks', () => {
 			'm.js mixes pm-0, c.js',
 			'pm-0 is split across a.js and m.js',
 		]);
+	});
+
+	it('reports modules of pass 1 that pass 2 lost', () => {
+		expect(
+			checkMembership(pass1, groups, graph([chunk('a'), chunk('c')])),
+		).toStrictEqual(['1 modules of pass 1 are missing from pass 2']);
 	});
 
 	it('finds import cycles through planned chunks only', () => {

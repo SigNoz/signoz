@@ -36,10 +36,6 @@ export function chunkPlanChecks({
 			}
 		},
 		writeBundle(_options, bundle): void {
-			// Worker sub-builds run the same plugins and have no index.html.
-			if (!bundle['index.html']) {
-				return;
-			}
 			const pass2 = normalizeOutput(Object.values(bundle), root);
 			const membership = checkMembership(pass1, plan.groups, pass2);
 			if (membership.length) {

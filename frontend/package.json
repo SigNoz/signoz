@@ -8,7 +8,7 @@
     "i18n:generate-hash": "node ./i18-generate-hash.cjs",
     "dev": "vite",
     "storybook": "storybook dev -p 6006",
-    "storybook:build": "storybook build -o storybook-static",
+    "storybook:build": "SIGNOZ_CHUNK_PLAN=off storybook build -o storybook-static",
     "test:storybook": "bash scripts/test-storybook.sh",
     "scaffold": "node .claude/skills/scaffold-feature/scaffold.mjs",
     "build": "vite build",

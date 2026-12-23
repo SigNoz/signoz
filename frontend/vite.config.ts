@@ -15,10 +15,8 @@ import type {
 	WebSettings,
 } from 'types/generated/webSettings';
 import { applyChunkPlan } from './vite-plugins/chunkPlan/applyChunkPlan';
-import {
-	planChunks,
-	shouldPlanChunks,
-} from './vite-plugins/chunkPlan/planChunks';
+import { planChunks } from './vite-plugins/chunkPlan/planChunks';
+import { shouldPlanChunks } from './vite-plugins/chunkPlan/shouldPlanChunks';
 import { inlineBootGuardPlugin } from './vite-plugins/inlineBootGuardPlugin';
 import { vendorChunkName } from './vite-plugins/vendorChunkName';
 

@@ -1,4 +1,4 @@
-export const NPM_KEY_PREFIX = 'npm:';
+import { NPM_KEY_PREFIX } from './constants';
 
 /** Stable key of a module across releases: its path, or its path inside the package without the version. */
 export function moduleKey(relativeId: string): string {

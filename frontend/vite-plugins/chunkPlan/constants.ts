@@ -54,3 +54,28 @@ export const DYNAMIC_AUDIENCE = {
 
 /** The import map Vite writes when `build.chunkImportMap` is on. */
 export const IMPORT_MAP_FILE = 'importmap.json';
+
+/** Prefix of the module keys that name an npm package file. */
+export const NPM_KEY_PREFIX = 'npm:';
+
+/**
+ * Per-release change probability of a module by kind, measured over the 30 releases from
+ * v0.131.1 to main: 299 of 332 bundled packages never changed, `@signozhq/ui` and
+ * `design-tokens` changed in 3, `src/` files changed 0.051 times per release.
+ */
+export const TIER_RATES = {
+	npm: 0.01,
+	signozhq: 0.15,
+	volatile: 0.1,
+	src: 0.05,
+	generated: 0.1,
+};
+
+/** The packages that changed in 3 or 4 of those 30 releases. */
+export const VOLATILE_PACKAGES = new Set([
+	'dompurify',
+	'axios',
+	'uuid',
+	'react-router',
+	'react-resizable-panels',
+]);

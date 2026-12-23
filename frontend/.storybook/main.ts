@@ -55,6 +55,7 @@ const EXCLUDED_PLUGINS = [
 	'dev-boot-data',
 	'signoz:inline-boot-guard',
 	'vite-plugin-compression',
+	'signoz:chunk-plan-checks',
 ];
 
 const isExcluded = (plugin: PluginOption): boolean =>

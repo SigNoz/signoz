@@ -1,5 +1,6 @@
-import { moduleKey } from '../chunkPlan/moduleKey';
-import { TIER_RATES, tierRate } from '../chunkPlan/tierRates';
+import { TIER_RATES } from '../constants';
+import { moduleKey } from '../moduleKey';
+import { tierRate } from '../tierRates';
 
 describe('tierRate', () => {
 	it.each([

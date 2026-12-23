@@ -1,6 +1,6 @@
-import { buildModel } from '../chunkPlan/buildModel';
-import { MergeState } from '../chunkPlan/mergeState';
-import { planTarget } from '../chunkPlan/planTarget';
+import { buildModel } from '../buildModel';
+import { MergeState } from '../mergeState';
+import { planTarget } from '../planTarget';
 import { chunk, entry, graph, route } from './chunkPlanGraph';
 
 const SHARED = ['s1', 's2', 's3', 's4', 's5'];

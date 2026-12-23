@@ -1,9 +1,9 @@
-import type { ConfigEnv, Plugin, Rolldown, UserConfig } from 'vite';
+import type { Plugin, Rolldown, UserConfig } from 'vite';
 import { build } from 'vite';
 
 import { buildModel } from './buildModel';
 import { chunkPlanChecks } from './chunkPlanChecks';
-import { CHUNK_PLAN_ENV, PLAN_TARGET, STATIC_PAGES_DEPTH } from './constants';
+import { PLAN_TARGET, STATIC_PAGES_DEPTH } from './constants';
 import { normalizeOutput } from './normalizeOutput';
 import { planTarget } from './planTarget';
 import { staticPages } from './staticPages';
@@ -11,16 +11,6 @@ import { staticPages } from './staticPages';
 export interface ChunkPlanSetup {
 	groupName: (moduleId: string) => string | null;
 	checks: Plugin;
-}
-
-/** Production app builds only: not dev, preview, Storybook, or with the escape hatch set. */
-export function shouldPlanChunks(env: ConfigEnv): boolean {
-	return (
-		env.command === 'build' &&
-		!env.isPreview &&
-		process.env.STORYBOOK !== 'true' &&
-		process.env[CHUNK_PLAN_ENV] !== 'off'
-	);
 }
 
 async function pass1Output(

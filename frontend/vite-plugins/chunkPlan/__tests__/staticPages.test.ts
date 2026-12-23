@@ -1,6 +1,6 @@
-import { buildModel } from '../chunkPlan/buildModel';
-import { planTarget } from '../chunkPlan/planTarget';
-import { staticPages } from '../chunkPlan/staticPages';
+import { buildModel } from '../buildModel';
+import { planTarget } from '../planTarget';
+import { staticPages } from '../staticPages';
 import { chunk, entry, graph, ROOT, route } from './chunkPlanGraph';
 
 const lazy = (

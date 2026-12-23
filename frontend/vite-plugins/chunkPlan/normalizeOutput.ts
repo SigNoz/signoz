@@ -6,13 +6,17 @@ import type { ChunkGraph, GraphAsset, GraphChunk } from './types';
 type OutputItem = Rolldown.OutputChunk | Rolldown.OutputAsset;
 
 function readImportMap(items: OutputItem[]): Record<string, string> | null {
-	const asset = items.find(
-		(item) => item.type === 'asset' && item.fileName.endsWith(IMPORT_MAP_FILE),
-	);
+	const asset = items.find((item) => item.fileName === IMPORT_MAP_FILE);
 	if (!asset || asset.type !== 'asset') {
 		return null;
 	}
-	return JSON.parse(String(asset.source)).imports ?? null;
+	try {
+		return JSON.parse(Buffer.from(asset.source).toString()).imports ?? null;
+	} catch (cause) {
+		throw new Error(`chunk plan: ${IMPORT_MAP_FILE} is not valid JSON`, {
+			cause,
+		});
+	}
 }
 
 function toGraphChunk(chunk: Rolldown.OutputChunk): GraphChunk {
@@ -29,7 +33,7 @@ function toGraphChunk(chunk: Rolldown.OutputChunk): GraphChunk {
 		dynamicImports: [...chunk.dynamicImports],
 		css: [...(chunk.viteMetadata?.importedCss ?? [])],
 		modules,
-		codeLength: chunk.code.length,
+		codeLength: Buffer.byteLength(chunk.code),
 	};
 }
 
@@ -40,7 +44,10 @@ export function normalizeOutput(items: OutputItem[], root: string): ChunkGraph {
 		if (item.type === 'chunk') {
 			chunks.push(toGraphChunk(item));
 		} else {
-			assets.push({ fileName: item.fileName, size: item.source.length });
+			assets.push({
+				fileName: item.fileName,
+				size: Buffer.byteLength(item.source),
+			});
 		}
 	}
 	return { root, importMap: readImportMap(items), chunks, assets };

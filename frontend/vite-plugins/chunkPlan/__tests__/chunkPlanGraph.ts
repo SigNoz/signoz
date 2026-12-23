@@ -1,4 +1,4 @@
-import type { ChunkGraph, GraphChunk } from '../chunkPlan/types';
+import type { ChunkGraph, GraphChunk } from '../types';
 
 export const ROOT = '/repo';
 
@@ -39,4 +39,27 @@ export function entry(routes: string[]): GraphChunk {
 
 export function route(name: string, imports: string[]): GraphChunk {
 	return chunk(name, { dynamicEntry: true, imports });
+}
+
+/**
+ * The graph as a build with `chunkImportMap` emits it: content hashes in the file names, and
+ * imports that go through import map keys.
+ */
+export function hashed(source: ChunkGraph, hash: string): ChunkGraph {
+	const file = (name: string): string =>
+		`assets/${name.replace(/\.js$/, '')}-${hash}.js`;
+	const key = (name: string): string =>
+		`assets/${name.replace(/\.js$/, '')}-key.js`;
+	return {
+		...source,
+		importMap: Object.fromEntries(
+			source.chunks.map((c) => [`./${key(c.fileName)}`, `./${file(c.fileName)}`]),
+		),
+		chunks: source.chunks.map((c) => ({
+			...c,
+			fileName: file(c.fileName),
+			imports: c.imports.map(key),
+			dynamicImports: c.dynamicImports.map(key),
+		})),
+	};
 }

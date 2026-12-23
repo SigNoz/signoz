@@ -1,4 +1,4 @@
-import { largestChunkName, nameGroups } from '../chunkPlan/groupNames';
+import { largestChunkName, nameGroups } from '../groupNames';
 
 describe('largestChunkName', () => {
 	it('picks the chunk with the most bytes, then the smallest name', () => {
