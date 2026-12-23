@@ -24,14 +24,6 @@
 		color: var(--l2-foreground);
 	}
 
-	.pageInfo {
-		margin-bottom: var(--spacing-4);
-
-		:global(.ant-card) {
-			padding: var(--padding-3);
-		}
-	}
-
 	.pageInfoSkeleton {
 		margin-top: var(--spacing-10);
 	}
@@ -52,7 +44,7 @@
 
 		:global {
 			.ant-table {
-				background: var(--l2-background);
+				background: var(--card-background);
 			}
 
 			.ant-table-thead > tr > th {
@@ -68,7 +60,7 @@
 			.ant-table-tbody > tr > td {
 				height: 52px;
 				padding: 0 var(--padding-4);
-				background: var(--l2-background);
+				background: var(--card-background);
 				border-bottom: 1px solid var(--l1-border);
 				color: var(--l2-foreground);
 				font-size: var(--label-base-400-font-size);
@@ -107,7 +99,7 @@
 				inset-block: 0;
 				inset-inline-end: 0;
 				width: 2px;
-				background: var(--l2-background);
+				background: var(--card-background);
 				z-index: 1;
 			}
 		}
@@ -131,18 +123,17 @@
 			gap: var(--spacing-4);
 			padding: var(--padding-3) var(--padding-4);
 			border-top: 1px solid var(--l1-border);
-			background: var(--l2-background);
+			background: var(--card-background);
 			align-items: center;
 		}
 	}
 
 	.emptyGraphCard {
-		:global(.ant-card-body) {
-			height: 40vh;
-			display: flex;
-			justify-content: center;
-			align-items: center;
-		}
+		height: 40vh;
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		background: var(--card-background);
 	}
 
 	.billingUpdateNote {

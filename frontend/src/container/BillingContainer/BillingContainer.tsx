@@ -1,4 +1,5 @@
 import { Callout } from '@signozhq/ui/callout';
+import { Card } from '@signozhq/ui/card';
 import { Skeleton } from '@signozhq/ui/skeleton';
 import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
@@ -12,7 +13,7 @@ import {
 	SolidAlertCircle,
 	SolidInfoCircle,
 } from '@signozhq/icons';
-import { Card, Table, TableColumnsType as ColumnsType } from 'antd';
+import { Table, TableColumnsType as ColumnsType } from 'antd';
 import Col from 'periscope/components/Col/Col';
 import Row from 'periscope/components/Row/Row';
 import Flex from 'periscope/components/Flex/Flex';
@@ -448,7 +449,7 @@ export default function BillingContainer(): JSX.Element {
 				</Typography>
 			</Flex>
 
-			<Card bordered={false} className={styles.pageInfo}>
+			<Card padding={12} gap={0} marginBottom={4}>
 				<Flex justify="space-between" align="center">
 					<Flex vertical gap={8}>
 						<p className={styles.pageInfoTitle}>
@@ -559,9 +560,9 @@ export default function BillingContainer(): JSX.Element {
 						{!isLoading && !isFetchingBillingData ? (
 							<BillingUsageGraph data={apiResponse} billAmount={billAmount} />
 						) : (
-							<Card className={styles.emptyGraphCard} bordered={false}>
+							<div className={styles.emptyGraphCard}>
 								<Spinner size="large" tip="Loading..." height="35vh" />
-							</Card>
+							</div>
 						)}
 						{!isLoading && !isFetchingBillingData && (
 							<div className={styles.billingGraphFooter}>
