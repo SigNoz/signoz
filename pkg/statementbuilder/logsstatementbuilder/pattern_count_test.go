@@ -33,7 +33,7 @@ func TestStatementBuilderPatternCount(t *testing.T) {
 			name:        "PatternAlone_CountsMappings",
 			requestType: qbtypes.RequestTypeTimeSeries,
 			filter:      "pattern('auth <*>')",
-			contains:    []string{"count() AS __result_0 FROM signoz_logs.distributed_log_pattern_mappings WHERE (pattern_id GLOBAL IN (", "GROUP BY ts"},
+			contains:    []string{"count() AS __result_0 FROM signoz_logs.distributed_log_pattern_mappings WHERE pattern_id GLOBAL IN (", "GROUP BY ts"},
 			notContains: []string{"distributed_logs_v2"},
 		},
 		{

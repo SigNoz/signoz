@@ -10,4 +10,6 @@ const (
 	DistributedLogPatternTemplatesTableName  = "distributed_log_pattern_templates"
 	DistributedLogPatternEvolutionsTableName = "distributed_log_pattern_evolutions"
 	PatternBucketSeconds                     = 1800
+	// patternMaxHops stops a loop, which only a hash collision could cause
+	patternMaxHops = 64
 )

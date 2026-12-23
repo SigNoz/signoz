@@ -21,6 +21,18 @@ func PatternID(template string) uint64 {
 	return h.Sum64()
 }
 
+// PatternResolutionsQuery maps every pattern that widened (from_id) to the
+// pattern its widenings end at (to_id). Each widening is stored as one hop; a
+// pattern that widened differently on two collectors follows the newest hop.
+func PatternResolutionsQuery() string {
+	return fmt.Sprintf(
+		"WITH RECURSIVE __pattern_hops AS (SELECT from_id, argMax(to_id, timestamp) AS to_id FROM %s.%s GROUP BY from_id), "+
+			"__pattern_walk AS (SELECT from_id, to_id, 1 AS hops FROM __pattern_hops "+
+			"UNION ALL SELECT w.from_id AS from_id, h.to_id AS to_id, w.hops + 1 AS hops FROM __pattern_walk AS w INNER JOIN __pattern_hops AS h ON h.from_id = w.to_id WHERE w.hops < %d) "+
+			"SELECT from_id, argMax(to_id, hops) AS to_id FROM __pattern_walk GROUP BY from_id",
+		DBName, DistributedLogPatternEvolutionsTableName, patternMaxHops)
+}
+
 // PatternCondition keeps the logs mapped to the given templates' patterns, or
 // to any older pattern that has since widened into one of them. negated is set
 // when a NOT wraps the condition: the bucket/resource pre-filter only prunes
@@ -50,13 +62,14 @@ func PatternMappingsWhere(q qbtypes.QueryInfo, patterns []string, sb *sqlbuilder
 		ids[i] = strconv.FormatUint(PatternID(pattern), 10)
 	}
 
-	changes := fmt.Sprintf("(SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)", DBName, DistributedLogPatternEvolutionsTableName)
-	current := fmt.Sprintf(
-		"SELECT ifNull(nullIf(c.to_id, 0), p.id) FROM (SELECT arrayJoin([%s]) AS id) AS p LEFT JOIN %s AS c ON c.from_id = p.id",
-		strings.Join(ids, ", "), changes)
+	idList := strings.Join(ids, ", ")
 
+	// each row of the subquery is one current pattern with all its older IDs;
+	// the lookup is recursive, so it is read once
 	conditions := []string{
-		fmt.Sprintf("(pattern_id GLOBAL IN (%s) OR pattern_id GLOBAL IN (SELECT from_id FROM %s WHERE to_id GLOBAL IN (%s)))", current, changes, current),
+		fmt.Sprintf(
+			"pattern_id GLOBAL IN (SELECT arrayJoin([%[1]s]) UNION ALL SELECT arrayJoin(ids) FROM (SELECT arrayPushBack(groupArray(from_id), to_id) AS ids FROM (%[2]s) GROUP BY to_id HAVING hasAny(ids, [%[1]s])))",
+			idList, PatternResolutionsQuery()),
 	}
 	if q.StartNs != 0 {
 		start := time.Unix(0, int64(q.StartNs))

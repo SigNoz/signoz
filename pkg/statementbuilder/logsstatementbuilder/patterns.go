@@ -91,9 +91,8 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 	cteArgs = append(cteArgs, rateArgs)
 	rate := fmt.Sprintf("(SELECT rate FROM %s)", patternsRateCTE)
 
-	cteFragments = append(cteFragments, fmt.Sprintf(
-		"%s AS (SELECT from_id, argMax(to_id, window_id) AS to_id FROM %s.%s GROUP BY from_id)",
-		patternsChangesCTE, logstelemetryschema.DBName, logstelemetryschema.DistributedLogPatternEvolutionsTableName))
+	// wrapped, so RECURSIVE stays out of the statement's own WITH
+	cteFragments = append(cteFragments, fmt.Sprintf("%s AS (SELECT from_id, to_id FROM (%s))", patternsChangesCTE, logstelemetryschema.PatternResolutionsQuery()))
 	cteArgs = append(cteArgs, nil)
 
 	stepNs := uint64(query.StepInterval.Seconds()) * querybuilder.NsToSeconds
@@ -125,11 +124,10 @@ func (b *logQueryStatementBuilder) buildPatternsQuery(
 	}
 	countsSQL, countsArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse)
 
-	// templates are written by processing time, so late logs need the next bucket
+	// a pattern that widened outside the window has its template only there
 	templatesSB := sqlbuilder.NewSelectBuilder()
 	templatesSB.Select("toString(pattern_id) AS id", "any(template) AS template").
 		From(fmt.Sprintf("%s.%s", logstelemetryschema.DBName, logstelemetryschema.DistributedLogPatternTemplatesTableName)).
-		Where(templatesSB.Between("ts_bucket_start", bucketStart, bucketEnd+logstelemetryschema.PatternBucketSeconds)).
 		GroupBy("pattern_id")
 	templatesSQL, templatesArgs := templatesSB.BuildWithFlavor(sqlbuilder.ClickHouse)
 
