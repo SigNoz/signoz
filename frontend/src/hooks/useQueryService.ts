@@ -1,6 +1,7 @@
 import {
 	QueryKey,
 	useQuery,
+	useQueryClient,
 	UseQueryOptions,
 	UseQueryResult,
 } from 'react-query';
@@ -11,6 +12,7 @@ import {
 	Time,
 } from 'container/TopNav/DateTimeSelectionV2/types';
 import { useLastVisitData } from 'hooks/useLastVisitData';
+import { fetchRelativeRequest } from 'lib/relativePrefetch/relativePrefetch';
 import { PayloadProps } from 'types/api/metrics/getService';
 import { Tags } from 'hooks/useResourceAttribute/types';
 
@@ -21,11 +23,17 @@ export const useQueryService = ({
 	selectedTags,
 	options,
 }: UseQueryServiceProps): UseQueryResult<PayloadProps, AxiosError> => {
+	const queryClient = useQueryClient();
 	const queryKey = [minTime, maxTime, selectedTime, selectedTags];
 	const lastVisitData = useLastVisitData<PayloadProps>(queryKey);
 
 	return useQuery<PayloadProps, AxiosError>({
-		queryFn: () => getService({ end: maxTime, selectedTags, start: minTime }),
+		queryFn: () =>
+			fetchRelativeRequest({
+				queryClient,
+				queryKey,
+				queryFn: () => getService({ end: maxTime, selectedTags, start: minTime }),
+			}),
 		queryKey,
 		placeholderData: lastVisitData,
 		...options,

@@ -14,6 +14,7 @@ import type {
 	Sentry,
 	WebSettings,
 } from 'types/generated/webSettings';
+import { backgroundPreloadPlugin } from './vite-plugins/backgroundPreloadPlugin';
 import { inlineBootGuardPlugin } from './vite-plugins/inlineBootGuardPlugin';
 import { vendorChunkName } from './vite-plugins/vendorChunkName';
 
@@ -75,6 +76,7 @@ export default defineConfig(({ mode }): UserConfig => {
 		devBasePathPlugin(basePath),
 		devBootDataPlugin(env),
 		inlineBootGuardPlugin(),
+		backgroundPreloadPlugin(),
 		react(),
 		vitePluginChecker({
 			typescript: true,

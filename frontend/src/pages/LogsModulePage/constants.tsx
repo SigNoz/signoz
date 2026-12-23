@@ -1,10 +1,8 @@
-import Loadable from 'components/Loadable';
 import { TabRoutes } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
 import { Compass, Workflow } from '@signozhq/icons';
 
-const LogsExplorer = Loadable(() => import('pages/LogsExplorer'));
-const Pipelines = Loadable(() => import('pages/Pipelines'));
+import { LogsExplorer, Pipelines } from './lazyTabs';
 
 export const logsExplorer: TabRoutes = {
 	Component: LogsExplorer,

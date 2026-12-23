@@ -3,6 +3,7 @@ import type { ExpandedState, Updater } from '@tanstack/react-table';
 import { parseAsInteger, useQueryState } from 'nuqs';
 import { parseAsJsonNoValidate } from 'utils/nuqsParsers';
 
+import { getFittedPageSize, rememberFittedPageSize } from './fittedPageSize';
 import { SortState, TanstackTableQueryParamsConfig } from './types';
 import { usePreferredPageSize } from './usePreferredPageSize.store';
 
@@ -124,8 +125,21 @@ export function useTableParams(
 	const [preferredPageSize, setPreferredPageSize] =
 		usePreferredPageSize(storageKey);
 
+	const [lastFittedPageSize] = useState(() =>
+		storageKey ? getFittedPageSize(storageKey) : null,
+	);
+	useEffect(() => {
+		if (storageKey && calculatedPageSize != null) {
+			rememberFittedPageSize(storageKey, calculatedPageSize);
+		}
+	}, [storageKey, calculatedPageSize]);
+
 	const limitDefault =
-		preferredPageSize ?? calculatedPageSize ?? defaults?.limit ?? DEFAULT_LIMIT;
+		preferredPageSize ??
+		calculatedPageSize ??
+		lastFittedPageSize ??
+		defaults?.limit ??
+		DEFAULT_LIMIT;
 
 	const [localPage, setLocalPage] = useState(pageDefault);
 	const [localLimit, setLocalLimit] = useState(limitDefault);

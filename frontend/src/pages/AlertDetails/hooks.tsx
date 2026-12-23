@@ -28,6 +28,7 @@ import {
 	type RuletypesPostableRuleDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { AxiosError } from 'axios';
+import { RULE_STALE_TIME_MS } from 'constants/alerts';
 import { QueryParams } from 'constants/query';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import ROUTES from 'constants/routes';
@@ -116,6 +117,7 @@ export const useGetAlertRuleDetails = (): Props => {
 			query: {
 				enabled: isValidRuleId,
 				refetchOnWindowFocus: false,
+				staleTime: RULE_STALE_TIME_MS,
 			},
 		},
 	);

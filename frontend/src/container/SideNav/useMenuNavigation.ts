@@ -1,4 +1,6 @@
 import { useCallback, useRef, useState } from 'react';
+import { useQueryClient } from 'react-query';
+import { prepareRoute } from 'AppRoutes/prepareRoute';
 import { getCurrentLocation, navigate } from 'lib/router/navigation';
 import type { NavigateOptions } from 'lib/router/types';
 
@@ -11,9 +13,11 @@ export interface UseMenuNavigationReturn {
 
 /**
  * Highlights the clicked item and lets it paint before the page switches, since
- * mounting a page blocks the browser. The old page stays up until then.
+ * mounting a page blocks the browser. The old page stays up until then, and a
+ * little longer when the new one would open empty.
  */
 export function useMenuNavigation(pathname: string): UseMenuNavigationReturn {
+	const queryClient = useQueryClient();
 	const [openingKey, setOpeningKey] = useState<string | null>(null);
 	const lastClick = useRef(0);
 
@@ -25,7 +29,8 @@ export function useMenuNavigation(pathname: string): UseMenuNavigationReturn {
 			setOpeningKey(getActiveMenuKeyFromPath(key));
 			// The timer runs once the frame is on screen.
 			requestAnimationFrame(() => {
-				setTimeout(() => {
+				setTimeout(async () => {
+					await prepareRoute(queryClient, key);
 					if (click !== lastClick.current) {
 						return;
 					}
@@ -37,7 +42,7 @@ export function useMenuNavigation(pathname: string): UseMenuNavigationReturn {
 				});
 			});
 		},
-		[],
+		[queryClient],
 	);
 
 	return {

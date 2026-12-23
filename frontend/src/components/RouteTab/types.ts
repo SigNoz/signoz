@@ -1,10 +1,11 @@
 import { ComponentType } from 'react';
 import { TabsProps } from 'antd';
+import type { LoadableComponent } from 'components/Loadable/types';
 
 export type TabRoutes = {
 	name: React.ReactNode;
 	route: string;
-	Component: ComponentType;
+	Component: ComponentType & Partial<Pick<LoadableComponent, 'preload'>>;
 	key: string;
 };
 

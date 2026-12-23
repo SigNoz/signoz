@@ -9,6 +9,13 @@ declare global {
 		Appcues: Record<string, any>;
 		__REDUX_DEVTOOLS_EXTENSION_COMPOSE__: typeof compose;
 		signozBootData?: { settings: WebSettings | null };
+		/** Set while a background preload starts its imports. Read by backgroundPreloadPlugin. */
+		deferPreload?: (download: () => Promise<void> | undefined) => Promise<void>;
+	}
+
+	/** Network Information API, Chromium only. */
+	interface Navigator {
+		readonly connection?: { saveData: boolean; effectiveType: string };
 	}
 }
 

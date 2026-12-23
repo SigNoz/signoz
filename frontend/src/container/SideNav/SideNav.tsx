@@ -43,6 +43,7 @@ import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 import { useNotifications } from 'hooks/useNotifications';
 import { getCurrentLocation, navigate } from 'lib/router/navigation';
+import { usePreloadRoutes } from 'AppRoutes/usePreloadRoutes';
 import { isArray } from 'lodash-es';
 import {
 	ArrowUpRight,
@@ -741,6 +742,12 @@ function SideNav({ isPinned }: { isPinned: boolean }): JSX.Element {
 			deregisterShortcut(GlobalShortcuts.NavigateToLogsPipelines);
 		};
 	}, [deregisterShortcut, onClickHandler, registerShortcut]);
+
+	usePreloadRoutes(
+		[...primaryMenuItems, ...pinnedMenuItems]
+			.filter((item) => item.isEnabled !== false && !isWorkspaceBlocked)
+			.map((item) => String(item.key)),
+	);
 
 	const isPinnedItem = useMemo(
 		() =>

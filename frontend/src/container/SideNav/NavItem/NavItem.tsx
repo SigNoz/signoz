@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import { Tooltip } from 'antd';
+import { usePrefetchRoute } from 'AppRoutes/usePrefetchRoute';
 import { Badge } from '@signozhq/ui/badge';
 import cx from 'classnames';
 import { Pin, PinOff } from '@signozhq/icons';
@@ -32,6 +33,8 @@ function NavItem({
 }): JSX.Element {
 	const { label, icon, isBeta, isNew, isEarlyAccess, tooltip } = item;
 
+	const { onHoverStart, onHoverEnd } = usePrefetchRoute(String(item.key));
+
 	const handleTogglePinClick = (
 		event: React.MouseEvent<SVGSVGElement, MouseEvent>,
 	): void => {
@@ -52,6 +55,8 @@ function NavItem({
 				}
 				onClick(event, item);
 			}}
+			onPointerEnter={isDisabled ? undefined : onHoverStart}
+			onPointerLeave={onHoverEnd}
 			data-testid={dataTestId}
 		>
 			{showIcon && <div className="nav-item-active-marker" />}

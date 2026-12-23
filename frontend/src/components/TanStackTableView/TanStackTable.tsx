@@ -102,6 +102,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 		renderRowActions,
 		onRowClick,
 		onRowClickNewTab,
+		onRowHover,
 		onSort,
 		activeRowIndex,
 		renderExpandedRow,
@@ -396,6 +397,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 	const stableRenderRowActions = useStableCallback(renderRowActions);
 	const stableOnRowClick = useStableCallback(onRowClick);
 	const stableOnRowClickNewTab = useStableCallback(onRowClickNewTab);
+	const stableOnRowHover = useStableCallback(onRowHover);
 	const stableGetRowKeyData = useStableCallback(getRowKeyData);
 
 	const virtuosoContext = useMemo<TableRowContext<TData, TItemKey>>(
@@ -407,6 +409,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 			renderRowActions: stableRenderRowActions,
 			onRowClick: stableOnRowClick,
 			onRowClickNewTab: stableOnRowClickNewTab,
+			onRowHover: stableOnRowHover,
 			renderExpandedRow,
 			getRowKeyData: stableGetRowKeyData,
 			columnDefs: tanstackColumns,
@@ -426,6 +429,7 @@ function TanStackTableInner<TData, TItemKey = string>(
 			stableRenderRowActions,
 			stableOnRowClick,
 			stableOnRowClickNewTab,
+			stableOnRowHover,
 			renderExpandedRow,
 			stableGetRowKeyData,
 			tanstackColumns,

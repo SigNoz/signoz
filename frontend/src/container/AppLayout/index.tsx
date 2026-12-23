@@ -17,6 +17,7 @@ import { useAppPathname } from 'lib/router/useAppPathname';
 import * as Sentry from '@sentry/react';
 import { TooltipProvider } from '@signozhq/ui/tooltip';
 import Flex from 'periscope/components/Flex/Flex';
+import { usePreloadNextRoute } from 'AppRoutes/usePreloadNextRoute';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import getChangelogByVersion from 'api/changelog/getChangelogByVersion';
@@ -204,6 +205,7 @@ function AppLayout(props: AppLayoutProps): JSX.Element {
 	const isDarkMode = useIsDarkMode();
 
 	const pathname = useAppPathname();
+	usePreloadNextRoute();
 	const { t } = useTranslation(['titles']);
 
 	const { isCloudUser: isCloudUserVal } = useGetTenantLicense();

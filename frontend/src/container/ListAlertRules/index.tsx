@@ -38,6 +38,7 @@ import {
 	findRuleBuiltinView,
 	RULE_BUILTIN_VIEWS,
 } from './list.config';
+import { usePrefetchAlertRule } from './usePrefetchAlertRule';
 import { useRuleViewCtx } from './useRuleViewCtx';
 import { ruleListEmptyState, toListRulesParams } from './utils';
 
@@ -144,6 +145,12 @@ function ListAlertRules(): JSX.Element {
 	const { handleEdit, handleNewAlert, handleRowClick, handleRowClickNewTab } =
 		useAlertRulesHandlers(total);
 
+	const prefetchAlertRule = usePrefetchAlertRule();
+	const handleRowHover = useCallback(
+		(rule: AlertRule): void => void prefetchAlertRule(rule.id),
+		[prefetchAlertRule],
+	);
+
 	const { selectView } = ruleViews;
 	const handleClearFilters = useCallback((): void => {
 		selectView(DEFAULT_RULE_VIEW);
@@ -231,6 +238,7 @@ function ListAlertRules(): JSX.Element {
 			onSort={changeSort}
 			onRowClick={handleRowClick}
 			onRowClickNewTab={handleRowClickNewTab}
+			onRowHover={handleRowHover}
 			pagination={{
 				total,
 				calculatedPageSize,

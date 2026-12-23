@@ -57,7 +57,11 @@ function RouteTab({
 	const items = useMemo(
 		() =>
 			routes.map(({ Component, name, route, key }) => ({
-				label: name,
+				label: (
+					<span className={styles.tabLabel} onPointerEnter={Component.preload}>
+						{name}
+					</span>
+				),
 				key,
 				tabKey: route,
 				children: <RouteTabPane component={Component} />,

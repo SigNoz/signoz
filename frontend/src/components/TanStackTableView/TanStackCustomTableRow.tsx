@@ -1,6 +1,7 @@
 import { ComponentProps, memo, useCallback, useLayoutEffect } from 'react';
 import { TableComponents } from 'react-virtuoso';
 import cx from 'classnames';
+import { useHoverIntent } from 'hooks/useHoverIntent';
 import { isEqual } from 'lodash-es';
 
 import {
@@ -36,10 +37,20 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 	const setHovered = useSetRowHovered(rowId);
 	const clearHovered = useClearRowHovered(rowId);
 
+	const { onHoverStart, onHoverEnd } = useHoverIntent(() =>
+		context?.onRowHover?.(rowData),
+	);
+
 	const handleMouseEnter = useCallback((): void => {
 		chromePerformanceTanstackTableBeginHover(rowId);
 		setHovered();
-	}, [rowId, setHovered]);
+		onHoverStart();
+	}, [rowId, setHovered, onHoverStart]);
+
+	const handleMouseLeave = useCallback((): void => {
+		clearHovered();
+		onHoverEnd();
+	}, [clearHovered, onHoverEnd]);
 
 	useLayoutEffect(() => {
 		chromePerformanceMeasureTanstackTable('Row render', renderStart, {
@@ -95,7 +106,7 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 			style={rowStyle}
 			data-testid={context?.getRowTestId?.(rowData)}
 			onMouseEnter={handleMouseEnter}
-			onMouseLeave={clearHovered}
+			onMouseLeave={handleMouseLeave}
 		>
 			<TanStackRowCells
 				row={item.row}

@@ -129,6 +129,29 @@ describe('TanStackCustomTableRow', () => {
 		expect(screen.getByRole('row')).toHaveClass('tableRowExpansion');
 	});
 
+	it('calls onRowHover with the row once the pointer rests on it', () => {
+		jest.useFakeTimers();
+		const onRowHover = jest.fn();
+		render(
+			<table>
+				<tbody>
+					<TanStackCustomTableRow
+						{...virtuosoAttrs}
+						item={makeItem('1')}
+						context={{ ...baseContext, getRowTestId: () => 'row-1', onRowHover }}
+					/>
+				</tbody>
+			</table>,
+		);
+
+		fireEvent.mouseEnter(screen.getByTestId('row-1'));
+		expect(onRowHover).not.toHaveBeenCalled();
+		jest.runAllTimers();
+
+		expect(onRowHover).toHaveBeenCalledWith({ id: '1' });
+		jest.useRealTimers();
+	});
+
 	describe('hover state management', () => {
 		it('calls setRowHovered on mouse enter', () => {
 			render(
