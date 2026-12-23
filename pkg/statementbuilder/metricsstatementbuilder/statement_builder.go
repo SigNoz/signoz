@@ -665,6 +665,11 @@ func (b *StatementBuilder) buildTemporalAggCumulativeOrUnspecified(
 ) (string, []any, error) {
 	stepSec := int64(query.StepInterval.Seconds())
 
+	if ratesFromSampleArrays(query, samplesTable) {
+		q, args := buildRateFromSampleArrays(start, end, query, metricNames, samplesTable, timeSeriesCTE, timeSeriesCTEArgs)
+		return fmt.Sprintf("__temporal_aggregation_cte AS (%s)", q), args, nil
+	}
+
 	baseSb := sqlbuilder.NewSelectBuilder()
 	baseSb.Select("fingerprint")
 	baseSb.SelectMore(fmt.Sprintf(
