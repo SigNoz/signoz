@@ -1,11 +1,14 @@
 import {
 	type ReactNode,
+	type Ref,
 	useCallback,
 	useEffect,
+	useImperativeHandle,
 	useMemo,
 	useRef,
 	useState,
 } from 'react';
+import type { Extension } from '@codemirror/state';
 import { copilot } from '@uiw/codemirror-theme-copilot';
 import { githubLight } from '@uiw/codemirror-theme-github';
 import CodeMirror, {
@@ -25,8 +28,10 @@ import { markdownHighlight } from './markdownHighlight';
 import type {
 	CursorPosition,
 	EditorCommand,
+	EditorToolbarLayout,
 	EditorTransform,
 	EditorVariable,
+	MarkdownEditorHandle,
 } from './types';
 
 import styles from './MarkdownEditor.module.scss';
@@ -56,7 +61,14 @@ const BASIC_SETUP: BasicSetupOptions = {
 	closeBracketsKeymap: false,
 };
 
+const FLOATING_SETUP: BasicSetupOptions = {
+	...BASIC_SETUP,
+	lineNumbers: false,
+	highlightActiveLineGutter: false,
+};
+
 const EMPTY_VARIABLES: EditorVariable[] = [];
+const NO_EXTENSIONS: Extension[] = [];
 
 export interface MarkdownEditorProps {
 	/** Seeds the document; replaced only from outside. See the sync effect. */
@@ -64,6 +76,12 @@ export interface MarkdownEditorProps {
 	onChange: (value: string) => void;
 	/** Offered by the "Insert variable" menu; the button disables when empty. */
 	variables?: EditorVariable[];
+	/** Toolbar actions, in display order; each needs an icon in `EditorToolbar`. */
+	commands?: EditorCommand[];
+	/** Added after the Markdown highlighting, e.g. a template-syntax overlay. */
+	extensions?: Extension[];
+	editorRef?: Ref<MarkdownEditorHandle>;
+	toolbarLayout?: EditorToolbarLayout;
 	/** What the character counter reports against. */
 	maxLength?: number;
 	placeholder?: string;
@@ -87,6 +105,10 @@ function MarkdownEditor({
 	value,
 	onChange,
 	variables = EMPTY_VARIABLES,
+	commands = MARKDOWN_COMMANDS,
+	extensions: extraExtensions = NO_EXTENSIONS,
+	editorRef,
+	toolbarLayout = 'docked',
 	maxLength = MARKDOWN_MAX_LENGTH,
 	placeholder = 'Write Markdown…',
 	readOnly = false,
@@ -171,6 +193,8 @@ function MarkdownEditor({
 		}
 	}, []);
 
+	useImperativeHandle(editorRef, () => ({ run: runTransform }), [runTransform]);
+
 	const onRunCommand = useCallback(
 		(command: EditorCommand): void => runTransform(command.run),
 		[runTransform],
@@ -183,8 +207,8 @@ function MarkdownEditor({
 	);
 
 	const extensions = useMemo(
-		() => [markdownHighlight(), EditorView.lineWrapping],
-		[],
+		() => [markdownHighlight(), EditorView.lineWrapping, ...extraExtensions],
+		[extraExtensions],
 	);
 
 	// From the document, not `value`: the caller may debounce or drop a change, and
@@ -202,16 +226,26 @@ function MarkdownEditor({
 		});
 	}, []);
 
+	const isDocked = toolbarLayout === 'docked';
+
 	return (
-		<div className={cx(styles.container, className)} data-testid={testId}>
+		<div
+			className={cx(
+				styles.container,
+				{ [styles.isFloating]: !isDocked },
+				className,
+			)}
+			data-testid={testId}
+		>
 			<EditorToolbar
 				formatLabel={formatLabel}
-				commands={MARKDOWN_COMMANDS}
+				commands={commands}
 				onRunCommand={onRunCommand}
 				variables={variables}
 				onInsertVariable={onInsertVariable}
 				disabled={readOnly}
 				extra={toolbarExtra}
+				layout={toolbarLayout}
 			/>
 			<div className={styles.editorArea}>
 				<CodeMirror
@@ -222,7 +256,7 @@ function MarkdownEditor({
 					onChange={handleChange}
 					onUpdate={onUpdate}
 					theme={isDarkMode ? copilot : githubLight}
-					basicSetup={BASIC_SETUP}
+					basicSetup={isDocked ? BASIC_SETUP : FLOATING_SETUP}
 					placeholder={placeholder}
 					editable={!readOnly}
 					readOnly={readOnly}
@@ -232,12 +266,14 @@ function MarkdownEditor({
 					height="100%"
 				/>
 			</div>
-			<EditorStatusBar
-				cursor={status}
-				length={status.length}
-				maxLength={maxLength}
-				hint={statusHint}
-			/>
+			{isDocked && (
+				<EditorStatusBar
+					cursor={status}
+					length={status.length}
+					maxLength={maxLength}
+					hint={statusHint}
+				/>
+			)}
 		</div>
 	);
 }

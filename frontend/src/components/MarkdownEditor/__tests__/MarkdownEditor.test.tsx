@@ -11,7 +11,7 @@ import {
 } from 'tests/test-utils';
 
 import MarkdownEditor from '../MarkdownEditor';
-import type { EditorVariable } from '../types';
+import type { EditorCommand, EditorSnapshot, EditorVariable } from '../types';
 
 beforeAll(() => {
 	mockCodeMirrorDomApis();
@@ -153,6 +153,34 @@ describe('MarkdownEditor', () => {
 			expect(screen.getByText('## Runbook')).toHaveClass('cm-md-heading');
 		});
 		expect(screen.getByText('{{team}}')).toHaveClass('cm-md-variable');
+	});
+
+	it('drops the status bar and Markdown help when the toolbar floats', () => {
+		render(
+			<MarkdownEditor value="" onChange={jest.fn()} toolbarLayout="floating" />,
+		);
+
+		expect(
+			screen.queryByTestId('markdown-editor-status'),
+		).not.toBeInTheDocument();
+		expect(screen.queryByTestId('markdown-help-trigger')).not.toBeInTheDocument();
+	});
+
+	it('divides the toolbar where the command group changes', () => {
+		const run = (snapshot: EditorSnapshot): EditorSnapshot => snapshot;
+		const commands: EditorCommand[] = [
+			{ id: 'heading', label: 'Heading', group: 'text', run },
+			{ id: 'bold', label: 'Bold', group: 'text', run },
+			{ id: 'link', label: 'Link', group: 'insert', run },
+		];
+		render(<MarkdownEditor value="" onChange={jest.fn()} commands={commands} />);
+
+		expect(
+			screen.queryByTestId('markdown-command-divider-bold'),
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByTestId('markdown-command-divider-link'),
+		).toBeInTheDocument();
 	});
 
 	describe('uncontrolled document', () => {

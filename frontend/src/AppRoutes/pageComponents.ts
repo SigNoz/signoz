@@ -117,6 +117,20 @@ export const ChannelsEdit = Loadable(
 	() => import(/* webpackChunkName: "Edit Channels" */ 'pages/AlertList'),
 );
 
+export const NotificationTemplatesNew = Loadable(
+	() =>
+		import(
+			/* webpackChunkName: "Create Notification Templates" */ 'pages/AlertList'
+		),
+);
+
+export const NotificationTemplatesEdit = Loadable(
+	() =>
+		import(
+			/* webpackChunkName: "Edit Notification Templates" */ 'pages/AlertList'
+		),
+);
+
 export const AllErrors = Loadable(
 	/* webpackChunkName: "All Exceptions" */ () => import('pages/AllErrors'),
 );
