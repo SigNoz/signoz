@@ -22,7 +22,7 @@ export const BREAKPOINTS: readonly Breakpoint[] = [
 	'xs',
 ];
 
-/** antd 5.11's default screen tokens. */
+/** The breakpoints of the grid, matching `Col.module.scss`. */
 export const SCREEN_QUERIES: Record<Breakpoint, string> = {
 	xs: '(max-width: 575px)',
 	sm: '(min-width: 576px)',
@@ -50,7 +50,7 @@ const JUSTIFY_CLASS: Record<RowJustify, string> = {
 	'space-evenly': styles.justifySpaceEvenly,
 };
 
-// antd 5.11 adds a class for `stretch` but styles nothing with it.
+// `stretch` is the default, so it needs no class.
 const ALIGN_CLASS: Record<RowAlign, string | undefined> = {
 	top: styles.alignTop,
 	middle: styles.alignMiddle,
@@ -113,7 +113,6 @@ export function getRowClassName({
 	);
 }
 
-/** Key order matches antd so the inline `style` attribute is identical. */
 export function getRowStyle(
 	[horizontal, vertical]: [number | undefined, number | undefined],
 	style: CSSProperties | undefined,

@@ -25,7 +25,7 @@ const InternalLayout = forwardRef<HTMLDivElement, LayoutProps>(function Layout(
 	);
 });
 
-/** Drop-in replacement for antd's `Layout` (5.11), without `Sider`. */
+/** The page frame around `Header`, `Content` and `Footer`. There is no `Sider`. */
 const Layout = Object.assign(InternalLayout, { Header, Footer, Content });
 
 export default Layout;

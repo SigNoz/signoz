@@ -2,7 +2,7 @@
 @use 'sass:string';
 
 $grid-columns: 24;
-// antd 5.11 screen*Min tokens; xs has no media query.
+// `min-width` of each breakpoint; xs has no media query.
 $breakpoints: (
 	sm: 576px,
 	md: 768px,
@@ -19,7 +19,7 @@ $breakpoints: (
 }
 
 // Emits `.span12`, `.offset3`… for an empty prefix and `.mdSpan12`,
-// `.mdOffset3`… otherwise. Columns run 24 → 0 in antd's rule order.
+// `.mdOffset3`… otherwise. Columns run 24 → 0, so `0` wins a tie.
 @mixin grid-columns($prefix) {
 	$span: class-name($prefix, 'span');
 	$push: class-name($prefix, 'push');
@@ -52,12 +52,8 @@ $breakpoints: (
 				order: 0;
 			}
 		} @else {
-			// `--ant-display` is antd's override hook: a more specific rule setting
-			// it on the column (antd Form sets `flex`) changes its display.
 			.#{$span}#{$i} {
-				--ant-display: block;
 				display: block;
-				display: var(--ant-display);
 				flex: 0 0 $width;
 				max-width: $width;
 			}

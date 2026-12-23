@@ -10,7 +10,7 @@ function ListItemActions({ actions }: ListItemActionsProps): JSX.Element {
 	return (
 		<ul className={styles.itemAction}>
 			{actions.map((action, index) => (
-				// Actions are positional, as in antd.
+				// Actions are positional.
 				// eslint-disable-next-line react/no-array-index-key
 				<li key={index} className={styles.itemActionItem}>
 					{action}

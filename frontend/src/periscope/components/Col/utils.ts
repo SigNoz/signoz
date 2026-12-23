@@ -46,7 +46,7 @@ function gridClass(
 	return styles[`${name}${value}`];
 }
 
-// Like antd, a top-level `0` only counts for `span`; inside a breakpoint every
+// A top-level `0` only counts for `span`; inside a breakpoint every
 // key honours `0`.
 function baseClasses(size: ColSize): (string | undefined)[] {
 	return GRID_KEYS.map((key) => {
@@ -98,7 +98,7 @@ function parseFlex(flex: ColFlex): CSSProperties['flex'] {
 	return FIXED_BASIS.test(flex) ? `0 0 ${flex}` : flex;
 }
 
-/** Gutter padding and `flex` first, so `style` overrides them as in antd. */
+/** Gutter padding and `flex` first, so `style` overrides them. */
 export function getColStyle(
 	style: CSSProperties | undefined,
 	flex: ColFlex | undefined,
@@ -111,7 +111,7 @@ export function getColStyle(
 	}
 	if (flex) {
 		merged.flex = parseFlex(flex);
-		// antd's Firefox fix for a non-wrapping row.
+		// Firefox needs this in a non-wrapping row.
 		if (wrap === false) {
 			merged.minWidth = 0;
 		}

@@ -2,13 +2,62 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { withCanvas } from '@/storybook/decorators/withCanvas';
 
-import ListComparison from './ListComparison';
-import { assertListParity } from './listParity.play';
+import List from '../List';
+import type { ListProps } from '../types';
+import type { FixtureItem, FixtureOptions } from './listFixtures';
+import {
+	FIXTURE_ITEMS,
+	getFixtureItemProps,
+	getFixtureMetaProps,
+} from './listFixtures';
+
+type ListStoryProps = Pick<
+	ListProps<FixtureItem>,
+	'bordered' | 'size' | 'split' | 'itemLayout'
+> &
+	FixtureOptions & {
+		itemCount: number;
+		header?: string;
+		footer?: string;
+		emptyText?: string;
+		/** Set on the list root; it reaches the header and footer only. */
+		fontSize?: number;
+	};
+
+function ListStory({
+	itemCount,
+	header,
+	footer,
+	emptyText,
+	fontSize,
+	avatar,
+	description,
+	actions,
+	extra,
+	...listProps
+}: ListStoryProps): JSX.Element {
+	const options = { avatar, description, actions, extra };
+
+	return (
+		<List
+			{...listProps}
+			dataSource={FIXTURE_ITEMS.slice(0, itemCount)}
+			header={header}
+			footer={footer}
+			locale={emptyText ? { emptyText } : undefined}
+			style={fontSize ? { fontSize } : undefined}
+			renderItem={(item): JSX.Element => (
+				<List.Item {...getFixtureItemProps(item, options)}>
+					<List.Item.Meta {...getFixtureMetaProps(item, options)} />
+				</List.Item>
+			)}
+		/>
+	);
+}
 
 const meta = {
 	title: 'Components/List',
-	component: ListComparison,
-	tags: ['play'],
+	component: ListStory,
 	decorators: [withCanvas({ maxWidth: 960 })],
 	args: {
 		itemCount: 3,
@@ -32,8 +81,7 @@ const meta = {
 		actions: { control: 'boolean' },
 		extra: { control: 'boolean' },
 	},
-	play: assertListParity,
-} satisfies Meta<typeof ListComparison>;
+} satisfies Meta<typeof ListStory>;
 
 export default meta;
 
