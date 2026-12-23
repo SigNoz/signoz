@@ -9,7 +9,15 @@ import {
 	GetTraceV4SuccessResponse,
 } from 'types/api/trace/getTraceV3';
 
-const useGetTraceV4 = (props: GetTraceV4PayloadProps): UseTraceV4 =>
+type UseGetTraceV4Options = {
+	/** Defaults to true; the query also needs a trace id. */
+	enabled?: boolean;
+};
+
+const useGetTraceV4 = (
+	props: GetTraceV4PayloadProps,
+	{ enabled = true }: UseGetTraceV4Options = {},
+): UseTraceV4 =>
 	useQuery({
 		queryFn: () => getTraceV4(props),
 		queryKey: [
@@ -18,7 +26,7 @@ const useGetTraceV4 = (props: GetTraceV4PayloadProps): UseTraceV4 =>
 			props.selectedSpanId,
 			props.isSelectedSpanIDUnCollapsed,
 		],
-		enabled: !!props.traceId,
+		enabled: enabled && !!props.traceId,
 		keepPreviousData: true,
 		refetchOnWindowFocus: false,
 	});
