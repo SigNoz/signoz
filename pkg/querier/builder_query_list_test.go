@@ -3,10 +3,12 @@ package querier
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"log/slog"
 	"math/rand/v2"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -40,6 +42,8 @@ type listStore struct {
 	mu                           sync.Mutex
 	queries, running, mostAtOnce int
 	canceled                     sync.WaitGroup
+	// log has the kind of each query and the rows it returned or counted.
+	log []string
 }
 
 type listStatementBuilder struct {
@@ -60,7 +64,7 @@ func (s *listStore) Estimate(context.Context, string, ...any) ([]telemetrystoret
 	return []telemetrystoretypes.EstimateEntry{{Rows: 10}}, nil
 }
 
-func (s *listStore) Query(ctx context.Context, _ string, args ...any) (driver.Rows, error) {
+func (s *listStore) Query(ctx context.Context, query string, args ...any) (driver.Rows, error) {
 	start, end, asc, limit, offset := args[0].(uint64), args[1].(uint64), args[2].(bool), args[3].(int), args[4].(int)
 
 	s.mu.Lock()
@@ -86,8 +90,22 @@ func (s *listStore) Query(ctx context.Context, _ string, args ...any) (driver.Ro
 
 	time.Sleep(time.Duration(rand.IntN(300)) * time.Microsecond)
 
+	page := pageOf(s.timestamps, start, end, asc, limit, offset)
+	kind := "list"
+	if strings.HasPrefix(query, "SELECT count()") {
+		kind = "count"
+	}
+
+	s.mu.Lock()
+	s.log = append(s.log, fmt.Sprintf("%s %d", kind, len(page)))
+	s.mu.Unlock()
+
+	if kind == "count" {
+		return cmock.NewRows([]cmock.ColumnType{{Name: "list_rows", Type: "UInt64"}}, [][]any{{uint64(len(page))}}), nil
+	}
+
 	var values [][]any
-	for _, ts := range pageOf(s.timestamps, start, end, asc, limit, offset) {
+	for _, ts := range page {
 		values = append(values, []any{time.UnixMilli(int64(ts)), strconv.FormatUint(ts, 10)})
 	}
 	return cmock.NewRows([]cmock.ColumnType{{Name: "timestamp", Type: "DateTime"}, {Name: "id", Type: "String"}}, values), nil
@@ -169,6 +187,42 @@ func TestExecuteWindowList_SamePageAsOneQuery(t *testing.T) {
 	}
 
 	assert.Equal(t, maxConcurrentListBuckets, mostAtOnce)
+}
+
+func TestExecuteWindowList_OffsetSkipsInClickHouse(t *testing.T) {
+	hour := uint64(time.Hour.Milliseconds())
+	store := &listStore{}
+	for i := range uint64(30) {
+		// 10 rows in the newest hour, then 20 two hours before
+		age := 1000 * (i + 1)
+		if i >= 10 {
+			age += 2 * hour
+		}
+		store.timestamps = append(store.timestamps, listTestEndMS-age)
+	}
+
+	testCases := []struct {
+		name            string
+		offset          int
+		expectedQueries []string
+	}{
+		{name: "InsideFirstBucket", offset: 6, expectedQueries: []string{"list 4", "list 1"}},
+		{name: "PastFirstBucket", offset: 12, expectedQueries: []string{"list 0", "count 10", "list 5"}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			store.log = nil
+
+			result, err := newListQuery(store, nil, 4, false, 5, testCase.offset).executeWindowList(t.Context())
+			require.NoError(t, err)
+
+			rows := result.Value.(*qbtypes.RawData).Rows
+			require.Len(t, rows, 5)
+			assert.Equal(t, store.timestamps[testCase.offset], uint64(rows[0].Timestamp.UnixMilli()))
+			assert.Equal(t, testCase.expectedQueries, store.log)
+		})
+	}
 }
 
 func TestExecuteWindowList_CancelsBucketsNotNeeded(t *testing.T) {
