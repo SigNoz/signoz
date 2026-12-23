@@ -3821,7 +3821,7 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	 */
 	disabled?: boolean;
 	/**
-	 * @description The filter that selects spans, in the query filter syntax, for example service.name = 'frontend' AND http.response.status_code >= 500.
+	 * @description For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces at either grain.
 	 */
 	filter?: Querybuildertypesv5FilterDTO;
 	/**
@@ -6001,7 +6001,7 @@ export interface Querybuildertypesv5AIBuilderQuerySpecDTO {
 	 */
 	disabled?: boolean;
 	/**
-	 * @description The filter that selects spans, in the query filter syntax, for example service.name = 'frontend' AND http.response.status_code >= 500.
+	 * @description For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces at either grain.
 	 */
 	filter?: Querybuildertypesv5FilterDTO;
 	/**

@@ -3148,9 +3148,10 @@ components:
         filter:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Filter'
-          description: The filter that selects spans, in the query filter syntax,
-            for example service.name = 'frontend' AND http.response.status_code >=
-            500.
+          description: For span aggregations, match AI spans directly. For trace aggregations,
+            a matching span selects the trace, then all its AI spans in the query
+            window contribute. A service filter requires an AI span in that service.
+            A trace.* filter qualifies traces at either grain.
         functions:
           description: Post-processing functions applied in order to each result series,
             such as absolute, cumulativesum, timeshift or anomaly.
@@ -9342,9 +9343,10 @@ components:
         filter:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5Filter'
-          description: The filter that selects spans, in the query filter syntax,
-            for example service.name = 'frontend' AND http.response.status_code >=
-            500.
+          description: For span aggregations, match AI spans directly. For trace aggregations,
+            a matching span selects the trace, then all its AI spans in the query
+            window contribute. A service filter requires an AI span in that service.
+            A trace.* filter qualifies traces at either grain.
         functions:
           description: Post-processing functions applied in order to each result series,
             such as absolute, cumulativesum, timeshift or anomaly.
