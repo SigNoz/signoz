@@ -264,6 +264,11 @@ func (module *module) GetOAuthServerMetadata(context.Context) *authtypes.OAuthSe
 }
 
 func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.OAuthAuthorizeRequest) (*url.URL, error) {
+	redirectURI, err := authtypes.NewAuthClientRedirectURI(request.RedirectURI)
+	if err != nil {
+		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "unknown client_id or redirect_uri")
+	}
+
 	clients, err := module.authClient.ListByClientID(ctx, request.ClientID)
 	if err != nil {
 		return nil, module.newOAuthServerError(ctx, err)
@@ -271,7 +276,7 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 
 	// Never redirect to a redirect URI that no enabled client lists.
 	clients = slices.DeleteFunc(clients, func(client *authtypes.AuthClient) bool {
-		return !client.Enabled || !client.HasRedirectURI(request.RedirectURI)
+		return !client.Enabled || !client.HasRedirectURI(redirectURI)
 	})
 	if len(clients) == 0 {
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidRequest, "unknown client_id or redirect_uri")
@@ -280,11 +285,11 @@ func (module *module) CreateAuthRequest(ctx context.Context, request *authtypes.
 	if !slices.ContainsFunc(clients, func(client *authtypes.AuthClient) bool {
 		return client.HasGrantType(authtypes.AuthClientGrantTypeAuthorizationCode)
 	}) {
-		return nil, authtypes.NewOAuthRedirectError(request.RedirectURI, request.State, authtypes.OAuthErrorCodeUnauthorizedClient, "client is not allowed the authorization_code grant")
+		return nil, authtypes.NewOAuthRedirectError(redirectURI.String(), request.State, authtypes.OAuthErrorCodeUnauthorizedClient, "client is not allowed the authorization_code grant")
 	}
 
 	// Auth requests are made before the user's org is known.
-	authRequest, err := authtypes.NewAuthRequest(request)
+	authRequest, err := authtypes.NewAuthRequest(request, redirectURI)
 	if err != nil {
 		return nil, err
 	}
@@ -313,7 +318,7 @@ func (module *module) CreateSessionByAuthCode(ctx context.Context, code string, 
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "invalid code")
 	}
 
-	if authCode.ClientID != clientID || authCode.RedirectURI != redirectURI {
+	if authCode.ClientID != clientID || authCode.RedirectURI.String() != redirectURI {
 		return nil, authtypes.NewOAuthError(http.StatusBadRequest, authtypes.OAuthErrorCodeInvalidGrant, "client_id or redirect_uri does not match the code")
 	}
 
