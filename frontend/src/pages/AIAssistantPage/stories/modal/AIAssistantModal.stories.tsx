@@ -14,6 +14,7 @@ import {
 	INTERACTIVE,
 	QUESTIONS,
 } from '../__story_mockdata__/aiAssistant';
+import { openModalInterruptMenu } from '../__story_mockdata__/aiAssistantInterruptMenu.play';
 import {
 	expandActivity,
 	expandSingleStep,
@@ -94,9 +95,20 @@ export const StreamingSteps: Story = {
 	play: openLiveSteps,
 };
 
+/** A queued question and a received correction above the draft in the modal. */
 export const DraftWhileStreaming: Story = {
-	args: { agent: 'streaming', contents: BRIEF },
+	args: {
+		agent: 'streaming',
+		contents: BRIEF,
+		followUps: ['accepted', 'queued'],
+	},
 	play: typeDraft,
+};
+
+/** The interrupt menu open over the modal while Noz replies. */
+export const InterruptMenu: Story = {
+	args: { agent: 'streaming', contents: BRIEF },
+	play: openModalInterruptMenu,
 };
 
 export const ScrolledUp: Story = {
