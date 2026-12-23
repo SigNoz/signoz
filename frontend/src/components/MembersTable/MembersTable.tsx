@@ -1,6 +1,7 @@
 import type React from 'react';
 import { Badge } from '@signozhq/ui/badge';
-import { Table, Tooltip } from 'antd';
+import { Tooltip } from '@signozhq/ui/tooltip';
+import { Table } from 'antd';
 import NoResultsEmptyState from 'components/Alerts/NoResultsEmptyState/NoResultsEmptyState';
 import type {
 	TypesUserListOrderDTO,
@@ -60,7 +61,7 @@ function NameEmailCell({
 					{name}
 				</span>
 			)}
-			<Tooltip title={email} overlayClassName="member-tooltip">
+			<Tooltip title={email}>
 				<span className="member-email">{email}</span>
 			</Tooltip>
 		</div>
