@@ -1,15 +1,15 @@
-import { useLocation } from 'react-use';
 import RouteTab from 'components/RouteTab';
 import { TabRoutes } from 'components/RouteTab/types';
+import { useAppPathname } from 'lib/router/useAppPathname';
 
 import { logsExplorer, logsPipelines } from './constants';
 
 import './LogsModulePage.styles.scss';
 
-export default function LogsModulePage(): JSX.Element {
-	const { pathname } = useLocation();
+const routes: TabRoutes[] = [logsExplorer, logsPipelines];
 
-	const routes: TabRoutes[] = [logsExplorer, logsPipelines];
+export default function LogsModulePage(): JSX.Element {
+	const pathname = useAppPathname();
 
 	return (
 		<RouteTab

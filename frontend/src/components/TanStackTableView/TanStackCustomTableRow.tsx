@@ -1,6 +1,7 @@
 import { ComponentProps, memo, useCallback, useLayoutEffect } from 'react';
 import { TableComponents } from 'react-virtuoso';
 import cx from 'classnames';
+import { isEqual } from 'lodash-es';
 
 import {
 	chromePerformanceTanstackTableBeginHover,
@@ -52,12 +53,17 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 		});
 	});
 
+	const isActive = context?.isRowActive?.(rowData) ?? false;
+
 	if (item.kind === 'expansion') {
 		return (
 			<tr {...props} className={tableStyles.tableRowExpansion}>
 				<TanStackRowCells
 					row={item.row}
 					itemKind={item.kind}
+					isActive={isActive}
+					isExpanded={item.isExpanded}
+					canExpand={item.canExpand}
 					context={context}
 					hasSingleColumn={context?.hasSingleColumn ?? false}
 					columnOrderKey={context?.columnOrderKey ?? ''}
@@ -67,7 +73,6 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 		);
 	}
 
-	const isActive = context?.isRowActive?.(rowData) ?? false;
 	const extraClass = context?.getRowClassName?.(rowData) ?? '';
 	const rowStyle = context?.getRowStyle?.(rowData);
 	const enableAlternatingRowColors =
@@ -95,6 +100,9 @@ function TanStackCustomTableRow<TData, TItemKey = string>({
 			<TanStackRowCells
 				row={item.row}
 				itemKind={item.kind}
+				isActive={isActive}
+				isExpanded={item.isExpanded}
+				canExpand={item.canExpand}
 				context={context}
 				hasSingleColumn={context?.hasSingleColumn ?? false}
 				columnOrderKey={context?.columnOrderKey ?? ''}
@@ -116,6 +124,13 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 		return false;
 	}
 	if (prev.item.kind !== next.item.kind) {
+		return false;
+	}
+	if (
+		prev.item.row.index !== next.item.row.index ||
+		prev.item.isExpanded !== next.item.isExpanded ||
+		prev.item.canExpand !== next.item.canExpand
+	) {
 		return false;
 	}
 
@@ -142,6 +157,17 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 		return false;
 	}
 
+	if (prev.context?.columnDefs !== next.context?.columnDefs) {
+		return false;
+	}
+	if (
+		next.item.kind === 'expansion' &&
+		(prev.context?.renderExpandedRow !== next.context?.renderExpandedRow ||
+			prev.context?.colCount !== next.context?.colCount)
+	) {
+		return false;
+	}
+
 	if (prev.context !== next.context) {
 		const prevActive = prev.context?.isRowActive?.(prevData) ?? false;
 		const nextActive = next.context?.isRowActive?.(nextData) ?? false;
@@ -163,7 +189,7 @@ function areTableRowPropsEqual<TData, TItemKey = string>(
 
 		const prevStyle = prev.context?.getRowStyle?.(prevData);
 		const nextStyle = next.context?.getRowStyle?.(nextData);
-		if (prevStyle !== nextStyle) {
+		if (!isEqual(prevStyle, nextStyle)) {
 			return false;
 		}
 	}

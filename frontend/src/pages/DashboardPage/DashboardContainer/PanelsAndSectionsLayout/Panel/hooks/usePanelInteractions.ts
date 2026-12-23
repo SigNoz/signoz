@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 // eslint-disable-next-line no-restricted-imports -- TODO: migrate global time dispatch off redux
 import { useDispatch } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppParams } from 'lib/router/useAppParams';
 import { QueryParams } from 'constants/query';
 import { PanelMode } from 'lib/visualization/panels/types';
@@ -28,7 +28,7 @@ export interface PanelInteractions {
  */
 export function usePanelInteractions(): PanelInteractions {
 	const dispatch = useDispatch();
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const { safeNavigate } = useSafeNavigate();
 	const urlQuery = useUrlQuery();
 	const { dashboardId } = useAppParams<{ dashboardId: string }>();

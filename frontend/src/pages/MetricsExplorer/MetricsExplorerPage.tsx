@@ -1,5 +1,4 @@
 import { useMemo } from 'react';
-import { useLocation } from 'react-use';
 import cx from 'classnames';
 import RouteTab from 'components/RouteTab';
 import ROUTES from 'constants/routes';
@@ -9,13 +8,14 @@ import { useVolumeControlFeatureGate } from 'hooks/metricsExplorer/useVolumeCont
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import { DataSource } from 'types/common/queryBuilder';
+import { useAppPathname } from 'lib/router/useAppPathname';
 
 import { Explorer, Summary, VolumeControl } from './constants';
 
 import './MetricsExplorerPage.styles.scss';
 
 function MetricsExplorerPage(): JSX.Element {
-	const { pathname } = useLocation();
+	const pathname = useAppPathname();
 	const { isVolumeControlEnabled } = useVolumeControlFeatureGate();
 
 	const routes: TabRoutes[] = useMemo(

@@ -3,6 +3,7 @@ import { useCallback, useMemo, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { navigate } from 'lib/router/navigation';
 import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import logEvent from 'api/common/logEvent';
 import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
@@ -50,7 +51,7 @@ function MessagingQueuesGraph(): JSX.Element {
 		return customText;
 	};
 
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const dispatch = useDispatch();
 
 	const onDragSelect = useCallback(

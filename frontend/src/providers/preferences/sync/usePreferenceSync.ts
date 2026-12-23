@@ -92,14 +92,19 @@ export function usePreferenceSync({
 		[savedViewPreferences, panelType, sourcePage],
 	);
 
-	return {
-		preferences:
-			mode === PreferenceMode.SAVED_VIEW && savedViewId
-				? viewPreferences
-				: preferences,
-		loading,
-		error,
-		updateColumns,
-		updateFormatting,
-	};
+	const activePreferences =
+		mode === PreferenceMode.SAVED_VIEW && savedViewId
+			? viewPreferences
+			: preferences;
+
+	return useMemo(
+		() => ({
+			preferences: activePreferences,
+			loading,
+			error,
+			updateColumns,
+			updateFormatting,
+		}),
+		[activePreferences, loading, error, updateColumns, updateFormatting],
+	);
 }

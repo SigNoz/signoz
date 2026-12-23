@@ -1,5 +1,6 @@
 import { RefObject, useEffect, useRef, useState } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { getCurrentLocation } from 'lib/router/navigation';
+import { useAppSearchParam } from 'lib/router/useAppSearchParam';
 import { Skeleton, Tooltip } from 'antd';
 import cx from 'classnames';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
@@ -11,7 +12,6 @@ import PanelWrapper from 'container/WidgetCard/Panels/PanelWrapper';
 import useGetResolvedText from 'hooks/dashboard/useGetResolvedText';
 import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
-import useUrlQuery from 'hooks/useUrlQuery';
 import createQueryParams from 'lib/createQueryParams';
 import { getActiveBuilder, isBuilderQueryType } from 'lib/query/builderSlot';
 import { RowData } from 'lib/query/createTableColumnsFromQuery';
@@ -56,11 +56,8 @@ function WidgetGraphComponent({
 }: WidgetGraphComponentProps): JSX.Element {
 	const { safeNavigate } = useSafeNavigate();
 	const { notifications } = useNotifications();
-	const { pathname, search } = useAppLocation();
-
-	const params = useUrlQuery();
-
-	const isFullViewOpen = params.get(QueryParams.expandedWidgetId) === widget.id;
+	const isFullViewOpen =
+		useAppSearchParam(QueryParams.expandedWidgetId) === widget.id;
 
 	const lineChartRef = useRef<ToggleGraphProps>();
 	const [graphVisibility, setGraphVisibility] = useState<boolean[]>(
@@ -87,6 +84,7 @@ function WidgetGraphComponent({
 	const navigateToExplorerPages = useNavigateToExplorerPages();
 
 	const handleOnView = (): void => {
+		const { pathname, search } = getCurrentLocation();
 		const queryParams = {
 			[QueryParams.expandedWidgetId]: widget.id,
 		};
@@ -108,6 +106,7 @@ function WidgetGraphComponent({
 	};
 
 	const onToggleModelHandler = (): void => {
+		const { pathname, search } = getCurrentLocation();
 		const existingSearchParams = new URLSearchParams(search);
 		existingSearchParams.delete(QueryParams.expandedWidgetId);
 		existingSearchParams.delete(QueryParams.compositeQuery);

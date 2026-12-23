@@ -16,10 +16,13 @@ import { isUndefined } from 'lodash-es';
 import { AppState } from 'store/reducers';
 import { GlobalReducer } from 'types/reducer/globalTime';
 import { Tags } from 'hooks/useResourceAttribute/types';
+import type { ServicesList } from 'types/api/metrics/getService';
 
 import SkipOnBoardingModal from '../SkipOnBoardModal';
 import { useServicesStripInfo } from '../useServicesStripInfo';
 import ServiceTraceTable from './ServiceTracesTable';
+
+const NO_SERVICES: ServicesList[] = [];
 
 function ServiceTraces(): JSX.Element {
 	const { maxTime, minTime, selectedTime } = useSelector<
@@ -41,7 +44,7 @@ function ServiceTraces(): JSX.Element {
 
 	useErrorNotification(error);
 
-	const services = data || [];
+	const services = data ?? NO_SERVICES;
 
 	useServicesStripInfo(services.length);
 

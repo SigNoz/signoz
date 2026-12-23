@@ -5,7 +5,7 @@ import { useQueries } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
 import { AppLink } from 'lib/router/AppLink';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Button, Card, Input, TableProps, Tooltip } from 'antd';
 import Space from 'periscope/components/Space/Space';
 import Flex from 'periscope/components/Flex/Flex';
@@ -70,7 +70,7 @@ function AllErrors(): JSX.Element {
 	const { maxTime, minTime, loading } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const params = useUrlQuery();
 	const { t } = useTranslation(['common']);
 	const {

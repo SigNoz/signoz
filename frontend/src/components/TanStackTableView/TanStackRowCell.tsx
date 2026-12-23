@@ -15,6 +15,10 @@ export type TanStackRowCellProps<TData> = {
 	hasSingleColumn: boolean;
 	isLastCell: boolean;
 	hasHovered: boolean;
+	/** `isActive`, `isExpanded` and `canExpand` reach the cell through its context; here they only invalidate the memo. */
+	isActive: boolean;
+	isExpanded: boolean;
+	canExpand: boolean;
 	rowData: TData;
 	onClick: (event: MouseEvent<HTMLTableCellElement>) => void;
 	renderRowActions?: (row: TData) => ReactNode;
@@ -72,7 +76,12 @@ function areTanStackRowCellPropsEqual<TData>(
 		Object.is(prev.cell.getValue(), next.cell.getValue()) &&
 		prev.hasSingleColumn === next.hasSingleColumn &&
 		prev.isLastCell === next.isLastCell &&
+		prev.cell.column.columnDef === next.cell.column.columnDef &&
+		prev.cell.row.index === next.cell.row.index &&
 		prev.hasHovered === next.hasHovered &&
+		prev.isActive === next.isActive &&
+		prev.isExpanded === next.isExpanded &&
+		prev.canExpand === next.canExpand &&
 		prev.onClick === next.onClick &&
 		prev.renderRowActions === next.renderRowActions &&
 		prev.rowData === next.rowData

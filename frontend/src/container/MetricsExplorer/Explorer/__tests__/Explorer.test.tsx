@@ -59,12 +59,6 @@ jest.mock('hooks/useDimensions', () => ({
 		height: 400,
 	}),
 }));
-jest.mock('react-query', () => ({
-	...jest.requireActual('react-query'),
-	useQueryClient: jest.fn().mockReturnValue({
-		getQueriesData: jest.fn(),
-	}),
-}));
 jest.mock('hooks/useSafeNavigate', () => ({
 	useSafeNavigate: (): any => ({
 		safeNavigate: jest.fn(),

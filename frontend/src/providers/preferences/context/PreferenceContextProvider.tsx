@@ -6,7 +6,8 @@ import React, {
 	useMemo,
 } from 'react';
 import { SavedviewtypesSourceDTO } from 'api/generated/services/sigNoz.schemas';
-import useUrlQuery from 'hooks/useUrlQuery';
+import { QueryParams } from 'constants/query';
+import { useAppSearchParam } from 'lib/router/useAppSearchParam';
 import {
 	PreferenceContextValue,
 	PreferenceMode,
@@ -24,10 +25,9 @@ export function PreferenceContextProvider({
 }: {
 	children: React.ReactNode;
 }): JSX.Element {
-	const params = useUrlQuery();
+	const viewKeyParam = useAppSearchParam(QueryParams.viewKey);
 
 	let savedViewId = '';
-	const viewKeyParam = params.get('viewKey');
 	if (viewKeyParam) {
 		try {
 			savedViewId = JSON.parse(viewKeyParam);

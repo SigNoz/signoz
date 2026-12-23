@@ -1,7 +1,7 @@
 import { useCallback, useRef } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { QueryParams } from 'constants/query';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
@@ -35,7 +35,7 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 		(state) => state.globalTime,
 	);
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const { safeNavigate } = useSafeNavigate();
 
 	return useCallback((): void => {
@@ -56,7 +56,7 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 			urlQuery.delete(QueryParams.startTime);
 			urlQuery.delete(QueryParams.endTime);
 			urlQuery.set(QueryParams.relativeTime, preset);
-			persistTimeDurationForRoute(location.pathname, preset);
+			persistTimeDurationForRoute(pathname, preset);
 		} else {
 			dispatch(UpdateTimeInterval('custom', [newStartMs, newEndMs]));
 			urlQuery.set(QueryParams.startTime, String(newStartMs));
@@ -66,14 +66,6 @@ export function useZoomOut(options: UseZoomOutOptions = {}): () => void {
 		for (const param of urlParamsToDeleteRef.current) {
 			urlQuery.delete(param);
 		}
-		safeNavigate(`${location.pathname}?${urlQuery.toString()}`);
-	}, [
-		dispatch,
-		isDisabled,
-		location.pathname,
-		maxTime,
-		minTime,
-		safeNavigate,
-		urlQuery,
-	]);
+		safeNavigate(`${pathname}?${urlQuery.toString()}`);
+	}, [dispatch, isDisabled, pathname, maxTime, minTime, safeNavigate, urlQuery]);
 }

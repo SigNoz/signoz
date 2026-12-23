@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { matchRoute } from 'lib/router/matchRoute';
 import { useCopyToClipboard } from 'react-use';
 import { Color } from '@signozhq/design-tokens';
@@ -42,7 +42,7 @@ interface ShareURLModalProps {
 
 function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const { selectedTime } = useSelector<AppState, GlobalReducer>(
 		(state) => state.globalTime,
 	);
@@ -76,9 +76,9 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 	const isRouteToBeSharedWithTime = useMemo(
 		() =>
 			routesToBeSharedWithTime.some((route) =>
-				matchRoute(location.pathname, route, { exact: true }),
+				matchRoute(pathname, route, { exact: true }),
 			),
-		[location.pathname],
+		[pathname],
 	);
 
 	// eslint-disable-next-line sonarjs/cognitive-complexity
@@ -102,19 +102,19 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 
 				urlQuery.delete(QueryParams.relativeTime);
 
-				currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
+				currentUrl = getAbsoluteUrl(`${pathname}?${urlQuery.toString()}`);
 			} else {
 				urlQuery.delete(QueryParams.startTime);
 				urlQuery.delete(QueryParams.endTime);
 
 				urlQuery.set(QueryParams.relativeTime, selectedTime);
-				currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
+				currentUrl = getAbsoluteUrl(`${pathname}?${urlQuery.toString()}`);
 			}
 		}
 
 		if (extraOption && enableExtraOption) {
 			extraOption.apply(urlQuery);
-			currentUrl = getAbsoluteUrl(`${location.pathname}?${urlQuery.toString()}`);
+			currentUrl = getAbsoluteUrl(`${pathname}?${urlQuery.toString()}`);
 		}
 
 		return currentUrl;
@@ -127,7 +127,7 @@ function ShareURLModal({ extraOption }: ShareURLModalProps): JSX.Element {
 		setIsURLCopied(true);
 
 		logEvent('Share: Copy link clicked', {
-			page: location.pathname,
+			page: pathname,
 			URL,
 		});
 

@@ -4,7 +4,7 @@ import ROUTES from 'constants/routes';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
-import { QueryBuilderContext } from 'providers/QueryBuilder';
+import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
 import { mockAppLocation } from 'tests/router-mocks';
 import {
 	fireEvent,
@@ -162,7 +162,7 @@ describe('LogsExplorerViews -', () => {
 				.length || 0;
 
 		render(
-			<QueryBuilderContext.Provider value={mockQueryBuilderContextValue}>
+			<QueryBuilderValueProvider value={mockQueryBuilderContextValue}>
 				<PreferenceContextProvider>
 					<LogsExplorerViews
 						setIsLoadingQueries={(): void => {}}
@@ -173,7 +173,7 @@ describe('LogsExplorerViews -', () => {
 						handleChangeSelectedView={(): void => {}}
 					/>
 				</PreferenceContextProvider>
-			</QueryBuilderContext.Provider>,
+			</QueryBuilderValueProvider>,
 		);
 
 		await waitFor(() => {
@@ -237,7 +237,7 @@ describe('LogsExplorerViews -', () => {
 		};
 
 		render(
-			<QueryBuilderContext.Provider value={customContext as any}>
+			<QueryBuilderValueProvider value={customContext as any}>
 				<PreferenceContextProvider>
 					<LogsExplorerViews
 						setIsLoadingQueries={(): void => {}}
@@ -248,7 +248,7 @@ describe('LogsExplorerViews -', () => {
 						handleChangeSelectedView={(): void => {}}
 					/>
 				</PreferenceContextProvider>
-			</QueryBuilderContext.Provider>,
+			</QueryBuilderValueProvider>,
 		);
 
 		await waitFor(() => {
@@ -286,7 +286,7 @@ describe('LogsExplorerViews -', () => {
 					value={{ viewportHeight: 300, itemHeight: 100 }}
 				>
 					<PreferenceContextProvider>
-						<QueryBuilderContext.Provider
+						<QueryBuilderValueProvider
 							value={
 								{ ...mockQueryBuilderContextValue, panelType: PANEL_TYPES.LIST } as any
 							}
@@ -299,7 +299,7 @@ describe('LogsExplorerViews -', () => {
 								showLiveLogs={false}
 								handleChangeSelectedView={(): void => {}}
 							/>
-						</QueryBuilderContext.Provider>
+						</QueryBuilderValueProvider>
 					</PreferenceContextProvider>
 				</VirtuosoMockContext.Provider>,
 			);
@@ -345,7 +345,7 @@ describe('LogsExplorerViews -', () => {
 					value={{ viewportHeight: 300, itemHeight: 100 }}
 				>
 					<PreferenceContextProvider>
-						<QueryBuilderContext.Provider
+						<QueryBuilderValueProvider
 							value={
 								{ ...mockQueryBuilderContextValue, panelType: PANEL_TYPES.LIST } as any
 							}
@@ -358,7 +358,7 @@ describe('LogsExplorerViews -', () => {
 								showLiveLogs={false}
 								handleChangeSelectedView={(): void => {}}
 							/>
-						</QueryBuilderContext.Provider>
+						</QueryBuilderValueProvider>
 					</PreferenceContextProvider>
 				</VirtuosoMockContext.Provider>,
 			);

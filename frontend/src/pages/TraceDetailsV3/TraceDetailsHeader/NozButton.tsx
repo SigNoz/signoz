@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Button } from '@signozhq/ui/button';
 import { Tooltip } from '@signozhq/ui/tooltip';
 import logEvent from 'api/common/logEvent';
@@ -14,7 +14,7 @@ import { openAIAssistant } from 'container/AIAssistant/store/useAIAssistantStore
 import { useIsAIAssistantEnabled } from 'hooks/useIsAIAssistantEnabled';
 
 export default function NozButton(): JSX.Element | null {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
 
 	const handleOpenNoz = useCallback((): void => {

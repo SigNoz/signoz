@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import { QueryParams } from 'constants/query';
 import { getDefaultOption } from 'container/TopNav/DateTimeSelectionV2/constants';
 import type { Time } from 'container/TopNav/DateTimeSelectionV2/types';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppNavigate } from 'lib/router/useAppNavigate';
 import { UpdateTimeInterval } from 'store/actions';
 import { getUnstableCurrentSearchParams } from 'utils/getUnstableCurrentSearchParams';
@@ -20,7 +20,7 @@ export function useDashboardDefaultTime(
 	dashboardId: string,
 	duration: string | undefined,
 ): boolean {
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const navigate = useAppNavigate();
 	const dispatch = useDispatch();
 	const previousDuration = useRef(duration);

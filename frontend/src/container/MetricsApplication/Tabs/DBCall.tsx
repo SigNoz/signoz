@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { useAppParams } from 'lib/router/useAppParams';
 import Col from 'periscope/components/Col/Col';
 import logEvent from 'api/common/logEvent';
@@ -52,7 +52,7 @@ function DBCall(): JSX.Element {
 	const [selectedTimeStamp, setSelectedTimeStamp] = useState<number>(0);
 	const { queries } = useResourceAttribute();
 	const urlQuery = useUrlQuery();
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 	const dispatch = useDispatch();
 
 	const onDragSelect = useCallback(

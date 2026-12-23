@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useAppLocation } from 'lib/router/useAppLocation';
 import Flex from 'periscope/components/Flex/Flex';
 import { SolidAlertTriangle } from '@signozhq/icons';
 import { Typography } from '@signozhq/ui/typography';
@@ -11,20 +10,25 @@ import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { useAppContext } from 'providers/App/App';
 import { getTotalRPS } from 'utils/services';
 
-import { getColumns } from '../Columns/ServiceColumn';
+import { useServiceColumns } from '../Columns/useServiceColumns';
 import ServiceTableProps from '../types';
+
+const SERVICES_PAGINATION = {
+	defaultPageSize: 10,
+	showTotal: (total: number, range: number[]): string =>
+		`${range[0]}-${range[1]} of ${total} items`,
+};
 
 function ServiceTraceTable({
 	services,
 	loading,
 }: ServiceTableProps): JSX.Element {
-	const { search } = useAppLocation();
 	const [RPS, setRPS] = useState(0);
 	const { t: getText } = useTranslation(['services']);
 
 	const { isFetchingActiveLicense, trialInfo } = useAppContext();
 	const { isCloudUser: isCloudUserVal } = useGetTenantLicense();
-	const tableColumns = useMemo(() => getColumns(search, false), [search]);
+	const tableColumns = useServiceColumns(false);
 
 	useEffect(() => {
 		if (
@@ -48,11 +52,6 @@ function ServiceTraceTable({
 		trialInfo?.trialConvertedToSubscription,
 	]);
 
-	const paginationConfig = {
-		defaultPageSize: 10,
-		showTotal: (total: number, range: number[]): string =>
-			`${range[0]}-${range[1]} of ${total} items`,
-	};
 	return (
 		<div className="service-traces-table-container" data-testid="services-table">
 			{RPS > MAX_RPS_LIMIT && (
@@ -75,7 +74,7 @@ function ServiceTraceTable({
 			<ResourceAttributesFilter />
 
 			<ResizeTable
-				pagination={paginationConfig}
+				pagination={SERVICES_PAGINATION}
 				columns={tableColumns}
 				loading={loading}
 				dataSource={services}
@@ -86,4 +85,4 @@ function ServiceTraceTable({
 	);
 }
 
-export default ServiceTraceTable;
+export default memo(ServiceTraceTable);

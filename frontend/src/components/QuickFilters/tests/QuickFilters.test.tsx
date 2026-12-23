@@ -40,6 +40,15 @@ import { QuickFiltersConfig, QuickFiltersFieldApis } from './constants';
 jest.mock('hooks/queryBuilder/useQueryBuilder', () => ({
 	useQueryBuilder: jest.fn(),
 }));
+jest.mock('hooks/queryBuilder/useQueryBuilderSelector', () => ({
+	useQueryBuilderSelector: <T,>(
+		selector: (state: QueryBuilderContextType) => T,
+	): T => selector(jest.mocked(useQueryBuilder)()),
+}));
+jest.mock('hooks/queryBuilder/useGetCurrentQuery', () => ({
+	useGetCurrentQuery: () => (): QueryBuilderContextType['currentQuery'] =>
+		jest.mocked(useQueryBuilder)().currentQuery,
+}));
 jest.mock('container/ApiMonitoring/queryParams');
 jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 jest.mock(

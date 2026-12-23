@@ -30,6 +30,7 @@ import { FontSize } from 'container/OptionsMenu/types';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import useLogDetailHandlers from 'hooks/logs/useLogDetailHandlers';
 import useScrollToLog from 'hooks/logs/useScrollToLog';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import APIError from 'types/api/error';
@@ -81,8 +82,8 @@ function LogsExplorerList({
 			currentStagedQueryData?.aggregateOperator || StringOperators.NOOP,
 	});
 
-	const { currentQuery, lastUsedQuery, redirectWithQueryBuilderData } =
-		useQueryBuilder();
+	const { lastUsedQuery, redirectWithQueryBuilderData } = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	const activeLogIndex = useMemo(
 		() => logs.findIndex(({ id }) => id === activeLogId),
@@ -308,6 +309,7 @@ function LogsExplorerList({
 	}, [currentStagedQueryData]);
 
 	const handleClearFilters = useCallback((): void => {
+		const currentQuery = getCurrentQuery();
 		const queryIndex = lastUsedQuery ?? 0;
 		const updatedQuery = currentQuery?.builder.queryData?.[queryIndex];
 
@@ -335,7 +337,7 @@ function LogsExplorerList({
 		};
 
 		redirectWithQueryBuilderData(preparedQuery);
-	}, [currentQuery, lastUsedQuery, redirectWithQueryBuilderData]);
+	}, [getCurrentQuery, lastUsedQuery, redirectWithQueryBuilderData]);
 
 	const getEmptyStateMessage = useMemo(() => {
 		if (!isTraceToLogsNavigation) {

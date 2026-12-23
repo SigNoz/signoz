@@ -1,4 +1,4 @@
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Button, Tooltip } from 'antd';
 import Col from 'periscope/components/Col/Col';
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
@@ -80,7 +80,7 @@ export default function QBEntityOptions({
 		}
 	};
 
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	const isLogsExplorerPage = pathname === ROUTES.LOGS_EXPLORER;
 

@@ -30,6 +30,8 @@ import type { FlatItem, TableRowContext } from '../types';
 const makeItem = (id: string): FlatItem<{ id: string }> => ({
 	kind: 'row',
 	row: { original: { id }, id } as never,
+	isExpanded: false,
+	canExpand: false,
 });
 
 const virtuosoAttrs = {
@@ -110,6 +112,8 @@ describe('TanStackCustomTableRow', () => {
 		const item: FlatItem<{ id: string }> = {
 			kind: 'expansion',
 			row: { original: { id: '1' }, id: '1' } as never,
+			isExpanded: false,
+			canExpand: false,
 		};
 		render(
 			<table>

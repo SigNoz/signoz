@@ -3,7 +3,7 @@ import { PANEL_TYPES } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
 import { PreferenceContextProvider } from 'providers/preferences/context/PreferenceContextProvider';
-import { QueryBuilderContext } from 'providers/QueryBuilder';
+import { QueryBuilderValueProvider } from 'providers/QueryBuilder';
 import { mockAppLocation } from 'tests/router-mocks';
 import { act, render } from 'tests/test-utils';
 import { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -87,7 +87,7 @@ function views(): JSX.Element {
 		<VirtuosoMockContext.Provider
 			value={{ viewportHeight: 300, itemHeight: 100 }}
 		>
-			<QueryBuilderContext.Provider
+			<QueryBuilderValueProvider
 				value={{
 					...mockQueryBuilderContextValue,
 					panelType: PANEL_TYPES.LIST,
@@ -103,7 +103,7 @@ function views(): JSX.Element {
 						handleChangeSelectedView={(): void => {}}
 					/>
 				</PreferenceContextProvider>
-			</QueryBuilderContext.Provider>
+			</QueryBuilderValueProvider>
 		</VirtuosoMockContext.Provider>
 	);
 }

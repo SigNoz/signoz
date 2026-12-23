@@ -1,6 +1,6 @@
 import { useQueryClient } from 'react-query';
 import { navigate } from 'lib/router/navigation';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import SignozModal from 'components/SignozModal/SignozModal';
 import { LOCALSTORAGE } from 'constants/localStorage';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
@@ -31,7 +31,7 @@ function DeleteFunnel({
 	const { notifications } = useNotifications();
 	const queryClient = useQueryClient();
 
-	const { pathname } = useAppLocation();
+	const pathname = useAppPathname();
 
 	// localStorage hook for funnel steps
 	const localStorageKey = `${LOCALSTORAGE.FUNNEL_STEPS}_${funnelId}`;

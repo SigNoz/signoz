@@ -39,6 +39,7 @@ import { ExplorerActionsSource } from 'container/ExplorerActions/utils';
 import TimeSeriesView from 'container/TimeSeriesView/TimeSeriesView';
 import { useCopyLogLink } from 'hooks/logs/useCopyLogLink';
 import { useGetExplorerQueryRange } from 'hooks/queryBuilder/useGetExplorerQueryRange';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import useUrlQueryData from 'hooks/useUrlQueryData';
 import useUrlYAxisUnit from 'hooks/useUrlYAxisUnit';
@@ -93,8 +94,9 @@ function LogsExplorerViewsContainer({
 	const currentMinTimeRef = useRef<number>(minTime);
 
 	// Context
-	const { stagedQuery, currentQuery, redirectWithQueryBuilderData, panelType } =
+	const { stagedQuery, redirectWithQueryBuilderData, panelType } =
 		useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 
 	const selectedPanelType = panelType || PANEL_TYPES.LIST;
 
@@ -188,9 +190,9 @@ function LogsExplorerViewsContainer({
 
 	const handleOrderChange = useCallback(
 		(value: string): void => {
-			redirectWithQueryBuilderData(setListOrderBy(currentQuery, value));
+			redirectWithQueryBuilderData(setListOrderBy(getCurrentQuery(), value));
 		},
-		[currentQuery, redirectWithQueryBuilderData],
+		[getCurrentQuery, redirectWithQueryBuilderData],
 	);
 
 	const getRequestData = useCallback(

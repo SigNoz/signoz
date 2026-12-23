@@ -10,7 +10,7 @@ import {
 } from 'react';
 // eslint-disable-next-line no-restricted-imports
 import { useDispatch, useSelector } from 'react-redux';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import cx from 'classnames';
 import logEvent from 'api/common/logEvent';
 import ErrorInPlace from 'components/ErrorInPlace/ErrorInPlace';
@@ -74,7 +74,7 @@ function TimeSeriesView({
 
 	const dispatch = useDispatch();
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const { currentQuery } = useQueryBuilder();
 
 	const rawChartData = useMemo(
@@ -158,10 +158,10 @@ function TimeSeriesView({
 			urlQuery.set(QueryParams.startTime, minTime.toString());
 			urlQuery.set(QueryParams.endTime, maxTime.toString());
 			urlQuery.delete(QueryParams.relativeTime);
-			const generatedUrl = `${location.pathname}?${urlQuery.toString()}`;
+			const generatedUrl = `${pathname}?${urlQuery.toString()}`;
 			navigate(generatedUrl);
 		},
-		[dispatch, location.pathname, urlQuery],
+		[dispatch, pathname, urlQuery],
 	);
 
 	const handleBackNavigation = (): void => {

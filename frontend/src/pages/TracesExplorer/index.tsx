@@ -32,6 +32,7 @@ import QuerySection from 'container/TracesExplorer/QuerySection';
 import TableView from 'container/TracesExplorer/TableView';
 import TracesView from 'container/TracesExplorer/TracesView';
 import { useGetPanelTypesQueryParam } from 'hooks/queryBuilder/useGetPanelTypesQueryParam';
+import { useGetCurrentQuery } from 'hooks/queryBuilder/useGetCurrentQuery';
 import { useQueryBuilder } from 'hooks/queryBuilder/useQueryBuilder';
 import { useShareBuilderUrl } from 'hooks/queryBuilder/useShareBuilderUrl';
 import {
@@ -70,10 +71,10 @@ function TracesExplorer(): JSX.Element {
 		handleRunQuery,
 		stagedQuery,
 		handleSetConfig,
-		currentQuery,
 		handleSetQueryData,
 		redirectWithQueryBuilderData,
 	} = useQueryBuilder();
+	const getCurrentQuery = useGetCurrentQuery();
 	useExplorerAssistantContext(SavedviewtypesSourceDTO.traces);
 
 	const isAIAssistantEnabled = useIsAIAssistantEnabled();
@@ -152,12 +153,16 @@ function TracesExplorer(): JSX.Element {
 			isAIAssistantEnabled
 				? [
 						tracesRunQueryAction({
-							currentQuery,
+							get currentQuery(): Query {
+								return getCurrentQuery();
+							},
 							handleSetQueryData,
 							redirectWithQueryBuilderData,
 						}),
 						tracesAddFilterAction({
-							currentQuery,
+							get currentQuery(): Query {
+								return getCurrentQuery();
+							},
 							handleSetQueryData,
 							redirectWithQueryBuilderData,
 						}),
@@ -176,7 +181,7 @@ function TracesExplorer(): JSX.Element {
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 		[
 			isAIAssistantEnabled,
-			currentQuery,
+			getCurrentQuery,
 			handleSetQueryData,
 			redirectWithQueryBuilderData,
 			handleChangeSelectedView,

@@ -1,5 +1,5 @@
 import { memo, useMemo } from 'react';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import { Typography } from '@signozhq/ui/typography';
 import { getYAxisFormattedValue } from 'components/Graph/yAxisConfig';
 import ValueGraph from 'components/ValueGraph';
@@ -27,10 +27,10 @@ function GridValueComponent({
 }: GridValueComponentProps): JSX.Element {
 	const value = ((data[1] || [])[0] || 0) as number;
 
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const gridTitle = useMemo(() => generateGridTitle(title), [title]);
 
-	const isDashboardPage = location.pathname.split('/').length === 3;
+	const isDashboardPage = pathname.split('/').length === 3;
 
 	const {
 		coordinates,

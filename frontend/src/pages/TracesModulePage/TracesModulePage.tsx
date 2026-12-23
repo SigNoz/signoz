@@ -2,16 +2,16 @@ import logEvent from 'api/common/logEvent';
 import RouteTab from 'components/RouteTab';
 import { TabRoutes } from 'components/RouteTab/types';
 import ROUTES from 'constants/routes';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 
 import { tracesExplorer, tracesFunnel } from './constants';
 
 import './TracesModulePage.styles.scss';
 
-function TracesModulePage(): JSX.Element {
-	const { pathname } = useAppLocation();
+const routes: TabRoutes[] = [tracesExplorer, tracesFunnel];
 
-	const routes: TabRoutes[] = [tracesExplorer, tracesFunnel(pathname)];
+function TracesModulePage(): JSX.Element {
+	const pathname = useAppPathname();
 
 	const handleTabChange = (activeRoute: string): void => {
 		if (activeRoute === ROUTES.TRACES_FUNNELS) {

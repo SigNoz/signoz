@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { Tabs, TabsProps } from 'antd';
-import { useAppLocation } from 'lib/router/useAppLocation';
+import { useAppPathname } from 'lib/router/useAppPathname';
 import ConfigureIcon from 'assets/AlertHistory/ConfigureIcon';
 import HeaderRightSection from 'components/HeaderRightSection/HeaderRightSection';
 import ROUTES from 'constants/routes';
@@ -48,16 +48,15 @@ const CONFIGURATION_SIDEBAR_ITEMS: ConfigurationSidebarItem[] = [
 
 function AllAlertList(): JSX.Element {
 	const urlQuery = useUrlQuery();
-	const location = useAppLocation();
+	const pathname = useAppPathname();
 	const { safeNavigate } = useSafeNavigate();
 
 	const tab = urlQuery.get('tab');
 	const subTab = urlQuery.get('subTab');
 	const isRuleDetails =
-		location.pathname === ROUTES.ALERT_HISTORY ||
-		location.pathname === ROUTES.ALERT_OVERVIEW;
-	const isChannelsNew = location.pathname === ROUTES.CHANNELS_NEW;
-	const isChannelsEdit = location.pathname.startsWith('/alerts/channels/edit/');
+		pathname === ROUTES.ALERT_HISTORY || pathname === ROUTES.ALERT_OVERVIEW;
+	const isChannelsNew = pathname === ROUTES.CHANNELS_NEW;
+	const isChannelsEdit = pathname.startsWith('/alerts/channels/edit/');
 	const isChannelDetails = isChannelsNew || isChannelsEdit;
 	const isDetailsView = isRuleDetails || isChannelDetails;
 

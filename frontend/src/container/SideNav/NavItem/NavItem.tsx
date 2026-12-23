@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import { Tooltip } from 'antd';
 import { Badge } from '@signozhq/ui/badge';
 import cx from 'classnames';
@@ -7,7 +8,7 @@ import { SidebarItem } from '../sideNav.types';
 
 import './NavItem.styles.scss';
 
-export default function NavItem({
+function NavItem({
 	item,
 	isActive,
 	onClick,
@@ -19,7 +20,10 @@ export default function NavItem({
 }: {
 	item: SidebarItem;
 	isActive: boolean;
-	onClick: (event: React.MouseEvent<HTMLDivElement, MouseEvent>) => void;
+	onClick: (
+		event: React.MouseEvent<HTMLDivElement, MouseEvent>,
+		item: SidebarItem,
+	) => void;
 	isDisabled: boolean;
 	onTogglePin?: (item: SidebarItem) => void;
 	isPinned?: boolean;
@@ -46,7 +50,7 @@ export default function NavItem({
 				if (isDisabled) {
 					return;
 				}
-				onClick(event);
+				onClick(event, item);
 			}}
 			data-testid={dataTestId}
 		>
@@ -127,3 +131,5 @@ NavItem.defaultProps = {
 	showIcon: false,
 	dataTestId: undefined,
 };
+
+export default memo(NavItem);

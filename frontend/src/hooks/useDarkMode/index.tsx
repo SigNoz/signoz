@@ -149,64 +149,66 @@ export const useIsDarkMode = (): boolean => {
 	return theme === THEME_MODE.DARK;
 };
 
+const getThemeConfig = (isDarkMode: boolean): ThemeConfig => ({
+	algorithm: isDarkMode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
+	token: {
+		borderRadius: 2,
+		borderRadiusLG: 2,
+		borderRadiusSM: 2,
+		borderRadiusXS: 2,
+		fontFamily: 'Inter',
+		fontSize: 13,
+		colorPrimary: '#4E74F8',
+		colorBgBase: isDarkMode ? '#0B0C0E' : '#fff',
+		colorBgContainer: isDarkMode ? '#121317' : '#fff',
+		colorLink: '#4E74F8',
+		colorPrimaryText: '#3F5ECC',
+	},
+	components: {
+		Dropdown: {
+			colorBgElevated: '#fff',
+			controlItemBgHover: '#fff',
+			...(isDarkMode && { colorBgElevated: '#121317', ...DARK_ROWS }),
+			colorText: isDarkMode ? '#C0C1C3' : '#121317',
+			fontSize: 12,
+		},
+		Select: {
+			colorBgElevated: '#fff',
+			controlItemBgHover: '#fff',
+			...(isDarkMode && { ...DARK_FIELD, ...DARK_POPUP }),
+			boxShadowSecondary: isDarkMode
+				? '4px 10px 16px 2px rgba(0, 0, 0, 0.30)'
+				: '#fff',
+			colorText: isDarkMode ? '#C0C1C3' : '#121317',
+			fontSize: 12,
+		},
+		Button: {
+			paddingInline: 12,
+			fontSize: 12,
+			defaultShadow: 'none',
+			primaryShadow: 'none',
+			dangerShadow: 'none',
+			...(isDarkMode && {
+				defaultBg: 'rgba(236, 238, 242, 0.04)', // --secondary-background
+				defaultBorderColor: 'rgba(236, 238, 242, 0.093)', // --l2-border
+			}),
+		},
+		Input: {
+			colorBorder: '#E9E9E9',
+			...(isDarkMode && DARK_FIELD),
+		},
+		InputNumber: { ...(isDarkMode && DARK_FIELD) },
+		DatePicker: { ...(isDarkMode && { ...DARK_FIELD, ...DARK_POPUP }) },
+		Breadcrumb: {
+			separatorMargin: 4,
+		},
+	},
+});
+
 export const useThemeConfig = (): ThemeConfig => {
 	const isDarkMode = useIsDarkMode();
 
-	return {
-		algorithm: isDarkMode ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-		token: {
-			borderRadius: 2,
-			borderRadiusLG: 2,
-			borderRadiusSM: 2,
-			borderRadiusXS: 2,
-			fontFamily: 'Inter',
-			fontSize: 13,
-			colorPrimary: '#4E74F8',
-			colorBgBase: isDarkMode ? '#0B0C0E' : '#fff',
-			colorBgContainer: isDarkMode ? '#121317' : '#fff',
-			colorLink: '#4E74F8',
-			colorPrimaryText: '#3F5ECC',
-		},
-		components: {
-			Dropdown: {
-				colorBgElevated: '#fff',
-				controlItemBgHover: '#fff',
-				...(isDarkMode && { colorBgElevated: '#121317', ...DARK_ROWS }),
-				colorText: isDarkMode ? '#C0C1C3' : '#121317',
-				fontSize: 12,
-			},
-			Select: {
-				colorBgElevated: '#fff',
-				controlItemBgHover: '#fff',
-				...(isDarkMode && { ...DARK_FIELD, ...DARK_POPUP }),
-				boxShadowSecondary: isDarkMode
-					? '4px 10px 16px 2px rgba(0, 0, 0, 0.30)'
-					: '#fff',
-				colorText: isDarkMode ? '#C0C1C3' : '#121317',
-				fontSize: 12,
-			},
-			Button: {
-				paddingInline: 12,
-				fontSize: 12,
-				defaultShadow: 'none',
-				primaryShadow: 'none',
-				dangerShadow: 'none',
-				...(isDarkMode && {
-					defaultBg: 'rgba(236, 238, 242, 0.04)', // --secondary-background
-					defaultBorderColor: 'rgba(236, 238, 242, 0.093)', // --l2-border
-				}),
-			},
-			Input: {
-				colorBorder: '#E9E9E9',
-				...(isDarkMode && DARK_FIELD),
-			},
-			InputNumber: { ...(isDarkMode && DARK_FIELD) },
-			DatePicker: { ...(isDarkMode && { ...DARK_FIELD, ...DARK_POPUP }) },
-			Breadcrumb: {
-				separatorMargin: 4,
-			},
-		},
-	};
+	return useMemo(() => getThemeConfig(isDarkMode), [isDarkMode]);
 };
 
 export default useThemeMode;

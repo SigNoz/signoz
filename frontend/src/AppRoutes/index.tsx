@@ -28,7 +28,6 @@ import { useIsDarkMode } from 'hooks/useDarkMode';
 import { useGetTenantLicense } from 'hooks/useGetTenantLicense';
 import { StatusCodes } from 'http-status-codes';
 import { IS_PROD } from 'lib/env';
-import { getCurrentLocation, navigate, subscribe } from 'lib/router/navigation';
 import ErrorBoundaryFallback from 'pages/ErrorBoundaryFallback/ErrorBoundaryFallback';
 import posthog from 'posthog-js';
 import { useAppContext } from 'providers/App/App';
@@ -43,6 +42,8 @@ import defaultRoutes, {
 	SUPPORT_ROUTE,
 } from './routes';
 import type { EnabledRouteKeys } from './RouteGate';
+import { useHideChatBubble } from './useHideChatBubble';
+import { UserErrorRedirect } from './UserErrorRedirect';
 import {
 	isInjectedScriptError,
 	isExpectedRequestFailure,
@@ -78,19 +79,10 @@ function App(): JSX.Element {
 	const chatSupport = useChatSupport();
 
 	const { hostname } = window.location;
-	// Through the facade, not the raw history: the router owns the base path
-	// now, so `history.location.pathname` would still carry it.
-	const [pathname, setPathname] = useState(getCurrentLocation().pathname);
 
 	const { isCloudUser, isEnterpriseSelfHostedUser } = useGetTenantLicense();
 
 	const [isSentryInitialized, setIsSentryInitialized] = useState(false);
-
-	useEffect(() => {
-		return subscribe(({ location }) => {
-			setPathname(location.pathname);
-		});
-	}, []);
 
 	const enableAnalytics = useCallback(
 		(user: IUser): void => {
@@ -264,10 +256,7 @@ function App(): JSX.Element {
 		window.Pylon?.('setTheme', isDarkMode ? 'dark' : 'light');
 	}, [isDarkMode]);
 
-	useEffect(() => {
-		// The bottom strip carries Support, so the floating bubble goes entirely.
-		window.Pylon?.('hideChatBubble');
-	}, [pathname]);
+	useHideChatBubble();
 
 	// Identity for the Pylon widget. Whether this user gets Pylon at all is
 	// `useChatSupport`'s call — this only fills in who they are.
@@ -403,13 +392,6 @@ function App(): JSX.Element {
 			return <AppLoading />;
 		}
 
-		// if the required calls fails then return a something went wrong error
-		// this needs to be on top of data missing error because if there is an error, data will never be loaded and it will
-		// move to indefinitive loading
-		if (userFetchError && pathname !== ROUTES.SOMETHING_WENT_WRONG) {
-			navigate(ROUTES.SOMETHING_WENT_WRONG, { replace: true });
-		}
-
 		// if all of the data is not set then return a spinner, this is required because there is some gap between loading states and data setting
 		if (
 			(!activeLicense || !user.email || !featureFlags) &&
@@ -432,6 +414,7 @@ function App(): JSX.Element {
 					)
 				}
 			>
+				{isLoggedInState && !!userFetchError && <UserErrorRedirect />}
 				<PrivateRoute>
 					<AppPageProviders layout={appLayout}>
 						<Suspense fallback={<Spinner size="large" tip="Loading..." />}>
