@@ -1,12 +1,12 @@
 import { useCallback, useMemo } from 'react';
 import { useQueries } from 'react-query';
+import { useExpression } from 'components/QueryBuilderV2';
 import QuerySearch from 'components/QueryBuilderV2/QueryV2/QuerySearch/QuerySearch';
 import { combineInitialAndUserExpression } from 'components/QueryBuilderV2/QueryV2/QuerySearch/utils';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 import {
 	END_POINT_DETAILS_QUERY_KEYS_ARRAY,
 	extractPortAndEndpoint,
-	getDomainScopeExpression,
 	getEndPointDetailsQueryPayload,
 	getHttpUrlExpression,
 	getLatencyOverTimeWidgetData,
@@ -63,16 +63,14 @@ function EndPointDetails({
 		onRun,
 		onBlur: handleFilterBlur,
 	} = useFilterExpression();
+	const scopedFilterExpression = useExpression();
 
 	useDomainAssistantPath({
 		domainName,
 		endPointName,
 		view: VIEWS.ENDPOINT_STATS,
 		timeRange,
-		filterExpression: combineInitialAndUserExpression(
-			getDomainScopeExpression(domainName, endPointName),
-			filterExpression,
-		),
+		filterExpression: scopedFilterExpression,
 	});
 
 	const httpUrlExpression = useMemo(
