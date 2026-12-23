@@ -2,43 +2,33 @@ import {
 	AlertThresholdMatchType,
 	AlertThresholdOperator,
 } from 'container/CreateAlert/context/types';
-import { render, screen } from 'tests/test-utils';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+} from 'tests/test-utils';
 
-import { getMatchTypeTooltip, stopTooltipClick } from '../utils';
+import { getMatchTypeTooltip } from '../utils';
 
+const onOptionClick = jest.fn();
+
+/** The tooltip is a Select option's label, so its clicks bubble to the option. */
 const renderTooltip = (): void => {
 	render(
-		<div data-testid="option">
-			<div data-testid="tooltip">
-				{getMatchTypeTooltip(
-					AlertThresholdMatchType.AT_LEAST_ONCE,
-					AlertThresholdOperator.IS_ABOVE,
-				)}
-			</div>
+		// oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
+		<div onClick={onOptionClick}>
+			{getMatchTypeTooltip(
+				AlertThresholdMatchType.AT_LEAST_ONCE,
+				AlertThresholdOperator.IS_ABOVE,
+			)}
 		</div>,
 	);
 };
 
-/** Clicks `target` inside a tooltip wired like the match type dropdown's. */
-const clickInTooltip = (
-	target: Element,
-): { defaultPrevented: boolean; reachedOption: boolean } => {
-	const tooltip = screen.getByTestId('tooltip');
-	const option = screen.getByTestId('option');
-	const onOptionClick = jest.fn();
-	option.addEventListener('click', onOptionClick);
-	tooltip.addEventListener('click', stopTooltipClick, true);
-
-	const event = new MouseEvent('click', { bubbles: true, cancelable: true });
-	target.dispatchEvent(event);
-
-	return {
-		defaultPrevented: event.defaultPrevented,
-		reachedOption: onOptionClick.mock.calls.length > 0,
-	};
-};
-
 describe('match type tooltip Learn more link', () => {
+	beforeEach(() => onOptionClick.mockClear());
+
 	it('opens the match type docs', () => {
 		renderTooltip();
 
@@ -48,21 +38,26 @@ describe('match type tooltip Learn more link', () => {
 		);
 	});
 
-	it('opens when clicked, without selecting the option', () => {
+	it('opens when clicked, without selecting the option', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderTooltip();
+		const link = screen.getByTestId('match-type-learn-more');
+		const clicks: Event[] = [];
+		link.addEventListener('click', (e) => clicks.push(e));
 
-		expect(clickInTooltip(screen.getByTestId('match-type-learn-more'))).toEqual({
-			defaultPrevented: false,
-			reachedOption: false,
-		});
+		await user.click(link);
+
+		expect(clicks).toHaveLength(1);
+		expect(clicks[0].defaultPrevented).toBe(false);
+		expect(onOptionClick).not.toHaveBeenCalled();
 	});
 
-	it('keeps a click on the tooltip text from selecting the option', () => {
+	it('keeps a click on the tooltip text from selecting the option', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
 		renderTooltip();
 
-		expect(clickInTooltip(screen.getByText(/Example:/))).toEqual({
-			defaultPrevented: true,
-			reachedOption: false,
-		});
+		await user.click(screen.getByTestId('match-type-tooltip'));
+
+		expect(onOptionClick).not.toHaveBeenCalled();
 	});
 });

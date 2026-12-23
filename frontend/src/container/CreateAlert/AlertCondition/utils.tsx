@@ -216,6 +216,7 @@ function TooltipContent({
 		<div
 			role="button"
 			tabIndex={0}
+			data-testid="match-type-tooltip"
 			onClick={handleTooltipClick}
 			onKeyDown={(e): void => {
 				if (e.key === 'Enter' || e.key === ' ') {
@@ -260,17 +261,6 @@ function TooltipExample({
 			{children}
 		</div>
 	);
-}
-
-/**
- * Keeps a click inside a dropdown option's tooltip from selecting the option,
- * while letting links in it open.
- */
-export function stopTooltipClick(e: Event): void {
-	e.stopPropagation();
-	if (!(e.target instanceof Element && e.target.closest('a[href]'))) {
-		e.preventDefault();
-	}
 }
 
 const MATCH_TYPE_DOCS_URL =
