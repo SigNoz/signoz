@@ -3161,11 +3161,11 @@ components:
         grain:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5AggregationGrain'
-          description: For scalar and time_series AI queries, count() and rate() measure
-            AI spans or traces. With traces, count_distinct(trace_id) also counts
-            traces and other field aggregations require trace.*. With spans, trace.*
-            aggregations are invalid. If omitted, trace.* aggregations select traces
-            and all other aggregations select spans. Incompatible aggregations return
+          description: For scalar and time_series AI builder queries, choose whether
+            count() and rate() measure AI spans or traces. Set grain to traces to
+            use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations.
+            With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations
+            select traces and other aggregations select spans. Mixing the two returns
             HTTP 400.
         groupBy:
           description: The fields to group aggregations by; each group becomes a series
@@ -3229,8 +3229,7 @@ components:
           nullable: true
           type: array
         signal:
-          description: 'The telemetry signal to query: traces, logs or metrics. It
-            selects the aggregation shape and is required for builder_query.'
+          description: AI builder queries always use traces. The signal can be omitted.
           enum:
           - traces
           type: string
@@ -3245,8 +3244,6 @@ components:
           description: 'The time bucket for time_series aggregation: seconds as a
             number or a Go duration string such as 60s or 1m. Derived from the time
             range when omitted.'
-      required:
-      - signal
       type: object
     DashboardtypesAreaChartAppearance:
       properties:
@@ -9355,11 +9352,11 @@ components:
         grain:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5AggregationGrain'
-          description: For scalar and time_series AI queries, count() and rate() measure
-            AI spans or traces. With traces, count_distinct(trace_id) also counts
-            traces and other field aggregations require trace.*. With spans, trace.*
-            aggregations are invalid. If omitted, trace.* aggregations select traces
-            and all other aggregations select spans. Incompatible aggregations return
+          description: For scalar and time_series AI builder queries, choose whether
+            count() and rate() measure AI spans or traces. Set grain to traces to
+            use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations.
+            With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations
+            select traces and other aggregations select spans. Mixing the two returns
             HTTP 400.
         groupBy:
           description: The fields to group aggregations by; each group becomes a series
@@ -9423,8 +9420,7 @@ components:
           nullable: true
           type: array
         signal:
-          description: 'The telemetry signal to query: traces, logs or metrics. It
-            selects the aggregation shape and is required for builder_query.'
+          description: AI builder queries always use traces. The signal can be omitted.
           enum:
           - traces
           type: string
@@ -9439,8 +9435,6 @@ components:
           description: 'The time bucket for time_series aggregation: seconds as a
             number or a Go duration string such as 60s or 1m. Derived from the time
             range when omitted.'
-      required:
-      - signal
       type: object
     Querybuildertypesv5AggregationBucket:
       properties:
