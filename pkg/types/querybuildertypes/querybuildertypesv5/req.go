@@ -65,10 +65,8 @@ type queryEnvelopeBuilder struct {
 type AIBuilderQuerySpec QueryBuilderQuery[TraceAggregation]
 
 func (AIBuilderQuerySpec) PrepareJSONSchema(s *jsonschema.Schema) error {
-	if err := (QueryBuilderQuery[TraceAggregation]{}).prepareSignalSchema(s); err != nil {
-		return err
-	}
-
+	pinBuilderSignal(s, telemetrytypes.SignalTraces)
+	describePropertyForSignal(s, "signal", "AI builder queries always use traces. The signal can be omitted.")
 	describePropertyForSignal(s, "filter", "For span aggregations, match AI spans directly. For trace aggregations, a matching span selects the trace, then all its AI spans in the query window contribute. A service filter requires an AI span in that service. A trace.* filter qualifies traces at either grain.")
 	return nil
 }

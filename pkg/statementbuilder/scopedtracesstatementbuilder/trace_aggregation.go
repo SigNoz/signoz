@@ -88,11 +88,29 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 		}
 	}
 
-	if len(problems) > 0 {
-		return nil, errors.NewInvalidInputf(errors.CodeInvalidInput, "query %q: %s", query.Name, strings.Join(problems, ". "))
+	if len(problems) == 0 {
+		return out, nil
 	}
 
-	return out, nil
+	err := errors.NewInvalidInputf(errors.CodeInvalidInput, "query %q: %s", query.Name, strings.Join(problems, ". "))
+	if query.Grain != qbtypes.GrainTraces && supportsTraceGrain(query.Aggregations, traceCols) {
+		return nil, err.WithSuggestions(`Set spec.grain to "traces" to aggregate over traces.`)
+	}
+	if len(spans) > 0 && len(traces) > 0 {
+		return nil, err.WithSuggestions("Put span and trace aggregations in separate queries.")
+	}
+	return nil, err
+}
+
+// Only suggest a grain change if it fixes every expression, including ratios.
+func supportsTraceGrain(aggs []qbtypes.TraceAggregation, traceCols map[string]struct{}) bool {
+	for _, agg := range aggs {
+		_, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, qbtypes.GrainTraces)
+		if err != nil || !isTrace {
+			return false
+		}
+	}
+	return true
 }
 
 // orderableColumnSet is what a trace-level aggregation may use;

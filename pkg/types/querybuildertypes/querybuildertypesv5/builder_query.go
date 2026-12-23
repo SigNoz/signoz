@@ -36,7 +36,7 @@ func (g *AggregationGrain) UnmarshalJSON(data []byte) error {
 }
 
 type QueryBuilderQuery[T any] struct {
-	Grain AggregationGrain `json:"grain,omitempty" description:"For scalar and time_series AI queries, count() and rate() measure AI spans or traces. With traces, count_distinct(trace_id) also counts traces and other field aggregations require trace.*. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and all other aggregations select spans. Incompatible aggregations return HTTP 400."`
+	Grain AggregationGrain `json:"grain,omitempty" description:"For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set grain to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400."`
 
 	Name string `json:"name" description:"The unique name of the query, such as A or B; formulas, trace operators and selectedQueryName refer to it."`
 
@@ -91,12 +91,9 @@ type ResolvedOrderBy struct {
 // PrepareJSONSchema pins `signal` to the single value implied by the aggregation
 // type T, as an inline single-value enum, and marks it required. This lets a
 // oneOf over the QueryBuilderQuery[T] instantiations be discriminated by signal.
-func (q QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
+func (QueryBuilderQuery[T]) PrepareJSONSchema(s *jsonschema.Schema) error {
 	delete(s.Properties, "grain")
-	return q.prepareSignalSchema(s)
-}
 
-func (QueryBuilderQuery[T]) prepareSignalSchema(s *jsonschema.Schema) error {
 	var signal telemetrytypes.Signal
 	switch any(*new(T)).(type) {
 	case LogAggregation:
@@ -111,14 +108,19 @@ func (QueryBuilderQuery[T]) prepareSignalSchema(s *jsonschema.Schema) error {
 	if _, ok := s.Properties["signal"]; !ok {
 		return nil
 	}
-	prop := (&jsonschema.Schema{}).WithType(jsonschema.String.Type()).WithEnum(signal.StringValue())
-	prop.Description = propertyDescription(s, "signal")
-	s.Properties["signal"] = prop.ToSchemaOrBool()
+
+	pinBuilderSignal(s, signal)
 	describePropertyForSignal(s, "filter", filterDescriptionsBySignal[signal])
 	if !slices.Contains(s.Required, "signal") {
 		s.Required = append(s.Required, "signal")
 	}
 	return nil
+}
+
+func pinBuilderSignal(s *jsonschema.Schema, signal telemetrytypes.Signal) {
+	prop := (&jsonschema.Schema{}).WithType(jsonschema.String.Type()).WithEnum(signal.StringValue())
+	prop.Description = propertyDescription(s, "signal")
+	s.Properties["signal"] = prop.ToSchemaOrBool()
 }
 
 // Copy creates a deep copy of the QueryBuilderQuery.

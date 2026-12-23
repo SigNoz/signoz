@@ -612,26 +612,15 @@ func TestParseIntoRuleMultipleThresholds(t *testing.T) {
 
 func TestAITraceRuleGrainRoundTrip(t *testing.T) {
 	var rule PostableRule
-	require.NoError(t, json.Unmarshal([]byte(`{
-        "alert": "TraceCount",
-        "alertType": "AI_TRACES_BASED_ALERT",
-        "ruleType": "threshold_rule",
-        "schemaVersion": "v2alpha1",
-        "condition": {
-            "compositeQuery": {
-                "queryType": "builder",
-                "panelType": "graph",
-                "queries": [{
-                    "type": "builder_ai_query",
-                    "spec": {"name": "A", "grain": "traces", "aggregations": [{"expression": "count()"}]}
-                }]
-            },
-            "selectedQueryName": "A",
-            "thresholds": {"kind": "basic", "spec": [{"name": "critical", "target": 0, "matchType": "at_least_once", "op": "above", "channels": ["test"]}]}
-        },
-        "evaluation": {"kind": "rolling", "spec": {"evalWindow": "5m", "frequency": "15s"}},
-        "notificationSettings": {}
-    }`), &rule))
+	require.NoError(t, json.Unmarshal([]byte(validV2Alpha1Builder()), &rule))
+	rule.AlertType = AlertTypeAITraces
+	rule.RuleCondition.CompositeQuery.Queries = []qbtypes.QueryEnvelope{{
+		Type: qbtypes.QueryTypeBuilderAI,
+		Spec: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+			Name: "A", Signal: telemetrytypes.SignalTraces, Grain: qbtypes.GrainTraces,
+			Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
+		},
+	}}
 	require.NoError(t, rule.Validate())
 
 	encoded, err := json.Marshal(rule)

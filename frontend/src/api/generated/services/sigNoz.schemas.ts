@@ -3460,7 +3460,7 @@ export interface DashboardGridLayoutSpecDTO {
 }
 
 /**
- * The telemetry signal to query: traces, logs or metrics. It selects the aggregation shape and is required for builder_query.
+ * AI builder queries always use traces. The signal can be omitted.
  */
 export enum DashboardtypesAIBuilderQuerySpecDTOSignal {
 	traces = 'traces',
@@ -3830,7 +3830,7 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
-	 * @description For scalar and time_series AI queries, count() and rate() measure AI spans or traces. With traces, count_distinct(trace_id) also counts traces and other field aggregations require trace.*. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and all other aggregations select spans. Incompatible aggregations return HTTP 400.
+	 * @description For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set grain to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400.
 	 */
 	grain?: Querybuildertypesv5AggregationGrainDTO;
 	/**
@@ -3884,9 +3884,9 @@ export interface DashboardtypesAIBuilderQuerySpecDTO {
 	/**
 	 * @enum traces
 	 * @type string
-	 * @description The telemetry signal to query: traces, logs or metrics. It selects the aggregation shape and is required for builder_query.
+	 * @description AI builder queries always use traces. The signal can be omitted.
 	 */
-	signal: DashboardtypesAIBuilderQuerySpecDTOSignal;
+	signal?: DashboardtypesAIBuilderQuerySpecDTOSignal;
 	/**
 	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
@@ -5975,7 +5975,7 @@ export interface Querybuildertypesv5QueryEnvelopeBuilderDTO {
 }
 
 /**
- * The telemetry signal to query: traces, logs or metrics. It selects the aggregation shape and is required for builder_query.
+ * AI builder queries always use traces. The signal can be omitted.
  */
 export enum Querybuildertypesv5AIBuilderQuerySpecDTOSignal {
 	traces = 'traces',
@@ -6010,7 +6010,7 @@ export interface Querybuildertypesv5AIBuilderQuerySpecDTO {
 	 */
 	functions?: Querybuildertypesv5FunctionDTO[] | null;
 	/**
-	 * @description For scalar and time_series AI queries, count() and rate() measure AI spans or traces. With traces, count_distinct(trace_id) also counts traces and other field aggregations require trace.*. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and all other aggregations select spans. Incompatible aggregations return HTTP 400.
+	 * @description For scalar and time_series AI builder queries, choose whether count() and rate() measure AI spans or traces. Set grain to traces to use count(), rate() or count_distinct(trace_id) alongside trace.* aggregations. With spans, trace.* aggregations are invalid. If omitted, trace.* aggregations select traces and other aggregations select spans. Mixing the two returns HTTP 400.
 	 */
 	grain?: Querybuildertypesv5AggregationGrainDTO;
 	/**
@@ -6064,9 +6064,9 @@ export interface Querybuildertypesv5AIBuilderQuerySpecDTO {
 	/**
 	 * @enum traces
 	 * @type string
-	 * @description The telemetry signal to query: traces, logs or metrics. It selects the aggregation shape and is required for builder_query.
+	 * @description AI builder queries always use traces. The signal can be omitted.
 	 */
-	signal: Querybuildertypesv5AIBuilderQuerySpecDTOSignal;
+	signal?: Querybuildertypesv5AIBuilderQuerySpecDTOSignal;
 	/**
 	 * @description The data source within the signal. Set to meter for Cost Meter metrics or audit for audit logs; leave empty for regular telemetry.
 	 */
