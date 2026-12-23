@@ -336,6 +336,13 @@
     },
     {
       "type": "metaresource",
+      "kind": "change",
+      "verbs": [
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
       "kind": "ttl-setting",
       "verbs": [
         "read",
@@ -581,6 +588,13 @@
     },
     {
       "type": "metaresource",
+      "kind": "change",
+      "verbs": [
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
       "kind": "ttl-setting",
       "verbs": [
         "read",
@@ -763,6 +777,13 @@
       "kind": "llm-pricing-rule",
       "verbs": [
         "read",
+        "list"
+      ]
+    },
+    {
+      "type": "metaresource",
+      "kind": "change",
+      "verbs": [
         "list"
       ]
     },
