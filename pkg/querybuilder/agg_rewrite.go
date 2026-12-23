@@ -398,13 +398,8 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 		if err != nil {
 			return err
 		}
-		// The per-trace scan already has one row per trace in each group and bucket.
-		if v.countTraceID != nil && len(args) == 1 && !aggFunc.FuncCombinator &&
-			(aggFunc.FuncName == "count" || aggFunc.Name == AggrFuncCountDistinct.Name) &&
-			v.countTraceID(fieldKey, fn.Params.Items.HasDistinct || aggFunc.Name == AggrFuncCountDistinct.Name) {
-			fn.Name.Name = "count"
-			fn.Params.Items.HasDistinct = false
-			fn.Params.Items.Items = nil
+
+		if v.rewriteTraceCount(fn, aggFunc, fieldKey) {
 			return nil
 		}
 
@@ -416,6 +411,32 @@ func (v *exprVisitor) VisitFunctionExpr(fn *chparser.FunctionExpr) error {
 	}
 
 	return nil
+}
+
+// Each group and time bucket already has one row per trace. A count of its
+// trace ID can use count() without DISTINCT. Keep predicates and multi-key counts intact.
+func (v *exprVisitor) rewriteTraceCount(fn *chparser.FunctionExpr, agg AggrFunc, key telemetrytypes.TelemetryFieldKey) bool {
+	if v.countTraceID == nil || agg.FuncCombinator || len(fn.Params.Items.Items) != 1 {
+		return false
+	}
+
+	distinct := fn.Params.Items.HasDistinct
+	switch agg.Name {
+	case AggrFuncCount.Name, AggrFuncRate.Name:
+		// rate uses count() with the interval applied when rendering the expression.
+	case AggrFuncCountDistinct.Name:
+		distinct = true
+	default:
+		return false
+	}
+	if !v.countTraceID(key, distinct) {
+		return false
+	}
+
+	fn.Name.Name = "count"
+	fn.Params.Items.HasDistinct = false
+	fn.Params.Items.Items = nil
+	return true
 }
 
 func (v *exprVisitor) argumentText(name string, arg chparser.Expr) (string, error) {

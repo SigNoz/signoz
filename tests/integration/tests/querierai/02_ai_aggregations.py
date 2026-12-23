@@ -601,6 +601,26 @@ def test_ai_aggregation_grain(
     assert len(data) == 1 and [float(v) for v in data[0]] == pytest.approx([1, 1, 120, 1 / window_seconds]), data
 
 
+def test_ai_trace_count_with_total_tokens(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-count-and-tokens"
+    insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice") + ai_trace(now=now, service=service, in_tokens=400, out_tokens=80))
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    query = ai_aggregation_query(service, "count()")
+    query["spec"]["grain"] = "traces"
+    query["spec"]["aggregations"].append({"expression": "sum(trace.total_tokens)"})
+    resp = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.SCALAR)
+    assert resp.status_code == HTTPStatus.OK, resp.text
+    assert get_scalar_table_data(resp.json()) == [[2, 600]], resp.text
+
+
 def test_ai_aggregation_grain_errors(
     signoz: types.SigNoz,
     create_user_admin: None,
@@ -609,11 +629,16 @@ def test_ai_aggregation_grain_errors(
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     start_ms, end_ms = query_window(datetime.now(tz=UTC))
 
-    for grain, expressions in [
-        (None, ["count()", "sum(trace.total_tokens)"]),
-        ("spans", ["count(trace.trace_id)", "avg(trace.input_tokens)"]),
-        ("traces", ["p95(duration_nano)", "count(trace_id)"]),
-        ("traces", ["rate() + sum(trace.total_tokens)"]),
+    use_traces = 'Set spec.grain to "traces" to aggregate over traces.'
+    split = "Put span and trace aggregations in separate queries."
+    for grain, expressions, suggestions in [
+        (None, ["count()", "sum(trace.total_tokens)"], [use_traces]),
+        (None, ["sum(trace.total_tokens) / count()"], [use_traces]),
+        (None, ["p95(duration_nano)", "sum(trace.total_tokens)"], [split]),
+        (None, ["rate() + sum(trace.total_tokens)"], []),
+        ("spans", ["count(trace.trace_id)", "avg(trace.input_tokens)"], [use_traces]),
+        ("traces", ["p95(duration_nano)", "count(trace_id)"], []),
+        ("traces", ["rate() + sum(trace.total_tokens)"], []),
     ]:
         query = ai_aggregation_query("ai-it-grain-invalid", expressions[0])
         query["spec"]["filter"] = {"expression": "trace_id = '1234567890abcdef1234567890abcdef'"}
@@ -624,3 +649,4 @@ def test_ai_aggregation_grain_errors(
         assert resp.status_code == HTTPStatus.BAD_REQUEST, resp.text
         for expr in expressions:
             assert expr in resp.text, resp.text
+        assert resp.json()["error"].get("suggestions", []) == suggestions, resp.text

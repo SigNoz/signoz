@@ -184,6 +184,11 @@ func TestRewriteTraceAggregationGrain(t *testing.T) {
 		{name: "CountIf", expr: "countIf(name = 'chat')", grain: qbtypes.GrainTraces},
 		{name: "DistinctID_SpanGrain", expr: "count_distinct(trace_id)", grain: qbtypes.GrainSpans},
 		{name: "DistinctID_Omitted", expr: "count_distinct(trace_id)"},
+		{name: "ConditionalDistinctID", expr: "countDistinctIf(trace_id, name = 'chat')", grain: qbtypes.GrainTraces},
+		{name: "ConditionalTraceID", expr: "countDistinctIf(trace.trace_id, name = 'chat')", grain: qbtypes.GrainTraces, wantErr: "not supported"},
+		{name: "MultiKeyTraceCount", expr: "count_distinct(trace.trace_id, trace.total_tokens)", grain: qbtypes.GrainTraces, want: "countDistinct(trace_id, total_tokens)"},
+		{name: "NullableTraceColumn", expr: "count(trace.total_tokens)", grain: qbtypes.GrainTraces, want: "count(total_tokens)"},
+		{name: "TypedTraceID", expr: "count(trace.trace_id:string)", grain: qbtypes.GrainTraces, wantErr: "type suffixes"},
 		{name: "Ratio_Omitted", expr: "sum(trace.total_tokens) / count_distinct(trace_id)", wantErr: "mixes trace-level"},
 		{name: "Rate_Mixed", expr: "rate() + sum(trace.total_tokens)", grain: qbtypes.GrainTraces, wantErr: "combines a rate"},
 	}
