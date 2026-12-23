@@ -1,8 +1,8 @@
 export interface NamedGroupInput {
 	/** Name of the group's largest pass 1 chunk. */
 	anchor: string;
-	/** Smallest pass 1 file name in the group. */
-	firstFile: string;
+	/** Smallest module key in the group: unlike a file name, it carries no content hash. */
+	firstModule: string;
 }
 
 /** Keeps the name usable as a file name and an import map key. */
@@ -32,7 +32,7 @@ export function largestChunkName(
 
 /**
  * Names each group after its anchor, so a group keeps its import map key while its largest
- * chunk keeps its name. Among groups sharing an anchor, the first by first file keeps the plain
+ * chunk keeps its name. Among groups sharing an anchor, the first by first module keeps the plain
  * name and the others add a counter from 2.
  */
 export function nameGroups(
@@ -44,7 +44,7 @@ export function nameGroups(
 		.sort(
 			(x, y) =>
 				compare(groups[x].anchor, groups[y].anchor) ||
-				compare(groups[x].firstFile, groups[y].firstFile),
+				compare(groups[x].firstModule, groups[y].firstModule),
 		);
 	const names = new Array<string>(groups.length);
 	const used = new Set<string>();

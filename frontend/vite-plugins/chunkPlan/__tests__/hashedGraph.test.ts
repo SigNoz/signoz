@@ -30,6 +30,15 @@ describe('a graph with an import map and hashed file names', () => {
 		expect(r1.imports).toStrictEqual(SHARED.map((s) => `assets/${s}-h1.js`));
 	});
 
+	it('fails on an import that matches no chunk', () => {
+		const source = hashed(plain, 'h1');
+		source.importMap = {};
+
+		expect(() => resolveImports(source)).toThrow(
+			'chunk plan: 7 imports match no chunk: assets/r1-key.js, assets/r2-key.js,',
+		);
+	});
+
 	it('plans the same groups whatever the hashes', () => {
 		const expected = planOf(plain);
 		const plan = planOf(hashed(plain, 'h1'));

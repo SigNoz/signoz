@@ -71,7 +71,7 @@ export class MergeState {
 		this.parent = Int32Array.from({ length: n }, (_, i) => i);
 		this.live = new Uint8Array(n).fill(1);
 		this.groupSize = model.size.slice();
-		this.groupCss = model.css.slice();
+		this.groupCss = model.sheets.map((files) => files.length);
 		this.groupDeps = model.deps.map((s) => new Set(s));
 		this.members = Array.from({ length: n }, (_, i) => [i]);
 		this.mergeable = model.nodes.map((c) => !c.isDynamicEntry);

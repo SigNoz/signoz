@@ -1,7 +1,8 @@
 import { buildModel } from '../buildModel';
 import { MergeState } from '../mergeState';
 import { planTarget } from '../planTarget';
-import { chunk, entry, graph, route } from './chunkPlanGraph';
+import type { GraphChunk } from '../types';
+import { chunk, entry, graph, ROOT, route } from './chunkPlanGraph';
 
 const SHARED = ['s1', 's2', 's3', 's4', 's5'];
 
@@ -145,6 +146,44 @@ describe('planTarget group names', () => {
 		expect(after.stop).toBe('target');
 		expect(nameWithBig(before)).toBeDefined();
 		expect(nameWithBig(after)).toBe(nameWithBig(before));
+	});
+});
+
+describe('planTarget names of groups that share an anchor', () => {
+	it('do not depend on the content hashes', () => {
+		// Two routes with their own chunks, each led by a chunk named `index`.
+		const namesFor = (hashA: string, hashB: string): (string | undefined)[] => {
+			const own = (id: string, hash: string): GraphChunk[] => [
+				{
+					...chunk('index', { size: 9000, modules: [`${ROOT}/src/${id}/index.ts`] }),
+					fileName: `index-${hash}.js`,
+				},
+				chunk(`z${id}`),
+			];
+			const files = (hash: string, id: string): string[] => [
+				`index-${hash}`,
+				`z${id}`,
+			];
+			const plan = planTarget(
+				buildModel(
+					graph([
+						entry(['r1', 'r2']),
+						route('r1', files(hashA, 'a')),
+						route('r2', files(hashB, 'b')),
+						...own('a', hashA),
+						...own('b', hashB),
+					]),
+					PAGES,
+				),
+				{ target: 3 },
+			);
+			return ['a', 'b'].map((id) =>
+				plan.moduleGroup.get(`${ROOT}/src/${id}/index.ts`),
+			);
+		};
+
+		expect(namesFor('h1', 'h2')).toStrictEqual(['pm-index', 'pm-index-2']);
+		expect(namesFor('h2', 'h1')).toStrictEqual(['pm-index', 'pm-index-2']);
 	});
 });
 

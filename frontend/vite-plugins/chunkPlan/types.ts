@@ -45,8 +45,8 @@ export interface ChunkModel {
 	nodes: GraphChunk[];
 	/** Raw size of each lazy chunk plus the CSS only it brings. */
 	size: number[];
-	/** CSS files each lazy chunk adds beyond first load. */
-	css: number[];
+	/** CSS files each lazy chunk adds beyond first load and the lazy chunks it imports. */
+	sheets: string[][];
 	/** Static imports between lazy chunks, as node indices. */
 	deps: Set<number>[];
 	pages: ModelPage[];

@@ -12,11 +12,11 @@ describe('largestChunkName', () => {
 
 describe('nameGroups', () => {
 	it('names a group from its anchor alone', () => {
-		const alone = nameGroups([{ anchor: 'Logs', firstFile: 'x.js' }], 'pm-');
+		const alone = nameGroups([{ anchor: 'Logs', firstModule: 'x.ts' }], 'pm-');
 		const beside = nameGroups(
 			[
-				{ anchor: 'Alerts', firstFile: 'a.js' },
-				{ anchor: 'Logs', firstFile: 'y.js' },
+				{ anchor: 'Alerts', firstModule: 'a.ts' },
+				{ anchor: 'Logs', firstModule: 'y.ts' },
 			],
 			'pm-',
 		);
@@ -26,11 +26,11 @@ describe('nameGroups', () => {
 		expect(beside[0]).not.toBe(beside[1]);
 	});
 
-	it('numbers groups that share an anchor, by first file', () => {
+	it('numbers groups that share an anchor, by first module', () => {
 		const groups = [
-			{ anchor: 'Logs', firstFile: 'b.js' },
-			{ anchor: 'Logs', firstFile: 'a.js' },
-			{ anchor: 'Logs', firstFile: 'c.js' },
+			{ anchor: 'Logs', firstModule: 'b.ts' },
+			{ anchor: 'Logs', firstModule: 'a.ts' },
+			{ anchor: 'Logs', firstModule: 'c.ts' },
 		];
 
 		const names = nameGroups(groups, 'pm-');
@@ -44,16 +44,16 @@ describe('nameGroups', () => {
 
 	it('replaces characters that do not belong in a file name', () => {
 		expect(
-			nameGroups([{ anchor: 'a b/c+d.e_f-g', firstFile: 'x.js' }], 'pm-'),
+			nameGroups([{ anchor: 'a b/c+d.e_f-g', firstModule: 'x.ts' }], 'pm-'),
 		).toStrictEqual(['pm-a_b_c_d.e_f-g']);
 	});
 
 	it('skips a counter name that another anchor already holds', () => {
 		const names = nameGroups(
 			[
-				{ anchor: 'Logs', firstFile: 'a.js' },
-				{ anchor: 'Logs', firstFile: 'b.js' },
-				{ anchor: 'Logs-2', firstFile: 'c.js' },
+				{ anchor: 'Logs', firstModule: 'a.ts' },
+				{ anchor: 'Logs', firstModule: 'b.ts' },
+				{ anchor: 'Logs-2', firstModule: 'c.ts' },
 			],
 			'pm-',
 		);

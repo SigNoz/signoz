@@ -212,13 +212,13 @@ function planGroups(
 	state: MergeState,
 	prefix: string,
 ): Pick<ChunkPlan, 'groups' | 'moduleGroup'> {
-	const { nodes, size } = state.model;
+	const { nodes, size, keys } = state.model;
 	const chunkNames = nodes.map((c) => c.name);
 	const raw = state.groups();
 	const names = nameGroups(
 		raw.map((g) => ({
 			anchor: largestChunkName(g.members, size, chunkNames),
-			firstFile: g.files[0],
+			firstModule: g.members.flatMap((i) => keys[i]).sort()[0] ?? '',
 		})),
 		prefix,
 	);

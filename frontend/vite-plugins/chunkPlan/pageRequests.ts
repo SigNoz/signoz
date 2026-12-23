@@ -12,11 +12,13 @@ export function pageRequests(model: ChunkModel): Record<string, number> {
 	for (const page of model.pages.filter((p) => p.named)) {
 		const loaded: Bitset = makeBitset(n);
 		page.starts.forEach((s) => orInto(loaded, reach[s]));
-		let count = model.firstRequests;
+		let chunks = 0;
+		const sheets = new Set<string>();
 		forEachBit(loaded, (g) => {
-			count += 1 + model.css[g];
+			chunks++;
+			model.sheets[g].forEach((file) => sheets.add(file));
 		});
-		requests[page.name] = count;
+		requests[page.name] = model.firstRequests + chunks + sheets.size;
 	}
 	return requests;
 }
