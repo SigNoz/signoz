@@ -1,24 +1,16 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Controller, useFormContext } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
-import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
 
-const { TextArea } = AntdInput;
-
-interface MsTeamsProps {
-	readOnly: boolean;
-}
-
-function MsTeams({ readOnly }: MsTeamsProps): JSX.Element {
+function MsTeams(): JSX.Element {
 	const { t } = useTranslation('channels');
 	const {
 		register,
-		control,
 		formState: { errors },
 	} = useFormContext<ChannelSpecFormValues>();
 
@@ -35,41 +27,6 @@ function MsTeams({ readOnly }: MsTeamsProps): JSX.Element {
 						{...register('webhookUrl')}
 						aria-required
 						testId="webhook-url-textbox"
-					/>
-				</FormField>
-
-				<FormField label={t('field_slack_title')} error={errors.title?.message}>
-					<Controller
-						control={control}
-						name="title"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								rows={4}
-								data-testid="title-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
-					/>
-				</FormField>
-
-				<FormField
-					label={t('field_slack_description')}
-					error={errors.text?.message}
-				>
-					<Controller
-						control={control}
-						name="text"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								disabled={readOnly}
-								data-testid="description-textarea"
-								placeholder={t('placeholder_slack_description')}
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-							/>
-						)}
 					/>
 				</FormField>
 			</FormCard>

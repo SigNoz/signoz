@@ -8,6 +8,7 @@ import { rest } from 'msw';
 import { choiceControl } from '@/storybook/controls/controls';
 import { defineStoryMocks } from '@/storybook/controls/defineStoryMocks';
 import type { MockResolver } from '@/storybook/msw/types';
+import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
 import {
 	CHANNEL_ACTION_OUTCOMES,
@@ -73,3 +74,5 @@ export const channelsNewMocks = defineStoryMocks({
 				: `/alerts/channels/new?kind=${values.kindInUrl}`,
 	}),
 });
+
+export type ChannelsNewArgs = PageStoryArgs<typeof channelsNewMocks>;

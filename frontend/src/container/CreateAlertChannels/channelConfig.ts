@@ -36,13 +36,6 @@ const SPEC_FIELDS = {
 	[ChannelKind.slack]: [
 		'apiUrl',
 		'channel',
-		'title',
-		'titleLink',
-		'text',
-		'pretext',
-		'fallback',
-		'footer',
-		'color',
 		'fields',
 		'actions',
 		'sendResolved',
@@ -63,37 +56,26 @@ const SPEC_FIELDS = {
 	[ChannelKind.pagerduty]: [
 		'routingKey',
 		'client',
-		'clientUrl',
-		'description',
-		'severity',
 		'component',
 		'group',
 		'class',
 		'url',
 		'source',
-		'details',
 		'sendResolved',
 	] as const satisfies readonly (keyof AlertmanagertypesChannelPagerdutyConfigDTO)[],
 	[ChannelKind.opsgenie]: [
 		'apiKey',
 		'apiUrl',
-		'message',
-		'description',
 		'source',
-		'priority',
 		'details',
 		'sendResolved',
 	] as const satisfies readonly (keyof AlertmanagertypesChannelOpsgenieConfigDTO)[],
 	[ChannelKind.msteams]: [
 		'webhookUrl',
-		'title',
-		'text',
 		'sendResolved',
 	] as const satisfies readonly (keyof AlertmanagertypesChannelMSTeamsConfigDTO)[],
 	[ChannelKind.googlechat]: [
 		'webhookUrl',
-		'title',
-		'text',
 		'sendResolved',
 	] as const satisfies readonly (keyof AlertmanagertypesChannelGoogleChatConfigDTO)[],
 	[ChannelKind.jira]: [
@@ -102,8 +84,6 @@ const SPEC_FIELDS = {
 		'project',
 		'issueType',
 		'auth',
-		'summary',
-		'description',
 		'priority',
 		'labels',
 		'resolveTransition',
@@ -115,17 +95,12 @@ const SPEC_FIELDS = {
 	] as const satisfies readonly (keyof AlertmanagertypesChannelJiraConfigDTO)[],
 	[ChannelKind.jsmops]: [
 		'apiKey',
-		'message',
-		'description',
-		'priority',
 		'tags',
 		'sendResolved',
 	] as const satisfies readonly (keyof AlertmanagertypesChannelJSMOpsConfigDTO)[],
 	[ChannelKind.incidentio]: [
 		'url',
 		'token',
-		'title',
-		'description',
 		'metadata',
 		'sendResolved',
 	] as const satisfies readonly (keyof AlertmanagertypesChannelIncidentIOConfigDTO)[],
@@ -134,8 +109,6 @@ const SPEC_FIELDS = {
 		'botToken',
 		'chatId',
 		'messageThreadId',
-		'title',
-		'message',
 		'disableNotifications',
 		'sendResolved',
 	] as const satisfies readonly (keyof AlertmanagertypesChannelTelegramConfigDTO)[],
@@ -151,6 +124,9 @@ type MissingFrom<D, T extends readonly PropertyKey[]> = Exclude<
 	T[number]
 >;
 
+// The spec still accepts these, but notification templates now write them.
+type TemplateOwnedFields = { pagerduty: 'description' };
+
 type SpecFieldsComplete = {
 	slack: MissingFrom<
 		AlertmanagertypesChannelSlackConfigDTO,
@@ -164,9 +140,12 @@ type SpecFieldsComplete = {
 		AlertmanagertypesChannelEmailConfigDTO,
 		(typeof SPEC_FIELDS)['email']
 	>;
-	pagerduty: MissingFrom<
-		AlertmanagertypesChannelPagerdutyConfigDTO,
-		(typeof SPEC_FIELDS)['pagerduty']
+	pagerduty: Exclude<
+		MissingFrom<
+			AlertmanagertypesChannelPagerdutyConfigDTO,
+			(typeof SPEC_FIELDS)['pagerduty']
+		>,
+		TemplateOwnedFields['pagerduty']
 	>;
 	opsgenie: MissingFrom<
 		AlertmanagertypesChannelOpsgenieConfigDTO,
@@ -202,6 +181,7 @@ type SpecFieldsComplete = {
 type NothingMissing<T extends Record<keyof T, never>> = T;
 export type SpecFieldsAreExhaustive = NothingMissing<SpecFieldsComplete>;
 
+/** Fields owned by Notification Templates once `use_notification_template` is on. */
 export function toChannelConfig(
 	kind: ChannelKind,
 	values: ChannelFormValues,

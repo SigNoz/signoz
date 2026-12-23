@@ -1,24 +1,15 @@
 import { useTranslation } from 'react-i18next';
-import { Controller, useFormContext } from 'react-hook-form';
+import { useFormContext } from 'react-hook-form';
 import { Input } from '@signozhq/ui/input';
-import { Input as AntdInput } from 'antd';
 
 import { ChannelSpecFormValues } from '../../CreateAlertChannels/types';
 import FormCard from '../FormCard';
 import FormField from '../FormField';
-import PagerDetails from './PagerDetails';
 
-const { TextArea } = AntdInput;
-
-interface PagerFormProps {
-	readOnly: boolean;
-}
-
-function PagerForm({ readOnly }: PagerFormProps): JSX.Element {
+function PagerForm(): JSX.Element {
 	const { t } = useTranslation('channels');
 	const {
 		register,
-		control,
 		formState: { errors },
 	} = useFormContext<ChannelSpecFormValues>();
 	return (
@@ -36,37 +27,6 @@ function PagerForm({ readOnly }: PagerFormProps): JSX.Element {
 						testId="pager-routing-key-textbox"
 					/>
 				</FormField>
-
-				<FormField
-					help={t('help_pager_description')}
-					label={t('field_pager_description')}
-					error={errors.description?.message}
-				>
-					<Controller
-						control={control}
-						name="description"
-						render={({ field }): JSX.Element => (
-							<TextArea
-								rows={4}
-								placeholder={t('placeholder_pager_description')}
-								data-testid="pager-description-textarea"
-								value={(field.value as string) ?? ''}
-								onChange={field.onChange}
-								disabled={readOnly}
-							/>
-						)}
-					/>
-				</FormField>
-
-				<FormField
-					help={t('help_pager_severity')}
-					label={t('field_pager_severity')}
-					error={errors.severity?.message}
-				>
-					<Input {...register('severity')} testId="pager-severity-textbox" />
-				</FormField>
-
-				<PagerDetails readOnly={readOnly} />
 
 				<FormField
 					help={t('help_pager_component')}
@@ -97,14 +57,6 @@ function PagerForm({ readOnly }: PagerFormProps): JSX.Element {
 					error={errors.client?.message}
 				>
 					<Input {...register('client')} testId="pager-client-textarea" />
-				</FormField>
-
-				<FormField
-					help={t('help_pager_client_url')}
-					label={t('field_pager_client_url')}
-					error={errors.clientUrl?.message}
-				>
-					<Input {...register('clientUrl')} testId="pager-client-url-textarea" />
 				</FormField>
 			</FormCard>
 		</>

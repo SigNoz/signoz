@@ -401,50 +401,15 @@ export interface AlertmanagertypesChannelSlackConfigDTO {
 	 */
 	channel?: string;
 	/**
-	 * @type string
-	 * @description Alertmanager template for the attachment color; defaults to the Alertmanager Slack default.
-	 */
-	color?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the plain-text summary shown where attachments cannot render; defaults to the Alertmanager Slack default.
-	 */
-	fallback?: string;
-	/**
 	 * @type array,null
 	 * @description Attachment fields appended to the message; each requires title and value.
 	 */
 	fields?: AlertmanagertypesChannelSlackFieldDTO[] | null;
 	/**
-	 * @type string
-	 * @description Alertmanager template for the attachment footer; defaults to the Alertmanager Slack default.
-	 */
-	footer?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the text shown above the attachment; defaults to the Alertmanager Slack default.
-	 */
-	pretext?: string;
-	/**
 	 * @type boolean,null
 	 * @description Also notify when the alert resolves. Defaults to false.
 	 */
 	sendResolved?: boolean | null;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the message body; defaults to the Alertmanager Slack default.
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the message title; defaults to the Alertmanager Slack default.
-	 */
-	title?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the link the title opens; defaults to the Alertmanager Slack default.
-	 */
-	titleLink?: string;
 }
 
 export interface AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelSlackConfigDTO {
@@ -571,19 +536,6 @@ export interface AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTy
 export enum AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelPagerdutyConfigDTOKind {
 	pagerduty = 'pagerduty',
 }
-/**
- * Custom details keyed by name, each an Alertmanager template; defaults to the Alertmanager firing and resolved summary set.
- */
-export type AlertmanagertypesChannelPagerdutyConfigDTODetailsAnyOf = {
-	[key: string]: string;
-};
-
-/**
- * Custom details keyed by name, each an Alertmanager template; defaults to the Alertmanager firing and resolved summary set.
- * @nullable
- */
-export type AlertmanagertypesChannelPagerdutyConfigDTODetails = AlertmanagertypesChannelPagerdutyConfigDTODetailsAnyOf | null;
-
 export interface AlertmanagertypesChannelPagerdutyConfigDTO {
 	/**
 	 * @type string
@@ -597,11 +549,6 @@ export interface AlertmanagertypesChannelPagerdutyConfigDTO {
 	client?: string;
 	/**
 	 * @type string
-	 * @description Alertmanager template for the client URL; defaults to the Alertmanager PagerDuty default.
-	 */
-	clientUrl?: string;
-	/**
-	 * @type string
 	 * @description The component of the source machine that is responsible for the event.
 	 */
 	component?: string;
@@ -610,11 +557,6 @@ export interface AlertmanagertypesChannelPagerdutyConfigDTO {
 	 * @description Alertmanager template for the incident summary; defaults to the Alertmanager PagerDuty default.
 	 */
 	description?: string;
-	/**
-	 * @type object,null
-	 * @description Custom details keyed by name, each an Alertmanager template; defaults to the Alertmanager firing and resolved summary set.
-	 */
-	details?: AlertmanagertypesChannelPagerdutyConfigDTODetails;
 	/**
 	 * @type string
 	 * @description The logical grouping of components the event belongs to.
@@ -631,11 +573,6 @@ export interface AlertmanagertypesChannelPagerdutyConfigDTO {
 	 * @description Also notify when the alert resolves. Defaults to true.
 	 */
 	sendResolved?: boolean | null;
-	/**
-	 * @type string
-	 * @description The incident severity: critical, error, warning or info.
-	 */
-	severity?: string;
 	/**
 	 * @type string
 	 * @description Alertmanager template for the unique location of the affected system; defaults to client.
@@ -693,25 +630,10 @@ export interface AlertmanagertypesChannelOpsgenieConfigDTO {
 	 */
 	apiUrl?: string;
 	/**
-	 * @type string
-	 * @description Alertmanager template for the alert description; defaults to the Alertmanager Opsgenie default.
-	 */
-	description?: string;
-	/**
 	 * @type object,null
 	 * @description Custom alert details keyed by name, each an Alertmanager template.
 	 */
 	details?: AlertmanagertypesChannelOpsgenieConfigDTODetails;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert message; defaults to the Alertmanager Opsgenie default.
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 * @description The alert priority, P1 to P5.
-	 */
-	priority?: string;
 	/**
 	 * @type boolean,null
 	 * @description Also notify when the alert resolves. Defaults to true.
@@ -751,16 +673,6 @@ export interface AlertmanagertypesChannelMSTeamsConfigDTO {
 	sendResolved?: boolean | null;
 	/**
 	 * @type string
-	 * @description Alertmanager template for the card body, rendered as Teams markdown; defaults to the SigNoz Teams default.
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the card title; defaults to the SigNoz Teams default.
-	 */
-	title?: string;
-	/**
-	 * @type string
 	 * @format password
 	 * @description The Teams incoming webhook URL. A secret; returned by create, update and fetch by ID, never by list.
 	 */
@@ -792,16 +704,6 @@ export interface AlertmanagertypesChannelGoogleChatConfigDTO {
 	 * @description Also notify when the alert resolves. Defaults to false.
 	 */
 	sendResolved?: boolean | null;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the message body; defaults to the SigNoz Google Chat default.
-	 */
-	text?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the message title; defaults to the SigNoz Google Chat default.
-	 */
-	title?: string;
 	/**
 	 * @type string
 	 * @format password
@@ -882,11 +784,6 @@ export interface AlertmanagertypesChannelJiraConfigDTO {
 	deployment: AlertmanagertypesJiraDeploymentDTO;
 	/**
 	 * @type string
-	 * @description Alertmanager template for the issue description, rendered as markdown; defaults to the SigNoz Jira default.
-	 */
-	description?: string;
-	/**
-	 * @type string
 	 * @description The issue type name, such as Bug.
 	 */
 	issueType: string;
@@ -932,11 +829,6 @@ export interface AlertmanagertypesChannelJiraConfigDTO {
 	site: string;
 	/**
 	 * @type string
-	 * @description Alertmanager template for the issue summary; defaults to the SigNoz Jira default.
-	 */
-	summary?: string;
-	/**
-	 * @type string
 	 * @description The resolution name that stops an issue from being reopened.
 	 */
 	wontFixResolution?: string;
@@ -968,21 +860,6 @@ export interface AlertmanagertypesChannelJSMOpsConfigDTO {
 	 * @description The JSM Ops integration API key. A secret; returned by create, update and fetch by ID, never by list.
 	 */
 	apiKey: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert description; defaults to the SigNoz JSM Ops default.
-	 */
-	description?: string;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert message; defaults to the SigNoz JSM Ops default.
-	 */
-	message?: string;
-	/**
-	 * @type string
-	 * @description The alert priority, P1 to P5.
-	 */
-	priority?: string;
 	/**
 	 * @type boolean,null
 	 * @description Also notify when the alert resolves. Defaults to false.
@@ -1029,11 +906,6 @@ export type AlertmanagertypesChannelIncidentIOConfigDTOMetadata = Alertmanagerty
 
 export interface AlertmanagertypesChannelIncidentIOConfigDTO {
 	/**
-	 * @type string
-	 * @description Alertmanager template for the alert description, rendered as markdown; defaults to the SigNoz incident.io default.
-	 */
-	description?: string;
-	/**
 	 * @type object,null
 	 * @description Extra event metadata keyed by name, merged over the group's common labels; values are Alertmanager templates.
 	 */
@@ -1043,11 +915,6 @@ export interface AlertmanagertypesChannelIncidentIOConfigDTO {
 	 * @description Also notify when the alert resolves. Defaults to false.
 	 */
 	sendResolved?: boolean | null;
-	/**
-	 * @type string
-	 * @description Alertmanager template for the alert title; defaults to the SigNoz incident.io default.
-	 */
-	title?: string;
 	/**
 	 * @type string
 	 * @format password
@@ -1100,10 +967,6 @@ export interface AlertmanagertypesChannelTelegramConfigDTO {
 	 */
 	disableNotifications?: boolean;
 	/**
-	 * @type string
-	 */
-	message?: string;
-	/**
 	 * @type integer
 	 */
 	messageThreadId?: number;
@@ -1111,10 +974,6 @@ export interface AlertmanagertypesChannelTelegramConfigDTO {
 	 * @type boolean,null
 	 */
 	sendResolved?: boolean | null;
-	/**
-	 * @type string
-	 */
-	title?: string;
 }
 
 export interface AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelTelegramConfigDTO {
