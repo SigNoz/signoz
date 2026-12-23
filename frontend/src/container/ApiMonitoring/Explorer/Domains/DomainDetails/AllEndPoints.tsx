@@ -16,6 +16,7 @@ import { DataSource } from 'types/common/queryBuilder';
 import { ENDPOINT_STATS_EXPRESSION_KEY } from '../../../filterParamKeys';
 import { useApiMonitoringParams } from '../../../queryParams';
 import { SPAN_ATTRIBUTES, VIEWS } from './constants';
+import { useDomainAssistantPath } from './hooks/useDomainAssistantPath';
 import { useFilterExpression } from './hooks/useFilterExpression';
 import { useWidgetQueries } from './hooks/useWidgetQueries';
 
@@ -53,6 +54,14 @@ function AllEndPoints({
 		onBlur: handleFilterBlur,
 	} = useFilterExpression({
 		groupBy,
+	});
+
+	useDomainAssistantPath({
+		domainName,
+		view: VIEWS.ALL_ENDPOINTS,
+		timeRange,
+		filterExpression,
+		groupBy: groupBy.map(({ key }) => key),
 	});
 
 	const allEndpointsWidgetData = useMemo(

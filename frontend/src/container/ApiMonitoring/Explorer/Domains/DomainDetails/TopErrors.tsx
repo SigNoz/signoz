@@ -24,6 +24,8 @@ import emptyStateUrl from '@/assets/Icons/emptyState.svg';
 
 import EndPointPicker from './components/EndPointPicker';
 import ErrorState from './components/ErrorState';
+import { VIEWS } from './constants';
+import { useDomainAssistantPath } from './hooks/useDomainAssistantPath';
 
 function TopErrors({
 	domainName,
@@ -42,6 +44,15 @@ function TopErrors({
 	const [endPointName, setSelectedEndPointName] = useState<string>('');
 	const [showStatusCodeErrors, setShowStatusCodeErrors] =
 		useState<boolean>(true);
+
+	useDomainAssistantPath({
+		domainName,
+		endPointName,
+		view: VIEWS.TOP_ERRORS,
+		timeRange,
+		filterExpression: initialFilterExpression,
+		isStatusMessageRequired: showStatusCodeErrors,
+	});
 
 	const queryPayload = useMemo(
 		() =>

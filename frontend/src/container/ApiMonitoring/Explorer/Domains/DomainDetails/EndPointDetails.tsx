@@ -27,6 +27,8 @@ import EndPointPicker from './components/EndPointPicker';
 import MetricOverTimeGraph from './components/MetricOverTimeGraph';
 import StatusCodeBarCharts from './components/StatusCodeBarCharts';
 import StatusCodeTable from './components/StatusCodeTable';
+import { VIEWS } from './constants';
+import { useDomainAssistantPath } from './hooks/useDomainAssistantPath';
 import { useFilterExpression } from './hooks/useFilterExpression';
 import { useWidgetQueries } from './hooks/useWidgetQueries';
 
@@ -60,6 +62,14 @@ function EndPointDetails({
 		onRun,
 		onBlur: handleFilterBlur,
 	} = useFilterExpression();
+
+	useDomainAssistantPath({
+		domainName,
+		endPointName,
+		view: VIEWS.ENDPOINT_STATS,
+		timeRange,
+		filterExpression,
+	});
 
 	const httpUrlExpression = useMemo(
 		() => getHttpUrlExpression(endPointName),

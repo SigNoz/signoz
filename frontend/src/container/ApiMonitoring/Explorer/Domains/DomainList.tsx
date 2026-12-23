@@ -36,6 +36,7 @@ import { DEFAULT_PARAMS, useApiMonitoringParams } from '../../queryParams';
 import { columnsConfig, formatDataForTable } from '../../utils';
 import DomainDetails from './DomainDetails/DomainDetails';
 import { useConvertLegacyFilterLinks } from './hooks/useConvertLegacyFilterLinks';
+import { useDomainListAssistantContext } from './hooks/useDomainListAssistantContext';
 
 import '../Explorer.styles.scss';
 
@@ -67,6 +68,11 @@ function DomainList(): JSX.Element {
 	const compositeData = useGetCompositeQueryParam();
 	const listFilterExpression =
 		compositeData?.builder?.queryData[0]?.filter?.expression ?? '';
+
+	useDomainListAssistantContext({
+		filterExpression: listFilterExpression,
+		isShowingIP: Boolean(showIP),
+	});
 
 	const [isCancelled, setIsCancelled] = useState(false);
 
