@@ -22,6 +22,10 @@ import type {
 	MessageTimeContextDTO,
 	RetryActionDTO,
 } from '@signozhq/noz-client';
+import type {
+	ThreadInput,
+	ThreadInputMode,
+} from 'api/ai-assistant/threadInputs.types';
 
 /** Client-only file attachment — no API equivalent (uploads happen via data URLs). */
 export interface MessageAttachment {
@@ -214,4 +218,23 @@ export interface ConversationStreamState {
 	pendingClarification: ClarificationEventDTO | null;
 	/** When the reply began; null when nothing is streaming. */
 	startedAt: number | null;
+}
+
+export type BuildMessageContext = (
+	mentions?: ManualReferenceDTO[],
+) => MessageContextV2DTO | undefined;
+
+export interface UseThreadInputsReturn {
+	items: ThreadInput[];
+	canSubmit: boolean;
+	isSaving: boolean;
+	error: string | null;
+	submit: (
+		mode: ThreadInputMode,
+		content: string,
+		mentions?: ManualReferenceDTO[],
+	) => Promise<boolean>;
+	edit: (input: ThreadInput, content: string) => Promise<boolean>;
+	remove: (input: ThreadInput) => Promise<boolean>;
+	send: (input: ThreadInput) => Promise<boolean>;
 }

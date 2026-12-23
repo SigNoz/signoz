@@ -5,7 +5,7 @@ import { Check, X } from '@signozhq/icons';
 
 import { AIAssistantEvents } from '../../../events';
 import { useAIAssistantAnalyticsContext } from '../../../hooks/useAIAssistantAnalyticsContext';
-import { useSendMessage } from '../../../hooks/useSendMessage';
+import { useSendFollowUp } from '../../../hooks/useSendFollowUp';
 import { useAIAssistantStore } from '../../../store/useAIAssistantStore';
 import { useMessageContext } from '../../MessageContext';
 
@@ -40,18 +40,15 @@ export default function ConfirmBlock({
 	const { messageId } = useMessageContext();
 	const answeredBlocks = useAIAssistantStore((s) => s.answeredBlocks);
 	const markBlockAnswered = useAIAssistantStore((s) => s.markBlockAnswered);
-	const sendMessage = useSendMessage();
+	const { sendFollowUp, disabledReason } = useSendFollowUp();
 	const { threadId, page, mode } = useAIAssistantAnalyticsContext();
 
 	// Durable answered state — survives re-renders/remounts
 	const answeredChoice = messageId ? answeredBlocks[messageId] : undefined;
 	const isAnswered = answeredChoice !== undefined;
 
-	const handle = (choice: 'accepted' | 'rejected'): void => {
+	const handle = async (choice: 'accepted' | 'rejected'): Promise<void> => {
 		const responseText = choice === 'accepted' ? acceptText : rejectText;
-		if (messageId) {
-			markBlockAnswered(messageId, choice);
-		}
 		void logEvent(AIAssistantEvents.MessageSent, {
 			threadId,
 			page,
@@ -60,7 +57,9 @@ export default function ConfirmBlock({
 			hasContext: false,
 			respondingToClarification: false,
 		});
-		sendMessage(responseText);
+		if ((await sendFollowUp(responseText)) && messageId) {
+			markBlockAnswered(messageId, choice);
+		}
 	};
 
 	if (isAnswered) {
@@ -88,7 +87,9 @@ export default function ConfirmBlock({
 					color="primary"
 					variant="solid"
 					size="sm"
-					onClick={(): void => handle('accepted')}
+					onClick={(): void => void handle('accepted')}
+					disabled={Boolean(disabledReason)}
+					disabledTooltip={disabledReason}
 					prefix={<Check size={12} />}
 				>
 					{acceptLabel}
@@ -97,7 +98,9 @@ export default function ConfirmBlock({
 					color="secondary"
 					variant="outlined"
 					size="sm"
-					onClick={(): void => handle('rejected')}
+					onClick={(): void => void handle('rejected')}
+					disabled={Boolean(disabledReason)}
+					disabledTooltip={disabledReason}
 					prefix={<X size={12} />}
 				>
 					{rejectLabel}

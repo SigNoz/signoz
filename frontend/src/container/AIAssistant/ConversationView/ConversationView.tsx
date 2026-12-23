@@ -6,10 +6,13 @@ import logEvent from 'api/common/logEvent';
 
 import ChatInput from '../components/ChatInput';
 import ConversationSkeleton from '../components/ConversationSkeleton';
+import { STREAM_STOPPING } from '../constants';
+import ThreadInputs from '../components/ThreadInputs/ThreadInputs';
 import VirtualizedMessages from '../components/VirtualizedMessages';
 import { AIAssistantEvents } from '../events';
 import { useAIAssistantAnalyticsContext } from '../hooks/useAIAssistantAnalyticsContext';
 import { useSendMessage } from '../hooks/useSendMessage';
+import { useThreadInputs } from '../hooks/useThreadInputs';
 import { useAIAssistantStore } from '../store/useAIAssistantStore';
 import { MessageAttachment } from '../types';
 import { useVariant } from '../VariantContext';
@@ -45,6 +48,12 @@ export default function ConversationView({
 	const isStreamingHere = useAIAssistantStore(
 		(s) => s.streams[conversationId]?.isStreaming ?? false,
 	);
+	const canInterrupt = useAIAssistantStore((s) => {
+		const stream = s.streams[conversationId];
+		return (
+			Boolean(stream?.executionId) && stream?.streamingStatus !== STREAM_STOPPING
+		);
+	});
 	const isLoadingThread = useAIAssistantStore((s) =>
 		s.loadingThreadIds.includes(conversationId),
 	);
@@ -70,6 +79,11 @@ export default function ConversationView({
 	}, [hasUnreadReply, conversationId, markReplyRead]);
 
 	const { page, dismiss, buildContext } = usePageContext();
+	const threadInputs = useThreadInputs(
+		conversationId,
+		isPlayingSnake,
+		buildContext,
+	);
 
 	const handleSend = useCallback(
 		(
@@ -119,22 +133,26 @@ export default function ConversationView({
 
 	const messages = conversation?.messages ?? [];
 	const showDisclaimer = messages.length > 0;
-	const inputDisabled = isPlayingSnake || isLoadingThread;
+	const inputDisabled = isPlayingSnake;
 	const sendDisabled =
-		isStreamingHere ||
+		isLoadingThread ||
+		threadInputs.isSaving ||
+		(isStreamingHere && !threadInputs.canSubmit) ||
 		Boolean(pendingApprovalHere) ||
 		Boolean(pendingClarificationHere);
 	let inputDisabledTooltip: string | undefined;
 	if (isPlayingSnake) {
 		inputDisabledTooltip = SNAKE_PLACEHOLDER;
-	} else if (isStreamingHere) {
-		inputDisabledTooltip = 'Wait for the response to finish';
 	} else if (isLoadingThread) {
 		inputDisabledTooltip = 'Wait for the conversation to load';
 	} else if (pendingApprovalHere) {
 		inputDisabledTooltip = 'Approve or reject the pending action first';
 	} else if (pendingClarificationHere) {
 		inputDisabledTooltip = 'Answer the pending question first';
+	} else if (threadInputs.isSaving) {
+		inputDisabledTooltip = 'Saving your message…';
+	} else if (isStreamingHere && !threadInputs.canSubmit) {
+		inputDisabledTooltip = 'Noz can’t queue this message yet';
 	}
 
 	const conversationClass = cx(styles.conversation, {
@@ -180,7 +198,11 @@ export default function ConversationView({
 				messages={messages}
 				isStreaming={isStreamingHere}
 				onSnakeGameChange={handleSnakeGameChange}
-				onSendSuggestedPrompt={handleSend}
+				onSendSuggestedPrompt={(text): void => {
+					if (!inputDisabled && !sendDisabled) {
+						handleSend(text);
+					}
+				}}
 			/>
 			{showDisclaimer && (
 				<div className={disclaimerClass} role="note" aria-live="polite">
@@ -188,10 +210,16 @@ export default function ConversationView({
 				</div>
 			)}
 			<div className={inputWrapperClass}>
-				<ChatInput
+				<ThreadInputs
 					key={conversationId}
+					inputs={threadInputs}
+					canSend={!isStreamingHere && !inputDisabled && !sendDisabled}
+				/>
+				<ChatInput
+					key={`composer-${conversation?.composerId ?? conversationId}`}
 					onSend={handleSend}
-					onCancel={handleCancel}
+					onSubmitInput={threadInputs.submit}
+					onCancel={canInterrupt ? handleCancel : undefined}
 					disabled={inputDisabled}
 					sendDisabled={sendDisabled}
 					disabledTooltip={inputDisabledTooltip}
@@ -199,7 +227,9 @@ export default function ConversationView({
 					focusRequest={inputFocusRequest}
 					isStreaming={isStreamingHere}
 					streamStartedAt={streamStartedAt}
-					showNozPeek={messages.length === 0 && !isStreamingHere}
+					showNozPeek={
+						messages.length === 0 && !isStreamingHere && !threadInputs.items.length
+					}
 					page={page}
 					onDismissPage={dismiss}
 				/>
