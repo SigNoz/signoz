@@ -73,7 +73,7 @@ func TestResolveMetricMetadataReadsTheFamily(t *testing.T) {
 				logger:        instrumentationtest.New().Logger(),
 				metadataStore: metadataStore,
 				fl: flaggertest.WithBooleanFlags(t, map[string]bool{
-					flagger.FeatureResolveSemconvFamilies.String(): true,
+					flagger.FeatureResolveSemconvMetricFamilies.String(): true,
 				}),
 			}
 			queries := []qbtypes.QueryEnvelope{{
