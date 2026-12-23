@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { Timezone } from 'components/CustomTimePicker/timezoneUtils';
-import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
+import { DATE_TIME_FORMATS, DateFormatStyle } from 'constants/dateTimeFormats';
 import dayjs from 'dayjs';
 import timezone from 'dayjs/plugin/timezone';
 import utc from 'dayjs/plugin/utc';
+
+import { applyDatePattern, getDatePattern } from './dateFormatStyle';
 
 // Initialize dayjs plugins
 dayjs.extend(utc);
@@ -27,16 +29,27 @@ export type FormatTimezoneAdjustedTimestamp = (
 	format?: string,
 ) => string;
 
-function useTimezoneFormatter({ userTimezone }: { userTimezone: Timezone }): {
+function useTimezoneFormatter({
+	userTimezone,
+	dateFormatStyle,
+}: {
+	userTimezone: Timezone;
+	dateFormatStyle: DateFormatStyle;
+}): {
 	formatTimezoneAdjustedTimestamp: FormatTimezoneAdjustedTimestamp;
 } {
 	// Initialize cache using useMemo to persist between renders
 	const cache = useMemo(() => new Map<string, CacheEntry>(), []);
 
-	// Clear cache when timezone changes
+	const datePattern = useMemo(
+		() => getDatePattern(dateFormatStyle),
+		[dateFormatStyle],
+	);
+
+	// Clear cache when timezone or date format changes
 	useEffect(() => {
 		cache.clear();
-	}, [cache, userTimezone]);
+	}, [cache, userTimezone, dateFormatStyle]);
 
 	const clearCacheEntries = useCallback(() => {
 		if (cache.size <= CACHE_SIZE_LIMIT) {
@@ -75,7 +88,7 @@ function useTimezoneFormatter({ userTimezone }: { userTimezone: Timezone }): {
 			format = DATE_TIME_FORMATS.ISO_DATETIME_SECONDS as string,
 		): string => {
 			const timestamp = dayjs(input).valueOf();
-			const cacheKey = `${timestamp}_${userTimezone.value}`;
+			const cacheKey = `${timestamp}_${userTimezone.value}_${dateFormatStyle}`;
 
 			// Check cache first
 			const cachedValue = cache.get(cacheKey);
@@ -83,7 +96,9 @@ function useTimezoneFormatter({ userTimezone }: { userTimezone: Timezone }): {
 				return cachedValue.value;
 			}
 			// Format timestamp
-			const formattedValue = dayjs(input).tz(userTimezone.value).format(format);
+			const formattedValue = dayjs(input)
+				.tz(userTimezone.value)
+				.format(applyDatePattern(format, datePattern));
 
 			// Update cache
 			cache.set(cacheKey, {
@@ -98,7 +113,7 @@ function useTimezoneFormatter({ userTimezone }: { userTimezone: Timezone }): {
 
 			return formattedValue;
 		},
-		[cache, clearCacheEntries, userTimezone.value],
+		[cache, clearCacheEntries, userTimezone.value, dateFormatStyle, datePattern],
 	);
 
 	return { formatTimezoneAdjustedTimestamp };

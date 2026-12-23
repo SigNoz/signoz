@@ -15,6 +15,7 @@ import { useAppContext } from 'providers/App/App';
 import { UserPreference } from 'types/api/preferences/preference';
 import { showErrorNotification } from 'utils/error';
 
+import DateFormatPreference from './DateFormatPreference/DateFormatPreference';
 import LicenseSection from './LicenseSection';
 import TimezoneAdaptation from './TimezoneAdaptation/TimezoneAdaptation';
 import UserInfo from './UserInfo';
@@ -216,6 +217,8 @@ function MySettings(): JSX.Element {
 					</div>
 
 					<TimezoneAdaptation />
+
+					<DateFormatPreference />
 
 					<div className="user-preference-section-content-item">
 						<div className="user-preference-section-content-item-title-action">
