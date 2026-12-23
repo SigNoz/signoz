@@ -300,6 +300,8 @@ func (ts *TimeSeries) filterToTimeRange(startMs, endMs uint64) *TimeSeries {
 type Label struct {
 	Key   telemetrytypes.TelemetryFieldKey `json:"key" description:"The group-by field this label value belongs to."`
 	Value any                              `json:"value" description:"The label value as a string, number or boolean."`
+	// Ranked queries distinguish a missing group key from an empty string internally.
+	IsNull bool `json:"-"`
 }
 
 var _ jsonschema.Preparer = Label{}

@@ -210,14 +210,16 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 					value = **v
 				}
 				// Only ranked pages distinguish NULL from "". Cache keys use the displayed label.
-				if rankedGroups && *v == nil {
+				isNull := rankedGroups && *v == nil
+				if isNull {
 					labelKey = append(labelKey, 0)
 				} else {
 					labelKey = appendLabelKey(labelKey, value)
 				}
 				lblObjs = append(lblObjs, &qbtypes.Label{
-					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
-					Value: value,
+					Key:    telemetrytypes.TelemetryFieldKey{Name: name},
+					Value:  value,
+					IsNull: isNull,
 				})
 
 			case *telemetrystoretypes.JSONValue, *chcol.Variant:

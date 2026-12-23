@@ -517,7 +517,7 @@ func (fe *FormulaEvaluator) findUniqueLabelSets(lookup *seriesLookup) [][]*Label
 
 	// Find unique label sets using proper label comparison
 	var uniqueSets [][]*Label
-	var uniqueMaps []map[string]any
+	var uniqueMaps []map[string]*Label
 	for _, labelSet := range allLabelSets {
 		isUnique := true
 		for _, uniqueMap := range uniqueMaps {
@@ -535,19 +535,19 @@ func (fe *FormulaEvaluator) findUniqueLabelSets(lookup *seriesLookup) [][]*Label
 	return uniqueSets
 }
 
-func labelsToMap(labels []*Label) map[string]any {
-	m := make(map[string]any, len(labels))
+func labelsToMap(labels []*Label) map[string]*Label {
+	m := make(map[string]*Label, len(labels))
 	for _, label := range labels {
-		m[label.Key.Name] = label.Value
+		m[label.Key.Name] = label
 	}
 	return m
 }
 
 // isSubset reports whether every label in subset is present with the same value in
 // supersetMap (i.e. subset ⊆ superset).
-func isSubset(supersetMap map[string]any, subset []*Label) bool {
+func isSubset(supersetMap map[string]*Label, subset []*Label) bool {
 	for _, label := range subset {
-		if val, ok := supersetMap[label.Key.Name]; !ok || val != label.Value {
+		if other, ok := supersetMap[label.Key.Name]; !ok || other.IsNull != label.IsNull || other.Value != label.Value {
 			return false
 		}
 	}

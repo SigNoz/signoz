@@ -1051,3 +1051,45 @@ func TestAbsValueExpression(t *testing.T) {
 	assert.Equal(t, 15.0, series.Values[0].Value) // |−10| + |5| = 15
 	assert.Equal(t, 24.0, series.Values[1].Value) // |20| + |−4| = 24
 }
+
+func TestFormulaEvaluator_MissingAndEmptyGroupKeys(t *testing.T) {
+	series := func(missing bool, value float64) *TimeSeries {
+		return &TimeSeries{
+			Labels: []*Label{{Key: telemetrytypes.TelemetryFieldKey{Name: "region"}, Value: "", IsNull: missing}},
+			Values: []*TimeSeriesValue{{Timestamp: 1000, Value: value}},
+		}
+	}
+
+	// Each input ranks the groups differently.
+	data := map[string]*TimeSeriesData{
+		"A": createFormulaTestTimeSeriesData("A", []*TimeSeries{series(true, 3), series(false, 2)}),
+		"B": createFormulaTestTimeSeriesData("B", []*TimeSeries{series(false, 20), series(true, 10)}),
+	}
+	testCases := []struct {
+		name       string
+		expression string
+		want       map[bool]float64
+	}{
+		{name: "SingleInput", expression: "A * 2", want: map[bool]float64{true: 6, false: 4}},
+		{name: "TwoInputs_OppositeRanks", expression: "A + B", want: map[bool]float64{true: 13, false: 22}},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			evaluator, err := NewFormulaEvaluator(testCase.expression, nil)
+			require.NoError(t, err)
+			result, err := evaluator.EvaluateFormula(data)
+			require.NoError(t, err)
+			require.Len(t, result, 2)
+
+			got := make(map[bool]float64)
+			for _, item := range result {
+				require.Len(t, item.Labels, 1)
+				require.Len(t, item.Values, 1)
+				assert.Equal(t, "", item.Labels[0].Value)
+				got[item.Labels[0].IsNull] = item.Values[0].Value
+			}
+			assert.Equal(t, testCase.want, got)
+		})
+	}
+}

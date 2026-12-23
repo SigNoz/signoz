@@ -203,6 +203,7 @@ func (r *ThresholdRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID,
 	}
 
 	activeAlerts := r.ActiveAlertsLabelFP()
+	hasNullGroup := false
 	for _, series := range seriesToProcess {
 		if !r.Condition().ShouldEval(series) {
 			r.logger.InfoContext(
@@ -219,17 +220,14 @@ func (r *ThresholdRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID,
 		if err != nil {
 			return nil, err
 		}
+		if len(resultSeries) > 0 && !hasNullGroup {
+			hasNullGroup = slices.ContainsFunc(series.Labels, func(label *qbtypes.Label) bool { return label.IsNull })
+		}
 		resultVector = append(resultVector, resultSeries...)
 	}
 
-	for _, query := range params.CompositeQuery.Queries {
-		if query.GetQueryName() != selectedQuery {
-			continue
-		}
-		if spec, ok := query.Spec.(interface{ HasRankedGroups() bool }); ok && spec.HasRankedGroups() {
-			resultVector = coalesceRankedAlerts(resultVector)
-		}
-		break
+	if hasNullGroup {
+		resultVector = coalesceRankedAlerts(resultVector)
 	}
 
 	return resultVector, nil

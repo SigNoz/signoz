@@ -14,6 +14,7 @@ from fixtures.querier import (
     RequestType,
     TelemetryFieldKey,
     build_aggregation,
+    build_formula_query,
     build_group_by_field,
     build_order_by,
     build_scalar_query,
@@ -288,13 +289,18 @@ def test_logs_time_series_missing_attribute_keeps_its_page_slot(
             token,
             start_ms=int((now - timedelta(minutes=1)).timestamp() * 1000),
             end_ms=int(now.timestamp() * 1000),
-            queries=[query.to_dict()],
+            queries=[query.to_dict(), build_formula_query("F1", "A * 2")],
             no_cache=False,
         )
         assert response.status_code == HTTPStatus.OK, response.text
         series = get_all_series(response.json(), "A")
         assert [(item["labels"][1]["value"], point["value"]) for item in series for point in item["values"]] == expected
         assert len(series) == limit
+
+        formula = get_all_series(response.json(), "F1")
+        assert len(formula) == limit
+        assert [(item["labels"][1]["value"], point["value"]) for item in formula for point in item["values"]] == [(region, count * 2) for region, count in expected]
+        assert all(set(label) == {"key", "value"} for item in formula for label in item["labels"])
 
 
 @pytest.mark.parametrize("explicit_order", [False, True], ids=["default_order", "explicit_order"])

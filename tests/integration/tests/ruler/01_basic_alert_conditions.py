@@ -153,6 +153,20 @@ TEST_RULES_MATCH_TYPE_AND_COMPARE_OPERATORS = [
         ),
     ),
     types.AlertTestCase(
+        name="test_threshold_ranked_formula_logs",
+        rule_path="ruler/test_scenarios/threshold_ranked_formula_logs/rule.json",
+        alert_data=[types.AlertData(type="logs", data_path="ruler/test_scenarios/threshold_ranked_formula_logs/alert_data.jsonl")],
+        alert_expectation=types.AlertExpectation(
+            should_alert=True,
+            wait_time_seconds=30,
+            expected_alerts=[
+                # Only the empty checkout region breaches (4 < 5). Both search groups breach and share an alert.
+                types.FiringAlert(labels={"alertname": "threshold_ranked_formula_logs", "threshold.name": "critical", "service.name": "checkout"}),
+                types.FiringAlert(labels={"alertname": "threshold_ranked_formula_logs", "threshold.name": "critical", "service.name": "search"}),
+            ],
+        ),
+    ),
+    types.AlertTestCase(
         name="test_threshold_below_at_least_once",
         rule_path="ruler/test_scenarios/threshold_below_at_least_once/rule.json",
         alert_data=[
