@@ -20,8 +20,8 @@ import StripText from './StripText';
 
 import Styles from './ChartTooltip.module.scss';
 
-/** Past this many rows a pinned tooltip offers a search. */
-const SEARCHABLE_ROWS = 10;
+/** From this many rows a pinned tooltip offers a search. */
+const SEARCHABLE_ROWS = 5;
 
 export interface ChartTooltipProps {
 	model: TooltipModel;
@@ -55,7 +55,7 @@ export default function ChartTooltip({
 	const { header, summary, active, footer } = model;
 	const [query, setQuery] = useState('');
 	const totalRows = rowCount(model);
-	const showSearch = searchable ?? (isPinned && totalRows > SEARCHABLE_ROWS);
+	const showSearch = searchable ?? (isPinned && totalRows >= SEARCHABLE_ROWS);
 	// The hovered row floats to the top, so it leaves the list it came from.
 	const sections = useMemo(
 		() =>
