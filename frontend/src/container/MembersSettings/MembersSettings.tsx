@@ -23,9 +23,9 @@ import { toAPIError } from 'utils/errorUtils';
 import { MEMBERS_PAGE_SIZE } from './constants';
 import { MEMBERS_DEFAULT_QUERY, MEMBERS_DSL_GRAMMAR } from './list.config';
 import MembersStatusFilter from './MembersStatusFilter';
-import type { MembersSort } from './types';
 import { useMembersData } from './useMembersData';
 import { useMembersQueryParams } from './useMembersQueryParams';
+import { toMembersSort } from './utils';
 
 import './MembersSettings.styles.scss';
 import AuthZButton from '@/lib/authz/components/AuthZButton/AuthZButton';
@@ -48,13 +48,11 @@ function MembersSettings(): JSX.Element {
 		setPage,
 		search,
 		setSearch,
-		sort,
-		setSort,
-		order,
-		setOrder,
+		orderBy,
 		isInviteOpen,
 		setIsInviteOpen,
 	} = useMembersQueryParams();
+	const { sort, order } = useMemo(() => toMembersSort(orderBy), [orderBy]);
 
 	const {
 		members,
@@ -105,14 +103,9 @@ function MembersSettings(): JSX.Element {
 		handleQueryChange(MEMBERS_DEFAULT_QUERY);
 	}, [handleQueryChange]);
 
-	const handleSortChange = useCallback(
-		(next: MembersSort): void => {
-			void setSort(next.sort);
-			void setOrder(next.order);
-			void setPage(1);
-		},
-		[setSort, setOrder, setPage],
-	);
+	const handleSortChange = useCallback((): void => {
+		void setPage(1);
+	}, [setPage]);
 
 	const handlePageChange = useCallback(
 		(next: number): void => {
@@ -204,8 +197,6 @@ function MembersSettings(): JSX.Element {
 						isFiltered={search !== MEMBERS_DEFAULT_QUERY}
 						onClearSearch={handleClearSearch}
 						onPageChange={handlePageChange}
-						sort={sort}
-						order={order}
 						onSortChange={handleSortChange}
 						onRowClick={setSelectedMember}
 					/>

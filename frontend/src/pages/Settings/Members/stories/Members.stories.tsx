@@ -106,7 +106,9 @@ export const SearchNoResults: Story = {
 
 /** Sorted by the Name / Email header, A to Z. */
 export const SortedByEmail: Story = {
-	parameters: at({ sort: 'email', order: 'asc' }),
+	parameters: at({
+		orderBy: JSON.stringify({ columnName: 'name', order: 'asc' }),
+	}),
 };
 
 /** A filter the API rejects: the Invalid query state with the reason in place of the table. */
