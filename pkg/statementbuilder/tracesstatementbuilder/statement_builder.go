@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
@@ -643,8 +642,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		int64(query.StepInterval.Seconds()),
 	))
 
-	// Keep original column expressions so we can build the tuple
-	fieldNames := make([]string, 0, len(query.GroupBy))
+	groupKeys := make([]groupKey, 0, len(query.GroupBy))
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
 	for i, gb := range query.GroupBy {
 		expr, keyWarnings, err := querybuilder.ResolveColumn(ctx, info, b.storage, &gb.TelemetryFieldKey, telemetrytypes.FieldDataTypeString, keys)
@@ -652,9 +650,9 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 			return nil, err
 		}
 		columnWarnings = append(columnWarnings, keyWarnings...)
-		fieldAlias := groupByColumnAlias(i, gb.Name)
-		sb.SelectMore(sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, fieldAlias)))
-		fieldNames = append(fieldNames, sqlbuilder.Escape(fieldAlias))
+		key := newGroupKey(i, gb.Name, expr)
+		sb.SelectMore(key.selectColumn())
+		groupKeys = append(groupKeys, key)
 	}
 
 	var bucketAliases []string
@@ -707,12 +705,11 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		cteArgs = append(cteArgs, cteStmt.Args)
 
 		// Constrain the main query to the rows that appear in the CTE.
-		tuple := fmt.Sprintf("(%s)", strings.Join(fieldNames, ", "))
-		sb.Where(fmt.Sprintf("%s GLOBAL IN (SELECT %s FROM __limit_cte)", tuple, strings.Join(fieldNames, ", ")))
+		sb.Where(limitCTECondition(groupKeys))
 
 		// Group by all dimensions
 		sb.GroupBy("ts")
-		sb.GroupBy(fieldNames...)
+		sb.GroupBy(groupByHash(groupKeys)...)
 		sb.GroupBy(bucketAliases...)
 		if query.Having != nil && query.Having.Expression != "" {
 			rewriter := querybuilder.NewHavingExpressionRewriter()
@@ -745,7 +742,7 @@ func (b *traceQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 
 	} else {
 		sb.GroupBy("ts")
-		sb.GroupBy(fieldNames...)
+		sb.GroupBy(groupByHash(groupKeys)...)
 		sb.GroupBy(bucketAliases...)
 		if query.Having != nil && query.Having.Expression != "" {
 			rewriter := querybuilder.NewHavingExpressionRewriter()
@@ -824,7 +821,7 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 
 	allAggChArgs := []any{}
 
-	fieldNames := make([]string, 0, len(query.GroupBy))
+	groupKeys := make([]groupKey, 0, len(query.GroupBy))
 	info := querybuilder.NewQueryInfo(ctx, orgID, b.fl, telemetrytypes.SignalTraces, nil, start, end)
 	for i, gb := range query.GroupBy {
 		expr, keyWarnings, err := querybuilder.ResolveColumn(ctx, info, b.storage, &gb.TelemetryFieldKey, telemetrytypes.FieldDataTypeString, keys)
@@ -832,9 +829,9 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 			return nil, err
 		}
 		columnWarnings = append(columnWarnings, keyWarnings...)
-		fieldAlias := groupByColumnAlias(i, gb.Name)
-		sb.SelectMore(sqlbuilder.Escape(fmt.Sprintf("toString(%s) AS %s", expr, fieldAlias)))
-		fieldNames = append(fieldNames, sqlbuilder.Escape(fieldAlias))
+		key := newGroupKey(i, gb.Name, expr)
+		sb.SelectMore(key.selectColumn())
+		groupKeys = append(groupKeys, key)
 	}
 
 	// for scalar queries, the rate would be end-start
@@ -868,7 +865,7 @@ func (b *traceQueryStatementBuilder) buildScalarQuery(
 	}
 
 	// Group by dimensions
-	sb.GroupBy(fieldNames...)
+	sb.GroupBy(groupByHash(groupKeys)...)
 
 	// Add having clause if needed
 	if query.Having != nil && query.Having.Expression != "" && !skipHaving {
