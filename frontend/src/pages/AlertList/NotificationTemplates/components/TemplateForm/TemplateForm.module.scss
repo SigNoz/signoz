@@ -1,0 +1,48 @@
+.form {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.fields {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-6);
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-3);
+}
+
+.label {
+	display: flex;
+	align-items: center;
+	gap: var(--spacing-1);
+}
+
+.required {
+	color: var(--danger-background);
+	line-height: 1;
+}
+
+.actions {
+	position: sticky;
+	bottom: 0;
+	z-index: 2;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-3);
+	padding: var(--spacing-4) 0;
+	border-top: 1px solid var(--l2-border);
+	background: var(--l1-background);
+}
+
+.signalRow {
+	display: grid;
+	grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+	align-items: end;
+	gap: var(--spacing-8);
+}

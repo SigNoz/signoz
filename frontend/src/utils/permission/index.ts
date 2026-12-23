@@ -157,6 +157,8 @@ export const routeWithInitialAuthZSupport = {
 	ALERT_HISTORY: true,
 	CHANNELS_NEW: true,
 	CHANNELS_EDIT: true,
+	NOTIFICATION_TEMPLATES_NEW: true,
+	NOTIFICATION_TEMPLATES_EDIT: true,
 	ALL_DASHBOARD: true,
 	DASHBOARD: true,
 	DASHBOARD_PANEL_EDITOR: true,

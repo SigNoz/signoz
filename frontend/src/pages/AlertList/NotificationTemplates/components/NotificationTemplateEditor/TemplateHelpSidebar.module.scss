@@ -1,0 +1,64 @@
+@use '../../../../../styles/scrollbar' as *;
+
+.sidebar {
+	display: flex;
+	flex-direction: column;
+	width: 300px;
+	flex-shrink: 0;
+	min-height: 0;
+	border-left: 1px solid var(--l1-border);
+	background: var(--l1-background);
+}
+
+.header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--spacing-4);
+	padding: var(--spacing-4) var(--spacing-6);
+	border-bottom: 1px solid var(--l1-border);
+}
+
+.sections {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-8);
+	padding: var(--spacing-6);
+	overflow-y: auto;
+	@include custom-scrollbar;
+}
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+}
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-4);
+	margin: 0;
+}
+
+.item {
+	display: flex;
+	flex-direction: column;
+	gap: var(--spacing-1);
+}
+
+.syntax {
+	margin: 0;
+	font-family: var(--code-small-400-font-family);
+	font-size: var(--code-small-400-font-size);
+	line-height: var(--code-small-400-line-height);
+	color: var(--l1-foreground);
+	overflow-wrap: anywhere;
+}
+
+.label {
+	margin: 0;
+	font-size: var(--paragraph-small-400-font-size);
+	line-height: var(--paragraph-small-400-line-height);
+	color: var(--l2-foreground);
+}

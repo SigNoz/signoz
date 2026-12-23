@@ -7,7 +7,6 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import { filterTemplates } from '../../utils';
 import {
-	canCreate,
 	canDelete,
 	canUpdate,
 	firstCustomTemplate,
@@ -15,6 +14,16 @@ import {
 	listedTemplates,
 	type NotificationTemplatesArgs,
 } from '../NotificationTemplates.stories.mocks';
+import {
+	canCreate,
+	type NotificationTemplatesNewArgs,
+} from '../NotificationTemplatesNew.stories.mocks';
+import {
+	canReadTemplate,
+	canUpdateTemplate,
+	editedTemplate,
+	type NotificationTemplatesEditArgs,
+} from '../NotificationTemplatesEdit.stories.mocks';
 
 interface PlayContext<TArgs> {
 	canvasElement: HTMLElement;
@@ -115,6 +124,111 @@ export const expectCreateLocked = async ({
 	await expectLocked(create, !canCreate(args));
 };
 
+const showsCreateForm = (args: NotificationTemplatesNewArgs): boolean =>
+	args.authzState !== 'loading' && canCreate(args);
+
+/** Saving without a name flags the field instead of creating anything. */
+export const saveWithoutName = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesNewArgs>): Promise<void> => {
+	if (!showsCreateForm(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	const save = await canvas.findByTestId(
+		'template-save',
+		undefined,
+		UNTIL_LOADED,
+	);
+	// Save waits for a change, like the channel form.
+	await expectLocked(save);
+	await userEvent.type(
+		canvas.getByTestId('template-description-field'),
+		'Short body',
+	);
+	await expectLocked(save, false);
+	await userEvent.click(save);
+
+	await expect(
+		await canvas.findByTestId('template-name-error', undefined, UNTIL_LOADED),
+	).toHaveTextContent('Template name is required');
+};
+
+/** The form renders only once the create check has answered and allows it. */
+const IF_BLOCK = '{{ if $alert.is_firing }}';
+
+/** Insert block → If drops the conditional into the body. */
+export const insertIfBlock = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesNewArgs>): Promise<void> => {
+	if (!showsCreateForm(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	const body = await canvas.findByTestId(
+		'template-body-markdown',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await userEvent.click(canvas.getByTestId('template-insert-block'));
+	await userEvent.click(
+		await screen.findByTestId('template-block-if', undefined, UNTIL_LOADED),
+	);
+
+	await waitFor(
+		() => expect(body.querySelector('.cm-content')).toHaveTextContent(IF_BLOCK),
+		UNTIL_LOADED,
+	);
+};
+
+/** The help toggle closes the Template help sidebar. */
+export const hideTemplateHelp = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesNewArgs>): Promise<void> => {
+	if (!showsCreateForm(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByTestId('template-help-sidebar', undefined, UNTIL_LOADED);
+	await userEvent.click(canvas.getByTestId('template-help-toggle'));
+
+	await waitFor(
+		() =>
+			expect(
+				canvas.queryByTestId('template-help-sidebar'),
+			).not.toBeInTheDocument(),
+		UNTIL_LOADED,
+	);
+	await expect(canvas.getByTestId('template-help-toggle')).toHaveAttribute(
+		'aria-pressed',
+		'false',
+	);
+};
+
+/** The create page refuses to render and names the missing permission. */
+export const expectCreatePageDenied = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesNewArgs>): Promise<void> => {
+	if (canCreate(args) || args.authzState !== 'loaded') {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByText(
+		'Uh-oh! You are not authorized',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await expect(canvas.queryByTestId('template-save')).not.toBeInTheDocument();
+};
+
 /** Opens the first row's actions menu; the menu renders under `document.body`. */
 const openRowActions = async (
 	canvasElement: HTMLElement,
@@ -203,4 +317,97 @@ export const expectDeleteLocked = async ({
 		screen.getByTestId(`template-actions-${target.id}-delete`),
 		!canDelete(args, target),
 	);
+};
+
+/** The saved template fills the form; Save waits for a change, then follows `update`. */
+export const expectPrefilledForm = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	const template = editedTemplate(args);
+	if (!template || args.dataState !== 'loaded' || !canReadTemplate(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await expect(
+		await canvas.findByTestId('template-name-field', undefined, UNTIL_LOADED),
+	).toHaveValue(template.name);
+	await expect(canvas.getByTestId('template-description-field')).toHaveValue(
+		template.description ?? '',
+	);
+	if (template.type === 'managed') {
+		await expect(
+			canvas.getByTestId('template-managed-callout'),
+		).toBeInTheDocument();
+	}
+	// A managed default takes nothing an edit could change, so it has no Save.
+	if (template.type === 'managed' && template.isDefault) {
+		await expect(canvas.queryByTestId('template-save')).not.toBeInTheDocument();
+		return;
+	}
+	const save = canvas.getByTestId('template-save');
+	await expectLocked(save);
+	if (template.type === 'managed') {
+		await userEvent.click(canvas.getByTestId('template-is-default'));
+	} else {
+		await userEvent.type(canvas.getByTestId('template-description-field'), '.');
+	}
+	await expectLocked(save, !canUpdateTemplate(args));
+};
+
+/** The request is still in flight: the skeleton stands in for the form. */
+export const expectTemplateLoading = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	if (args.dataState !== 'loading' || !canReadTemplate(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByTestId('template-edit-page', undefined, UNTIL_LOADED);
+	await new Promise((resolve) => {
+		setTimeout(resolve, 1500);
+	});
+	await expect(canvas.queryByTestId('template-form')).not.toBeInTheDocument();
+};
+
+/** A failed request, or an id the backend does not have, shows the retry state. */
+export const expectTemplateLoadFailed = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	const fails =
+		args.dataState === 'error' ||
+		(args.dataState === 'loaded' && !editedTemplate(args));
+	if (!fails || !canReadTemplate(args)) {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByText(
+		'Failed to load notification template',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await expect(canvas.queryByTestId('template-form')).not.toBeInTheDocument();
+};
+
+/** The edit page refuses to render without `read`. */
+export const expectEditPageDenied = async ({
+	canvasElement,
+	args,
+}: PlayContext<NotificationTemplatesEditArgs>): Promise<void> => {
+	if (canReadTemplate(args) || args.authzState !== 'loaded') {
+		return;
+	}
+
+	const canvas = within(canvasElement);
+	await canvas.findByText(
+		'Uh-oh! You are not authorized',
+		undefined,
+		UNTIL_LOADED,
+	);
+	await expect(canvas.queryByTestId('template-form')).not.toBeInTheDocument();
 };
