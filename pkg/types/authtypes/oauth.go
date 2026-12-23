@@ -61,7 +61,7 @@ type PostableOAuthToken struct {
 type PostableOAuthRevocation struct {
 	Token         string `formData:"token" required:"true" description:"The access or refresh token to revoke."`
 	TokenTypeHint string `formData:"token_type_hint" description:"access_token or refresh_token; the hinted kind is tried first."`
-	ClientID      string `formData:"client_id" description:"The client ID of the auth client. Not checked."`
+	ClientID      string `formData:"client_id" required:"true" description:"The client ID of the auth client the token was issued to."`
 }
 
 // NewOAuthServerMetadata builds RFC 8414 metadata rooted at externalURL, including its path prefix.
@@ -143,6 +143,10 @@ func NewPostableOAuthRevocationFromValues(values url.Values) (*PostableOAuthRevo
 
 	if postable.Token == "" {
 		return nil, NewOAuthError(http.StatusBadRequest, OAuthErrorCodeInvalidRequest, "token is required")
+	}
+
+	if postable.ClientID == "" {
+		return nil, NewOAuthError(http.StatusBadRequest, OAuthErrorCodeInvalidRequest, "client_id is required")
 	}
 
 	return postable, nil

@@ -199,11 +199,11 @@ func (provider *provider) addOAuthRoutes(router *mux.Router) error {
 			ID:                 "RevokeOAuthToken",
 			Tags:               []string{"sessions"},
 			Summary:            "Revoke an OAuth token",
-			Description:        "Revokes an access or refresh token (RFC 7009). Responds 200 whether or not the token existed.",
+			Description:        "Revokes an access or refresh token (RFC 7009). Responds 200 when the token does not exist and 400 when it was issued to another client.",
 			Request:            new(authtypes.PostableOAuthRevocation),
 			RequestContentType: "application/x-www-form-urlencoded",
 			SuccessStatusCode:  http.StatusOK,
-			ErrorStatusCodes:   []int{http.StatusBadRequest},
+			ErrorStatusCodes:   []int{http.StatusBadRequest, http.StatusUnauthorized},
 		},
 		resourceDef: pkghandler.BasicResourceDef{
 			Resource: coretypes.ResourceMetaResourceSession,

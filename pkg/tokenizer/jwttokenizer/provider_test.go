@@ -64,6 +64,7 @@ func TestLastObservedAt_Concurrent(t *testing.T) {
 			Email:  valuer.MustNewEmail("test@test.com"),
 		},
 		map[string]string{},
+		nil,
 	)
 	require.NoError(t, err)
 
@@ -75,6 +76,7 @@ func TestLastObservedAt_Concurrent(t *testing.T) {
 			Email:  valuer.MustNewEmail("test@test.com"),
 		},
 		map[string]string{},
+		nil,
 	)
 	require.NoError(t, err)
 
