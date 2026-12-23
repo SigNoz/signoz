@@ -2,8 +2,14 @@ import { toast } from '@signozhq/ui/toast';
 import { ServiceaccounttypesGettableFactorAPIKeyDTO } from 'api/generated/services/sigNoz.schemas';
 import { setupAuthzAdmin } from 'lib/authz/utils/authz-test-utils';
 import { rest, server } from 'mocks-server/server';
-import { NuqsTestingAdapter } from 'nuqs/adapters/testing';
-import { render, screen, userEvent, waitFor } from 'tests/test-utils';
+import { NuqsTestingAdapter, OnUrlUpdateFunction } from 'nuqs/adapters/testing';
+import {
+	NO_DELAY_USER_EVENT,
+	render,
+	screen,
+	userEvent,
+	waitFor,
+} from 'tests/test-utils';
 
 import KeysTab from '../KeysTab';
 
@@ -121,8 +127,8 @@ describe('KeysTab', () => {
 	});
 
 	it('clicking a row sets the edit-key URL param', async () => {
-		const user = userEvent.setup();
-		const onUrlUpdate = jest.fn();
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onUrlUpdate = jest.fn() as jest.MockedFunction<OnUrlUpdateFunction>;
 
 		render(
 			<NuqsTestingAdapter onUrlUpdate={onUrlUpdate}>
@@ -130,12 +136,36 @@ describe('KeysTab', () => {
 			</NuqsTestingAdapter>,
 		);
 
-		await user.click(await screen.findByTestId('keys-tab-row-key-1'));
+		await user.click(await screen.findByTestId('keys-tab-name-key-1'));
 
-		expect(onUrlUpdate).toHaveBeenCalledWith(
-			expect.objectContaining({
-				queryString: expect.stringContaining('edit-key=key-1'),
-			}),
+		await waitFor(() =>
+			expect(onUrlUpdate).toHaveBeenCalledWith(
+				expect.objectContaining({
+					queryString: expect.stringContaining('edit-key=key-1'),
+				}),
+			),
+		);
+	});
+
+	it('pressing Enter on a key name sets the edit-key URL param', async () => {
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		const onUrlUpdate = jest.fn() as jest.MockedFunction<OnUrlUpdateFunction>;
+
+		render(
+			<NuqsTestingAdapter onUrlUpdate={onUrlUpdate}>
+				<KeysTab {...defaultProps} />
+			</NuqsTestingAdapter>,
+		);
+
+		(await screen.findByTestId('keys-tab-name-key-2')).focus();
+		await user.keyboard('{Enter}');
+
+		await waitFor(() =>
+			expect(onUrlUpdate).toHaveBeenCalledWith(
+				expect.objectContaining({
+					queryString: expect.stringContaining('edit-key=key-2'),
+				}),
+			),
 		);
 	});
 

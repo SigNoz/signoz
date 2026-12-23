@@ -21,16 +21,16 @@ var (
 var _ cachetypes.Cacheable = (*AuthRequest)(nil)
 
 type AuthRequest struct {
-	ID                  valuer.UUID `json:"id"`
-	ClientID            string      `json:"clientId"`
-	RedirectURI         string      `json:"redirectUri"`
-	Scopes              []string    `json:"scopes"`
-	State               string      `json:"state"`
-	Resource            string      `json:"resource"`
-	CodeChallenge       string      `json:"codeChallenge"`
-	CodeChallengeMethod string      `json:"codeChallengeMethod"`
-	ExpiresAt           time.Time   `json:"expiresAt"`
-	CreatedAt           time.Time   `json:"createdAt"`
+	ID                  valuer.UUID           `json:"id"`
+	ClientID            string                `json:"clientId"`
+	RedirectURI         AuthClientRedirectURI `json:"redirectUri"`
+	Scopes              []string              `json:"scopes"`
+	State               string                `json:"state"`
+	Resource            string                `json:"resource"`
+	CodeChallenge       string                `json:"codeChallenge"`
+	CodeChallengeMethod string                `json:"codeChallengeMethod"`
+	ExpiresAt           time.Time             `json:"expiresAt"`
+	CreatedAt           time.Time             `json:"createdAt"`
 }
 
 type GettableAuthRequest struct {
@@ -49,22 +49,22 @@ type GettableAuthRequestRedirect struct {
 	RedirectURL string `json:"redirectURL" required:"true" description:"The URL to send the user back to the auth client."`
 }
 
-// NewAuthRequest returns errors that redirect to request.RedirectURI: check it against the client first.
-func NewAuthRequest(request *OAuthAuthorizeRequest) (*AuthRequest, error) {
+// NewAuthRequest returns errors that redirect to redirectURI: check it against the client first.
+func NewAuthRequest(request *OAuthAuthorizeRequest, redirectURI AuthClientRedirectURI) (*AuthRequest, error) {
 	if request.ResponseType == "" {
-		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "response_type is required")
+		return nil, NewOAuthRedirectError(redirectURI.String(), request.State, OAuthErrorCodeInvalidRequest, "response_type is required")
 	}
 
 	if request.ResponseType != OAuthResponseTypeCode {
-		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeUnsupportedResponseType, "response_type must be code")
+		return nil, NewOAuthRedirectError(redirectURI.String(), request.State, OAuthErrorCodeUnsupportedResponseType, "response_type must be code")
 	}
 
 	if request.CodeChallengeMethod != OAuthCodeChallengeMethodS256 {
-		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "code_challenge_method must be S256")
+		return nil, NewOAuthRedirectError(redirectURI.String(), request.State, OAuthErrorCodeInvalidRequest, "code_challenge_method must be S256")
 	}
 
 	if !oauthCodeChallengeRegex.MatchString(request.CodeChallenge) {
-		return nil, NewOAuthRedirectError(request.RedirectURI, request.State, OAuthErrorCodeInvalidRequest, "code_challenge must be 43 base64url characters")
+		return nil, NewOAuthRedirectError(redirectURI.String(), request.State, OAuthErrorCodeInvalidRequest, "code_challenge must be 43 base64url characters")
 	}
 
 	now := time.Now()
@@ -72,7 +72,7 @@ func NewAuthRequest(request *OAuthAuthorizeRequest) (*AuthRequest, error) {
 	return &AuthRequest{
 		ID:                  valuer.GenerateUUID(),
 		ClientID:            request.ClientID,
-		RedirectURI:         request.RedirectURI,
+		RedirectURI:         redirectURI,
 		Scopes:              strings.Fields(request.Scope),
 		State:               request.State,
 		Resource:            request.Resource,
@@ -122,7 +122,7 @@ func (request *AuthRequest) UnmarshalBinary(data []byte) error {
 }
 
 func (request *AuthRequest) redirectURL(values url.Values) (*url.URL, error) {
-	redirectURL, err := url.Parse(request.RedirectURI)
+	redirectURL, err := url.Parse(request.RedirectURI.String())
 	if err != nil {
 		return nil, errors.Wrapf(err, errors.TypeInternal, ErrCodeAuthRequestInvalidRedirectURI, "invalid redirect uri %q", request.RedirectURI)
 	}

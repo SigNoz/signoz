@@ -2016,7 +2016,7 @@ export enum CoretypesKindDTO {
 	'public-dashboard' = 'public-dashboard',
 	'ingestion-key' = 'ingestion-key',
 	'ingestion-limit' = 'ingestion-limit',
-	pipeline = 'pipeline',
+	'log-pipeline' = 'log-pipeline',
 	'user-preference' = 'user-preference',
 	'org-preference' = 'org-preference',
 	'quick-filter' = 'quick-filter',
@@ -2313,7 +2313,7 @@ export interface AuthtypesPostableAuthClientDTO {
 	name: string;
 	/**
 	 * @type array,null
-	 * @description The absolute URIs the auth client may be redirected to after authorization.
+	 * @description The absolute URIs the auth client may be redirected to after authorization: 1 to 10, unique, at most 2048 characters each, without a fragment, user info or *. They must use https, except http on localhost, 127.0.0.1 or [::1].
 	 */
 	redirectUris: string[] | null;
 }
@@ -2478,7 +2478,7 @@ export interface AuthtypesUpdatableAuthClientDTO {
 	grantTypes?: AuthtypesAuthClientGrantTypeDTO[] | null;
 	/**
 	 * @type array,null
-	 * @description Replaces the redirect URIs. Omit to keep the current value.
+	 * @description Replaces the redirect URIs, with the same rules as on create. Omit to keep the current value.
 	 */
 	redirectUris?: string[] | null;
 }
@@ -9711,6 +9711,215 @@ export interface LlmpricingruletypesUpdatableLLMPricingRulesDTO {
 	rules: LlmpricingruletypesUpdatableLLMPricingRuleDTO[] | null;
 }
 
+/**
+ * The settings of the operator. Its fields depend on type.
+ */
+export type LogpipelinetypesOperatorDTOSpec = { [key: string]: unknown };
+
+export interface LogpipelinetypesOperatorDTO {
+	/**
+	 * @type boolean
+	 * @description Only an enabled operator runs; a disabled one is saved but skipped.
+	 */
+	enabled: boolean;
+	/**
+	 * @type string
+	 * @description The name of the operator, unique within the pipeline.
+	 */
+	name: string;
+	/**
+	 * @type object
+	 * @description The settings of the operator. Its fields depend on type.
+	 */
+	spec: LogpipelinetypesOperatorDTOSpec;
+	/**
+	 * @type string
+	 * @description The kind of operator.
+	 */
+	type: string;
+}
+
+export interface LogpipelinetypesLogPipelineSpecDTO {
+	/**
+	 * @type array
+	 * @description The operators, in the order they run. Can be empty.
+	 */
+	operators: LogpipelinetypesOperatorDTO[];
+}
+
+export enum LogpipelinetypesStateDTO {
+	enabled = 'enabled',
+	disabled = 'disabled',
+}
+export interface LogpipelinetypesWarningDTO {
+	/**
+	 * @type string
+	 * @description The path of the field the warning is about, for example spec.operators[0].name.
+	 */
+	field: string;
+	/**
+	 * @type string
+	 * @description What is wrong with the field.
+	 */
+	message: string;
+}
+
+export interface LogpipelinetypesGettableLogPipelineDTO {
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	createdAt?: string;
+	/**
+	 * @type string
+	 */
+	createdBy?: string;
+	/**
+	 * @type string
+	 * @description What the pipeline is for. Empty when not set.
+	 */
+	description: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type string
+	 */
+	id: string;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label unique within the organization. Immutable after creation.
+	 */
+	name: string;
+	/**
+	 * @description What the pipeline does to the logs it selects.
+	 */
+	spec: LogpipelinetypesLogPipelineSpecDTO;
+	/**
+	 * @description Only an enabled pipeline runs on collectors.
+	 */
+	state: LogpipelinetypesStateDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 */
+	updatedAt?: string;
+	/**
+	 * @type string
+	 */
+	updatedBy?: string;
+	/**
+	 * @type array
+	 * @description Problems that do not stop the pipeline from being saved.
+	 */
+	warnings: LogpipelinetypesWarningDTO[];
+}
+
+export enum LogpipelinetypesLogPipelineListDSLKeyDTO {
+	created_at = 'created_at',
+	display_name = 'display_name',
+	name = 'name',
+	state = 'state',
+	updated_at = 'updated_at',
+}
+export interface LogpipelinetypesListableLogPipelinesDTO {
+	/**
+	 * @type array
+	 * @description The pipelines on this page, in the order they run.
+	 */
+	pipelines: LogpipelinetypesGettableLogPipelineDTO[];
+	/**
+	 * @type array
+	 * @description The filter keys the query accepts.
+	 */
+	reservedKeywords: LogpipelinetypesLogPipelineListDSLKeyDTO[];
+	/**
+	 * @type integer
+	 * @format int64
+	 * @description The number of pipelines the filter matches across all pages.
+	 */
+	total: number;
+}
+
+export interface LogpipelinetypesPostableLogPipelineDTO {
+	/**
+	 * @type string
+	 * @description What the pipeline is for.
+	 */
+	description?: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @type boolean
+	 * @description When true the server derives name from displayName and appends a random suffix. Defaults to false.
+	 */
+	generateName?: boolean;
+	/**
+	 * @type string
+	 * @description The machine name of the pipeline, a DNS-1123 label (lowercase letters, digits and hyphens, at most 63 characters) unique within the organization. Immutable after creation. Required unless generateName is true, in which case it must be empty.
+	 */
+	name?: string;
+	/**
+	 * @description What the pipeline does to the logs it selects.
+	 */
+	spec: LogpipelinetypesLogPipelineSpecDTO;
+}
+
+export interface LogpipelinetypesUpdatableLogPipelineDTO {
+	/**
+	 * @type string
+	 * @description What the pipeline is for. Left out, it is cleared.
+	 */
+	description?: string;
+	/**
+	 * @type string
+	 * @description The name shown to people.
+	 */
+	displayName: string;
+	/**
+	 * @type string
+	 * @description The expression that selects the logs the pipeline processes.
+	 */
+	filter: string;
+	/**
+	 * @description The full replacement spec. Fields left out are reset, not preserved.
+	 */
+	spec: LogpipelinetypesLogPipelineSpecDTO;
+	/**
+	 * @description Whether the pipeline runs on collectors.
+	 */
+	state: LogpipelinetypesStateDTO;
+	/**
+	 * @type string
+	 * @format date-time
+	 * @description The updatedAt of the pipeline this change is based on. The request is rejected if the pipeline changed since.
+	 */
+	updatedAt: string;
+}
+
+export interface LogpipelinetypesUpdatableLogPipelineOrderDTO {
+	/**
+	 * @type array
+	 * @description The ids of all the pipelines, in the order they should run.
+	 */
+	ids: string[];
+}
+
 export enum MetricreductionruletypesAssetTypeDTO {
 	dashboard = 'dashboard',
 	alert_rule = 'alert_rule',
@@ -15995,6 +16204,65 @@ export type Livez200 = {
 	status: string;
 };
 
+export type ListLogPipelinesParams = {
+	/**
+	 * @type string
+	 * @description A filter expression over the reserved keys name, display_name, state, created_at and updated_at using the SigNoz filter grammar: comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339 timestamps in quotes for created_at and updated_at, combined with AND, OR and NOT, for example state = 'enabled' AND name CONTAINS 'nginx'. A bare or quoted token without a key matches name or display_name case-insensitively. At most 1024 characters. Empty matches every pipeline.
+	 */
+	query?: string;
+	/**
+	 * @type integer
+	 * @description The page size; defaults to 20 and is capped at 200.
+	 */
+	limit?: number;
+	/**
+	 * @type integer
+	 * @description The number of pipelines to skip; defaults to 0.
+	 */
+	offset?: number;
+};
+
+export type ListLogPipelines200 = {
+	data: LogpipelinetypesListableLogPipelinesDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type CreateLogPipeline201 = {
+	data: LogpipelinetypesGettableLogPipelineDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type DeleteLogPipelinePathParameters = {
+	id: string;
+};
+export type GetLogPipelinePathParameters = {
+	id: string;
+};
+export type GetLogPipeline200 = {
+	data: LogpipelinetypesGettableLogPipelineDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
+export type UpdateLogPipelinePathParameters = {
+	id: string;
+};
+export type UpdateLogPipeline200 = {
+	data: LogpipelinetypesGettableLogPipelineDTO;
+	/**
+	 * @type string
+	 */
+	status: string;
+};
+
 export type ListMetricReductionRulesParams = {
 	/**
 	 * @description undefined
@@ -17205,7 +17473,7 @@ export type AuthorizeOAuthParams = {
 	client_id: string;
 	/**
 	 * @type string
-	 * @description One of the auth client's redirect URIs, matched exactly.
+	 * @description One of the auth client's redirect URIs, matched exactly except for the port of an http loopback URI.
 	 */
 	redirect_uri: string;
 	/**
