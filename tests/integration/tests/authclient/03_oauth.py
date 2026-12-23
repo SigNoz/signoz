@@ -8,7 +8,7 @@ from wiremock.resources.mappings import Mapping
 
 from fixtures import types
 from fixtures.auth import USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD, add_license
-from fixtures.authclient import AUTH_CLIENT_BASE, AUTH_CLIENT_DOMAIN, create_auth_client, find_auth_client_by_name, get_auth_client
+from fixtures.authclient import AUTH_CLIENT_BASE, AUTH_CLIENT_DOMAIN, create_auth_client, delete_auth_client, find_auth_client_by_name, get_auth_client
 from fixtures.oauth import create_auth_code, create_auth_request, new_pkce_pair
 
 _EXTERNAL_URL = "http://localhost:8080"
@@ -287,6 +287,41 @@ def test_token_exchange_mismatch_rejected(
     response = requests.post(signoz.self.host_configs["8080"].get("/oauth/token"), data=exchange, timeout=5)
     assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
     assert response.json()["error"] == "invalid_grant"
+
+
+@pytest.mark.parametrize(
+    ("client_name", "host"),
+    [
+        pytest.param("oauth-loopback-ip", "127.0.0.1", id="ipv4"),
+        pytest.param("oauth-loopback-localhost", "localhost", id="localhost"),
+    ],
+)
+def test_loopback_redirect_uri_matches_any_port(
+    signoz: types.SigNoz,
+    create_user_admin: types.Operation,  # pylint: disable=unused-argument
+    get_token: Callable[[str, str], str],
+    client_name: str,
+    host: str,
+) -> None:
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    auth_client_id = create_auth_client(signoz, token, client_name, redirect_uris=[f"http://{host}:3000/callback"])
+    client_id = get_auth_client(signoz, token, auth_client_id)["clientId"]
+    redirect_uri = f"http://{host}:51004/callback"
+
+    verifier, challenge = new_pkce_pair()
+    code = create_auth_code(signoz, token, create_auth_request(signoz, client_id, redirect_uri, challenge))
+    exchange = {"grant_type": "authorization_code", "code": code, "code_verifier": verifier, "redirect_uri": redirect_uri, "client_id": client_id}
+    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/token"), data=exchange, timeout=5)
+    assert response.status_code == HTTPStatus.OK, response.text
+
+    verifier, challenge = new_pkce_pair()
+    code = create_auth_code(signoz, token, create_auth_request(signoz, client_id, redirect_uri, challenge))
+    exchange = {"grant_type": "authorization_code", "code": code, "code_verifier": verifier, "redirect_uri": f"http://{host}:3000/callback", "client_id": client_id}
+    response = requests.post(signoz.self.host_configs["8080"].get("/oauth/token"), data=exchange, timeout=5)
+    assert response.status_code == HTTPStatus.BAD_REQUEST, response.text
+    assert response.json()["error"] == "invalid_grant"
+
+    delete_auth_client(signoz, token, auth_client_id)
 
 
 def test_token_error_not_cached(signoz: types.SigNoz) -> None:
