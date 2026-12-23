@@ -5,10 +5,12 @@
 
 import {
 	DashboardtypesPanelKindDTO as PanelKindDTO,
+	DashboardtypesPanelPluginKindDTO as PluginKind,
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesNumberPanelSpecDTOKind as NumberKind,
 	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
 	DashboardtypesQueryPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesBuilderQuerySpecDTOKind as BuilderQueryKind,
 	DashboardtypesSourceDTO,
+	Querybuildertypesv5QueryEnvelopeBuilderDTOType as BuilderEnvelopeType,
 	Querybuildertypesv5QueryBuilderQueryGithubComSigNozSignozPkgTypesQuerybuildertypesQuerybuildertypesv5TraceAggregationDTOSignal as TraceSignal,
 	Querybuildertypesv5RequestTypeDTO as RequestType,
 	type DashboardtypesPanelDTO,
@@ -28,6 +30,11 @@ import {
 export const CHART_PANELS = ['line', 'number', 'removed'] as const;
 
 export type ChartPanel = (typeof CHART_PANELS)[number];
+
+/** What an `ai-chart` block asks for: `invalid` is one written with a chart type SigNoz lacks. */
+export const QUERY_CHARTS = ['line', 'bar', 'number', 'invalid'] as const;
+
+export type QueryChart = (typeof QUERY_CHARTS)[number];
 
 export const CHART_DASHBOARD_ID = 'dashboard-checkout-slos';
 
@@ -165,3 +172,38 @@ export const savedPanelBlocks = (): MessageBlock[] => [
 			'`checkout` p99 peaks at about **690 ms**, and `payment` rises with it. `cart` stays flat at about 64 ms.',
 	},
 ];
+
+const QUERY_CHART_KIND: Record<QueryChart, string> = {
+	line: PluginKind['signoz/TimeSeriesPanel'],
+	bar: PluginKind['signoz/BarChartPanel'],
+	number: PluginKind['signoz/NumberPanel'],
+	invalid: 'signoz/FunnelPanel',
+};
+
+/** The payload of an `ai-chart` block: the v5 query Noz ran, copied whole. */
+export const queryChartPayload = (chart: QueryChart): unknown => ({
+	title: 'p99 latency by service',
+	kind: QUERY_CHART_KIND[chart],
+	unit: 'ms',
+	query: {
+		schemaVersion: 'v1',
+		start: WINDOW.start,
+		end: WINDOW.end,
+		requestType:
+			chart === 'number' ? RequestType.scalar : RequestType.time_series,
+		compositeQuery: {
+			queries: [
+				{
+					type: BuilderEnvelopeType.builder_query,
+					spec: {
+						name: 'A',
+						signal: TraceSignal.traces,
+						aggregations: [{ expression: 'p99(duration_nano)' }],
+						groupBy: chart === 'number' ? [] : [{ name: 'service.name' }],
+						legend: '{{service.name}}',
+					},
+				},
+			],
+		},
+	},
+});

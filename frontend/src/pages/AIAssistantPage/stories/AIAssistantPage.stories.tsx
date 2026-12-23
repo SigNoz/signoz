@@ -93,6 +93,11 @@ export const SavedPanelChart: Story = {
 	args: { contents: ['saved-panel'] },
 };
 
+/** A chart Noz made from a query it ran, where the reply mentions it. */
+export const QueryChart: Story = {
+	args: { contents: ['query-chart'] },
+};
+
 /** Just sent, with nothing back yet: the reply is one live Thinking… step. */
 export const Thinking: Story = {
 	args: { agent: 'thinking', contents: BRIEF },
