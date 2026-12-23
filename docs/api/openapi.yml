@@ -214,36 +214,6 @@ components:
       - modality
       - uri
       type: object
-    AlertmanagertypesChannel:
-      properties:
-        createdAt:
-          format: date-time
-          type: string
-        data:
-          description: The channel configuration as a JSON document.
-          type: string
-        id:
-          type: string
-        name:
-          description: The channel name. Alert rules and routing policies reference
-            it.
-          type: string
-        orgId:
-          description: The organization the channel belongs to.
-          type: string
-        type:
-          description: The channel kind, such as slack.
-          type: string
-        updatedAt:
-          format: date-time
-          type: string
-      required:
-      - id
-      - name
-      - type
-      - data
-      - orgId
-      type: object
     AlertmanagertypesChannelConfig:
       discriminator:
         mapping:
@@ -1106,139 +1076,11 @@ components:
       - createdAt
       - updatedAt
       type: object
-    AlertmanagertypesGoogleChatReceiverConfig:
-      properties:
-        http_config:
-          allOf:
-          - $ref: '#/components/schemas/ConfigHTTPClientConfig'
-          description: HTTP client settings for the webhook call.
-        send_resolved:
-          type: boolean
-        text:
-          description: Alertmanager template for the message body.
-          type: string
-        title:
-          description: Alertmanager template for the message title.
-          type: string
-        webhook_url:
-          allOf:
-          - $ref: '#/components/schemas/ConfigSecretURL'
-          description: The Google Chat space webhook URL.
-      type: object
-    AlertmanagertypesIncidentIOReceiverConfig:
-      properties:
-        description:
-          description: Alertmanager template for the alert description.
-          type: string
-        http_config:
-          allOf:
-          - $ref: '#/components/schemas/ConfigHTTPClientConfig'
-          description: HTTP client settings for the API call.
-        metadata:
-          additionalProperties:
-            type: string
-          description: Extra event metadata keyed by name, merged over the group's
-            common labels; values are Alertmanager templates.
-          type: object
-        send_resolved:
-          type: boolean
-        title:
-          description: Alertmanager template for the alert title.
-          type: string
-        token:
-          description: The alert source secret token, without the Bearer prefix.
-          type: string
-        url:
-          description: The alert source HTTP alert events endpoint.
-          type: string
-      type: object
-    AlertmanagertypesJSMOpsReceiverConfig:
-      properties:
-        api_key:
-          description: The JSM Ops integration API key.
-          type: string
-        description:
-          description: Alertmanager template for the alert description.
-          type: string
-        http_config:
-          allOf:
-          - $ref: '#/components/schemas/ConfigHTTPClientConfig'
-          description: HTTP client settings for the API call.
-        message:
-          description: Alertmanager template for the alert message.
-          type: string
-        priority:
-          description: The alert priority, P1 to P5.
-          type: string
-        send_resolved:
-          type: boolean
-        tags:
-          description: Comma-separated tags attached to the alert.
-          type: string
-      type: object
     AlertmanagertypesJiraDeployment:
       enum:
       - cloud
       - selfhosted
       type: string
-    AlertmanagertypesJiraReceiverConfig:
-      properties:
-        custom_fields:
-          additionalProperties: {}
-          description: Extra issue fields keyed by Jira field ID. Stored, but not
-            currently included in the issue Jira receives.
-          type: object
-        deployment:
-          allOf:
-          - $ref: '#/components/schemas/AlertmanagertypesJiraDeployment'
-          description: The Jira edition, cloud or selfhosted; defaults to cloud.
-        description:
-          description: Alertmanager template for the issue description.
-          type: string
-        http_config:
-          allOf:
-          - $ref: '#/components/schemas/ConfigHTTPClientConfig'
-          description: HTTP client settings; basic auth carries the account email
-            and API token on cloud, authorization carries the Bearer personal access
-            token on self-hosted.
-        issue_type:
-          description: The issue type name.
-          type: string
-        labels:
-          description: Labels added to every issue.
-          items:
-            type: string
-          type: array
-        priority:
-          description: The priority name assigned to new issues.
-          type: string
-        project:
-          description: The key of the project issues are created in.
-          type: string
-        reopen_duration:
-          allOf:
-          - $ref: '#/components/schemas/ModelDuration'
-          description: How long after resolution a firing alert reopens the issue;
-            a Prometheus duration, at least 1m.
-        reopen_transition:
-          description: The transition applied when an alert fires again on a resolved
-            issue.
-          type: string
-        resolve_transition:
-          description: The transition applied when the alert resolves.
-          type: string
-        send_resolved:
-          type: boolean
-        site:
-          description: The Jira base URL.
-          type: string
-        summary:
-          description: Alertmanager template for the issue summary.
-          type: string
-        wont_fix_resolution:
-          description: The resolution name that stops an issue from being reopened.
-          type: string
-      type: object
     AlertmanagertypesListableNotificationChannel:
       properties:
         channels:
@@ -1337,134 +1179,6 @@ components:
       - status
       - kind
       type: object
-    AlertmanagertypesPostableChannel:
-      oneOf:
-      - required:
-        - googlechat_configs
-      - required:
-        - jira_configs
-      - required:
-        - jsmops_configs
-      - required:
-        - incidentio_configs
-      - required:
-        - telegram_configs
-      - required:
-        - discord_configs
-      - required:
-        - email_configs
-      - required:
-        - pagerduty_configs
-      - required:
-        - slack_configs
-      - required:
-        - webhook_configs
-      - required:
-        - opsgenie_configs
-      - required:
-        - wechat_configs
-      - required:
-        - pushover_configs
-      - required:
-        - victorops_configs
-      - required:
-        - sns_configs
-      - required:
-        - webex_configs
-      - required:
-        - msteams_configs
-      - required:
-        - msteamsv2_configs
-      - required:
-        - rocketchat_configs
-      - required:
-        - mattermost_configs
-      properties:
-        discord_configs:
-          items:
-            $ref: '#/components/schemas/ConfigDiscordConfig'
-          type: array
-        email_configs:
-          items:
-            $ref: '#/components/schemas/ConfigEmailConfig'
-          type: array
-        googlechat_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesGoogleChatReceiverConfig'
-          type: array
-        incidentio_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesIncidentIOReceiverConfig'
-          type: array
-        jira_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesJiraReceiverConfig'
-          type: array
-        jsmops_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesJSMOpsReceiverConfig'
-          type: array
-        mattermost_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMattermostConfig'
-          type: array
-        msteams_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMSTeamsConfig'
-          type: array
-        msteamsv2_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMSTeamsV2Config'
-          type: array
-        name:
-          type: string
-        opsgenie_configs:
-          items:
-            $ref: '#/components/schemas/ConfigOpsGenieConfig'
-          type: array
-        pagerduty_configs:
-          items:
-            $ref: '#/components/schemas/ConfigPagerdutyConfig'
-          type: array
-        pushover_configs:
-          items:
-            $ref: '#/components/schemas/ConfigPushoverConfig'
-          type: array
-        rocketchat_configs:
-          items:
-            $ref: '#/components/schemas/ConfigRocketchatConfig'
-          type: array
-        slack_configs:
-          items:
-            $ref: '#/components/schemas/ConfigSlackConfig'
-          type: array
-        sns_configs:
-          items:
-            $ref: '#/components/schemas/ConfigSNSConfig'
-          type: array
-        telegram_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesTelegramReceiverConfig'
-          type: array
-        victorops_configs:
-          items:
-            $ref: '#/components/schemas/ConfigVictorOpsConfig'
-          type: array
-        webex_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWebexConfig'
-          type: array
-        webhook_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWebhookConfig'
-          type: array
-        wechat_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWechatConfig'
-          type: array
-      required:
-      - name
-      type: object
     AlertmanagertypesPostableNotificationChannel:
       properties:
         config:
@@ -1533,91 +1247,6 @@ components:
       - channels
       - name
       type: object
-    AlertmanagertypesReceiver:
-      properties:
-        discord_configs:
-          items:
-            $ref: '#/components/schemas/ConfigDiscordConfig'
-          type: array
-        email_configs:
-          items:
-            $ref: '#/components/schemas/ConfigEmailConfig'
-          type: array
-        googlechat_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesGoogleChatReceiverConfig'
-          type: array
-        incidentio_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesIncidentIOReceiverConfig'
-          type: array
-        jira_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesJiraReceiverConfig'
-          type: array
-        jsmops_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesJSMOpsReceiverConfig'
-          type: array
-        mattermost_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMattermostConfig'
-          type: array
-        msteams_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMSTeamsConfig'
-          type: array
-        msteamsv2_configs:
-          items:
-            $ref: '#/components/schemas/ConfigMSTeamsV2Config'
-          type: array
-        name:
-          type: string
-        opsgenie_configs:
-          items:
-            $ref: '#/components/schemas/ConfigOpsGenieConfig'
-          type: array
-        pagerduty_configs:
-          items:
-            $ref: '#/components/schemas/ConfigPagerdutyConfig'
-          type: array
-        pushover_configs:
-          items:
-            $ref: '#/components/schemas/ConfigPushoverConfig'
-          type: array
-        rocketchat_configs:
-          items:
-            $ref: '#/components/schemas/ConfigRocketchatConfig'
-          type: array
-        slack_configs:
-          items:
-            $ref: '#/components/schemas/ConfigSlackConfig'
-          type: array
-        sns_configs:
-          items:
-            $ref: '#/components/schemas/ConfigSNSConfig'
-          type: array
-        telegram_configs:
-          items:
-            $ref: '#/components/schemas/AlertmanagertypesTelegramReceiverConfig'
-          type: array
-        victorops_configs:
-          items:
-            $ref: '#/components/schemas/ConfigVictorOpsConfig'
-          type: array
-        webex_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWebexConfig'
-          type: array
-        webhook_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWebhookConfig'
-          type: array
-        wechat_configs:
-          items:
-            $ref: '#/components/schemas/ConfigWechatConfig'
-          type: array
-      type: object
     AlertmanagertypesRecurrence:
       properties:
         duration:
@@ -1672,34 +1301,6 @@ components:
       - timezone
       - startTime
       type: object
-    AlertmanagertypesTelegramReceiverConfig:
-      properties:
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        chat:
-          format: int64
-          type: integer
-        chat_file:
-          type: string
-        disable_notifications:
-          type: boolean
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        message_thread_id:
-          type: integer
-        parse_mode:
-          type: string
-        send_resolved:
-          type: boolean
-        title:
-          type: string
-        token:
-          type: string
-        token_file:
-          type: string
-      type: object
     AlertmanagertypesTestableNotificationChannel:
       properties:
         config:
@@ -1731,6 +1332,88 @@ components:
         role:
           type: string
       type: object
+    AuthtypesAuthClient:
+      properties:
+        clientId:
+          description: The OAuth client ID, generated by SigNoz.
+          type: string
+        consentRequired:
+          description: Whether users must approve the auth client before it gets access.
+            Always true for custom auth clients.
+          type: boolean
+        createdAt:
+          format: date-time
+          type: string
+        displayName:
+          description: The human-readable name of the auth client.
+          type: string
+        enabled:
+          description: Whether the auth client can be used to authorize.
+          type: boolean
+        grantTypes:
+          description: The OAuth grant types the auth client may use.
+          items:
+            $ref: '#/components/schemas/AuthtypesAuthClientGrantType'
+          nullable: true
+          type: array
+        id:
+          type: string
+        name:
+          description: The unique name of the auth client in its organisation.
+          type: string
+        orgId:
+          description: The organisation the auth client belongs to.
+          type: string
+        redirectUris:
+          description: The absolute URIs the auth client may be redirected to after
+            authorization.
+          items:
+            type: string
+          nullable: true
+          type: array
+        type:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientType'
+          description: managed for auth clients SigNoz provisions, which cannot be
+            updated or deleted; custom for auth clients created through this API.
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+      - id
+      - consentRequired
+      - enabled
+      type: object
+    AuthtypesAuthClientGrantType:
+      enum:
+      - authorization_code
+      - refresh_token
+      type: string
+    AuthtypesAuthClientListDSLKey:
+      enum:
+      - created_at
+      - display_name
+      - enabled
+      - name
+      - type
+      - updated_at
+      type: string
+    AuthtypesAuthClientListOrder:
+      enum:
+      - asc
+      - desc
+      type: string
+    AuthtypesAuthClientListSort:
+      enum:
+      - created_at
+      - name
+      - updated_at
+      type: string
+    AuthtypesAuthClientType:
+      enum:
+      - managed
+      - custom
+      type: string
     AuthtypesAuthDomainConfig:
       discriminator:
         mapping:
@@ -1850,6 +1533,51 @@ components:
       required:
       - id
       type: object
+    AuthtypesGettableAuthRequest:
+      properties:
+        authClient:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesGettableAuthRequestAuthClient'
+          description: The auth client asking for access.
+        expiresAt:
+          description: When the auth request expires.
+          format: date-time
+          type: string
+        id:
+          description: The ID of the auth request.
+          type: string
+      required:
+      - id
+      - expiresAt
+      - authClient
+      type: object
+    AuthtypesGettableAuthRequestAuthClient:
+      properties:
+        consentRequired:
+          description: Whether the user must be asked before approving; when false
+            the consent page approves without asking.
+          type: boolean
+        displayName:
+          description: The human-readable name of the auth client.
+          type: string
+        type:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientType'
+          description: managed for auth clients SigNoz provisions; custom for auth
+            clients created by an admin.
+      required:
+      - displayName
+      - type
+      - consentRequired
+      type: object
+    AuthtypesGettableAuthRequestRedirect:
+      properties:
+        redirectURL:
+          description: The URL to send the user back to the auth client.
+          type: string
+      required:
+      - redirectURL
+      type: object
     AuthtypesGettableRole:
       properties:
         createdAt:
@@ -1927,6 +1655,161 @@ components:
       - clientId
       - clientSecret
       type: object
+    AuthtypesListableAuthClient:
+      properties:
+        createdAt:
+          description: When the auth client was created.
+          format: date-time
+          type: string
+        displayName:
+          description: The human-readable name of the auth client.
+          type: string
+        enabled:
+          description: Whether the auth client can be used to authorize.
+          type: boolean
+        id:
+          description: The ID of the auth client.
+          type: string
+        name:
+          description: The unique name of the auth client in its organisation.
+          type: string
+        type:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientType'
+          description: managed for auth clients SigNoz provisions; custom for auth
+            clients created through the API.
+        updatedAt:
+          description: When the auth client was last updated.
+          format: date-time
+          type: string
+      required:
+      - id
+      - name
+      - displayName
+      - type
+      - enabled
+      - createdAt
+      - updatedAt
+      type: object
+    AuthtypesListableAuthClients:
+      properties:
+        authClients:
+          description: The auth clients on this page.
+          items:
+            $ref: '#/components/schemas/AuthtypesListableAuthClient'
+          type: array
+        reservedKeywords:
+          description: The filter keys the query accepts.
+          items:
+            $ref: '#/components/schemas/AuthtypesAuthClientListDSLKey'
+          type: array
+        total:
+          description: The number of auth clients the filter matches across all pages.
+          format: int64
+          type: integer
+      required:
+      - authClients
+      - total
+      - reservedKeywords
+      type: object
+    AuthtypesOAuthError:
+      properties:
+        error:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesOAuthErrorCode'
+          description: The RFC 6749 error code.
+        error_description:
+          description: A human-readable description of the error.
+          type: string
+      required:
+      - error
+      type: object
+    AuthtypesOAuthErrorCode:
+      enum:
+      - invalid_request
+      - invalid_client
+      - invalid_grant
+      - unauthorized_client
+      - unsupported_grant_type
+      - unsupported_response_type
+      - server_error
+      - access_denied
+      type: string
+    AuthtypesOAuthServerMetadata:
+      properties:
+        authorization_endpoint:
+          description: The URL of the authorization endpoint.
+          type: string
+        code_challenge_methods_supported:
+          description: Always S256.
+          items:
+            type: string
+          nullable: true
+          type: array
+        grant_types_supported:
+          description: The supported grant types.
+          items:
+            $ref: '#/components/schemas/AuthtypesAuthClientGrantType'
+          nullable: true
+          type: array
+        issuer:
+          description: 'The issuer identifier: global.external_url.'
+          type: string
+        response_types_supported:
+          description: Always code.
+          items:
+            type: string
+          nullable: true
+          type: array
+        revocation_endpoint:
+          description: The URL of the revocation endpoint.
+          type: string
+        revocation_endpoint_auth_methods_supported:
+          description: 'Always none: only public clients are supported.'
+          items:
+            type: string
+          nullable: true
+          type: array
+        token_endpoint:
+          description: The URL of the token endpoint.
+          type: string
+        token_endpoint_auth_methods_supported:
+          description: 'Always none: only public clients are supported.'
+          items:
+            type: string
+          nullable: true
+          type: array
+      required:
+      - issuer
+      - authorization_endpoint
+      - token_endpoint
+      - revocation_endpoint
+      - response_types_supported
+      - grant_types_supported
+      - code_challenge_methods_supported
+      - token_endpoint_auth_methods_supported
+      - revocation_endpoint_auth_methods_supported
+      type: object
+    AuthtypesOAuthToken:
+      properties:
+        access_token:
+          description: The access token.
+          type: string
+        expires_in:
+          description: The lifetime of the access token in seconds.
+          type: integer
+        refresh_token:
+          description: The refresh token.
+          type: string
+        token_type:
+          description: Always Bearer.
+          type: string
+      required:
+      - access_token
+      - token_type
+      - expires_in
+      - refresh_token
+      type: object
     AuthtypesOIDCConfig:
       properties:
         claimMapping:
@@ -1964,6 +1847,40 @@ components:
       properties:
         provider:
           $ref: '#/components/schemas/AuthtypesAuthNProvider'
+      type: object
+    AuthtypesPostableAuthClient:
+      properties:
+        displayName:
+          description: The human-readable name of the auth client. Must not be blank.
+          type: string
+        enabled:
+          description: Whether the auth client can be used to authorize. Defaults
+            to true.
+          nullable: true
+          type: boolean
+        grantTypes:
+          description: The OAuth grant types the auth client may use. At least one.
+          items:
+            $ref: '#/components/schemas/AuthtypesAuthClientGrantType'
+          nullable: true
+          type: array
+        name:
+          description: 'The unique name of the auth client in the organisation: lowercase
+            letters and hyphens, starting and ending with a letter, at most 50 characters.
+            Names starting with signoz are reserved. Cannot be changed later.'
+          type: string
+        redirectUris:
+          description: The absolute URIs the auth client may be redirected to after
+            authorization.
+          items:
+            type: string
+          nullable: true
+          type: array
+      required:
+      - name
+      - displayName
+      - redirectUris
+      - grantTypes
       type: object
     AuthtypesPostableAuthDomain:
       properties:
@@ -2131,6 +2048,32 @@ components:
       items:
         $ref: '#/components/schemas/AuthtypesTransactionGroup'
       type: array
+    AuthtypesUpdatableAuthClient:
+      properties:
+        displayName:
+          description: The new human-readable name. Must not be blank. Omit to keep
+            the current value.
+          nullable: true
+          type: string
+        enabled:
+          description: Enables or disables the auth client. Omit to keep the current
+            value.
+          nullable: true
+          type: boolean
+        grantTypes:
+          description: Replaces the grant types; at least one. Omit to keep the current
+            value.
+          items:
+            $ref: '#/components/schemas/AuthtypesAuthClientGrantType'
+          nullable: true
+          type: array
+        redirectUris:
+          description: Replaces the redirect URIs. Omit to keep the current value.
+          items:
+            type: string
+          nullable: true
+          type: array
+      type: object
     AuthtypesUpdatableAuthDomain:
       properties:
         config:
@@ -2203,6 +2146,13 @@ components:
           type: array
       required:
       - id
+      - displayName
+      - email
+      - orgId
+      - isRoot
+      - status
+      - createdAt
+      - updatedAt
       type: object
     CloudintegrationtypesAWSAccountConfig:
       properties:
@@ -3045,880 +2995,6 @@ components:
         $ref:
           type: string
       type: object
-    ConfigAuthorization:
-      properties:
-        credentials:
-          type: string
-        credentials_file:
-          type: string
-        credentials_ref:
-          type: string
-        type:
-          type: string
-      type: object
-    ConfigBasicAuth:
-      properties:
-        password:
-          type: string
-        password_file:
-          type: string
-        password_ref:
-          type: string
-        username:
-          type: string
-        username_file:
-          type: string
-        username_ref:
-          type: string
-      type: object
-    ConfigDiscordConfig:
-      properties:
-        avatar_url:
-          type: string
-        content:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        send_resolved:
-          type: boolean
-        title:
-          type: string
-        username:
-          type: string
-        webhook_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        webhook_url_file:
-          type: string
-      type: object
-    ConfigDuration:
-      format: int64
-      type: string
-    ConfigEmailConfig:
-      properties:
-        auth_identity:
-          type: string
-        auth_password:
-          type: string
-        auth_password_file:
-          type: string
-        auth_secret:
-          type: string
-        auth_secret_file:
-          type: string
-        auth_username:
-          type: string
-        force_implicit_tls:
-          nullable: true
-          type: boolean
-        from:
-          type: string
-        headers:
-          additionalProperties:
-            type: string
-          type: object
-        hello:
-          type: string
-        html:
-          type: string
-        require_tls:
-          nullable: true
-          type: boolean
-        send_resolved:
-          type: boolean
-        smarthost:
-          $ref: '#/components/schemas/ConfigHostPort'
-        text:
-          type: string
-        threading:
-          $ref: '#/components/schemas/ConfigThreadingConfig'
-        tls_config:
-          $ref: '#/components/schemas/ConfigTLSConfig'
-        to:
-          type: string
-      type: object
-    ConfigHTTPClientConfig:
-      properties:
-        authorization:
-          $ref: '#/components/schemas/ConfigAuthorization'
-        basic_auth:
-          $ref: '#/components/schemas/ConfigBasicAuth'
-        bearer_token:
-          type: string
-        bearer_token_file:
-          type: string
-        enable_http2:
-          type: boolean
-        follow_redirects:
-          type: boolean
-        http_headers:
-          $ref: '#/components/schemas/ConfigHeaders'
-        no_proxy:
-          type: string
-        oauth2:
-          $ref: '#/components/schemas/ConfigOAuth2'
-        proxy_connect_header:
-          $ref: '#/components/schemas/ConfigProxyHeader'
-        proxy_from_environment:
-          type: boolean
-        proxy_url:
-          $ref: '#/components/schemas/ConfigURL'
-        tls_config:
-          $ref: '#/components/schemas/ConfigTLSConfig'
-      type: object
-    ConfigHeaders:
-      type: object
-    ConfigHostPort:
-      type: object
-    ConfigIncidentioConfig:
-      properties:
-        alert_source_token:
-          type: string
-        alert_source_token_file:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        max_alerts:
-          minimum: 0
-          type: integer
-        send_resolved:
-          type: boolean
-        timeout:
-          $ref: '#/components/schemas/TimeDuration'
-        url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        url_file:
-          type: string
-      type: object
-    ConfigJiraConfig:
-      properties:
-        api_type:
-          type: string
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        custom_fields:
-          additionalProperties: {}
-          type: object
-        description:
-          $ref: '#/components/schemas/ConfigJiraFieldConfig'
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        issue_type:
-          type: string
-        labels:
-          items:
-            type: string
-          type: array
-        priority:
-          type: string
-        project:
-          type: string
-        reopen_duration:
-          $ref: '#/components/schemas/ModelDuration'
-        reopen_transition:
-          type: string
-        resolve_transition:
-          type: string
-        send_resolved:
-          type: boolean
-        summary:
-          $ref: '#/components/schemas/ConfigJiraFieldConfig'
-        wont_fix_resolution:
-          type: string
-      type: object
-    ConfigJiraFieldConfig:
-      properties:
-        enable_update:
-          nullable: true
-          type: boolean
-        template:
-          type: string
-      type: object
-    ConfigMSTeamsConfig:
-      properties:
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        send_resolved:
-          type: boolean
-        summary:
-          type: string
-        text:
-          type: string
-        title:
-          type: string
-        webhook_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        webhook_url_file:
-          type: string
-      type: object
-    ConfigMSTeamsV2Config:
-      properties:
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        send_resolved:
-          type: boolean
-        text:
-          type: string
-        title:
-          type: string
-        webhook_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        webhook_url_file:
-          type: string
-      type: object
-    ConfigMattermostAttachment:
-      properties:
-        author_icon:
-          type: string
-        author_link:
-          type: string
-        author_name:
-          type: string
-        color:
-          type: string
-        fallback:
-          type: string
-        fields:
-          items:
-            $ref: '#/components/schemas/ConfigMattermostField'
-          type: array
-        footer:
-          type: string
-        footer_icon:
-          type: string
-        image_url:
-          type: string
-        pretext:
-          type: string
-        text:
-          type: string
-        thumb_url:
-          type: string
-        title:
-          type: string
-        title_link:
-          type: string
-      type: object
-    ConfigMattermostConfig:
-      properties:
-        attachments:
-          items:
-            $ref: '#/components/schemas/ConfigMattermostAttachment'
-          type: array
-        channel:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        icon_emoji:
-          type: string
-        icon_url:
-          type: string
-        priority:
-          $ref: '#/components/schemas/ConfigMattermostPriority'
-        props:
-          $ref: '#/components/schemas/ConfigMattermostProps'
-        send_resolved:
-          type: boolean
-        text:
-          type: string
-        type:
-          type: string
-        username:
-          type: string
-        webhook_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        webhook_url_file:
-          type: string
-      type: object
-    ConfigMattermostField:
-      properties:
-        short:
-          nullable: true
-          type: boolean
-        title:
-          type: string
-        value:
-          type: string
-      type: object
-    ConfigMattermostPriority:
-      properties:
-        persistent_notifications:
-          type: boolean
-        priority:
-          type: string
-        requested_ack:
-          type: boolean
-      type: object
-    ConfigMattermostProps:
-      properties:
-        card:
-          type: string
-      type: object
-    ConfigOAuth2:
-      properties:
-        audience:
-          type: string
-        claims:
-          additionalProperties: {}
-          type: object
-        client_certificate_key:
-          type: string
-        client_certificate_key_file:
-          type: string
-        client_certificate_key_id:
-          type: string
-        client_certificate_key_ref:
-          type: string
-        client_id:
-          type: string
-        client_secret:
-          type: string
-        client_secret_file:
-          type: string
-        client_secret_ref:
-          type: string
-        endpoint_params:
-          additionalProperties:
-            type: string
-          type: object
-        grant_type:
-          type: string
-        iss:
-          type: string
-        no_proxy:
-          type: string
-        proxy_connect_header:
-          $ref: '#/components/schemas/ConfigProxyHeader'
-        proxy_from_environment:
-          type: boolean
-        proxy_url:
-          $ref: '#/components/schemas/ConfigURL'
-        scopes:
-          items:
-            type: string
-          type: array
-        signature_algorithm:
-          type: string
-        token_url:
-          type: string
-      type: object
-    ConfigOpsGenieConfig:
-      properties:
-        actions:
-          type: string
-        api_key:
-          type: string
-        api_key_file:
-          type: string
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        description:
-          type: string
-        details:
-          additionalProperties:
-            type: string
-          type: object
-        entity:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        note:
-          type: string
-        priority:
-          type: string
-        responders:
-          items:
-            $ref: '#/components/schemas/ConfigOpsGenieConfigResponder'
-          type: array
-        send_resolved:
-          type: boolean
-        source:
-          type: string
-        tags:
-          type: string
-        update_alerts:
-          type: boolean
-      type: object
-    ConfigOpsGenieConfigResponder:
-      properties:
-        id:
-          type: string
-        name:
-          type: string
-        type:
-          type: string
-        username:
-          type: string
-      type: object
-    ConfigPagerdutyConfig:
-      properties:
-        class:
-          type: string
-        client:
-          type: string
-        client_url:
-          type: string
-        component:
-          type: string
-        description:
-          type: string
-        details:
-          additionalProperties: {}
-          type: object
-        group:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        images:
-          items:
-            $ref: '#/components/schemas/ConfigPagerdutyImage'
-          type: array
-        links:
-          items:
-            $ref: '#/components/schemas/ConfigPagerdutyLink'
-          type: array
-        routing_key:
-          type: string
-        routing_key_file:
-          type: string
-        send_resolved:
-          type: boolean
-        service_key:
-          type: string
-        service_key_file:
-          type: string
-        severity:
-          type: string
-        source:
-          type: string
-        timeout:
-          $ref: '#/components/schemas/TimeDuration'
-        url:
-          $ref: '#/components/schemas/ConfigURLType2'
-      type: object
-    ConfigPagerdutyImage:
-      properties:
-        alt:
-          type: string
-        href:
-          type: string
-        src:
-          type: string
-      type: object
-    ConfigPagerdutyLink:
-      properties:
-        href:
-          type: string
-        text:
-          type: string
-      type: object
-    ConfigProxyHeader:
-      additionalProperties:
-        items:
-          type: string
-        type: array
-      type: object
-    ConfigPushoverConfig:
-      properties:
-        device:
-          type: string
-        expire:
-          $ref: '#/components/schemas/ConfigDuration'
-        html:
-          type: boolean
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        monospace:
-          type: boolean
-        priority:
-          type: string
-        retry:
-          $ref: '#/components/schemas/ConfigDuration'
-        send_resolved:
-          type: boolean
-        sound:
-          type: string
-        title:
-          type: string
-        token:
-          type: string
-        token_file:
-          type: string
-        ttl:
-          $ref: '#/components/schemas/ConfigDuration'
-        url:
-          type: string
-        url_title:
-          type: string
-        user_key:
-          type: string
-        user_key_file:
-          type: string
-      type: object
-    ConfigRocketchatAttachmentAction:
-      properties:
-        image_url:
-          type: string
-        is_webview:
-          type: boolean
-        msg:
-          type: string
-        msg_in_chat_window:
-          type: boolean
-        msg_processing_type:
-          type: string
-        text:
-          type: string
-        type:
-          type: string
-        url:
-          type: string
-        webview_height_ratio:
-          type: string
-      type: object
-    ConfigRocketchatAttachmentField:
-      properties:
-        short:
-          nullable: true
-          type: boolean
-        title:
-          type: string
-        value:
-          type: string
-      type: object
-    ConfigRocketchatConfig:
-      properties:
-        actions:
-          items:
-            $ref: '#/components/schemas/ConfigRocketchatAttachmentAction'
-          type: array
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        channel:
-          type: string
-        color:
-          type: string
-        emoji:
-          type: string
-        fields:
-          items:
-            $ref: '#/components/schemas/ConfigRocketchatAttachmentField'
-          type: array
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        icon_url:
-          type: string
-        image_url:
-          type: string
-        link_names:
-          type: boolean
-        send_resolved:
-          type: boolean
-        short_fields:
-          type: boolean
-        text:
-          type: string
-        thumb_url:
-          type: string
-        title:
-          type: string
-        title_link:
-          type: string
-        token:
-          type: string
-        token_file:
-          type: string
-        token_id:
-          type: string
-        token_id_file:
-          type: string
-      type: object
-    ConfigSNSConfig:
-      properties:
-        api_url:
-          type: string
-        attributes:
-          additionalProperties:
-            type: string
-          type: object
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        phone_number:
-          type: string
-        send_resolved:
-          type: boolean
-        sigv4:
-          $ref: '#/components/schemas/Sigv4SigV4Config'
-        subject:
-          type: string
-        target_arn:
-          type: string
-        topic_arn:
-          type: string
-      type: object
-    ConfigSecretURL:
-      type: object
-    ConfigSlackAction:
-      properties:
-        confirm:
-          $ref: '#/components/schemas/ConfigSlackConfirmationField'
-        name:
-          type: string
-        style:
-          type: string
-        text:
-          type: string
-        type:
-          type: string
-        url:
-          type: string
-        value:
-          type: string
-      type: object
-    ConfigSlackConfig:
-      properties:
-        actions:
-          items:
-            $ref: '#/components/schemas/ConfigSlackAction'
-          type: array
-        api_url:
-          $ref: '#/components/schemas/ConfigSecretURL'
-        api_url_file:
-          type: string
-        app_token:
-          type: string
-        app_token_file:
-          type: string
-        app_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        callback_id:
-          type: string
-        channel:
-          type: string
-        color:
-          type: string
-        fallback:
-          type: string
-        fields:
-          items:
-            $ref: '#/components/schemas/ConfigSlackField'
-          type: array
-        footer:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        icon_emoji:
-          type: string
-        icon_url:
-          type: string
-        image_url:
-          type: string
-        link_names:
-          type: boolean
-        message_text:
-          type: string
-        mrkdwn_in:
-          items:
-            type: string
-          type: array
-        pretext:
-          type: string
-        send_resolved:
-          type: boolean
-        short_fields:
-          type: boolean
-        text:
-          type: string
-        thumb_url:
-          type: string
-        timeout:
-          $ref: '#/components/schemas/TimeDuration'
-        title:
-          type: string
-        title_link:
-          type: string
-        username:
-          type: string
-      type: object
-    ConfigSlackConfirmationField:
-      properties:
-        dismiss_text:
-          type: string
-        ok_text:
-          type: string
-        text:
-          type: string
-        title:
-          type: string
-      type: object
-    ConfigSlackField:
-      properties:
-        short:
-          nullable: true
-          type: boolean
-        title:
-          type: string
-        value:
-          type: string
-      type: object
-    ConfigTLSConfig:
-      properties:
-        ca:
-          type: string
-        ca_file:
-          type: string
-        ca_ref:
-          type: string
-        cert:
-          type: string
-        cert_file:
-          type: string
-        cert_ref:
-          type: string
-        insecure_skip_verify:
-          type: boolean
-        key:
-          type: string
-        key_file:
-          type: string
-        key_ref:
-          type: string
-        max_version:
-          minimum: 0
-          type: integer
-        min_version:
-          minimum: 0
-          type: integer
-        server_name:
-          type: string
-      type: object
-    ConfigTelegramConfig:
-      properties:
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        chat:
-          format: int64
-          type: integer
-        chat_file:
-          type: string
-        disable_notifications:
-          type: boolean
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        message_thread_id:
-          type: integer
-        parse_mode:
-          type: string
-        send_resolved:
-          type: boolean
-        token:
-          type: string
-        token_file:
-          type: string
-      type: object
-    ConfigThreadingConfig:
-      properties:
-        enabled:
-          type: boolean
-        thread_by_date:
-          type: string
-      type: object
-    ConfigURL:
-      type: object
-    ConfigURLType2:
-      type: object
-    ConfigVictorOpsConfig:
-      properties:
-        api_key:
-          type: string
-        api_key_file:
-          type: string
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        custom_fields:
-          additionalProperties:
-            type: string
-          type: object
-        entity_display_name:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message_type:
-          type: string
-        monitoring_tool:
-          type: string
-        routing_key:
-          type: string
-        send_resolved:
-          type: boolean
-        state_message:
-          type: string
-      type: object
-    ConfigWebexConfig:
-      properties:
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        room_id:
-          type: string
-        send_resolved:
-          type: boolean
-      type: object
-    ConfigWebhookConfig:
-      properties:
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        max_alerts:
-          minimum: 0
-          type: integer
-        send_resolved:
-          type: boolean
-        timeout:
-          $ref: '#/components/schemas/TimeDuration'
-        url:
-          type: string
-        url_file:
-          type: string
-      type: object
-    ConfigWechatConfig:
-      properties:
-        agent_id:
-          type: string
-        api_secret:
-          type: string
-        api_secret_file:
-          type: string
-        api_url:
-          $ref: '#/components/schemas/ConfigURLType2'
-        corp_id:
-          type: string
-        http_config:
-          $ref: '#/components/schemas/ConfigHTTPClientConfig'
-        message:
-          type: string
-        message_type:
-          type: string
-        send_resolved:
-          type: boolean
-        to_party:
-          type: string
-        to_tag:
-          type: string
-        to_user:
-          type: string
-      type: object
     CoretypesKind:
       enum:
       - anonymous
@@ -3930,6 +3006,7 @@ components:
       - route-policy
       - apdex-setting
       - auth-domain
+      - auth-client
       - session
       - cloud-integration
       - cloud-integration-service
@@ -3938,7 +3015,7 @@ components:
       - public-dashboard
       - ingestion-key
       - ingestion-limit
-      - pipeline
+      - log-pipeline
       - user-preference
       - org-preference
       - quick-filter
@@ -4076,7 +3153,7 @@ components:
             500.
         functions:
           description: Post-processing functions applied in order to each result series,
-            such as absolute, cumulativeSum, timeShift or anomaly.
+            such as absolute, cumulativesum, timeshift or anomaly.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Function'
           nullable: true
@@ -5461,8 +4538,9 @@ components:
             a base64 image data URI. Omitted when none is set.'
           type: string
         legacy:
-          description: Whether the dashboard is still in the v1 schema. It is listed
-            but cannot be fetched or edited through the v2 endpoints.
+          description: Whether SigNoz returned a fallback summary because it could
+            not decode the v2 definition, often due to v1 data. Migrate or repair
+            the dashboard before reading or editing it through v2.
           type: boolean
         locked:
           description: Whether the dashboard is locked against update and patch.
@@ -5526,8 +4604,9 @@ components:
             a base64 image data URI. Omitted when none is set.'
           type: string
         legacy:
-          description: Whether the dashboard is still in the v1 schema. It is listed
-            but cannot be fetched or edited through the v2 endpoints.
+          description: Whether SigNoz returned a fallback summary because it could
+            not decode the v2 definition, often due to v1 data. Migrate or repair
+            the dashboard before reading or editing it through v2.
           type: boolean
         locked:
           description: Whether the dashboard is locked against update and patch.
@@ -6926,6 +6005,44 @@ components:
           additionalProperties: {}
           nullable: true
           type: object
+      type: object
+    FormDataAuthtypesPostableOAuthRevocation:
+      properties:
+        client_id:
+          description: The client ID of the auth client. Not checked.
+          type: string
+        token:
+          description: The access or refresh token to revoke.
+          type: string
+        token_type_hint:
+          description: access_token or refresh_token; the hinted kind is tried first.
+          type: string
+      required:
+      - token
+      type: object
+    FormDataAuthtypesPostableOAuthToken:
+      properties:
+        client_id:
+          description: The client ID of the auth client.
+          type: string
+        code:
+          description: The auth code. Required for authorization_code.
+          type: string
+        code_verifier:
+          description: The PKCE code verifier. Required for authorization_code.
+          type: string
+        grant_type:
+          description: authorization_code or refresh_token.
+          type: string
+        redirect_uri:
+          description: The redirect URI the code was issued for. Required for authorization_code.
+          type: string
+        refresh_token:
+          description: The refresh token. Required for refresh_token.
+          type: string
+      required:
+      - grant_type
+      - client_id
       type: object
     GatewaytypesDeprecatedPostableIngestionKeyLimit:
       properties:
@@ -9052,6 +8169,205 @@ components:
       required:
       - rules
       type: object
+    LogpipelinetypesGettableLogPipeline:
+      properties:
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        description:
+          description: What the pipeline is for. Empty when not set.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        id:
+          type: string
+        name:
+          description: The machine name of the pipeline, a DNS-1123 label unique within
+            the organization. Immutable after creation.
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
+          description: What the pipeline does to the logs it selects.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: Only an enabled pipeline runs on collectors.
+        updatedAt:
+          format: date-time
+          type: string
+        updatedBy:
+          type: string
+        warnings:
+          description: Problems that do not stop the pipeline from being saved.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesWarning'
+          type: array
+      required:
+      - id
+      - name
+      - displayName
+      - description
+      - state
+      - filter
+      - spec
+      - warnings
+      type: object
+    LogpipelinetypesListableLogPipelines:
+      properties:
+        pipelines:
+          description: The pipelines on this page, in the order they run.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+          type: array
+        reservedKeywords:
+          description: The filter keys the query accepts.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesLogPipelineListDSLKey'
+          type: array
+        total:
+          description: The number of pipelines the filter matches across all pages.
+          format: int64
+          type: integer
+      required:
+      - pipelines
+      - total
+      - reservedKeywords
+      type: object
+    LogpipelinetypesLogPipelineListDSLKey:
+      enum:
+      - created_at
+      - display_name
+      - name
+      - state
+      - updated_at
+      type: string
+    LogpipelinetypesLogPipelineSpec:
+      properties:
+        operators:
+          description: The operators, in the order they run. Can be empty.
+          items:
+            $ref: '#/components/schemas/LogpipelinetypesOperator'
+          type: array
+      required:
+      - operators
+      type: object
+    LogpipelinetypesOperator:
+      properties:
+        enabled:
+          description: Only an enabled operator runs; a disabled one is saved but
+            skipped.
+          type: boolean
+        name:
+          description: The name of the operator, unique within the pipeline.
+          type: string
+        spec:
+          additionalProperties: {}
+          description: The settings of the operator. Its fields depend on type.
+          type: object
+        type:
+          description: The kind of operator.
+          type: string
+      required:
+      - type
+      - name
+      - enabled
+      - spec
+      type: object
+    LogpipelinetypesPostableLogPipeline:
+      properties:
+        description:
+          description: What the pipeline is for.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        generateName:
+          description: When true the server derives name from displayName and appends
+            a random suffix. Defaults to false.
+          type: boolean
+        name:
+          description: The machine name of the pipeline, a DNS-1123 label (lowercase
+            letters, digits and hyphens, at most 63 characters) unique within the
+            organization. Immutable after creation. Required unless generateName is
+            true, in which case it must be empty.
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
+          description: What the pipeline does to the logs it selects.
+      required:
+      - displayName
+      - filter
+      - spec
+      type: object
+    LogpipelinetypesState:
+      enum:
+      - enabled
+      - disabled
+      type: string
+    LogpipelinetypesUpdatableLogPipeline:
+      properties:
+        description:
+          description: What the pipeline is for. Left out, it is cleared.
+          type: string
+        displayName:
+          description: The name shown to people.
+          type: string
+        filter:
+          description: The expression that selects the logs the pipeline processes.
+          type: string
+        spec:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesLogPipelineSpec'
+          description: The full replacement spec. Fields left out are reset, not preserved.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LogpipelinetypesState'
+          description: Whether the pipeline runs on collectors.
+        updatedAt:
+          description: The updatedAt of the pipeline this change is based on. The
+            request is rejected if the pipeline changed since.
+          format: date-time
+          type: string
+      required:
+      - displayName
+      - filter
+      - spec
+      - state
+      - updatedAt
+      type: object
+    LogpipelinetypesUpdatableLogPipelineOrder:
+      properties:
+        ids:
+          description: The ids of all the pipelines, in the order they should run.
+          items:
+            type: string
+          type: array
+      required:
+      - ids
+      type: object
+    LogpipelinetypesWarning:
+      properties:
+        field:
+          description: The path of the field the warning is about, for example spec.operators[0].name.
+          type: string
+        message:
+          description: What is wrong with the field.
+          type: string
+      required:
+      - field
+      - message
+      type: object
     MetricreductionruletypesAffectedAsset:
       properties:
         id:
@@ -9759,9 +9075,6 @@ components:
       - summary
       - exponentialhistogram
       type: string
-    ModelDuration:
-      format: int64
-      type: integer
     ModelLabelSet:
       additionalProperties:
         type: string
@@ -10345,8 +9658,8 @@ components:
     Querybuildertypesv5Function:
       properties:
         args:
-          description: The function arguments; which ones are required depends on
-            the function, for example a threshold for the cutOff and clamp functions.
+          description: Arguments depend on the function. For example, supply a threshold
+            for cutoffmin or clampmax and a duration in seconds for timeshift.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5FunctionArg'
           nullable: true
@@ -10354,9 +9667,10 @@ components:
         name:
           allOf:
           - $ref: '#/components/schemas/Querybuildertypesv5FunctionName'
-          description: The function to apply, such as cutOffMin, cutOffMax, clampMin,
-            clampMax, absolute, runningDiff, log2, log10, cumulativeSum, ewma3, ewma5,
-            ewma7, median3, median5, median7, timeShift, anomaly or fillZero.
+          description: Use a lowercase name from the enum. Supported functions include
+            cutoffmin, cutoffmax, clampmin, clampmax, absolute, runningdiff, log2,
+            log10, cumulativesum, ewma3, ewma5, ewma7, median3, median5, median7,
+            timeshift, anomaly and fillzero.
       type: object
     Querybuildertypesv5FunctionArg:
       properties:
@@ -10366,7 +9680,7 @@ components:
           type: string
         value:
           description: The argument value as a number, string or boolean, for example
-            the threshold for cutOffMin or the duration for timeShift.
+            the threshold for cutoffmin or the duration for timeshift.
           oneOf:
           - type: number
           - type: string
@@ -10720,7 +10034,7 @@ components:
             for example severity_text = 'ERROR' AND body CONTAINS 'timeout'.
         functions:
           description: Post-processing functions applied in order to each result series,
-            such as absolute, cumulativeSum, timeShift or anomaly.
+            such as absolute, cumulativesum, timeshift or anomaly.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Function'
           nullable: true
@@ -10841,7 +10155,7 @@ components:
             LIKE 'api%'.
         functions:
           description: Post-processing functions applied in order to each result series,
-            such as absolute, cumulativeSum, timeShift or anomaly.
+            such as absolute, cumulativesum, timeshift or anomaly.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Function'
           nullable: true
@@ -10962,7 +10276,7 @@ components:
             500.
         functions:
           description: Post-processing functions applied in order to each result series,
-            such as absolute, cumulativeSum, timeShift or anomaly.
+            such as absolute, cumulativesum, timeshift or anomaly.
           items:
             $ref: '#/components/schemas/Querybuildertypesv5Function'
           nullable: true
@@ -11594,6 +10908,29 @@ components:
       - custom
       - text
       type: string
+    Querybuildertypesv5VariableValuesRequest:
+      properties:
+        query:
+          description: The ClickHouse SQL statement whose result cells become the
+            variable's values. Other variables written as {{name}}, {{.name}}, [[name]]
+            or $name are substituted before execution.
+          type: string
+        variables:
+          additionalProperties: {}
+          description: The values of the variables the query refers to, keyed by variable
+            name. Each value is a string, number, boolean or a list of these.
+          type: object
+      required:
+      - query
+      type: object
+    Querybuildertypesv5VariableValuesResponse:
+      properties:
+        variableValues:
+          items: {}
+          type: array
+      required:
+      - variableValues
+      type: object
     QuickfiltertypesSource:
       enum:
       - traces
@@ -12173,7 +11510,9 @@ components:
           additionalProperties:
             type: string
           description: Free text attached to every alert, conventionally summary and
-            description. Values may use Go templates with $value, $threshold and $labels.
+            description. Use {{$value}} and {{$threshold}} for the measured value
+            and threshold. Reference query group keys directly, for example {{$service.name}}
+            for service.name.
           type: object
         condition:
           allOf:
@@ -12193,10 +11532,10 @@ components:
         labels:
           additionalProperties:
             type: string
-          description: Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*;
-            values may use Go templates such as {{$labels.service_name}}. A label
-            named after one the engine writes, such as severity or threshold.name,
-            is ignored.
+          description: Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*.
+            Values can include Go templates such as {{$service.name}} when the query
+            groups by service.name. A label named after one the engine writes, such
+            as severity or threshold.name, is ignored.
           type: object
         notificationSettings:
           allOf:
@@ -12284,7 +11623,9 @@ components:
           additionalProperties:
             type: string
           description: Free text attached to every alert, conventionally summary and
-            description. Values may use Go templates with $value, $threshold and $labels.
+            description. Use {{$value}} and {{$threshold}} for the measured value
+            and threshold. Reference query group keys directly, for example {{$service.name}}
+            for service.name.
           type: object
         condition:
           allOf:
@@ -12312,10 +11653,10 @@ components:
         labels:
           additionalProperties:
             type: string
-          description: Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*;
-            values may use Go templates such as {{$labels.service_name}}. A label
-            named after one the engine writes, such as severity or threshold.name,
-            is ignored.
+          description: Labels attached to every alert the rule fires. Keys match [a-zA-Z_.][a-zA-Z0-9_.]*.
+            Values can include Go templates such as {{$service.name}} when the query
+            groups by service.name. A label named after one the engine writes, such
+            as severity or threshold.name, is ignored.
           type: object
         notificationSettings:
           allOf:
@@ -12864,8 +12205,6 @@ components:
       required:
       - name
       - expiresAt
-      type: object
-    Sigv4SigV4Config:
       type: object
     SpantypesEvent:
       properties:
@@ -13744,7 +13083,7 @@ components:
           - $ref: '#/components/schemas/SpantypesSpanList'
           description: First page of the links view.
         services:
-          description: Highest own time first.
+          description: Sorted by ownTimeNano, highest first.
           items:
             $ref: '#/components/schemas/SpantypesTraceServiceStats'
           type: array
@@ -13764,8 +13103,14 @@ components:
         errorSpanCount:
           minimum: 0
           type: integer
+        ownTimeExcludingOutboundNano:
+          description: Sum of own time across this service's spans excluding Client
+            and Producer spans. This estimates local work and can include other waits.
+          minimum: 0
+          type: integer
         ownTimeNano:
-          description: Sum of the own time of the service's spans.
+          description: Sum of own time across all spans of this service, including
+            Client and Producer spans.
           minimum: 0
           type: integer
         serviceName:
@@ -13778,6 +13123,7 @@ components:
       - spanCount
       - errorSpanCount
       - ownTimeNano
+      - ownTimeExcludingOutboundNano
       type: object
     SpantypesUnmarkedFailureKind:
       enum:
@@ -14312,6 +13658,27 @@ components:
       required:
       - id
       type: object
+    TypesListableUsers:
+      properties:
+        reservedKeywords:
+          description: The filter keys the query accepts.
+          items:
+            $ref: '#/components/schemas/TypesUserListDSLKey'
+          type: array
+        total:
+          description: The number of users the filter matches across all pages.
+          format: int64
+          type: integer
+        users:
+          description: The users on this page.
+          items:
+            $ref: '#/components/schemas/TypesUser'
+          type: array
+      required:
+      - users
+      - total
+      - reservedKeywords
+      type: object
     TypesOrganization:
       properties:
         alias:
@@ -14403,7 +13770,34 @@ components:
           type: string
       required:
       - id
+      - displayName
+      - email
+      - orgId
+      - isRoot
+      - status
+      - createdAt
+      - updatedAt
       type: object
+    TypesUserListDSLKey:
+      enum:
+      - created_at
+      - email
+      - name
+      - status
+      - updated_at
+      type: string
+    TypesUserListOrder:
+      enum:
+      - asc
+      - desc
+      type: string
+    TypesUserListSort:
+      enum:
+      - created_at
+      - email
+      - name
+      - updated_at
+      type: string
     ZeustypesGettableHost:
       properties:
         hosts:
@@ -14502,6 +13896,34 @@ info:
   version: ""
 openapi: 3.0.3
 paths:
+  /.well-known/oauth-authorization-server:
+    get:
+      description: Returns the RFC 8414 authorization server metadata, built from
+        global.external_url including its path prefix.
+      operationId: GetOAuthServerMetadata
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthServerMetadata'
+          description: OK
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Internal Server Error
+      summary: Get OAuth authorization server metadata
+      tags:
+      - sessions
+      x-signoz-stability: alpha
   /api/v1/ai_observability/fields/keys:
     get:
       deprecated: false
@@ -14709,6 +14131,626 @@ paths:
       tags:
       - alerts
       x-signoz-stability: alpha
+  /api/v1/auth_clients:
+    get:
+      deprecated: false
+      description: Returns a page of the auth clients for an organisation. `query`
+        is a filter expression over name, display_name, type, enabled, created_at
+        and updated_at, for example `type = 'custom' AND enabled = true`; `sort`/`order`
+        pick the ordering and `limit`/`offset` the page.
+      operationId: ListAuthClients
+      parameters:
+      - description: 'A filter expression over the reserved keys name, display_name,
+          type, enabled, created_at and updated_at using the SigNoz filter grammar:
+          comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings,
+          true or false for enabled, RFC3339 timestamps in quotes for created_at and
+          updated_at, combined with AND, OR and NOT, for example type = ''custom''
+          AND enabled = true. A bare or quoted token without a key matches name or
+          display_name case-insensitively. At most 1024 characters. Empty matches
+          every auth client.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression over the reserved keys name, display_name,
+            type, enabled, created_at and updated_at using the SigNoz filter grammar:
+            comparisons such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted
+            strings, true or false for enabled, RFC3339 timestamps in quotes for created_at
+            and updated_at, combined with AND, OR and NOT, for example type = ''custom''
+            AND enabled = true. A bare or quoted token without a key matches name
+            or display_name case-insensitively. At most 1024 characters. Empty matches
+            every auth client.'
+          type: string
+      - description: 'The sort column: created_at (default), updated_at or name.'
+        in: query
+        name: sort
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientListSort'
+          description: 'The sort column: created_at (default), updated_at or name.'
+      - description: 'The sort order: asc or desc (default).'
+        in: query
+        name: order
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/AuthtypesAuthClientListOrder'
+          description: 'The sort order: asc or desc (default).'
+      - description: The page size; defaults to 20 and is capped at 200.
+        in: query
+        name: limit
+        schema:
+          description: The page size; defaults to 20 and is capped at 200.
+          type: integer
+      - description: The number of auth clients to skip; defaults to 0.
+        in: query
+        name: offset
+        schema:
+          description: The number of auth clients to skip; defaults to 0.
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesListableAuthClients'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - auth-client:list
+      - tokenizer:
+        - auth-client:list
+      summary: List auth clients
+      tags:
+      - authclients
+      x-signoz-stability: development
+    post:
+      deprecated: false
+      description: Creates a custom auth client in the organisation and returns its
+        ID. SigNoz generates the `clientId`. Names must be unique in the organisation,
+        and names starting with `signoz` are reserved for managed auth clients.
+      operationId: CreateAuthClient
+      requestBody:
+        content:
+          application/json:
+            examples:
+              cli_disabled:
+                description: A CLI that receives the authorization code on a loopback
+                  redirect. It is created disabled, to be enabled later with an update.
+                summary: Local CLI, created disabled
+                value:
+                  displayName: Deploy CLI
+                  enabled: false
+                  grantTypes:
+                  - authorization_code
+                  name: deploy-cli
+                  redirectUris:
+                  - http://127.0.0.1:8085/callback
+              web_app:
+                description: A web app that signs users in with the authorization
+                  code grant and keeps them signed in with refresh tokens.
+                summary: Web app with refresh tokens
+                value:
+                  displayName: Internal portal
+                  grantTypes:
+                  - authorization_code
+                  - refresh_token
+                  name: internal-portal
+                  redirectUris:
+                  - https://portal.example.com/oauth/callback
+            schema:
+              $ref: '#/components/schemas/AuthtypesPostableAuthClient'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TypesIdentifiable'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - auth-client:create
+      - tokenizer:
+        - auth-client:create
+      summary: Create auth client
+      tags:
+      - authclients
+      x-signoz-stability: development
+  /api/v1/auth_clients/{id}:
+    delete:
+      deprecated: false
+      description: Deletes a custom auth client. Managed auth clients cannot be deleted.
+      operationId: DeleteAuthClient
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - auth-client:delete
+      - tokenizer:
+        - auth-client:delete
+      summary: Delete auth client
+      tags:
+      - authclients
+      x-signoz-stability: development
+    get:
+      deprecated: false
+      description: Returns an auth client of the organisation by ID.
+      operationId: GetAuthClient
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesAuthClient'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - auth-client:read
+      - tokenizer:
+        - auth-client:read
+      summary: Get auth client by ID
+      tags:
+      - authclients
+      x-signoz-stability: development
+    put:
+      deprecated: false
+      description: Updates a custom auth client. Only the fields sent change; `name`
+        and `clientId` cannot change. Managed auth clients cannot be updated.
+      operationId: UpdateAuthClient
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            examples:
+              disable:
+                description: Sends only `enabled`; every other field keeps its current
+                  value.
+                summary: Disable an auth client
+                value:
+                  enabled: false
+              replace_redirect_uris:
+                description: Changes the display name and replaces the whole redirect
+                  URI list; the grant types are unchanged.
+                summary: Rename and replace redirect URIs
+                value:
+                  displayName: Internal portal (production)
+                  redirectUris:
+                  - https://portal.example.com/oauth/callback
+                  - https://portal-eu.example.com/oauth/callback
+            schema:
+              $ref: '#/components/schemas/AuthtypesUpdatableAuthClient'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "451":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unavailable For Legal Reasons
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+        "501":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Implemented
+      security:
+      - api_key:
+        - auth-client:update
+      - tokenizer:
+        - auth-client:update
+      summary: Update auth client
+      tags:
+      - authclients
+      x-signoz-stability: development
+  /api/v1/auth_requests/{id}:
+    delete:
+      deprecated: false
+      description: Consumes a pending OAuth auth request and returns the redirect
+        URL carrying error=access_denied and the state (RFC 6749 §4.1.2.1).
+      operationId: DeleteAuthRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequestRedirect'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Deny OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
+    get:
+      deprecated: false
+      description: Returns what the consent page shows for a pending OAuth auth request.
+        It does not consume the request.
+      operationId: GetAuthRequest
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequest'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Get OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
+  /api/v1/auth_requests/{id}/codes:
+    post:
+      deprecated: false
+      description: Consumes a pending OAuth auth request and returns the redirect
+        URL carrying a new auth code and the state.
+      operationId: CreateAuthCode
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/AuthtypesGettableAuthRequestRedirect'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - tokenizer: []
+      summary: Approve OAuth auth request
+      tags:
+      - sessions
+      x-signoz-stability: development
   /api/v1/authz/check:
     post:
       deprecated: false
@@ -14747,326 +14789,6 @@ paths:
       summary: Check permissions
       tags:
       - authz
-      x-signoz-stability: alpha
-  /api/v1/channels:
-    get:
-      deprecated: true
-      description: 'Deprecated: use GET /api/v2/notification_channels instead. This
-        endpoint lists all notification channels for the organization'
-      operationId: ListChannels
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    items:
-                      $ref: '#/components/schemas/AlertmanagertypesChannel'
-                    type: array
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: OK
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - VIEWER
-      - tokenizer:
-        - VIEWER
-      summary: List notification channels
-      tags:
-      - channels
-      x-signoz-stability: alpha
-    post:
-      deprecated: true
-      description: 'Deprecated: use POST /api/v2/notification_channels instead. This
-        endpoint creates a notification channel'
-      operationId: CreateChannel
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertmanagertypesPostableChannel'
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    $ref: '#/components/schemas/AlertmanagertypesChannel'
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: Created
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ADMIN
-      - tokenizer:
-        - ADMIN
-      summary: Create notification channel
-      tags:
-      - channels
-      x-signoz-stability: alpha
-  /api/v1/channels/{id}:
-    delete:
-      deprecated: true
-      description: 'Deprecated: use DELETE /api/v2/notification_channels/{id} instead.
-        This endpoint deletes a notification channel by ID'
-      operationId: DeleteChannelByID
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-      responses:
-        "204":
-          description: No Content
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ADMIN
-      - tokenizer:
-        - ADMIN
-      summary: Delete notification channel
-      tags:
-      - channels
-      x-signoz-stability: alpha
-    get:
-      deprecated: true
-      description: 'Deprecated: use GET /api/v2/notification_channels/{id} instead.
-        This endpoint returns a notification channel by ID'
-      operationId: GetChannelByID
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                properties:
-                  data:
-                    $ref: '#/components/schemas/AlertmanagertypesChannel'
-                  status:
-                    type: string
-                required:
-                - status
-                - data
-                type: object
-          description: OK
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - VIEWER
-      - tokenizer:
-        - VIEWER
-      summary: Get notification channel by ID
-      tags:
-      - channels
-      x-signoz-stability: alpha
-    put:
-      deprecated: true
-      description: 'Deprecated: use PUT /api/v2/notification_channels/{id} instead.
-        This endpoint updates a notification channel by ID'
-      operationId: UpdateChannelByID
-      parameters:
-      - in: path
-        name: id
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertmanagertypesReceiver'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "404":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Not Found
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ADMIN
-      - tokenizer:
-        - ADMIN
-      summary: Update notification channel
-      tags:
-      - channels
-      x-signoz-stability: alpha
-  /api/v1/channels/test:
-    post:
-      deprecated: true
-      description: 'Deprecated: use POST /api/v2/notification_channels/test instead.
-        This endpoint tests a notification channel by sending a test notification'
-      operationId: TestChannel
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertmanagertypesReceiver'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - EDITOR
-      - tokenizer:
-        - EDITOR
-      summary: Test notification channel
-      tags:
-      - channels
       x-signoz-stability: alpha
   /api/v1/cloud-integrations/{cloud_provider}/agent-check-in:
     post:
@@ -16518,9 +16240,13 @@ paths:
           description: Internal Server Error
       security:
       - api_key:
-        - VIEWER
+        - logs:read
+        - traces:read
+        - audit-logs:read
       - tokenizer:
-        - VIEWER
+        - logs:read
+        - traces:read
+        - audit-logs:read
       summary: Export raw data
       tags:
       - logs
@@ -19808,52 +19534,6 @@ paths:
       tags:
       - subscriptions
       x-signoz-stability: alpha
-  /api/v1/testChannel:
-    post:
-      deprecated: true
-      description: 'Deprecated: use /api/v1/channels/test instead'
-      operationId: TestChannelDeprecated
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AlertmanagertypesReceiver'
-      responses:
-        "204":
-          description: No Content
-        "400":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Bad Request
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - EDITOR
-      - tokenizer:
-        - EDITOR
-      summary: Test notification channel (deprecated)
-      tags:
-      - channels
-      x-signoz-stability: alpha
   /api/v1/traces/{traceID}/aggregations:
     post:
       deprecated: false
@@ -23004,94 +22684,6 @@ paths:
       tags:
       - gateway
       x-signoz-stability: alpha
-  /api/v2/gateway/ingestion_keys/limits/{limitId}:
-    delete:
-      deprecated: true
-      description: This endpoint deletes an ingestion key limit
-      operationId: DeleteIngestionKeyLimit
-      parameters:
-      - in: path
-        name: limitId
-        required: true
-        schema:
-          type: string
-      responses:
-        "204":
-          description: No Content
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ingestion-limit:delete
-        - ingestion-key:detach
-      - tokenizer:
-        - ingestion-limit:delete
-        - ingestion-key:detach
-      summary: Delete limit for the ingestion key
-      tags:
-      - gateway
-      x-signoz-stability: alpha
-    patch:
-      deprecated: true
-      description: This endpoint updates an ingestion key limit.
-      operationId: UpdateIngestionKeyLimit
-      parameters:
-      - in: path
-        name: limitId
-        required: true
-        schema:
-          type: string
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/GatewaytypesUpdatableIngestionKeyLimit'
-      responses:
-        "204":
-          description: No Content
-        "401":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Unauthorized
-        "403":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Forbidden
-        "500":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RenderErrorResponse'
-          description: Internal Server Error
-      security:
-      - api_key:
-        - ingestion-limit:update
-      - tokenizer:
-        - ingestion-limit:update
-      summary: Update limit for the ingestion key
-      tags:
-      - gateway
-      x-signoz-stability: alpha
   /api/v2/gateway/ingestion_keys/search:
     get:
       deprecated: false
@@ -24331,6 +23923,447 @@ paths:
       tags:
       - health
       x-signoz-stability: alpha
+  /api/v2/log_pipelines:
+    get:
+      deprecated: false
+      description: Returns a page of the pipelines in the order they run. `query`
+        is a filter expression over name, display_name, state, created_at and updated_at,
+        for example `state = 'enabled'`; `limit`/`offset` pick the page.
+      operationId: ListLogPipelines
+      parameters:
+      - description: 'A filter expression over the reserved keys name, display_name,
+          state, created_at and updated_at using the SigNoz filter grammar: comparisons
+          such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339
+          timestamps in quotes for created_at and updated_at, combined with AND, OR
+          and NOT, for example state = ''enabled'' AND name CONTAINS ''nginx''. A
+          bare or quoted token without a key matches name or display_name case-insensitively.
+          At most 1024 characters. Empty matches every pipeline.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression over the reserved keys name, display_name,
+            state, created_at and updated_at using the SigNoz filter grammar: comparisons
+            such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339
+            timestamps in quotes for created_at and updated_at, combined with AND,
+            OR and NOT, for example state = ''enabled'' AND name CONTAINS ''nginx''.
+            A bare or quoted token without a key matches name or display_name case-insensitively.
+            At most 1024 characters. Empty matches every pipeline.'
+          type: string
+      - description: The page size; defaults to 20 and is capped at 200.
+        in: query
+        name: limit
+        schema:
+          description: The page size; defaults to 20 and is capped at 200.
+          type: integer
+      - description: The number of pipelines to skip; defaults to 0.
+        in: query
+        name: offset
+        schema:
+          description: The number of pipelines to skip; defaults to 0.
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesListableLogPipelines'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:list
+      - tokenizer:
+        - log-pipeline:list
+      summary: List log pipelines
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+    post:
+      deprecated: false
+      description: Creates a pipeline. It is added last in the run order and always
+        created as disabled, so it does not reach collectors until its state is set
+        to enabled.
+      operationId: CreateLogPipeline
+      requestBody:
+        content:
+          application/json:
+            examples:
+              parse_json_body:
+                description: Parses the body of the logs of one service into attributes.
+                  The server derives the name from displayName.
+                summary: Parse a JSON body
+                value:
+                  description: Moves the fields of the JSON body to attributes.
+                  displayName: Checkout JSON logs
+                  filter: resource["service.name"] == "checkout"
+                  name: checkout-json-logs
+                  spec:
+                    operators:
+                    - enabled: true
+                      name: parse-body
+                      spec:
+                        parse_from: body
+                        parse_to: attributes
+                      type: json_parser
+            schema:
+              $ref: '#/components/schemas/LogpipelinetypesPostableLogPipeline'
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: Created
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:create
+      - tokenizer:
+        - log-pipeline:create
+      summary: Create log pipeline
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+  /api/v2/log_pipelines/{id}:
+    delete:
+      deprecated: false
+      description: Deletes a pipeline. The change reaches collectors at the next sync.
+      operationId: DeleteLogPipeline
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:delete
+      - tokenizer:
+        - log-pipeline:delete
+      summary: Delete log pipeline
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+    get:
+      deprecated: false
+      description: Returns one pipeline by id.
+      operationId: GetLogPipeline
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:read
+      - tokenizer:
+        - log-pipeline:read
+      summary: Get log pipeline
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+    put:
+      deprecated: false
+      description: Replaces the display name, filter, spec and state of a pipeline;
+        the name stays. Send the state to enable or disable it. Changes reach collectors
+        at the next sync.
+      operationId: UpdateLogPipeline
+      parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            examples:
+              replace_filter:
+                description: Every field is replaced, so the spec and state are sent
+                  again unchanged. updatedAt comes from the pipeline that was read.
+                summary: Change the filter
+                value:
+                  description: Moves the fields of the JSON body to attributes.
+                  displayName: Checkout JSON logs
+                  filter: resource["service.name"] == "checkout-v2"
+                  spec:
+                    operators:
+                    - enabled: true
+                      name: parse-body
+                      spec:
+                        parse_from: body
+                        parse_to: attributes
+                      type: json_parser
+                  state: enabled
+                  updatedAt: "2026-01-02T15:04:05.123456Z"
+            schema:
+              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipeline'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/LogpipelinetypesGettableLogPipeline'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "409":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Conflict
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:update
+      - tokenizer:
+        - log-pipeline:update
+      summary: Update log pipeline
+      tags:
+      - logpipelines
+      x-signoz-stability: development
+  /api/v2/log_pipelines/order:
+    put:
+      deprecated: false
+      description: Sets the order the pipelines run in. ids must list every pipeline.
+        The new order reaches collectors at the next sync.
+      operationId: UpdateLogPipelinesOrder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogpipelinetypesUpdatableLogPipelineOrder'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - log-pipeline:update
+      - tokenizer:
+        - log-pipeline:update
+      summary: Reorder log pipelines
+      tags:
+      - logpipelines
+      x-signoz-stability: development
   /api/v2/metric_reduction_rules:
     get:
       deprecated: false
@@ -27503,8 +27536,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api' AND http.status_code
-                              >= 500
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true) AND http.status_code >= 500
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27521,7 +27554,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api'
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27674,10 +27708,10 @@ paths:
                   ruleType: threshold_rule
                   schemaVersion: v2alpha1
               traces_error_rate_formula:
-                description: Two disabled trace count queries (A = error spans where
-                  hasError=true, B = total spans) combined via a builder_formula into
-                  a percentage. Mirrors the common request-error-rate dashboard shape.
-                summary: Traces error rate error spans / total spans × 100
+                description: Both queries count only root spans and spans where a
+                  request enters the service. A counts failed requests and B counts
+                  all requests. The formula returns their ratio as a percentage.
+                summary: Request error rate by service and route
                 value:
                   alert: Search-api error rate above 5%
                   alertType: TRACES_BASED_ALERT
@@ -27694,8 +27728,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api' AND hasError =
-                              true
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true) AND has_error = true
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -27712,7 +27746,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api'
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -28472,8 +28507,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api' AND http.status_code
-                              >= 500
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true) AND http.status_code >= 500
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -28490,7 +28525,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api'
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -28643,10 +28679,10 @@ paths:
                   ruleType: threshold_rule
                   schemaVersion: v2alpha1
               traces_error_rate_formula:
-                description: Two disabled trace count queries (A = error spans where
-                  hasError=true, B = total spans) combined via a builder_formula into
-                  a percentage. Mirrors the common request-error-rate dashboard shape.
-                summary: Traces error rate error spans / total spans × 100
+                description: Both queries count only root spans and spans where a
+                  request enters the service. A counts failed requests and B counts
+                  all requests. The formula returns their ratio as a percentage.
+                summary: Request error rate by service and route
                 value:
                   alert: Search-api error rate above 5%
                   alertType: TRACES_BASED_ALERT
@@ -28663,8 +28699,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api' AND hasError =
-                              true
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true) AND has_error = true
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -28681,7 +28717,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api'
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -29346,8 +29383,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api' AND http.status_code
-                              >= 500
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true) AND http.status_code >= 500
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -29364,7 +29401,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api'
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -29517,10 +29555,10 @@ paths:
                   ruleType: threshold_rule
                   schemaVersion: v2alpha1
               traces_error_rate_formula:
-                description: Two disabled trace count queries (A = error spans where
-                  hasError=true, B = total spans) combined via a builder_formula into
-                  a percentage. Mirrors the common request-error-rate dashboard shape.
-                summary: Traces error rate error spans / total spans × 100
+                description: Both queries count only root spans and spans where a
+                  request enters the service. A counts failed requests and B counts
+                  all requests. The formula returns their ratio as a percentage.
+                summary: Request error rate by service and route
                 value:
                   alert: Search-api error rate above 5%
                   alertType: TRACES_BASED_ALERT
@@ -29537,8 +29575,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api' AND hasError =
-                              true
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true) AND has_error = true
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -29555,7 +29593,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api'
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -31015,8 +31054,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api' AND http.status_code
-                              >= 500
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true) AND http.status_code >= 500
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -31033,7 +31072,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name CONTAINS 'api'
+                            expression: service.name CONTAINS 'api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -31186,10 +31226,10 @@ paths:
                   ruleType: threshold_rule
                   schemaVersion: v2alpha1
               traces_error_rate_formula:
-                description: Two disabled trace count queries (A = error spans where
-                  hasError=true, B = total spans) combined via a builder_formula into
-                  a percentage. Mirrors the common request-error-rate dashboard shape.
-                summary: Traces error rate error spans / total spans × 100
+                description: Both queries count only root spans and spans where a
+                  request enters the service. A counts failed requests and B counts
+                  all requests. The formula returns their ratio as a percentage.
+                summary: Request error rate by service and route
                 value:
                   alert: Search-api error rate above 5%
                   alertType: TRACES_BASED_ALERT
@@ -31206,8 +31246,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api' AND hasError =
-                              true
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true) AND has_error = true
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -31224,7 +31264,8 @@ paths:
                           - expression: count()
                           disabled: true
                           filter:
-                            expression: service.name = 'search-api'
+                            expression: service.name = 'search-api' AND (isEntryPoint
+                              = true OR isRoot = true)
                           groupBy:
                           - fieldContext: resource
                             fieldDataType: string
@@ -33081,6 +33122,91 @@ paths:
       tags:
       - users
       x-signoz-stability: alpha
+  /api/v2/variables/query:
+    post:
+      deprecated: false
+      description: Execute the ClickHouse SQL of a query variable and return its values.
+        Every cell of the result becomes one value.
+      operationId: QueryVariableValues
+      requestBody:
+        content:
+          application/json:
+            examples:
+              dependent_variables:
+                summary: Services in the selected environments that report the selected
+                  metric
+                value:
+                  query: SELECT DISTINCT JSONExtractString(labels, 'service.name')
+                    AS service FROM signoz_metrics.distributed_time_series_v4_1day
+                    WHERE metric_name = {{.metric_name}} AND JSONExtractString(labels,
+                    'deployment.environment') IN {{.environment}}
+                  variables:
+                    environment:
+                    - production
+                    - staging
+                    metric_name: http.server.request.duration
+            schema:
+              $ref: '#/components/schemas/Querybuildertypesv5VariableValuesRequest'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Querybuildertypesv5VariableValuesResponse'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - logs:read
+        - traces:read
+        - metrics:read
+        - meter-metrics:read
+      - tokenizer:
+        - logs:read
+        - traces:read
+        - metrics:read
+        - meter-metrics:read
+      summary: Query variable values
+      tags:
+      - querier
+      x-signoz-stability: alpha
   /api/v2/zeus/hosts:
     get:
       deprecated: false
@@ -33612,6 +33738,108 @@ paths:
       summary: Get flamegraph view for a trace
       tags:
       - tracedetail
+      x-signoz-stability: alpha
+  /api/v3/users:
+    get:
+      deprecated: false
+      description: Returns a page of the users for an organisation. `query` is a filter
+        expression over name, email, status, created_at and updated_at, for example
+        `status = 'active'`; `sort`/`order` pick the ordering and `limit`/`offset`
+        the page.
+      operationId: ListUsersV3
+      parameters:
+      - description: 'A filter expression over the reserved keys name, email, status,
+          created_at and updated_at using the SigNoz filter grammar: comparisons such
+          as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339 timestamps
+          in quotes for created_at and updated_at, combined with AND, OR and NOT,
+          for example name CONTAINS ''ada'' AND status = ''active''. A bare or quoted
+          token without a key matches name or email case-insensitively. At most 1024
+          characters. Empty matches every user.'
+        in: query
+        name: query
+        schema:
+          description: 'A filter expression over the reserved keys name, email, status,
+            created_at and updated_at using the SigNoz filter grammar: comparisons
+            such as =, !=, CONTAINS, LIKE, IN, < and >, single-quoted strings, RFC3339
+            timestamps in quotes for created_at and updated_at, combined with AND,
+            OR and NOT, for example name CONTAINS ''ada'' AND status = ''active''.
+            A bare or quoted token without a key matches name or email case-insensitively.
+            At most 1024 characters. Empty matches every user.'
+          type: string
+      - description: 'The sort column: created_at (default), updated_at, name or email.'
+        in: query
+        name: sort
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/TypesUserListSort'
+          description: 'The sort column: created_at (default), updated_at, name or
+            email.'
+      - description: 'The sort order: asc or desc (default).'
+        in: query
+        name: order
+        schema:
+          allOf:
+          - $ref: '#/components/schemas/TypesUserListOrder'
+          description: 'The sort order: asc or desc (default).'
+      - description: The page size; defaults to 20 and is capped at 200.
+        in: query
+        name: limit
+        schema:
+          description: The page size; defaults to 20 and is capped at 200.
+          type: integer
+      - description: The number of users to skip; defaults to 0.
+        in: query
+        name: offset
+        schema:
+          description: The number of users to skip; defaults to 0.
+          type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                properties:
+                  data:
+                    $ref: '#/components/schemas/TypesListableUsers'
+                  status:
+                    type: string
+                required:
+                - status
+                - data
+                type: object
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Unauthorized
+        "403":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Forbidden
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Internal Server Error
+      security:
+      - api_key:
+        - user:list
+      - tokenizer:
+        - user:list
+      summary: List users (v3)
+      tags:
+      - users
       x-signoz-stability: alpha
   /api/v4/licenses:
     get:
@@ -34318,12 +34546,12 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               function_cumulativesum_errors_so_far:
-                description: cumulativeSum replaces each point with the sum of every
+                description: cumulativesum replaces each point with the sum of every
                   point up to and including it, so a per-step count becomes a running
                   total whose first point is the first count. It takes no arguments.
                   The total resets with the window, so a longer time range gives a
                   larger final value; it is a view of the window, not a counter.
-                summary: 'cumulativeSum: 5xx responses since the start of the window'
+                summary: 'cumulativesum: 5xx responses since the start of the window'
                 value:
                   compositeQuery:
                     queries:
@@ -34332,9 +34560,10 @@ paths:
                         - alias: server_errors
                           expression: count()
                         filter:
-                          expression: http.response.status_code >= 500
+                          expression: http.response.status_code >= 500 AND (isEntryPoint
+                            = true OR isRoot = true)
                         functions:
-                        - name: cumulativeSum
+                        - name: cumulativesum
                         groupBy:
                         - fieldContext: resource
                           name: service.name
@@ -34347,13 +34576,13 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               function_cutoffmin_hide_idle_hosts:
-                description: The four threshold functions take one number. cutOffMin
-                  and cutOffMax remove the points below or above the threshold, so
+                description: The four threshold functions take one number. cutoffmin
+                  and cutoffmax remove the points below or above the threshold, so
                   an idle host disappears from the chart instead of drawing a line
-                  along the bottom. clampMin and clampMax keep the points and replace
+                  along the bottom. clampmin and clampmax keep the points and replace
                   the value with the threshold, which caps spikes without hiding them.
                   system.cpu.utilization is a ratio, so 0.05 is 5%.
-                summary: 'cutOffMin: drop hosts below 5% CPU from the chart'
+                summary: 'cutoffmin: drop hosts below 5% CPU from the chart'
                 value:
                   compositeQuery:
                     queries:
@@ -34365,7 +34594,7 @@ paths:
                         functions:
                         - args:
                           - value: 0.05
-                          name: cutOffMin
+                          name: cutoffmin
                         groupBy:
                         - fieldContext: resource
                           name: host.name
@@ -34411,12 +34640,12 @@ paths:
               function_fillzero_sparse_errors:
                 description: A count over sparse events returns a point only for steps
                   that had a match, so a chart of failed spans has gaps where nothing
-                  failed. fillZero adds a zero at every missing step. With no arguments
+                  failed. fillzero adds a zero at every missing step. With no arguments
                   the server fills the request window at the query's step, which is
                   the common case. The three optional arguments are start, end and
                   step in milliseconds, for callers that want to fill a different
                   grid.
-                summary: 'fillZero: a zero at every step with no failed spans'
+                summary: 'fillzero: a zero at every step with no failed spans'
                 value:
                   compositeQuery:
                     queries:
@@ -34427,7 +34656,7 @@ paths:
                         filter:
                           expression: has_error = true
                         functions:
-                        - name: fillZero
+                        - name: fillzero
                         groupBy:
                         - fieldContext: resource
                           name: service.name
@@ -34502,14 +34731,14 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               function_runningdiff_disk_growth:
-                description: 'runningDiff turns a gauge into the change between consecutive
+                description: 'runningdiff turns a gauge into the change between consecutive
                   points, so a filesystem usage gauge becomes bytes written per step.
                   It takes no arguments and drops the first point of the window, since
                   that point has nothing to difference against; the server reads one
                   step before the window to keep the first interval. Functions apply
-                  in order: clampMin with 0 runs on the differences and replaces the
+                  in order: clampmin with 0 runs on the differences and replaces the
                   negative value a cleanup or a volume reset produces with zero.'
-                summary: 'runningDiff then clampMin: bytes written to disk per step'
+                summary: 'runningdiff then clampmin: bytes written to disk per step'
                 value:
                   compositeQuery:
                     queries:
@@ -34521,10 +34750,10 @@ paths:
                         filter:
                           expression: state = 'used'
                         functions:
-                        - name: runningDiff
+                        - name: runningdiff
                         - args:
                           - value: 0
-                          name: clampMin
+                          name: clampmin
                         groupBy:
                         - fieldContext: resource
                           name: host.name
@@ -34537,13 +34766,13 @@ paths:
                   schemaVersion: v1
                   start: 1640995200000
               function_timeshift_week_over_week:
-                description: timeShift moves every point of its query forward by the
+                description: timeshift moves every point of its query forward by the
                   argument, in seconds, so a series read from the past lands on the
                   current timestamps. B here reads the hour exactly seven days (604800
                   s) before the requested window and comes back on this week's timestamps,
                   so it overlays A on a chart and the formula can subtract it point
                   by point. The argument is positive; it says how far back to read.
-                summary: 'timeShift: this week''s error logs next to last week''s'
+                summary: 'timeshift: this week''s error logs next to last week''s'
                 value:
                   compositeQuery:
                     queries:
@@ -34566,7 +34795,7 @@ paths:
                         functions:
                         - args:
                           - value: 604800
-                          name: timeShift
+                          name: timeshift
                         name: B
                         signal: logs
                         stepInterval: 60s
@@ -35013,6 +35242,187 @@ paths:
       summary: Replace variables
       tags:
       - querier
+      x-signoz-stability: alpha
+  /oauth/authorize:
+    get:
+      description: Saves the authorization request and redirects to the consent page.
+        An unknown client or redirect URI returns 400 without redirecting; any other
+        invalid parameter redirects to the redirect URI with error, error_description
+        and state (RFC 6749 §4.1.2.1).
+      operationId: AuthorizeOAuth
+      parameters:
+      - description: Must be code.
+        in: query
+        name: response_type
+        required: true
+        schema:
+          description: Must be code.
+          type: string
+      - description: The client ID of an enabled auth client.
+        in: query
+        name: client_id
+        required: true
+        schema:
+          description: The client ID of an enabled auth client.
+          type: string
+      - description: One of the auth client's redirect URIs, matched exactly.
+        in: query
+        name: redirect_uri
+        required: true
+        schema:
+          description: One of the auth client's redirect URIs, matched exactly.
+          type: string
+      - description: 'The PKCE code challenge: 43 base64url characters.'
+        in: query
+        name: code_challenge
+        required: true
+        schema:
+          description: 'The PKCE code challenge: 43 base64url characters.'
+          type: string
+      - description: Must be S256.
+        in: query
+        name: code_challenge_method
+        required: true
+        schema:
+          description: Must be S256.
+          type: string
+      - description: An opaque value returned to the redirect URI unchanged.
+        in: query
+        name: state
+        schema:
+          description: An opaque value returned to the redirect URI unchanged.
+          type: string
+      - description: Space-separated scopes.
+        in: query
+        name: scope
+        schema:
+          description: Space-separated scopes.
+          type: string
+      - description: The RFC 8707 resource indicator.
+        in: query
+        name: resource
+        schema:
+          description: The RFC 8707 resource indicator.
+          type: string
+      responses:
+        "302":
+          description: Found
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Internal Server Error
+      summary: Start the OAuth authorization code flow
+      tags:
+      - sessions
+      x-signoz-stability: alpha
+  /oauth/revoke:
+    post:
+      description: Revokes an access or refresh token (RFC 7009). Responds 200 whether
+        or not the token existed.
+      operationId: RevokeOAuthToken
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FormDataAuthtypesPostableOAuthRevocation'
+      responses:
+        "200":
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Bad Request
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Internal Server Error
+      summary: Revoke an OAuth token
+      tags:
+      - sessions
+      x-signoz-stability: alpha
+  /oauth/token:
+    post:
+      description: Issues a token for the authorization_code grant (with PKCE S256)
+        or rotates one for the refresh_token grant. Responses are never cached.
+      operationId: CreateOAuthToken
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            examples:
+              authorization_code:
+                summary: Exchange an auth code
+                value:
+                  client_id: mcp.signozauthclient.com
+                  code: <code>
+                  code_verifier: <code verifier>
+                  grant_type: authorization_code
+                  redirect_uri: https://client.example.com/oauth/callback
+              refresh_token:
+                summary: Rotate a refresh token
+                value:
+                  client_id: mcp.signozauthclient.com
+                  grant_type: refresh_token
+                  refresh_token: <refresh token>
+            schema:
+              $ref: '#/components/schemas/FormDataAuthtypesPostableOAuthToken'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthToken'
+          description: OK
+        "400":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Bad Request
+        "401":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Unauthorized
+        "404":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenderErrorResponse'
+          description: Not Found
+        "500":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthtypesOAuthError'
+          description: Internal Server Error
+      summary: Create an OAuth token
+      tags:
+      - sessions
       x-signoz-stability: alpha
   /prometheus/api/v1/query:
     get:

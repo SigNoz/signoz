@@ -49,12 +49,12 @@ func New(ctx context.Context, providerSettings factory.ProviderSettings, config 
 	return &provider{client: client, settings: settings}, nil
 }
 
-func (c *provider) Set(ctx context.Context, orgID valuer.UUID, cacheKey string, data cachetypes.Cacheable, ttl time.Duration) error {
-	return c.client.Set(ctx, strings.Join([]string{orgID.StringValue(), cacheKey}, "::"), data, ttl).Err()
+func (provider *provider) Set(ctx context.Context, orgID valuer.UUID, cacheKey string, data cachetypes.Cacheable, ttl time.Duration) error {
+	return provider.client.Set(ctx, strings.Join([]string{orgID.StringValue(), cacheKey}, "::"), data, ttl).Err()
 }
 
-func (c *provider) Get(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error {
-	err := c.client.Get(ctx, strings.Join([]string{orgID.StringValue(), cacheKey}, "::")).Scan(dest)
+func (provider *provider) Get(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error {
+	err := provider.client.Get(ctx, strings.Join([]string{orgID.StringValue(), cacheKey}, "::")).Scan(dest)
 	if err != nil {
 		if errors.Is(err, redis.Nil) {
 			return errors.Newf(errors.TypeNotFound, errors.CodeNotFound, "key miss")
@@ -66,7 +66,24 @@ func (c *provider) Get(ctx context.Context, orgID valuer.UUID, cacheKey string, 
 	return nil
 }
 
-func (c *provider) GetMany(ctx context.Context, orgID valuer.UUID, cacheKeys []string, dests []cachetypes.Cacheable) error {
+func (provider *provider) GetAndDelete(ctx context.Context, orgID valuer.UUID, cacheKey string, dest cachetypes.Cacheable) error {
+	if err := cachetypes.CheckCacheablePointer(dest); err != nil {
+		return err
+	}
+
+	err := provider.client.GetDel(ctx, strings.Join([]string{orgID.StringValue(), cacheKey}, "::")).Scan(dest)
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return errors.Newf(errors.TypeNotFound, errors.CodeNotFound, "key miss")
+		}
+
+		return err
+	}
+
+	return nil
+}
+
+func (provider *provider) GetMany(ctx context.Context, orgID valuer.UUID, cacheKeys []string, dests []cachetypes.Cacheable) error {
 	if len(dests) != len(cacheKeys) {
 		return errors.NewInvalidInputf(errors.CodeInvalidInput, "got %d destinations for %d keys", len(dests), len(cacheKeys))
 	}
@@ -79,7 +96,7 @@ func (c *provider) GetMany(ctx context.Context, orgID valuer.UUID, cacheKeys []s
 		updatedCacheKeys[i] = strings.Join([]string{orgID.StringValue(), cacheKey}, "::")
 	}
 
-	values, err := c.client.MGet(ctx, updatedCacheKeys...).Result()
+	values, err := provider.client.MGet(ctx, updatedCacheKeys...).Result()
 	if err != nil {
 		for i := range dests {
 			dests[i] = nil
@@ -109,17 +126,17 @@ func (c *provider) GetMany(ctx context.Context, orgID valuer.UUID, cacheKeys []s
 	return errors.Join(errs...)
 }
 
-func (c *provider) Delete(ctx context.Context, orgID valuer.UUID, cacheKey string) {
-	c.DeleteMany(ctx, orgID, []string{cacheKey})
+func (provider *provider) Delete(ctx context.Context, orgID valuer.UUID, cacheKey string) {
+	provider.DeleteMany(ctx, orgID, []string{cacheKey})
 }
 
-func (c *provider) DeleteMany(ctx context.Context, orgID valuer.UUID, cacheKeys []string) {
+func (provider *provider) DeleteMany(ctx context.Context, orgID valuer.UUID, cacheKeys []string) {
 	updatedCacheKeys := []string{}
 	for _, cacheKey := range cacheKeys {
 		updatedCacheKeys = append(updatedCacheKeys, strings.Join([]string{orgID.StringValue(), cacheKey}, "::"))
 	}
 
-	if err := c.client.Del(ctx, updatedCacheKeys...).Err(); err != nil {
-		c.settings.Logger().ErrorContext(ctx, "error deleting cache keys", slog.Any("cache_keys", cacheKeys), errors.Attr(err))
+	if err := provider.client.Del(ctx, updatedCacheKeys...).Err(); err != nil {
+		provider.settings.Logger().ErrorContext(ctx, "error deleting cache keys", slog.Any("cache_keys", cacheKeys), errors.Attr(err))
 	}
 }

@@ -209,11 +209,11 @@ def test_create_ingestion_key_limit_both_size_and_count(
 
 
 # ---------------------------------------------------------------------------
-# Update ingestion key limit
+# Ingestion limits
 # ---------------------------------------------------------------------------
 
 
-def test_update_ingestion_key_limit_only_size(
+def test_update_ingestion_limit_only_size(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
     make_http_mocks: Callable[[types.TestContainerDocker, list], None],
@@ -240,7 +240,7 @@ def test_update_ingestion_key_limit_only_size(
     )
 
     response = requests.patch(
-        signoz.self.host_configs["8080"].get(f"/api/v2/gateway/ingestion_keys/limits/{TEST_LIMIT_ID}"),
+        signoz.self.host_configs["8080"].get(f"/api/v2/gateway/ingestion_limits/{TEST_LIMIT_ID}"),
         json={
             "config": {"day": {"size": 2000}},
             "tags": ["test"],
@@ -259,7 +259,7 @@ def test_update_ingestion_key_limit_only_size(
     assert body["tags"] == ["test"]
 
 
-def test_update_ingestion_key_limit_only_count(
+def test_update_ingestion_limit_only_count(
     signoz: types.SigNoz,
     create_user_admin: types.Operation,  # pylint: disable=unused-argument
     make_http_mocks: Callable[[types.TestContainerDocker, list], None],
@@ -286,7 +286,7 @@ def test_update_ingestion_key_limit_only_count(
     )
 
     response = requests.patch(
-        signoz.self.host_configs["8080"].get(f"/api/v2/gateway/ingestion_keys/limits/{TEST_LIMIT_ID}"),
+        signoz.self.host_configs["8080"].get(f"/api/v2/gateway/ingestion_limits/{TEST_LIMIT_ID}"),
         json={
             "config": {"day": {"count": 750}},
             "tags": ["test"],
@@ -302,110 +302,6 @@ def test_update_ingestion_key_limit_only_count(
     assert body["config"]["day"]["count"] == 750
     assert "size" not in body["config"]["day"], "size should be absent when not set"
     assert body["tags"] == ["test"]
-
-
-def test_update_ingestion_key_limit_both_size_and_count(
-    signoz: types.SigNoz,
-    create_user_admin: types.Operation,  # pylint: disable=unused-argument
-    make_http_mocks: Callable[[types.TestContainerDocker, list], None],
-    get_token: Callable[[str, str], str],
-) -> None:
-    """Updating a limit with both size and count includes both in the gateway payload."""
-    editor_token = get_token(GATEWAY_APIS_EDITOR_EMAIL, GATEWAY_APIS_EDITOR_PASSWORD)
-
-    gateway_url = f"/v1/workspaces/me/limits/{TEST_LIMIT_ID}"
-
-    make_http_mocks(
-        signoz.gateway,
-        [
-            Mapping(
-                request=MappingRequest(
-                    method=HttpMethods.PATCH,
-                    url=gateway_url,
-                    headers=common_gateway_headers(),
-                ),
-                response=MappingResponse(status=204),
-                persistent=False,
-            ),
-        ],
-    )
-
-    response = requests.patch(
-        signoz.self.host_configs["8080"].get(f"/api/v2/gateway/ingestion_keys/limits/{TEST_LIMIT_ID}"),
-        json={
-            "config": {"day": {"size": 1000, "count": 500}},
-            "tags": ["test"],
-        },
-        headers={"Authorization": f"Bearer {editor_token}"},
-        timeout=10,
-    )
-
-    assert response.status_code == HTTPStatus.NO_CONTENT, f"Expected 204, got {response.status_code}: {response.text}"
-
-    body = get_latest_gateway_request_body(signoz, "PATCH", gateway_url)
-    assert body is not None, "Expected a PATCH request to reach the gateway"
-    assert body["config"]["day"]["size"] == 1000
-    assert body["config"]["day"]["count"] == 500
-    assert body["tags"] == ["test"]
-
-
-# ---------------------------------------------------------------------------
-# Delete ingestion key limit
-# ---------------------------------------------------------------------------
-
-
-def test_delete_ingestion_key_limit(
-    signoz: types.SigNoz,
-    create_user_admin: types.Operation,  # pylint: disable=unused-argument
-    make_http_mocks: Callable[[types.TestContainerDocker, list], None],
-    get_token: Callable[[str, str], str],
-) -> None:
-    """DELETE /api/v2/gateway/ingestion_keys/limits/{limitId} deletes a limit."""
-    editor_token = get_token(GATEWAY_APIS_EDITOR_EMAIL, GATEWAY_APIS_EDITOR_PASSWORD)
-
-    gateway_url = f"/v1/workspaces/me/limits/{TEST_LIMIT_ID}"
-
-    make_http_mocks(
-        signoz.gateway,
-        [
-            Mapping(
-                request=MappingRequest(
-                    method=HttpMethods.GET,
-                    url=gateway_url,
-                    headers=common_gateway_headers(),
-                ),
-                response=MappingResponse(
-                    status=200,
-                    json_body={
-                        "status": "success",
-                        "data": {"id": TEST_LIMIT_ID, "key_id": TEST_KEY_ID, "signal": "logs"},
-                    },
-                ),
-                persistent=False,
-            ),
-            Mapping(
-                request=MappingRequest(
-                    method=HttpMethods.DELETE,
-                    url=gateway_url,
-                    headers=common_gateway_headers(),
-                ),
-                response=MappingResponse(status=204),
-                persistent=False,
-            ),
-        ],
-    )
-
-    response = requests.delete(
-        signoz.self.host_configs["8080"].get(f"/api/v2/gateway/ingestion_keys/limits/{TEST_LIMIT_ID}"),
-        headers={"Authorization": f"Bearer {editor_token}"},
-        timeout=10,
-    )
-
-    assert response.status_code == HTTPStatus.NO_CONTENT, f"Expected 204, got {response.status_code}: {response.text}"
-
-    # Verify at least one DELETE reached the gateway
-    matched = get_gateway_requests(signoz, "DELETE", gateway_url)
-    assert len(matched) >= 1, "Expected a DELETE request to reach the gateway"
 
 
 def test_create_ingestion_limit(
