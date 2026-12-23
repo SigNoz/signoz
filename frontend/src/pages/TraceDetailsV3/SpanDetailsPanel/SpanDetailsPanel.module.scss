@@ -9,6 +9,15 @@
 	}
 }
 
+.drawerContent {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+	overflow: hidden;
+	transition: opacity 0.15s ease-in;
+}
+
 .stale {
 	opacity: 0.5;
 	pointer-events: none;
@@ -106,8 +115,6 @@
 }
 
 .drawerPanel {
-	transition: opacity 0.15s ease-in;
-
 	.panelBody,
 	.logsFooter,
 	:global(.pretty-view__search-wrapper) {

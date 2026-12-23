@@ -6,7 +6,9 @@ import {
 	useRef,
 	useState,
 } from 'react';
+import { useQueryClient } from 'react-query';
 import useGetTraceV4 from 'hooks/trace/useGetTraceV4';
+import { findCompleteWaterfallParams } from 'hooks/trace/utils';
 import { SpanV3 } from 'types/api/trace/getTraceV3';
 
 import { setTraceStoreAvailableColorByFields } from '../stores/traceStore';
@@ -41,17 +43,26 @@ export interface UseTraceWaterfallDataResult {
 type UseTraceWaterfallDataOptions = {
 	/** False skips the request; cached data for the trace is still returned. */
 	enabled?: boolean;
+	/** Serve a settled trace from the cache for 5 minutes. The explorer's span drawer turns it on; the trace page refetches on every open. It also reuses a cached complete waterfall fetched for another span. */
+	isCacheEnabled?: boolean;
+	/** The span to select and load; defaults to the url's `spanId`. */
+	spanId?: string | null;
 };
 
 export function useTraceWaterfallData(
 	traceId: string,
-	{ enabled = true }: UseTraceWaterfallDataOptions = {},
+	{
+		enabled = true,
+		isCacheEnabled = false,
+		spanId,
+	}: UseTraceWaterfallDataOptions = {},
 ): UseTraceWaterfallDataResult {
-	const [urlSpanId] = useSelectedSpanId();
+	const [paramSpanId] = useSelectedSpanId();
+	const targetSpanId = spanId === undefined ? paramSpanId : spanId;
 	const [interestedSpanId, setInterestedSpanId] = useState<IInterestedSpan>(
 		() => ({
-			spanId: urlSpanId || '',
-			isUncollapsed: !!urlSpanId,
+			spanId: targetSpanId || '',
+			isUncollapsed: !!targetSpanId,
 		}),
 	);
 	const [uncollapsedNodes, setUncollapsedNodes] = useState<string[]>([]);
@@ -60,19 +71,32 @@ export function useTraceWaterfallData(
 	>(new Set());
 	const [selectedSpan, setSelectedSpan] = useState<SpanV3>();
 
-	const selectedSpanId = urlSpanId || undefined;
+	const selectedSpanId = targetSpanId || undefined;
+
+	// A complete waterfall answers every selected span, so a cached one is reused
+	// whichever span it was fetched for. Only one fetched after the trace settled is
+	// reused: an earlier one can miss spans, and a trace that grew past the limit
+	// comes back windowed.
+	const queryClient = useQueryClient();
+	const [cachedParamsOnMount] = useState(() =>
+		isCacheEnabled
+			? findCompleteWaterfallParams(queryClient, traceId)
+			: undefined,
+	);
 
 	const allSpansRef = useRef<SpanV3[]>([]);
 	const deepLinkResolvedRef = useRef(false);
-	const fullDataLoadedRef = useRef(false);
+	const fullDataLoadedRef = useRef(!!cachedParamsOnMount);
 
-	// Once all spans are loaded (frontend mode), freeze query params so
-	// subsequent interestedSpanId changes don't trigger unnecessary refetches.
-	const frozenParamsRef = useRef({
-		selectedSpanId: interestedSpanId.spanId,
-		isSelectedSpanIDUnCollapsed: interestedSpanId.isUncollapsed,
-		uncollapsedSpans: uncollapsedNodes,
-	});
+	// Once all spans are loaded (frontend mode) or found in the cache, freeze query
+	// params so subsequent interestedSpanId changes don't trigger unnecessary refetches.
+	const frozenParamsRef = useRef(
+		cachedParamsOnMount ?? {
+			selectedSpanId: interestedSpanId.spanId,
+			isSelectedSpanIDUnCollapsed: interestedSpanId.isUncollapsed,
+			uncollapsedSpans: uncollapsedNodes,
+		},
+	);
 
 	// Hosts stay mounted across traces; each trace starts from scratch. The trace id is
 	// state, not a ref, so a render React throws away resets again on its retry.
@@ -81,29 +105,35 @@ export function useTraceWaterfallData(
 		setResetTraceId(traceId);
 		allSpansRef.current = [];
 		deepLinkResolvedRef.current = false;
-		fullDataLoadedRef.current = false;
+		const cachedParams = isCacheEnabled
+			? findCompleteWaterfallParams(queryClient, traceId)
+			: undefined;
+		fullDataLoadedRef.current = !!cachedParams;
+		if (cachedParams) {
+			frozenParamsRef.current = cachedParams;
+		}
 		setInterestedSpanId({
-			spanId: urlSpanId || '',
-			isUncollapsed: !!urlSpanId,
+			spanId: targetSpanId || '',
+			isUncollapsed: !!targetSpanId,
 		});
 		setUncollapsedNodes([]);
 		setLocalUncollapsedNodes(new Set());
 		setSelectedSpan(undefined);
 	}
 
-	// Refetch only when the URL target isn't already loaded. Keeps row clicks
+	// Refetch only when the target span isn't already loaded. Keeps row clicks
 	// and other in-window URL navigation from triggering a backend window slide.
 	useEffect(() => {
-		if (!urlSpanId) {
+		if (!targetSpanId) {
 			return;
 		}
-		const idx = allSpansRef.current.findIndex((s) => s.span_id === urlSpanId);
+		const idx = allSpansRef.current.findIndex((s) => s.span_id === targetSpanId);
 		if (idx !== -1) {
 			setSelectedSpan(allSpansRef.current[idx]);
 			return;
 		}
-		setInterestedSpanId({ spanId: urlSpanId, isUncollapsed: true });
-	}, [urlSpanId]);
+		setInterestedSpanId({ spanId: targetSpanId, isUncollapsed: true });
+	}, [targetSpanId]);
 
 	const queryParams = fullDataLoadedRef.current
 		? frozenParamsRef.current
@@ -125,7 +155,7 @@ export function useTraceWaterfallData(
 			selectedSpanId: queryParams.selectedSpanId,
 			isSelectedSpanIDUnCollapsed: queryParams.isSelectedSpanIDUnCollapsed,
 		},
-		{ enabled },
+		{ enabled, isCacheEnabled },
 	);
 
 	// keepPreviousData would otherwise hand the last trace's spans to the next one.
@@ -152,14 +182,23 @@ export function useTraceWaterfallData(
 		setTraceStoreAvailableColorByFields(availableColorByFields);
 	}, [availableColorByFields]);
 
-	// Lock the ref once we confirm all data is loaded
-	if (isFullDataLoaded && !fullDataLoadedRef.current) {
+	// Lock the ref once all data is loaded, and unlock it when a refetch comes back
+	// windowed: a trace can grow past the limit after its complete data was cached.
+	if (isFullDataLoaded && !isFetchingTraceData && !fullDataLoadedRef.current) {
 		fullDataLoadedRef.current = true;
 		frozenParamsRef.current = {
 			selectedSpanId: interestedSpanId.spanId,
 			isSelectedSpanIDUnCollapsed: interestedSpanId.isUncollapsed,
 			uncollapsedSpans: uncollapsedNodes,
 		};
+	} else if (
+		fullDataLoadedRef.current &&
+		traceData &&
+		!isPreviousData &&
+		!isFetchingTraceData &&
+		!isFullDataLoaded
+	) {
+		fullDataLoadedRef.current = false;
 	}
 
 	useEffect(() => {

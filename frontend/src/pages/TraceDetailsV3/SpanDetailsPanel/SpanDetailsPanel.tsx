@@ -51,6 +51,7 @@ import OpenInLogsExplorer from './SpanLogs/OpenInLogsExplorer';
 import SpanLogs from './SpanLogs/SpanLogs';
 import { useSpanContextLogs } from './SpanLogs/useSpanContextLogs';
 import SpanAIMessages from './SpanAIMessages/SpanAIMessages';
+import SpanDetailsSkeleton from './SpanDetailsSkeleton';
 import SpanSummary from './SpanSummary';
 
 import styles from './SpanDetailsPanel.module.scss';
@@ -70,6 +71,8 @@ interface SpanDetailsPanelProps {
 	isStale?: boolean;
 	/** Shown in place of the span when there is none to show. */
 	emptyState?: ReactNode;
+	/** Drawer only: shown above the span details, which scroll on their own. */
+	tracePane?: ReactNode;
 }
 
 // At/above this panel width the summary moves inside the Overview tab (bottom
@@ -443,6 +446,7 @@ function SpanDetailsPanel({
 	isTraceBoundsLoading,
 	isStale = false,
 	emptyState,
+	tracePane,
 }: SpanDetailsPanelProps): JSX.Element {
 	const headerActions = useMemo((): HeaderAction[] => {
 		const actions: HeaderAction[] = [
@@ -530,17 +534,22 @@ function SpanDetailsPanel({
 						<HeaderActions actions={headerActions} />
 					) : undefined
 				}
-				loading={!spanContent}
 				testId="span-details-drawer"
+				width="entity"
 			>
-				<div
-					className={cx(styles.panel, styles.drawerPanel, {
-						[styles.stale]: isStale,
-					})}
-					aria-busy={isStale}
-					data-testid="span-details-drawer-panel"
-				>
-					{spanContent}
+				<div className={cx(styles.panel, styles.drawerPanel)}>
+					{tracePane}
+					<div
+						className={cx(styles.drawerContent, { [styles.stale]: isStale })}
+						aria-busy={isStale}
+						data-testid="span-details-drawer-panel"
+					>
+						{spanContent ?? (
+							<div className={styles.panelBody}>
+								<SpanDetailsSkeleton />
+							</div>
+						)}
+					</div>
 				</div>
 			</DetailsPanelDrawer>
 		);
