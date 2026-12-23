@@ -47,6 +47,21 @@ func TestTokenRotateByRefreshToken(t *testing.T) {
 	assert.True(t, token.UpdatedAt.After(updatedAt))
 }
 
+func TestTokenRotateIssuedToAuthClient(t *testing.T) {
+	authClientID := valuer.GenerateUUID()
+	token, err := NewToken(map[string]string{}, valuer.GenerateUUID(), &authClientID)
+	require.NoError(t, err)
+
+	accessToken, refreshToken := token.AccessToken, token.RefreshToken
+
+	err = token.Rotate(accessToken, refreshToken, testRotationDuration, testIdleDuration, testMaxDuration)
+	assert.True(t, errors.Ast(err, errors.TypeUnauthenticated))
+	assert.Equal(t, accessToken, token.AccessToken)
+	assert.Equal(t, refreshToken, token.RefreshToken)
+
+	assert.NoError(t, token.RotateByRefreshToken(refreshToken, testRotationDuration, testIdleDuration, testMaxDuration))
+}
+
 func TestTokenRotateByRefreshTokenKeepsPair(t *testing.T) {
 	testCases := []struct {
 		name        string

@@ -24,7 +24,7 @@ type Tokenizer interface {
 	// Get identity from token.
 	GetIdentity(context.Context, string) (*authtypes.Identity, error)
 
-	// Rotate the input token and return a new token.
+	// Rotate the input token and return a new token. Fails for tokens issued to an auth client.
 	RotateToken(context.Context, string, string) (*authtypes.Token, error)
 
 	// Rotate the token by refresh token. The previous refresh token returns the current pair within the rotation duration and fails after it.

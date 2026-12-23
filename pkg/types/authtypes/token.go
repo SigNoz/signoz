@@ -166,6 +166,10 @@ func (typ *Token) IsRotationRequired(rotationInterval time.Duration) error {
 }
 
 func (typ *Token) Rotate(accessTokenOrPrevAccessToken string, refreshTokenOrPrevRefreshToken string, rotationDuration time.Duration, idleDuration time.Duration, maxDuration time.Duration) error {
+	if typ.AuthClientID != nil {
+		return errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "token was issued to an auth client")
+	}
+
 	if typ.PrevAccessToken == accessTokenOrPrevAccessToken && typ.PrevRefreshToken == refreshTokenOrPrevRefreshToken {
 		// If the token has been rotated within the rotation duration, do nothing and return the same token.
 		if typ.isRotatedWithin(rotationDuration) {

@@ -145,16 +145,20 @@ func (provider *provider) RotateToken(ctx context.Context, _ string, refreshToke
 		return nil, err
 	}
 
-	identity, err := provider.getOrSetIdentity(ctx, emptyOrgID, valuer.MustNewUUID(claims.UserID))
+	if claims.AuthClientID != nil {
+		return nil, errors.New(errors.TypeUnauthenticated, errors.CodeUnauthenticated, "token was issued to an auth client")
+	}
+
+	return provider.createTokenFromClaims(ctx, claims)
+}
+
+func (provider *provider) RotateTokenByRefreshToken(ctx context.Context, refreshToken string) (*authtypes.Token, error) {
+	claims, err := provider.getClaimsFromToken(refreshToken)
 	if err != nil {
 		return nil, err
 	}
 
-	return provider.CreateToken(ctx, identity, map[string]string{}, claims.AuthClientID)
-}
-
-func (provider *provider) RotateTokenByRefreshToken(ctx context.Context, refreshToken string) (*authtypes.Token, error) {
-	return provider.RotateToken(ctx, "", refreshToken)
+	return provider.createTokenFromClaims(ctx, claims)
 }
 
 func (provider *provider) DeleteTokenByRefreshToken(ctx context.Context, _ string) error {
@@ -223,6 +227,15 @@ func (provider *provider) Collect(ctx context.Context, orgID valuer.UUID) (map[s
 	}
 
 	return stats, nil
+}
+
+func (provider *provider) createTokenFromClaims(ctx context.Context, claims Claims) (*authtypes.Token, error) {
+	identity, err := provider.getOrSetIdentity(ctx, emptyOrgID, valuer.MustNewUUID(claims.UserID))
+	if err != nil {
+		return nil, err
+	}
+
+	return provider.CreateToken(ctx, identity, map[string]string{}, claims.AuthClientID)
 }
 
 func (provider *provider) getClaimsFromToken(token string) (Claims, error) {
