@@ -41,6 +41,10 @@ func (h *provider) settingsFor(ctx context.Context, query string) clickhouse.Set
 	// no-common-type error rather than become a Variant (the 26.8 default).
 	settings["use_variant_as_common_type"] = 0
 
+	// Our tables define no column statistics, but ClickHouse still looks for them
+	// in every part while it plans a query.
+	settings["allow_statistics_optimize"] = 0
+
 	// Computing a quantile sorts the samples of its group, on a single thread
 	// unless the groups are split into two levels.
 	if strings.Contains(query, "quantile(") {
