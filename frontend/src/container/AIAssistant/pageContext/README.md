@@ -24,7 +24,7 @@ useAssistantContext({ root, state, path, focused, tab, isLiveMode });
 | `state` | on Send | Page state: time, variables, settings, data views. |
 | `path` | on Send | One opened thing below `root`, outermost first (a panel, a drawer). |
 | `focused` | live | The user is working in this owner's path. |
-| `tab` | live | The open tab's backend key. |
+| `tab` | live | The open tab's key, in `snake_case`. |
 | `isLiveMode` | live | Logs are streaming; the surface becomes `log.live`. |
 
 `state` and `path` are functions and run only on Send, so screens never re-render for context. Per-page hooks (`useDashboardAssistantContext`, `useExplorerAssistantContext`) only map their data into this one hook.
