@@ -11,7 +11,7 @@
     "storybook:build": "SIGNOZ_CHUNK_PLAN=off storybook build -o storybook-static",
     "test:storybook": "bash scripts/test-storybook.sh",
     "scaffold": "node .claude/skills/scaffold-feature/scaffold.mjs",
-    "build": "vite build",
+    "build": "SIGNOZ_CHUNK_PLAN=off vite build",
     "preview": "vite preview",
     "prettify": "oxfmt",
     "fmt": "oxfmt --check",
