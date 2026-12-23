@@ -2,7 +2,7 @@ import { type ChangeEvent, useEffect, useState } from 'react';
 import { rangeUtil } from '@grafana/data';
 import { CircleAlert } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
-import { Input } from 'antd';
+import { Input } from '@signozhq/ui/input';
 
 import styles from './ChartAppearanceSection.module.scss';
 
@@ -84,9 +84,9 @@ function DisconnectValuesThresholdInput({
 	return (
 		<div className={styles.thresholdField}>
 			<Input
-				data-testid={testId}
+				testId={testId}
 				type="text"
-				status={error ? 'error' : undefined}
+				status={error ? 'danger' : undefined}
 				prefix={<span className={styles.thresholdPrefix}>&gt;</span>}
 				value={text}
 				onChange={(e: ChangeEvent<HTMLInputElement>): void =>

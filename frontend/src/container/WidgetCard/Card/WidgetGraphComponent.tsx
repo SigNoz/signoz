@@ -1,6 +1,7 @@
+import { Dialog } from '@signozhq/ui/dialog';
 import { RefObject, useEffect, useRef, useState } from 'react';
 import { useAppLocation } from 'lib/router/useAppLocation';
-import { Skeleton, Tooltip } from 'antd';
+import { Skeleton } from '@signozhq/ui/skeleton';
 import cx from 'classnames';
 import { useNavigateToExplorer } from 'components/CeleryTask/useNavigateToExplorer';
 import { ToggleGraphProps } from 'components/Graph/types';
@@ -8,7 +9,6 @@ import { QueryParams } from 'constants/query';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { PanelMode } from 'lib/visualization/panels/types';
 import PanelWrapper from 'container/WidgetCard/Panels/PanelWrapper';
-import useGetResolvedText from 'hooks/dashboard/useGetResolvedText';
 import { useNotifications } from 'hooks/useNotifications';
 import { useSafeNavigate } from 'hooks/useSafeNavigate';
 import useUrlQuery from 'hooks/useUrlQuery';
@@ -25,7 +25,6 @@ import { useGraphClickToShowButton } from 'container/WidgetCard/hooks/useGraphCl
 import useNavigateToExplorerPages from 'container/WidgetCard/hooks/useNavigateToExplorerPages';
 import WidgetHeader from 'container/WidgetCard/Header';
 import FullView from 'container/WidgetCard/Card/FullView';
-import { Modal } from 'container/WidgetCard/Card/styles';
 import { WidgetGraphComponentProps } from 'container/WidgetCard/Card/types';
 import {
 	getLocalStorageGraphVisibilityState,
@@ -177,10 +176,8 @@ function WidgetGraphComponent({
 		});
 	};
 
-	const { truncatedText, fullText } = useGetResolvedText({
-		text: widget.title as string,
-		maxLength: 100,
-	});
+	const fullViewTitle =
+		typeof widget.title === 'string' && widget.title ? widget.title : 'View';
 
 	return (
 		<div
@@ -190,19 +187,11 @@ function WidgetGraphComponent({
 			id={widget.id}
 			className="widget-graph-component-container"
 		>
-			<Modal
-				title={
-					<Tooltip title={fullText} placement="top">
-						<span>{truncatedText || fullText || 'View'}</span>
-					</Tooltip>
-				}
-				footer={[]}
-				centered
+			<Dialog
+				title={fullViewTitle}
 				open={isFullViewOpen}
-				onCancel={onToggleModelHandler}
-				width="85%"
-				destroyOnClose
-				className="widget-full-view"
+				onClose={onToggleModelHandler}
+				width="full"
 			>
 				<FullView
 					name={`${widget.id}expanded`}
@@ -218,7 +207,7 @@ function WidgetGraphComponent({
 						enableDrillDown && isBuilderQueryType(widget.query.queryType)
 					}
 				/>
-			</Modal>
+			</Dialog>
 
 			<div className="drag-handle">
 				<WidgetHeader

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Input } from 'antd';
+import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
 import type {
 	DashboardtypesPanelDTO,
@@ -149,7 +149,8 @@ function ConfigPane({
 						Description
 					</Typography>
 					<Input.TextArea
-						data-testid="panel-editor-v2-description"
+						enterKeyHint="enter"
+						testId="panel-editor-v2-description"
 						value={spec.display.description ?? ''}
 						placeholder="Add a description"
 						rows={3}

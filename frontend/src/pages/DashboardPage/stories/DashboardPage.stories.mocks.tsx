@@ -708,8 +708,8 @@ export const typeVariableName = async (name: string): Promise<void> => {
 };
 
 /**
- * The editor's pickers are antd Selects: the element carrying the test id does
- * nothing on click, the combobox inside it is what opens the list.
+ * The editor's searchable pickers carry the test id on their frame, which does
+ * nothing on click: the combobox inside it is what opens the list.
  */
 export const openVariableSelect = async (testId: string): Promise<void> => {
 	const select = await screen.findByTestId(testId);

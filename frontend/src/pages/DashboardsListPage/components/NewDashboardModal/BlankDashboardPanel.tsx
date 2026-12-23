@@ -1,6 +1,4 @@
 import { type ChangeEvent, useState } from 'react';
-// eslint-disable-next-line signoz/no-antd-components -- no @signozhq/ui multiline TextArea yet
-import { Input as AntInput } from 'antd';
 import { Button } from '@signozhq/ui/button';
 import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
@@ -144,12 +142,12 @@ function BlankDashboardPanel({ onClose }: Props): JSX.Element {
 					>
 						Description
 					</Typography>
-					{/* eslint-disable-next-line signoz/no-antd-components -- no @signozhq TextArea yet */}
-					<AntInput.TextArea
+					<Input.TextArea
+						enterKeyHint="enter"
 						value={description}
 						rows={3}
 						placeholder="What is this dashboard for?"
-						data-testid="create-dashboard-description"
+						testId="create-dashboard-description"
 						onChange={(e): void => setDescription(e.target.value)}
 					/>
 				</div>

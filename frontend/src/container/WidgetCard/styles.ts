@@ -1,19 +1,34 @@
-import { Card as CardComponent } from 'antd';
+import { createElement, type HTMLAttributes } from 'react';
 import { PANEL_TYPES } from 'constants/queryBuilder';
 import { StyledCSS } from 'types/styledComponents';
 import styled, { css } from 'styled-components';
 
-interface CardProps {
+interface CardProps extends HTMLAttributes<HTMLDivElement> {
 	$panelType: PANEL_TYPES;
 	isDarkMode: boolean;
 }
 
-export const Card = styled(CardComponent)<CardProps>`
+function CardBase({
+	$panelType: _panelType,
+	isDarkMode: _isDarkMode,
+	className,
+	children,
+	...rest
+}: CardProps): JSX.Element {
+	return createElement(
+		'div',
+		{ ...rest, className: `widget-card ${className ?? ''}` },
+		createElement('div', { className: 'widget-card-body' }, children),
+	);
+}
+
+export const Card = styled(CardBase)`
 	&&& {
 		height: 100%;
 		overflow: hidden;
 		border-radius: 3px;
 		border: 1px solid var(--bg-slate-500);
+		background: var(--l2-background);
 
 		${({ isDarkMode }): StyledCSS =>
 			!isDarkMode &&
@@ -23,7 +38,7 @@ export const Card = styled(CardComponent)<CardProps>`
 			`}
 	}
 
-	.ant-card-body {
+	.widget-card-body {
 		${({ $panelType }): StyledCSS =>
 			$panelType === PANEL_TYPES.TABLE
 				? css`

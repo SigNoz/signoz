@@ -1,5 +1,5 @@
-import { ColorPicker } from 'antd';
 import { Button } from '@signozhq/ui/button';
+import { ColorPicker } from '@signozhq/ui/color-picker';
 
 import styles from './LegendColors.module.scss';
 
@@ -14,9 +14,9 @@ interface LegendColorRowProps {
 }
 
 /**
- * One series row in the legend-colors list: an antd ColorPicker swatch trigger, the
+ * One series row in the legend-colors list: a ColorPicker swatch trigger, the
  * series label, and a Reset action shown only when the color is overridden. `onChange`
- * fires on commit (`onChangeComplete`) so dragging the picker doesn't churn the spec.
+ * fires on commit (`onAfterChange`) so dragging the picker doesn't churn the spec.
  */
 function LegendColorRow({
 	label,
@@ -28,17 +28,18 @@ function LegendColorRow({
 	return (
 		<div className={styles.row}>
 			<ColorPicker
+				nativeButton
+				side="bottom"
+				align="start"
 				value={color}
-				size="small"
-				showText={false}
-				trigger="click"
-				onChangeComplete={(next): void => onChange(next.toHexString())}
+				onAfterChange={(next): void => {
+					if (next) {
+						onChange(next);
+					}
+				}}
+				testId={`legend-color-${label}`}
 			>
-				<button
-					type="button"
-					className={styles.trigger}
-					data-testid={`legend-color-${label}`}
-				>
+				<button type="button" className={styles.trigger}>
 					<span className={styles.swatch} style={{ backgroundColor: color }} />
 					<span className={styles.label} title={label}>
 						{label}

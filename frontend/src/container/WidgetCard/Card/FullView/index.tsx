@@ -9,8 +9,10 @@ import React, {
 import { useQueryClient } from 'react-query';
 // eslint-disable-next-line no-restricted-imports
 import { useSelector } from 'react-redux'; // old code, TODO: fix this correctly
-import { Loader, RefreshCw, Search } from '@signozhq/icons';
-import { Button, Input, Spin } from 'antd';
+import { RefreshCw, Search, X } from '@signozhq/icons';
+import { Button } from '@signozhq/ui/button';
+import { Input } from '@signozhq/ui/input';
+import { Spinner as LoadingSpinner } from '@signozhq/ui/spinner';
 import cx from 'classnames';
 import { ToggleGraphProps } from 'components/Graph/types';
 import OverlayScrollbar from 'components/OverlayScrollbar/OverlayScrollbar';
@@ -263,7 +265,12 @@ function FullView({
 								{enableDrillDown && (
 									<div className="drildown-options-container">
 										{showResetQuery && (
-											<Button type="link" onClick={handleResetQuery}>
+											<Button
+												variant="link"
+												color="primary"
+												size="md"
+												onClick={handleResetQuery}
+											>
 												Reset Query
 											</Button>
 										)}
@@ -280,25 +287,28 @@ function FullView({
 								)}
 								<div className="time-container">
 									{response.isFetching && (
-										<Spin
-											spinning
-											indicator={<Loader size="md" className="animate-spin" />}
-										/>
+										<span role="status" aria-label="Loading">
+											<LoadingSpinner size={14} />
+										</span>
 									)}
 									<TimePreference
 										selectedTime={selectedTime}
 										setSelectedTime={setSelectedTime}
 									/>
-									<Button
-										style={{
-											marginLeft: '4px',
-										}}
-										onClick={(): void => {
-											response.refetch();
-										}}
-										type="primary"
-										icon={<RefreshCw size="md" />}
-									/>
+									<span className="full-view-refresh">
+										<Button
+											variant="solid"
+											color="primary"
+											size="md"
+											icon
+											aria-label="Refresh"
+											onClick={(): void => {
+												response.refetch();
+											}}
+										>
+											<RefreshCw size="md" />
+										</Button>
+									</span>
 								</div>
 							</TimeContainer>
 						)}
@@ -337,16 +347,28 @@ function FullView({
 							isGraphLegendToggleAvailable={canModifyChart}
 						>
 							{isTablePanel && (
-								<Input
-									addonBefore={<Search size={14} />}
-									className="global-search"
-									placeholder="Search..."
-									allowClear
-									key={widget.id}
-									onChange={(e): void => {
-										setSearchTerm(e.target.value || '');
-									}}
-								/>
+								<div className="global-search">
+									<Input
+										prefix={<Search size={14} />}
+										suffix={
+											searchTerm ? (
+												<button
+													type="button"
+													className="global-search-clear"
+													aria-label="Clear search"
+													onClick={(): void => setSearchTerm('')}
+												>
+													<X size={14} />
+												</button>
+											) : undefined
+										}
+										placeholder="Search..."
+										value={searchTerm}
+										onChange={(e): void => {
+											setSearchTerm(e.target.value || '');
+										}}
+									/>
+								</div>
 							)}
 							{isCancelled ? (
 								<QueryCancelledPlaceholder subText='Click "Run Query" to reload the widget.' />

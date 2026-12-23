@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Input } from 'antd';
 import { Checkbox } from '@signozhq/ui/checkbox';
+import { Input } from '@signozhq/ui/input';
+import { Button } from '@signozhq/ui/button';
 import { Typography } from '@signozhq/ui/typography';
 import { useIsDarkMode } from 'hooks/useDarkMode';
 import useDebouncedFn from 'hooks/useDebouncedFunction';
@@ -8,15 +9,13 @@ import { useResizeObserver } from 'hooks/useDimensions';
 import getAxes from 'lib/uPlotLib/utils/getAxes';
 import { getUplotChartDataForAnomalyDetection } from 'lib/uPlotLib/utils/getUplotChartData';
 import { getYAxisScaleForAnomalyDetection } from 'lib/uPlotLib/utils/getYAxisScale';
-import { ChartLine } from '@signozhq/icons';
+import { ChartLine, Search, X } from '@signozhq/icons';
 import { useTimezone } from 'providers/Timezone';
 import uPlot from 'uplot';
 
 import tooltipPlugin from './tooltipPlugin';
 
 import './AnomalyAlertEvaluationView.styles.scss';
-
-const { Search } = Input;
 
 function UplotChart({
 	data,
@@ -275,6 +274,8 @@ function AnomalyAlertEvaluationView({
 		setFilteredSeriesKeys(filteredSeries);
 	};
 
+	const [searchText, setSearchText] = useState('');
+
 	const handleSearchValueChange = useDebouncedFn((event): void => {
 		// @ts-expect-error
 		const value = event?.target?.value || '';
@@ -318,12 +319,34 @@ function AnomalyAlertEvaluationView({
 				<div className="anomaly-alert-evaluation-view-series-selection">
 					{allSeries.length > 1 && (
 						<div className="anomaly-alert-evaluation-view-series-list">
-							<Search
-								className="anomaly-alert-evaluation-view-series-list-search"
-								placeholder="Search a series"
-								allowClear
-								onChange={handleSearchValueChange}
-							/>
+							<div className="anomaly-alert-evaluation-view-series-list-search">
+								<Input
+									placeholder="Search a series"
+									value={searchText}
+									onChange={(event): void => {
+										setSearchText(event.target.value);
+										handleSearchValueChange(event);
+									}}
+									prefix={<Search size={14} />}
+									suffix={
+										searchText ? (
+											<Button
+												icon
+												variant="ghost"
+												color="secondary"
+												size="sm"
+												aria-label="Clear search"
+												onClick={(): void => {
+													setSearchText('');
+													handleSearchValueChange(undefined);
+												}}
+											>
+												<X size={12} />
+											</Button>
+										) : undefined
+									}
+								/>
+							</div>
 
 							<div className="anomaly-alert-evaluation-view-series-list-items">
 								{filteredSeriesKeys.length > 0 && (

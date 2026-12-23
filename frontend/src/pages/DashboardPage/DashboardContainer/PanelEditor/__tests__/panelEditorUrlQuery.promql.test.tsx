@@ -158,13 +158,13 @@ describe('Panel editor route, PromQL panels', () => {
 		renderHarness();
 
 		await user.click(screen.getByTestId('edit-a'));
-		expect(screen.getByTestId('promql-query-input')).toHaveValue(
+		expect(screen.getByTestId('promql-query-input-field')).toHaveValue(
 			'up{job="alpha"}',
 		);
 
 		await user.click(screen.getByTestId('back'));
 		await user.click(screen.getByTestId('edit-b'));
-		expect(screen.getByTestId('promql-query-input')).toHaveValue(
+		expect(screen.getByTestId('promql-query-input-field')).toHaveValue(
 			'up{job="bravo"}',
 		);
 	});

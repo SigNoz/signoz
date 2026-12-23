@@ -67,7 +67,7 @@ function DashboardSettings({ dashboard }: DashboardSettingsProps): JSX.Element {
 
 	return (
 		<Tabs
-			variant="secondary" // TODO(H4ad): was primary, but due to a bug between antd drawer and tabs calculation, we changed to secondary, revert once migrated to signozhq/ui
+			variant="primary"
 			orientation="horizontal"
 			alignment="start"
 			defaultValue={settingsRequest?.tab ?? TabKeys.OVERVIEW}

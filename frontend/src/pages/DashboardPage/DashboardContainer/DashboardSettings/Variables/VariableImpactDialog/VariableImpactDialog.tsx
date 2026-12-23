@@ -1,10 +1,9 @@
 import { Check, X } from '@signozhq/icons';
 import { Button } from '@signozhq/ui/button';
+import { Checkbox } from '@signozhq/ui/checkbox';
 import { Dialog } from '@signozhq/ui/dialog';
+import { Input } from '@signozhq/ui/input';
 import { Typography } from '@signozhq/ui/typography';
-// eslint-disable-next-line signoz/no-antd-components -- multiline TextArea + Checkbox have no @signozhq/ui equivalent yet
-import { Checkbox, Input as AntdInput } from 'antd';
-import cx from 'classnames';
 import { textContainsVariableReference } from 'lib/dashboardVariables/variableReference';
 
 import type {
@@ -21,6 +20,22 @@ const KIND_LABEL: Record<VariableUsage['kind'], string> = {
 	variable: 'Variable',
 	text: 'Markdown body',
 };
+
+const MAX_ROWS = 4;
+const APPROX_CHARS_PER_ROW = 80;
+
+/** Rows that fit the text, wrapped lines included, up to `MAX_ROWS`. */
+const getRowCount = (text: string): number =>
+	Math.min(
+		MAX_ROWS,
+		text
+			.split('\n')
+			.reduce(
+				(rows, line) =>
+					rows + Math.max(1, Math.ceil(line.length / APPROX_CHARS_PER_ROW)),
+				0,
+			),
+	);
 
 interface VariableImpactDialogProps {
 	open: boolean;
@@ -135,9 +150,10 @@ function VariableImpactDialog({
 							>
 								<div className={styles.rowHeader}>
 									<Checkbox
-										checked={row.included}
+										color="primary"
+										value={row.included}
 										onChange={(): void => toggleIncluded(row.id)}
-										data-testid={`variable-impact-include-${row.id}`}
+										testId={`variable-impact-include-${row.id}`}
 									>
 										<span className={styles.sourceLabel}>{row.sourceLabel}</span>
 									</Checkbox>
@@ -154,12 +170,12 @@ function VariableImpactDialog({
 									>
 										Current
 									</Typography>
-									<AntdInput.TextArea
-										className={styles.textArea}
+									<Input.TextArea
+										enterKeyHint="enter"
 										value={row.currentText}
 										disabled
-										readOnly
-										autoSize={{ minRows: 1, maxRows: 4 }}
+										disabledTooltip={undefined}
+										rows={getRowCount(row.currentText)}
 									/>
 								</div>
 								<div className={styles.field}>
@@ -173,13 +189,14 @@ function VariableImpactDialog({
 									>
 										Result
 									</Typography>
-									<AntdInput.TextArea
-										className={cx(styles.textArea, !row.included && styles.disabled)}
+									<Input.TextArea
+										enterKeyHint="enter"
 										value={row.resultingText}
 										disabled={!row.included}
-										autoSize={{ minRows: 1, maxRows: 4 }}
+										disabledTooltip="Include this usage to edit its result"
+										rows={getRowCount(row.resultingText)}
 										onChange={(e): void => setResultingText(row.id, e.target.value)}
-										data-testid={`variable-impact-result-${row.id}`}
+										testId={`variable-impact-result-${row.id}`}
 									/>
 									{stillReferences ? (
 										<Typography

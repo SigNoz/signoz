@@ -12,7 +12,6 @@ import {
 	dashboardMocks,
 	findPreviewValue,
 	openVariableEditor,
-	openVariableSelect,
 } from '../DashboardPage.stories.mocks';
 
 import DashboardPage from '../../DashboardPage';
@@ -82,8 +81,8 @@ export const QueryFailed: Story = {
 export const SortOpen: Story = {
 	play: async (context) => {
 		await Query.play?.(context);
-		await openVariableSelect('variable-sort-select');
-		await screen.findByTitle('Alphabetical (descending)');
+		await userEvent.click(await screen.findByTestId('variable-sort-select'));
+		await screen.findByRole('option', { name: 'Alphabetical (descending)' });
 	},
 };
 

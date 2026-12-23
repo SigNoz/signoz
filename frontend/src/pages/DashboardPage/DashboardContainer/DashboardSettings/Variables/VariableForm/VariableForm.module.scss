@@ -1,6 +1,5 @@
 /* Faithful reproduction of the V1 VariableItem layout, scoped as a module and
-   built on @signozhq components where possible. antd is retained only for the
-   monaco Editor, multiline TextArea, Collapse, and searchable Selects. */
+   built on @signozhq components. */
 
 .container {
 	display: flex;
@@ -106,50 +105,10 @@
 	margin-top: 8px;
 }
 
-/* Custom — antd Collapse */
+/* Custom */
 .customSection {
+	flex-direction: column;
 	margin-bottom: 0;
-}
-
-.customSection :global(.custom-collapse) {
-	width: 100%;
-	border: 1px solid var(--l2-border);
-	border-radius: 3px 3px 0 0;
-
-	:global(.ant-collapse-item) {
-		border-bottom: none;
-	}
-
-	:global(.ant-collapse-header) {
-		align-items: center;
-		gap: 8px;
-		height: 38px;
-		padding: 12px;
-		background: var(--l3-background);
-		border-radius: 3px 3px 0 0;
-	}
-
-	:global(.ant-collapse-header-text) {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 1px 2px;
-		color: var(--bg-robin-400);
-		font-family: 'Space Mono';
-		font-size: 14px;
-		line-height: 18px;
-		border-radius: 2px;
-		background: color-mix(in srgb, var(--bg-robin-400) 8%, transparent);
-	}
-
-	:global(.ant-collapse-content-box) {
-		padding: 0;
-	}
-
-	:global(.comma-input) {
-		height: 109px;
-		border: none;
-	}
 }
 
 /* Textbox */
@@ -212,33 +171,11 @@
 	margin-bottom: 0;
 }
 
-/* All variable selects (Source / Attribute / Sort / Default Value) share width
-   and a consistent --l2-border outline. */
-.sortSelect,
-.searchSelect,
-.dynamicFieldSelect,
-.dynamicSourceSelect {
-	:global(.ant-select-selector) {
-		border-color: var(--l2-border) !important;
-	}
-}
-
-.sortSelect,
 .searchSelect {
+	--select-shell-border: var(--l2-border);
+
 	width: 240px;
 	flex-shrink: 0;
-
-	// The clear (X) is an SVG, so antd's font-glyph offset mis-centers it — center
-	// it on the row and make it clearly visible.
-	:global(.ant-select-clear) {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		margin-top: 0;
-		transform: translateY(-50%);
-		color: var(--l2-foreground);
-		opacity: 1;
-	}
 }
 
 /* Dynamic variable: field | "from" | info | source, retained from V1. */
@@ -249,8 +186,9 @@
 	align-items: center;
 }
 
-.dynamicFieldSelect,
-.dynamicSourceSelect {
+.dynamicFieldSelect {
+	--select-shell-border: var(--l2-border);
+
 	width: 100%;
 	min-width: 0;
 }
