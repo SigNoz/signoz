@@ -4,9 +4,11 @@ import (
 	"bufio"
 	"compress/gzip"
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -14,6 +16,7 @@ import (
 	"github.com/klauspost/compress/zstd"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"golang.org/x/sync/errgroup"
 )
 
 func compressedRequest(t *testing.T, handler http.HandlerFunc, header http.Header) *http.Response {
@@ -108,6 +111,48 @@ func TestCompressStreamsFlushedEvents(t *testing.T) {
 				assert.Equal(t, expected, line)
 				received <- struct{}{}
 			}
+		})
+	}
+}
+
+func TestCompress_ConcurrentLargeResponses(t *testing.T) {
+	bodies := make([]string, 16)
+	for i := range bodies {
+		bodies[i] = strings.Repeat(fmt.Sprintf(`{"timestamp":%d,"value":%d}`, i, i*i), 100_000)
+	}
+
+	server := httptest.NewServer(NewCompress().Wrap(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
+		i, _ := strconv.Atoi(req.URL.Query().Get("body"))
+		rw.Header().Set("Content-Type", "application/json")
+		// two writes, as a response comes in parts
+		_, _ = io.WriteString(rw, bodies[i][:10])
+		_, _ = io.WriteString(rw, bodies[i][10:])
+	})))
+	t.Cleanup(server.Close)
+
+	for _, encoding := range []string{"zstd", "gzip"} {
+		t.Run(encoding, func(t *testing.T) {
+			var group errgroup.Group
+			for i := range bodies {
+				group.Go(func() error {
+					req, err := http.NewRequest(http.MethodGet, server.URL+"?body="+strconv.Itoa(i), nil)
+					if err != nil {
+						return err
+					}
+					req.Header.Set("Accept-Encoding", encoding)
+					res, err := server.Client().Do(req)
+					if err != nil {
+						return err
+					}
+					defer func() { _ = res.Body.Close() }()
+
+					assert.Equal(t, encoding, res.Header.Get("Content-Encoding"))
+					body, err := io.ReadAll(decoder(t, encoding, res.Body))
+					assert.True(t, bodies[i] == string(body), "body %d differs", i)
+					return err
+				})
+			}
+			require.NoError(t, group.Wait())
 		})
 	}
 }
