@@ -6,6 +6,7 @@ import type { ChipDTO } from '@signozhq/noz-client';
 import { REACT_QUERY_KEY } from 'constants/reactQueryKeys';
 
 import { useAssistantPage } from '../../pageContext/hooks/useAssistantPage';
+import { reportAssistantError } from '../../utils/reportAssistantError';
 import { EMPTY_STATE_CHIPS_FALLBACK } from './emptyStateChipsFallback';
 
 interface UseEmptyStateChipsResult {
@@ -22,7 +23,10 @@ export function useEmptyStateChips(enabled: boolean): UseEmptyStateChipsResult {
 	const { data, isError, isLoading } = useQuery(
 		[REACT_QUERY_KEY.AI_ASSISTANT_EMPTY_STATE_CHIPS, surface, activeViewPath],
 		({ signal }) => getEmptyStateChips({ surface, activeViewPath }, signal),
-		{ enabled },
+		{
+			enabled,
+			onError: (err) => reportAssistantError('getEmptyStateChips', err),
+		},
 	);
 
 	const chips = useMemo(() => {
