@@ -4,14 +4,22 @@ import { StatusCodes } from 'http-status-codes';
 
 import { resolveAssistantError } from './resolveAssistantError';
 
-// Account and thread states the UI already explains. Quota limits are skipped
-// too; the global Sentry filter drops aborts and Axios 401/403 and network drops.
+// Account, thread and connector states the UI already explains. Quota limits are
+// skipped too; the global Sentry filter drops aborts and Axios 401/403 and network drops.
 const EXPECTED_ERROR_CODES = new Set<ErrorCodeDTO>([
 	ErrorCodeDTO.permission_denied,
 	ErrorCodeDTO.user_disabled,
 	ErrorCodeDTO.org_disabled,
 	ErrorCodeDTO.thread_busy,
 	ErrorCodeDTO.thread_has_active_execution,
+	ErrorCodeDTO.validation_error,
+	ErrorCodeDTO.connector_validation_failed,
+	ErrorCodeDTO.connector_auth_invalid,
+	ErrorCodeDTO.connector_unreachable,
+	ErrorCodeDTO.connector_slug_conflict,
+	ErrorCodeDTO.connector_generation_conflict,
+	ErrorCodeDTO.connector_not_found,
+	ErrorCodeDTO.idempotency_in_progress,
 ]);
 
 // The stream uses `fetch`, whose failures the global filter does not recognise.

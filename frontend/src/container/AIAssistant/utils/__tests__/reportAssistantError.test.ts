@@ -49,6 +49,32 @@ describe('reportAssistantError', () => {
 		['a quota limit', restError(429, ErrorCodeDTO.daily_message_limit)],
 		['a permission error', restError(403, ErrorCodeDTO.permission_denied)],
 		['a busy thread', restError(409, ErrorCodeDTO.thread_busy)],
+		['an invalid request', restError(422, ErrorCodeDTO.validation_error)],
+		[
+			'an invalid connector config',
+			restError(422, ErrorCodeDTO.connector_validation_failed),
+		],
+		[
+			'rejected connector credentials',
+			restError(400, ErrorCodeDTO.connector_auth_invalid),
+		],
+		[
+			'an unreachable connector',
+			restError(502, ErrorCodeDTO.connector_unreachable),
+		],
+		[
+			'a taken connector slug',
+			restError(409, ErrorCodeDTO.connector_slug_conflict),
+		],
+		[
+			'a connector edited elsewhere',
+			restError(409, ErrorCodeDTO.connector_generation_conflict),
+		],
+		['a deleted connector', restError(404, ErrorCodeDTO.connector_not_found)],
+		[
+			'a connector setup in progress',
+			restError(409, ErrorCodeDTO.idempotency_in_progress),
+		],
 		['an unauthorized stream', new SSEStreamError(401, 'Unauthorized')],
 		['a forbidden stream', new SSEStreamError(403, 'Forbidden')],
 		['a rate-limited stream', new SSEStreamError(429, 'Too Many Requests')],
