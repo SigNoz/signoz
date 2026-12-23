@@ -1,0 +1,24 @@
+.frame {
+	display: flex;
+	flex-direction: column;
+	// The reply bubble shrinks to its content, so ask for the widest column and let it cap.
+	width: 1040px;
+	max-width: 100%;
+	height: 360px;
+	margin: var(--spacing-4) 0;
+	border: 1px solid var(--l1-border);
+	border-radius: var(--radius-2);
+	overflow: hidden;
+}
+
+.tall {
+	height: 420px;
+}
+
+.compact {
+	height: 280px;
+}
+
+.short {
+	height: 160px;
+}

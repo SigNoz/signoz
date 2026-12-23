@@ -88,6 +88,11 @@ export const AnsweredBlocks: Story = {
 	args: { contents: INTERACTIVE, answered: true },
 };
 
+/** A saved dashboard panel Noz queried, drawn under the step that ran it. */
+export const SavedPanelChart: Story = {
+	args: { contents: ['saved-panel'] },
+};
+
 /** Just sent, with nothing back yet: the reply is one live Thinking… step. */
 export const Thinking: Story = {
 	args: { agent: 'thinking', contents: BRIEF },
