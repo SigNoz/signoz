@@ -7,7 +7,14 @@ import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 
 import type { PageStoryArgs } from '@/storybook/runtime/resolveStory';
 
-import type { serviceAccountsMocks } from '../ServiceAccounts.stories.mocks';
+import {
+	canAddKey,
+	canRevokeKey,
+	canUpdateKey,
+	listsActiveAccounts,
+	opensKeysTab,
+	type serviceAccountsMocks,
+} from '../ServiceAccounts.stories.mocks';
 
 interface PlayContext {
 	args: PageStoryArgs<typeof serviceAccountsMocks>;
@@ -250,4 +257,93 @@ export const keyCopiedToast = async (): Promise<void> => {
 		within(key.parentElement as HTMLElement).getByRole('button'),
 	);
 	await screen.findByText(/key copied to clipboard/i);
+};
+
+const ACCOUNT = 'service-account-0';
+
+const findVisibleTooltip = (text: string): Promise<void> =>
+	waitFor(
+		() =>
+			expect(
+				screen
+					.getAllByRole('tooltip')
+					.find((tip) => tip.textContent?.includes(text)),
+			).toBeVisible(),
+		untilLoaded,
+	);
+
+const findVisible = (selector: string): Promise<void> =>
+	waitFor(
+		() => expect(document.querySelector<HTMLElement>(selector)).toBeVisible(),
+		untilLoaded,
+	);
+
+export const hoverAccountEmail = async ({
+	args,
+}: PlayContext): Promise<void> => {
+	if (!listsActiveAccounts(args)) {
+		return;
+	}
+	const [row] = await screen.findAllByTestId(/^sa-row-/, undefined, untilLoaded);
+	const email = within(row).getByText(/@service\./);
+
+	await userEvent.hover(email);
+	await findVisibleTooltip(email.textContent ?? '');
+};
+
+export const hoverRevokeKey = async ({ args }: PlayContext): Promise<void> => {
+	if (
+		!opensKeysTab(args, ACCOUNT) ||
+		args.keys === 0 ||
+		!canRevokeKey(args, ACCOUNT, 'factor-api-key-0')
+	) {
+		return;
+	}
+	const revoke = await enabledButton(
+		() => screen.getAllByTestId('keys-tab-revoke-btn')[0],
+	);
+
+	await userEvent.hover(revoke);
+	await findVisibleTooltip('Revoke Key');
+};
+
+export const pickNewKeyExpiry = async ({
+	args,
+}: PlayContext): Promise<void> => {
+	if (!opensKeysTab(args, ACCOUNT) || !canAddKey(args, ACCOUNT)) {
+		return;
+	}
+	await userEvent.click(
+		await screen.findByText('Set Expiration Date', undefined, untilLoaded),
+	);
+	await userEvent.click(
+		await waitFor(
+			() => document.getElementById('expiry-date') as HTMLElement,
+			untilLoaded,
+		),
+	);
+	await findVisible('.add-key-modal-datepicker-popup');
+};
+
+/** The third key is the first one dated in the future. */
+const DATED_KEY = 'factor-api-key-2';
+
+export const pickKeyExpiry = async ({ args }: PlayContext): Promise<void> => {
+	if (
+		!opensKeysTab(args, ACCOUNT) ||
+		args.keys < 3 ||
+		!canUpdateKey(args, DATED_KEY)
+	) {
+		return;
+	}
+	const picker = await waitFor(() => {
+		const input = document.getElementById('edit-key-datepicker');
+		if (!input || input.hasAttribute('disabled')) {
+			throw new Error('the expiry picker is not editable yet');
+		}
+		return input;
+	}, untilLoaded);
+
+	await userEvent.click(picker);
+	await findVisible('.edit-key-modal-datepicker-popup');
 };
