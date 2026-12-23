@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strings"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/clickhousesql"
@@ -447,12 +446,7 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 		cteFragments = append(cteFragments, fmt.Sprintf("__limit_cte AS (%s)", cteStmt.Query))
 		cteArgs = append(cteArgs, cteStmt.Args)
 
-		if heatmapField == nil {
-			querybuilder.JoinRankedGroups(sb, query.ResolvedOrder(), query.GroupBy, groupExprs, fieldNames)
-		} else {
-			tuple := fmt.Sprintf("(%s)", strings.Join(fieldNames, ", "))
-			sb.Where(fmt.Sprintf("%s GLOBAL IN (SELECT %s FROM __limit_cte)", tuple, strings.Join(fieldNames, ", ")))
-		}
+		querybuilder.JoinRankedGroups(sb, query.ResolvedOrder(), query.GroupBy, groupExprs, fieldNames)
 
 		sb.GroupBy("ts")
 		sb.GroupBy(querybuilder.GroupByKeys(query.GroupBy)...)
@@ -466,16 +460,7 @@ func (b *auditQueryStatementBuilder) buildTimeSeriesOrHeatmapQuery(
 			sb.Having(rewrittenExpr)
 		}
 
-		if heatmapField == nil {
-			sb.OrderBy("min(__page.__rank)", "ts desc")
-		} else if len(query.Order) != 0 {
-			for _, orderBy := range query.ResolvedOrder() {
-				if !orderBy.IsAggregation {
-					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(clickhousesql.Identifier(orderBy.Key.Name)), orderBy.Direction.StringValue()))
-				}
-			}
-			sb.OrderBy("ts desc")
-		}
+		sb.OrderBy("min(__page.__rank)", "ts desc")
 
 		combinedArgs := append(allGroupByArgs, allAggChArgs...)
 		mainSQL, mainArgs := sb.BuildWithFlavor(sqlbuilder.ClickHouse, combinedArgs...)

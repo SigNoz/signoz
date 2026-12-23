@@ -411,12 +411,12 @@ func TestPostProcessBuilderQuery_ResultOrder(t *testing.T) {
 
 func TestPostProcessBuilderQuery_RankedGroupOrder(t *testing.T) {
 	testCases := []struct {
-		name        string
-		requestType qbtypes.RequestType
-		want        []any
+		name  string
+		limit int
+		want  []any
 	}{
-		{name: "TimeSeries_KeepsSQLOrder", requestType: qbtypes.RequestTypeTimeSeries, want: []any{"error", "info"}},
-		{name: "Heatmap_SortsByBucketAverage", requestType: qbtypes.RequestTypeHeatmap, want: []any{"info", "error"}},
+		{name: "Limit_KeepsSQLOrder", limit: 2, want: []any{"error", "info"}},
+		{name: "NoLimit_SortsByBucketAverage", want: []any{"info", "error"}},
 	}
 
 	for _, testCase := range testCases {
@@ -431,10 +431,10 @@ func TestPostProcessBuilderQuery_RankedGroupOrder(t *testing.T) {
 				Signal:       telemetrytypes.SignalLogs,
 				Aggregations: []qbtypes.LogAggregation{{Expression: "max(duration)"}},
 				GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: severity}},
-				Limit:        2,
+				Limit:        testCase.limit,
 			}
 
-			postProcessBuilderQuery(&querier{}, &qbtypes.Result{Value: data}, query, &qbtypes.QueryRangeRequest{RequestType: testCase.requestType})
+			postProcessBuilderQuery(&querier{}, &qbtypes.Result{Value: data}, query, &qbtypes.QueryRangeRequest{RequestType: qbtypes.RequestTypeTimeSeries})
 
 			got := make([]any, 0, len(testCase.want))
 			for _, series := range data.Aggregations[0].Series {

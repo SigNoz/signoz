@@ -200,9 +200,8 @@ func postProcessBuilderQuery[T any](
 	}
 
 	// the statement's top-N already skipped offset groups by their whole-window value; only reorder here.
-	// A limited logs or traces time series already arrives in that order, which bucket averages would undo.
-	rankedInSQL := requestTypeForQuery(req.RequestType, query.Disabled) == qbtypes.RequestTypeTimeSeries &&
-		(query.Signal == telemetrytypes.SignalLogs || query.Signal == telemetrytypes.SignalTraces) && len(query.GroupBy) > 0 && query.Limit > 0
+	// A limited logs or traces series already arrives in that order, which bucket averages would undo.
+	rankedInSQL := (query.Signal == telemetrytypes.SignalLogs || query.Signal == telemetrytypes.SignalTraces) && len(query.GroupBy) > 0 && query.Limit > 0
 	if tsData, ok := result.Value.(*qbtypes.TimeSeriesData); ok && tsData != nil && !rankedInSQL {
 		query.OrderAndLimitSeries(tsData.Aggregations, 0)
 	}
