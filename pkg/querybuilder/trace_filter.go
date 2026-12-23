@@ -3,9 +3,10 @@ package querybuilder
 import (
 	"slices"
 
+	"github.com/huandu/go-sqlbuilder"
+
 	"github.com/SigNoz/signoz/pkg/errors"
 	grammar "github.com/SigNoz/signoz/pkg/parser/filterquery/grammar"
-	"github.com/huandu/go-sqlbuilder"
 )
 
 // A trace needs one span matching the entire branch and an in-scope span
@@ -19,24 +20,24 @@ type TraceFilterBranch struct {
 // Without OR the fingerprint query already enforces all resource conditions.
 func PrepareTraceFilter(query string, opts FilterExprVisitorOpts) (PreparedWhereClause, []TraceFilterBranch, error) {
 	opts.SkipResourceFilter = true
-	tree, v, err := parseWhereClause(query, opts)
+	tree, visitor, err := parseWhereClause(query, opts)
 	if err != nil {
 		return PreparedWhereClause{}, nil, err
 	}
-	if v.skipResourceFilter || tree.Expression() == nil {
-		clause, err := v.whereClause(v.Visit(tree).(string))
+	if visitor.skipResourceFilter || tree.Expression() == nil {
+		clause, err := visitor.whereClause(visitor.Visit(tree).(string))
 		return clause, nil, err
 	}
 
-	branches, err := v.traceAlternatives(tree.Expression().OrExpression(), false)
+	branches, err := visitor.traceAlternatives(tree.Expression().OrExpression(), false)
 	if err != nil {
 		return PreparedWhereClause{}, nil, err
 	}
 	predicates := make([]string, 0, len(branches))
 	for _, branch := range branches {
-		predicates = append(predicates, v.builder.And(branch.Resource, branch.Span))
+		predicates = append(predicates, visitor.builder.And(branch.Resource, branch.Span))
 	}
-	clause, err := v.whereClause(v.builder.Or(predicates...))
+	clause, err := visitor.whereClause(visitor.builder.Or(predicates...))
 	if len(branches) == 0 || (len(branches) == 1 && branches[0].Resource == "") {
 		return clause, nil, err
 	}
@@ -45,16 +46,16 @@ func PrepareTraceFilter(query string, opts FilterExprVisitorOpts) (PreparedWhere
 
 // Apply De Morgan's law for NOT groups so each alternative keeps its own
 // resource requirements, including in a nested filter such as (A OR B) AND C.
-func (v *filterExpressionVisitor) traceAlternatives(group grammar.IOrExpressionContext, negated bool) ([]TraceFilterBranch, error) {
+func (visitor *filterExpressionVisitor) traceAlternatives(group grammar.IOrExpressionContext, negated bool) ([]TraceFilterBranch, error) {
 	var branches []TraceFilterBranch
 	for _, and := range group.AllAndExpression() {
 		var terms []TraceFilterBranch
 		for _, unary := range and.AllUnaryExpression() {
-			next, err := v.traceTerm(unary.Primary(), negated != (unary.NOT() != nil))
+			next, err := visitor.traceTerm(unary.Primary(), negated != (unary.NOT() != nil))
 			if err != nil {
 				return nil, err
 			}
-			terms, err = combineTraceBranches(v.builder, terms, next, !negated)
+			terms, err = combineTraceBranches(visitor.builder, terms, next, !negated)
 			if err != nil {
 				return nil, err
 			}
@@ -64,7 +65,7 @@ func (v *filterExpressionVisitor) traceAlternatives(group grammar.IOrExpressionC
 			return nil, nil
 		}
 		var err error
-		branches, err = combineTraceBranches(v.builder, branches, terms, negated)
+		branches, err = combineTraceBranches(visitor.builder, branches, terms, negated)
 		if err != nil {
 			return nil, err
 		}
@@ -72,25 +73,25 @@ func (v *filterExpressionVisitor) traceAlternatives(group grammar.IOrExpressionC
 	return branches, nil
 }
 
-func (v *filterExpressionVisitor) traceTerm(primary grammar.IPrimaryContext, negated bool) ([]TraceFilterBranch, error) {
+func (visitor *filterExpressionVisitor) traceTerm(primary grammar.IPrimaryContext, negated bool) ([]TraceFilterBranch, error) {
 	if nested := primary.OrExpression(); nested != nil {
-		return v.traceAlternatives(nested, negated)
+		return visitor.traceAlternatives(nested, negated)
 	}
 
 	// A skipped term may belong to the fingerprint query or be disabled
 	// by a dashboard variable. Only the former has an inline predicate.
-	v.skipResourceFilter = true
-	pred := v.Visit(primary).(string)
+	visitor.skipResourceFilter = true
+	pred := visitor.Visit(primary).(string)
 	resource := pred == SkipConditionLiteral
 	if resource {
-		v.skipResourceFilter = false
-		pred = v.Visit(primary).(string)
+		visitor.skipResourceFilter = false
+		pred = visitor.Visit(primary).(string)
 	}
 	if slices.Contains(SkippableConditionLiterals, pred) {
 		return nil, nil
 	}
 	if negated {
-		pred = v.builder.Not(pred)
+		pred = visitor.builder.Not(pred)
 	}
 	if resource {
 		return []TraceFilterBranch{{Resource: pred}}, nil
