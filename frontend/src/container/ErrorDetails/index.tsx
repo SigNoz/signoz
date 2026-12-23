@@ -24,6 +24,7 @@ import { openInNewTab } from 'utils/navigation';
 
 import { keyToExclude } from './config';
 import { DashedContainer, EditorContainer, EventContainer } from './styles';
+import { useExceptionDetailsAssistantContext } from './useExceptionDetailsAssistantContext';
 
 import './styles.scss';
 
@@ -60,6 +61,7 @@ function ErrorDetails(props: ErrorDetailsProps): JSX.Element {
 	);
 
 	const errorDetail = idPayload;
+	useExceptionDetailsAssistantContext(idPayload);
 
 	const [stackTraceValue] = useState(errorDetail.exceptionStacktrace);
 

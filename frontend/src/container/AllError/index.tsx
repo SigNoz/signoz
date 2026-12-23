@@ -41,6 +41,7 @@ import { Exception, PayloadProps } from 'types/api/errors/getAll';
 import { GlobalReducer } from 'types/reducer/globalTime';
 
 import { FilterDropdownExtendsProps } from './types';
+import { useExceptionsListAssistantContext } from './useExceptionsListAssistantContext';
 import { useExceptionsStripInfo } from './useExceptionsStripInfo';
 import {
 	extractFilterValues,
@@ -117,6 +118,16 @@ function AllErrors(): JSX.Element {
 
 	const { queries } = useResourceAttribute();
 	const compositeData = useGetCompositeQueryParam();
+
+	useExceptionsListAssistantContext({
+		filters: compositeData?.builder.queryData?.[0]?.filters,
+		exceptionType: getUpdatedExceptionType,
+		serviceName: getUpdatedServiceName,
+		orderBy: getUpdatedParams,
+		order: updatedOrder,
+		offset: getUpdatedOffset,
+		pageSize: getUpdatedPageSize,
+	});
 
 	const setIsFetching = useAllErrorsQueryState((s) => s.setIsFetching);
 	const isCancelled = useAllErrorsQueryState((s) => s.isCancelled);
