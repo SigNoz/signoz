@@ -199,8 +199,10 @@ func postProcessBuilderQuery[T any](
 		}
 	}
 
-	// the statement's top-N already skipped offset groups by their whole-window value; only reorder here
-	if tsData, ok := result.Value.(*qbtypes.TimeSeriesData); ok && tsData != nil {
+	// The top-N statement has already ordered and paged these groups over the
+	// whole window. Re-ranking by bucket averages can invert that order.
+	rankedInSQL := requestTypeForQuery(req.RequestType, query.Disabled) == qbtypes.RequestTypeTimeSeries && query.HasRankedGroups()
+	if tsData, ok := result.Value.(*qbtypes.TimeSeriesData); ok && tsData != nil && !rankedInSQL {
 		query.OrderAndLimitSeries(tsData.Aggregations, 0)
 	}
 

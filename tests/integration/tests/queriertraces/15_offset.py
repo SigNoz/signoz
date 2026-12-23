@@ -190,7 +190,7 @@ def test_traces_time_series_offset_pages_are_disjoint(
 
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     pages = []
-    for offset in (0, 1):
+    for limit, offset in [(1, 0), (1, 1), (2, 0)]:
         response = make_query_request(
             signoz,
             token,
@@ -204,7 +204,7 @@ def test_traces_time_series_offset_pages_are_disjoint(
                     aggregations=[Aggregation("count()")],
                     group_by=[TelemetryFieldKey("service.name", "string", "resource")],
                     step_interval=60,
-                    limit=1,
+                    limit=limit,
                     offset=offset,
                 ).to_dict()
             ],
@@ -221,4 +221,7 @@ def test_traces_time_series_offset_pages_are_disjoint(
         )
 
     # Pages follow the total count over the window: steady (10) first, then spike (6).
-    assert pages == [[("steady", [2, 2, 2, 2, 2])], [("spike", [6])]]
+    first, second, both = pages
+    assert first == [("steady", [2, 2, 2, 2, 2])]
+    assert second == [("spike", [6])]
+    assert both == first + second

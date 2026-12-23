@@ -3,6 +3,7 @@ package querier
 import (
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/ClickHouse/clickhouse-go/v2/lib/chcol"
 	cmock "github.com/SigNoz/clickhouse-go-mock"
@@ -10,8 +11,10 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/SigNoz/signoz/pkg/errors"
+	qbtypes "github.com/SigNoz/signoz/pkg/types/querybuildertypes/querybuildertypesv5"
 	"github.com/SigNoz/signoz/pkg/types/spantypes"
 	"github.com/SigNoz/signoz/pkg/types/telemetrystoretypes"
+	"github.com/SigNoz/signoz/pkg/types/telemetrytypes"
 )
 
 func TestMergeSpanAttributeColumns_ParsesEventsAndLinks(t *testing.T) {
@@ -292,5 +295,70 @@ func TestReadAsRawSkipping(t *testing.T) {
 			assert.Equal(t, testCase.wantSkipped, skipped)
 			assert.Equal(t, testCase.wantIDs, ids)
 		})
+	}
+}
+
+func TestReadAsTimeSeries_PreservesWholeWindowOrder(t *testing.T) {
+	first := time.Unix(60, 0)
+	second := first.Add(time.Minute)
+	columns := []cmock.ColumnType{
+		{Name: "ts", Type: "DateTime"},
+		{Name: "__GROUP_BY_KEY_0_severity_text", Type: "String"},
+		{Name: "__result_0", Type: "UInt64"},
+		{Name: "__result_1", Type: "Float64"},
+	}
+	// SQL ranks ERROR above INFO by max(duration). Averaging buckets would reverse them.
+	values := [][]any{
+		{second, "ERROR", uint64(1), 0.0}, {first, "ERROR", uint64(1), 10.0},
+		{second, "INFO", uint64(1), 6.0}, {first, "INFO", uint64(1), 6.0},
+	}
+	query := qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+		Signal:       telemetrytypes.SignalLogs,
+		Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}, {Expression: "max(duration)"}},
+		GroupBy:      []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "severity_text"}}},
+		Order:        []qbtypes.OrderBy{{Key: qbtypes.OrderByKey{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "__result_1"}}, Direction: qbtypes.OrderDirectionDesc}},
+		Limit:        2,
+	}
+	rows := cmock.NewRows(columns, values)
+	data, err := readAsTimeSeries(rows, nil, qbtypes.Step{Duration: time.Minute}, "A", true)
+	require.NoError(t, err)
+	result := postProcessBuilderQuery(&querier{}, &qbtypes.Result{Value: data}, query, &qbtypes.QueryRangeRequest{RequestType: qbtypes.RequestTypeTimeSeries})
+	buckets := result.Value.(*qbtypes.TimeSeriesData).Aggregations
+	require.Len(t, buckets, 2)
+	for _, bucket := range buckets {
+		require.Len(t, bucket.Series, 2)
+		for i, severity := range []string{"ERROR", "INFO"} {
+			series := bucket.Series[i]
+			require.Len(t, series.Labels, 1)
+			assert.Equal(t, severity, series.Labels[0].Value)
+			require.Len(t, series.Values, 2)
+			assert.Equal(t, second.UnixMilli(), series.Values[0].Timestamp)
+			assert.Equal(t, first.UnixMilli(), series.Values[1].Timestamp)
+		}
+	}
+}
+
+func TestReadAsTimeSeries_DistinctGroupTuples(t *testing.T) {
+	columns := []cmock.ColumnType{
+		{Name: "ts", Type: "DateTime"},
+		{Name: "__GROUP_BY_KEY_0_from", Type: "String"},
+		{Name: "__GROUP_BY_KEY_1_to", Type: "String"},
+		{Name: "__result_0", Type: "UInt64"},
+	}
+	ts := time.Unix(120, 0)
+	rows := cmock.NewRows(columns, [][]any{
+		{ts, "a", "b", uint64(4)},
+		{ts, "b", "a", uint64(3)},
+		{ts, "a,b", "c", uint64(2)},
+		{ts, "a", "b,c", uint64(1)},
+	})
+	data, err := readAsTimeSeries(rows, nil, qbtypes.Step{Duration: time.Minute}, "A", true)
+	require.NoError(t, err)
+	require.Len(t, data.Aggregations, 1)
+	series := data.Aggregations[0].Series
+	require.Len(t, series, 4)
+	for i, item := range series {
+		require.Len(t, item.Values, 1)
+		assert.Equal(t, float64(4-i), item.Values[0].Value)
 	}
 }

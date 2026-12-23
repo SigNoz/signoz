@@ -121,6 +121,52 @@ func TestBuilderQueryFingerprintQueryType(t *testing.T) {
 	assert.Empty(t, ai.Fingerprint())
 }
 
+func TestBuilderQueryFingerprintSkipsRankedGroups(t *testing.T) {
+	groups := []qbtypes.GroupByKey{{TelemetryFieldKey: telemetrytypes.TelemetryFieldKey{Name: "service.name"}}}
+	testCases := []struct {
+		name      string
+		limit     int
+		cacheable bool
+	}{
+		{name: "Unlimited_Cacheable", cacheable: true},
+		{name: "Limited_SkipCache", limit: 2},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			logQuery := func(source telemetrytypes.Source) *builderQuery[qbtypes.LogAggregation] {
+				return &builderQuery[qbtypes.LogAggregation]{
+					queryType: qbtypes.QueryTypeBuilder,
+					kind:      qbtypes.RequestTypeTimeSeries,
+					spec: qbtypes.QueryBuilderQuery[qbtypes.LogAggregation]{
+						Signal:       telemetrytypes.SignalLogs,
+						Source:       source,
+						Aggregations: []qbtypes.LogAggregation{{Expression: "count()"}},
+						GroupBy:      groups,
+						Limit:        testCase.limit,
+						StepInterval: qbtypes.Step{Duration: time.Minute},
+					},
+				}
+			}
+			traces := builderQuery[qbtypes.TraceAggregation]{
+				queryType: qbtypes.QueryTypeBuilder,
+				kind:      qbtypes.RequestTypeTimeSeries,
+				spec: qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation]{
+					Signal:       telemetrytypes.SignalTraces,
+					Aggregations: []qbtypes.TraceAggregation{{Expression: "count()"}},
+					GroupBy:      groups,
+					Limit:        testCase.limit,
+					StepInterval: qbtypes.Step{Duration: time.Minute},
+				},
+			}
+
+			assert.Equal(t, testCase.cacheable, logQuery(telemetrytypes.SourceUnspecified).Fingerprint() != "", "logs")
+			assert.Equal(t, testCase.cacheable, logQuery(telemetrytypes.SourceAudit).Fingerprint() != "", "audit")
+			assert.Equal(t, testCase.cacheable, traces.Fingerprint() != "", "traces")
+		})
+	}
+}
+
 func TestBuilderQueryFingerprintHeatmapBucketing(t *testing.T) {
 	coarseLogScale := 1
 

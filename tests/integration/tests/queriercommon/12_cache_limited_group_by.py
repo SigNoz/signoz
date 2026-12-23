@@ -69,6 +69,9 @@ def test_limited_group_by_partial_hit_matches_no_cache(
     fresh = make_query_request(signoz, token, head_start_ms, tail_end_ms, [query], no_cache=True)
     assert fresh.status_code == HTTPStatus.OK, fresh.text
 
+    for response in (cached, fresh):
+        assert [item["labels"][0]["value"] for item in get_all_series(response.json(), "A")] == ["svc-a", "svc-c"]
+
     fresh_points = {service: {point["timestamp"]: point["value"] for point in series["values"]} for service, series in index_series_by_label(get_all_series(fresh.json(), "A"), "service.name").items()}
     assert set(fresh_points) == {"svc-a", "svc-c"}, fresh_points
     assert {service: len(points) for service, points in fresh_points.items()} == {"svc-a": 40, "svc-c": 40}
@@ -133,3 +136,33 @@ def test_limited_group_by_shrunk_window_matches_no_cache(
 
     cached_points = {service: {point["timestamp"]: point["value"] for point in series["values"]} for service, series in index_series_by_label(get_all_series(cached.json(), "A"), "service.name").items()}
     assert cached_points == fresh_points
+
+
+def test_unlimited_group_by_missing_and_empty_attribute_preserves_cached_points(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_logs: Callable[[list[Logs]], None],
+) -> None:
+    start = datetime.now(tz=UTC).replace(second=0, microsecond=0) - 60 * MINUTE
+    run = uuid4().hex
+    insert_logs([Logs(timestamp=start + timedelta(seconds=i), attributes={"run": run, **attrs}, body=f"request {i}") for i, attrs in enumerate([{}, {}, {}, {"region": ""}, {"region": ""}], start=1)])
+    query = build_scalar_query(
+        name="A",
+        signal="logs",
+        aggregations=[build_aggregation("count()")],
+        group_by=[build_group_by_field("region", "string", "attribute")],
+        filter_expression=f"run = '{run}'",
+        step_interval=60,
+    )
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms = int(start.timestamp() * 1000)
+    end_ms = int((start + 10 * MINUTE).timestamp() * 1000)
+
+    for no_cache in (True, False, False):
+        response = make_query_request(signoz, token, start_ms, end_ms, [query], no_cache=no_cache)
+        assert response.status_code == HTTPStatus.OK, response.text
+        series = get_all_series(response.json(), "A")
+        assert len(series) == 1
+        assert series[0]["labels"][0]["value"] == ""
+        assert sorted((point["timestamp"], point["value"]) for point in series[0]["values"]) == [(start_ms, 2), (start_ms, 3)]

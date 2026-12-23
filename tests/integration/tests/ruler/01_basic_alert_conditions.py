@@ -139,6 +139,20 @@ TEST_RULES_MATCH_TYPE_AND_COMPARE_OPERATORS = [
         ),
     ),
     types.AlertTestCase(
+        name="test_threshold_last_ranked_logs",
+        rule_path="ruler/test_scenarios/threshold_last_ranked_logs/rule.json",
+        alert_data=[types.AlertData(type="logs", data_path="ruler/test_scenarios/threshold_last_ranked_logs/alert_data.jsonl")],
+        alert_expectation=types.AlertExpectation(
+            should_alert=True,
+            wait_time_seconds=30,
+            expected_alerts=[
+                # The webhook omits empty labels. Both checkout groups share the same alert.
+                types.FiringAlert(labels={"alertname": "threshold_last_ranked_logs", "threshold.name": "critical", "service.name": "checkout"}),
+                types.FiringAlert(labels={"alertname": "threshold_last_ranked_logs", "threshold.name": "critical", "service.name": "search", "region": "west"}),
+            ],
+        ),
+    ),
+    types.AlertTestCase(
         name="test_threshold_below_at_least_once",
         rule_path="ruler/test_scenarios/threshold_below_at_least_once/rule.json",
         alert_data=[

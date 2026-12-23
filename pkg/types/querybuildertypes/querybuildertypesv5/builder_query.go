@@ -173,6 +173,11 @@ func (q *QueryBuilderQuery[T]) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
+// HasRankedGroups identifies time series whose groups are paged over the whole query window.
+func (q QueryBuilderQuery[T]) HasRankedGroups() bool {
+	return (q.Signal == telemetrytypes.SignalLogs || q.Signal == telemetrytypes.SignalTraces) && len(q.GroupBy) > 0 && q.Limit > 0
+}
+
 // Normalize normalizes all the field keys in the query.
 func (q *QueryBuilderQuery[T]) Normalize() {
 

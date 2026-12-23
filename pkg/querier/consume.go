@@ -1,8 +1,10 @@
 package querier
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"math"
 	"reflect"
 	"regexp"
@@ -23,10 +25,7 @@ import (
 
 var (
 	aggRe = regexp.MustCompile(`^__result_(\d+)$`)
-	// keyAliasRe matches the traces statement builder's positional column-alias prefix
-	// `__SELECT_KEY_<n>_` / `__GROUP_BY_KEY_<n>_`, which disambiguates select/group-by
-	// aliases from real table columns in the generated SQL. It is stripped here so the
-	// original field name surfaces as the label / column / raw-data key.
+	// Strip positional aliases added by statement builders to avoid shadowing table columns.
 	keyAliasRe = regexp.MustCompile(`^__(?:SELECT|GROUP_BY)_KEY_\d+_`)
 	// legacyReservedColumnTargetAliases identifies result value from a user
 	// written clickhouse query. The column alias indcate which value is
@@ -91,7 +90,7 @@ func consume(rows driver.Rows, kind qbtypes.RequestType, queryWindow *qbtypes.Ti
 
 	switch kind {
 	case qbtypes.RequestTypeTimeSeries:
-		payload, err = readAsTimeSeries(rows, queryWindow, step, queryName)
+		payload, err = readAsTimeSeries(rows, queryWindow, step, queryName, false)
 	case qbtypes.RequestTypeScalar:
 		payload, err = readAsScalar(rows, queryName)
 	case qbtypes.RequestTypeHeatmap, qbtypes.RequestTypeDistribution:
@@ -104,7 +103,7 @@ func consume(rows driver.Rows, kind qbtypes.RequestType, queryWindow *qbtypes.Ti
 	return payload, err
 }
 
-func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbtypes.Step, queryName string) (*qbtypes.TimeSeriesData, error) {
+func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbtypes.Step, queryName string, rankedGroups bool) (*qbtypes.TimeSeriesData, error) {
 	colTypes := rows.ColumnTypes()
 	colNames := rows.Columns()
 
@@ -119,9 +118,11 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 
 	type sKey struct {
 		agg int
-		key string // deterministic join of label values
+		key string
 	}
 	seriesMap := map[sKey]*qbtypes.TimeSeries{}
+	// Append on first sight to keep SQL group order.
+	buckets := map[int]*qbtypes.AggregationBucket{}
 
 	stepMs := uint64(step.Milliseconds())
 
@@ -131,14 +132,15 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 		lblValsCapacity = 0
 	}
 
+	var labelKey []byte
 	for rows.Next() {
 		if err := rows.Scan(slots...); err != nil {
 			return nil, err
 		}
 
+		labelKey = labelKey[:0]
 		var (
 			ts            int64
-			lblVals       = make([]string, 0, lblValsCapacity)
 			lblObjs       = make([]*qbtypes.Label, 0, lblValsCapacity)
 			aggValues     = map[int]float64{} // all __result_N in this row
 			fallbackValue float64             // value when NO __result_N columns exist
@@ -165,7 +167,7 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 					fallbackSeen = true
 				} else {
 					// numeric label
-					lblVals = append(lblVals, fmt.Sprint(val))
+					labelKey = appendLabelKey(labelKey, fmt.Sprint(val))
 					lblObjs = append(lblObjs, &qbtypes.Label{
 						Key:   telemetrytypes.TelemetryFieldKey{Name: name},
 						Value: val,
@@ -187,7 +189,7 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 						fallbackSeen = true
 					} else {
 						// numeric label
-						lblVals = append(lblVals, fmt.Sprint(val))
+						labelKey = appendLabelKey(labelKey, fmt.Sprint(val))
 						lblObjs = append(lblObjs, &qbtypes.Label{
 							Key:   telemetrytypes.TelemetryFieldKey{Name: name},
 							Value: val,
@@ -196,27 +198,31 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 				}
 
 			case *string:
-				lblVals = append(lblVals, *v)
+				labelKey = appendLabelKey(labelKey, *v)
 				lblObjs = append(lblObjs, &qbtypes.Label{
 					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
 					Value: *v,
 				})
 
 			case **string:
-				val := *v
-				if val == nil {
-					var empty string
-					val = &empty
+				var value string
+				if *v != nil {
+					value = **v
 				}
-				lblVals = append(lblVals, *val)
+				// Only ranked pages distinguish NULL from "". Cache keys use the displayed label.
+				if rankedGroups && *v == nil {
+					labelKey = append(labelKey, 0)
+				} else {
+					labelKey = appendLabelKey(labelKey, value)
+				}
 				lblObjs = append(lblObjs, &qbtypes.Label{
 					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
-					Value: *val,
+					Value: value,
 				})
 
 			case *telemetrystoretypes.JSONValue, *chcol.Variant:
 				val := labelValue(derefValue(ptr))
-				lblVals = append(lblVals, val)
+				labelKey = appendLabelKey(labelKey, val)
 				lblObjs = append(lblObjs, &qbtypes.Label{
 					Key:   telemetrytypes.TelemetryFieldKey{Name: name},
 					Value: val,
@@ -236,8 +242,7 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 			continue // nothing useful
 		}
 
-		sort.Strings(lblVals)
-		labelsKey := strings.Join(lblVals, ",")
+		labelsKey := string(labelKey)
 
 		// one point per aggregation in this row
 		for aggIdx, val := range aggValues {
@@ -251,6 +256,12 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 			if !ok {
 				series = &qbtypes.TimeSeries{Labels: lblObjs}
 				seriesMap[key] = series
+				bucket := buckets[aggIdx]
+				if bucket == nil {
+					bucket = &qbtypes.AggregationBucket{Index: aggIdx, Alias: "__result_" + strconv.Itoa(aggIdx)}
+					buckets[aggIdx] = bucket
+				}
+				bucket.Series = append(bucket.Series, series)
 			}
 			series.Values = append(series.Values, &qbtypes.TimeSeriesValue{
 				Timestamp: ts,
@@ -263,40 +274,22 @@ func readAsTimeSeries(rows driver.Rows, queryWindow *qbtypes.TimeRange, step qbt
 		return nil, err
 	}
 
-	maxAgg := -1
-	for k := range seriesMap {
-		if k.agg > maxAgg {
-			maxAgg = k.agg
-		}
-	}
-	if maxAgg < 0 {
-		return &qbtypes.TimeSeriesData{
-			QueryName: queryName,
-		}, nil
-	}
-
-	buckets := make([]*qbtypes.AggregationBucket, maxAgg+1)
-	for i := range buckets {
-		buckets[i] = &qbtypes.AggregationBucket{
-			Index: i,
-			Alias: "__result_" + strconv.Itoa(i),
-		}
-	}
-	for k, s := range seriesMap {
-		buckets[k.agg].Series = append(buckets[k.agg].Series, s)
-	}
-
 	var nonEmpty []*qbtypes.AggregationBucket
-	for _, b := range buckets {
-		if len(b.Series) > 0 {
-			nonEmpty = append(nonEmpty, b)
-		}
+	for _, index := range slices.Sorted(maps.Keys(buckets)) {
+		nonEmpty = append(nonEmpty, buckets[index])
 	}
 
 	return &qbtypes.TimeSeriesData{
 		QueryName:    queryName,
 		Aggregations: nonEmpty,
 	}, nil
+}
+
+// Length-prefix builder group keys to distinguish embedded commas and swapped
+// labels. Zero is reserved for NULL on ranked pages.
+func appendLabelKey(key []byte, value string) []byte {
+	key = binary.AppendUvarint(key, uint64(len(value))+1)
+	return append(key, value...)
 }
 
 func hasHeatmapBucketBounds(colNames []string) bool {

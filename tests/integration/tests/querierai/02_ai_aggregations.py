@@ -253,7 +253,12 @@ def test_ai_timeseries_top_n_groups_ordered_by_result_column(
 ) -> None:
     now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
     service = "ai-it-agg-topn-result-column"
-    insert_traces(ai_trace(now=now, service=service, in_tokens=10, out_tokens=300, model="gpt-4o") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=50, model="gpt-4o-mini") + ai_trace(now=now, service=service, in_tokens=10, out_tokens=500, model="gpt-4.1"))
+    insert_traces(
+        ai_trace(now=now, service=service, in_tokens=10, out_tokens=300, model="gpt-4o")
+        + ai_trace(now=now - timedelta(minutes=1), service=service, in_tokens=10, out_tokens=150, model="gpt-4o-mini")
+        + ai_trace(now=now, service=service, in_tokens=10, out_tokens=200, model="gpt-4o-mini")
+        + ai_trace(now=now, service=service, in_tokens=10, out_tokens=500, model="gpt-4.1")
+    )
 
     token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
     start_ms, end_ms = query_window(now)
@@ -276,8 +281,9 @@ def test_ai_timeseries_top_n_groups_ordered_by_result_column(
     )
     assert resp.status_code == HTTPStatus.OK, resp.text
     series = get_all_series(resp.json(), "A")
-    assert [item["labels"][0]["value"] for item in series] == ["gpt-4o-mini", "gpt-4o"]
-    assert [item["values"][0]["value"] for item in series] == pytest.approx([50, 300])
+    # Ascending totals put 300 before 350, even though the second model averages only 175 per minute.
+    assert [item["labels"][0]["value"] for item in series] == ["gpt-4o", "gpt-4o-mini"]
+    assert [[point["value"] for point in item["values"]] for item in series] == [[300], [200, 150]]
 
 
 def test_ai_scalar_group_order_limit(

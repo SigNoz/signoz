@@ -91,7 +91,7 @@ func (q *builderQuery[T]) Fingerprint() string {
 	// A limit ranks the groups over the statement window, so the pieces of a
 	// window rank differently from the window. Such a query is never served
 	// from the cache.
-	if (q.spec.Signal == telemetrytypes.SignalLogs || q.spec.Signal == telemetrytypes.SignalTraces) && len(q.spec.GroupBy) > 0 && q.spec.Limit > 0 {
+	if q.spec.HasRankedGroups() {
 		return ""
 	}
 
@@ -512,6 +512,8 @@ func (q *builderQuery[T]) executeSkippingRaw(ctx context.Context, query string, 
 	skipped := 0
 	if skip > 0 {
 		payload, skipped, err = readAsRawSkipping(rows, q.spec.Name, skip)
+	} else if kind == qbtypes.RequestTypeTimeSeries && q.spec.HasRankedGroups() {
+		payload, err = readAsTimeSeries(rows, queryWindow, q.spec.StepInterval, q.spec.Name, true)
 	} else {
 		payload, err = consume(rows, kind, queryWindow, q.spec.StepInterval, q.spec.Name)
 	}

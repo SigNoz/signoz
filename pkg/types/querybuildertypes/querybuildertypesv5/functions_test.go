@@ -3,6 +3,8 @@ package querybuildertypesv5
 import (
 	"math"
 	"testing"
+
+	"github.com/stretchr/testify/assert"
 )
 
 // Helper function to create test time series data.
@@ -912,5 +914,75 @@ func TestApplyFunction_FillZero(t *testing.T) {
 	if result.Values[1].Timestamp != 2000 || result.Values[1].Value != 0 {
 		t.Errorf("Expected gap to be filled with 0 at timestamp 2000, got %v at %d",
 			result.Values[1].Value, result.Values[1].Timestamp)
+	}
+}
+
+func TestApplyFunctions_TimeOrder(t *testing.T) {
+	testCases := []struct {
+		name      string
+		functions []Function
+		points    []*TimeSeriesValue
+		want      []*TimeSeriesValue
+	}{
+		{
+			name:      "NewestFirst_RunningDiff",
+			functions: []Function{{Name: FunctionNameRunningDiff}},
+			points:    []*TimeSeriesValue{{Timestamp: 3, Value: 4, Partial: true}, {Timestamp: 2, Value: 5}, {Timestamp: 1, Value: 2}},
+			want:      []*TimeSeriesValue{{Timestamp: 3, Value: -1, Partial: true}, {Timestamp: 2, Value: 3}},
+		},
+		{
+			name:      "NewestFirst_CumulativeSum",
+			functions: []Function{{Name: FunctionNameCumulativeSum}},
+			points:    []*TimeSeriesValue{{Timestamp: 2, Value: 5}, {Timestamp: 1, Value: 2}},
+			want:      []*TimeSeriesValue{{Timestamp: 2, Value: 7}, {Timestamp: 1, Value: 2}},
+		},
+		{
+			name:      "NewestFirst_EWMA",
+			functions: []Function{{Name: FunctionNameEWMA3}},
+			points:    []*TimeSeriesValue{{Timestamp: 3, Value: 8}, {Timestamp: 2, Value: 6}, {Timestamp: 1, Value: 2}},
+			want:      []*TimeSeriesValue{{Timestamp: 3, Value: 6}, {Timestamp: 2, Value: 4}, {Timestamp: 1, Value: 2}},
+		},
+		{
+			name:      "NewestFirst_ChainedFunctions",
+			functions: []Function{{Name: FunctionNameRunningDiff}, {Name: FunctionNameCumulativeSum}},
+			points:    []*TimeSeriesValue{{Timestamp: 3, Value: 9}, {Timestamp: 2, Value: 5}, {Timestamp: 1, Value: 2}},
+			want:      []*TimeSeriesValue{{Timestamp: 3, Value: 7}, {Timestamp: 2, Value: 3}},
+		},
+		{
+			name:      "Unordered_RunningDiff",
+			functions: []Function{{Name: FunctionNameRunningDiff}},
+			points:    []*TimeSeriesValue{{Timestamp: 2, Value: 5}, {Timestamp: 3, Value: 9}, {Timestamp: 1, Value: 2}},
+			want:      []*TimeSeriesValue{{Timestamp: 2, Value: 3}, {Timestamp: 3, Value: 4}},
+		},
+		{
+			name:      "Unordered_Median",
+			functions: []Function{{Name: FunctionNameMedian3}},
+			points:    []*TimeSeriesValue{{Timestamp: 3, Value: 4}, {Timestamp: 1, Value: 2}, {Timestamp: 2, Value: 9}},
+			want:      []*TimeSeriesValue{{Timestamp: 1, Value: 2}, {Timestamp: 2, Value: 4}, {Timestamp: 3, Value: 4}},
+		},
+		{
+			name:      "OldestFirst_CumulativeSum",
+			functions: []Function{{Name: FunctionNameCumulativeSum}},
+			points:    []*TimeSeriesValue{{Timestamp: 1, Value: 2}, {Timestamp: 2, Value: 5}},
+			want:      []*TimeSeriesValue{{Timestamp: 1, Value: 2}, {Timestamp: 2, Value: 7}},
+		},
+		{
+			name:      "NewestFirst_FillZeroAfterRunningDiff",
+			functions: []Function{{Name: FunctionNameRunningDiff}, {Name: FunctionNameFillZero, Args: []FunctionArg{{Value: 1}, {Value: 3}, {Value: 1}}}},
+			points:    []*TimeSeriesValue{{Timestamp: 3, Value: 9}, {Timestamp: 2, Value: 5}, {Timestamp: 1, Value: 2}},
+			want:      []*TimeSeriesValue{{Timestamp: 1, Value: 0}, {Timestamp: 2, Value: 3}, {Timestamp: 3, Value: 4}},
+		},
+		{
+			name:      "Unordered_PointwisePreservesOrder",
+			functions: []Function{{Name: FunctionNameAbsolute}},
+			points:    []*TimeSeriesValue{{Timestamp: 2, Value: -1}, {Timestamp: 1, Value: 2}, {Timestamp: 3, Value: -4}},
+			want:      []*TimeSeriesValue{{Timestamp: 2, Value: 1}, {Timestamp: 1, Value: 2}, {Timestamp: 3, Value: 4}},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			series := ApplyFunctions(testCase.functions, &TimeSeries{Values: testCase.points})
+			assert.Equal(t, testCase.want, series.Values)
+		})
 	}
 }

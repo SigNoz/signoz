@@ -8,7 +8,6 @@ import (
 
 	"github.com/huandu/go-sqlbuilder"
 
-	"github.com/SigNoz/signoz/pkg/clickhousesql"
 	"github.com/SigNoz/signoz/pkg/errors"
 	"github.com/SigNoz/signoz/pkg/querybuilder"
 	"github.com/SigNoz/signoz/pkg/telemetryschema/tracestelemetryschema"
@@ -179,23 +178,6 @@ type groupColumn struct {
 	expr  string
 }
 
-// groupByColumnAlias prefixes the i-th group-by dimension so the alias cannot shadow the
-// span column its expression reads; the querier (stripKeyAlias) strips it back off.
-func groupByColumnAlias(i int, name string) string {
-	return clickhousesql.Identifier(fmt.Sprintf("__GROUP_BY_KEY_%d_%s", i, name))
-}
-
-// orderColumn is the SQL identifier a non-aggregation order key sorts by: the
-// positional alias when the key names a group-by dimension, else the key itself.
-func orderColumn(orderKey string, groupBy []qbtypes.GroupByKey) string {
-	for i := range groupBy {
-		if groupBy[i].Name == orderKey {
-			return groupByColumnAlias(i, groupBy[i].Name)
-		}
-	}
-	return clickhousesql.Identifier(orderKey)
-}
-
 // perTraceScanOpts parametrize one windowed, mask-pruned GROUP BY trace_id scan.
 // All expressions are already resolved against the scan's builder.
 type perTraceScanOpts struct {
@@ -205,7 +187,7 @@ type perTraceScanOpts struct {
 	spanPred     string              // resolved span-level filter, ANDed per span
 	resourcePred string              // resource-fingerprint prune (CTE reference or inline subquery)
 	qualified    bool                // constrain to __qualified
-	limitPred    string              // top-N group prune (GLOBAL IN __limit_cte)
+	limitOrder   []string            // top-N prune and whole-window rank from __limit_cte
 	havingPred   string              // resolved HAVING predicate over the selected aliases
 }
 
@@ -218,7 +200,7 @@ func (b *scopedTraceStatementBuilder) buildPerTraceScan(sb *sqlbuilder.SelectBui
 		selects = append(selects, fmt.Sprintf("toStartOfInterval(timestamp, INTERVAL %d SECOND) AS ts", o.stepSeconds))
 	}
 	for _, gc := range o.groupCols {
-		selects = append(selects, fmt.Sprintf("toString(%s) AS %s", gc.expr, sqlbuilder.Escape(gc.alias)))
+		selects = append(selects, fmt.Sprintf("toString(%s) AS %s", gc.expr, gc.alias))
 	}
 	for _, rc := range resolved {
 		if _, ok := o.needed[rc.alias]; !ok {
@@ -245,8 +227,13 @@ func (b *scopedTraceStatementBuilder) buildPerTraceScan(sb *sqlbuilder.SelectBui
 	if o.qualified {
 		where = append(where, "trace_id GLOBAL IN (SELECT trace_id FROM __qualified)")
 	}
-	if o.limitPred != "" {
-		where = append(where, o.limitPred)
+	if len(o.limitOrder) > 0 {
+		aliases := make([]string, 0, len(o.groupCols))
+		for _, gc := range o.groupCols {
+			aliases = append(aliases, gc.alias)
+		}
+		querybuilder.JoinRankedGroups(sb, aliases, o.limitOrder)
+		sb.SelectMore("min(__page.__rank) AS __group_rank")
 	}
 	sb.Where(where...)
 
@@ -255,7 +242,7 @@ func (b *scopedTraceStatementBuilder) buildPerTraceScan(sb *sqlbuilder.SelectBui
 		groupBy = append(groupBy, "ts")
 	}
 	for _, gc := range o.groupCols {
-		groupBy = append(groupBy, sqlbuilder.Escape(gc.alias))
+		groupBy = append(groupBy, gc.alias)
 	}
 	sb.GroupBy(groupBy...)
 	if strings.TrimSpace(o.havingPred) != "" {
@@ -294,7 +281,7 @@ func (b *scopedTraceStatementBuilder) resolveGroupColumns(ctx context.Context, q
 			return nil, nil, err
 		}
 		warnings = append(warnings, keyWarnings...)
-		out = append(out, groupColumn{alias: groupByColumnAlias(i, groupBy[i].Name), expr: sqlbuilder.Escape(expr)})
+		out = append(out, groupColumn{alias: querybuilder.GroupByColumnAlias(i, groupBy[i].Name), expr: sqlbuilder.Escape(expr)})
 	}
 	return out, warnings, nil
 }
@@ -410,7 +397,7 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 	}
 	groupNames := make([]string, 0, len(groupCols))
 	for _, gc := range groupCols {
-		groupNames = append(groupNames, sqlbuilder.Escape(gc.alias))
+		groupNames = append(groupNames, gc.alias)
 	}
 
 	needed := make(map[string]struct{})
@@ -444,7 +431,7 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 
 	// grouped, limited time series → rank groups on whole-window per-trace values
 	// (exact for non-composable aggregates) and prune the main scan to the top-N.
-	limitPred := ""
+	var limitOrder []string
 	if requestType == qbtypes.RequestTypeTimeSeries && query.Limit > 0 && len(groupCols) > 0 {
 		tsc, err := b.newScanContext(ctx, orgID, start, end, keys, spanExpr, "", variables)
 		if err != nil {
@@ -460,16 +447,10 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 		cteFragments = append(cteFragments, fmt.Sprintf("__scoped_traces_total AS (%s)", totalSQL))
 		cteArgs = append(cteArgs, totalArgs)
 
-		limitSQL, limitArgs := outerLimitSQL(query, traceAggs, groupNames, windowSeconds)
+		limitOrder = querybuilder.AggregationOrder(query.ResolvedOrder(), query.GroupBy, groupNames, true)
+		limitSQL, limitArgs := outerLimitSQL(query, traceAggs, groupNames, limitOrder, windowSeconds)
 		cteFragments = append(cteFragments, fmt.Sprintf("__limit_cte AS (%s)", limitSQL))
 		cteArgs = append(cteArgs, limitArgs)
-
-		exprs := make([]string, 0, len(groupCols))
-		for _, gc := range groupCols {
-			exprs = append(exprs, "toString("+gc.expr+")")
-		}
-		limitPred = fmt.Sprintf("(%s) GLOBAL IN (SELECT %s FROM __limit_cte)",
-			strings.Join(exprs, ", "), strings.Join(groupNames, ", "))
 	}
 
 	msc, err := b.newScanContext(ctx, orgID, start, end, keys, spanExpr, "", variables)
@@ -483,7 +464,7 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 		spanPred:     msc.spanPred,
 		resourcePred: resourcePred,
 		qualified:    qualified,
-		limitPred:    limitPred,
+		limitOrder:   limitOrder,
 	})
 	cteFragments = append(cteFragments, fmt.Sprintf("__scoped_traces AS (%s)", perTraceSQL))
 	cteArgs = append(cteArgs, perTraceArgs)
@@ -506,25 +487,13 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 	}
 
 	if requestType == qbtypes.RequestTypeTimeSeries {
-		if len(query.Order) != 0 {
-			for _, orderBy := range query.ResolvedOrder() {
-				if !orderBy.IsAggregation {
-					sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderColumn(orderBy.Key.Name, query.GroupBy)), orderBy.Direction.StringValue()))
-				}
-			}
-			sb.OrderBy("ts desc")
+		if len(limitOrder) > 0 {
+			sb.OrderBy("min(__group_rank)", "ts desc")
+		} else {
+			querybuilder.OrderTimeSeries(sb, query.ResolvedOrder(), query.GroupBy, groupNames)
 		}
 	} else {
-		for _, orderBy := range query.ResolvedOrder() {
-			if orderBy.IsAggregation {
-				sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
-			} else {
-				sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderColumn(orderBy.Key.Name, query.GroupBy)), orderBy.Direction.StringValue()))
-			}
-		}
-		if len(query.Order) == 0 {
-			sb.OrderBy("__result_0 DESC")
-		}
+		sb.OrderBy(querybuilder.AggregationOrder(query.ResolvedOrder(), query.GroupBy, groupNames, false)...)
 		if query.Limit > 0 {
 			sb.Limit(query.Limit)
 		}
@@ -547,7 +516,7 @@ func (b *scopedTraceStatementBuilder) buildTraceAggregationQuery(
 
 // outerLimitSQL ranks groups on whole-window per-trace values, so a non-composable
 // aggregate (avg) ranks exactly rather than over bucketed rows.
-func outerLimitSQL(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation], traceAggs []querybuilder.TraceAggregationExpr, groupNames []string, windowSeconds uint64) (string, []any) {
+func outerLimitSQL(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation], traceAggs []querybuilder.TraceAggregationExpr, groupNames, limitOrder []string, windowSeconds uint64) (string, []any) {
 	sb := sqlbuilder.NewSelectBuilder()
 	selects := append([]string{}, groupNames...)
 	for i, ta := range traceAggs {
@@ -556,16 +525,7 @@ func outerLimitSQL(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation], tr
 	sb.Select(selects...)
 	sb.From("__scoped_traces_total")
 	sb.GroupBy(groupNames...)
-	for _, orderBy := range query.ResolvedOrder() {
-		if orderBy.IsAggregation {
-			sb.OrderBy(fmt.Sprintf("__result_%d %s", orderBy.AggregationIndex, orderBy.Direction.StringValue()))
-		} else {
-			sb.OrderBy(fmt.Sprintf("%s %s", sqlbuilder.Escape(orderColumn(orderBy.Key.Name, query.GroupBy)), orderBy.Direction.StringValue()))
-		}
-	}
-	if len(query.Order) == 0 {
-		sb.OrderBy("__result_0 DESC")
-	}
+	sb.OrderBy(limitOrder...)
 	sb.Limit(query.Limit)
 	if query.Offset > 0 {
 		sb.Offset(query.Offset)

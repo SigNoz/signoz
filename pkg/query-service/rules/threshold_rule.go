@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/url"
 	"reflect"
+	"slices"
 	"time"
 
 	"github.com/SigNoz/signoz/pkg/contextlinks"
@@ -221,7 +222,42 @@ func (r *ThresholdRule) buildAndRunQuery(ctx context.Context, orgID valuer.UUID,
 		resultVector = append(resultVector, resultSeries...)
 	}
 
+	for _, query := range params.CompositeQuery.Queries {
+		if query.GetQueryName() != selectedQuery {
+			continue
+		}
+		if spec, ok := query.Spec.(interface{ HasRankedGroups() bool }); ok && spec.HasRankedGroups() {
+			resultVector = coalesceRankedAlerts(resultVector)
+		}
+		break
+	}
+
 	return resultVector, nil
+}
+
+// SQL ranks NULL and "" separately, but they share an alert identity. Evaluate
+// each group first, then prefer a firing sample over a recovery for the same alert.
+func coalesceRankedAlerts(samples ruletypes.Vector) ruletypes.Vector {
+	seen := make(map[uint64]int)
+	result := samples[:0]
+	for _, sample := range samples {
+		if !slices.ContainsFunc(sample.Metric, func(label ruletypes.Label) bool { return label.Value == "" }) {
+			result = append(result, sample)
+			continue
+		}
+
+		key := sample.Metric.Hash()
+		if i, ok := seen[key]; ok && ruletypes.Equal(result[i].Metric, sample.Metric) {
+			if result[i].IsRecovering && !sample.IsRecovering {
+				result[i] = sample
+			}
+			continue
+		}
+
+		seen[key] = len(result)
+		result = append(result, sample)
+	}
+	return result
 }
 
 func (r *ThresholdRule) Eval(ctx context.Context, ts time.Time) (int, error) {
