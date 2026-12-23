@@ -12,6 +12,7 @@ import {
 	copyPodMetadata,
 	copyPodName,
 	navigateDrawerLogDetails,
+	openDrawerChartActions,
 	openDrawerLogDetails,
 	openDrawerLogsTab,
 	openTableOptions,
@@ -57,6 +58,12 @@ export const PodDetailsEvents: StoryObj<PodsArgs> = {
  */
 export const PodDetailsEventsJsonBody: StoryObj<PodsArgs> = {
 	args: { drawer: true, drawerTab: VIEWS.EVENTS, eventJsonBody: true },
+};
+
+/** A click on the pod's CPU chart: the pinned tooltip offers Metrics Explorer. */
+export const DetailsDrawerChartActions: StoryObj<PodsArgs> = {
+	args: { drawer: true },
+	play: openDrawerChartActions,
 };
 
 /** The selected pod's details drawer, switched to its logs tab. */
