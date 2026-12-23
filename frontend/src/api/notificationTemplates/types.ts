@@ -47,3 +47,53 @@ export interface TemplateFunction {
 	description: string;
 	example: string;
 }
+
+export type NotificationStatus = 'firing' | 'resolved';
+
+export interface TemplatePreviewRequest {
+	rule: TemplateRule;
+	options: { status: NotificationStatus };
+}
+
+export interface PreviewAction {
+	label: string;
+	url: string;
+}
+
+export interface PreviewBody {
+	/** HTML rendered for the channel; sanitise before inserting. */
+	content: string;
+	/** True when the series didn't cross a threshold and its values are made up. */
+	simulated: boolean;
+	actions: PreviewAction[];
+}
+
+export interface PreviewMessage {
+	title: string;
+	simulated: boolean;
+	/** Empty for channels that show only the title, e.g. PagerDuty. */
+	bodies: PreviewBody[];
+}
+
+export interface PreviewChannel {
+	name: string;
+	type: string;
+	messages: PreviewMessage[];
+}
+
+export type PreviewIssueField = 'title' | 'body';
+
+/** Carries no position: the editor finds `variable` in the text. */
+export interface PreviewIssue {
+	code: string;
+	field: PreviewIssueField;
+	message: string;
+	variable?: string;
+	channel?: string;
+}
+
+export interface TemplatePreview {
+	channels: PreviewChannel[];
+	errors: PreviewIssue[];
+	warnings: PreviewIssue[];
+}
