@@ -238,9 +238,9 @@ describe('MembersTable', () => {
 			/>,
 		);
 
-		await user.click(screen.getByTitle('2'));
+		await user.click(screen.getByTestId('members-table-pagination-page-2'));
 
-		expect(defaultProps.onPageChange).toHaveBeenCalledWith(2, 20);
+		expect(defaultProps.onPageChange).toHaveBeenCalledWith(2);
 		expect(onSortChange).not.toHaveBeenCalled();
 	});
 
@@ -255,7 +255,7 @@ describe('MembersTable', () => {
 		);
 
 		expect(
-			screen.queryByTestId('members-pagination-total'),
+			screen.queryByTestId('members-table-pagination'),
 		).not.toBeInTheDocument();
 	});
 
@@ -269,8 +269,8 @@ describe('MembersTable', () => {
 			/>,
 		);
 
-		expect(screen.getByTestId('members-pagination-total')).toHaveTextContent(
-			'of 25',
-		);
+		expect(
+			screen.getByTestId('members-table-pagination-total'),
+		).toHaveTextContent('1 — 20 of 25');
 	});
 });
