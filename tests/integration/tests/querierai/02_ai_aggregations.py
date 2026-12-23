@@ -429,6 +429,29 @@ def test_ai_timeseries_top_n_groups(
     assert [v["value"] for v in bottom["values"]] == [pytest.approx(50)]
 
 
+def test_ai_timeseries_top_model_skips_missing_group(
+    signoz: types.SigNoz,
+    create_user_admin: None,
+    get_token: Callable[[str, str], str],
+    insert_traces: Callable[[list[Traces]], None],
+) -> None:
+    now = datetime.now(tz=UTC).replace(second=0, microsecond=0)
+    service = "ai-it-top-model"
+    # All three traces have tool spans without a model. Two also have an LLM call.
+    insert_traces(ai_trace_mixed_spans(now=now, service=service, user="alice") + ai_trace_mixed_spans(now=now, service=service, user="bob") + tool_only_trace(now=now, service=service))
+    token = get_token(USER_ADMIN_EMAIL, USER_ADMIN_PASSWORD)
+    start_ms, end_ms = query_window(now)
+
+    query = ai_aggregation_query(service, "count()", filter_extra="name = 'POST /api/chat'", group_by=[TelemetryFieldKey(name="gen_ai.request.model")], limit=1, step_interval=60)
+    query["spec"]["grain"] = "traces"
+    response = make_query_request(signoz, token, start_ms, end_ms, [query], request_type=RequestType.TIME_SERIES)
+    assert response.status_code == HTTPStatus.OK, response.text
+    series = get_all_series(response.json(), "A")
+    assert len(series) == 1, series
+    assert series[0]["labels"][0]["value"] == "gpt-4o-mini", series
+    assert [v["value"] for v in series[0]["values"]] == [2], series
+
+
 @pytest.mark.parametrize("order_key", ["__result_0", "__result"], ids=["result_column", "bare_result"])
 def test_ai_timeseries_top_n_groups_ordered_by_result_column(
     signoz: types.SigNoz,

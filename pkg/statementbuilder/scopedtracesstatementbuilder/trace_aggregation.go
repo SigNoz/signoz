@@ -615,6 +615,10 @@ func outerLimitSQL(query qbtypes.QueryBuilderQuery[qbtypes.TraceAggregation], tr
 	}
 	sb.Select(selects...)
 	sb.From("__scoped_traces_total")
+	// GLOBAL IN cannot match NULL keys. Exclude them before they take a top-N slot.
+	for _, name := range groupNames {
+		sb.Where(name + " IS NOT NULL")
+	}
 	sb.GroupBy(groupNames...)
 	for _, orderBy := range query.ResolvedOrder() {
 		if orderBy.IsAggregation {

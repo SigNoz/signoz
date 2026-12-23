@@ -286,6 +286,7 @@ WITH __scoped_traces_total AS (
 __limit_cte AS (
     SELECT __GROUP_BY_KEY_0_gen_ai.request.model, sum(output_tokens) AS __result_0
     FROM __scoped_traces_total
+    WHERE __GROUP_BY_KEY_0_gen_ai.request.model IS NOT NULL
     GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model
     ORDER BY __result_0 desc
     LIMIT 3
@@ -492,6 +493,8 @@ __limit_cte AS (
         sum(output_tokens) AS __result_0,
         count() AS __result_1
     FROM __scoped_traces_total
+    WHERE __GROUP_BY_KEY_0_gen_ai.request.model IS NOT NULL
+      AND __GROUP_BY_KEY_1_gen_ai.user.id IS NOT NULL
     GROUP BY __GROUP_BY_KEY_0_gen_ai.request.model, __GROUP_BY_KEY_1_gen_ai.user.id
     ORDER BY __result_0 DESC
     LIMIT 2
