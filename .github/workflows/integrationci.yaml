@@ -10,9 +10,17 @@ on:
 
 jobs:
   fmtlint:
-    if: |
-      ((github.event_name == 'pull_request' && ! github.event.pull_request.head.repo.fork && github.event.pull_request.user.login != 'dependabot[bot]' && ! contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||
-      (github.event_name == 'pull_request_target' && contains(github.event.pull_request.labels.*.name, 'safe-to-test'))) && contains(github.event.pull_request.labels.*.name, 'safe-to-integrate')
+    # Forks and Dependabot can receive safe-to-test after safe-to-integrate.
+    if: &run-integration |
+      contains(github.event.pull_request.labels.*.name, 'safe-to-integrate') &&
+      (github.event.label.name == 'safe-to-integrate' ||
+       (github.event.label.name == 'safe-to-test' &&
+        (github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'))) &&
+      ((github.event_name == 'pull_request' &&
+        !github.event.pull_request.head.repo.fork &&
+        github.event.pull_request.user.login != 'dependabot[bot]' &&
+        !contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||
+       (github.event_name == 'pull_request_target' && contains(github.event.pull_request.labels.*.name, 'safe-to-test')))
     runs-on: ubuntu-latest
     steps:
       - name: checkout
@@ -94,9 +102,7 @@ jobs:
         exclude:
           - sqlstore-provider: postgres
             clickhouse-version: 26.8.62
-    if: |
-      ((github.event_name == 'pull_request' && ! github.event.pull_request.head.repo.fork && github.event.pull_request.user.login != 'dependabot[bot]' && ! contains(github.event.pull_request.labels.*.name, 'safe-to-test')) ||
-      (github.event_name == 'pull_request_target' && contains(github.event.pull_request.labels.*.name, 'safe-to-test'))) && contains(github.event.pull_request.labels.*.name, 'safe-to-integrate')
+    if: *run-integration
     continue-on-error: ${{ matrix.clickhouse-version == '26.8.62' }}
     runs-on: ubuntu-latest
     steps:
