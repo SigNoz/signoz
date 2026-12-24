@@ -115,20 +115,6 @@ const SECTIONS: MeterSection[] = [
 	},
 ];
 
-/** The explorer whose records a panel meters; metric datapoints have none. */
-export function meteredSignalOf(panelId: string): 'logs' | 'traces' | null {
-	const metric = SECTIONS.flatMap((section) => section.panels).find(
-		(panel) => panel.id === panelId,
-	)?.metric;
-	if (metric?.startsWith('signoz.meter.log.')) {
-		return 'logs';
-	}
-	if (metric?.startsWith('signoz.meter.span.')) {
-		return 'traces';
-	}
-	return null;
-}
-
 const buildMeterQuery = (
 	{ metric, unit }: MeterPanel,
 	kind: RequestType,

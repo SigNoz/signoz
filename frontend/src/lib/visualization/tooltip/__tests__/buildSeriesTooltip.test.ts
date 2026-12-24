@@ -5,7 +5,7 @@ import uPlot, { Series } from 'uplot';
 
 import { buildSeriesTooltip } from '../buildSeriesTooltip';
 
-jest.mock('lib/visualization/format/yAxisConfig', () => ({
+jest.mock('lib/visualization/format/valueFormat', () => ({
 	getToolTipValue: jest.fn((value: number | string) => String(value)),
 }));
 

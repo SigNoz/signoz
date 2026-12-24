@@ -36,7 +36,7 @@ const renderList = (
 			rows={rowsOf(count)}
 			valueName="count()"
 			thresholds={[]}
-			renderActions={clickable ? jest.fn() : undefined}
+			tooltipActions={clickable ? jest.fn() : undefined}
 		/>,
 	);
 
@@ -219,7 +219,7 @@ describe('TopList', () => {
 				rows={rowsOf(2)}
 				valueName="count()"
 				thresholds={[]}
-				renderActions={jest.fn()}
+				tooltipActions={jest.fn()}
 			/>,
 		);
 		await hover(renderedRows()[0]);
@@ -232,7 +232,7 @@ describe('TopList', () => {
 	it('pins on a click, docks the row actions, and lets go on the next press', async () => {
 		const user = userEvent.setup();
 		const rows = rowsOf(3);
-		const renderActions = jest.fn((row: { label: string }): JSX.Element => (
+		const tooltipActions = jest.fn((row: { label: string }): JSX.Element => (
 			<span data-testid="docked">{row.label}</span>
 		));
 		render(
@@ -240,7 +240,7 @@ describe('TopList', () => {
 				rows={rows}
 				valueName="count()"
 				thresholds={[]}
-				renderActions={renderActions}
+				tooltipActions={tooltipActions}
 			/>,
 		);
 		const [first, second] = renderedRows();
@@ -267,7 +267,7 @@ describe('TopList', () => {
 	it('lets go when a refresh drops the pinned row, so hover works again', async () => {
 		const user = userEvent.setup();
 		const rows = rowsOf(3);
-		const renderActions = jest.fn((): JSX.Element => (
+		const tooltipActions = jest.fn((): JSX.Element => (
 			<span data-testid="docked" />
 		));
 		const ui = (shown: TopListRow[]): JSX.Element => (
@@ -275,7 +275,7 @@ describe('TopList', () => {
 				rows={shown}
 				valueName="count()"
 				thresholds={[]}
-				renderActions={renderActions}
+				tooltipActions={tooltipActions}
 			/>
 		);
 		const { rerender } = render(ui(rows));
@@ -302,7 +302,7 @@ describe('TopList', () => {
 					rows={rowsOf(3)}
 					valueName="count()"
 					thresholds={[]}
-					renderActions={(): JSX.Element => <span data-testid="docked" />}
+					tooltipActions={(): JSX.Element => <span data-testid="docked" />}
 				/>
 			</div>,
 		);
@@ -325,7 +325,7 @@ describe('TopList', () => {
 				rows={rowsOf(3)}
 				valueName="count()"
 				thresholds={[]}
-				renderActions={(): JSX.Element => (
+				tooltipActions={(): JSX.Element => (
 					<button type="button" data-testid="docked-action">
 						View in Logs
 					</button>

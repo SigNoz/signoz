@@ -12,7 +12,7 @@ import type {
 	DashboardControls,
 	DashboardControlsInput,
 } from '../../controls/types';
-import type { DrilldownActionsInput } from '../../Panels/interactions/providers';
+import type { DrilldownActionsInput } from '../../Panels/interactions/providers/types';
 import type { DashboardStore } from '../useDashboardStore';
 
 /**

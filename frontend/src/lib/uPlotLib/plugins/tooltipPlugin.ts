@@ -1,5 +1,5 @@
 import { PrecisionOption } from 'lib/visualization/format/precision';
-import { getToolTipValue } from 'lib/visualization/format/yAxisConfig';
+import { getToolTipValue } from 'lib/visualization/format/valueFormat';
 import { DATE_TIME_FORMATS } from 'constants/dateTimeFormats';
 import { themeColors } from 'constants/theme';
 import dayjs from 'dayjs';

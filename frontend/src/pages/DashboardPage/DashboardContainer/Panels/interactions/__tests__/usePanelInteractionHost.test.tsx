@@ -13,7 +13,7 @@ import {
 } from 'api/generated/services/sigNoz.schemas';
 import { EQueryType } from 'types/common/dashboard';
 
-import type { ActionSource } from '../providers';
+import type { ActionSource } from '../providers/types';
 import type { InteractionContext } from '../types';
 import { usePanelInteractionHost } from '../usePanelInteractionHost';
 
@@ -35,12 +35,12 @@ jest.mock(
 			mockGetPanelQueryType(...args),
 	}),
 );
-let mockDrilldownActions: ActionSource[] | null = null;
-jest.mock('../useDrilldownActions', () => {
-	const actual = jest.requireActual('../providers');
+let mockDrilldownSources: ActionSource[] | null = null;
+jest.mock('../useDrilldownSources', () => {
+	const actual = jest.requireActual('../providers/constants');
 	return {
-		useDrilldownActions: (): readonly ActionSource[] =>
-			mockDrilldownActions ?? actual.DEFAULT_DRILLDOWN_ACTIONS,
+		useDrilldownSources: (): readonly ActionSource[] =>
+			mockDrilldownSources ?? actual.DEFAULT_DRILLDOWN_SOURCES,
 	};
 });
 jest.mock(
@@ -104,7 +104,7 @@ function Host({
 describe('usePanelInteractionHost', () => {
 	beforeEach(() => {
 		mockDrilldownVisible = true;
-		mockDrilldownActions = null;
+		mockDrilldownSources = null;
 		mockGetPanelQueryType.mockReturnValue(EQueryType.QUERY_BUILDER);
 		mockGetBuilderQueries.mockReturnValue([{ name: 'A', disabled: false }]);
 	});
@@ -133,25 +133,13 @@ describe('usePanelInteractionHost', () => {
 
 	it("arms a panel for the host's own sources, even without a builder query", () => {
 		mockGetPanelQueryType.mockReturnValue(EQueryType.PROM);
-		mockDrilldownActions = [
+		mockDrilldownSources = [
 			{ id: 'usage', needsBuilderQuery: false, provide: (): [] => [] },
 		];
 		expect(hasInteractions()).toBe(true);
-		mockDrilldownActions = [];
+		mockDrilldownSources = [];
 		mockGetPanelQueryType.mockReturnValue(EQueryType.QUERY_BUILDER);
 		expect(hasInteractions()).toBe(false);
-	});
-
-	it('leaves a panel alone when every source is scoped to other panels', () => {
-		const usage = {
-			id: 'usage',
-			needsBuilderQuery: false,
-			provide: (): [] => [],
-		};
-		mockDrilldownActions = [{ ...usage, panels: ['p2'] }];
-		expect(hasInteractions()).toBe(false);
-		mockDrilldownActions = [{ ...usage, panels: ['p1'] }];
-		expect(hasInteractions()).toBe(true);
 	});
 
 	it('leaves every panel alone when the host hides the drilldown control', () => {
