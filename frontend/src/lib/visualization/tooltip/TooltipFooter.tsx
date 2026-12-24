@@ -9,7 +9,7 @@ export interface TooltipFooterProps {
 	canPin?: boolean;
 }
 
-/** The hint under a hovering tooltip; a pinned one has none. */
+/** The hint under a tooltip: what a click does next. */
 export default function TooltipFooter({
 	hint,
 	canPin = true,
