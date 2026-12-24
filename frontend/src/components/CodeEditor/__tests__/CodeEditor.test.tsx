@@ -92,6 +92,26 @@ describe('CodeEditor', () => {
 		expect(view.state.doc.toString()).toBe('{"a":[1]}');
 	});
 
+	it('formats pasted JSON and leaves typed JSON alone', async () => {
+		const view = await renderEditor({
+			value: '',
+			language: 'json',
+			formatOnPaste: true,
+		});
+
+		type(view, '{"a":1}');
+		await act(async () => undefined);
+		expect(view.state.doc.toString()).toBe('{"a":1}');
+
+		act(() =>
+			view.dispatch({
+				changes: { from: 0, to: view.state.doc.length, insert: '{"b":2}' },
+				userEvent: 'input.paste',
+			}),
+		);
+		await waitFor(() => expect(view.state.doc.toString()).toBe('{\n  "b": 2\n}'));
+	});
+
 	it('leaves Ctrl+Enter to the form and keeps Escape of the search panel', async () => {
 		const onKeyDown = jest.fn();
 		render(

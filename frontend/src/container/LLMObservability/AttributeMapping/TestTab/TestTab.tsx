@@ -121,7 +121,7 @@ function TestTab({ spanTest }: TestTabProps): JSX.Element {
 						onChange={setInput}
 						loading={<JsonEditorSkeleton />}
 						fontSize={12}
-						lineHeight={18}
+						lineHeight={16}
 						formatOnPaste
 					/>
 				</div>
