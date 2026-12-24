@@ -1,10 +1,11 @@
-import { ChartArea, DraftingCompass, ScrollText } from '@signozhq/icons';
+import { ChartArea } from '@signozhq/icons';
 import logEvent from 'api/common/logEvent';
 import { TelemetrytypesSignalDTO } from 'api/generated/services/sigNoz.schemas';
 import { QueryParams } from 'constants/query';
 import { initialQueriesMap } from 'constants/queryBuilder';
 import ROUTES from 'constants/routes';
 import { DashboardDetailEvents } from 'pages/DashboardPage/constants/events';
+import { EXPLORERS } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/explore';
 import type { ActionSource } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/providers/types';
 import type { Action } from 'pages/DashboardPage/DashboardContainer/Panels/interactions/types';
 import type { Query } from 'types/api/queryBuilder/queryBuilderData';
@@ -14,18 +15,14 @@ import { meteredSignalOf } from './meteredSignal';
 
 const RECORDS = {
 	[TelemetrytypesSignalDTO.logs]: {
+		...EXPLORERS[TelemetrytypesSignalDTO.logs],
 		id: 'view-ingested-logs',
-		label: 'View in Logs',
-		event: 'viewLogs',
 		route: ROUTES.LOGS_EXPLORER,
-		icon: <ScrollText size={16} />,
 	},
 	[TelemetrytypesSignalDTO.traces]: {
+		...EXPLORERS[TelemetrytypesSignalDTO.traces],
 		id: 'view-ingested-spans',
-		label: 'View in Traces',
-		event: 'viewTraces',
 		route: ROUTES.TRACES_EXPLORER,
-		icon: <DraftingCompass size={16} />,
 	},
 };
 

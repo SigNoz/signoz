@@ -1,6 +1,8 @@
-import type {
-	DashboardtypesPanelDTO,
-	DashboardtypesVariableDTO,
+import {
+	type DashboardtypesPanelDTO,
+	DashboardtypesPanelKindDTO,
+	DashboardtypesPanelPluginVariantGithubComSigNozSignozPkgTypesDashboardtypesTimeSeriesPanelSpecDTOKind as TimeSeriesKind,
+	type DashboardtypesVariableDTO,
 } from 'api/generated/services/sigNoz.schemas';
 import { formModelToDto } from 'pages/DashboardPage/DashboardContainer/DashboardSettings/Variables/variableAdapters';
 import {
@@ -39,14 +41,15 @@ jest.mock(
 	() => ({ useViewPanel: (): unknown => ({ openViewWithQuery: jest.fn() }) }),
 );
 
-const PANEL = {
-	kind: 'Panel',
+const PANEL: DashboardtypesPanelDTO = {
+	kind: DashboardtypesPanelKindDTO.Panel,
 	spec: {
-		plugin: { kind: 'signoz/TimeSeriesPanel', spec: {} },
+		display: { name: 'Requests' },
+		plugin: { kind: TimeSeriesKind['signoz/TimeSeriesPanel'], spec: {} },
 		queries: [],
 		links: [],
 	},
-} as unknown as DashboardtypesPanelDTO;
+};
 
 const SEED = { value: ['frontend'], allSelected: false };
 
