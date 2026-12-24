@@ -23,6 +23,10 @@ func NewStore(sqlstore sqlstore.SQLStore) logpipelinetypes.Store {
 	return &store{sqlstore: sqlstore}
 }
 
+func (store *store) RunInTx(ctx context.Context, cb func(ctx context.Context) error) error {
+	return store.sqlstore.RunInTxCtx(ctx, nil, cb)
+}
+
 func (store *store) Create(ctx context.Context, pipeline *logpipelinetypes.LogPipeline) error {
 	err := store.
 		sqlstore.
@@ -113,6 +117,23 @@ func (store *store) List(ctx context.Context, orgID valuer.UUID, params *logpipe
 	return pipelines, total, nil
 }
 
+func (store *store) ListByOrgID(ctx context.Context, orgID valuer.UUID) ([]*logpipelinetypes.LogPipeline, error) {
+	pipelines := make([]*logpipelinetypes.LogPipeline, 0)
+	err := store.
+		sqlstore.
+		BunDBCtx(ctx).
+		NewSelect().
+		Model(&pipelines).
+		Where("org_id = ?", orgID).
+		Order("position ASC", "id ASC").
+		Scan(ctx)
+	if err != nil {
+		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error in listing log pipelines")
+	}
+
+	return pipelines, nil
+}
+
 func (store *store) Update(ctx context.Context, pipeline *logpipelinetypes.LogPipeline, previousUpdatedAt time.Time, columns ...string) error {
 	err := store.
 		sqlstore.
@@ -141,7 +162,7 @@ func (store *store) Update(ctx context.Context, pipeline *logpipelinetypes.LogPi
 
 func (store *store) UpdatePositionByOrgID(ctx context.Context, orgID valuer.UUID, updatable *logpipelinetypes.UpdatableLogPipelinePosition) error {
 	return store.sqlstore.RunInTxCtx(ctx, nil, func(ctx context.Context) error {
-		pipelines, err := store.listByOrgID(ctx, orgID)
+		pipelines, err := store.ListByOrgID(ctx, orgID)
 		if err != nil {
 			return err
 		}
@@ -214,23 +235,6 @@ func (store *store) CountV1(ctx context.Context, orgID valuer.UUID) (int, int, e
 	}
 
 	return result.Total, result.Enabled, nil
-}
-
-func (store *store) listByOrgID(ctx context.Context, orgID valuer.UUID) ([]*logpipelinetypes.LogPipeline, error) {
-	pipelines := make([]*logpipelinetypes.LogPipeline, 0)
-	err := store.
-		sqlstore.
-		BunDBCtx(ctx).
-		NewSelect().
-		Model(&pipelines).
-		Where("org_id = ?", orgID).
-		Order("position ASC", "id ASC").
-		Scan(ctx)
-	if err != nil {
-		return nil, errors.WrapInternalf(err, errors.CodeInternal, "error in listing log pipelines")
-	}
-
-	return pipelines, nil
 }
 
 func (store *store) updatePositions(ctx context.Context, orgID valuer.UUID, moves []*logpipelinetypes.LogPipelineMove) error {
