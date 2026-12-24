@@ -141,12 +141,14 @@ export default function Pie({
 		isPinned,
 		pinnedSlice,
 		unpin,
+		onPressInside,
 		handleSliceHover,
 		handleSliceLeave,
 		handleSliceClick,
 		handleMemberClick,
 	} = usePieTooltip({
 		slices: visibleData,
+		chartRef: wrapperRef,
 		formatValue,
 		setFocusedKey,
 		onSliceClick,
@@ -270,17 +272,19 @@ export default function Pie({
 						data-pie-tooltip=""
 						data-testid="pie-tooltip"
 					>
-						<PieTooltipContent
-							data={tooltipData}
-							isPinned={isPinned}
-							canDrilldown={!!onSliceClick || !!tooltipActions}
-							onMemberClick={handleMemberClick}
-							actions={
-								pinnedSlice && !pinnedSlice.groupedMembers && tooltipActions
-									? tooltipActions(pinnedSlice, unpin)
-									: undefined
-							}
-						/>
+						<div onPointerDownCapture={onPressInside}>
+							<PieTooltipContent
+								data={tooltipData}
+								isPinned={isPinned}
+								canDrilldown={!!onSliceClick || !!tooltipActions}
+								onMemberClick={handleMemberClick}
+								actions={
+									pinnedSlice && !pinnedSlice.groupedMembers && tooltipActions
+										? tooltipActions(pinnedSlice, unpin)
+										: undefined
+								}
+							/>
+						</div>
 					</TooltipInPortal>
 				)}
 			</div>

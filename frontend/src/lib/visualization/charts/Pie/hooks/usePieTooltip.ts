@@ -4,9 +4,12 @@ import {
 	useMemo,
 	useState,
 	type MouseEvent as ReactMouseEvent,
+	type PointerEvent as ReactPointerEvent,
+	type RefObject,
 } from 'react';
 import { useStore } from 'zustand';
 import { useShallow } from 'zustand/react/shallow';
+import { useDismissPin } from 'lib/visualization/hooks/useDismissPin';
 import { isHit } from 'lib/uPlotV2/interaction/isHit';
 import { createInteractionStore } from 'lib/uPlotV2/interaction/store';
 import { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
@@ -27,6 +30,7 @@ const TOOLTIP_CURSOR_OFFSET = 12;
 interface UsePieTooltipArgs {
 	/** The drawn slices, Other included. */
 	slices: PieSlice[];
+	chartRef: RefObject<HTMLElement>;
 	formatValue: (value: number) => string;
 	setFocusedKey: (key: string | null) => void;
 	onSliceClick: PieChartProps['onSliceClick'];
@@ -42,6 +46,8 @@ interface UsePieTooltipResult {
 	isPinned: boolean;
 	pinnedSlice: PieSlice | null;
 	unpin: () => void;
+	/** The tooltip's `onPointerDownCapture`: a press inside it keeps the pin. */
+	onPressInside: (event: ReactPointerEvent) => void;
 	handleSliceHover: (
 		slice: PieSlice,
 		event: ReactMouseEvent<SVGGElement>,
@@ -55,10 +61,11 @@ interface UsePieTooltipResult {
  * The Pie tooltip on the charts' interaction store: the hovered arc is the hit, the
  * cursor is the pointer over the svg. A grouped slice's click pins it so its members
  * can be drilled into, and so does any click when actions dock under the tooltip;
- * Esc or a click outside unpins.
+ * Esc, a click outside or a scroll unpins.
  */
 export function usePieTooltip({
 	slices,
+	chartRef,
 	formatValue,
 	setFocusedKey,
 	onSliceClick,
@@ -88,28 +95,7 @@ export function usePieTooltip({
 		}
 	}, [slices, pinnedSlice, unpin]);
 
-	useEffect(() => {
-		if (!isPinned) {
-			return undefined;
-		}
-		const onPointerDown = (event: PointerEvent): void => {
-			const target = event.target as Element | null;
-			if (!target?.closest('[data-pie-tooltip]')) {
-				unpin();
-			}
-		};
-		const onKeyDown = (event: KeyboardEvent): void => {
-			if (event.key === 'Escape') {
-				unpin();
-			}
-		};
-		document.addEventListener('pointerdown', onPointerDown);
-		document.addEventListener('keydown', onKeyDown);
-		return (): void => {
-			document.removeEventListener('pointerdown', onPointerDown);
-			document.removeEventListener('keydown', onKeyDown);
-		};
-	}, [isPinned, unpin]);
+	const onPressInside = useDismissPin(isPinned, unpin, chartRef);
 
 	// Built once per data change, not on every mouse move. Keyed like the hit, so a
 	// hit kept across a refresh still finds the refreshed slice.
@@ -223,6 +209,7 @@ export function usePieTooltip({
 		isPinned,
 		pinnedSlice,
 		unpin,
+		onPressInside,
 		handleSliceHover,
 		handleSliceLeave,
 		handleSliceClick,
