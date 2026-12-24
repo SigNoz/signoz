@@ -1,4 +1,4 @@
-import { axisTitlesDrawHook, type AxisTitlesPlot } from '../axisTitlesDrawHook';
+import { type AxisTitlesPlot, drawAxisTitles } from '../axisTitlesDrawHook';
 
 function draw(axes: AxisTitlesPlot['axes']): {
 	fillText: jest.Mock;
@@ -10,24 +10,27 @@ function draw(axes: AxisTitlesPlot['axes']): {
 		translate: jest.fn(),
 		rotate: jest.fn(),
 	};
-	axisTitlesDrawHook({
-		axes,
-		bbox: { left: 100, top: 10, width: 400, height: 200 },
-		ctx: {
-			save: jest.fn(),
-			restore: jest.fn(),
-			font: '',
-			fillStyle: '',
-			globalAlpha: 1,
-			textAlign: 'start',
-			textBaseline: 'alphabetic',
-			...calls,
+	drawAxisTitles(
+		{
+			axes,
+			bbox: { left: 100, top: 10, width: 400, height: 200 },
+			ctx: {
+				save: jest.fn(),
+				restore: jest.fn(),
+				font: '',
+				fillStyle: '',
+				globalAlpha: 1,
+				textAlign: 'start',
+				textBaseline: 'alphabetic',
+				...calls,
+			},
 		},
-	});
+		() => '#fff',
+	);
 	return calls;
 }
 
-describe('axisTitlesDrawHook', () => {
+describe('drawAxisTitles', () => {
 	it('centres each title on the plot height, reading away from the plot on both sides', () => {
 		const { fillText, translate, rotate } = draw([
 			{ title: 'Traffic', side: 3, show: true, labelGap: 3, _lpos: 40 },
