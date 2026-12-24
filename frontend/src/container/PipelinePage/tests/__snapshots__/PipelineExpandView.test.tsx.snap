@@ -25,16 +25,16 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
 }
 
 <div
-    class="ant-table-wrapper c0 css-dev-only-do-not-override-2i2tap"
+    class="ant-table-wrapper c0 css-dev-only-do-not-override-mncuj7"
   >
     <div
-      class="ant-spin-nested-loading css-dev-only-do-not-override-2i2tap"
+      class="ant-spin-nested-loading css-dev-only-do-not-override-mncuj7"
     >
       <div
         class="ant-spin-container"
       >
         <div
-          class="ant-table ant-table-small"
+          class="ant-table ant-table-small css-dev-only-do-not-override-mncuj7"
           data-testid="pipeline-expand-view"
         >
           <div
@@ -72,7 +72,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                         data-text-transform="uppercase"
                         data-trigger-disabled=""
                         data-variant="solid"
-                        id="base-ui-:r1:"
+                        id="base-ui-_r_1_"
                       >
                         <span
                           class="_badge__label_1wurm_141"
@@ -111,7 +111,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                         data-text-transform="uppercase"
                         data-trigger-disabled=""
                         data-variant="solid"
-                        id="base-ui-:r3:"
+                        id="base-ui-_r_3_"
                       >
                         <span
                           class="_badge__label_1wurm_141"
@@ -150,7 +150,7 @@ exports[`PipelinePage should render PipelineExpandView section 1`] = `
                         data-text-transform="uppercase"
                         data-trigger-disabled=""
                         data-variant="solid"
-                        id="base-ui-:r5:"
+                        id="base-ui-_r_5_"
                       >
                         <span
                           class="_badge__label_1wurm_141"

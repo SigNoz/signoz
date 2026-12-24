@@ -24,6 +24,6 @@ describe('Metrics Component', () => {
 	it('renders no data when required conditions are met', async () => {
 		render(<ServiceTraceTable services={[]} loading={false} />);
 
-		expect(screen.getByText('No data')).toBeInTheDocument();
+		expect(screen.getByText('No data', { selector: 'div' })).toBeInTheDocument();
 	});
 });

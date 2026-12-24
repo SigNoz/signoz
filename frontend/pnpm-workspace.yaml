@@ -109,6 +109,14 @@ peerDependencyRules:
   # aliases that name to the installed version.
   # remove: bump @signozhq/noz-client to a release on @tanstack/react-query
   '@signozhq/noz-client>react-query': '4'
+  # Only its value formatters and data frames are used, no React code.
+  # remove: bump @grafana/data to a release that accepts React 19
+  '@grafana/data>react': '19'
+  '@grafana/data>react-dom': '19'
+  # remove: bump both once a release accepts React 19
+  '@signozhq/noz-client>react': '19'
+  '@signozhq/ui>react': '19'
+  '@signozhq/ui>react-dom': '19'
 trustPolicy: no-downgrade
 trustPolicyExclude:
  - 'semver@6.3.1 || 5.7.2'

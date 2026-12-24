@@ -64,7 +64,7 @@ export interface graphDataType {
 }
 
 function ServiceMap(props: ServiceMapProps): JSX.Element {
-	const fgRef = useRef();
+	const fgRef = useRef(undefined);
 
 	const { getDetailedServiceMapItems, globalTime, serviceMap } = props;
 

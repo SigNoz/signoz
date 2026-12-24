@@ -1,3 +1,4 @@
+import type { Key } from 'react';
 import { AppLink } from 'lib/router/AppLink';
 import { Info, Search } from '@signozhq/icons';
 import { Popconfirm, PopconfirmProps } from 'antd';
@@ -27,10 +28,7 @@ export const getColumnSearchProps = (
 ): ColumnType<ServicesList> => ({
 	filterDropdown,
 	filterIcon: <Search size="md" />,
-	onFilter: (
-		value: string | number | boolean,
-		record: ServicesList,
-	): boolean => {
+	onFilter: (value: Key | boolean, record: ServicesList): boolean => {
 		if (record[dataIndex]) {
 			return (
 				record[dataIndex]

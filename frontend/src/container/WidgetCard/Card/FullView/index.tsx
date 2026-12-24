@@ -84,7 +84,7 @@ function FullView({
 		[widget],
 	);
 
-	const fullViewChartRef = useRef<ToggleGraphProps>();
+	const fullViewChartRef = useRef<ToggleGraphProps>(undefined);
 
 	const [selectedTime, setSelectedTime] = useState<timePreferance>({
 		name: getSelectedTime()?.name || '',

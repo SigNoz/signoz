@@ -200,12 +200,18 @@ function renderComponent<
 >({
 	queryParams,
 	onUrlUpdate,
+	keepUrlUpdates = false,
 	detailsQueryKeyPrefix = 'testEntity',
 	...props
 }: Omit<K8sBaseListProps<T, TItemKey>, 'detailsQueryKeyPrefix'> & {
 	detailsQueryKeyPrefix?: string;
 	queryParams?: Record<string, string>;
 	onUrlUpdate?: OnUrlUpdateFunction;
+	/**
+	 * The adapter forgets URL writes by default, so a write can revert to the
+	 * initial params. Keeping them drops any write made while mounting.
+	 */
+	keepUrlUpdates?: boolean;
 }) {
 	const queryClient = new QueryClient({
 		defaultOptions: {
@@ -221,7 +227,11 @@ function renderComponent<
 				<QueryClientProvider client={queryClient}>
 					<AppProvider>
 						<Provider store={store}>
-							<NuqsTestingAdapter searchParams={queryParams} onUrlUpdate={onUrlUpdate}>
+							<NuqsTestingAdapter
+								hasMemory={keepUrlUpdates}
+								searchParams={queryParams}
+								onUrlUpdate={onUrlUpdate}
+							>
 								<VirtuosoMockContext.Provider
 									value={{ viewportHeight: 800, itemHeight: 50 }}
 								>
@@ -713,6 +723,7 @@ describe('K8sBaseList', () => {
 				onUrlUpdate: onUrlUpdateMock,
 				entity: InfraMonitoringEntity.PODS,
 				fetchListData: fetchListDataMock,
+				keepUrlUpdates: true,
 				queryParams: { page: '7', pageSize: '10' },
 				tableColumns: createTestColumns(),
 				getRowKey: (row): string => row.id,

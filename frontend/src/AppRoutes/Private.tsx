@@ -1,4 +1,4 @@
-import { ReactChild, useEffect, useMemo } from 'react';
+import { ReactNode, useEffect, useMemo } from 'react';
 import getLocalStorageApi from 'api/browser/localstorage/get';
 import setLocalStorageApi from 'api/browser/localstorage/set';
 import { useListUsersV3 } from 'api/generated/services/users';
@@ -281,7 +281,7 @@ function PrivateRoute({ children }: PrivateRouteProps): JSX.Element {
 }
 
 interface PrivateRouteProps {
-	children: ReactChild;
+	children: ReactNode;
 }
 
 export default PrivateRoute;

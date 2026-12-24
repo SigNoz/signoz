@@ -18,6 +18,9 @@ import { allModes } from './modes';
 
 import i18n from '../src/ReactI18';
 
+// Same patch as `src/index.tsx`: antd 5 mounts static calls through `ReactDOM.render`.
+import '@ant-design/v5-patch-for-react-19';
+
 // `src/index.tsx` does this at boot: without it `@monaco-editor/react` falls back
 // to its loader default and pulls Monaco from cdn.jsdelivr.net, which msw does
 // not report because the requests look like static assets.

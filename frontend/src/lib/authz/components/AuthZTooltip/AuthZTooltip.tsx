@@ -1,6 +1,7 @@
 import {
 	cloneElement,
 	CSSProperties,
+	HTMLAttributes,
 	ReactElement,
 	useMemo,
 	useRef,
@@ -19,6 +20,11 @@ const DISABLED_STYLE: CSSProperties = {
 };
 
 const noOp = (): void => {};
+
+type GatedControlProps = HTMLAttributes<HTMLElement> & {
+	disabled?: boolean;
+	'data-denied-permissions'?: string;
+};
 
 interface AuthZTooltipProps {
 	checks: BrandedPermission[];
@@ -82,7 +88,7 @@ function AuthZTooltip({
 	}, [checks, permissions]);
 
 	if (shouldCheck && isLoading) {
-		return cloneElement(children, {
+		return cloneElement(children as ReactElement<GatedControlProps>, {
 			disabled: true,
 			style: DISABLED_STYLE,
 			onClick: noOp,
@@ -111,7 +117,7 @@ function AuthZTooltip({
 			 * opens. The span is the trigger; the control stays disabled.
 			 */}
 			<span className={triggerClassName} style={{ display: 'inline-flex' }}>
-				{cloneElement(children, {
+				{cloneElement(children as ReactElement<GatedControlProps>, {
 					disabled: true,
 					style: DISABLED_STYLE,
 					onClick: noOp,

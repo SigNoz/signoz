@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-restricted-imports -- types the store that already exists
 import type { Action, UnknownAction } from 'redux';
 import type { ThunkAction } from 'redux-thunk';
 

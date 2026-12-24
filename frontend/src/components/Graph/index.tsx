@@ -109,7 +109,7 @@ const Graph = forwardRef<ToggleGraphProps | undefined, GraphProps>(
 		const currentTheme = isDarkMode ? 'dark' : 'light';
 		const xAxisTimeUnit = useXAxisTimeUnit(data, minTime, maxTime); // Computes the relevant time unit for x axis based on data or provided time range
 
-		const lineChartRef = useRef<Chart>();
+		const lineChartRef = useRef<Chart>(undefined);
 
 		useImperativeHandle(ref, (): ToggleGraphProps => ({
 			toggleGraph(graphIndex: number, isVisible: boolean): void {

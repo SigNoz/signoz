@@ -467,7 +467,7 @@ function AllErrors(): JSX.Element {
 					`${pathname}?${createQueryParams({
 						order: updatedOrder,
 						offset: (current - 1) * pageSize,
-						orderParam: columnKey,
+						orderParam: String(columnKey),
 						pageSize,
 						exceptionType,
 						serviceName,

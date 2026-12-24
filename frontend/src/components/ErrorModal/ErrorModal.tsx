@@ -13,7 +13,7 @@ import { Badge } from '@signozhq/ui/badge';
 
 type Props = {
 	error: APIError;
-	triggerComponent?: React.ReactElement;
+	triggerComponent?: React.ReactElement<{ onClick?: () => void }>;
 	onClose?: () => void;
 	open?: boolean;
 };

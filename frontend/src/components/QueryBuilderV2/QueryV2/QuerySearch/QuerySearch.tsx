@@ -241,7 +241,7 @@ function QuerySearch({
 		setIsEditorReady(true);
 	}, []);
 
-	const prevQueryDataExpressionRef = useRef<string | undefined>();
+	const prevQueryDataExpressionRef = useRef<string | undefined>(undefined);
 
 	useEffect(
 		() => {

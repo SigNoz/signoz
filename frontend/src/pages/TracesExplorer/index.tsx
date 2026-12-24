@@ -89,7 +89,7 @@ function TracesExplorer(): JSX.Element {
 
 	const [searchParams] = useAppSearchParams();
 	const queryClient = useQueryClient();
-	const listQueryKeyRef = useRef<any>();
+	const listQueryKeyRef = useRef<any>(undefined);
 
 	// Get panel type from URL
 	const panelTypesFromUrl = useGetPanelTypesQueryParam(PANEL_TYPES.LIST);

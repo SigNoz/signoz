@@ -50,7 +50,7 @@ export function AllAttributesValue({
 	const [allValuesSearch, setAllValuesSearch] = useState('');
 	const [copiedValue, setCopiedValue] = useState<string | null>(null);
 	const [, copyToClipboard] = useCopyToClipboard();
-	const copyTimerRef = useRef<ReturnType<typeof setTimeout>>();
+	const copyTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
 	const handleCopyWithFeedback = useCallback(
 		(value: string): void => {

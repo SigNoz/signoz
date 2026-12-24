@@ -28,7 +28,7 @@ export interface OlMapHandle {
  * plain scroll still scrolls the dashboard; rotation is off.
  */
 export function useOlMap(
-	target: RefObject<HTMLDivElement>,
+	target: RefObject<HTMLDivElement | null>,
 ): OlMapHandle | null {
 	const [handle, setHandle] = useState<OlMapHandle | null>(null);
 
