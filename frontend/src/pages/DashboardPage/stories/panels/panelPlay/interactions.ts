@@ -32,7 +32,7 @@ export const filterLegend = async (
 		await expect(rows[0]).toHaveTextContent(SEARCH_TERM);
 	}, PANEL_LOAD);
 	await expect(within(root).getByTestId('legend-status')).toHaveTextContent(
-		`Showing 1 of ${args.series}`,
+		`Showing 1 of ${args.series + args.secondaryAxes}`,
 	);
 };
 
