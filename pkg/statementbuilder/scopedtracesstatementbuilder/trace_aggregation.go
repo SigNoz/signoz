@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/huandu/go-sqlbuilder"
@@ -52,7 +53,11 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 		ta, isTrace, err := querybuilder.RewriteTraceAggregation(agg.Expression, traceCols, query.AggregateOver)
 		if err != nil {
 			_, _, message, _, _, _ := errors.Unwrapb(err)
-			problems = append(problems, fmt.Sprintf("aggregation %q: %s", agg.Expression, message))
+			// Some rewrite errors already name the aggregation.
+			if !strings.Contains(message, strconv.Quote(agg.Expression)) {
+				message = fmt.Sprintf("aggregation %q: %s", agg.Expression, message)
+			}
+			problems = append(problems, message)
 			continue
 		}
 
@@ -67,15 +72,15 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 	switch query.AggregateOver {
 	case qbtypes.AggregateOverTraces:
 		if len(spans) > 0 {
-			problems = append(problems, fmt.Sprintf("aggregateOver %q cannot use span aggregations %q", query.AggregateOver, spans))
+			problems = append(problems, fmt.Sprintf("aggregateOver %q cannot use span aggregations %s", query.AggregateOver, quoteExpressions(spans)))
 		}
 	case qbtypes.AggregateOverSpans:
 		if len(traces) > 0 {
-			problems = append(problems, fmt.Sprintf("aggregateOver %q cannot use trace aggregations %q", query.AggregateOver, traces))
+			problems = append(problems, fmt.Sprintf("aggregateOver %q cannot use trace aggregations %s", query.AggregateOver, quoteExpressions(traces)))
 		}
 	default:
 		if len(spans) > 0 && len(traces) > 0 {
-			problems = append(problems, fmt.Sprintf("span aggregations %q and trace aggregations %q cannot be mixed in one query", spans, traces))
+			problems = append(problems, fmt.Sprintf("span aggregations %s and trace aggregations %s cannot be mixed in one query", quoteExpressions(spans), quoteExpressions(traces)))
 		}
 	}
 
@@ -91,6 +96,14 @@ func (b *scopedTraceStatementBuilder) classifyAggregations(query qbtypes.QueryBu
 		return nil, err.WithSuggestions("Put span and trace aggregations in separate queries.")
 	}
 	return nil, err
+}
+
+func quoteExpressions(expressions []string) string {
+	quoted := make([]string, len(expressions))
+	for i, expression := range expressions {
+		quoted[i] = strconv.Quote(expression)
+	}
+	return strings.Join(quoted, ", ")
 }
 
 // Only suggest aggregateOver if it fixes every expression, including ratios.
