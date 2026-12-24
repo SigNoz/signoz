@@ -12,7 +12,7 @@
 import dayjs from 'dayjs';
 
 import type { ClauseValue, UpdatedWindow } from './types';
-import { literal } from './dslGrammar';
+import { literal, unescapeLiteral } from './dslGrammar';
 import { scanTerm, splitTopLevelTerms } from './dslTokenizer';
 
 const UPDATED_WINDOW_DAYS: Record<Exclude<UpdatedWindow, 'any'>, number> = {
@@ -69,7 +69,7 @@ const unquote = (raw: string): string => {
 		(t[0] === "'" || t[0] === '"') &&
 		t[t.length - 1] === t[0]
 	) {
-		return t.slice(1, -1).replace(/\\'/g, "'").replace(/\\"/g, '"');
+		return unescapeLiteral(t.slice(1, -1));
 	}
 	return t;
 };

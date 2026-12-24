@@ -108,6 +108,10 @@ export const canonicalOperator = (raw: string): string => {
 export const isOperatorSymbolStart = (ch: string): boolean =>
 	ch === '=' || ch === '!' || ch === '<' || ch === '>';
 
-// A single-quoted DSL string literal with embedded single quotes escaped.
+// A single-quoted DSL string literal with `\` and `'` escaped.
 export const literal = (value: string): string =>
-	`'${value.replace(/'/g, "\\'")}'`;
+	`'${value.replace(/[\\']/g, '\\$&')}'`;
+
+// Reverses `literal` on the text between the quotes, plus `\"`.
+export const unescapeLiteral = (body: string): string =>
+	body.replace(/\\([\\'"])/g, '$1');

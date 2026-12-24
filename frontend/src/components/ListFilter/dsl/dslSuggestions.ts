@@ -8,6 +8,7 @@ import {
 	LIST_OPERATORS,
 	literal,
 	OPERATOR_MATRIX,
+	unescapeLiteral,
 	VALUELESS_OPERATORS,
 } from './dslGrammar';
 import { type CaretContext, getCaretContext } from './dslTokenizer';
@@ -80,9 +81,9 @@ const operatorSuggestions = (
 		}));
 };
 
-// Strip a leading opening quote from a partially-typed value for matching.
+// Strip a leading opening quote from a partially-typed value and unescape it.
 const unquotePartial = (partial: string): string =>
-	partial.replace(/^['"]/, '');
+	unescapeLiteral(partial.replace(/^['"]/, ''));
 
 // A complete quoted literal (`'a'` or `"a"`, escapes allowed) — used to tell an
 // already-entered list value from the fragment the user is still typing.
