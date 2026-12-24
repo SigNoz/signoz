@@ -51,6 +51,11 @@ export const FixedTimeRange: Story = {
 	args: { timeRange: false },
 };
 
+/** A dashboard published before any panel was added. */
+export const Empty: Story = {
+	args: { panels: 0 },
+};
+
 /** Panels resolve successfully but have no matching data. */
 export const NoData: Story = {
 	args: { noData: true },

@@ -50,7 +50,8 @@ export const publicDashboardMocks = defineStoryMocks({
 		}),
 		panels: countControl('Panels', {
 			group: VIEWER,
-			description: 'Panels the published v2 dashboard carries.',
+			description:
+				'Panels the published v2 dashboard carries. Zero is a blank dashboard.',
 			value: PANEL_IDS.length,
 			max: PANEL_IDS.length,
 		}),
@@ -92,7 +93,7 @@ export const publicDashboardMocks = defineStoryMocks({
 						publicDashboardV2Response(
 							dashboardResponse({
 								panels: values.panels,
-								sectioned: true,
+								sectioned: values.panels > 0,
 								variables: [],
 								locked: true,
 							}).data,
