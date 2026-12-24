@@ -5,7 +5,9 @@
  */
 
 import type { Hit } from 'lib/uPlotV2/interaction/types';
-import type { PieSlice } from 'lib/visualization/charts/types';
+import type { LegendItem } from 'lib/uPlotV2/config/types';
+import type { PieChartProps, PieSlice } from 'lib/visualization/charts/types';
+import type { useLegendVisibility } from 'lib/visualization/hooks/useLegendVisibility';
 import type { TooltipRow } from 'lib/visualization/tooltip/types';
 
 export interface ScaledFontSizeArgs {
@@ -53,4 +55,23 @@ export interface PieTooltipData {
 	slice: TooltipRow;
 	/** Grouped slice only: every member, largest first; each row's `data` is the member. */
 	groupedMembers?: TooltipRow<PieSlice>[];
+}
+
+export type UsePieSlicesArgs = Pick<
+	PieChartProps,
+	'data' | 'isDarkMode' | 'id'
+>;
+
+type LegendVisibility = ReturnType<typeof useLegendVisibility>;
+
+export interface UsePieSlicesReturn extends Pick<
+	LegendVisibility,
+	'focusedSeriesIndex' | 'setFocusedKey' | 'onLegendAction'
+> {
+	labels: string[];
+	legendItems: LegendItem[];
+	/** The drawn slices, Other included. */
+	visibleData: PieSlice[];
+	/** The arc colour of the series focused in the legend. */
+	focusedColor: string | null;
 }

@@ -161,7 +161,7 @@ describe('TopListPanelRenderer', () => {
 			'data-pinned',
 			'false',
 		);
-		expect(screen.queryByText('Click for more actions')).not.toBeInTheDocument();
+		expect(screen.queryByTestId('chart-tooltip-footer')).not.toBeInTheDocument();
 	});
 
 	it('pins from the keyboard too', async () => {

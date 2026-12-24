@@ -1,42 +1,12 @@
-import {
-	type FC,
-	type PointerEvent as ReactPointerEvent,
-	type RefObject,
-	useCallback,
-	useMemo,
-	useRef,
-	useState,
-} from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTooltip, useTooltipInPortal } from '@visx/tooltip';
-import type { TooltipInPortalProps } from '@visx/tooltip/lib/hooks/useTooltipInPortal';
 import { useDismissPin } from 'lib/visualization/hooks/useDismissPin';
 
-import type { GeoMapDatum, GeoMapPoint, GeoMapSelection } from '../types';
-
-interface UseGeoMapTooltipArgs {
-	mapAreaRef: RefObject<HTMLElement>;
-	valueByCode: Map<string, GeoMapDatum>;
-	/** The points drawn, by id; empty off the points layer. */
-	pointById: Map<string, GeoMapPoint>;
-	/** A click pins the tooltip, for actions docked under it. */
-	pinsOnClick: boolean;
-}
-
-interface UseGeoMapTooltipReturn {
-	/** The pinned or hovered place. */
-	place?: GeoMapDatum;
-	pinned: GeoMapSelection | null;
-	left?: number;
-	top?: number;
-	handleHover: (code: string | null, clientX: number, clientY: number) => void;
-	handleSelect: (code: string, clientX: number, clientY: number) => void;
-	dismiss: () => void;
-	/** The tooltip's `onPointerDownCapture`: a press inside it keeps the pin. */
-	onPressInside: (event: ReactPointerEvent) => void;
-	/** The element the tooltip is positioned against. */
-	containerRef: (element: HTMLElement | null) => void;
-	TooltipInPortal: FC<TooltipInPortalProps>;
-}
+import type {
+	GeoMapSelection,
+	UseGeoMapTooltipArgs,
+	UseGeoMapTooltipReturn,
+} from '../types';
 
 /** The map's one tooltip: it follows the pointer until a click pins it on a place. */
 export function useGeoMapTooltip({
