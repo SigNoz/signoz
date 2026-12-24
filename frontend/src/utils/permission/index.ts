@@ -16,8 +16,7 @@ export type ComponentTypes =
 	| 'add_panel'
 	| 'page_pipelines'
 	| 'edit_locked_dashboard'
-	| 'add_panel_locked_dashboard'
-	| 'manage_llm_pricing';
+	| 'add_panel_locked_dashboard';
 
 /**
  * @deprecated Before adding a new value here, check if what you want to add permission is supported by authz.
@@ -40,7 +39,6 @@ export const componentPermission: Record<ComponentTypes, ROLES[]> = {
 	page_pipelines: ['ADMIN', 'EDITOR'],
 	edit_locked_dashboard: ['ADMIN', 'AUTHOR'],
 	add_panel_locked_dashboard: ['ADMIN', 'AUTHOR'],
-	manage_llm_pricing: ['ADMIN'],
 };
 
 /**
@@ -183,4 +181,5 @@ export const routeWithInitialAuthZSupport = {
 	AUDIT_LOGS: true,
 	INTEGRATIONS: true,
 	INTEGRATIONS_DETAIL: true,
+	AI_OBSERVABILITY_CONFIGURATION: true,
 } as const satisfies Partial<Record<keyof typeof ROUTES, true>>;

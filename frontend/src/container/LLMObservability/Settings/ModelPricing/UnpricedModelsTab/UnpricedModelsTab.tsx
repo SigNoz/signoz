@@ -3,8 +3,6 @@ import { SolidAlertTriangle } from '@signozhq/icons';
 import { Callout } from '@signozhq/ui/callout';
 import { Typography } from '@signozhq/ui/typography';
 import { useListUnmappedLLMModels } from 'api/generated/services/llmpricingrules';
-import useComponentPermission from 'hooks/useComponentPermission';
-import { useAppContext } from 'providers/App/App';
 
 import styles from './UnpricedModelsTab.module.scss';
 import ModelCostDrawer, {
@@ -19,12 +17,6 @@ import { usePendingMappingStore } from './usePendingMappingStore';
 
 function UnpricedModelsTab(): JSX.Element {
 	const { data, isLoading, isError } = useListUnmappedLLMModels();
-
-	const { user } = useAppContext();
-	const [canManagePricing] = useComponentPermission(
-		['manage_llm_pricing'],
-		user.role,
-	);
 
 	const models: UnpricedModel[] = useMemo(() => data?.data?.items || [], [data]);
 
@@ -72,11 +64,10 @@ function UnpricedModelsTab(): JSX.Element {
 	);
 	const columnsConfig = useMemo<UnpricedColumnsConfig>(
 		() => ({
-			canManage: canManagePricing,
 			onRequestMap,
 			onCreateNew,
 		}),
-		[canManagePricing, onRequestMap, onCreateNew],
+		[onRequestMap, onCreateNew],
 	);
 
 	return (
@@ -131,7 +122,6 @@ function UnpricedModelsTab(): JSX.Element {
 					onSave={drawer.save}
 					isSaving={drawer.isSaving}
 					saveError={drawer.saveError}
-					canManage={canManagePricing}
 				/>
 			)}
 		</div>

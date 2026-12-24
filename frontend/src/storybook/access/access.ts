@@ -89,7 +89,8 @@ export type AccessPreset = (typeof ACCESS_PRESETS)[number];
  * alerting resources they follow the backend's managed roles: an editor manages
  * rules and downtimes, links channels and reads routing policies; a viewer lists
  * and reads them all. Both list and read the connected cloud integration
- * accounts, which only an admin connects, edits or disconnects, and list the
+ * accounts, which only an admin connects, edits or disconnects, list and read
+ * the LLM pricing rules, which only an admin edits or deletes, and list the
  * workspace's deployment hosts, which only an admin updates. The presets go
  * away with the roles; the permission list does not.
  */
@@ -130,6 +131,11 @@ const CLOUD_INTEGRATION_READS = [
 	'read:cloud-integration',
 ];
 
+const LLM_PRICING_RULE_READS = [
+	'list:llm-pricing-rule',
+	'read:llm-pricing-rule',
+];
+
 const PRESET_PERMISSIONS: Record<AccessPreset, readonly string[]> = {
 	admin: ADMIN_PERMISSIONS,
 	editor: [
@@ -137,6 +143,7 @@ const PRESET_PERMISSIONS: Record<AccessPreset, readonly string[]> = {
 		...TELEMETRY_READS,
 		...EDITOR_ALERTING,
 		...CLOUD_INTEGRATION_READS,
+		...LLM_PRICING_RULE_READS,
 		'list:deployment-host',
 	],
 	viewer: [
@@ -144,6 +151,7 @@ const PRESET_PERMISSIONS: Record<AccessPreset, readonly string[]> = {
 		...TELEMETRY_READS,
 		...VIEWER_ALERTING_READS,
 		...CLOUD_INTEGRATION_READS,
+		...LLM_PRICING_RULE_READS,
 		'list:deployment-host',
 	],
 	anonymous: [LEGACY_ROLE_PERMISSIONS[USER_ROLES.ANONYMOUS]],

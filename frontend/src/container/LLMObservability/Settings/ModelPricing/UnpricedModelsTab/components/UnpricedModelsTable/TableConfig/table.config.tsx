@@ -10,7 +10,6 @@ import type {
 import { formatSpanCount } from 'container/LLMObservability/Settings/ModelPricing/utils';
 
 export interface UnpricedColumnsConfig {
-	canManage: boolean;
 	// Picking a billing model requests a mapping — the tab opens a confirm dialog
 	// and commits that single mapping there (no batch/selection state here).
 	onRequestMap: (model: UnpricedModel, rule: PricingRule) => void;
@@ -23,7 +22,6 @@ export interface UnpricedColumnsConfig {
 // Each row's action is self-contained: pick a billing model to map onto (confirmed
 // in a dialog) or create pricing for the model, so there's no bulk-save column.
 export function getUnpricedModelsColumns({
-	canManage,
 	onRequestMap,
 	onCreateNew,
 }: UnpricedColumnsConfig): TableColumnDef<UnpricedModel>[] {
@@ -80,7 +78,6 @@ export function getUnpricedModelsColumns({
 			cell: ({ row }): JSX.Element => (
 				<MapToBillingModelSelect
 					modelName={row.modelName}
-					disabled={!canManage}
 					onSelect={(rule): void => onRequestMap(row, rule)}
 					onCreateNew={(): void => onCreateNew(row.modelName)}
 				/>

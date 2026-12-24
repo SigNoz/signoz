@@ -62,6 +62,22 @@ describe('cloud-integration permissions in the roles editor', () => {
 	});
 });
 
+describe('llm-pricing-rule permissions in the roles editor', () => {
+	it('lists llm-pricing-rule as LLM Pricing Rules', () => {
+		expect(RESOURCE_ORDER).toContain('llm-pricing-rule');
+		expect(getResourcePanel('llm-pricing-rule').label).toBe('LLM Pricing Rules');
+	});
+
+	it('offers list, read, update and delete for llm-pricing-rule', () => {
+		expect([...getResourceVerbs('llm-pricing-rule')].sort()).toStrictEqual([
+			'delete',
+			'list',
+			'read',
+			'update',
+		]);
+	});
+});
+
 describe('deployment-host permissions in the roles editor', () => {
 	it('lists deployment-host as Workspace URLs', () => {
 		expect(RESOURCE_ORDER).toContain('deployment-host');

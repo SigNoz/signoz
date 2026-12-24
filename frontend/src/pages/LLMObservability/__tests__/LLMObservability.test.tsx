@@ -6,6 +6,8 @@ import {
 	makeListResponse,
 	mockRules,
 } from 'container/LLMObservability/Settings/ModelPricing/__tests__/fixtures';
+import { LLMPricingRuleListPermission } from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
+import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
 import { navigate } from 'lib/router/navigation';
 import { rest, server } from 'mocks-server/server';
 import {
@@ -17,6 +19,8 @@ import {
 } from 'tests/test-utils';
 
 import LLMObservabilityPage from '..';
+
+jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 
 // Each tab is a lazy chunk; a cold jest transform of its module can exceed the 1s default.
 configure({ asyncUtilTimeout: 5000 });
@@ -83,6 +87,7 @@ describe('LLMObservability (integration)', () => {
 	beforeEach(() => {
 		window.history.pushState(null, '', '/');
 		mockNavigate.mockClear();
+		denyPermissions();
 	});
 
 	afterEach(() => {
@@ -201,5 +206,20 @@ describe('LLMObservability (integration)', () => {
 				screen.getByTestId('llm-observability-model-pricing-page'),
 			).toBeInTheDocument(),
 		);
+	});
+
+	it('shows permission denied on the configuration route when listing pricing rules is denied', async () => {
+		denyPermissions(LLMPricingRuleListPermission);
+		setupList();
+		render(<LLMObservabilityPage />, undefined, {
+			initialRoute: ROUTES.AI_OBSERVABILITY_CONFIGURATION,
+		});
+
+		await expect(
+			screen.findByText('Uh-oh! You are not authorized'),
+		).resolves.toBeInTheDocument();
+		expect(
+			screen.queryByTestId('llm-observability-model-pricing-page'),
+		).not.toBeInTheDocument();
 	});
 });

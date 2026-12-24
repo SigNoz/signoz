@@ -5,6 +5,7 @@ import {
 	CalendarClock,
 	Cable,
 	ChartLine,
+	CircleDollarSign,
 	DraftingCompass,
 	FileKey,
 	FileLock,
@@ -248,6 +249,15 @@ export const RESOURCE_PANELS: Record<AuthZResource, ResourcePanelConfig> = {
 		icon: Link2,
 		selectorPlaceholder: 'Type * to cover the workspace URLs',
 		docsAnchor: 'deployment-host',
+	},
+	'llm-pricing-rule': {
+		label: 'LLM Pricing Rules',
+		description:
+			'Per-model token prices used to estimate LLM cost in AI Observability.',
+		icon: CircleDollarSign,
+		selectorPlaceholder:
+			'Type pricing rule ID, separate multiple with comma or space',
+		docsAnchor: 'llm-pricing-rule',
 	},
 	organization: {
 		label: 'Organization',

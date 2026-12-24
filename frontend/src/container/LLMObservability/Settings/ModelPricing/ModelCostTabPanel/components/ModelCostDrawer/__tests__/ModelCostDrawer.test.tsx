@@ -1,6 +1,8 @@
 import { makePricingRule } from 'container/LLMObservability/Settings/ModelPricing/__tests__/fixtures';
 import { EMPTY_DRAFT } from 'container/LLMObservability/Settings/ModelPricing/constants';
 import { draftFromRule } from 'container/LLMObservability/Settings/ModelPricing/utils';
+import { buildLLMPricingRuleUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
+import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
 import { render, screen, userEvent, waitFor } from 'tests/test-utils';
 
 import ModelCostDrawer from '../ModelCostDrawer';
@@ -13,7 +15,13 @@ const editDraft = draftFromRule(
 	}),
 );
 
+jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
+
 describe('ModelCostDrawer (integration)', () => {
+	beforeEach(() => {
+		denyPermissions();
+	});
+
 	it('renders the add title and a save button for a manager', () => {
 		render(
 			<ModelCostDrawer
@@ -24,7 +32,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={jest.fn()}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 
@@ -43,7 +50,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={jest.fn()}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 
@@ -77,7 +83,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={onSave}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 
@@ -111,7 +116,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={onSave}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 
@@ -137,7 +141,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={jest.fn()}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 
@@ -155,7 +158,8 @@ describe('ModelCostDrawer (integration)', () => {
 		);
 	});
 
-	it('renders a read-only view with a Close button and no save for a viewer', () => {
+	it('renders a read-only view with a Close button and no save without update permission', () => {
+		denyPermissions(buildLLMPricingRuleUpdatePermission('rule-openai'));
 		render(
 			<ModelCostDrawer
 				isOpen
@@ -165,7 +169,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={jest.fn()}
 				isSaving={false}
 				saveError={null}
-				canManage={false}
 			/>,
 		);
 
@@ -184,7 +187,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={jest.fn()}
 				isSaving={false}
 				saveError="boom"
-				canManage
 			/>,
 		);
 
@@ -202,7 +204,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={jest.fn()}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 
@@ -231,7 +232,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={jest.fn()}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 
@@ -260,7 +260,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={onSave}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 
@@ -290,7 +289,6 @@ describe('ModelCostDrawer (integration)', () => {
 				onSave={jest.fn()}
 				isSaving={false}
 				saveError={null}
-				canManage
 			/>,
 		);
 

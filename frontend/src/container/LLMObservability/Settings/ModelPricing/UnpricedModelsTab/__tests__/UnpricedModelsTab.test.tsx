@@ -7,6 +7,11 @@ import {
 	mockRules,
 	mockUnpricedModels,
 } from 'container/LLMObservability/Settings/ModelPricing/__tests__/fixtures';
+import {
+	buildLLMPricingRuleUpdatePermission,
+	LLMPricingRuleCreatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
+import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
 import { rest, server } from 'mocks-server/server';
 import {
 	render,
@@ -29,6 +34,8 @@ jest.mock('container/LLMObservability/Settings/ModelPricing/constants', () => ({
 	SKELETON_ROW_COUNT: 1,
 	RULE_OPTIONS_LIMIT: 2,
 }));
+
+jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 
 const toastSuccess = jest.fn();
 const toastError = jest.fn();
@@ -86,6 +93,7 @@ async function selectRule(
 describe('UnpricedModelsTab (integration)', () => {
 	beforeEach(() => {
 		window.history.pushState(null, '', '/');
+		denyPermissions();
 		setup();
 	});
 
@@ -205,5 +213,29 @@ describe('UnpricedModelsTab (integration)', () => {
 		const drawerTitle = await screen.findByText('Add model cost');
 		expect(drawerTitle).toBeInTheDocument();
 		expect(screen.getByTestId('drawer-model-id-input-field')).toHaveValue(MODEL);
+	});
+
+	it('locks Map model when update on the picked rule is denied', async () => {
+		denyPermissions(buildLLMPricingRuleUpdatePermission(TARGET_RULE.id));
+		stageMapping();
+		render(<UnpricedModelsTab />);
+
+		await expect(
+			screen.findByTestId('unpriced-map-confirm-btn'),
+		).resolves.toHaveAttribute('aria-disabled', 'true');
+	});
+
+	it('leaves out Create a new pricing model when update on every rule is denied', async () => {
+		denyPermissions(LLMPricingRuleCreatePermission);
+		const user = userEvent.setup(NO_DELAY_USER_EVENT);
+		render(<UnpricedModelsTab />);
+
+		await screen.findByTestId(`unpriced-model-name-${MODEL}`);
+		await user.click(screen.getByTestId(`map-to-select-${MODEL}`));
+		await screen.findByTestId(`map-to-option-${TARGET_RULE.id}`);
+
+		expect(
+			screen.queryByTestId(`map-to-create-${MODEL}`),
+		).not.toBeInTheDocument();
 	});
 });

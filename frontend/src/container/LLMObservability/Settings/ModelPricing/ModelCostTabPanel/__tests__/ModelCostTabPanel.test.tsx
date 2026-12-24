@@ -9,10 +9,18 @@ import {
 	makeListResponse,
 	mockRules,
 } from 'container/LLMObservability/Settings/ModelPricing/__tests__/fixtures';
+import {
+	buildLLMPricingRuleDeletePermission,
+	buildLLMPricingRuleUpdatePermission,
+	LLMPricingRuleCreatePermission,
+} from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
+import { denyPermissions } from 'lib/authz/utils/authz-test-utils';
 import { rest, server } from 'mocks-server/server';
 import { render, screen, userEvent, waitFor, within } from 'tests/test-utils';
 
 import ModelCostTabPanel from '../ModelCostTabPanel';
+
+jest.mock('lib/authz/hooks/useAuthZ/useAuthZ');
 
 const toastSuccess = jest.fn();
 const toastError = jest.fn();
@@ -48,6 +56,7 @@ async function openRowMenu(
 describe('ModelCostTabPanel (integration)', () => {
 	beforeEach(() => {
 		resetUrl();
+		denyPermissions();
 	});
 
 	afterEach(() => {
@@ -151,7 +160,7 @@ describe('ModelCostTabPanel (integration)', () => {
 		await waitFor(() => expect(lastParams?.get('isOverride')).toBe('true'));
 	});
 
-	it('opens the add drawer for a manager (ADMIN)', async () => {
+	it('opens the add drawer when update on every rule is granted', async () => {
 		const user = userEvent.setup();
 		setupList();
 		render(<ModelCostTabPanel />);
@@ -164,15 +173,38 @@ describe('ModelCostTabPanel (integration)', () => {
 		expect(screen.getByTestId('drawer-save-btn')).toBeInTheDocument();
 	});
 
-	it('hides the add button and row actions for a viewer', async () => {
+	it('locks Add model cost when update on every rule is denied', async () => {
+		denyPermissions(LLMPricingRuleCreatePermission);
 		setupList();
-		render(<ModelCostTabPanel />, undefined, { role: 'VIEWER' });
+		render(<ModelCostTabPanel />);
 
 		await screen.findByTestId('model-cell-name-rule-openai');
-		const row = screen.getByTestId('model-cost-row-rule-openai');
-		expect(screen.queryByTestId('add-model-cost-btn')).not.toBeInTheDocument();
-		// View-only rows render no action menu (no buttons in the row).
-		expect(within(row).queryByRole('button')).not.toBeInTheDocument();
+		expect(screen.getByTestId('add-model-cost-btn')).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
+	});
+
+	it('locks Edit and Delete for a rule when update and delete on it are denied', async () => {
+		const user = userEvent.setup();
+		denyPermissions(
+			buildLLMPricingRuleUpdatePermission('rule-openai'),
+			buildLLMPricingRuleDeletePermission('rule-openai'),
+		);
+		setupList();
+		render(<ModelCostTabPanel />);
+
+		await screen.findByTestId('model-cell-name-rule-openai');
+		await openRowMenu(user, 'rule-openai');
+
+		const menu = await screen.findByRole('menu');
+		expect(within(menu).getByRole('menuitem', { name: 'Edit' })).toHaveAttribute(
+			'aria-disabled',
+			'true',
+		);
+		expect(
+			within(menu).getByRole('menuitem', { name: 'Delete' }),
+		).toHaveAttribute('aria-disabled', 'true');
 	});
 
 	it('opens the edit drawer prefilled from the row action menu', async () => {

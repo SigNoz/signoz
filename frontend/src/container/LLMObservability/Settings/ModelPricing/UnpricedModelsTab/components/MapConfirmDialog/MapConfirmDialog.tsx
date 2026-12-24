@@ -2,6 +2,8 @@ import { Button } from '@signozhq/ui/button';
 import { Dialog } from '@signozhq/ui/dialog';
 import { Typography } from '@signozhq/ui/typography';
 import { ArrowRight, Check, Link2, X } from '@signozhq/icons';
+import AuthZButton from 'lib/authz/components/AuthZButton/AuthZButton';
+import { buildLLMPricingRuleUpdatePermission } from 'lib/authz/hooks/useAuthZ/permissions/llm-pricing-rule.permissions';
 import { startCase } from 'lodash-es';
 
 import styles from './MapConfirmDialog.module.scss';
@@ -63,7 +65,8 @@ function MapConfirmDialog({
 			>
 				Cancel
 			</Button>
-			<Button
+			<AuthZButton
+				checks={[buildLLMPricingRuleUpdatePermission(rule.id)]}
 				size="md"
 				variant="solid"
 				color="primary"
@@ -73,7 +76,7 @@ function MapConfirmDialog({
 				testId="unpriced-map-confirm-btn"
 			>
 				Map model
-			</Button>
+			</AuthZButton>
 		</>
 	);
 

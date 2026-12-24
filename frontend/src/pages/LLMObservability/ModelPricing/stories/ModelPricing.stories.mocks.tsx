@@ -5,7 +5,6 @@
 
 import ROUTES from 'constants/routes';
 import { rest } from 'msw';
-import { componentPermission } from 'utils/permission';
 
 import { accessFor } from '@/storybook/access/access';
 import { choiceControl, countControl } from '@/storybook/controls/controls';
@@ -116,8 +115,8 @@ export const modelPricingMocks = defineStoryMocks({
 
 export type ModelPricingArgs = PageStoryArgs<typeof modelPricingMocks>;
 
-/** Add model cost is gated on the legacy role rather than an authz check. */
+/** Add model cost is gated on `update` of the pricing rule wildcard. */
 export const canManagePricing = (args: ModelPricingArgs): boolean =>
-	componentPermission.manage_llm_pricing.includes(
-		accessFor(args.access, args.permissions, args.revoked).legacyRole,
+	accessFor(args.access, args.permissions, args.revoked).permissions.has(
+		'update:llm-pricing-rule',
 	);

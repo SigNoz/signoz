@@ -65,6 +65,11 @@ export default {
 				allowedVerbs: ['create', 'delete', 'list', 'read', 'update'],
 			},
 			{
+				kind: 'llm-pricing-rule',
+				type: 'metaresource',
+				allowedVerbs: ['delete', 'list', 'read', 'update'],
+			},
+			{
 				kind: 'notification-channel',
 				type: 'metaresource',
 				allowedVerbs: [
