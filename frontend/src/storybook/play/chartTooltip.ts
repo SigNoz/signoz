@@ -21,17 +21,20 @@ const SETTLE_MS = 300;
 export const waitForChart = async (root: ParentNode): Promise<uPlot> => {
 	let last: uPlot | undefined;
 	let since = 0;
-	await waitFor(async () => {
+	return waitFor(async () => {
 		const found = findPlot(root);
+		if (!found) {
+			throw new Error('The chart has not been drawn yet');
+		}
 		if (found !== last) {
 			last = found;
 			since = Date.now();
 		}
-		await expect(found?.over.isConnected).toBe(true);
-		await expect(found?.series.slice(1).some((series) => series.show)).toBe(true);
+		await expect(found.over.isConnected).toBe(true);
+		await expect(found.series.slice(1).some((series) => series.show)).toBe(true);
 		await expect(Date.now() - since).toBeGreaterThanOrEqual(SETTLE_MS);
+		return found;
 	}, CHART_LOAD);
-	return last as uPlot;
 };
 
 const pointerAt = (plot: uPlot, fx: number, fy: number): MouseEventInit => {
